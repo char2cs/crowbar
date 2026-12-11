@@ -17,7 +17,6 @@ type SettingSlot = (String, Option<String>);
 
 #[derive(Debug, Default)]
 pub(crate) struct Registry {
-    pub(super) cursor: u64,
     pub(super) stage: Stage,
     pub(super) entries: Vec<EntryView>,
     pub(super) records: Vec<RecordView>,
@@ -42,7 +41,6 @@ impl Registry {
             Stage::Reading(held) => held,
             Stage::Live => Vec::new(),
         };
-        self.cursor = snapshot.contributions.cursor;
         self.entries = snapshot.contributions.extensions;
         self.records = snapshot.records;
         self.safe_mode = snapshot.safe_mode;
@@ -52,10 +50,7 @@ impl Registry {
             .iter()
             .map(|view| (view.slot(), view.decoded()))
             .collect();
-        let wanted: BTreeSet<String> = held
-            .into_iter()
-            .filter_map(|change| self.hear_live(change))
-            .collect();
+        let wanted: BTreeSet<String> = held.into_iter().map(|change| change.id).collect();
         wanted.into_iter().collect()
     }
 
@@ -68,20 +63,8 @@ impl Registry {
                 held.push(change);
                 Reception::Held
             },
-            Stage::Live => self
-                .hear_live(change)
-                .map_or(Reception::Stale, Reception::Refetch),
+            Stage::Live => Reception::Refetch(change.id),
         }
-    }
-
-    fn hear_live(
-        &mut self,
-        change: Change,
-    ) -> Option<String> {
-        (change.cursor > self.cursor).then(|| {
-            self.cursor = change.cursor;
-            change.id
-        })
     }
 
     pub(crate) fn refetched(
@@ -185,10 +168,9 @@ mod tests {
     use super::*;
     use crate::extensions::contributions_view::ContributionsView;
 
-    fn snapshot(cursor: u64) -> Snapshot {
-        let text = format!(r#"{{"cursor":{cursor}}}"#);
+    fn snapshot() -> Snapshot {
         Snapshot {
-            contributions: serde_json::from_str::<ContributionsView>(&text).unwrap(),
+            contributions: serde_json::from_str::<ContributionsView>("{}").unwrap(),
             records: Vec::new(),
             safe_mode: SafeModeView::default(),
             grants: Vec::new(),
@@ -196,42 +178,31 @@ mod tests {
         }
     }
 
-    fn change(
-        cursor: u64,
-        id: &str,
-    ) -> Change {
-        Change {
-            cursor,
-            id: id.to_owned(),
-        }
+    fn change(id: &str) -> Change {
+        Change { id: id.to_owned() }
     }
 
     #[test]
-    fn changes_heard_while_reading_replay_after_the_snapshot_and_only_newer_ones_refetch() {
+    fn changes_heard_while_reading_replay_once_per_extension_after_the_snapshot() {
         let mut registry = Registry::default();
         let heard = [
-            registry.hear(change(4, "old")),
-            registry.hear(change(6, "dw")),
-            registry.hear(change(7, "dw")),
-            registry.hear(change(8, "git")),
+            registry.hear(change("git")),
+            registry.hear(change("dw")),
+            registry.hear(change("git")),
         ];
         assert!(heard.iter().all(|reception| *reception == Reception::Held));
-        assert_eq!(registry.load(snapshot(5)), ["dw", "git"]);
+        assert_eq!(registry.load(snapshot()), ["dw", "git"]);
     }
 
     #[test]
-    fn a_live_registry_hears_each_change_once_and_holds_again_after_a_reconnect() {
+    fn a_live_registry_refetches_every_change_and_holds_again_after_a_reconnect() {
         let mut registry = Registry::default();
-        registry.load(snapshot(5));
-        let heard = [
-            registry.hear(change(6, "git")),
-            registry.hear(change(6, "git")),
-            registry.hear(change(3, "git")),
-        ];
+        registry.load(snapshot());
         let refetch = Reception::Refetch("git".to_owned());
-        assert_eq!(heard, [refetch, Reception::Stale, Reception::Stale]);
+        assert_eq!(registry.hear(change("git")), refetch);
+        assert_eq!(registry.hear(change("git")), refetch);
         registry.read_again();
-        assert_eq!(registry.hear(change(9, "git")), Reception::Held);
-        assert_eq!(registry.load(snapshot(8)), ["git"]);
+        assert_eq!(registry.hear(change("git")), Reception::Held);
+        assert_eq!(registry.load(snapshot()), ["git"]);
     }
 }

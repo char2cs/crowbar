@@ -15,12 +15,12 @@ pub use chats::{
 pub use command::{ClipMode, Command, Intent, NewEntry, Question, RowActions, Sink, Stakes};
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone};
 pub use git::{
-    AfterMerge, ChangedFile, ChangedRow, Changes, ChangesSource, MergeBox, MergeFacts,
+    AfterMerge, ChangedFile, ChangedRow, Changes, ChangesSource, GitStatus, MergeBox, MergeFacts,
     MergeStrategy, MergeWork, Uncommitted,
 };
 pub use listing::{
     FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FileTreeViewSource,
-    FilesSource, FolderPhase, FolderSource, GitStatus, IconTheme, IndentGuides, PathText,
+    FilesSource, FolderPhase, FolderSource, IconTheme, IndentGuides, PathText,
 };
 pub use search::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 pub use source::Source;

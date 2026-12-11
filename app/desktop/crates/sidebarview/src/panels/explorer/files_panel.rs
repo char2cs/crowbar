@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
     Pixels, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use sidebar::{Expansion, FileKind, FolderPhase, GitStatus};
+use sidebar::{Expansion, FileKind, FolderPhase};
 use ui::stroke;
 use ui::{ClickTarget as _, ContextMenu, ScrollArea};
 
@@ -37,7 +37,7 @@ fn root_entry() -> FileTreeEntry {
         name: String::new(),
         depth: 0,
         kind: FileKind::Directory(Expansion::Expanded),
-        status: GitStatus::Clean,
+        badges: Vec::new(),
         counts: None,
     }
 }
@@ -160,7 +160,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{ScrollDelta, ScrollEvent};
-    use sidebar::{FileKind, FileRow, FolderPhase, GitStatus};
+    use sidebar::{FileKind, FileRow, FolderPhase};
 
     use crate::sidebar::Sidebar;
     use crate::test_support::Recorder;
@@ -177,7 +177,7 @@ mod tests {
                 name: nth.to_string(),
                 depth: 0,
                 kind: FileKind::File,
-                status: GitStatus::Clean,
+                badges: Vec::new(),
             })
             .collect()
     }
@@ -304,7 +304,7 @@ mod tests {
             name: "d".into(),
             depth: 0,
             kind: expanded,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         };
         files.insert(0, dir);
         let data = DemoShell::reference().with_files(files);

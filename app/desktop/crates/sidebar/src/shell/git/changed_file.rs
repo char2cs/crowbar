@@ -1,4 +1,4 @@
-use crate::shell::listing::GitStatus;
+use crate::shell::GitStatus;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ChangedFile {

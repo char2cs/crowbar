@@ -81,6 +81,9 @@ pub(crate) fn desk() -> crate::live::HostDesk {
     crate::live::HostDesk {
         book: std::sync::Arc::new(FakeBook::default()),
         notes: std::sync::Arc::new(super::notes()),
+        extensions: std::sync::Arc::new(crate::extensions::HostExtensionSet::new(
+            super::FakeDaemon::shared(),
+        )),
     }
 }
 

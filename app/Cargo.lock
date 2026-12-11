@@ -5773,6 +5773,7 @@ dependencies = [
  "protocol",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
@@ -7669,6 +7670,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sidebar",
+ "slotview",
  "thiserror 2.0.21",
 ]
 
@@ -7678,6 +7680,7 @@ version = "0.1.0"
 dependencies = [
  "gpui-pre",
  "sidebar",
+ "slotview",
  "tracing",
  "ui",
 ]
@@ -7924,7 +7927,6 @@ dependencies = [
  "daemonapi",
  "futures-util",
  "gradient",
- "ignore",
  "indexmap",
  "journal",
  "protocol",
@@ -7932,6 +7934,7 @@ dependencies = [
  "serde_json",
  "settings",
  "sidebar",
+ "slotview",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",

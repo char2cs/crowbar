@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -70,6 +72,15 @@ func (b *backend) Atomically(
 }
 
 func (b *backend) Native() any { return b }
+
+func (b *backend) FindAll(
+	_ context.Context,
+) (
+	[]registry.Record,
+	error,
+) {
+	return slices.Collect(maps.Values(b.rows)), nil
+}
 
 func (b *backend) Emit(
 	_ context.Context,

@@ -20,7 +20,6 @@ pub struct FileTreeView {
     pub shown: BTreeSet<FileTreeFlag>,
     pub hidden_files: Vec<String>,
     pub hidden_directories: Vec<String>,
-    pub compact_badges: bool,
     pub icons: IconTheme,
     pub guides: IndentGuides,
 }
@@ -34,7 +33,6 @@ impl Default for FileTreeView {
             shown: FileTreeFlag::ALL.into_iter().collect(),
             hidden_files: Vec::new(),
             hidden_directories: Vec::new(),
-            compact_badges: false,
             icons: IconTheme::default(),
             guides: IndentGuides::Drawn,
         }
@@ -62,7 +60,7 @@ mod tests {
     fn the_defaults_match_the_settings_defaults_and_light_no_filter() {
         let view = FileTreeView::default();
         assert!((view.indent - 16.0).abs() < f32::EPSILON);
-        assert!(!view.compact_folders && !view.compact_badges);
+        assert!(!view.compact_folders);
         assert!(!view.any_filter_off());
     }
 

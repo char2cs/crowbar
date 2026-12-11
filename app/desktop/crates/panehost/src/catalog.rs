@@ -8,7 +8,9 @@ mod pane_type;
 
 pub(crate) use entry_url::{entry_url, tagged};
 pub use multiplicity::Multiplicity;
-pub use pages::{BundleAsset, BundleSource, DirBundle, ExtensionBundles, PaneBundles};
+pub use pages::{
+    BundleAsset, BundleSource, DirBundle, ExtensionBundles, Found, PaneBundles, UiDigests,
+};
 pub use pane_kind::PaneKind;
 pub use pane_lifecycle::PaneLifecycle;
 pub use pane_registry::PaneRegistry;

@@ -139,7 +139,7 @@ mod tests {
         let records = r#"[{"id":"dw","desired":"disabled","state":"off"}]"#;
         let grants = r#"[{"extension":"dw","capability":"c","state":"needs-approval"}]"#;
         let mut registry = Registry::default();
-        let contributions: ContributionsView = serde_json::from_str(r#"{"cursor":1}"#).unwrap();
+        let contributions: ContributionsView = serde_json::from_str("{}").unwrap();
         registry.load(Snapshot {
             contributions,
             records: serde_json::from_str(records).unwrap(),

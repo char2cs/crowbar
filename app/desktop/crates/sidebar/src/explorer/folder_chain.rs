@@ -74,7 +74,6 @@ impl FileRow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::GitStatus;
 
     fn row(
         path: &str,
@@ -86,7 +85,7 @@ mod tests {
             name: path.rsplit('/').next().unwrap_or(path).into(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

@@ -26,7 +26,7 @@ mod tests {
             name: format!("f{nth}"),
             depth: 0,
             kind: crate::shell::listing::file_kind::FileKind::File,
-            status: crate::shell::listing::git_status::GitStatus::Clean,
+            badges: Vec::new(),
         };
         let data = DemoShell::reference().with_files((0..3).map(row).collect());
         let paths: Vec<_> = data.files().into_iter().map(|file| file.path).collect();

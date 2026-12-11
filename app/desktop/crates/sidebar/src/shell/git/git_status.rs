@@ -22,24 +22,7 @@ impl GitStatus {
             Self::Untracked => Some('U'),
         }
     }
-
-    #[must_use]
-    pub fn priority(self) -> usize {
-        ROLL_UP
-            .iter()
-            .position(|status| *status == self)
-            .map_or(0, |rank| rank.saturating_add(1))
-    }
 }
-
-const ROLL_UP: [GitStatus; 6] = [
-    GitStatus::Untracked,
-    GitStatus::Added,
-    GitStatus::Renamed,
-    GitStatus::Modified,
-    GitStatus::StagedModified,
-    GitStatus::Deleted,
-];
 
 #[cfg(test)]
 mod tests {
@@ -60,23 +43,5 @@ mod tests {
         for (status, letter) in cases {
             assert_eq!(status.letter(), letter, "{status:?}");
         }
-    }
-
-    #[test]
-    fn a_deletion_outranks_every_other_change_and_untracked_ranks_lowest() {
-        let ranked = [
-            GitStatus::Untracked,
-            GitStatus::Added,
-            GitStatus::Renamed,
-            GitStatus::Modified,
-            GitStatus::StagedModified,
-            GitStatus::Deleted,
-        ];
-        let priorities: Vec<usize> = ranked.iter().map(|status| status.priority()).collect();
-        assert!(
-            priorities.windows(2).all(|pair| pair[0] < pair[1]),
-            "{priorities:?}"
-        );
-        assert_eq!(GitStatus::Clean.priority(), 0);
     }
 }

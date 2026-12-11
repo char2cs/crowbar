@@ -60,7 +60,7 @@ mod tests {
     use gpui::{FileDropEvent, point, px};
 
     use super::*;
-    use sidebar::{Expansion, GitStatus};
+    use sidebar::Expansion;
 
     use crate::panels::explorer::file_tree_row::FileTreeRow;
     use crate::panels::explorer::file_tree_row::TreeLook;
@@ -75,7 +75,7 @@ mod tests {
             name: path.into(),
             depth: 0,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         }
     }

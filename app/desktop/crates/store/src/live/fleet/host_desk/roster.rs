@@ -3,6 +3,7 @@ mod roster_event;
 use std::sync::Arc;
 
 use daemonapi::Call;
+use protocol::HostId;
 use tokio::runtime::Handle;
 
 use crate::error::Error;
@@ -106,6 +107,9 @@ impl Roster {
         host: &str,
     ) {
         self.fleet.forget(host);
+        if let Ok(id) = HostId::new(host) {
+            self.desk.extensions.forget(&id);
+        }
         if let Err(error) = &self.desk.book.unpair(host).await {
             emit(&RosterEvent::KeyKept { error, host });
             (self.outcome)(Outcome::Failed(error.to_string()));
@@ -122,6 +126,7 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
+    use crate::extensions::HostExtensionSet;
     use crate::live::fleet::host_desk::note::Note;
     use crate::live::held::HostSpec;
     use crate::live::state::Hub;
@@ -147,6 +152,7 @@ mod tests {
         HostDesk {
             book: Arc::<FakeBook>::clone(book),
             notes,
+            extensions: Arc::new(HostExtensionSet::new(FakeDaemon::shared())),
         }
     }
 
@@ -185,8 +191,11 @@ mod tests {
 
     async fn a_host_that_revokes_is_forgotten_everywhere() {
         let rig = rig();
+        let lab = HostId::new("lab").unwrap();
+        let held = rig.roster.desk.extensions.on(&lab);
         rig.daemon.ok("DELETE", DELETE, "null");
         rig.roster.revoke_now("lab").await;
+        assert!(!Arc::ptr_eq(&held, &rig.roster.desk.extensions.on(&lab)));
         assert_eq!(listed(&rig), 1);
         assert_eq!(rig.fleet.len(), 0);
         assert_eq!(rig.book.unpaired(), ["lab"]);

@@ -450,6 +450,10 @@ func (m *memRows[T]) Atomically(
 	return fn(m)
 }
 
+func (m *memRows[T]) Native() any {
+	return nil
+}
+
 func (m *memRows[T]) fail() {
 	m.mu.Lock()
 	defer m.mu.Unlock()

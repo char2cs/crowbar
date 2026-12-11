@@ -176,6 +176,9 @@ mod tests {
         let desk = HostDesk {
             book: Arc::<FakeBook>::clone(&book) as Arc<dyn HostBook>,
             notes: Arc::new(notes()),
+            extensions: Arc::new(crate::extensions::HostExtensionSet::new(Arc::clone(
+                &transport,
+            ))),
         };
         let changed = Arc::new(Notify::new());
         let wake = Arc::clone(&changed);

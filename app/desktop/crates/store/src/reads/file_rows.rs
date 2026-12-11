@@ -1,13 +1,92 @@
-use sidebar::{Expansion, FileKind, FileRow, GitStatus};
+use std::collections::BTreeMap;
+
+use sidebar::{Expansion, FileKind, FileRow};
+use slotview::{Ancestor, Badge};
 
 use crate::live::FileEntry;
 use crate::live::PanelState;
+use crate::slots::{Decoration, DecorationKind, SlotStore, Target, TargetKind};
+
+const BADGES: &str = "row.badges";
+
+type Decorations<'a> = Option<(&'a SlotStore, &'a str)>;
+type Held = (String, Vec<Badge>);
+type Owned = (String, Held);
 
 pub(crate) fn of(
     panel: &PanelState,
     workspace: &str,
+    decorations: Decorations<'_>,
 ) -> Vec<FileRow> {
+    let ancestors = ancestors_of(panel, decorations);
     level((panel, workspace), "", 0)
+        .into_iter()
+        .map(|row| FileRow {
+            badges: badges_of(&ancestors, &row.path),
+            ..row
+        })
+        .collect()
+}
+
+fn badges_of(
+    ancestors: &[Ancestor],
+    path: &str,
+) -> Vec<Badge> {
+    ancestors
+        .iter()
+        .flat_map(|ancestor| ancestor.resolve(path))
+        .cloned()
+        .collect()
+}
+
+fn ancestors_of(
+    panel: &PanelState,
+    decorations: Decorations<'_>,
+) -> Vec<Ancestor> {
+    let Some((store, space)) = decorations else {
+        return Vec::new();
+    };
+    let reported = panel
+        .listings
+        .values()
+        .flatten()
+        .flat_map(|entry| badges_at(store, space, &entry.path));
+    by_owner(reported)
+        .into_values()
+        .map(Ancestor::new)
+        .collect()
+}
+
+fn by_owner(reported: impl Iterator<Item = Owned>) -> BTreeMap<String, Vec<Held>> {
+    reported.fold(BTreeMap::new(), |owners, (owner, held)| {
+        let mut owners = owners;
+        owners.entry(owner).or_default().push(held);
+        owners
+    })
+}
+
+fn badges_at(
+    store: &SlotStore,
+    space: &str,
+    path: &str,
+) -> Vec<Owned> {
+    let target = Target::new(TargetKind::File, path);
+    let decorations = store.items(space, &target, BADGES);
+    decorations
+        .chunk_by(|left, right| left.owner == right.owner)
+        .filter_map(|owned| {
+            let badges: Vec<Badge> = owned.iter().filter_map(badge_of).collect();
+            let owner = owned.first()?.owner.clone();
+            (!badges.is_empty()).then(|| (owner, (path.to_owned(), badges)))
+        })
+        .collect()
+}
+
+fn badge_of(decoration: &Decoration) -> Option<Badge> {
+    if decoration.kind != DecorationKind::Badge {
+        return None;
+    }
+    serde_json::from_value(decoration.data.clone()).ok()
 }
 
 fn level(
@@ -28,7 +107,7 @@ fn entry_rows(
     depth: u8,
 ) -> Vec<FileRow> {
     let expansion = expansion_of((panel, workspace), entry);
-    let mut rows = vec![row(entry, (expansion, depth), panel)];
+    let mut rows = vec![row(entry, (expansion, depth))];
     if entry.is_directory() && expansion == Expansion::Expanded {
         rows.extend(level(
             (panel, workspace),
@@ -52,14 +131,13 @@ fn expansion_of(
 fn row(
     entry: &FileEntry,
     (expansion, depth): (Expansion, u8),
-    panel: &PanelState,
 ) -> FileRow {
     FileRow {
         path: entry.path.clone(),
         name: entry.name.clone(),
         depth,
         kind: kind_of(entry, expansion),
-        status: status_of(entry, panel),
+        badges: Vec::new(),
     }
 }
 
@@ -73,34 +151,16 @@ fn kind_of(
     FileKind::File
 }
 
-fn status_of(
-    entry: &FileEntry,
-    panel: &PanelState,
-) -> GitStatus {
-    let (path, statuses) = (entry.path.as_str(), &panel.statuses);
-    if let Some(status) = statuses.get(path) {
-        return status;
-    }
-    if panel.ignores.ignores(path, entry.entry_kind()) {
-        return GitStatus::Ignored;
-    }
-    if entry.is_directory()
-        && let Some(status) = statuses.highest_beneath(path)
-    {
-        return status;
-    }
-    statuses.covering(path).unwrap_or(GitStatus::Clean)
-}
-
 #[cfg(test)]
 mod tests {
-    use indexmap::IndexMap;
-    use sidebar::{ChangedFile, Changes};
+    use serde_json::json;
+    use slotview::Tone;
 
     use super::*;
+    use crate::slots::SnapshotView;
 
     const W: &str = "w";
-    const CHAT: &str = "c";
+    const SPACE: &str = "s";
 
     fn entry(
         name: &str,
@@ -114,28 +174,9 @@ mod tests {
         }
     }
 
-    fn report(
-        panel: &mut PanelState,
-        reported: &[(&str, GitStatus)],
-    ) {
-        let files = reported
-            .iter()
-            .map(|(path, status)| ChangedFile {
-                path: (*path).into(),
-                status: *status,
-                ..ChangedFile::default()
-            })
-            .collect();
-        let working = Changes {
-            files,
-            ..Changes::default()
-        };
-        panel.change(CHAT, (working, Vec::new()));
-    }
-
     fn panel() -> PanelState {
         let mut panel = PanelState::default();
-        panel.follow(Some(CHAT.into()));
+        panel.follow(Some("c".into()));
         panel.listings.insert(
             String::new(),
             vec![
@@ -146,22 +187,58 @@ mod tests {
         panel
             .listings
             .insert("src".into(), vec![entry("m.rs", "src/m.rs", "file")]);
-        report(
-            &mut panel,
-            &[
-                ("a.txt", GitStatus::Untracked),
-                ("src", GitStatus::Untracked),
-            ],
-        );
+        panel.expansions.toggle(W, "src");
         panel
+    }
+
+    fn marked(text: &str) -> serde_json::Value {
+        json!({"kind": "badge", "data": {"text": text, "tone": "warning", "lead": false, "compact": false}})
+    }
+
+    fn dimmed() -> serde_json::Value {
+        json!({"kind": "badge", "data": {"tone": "muted", "lead": false, "compact": false}})
+    }
+
+    type Reported<'a> = &'a [(&'a str, &'a str, serde_json::Value)];
+
+    fn entry_json(reported: &(&str, &str, serde_json::Value)) -> serde_json::Value {
+        let (owner, path, item) = reported;
+        json!({
+            "owner": owner,
+            "targetKind": "file",
+            "targetId": path,
+            "surface": BADGES,
+            "items": [item],
+        })
+    }
+
+    fn slots(reported: Reported<'_>) -> SlotStore {
+        let entries: Vec<_> = reported.iter().map(entry_json).collect();
+        let snapshot: SnapshotView =
+            serde_json::from_value(json!({"revision": 1, "entries": entries})).unwrap();
+        let store = SlotStore::default();
+        store.open_space(SPACE);
+        store.load(SPACE, snapshot);
+        store
+    }
+
+    fn counts(
+        panel: &PanelState,
+        store: &SlotStore,
+    ) -> Vec<usize> {
+        of(panel, W, Some((store, SPACE)))
+            .iter()
+            .map(|row| row.badges.len())
+            .collect()
     }
 
     #[test]
     fn a_folded_directory_hides_its_children_and_an_unfolded_one_shows_them_deeper() {
         let mut panel = panel();
-        assert_eq!(of(&panel, W).len(), 2);
         panel.expansions.toggle(W, "src");
-        let rows = of(&panel, W);
+        assert_eq!(of(&panel, W, None).len(), 2);
+        panel.expansions.toggle(W, "src");
+        let rows = of(&panel, W, None);
         assert_eq!(
             rows.iter()
                 .map(|row| (row.path.as_str(), row.depth))
@@ -171,187 +248,63 @@ mod tests {
         assert_eq!(rows[0].kind, FileKind::Directory(Expansion::Expanded));
     }
 
-    fn reporting(reported: &[(&str, GitStatus)]) -> PanelState {
-        let mut panel = panel();
-        panel.expansions.toggle(W, "src");
-        report(&mut panel, reported);
-        panel
-    }
-
     #[test]
-    fn status_is_inherited_from_an_untracked_directory_and_a_parent_takes_its_highest_child() {
-        type Case = (&'static [(&'static str, GitStatus)], usize, GitStatus);
-        const CASES: &[Case] = &[
-            (&[("src", GitStatus::Untracked)], 1, GitStatus::Untracked),
-            (&[("src/m.rs", GitStatus::Added)], 0, GitStatus::Added),
+    fn rows_draw_their_own_badges_or_the_ones_inherited_by_the_ancestor_rule() {
+        type Case = (
+            &'static str,
+            Vec<(&'static str, serde_json::Value)>,
+            [usize; 3],
+        );
+        let cases: [Case; 3] = [
             (
-                &[
-                    ("src/m.rs", GitStatus::Untracked),
-                    ("src/n.rs", GitStatus::Deleted),
-                ],
-                0,
-                GitStatus::Deleted,
+                "own badges",
+                vec![("a.txt", marked("U")), ("src/m.rs", marked("M"))],
+                [0, 1, 1],
             ),
             (
-                &[
-                    ("src/m.rs", GitStatus::Renamed),
-                    ("src/n.rs", GitStatus::Added),
-                ],
-                0,
-                GitStatus::Renamed,
+                "an ignored directory covers what is beneath it",
+                vec![("src", dimmed())],
+                [1, 1, 0],
+            ),
+            (
+                "a directory reported whole covers what is beneath it",
+                vec![("src", marked("U"))],
+                [1, 1, 0],
             ),
         ];
-        for (reported, row, expected) in CASES {
-            let panel = reporting(reported);
-            assert_eq!(of(&panel, W)[*row].status, *expected, "{reported:?}");
+        for (name, reported, expected) in cases {
+            let reported: Vec<_> = reported
+                .into_iter()
+                .map(|(path, item)| ("git", path, item))
+                .collect();
+            assert_eq!(counts(&panel(), &slots(&reported)), expected, "{name}");
         }
     }
 
     #[test]
-    fn a_path_the_gitignore_hides_reads_as_ignored_unless_git_reports_it() {
-        let mut panel = panel();
-        panel.expansions.toggle(W, "src");
-        report(&mut panel, &[("a.txt", GitStatus::Untracked)]);
-        panel.ignores.learn("", "src/\na.txt");
-        let rows = of(&panel, W);
-        let statuses: Vec<_> = rows.iter().map(|row| row.status).collect();
+    fn a_row_inherits_the_ignored_badge_and_keeps_it_text_less() {
+        let store = slots(&[("git", "src", dimmed())]);
+        let rows = of(&panel(), W, Some((&store, SPACE)));
+        let inherited = &rows[1].badges;
+        assert_eq!(inherited.len(), 1);
         assert_eq!(
-            statuses,
-            [GitStatus::Ignored, GitStatus::Ignored, GitStatus::Untracked]
+            (inherited[0].text.as_deref(), inherited[0].tone),
+            (None, Tone::Muted)
         );
     }
 
-    fn reference_status(
-        row: &FileRow,
-        statuses: &IndexMap<String, GitStatus>,
-        panel: &PanelState,
-    ) -> GitStatus {
-        let path = row.path.as_str();
-        if let Some(status) = statuses.get(path) {
-            return *status;
-        }
-        let (directory, kind) = match row.kind {
-            FileKind::Directory(_) => (true, daemonapi::EntryKind::Folder),
-            FileKind::File => (false, daemonapi::EntryKind::File),
-        };
-        if panel.ignores.ignores(path, kind) {
-            return GitStatus::Ignored;
-        }
-        let inside = |changed: &str| directory && changed.starts_with(&format!("{path}/"));
-        let highest = statuses
-            .iter()
-            .filter(|(changed, _)| inside(changed))
-            .map(|(_, status)| *status)
-            .max_by_key(|status| status.priority());
-        if let Some(status) = highest {
-            return status;
-        }
-        statuses
-            .iter()
-            .find(|(changed, _)| path.starts_with(&format!("{changed}/")))
-            .map_or(GitStatus::Clean, |(_, status)| *status)
-    }
-
-    const DIRECTORIES: usize = 40;
-    const PER_DIRECTORY: usize = 49;
-    const REPORTS: usize = 2_000;
-    const SPREAD: [GitStatus; 8] = [
-        GitStatus::Untracked,
-        GitStatus::Added,
-        GitStatus::Renamed,
-        GitStatus::Modified,
-        GitStatus::StagedModified,
-        GitStatus::Deleted,
-        GitStatus::Clean,
-        GitStatus::Ignored,
-    ];
-
-    type Reports = Vec<(String, GitStatus)>;
-
-    fn files_in(
-        directory: &str,
-        prefix: &str,
-    ) -> Vec<FileEntry> {
-        (0..PER_DIRECTORY)
-            .map(|file| {
-                let name = format!("{prefix}{file:02}");
-                entry(&name, &format!("{directory}/{name}"), "file")
-            })
-            .collect()
-    }
-
-    fn crowd(panel: &mut PanelState) {
-        let directories: Vec<_> = (0..DIRECTORIES).map(|nth| format!("d{nth:02}")).collect();
-        let tops = directories
-            .iter()
-            .map(|path| entry(path, path, "directory"))
-            .collect();
-        panel.listings.insert(String::new(), tops);
-        for directory in &directories {
-            panel.expansions.toggle(W, directory);
-            panel
-                .listings
-                .insert(directory.clone(), files_in(directory, "f"));
-        }
-        let first = &directories[0];
-        let nested = format!("{first}/sub");
-        if let Some(inside) = panel.listings.get_mut(first) {
-            inside.push(entry("sub", &nested, "directory"));
-        }
-        panel
-            .listings
-            .insert(nested.clone(), files_in(&nested, "g"));
-        panel.expansions.toggle(W, &nested);
-        panel.ignores.learn("", "d07/\nd11/f0*\n*.keep");
-    }
-
-    fn crowded_reports() -> Reports {
-        let mut reported: Reports = (0..REPORTS)
-            .map(|nth| {
-                let (directory, file) = (nth * 7 % DIRECTORIES, nth * 13 % (PER_DIRECTORY + 3));
-                let path = match nth % 9 {
-                    0 => format!("d{directory:02}"),
-                    1 => format!("d{directory:02}/sub"),
-                    2 => format!("d{directory:02}/gone{nth}"),
-                    _ => format!("d{directory:02}/f{file:02}"),
-                };
-                (path, SPREAD[nth * 5 % SPREAD.len()])
-            })
-            .collect();
-        reported.sort_by(|left, right| left.0.cmp(&right.0));
-        reported.dedup_by(|later, earlier| later.0 == earlier.0);
-        let third = reported.len() / 3;
-        reported.rotate_left(third);
-        reported
-    }
-
-    fn crowded() -> (PanelState, Reports) {
-        let mut panel = PanelState::default();
-        panel.follow(Some(CHAT.into()));
-        crowd(&mut panel);
-        let reported = crowded_reports();
-        let borrowed: Vec<_> = reported
-            .iter()
-            .map(|(path, status)| (path.as_str(), *status))
-            .collect();
-        report(&mut panel, &borrowed);
-        (panel, reported)
-    }
-
     #[test]
-    fn two_thousand_reports_over_two_thousand_entries_read_as_the_scan_over_every_report() {
-        let (panel, reported) = crowded();
-        let statuses: IndexMap<String, GitStatus> = reported.into_iter().collect();
-        let rows = of(&panel, W);
-        assert!(rows.len() >= DIRECTORIES * (PER_DIRECTORY + 1));
-        for row in &rows {
-            let expected = reference_status(row, &statuses, &panel);
-            assert_eq!(row.status, expected, "{}", row.path);
-        }
-        let shown = SPREAD
-            .iter()
-            .filter(|status| rows.iter().any(|row| row.status == **status))
-            .count();
-        assert!(shown >= 6, "the fixture must exercise the roll-ups");
+    fn each_extension_is_resolved_on_its_own_and_with_no_owner_nothing_is_drawn() {
+        let store = slots(&[
+            ("git", "src", dimmed()),
+            ("other", "src", marked("X")),
+            ("other", "a.txt", marked("Y")),
+        ]);
+        let drawn = counts(&panel(), &store);
+        assert_eq!(drawn, [2, 2, 1]);
+        let none = of(&panel(), W, None);
+        assert!(none.iter().all(|row| row.badges.is_empty()));
+        let other_space = of(&panel(), W, Some((&store, "elsewhere")));
+        assert!(other_space.iter().all(|row| row.badges.is_empty()));
     }
 }

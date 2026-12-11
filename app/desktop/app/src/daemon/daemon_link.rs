@@ -70,7 +70,7 @@ impl DaemonLink {
         runtime.block_on(launch::try_launch(options, &state, &sender));
         let (transport, daemon, registry, tokens) =
             runtime.block_on(build_transport(options, locator))?;
-        let desk = host_desk(options, &registry, tokens)?;
+        let desk = host_desk(options, (&registry, tokens), &transport)?;
         Ok(Self {
             runtime,
             options: options.clone(),
@@ -121,14 +121,17 @@ impl DaemonLink {
 
 fn host_desk(
     options: &AppOptions,
-    registry: &Arc<HostRegistry>,
-    tokens: Arc<dyn TokenStore>,
+    (registry, tokens): (&Arc<HostRegistry>, Arc<dyn TokenStore>),
+    transport: &Arc<dyn DaemonTransport>,
 ) -> Result<store::HostDesk> {
     let notes = store::HostNotes::open(options.state_dir().join("host-notes.json"))
         .map_err(|e| Error::Daemon(e.to_string()))?;
     Ok(store::HostDesk {
         book: Arc::new(TransportBook::new(Arc::clone(registry), tokens)),
         notes: Arc::new(notes),
+        extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::clone(
+            transport,
+        ))),
     })
 }
 

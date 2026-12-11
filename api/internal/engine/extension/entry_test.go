@@ -349,6 +349,15 @@ func (store) Delete(
 
 type storeTx struct{ store }
 
+func (storeTx) FindAll(
+	_ context.Context,
+) (
+	[]extension.Entry,
+	error,
+) {
+	return nil, nil
+}
+
 func (storeTx) Native() any {
 	return nil
 }

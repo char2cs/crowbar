@@ -94,6 +94,15 @@ func (t memoryTx) Delete(
 	return nil
 }
 
+func (t memoryTx) FindAll(
+	_ context.Context,
+) (
+	[]grant.Book,
+	error,
+) {
+	return slices.Collect(maps.Values(t.memory.items)), nil
+}
+
 func (t memoryTx) Native() any {
 	return nil
 }

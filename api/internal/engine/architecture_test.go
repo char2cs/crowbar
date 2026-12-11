@@ -51,8 +51,8 @@ func TestEngines_DoNotCrossImport(t *testing.T) {
 	}
 }
 
-func TestEngines_DoNotImportTheEventStoreAdapter(t *testing.T) {
-	const forbidden = "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
+func TestEngines_DoNotImportAnyAdapter(t *testing.T) {
+	const forbidden = "github.com/char2cs/crowbar/api/internal/adapter"
 
 	root, err := filepath.Abs(".")
 	if err != nil {
@@ -63,7 +63,7 @@ func TestEngines_DoNotImportTheEventStoreAdapter(t *testing.T) {
 		for _, imp := range pkg.Imports {
 			if imp == forbidden || strings.HasPrefix(imp, forbidden+"/") {
 				rel, _ := filepath.Rel(root, dir)
-				t.Errorf("engine/%s imports %s — the engine declares the port, the app builds the instance",
+				t.Errorf("engine/%s imports %s — the engine declares the port, the adapter supplies the instance",
 					rel, imp)
 			}
 		}
@@ -80,10 +80,9 @@ func walkGoPackages(t *testing.T, root string, fn func(string, *build.Package)) 
 			return nil
 		}
 		pkg, perr := build.ImportDir(path, 0)
-		if perr != nil {
-			return nil // no buildable Go files in this directory
+		if perr == nil {
+			fn(path, pkg)
 		}
-		fn(path, pkg)
 		return nil
 	})
 	if err != nil {

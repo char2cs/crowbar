@@ -1,15 +1,17 @@
-use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
-use protocol::ExtensionId;
+use protocol::{DaemonTransport, ExtensionId, HostId};
 
-use crate::catalog::pages::bundle_source::BundleSource;
+use crate::catalog::pages::bundle_cache::BundleCache;
+use crate::catalog::pages::remote_bundle::{Fetched, RemoteBundle};
+use crate::catalog::pages::ui_digests::UiDigests;
 
-type Sources = Arc<RwLock<HashMap<ExtensionId, Arc<dyn BundleSource>>>>;
+type Owner = (HostId, ExtensionId);
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ExtensionBundles {
-    sources: Sources,
+    digests: Arc<dyn UiDigests>,
+    cache: BundleCache,
 }
 
 impl std::fmt::Debug for ExtensionBundles {
@@ -22,67 +24,148 @@ impl std::fmt::Debug for ExtensionBundles {
 }
 
 impl ExtensionBundles {
-    pub fn insert(
-        &self,
-        extension: ExtensionId,
-        source: Arc<dyn BundleSource>,
-    ) {
-        self.sources
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(extension, source);
+    pub fn new(digests: Arc<dyn UiDigests>) -> Self {
+        Self {
+            digests,
+            cache: BundleCache::default(),
+        }
     }
 
-    pub fn remove(
+    pub(crate) fn read(
         &self,
-        extension: &ExtensionId,
+        transport: &Arc<dyn DaemonTransport>,
+        (owner, path): (Owner, String),
+        respond: Fetched,
     ) {
-        self.sources
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(extension);
-    }
-
-    #[must_use]
-    pub fn get(
-        &self,
-        extension: &ExtensionId,
-    ) -> Option<Arc<dyn BundleSource>> {
-        self.sources
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(extension)
-            .cloned()
+        let remote = RemoteBundle::new(Arc::clone(transport), self.cache.clone());
+        let (host, extension) = owner.clone();
+        self.digests.digest(
+            owner,
+            Box::new(move |digest| match digest {
+                Ok(Some(digest)) => remote.fetch((host, extension, digest), path, respond),
+                Ok(None) => respond(Ok(None)),
+                Err(error) => respond(Err(error)),
+            }),
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    use std::sync::mpsc;
+
+    use protocol::{DaemonRequest, DaemonResponse, Error, RelayEndpoint, RelayScope, Responder};
+    use sha2::{Digest, Sha256};
+
     use super::*;
     use crate::catalog::pages::bundle_asset::BundleAsset;
+    use crate::catalog::pages::ui_digests::Found;
 
-    struct One;
+    const BODY: &[u8] = b"<p>review</p>";
+    const DOWN: &str = "unreachable";
 
-    impl BundleSource for One {
-        fn read(
+    struct Engines {
+        seen: Mutex<Vec<String>>,
+    }
+
+    impl DaemonTransport for Engines {
+        fn request(
             &self,
-            _path: &str,
-        ) -> Option<BundleAsset> {
-            None
+            request: DaemonRequest,
+            respond: Responder,
+        ) {
+            self.seen.lock().unwrap().push(request.host().to_string());
+            let etag = format!("\"{:x}\"", Sha256::digest(BODY));
+            respond(Ok(DaemonResponse::new(
+                200,
+                vec![("etag".to_owned(), etag)],
+                BODY.to_vec(),
+            )));
+        }
+
+        fn relay_endpoint(
+            &self,
+            _scope: &RelayScope,
+        ) -> protocol::Result<RelayEndpoint> {
+            Err(Error::Timeout)
         }
     }
 
-    #[test]
-    fn insert_get_remove() {
-        let bundles = ExtensionBundles::default();
-        let git = ExtensionId::new("git").unwrap();
-        assert!(bundles.get(&git).is_none(), "empty");
-        bundles.insert(git.clone(), Arc::new(One));
-        assert!(
-            bundles.clone().get(&git).is_some(),
-            "inserted, visible through a clone"
+    struct Recorded(Mutex<HashMap<Owner, String>>);
+
+    impl UiDigests for Recorded {
+        fn digest(
+            &self,
+            owner: Owner,
+            found: Found,
+        ) {
+            match self.0.lock().unwrap().get(&owner) {
+                Some(digest) if digest == DOWN => found(Err(Error::Timeout)),
+                digest => found(Ok(digest.cloned())),
+            }
+        }
+    }
+
+    fn owner(host: &str) -> Owner {
+        (HostId::new(host).unwrap(), ExtensionId::new("git").unwrap())
+    }
+
+    fn read(
+        bundles: &ExtensionBundles,
+        transport: &Arc<dyn DaemonTransport>,
+        host: &str,
+    ) -> Option<BundleAsset> {
+        asked(bundles, transport, host).unwrap()
+    }
+
+    fn asked(
+        bundles: &ExtensionBundles,
+        transport: &Arc<dyn DaemonTransport>,
+        host: &str,
+    ) -> protocol::Result<Option<BundleAsset>> {
+        let (sender, receiver) = mpsc::channel();
+        bundles.read(
+            transport,
+            (owner(host), "index.html".into()),
+            Box::new(move |result| sender.send(result).unwrap()),
         );
-        bundles.remove(&git);
-        assert!(bundles.get(&git).is_none(), "removed");
+        receiver.recv().unwrap()
+    }
+
+    #[test]
+    fn only_a_recorded_extension_on_its_own_host_has_a_bundle_and_an_unreachable_one_errors() {
+        let engines = Arc::new(Engines {
+            seen: Mutex::new(Vec::new()),
+        });
+        let transport = Arc::clone(&engines) as Arc<dyn DaemonTransport>;
+        let recorded = Arc::new(Recorded(Mutex::new(HashMap::new())));
+        let bundles = ExtensionBundles::new(Arc::clone(&recorded) as Arc<dyn UiDigests>);
+        assert!(read(&bundles, &transport, "a").is_none(), "unrecorded");
+        recorded.0.lock().unwrap().insert(owner("a"), "d1".into());
+        assert_eq!(read(&bundles, &transport, "a").unwrap().bytes, BODY);
+        assert!(read(&bundles, &transport, "b").is_none(), "another host");
+        recorded.0.lock().unwrap().clear();
+        assert!(read(&bundles, &transport, "a").is_none(), "forgotten");
+        recorded.0.lock().unwrap().insert(owner("c"), DOWN.into());
+        let unreachable = asked(&bundles, &transport, "c");
+        assert!(matches!(unreachable, Err(Error::Timeout)), "unreachable");
+        assert_eq!(*engines.seen.lock().unwrap(), ["a"], "only host a asked");
+    }
+
+    #[test]
+    fn a_host_with_nothing_recorded_serves_no_bundle() {
+        let transport = Arc::new(Engines {
+            seen: Mutex::new(Vec::new()),
+        }) as Arc<dyn DaemonTransport>;
+        assert!(
+            read(
+                &crate::test_support::no_extension_bundles(),
+                &transport,
+                "a"
+            )
+            .is_none()
+        );
     }
 }

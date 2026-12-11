@@ -28,9 +28,7 @@ fn entry(
 pub(crate) fn filter_menu(view: &FileTreeView) -> Vec<MenuEntry> {
     vec![
         entry("Hidden Files", (view, FileTreeFlag::Hidden)),
-        entry("Gitignored Files", (view, FileTreeFlag::Gitignored)),
-        MenuEntry::Separator,
-        entry("Git Status", (view, FileTreeFlag::GitStatus)),
+        entry("Ignored Files", (view, FileTreeFlag::Gitignored)),
     ]
 }
 
@@ -60,7 +58,7 @@ mod tests {
         let mut view = FileTreeView::default();
         view.shown.remove(&FileTreeFlag::Gitignored);
         let entries = filter_menu(&view);
-        assert_eq!(entries.len(), 4);
+        assert_eq!(entries.len(), 2);
         assert_eq!(
             sends(&entries, 0),
             Some((FileTreeFlag::Hidden, false, Some(Check::On)))
@@ -68,11 +66,6 @@ mod tests {
         assert_eq!(
             sends(&entries, 1),
             Some((FileTreeFlag::Gitignored, true, Some(Check::Off)))
-        );
-        assert_eq!(entries[2], MenuEntry::Separator);
-        assert_eq!(
-            sends(&entries, 3),
-            Some((FileTreeFlag::GitStatus, false, Some(Check::On)))
         );
     }
 }

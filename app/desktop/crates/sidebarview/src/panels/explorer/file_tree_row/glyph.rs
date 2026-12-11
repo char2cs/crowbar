@@ -96,7 +96,7 @@ mod tests {
             name: name.to_owned(),
             depth: 0,
             kind,
-            status: sidebar::GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         }
     }
