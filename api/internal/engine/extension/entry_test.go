@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"encoding/json"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -204,9 +205,12 @@ func (operationCancel) Cancelled(
 	return false, nil
 }
 
-type operationFinisher struct{}
+type operationFinisher struct {
+	mu     sync.Mutex
+	failed map[string]string
+}
 
-func (operationFinisher) Succeed(
+func (*operationFinisher) Succeed(
 	_ context.Context,
 	_ string,
 	_ string,
@@ -214,12 +218,23 @@ func (operationFinisher) Succeed(
 	return nil
 }
 
-func (operationFinisher) Fail(
+func (f *operationFinisher) Fail(
 	_ context.Context,
-	_ string,
-	_ string,
+	id string,
+	reason string,
 ) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failed[id] = reason
 	return nil
+}
+
+func (f *operationFinisher) reasonOf(
+	id string,
+) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.failed[id]
 }
 
 type operationLease struct{}
@@ -253,7 +268,7 @@ func (operationStarter) Start(
 	string,
 	error,
 ) {
-	return "", nil
+	return "op-1", nil
 }
 
 type pathAllocator struct{}
@@ -428,7 +443,7 @@ var (
 	_ port.IconStore                            = iconStore{}
 	_ port.IgnoreSetter                         = ignoreSetter{}
 	_ port.OperationCancel                      = operationCancel{}
-	_ port.OperationFinisher                    = operationFinisher{}
+	_ port.OperationFinisher                    = (*operationFinisher)(nil)
 	_ port.OperationLease                       = operationLease{}
 	_ port.OperationStarter                     = operationStarter{}
 	_ port.PathAllocator                        = pathAllocator{}

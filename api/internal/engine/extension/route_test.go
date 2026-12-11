@@ -1,0 +1,103 @@
+package extension
+
+import (
+	"context"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+type echoInstance struct {
+	mu    *sync.Mutex
+	calls *[]string
+}
+
+func (i echoInstance) Call(
+	_ context.Context,
+	export string,
+	_ ...any,
+) (
+	[]any,
+	error,
+) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	*i.calls = append(*i.calls, export)
+	return []any{export}, nil
+}
+
+func (echoInstance) Usage() runtime.Usage {
+	return runtime.Usage{Held: true, Memory: 512}
+}
+
+func (echoInstance) Close(
+	_ context.Context,
+) error {
+	return nil
+}
+
+type echoOpener struct {
+	instance echoInstance
+}
+
+func (o echoOpener) Open(
+	_ context.Context,
+) (
+	pool.Instance,
+	error,
+) {
+	return o.instance, nil
+}
+
+type silentReporter struct{}
+
+func (silentReporter) Report(
+	_ context.Context,
+	_ error,
+) {
+}
+
+func newEchoPool() (
+	instances *pool.Pool,
+	calls *[]string,
+) {
+	calls = &[]string{}
+	opener := echoOpener{instance: echoInstance{mu: &sync.Mutex{}, calls: calls}}
+	return pool.New(opener, newWallClock(), silentReporter{}), calls
+}
+
+func TestRoutes(t *testing.T) {
+	tests := []struct {
+		name string
+		via  route
+	}{
+		{"call on the user lane", callRoute(pool.User)},
+		{"call on the slot lane", callRoute(pool.Slot)},
+		{"serve on the background lane", serveRoute(pool.Background)},
+		{"coalesced background call", coalesceRoute("folder-1")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			instances, calls := newEchoPool()
+			closeAfter(t, instances)
+
+			results, err := tt.via(context.Background(), instances, "action", nil)
+
+			require.NoError(t, err)
+			require.Equal(t, []any{"action"}, results)
+			require.Equal(t, []string{"action"}, *calls)
+		})
+	}
+}
+
+func closeAfter(
+	t *testing.T,
+	instances *pool.Pool,
+) {
+	t.Helper()
+	t.Cleanup(func() { require.NoError(t, instances.Close(context.Background())) })
+}

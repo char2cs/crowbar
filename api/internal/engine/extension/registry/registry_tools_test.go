@@ -29,7 +29,7 @@ func TestToolsFollowEnablement(t *testing.T) {
 	require.NoError(t, e.registry.Enable(ctx, gitID))
 	assert.Len(t, e.registry.Tools(gitID), 8)
 
-	require.NoError(t, e.registry.Remove(ctx, gitID))
+	require.NoError(t, e.registry.Disable(ctx, gitID))
 	assert.Empty(t, e.registry.Tools(gitID))
 }
 

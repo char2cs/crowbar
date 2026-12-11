@@ -47,3 +47,18 @@ func TestVersions_UnknownExtension(t *testing.T) {
 	require.ErrorIs(t, stage.Rollback("absent"), model.ErrNotFound)
 	require.ErrorIs(t, stage.Settle("absent"), model.ErrNotFound)
 }
+
+func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
+	ctx := context.Background()
+	stage, home := newUnpacker(t, &fakeCompiler{})
+	_, err := stage.Install(ctx, write(t, good("1.0.0").build(t)))
+	require.NoError(t, err)
+	_, err = stage.Install(ctx, write(t, good("2.0.0").build(t)))
+	require.NoError(t, err)
+
+	require.NoError(t, stage.Remove("demo"))
+
+	require.NoDirExists(t, filepath.Join(home, "demo"))
+	_, err = stage.Current("demo")
+	require.ErrorIs(t, err, model.ErrNotFound)
+}

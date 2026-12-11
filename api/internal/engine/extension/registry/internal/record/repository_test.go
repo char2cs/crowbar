@@ -181,6 +181,20 @@ func TestRepository_RemoveDeletesAndAnnounces(t *testing.T) {
 	assert.Len(t, backend.facts, 2)
 }
 
+func TestRepository_RemoveRefusesWhatIsOn(t *testing.T) {
+	backend := newBackend()
+	repo := repositoryOn(backend)
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	require.NoError(t, repo.Change(t.Context(), "quill", (*record.Record).Enable))
+
+	err := repo.Remove(t.Context(), "quill")
+
+	require.ErrorIs(t, err, record.ErrStillOn)
+	found, findErr := repo.Find(t.Context(), "quill")
+	require.NoError(t, findErr)
+	assert.NotNil(t, found)
+}
+
 func TestRepository_EveryWriteIsAllOrNothing(t *testing.T) {
 	steps := []struct {
 		name   string
