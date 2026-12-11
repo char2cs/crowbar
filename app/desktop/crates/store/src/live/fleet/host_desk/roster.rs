@@ -168,7 +168,7 @@ mod tests {
             name: "Lab".into(),
             endpoint: Some("box:3737".into()),
         };
-        fleet.follow(spec).unwrap();
+        fleet.follow(spec, &desk.extensions).unwrap();
         let told = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&told);
         let outcome: OutcomeSink = Arc::new(move |outcome| sink.lock().unwrap().push(outcome));

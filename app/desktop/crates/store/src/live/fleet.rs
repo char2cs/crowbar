@@ -20,6 +20,7 @@ use tokio::runtime::Handle;
 use tokio::sync::{Notify, mpsc};
 
 use crate::error::{Error, Result};
+use crate::extensions::HostExtensionSet;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::HostStream;
 use crate::live::fleet::member::Member;
@@ -105,13 +106,14 @@ impl Fleet {
     pub(crate) fn follow(
         &self,
         spec: HostSpec,
+        extensions: &HostExtensionSet,
     ) -> Result<()> {
         if self.held().contains_key(&spec.id) {
             return Err(Error::Stream(format!("{} is already followed", spec.id)));
         }
         let (spec, dial) = relay_for(&self.transport, spec)
             .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
-        let slot = slot_for(&self.transport, spec)
+        let slot = slot_for((&self.transport, extensions), spec)
             .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
         let followed = (slot.spec.id.clone(), slot.client.clone());
         self.hub.edit(|state| state.add_host(slot));
@@ -157,7 +159,7 @@ impl Fleet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::state;
+    use crate::test_support::{FakeDaemon, state};
 
     fn fleet() -> (Arc<Fleet>, Arc<Hub>) {
         let (state, daemon) = state();
@@ -190,11 +192,18 @@ mod tests {
     #[tokio::test]
     async fn a_followed_host_joins_the_hub_once_and_a_forgotten_one_leaves_it() {
         let (fleet, hub) = fleet();
-        fleet.follow(spec("lab")).unwrap();
+        let extensions = HostExtensionSet::new(FakeDaemon::shared());
+        fleet.follow(spec("lab"), &extensions).unwrap();
         assert_eq!(hosts_of(&hub), ["local", "lab"]);
         assert_eq!(fleet.len(), 1);
-        assert!(fleet.follow(spec("lab")).is_err(), "twice is refused");
-        assert!(fleet.follow(spec("Bad Id")).is_err(), "an unaddressable id");
+        assert!(
+            fleet.follow(spec("lab"), &extensions).is_err(),
+            "twice is refused"
+        );
+        assert!(
+            fleet.follow(spec("Bad Id"), &extensions).is_err(),
+            "an unaddressable id"
+        );
         fleet.forget("lab");
         assert_eq!(hosts_of(&hub), ["local"]);
         assert_eq!(fleet.len(), 0);

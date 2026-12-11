@@ -68,7 +68,7 @@ mod tests {
             name: "box".into(),
             endpoint: Some("box:3737".into()),
         };
-        let mut slot = HostSlot::new(spec, client);
+        let mut slot = crate::test_support::slot_on(spec, client);
         slot.link = LinkState::Down;
         slot
     }

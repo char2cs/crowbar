@@ -12,7 +12,7 @@ mod slow_daemon;
 pub(crate) use daemonapi::FakeDaemon;
 pub(crate) use fake_book::{CLIENT, FakeBook, PRINT, desk, desk_on, fleet_and_desk};
 pub(crate) use fake_files::{FakeFiles, notes};
-pub(crate) use fixture::{frames, local, quiet, state, state_on, store_of};
+pub(crate) use fixture::{frames, local, quiet, slot_on, state, state_on, store_of};
 pub(crate) use followed_commands::followed_commands;
 pub(crate) use local_store::{local_store, local_store_on};
 pub(crate) use paired_store::{paired_store, paired_store_on};
