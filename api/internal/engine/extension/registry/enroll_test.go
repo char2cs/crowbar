@@ -92,6 +92,15 @@ type shelfTx struct {
 
 func (shelfTx) Native() any { return nil }
 
+func (t shelfTx) FindAll(
+	_ context.Context,
+) (
+	[]registry.Book,
+	error,
+) {
+	return slices.Collect(maps.Values(t.items)), nil
+}
+
 type pack struct {
 	manifests map[string][]byte
 	version   string

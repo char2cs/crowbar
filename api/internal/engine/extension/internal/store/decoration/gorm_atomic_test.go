@@ -54,6 +54,17 @@ func (t revisionTx) Native() any { return t.db }
 
 type foreignTx struct{ revisionTx }
 
+func (t revisionTx) FindAll(
+	_ context.Context,
+) (
+	[]decoration.RevisionRecord,
+	error,
+) {
+	var records []decoration.RevisionRecord
+	err := t.db.Find(&records).Error
+	return records, err
+}
+
 func (foreignTx) Native() any { return "not a gorm handle" }
 
 type gormTransactions struct {

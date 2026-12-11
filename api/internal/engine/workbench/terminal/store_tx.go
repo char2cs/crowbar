@@ -1,5 +1,6 @@
 package terminal
 
-type StoreTx[T any] interface {
+type StoreTx[T any] = interface {
 	StoreRows[T]
+	Native() any
 }

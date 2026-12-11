@@ -19,20 +19,33 @@ import (
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookserver"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
 
 var (
-	_ busport.Log             = (*buslog.Log)(nil)
-	_ busport.DeadLetters     = (*buslog.Log)(nil)
-	_ busport.DeadLetterCount = (*buslog.Log)(nil)
-	_ busport.Source          = (*outbox.Outbox)(nil)
+	_ busport.Log                                                 = (*buslog.Log)(nil)
+	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
+	_ busport.DeadLetterCount                                     = (*buslog.Log)(nil)
+	_ busport.Source                                              = (*outbox.Outbox)(nil)
+	_ registry.Store                                              = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
+	_ registry.GrantStore                                         = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
+	_ extensionport.StoreAtomic[extension.RevisionRecord, string] = adapterstore.Store[extension.RevisionRecord, string](nil)
+	_ agentport.StoreAtomic[domain.Project, string]               = adapterstore.Store[domain.Project, string](nil)
+	_ agentport.Store[domain.Project, string]                     = adapterstore.Store[domain.Project, string](nil)
+	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
 )
 
 func TestNew_BootsFullStack(t *testing.T) {
