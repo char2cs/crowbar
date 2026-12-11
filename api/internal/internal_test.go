@@ -19,20 +19,29 @@ import (
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	reposetting "github.com/char2cs/crowbar/api/internal/app/repository/setting"
+	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookserver"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	extport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
 
 var (
-	_ busport.Log             = (*buslog.Log)(nil)
-	_ busport.DeadLetters     = (*buslog.Log)(nil)
-	_ busport.DeadLetterCount = (*buslog.Log)(nil)
-	_ busport.Source          = (*outbox.Outbox)(nil)
+	_ busport.Log                   = (*buslog.Log)(nil)
+	_ busport.DeadLetters           = (*buslog.Log)(nil)
+	_ busport.DeadLetterCount       = (*buslog.Log)(nil)
+	_ busport.Source                = (*outbox.Outbox)(nil)
+	_ busport.Spaces                = (*repospace.Opener)(nil)
+	_ extport.SettingReader         = (*reposetting.ExtensionSettings)(nil)
+	_ extensionlife.CommandSettings = (*reposetting.Values)(nil)
+	_ usesetting.Store              = (*reposetting.Values)(nil)
 )
 
 func TestNew_BootsFullStack(t *testing.T) {

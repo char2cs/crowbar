@@ -18,12 +18,13 @@ func New(
 	creator Creator,
 	editor Editor,
 	icons Icons,
+	opener *Opener,
 	err error,
 ) {
 	rows, err := store.New(ctx, db)
 	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("space repository: %w", err)
+		return nil, nil, nil, nil, nil, fmt.Errorf("space repository: %w", err)
 	}
 	repo := spaces{store: rows, commands: command.New(rows)}
-	return repo, repo, repo, repo, nil
+	return repo, repo, repo, repo, &Opener{store: rows}, nil
 }

@@ -31,17 +31,17 @@ type emitted struct {
 func newRepos(
 	t *testing.T,
 ) (
-	reader setting.Reader,
-	writer setting.Writer,
+	settings *setting.Values,
+	extension *setting.ExtensionSettings,
 	db *gorm.DB,
 ) {
 	t.Helper()
 	var err error
 	db, err = sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	reader, writer, err = setting.New(context.Background(), db)
+	settings, extension, err = setting.New(context.Background(), db)
 	require.NoError(t, err)
-	return reader, writer, db
+	return settings, extension, db
 }
 
 func value(
@@ -91,11 +91,11 @@ func TestSetThenGet(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			reader, writer, _ := newRepos(t)
+			repo, _, _ := newRepos(t)
 			ctx := context.Background()
-			writeAll(t, writer, tc.write)
+			writeAll(t, repo, tc.write)
 
-			got, err := reader.Get(ctx, domainsetting.Key(tc.key), tc.space)
+			got, err := repo.Get(ctx, domainsetting.Key(tc.key), tc.space)
 
 			require.NoError(t, err)
 			assertValue(t, tc.want, got)
@@ -106,7 +106,7 @@ func TestSetThenGet(t *testing.T) {
 func TestSetEmitsSettingChangedWithValue(t *testing.T) {
 	t.Parallel()
 
-	_, writer, db := newRepos(t)
+	writer, _, db := newRepos(t)
 	ctx := context.Background()
 
 	require.NoError(t, writer.Set(ctx, value("git.a", "s1", "on")))
@@ -124,7 +124,7 @@ func TestSetEmitsSettingChangedWithValue(t *testing.T) {
 func TestSetEmitsNothingWhenValueUnchanged(t *testing.T) {
 	t.Parallel()
 
-	_, writer, db := newRepos(t)
+	writer, _, db := newRepos(t)
 	ctx := context.Background()
 	require.NoError(t, writer.Set(ctx, value("git.a", "", "1")))
 	require.NoError(t, writer.Set(ctx, value("git.a", "", "1")))
@@ -140,9 +140,9 @@ func TestSetEmitsNothingWhenValueUnchanged(t *testing.T) {
 func TestListByPrefix(t *testing.T) {
 	t.Parallel()
 
-	reader, writer, _ := newRepos(t)
+	repo, _, _ := newRepos(t)
 	ctx := context.Background()
-	writeAll(t, writer, []domainsetting.Value{
+	writeAll(t, repo, []domainsetting.Value{
 		value("git.b", "", "1"),
 		value("git.a", "s1", "2"),
 		value("git.a", "", "3"),
@@ -161,7 +161,7 @@ func TestListByPrefix(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := reader.ListByPrefix(ctx, tc.id)
+			got, err := repo.ListByPrefix(ctx, tc.id)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, raws(got))
@@ -172,17 +172,17 @@ func TestListByPrefix(t *testing.T) {
 func TestDeleteRemovesEveryScopeOfKeyOnly(t *testing.T) {
 	t.Parallel()
 
-	reader, writer, _ := newRepos(t)
+	repo, _, _ := newRepos(t)
 	ctx := context.Background()
-	writeAll(t, writer, []domainsetting.Value{
+	writeAll(t, repo, []domainsetting.Value{
 		value("git.a", "", "1"),
 		value("git.a", "s1", "2"),
 		value("git.b", "", "3"),
 	})
 
-	require.NoError(t, writer.Delete(ctx, "git.a"))
+	require.NoError(t, repo.Delete(ctx, "git.a"))
 
-	left, err := reader.ListByPrefix(ctx, "git")
+	left, err := repo.ListByPrefix(ctx, "git")
 	require.NoError(t, err)
 	require.Len(t, left, 1)
 	assert.Equal(t, domainsetting.Key("git.b"), left[0].Key)
@@ -191,7 +191,7 @@ func TestDeleteRemovesEveryScopeOfKeyOnly(t *testing.T) {
 func TestDeleteMissingKeyIsNoop(t *testing.T) {
 	t.Parallel()
 
-	_, writer, _ := newRepos(t)
+	writer, _, _ := newRepos(t)
 
 	require.NoError(t, writer.Delete(context.Background(), "git.a"))
 }
@@ -200,12 +200,12 @@ func ptr(s string) *string { return &s }
 
 func writeAll(
 	t *testing.T,
-	writer setting.Writer,
+	repo *setting.Values,
 	values []domainsetting.Value,
 ) {
 	t.Helper()
 	for _, v := range values {
-		require.NoError(t, writer.Set(context.Background(), v))
+		require.NoError(t, repo.Set(context.Background(), v))
 	}
 }
 

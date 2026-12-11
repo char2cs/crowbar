@@ -12,14 +12,13 @@ func New(
 	ctx context.Context,
 	db *gorm.DB,
 ) (
-	reader Reader,
-	writer Writer,
+	values *Values,
+	extension *ExtensionSettings,
 	err error,
 ) {
 	rows, err := store.New(ctx, db)
 	if err != nil {
 		return nil, nil, err
 	}
-	repo := settings{rows: rows}
-	return repo, repo, nil
+	return &Values{rows: rows}, &ExtensionSettings{rows: rows}, nil
 }
