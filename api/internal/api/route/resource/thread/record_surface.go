@@ -1,7 +1,6 @@
 package thread
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -14,31 +13,31 @@ func switchTerminal(
 	reads usecase.Reads,
 	surface usecase.Surface,
 ) gin.HandlerFunc {
-	return switchSurface(reads, surface.SwitchToTerminal)
+	return func(c *gin.Context) {
+		if !inSpace(c, reads) {
+			return
+		}
+		sessionID, err := surface.SwitchToTerminal(c.Request.Context(), c.Param(threadParam))
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteMutationOK(c, http.StatusOK, sessionID)
+	}
 }
 
 func switchNative(
 	reads usecase.Reads,
 	surface usecase.Surface,
 ) gin.HandlerFunc {
-	return switchSurface(reads, surface.SwitchToNative)
-}
-
-func switchSurface(
-	reads usecase.Reads,
-	apply func(context.Context, string) error,
-) (
-	handler gin.HandlerFunc,
-) {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {
 			return
 		}
-		id := c.Param(threadParam)
-		if err := apply(c.Request.Context(), id); err != nil {
+		if err := surface.SwitchToNative(c.Request.Context(), c.Param(threadParam)); err != nil {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteMutationOK(c, http.StatusOK, id)
+		response.WriteNoContent(c)
 	}
 }

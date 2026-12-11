@@ -16,7 +16,7 @@ func TestSwitchSurface(t *testing.T) {
 		wantSurface string
 	}{
 		{"switches to the terminal", "/switch-to-terminal", nil, http.StatusOK, surfaceTerminal},
-		{"switches to the native chat", "/switch-to-native", nil, http.StatusOK, surfaceChat},
+		{"switches to the native chat", "/switch-to-native", nil, http.StatusNoContent, surfaceChat},
 		{"terminal failure is reported", "/switch-to-terminal", errEngine, http.StatusInternalServerError, surfaceTerminal},
 		{"native failure is reported", "/switch-to-native", errEngine, http.StatusInternalServerError, surfaceChat},
 	}

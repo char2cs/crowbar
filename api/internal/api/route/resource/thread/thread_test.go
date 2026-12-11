@@ -144,9 +144,12 @@ func (f *fakeThreads) SetSelection(
 func (f *fakeThreads) SwitchToTerminal(
 	_ context.Context,
 	_ string,
-) error {
+) (
+	terminalSessionID string,
+	err error,
+) {
 	f.surface = surfaceTerminal
-	return f.mutateErr
+	return "term-1", f.mutateErr
 }
 
 func (f *fakeThreads) SwitchToNative(
@@ -236,7 +239,7 @@ func TestRegisterMountsThreadRoutes(t *testing.T) {
 		{"placement", http.MethodPatch, item + "/placement", `{"parentId":"f"}`, http.StatusOK},
 		{"cancel move", http.MethodPost, item + "/move/cancel", "", http.StatusOK},
 		{"switch to terminal", http.MethodPost, item + "/switch-to-terminal", "", http.StatusOK},
-		{"switch to native", http.MethodPost, item + "/switch-to-native", "", http.StatusOK},
+		{"switch to native", http.MethodPost, item + "/switch-to-native", "", http.StatusNoContent},
 		{"branch out is absent", http.MethodPost, item + "/branch-out", "", http.StatusNotFound},
 		{"workspaces is absent", http.MethodGet, "/workspaces", "", http.StatusNotFound},
 	}
