@@ -3,19 +3,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use daemonapi::Client;
 use protocol::{DaemonTransport, HostId};
-use tokio::sync::OnceCell;
 
 use crate::error::Result;
+use crate::extensions::connected::Connected;
 use crate::extensions::host_extensions::HostExtensions;
 
 pub struct HostExtensionSet {
     transport: Arc<dyn DaemonTransport>,
     hosts: Mutex<HashMap<HostId, Arc<Connected>>>,
-}
-
-struct Connected {
-    extensions: Arc<HostExtensions>,
-    first_read: OnceCell<()>,
 }
 
 impl std::fmt::Debug for HostExtensionSet {
@@ -47,13 +42,10 @@ impl HostExtensionSet {
         host: &HostId,
     ) -> Arc<Connected> {
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
-        let instance = hosts.entry(host.clone()).or_insert_with(|| {
-            let client = Client::new(Arc::clone(&self.transport), host.clone());
-            Arc::new(Connected {
-                extensions: Arc::new(HostExtensions::new(client)),
-                first_read: OnceCell::new(),
-            })
-        });
+        let client = Client::new(Arc::clone(&self.transport), host.clone());
+        let instance = hosts
+            .entry(host.clone())
+            .or_insert_with(|| Arc::new(Connected::new(client)));
         Arc::clone(instance)
     }
 
@@ -73,10 +65,7 @@ impl HostExtensionSet {
         extension: &str,
     ) -> Result<Option<String>> {
         let connected = self.connected(host);
-        connected
-            .first_read
-            .get_or_try_init(|| connected.extensions.connect())
-            .await?;
+        connected.connect_once().await?;
         Ok(digest_of(&connected.extensions, extension))
     }
 }

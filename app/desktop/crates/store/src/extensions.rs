@@ -3,6 +3,7 @@ mod change;
 mod command;
 mod command_decl;
 mod confirm_decl;
+mod connected;
 mod contributions_view;
 mod desired;
 mod directory_input;
