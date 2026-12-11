@@ -1,0 +1,413 @@
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use daemonapi::{Client, Uuid};
+use serde_json::Value;
+
+use crate::error::{Error, Result};
+use crate::extensions::change::Change;
+use crate::extensions::command::Command;
+use crate::extensions::entry_view::EntryView;
+use crate::extensions::reception::Reception;
+use crate::extensions::registry::Registry;
+use crate::extensions::row::Row;
+use crate::extensions::snapshot::Snapshot;
+
+#[derive(Debug)]
+pub struct HostExtensions {
+    client: Client,
+    registry: Mutex<Registry>,
+}
+
+impl HostExtensions {
+    pub fn new(client: Client) -> Self {
+        Self {
+            client,
+            registry: Mutex::default(),
+        }
+    }
+
+    fn held(&self) -> MutexGuard<'_, Registry> {
+        self.registry.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub async fn connect(&self) -> Result<()> {
+        self.held().read_again();
+        let snapshot = Snapshot::read(&self.client).await?;
+        let wanted = self.held().load(snapshot);
+        for id in wanted {
+            self.refetch(&id).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn hear(
+        &self,
+        change: Change,
+    ) -> Result<()> {
+        let reception = self.held().hear(change);
+        match reception {
+            Reception::Refetch(id) => self.refetch(&id).await,
+            Reception::Stale | Reception::Held => Ok(()),
+        }
+    }
+
+    async fn refetch(
+        &self,
+        id: &str,
+    ) -> Result<()> {
+        let snapshot = Snapshot::read(&self.client).await?;
+        self.held().refetched(id, snapshot);
+        Ok(())
+    }
+
+    pub async fn run(
+        &self,
+        command: Command,
+    ) -> Result<()> {
+        let undo = self.held().flip(&command);
+        let call = command.call(&Uuid::random().to_string());
+        let Err(refusal) = self.client.send(call).await else {
+            return Ok(());
+        };
+        let error = Error::from(refusal);
+        self.held().fail(&command, (undo, error.reason()));
+        Err(error)
+    }
+
+    pub fn rows(&self) -> Vec<Row> {
+        self.held().rows()
+    }
+
+    pub fn entries(&self) -> Vec<EntryView> {
+        self.held().entries()
+    }
+
+    pub fn needs_attention(&self) -> bool {
+        self.rows().iter().any(Row::needs_attention)
+    }
+
+    pub fn setting(
+        &self,
+        key: &str,
+        space: Option<&str>,
+    ) -> Option<Value> {
+        self.held().setting(key, space)
+    }
+
+    pub fn blame(
+        &self,
+        ids: Vec<String>,
+    ) {
+        self.held().blame(ids);
+    }
+
+    pub fn blamed(&self) -> Vec<String> {
+        self.held().blamed()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use daemonapi::FakeDaemon;
+    use protocol::{DaemonTransport, HostId};
+    use serde_json::json;
+
+    use super::*;
+
+    const CONTRIBUTIONS: &str =
+        r#"{"cursor":5,"extensions":[{"id":"git","name":"Git","ideTabs":[{"id":"review"}]}]}"#;
+    const RECORDS: &str = r#"[
+        {"id":"git","desired":"enabled","state":"running","version":"1.0.0"},
+        {"id":"dw","desired":"disabled","state":"off","version":"0.9.0","stagedVersion":"0.9.1"}
+    ]"#;
+    const SETTINGS: &str = r#"[{"key":"git.compactGitStatusBadges","value":"false"}]"#;
+    const GRANTS: &str = r#"[
+        {"extension":"git","capability":"process:git","state":"approved","basis":"install"},
+        {"extension":"dw","capability":"agents:start","state":"needs-approval"}
+    ]"#;
+
+    fn rig() -> (HostExtensions, Arc<FakeDaemon>) {
+        let daemon = FakeDaemon::shared();
+        daemon.ok("GET", "/v1/extensions/contributions", CONTRIBUTIONS);
+        daemon.ok("GET", "/v1/extensions", RECORDS);
+        daemon.ok("GET", "/v1/permissions", GRANTS);
+        daemon.ok("GET", "/v1/settings", SETTINGS);
+        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
+        let client = Client::new(transport, HostId::new("local").unwrap());
+        (HostExtensions::new(client), daemon)
+    }
+
+    async fn connected() -> (HostExtensions, Arc<FakeDaemon>) {
+        let (extensions, daemon) = rig();
+        extensions.connect().await.unwrap();
+        (extensions, daemon)
+    }
+
+    fn row(
+        extensions: &HostExtensions,
+        id: &str,
+    ) -> Row {
+        extensions
+            .rows()
+            .into_iter()
+            .find(|row| row.id == id)
+            .unwrap()
+    }
+
+    async fn hear_all(
+        extensions: &HostExtensions,
+        cases: &[(u64, &str)],
+    ) {
+        for (cursor, id) in cases.iter().copied() {
+            extensions.hear(change(cursor, id)).await.unwrap();
+        }
+    }
+
+    fn change(
+        cursor: u64,
+        id: &str,
+    ) -> Change {
+        Change {
+            cursor,
+            id: id.to_owned(),
+        }
+    }
+
+    async fn run_all(
+        extensions: &HostExtensions,
+        commands: impl IntoIterator<Item = Command>,
+    ) {
+        for command in commands {
+            extensions.run(command).await.unwrap();
+        }
+    }
+
+    fn is_operation_id(header: &(String, String)) -> bool {
+        header.0 == "idempotency-key"
+    }
+
+    fn reads_of(
+        daemon: &FakeDaemon,
+        path: &str,
+    ) -> usize {
+        daemon
+            .seen()
+            .iter()
+            .filter(|seen| seen.method == "GET" && seen.path == path)
+            .count()
+    }
+
+    #[tokio::test]
+    async fn connecting_reads_the_whole_registry_in_the_registrys_order() {
+        let (extensions, _) = connected().await;
+        let ids: Vec<_> = extensions.rows().into_iter().map(|row| row.id).collect();
+        assert_eq!(ids, ["git", "dw"]);
+        assert_eq!(extensions.entries().len(), 1);
+        assert_eq!(row(&extensions, "git").name, "Git");
+        assert_eq!(row(&extensions, "dw").name, "dw");
+    }
+
+    #[tokio::test]
+    async fn the_pages_see_the_dot_the_waiting_update_and_the_blame() {
+        let (extensions, _) = connected().await;
+        assert!(extensions.needs_attention());
+        let dw = row(&extensions, "dw");
+        assert!(dw.unreviewed && dw.update_waiting);
+        assert!(!row(&extensions, "git").needs_attention());
+        extensions.blame(vec!["dw".to_owned()]);
+        assert_eq!(extensions.blamed(), ["dw"]);
+    }
+
+    #[tokio::test]
+    async fn a_newer_change_refetches_and_an_older_or_repeated_one_does_not() {
+        let (extensions, daemon) = connected().await;
+        let fresh = r#"{"cursor":6,"extensions":[{"id":"git","name":"Git 2"},{"id":"dw","name":"Workflows"}]}"#;
+        daemon.ok("GET", "/v1/extensions/contributions", fresh);
+        let cases = [(6, "git"), (6, "git"), (4, "git")];
+        hear_all(&extensions, &cases).await;
+        assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 2);
+        assert_eq!(row(&extensions, "git").name, "Git 2");
+        assert_eq!(
+            row(&extensions, "dw").name,
+            "dw",
+            "only the changed extension's entry is applied"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_removed_entry_leaves_the_registry_on_its_change() {
+        let (extensions, daemon) = connected().await;
+        daemon.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"cursor":6,"extensions":[]}"#,
+        );
+        let change = Change {
+            cursor: 6,
+            id: "git".to_owned(),
+        };
+        extensions.hear(change).await.unwrap();
+        assert_eq!(extensions.entries().len(), 0);
+    }
+
+    #[tokio::test]
+    async fn changes_heard_before_the_first_read_apply_after_it() {
+        let (extensions, daemon) = rig();
+        let early = Change {
+            cursor: 9,
+            id: "git".to_owned(),
+        };
+        extensions.hear(early).await.unwrap();
+        assert_eq!(reads_of(&daemon, "/v1/extensions"), 0);
+        extensions.connect().await.unwrap();
+        assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 2);
+    }
+
+    #[tokio::test]
+    async fn a_setting_the_daemon_holds_is_readable_after_connecting() {
+        let (extensions, _) = connected().await;
+        assert_eq!(
+            extensions.setting("git.compactGitStatusBadges", None),
+            Some(json!(false))
+        );
+    }
+
+    #[tokio::test]
+    async fn a_refetch_leaves_another_extensions_pending_flip_alone() {
+        let (extensions, daemon) = connected().await;
+        daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
+        extensions
+            .run(Command::Enable("dw".to_owned()))
+            .await
+            .unwrap();
+        daemon.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"cursor":6,"extensions":[]}"#,
+        );
+        extensions.hear(change(6, "git")).await.unwrap();
+        let dw = row(&extensions, "dw");
+        assert!(dw.enabled());
+        assert_eq!(dw.grants.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_command_flips_at_once_and_posts_with_an_operation_id() {
+        let (extensions, daemon) = connected().await;
+        daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
+        extensions
+            .run(Command::Enable("dw".to_owned()))
+            .await
+            .unwrap();
+        assert!(row(&extensions, "dw").enabled());
+        let posted: Vec<_> = daemon
+            .seen()
+            .into_iter()
+            .filter(|seen| seen.method == "POST")
+            .collect();
+        assert_eq!(posted.len(), 1);
+        let headers = posted.first().map(|seen| seen.headers.clone());
+        let key = headers
+            .unwrap_or_default()
+            .into_iter()
+            .find(is_operation_id);
+        assert!(key.is_some_and(|(_, value)| !value.is_empty()));
+    }
+
+    #[tokio::test]
+    async fn a_refused_switch_returns_with_the_reason_and_the_next_try_clears_it() {
+        let (extensions, daemon) = connected().await;
+        daemon.answer(
+            ("POST", "/v1/extensions/dw/enable"),
+            409,
+            r#"{"success":false,"error":"needs a newer Crowbar"}"#,
+        );
+        let refused = extensions.run(Command::Enable("dw".to_owned())).await;
+        assert!(refused.is_err());
+        let dw = row(&extensions, "dw");
+        assert!(!dw.enabled());
+        assert_eq!(dw.last_error.as_deref(), Some("needs a newer Crowbar"));
+        daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
+        extensions
+            .run(Command::Enable("dw".to_owned()))
+            .await
+            .unwrap();
+        assert_eq!(row(&extensions, "dw").last_error, None);
+    }
+
+    #[tokio::test]
+    async fn every_other_command_flips_its_own_state() {
+        let (extensions, daemon) = connected().await;
+        daemon.ok("POST", "/v1/permissions", r#""dw:agents:start""#);
+        daemon.ok("DELETE", "/v1/permissions/git:process:git", r#""x""#);
+        daemon.ok("POST", "/v1/extensions/git/disable", r#""git""#);
+        daemon.ok("DELETE", "/v1/extensions/dw", r#""dw""#);
+        let approve = Command::Approve {
+            extension: "dw".to_owned(),
+            capability: "agents:start".to_owned(),
+        };
+        let revoke = Command::Revoke {
+            extension: "git".to_owned(),
+            capability: "process:git".to_owned(),
+        };
+        let commands = [
+            approve,
+            revoke,
+            Command::Disable("git".to_owned()),
+            Command::Uninstall("dw".to_owned()),
+        ];
+        run_all(&extensions, commands).await;
+        assert!(!row_ids(&extensions).contains(&"dw".to_owned()));
+        let git = row(&extensions, "git");
+        assert!(!git.enabled());
+        assert_eq!(
+            git.grants.first().map(|grant| grant.state),
+            Some(crate::extensions::grant_state::GrantState::Revoked)
+        );
+    }
+
+    fn row_ids(extensions: &HostExtensions) -> Vec<String> {
+        extensions.rows().into_iter().map(|row| row.id).collect()
+    }
+
+    #[tokio::test]
+    async fn a_restart_shows_idle_at_once_and_a_refusal_puts_the_crash_back() {
+        let (extensions, daemon) = rig();
+        let crashed = RECORDS.replace(r#""state":"running""#, r#""state":"crashed""#);
+        daemon.ok("GET", "/v1/extensions", &crashed);
+        extensions.connect().await.unwrap();
+        daemon.answer(
+            ("POST", "/v1/extensions/git/restart"),
+            500,
+            r#"{"success":false,"error":"busy"}"#,
+        );
+        let refused = extensions.run(Command::Restart("git".to_owned())).await;
+        assert!(refused.is_err());
+        let git = row(&extensions, "git");
+        assert_eq!(git.state, crate::extensions::run_state::RunState::Crashed);
+        assert_eq!(git.last_error.as_deref(), Some("busy"));
+    }
+
+    #[tokio::test]
+    async fn a_setting_shows_its_value_at_once_and_a_refusal_restores_the_one_before() {
+        let (extensions, daemon) = connected().await;
+        let put = |value| Command::PutSetting {
+            key: "git.compactGitStatusBadges".to_owned(),
+            value,
+            space: None,
+        };
+        let path = "/v1/settings/git.compactGitStatusBadges";
+        daemon.ok("PUT", path, r"{}");
+        extensions.run(put(json!(true))).await.unwrap();
+        daemon.answer(
+            ("PUT", path),
+            422,
+            r#"{"success":false,"error":"wrong type"}"#,
+        );
+        assert!(extensions.run(put(json!("x"))).await.is_err());
+        let held = extensions.setting("git.compactGitStatusBadges", None);
+        assert_eq!(held, Some(json!(true)));
+    }
+}
