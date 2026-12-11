@@ -3,8 +3,6 @@ mod document_body;
 pub(crate) mod file_target;
 pub(crate) mod followed_ask;
 mod git_status_body;
-mod ignore_files;
-mod listed_directory;
 mod panel_loader_event;
 mod reload_target;
 mod review_files_body;
@@ -22,7 +20,6 @@ use crate::live::held::OpenThreads;
 use crate::live::panel_loader::git_status_body::GitStatusBody;
 use crate::live::panel_loader::git_status_body::git_diff_body::GitDiffBody;
 use crate::live::panel_loader::git_status_body::line_counts::LineCounts;
-use crate::live::panel_loader::listed_directory::ListedDirectory;
 use crate::live::panel_loader::panel_loader_event::PanelLoaderEvent;
 use crate::live::panel_loader::review_files_body::ReviewFilesBody;
 use crate::live::panel_loader::thread_body::ThreadBody;
@@ -51,14 +48,7 @@ async fn list_into(
     let entries = client
         .read::<Vec<FileEntry>>(tree_path(chat, directory))
         .await?;
-    let held = entries.clone();
     hub.edit_view(|state| state.panels.list(chat, directory, entries));
-    let listing = ListedDirectory {
-        chat,
-        directory,
-        entries: &held,
-    };
-    ignore_files::learn(hub, client, &listing).await;
     Ok(())
 }
 
@@ -243,16 +233,16 @@ mod tests {
         load_changes(&hub, &client, "bo").await;
         let listed = hub.read(|state| state.panels.listings.len());
         let branch = hub.read(|state| state.panels.changes.branch.clone());
-        let status = hub.read(|state| state.panels.statuses.get("a.txt"));
+        let status = hub.read(|state| state.panels.uncommitted.contains("a.txt"));
         let lines = hub.read(first_file_counts);
         assert_eq!(
             (listed, branch.as_str(), status, lines),
-            (1, "main", Some(GitStatus::Untracked), Some((3, 1)))
+            (1, "main", true, Some((3, 1)))
         );
         daemon.answer(("GET", "/v0/chats/bo/git/status"), 500, NOT_A_REPO);
         load_changes(&hub, &client, "bo").await;
         let changes = hub.read(crate::reads::changes);
-        let colours = hub.read(|state| state.panels.statuses.paths().len());
+        let colours = hub.read(|state| state.panels.uncommitted.len());
         assert_eq!(
             (changes.error.as_deref(), changes.files.len(), colours),
             (Some("git: status: not a git repository: /gone"), 0, 0),
@@ -367,8 +357,6 @@ mod tests {
                 ("src/pricing.test.ts".to_owned(), GitStatus::Added, 18, 0),
             ]
         );
-        let colour = hub.read(|state| state.panels.statuses.get("a.txt"));
-        assert_eq!(colour, Some(GitStatus::Untracked));
         let commit = hub.read(|state| crate::reads::merge_box(state).map(|card| card.uncommitted));
         assert_eq!(
             commit,

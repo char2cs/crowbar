@@ -122,7 +122,6 @@ impl FileKey {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::GitStatus;
 
     fn row(
         path: &str,
@@ -134,7 +133,7 @@ mod tests {
             name: path.into(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

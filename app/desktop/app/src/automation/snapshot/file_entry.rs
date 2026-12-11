@@ -1,5 +1,5 @@
 use serde::Serialize;
-use sidebar::{Expansion, FileKind, FileRow, GitStatus, Mode};
+use sidebar::{Expansion, FileKind, FileRow, Mode};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct FileEntry {
@@ -7,7 +7,7 @@ pub(crate) struct FileEntry {
     name: String,
     depth: u8,
     kind: &'static str,
-    status: &'static str,
+    badges: Vec<String>,
 }
 
 impl FileEntry {
@@ -24,7 +24,11 @@ impl FileEntry {
     fn of(row: FileRow) -> Self {
         Self {
             kind: kind_name(row.kind),
-            status: status_name(row.status),
+            badges: row
+                .badges
+                .into_iter()
+                .filter_map(|badge| badge.text)
+                .collect(),
             path: row.path,
             name: row.name,
             depth: row.depth,
@@ -40,74 +44,56 @@ fn kind_name(kind: FileKind) -> &'static str {
     }
 }
 
-fn status_name(status: GitStatus) -> &'static str {
-    match status {
-        GitStatus::Clean => "clean",
-        GitStatus::Added => "added",
-        GitStatus::Modified => "modified",
-        GitStatus::StagedModified => "staged-modified",
-        GitStatus::Renamed => "renamed",
-        GitStatus::Deleted => "deleted",
-        GitStatus::Untracked => "untracked",
-        GitStatus::Ignored => "ignored",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn row(
         kind: FileKind,
-        status: GitStatus,
+        badges: &[Option<&str>],
     ) -> FileRow {
+        let badge = |text: &Option<&str>| {
+            serde_json::from_value(serde_json::json!({
+                "text": text,
+                "tone": "muted",
+                "lead": false,
+                "compact": false,
+            }))
+            .unwrap()
+        };
         FileRow {
             path: "src/a.rs".into(),
             name: "a.rs".into(),
             depth: 1,
             kind,
-            status,
+            badges: badges.iter().map(badge).collect(),
         }
     }
 
     #[test]
-    fn rows_are_listed_only_in_the_files_section_with_their_kind_and_status() {
+    fn rows_are_listed_only_in_the_files_section_with_their_kind_and_badge_texts() {
         let rows = || {
             vec![
-                row(FileKind::File, GitStatus::Modified),
-                row(FileKind::Directory(Expansion::Expanded), GitStatus::Clean),
-                row(
-                    FileKind::Directory(Expansion::Collapsed),
-                    GitStatus::Ignored,
-                ),
+                row(FileKind::File, &[Some("M"), Some("+3")]),
+                row(FileKind::Directory(Expansion::Expanded), &[]),
+                row(FileKind::Directory(Expansion::Collapsed), &[None]),
             ]
         };
         let listed = FileEntry::listed(Mode::Files, rows);
-        let seen: Vec<_> = listed.iter().map(|file| (file.kind, file.status)).collect();
+        let seen: Vec<_> = listed
+            .iter()
+            .map(|file| (file.kind, file.badges.clone()))
+            .collect();
         assert_eq!(
             seen,
             [
-                ("file", "modified"),
-                ("open-folder", "clean"),
-                ("folder", "ignored")
+                ("file", vec!["M".to_owned(), "+3".to_owned()]),
+                ("open-folder", vec![]),
+                ("folder", vec![])
             ]
         );
         assert_eq!(listed[0].path, "src/a.rs");
         assert_eq!(FileEntry::listed(Mode::Chats, rows), []);
         assert_eq!(FileEntry::listed(Mode::Changes, rows), []);
-    }
-
-    #[test]
-    fn every_status_has_a_name() {
-        let all = [
-            (GitStatus::Added, "added"),
-            (GitStatus::StagedModified, "staged-modified"),
-            (GitStatus::Renamed, "renamed"),
-            (GitStatus::Deleted, "deleted"),
-            (GitStatus::Untracked, "untracked"),
-        ];
-        for (status, name) in all {
-            assert_eq!(status_name(status), name);
-        }
     }
 }

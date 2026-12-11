@@ -96,7 +96,7 @@ mod tests {
             |state| {
                 state.panels.expansions.toggle("hw", "src");
             },
-            |state| state.panels.learn_ignore("hc", "", "target/"),
+            |state| state.panels.fail("hc", "unreadable".into()),
         ];
         for (nth, edit) in edits.iter().enumerate() {
             hub.edit_view(edit);

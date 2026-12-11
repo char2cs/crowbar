@@ -49,7 +49,7 @@ fn inset(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sidebar::{FileKind, GitStatus};
+    use sidebar::FileKind;
 
     use crate::panels::explorer::file_tree_entry::FileTreeEntry;
     use crate::panels::explorer::file_tree_row::{FileTreeRow, TreeLook};
@@ -62,7 +62,7 @@ mod tests {
             path: "src/lib/a.rs".into(),
             name: "a.rs".into(),
             kind: FileKind::File,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         };
         let look = TreeLook::default();

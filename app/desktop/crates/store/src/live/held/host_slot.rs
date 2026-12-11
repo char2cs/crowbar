@@ -3,12 +3,14 @@ use std::collections::BTreeMap;
 use crate::live::held::entities::Entities;
 use crate::live::held::host_spec::HostSpec;
 use crate::live::held::link_state::LinkState;
+use crate::slots::SlotStore;
 
 #[derive(Debug)]
 pub(crate) struct HostSlot {
     pub(crate) spec: HostSpec,
     pub(crate) client: daemonapi::Client,
     pub(crate) store: Entities,
+    pub(crate) slots: SlotStore,
     pub(crate) link: LinkState,
     pub(crate) terminal_threads: bool,
     pub(crate) provider_icons: BTreeMap<String, String>,
@@ -24,6 +26,7 @@ impl HostSlot {
             spec,
             client,
             store: Entities::default(),
+            slots: SlotStore::default(),
             link: LinkState::default(),
             terminal_threads: false,
             provider_icons: BTreeMap::new(),

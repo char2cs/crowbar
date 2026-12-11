@@ -49,7 +49,7 @@ fn highlighted(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sidebar::{FileKind, GitStatus};
+    use sidebar::FileKind;
     use ui::{Surface, Theme};
 
     use super::*;
@@ -64,7 +64,7 @@ mod tests {
             name: "pricing.ts".into(),
             depth: 0,
             kind: FileKind::File,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         };
         let cx = mount(cx, move |_, cx| {

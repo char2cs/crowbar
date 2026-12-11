@@ -1,11 +1,10 @@
 use gpui::{Div, InteractiveElement, ParentElement, Pixels, Styled, div, px};
 use sidebar::GitStatus;
+use slotview::Badges;
 use ui::Palette;
 
-use crate::panels::explorer::file_tree_row::tree_look::TreeLook;
 use crate::sidebar::{SPACE_SM, SPACE_XS, TEXT_CAPTION};
 
-const TIGHT_COUNT_GAP: f32 = 2.0;
 const LETTER_SIZE: Pixels = px(10.0);
 const LETTER_OPACITY: f32 = 0.8;
 
@@ -52,24 +51,29 @@ pub(crate) fn labelled(
         .children(letter)
 }
 
-pub(crate) fn count_gap(look: &TreeLook) -> Pixels {
-    if look.compact_badges {
-        return px(TIGHT_COUNT_GAP);
-    }
-    SPACE_XS
+pub(crate) fn trailing(
+    badges: &Badges<'_>,
+    (mono, palette): (&'static str, &Palette),
+) -> Option<Div> {
+    let drawn = badges.trailing().any(|badge| badge.text.is_some());
+    drawn.then(|| {
+        badges
+            .view(palette, mono)
+            .debug_selector(|| "row-badges".into())
+    })
 }
 
 pub(crate) fn counts_view(
     counts: (u32, u32),
-    spacing: (&'static str, Pixels),
+    mono: &'static str,
     palette: &Palette,
 ) -> Div {
-    let ((added, deleted), (mono, gap)) = (counts, spacing);
+    let (added, deleted) = counts;
     div()
         .debug_selector(|| "row-counts".into())
         .flex()
         .flex_none()
-        .gap(gap)
+        .gap(SPACE_XS)
         .font_family(mono)
         .text_size(TEXT_CAPTION)
         .children((added > 0).then(|| {
@@ -86,19 +90,36 @@ pub(crate) fn counts_view(
 
 #[cfg(test)]
 mod tests {
+    use slotview::{Badge, Tone};
     use ui::{Surface, Theme};
 
     use super::*;
 
+    fn badge(text: Option<&str>) -> Badge {
+        Badge {
+            icon: None,
+            text: text.map(str::to_owned),
+            tone: Tone::Warning,
+            tooltip: None,
+            lead: false,
+            compact: false,
+        }
+    }
+
     #[test]
-    fn compact_badges_tighten_the_gap_between_the_counts() {
-        let loose = TreeLook::default();
-        let tight = TreeLook {
-            compact_badges: true,
-            ..TreeLook::default()
-        };
-        assert_eq!(count_gap(&loose), SPACE_XS, "loose");
-        assert_eq!(count_gap(&tight), px(TIGHT_COUNT_GAP), "tight");
+    fn only_badges_with_text_open_a_group_after_the_name() {
+        let theme = Theme::default();
+        let palette = &theme.palette(Surface::Chrome);
+        let cases = [
+            ("none", vec![], false),
+            ("text-less", vec![badge(None)], false),
+            ("letter", vec![badge(Some("M"))], true),
+            ("counts", vec![badge(Some("+3")), badge(Some("-1"))], true),
+        ];
+        for (name, all, drawn) in cases {
+            let group = trailing(&Badges::new(&all), ("mono", palette));
+            assert_eq!(group.is_some(), drawn, "{name}");
+        }
     }
 
     #[test]
