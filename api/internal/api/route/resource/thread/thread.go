@@ -36,4 +36,5 @@ func Register(
 	guarded.POST(pathCancelMove, cancelMove(threads.Reads, threads.Structure))
 	guarded.POST(pathSwitchTerminal, switchTerminal(threads.Reads, threads.Surface))
 	guarded.POST(pathSwitchNative, switchNative(threads.Reads, threads.Surface))
+	registerRuns(guarded, threads)
 }
