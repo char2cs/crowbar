@@ -19,6 +19,7 @@ use crate::frame::spacing;
 use crate::intent::Intent;
 use crate::screen::pages::records::listed_record::ListedRecord;
 use crate::screen::pages::records::row_shell::{controls_box, identity_box, row_shell};
+use crate::screen::pages::records::settings_link::settings_link;
 use crate::screen::pages::records::tone_color::tone_color;
 
 pub(crate) fn record_view(
@@ -45,7 +46,8 @@ pub(crate) fn record_view(
         .offered_action()
         .as_ref()
         .map(|action| action_button(frame, (source, record), action).into_any_element());
-    let controls: Vec<AnyElement> = flags.into_iter().chain(action).collect();
+    let link = settings_link(frame, (source, record)).map(IntoElement::into_any_element);
+    let controls: Vec<AnyElement> = flags.into_iter().chain(action).chain(link).collect();
     let row = row_shell(source, record)
         .font_family(theme.ui_family())
         .text_size(ScaledText::Sm.size(&theme))

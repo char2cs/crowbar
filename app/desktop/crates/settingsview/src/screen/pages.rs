@@ -6,6 +6,7 @@ mod rows;
 mod section_view;
 pub(crate) mod shortcuts;
 mod title_block;
+mod webview_block;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels, ScrollHandle,
