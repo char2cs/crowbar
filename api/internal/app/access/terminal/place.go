@@ -1,7 +1,5 @@
 package terminal
 
-type Place struct {
-	SpaceID  string
-	FolderID string
-	Cwd      string
-}
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type Place = folder.TerminalPlace

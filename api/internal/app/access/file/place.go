@@ -1,8 +1,5 @@
 package file
 
-type Place struct {
-	Root      string
-	Space     string
-	Owner     string
-	FolderKey string
-}
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type Place = folder.Place
