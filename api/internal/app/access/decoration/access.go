@@ -1,0 +1,44 @@
+package decoration
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
+
+type Access struct {
+	source Source
+}
+
+func New(
+	source Source,
+) *Access {
+	return &Access{source: source}
+}
+
+func (a *Access) Snapshot(
+	ctx context.Context,
+	spaceID string,
+) (
+	view model.DecorationSnapshotView,
+	err error,
+) {
+	snapshot, err := a.source.Decorations(ctx, spaceID)
+	if err != nil {
+		return view, fmt.Errorf("decoration: snapshot %s: %w", spaceID, err)
+	}
+	view.Revision = snapshot.Revision
+	view.Entries = make([]model.DecorationEntryView, 0, len(snapshot.Entries))
+	for _, entry := range snapshot.Entries {
+		view.Entries = append(view.Entries, model.DecorationEntryView{
+			Owner:      entry.Key.Owner.String(),
+			Space:      entry.Key.Space,
+			TargetKind: string(entry.Key.Target.Kind),
+			TargetID:   entry.Key.Target.ID,
+			Surface:    entry.Key.Surface,
+			Items:      entry.Items,
+		})
+	}
+	return view, nil
+}
