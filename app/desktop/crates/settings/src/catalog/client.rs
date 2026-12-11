@@ -3,7 +3,6 @@ mod browser;
 mod editor;
 mod files;
 mod general;
-mod git;
 pub(super) mod hosts;
 pub(super) mod keybindings;
 mod terminal;
@@ -17,7 +16,6 @@ pub(super) fn pages() -> Vec<Page> {
         editor::page(),
         terminal::page(),
         files::page(),
-        git::page(),
         browser::page(),
         keybindings::page(),
         hosts::page(),
