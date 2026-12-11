@@ -1,0 +1,47 @@
+package extension
+
+import (
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+func entryViewOf(
+	entry registry.Entry,
+) (
+	view model.ExtensionContributionsView,
+) {
+	set := entry.Contributions
+	view = model.ExtensionContributionsView{
+		ID:       entry.ID,
+		Name:     entry.Name,
+		UIDigest: entry.UIDigest,
+		IDETabs:  make([]model.ContributionIDETab, 0, len(set.IDETabs)),
+		Views:    make([]model.ContributionView, 0, len(set.Views)),
+		Modals:   make([]model.ContributionModal, 0, len(set.Modals)),
+		Commands: make([]model.ContributionCommand, 0, len(set.Commands)),
+		Actions:  make([]model.ContributionAction, 0, len(set.Actions)),
+		Slots:    append([]string{}, set.Slots...),
+	}
+	for _, tab := range set.IDETabs {
+		view.IDETabs = append(view.IDETabs, model.ContributionIDETab(tab))
+	}
+	for _, held := range set.Views {
+		view.Views = append(view.Views, model.ContributionView(held))
+	}
+	for _, modal := range set.Modals {
+		view.Modals = append(view.Modals, model.ContributionModal{
+			ID: modal.ID, Title: modal.Title, Entry: modal.Entry, Size: modal.Size,
+			Params: append([]string{}, modal.Params...),
+		})
+	}
+	for _, command := range set.Commands {
+		view.Commands = append(view.Commands, model.ContributionCommand{
+			ID: command.ID, Title: command.Title, When: command.When,
+			Keybinding: command.Keybinding, Opens: opensViewOf(command.Opens),
+		})
+	}
+	for _, action := range set.Actions {
+		view.Actions = append(view.Actions, actionViewOf(action))
+	}
+	return view
+}

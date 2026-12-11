@@ -1,0 +1,73 @@
+package extension_test
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+func TestReaderServesTheRootSnapshots(t *testing.T) {
+	t.Parallel()
+	reads := newRig(&fakeLife{}).reads
+
+	assert.Equal(t, uint64(7), reads.Contributions().Cursor)
+	assert.Equal(t, uint64(9), reads.Catalogue().Revision)
+}
+
+func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
+	t.Parallel()
+	view := newRig(&fakeLife{}).reads.Contributions()
+
+	body, err := json.Marshal(view.Extensions[0])
+
+	require.NoError(t, err)
+	for _, want := range []string{
+		`"id":"bare"`, `"uiDigest":"d"`, `"ideTabs":[]`, `"views":[]`,
+		`"modals":[]`, `"commands":[]`, `"actions":[]`, `"slots":[]`,
+	} {
+		assert.Contains(t, string(body), want)
+	}
+}
+
+func TestContributionsViewMapsEverySurface(t *testing.T) {
+	t.Parallel()
+	view := newRig(&fakeLife{}).reads.Contributions()
+
+	rich := view.Extensions[1]
+	assert.Equal(t, model.ContributionIDETab{ID: "t", Title: "T", Entry: "e"}, rich.IDETabs[0])
+	assert.Equal(t, model.ContributionView{ID: "v", Entry: "e", For: "f"}, rich.Views[0])
+	assert.Equal(t, []string{"p"}, rich.Modals[0].Params)
+	assert.Equal(t, "m", rich.Commands[0].Opens.Modal)
+	assert.Equal(t, "fresh", rich.Actions[0].Opens.NewThread.Mode)
+	assert.Equal(t, "Dir", rich.Actions[0].Input.Title)
+	assert.True(t, rich.Actions[0].Confirm.Destructive)
+}
+
+func one[T any](
+	_ []T,
+) []T {
+	return make([]T, 1)
+}
+
+func richEntry() registry.Entry {
+	entry := registry.Entry{ID: "rich", Name: "Rich", UIDigest: "d"}
+	set := &entry.Contributions
+	set.IDETabs = one(set.IDETabs)
+	set.IDETabs[0].ID, set.IDETabs[0].Title, set.IDETabs[0].Entry = "t", "T", "e"
+	set.Views = one(set.Views)
+	set.Views[0].ID, set.Views[0].Entry, set.Views[0].For = "v", "e", "f"
+	set.Modals = one(set.Modals)
+	set.Modals[0].Params = []string{"p"}
+	set.Commands = one(set.Commands)
+	set.Commands[0].Opens = &registry.Opens{Modal: "m"}
+	set.Actions = one(set.Actions)
+	set.Actions[0].Opens = &registry.Opens{NewThread: &registry.NewThreadOpen{Mode: "fresh"}}
+	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir"}
+	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
+	return entry
+}
