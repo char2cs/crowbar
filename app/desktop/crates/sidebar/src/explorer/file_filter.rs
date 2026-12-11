@@ -5,9 +5,14 @@ use crate::shell::FileKind;
 use crate::shell::FileRow;
 use crate::shell::FileTreeFlag;
 use crate::shell::FileTreeView;
-use crate::shell::GitStatus;
+use slotview::Badges;
 
 const ALWAYS_HIDDEN: &str = ".ds_store";
+const FULL_OPACITY: f32 = 1.0;
+
+fn is_dimmed(row: &FileRow) -> bool {
+    Badges::new(&row.badges).opacity() < FULL_OPACITY
+}
 
 fn is_directory(row: &FileRow) -> bool {
     matches!(row.kind, FileKind::Directory(_))
@@ -27,7 +32,7 @@ fn hides(
     if !view.flag(FileTreeFlag::Hidden) && is_dotfile(&row.name) {
         return true;
     }
-    if !view.flag(FileTreeFlag::Gitignored) && row.status == GitStatus::Ignored {
+    if !view.flag(FileTreeFlag::Gitignored) && is_dimmed(row) {
         return true;
     }
     let by_file = view
@@ -40,16 +45,6 @@ fn hides(
                 .hidden_directories
                 .iter()
                 .any(|pattern| matches(pattern, &row.path, row.kind)))
-}
-
-fn decorated(
-    mut row: FileRow,
-    view: &FileTreeView,
-) -> FileRow {
-    if !view.flag(FileTreeFlag::GitStatus) && row.status != GitStatus::Ignored {
-        row.status = GitStatus::Clean;
-    }
-    row
 }
 
 fn keep(
@@ -65,7 +60,7 @@ fn keep(
         *skipping = is_directory(&row).then_some(row.depth);
         return None;
     }
-    Some(decorated(row, view))
+    Some(row)
 }
 
 impl FileTreeView {
@@ -82,38 +77,62 @@ impl FileTreeView {
 
 #[cfg(test)]
 mod tests {
+    use slotview::{Badge, Tone};
+
     use super::*;
     use crate::shell::Expansion;
+
+    fn badge(
+        text: Option<&str>,
+        tone: Tone,
+    ) -> Badge {
+        Badge {
+            icon: None,
+            text: text.map(str::to_owned),
+            tone,
+            tooltip: None,
+            lead: false,
+            compact: false,
+        }
+    }
+
+    fn modified() -> Vec<Badge> {
+        vec![badge(Some("M"), Tone::Warning)]
+    }
+
+    fn ignored() -> Vec<Badge> {
+        vec![badge(None, Tone::Muted)]
+    }
 
     fn row(
         path: &str,
         depth: u8,
         kind: FileKind,
-        status: GitStatus,
+        badges: Vec<Badge>,
     ) -> FileRow {
         FileRow {
             path: path.into(),
             name: path.rsplit('/').next().unwrap_or(path).into(),
             depth,
             kind,
-            status,
+            badges,
         }
     }
 
     fn tree() -> Vec<FileRow> {
         let open = FileKind::Directory(Expansion::Expanded);
         vec![
-            row(".github", 0, open, GitStatus::Clean),
-            row(".github/ci.yml", 1, FileKind::File, GitStatus::Clean),
-            row("src", 0, open, GitStatus::Clean),
-            row("src/main.rs", 1, FileKind::File, GitStatus::Modified),
-            row("src/run.log", 1, FileKind::File, GitStatus::Clean),
-            row("src/.DS_Store", 1, FileKind::File, GitStatus::Clean),
-            row("target", 0, open, GitStatus::Ignored),
-            row("target/out.bin", 1, FileKind::File, GitStatus::Ignored),
-            row("vendor", 0, open, GitStatus::Clean),
-            row("vendor/lib.rs", 1, FileKind::File, GitStatus::Clean),
-            row("README.md", 0, FileKind::File, GitStatus::Added),
+            row(".github", 0, open, Vec::new()),
+            row(".github/ci.yml", 1, FileKind::File, Vec::new()),
+            row("src", 0, open, Vec::new()),
+            row("src/main.rs", 1, FileKind::File, modified()),
+            row("src/run.log", 1, FileKind::File, Vec::new()),
+            row("src/.DS_Store", 1, FileKind::File, Vec::new()),
+            row("target", 0, open, ignored()),
+            row("target/out.bin", 1, FileKind::File, ignored()),
+            row("vendor", 0, open, Vec::new()),
+            row("vendor/lib.rs", 1, FileKind::File, Vec::new()),
+            row("README.md", 0, FileKind::File, modified()),
         ]
     }
 
@@ -177,17 +196,5 @@ mod tests {
                 .collect();
             assert_eq!(paths(view(setup).visible(tree())), expected, "{name}");
         }
-    }
-
-    #[test]
-    fn git_status_off_clears_the_letters_but_keeps_ignored_files_dimmed() {
-        let rows = view(|view| turn_off(view, FileTreeFlag::GitStatus)).visible(tree());
-        let statuses: Vec<GitStatus> = rows.iter().map(|row| row.status).collect();
-        assert!(
-            statuses
-                .iter()
-                .all(|status| matches!(status, GitStatus::Clean | GitStatus::Ignored))
-        );
-        assert!(statuses.contains(&GitStatus::Ignored));
     }
 }

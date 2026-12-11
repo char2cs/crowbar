@@ -1,7 +1,5 @@
 use gpui::{AnyElement, IntoElement};
-use sidebar::{
-    CopyNote, Editing, Expansion, FileDrop, FileKind, FileRow, GitStatus, MenuScope, NewEntry,
-};
+use sidebar::{CopyNote, Editing, Expansion, FileDrop, FileKind, FileRow, MenuScope, NewEntry};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -31,7 +29,7 @@ fn entry(row: &FileRow) -> FileTreeEntry {
         name: row.name.clone(),
         depth: row.depth,
         kind: row.kind,
-        status: row.status,
+        badges: row.badges.clone(),
         counts: None,
     }
 }
@@ -102,7 +100,7 @@ impl FilesContext {
             name: String::new(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         };
         Some(self.row(draft, self.input.clone()))
@@ -164,7 +162,7 @@ mod tests {
             name: path.into(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

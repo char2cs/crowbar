@@ -6,7 +6,6 @@ const DENSITY: &str = "fileTreeDensity";
 const COMPACT_FOLDERS: &str = "compactFoldersInFileTree";
 const HIDDEN_FILES: &str = "hiddenFilePatterns";
 const HIDDEN_DIRECTORIES: &str = "hiddenDirectoryPatterns";
-const COMPACT_BADGES: &str = "compactGitStatusBadges";
 const ICON_THEME: &str = "iconTheme";
 const GUIDES: &str = "renderIndentGuides";
 
@@ -51,7 +50,6 @@ pub(crate) fn view_of(read: impl Fn(&str) -> Option<Value>) -> FileTreeView {
         shown,
         hidden_files: patterns(&read, HIDDEN_FILES),
         hidden_directories: patterns(&read, HIDDEN_DIRECTORIES),
-        compact_badges: stored_flag(&read, COMPACT_BADGES).unwrap_or(base.compact_badges),
         icons: read(ICON_THEME)
             .and_then(|value| value.as_text().map(IconTheme::from_setting))
             .unwrap_or(base.icons),
@@ -94,7 +92,7 @@ mod tests {
     #[test]
     fn each_stored_setting_moves_its_own_part_of_the_look() {
         let patterns = Value::List(vec!["*.log".into(), "tmp".into()]);
-        let cases: [Case; 11] = [
+        let cases: [Case; 9] = [
             ("fileTreeIndentSize", Value::Number(24.0), |view| {
                 (view.indent - 24.0).abs() < f32::EPSILON
             }),
@@ -112,12 +110,6 @@ mod tests {
                 Value::Bool(false),
                 |view| !view.flag(FileTreeFlag::Gitignored),
             ),
-            ("showGitStatusInFileTree", Value::Bool(false), |view| {
-                !view.flag(FileTreeFlag::GitStatus)
-            }),
-            ("compactGitStatusBadges", Value::Bool(true), |view| {
-                view.compact_badges
-            }),
             ("iconTheme", Value::Text("classic".into()), |view| {
                 view.icons == IconTheme::Classic
             }),

@@ -112,7 +112,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::shell::listing::GitStatus;
+    use crate::shell::GitStatus;
 
     struct Case {
         name: &'static str,

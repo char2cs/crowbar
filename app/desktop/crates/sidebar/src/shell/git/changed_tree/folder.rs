@@ -116,7 +116,7 @@ impl<'a> Folder<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::listing::GitStatus;
+    use crate::shell::GitStatus;
 
     type Case = (
         &'static [&'static str],

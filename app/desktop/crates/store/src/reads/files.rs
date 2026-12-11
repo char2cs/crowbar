@@ -5,6 +5,7 @@ use sidebar::{Command, Focus, FolderPhase};
 use crate::live::HostSlot;
 use crate::live::State;
 use crate::live::WorkspaceRecord;
+use crate::slots::SlotStore;
 
 fn host_of_followed(state: &State) -> Option<&HostSlot> {
     let chat = state.panels.chat.as_deref()?;
@@ -18,6 +19,12 @@ pub(crate) fn followed_workspace(state: &State) -> Option<&WorkspaceRecord> {
     let slot = host_of_followed(state)?;
     let chat = slot.store.chats.get(state.panels.chat.as_deref()?)?;
     slot.store.workspaces.get(&chat.workspace_id)
+}
+
+pub(crate) fn followed_decorations(state: &State) -> Option<(&SlotStore, &str)> {
+    let slot = host_of_followed(state)?;
+    let chat = slot.store.chats.get(state.panels.chat.as_deref()?)?;
+    Some((&slot.slots, chat.project_id.as_str()))
 }
 
 pub(crate) fn panel_stamp(state: &State) -> u64 {

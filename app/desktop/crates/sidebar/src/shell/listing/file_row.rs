@@ -1,5 +1,6 @@
+use slotview::Badge;
+
 use crate::shell::listing::file_kind::FileKind;
-use crate::shell::listing::git_status::GitStatus;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileRow {
@@ -7,5 +8,5 @@ pub struct FileRow {
     pub name: String,
     pub depth: u8,
     pub kind: FileKind,
-    pub status: GitStatus,
+    pub badges: Vec<Badge>,
 }
