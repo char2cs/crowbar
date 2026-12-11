@@ -3,8 +3,8 @@ package thread
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type Feeds interface {
@@ -14,7 +14,7 @@ type Feeds interface {
 		since int64,
 		windowBytes int64,
 	) (
-		frames <-chan agent.Frame,
+		frames <-chan model.FeedFrameView,
 		err error,
 	)
 	Rows(
@@ -23,7 +23,7 @@ type Feeds interface {
 		before int64,
 		bytes int64,
 	) (
-		page agent.RowsPage,
+		page model.FeedRowsPageView,
 		err error,
 	)
 	Row(

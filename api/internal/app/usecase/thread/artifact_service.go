@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type artifactService struct {
@@ -14,13 +14,17 @@ type artifactService struct {
 func (s *artifactService) Telemetry(
 	id string,
 ) (
-	telemetry agent.Telemetry,
+	telemetry model.ThreadTelemetryView,
 	found bool,
 ) {
 	if requireThread(id) != nil {
-		return agent.Telemetry{}, false
+		return model.ThreadTelemetryView{}, false
 	}
-	return s.evidence.Telemetry(id)
+	report, found := s.evidence.Telemetry(id)
+	if !found {
+		return model.ThreadTelemetryView{}, false
+	}
+	return telemetryView(report), true
 }
 
 func (s *artifactService) Handoff(

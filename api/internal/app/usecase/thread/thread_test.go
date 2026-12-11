@@ -63,6 +63,8 @@ type fakeAgent struct {
 	handoff   string
 	telemetry agent.Telemetry
 	found     bool
+	frames    []agent.Frame
+	page      agent.RowsPage
 	retryOf   string
 	selection *agent.ChatSelection
 	retracted agent.RetractResult
@@ -285,7 +287,10 @@ func (f *fakeAgent) Subscribe(
 	frames <-chan agent.Frame,
 	err error,
 ) {
-	closed := make(chan agent.Frame)
+	closed := make(chan agent.Frame, len(f.frames))
+	for _, frame := range f.frames {
+		closed <- frame
+	}
 	close(closed)
 	return closed, f.record("subscribe %s %d %d", threadID, since, windowBytes)
 }
@@ -299,7 +304,7 @@ func (f *fakeAgent) Rows(
 	agent.RowsPage,
 	error,
 ) {
-	return agent.RowsPage{}, f.record("rows %s %d %d", threadID, before, bytes)
+	return f.page, f.record("rows %s %d %d", threadID, before, bytes)
 }
 
 func (f *fakeAgent) Row(
@@ -345,9 +350,10 @@ func (f *fakeAgent) Blob(
 }
 
 type fakeFiles struct {
-	err   error
-	calls []string
-	data  []byte
+	err    error
+	calls  []string
+	data   []byte
+	stored agent.StoredAttachment
 }
 
 func (f *fakeFiles) record(
@@ -367,7 +373,7 @@ func (f *fakeFiles) Upload(
 	agent.StoredAttachment,
 	error,
 ) {
-	return agent.StoredAttachment{}, f.record("upload %s %s %s %d", threadID, uploadID, originalName, len(data))
+	return f.stored, f.record("upload %s %s %s %d", threadID, uploadID, originalName, len(data))
 }
 
 func (f *fakeFiles) Get(
@@ -422,7 +428,7 @@ func (f *fakeFiles) Complete(
 	agent.StoredAttachment,
 	error,
 ) {
-	return agent.StoredAttachment{}, f.record("complete %s %s %s %d", threadID, uploadID, originalName, size)
+	return f.stored, f.record("complete %s %s %s %d", threadID, uploadID, originalName, size)
 }
 
 func newUsecase(

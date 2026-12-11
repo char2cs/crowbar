@@ -1,0 +1,64 @@
+package thread_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+func TestFeedsSubscribeMapsEveryFrame(t *testing.T) {
+	t.Parallel()
+
+	row := ledger.Row{ChatID: "t1", Seq: 4}
+	delta := ledger.FeedDelta{ID: "m1", N: 1, Text: "he"}
+	usecase := newUsecase(&fakeAgent{frames: []agent.Frame{
+		{Type: "row", Row: &row, From: 2},
+		{Type: "delta", Delta: &delta},
+		{Type: "ready", Seq: 4},
+	}}, &fakeFiles{})
+
+	frames, err := usecase.Feeds.Subscribe(t.Context(), "t1", 0, 64)
+
+	require.NoError(t, err)
+	var got []model.FeedFrameView
+	for frame := range frames {
+		got = append(got, frame)
+	}
+	assert.Equal(t, []model.FeedFrameView{
+		{Type: "row", Row: &row, From: 2},
+		{Type: "delta", Delta: &delta},
+		{Type: "ready", Seq: 4},
+	}, got)
+}
+
+func TestFeedsSubscribeStopsWhenTheContextEnds(t *testing.T) {
+	t.Parallel()
+
+	usecase := newUsecase(&fakeAgent{frames: []agent.Frame{{Type: "ready"}, {Type: "ready"}}}, &fakeFiles{})
+	ctx, cancel := context.WithCancel(t.Context())
+
+	frames, err := usecase.Feeds.Subscribe(ctx, "t1", 0, 64)
+	cancel()
+
+	require.NoError(t, err)
+	for range frames {
+	}
+}
+
+func TestFeedsRowsMapsThePage(t *testing.T) {
+	t.Parallel()
+
+	rows := []ledger.Row{{ChatID: "t1", Seq: 3}}
+	usecase := newUsecase(&fakeAgent{page: agent.RowsPage{Rows: rows, From: 3}}, &fakeFiles{})
+
+	page, err := usecase.Feeds.Rows(t.Context(), "t1", 9, 128)
+
+	require.NoError(t, err)
+	assert.Equal(t, model.FeedRowsPageView{Rows: rows, From: 3}, page)
+}

@@ -11,16 +11,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type fakeThreadFeeds struct {
 	thread.Feeds
-	frames []agent.Frame
+	frames []model.FeedFrameView
 	err    error
 	opened []string
 }
@@ -31,14 +31,14 @@ func (f *fakeThreadFeeds) Subscribe(
 	since int64,
 	_ int64,
 ) (
-	frames <-chan agent.Frame,
+	frames <-chan model.FeedFrameView,
 	err error,
 ) {
 	f.opened = append(f.opened, fmt.Sprintf("%s since %d bytes %d", id, since, event.WindowBytes(ctx)))
 	if f.err != nil {
 		return nil, f.err
 	}
-	out := make(chan agent.Frame, len(f.frames))
+	out := make(chan model.FeedFrameView, len(f.frames))
 	for _, fr := range f.frames {
 		out <- fr
 	}
@@ -48,13 +48,13 @@ func (f *fakeThreadFeeds) Subscribe(
 
 type fakeThreadArtifacts struct {
 	thread.Artifacts
-	held map[string]agent.Telemetry
+	held map[string]model.ThreadTelemetryView
 }
 
 func (f fakeThreadArtifacts) Telemetry(
 	id string,
 ) (
-	telemetry agent.Telemetry,
+	telemetry model.ThreadTelemetryView,
 	found bool,
 ) {
 	telemetry, found = f.held[id]
@@ -65,7 +65,7 @@ func observedTelemetry(
 	t *testing.T,
 	raw string,
 ) (
-	report agent.Telemetry,
+	report model.ThreadTelemetryView,
 ) {
 	t.Helper()
 	require.NoError(t, json.Unmarshal([]byte(raw), &report))
@@ -90,18 +90,18 @@ func TestSourceThread_AttachMapsEveryFeedFrame(t *testing.T) {
 	delta := ledger.FeedDelta{ID: "m1", N: 1, Text: "he"}
 	tests := []struct {
 		name string
-		in   agent.Frame
+		in   model.FeedFrameView
 		want event.Frame
 	}{
-		{"row", agent.Frame{Type: "row", Row: &row, From: 2}, event.Frame{T: event.FrameRow, Row: &row, From: 2}},
-		{"delta", agent.Frame{Type: "delta", Delta: &delta}, event.Frame{T: event.FrameDelta, Delta: &delta}},
-		{"ready", agent.Frame{Type: "ready", Seq: 4}, event.Frame{T: event.FrameSynced, Seq: 4}},
-		{"deleted", agent.Frame{Type: "deleted"}, event.Closed("", event.ReasonDeleted, nil)},
-		{"resync", agent.Frame{Type: "resync", Seq: 3}, event.Frame{T: event.FrameClosed, Reason: event.ReasonResync, Seq: 3}},
+		{"row", model.FeedFrameView{Type: "row", Row: &row, From: 2}, event.Frame{T: event.FrameRow, Row: &row, From: 2}},
+		{"delta", model.FeedFrameView{Type: "delta", Delta: &delta}, event.Frame{T: event.FrameDelta, Delta: &delta}},
+		{"ready", model.FeedFrameView{Type: "ready", Seq: 4}, event.Frame{T: event.FrameSynced, Seq: 4}},
+		{"deleted", model.FeedFrameView{Type: "deleted"}, event.Closed("", event.ReasonDeleted, nil)},
+		{"resync", model.FeedFrameView{Type: "resync", Seq: 3}, event.Frame{T: event.FrameClosed, Reason: event.ReasonResync, Seq: 3}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := attachThread(t, &fakeThreadFeeds{frames: []agent.Frame{tt.in}}, fakeThreadArtifacts{})
+			got, err := attachThread(t, &fakeThreadFeeds{frames: []model.FeedFrameView{tt.in}}, fakeThreadArtifacts{})
 
 			require.NoError(t, err)
 			assert.Equal(t, []event.Frame{tt.want}, got)
@@ -121,13 +121,13 @@ func TestSourceThread_AttachOpensTheFeedFromTheCursorWithTheWindow(t *testing.T)
 
 func TestSourceThread_AttachEmitsTheTelemetryBeforeTheRows(t *testing.T) {
 	row := ledger.Row{ChatID: "t1", Seq: 1}
-	feeds := &fakeThreadFeeds{frames: []agent.Frame{{Type: "row", Row: &row}, {Type: "ready", Seq: 1}}}
-	artifacts := fakeThreadArtifacts{held: map[string]agent.Telemetry{"t1": observedTelemetry(t, `{
-		"Source":"probe",
-		"Context":{"UsedTokens":10},
-		"RateLimits":[{"ID":"5h","Label":"Five hours"}],
-		"Cost":{"TotalUSD":1.5},
-		"Model":{"ID":"m","DisplayName":"Model"}
+	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}, {Type: "ready", Seq: 1}}}
+	artifacts := fakeThreadArtifacts{held: map[string]model.ThreadTelemetryView{"t1": observedTelemetry(t, `{
+		"source":"probe",
+		"context":{"usedTokens":10},
+		"rateLimits":[{"id":"5h","label":"Five hours"}],
+		"cost":{"totalUsd":1.5},
+		"model":{"id":"m","displayName":"Model"}
 	}`)}}
 
 	got, err := attachThread(t, feeds, artifacts)
@@ -161,7 +161,7 @@ func TestSourceThread_AttachRefusals(t *testing.T) {
 	}{
 		{"unknown thread", &fakeThreadFeeds{err: problem.New(problem.NotFound, "nope")}, problem.NotFound},
 		{"unreadable feed", &fakeThreadFeeds{err: errors.New("disk")}, problem.Unavailable},
-		{"feed fails midway", &fakeThreadFeeds{frames: []agent.Frame{{Type: "failed"}}}, problem.Unavailable},
+		{"feed fails midway", &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "failed"}}}, problem.Unavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

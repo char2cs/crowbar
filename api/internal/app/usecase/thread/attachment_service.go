@@ -3,7 +3,7 @@ package thread
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type attachmentService struct {
@@ -13,17 +13,17 @@ type attachmentService struct {
 func (s *attachmentService) Upload(
 	req UploadRequest,
 ) (
-	stored agent.StoredAttachment,
+	stored model.ThreadAttachmentView,
 	err error,
 ) {
 	if err = checkUpload(req.Thread, req.ID, req.Name); err != nil {
-		return agent.StoredAttachment{}, fmt.Errorf("thread: upload attachment: %w", err)
+		return model.ThreadAttachmentView{}, fmt.Errorf("thread: upload attachment: %w", err)
 	}
-	stored, err = s.storage.Upload(req.Thread, req.ID, req.Name, req.Data)
+	kept, err := s.storage.Upload(req.Thread, req.ID, req.Name, req.Data)
 	if err != nil {
-		return agent.StoredAttachment{}, fmt.Errorf("thread: upload attachment %s: %w", req.Thread, err)
+		return model.ThreadAttachmentView{}, fmt.Errorf("thread: upload attachment %s: %w", req.Thread, err)
 	}
-	return stored, nil
+	return attachmentView(kept), nil
 }
 
 func (s *attachmentService) Get(

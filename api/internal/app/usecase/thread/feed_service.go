@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type feedService struct {
@@ -18,17 +18,17 @@ func (s *feedService) Subscribe(
 	since int64,
 	windowBytes int64,
 ) (
-	frames <-chan agent.Frame,
+	frames <-chan model.FeedFrameView,
 	err error,
 ) {
 	if err = requireThread(id); err != nil {
 		return nil, fmt.Errorf("thread: feed: %w", err)
 	}
-	frames, err = s.pages.Subscribe(ctx, id, since, windowBytes)
+	source, err := s.pages.Subscribe(ctx, id, since, windowBytes)
 	if err != nil {
 		return nil, fmt.Errorf("thread: feed %s: %w", id, err)
 	}
-	return frames, nil
+	return feedFrameViews(ctx, source), nil
 }
 
 func (s *feedService) Rows(
@@ -37,17 +37,17 @@ func (s *feedService) Rows(
 	before int64,
 	bytes int64,
 ) (
-	page agent.RowsPage,
+	page model.FeedRowsPageView,
 	err error,
 ) {
 	if err = requireThread(id); err != nil {
-		return agent.RowsPage{}, fmt.Errorf("thread: rows: %w", err)
+		return model.FeedRowsPageView{}, fmt.Errorf("thread: rows: %w", err)
 	}
-	page, err = s.pages.Rows(ctx, id, before, bytes)
+	source, err := s.pages.Rows(ctx, id, before, bytes)
 	if err != nil {
-		return agent.RowsPage{}, fmt.Errorf("thread: rows %s: %w", id, err)
+		return model.FeedRowsPageView{}, fmt.Errorf("thread: rows %s: %w", id, err)
 	}
-	return page, nil
+	return feedRowsPageView(source), nil
 }
 
 func (s *feedService) Row(
