@@ -72,10 +72,9 @@ mod tests {
     use crate::slots::{SlotStore, SnapshotView, TargetKind};
 
     fn subtitle(
-        (text, mono): (&str, bool),
+        segment: &Value,
         priority: i32,
     ) -> Value {
-        let segment = json!({"text": text, "tone": "muted", "mono": mono});
         json!({"kind": "subtitle", "data": {"segments": [segment], "priority": priority}})
     }
 
@@ -95,7 +94,9 @@ mod tests {
         let lock = json!({"icon": "lock", "tone": "warning", "lead": true, "compact": false});
         let count = json!({"text": "M", "tone": "positive", "lead": false, "compact": true});
         let loud = json!({"tone": "loud", "lead": false, "compact": false});
-        let subtitles = [subtitle(("late", false), 5), subtitle(("early", true), 1)];
+        let late = json!({"text": "late", "tone": "muted", "mono": false});
+        let early = json!({"text": "early", "tone": "muted", "mono": true});
+        let subtitles = [subtitle(&late, 5), subtitle(&early, 1)];
         let badges = [badge(&lock), badge(&count), badge(&loud)];
         let entries = [
             entry("row.subtitle", &subtitles),
