@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use sidebar::{
     ActiveSpace, CurrentChat, Focus, MoveTarget, PaneFocus, ProjectId, ProjectTree, RowActions,
-    RowId,
+    RowId, SpaceActions,
 };
 
 use crate::live::Hub;
@@ -73,6 +73,15 @@ impl PaneFocus for SidebarView {
     fn can_start_terminal_thread(&self) -> bool {
         self.hub
             .read(|state| reads::shown(state).is_some_and(|slot| slot.terminal_threads))
+    }
+}
+
+impl SpaceActions for SidebarView {
+    fn space_actions(
+        &self,
+        _project: &ProjectId,
+    ) -> Vec<slotview::SpaceAction> {
+        Vec::new()
     }
 }
 

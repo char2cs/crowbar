@@ -1,3 +1,5 @@
+use slotview::SpaceAction;
+
 use crate::shell::chats::RowId;
 use crate::shell::command::Command;
 use crate::shell::command::clip_mode::ClipMode;
@@ -13,17 +15,31 @@ pub enum Intent {
     RequestProjectRemoval(ProjectId),
     RenameSpace(ProjectId),
     ChangeSpaceIcon(ProjectId),
-    ImportRepoInto(ProjectId),
+    OwnerActionIn {
+        project: ProjectId,
+        item: Box<SpaceAction>,
+    },
     NewFolderIn(ProjectId),
     Keep(RowId),
     ToggleFold(RowId),
     StartCreateSpace,
     StartFileRename(String),
-    StartFileCreate { dir: String, entry: NewEntry },
-    RequestFileDelete { path: String, is_dir: bool },
+    StartFileCreate {
+        dir: String,
+        entry: NewEntry,
+    },
+    RequestFileDelete {
+        path: String,
+        is_dir: bool,
+    },
     ShowProperties(String),
-    StageFile { path: String, mode: ClipMode },
-    PasteFiles { dir: String },
+    StageFile {
+        path: String,
+        mode: ClipMode,
+    },
+    PasteFiles {
+        dir: String,
+    },
     SelectFile(String),
     ToggleChangedFold(String),
     Ask(Question),

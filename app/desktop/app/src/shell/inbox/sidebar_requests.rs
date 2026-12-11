@@ -29,7 +29,7 @@ mod tests {
     use std::sync::Arc;
 
     use protocol::{DaemonRequest, DaemonTransport, RelayEndpoint, RelayScope, Responder};
-    use sidebar::{Command, ProjectId, Sink as _};
+    use sidebar::{Command, OwnerValues, ProjectId, Sink as _};
 
     use super::*;
 
@@ -104,9 +104,16 @@ mod tests {
         assert!(refused.is_err(), "no space is loaded to start a chat in");
         assert!(receiver.try_recv().is_err(), "a data command is not queued");
         drop(receiver);
-        assert!(
-            sink.dispatch(Command::ImportRepo).is_err(),
-            "a closed shell refuses"
-        );
+        let asking = Command::OwnerAction {
+            space: ProjectId::from("p"),
+            folder: None,
+            extension: "git".into(),
+            action: "git.add-repo".into(),
+            values: Box::new(OwnerValues::Directory {
+                title: "Add repository".into(),
+                submit: "Add repository".into(),
+            }),
+        };
+        assert!(sink.dispatch(asking).is_err(), "a closed shell refuses");
     }
 }
