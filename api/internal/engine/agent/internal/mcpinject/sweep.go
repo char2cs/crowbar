@@ -12,8 +12,9 @@ const anyName = "*"
 
 func SweepLeftovers(
 	crowbarHome string,
+	configFile string,
 ) error {
-	pattern := filepath.Join(paths.RunnerDir(crowbarHome, anyName, anyName, anyName), claudeConfigFile)
+	pattern := filepath.Join(paths.RunnerDir(crowbarHome, anyName, anyName, anyName), configFile)
 	matches, err := filepath.Glob(pattern)
 	if err != nil {
 		return fmt.Errorf("mcpinject: sweep: %w", err)

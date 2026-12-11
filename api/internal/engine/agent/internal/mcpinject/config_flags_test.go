@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCodexInjection(t *testing.T) {
-	r := newRig(t, providerCodex, []string{"crw_git"})
+func TestConfigFlagsInjection(t *testing.T) {
+	r := newRig(t, "codex", []string{"crw_git"})
 	got, err := r.injector.Inject(context.Background(), r.request)
 	require.NoError(t, err)
 

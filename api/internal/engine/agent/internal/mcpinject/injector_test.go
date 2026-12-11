@@ -9,7 +9,42 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
+
+type registryWires struct {
+	registry *descriptor.Registry
+}
+
+func (w registryWires) Get(
+	ctx context.Context,
+	providerID string,
+) (
+	*descriptor.Descriptor,
+	error,
+) {
+	return w.registry.Get(ctx, providerID, nil)
+}
+
+func newWires() registryWires {
+	return registryWires{registry: descriptor.New("")}
+}
+
+type fixedWires struct {
+	found *descriptor.Descriptor
+	err   error
+}
+
+func (w fixedWires) Get(
+	_ context.Context,
+	_ string,
+) (
+	*descriptor.Descriptor,
+	error,
+) {
+	return w.found, w.err
+}
 
 type fakeServers struct {
 	names []string
@@ -97,6 +132,7 @@ func newRig(
 		fakeSwitch{on: true},
 		fakeListener{url: "http://127.0.0.1:7000/"},
 		relays,
+		newWires(),
 	)
 	return rig{
 		injector: injector,
@@ -125,30 +161,42 @@ func TestInjectorInject(t *testing.T) {
 		{
 			name:     "unknown provider",
 			provider: "other",
-			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}),
+			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, newWires()),
 			err:      ErrUnsupported,
 		},
 		{
 			name:     "tools off injects nothing",
-			provider: providerClaude,
-			injector: New(fakeServers{names: []string{"crw_git"}}, fakeSwitch{}, fakeListener{}, &fakeRelays{}),
+			provider: "claude",
+			injector: New(fakeServers{names: []string{"crw_git"}}, fakeSwitch{}, fakeListener{}, &fakeRelays{}, newWires()),
 		},
 		{
 			name:     "switch failure",
-			provider: providerClaude,
-			injector: New(fakeServers{}, fakeSwitch{err: boom}, fakeListener{}, &fakeRelays{}),
+			provider: "claude",
+			injector: New(fakeServers{}, fakeSwitch{err: boom}, fakeListener{}, &fakeRelays{}, newWires()),
 			err:      boom,
 		},
 		{
 			name:     "servers failure",
-			provider: providerClaude,
-			injector: New(fakeServers{err: boom}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}),
+			provider: "claude",
+			injector: New(fakeServers{err: boom}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, newWires()),
 			err:      boom,
 		},
 		{
 			name:     "listener failure",
-			provider: providerCodex,
-			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{err: boom}, &fakeRelays{}),
+			provider: "codex",
+			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{err: boom}, &fakeRelays{}, newWires()),
+			err:      boom,
+		},
+		{
+			name:     "descriptor without an mcp wire",
+			provider: "claude",
+			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{found: &descriptor.Descriptor{}}),
+			err:      ErrUnsupported,
+		},
+		{
+			name:     "descriptor lookup failure",
+			provider: "claude",
+			injector: New(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{err: boom}),
 			err:      boom,
 		},
 	}
@@ -163,10 +211,10 @@ func TestInjectorInject(t *testing.T) {
 }
 
 func TestInjectorRunnerTokens(t *testing.T) {
-	r := newRig(t, providerCodex, []string{"crw_git"})
+	r := newRig(t, "codex", []string{"crw_git"})
 	got, err := r.injector.Inject(context.Background(), r.request)
 	require.NoError(t, err)
-	token := strings.TrimPrefix(got.Env[0], codexTokenEnv+"=")
+	token := strings.TrimPrefix(got.Env[0], "CROWBAR_RUNNER_TOKEN"+"=")
 
 	id, err := r.injector.VerifyRunner(token, "crw_git")
 	require.NoError(t, err)
@@ -178,20 +226,20 @@ func TestInjectorRunnerTokens(t *testing.T) {
 	_, err = r.injector.VerifyRelay(token, "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
 
-	require.NoError(t, r.injector.Release("runner-1", r.request.TmpDir))
+	require.NoError(t, r.injector.Release("runner-1", r.request.TmpDir, "mcp.json"))
 	_, err = r.injector.VerifyRunner(token, "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
 }
 
 func TestInjectorReleaseRemovesConfigAndRelayToken(t *testing.T) {
-	r := newRig(t, providerClaude, nil)
+	r := newRig(t, "claude", nil)
 	_, err := r.injector.Inject(context.Background(), r.request)
 	require.NoError(t, err)
-	config := filepath.Join(r.request.TmpDir, claudeConfigFile)
+	config := filepath.Join(r.request.TmpDir, "mcp.json")
 	require.FileExists(t, config)
 
 	hermes := r.request
-	hermes.ProviderID = providerHermes
+	hermes.ProviderID = "hermes"
 	_, err = r.injector.Inject(context.Background(), hermes)
 	require.NoError(t, err)
 	raw, err := os.ReadFile(filepath.Join(hermes.RelayDir, hermes.RelayID+relayTokenSuffix))
@@ -199,11 +247,11 @@ func TestInjectorReleaseRemovesConfigAndRelayToken(t *testing.T) {
 	_, err = r.injector.VerifyRelay(string(raw), "crw")
 	require.NoError(t, err)
 
-	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir))
+	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir, "mcp.json"))
 	require.NoFileExists(t, config)
 	_, err = r.injector.VerifyRelay(string(raw), "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
-	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir))
+	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir, "mcp.json"))
 }
 
 func TestInjectorMintRunnerToken(t *testing.T) {
@@ -212,8 +260,8 @@ func TestInjectorMintRunnerToken(t *testing.T) {
 		provider string
 		servers  []string
 	}{
-		{name: "claude keeps the minted token", provider: providerClaude, servers: []string{"crw_ext"}},
-		{name: "codex keeps the minted token", provider: providerCodex, servers: []string{"crw_ext"}},
+		{name: "claude keeps the minted token", provider: "claude", servers: []string{"crw_ext"}},
+		{name: "codex keeps the minted token", provider: "codex", servers: []string{"crw_ext"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -233,7 +281,7 @@ func TestInjectorMintRunnerToken(t *testing.T) {
 }
 
 func TestInjectorVerifyHook(t *testing.T) {
-	r := newRig(t, providerClaude, nil)
+	r := newRig(t, "claude", nil)
 	minted, err := r.injector.MintRunnerToken("runner-1")
 	require.NoError(t, err)
 	other, err := r.injector.MintRunnerToken("runner-2")
@@ -257,18 +305,18 @@ func TestInjectorVerifyHook(t *testing.T) {
 }
 
 func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
-	r := newRig(t, providerClaude, nil)
+	r := newRig(t, "claude", nil)
 	minted, err := r.injector.MintRunnerToken(r.request.RunnerID)
 	require.NoError(t, err)
 
-	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir))
+	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir, "mcp.json"))
 
 	_, err = r.injector.VerifyRunner(minted, "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
 }
 
 func TestInjectorMintRelayTokenOpensNoServerUntilInjected(t *testing.T) {
-	r := newRig(t, providerHermes, []string{"crw_ext"})
+	r := newRig(t, "hermes", []string{"crw_ext"})
 
 	minted, err := r.injector.MintRelayToken("relay-1")
 	require.NoError(t, err)

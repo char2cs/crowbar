@@ -478,6 +478,14 @@ hooks_injection:
         data-binary = "@-"
         connect-timeout = 5
   - pass_arg: { arg: "--settings", value: "{tmp}/settings.json" }
+mcp_wire:
+  kind: json_file
+  file: mcp.json
+  flag: --mcp-config
+  transport: http
+  allow_prefix: "mcp__"
+  allow_suffix: "__*"
+  tool_timeout_sec: 600
 add_dirs:
   - pass_arg: { arg: "--add-dir={attachments_dir}" }
 context_inject:

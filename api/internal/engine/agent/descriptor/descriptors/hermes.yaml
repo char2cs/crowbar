@@ -257,6 +257,9 @@ injected_prompts:
     items:
       - pattern: '- (?P<id>proc_\w+): exit_code=(?P<exit_code>-?\d+)'
 
+mcp_wire:
+  kind: relay
+
 mcp_injection:
   - write_file: { path: "{relay_token_file}", content: "{relay_token}" }
 

@@ -4,18 +4,21 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 const (
-	hermesMaxNames     = 16
-	hermesRelayCommand = "mcp"
-	hermesHomeEnv      = "CROWBAR_HOME"
-	relayTokenSuffix   = ".token"
+	relayMaxNames    = 16
+	relayCommand     = "mcp"
+	relayHomeEnv     = "CROWBAR_HOME"
+	relayTokenSuffix = ".token"
 )
 
-func (i *Injector) hermes(
+func (i *Injector) relay(
 	ctx context.Context,
 	req Request,
+	_ descriptor.MCPWireSpec,
 	names []string,
 ) (
 	injection Injection,
@@ -35,7 +38,7 @@ func (i *Injector) hermes(
 	}
 	shims := make([]Shim, 0, len(names))
 	for _, name := range names {
-		shims = append(shims, hermesShim(req, name, tokenFile))
+		shims = append(shims, relayShim(req, name, tokenFile))
 	}
 	return Injection{Servers: shims}, nil
 }
@@ -55,14 +58,14 @@ func (i *Injector) relayNames(
 	if len(stored) > 0 {
 		return stored, nil
 	}
-	names = computed[:min(len(computed), hermesMaxNames)]
+	names = computed[:min(len(computed), relayMaxNames)]
 	if err = i.relays.Bind(ctx, relayID, names); err != nil {
 		return nil, fmt.Errorf("mcpinject: bind relay servers: %w", err)
 	}
 	return names, nil
 }
 
-func hermesShim(
+func relayShim(
 	req Request,
 	name string,
 	tokenFile string,
@@ -71,11 +74,11 @@ func hermesShim(
 		Name:    name,
 		Command: req.CrowbarBin,
 		Args: []string{
-			hermesRelayCommand, "--relay", req.RelayID,
+			relayCommand, "--relay", req.RelayID,
 			"--server", name,
 			"--token-file", tokenFile,
 			"--host", req.DaemonHost,
 		},
-		Env: []ShimEnv{{Name: hermesHomeEnv, Value: req.CrowbarHome}},
+		Env: []ShimEnv{{Name: relayHomeEnv, Value: req.CrowbarHome}},
 	}
 }

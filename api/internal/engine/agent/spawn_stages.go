@@ -16,6 +16,7 @@ type spawnStages struct {
 
 func newSpawnStages(
 	ports Ports,
+	wires mcpinject.Wires,
 ) spawnStages {
 	return spawnStages{
 		probes:   spawn.NewProbeExecutor(ports.BinPath, newProbeSlots().Acquire, probeCall),
@@ -25,6 +26,7 @@ func newSpawnStages(
 			ports.MCPTools,
 			hookListener{url: ports.HookURL, home: ports.Home},
 			mcpinject.NewRelayBindings(),
+			wires,
 		),
 		attachments: attachment.New(func(threadID string) string {
 			return ports.Paths.AttachmentsDir(ports.Home, threadID)
