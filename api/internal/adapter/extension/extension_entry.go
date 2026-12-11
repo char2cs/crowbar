@@ -5,4 +5,5 @@ type extensionEntry struct {
 	Name     string `gorm:"column:name;primaryKey"`
 	Value    []byte `gorm:"column:value"`
 	Revision uint64 `gorm:"column:revision"`
+	Deleted  bool   `gorm:"column:deleted"`
 }

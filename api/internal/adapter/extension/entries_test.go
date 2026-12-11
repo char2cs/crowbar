@@ -137,6 +137,34 @@ func TestEntries_Delete(t *testing.T) {
 	}
 }
 
+func TestEntries_RevisionsStayMonotonicAcrossDeleteAndRecreate(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name     string
+		ifRev    *uint64
+		conflict bool
+	}{
+		{"revision from before the delete", revision(1), true},
+		{"must not exist", revision(0), false},
+		{"unconditional", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entries := newEntries(t)
+			first, err := entries.Set(ctx, git, "k", []byte("a"), nil)
+			require.NoError(t, err)
+			require.NoError(t, entries.Delete(ctx, git, "k", nil))
+
+			rev, err := entries.Set(ctx, git, "k", []byte("b"), tt.ifRev)
+
+			var conflict engine.Conflict
+			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
+			assert.Equal(t, tt.conflict, rev == 0)
+			assert.True(t, tt.conflict || rev > first+1)
+		})
+	}
+}
+
 func TestEntries_ListReturnsTheOwnersKeysUnderAPrefixInOrder(t *testing.T) {
 	ctx := context.Background()
 	entries := newEntries(t)

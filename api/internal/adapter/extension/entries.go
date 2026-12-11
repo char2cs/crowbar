@@ -53,7 +53,7 @@ func (e *Entries) List(
 ) {
 	err = e.db.WithContext(ctx).
 		Model(&extensionEntry{}).
-		Where("owner = ? AND substr(name, 1, ?) = ?", string(owner), utf8.RuneCountInString(prefix), prefix).
+		Where("owner = ? AND NOT deleted AND substr(name, 1, ?) = ?", string(owner), utf8.RuneCountInString(prefix), prefix).
 		Order("name").
 		Pluck("name", &keys).Error
 	if err != nil {
@@ -144,17 +144,26 @@ func applyOp(
 	revision uint64,
 	err error,
 ) {
-	row, _, err := current(tx, owner, op.Key)
+	row, found, err := current(tx, owner, op.Key)
 	if err != nil {
 		return 0, err
 	}
-	if op.IfRevision != nil && *op.IfRevision != row.Revision {
+	if conflicts(op.IfRevision, row) {
 		return 0, domain.StorageConflict{Revision: row.Revision}
 	}
-	if op.Kind == domain.StorageDelete {
-		return 0, tx.Where("owner = ? AND name = ?", owner, op.Key).Delete(&extensionEntry{}).Error
+	if op.Kind == domain.StorageDelete && !found {
+		return 0, nil
 	}
-	row = extensionEntry{Owner: owner, Name: op.Key, Value: op.Value, Revision: row.Revision + 1}
+	row = extensionEntry{
+		Owner:    owner,
+		Name:     op.Key,
+		Value:    op.Value,
+		Revision: row.Revision + 1,
+		Deleted:  op.Kind == domain.StorageDelete,
+	}
+	if row.Deleted {
+		return 0, tx.Save(&row).Error
+	}
 	return row.Revision, tx.Save(&row).Error
 }
 
@@ -171,5 +180,15 @@ func current(
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return extensionEntry{}, false, nil
 	}
-	return row, err == nil, err
+	return row, err == nil && !row.Deleted, err
+}
+
+func conflicts(
+	ifRevision *uint64,
+	row extensionEntry,
+) bool {
+	if ifRevision == nil || *ifRevision == row.Revision {
+		return false
+	}
+	return !row.Deleted || *ifRevision != 0
 }
