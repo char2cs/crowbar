@@ -162,7 +162,7 @@ fn refused(status: u16) -> FileError {
 
 pub(crate) fn idle_editors() -> EditorPanes {
     let chats = crate::panes::editor::editor_panes::ChatReads {
-        locks: Rc::new(|_| false),
+        locks: Rc::new(|_| None),
         workspaces: Rc::new(|_| None),
         listed: Rc::new(|_| false),
         servers: crate::test_support::FakeServers::default().servers(),

@@ -132,7 +132,7 @@ mod tests {
             ),
             (
                 "locked",
-                file.read_only(),
+                file.read_only("locked"),
                 (TabState::Active, TabEnd::Close),
             ),
         ];

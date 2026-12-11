@@ -13,7 +13,7 @@ pub(crate) fn after_label(
     state: TabState,
     palette: &Palette,
 ) -> Vec<AnyElement> {
-    let lock = (look.access == TabAccess::ReadOnly).then(|| lock_of(palette));
+    let lock = matches!(look.access, TabAccess::ReadOnly(_)).then(|| lock_of(palette));
     let dot = (look.dirty && state == TabState::Idle).then(|| unsaved_dot(palette));
     lock.into_iter().chain(dot).collect()
 }
@@ -53,7 +53,12 @@ mod tests {
         let file = TabLook::plain("main.rs");
         let cases = [
             ("a plain tab", file.clone(), TabState::Idle, 0),
-            ("read-only", file.clone().read_only(), TabState::Active, 1),
+            (
+                "read-only",
+                file.clone().read_only("locked"),
+                TabState::Active,
+                1,
+            ),
             (
                 "unsaved and hidden",
                 file.clone().unsaved(),
@@ -66,7 +71,12 @@ mod tests {
                 TabState::Active,
                 0,
             ),
-            ("both", file.read_only().unsaved(), TabState::Idle, 2),
+            (
+                "both",
+                file.read_only("locked").unsaved(),
+                TabState::Idle,
+                2,
+            ),
         ];
         for (name, look, state, expected) in cases {
             assert_eq!(after_label(&look, state, palette).len(), expected, "{name}");

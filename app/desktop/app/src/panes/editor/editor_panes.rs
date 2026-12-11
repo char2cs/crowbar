@@ -156,7 +156,7 @@ impl EditorPanes {
         &self,
         target: &EditorTarget,
     ) -> Access {
-        if (self.chats.locks)(&target.chat) {
+        if (self.chats.locks)(&target.chat).is_some() {
             return Access::ReadOnly;
         }
         Access::Editable
@@ -280,7 +280,7 @@ mod tests {
     pub(super) fn panes_over(
         documents: &Rc<FakeDocuments>
     ) -> (Rc<EditorPanes>, async_channel::Receiver<ShellRequest>) {
-        panes_locked(documents, Rc::new(|_| false))
+        panes_locked(documents, Rc::new(|_| None))
     }
 
     pub(super) fn panes_locked(
@@ -469,7 +469,10 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
         documents.holding(PATH, TEXT);
-        let (panes, heard) = panes_locked(&documents, Rc::new(|chat| chat == "c1"));
+        let (panes, heard) = panes_locked(
+            &documents,
+            Rc::new(|chat| (chat == "c1").then(|| "locked".to_owned())),
+        );
         panes.follow(&layout_with(json!({"path": PATH})), "");
         assert_eq!(landed(&panes, &heard), Landing::Shown);
         let (view, window) = shown_in(&panes, cx);

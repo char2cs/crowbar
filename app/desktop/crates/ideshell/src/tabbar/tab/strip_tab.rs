@@ -19,8 +19,6 @@ use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab_action::TabAction;
 use crate::tabbar::tab_actions::{TabActions, TabMenu};
 
-const READ_ONLY_TIP: &str = "Read-only: this branch is locked";
-
 #[derive(IntoElement)]
 pub struct StripTab {
     pub pane: PaneId,
@@ -116,7 +114,10 @@ fn tip_id(name: &str) -> ElementId {
 }
 
 fn tooltip_text(look: &TabLook) -> SharedString {
-    let locked = (look.access == TabAccess::ReadOnly).then_some(READ_ONLY_TIP);
+    let locked = match &look.access {
+        TabAccess::ReadOnly(reason) => Some(reason.as_ref()),
+        TabAccess::Writable => None,
+    };
     let lines: Vec<&str> = [Some(look.label.as_ref()), look.path.as_deref(), locked]
         .into_iter()
         .flatten()
@@ -334,7 +335,7 @@ mod tests {
             ("no file", TabLook::plain("Terminal"), "Terminal"),
             (
                 "a locked file",
-                file.read_only(),
+                file.read_only("Read-only: this branch is locked"),
                 "main.rs\nsrc/main.rs\nRead-only: this branch is locked",
             ),
         ];
@@ -345,7 +346,7 @@ mod tests {
 
     #[gpui::test]
     fn only_a_read_only_tab_carries_the_lock(cx: &mut TestAppContext) {
-        let locked = TabLook::plain("File").read_only();
+        let locked = TabLook::plain("File").read_only("locked");
         assert!(lock_shown(cx, locked), "locked branch");
         assert!(!lock_shown(cx, TabLook::plain("File")), "writable");
     }
