@@ -3,6 +3,8 @@ package setting_test
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -82,6 +84,10 @@ func (f *fakeStore) Delete(
 }
 
 type fakeDeclarations map[domain.ExtensionID][]registry.Setting
+
+func (f fakeDeclarations) Installed() []domain.ExtensionID {
+	return slices.Sorted(maps.Keys(f))
+}
 
 func (f fakeDeclarations) Settings(
 	id domain.ExtensionID,
@@ -321,7 +327,7 @@ func TestListsReturnEffectiveValuesInDeclaredOrder(t *testing.T) {
 
 	extension, err := usecase.ListExtension(ctx, gitID, spaceOne)
 	require.NoError(t, err)
-	core, err := usecase.ListCore(ctx, "")
+	all, err := usecase.List(ctx, spaceOne)
 	require.NoError(t, err)
 
 	assert.Equal(t, []domainsetting.Value{
@@ -329,7 +335,12 @@ func TestListsReturnEffectiveValuesInDeclaredOrder(t *testing.T) {
 		{Key: gitTree, Raw: "true"},
 		{Key: gitTabWidth, Space: spaceOne, Raw: "8"},
 	}, extension)
-	assert.Equal(t, []domainsetting.Value{{Key: coreFont, Raw: fontDefault}}, core)
+	assert.Equal(t, []domainsetting.Value{
+		{Key: coreFont, Raw: fontDefault},
+		{Key: gitCompact, Raw: "true"},
+		{Key: gitTree, Raw: "true"},
+		{Key: gitTabWidth, Space: spaceOne, Raw: "8"},
+	}, all)
 }
 
 func TestListForUndeclaredExtensionIsEmpty(t *testing.T) {

@@ -17,6 +17,7 @@ type getCase struct {
 func TestGetAnswers(t *testing.T) {
 	tests := []getCase{
 		{name: "global key reads its default", path: "/settings/core.theme", wantStatus: http.StatusOK, wantBody: `"value":"dark"`},
+		{name: "extension key reads its declared default", path: "/settings/ext.compact", wantStatus: http.StatusOK, wantBody: `"key":"ext.compact","value":"false"`},
 		{name: "space key reads for the named Space", path: "/settings/core.wrap?space=space-1", wantStatus: http.StatusOK, wantBody: `"space":"space-1"`},
 		{name: "space key without a Space is invalid", path: "/settings/core.wrap", wantStatus: http.StatusBadRequest, wantBody: "per Space"},
 		{name: "global key with a Space is invalid", path: "/settings/core.theme?space=space-1", wantStatus: http.StatusBadRequest, wantBody: "global"},
