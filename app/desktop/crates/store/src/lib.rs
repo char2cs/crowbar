@@ -7,6 +7,7 @@ mod reads;
 mod rows;
 mod sidebar_commands;
 mod sidebar_view;
+pub mod slots;
 mod store;
 #[cfg(test)]
 mod test_support;
