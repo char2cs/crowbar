@@ -60,7 +60,7 @@ pub(crate) fn calls(
 }
 
 pub(crate) fn space_route(project: &str) -> String {
-    daemonapi::Route::project(project).to_string()
+    daemonapi::Route::space(project).to_string()
 }
 
 pub(crate) fn space(
@@ -78,7 +78,7 @@ fn repo_route(
     row: &str,
 ) -> Result<(String, String), PlanError> {
     let (target, host) = locate(state, row)?;
-    let route = daemonapi::Route::scope(&target.project, &target.repo).to_string();
+    let route = crate::v0_scope::of(&target.project, &target.repo);
     Ok((route, host))
 }
 
@@ -116,10 +116,10 @@ mod tests {
         let reset = calls(&files, &space_route("p"), &SpaceIcon::Default).unwrap();
         assert_eq!(
             (reset[0].method, reset[0].path.as_str()),
-            ("DELETE", "/v0/projects/p/icon")
+            ("DELETE", "/v1/spaces/p/icon")
         );
         let emoji = calls(&files, &space_route("p"), &SpaceIcon::Emoji("🦀".into())).unwrap();
-        assert_eq!(emoji[0].path, "/v0/projects/p/icon/emoji");
+        assert_eq!(emoji[0].path, "/v1/spaces/p/icon/emoji");
         assert_eq!(emoji[0].body, Some(json!({"emoji": "🦀"})));
         assert!(calls(&files, &space_route("p"), &SpaceIcon::Image("a.gif".into())).is_err());
         assert!(
@@ -139,7 +139,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             (image[0].method, image[0].path.as_str()),
-            ("PUT", "/v0/projects/p/icon")
+            ("PUT", "/v1/spaces/p/icon")
         );
         assert!(
             image[0]

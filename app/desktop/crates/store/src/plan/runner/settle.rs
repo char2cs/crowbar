@@ -69,8 +69,8 @@ mod tests {
     use crate::plan::runner::run;
     use crate::test_support::{FakeDaemon, state};
 
-    const REPARENT: &str = "/v0/reparent";
-    const PLACE: &str = "/v0/placement";
+    const REPARENT: &str = "/v1/reparent";
+    const PLACE: &str = "/v1/placement";
 
     type Heard = Arc<Mutex<Vec<Outcome>>>;
 

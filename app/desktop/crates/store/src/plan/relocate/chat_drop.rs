@@ -1,4 +1,4 @@
-use daemonapi::{Call, Route};
+use daemonapi::Call;
 use serde_json::{Map, Value, json};
 use sidebar::{Row, RowKind, RowTree};
 
@@ -8,6 +8,7 @@ use crate::plan::relocate::slot::Slot;
 use crate::reads::host_of;
 use crate::rows::scope_items;
 use crate::rows::target::{Target, resolve};
+use crate::v0_scope;
 
 pub(super) fn plan(
     state: &State,
@@ -34,8 +35,8 @@ pub(super) fn plan(
         let named = label(row, name.unwrap_or("the space home"));
         body.insert("label".into(), Value::String(named));
     }
-    let chats = Route::chats(&moved.project, &moved.repo);
-    let path = format!("{chats}/{}/placement", moved.chat()?);
+    let chats = v0_scope::of(&moved.project, &moved.repo);
+    let path = format!("{chats}/chats/{}/placement", moved.chat()?);
     Ok(Plan::of(
         &held.spec.id,
         vec![Call::patch(path).json(Value::Object(body))],

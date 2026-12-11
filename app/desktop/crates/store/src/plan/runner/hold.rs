@@ -71,15 +71,15 @@ mod tests {
     #[tokio::test]
     async fn a_folder_is_adding_while_its_request_runs_and_announced_only_once_added() {
         let (state, daemon) = state();
-        daemon.ok("POST", "/v0/projects", "{}");
-        daemon.answer(("POST", "/v0/refused"), 500, r#"{"error":"no"}"#);
+        daemon.ok("POST", "/v1/spaces", "{}");
+        daemon.answer(("POST", "/v1/refused"), 500, r#"{"error":"no"}"#);
         let (hub, seen) = watched_hub(state);
         let outcomes = Arc::new(Mutex::new(Vec::new()));
         let keep = Arc::clone(&outcomes);
         let sink: OutcomeSink = Arc::new(move |outcome| keep.lock().unwrap().push(outcome));
         let plan = |path: &str| Plan::of("local", vec![Call::post(path)]).adding(FOLDER);
-        run(&hub, plan("/v0/projects"), &sink).await;
-        run(&hub, plan("/v0/refused"), &sink).await;
+        run(&hub, plan("/v1/spaces"), &sink).await;
+        run(&hub, plan("/v1/refused"), &sink).await;
         assert_eq!(*seen.lock().unwrap(), [true, false, true, false]);
         let added: Vec<_> = outcomes
             .lock()

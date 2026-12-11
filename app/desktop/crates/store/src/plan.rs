@@ -158,7 +158,7 @@ mod tests {
             failure: None,
             operation: None,
         };
-        let plan = Plan::of("local", vec![Call::get("/v0/x")])
+        let plan = Plan::of("local", vec![Call::get("/v1/x")])
             .showing(row)
             .then(After::open_chat("n", "p"))
             .with_provider();

@@ -201,7 +201,7 @@ mod tests {
     use sidebar::{HostChoice as _, HostId, ProjectId, RowId, WorkAtRisk};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
-    const OWNER_DELETE: &str = "/v0/projects/p/repos/r/chats/bo";
+    const OWNER_DELETE: &str = "/v1/spaces/p/threads/bo";
     const WORK_AT_RISK: &str = r#"{"success":false,"error":"delete would destroy work that exists nowhere else","code":"work_at_risk","data":{"workAtRisk":[{"workspaceId":"b","branch":"feat","uncommittedFiles":0,"unmergedCommits":1}]}}"#;
     const FAULT: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 

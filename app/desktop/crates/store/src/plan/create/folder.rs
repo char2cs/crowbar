@@ -13,29 +13,35 @@ use crate::rows::target::{Target, resolve};
 
 const NEW_FOLDER: &str = "New folder";
 const NAME: &str = "name";
+const ID: &str = "id";
 
 pub(crate) fn folder(
     state: &State,
     row: Option<&str>,
-    project: Option<&ProjectId>,
+    (project, id): (Option<&ProjectId>, &str),
 ) -> Result<Plan, PlanError> {
-    let (project_id, repo, parent, host) =
+    let (space, parent, host) =
         row.map_or_else(|| at_top(state, project), |row| beside(state, row))?;
-    let call = Call::post(daemonapi::Route::folders(&project_id, &repo))
-        .json(json!({NAME: NEW_FOLDER, PARENT_ID: parent}));
-    Ok(Plan::of(&host, vec![call]).then(After::NameFolder))
+    let call = Call::post(daemonapi::Route::folders(&space))
+        .json(json!({ID: id, NAME: NEW_FOLDER, PARENT_ID: parent}))
+        .idempotent(id);
+    let naming = After::NameFolder {
+        id: id.to_owned(),
+        name: NEW_FOLDER.to_owned(),
+    };
+    Ok(Plan::of(&host, vec![call]).then(naming))
 }
 
-type FolderPlace = (String, String, String, String);
+type FolderPlace = (String, String, String);
 
 fn beside(
     state: &State,
     row: &str,
 ) -> Result<FolderPlace, PlanError> {
     let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
-    let parent = folder_parent(&target)?;
+    let parent = folder_parent(&target);
     let host = host_id(state, &target)?;
-    Ok((target.project, target.repo, parent, host))
+    Ok((target.project, parent, host))
 }
 
 fn at_top(
@@ -47,16 +53,14 @@ fn at_top(
     Ok((
         project.as_str().to_owned(),
         String::new(),
-        String::new(),
         slot.spec.id.clone(),
     ))
 }
 
-fn folder_parent(target: &Target) -> Result<String, PlanError> {
+fn folder_parent(target: &Target) -> String {
     match target.kind {
-        Kind::Folder => Ok(target.id.clone()),
-        Kind::Branch { .. } => Ok(target.chat()?.to_owned()),
-        _ => Ok(String::new()),
+        Kind::Folder | Kind::Branch { .. } => target.id.clone(),
+        _ => String::new(),
     }
 }
 
@@ -65,14 +69,46 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
+    fn parent_of(plan: &Plan) -> &serde_json::Value {
+        &plan.calls[0].body.as_ref().unwrap()["parentId"]
+    }
+
     #[test]
-    fn a_folder_with_no_row_needs_a_space_and_beside_a_row_it_carries_its_parent() {
+    fn a_folder_is_made_under_the_id_the_shell_minted_at_the_top_or_beside_a_row() {
         let (state, _) = state();
-        assert!(folder(&state, None, None).is_err());
-        let root = folder(&state, None, Some(&ProjectId::from("p"))).unwrap();
-        assert_eq!(root.calls[0].path, "/v0/projects/p/home/chats/folders");
-        let beside = folder(&state, Some("f"), None).unwrap();
-        assert_eq!(beside.calls[0].body.as_ref().unwrap()["parentId"], "f");
-        assert!(folder(&state, Some("ghost"), None).is_err());
+        let project = ProjectId::from("p");
+        let root = folder(&state, None, (Some(&project), "n")).unwrap();
+        let body = root.calls[0].body.as_ref().unwrap();
+        let key = ("idempotency-key".to_owned(), "n".to_owned());
+        assert_eq!(root.calls[0].path, "/v1/spaces/p/folders");
+        assert_eq!(
+            (body["id"].as_str(), body["name"].as_str()),
+            (Some("n"), Some("New folder"))
+        );
+        assert!(root.calls[0].headers.contains(&key));
+        let naming = After::NameFolder {
+            id: "n".into(),
+            name: "New folder".into(),
+        };
+        assert_eq!(root.after, naming);
+        let cases = [
+            (None, ""),
+            (Some("f"), "f"),
+            (Some("b"), "b"),
+            (Some("t"), ""),
+        ];
+        for (row, parent) in cases {
+            let plan = folder(&state, row, (Some(&project), "n")).unwrap();
+            assert_eq!(parent_of(&plan), parent, "{row:?}");
+        }
+    }
+
+    #[test]
+    fn a_folder_needs_an_open_space_or_a_loaded_row() {
+        let (state, _) = state();
+        assert!(folder(&state, None, (None, "n")).is_err());
+        assert!(folder(&state, Some("ghost"), (None, "n")).is_err());
+        let gone = ProjectId::from("gone");
+        assert!(folder(&state, None, (Some(&gone), "n")).is_err());
     }
 }

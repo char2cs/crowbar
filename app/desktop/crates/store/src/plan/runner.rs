@@ -19,10 +19,6 @@ mod hold;
 mod host_unanswered;
 mod settle;
 
-const FOLDER: &str = "folder";
-const ID: &str = "id";
-const TITLE: &str = "title";
-
 pub(crate) async fn run(
     hub: &Hub,
     plan: Plan,
@@ -127,16 +123,6 @@ async fn pick_provider(
         .ok_or(PlanError::NoAgentEnabled)
 }
 
-fn named_folder(answer: &Value) -> Option<Outcome> {
-    let folder = answer.get(FOLDER)?;
-    let id = folder.get(ID)?.as_str()?;
-    let name = folder.get(TITLE)?.as_str()?;
-    Some(Outcome::NameRow {
-        row: RowId::from(id),
-        name: name.to_owned(),
-    })
-}
-
 async fn finish(
     hub: &Hub,
     (plan, answer): (&Plan, &Value),
@@ -149,9 +135,10 @@ async fn finish(
         After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
         After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
         After::ReloadChanges => changes_reload::reload(hub).await,
-        After::NameFolder => named_folder(answer)
-            .into_iter()
-            .for_each(|named| outcome(named)),
+        After::NameFolder { id, name } => outcome(Outcome::NameRow {
+            row: RowId::from(id.as_str()),
+            name,
+        }),
         After::Place(workspace) => place(hub, (&plan.host, &workspace), answer),
         After::AnnounceTaken(taken) => taken
             .announce(answer)
@@ -230,13 +217,11 @@ mod tests {
     async fn a_create_picks_an_agent_sends_its_call_and_opens_the_chat() {
         let (state, daemon) = state();
         daemon.ok("GET", "/v1/providers", r#"[{"id":"codex","enabled":false},{"id":"claude","enabled":true,"connected":true,"hasTerminal":true}]"#);
-        daemon.ok("POST", "/v0/projects/p/home/chats", r#"{"id":"n"}"#);
+        daemon.ok("POST", "/v1/spaces/p/threads", r#"{"id":"n"}"#);
         let hub = Hub::new(state, Arc::new(|| {}));
         let plan = Plan::of(
             "local",
-            vec![
-                Call::post("/v0/projects/p/home/chats").json(json!({"id": "n", "provider": null})),
-            ],
+            vec![Call::post("/v1/spaces/p/threads").json(json!({"id": "n", "provider": null}))],
         )
         .showing(pending("n"))
         .then(After::open_chat("n", "p"))
@@ -261,10 +246,10 @@ mod tests {
             r#"[{{"id":"claude","enabled":true,"connected":true,"hasTerminal":true,"terminalStartHere":{able}}}]"#
         );
         daemon.ok("GET", "/v1/providers", &listed);
-        daemon.ok("POST", "/v0/projects/p/home/chats", r#"{"id":"n"}"#);
+        daemon.ok("POST", "/v1/spaces/p/threads", r#"{"id":"n"}"#);
         let hub = Hub::new(state, Arc::new(|| {}));
         let body = json!({"id": "n", "provider": null});
-        let call = Call::post("/v0/projects/p/home/chats").json(body);
+        let call = Call::post("/v1/spaces/p/threads").json(body);
         let plan = Plan::of("local", vec![call])
             .with_provider()
             .landing_on(Surface::Terminal);
@@ -284,13 +269,13 @@ mod tests {
     async fn a_refusal_stays_on_the_pending_row_and_reaches_the_shell() {
         let (state, daemon) = state();
         daemon.answer(
-            ("POST", "/v0/projects/p/home/chats"),
+            ("POST", "/v1/spaces/p/threads"),
             409,
             r#"{"success":false,"error":"workspace is busy"}"#,
         );
         let hub = Hub::new(state, Arc::new(|| {}));
         let plan =
-            Plan::of("local", vec![Call::post("/v0/projects/p/home/chats")]).showing(pending("n"));
+            Plan::of("local", vec![Call::post("/v1/spaces/p/threads")]).showing(pending("n"));
         let (outcome, seen) = sink();
         run(&hub, plan, &outcome).await;
         assert_eq!(
@@ -307,12 +292,12 @@ mod tests {
     async fn a_titled_command_fails_under_its_title_over_the_daemons_reason() {
         let (state, daemon) = state();
         daemon.answer(
-            ("POST", "/v0/projects/p/home/chats"),
+            ("POST", "/v1/spaces/p/threads"),
             409,
             r#"{"success":false,"error":"workspace is busy"}"#,
         );
         let hub = Hub::new(state, Arc::new(|| {}));
-        let plan = Plan::of("local", vec![Call::post("/v0/projects/p/home/chats")])
+        let plan = Plan::of("local", vec![Call::post("/v1/spaces/p/threads")])
             .failing_as(Some("New thread failed".into()));
         let (outcome, seen) = sink();
         run(&hub, plan, &outcome).await;
@@ -321,7 +306,7 @@ mod tests {
             reason: "workspace is busy".into(),
         };
         assert_eq!(*seen.lock().unwrap(), [refused]);
-        let explained = Plan::of("local", vec![Call::post("/v0/projects/p/home/chats")])
+        let explained = Plan::of("local", vec![Call::post("/v1/spaces/p/threads")])
             .failing_as(Some("New thread failed".into()))
             .explaining("Try again.");
         run(&hub, explained, &outcome).await;
@@ -341,7 +326,7 @@ mod tests {
         daemon.ok("GET", "/v1/providers", "[]");
         let hub = Hub::new(state, Arc::new(|| {}));
         let (outcome, seen) = sink();
-        let plan = Plan::of("local", vec![Call::post("/v0/projects/p/home/chats")]).with_provider();
+        let plan = Plan::of("local", vec![Call::post("/v1/spaces/p/threads")]).with_provider();
         run(&hub, plan, &outcome).await;
         assert!(daemon.seen().iter().all(|call| call.method == "GET"));
         assert!(matches!(seen.lock().unwrap()[0], Outcome::Failed(_)));
@@ -354,9 +339,9 @@ mod tests {
 
     async fn selecting_a_created_space_makes_it_active() {
         let (state, daemon) = state();
-        daemon.ok("POST", "/v0/projects", "{}");
+        daemon.ok("POST", "/v1/spaces", "{}");
         let hub = Hub::new(state, Arc::new(|| {}));
-        let plan = Plan::of("local", vec![Call::post("/v0/projects")])
+        let plan = Plan::of("local", vec![Call::post("/v1/spaces")])
             .then(After::SelectProject("q".into()));
         run(&hub, plan, &sink().0).await;
         assert_eq!(
@@ -368,15 +353,15 @@ mod tests {
 
     async fn a_commit_is_marked_while_it_runs_and_unmarked_when_it_ends_either_way() {
         let (state, daemon) = state();
-        daemon.ok("POST", "/v0/chats/hc/git/commit", "{}");
+        daemon.ok("POST", "/v1/spaces/p/threads/hc/commit", "{}");
         daemon.answer(
-            ("POST", "/v0/chats/hc/git/refused"),
+            ("POST", "/v1/spaces/p/threads/hc/refused"),
             409,
             r#"{"success":false,"error":"nothing to commit"}"#,
         );
         let hub = Hub::new(state, Arc::new(|| {}));
         for path in ["commit", "refused"] {
-            let call = Call::post(format!("/v0/chats/hc/git/{path}"));
+            let call = Call::post(format!("/v1/spaces/p/threads/hc/{path}"));
             run(&hub, Plan::of("local", vec![call]).committing(), &sink().0).await;
             assert!(!hub.read(|state| state.panels.committing), "{path}");
         }
@@ -384,7 +369,7 @@ mod tests {
 
     async fn an_icon_target_is_busy_while_its_request_runs_and_free_when_it_ends_either_way() {
         let (state, daemon) = state();
-        daemon.ok("PUT", "/v0/projects/p/icon/emoji", "{}");
+        daemon.ok("PUT", "/v1/spaces/p/icon/emoji", "{}");
         let hub_of = Arc::new(std::sync::OnceLock::<std::sync::Weak<Hub>>::new());
         let marks = Arc::new(Mutex::new(Vec::new()));
         let (reader, heard) = (Arc::clone(&hub_of), Arc::clone(&marks));
@@ -398,7 +383,7 @@ mod tests {
         let hub = Hub::new(state, signal);
         hub_of.set(Arc::downgrade(&hub)).unwrap();
         for path in ["emoji", "refused"] {
-            let call = Call::put(format!("/v0/projects/p/icon/{path}"));
+            let call = Call::put(format!("/v1/spaces/p/icon/{path}"));
             let plan = Plan::of("local", vec![call]).marking(target.clone());
             run(&hub, plan, &sink().0).await;
         }
@@ -407,11 +392,14 @@ mod tests {
 
     async fn a_created_folder_opens_its_name_for_editing() {
         let (state, daemon) = state();
-        let made = r#"{"folder":{"id":"nf","title":"New folder"},"shifted":[]}"#;
-        daemon.ok("POST", "/v0/projects/p/home/chats/folders", made);
+        daemon.ok("POST", "/v1/spaces/p/folders", r#"{"id":"nf"}"#);
         let hub = Hub::new(state, Arc::new(|| {}));
-        let call = Call::post("/v0/projects/p/home/chats/folders");
-        let plan = Plan::of("local", vec![call]).then(After::NameFolder);
+        let call = Call::post("/v1/spaces/p/folders");
+        let naming = After::NameFolder {
+            id: "nf".into(),
+            name: "New folder".into(),
+        };
+        let plan = Plan::of("local", vec![call]).then(naming);
         let (outcome, seen) = sink();
         run(&hub, plan, &outcome).await;
         let named = Outcome::NameRow {
@@ -425,7 +413,7 @@ mod tests {
         let (state, daemon) = state();
         let able = r#"[{"id":"claude","enabled":true,"connected":true,"hasTerminal":true,"terminalStartHere":true}]"#;
         daemon.ok("GET", "/v1/providers", able);
-        daemon.ok("POST", "/v0/projects/p/home/chats", "{}");
+        daemon.ok("POST", "/v1/spaces/p/threads", "{}");
         let compose = sidebar::Command::ComposeThread("p".into());
         let plan = plan((&state, &FakeFiles::default()), &compose).unwrap();
         let (outcome, seen) = sink();
@@ -433,8 +421,8 @@ mod tests {
         let calls = daemon.seen();
         let posted = calls.iter().find(|call| call.method == "POST").unwrap();
         let body = posted.body.as_ref().unwrap();
-        let sent = ["surface", "workspaceId", "parentId"].map(|key| &body[key]);
-        assert_eq!(sent, ["terminal", "hw", ""]);
+        let sent = ["surface", "folder", "parentThreadId"].map(|key| &body[key]);
+        assert_eq!(sent, ["terminal", "", ""]);
         let created = DraftThread {
             id: body["id"].as_str().unwrap().to_owned(),
             project: "p".into(),

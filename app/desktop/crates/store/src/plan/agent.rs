@@ -15,12 +15,15 @@ pub(crate) fn kill(
     row: &RowId,
 ) -> Result<Plan, PlanError> {
     let chat = row.as_str();
-    let slot = state
+    let (slot, record) = state
         .hosts
         .iter()
-        .find(|slot| slot.store.chats.get(chat).is_some())
+        .find_map(|slot| slot.store.chats.get(chat).map(|record| (slot, record)))
         .ok_or(PlanError::ChatNotLoaded)?;
-    let call = Call::post(format!("/v0/chats/{chat}/kill"));
+    let call = Call::post(format!(
+        "{}/kill",
+        daemonapi::Route::thread(&record.project_id, chat)
+    ));
     Ok(Plan::of(&slot.spec.id, vec![call]).then(After::ReloadChanges))
 }
 
@@ -77,7 +80,7 @@ mod tests {
         );
         let plan = kill(&state, &RowId::from("hc")).unwrap();
         assert_eq!(plan.after, After::ReloadChanges);
-        assert_eq!(plan.calls[0].path, "/v0/chats/hc/kill");
+        assert_eq!(plan.calls[0].path, "/v1/spaces/p/threads/hc/kill");
         assert!(kill(&state, &RowId::from("gone")).is_err());
     }
 }

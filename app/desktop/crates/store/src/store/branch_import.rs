@@ -102,8 +102,8 @@ impl BranchImport {
         Ok(import)
     }
 
-    fn base(&self) -> daemonapi::Route {
-        daemonapi::Route::scope(&self.scope.project, &self.scope.repo)
+    fn base(&self) -> String {
+        crate::v0_scope::of(&self.scope.project, &self.scope.repo)
     }
 
     fn load(self: &Arc<Self>) {

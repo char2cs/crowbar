@@ -1,4 +1,4 @@
-use daemonapi::{Call, Route};
+use daemonapi::Call;
 use serde_json::{Map, Value, json};
 
 use crate::live::{Entities, PlanError, WorkspaceRecord};
@@ -6,6 +6,7 @@ use crate::plan::Plan;
 use crate::plan::after::After;
 use crate::plan::relocate::container::Container;
 use crate::plan::relocate::slot::Slot;
+use crate::v0_scope;
 
 const PLACEHOLDER: &str = "placeholder";
 const PARENT: &str = "parentId";
@@ -58,8 +59,8 @@ impl BranchDrop<'_> {
             return Err(PlanError::ChatLoading);
         }
         let operation = daemonapi::Uuid::random().to_string();
-        let chats = Route::chats(&self.ws.project_id, &self.ws.repo_id);
-        let reparent = Call::post(format!("{chats}/{owner}/reparent"))
+        let chats = v0_scope::of(&self.ws.project_id, &self.ws.repo_id);
+        let reparent = Call::post(format!("{chats}/chats/{owner}/reparent"))
             .json(json!({"newParentId": fork}))
             .idempotent(&operation);
         let folder = match container {
@@ -80,7 +81,7 @@ impl BranchDrop<'_> {
             body.insert(PARENT.into(), Value::String(parent));
         }
         body.insert(ORDER.into(), json!(index));
-        let scope = Route::scope(&self.ws.project_id, &self.ws.repo_id);
+        let scope = v0_scope::of(&self.ws.project_id, &self.ws.repo_id);
         let path = format!("{scope}/workspaces/{}/placement", self.ws.id);
         Plan::of(self.host, vec![Call::patch(path).json(Value::Object(body))])
             .then(After::Place(self.ws.id.clone()))

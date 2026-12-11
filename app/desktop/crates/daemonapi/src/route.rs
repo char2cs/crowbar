@@ -16,37 +16,34 @@ impl Route {
         Self { path }
     }
 
-    pub fn project(project: &str) -> Self {
-        Self::at(format!("/v0/projects/{project}"))
+    pub fn spaces() -> Self {
+        Self::at("/v1/spaces".to_owned())
     }
 
-    pub fn repos(project_id: &str) -> Self {
-        Self::at(format!("{}/repos", Self::project(project_id)))
+    pub fn space(space: &str) -> Self {
+        Self::at(format!("{}/{space}", Self::spaces()))
     }
 
-    pub fn scope(
-        project_id: &str,
-        repo: &str,
+    pub fn threads(space: &str) -> Self {
+        Self::at(format!("{}/threads", Self::space(space)))
+    }
+
+    pub fn thread(
+        space: &str,
+        thread: &str,
     ) -> Self {
-        let base = Self::project(project_id);
-        if repo.is_empty() {
-            return Self::at(format!("{base}/home"));
-        }
-        Self::at(format!("{base}/repos/{repo}"))
+        Self::at(format!("{}/{thread}", Self::threads(space)))
     }
 
-    pub fn chats(
-        project_id: &str,
-        repo: &str,
-    ) -> Self {
-        Self::at(format!("{}/chats", Self::scope(project_id, repo)))
+    pub fn folders(space: &str) -> Self {
+        Self::at(format!("{}/folders", Self::space(space)))
     }
 
-    pub fn folders(
-        project_id: &str,
-        repo: &str,
+    pub fn folder(
+        space: &str,
+        folder: &str,
     ) -> Self {
-        Self::at(format!("{}/folders", Self::chats(project_id, repo)))
+        Self::at(format!("{}/{folder}", Self::folders(space)))
     }
 
     pub fn file_tree(
@@ -93,13 +90,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_repo_scope_nests_under_its_project_and_home_has_its_own_mount() {
+    fn space_routes_nest_threads_and_folders_under_their_space() {
         let cases = [
-            (Route::scope("p", "r"), "/v0/projects/p/repos/r"),
-            (Route::scope("p", ""), "/v0/projects/p/home"),
-            (Route::chats("p", "r"), "/v0/projects/p/repos/r/chats"),
-            (Route::folders("p", ""), "/v0/projects/p/home/chats/folders"),
-            (Route::repos("p"), "/v0/projects/p/repos"),
+            (Route::spaces(), "/v1/spaces"),
+            (Route::space("p"), "/v1/spaces/p"),
+            (Route::threads("p"), "/v1/spaces/p/threads"),
+            (Route::thread("p", "t"), "/v1/spaces/p/threads/t"),
+            (Route::folders("p"), "/v1/spaces/p/folders"),
+            (Route::folder("p", "f"), "/v1/spaces/p/folders/f"),
             (
                 Route::browse("/my docs"),
                 "/v1/system/browse?path=/my%20docs",

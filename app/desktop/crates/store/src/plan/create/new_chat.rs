@@ -6,9 +6,8 @@ use crate::live::State;
 use crate::live::Surface;
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::plan::create::chat_body;
+use crate::plan::create::thread_body;
 use crate::reads::host_of;
-use crate::rows::default_workspace;
 
 pub(crate) fn plan(
     state: &State,
@@ -16,35 +15,23 @@ pub(crate) fn plan(
     id: &str,
 ) -> Result<Plan, PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
-    let (workspace, repo) = match focused_workspace(state, project.as_str()) {
-        Some(found) => found,
-        None => home_of(state, project.as_str())?,
-    };
-    let body = chat_body(id, (&workspace, ""), Surface::Default);
-    let path = daemonapi::Route::chats(project.as_str(), &repo);
+    let folder = focused_folder(state, project.as_str()).unwrap_or_default();
+    let body = thread_body(id, (&folder, ""), Surface::Default);
+    let path = daemonapi::Route::threads(project.as_str());
     Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
         .then(After::open_chat(id, project.as_str()))
         .with_provider())
 }
 
-fn focused_workspace(
+fn focused_folder(
     state: &State,
     project: &str,
-) -> Option<(String, String)> {
+) -> Option<String> {
     let chat = state.panels.chat.as_deref()?;
     let slot = host_of(state, project)?;
     let record = slot.store.chats.get(chat)?;
     let ours = record.project_id == project && !record.workspace_id.is_empty();
-    ours.then(|| (record.workspace_id.clone(), record.repo_id.clone()))
-}
-
-fn home_of(
-    state: &State,
-    project: &str,
-) -> Result<(String, String), PlanError> {
-    let slot = host_of(state, project).ok_or(PlanError::SpaceNotLoaded)?;
-    let home = default_workspace(&slot.store, (project, "")).ok_or(PlanError::NoHome)?;
-    Ok((home.id.clone(), String::new()))
+    ours.then(|| record.repo_id.clone())
 }
 
 #[cfg(test)]
@@ -55,7 +42,7 @@ mod tests {
     fn posted(plan: &Plan) -> (String, String) {
         let call = &plan.calls[0];
         let body = call.body.as_ref().unwrap();
-        assert_eq!(body["parentId"], "", "unplaced, at the panel root");
+        assert_eq!(body["parentThreadId"], "", "unplaced under any thread");
         assert_eq!(
             plan.after,
             After::open_chat(body["id"].as_str().unwrap(), "p")
@@ -63,17 +50,17 @@ mod tests {
         assert!(plan.pending.is_none(), "no operation row, as develop");
         (
             call.path.as_str().to_owned(),
-            body["workspaceId"].as_str().unwrap().into(),
+            body["folder"].as_str().unwrap().into(),
         )
     }
 
     #[test]
-    fn the_chord_makes_its_chat_in_the_focused_chats_workspace_else_the_home() {
+    fn the_chord_makes_its_thread_in_the_focused_chats_folder_else_at_the_space_level() {
         let (mut state, _) = state();
         let home = posted(&plan(&state, &ProjectId::from("p"), "n1").unwrap());
-        assert_eq!(home, ("/v0/projects/p/home/chats".into(), "hw".into()));
+        assert_eq!(home, ("/v1/spaces/p/threads".into(), String::new()));
         state.panels.follow(Some("bo".into()));
         let focused = posted(&plan(&state, &ProjectId::from("p"), "n2").unwrap());
-        assert_eq!(focused, ("/v0/projects/p/repos/r/chats".into(), "b".into()));
+        assert_eq!(focused, ("/v1/spaces/p/threads".into(), "r".into()));
     }
 }

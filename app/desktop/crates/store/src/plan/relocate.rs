@@ -5,7 +5,7 @@ mod folder_drop;
 mod placement;
 mod slot;
 
-use daemonapi::{Call, Route};
+use daemonapi::Call;
 use serde_json::json;
 use sidebar::{DropMode, Row};
 
@@ -18,6 +18,7 @@ use crate::plan::relocate::placement::slot_for;
 use crate::plan::relocate::slot::Slot;
 use crate::reads::{active_project, host_of, tree};
 use crate::rows::target::{Kind, Target, resolve};
+use crate::v0_scope;
 
 pub(crate) fn drop_row(
     state: &State,
@@ -51,7 +52,7 @@ fn repository(
     slot: &Slot,
 ) -> Result<Plan, PlanError> {
     let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
-    let path = Route::scope(&moved.project, &moved.repo);
+    let path = v0_scope::of(&moved.project, &moved.repo);
     let body = json!({"folderId": slot.parent, "order": slot.index});
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]))
 }
@@ -79,7 +80,7 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
-    const FOLDERS: &str = "/v0/projects/p/repos/r/chats/folders/f";
+    const FOLDERS: &str = "/v1/spaces/p/folders/f";
 
     fn with_a_home_folder() -> State {
         let (mut state, _) = state();
@@ -140,7 +141,7 @@ mod tests {
     fn a_home_folder_counts_the_repositories_it_is_dropped_among() {
         let state = with_a_home_folder();
         let (path, body) = sent(&state, ("hf", "rdo"), DropMode::After);
-        assert_eq!(path, "/v0/projects/p/home/chats/folders/hf");
+        assert_eq!(path, "/v1/spaces/p/folders/hf");
         assert_eq!(body, json!({"order": 2}));
     }
 

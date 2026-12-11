@@ -11,6 +11,7 @@ pub mod slots;
 mod store;
 #[cfg(test)]
 mod test_support;
+mod v0_scope;
 
 pub use daemonapi::EntryKind;
 pub use editing::documents::Documents;
