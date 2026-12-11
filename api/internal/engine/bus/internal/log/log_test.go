@@ -12,6 +12,7 @@ import (
 	adapterlog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -24,46 +25,6 @@ var errBoom = errors.New("boom")
 
 func epoch() time.Time {
 	return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-}
-
-type store struct {
-	log *adapterlog.Log
-}
-
-func (s *store) Append(
-	ctx context.Context,
-	fact log.Fact,
-) error {
-	return s.log.Append(ctx, adapterlog.Fact(fact))
-}
-
-func (s *store) ReadFrom(
-	ctx context.Context,
-	source string,
-	after int64,
-	limit int,
-) (
-	facts []log.Fact,
-	err error,
-) {
-	rows, err := s.log.ReadFrom(ctx, source, after, limit)
-	if errors.Is(err, adapterlog.ErrBehindRetention) {
-		return nil, log.ErrBehindRetention
-	}
-	if err != nil {
-		return nil, err
-	}
-	for _, row := range rows {
-		facts = append(facts, log.Fact(row))
-	}
-	return facts, nil
-}
-
-func (s *store) Retain(
-	ctx context.Context,
-	now time.Time,
-) error {
-	return s.log.Retain(ctx, now)
 }
 
 type spaces struct {
@@ -87,7 +48,7 @@ type failing struct {
 
 func (f failing) Append(
 	context.Context,
-	log.Fact,
+	port.Fact,
 ) error {
 	return f.err
 }
@@ -98,7 +59,7 @@ func (f failing) ReadFrom(
 	int64,
 	int,
 ) (
-	[]log.Fact,
+	[]port.Fact,
 	error,
 ) {
 	return nil, f.err
@@ -114,7 +75,7 @@ func (f failing) Retain(
 func openStore(
 	t *testing.T,
 	path string,
-) *store {
+) *adapterlog.Log {
 	t.Helper()
 	db, err := storesqlite.OpenDB(path)
 	require.NoError(t, err)
@@ -125,7 +86,7 @@ func openStore(
 	})
 	inner, err := adapterlog.New(db)
 	require.NoError(t, err)
-	return &store{log: inner}
+	return inner
 }
 
 func newLog(
@@ -151,8 +112,8 @@ func fact(
 	seq int64,
 	name string,
 	created time.Time,
-) log.Fact {
-	return log.Fact{
+) port.Fact {
+	return port.Fact{
 		Source:  source,
 		Seq:     seq,
 		ID:      source + "-event",

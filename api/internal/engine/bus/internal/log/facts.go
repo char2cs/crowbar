@@ -2,15 +2,14 @@ package log
 
 import (
 	"context"
-	"errors"
-)
 
-var ErrBehindRetention = errors.New("log: cursor is behind retention")
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+)
 
 type Facts interface {
 	Append(
 		ctx context.Context,
-		fact Fact,
+		fact port.Fact,
 	) error
 	ReadFrom(
 		ctx context.Context,
@@ -18,7 +17,7 @@ type Facts interface {
 		after int64,
 		limit int,
 	) (
-		facts []Fact,
+		facts []port.Fact,
 		err error,
 	)
 }

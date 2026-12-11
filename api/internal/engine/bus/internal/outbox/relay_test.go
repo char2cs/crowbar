@@ -15,6 +15,7 @@ import (
 	adapteroutbox "github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 var errBoom = errors.New("boom")
@@ -23,45 +24,19 @@ func epoch() time.Time {
 	return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 }
 
-type source struct {
-	box *adapteroutbox.Outbox
-}
-
-func (s source) ReadFrom(
-	ctx context.Context,
-	after int64,
-	limit int,
-) (
-	entries []outbox.Entry,
-	err error,
-) {
-	rows, err := s.box.ReadFrom(ctx, after, limit)
-	for _, row := range rows {
-		entries = append(entries, outbox.Entry(row))
-	}
-	return entries, err
-}
-
-func (s source) Trim(
-	ctx context.Context,
-	upTo int64,
-) error {
-	return s.box.Trim(ctx, upTo)
-}
-
 type memoryLog struct {
-	facts   map[string]outbox.Fact
+	facts   map[string]port.Fact
 	appends int
 	failAt  int
 }
 
 func newMemoryLog() *memoryLog {
-	return &memoryLog{facts: map[string]outbox.Fact{}}
+	return &memoryLog{facts: map[string]port.Fact{}}
 }
 
 func (m *memoryLog) Append(
 	_ context.Context,
-	fact outbox.Fact,
+	fact port.Fact,
 ) error {
 	m.appends++
 	if m.failAt > 0 && m.appends == m.failAt {
@@ -88,7 +63,7 @@ func (decoder) Decode(
 }
 
 type trimFails struct {
-	outbox.Source
+	port.Source
 }
 
 func (trimFails) Trim(
@@ -174,17 +149,17 @@ func seedAll(
 	t *testing.T,
 	facts map[string][]string,
 ) (
-	sources map[string]outbox.Source,
+	sources map[string]port.Source,
 	fixtures map[string]fixture,
 	total int,
 ) {
 	t.Helper()
-	sources = map[string]outbox.Source{}
+	sources = map[string]port.Source{}
 	fixtures = map[string]fixture{}
 	for name, list := range facts {
 		fixtures[name] = openBox(t, name)
 		seed(t, fixtures[name], list...)
-		sources[name] = source{box: fixtures[name].box}
+		sources[name] = fixtures[name].box
 		total += len(list)
 	}
 	return sources, fixtures, total
@@ -220,7 +195,7 @@ func TestDrainPreservesTheFactBytesAndHeader(t *testing.T) {
 	f := openBox(t, "agents.db")
 	seed(t, f, raw)
 	log := newMemoryLog()
-	relay := outbox.New(log, decoder{}, map[string]outbox.Source{"agents.db": source{box: f.box}})
+	relay := outbox.New(log, decoder{}, map[string]port.Source{"agents.db": f.box})
 	require.NoError(t, relay.Drain(context.Background()))
 	fact := log.facts["agents.db/1"]
 	require.True(t, bytes.Equal([]byte(raw), fact.Payload))
@@ -235,7 +210,7 @@ func TestDrainResumesAfterACrashMidRelay(t *testing.T) {
 	seed(t, f, "a|x", "b|x", "c|x", "d|x")
 	log := newMemoryLog()
 	log.failAt = 3
-	sources := map[string]outbox.Source{"agents.db": source{box: f.box}}
+	sources := map[string]port.Source{"agents.db": f.box}
 	require.ErrorIs(t, outbox.New(log, decoder{}, sources).Drain(context.Background()), errBoom)
 	require.Equal(t, 4, pending(t, f))
 
@@ -249,13 +224,13 @@ func TestDrainIsAtLeastOnceWhenTrimFails(t *testing.T) {
 	f := openBox(t, "agents.db")
 	seed(t, f, "a|x", "b|x")
 	log := newMemoryLog()
-	healthy := source{box: f.box}
-	broken := map[string]outbox.Source{"agents.db": trimFails{Source: healthy}}
+	healthy := f.box
+	broken := map[string]port.Source{"agents.db": trimFails{Source: healthy}}
 	require.ErrorIs(t, outbox.New(log, decoder{}, broken).Drain(context.Background()), errBoom)
 	require.Len(t, log.facts, 2)
 	require.Equal(t, 2, pending(t, f))
 
-	fixed := map[string]outbox.Source{"agents.db": healthy}
+	fixed := map[string]port.Source{"agents.db": healthy}
 	require.NoError(t, outbox.New(log, decoder{}, fixed).Drain(context.Background()))
 	require.Len(t, log.facts, 2)
 	require.Equal(t, 4, log.appends)
@@ -267,9 +242,9 @@ func TestDrainKeepsAnOffsetPerSource(t *testing.T) {
 	seed(t, first, "a|x", "b|x")
 	seed(t, second, "c|x")
 	log := newMemoryLog()
-	sources := map[string]outbox.Source{
-		"folder.db": source{box: first.box},
-		"agents.db": source{box: second.box},
+	sources := map[string]port.Source{
+		"folder.db": first.box,
+		"agents.db": second.box,
 	}
 	relay := outbox.New(log, decoder{}, sources)
 	require.NoError(t, relay.Drain(context.Background()))
@@ -311,7 +286,7 @@ func TestDrainReportsFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := openBox(t, "agents.db")
 			seed(t, f, tc.fact)
-			sources := map[string]outbox.Source{"agents.db": source{box: f.box}}
+			sources := map[string]port.Source{"agents.db": f.box}
 			ctx, cancel := tc.newCtx()
 			defer cancel()
 			require.ErrorIs(t, outbox.New(newMemoryLog(), decoder{}, sources).Drain(ctx), tc.want)

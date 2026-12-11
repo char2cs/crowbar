@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const pageLimit = 500
@@ -13,7 +15,7 @@ const pageLimit = 500
 type Relay struct {
 	log     Log
 	decoder Decoder
-	sources map[string]Source
+	sources map[string]port.Source
 
 	mu      sync.Mutex
 	offsets map[string]int64
@@ -22,7 +24,7 @@ type Relay struct {
 func New(
 	log Log,
 	decoder Decoder,
-	sources map[string]Source,
+	sources map[string]port.Source,
 ) *Relay {
 	return &Relay{
 		log:     log,
@@ -70,8 +72,8 @@ func (r *Relay) drainSource(
 func (r *Relay) relayPage(
 	ctx context.Context,
 	name string,
-	source Source,
-	entries []Entry,
+	source port.Source,
+	entries []port.Entry,
 ) error {
 	for _, entry := range entries {
 		if err := r.relayEntry(ctx, name, entry); err != nil {
@@ -88,13 +90,13 @@ func (r *Relay) relayPage(
 func (r *Relay) relayEntry(
 	ctx context.Context,
 	name string,
-	entry Entry,
+	entry port.Entry,
 ) error {
 	header, err := r.decoder.Decode(entry.Fact)
 	if err != nil {
 		return fmt.Errorf("outbox: drain %s/%d: decode: %w", name, entry.Seq, err)
 	}
-	fact := Fact{
+	fact := port.Fact{
 		Source:  name,
 		Seq:     entry.Seq,
 		ID:      header.ID,
