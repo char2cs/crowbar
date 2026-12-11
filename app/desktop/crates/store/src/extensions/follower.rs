@@ -8,6 +8,7 @@ use tokio::task::JoinHandle;
 use crate::error::{Error, Result};
 use crate::extensions::change::Change;
 use crate::extensions::host_extensions::HostExtensions;
+use crate::extensions::next::Next;
 
 const SCOPE: &str = "spaces";
 const CHANGED: &str = "extension.changed";
@@ -55,37 +56,55 @@ impl Follower {
     }
 
     async fn reopen(&self) -> Connection {
+        loop {
+            match self.retry().await {
+                Ok(connection) => return connection,
+                Err(error) => tracing::debug!(%error, "the extension stream could not be reopened"),
+            }
+        }
+    }
+
+    async fn retry(&self) -> Result<Connection> {
         tokio::time::sleep(RETRY).await;
-        let opened = self.open().await;
-        let Ok(connection) = opened.inspect_err(log_unopened) else {
-            return Box::pin(self.reopen()).await;
-        };
-        connection
+        self.open().await
     }
 
     async fn listen(
         &self,
         mut connection: Connection,
     ) {
-        while let Some(text) = connection.incoming.recv().await
-            && !self.heard(&text).await
-        {}
+        loop {
+            match self.step(&mut connection).await {
+                Next::Keep => (),
+                Next::Reopen => return,
+            }
+        }
+    }
+
+    async fn step(
+        &self,
+        connection: &mut Connection,
+    ) -> Next {
+        match connection.incoming.recv().await {
+            Some(text) => self.heard(&text).await,
+            None => Next::Reopen,
+        }
     }
 
     async fn heard(
         &self,
         text: &str,
-    ) -> bool {
+    ) -> Next {
         let Ok(frame) = Frame::decode(text) else {
-            return false;
+            return Next::Keep;
         };
         if resyncs(&frame) {
-            return true;
+            return Next::Reopen;
         }
         if let Some(change) = changed(frame) {
             self.apply(change).await;
         }
-        false
+        Next::Keep
     }
 
     async fn apply(
@@ -97,10 +116,6 @@ impl Follower {
             tracing::warn!(%error, "an extension change could not be applied");
         });
     }
-}
-
-fn log_unopened(error: &Error) {
-    tracing::debug!(%error, "the extension stream could not be reopened");
 }
 
 fn resyncs(frame: &Frame) -> bool {

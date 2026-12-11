@@ -18,6 +18,7 @@ mod ide_tab;
 mod list_view;
 mod modal_decl;
 mod new_thread_decl;
+mod next;
 mod opens_decl;
 #[cfg(test)]
 mod peer;
