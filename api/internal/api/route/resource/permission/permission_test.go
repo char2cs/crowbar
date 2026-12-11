@@ -1,0 +1,107 @@
+package permission_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/permission"
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
+
+type decision struct {
+	id     string
+	client string
+}
+
+type fakeApprovals struct {
+	views    []model.GrantView
+	err      error
+	approved []decision
+	revoked  []decision
+}
+
+func (f *fakeApprovals) List(
+	_ context.Context,
+) (
+	[]model.GrantView,
+	error,
+) {
+	return f.views, f.err
+}
+
+func (f *fakeApprovals) Approve(
+	_ context.Context,
+	grantID string,
+	client string,
+) error {
+	f.approved = append(f.approved, decision{id: grantID, client: client})
+	return f.err
+}
+
+func (f *fakeApprovals) Revoke(
+	_ context.Context,
+	grantID string,
+	client string,
+) error {
+	f.revoked = append(f.revoked, decision{id: grantID, client: client})
+	return f.err
+}
+
+type rig struct {
+	approvals *fakeApprovals
+	paired    *auth.PairedClient
+}
+
+func newRig() *rig {
+	return &rig{approvals: &fakeApprovals{}}
+}
+
+func (r *rig) serve(
+	t *testing.T,
+	method string,
+	path string,
+	body string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	group := engine.Group("/v1")
+	group.Use(func(c *gin.Context) {
+		if r.paired != nil {
+			c.Request = c.Request.WithContext(auth.WithPairedClient(c.Request.Context(), *r.paired))
+		}
+		c.Next()
+	})
+	permission.Register(group, r.approvals)
+	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestRegisterMountsEveryRoute(t *testing.T) {
+	tests := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/permissions"},
+		{http.MethodPost, "/permissions"},
+		{http.MethodDelete, "/permissions/git:process:git"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			rec := newRig().serve(t, tt.method, tt.path, `{"extension":"git","grant":"process:git"}`)
+
+			require.NotEqual(t, http.StatusNotFound, rec.Code)
+			require.NotEqual(t, http.StatusMethodNotAllowed, rec.Code)
+		})
+	}
+}
