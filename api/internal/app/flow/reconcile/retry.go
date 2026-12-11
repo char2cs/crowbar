@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -105,4 +106,67 @@ func (r *Retry) attempt(
 		return fmt.Errorf("reconcile: retry %s: finish: %w", held.ID, err)
 	}
 	return nil
+}
+
+func latestAttempt(
+	operations []domainoperation.Operation,
+	held domainfolder.Folder,
+) (
+	latest *domainoperation.Operation,
+	err error,
+) {
+	own := slices.DeleteFunc(slices.Clone(operations), func(op domainoperation.Operation) bool {
+		return !names(op, held)
+	})
+	if slices.ContainsFunc(own, holdsThread) {
+		return nil, ErrRetryThread
+	}
+	own = slices.DeleteFunc(own, func(op domainoperation.Operation) bool {
+		return op.Kind == domainoperation.ThreadCreate
+	})
+	if len(own) == 0 {
+		return nil, nil
+	}
+	last := slices.MaxFunc(own, byUpdate)
+	if err = refusalFor(last); err != nil || !last.State.Retryable() {
+		return nil, err
+	}
+	return &last, nil
+}
+
+func byUpdate(
+	a domainoperation.Operation,
+	b domainoperation.Operation,
+) int {
+	return a.UpdatedAt.Compare(b.UpdatedAt)
+}
+
+func holdsThread(
+	op domainoperation.Operation,
+) bool {
+	open := op.State.Open() || op.State.Retryable()
+	return op.Kind == domainoperation.ThreadCreate && open
+}
+
+func names(
+	op domainoperation.Operation,
+	held domainfolder.Folder,
+) bool {
+	onThread := held.ForThread() != "" && op.Thread == held.ForThread()
+	return op.Folder == held.ID || onThread
+}
+
+func refusalFor(
+	op domainoperation.Operation,
+) error {
+	switch {
+	case isRemoval(op):
+		return ErrRetryRemoval
+	case op.State == domainoperation.Cancelled:
+		return ErrRetryCancelled
+	case op.State.Open():
+		return ErrRetryRunning
+	default:
+		return nil
+	}
 }
