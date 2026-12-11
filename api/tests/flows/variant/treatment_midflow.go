@@ -16,10 +16,7 @@ func shellRestartTreatment(
 		if session.Shell.Restarter == nil {
 			return fmt.Errorf("restart shell: %w", ErrNoShell)
 		}
-		if err := session.Shell.Restarter.Restart(ctx); err != nil {
-			return fmt.Errorf("restart shell: %w", err)
-		}
-		return nil
+		return restoredAfter(ctx, session.Shell.Snapshots, session.Shell.Restarter.Restart)
 	}
 	return treatment
 }
