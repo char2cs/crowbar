@@ -15,10 +15,10 @@ func TestSurvivorsReportsOnlyProcessesCarryingTheMarker(t *testing.T) {
 	tests := []struct {
 		name     string
 		marked   bool
-		wantLeft int
+		wantLeft func(pid int) []string
 	}{
-		{name: "a process started with the marker is reported", marked: true, wantLeft: 1},
-		{name: "no marked process means nothing is reported", marked: false, wantLeft: 0},
+		{name: "a process started with the marker is reported", marked: true, wantLeft: func(pid int) []string { return []string{strconv.Itoa(pid)} }},
+		{name: "no marked process means nothing is reported", marked: false, wantLeft: func(int) []string { return []string{} }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -34,11 +34,7 @@ func TestSurvivorsReportsOnlyProcessesCarryingTheMarker(t *testing.T) {
 			})
 			left, err := survivors(entry)
 			require.NoError(t, err)
-			if tt.marked {
-				require.Equal(t, []string{strconv.Itoa(cmd.Process.Pid)}, left)
-				return
-			}
-			require.Empty(t, left)
+			require.ElementsMatch(t, tt.wantLeft(cmd.Process.Pid), left)
 		})
 	}
 }
