@@ -52,7 +52,7 @@ fn repository(
 ) -> Result<Plan, PlanError> {
     let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
     let path = Route::folder(&moved.project, &moved.repo);
-    let body = json!({"folderId": slot.parent, "order": slot.index});
+    let body = json!({"parentId": slot.parent, "order": slot.index});
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]))
 }
 
@@ -132,9 +132,9 @@ mod tests {
         let state = with_a_home_folder();
         let repo = "/v1/spaces/p/folders/r".to_owned();
         let filed = sent(&state, ("rdo", "hf"), DropMode::Into);
-        assert_eq!(filed, (repo.clone(), json!({"folderId": "hf", "order": 0})));
+        assert_eq!(filed, (repo.clone(), json!({"parentId": "hf", "order": 0})));
         let before = sent(&state, ("rdo", "hc"), DropMode::Before);
-        assert_eq!(before, (repo, json!({"folderId": "", "order": 1})));
+        assert_eq!(before, (repo, json!({"parentId": "", "order": 1})));
     }
 
     fn a_home_folder_counts_the_repositories_it_is_dropped_among() {
