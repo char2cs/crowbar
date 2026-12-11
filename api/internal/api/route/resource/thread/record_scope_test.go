@@ -6,20 +6,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 func TestInSpaceGuardsEveryThreadRoute(t *testing.T) {
 	tests := []struct {
 		name       string
-		record     agent.Thread
+		record     model.ThreadView
 		err        error
 		wantStatus int
 		wantDelete string
 	}{
-		{"thread of the space passes", agent.Thread{ID: threadID, SpaceID: spaceID}, nil, http.StatusNoContent, threadID},
-		{"thread of another space is not found", agent.Thread{ID: threadID, SpaceID: "other"}, nil, http.StatusNotFound, ""},
-		{"lookup failure is reported", agent.Thread{}, errEngine, http.StatusInternalServerError, ""},
+		{"thread of the space passes", model.ThreadView{ID: threadID, Space: spaceID}, nil, http.StatusOK, threadID},
+		{"thread of another space is not found", model.ThreadView{ID: threadID, Space: "other"}, nil, http.StatusNotFound, ""},
+		{"lookup failure is reported", model.ThreadView{}, errEngine, http.StatusInternalServerError, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

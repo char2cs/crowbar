@@ -19,10 +19,10 @@ func get(
 			response.Fail(c, err)
 			return
 		}
-		if snapshot.Record.SpaceID != c.Param(spaceParam) {
+		if snapshot.Space != c.Param(spaceParam) {
 			response.Fail(c, problem.ErrNotFound)
 			return
 		}
-		response.WriteQueryOK(c, viewOfSnapshot(snapshot))
+		response.WriteQueryOK(c, snapshot)
 	}
 }

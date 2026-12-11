@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func TestSwitchSurface(t *testing.T) {
@@ -17,10 +15,10 @@ func TestSwitchSurface(t *testing.T) {
 		wantStatus  int
 		wantSurface string
 	}{
-		{"switches to the terminal", "/switch-to-terminal", nil, http.StatusOK, agent.SurfaceTerminal},
-		{"switches to the native chat", "/switch-to-native", nil, http.StatusOK, agent.SurfaceChat},
-		{"terminal failure is reported", "/switch-to-terminal", errEngine, http.StatusInternalServerError, agent.SurfaceTerminal},
-		{"native failure is reported", "/switch-to-native", errEngine, http.StatusInternalServerError, agent.SurfaceChat},
+		{"switches to the terminal", "/switch-to-terminal", nil, http.StatusOK, surfaceTerminal},
+		{"switches to the native chat", "/switch-to-native", nil, http.StatusOK, surfaceChat},
+		{"terminal failure is reported", "/switch-to-terminal", errEngine, http.StatusInternalServerError, surfaceTerminal},
+		{"native failure is reported", "/switch-to-native", errEngine, http.StatusInternalServerError, surfaceChat},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -12,72 +12,73 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread"
-	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const (
-	spaceID  = "space-1"
-	threadID = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
+	surfaceTerminal = "terminal"
+	surfaceChat     = "chat"
+	spaceID         = "space-1"
+	threadID        = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
 )
 
 var errEngine = errors.New("engine failed")
 
 type fakeThreads struct {
-	created   map[string]agent.Thread
+	created   map[string]model.ThreadView
 	creates   int
-	records   map[string]agent.Thread
-	snapshots map[string]agent.ThreadSnapshot
+	records   map[string]model.ThreadView
+	snapshots map[string]model.ThreadView
 	renamed   [3]string
 	level     [2]string
 	selected  [3]string
-	moved     structure.MoveThreadRequest
+	moved     usecase.MoveRequest
 	cancelled [2]string
 	deleted   string
+	taken     []string
 	surface   string
 	err       error
 	mutateErr error
 }
 
 func newFake() *fakeThreads {
-	record := agent.Thread{ID: threadID, SpaceID: spaceID, Title: "Fix"}
+	view := model.ThreadView{ID: threadID, Space: spaceID, Title: "Fix"}
 	return &fakeThreads{
-		created:   map[string]agent.Thread{},
-		records:   map[string]agent.Thread{threadID: record},
-		snapshots: map[string]agent.ThreadSnapshot{threadID: {Record: record}},
+		created:   map[string]model.ThreadView{},
+		records:   map[string]model.ThreadView{threadID: view},
+		snapshots: map[string]model.ThreadView{threadID: view},
 	}
 }
 
 func (f *fakeThreads) Create(
 	_ context.Context,
-	req newthread.CreateRequest,
+	req usecase.CreateRequest,
 ) (
-	thread agent.Thread,
+	view model.ThreadView,
 	err error,
 ) {
 	if f.err != nil {
-		return agent.Thread{}, f.err
+		return model.ThreadView{}, f.err
 	}
 	if existing, ok := f.created[req.ID]; ok {
 		return existing, nil
 	}
 	f.creates++
-	thread = agent.Thread{ID: req.ID, SpaceID: req.Space, Surface: req.Surface}
-	f.created[req.ID] = thread
-	return thread, nil
+	view = model.ThreadView{ID: req.ID, Space: req.Space, Surface: req.Surface}
+	f.created[req.ID] = view
+	return view, nil
 }
 
 func (f *fakeThreads) Get(
 	_ context.Context,
 	id string,
 ) (
-	thread agent.Thread,
+	view model.ThreadView,
 	err error,
 ) {
 	if f.err != nil {
-		return agent.Thread{}, f.err
+		return model.ThreadView{}, f.err
 	}
 	return f.records[id], nil
 }
@@ -86,27 +87,27 @@ func (f *fakeThreads) List(
 	_ context.Context,
 	_ string,
 ) (
-	threads []agent.Thread,
+	views []model.ThreadView,
 	err error,
 ) {
 	if f.err != nil {
 		return nil, f.err
 	}
 	for _, record := range f.records {
-		threads = append(threads, record)
+		views = append(views, record)
 	}
-	return threads, nil
+	return views, nil
 }
 
 func (f *fakeThreads) Snapshot(
 	_ context.Context,
 	id string,
 ) (
-	snapshot agent.ThreadSnapshot,
+	snapshot model.ThreadView,
 	err error,
 ) {
 	if f.err != nil {
-		return agent.ThreadSnapshot{}, f.err
+		return model.ThreadView{}, f.err
 	}
 	return f.snapshots[id], nil
 }
@@ -144,7 +145,7 @@ func (f *fakeThreads) SwitchToTerminal(
 	_ context.Context,
 	_ string,
 ) error {
-	f.surface = agent.SurfaceTerminal
+	f.surface = surfaceTerminal
 	return f.mutateErr
 }
 
@@ -152,13 +153,13 @@ func (f *fakeThreads) SwitchToNative(
 	_ context.Context,
 	_ string,
 ) error {
-	f.surface = agent.SurfaceChat
+	f.surface = surfaceChat
 	return f.mutateErr
 }
 
 func (f *fakeThreads) Move(
 	_ context.Context,
-	req structure.MoveThreadRequest,
+	req usecase.MoveRequest,
 ) error {
 	f.moved = req
 	return f.mutateErr
@@ -176,9 +177,12 @@ func (f *fakeThreads) CancelMove(
 func (f *fakeThreads) Delete(
 	_ context.Context,
 	id string,
-) error {
+) (
+	taken []string,
+	err error,
+) {
 	f.deleted = id
-	return f.mutateErr
+	return f.taken, f.mutateErr
 }
 
 func newEngine(
@@ -225,7 +229,7 @@ func TestRegisterMountsThreadRoutes(t *testing.T) {
 		{"create", http.MethodPost, "", `{"id":"` + threadID + `"}`, http.StatusCreated},
 		{"list", http.MethodGet, "", "", http.StatusOK},
 		{"get", http.MethodGet, item, "", http.StatusOK},
-		{"delete", http.MethodDelete, item, "", http.StatusNoContent},
+		{"delete", http.MethodDelete, item, "", http.StatusOK},
 		{"rename", http.MethodPost, item + "/rename", `{"title":"x"}`, http.StatusNoContent},
 		{"selection", http.MethodPatch, item + "/selection", `{"model":"m"}`, http.StatusNoContent},
 		{"permission level", http.MethodPut, item + "/permission-level", `{"level":"ask"}`, http.StatusOK},
@@ -246,7 +250,7 @@ func TestRegisterMountsThreadRoutes(t *testing.T) {
 
 func TestThreadOfAnotherSpaceIsNotFound(t *testing.T) {
 	fake := newFake()
-	fake.records[threadID] = agent.Thread{ID: threadID, SpaceID: "other"}
+	fake.records[threadID] = model.ThreadView{ID: threadID, Space: "other"}
 	tests := []struct {
 		name   string
 		method string

@@ -19,7 +19,7 @@ func inSpace(
 		response.Fail(c, err)
 		return false
 	}
-	if record.SpaceID != c.Param(spaceParam) {
+	if record.Space != c.Param(spaceParam) {
 		response.Fail(c, problem.ErrNotFound)
 		return false
 	}

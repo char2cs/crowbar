@@ -6,20 +6,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 func TestGet(t *testing.T) {
 	tests := []struct {
 		name       string
-		snapshot   agent.ThreadSnapshot
+		snapshot   model.ThreadView
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
 		{
 			"serves the thread with its runtime facts",
-			agent.ThreadSnapshot{Record: agent.Thread{ID: threadID, SpaceID: spaceID, Title: "Fix"}, Version: 7, Phase: "live"},
+			model.ThreadView{ID: threadID, Space: spaceID, Title: "Fix", Version: 7, Phase: "live"},
 			nil, http.StatusOK, `"version":7`,
 		},
 		{
@@ -29,10 +29,10 @@ func TestGet(t *testing.T) {
 		},
 		{
 			"thread of another space is not found",
-			agent.ThreadSnapshot{Record: agent.Thread{ID: threadID, SpaceID: "other"}},
+			model.ThreadView{ID: threadID, Space: "other"},
 			nil, http.StatusNotFound, "not_found",
 		},
-		{"failure is reported", agent.ThreadSnapshot{}, errEngine, http.StatusInternalServerError, "internal"},
+		{"failure is reported", model.ThreadView{}, errEngine, http.StatusInternalServerError, "internal"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,9 +49,8 @@ func TestGet(t *testing.T) {
 }
 
 func busySnapshot() (
-	snapshot agent.ThreadSnapshot,
+	snapshot model.ThreadView,
 ) {
-	snapshot.Record = agent.Thread{ID: threadID, SpaceID: spaceID}
-	snapshot.Ledger.Busy = true
+	snapshot = model.ThreadView{ID: threadID, Space: spaceID, Working: true}
 	return snapshot
 }

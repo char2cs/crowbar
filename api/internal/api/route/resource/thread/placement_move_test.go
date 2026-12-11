@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
 func TestPlace(t *testing.T) {
@@ -15,17 +15,17 @@ func TestPlace(t *testing.T) {
 		body       string
 		err        error
 		wantStatus int
-		want       structure.MoveThreadRequest
+		want       usecase.MoveRequest
 	}{
 		{
 			"moves the thread within the space",
 			`{"parentId":"f2","index":3,"requestId":"r1"}`, nil, http.StatusOK,
-			structure.MoveThreadRequest{Space: spaceID, ID: threadID, Parent: "f2", Index: 3, RequestID: "r1"},
+			usecase.MoveRequest{Space: spaceID, ID: threadID, Parent: "f2", Index: 3, RequestID: "r1"},
 		},
-		{"malformed body is refused", `{`, nil, http.StatusBadRequest, structure.MoveThreadRequest{}},
+		{"malformed body is refused", `{`, nil, http.StatusBadRequest, usecase.MoveRequest{}},
 		{
 			"failure is reported", `{"parentId":"f2"}`, errEngine, http.StatusInternalServerError,
-			structure.MoveThreadRequest{Space: spaceID, ID: threadID, Parent: "f2"},
+			usecase.MoveRequest{Space: spaceID, ID: threadID, Parent: "f2"},
 		},
 	}
 	for _, tt := range tests {

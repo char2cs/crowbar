@@ -6,7 +6,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
@@ -30,7 +29,7 @@ func place(
 			return
 		}
 		id := c.Param(threadParam)
-		req := structure.MoveThreadRequest{
+		req := usecase.MoveRequest{
 			Space:     c.Param(spaceParam),
 			ID:        id,
 			Parent:    in.Parent,

@@ -7,6 +7,10 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
+type deletedView struct {
+	TakenChatIDs []string `json:"takenChatIds"`
+}
+
 func remove(
 	reads usecase.Reads,
 	structure usecase.Structure,
@@ -17,10 +21,14 @@ func remove(
 		if !inSpace(c, reads) {
 			return
 		}
-		if err := structure.Delete(c.Request.Context(), c.Param(threadParam)); err != nil {
+		taken, err := structure.Delete(c.Request.Context(), c.Param(threadParam))
+		if err != nil {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteNoContent(c)
+		if taken == nil {
+			taken = []string{}
+		}
+		response.WriteQueryOK(c, deletedView{TakenChatIDs: taken})
 	}
 }

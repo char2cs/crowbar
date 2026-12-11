@@ -6,18 +6,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 func TestList(t *testing.T) {
 	tests := []struct {
 		name       string
-		records    map[string]agent.Thread
+		records    map[string]model.ThreadView
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
-		{"serves the threads of the space", map[string]agent.Thread{threadID: {ID: threadID, SpaceID: spaceID, Title: "Fix"}}, nil, http.StatusOK, `"title":"Fix"`},
+		{"serves the threads of the space", map[string]model.ThreadView{threadID: {ID: threadID, Space: spaceID, Title: "Fix"}}, nil, http.StatusOK, `"title":"Fix"`},
 		{"serves an empty array when there are none", nil, nil, http.StatusOK, `"data":[]`},
 		{"failure is reported", nil, errEngine, http.StatusInternalServerError, "internal"},
 	}

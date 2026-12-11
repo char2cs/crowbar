@@ -16,7 +16,7 @@ func TestDelete(t *testing.T) {
 		wantStatus int
 		wantCode   string
 	}{
-		{"deletes the thread", nil, http.StatusNoContent, ""},
+		{"deletes the thread and reports the taken ones", nil, http.StatusOK, `"takenChatIds":["t-9"]`},
 		{"working subtree is refused with its problem code", problem.New(problem.TreeSubtreeWorking, "busy"), http.StatusConflict, "tree_subtree_working"},
 		{"failure is reported", errEngine, http.StatusInternalServerError, "internal"},
 	}
@@ -24,6 +24,7 @@ func TestDelete(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fake := newFake()
 			fake.mutateErr = tt.err
+			fake.taken = []string{"t-9"}
 
 			rec := serve(t, newEngine(t, fake), http.MethodDelete, "/"+threadID, "")
 
