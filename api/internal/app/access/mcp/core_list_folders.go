@@ -13,6 +13,8 @@ import (
 const (
 	toolListFolders  = "list_folders"
 	noVisibleFolders = "No visible folders."
+	callerMarker     = "* "
+	chatRowFormat    = "    %s  %s\n"
 	untitledChat     = "(untitled)"
 )
 
@@ -61,12 +63,12 @@ func renderFolders(
 	var b strings.Builder
 	for _, held := range scope.visible {
 		if held.ID == scope.caller.Folder.ID {
-			b.WriteString("* ")
+			b.WriteString(callerMarker)
 		}
 		b.WriteString(held.ID)
 		b.WriteString("\n")
 		for _, chat := range chats[held.ID] {
-			fmt.Fprintf(&b, "    %s  %s\n", chat.ID, chatTitle(chat))
+			fmt.Fprintf(&b, chatRowFormat, chat.ID, chatTitle(chat))
 		}
 	}
 	return b.String()

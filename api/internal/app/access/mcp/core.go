@@ -55,7 +55,7 @@ func (c *Core) Call(
 	err error,
 ) {
 	run, known := c.tools[name]
-	defer func() { c.metrics.Record(metricName(name, known), err) }()
+	defer func() { c.metrics.Record(c.metricLabel(name), err) }()
 	if !known {
 		return "", nil, fmt.Errorf("mcp: unknown tool %q", name)
 	}
@@ -66,11 +66,10 @@ func (c *Core) Call(
 	return text, nil, err
 }
 
-func metricName(
+func (c *Core) metricLabel(
 	name string,
-	known bool,
 ) string {
-	if known {
+	if _, ok := c.tools[name]; ok {
 		return name
 	}
 	return UnknownCoreToolMetric

@@ -10,6 +10,7 @@ import (
 const (
 	toolSetChatTitle = "set_chat_title"
 	titleSourceAgent = "agent"
+	chatTitledPrefix = "Chat titled: "
 )
 
 func (c *Core) setChatTitle(
@@ -31,5 +32,5 @@ func (c *Core) setChatTitle(
 	if err := c.titles.Rename(ctx, caller.ThreadID, title, titleSourceAgent); err != nil {
 		return "", fmt.Errorf("mcp: %s: %w", toolSetChatTitle, err)
 	}
-	return "Chat titled: " + title, nil
+	return chatTitledPrefix + title, nil
 }
