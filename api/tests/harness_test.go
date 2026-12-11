@@ -81,7 +81,7 @@ func bootHarness(t *testing.T, home, fingerprint string) *harness {
 	if fingerprint != "" {
 		access = accessfake.Listening(fingerprint)
 	}
-	apiContainer, err := crowbarapi.New(appContainer, engines, fstest.MapFS{}, access, time.Minute)
+	apiContainer, err := crowbarapi.NewV0(appContainer, engines, fstest.MapFS{}, access, time.Minute)
 	require.NoError(t, err)
 
 	srv := httptest.NewServer(apiContainer.Handler())
