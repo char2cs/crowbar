@@ -1,6 +1,7 @@
 package registry_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -92,4 +93,17 @@ func TestEventSchema(t *testing.T) {
 			assert.Equal(t, tt.declared, string(schema) == baseSchema)
 		})
 	}
+}
+
+func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
+	ctx := context.Background()
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	assert.Empty(t, reg.Installed())
+
+	installed(ctx, t, reg, offer("beta"))
+	installed(ctx, t, reg, offer("alpha"))
+
+	assert.Equal(t, []domain.ExtensionID{"alpha", "beta"}, reg.Installed())
+	require.NoError(t, reg.Remove(ctx, "alpha"))
+	assert.Equal(t, []domain.ExtensionID{"beta"}, reg.Installed())
 }

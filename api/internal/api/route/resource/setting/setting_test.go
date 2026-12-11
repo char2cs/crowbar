@@ -2,8 +2,10 @@ package setting_test
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -57,12 +59,16 @@ func (f *fakeStore) Delete(
 	return nil
 }
 
-type noDeclarations struct{}
+type fakeDeclarations map[domain.ExtensionID][]registry.Setting
 
-func (noDeclarations) Settings(
-	_ domain.ExtensionID,
+func (f fakeDeclarations) Installed() []domain.ExtensionID {
+	return slices.Sorted(maps.Keys(f))
+}
+
+func (f fakeDeclarations) Settings(
+	id domain.ExtensionID,
 ) []registry.Setting {
-	return nil
+	return f[id]
 }
 
 func newEngine(
@@ -72,7 +78,12 @@ func newEngine(
 	gin.SetMode(gin.TestMode)
 	reader, writer, err := usecase.New(
 		&fakeStore{values: map[storeKey]domainsetting.Value{}},
-		noDeclarations{},
+		fakeDeclarations{
+			"ext": {
+				{Key: "ext.compact", Section: "Ext", Title: "Compact", Description: "Denser", Type: "boolean", Default: false, Scope: "global"},
+				{Key: "ext.tabWidth", Type: "number", Default: 4.0, Scope: "space"},
+			},
+		},
 		[]usecase.Definition{
 			{Key: "core.theme", Type: domainsetting.TypeString, Scope: domainsetting.ScopeGlobal, Default: "dark"},
 			{Key: "core.fontSize", Type: domainsetting.TypeNumber, Scope: domainsetting.ScopeGlobal, Default: 14},

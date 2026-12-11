@@ -19,6 +19,11 @@ func list(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, model.SettingViewsOf(values))
+		entries, err := reader.ListInstalled(c.Request.Context(), c.Query(spaceQuery))
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, append(model.SettingViewsOf(values), model.ExtensionSettingViewsOf(entries)...))
 	}
 }

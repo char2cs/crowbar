@@ -41,19 +41,43 @@ func (s service) ListCore(
 	return s.list(ctx, s.core, space)
 }
 
-func (s service) ListExtension(
+func (s service) ListInstalled(
+	ctx context.Context,
+	space string,
+) (
+	entries []ExtensionEntry,
+	err error,
+) {
+	for _, id := range s.declarations.Installed() {
+		own, entryErr := s.installedEntries(ctx, id, space)
+		if entryErr != nil {
+			return nil, entryErr
+		}
+		entries = append(entries, own...)
+	}
+	return entries, nil
+}
+
+func (s service) installedEntries(
 	ctx context.Context,
 	id domain.ExtensionID,
 	space string,
 ) (
-	values []domainsetting.Value,
+	entries []ExtensionEntry,
 	err error,
 ) {
-	decls, err := s.extensionDeclarations(id)
-	if err != nil {
-		return nil, err
+	for _, registered := range s.declarations.Settings(id) {
+		decl, declErr := fromRegistry(id, registered)
+		if declErr != nil {
+			return nil, declErr
+		}
+		value, readErr := s.read(ctx, decl, scopedSpace(decl, space))
+		if readErr != nil {
+			return nil, readErr
+		}
+		entries = append(entries, ExtensionEntry{Extension: id, Setting: registered, Value: value})
 	}
-	return s.list(ctx, decls, space)
+	return entries, nil
 }
 
 func (s service) Set(

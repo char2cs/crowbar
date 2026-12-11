@@ -3,6 +3,8 @@ package setting_test
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -82,6 +84,10 @@ func (f *fakeStore) Delete(
 }
 
 type fakeDeclarations map[domain.ExtensionID][]registry.Setting
+
+func (f fakeDeclarations) Installed() []domain.ExtensionID {
+	return slices.Sorted(maps.Keys(f))
+}
 
 func (f fakeDeclarations) Settings(
 	id domain.ExtensionID,
@@ -311,36 +317,47 @@ func TestResetOfSpaceKeyLeavesOtherSpacesUnchanged(t *testing.T) {
 	assert.Equal(t, "4", reset.Raw)
 }
 
-func TestListsReturnEffectiveValuesInDeclaredOrder(t *testing.T) {
+func TestListCoreReturnsEffectiveValues(t *testing.T) {
 	t.Parallel()
 
 	usecase := newUsecase(t, newStore(), gitDeclarations())
 	ctx := context.Background()
-	require.NoError(t, usecase.Set(ctx, gitCompact, "", "true"))
-	require.NoError(t, usecase.Set(ctx, gitTabWidth, spaceOne, "8"))
+	require.NoError(t, usecase.Set(ctx, coreFont, "", "20"))
 
-	extension, err := usecase.ListExtension(ctx, gitID, spaceOne)
-	require.NoError(t, err)
 	core, err := usecase.ListCore(ctx, "")
-	require.NoError(t, err)
 
-	assert.Equal(t, []domainsetting.Value{
-		{Key: gitCompact, Raw: "true"},
-		{Key: gitTree, Raw: "true"},
-		{Key: gitTabWidth, Space: spaceOne, Raw: "8"},
-	}, extension)
-	assert.Equal(t, []domainsetting.Value{{Key: coreFont, Raw: fontDefault}}, core)
+	require.NoError(t, err)
+	assert.Equal(t, []domainsetting.Value{{Key: coreFont, Raw: "20"}}, core)
 }
 
-func TestListForUndeclaredExtensionIsEmpty(t *testing.T) {
+func TestListInstalledCarriesEachDeclarationWithItsValue(t *testing.T) {
 	t.Parallel()
 
-	usecase := newUsecase(t, newStore(), gitDeclarations())
+	declarations := gitDeclarations()
+	usecase := newUsecase(t, newStore(), declarations)
+	ctx := context.Background()
+	require.NoError(t, usecase.Set(ctx, gitCompact, "", "true"))
 
-	values, err := usecase.ListExtension(context.Background(), "nobody", "")
+	entries, err := usecase.ListInstalled(ctx, spaceOne)
 
 	require.NoError(t, err)
-	assert.Empty(t, values)
+	assert.Equal(t, []setting.ExtensionEntry{
+		{Extension: gitID, Setting: declarations[gitID][0], Value: domainsetting.Value{Key: gitCompact, Raw: "true"}},
+		{Extension: gitID, Setting: declarations[gitID][1], Value: domainsetting.Value{Key: gitTree, Raw: "true"}},
+		{Extension: gitID, Setting: declarations[gitID][2], Value: domainsetting.Value{Key: gitTabWidth, Space: spaceOne, Raw: "4"}},
+	}, entries)
+}
+
+func TestListInstalledRefusesAForeignKey(t *testing.T) {
+	t.Parallel()
+
+	usecase := newUsecase(t, newStore(), fakeDeclarations{
+		gitID: {{Key: "other.key", Type: "boolean", Default: false, Scope: "global"}},
+	})
+
+	_, err := usecase.ListInstalled(context.Background(), "")
+
+	require.Error(t, err)
 }
 
 func TestStoreFailuresAreWrapped(t *testing.T) {

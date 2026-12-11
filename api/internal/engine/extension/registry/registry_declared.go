@@ -2,6 +2,7 @@ package registry
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -71,4 +72,10 @@ func (r *Registry) EventSchema(
 		return nil, false
 	}
 	return slices.Clone(events[index].Schema), true
+}
+
+func (r *Registry) Installed() []domain.ExtensionID {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return slices.Sorted(maps.Keys(r.declared))
 }

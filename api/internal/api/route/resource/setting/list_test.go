@@ -17,10 +17,10 @@ type listCase struct {
 func TestListAnswers(t *testing.T) {
 	tests := []listCase{
 		{
-			name:       "global keys list with defaults sorted by key",
+			name:       "core keys sort by key, then each extension declares its settings in order",
 			path:       "/settings",
 			wantStatus: http.StatusOK,
-			wantBody:   `[{"key":"core.fontSize","value":"14"},{"key":"core.theme","value":"dark"},{"key":"core.wrap","space":"space-1","value":"false"}]`,
+			wantBody:   `[{"key":"core.fontSize","value":"14"},{"key":"core.theme","value":"dark"},{"key":"core.wrap","space":"space-1","value":"false"},{"key":"ext.compact","extension":"ext","section":"Ext","title":"Compact","description":"Denser","type":"boolean","default":false,"scope":"global","value":"false"},{"key":"ext.tabWidth","extension":"ext","type":"number","default":4,"scope":"space","space":"space-1","value":"4"}]`,
 		},
 	}
 	for _, tt := range tests {
