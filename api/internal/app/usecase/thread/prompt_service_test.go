@@ -6,7 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func TestPrompts(t *testing.T) {
@@ -47,4 +49,44 @@ func TestSendCarriesTheRetriedRequest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "runner", submission.RunnerID)
 	assert.Equal(t, "r0", fake.retryOf)
+}
+
+func TestSendMapsSelectionAndSubmission(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeAgent{runner: "runner", terminal: "term1"}
+	usecase := newUsecase(fake, &fakeFiles{})
+
+	submission, err := usecase.Prompts.Send(t.Context(), thread.SendRequest{
+		Thread:    "t1",
+		Selection: &thread.SendSelection{Model: "opus", Effort: "high"},
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, model.ThreadPromptSubmissionView{RunnerID: "runner", TerminalSessionID: "term1"}, submission)
+	assert.Equal(t, &agent.ChatSelection{Model: "opus", Effort: "high"}, fake.selection)
+}
+
+func TestSendWithoutSelectionPassesNone(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeAgent{}
+	usecase := newUsecase(fake, &fakeFiles{})
+
+	_, err := usecase.Prompts.Send(t.Context(), thread.SendRequest{Thread: "t1"})
+
+	require.NoError(t, err)
+	assert.Nil(t, fake.selection)
+}
+
+func TestRetractReturnsTheView(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeAgent{retracted: agent.RetractResult{State: "retracted", Text: "hi"}}
+	usecase := newUsecase(fake, &fakeFiles{})
+
+	result, err := usecase.Prompts.Retract(t.Context(), "t1", "r1")
+
+	require.NoError(t, err)
+	assert.Equal(t, model.ThreadRetractView{State: "retracted", Text: "hi"}, result)
 }

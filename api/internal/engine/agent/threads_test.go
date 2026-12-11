@@ -10,6 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (w world) requestMove(
@@ -175,12 +178,14 @@ func TestThreadsSetSurface_SwitchesBetweenChatAndTerminal(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	require.NoError(t, w.agent.Threads().SetSurface(t.Context(), "t1", "terminal"))
+	_, err := w.agent.Threads().SetSurface(t.Context(), "t1", "terminal")
+	require.NoError(t, err)
 
 	got, err := w.agent.Threads().Get(t.Context(), "t1")
 	require.NoError(t, err)
 	assert.Equal(t, "terminal", got.Surface)
-	require.Error(t, w.agent.Threads().SetSurface(t.Context(), "t1", "bogus"))
+	_, bogusErr := w.agent.Threads().SetSurface(t.Context(), "t1", "bogus")
+	require.Error(t, bogusErr)
 }
 
 func TestThreadsStart_MakesAThreadWithoutAQueuedPromptReady(t *testing.T) {
@@ -253,10 +258,12 @@ func TestThreadsSetSurface_GoesToTerminalAndBackToChat(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	require.NoError(t, w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal))
+	_, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	require.NoError(t, err)
 	mid, midErr := w.agent.Threads().Get(t.Context(), "t1")
 	require.NoError(t, midErr)
-	require.NoError(t, w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceChat))
+	_, chatErr := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceChat)
+	require.NoError(t, chatErr)
 	end, endErr := w.agent.Threads().Get(t.Context(), "t1")
 	require.NoError(t, endErr)
 
@@ -281,4 +288,43 @@ func TestThreadsRename_RefusesAMissingThread(t *testing.T) {
 	err := w.agent.Threads().Rename(t.Context(), "nope", "title", "user")
 
 	require.Error(t, err)
+}
+
+func TestThreadsSetSurface_AnswersTheLiveTerminalSession(t *testing.T) {
+	tests := []struct {
+		name     string
+		surface  string
+		attached string
+		want     string
+	}{
+		{name: "runner terminal", surface: agent.SurfaceTerminal, want: "term-runner"},
+		{name: "attached view wins", surface: agent.SurfaceTerminal, attached: "term-attached", want: "term-attached"},
+		{name: "chat has none", surface: agent.SurfaceChat},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.create(t, "t1")
+			live := agent.StagesOf(w.agent).Live
+			require.NoError(t, live.Table.Add(model.Runner{
+				ID: "r1", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "term-runner",
+			}))
+			live.Attached.Set("r1", thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: tc.attached})
+
+			got, err := w.agent.Threads().SetSurface(t.Context(), "t1", tc.surface)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestThreadsSetSurface_WithoutALiveRunnerAnswersNoSession(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	got, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+
+	require.NoError(t, err)
+	assert.Empty(t, got)
 }
