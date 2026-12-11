@@ -3,6 +3,8 @@ package reconcile_test
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -336,4 +338,46 @@ func TestStoredRemovalsToleratesAThreadDeletedMeanwhile(t *testing.T) {
 	}
 
 	assert.NoError(t, fake.removals().Run(t.Context()))
+}
+
+type gatedStored struct {
+	reconcile.StoredRunner
+	entered chan struct{}
+	release chan struct{}
+	active  atomic.Int32
+	overlap atomic.Bool
+}
+
+func (g *gatedStored) Run(
+	ctx context.Context,
+	run reconcile.StoredRun,
+) error {
+	if g.active.Add(1) > 1 {
+		g.overlap.Store(true)
+	}
+	defer g.active.Add(-1)
+	g.entered <- struct{}{}
+	<-g.release
+	return g.StoredRunner.Run(ctx, run)
+}
+
+func TestStoredRemovalsRunOneAttemptAtATime(t *testing.T) {
+	fake := &storedFake{
+		unfinished: []domainoperation.Operation{
+			storedOperation(domainoperation.Accepted, "wt"),
+			storedOperation(domainoperation.Lapsed, "wt"),
+		},
+		tree: treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
+	}
+	gate := &gatedStored{StoredRunner: fake, entered: make(chan struct{}, 2), release: make(chan struct{})}
+	removals := reconcile.NewStoredRemovals(fake, fake, fake, fake, fake, gate)
+	var group sync.WaitGroup
+	group.Go(func() { assert.NoError(t, removals.Run(t.Context())) })
+	<-gate.entered
+	group.Go(func() { assert.NoError(t, removals.Resume(t.Context())) })
+	close(gate.release)
+	group.Wait()
+
+	assert.False(t, gate.overlap.Load())
+	assert.Len(t, fake.runs, 2)
 }

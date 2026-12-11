@@ -3,6 +3,8 @@ package reconcile_test
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -227,4 +229,43 @@ func TestRetryReportsFailures(t *testing.T) {
 			assert.Error(t, fake.retry().Run(t.Context(), spaceID, "wt"))
 		})
 	}
+}
+
+type gatedRetry struct {
+	reconcile.RetryRunner
+	entered chan struct{}
+	release chan struct{}
+	active  atomic.Int32
+	overlap atomic.Bool
+}
+
+func (g *gatedRetry) Run(
+	ctx context.Context,
+	run reconcile.RetryRun,
+) error {
+	if g.active.Add(1) > 1 {
+		g.overlap.Store(true)
+	}
+	defer g.active.Add(-1)
+	g.entered <- struct{}{}
+	<-g.release
+	return g.RetryRunner.Run(ctx, run)
+}
+
+func TestRetryRunsOneAttemptAtATime(t *testing.T) {
+	fake := &retryFake{
+		tree: failedTree(t),
+		held: []domainoperation.Operation{attemptOf("new", domainoperation.Lapsed, time.Hour)},
+	}
+	gate := &gatedRetry{RetryRunner: fake, entered: make(chan struct{}, 2), release: make(chan struct{})}
+	retry := reconcile.NewRetry(fake, fake, fake, fake, gate)
+	var group sync.WaitGroup
+	group.Go(func() { assert.NoError(t, retry.Run(t.Context(), spaceID, "wt")) })
+	<-gate.entered
+	group.Go(func() { assert.NoError(t, retry.Run(t.Context(), spaceID, "wt")) })
+	close(gate.release)
+	group.Wait()
+
+	assert.False(t, gate.overlap.Load())
+	assert.Len(t, fake.runs, 2)
 }
