@@ -14,7 +14,7 @@ impl Store {
     pub fn chat_read_only(
         &self,
         chat: &str,
-    ) -> bool {
+    ) -> Option<String> {
         self.hub
             .read(|state| crate::reads::read_only::of(state, chat))
     }
