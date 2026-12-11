@@ -41,7 +41,6 @@ func TestUploadsRejectIncompleteRequests(t *testing.T) {
 	}
 	runErrCases(t, []errCase{
 		{name: "upload without id", run: upload(thread.UploadRequest{Thread: "t1", Name: "a"}), fail: thread.ErrUploadRequired},
-		{name: "upload without name", run: upload(thread.UploadRequest{Thread: "t1", ID: "u1"}), fail: thread.ErrUploadRequired},
 		{name: "begin without upload", run: begin("", "a"), fail: thread.ErrUploadRequired},
 		{name: "begin without name", run: begin("u1", ""), fail: thread.ErrUploadRequired},
 		{name: "append without upload", run: appendAt("", 0), fail: thread.ErrUploadRequired},

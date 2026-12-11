@@ -3,6 +3,7 @@ package thread
 import (
 	"github.com/gin-gonic/gin"
 
+	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
@@ -24,7 +25,10 @@ const (
 func Register(
 	guarded *gin.RouterGroup,
 	threads usecase.Usecase,
+	slash provider.Slash,
 ) {
+	registerAttachments(guarded, threads)
+	registerFeed(guarded, threads, slash)
 	guarded.POST(pathThreads, create(threads.Creation))
 	guarded.GET(pathThreads, list(threads.Reads))
 	guarded.GET(pathThread, get(threads.Reads))
