@@ -70,6 +70,29 @@ func TestKill(t *testing.T) {
 			require.FailNow(t, "Kill blocked on a process that outlived the shell")
 		}
 	})
+
+	t.Run("reaps a foreground job that ignores SIGHUP", func(t *testing.T) {
+		s, err := newTestSession(t, "sid-kill-ignores-hup", t.TempDir())
+		require.NoError(t, err)
+		ch, err := s.Attach()
+		require.NoError(t, err)
+		require.NoError(t, s.Write([]byte("sh -c 'trap \"\" HUP; echo JOB-$$; exec sleep 9999'\n")))
+		jobRe := regexp.MustCompile(`JOB-([0-9]+)`)
+		var seen string
+		for jobRe.FindStringSubmatch(seen) == nil {
+			seen += collectUntilAny(t, ch)
+		}
+		job, err := strconv.Atoi(jobRe.FindStringSubmatch(seen)[1])
+		require.NoError(t, err)
+		t.Cleanup(func() { killHolder(t, job) })
+		require.Eventually(t, func() bool { return !s.IsIdle() }, 5*time.Second, 10*time.Millisecond)
+
+		s.Kill()
+
+		require.Eventually(t, func() bool {
+			return errors.Is(syscall.Kill(job, 0), syscall.ESRCH)
+		}, 5*time.Second, 10*time.Millisecond, "Kill must reap the foreground job")
+	})
 }
 
 func TestTerminate(t *testing.T) {
