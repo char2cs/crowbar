@@ -181,7 +181,10 @@ impl PaneHost {
         let Some(slot) = runtime.slot.and_then(|id| self.pool.get(id)) else {
             return Ok(());
         };
-        let failed = matches!(runtime.phase, PanePhase::Failed(_));
+        let failed = matches!(
+            runtime.phase,
+            PanePhase::Failed(_) | PanePhase::NeedsApproval(_)
+        );
         let seen = runtime.is_visible() && !failed;
         let visibility = match (seen, runtime.freeze.covers()) {
             (false, _) => Visibility::Hidden,

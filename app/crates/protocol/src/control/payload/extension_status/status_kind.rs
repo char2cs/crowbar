@@ -6,5 +6,6 @@ pub enum StatusKind {
     Running,
     Unavailable,
     Disabled,
+    NeedsApproval,
     Back,
 }

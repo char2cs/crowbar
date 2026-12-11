@@ -63,7 +63,10 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{CommandId, KeyChord};
+    use protocol::{CommandId, DisplayText, ExtensionId, KeyChord, StatusKind};
+
+    use crate::pane_host::reconcile::PaneDisplay;
+    use crate::test_support::Fixture;
 
     use super::*;
     use crate::test_support::*;
@@ -96,5 +99,71 @@ mod tests {
             before,
             "the same bindings again send nothing"
         );
+    }
+
+    fn pages() -> Fixture {
+        let mut f = fixture();
+        let panes = [
+            instance("a", "ext.git.review"),
+            instance("b", "ext.git.review"),
+            instance("c", "core.chat"),
+        ];
+        f.sync(&panes, &["a", "b", "c"], Some("a"));
+        register(&mut f, "a", "ext.git.review");
+        register(&mut f, "b", "ext.git.review");
+        register(&mut f, "c", "core.chat");
+        f
+    }
+
+    fn status_frames(f: &Fixture) -> usize {
+        frames_sent(&f.mock)
+            .into_iter()
+            .filter(|frame| matches!(frame, ShellFrame::ExtensionStatus(_)))
+            .count()
+    }
+
+    fn shown(
+        f: &Fixture,
+        pane: &str,
+    ) -> PaneDisplay {
+        f.host.display(&PaneId::new(pane).unwrap())
+    }
+
+    fn error(message: &str) -> PaneDisplay {
+        PaneDisplay::Error {
+            message: message.into(),
+        }
+    }
+
+    #[test]
+    fn each_status_change_reaches_every_open_page_of_the_extension_and_sets_its_state() {
+        let cases = [
+            ("disabled", StatusKind::Disabled, Some("Off"), error("Off")),
+            (
+                "crashed",
+                StatusKind::Unavailable,
+                Some("crashed"),
+                error("crashed"),
+            ),
+            (
+                "needs approval",
+                StatusKind::NeedsApproval,
+                Some("Needs approval"),
+                PaneDisplay::NeedsApproval {
+                    message: "Needs approval".into(),
+                },
+            ),
+            ("enabled", StatusKind::Running, None, PaneDisplay::Web),
+        ];
+        for (name, kind, reason, display) in cases {
+            let mut f = pages();
+            let reason = reason.map(|text| DisplayText::new(text).unwrap());
+            let status = ExtensionStatus::new(ExtensionId::new("git").unwrap(), kind, reason);
+            f.host.extension_status(&status, &f.layout).unwrap();
+            assert_eq!(status_frames(&f), 2, "{name}: one frame per open page");
+            assert_eq!(shown(&f, "a"), display, "{name}: page a");
+            assert_eq!(shown(&f, "b"), display, "{name}: page b");
+            assert_eq!(shown(&f, "c"), PaneDisplay::Web, "{name}: others untouched");
+        }
     }
 }
