@@ -1,0 +1,189 @@
+use serde_json::Value;
+
+use crate::extensions::command::Command;
+use crate::extensions::desired::Desired;
+use crate::extensions::grant_state::GrantState;
+use crate::extensions::registry::Registry;
+use crate::extensions::run_state::RunState;
+use crate::extensions::undo::Undo;
+
+impl Registry {
+    pub(crate) fn flip(
+        &mut self,
+        command: &Command,
+    ) -> Option<Undo> {
+        if let Some(id) = command.extension() {
+            self.failures.remove(id);
+        }
+        match command {
+            Command::Enable(id) => self.set_desired(id, Desired::Enabled),
+            Command::Disable(id) => self.set_desired(id, Desired::Disabled),
+            Command::Uninstall(id) => self.set_desired(id, Desired::Uninstalling),
+            Command::Restart(id) => self.set_run(id, RunState::Idle),
+            Command::Approve {
+                extension,
+                capability,
+            } => self.set_grant((extension, capability), GrantState::Approved),
+            Command::Revoke {
+                extension,
+                capability,
+            } => self.set_grant((extension, capability), GrantState::Revoked),
+            Command::PutSetting { key, value, space } => {
+                Some(self.swap_setting((key, space.as_deref()), Some(value.clone())))
+            },
+        }
+    }
+
+    pub(crate) fn fail(
+        &mut self,
+        command: &Command,
+        (undo, reason): (Option<Undo>, String),
+    ) {
+        if let Some(undo) = undo {
+            self.reverse(undo);
+        }
+        if let Some(id) = command.extension() {
+            self.failures.insert(id.to_owned(), reason);
+        }
+    }
+
+    fn set_desired(
+        &mut self,
+        id: &str,
+        next: Desired,
+    ) -> Option<Undo> {
+        let record = self.records.iter_mut().find(|record| record.id == id)?;
+        let prior = std::mem::replace(&mut record.desired, next);
+        Some(Undo::Desired {
+            id: id.to_owned(),
+            prior,
+        })
+    }
+
+    fn set_run(
+        &mut self,
+        id: &str,
+        next: RunState,
+    ) -> Option<Undo> {
+        let record = self.records.iter_mut().find(|record| record.id == id)?;
+        let prior = std::mem::replace(&mut record.state, next);
+        Some(Undo::Run {
+            id: id.to_owned(),
+            prior,
+        })
+    }
+
+    fn set_grant(
+        &mut self,
+        (extension, capability): (&str, &str),
+        next: GrantState,
+    ) -> Option<Undo> {
+        let grant = self
+            .grants
+            .iter_mut()
+            .find(|grant| grant.extension == extension && grant.capability == capability)?;
+        let prior = std::mem::replace(&mut grant.state, next);
+        Some(Undo::Grant {
+            extension: extension.to_owned(),
+            capability: capability.to_owned(),
+            prior,
+        })
+    }
+
+    fn swap_setting(
+        &mut self,
+        (key, space): (&str, Option<&str>),
+        next: Option<Value>,
+    ) -> Undo {
+        let slot = (key.to_owned(), space.map(str::to_owned));
+        let prior = match next {
+            Some(value) => self.settings.insert(slot, value),
+            None => self.settings.remove(&slot),
+        };
+        Undo::Setting {
+            key: key.to_owned(),
+            space: space.map(str::to_owned),
+            prior,
+        }
+    }
+
+    fn reverse(
+        &mut self,
+        undo: Undo,
+    ) -> Option<Undo> {
+        match undo {
+            Undo::Desired { id, prior } => self.set_desired(&id, prior),
+            Undo::Run { id, prior } => self.set_run(&id, prior),
+            Undo::Grant {
+                extension,
+                capability,
+                prior,
+            } => self.set_grant((&extension, &capability), prior),
+            Undo::Setting { key, space, prior } => {
+                Some(self.swap_setting((&key, space.as_deref()), prior))
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::extensions::contributions_view::ContributionsView;
+    use crate::extensions::safe_mode_view::SafeModeView;
+    use crate::extensions::snapshot::Snapshot;
+
+    fn loaded() -> Registry {
+        let records = r#"[{"id":"dw","desired":"disabled","state":"off"}]"#;
+        let grants = r#"[{"extension":"dw","capability":"c","state":"needs-approval"}]"#;
+        let mut registry = Registry::default();
+        let contributions: ContributionsView = serde_json::from_str(r#"{"cursor":1}"#).unwrap();
+        registry.load(Snapshot {
+            contributions,
+            records: serde_json::from_str(records).unwrap(),
+            grants: serde_json::from_str(grants).unwrap(),
+            safe_mode: SafeModeView::default(),
+            settings: Vec::new(),
+        });
+        registry
+    }
+
+    fn put() -> Command {
+        Command::PutSetting {
+            key: "dw.k".to_owned(),
+            value: json!(1),
+            space: None,
+        }
+    }
+
+    #[test]
+    fn a_failed_command_puts_back_what_it_flipped_and_a_command_on_nothing_flips_nothing() {
+        let commands = [
+            Command::Enable("dw".to_owned()),
+            Command::Restart("dw".to_owned()),
+            Command::Approve {
+                extension: "dw".to_owned(),
+                capability: "c".to_owned(),
+            },
+            put(),
+        ];
+        let mut registry = loaded();
+        let before = registry.rows();
+        for command in commands {
+            let undo = registry.flip(&command);
+            assert!(undo.is_some(), "{command:?}");
+            registry.fail(&command, (undo, "no".to_owned()));
+        }
+        let after = registry.rows();
+        let reasons: Vec<_> = after.iter().map(|row| row.last_error.clone()).collect();
+        assert_eq!(
+            after.first().map(|row| (row.desired, row.state)),
+            before.first().map(|row| (row.desired, row.state))
+        );
+        assert_eq!(reasons, [Some("no".to_owned())]);
+        assert_eq!(registry.setting("dw.k", None), None);
+        assert_eq!(registry.flip(&Command::Enable("none".to_owned())), None);
+    }
+}
