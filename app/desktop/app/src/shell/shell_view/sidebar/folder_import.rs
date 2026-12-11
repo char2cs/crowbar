@@ -28,7 +28,14 @@ impl ShellView {
         }
         let view = self.data.view();
         let adding: folderimport::Adding = Rc::new(move |folder| view.adding(folder));
-        let dialog = cx.new(|cx| folderimport::View::new(adding, window, cx));
+        let dialog = cx.new(|cx| {
+            folderimport::View::new(
+                adding,
+                folderimport::Prompt::new("Add repository", "Add repository"),
+                window,
+                cx,
+            )
+        });
         let subscription = cx.subscribe_in(&dialog, window, |this, _, event, window, cx| {
             this.on_folder_import(event, window, cx);
         });
