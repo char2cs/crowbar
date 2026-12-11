@@ -1,6 +1,9 @@
 mod chat_record;
 mod departures;
 mod folder_record;
+mod folder_state;
+mod folder_state_kind;
+mod folder_style;
 mod operation_record;
 mod pending_move;
 mod placement_answer;
@@ -9,7 +12,11 @@ mod project_record;
 mod repo_record;
 mod stamp;
 mod table;
+mod thread_record;
+mod tree_frames;
+mod tree_scopes;
 mod workspace_record;
+mod write_deny;
 
 pub(crate) use chat_record::ChatRecord;
 pub(crate) use folder_record::FolderRecord;
@@ -28,6 +35,9 @@ use serde_json::Value;
 use crate::live::held::entities::presence_record::PresenceRecord;
 use crate::live::held::entities::stamp::Stamp;
 use crate::live::held::entities::table::Table;
+use crate::live::held::entities::thread_record::ThreadRecord;
+use crate::live::held::entities::tree_frames::is_tree_scope;
+use crate::live::held::entities::tree_scopes::TreeScopes;
 
 pub(crate) const PROJECTS_SCOPE: &str = "spaces";
 const PROJECT: &str = "project";
@@ -35,6 +45,7 @@ const REPO: &str = "repo";
 const WORKSPACE: &str = "workspace";
 const CHAT: &str = "chat";
 const FOLDER: &str = "folder";
+const THREAD: &str = "thread";
 const OPERATION: &str = "operation";
 const PRESENCE: &str = "presence";
 
@@ -45,8 +56,10 @@ pub(crate) struct Entities {
     pub(crate) workspaces: Table<WorkspaceRecord>,
     pub(crate) chats: Table<ChatRecord>,
     pub(crate) folders: Table<FolderRecord>,
+    pub(crate) threads: Table<ThreadRecord>,
     pub(crate) operations: Table<OperationRecord>,
     pub(crate) presence: Table<PresenceRecord>,
+    trees: TreeScopes,
     epoch: Option<String>,
     unread: Vec<String>,
     fresh: Option<HashSet<String>>,
@@ -85,6 +98,9 @@ impl Entities {
                 self.snapshot_rows.push(frame);
             },
             Frame::Entity { ref scope, .. } if scope == PROJECTS_SCOPE => self.entity_frame(frame),
+            Frame::Entity { ref scope, .. } if is_tree_scope(scope) => self.tree_entity(frame),
+            Frame::Synced { ref scope, .. } if is_tree_scope(scope) => self.tree_synced(scope),
+            Frame::Closed { ref scope, .. } if is_tree_scope(scope) => self.tree_closed(scope),
             Frame::Synced { scope, unread } if scope == PROJECTS_SCOPE => self.finish(&unread),
             _ => {},
         }
@@ -127,6 +143,7 @@ impl Entities {
         self.workspaces.void_versions();
         self.chats.void_versions();
         self.folders.void_versions();
+        self.threads.void_versions();
         self.operations.void_versions();
     }
 
@@ -389,6 +406,151 @@ mod tests {
             let mut store = Entities::default();
             play(&mut store);
             assert_eq!(seen(&store), expected, "{name}");
+        }
+    }
+
+    fn tree_row(
+        kind: &str,
+        id: &str,
+        data: Value,
+    ) -> Frame {
+        Frame::Entity {
+            scope: "space:s".into(),
+            kind: kind.into(),
+            id: id.into(),
+            v: 0,
+            data: Some(data),
+            gone: false,
+        }
+    }
+
+    fn tree_synced() -> Frame {
+        Frame::Synced {
+            scope: "space:s".into(),
+            unread: Vec::new(),
+        }
+    }
+
+    fn tree_closed() -> Frame {
+        Frame::Closed {
+            scope: "space:s".into(),
+            reason: "resync".into(),
+            problem: None,
+        }
+    }
+
+    fn tree_seen(store: &Entities) -> String {
+        let folders: Vec<String> = store
+            .folders
+            .values()
+            .map(|folder| format!("{}:{}:{:?}", folder.id, folder.owner, folder.state.kind))
+            .collect();
+        let threads: Vec<String> = store
+            .threads
+            .values()
+            .map(|thread| format!("{}@{}", thread.thread, thread.folder_id))
+            .collect();
+        format!("folders={folders:?} threads={threads:?}")
+    }
+
+    fn first_snapshot(store: &mut Entities) {
+        let folder = json!({
+            "id": "f", "spaceId": "s", "owner": "git", "ownerKey": "repo:/r", "path": "/r",
+            "style": {"icon": "x", "titleFrom": "label", "font": "mono", "label": "L", "subtext": "S", "view": "v"},
+            "state": {"kind": "busy", "operation": "op"},
+            "forThread": "t", "rev": 3, "enabled": false,
+            "writeDeny": {"denied": true, "reason": "locked"}
+        });
+        store.apply(tree_row("folder", "f", folder));
+        store.apply(tree_row("folder", "old", json!({"id": "old"})));
+        let placed = json!({"thread": "t", "folderId": "f", "parentThreadId": "p", "order": 2});
+        store.apply(tree_row("thread", "t", placed));
+        store.apply(tree_synced());
+    }
+
+    fn delta_after_snapshot(store: &mut Entities) {
+        first_snapshot(store);
+        store.apply(tree_row("thread", "u", json!({"thread": "u"})));
+        store.apply(Frame::Entity {
+            scope: "space:s".into(),
+            kind: "folder".into(),
+            id: "old".into(),
+            v: 0,
+            data: None,
+            gone: true,
+        });
+    }
+
+    fn second_snapshot(store: &mut Entities) {
+        first_snapshot(store);
+        store.apply(tree_closed());
+        store.apply(tree_row("folder", "f", json!({"id": "f", "owner": "git"})));
+        store.apply(tree_synced());
+    }
+
+    fn other_space_sync(store: &mut Entities) {
+        store.apply(tree_row("folder", "f", json!({"id": "f"})));
+        store.apply(Frame::Synced {
+            scope: "space:other".into(),
+            unread: Vec::new(),
+        });
+        store.apply(tree_synced());
+    }
+
+    #[test]
+    fn the_space_tree_is_held_as_the_engine_sent_it() {
+        let mut store = Entities::default();
+        first_snapshot(&mut store);
+        let folder = store.folders.get("f").unwrap();
+        let style = &folder.style;
+        let held = (
+            style.title_from.as_str(),
+            style.view.as_str(),
+            folder.path.as_str(),
+        );
+        assert_eq!(held, ("label", "v", "/r"));
+        let own = (
+            folder.owner_key.as_str(),
+            folder.state.operation.as_str(),
+            folder.for_thread.as_str(),
+        );
+        assert_eq!(own, ("repo:/r", "op", "t"));
+        let rules = (
+            folder.rev,
+            folder.enabled,
+            folder.write_deny.reason.as_str(),
+        );
+        assert_eq!(rules, (3, false, "locked"));
+        let thread = store.threads.get("t").unwrap();
+        assert_eq!(thread.parent_thread_id, "p");
+        assert_eq!(thread.order, 2);
+        assert!(store.folders.get("old").unwrap().enabled);
+    }
+
+    #[test]
+    fn deltas_continue_the_snapshot_and_a_new_snapshot_replaces_it() {
+        type Play = fn(&mut Entities);
+        let cases: [(&str, Play, &str); 3] = [
+            (
+                "deltas upsert and remove after the sync",
+                delta_after_snapshot,
+                r#"folders=["f:git:Busy"] threads=["t@f", "u@"]"#,
+            ),
+            (
+                "a closed scope lands its next snapshot over the old one",
+                second_snapshot,
+                r#"folders=["f:git:Ready"] threads=[]"#,
+            ),
+            (
+                "another space's sync leaves this tree alone",
+                other_space_sync,
+                r#"folders=["f::Ready"] threads=[]"#,
+            ),
+        ];
+        for (name, play, expected) in cases {
+            let mut store = Entities::default();
+            play(&mut store);
+            assert_eq!(tree_seen(&store), expected, "{name}");
         }
     }
 }
