@@ -27,6 +27,7 @@ pub(crate) fn block_view(
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
         Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
         Block::Empty(notice) => Some(empty_block(notice, frame.width, cx).into_any_element()),
+        Block::Webview(_) => None,
     }
 }
 
@@ -46,13 +47,19 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_extensions_page_says_there_are_none_under_its_heading(cx: &mut TestAppContext) {
-        let (_harness, cx) = open(cx, "extensions");
-        let heading = cx.debug_bounds("page-heading").expect("the heading");
-        let notice = cx.debug_bounds("page-empty").expect("the notice");
-        assert_eq!(f32::from(notice.top() - heading.bottom()), 24.0);
-        assert_eq!(notice.size.width, heading.size.width);
-        assert!(f32::from(notice.size.height) > 2.0 * 44.0 + 28.0 + 10.0);
+    fn the_extensions_page_lists_the_extensions_under_its_heading(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx, "extensions");
+        assert!(cx.debug_bounds("page-heading").is_some());
+        assert!(cx.debug_bounds("page-empty").is_none());
+        let kinds = inspect(&harness, cx, |view| {
+            view.state.page().map(|page| {
+                page.blocks()
+                    .iter()
+                    .map(|block| matches!(block, settings::Block::List(_)))
+                    .collect::<Vec<_>>()
+            })
+        });
+        assert_eq!(kinds, Some(vec![false, true]));
     }
 
     #[gpui::test]
