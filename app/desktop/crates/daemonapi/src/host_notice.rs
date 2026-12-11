@@ -93,7 +93,7 @@ mod tests {
         code: Option<&str>,
     ) -> Error {
         Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status,
             code: code.map(str::to_owned),
             message: "client is not paired".into(),

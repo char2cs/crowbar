@@ -167,7 +167,10 @@ fn threads_path(
         .hosts
         .iter()
         .find_map(|slot| slot.store.chats.get(chat))?;
-    let scope = daemonapi::Route::scope(&record.project_id, &record.repo_id);
+    let scope = format!(
+        "/v0/projects/{}/repos/{}",
+        record.project_id, record.repo_id
+    );
     Some(format!(
         "{scope}/workspaces/{}/threads",
         record.workspace_id

@@ -1,4 +1,3 @@
-use serde_json::Value;
 use sidebar::{Command, ProjectId};
 
 use crate::live::DraftThread;
@@ -102,7 +101,7 @@ fn creation(
             plan_folder::folder(
                 state,
                 row.as_ref().map(sidebar::RowId::as_str),
-                active.as_ref(),
+                (active.as_ref(), id),
             )
         },
         Command::CreateSpace { name, folder, host } => {
@@ -137,10 +136,7 @@ fn edit(
         Command::RemoveDiscardingWork(row) => {
             plan_edit::remove(state, Removal::DiscardWork(row.clone()))
         },
-        Command::Lock(row) => plan_edit::lock(state, row.as_str(), &Value::Bool(true)),
-        Command::Unlock(row) => plan_edit::lock(state, row.as_str(), &Value::Bool(false)),
-        Command::Detach(row) => plan_edit::verb(state, row.as_str(), ("detach-holder", None)),
-        Command::Retry(row) => plan_edit::verb(state, row.as_str(), ("retry-provision", None)),
+        Command::Retry(row) => plan_edit::retry(state, row.as_str()),
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
         Command::SetRepoIcon { row, icon } => plan_icon::repo((state, files), (row.as_str(), icon)),
         Command::UseGithubAvatar(row) => plan_icon::github(state, row.as_str()),
@@ -149,7 +145,7 @@ fn edit(
         Command::StopAndMerge => plan_merge::stop_and_merge(state),
         Command::CommitChanges { message, paths } => plan_merge::commit(state, (message, paths)),
         Command::KillAgent(row) => plan_agent::kill(state, row),
-        Command::CancelMove(row) => plan_edit::verb(state, row.as_str(), ("move/cancel", None)),
+        Command::CancelMove(row) => plan_edit::cancel_move(state, row.as_str()),
         Command::Dismiss(row) => plan_edit::dismiss(state, row.as_str()),
         Command::MoveTo { row, target } => plan_move::drop_row(
             state,
@@ -177,8 +173,8 @@ mod tests {
 
     #[test]
     fn a_plan_carries_the_title_its_failure_is_shown_under() {
-        let lock = plan_of(&Command::Lock(RowId::from("b"))).unwrap();
-        assert_eq!(lock.failure.as_deref(), Some("Failed to update lock"));
+        let cancel = plan_of(&Command::CancelMove(RowId::from("t"))).unwrap();
+        assert_eq!(cancel.failure.as_deref(), Some("Cancel move"));
     }
 
     #[test]
@@ -209,9 +205,9 @@ mod tests {
         let call = &plan.calls[0];
         assert_eq!(
             (call.method, call.path.as_str()),
-            ("POST", "/v0/projects/p/repos/r/chats")
+            ("POST", "/v1/spaces/p/threads")
         );
-        assert_eq!(call.body.as_ref().unwrap()["workspaceId"], "b");
+        assert_eq!(call.body.as_ref().unwrap()["folder"], "r");
         assert!(plan.needs_provider);
     }
 
@@ -229,7 +225,7 @@ mod tests {
         let call = &plan.calls[0];
         assert_eq!(
             (call.method, call.path.as_str()),
-            ("POST", "/v0/projects/p/home/chats")
+            ("POST", "/v1/spaces/p/threads")
         );
         let id = call.body.as_ref().unwrap()["id"].as_str().unwrap();
         assert_eq!(plan.after, After::open_chat(id, "p"));
@@ -244,8 +240,6 @@ mod tests {
         match verb {
             "rename" => Command::Rename { row, name },
             "remove" => Command::CommitRemoval(row),
-            "lock" => Command::Lock(row),
-            "detach" => Command::Detach(row),
             "retry" => Command::Retry(row),
             "cancel" => Command::CancelMove(row),
             "rename-space" => Command::RenameProject {
@@ -258,38 +252,47 @@ mod tests {
 
     type Route = (&'static str, &'static str, &'static str, &'static str);
 
-    const CASES: [Route; 11] = [
-        ("rename-space", "p", "PATCH", "/v0/projects/p"),
-        ("rename", "t", "POST", "CHATS/t/rename"),
-        ("rename", "f", "PATCH", "CHATS/folders/f"),
-        ("rename", "rdo", "PATCH", "/v0/projects/p/repos/r"),
-        ("remove", "t", "DELETE", "CHATS/t"),
-        ("remove", "bo", "DELETE", "CHATS/bo"),
-        ("lock", "bo", "POST", "CHATS/bo/lock"),
-        ("detach", "bo", "POST", "CHATS/bo/detach-holder"),
-        ("retry", "bo", "POST", "CHATS/bo/retry-provision"),
-        ("cancel", "t", "POST", "CHATS/t/move/cancel"),
-        ("delete", "p", "DELETE", "/v0/projects/p"),
+    const CASES: [Route; 9] = [
+        ("rename-space", "p", "PATCH", "/v1/spaces/p"),
+        ("rename", "t", "POST", "THREADS/t/rename"),
+        ("rename", "f", "PATCH", "/v1/spaces/p/folders/f"),
+        ("rename", "rdo", "PATCH", "/v1/spaces/p/folders/r"),
+        ("remove", "t", "DELETE", "THREADS/t"),
+        ("remove", "bo", "DELETE", "THREADS/bo"),
+        ("retry", "b", "POST", "/v1/spaces/p/folders/b/retry"),
+        ("cancel", "t", "POST", "THREADS/t/move/cancel"),
+        ("delete", "p", "DELETE", "/v1/spaces/p"),
     ];
 
     #[test]
     fn each_row_command_names_its_daemon_route() {
-        let chats = "/v0/projects/p/repos/r/chats";
+        let threads = "/v1/spaces/p/threads";
         for (verb, row, method, path) in CASES {
             let plan = plan_of(&command(verb, row)).unwrap();
             let call = &plan.calls[0];
             assert_eq!(
                 (call.method, call.path.clone()),
-                (method, path.replace("CHATS", chats)),
+                (method, path.replace("THREADS", threads)),
                 "{verb} {row}"
             );
         }
     }
 
     #[test]
+    fn git_verbs_are_not_data_commands() {
+        for command in [
+            Command::Lock(RowId::from("bo")),
+            Command::Unlock(RowId::from("bo")),
+            Command::Detach(RowId::from("bo")),
+        ] {
+            assert!(plan_of(&command).is_err(), "{command:?}");
+        }
+    }
+
+    #[test]
     fn a_folder_is_created_under_its_parent() {
         let folder = plan_of(&Command::CreateFolder(Some(RowId::from("f")))).unwrap();
-        assert_eq!(folder.calls[0].path, "/v0/projects/p/repos/r/chats/folders");
+        assert_eq!(folder.calls[0].path, "/v1/spaces/p/folders");
         assert_eq!(folder.calls[0].body.as_ref().unwrap()["parentId"], "f");
     }
 
@@ -314,7 +317,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(moved.calls[0].method, "PATCH");
-        assert!(plan_of(&Command::Lock(RowId::from("ghost"))).is_err());
+        assert!(plan_of(&Command::Retry(RowId::from("ghost"))).is_err());
         assert!(plan_of(&Command::OpenSettings).is_err());
     }
 }

@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn each_refusal_reads_as_the_sentence_the_panel_shows() {
         let refused = Error::Daemon(daemonapi::Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status: 409,
             code: None,
             message: "name taken".into(),

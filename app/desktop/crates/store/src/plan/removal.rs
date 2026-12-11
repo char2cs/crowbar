@@ -64,7 +64,7 @@ mod tests {
         data: serde_json::Value,
     ) -> PlanError {
         PlanError::Daemon(Error::Daemon(daemonapi::Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status: 409,
             code: code.map(str::to_owned),
             message: "delete would destroy work".into(),

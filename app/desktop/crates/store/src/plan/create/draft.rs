@@ -94,6 +94,9 @@ mod tests {
             ("r".into(), "b".into(), "bo".into())
         );
         let nested = or_thread(&state, "t", "u1").unwrap();
-        assert_eq!(nested.calls[0].body.as_ref().unwrap()["parentId"], "t");
+        assert_eq!(
+            nested.calls[0].body.as_ref().unwrap()["parentThreadId"],
+            "t"
+        );
     }
 }
