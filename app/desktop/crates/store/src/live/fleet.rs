@@ -1,7 +1,7 @@
 pub(crate) mod catalog;
 mod host_desk;
 mod host_dialling;
-mod host_stream;
+pub(crate) mod host_stream;
 mod member;
 mod stream_control;
 

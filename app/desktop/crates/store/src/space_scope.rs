@@ -1,6 +1,7 @@
 use daemonapi::Frame;
-use serde_json::json;
 use tokio::sync::mpsc;
+
+use crate::live::fleet::host_stream::scope_wire::send;
 
 const KIND: &str = "space";
 const RESYNC: &str = "resync";
@@ -9,16 +10,6 @@ const UNSUBSCRIBE: &str = "unsub";
 
 pub fn scope_of(space: &str) -> String {
     format!("{KIND}:{space}")
-}
-
-fn send(
-    outgoing: &mpsc::UnboundedSender<String>,
-    (op, scope): (&str, &str),
-) {
-    let request = json!({"op": op, "scope": scope}).to_string();
-    if outgoing.send(request).is_err() {
-        tracing::debug!(scope, "the stream closed before the request went out");
-    }
 }
 
 #[derive(Debug, Default)]

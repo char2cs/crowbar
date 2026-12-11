@@ -6,7 +6,7 @@ mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
 mod scope_hold;
-mod scope_wire;
+pub(crate) mod scope_wire;
 mod step;
 mod terminal_offer;
 
