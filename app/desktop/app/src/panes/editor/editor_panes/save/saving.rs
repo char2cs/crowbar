@@ -273,7 +273,9 @@ mod tests {
         landed(&panes, &heard);
         landed(&panes, &heard);
         documents.holding(PATH, "moved\n");
-        cx.update(|cx| panes.disk_changed(("w1", Some(PATH)), cx));
+        for thread in ["c1", "c2"] {
+            cx.update(|cx| panes.disk_changed((thread, Some(PATH)), cx));
+        }
         told_disk(&panes, &heard, cx);
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
         for pane in [PANE, "f2"] {

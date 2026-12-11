@@ -308,7 +308,7 @@ mod tests {
             window,
             ..
         } = shared(cx);
-        window.update(|_, cx| panes.disk_changed(("w1", Some(PATH)), cx));
+        window.update(|_, cx| panes.disk_changed(("c1", Some(PATH)), cx));
         assert_eq!(documents.reads(), [PATH, PATH], "one read for the change");
         let leads = window.update(|_, cx| {
             [PANE, SECOND].map(|pane| panes.leads(&PaneId::new(pane).unwrap(), cx))
