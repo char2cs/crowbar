@@ -54,7 +54,7 @@ mod tests {
     use crate::test_support::{FakeDaemon, state, state_on};
 
     const PROVIDERS: &str = "/v1/providers";
-    const CREATE: &str = "/v0/projects/p/home/chats";
+    const CREATE: &str = "/v1/spaces/p/threads";
 
     fn devbox() -> (Arc<Hub>, Arc<FakeDaemon>) {
         let (state, daemon) = state_on(HostSpec {

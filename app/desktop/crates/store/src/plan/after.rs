@@ -8,7 +8,7 @@ pub(crate) enum After {
     ComposeChat(crate::live::DraftThread),
     SelectProject(String),
     ReloadChanges,
-    NameFolder,
+    NameFolder { id: String, name: String },
     Place(String),
     AnnounceTaken(Taken),
 }

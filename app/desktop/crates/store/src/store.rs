@@ -250,7 +250,7 @@ mod tests {
             "/v1/providers",
             r#"[{"id":"claude","enabled":true,"connected":true}]"#,
         );
-        daemon.ok("POST", "/v0/projects/p/home/chats", "{}");
+        daemon.ok("POST", "/v1/spaces/p/threads", "{}");
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let (frames_in, incoming) = mpsc::channel(64);
         let (outgoing, requests) = mpsc::unbounded_channel();

@@ -20,8 +20,6 @@ pub(crate) enum PlanError {
     NoWorkspaceOpen,
     #[error("no workspace is open to change files in")]
     NoWorkspaceToChange,
-    #[error("this folder has no name")]
-    FolderHasNoName,
     #[error("this row cannot go there")]
     CannotGoThere,
     #[error("there is nothing to dismiss")]
@@ -67,7 +65,7 @@ mod tests {
     #[test]
     fn each_refusal_reads_as_the_sentence_the_panel_shows() {
         let refused = Error::Daemon(daemonapi::Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status: 409,
             code: None,
             message: "name taken".into(),

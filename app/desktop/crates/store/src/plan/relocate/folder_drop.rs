@@ -20,8 +20,7 @@ pub(super) fn plan(
         let parent = parent_id(state, (rows, moved), &slot.parent);
         body.insert("parentId".into(), Value::String(parent));
     }
-    let folders = Route::folders(&moved.project, &moved.repo);
-    let path = format!("{folders}/{}", moved.id);
+    let path = Route::folder(&moved.project, &moved.id);
     Ok(Plan::of(
         &held.spec.id,
         vec![Call::patch(path).json(Value::Object(body))],

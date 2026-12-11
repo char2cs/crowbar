@@ -69,6 +69,17 @@ pub(crate) fn session_title(
     )
 }
 
+pub(crate) fn session_space(
+    state: &State,
+    chat: &str,
+) -> Option<String> {
+    state
+        .hosts
+        .iter()
+        .find_map(|slot| slot.store.chats.get(chat))
+        .map(|record| record.project_id.clone())
+}
+
 fn session_tone(chat: &ChatRecord) -> Tone {
     match chat.working {
         Switch::On => Tone::Pending,

@@ -28,10 +28,10 @@ use crate::live::OutcomeSink;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
-use crate::reads::{active_project, host_of, shown};
+use crate::reads::{host_of, shown};
 use crate::{
     live::panel_loader,
-    plan::{create as plan_create, planner, runner},
+    plan::{planner, runner},
 };
 
 #[derive(Clone)]
@@ -121,17 +121,6 @@ impl SidebarCommands {
         });
     }
 
-    pub fn import_repo(
-        &self,
-        (path, name): (&str, &str),
-    ) -> Result<(), Error> {
-        let plan = self.hub.read(|state| {
-            let project = active_project(state);
-            plan_create::repo(state, project.as_ref(), (path, name))
-        });
-        self.run(plan)
-    }
-
     fn plan_and_run(
         &self,
         command: &Command,
@@ -201,7 +190,7 @@ mod tests {
     use sidebar::{HostChoice as _, HostId, ProjectId, RowId, WorkAtRisk};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
-    const OWNER_DELETE: &str = "/v0/projects/p/repos/r/chats/bo";
+    const OWNER_DELETE: &str = "/v1/spaces/p/threads/bo";
     const WORK_AT_RISK: &str = r#"{"success":false,"error":"delete would destroy work that exists nowhere else","code":"work_at_risk","data":{"workAtRisk":[{"workspaceId":"b","branch":"feat","uncommittedFiles":0,"unmergedCommits":1}]}}"#;
     const FAULT: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 

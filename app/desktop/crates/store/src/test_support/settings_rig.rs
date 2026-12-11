@@ -35,7 +35,7 @@ pub(crate) const LEVEL_TRUSTED: Route = (
     "/v1/providers/permission-level",
     r#"{"level":"trusted"}"#,
 );
-pub(crate) const KILL_PATH: &str = "/v0/chats/bo/kill";
+pub(crate) const KILL_PATH: &str = "/v1/spaces/p/threads/bo/kill";
 pub(crate) const KILL: Route = ("POST", KILL_PATH, "{}");
 
 pub(crate) const BOX_PROVIDERS_PATH: &str = "/v1/providers";
