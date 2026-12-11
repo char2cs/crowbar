@@ -33,7 +33,10 @@ func TestEveryRouteNeedsAThread(t *testing.T) {
 		},
 		{
 			name: "delete",
-			run:  func(u thread.Usecase) error { return u.Structure.Delete(t.Context(), "") },
+			run: func(u thread.Usecase) error {
+				_, err := u.Structure.Delete(t.Context(), "")
+				return err
+			},
 			fail: thread.ErrThreadRequired,
 		},
 		{

@@ -6,5 +6,8 @@ type Deleter interface {
 	Thread(
 		ctx context.Context,
 		id string,
-	) error
+	) (
+		[]string,
+		error,
+	)
 }

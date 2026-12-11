@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type readService struct {
@@ -16,49 +16,53 @@ func (s *readService) Get(
 	ctx context.Context,
 	id string,
 ) (
-	thread agent.Thread,
+	view model.ThreadView,
 	err error,
 ) {
 	if err = requireThread(id); err != nil {
-		return agent.Thread{}, fmt.Errorf("thread: get: %w", err)
+		return model.ThreadView{}, fmt.Errorf("thread: get: %w", err)
 	}
-	thread, err = s.registry.Get(ctx, id)
+	record, err := s.registry.Get(ctx, id)
 	if err != nil {
-		return agent.Thread{}, fmt.Errorf("thread: get %s: %w", id, err)
+		return model.ThreadView{}, fmt.Errorf("thread: get %s: %w", id, err)
 	}
-	return thread, nil
+	return recordView(record), nil
 }
 
 func (s *readService) List(
 	ctx context.Context,
 	spaceID string,
 ) (
-	threads []agent.Thread,
+	views []model.ThreadView,
 	err error,
 ) {
 	if spaceID == "" {
 		return nil, fmt.Errorf("thread: list: %w", ErrSpaceRequired)
 	}
-	threads, err = s.registry.List(ctx, spaceID)
+	records, err := s.registry.List(ctx, spaceID)
 	if err != nil {
 		return nil, fmt.Errorf("thread: list %s: %w", spaceID, err)
 	}
-	return threads, nil
+	views = make([]model.ThreadView, 0, len(records))
+	for _, record := range records {
+		views = append(views, recordView(record))
+	}
+	return views, nil
 }
 
 func (s *readService) Snapshot(
 	ctx context.Context,
 	id string,
 ) (
-	snapshot agent.ThreadSnapshot,
+	view model.ThreadView,
 	err error,
 ) {
 	if err = requireThread(id); err != nil {
-		return agent.ThreadSnapshot{}, fmt.Errorf("thread: snapshot: %w", err)
+		return model.ThreadView{}, fmt.Errorf("thread: snapshot: %w", err)
 	}
-	snapshot, err = s.snapshots.Snapshot(ctx, id)
+	snapshot, err := s.snapshots.Snapshot(ctx, id)
 	if err != nil {
-		return agent.ThreadSnapshot{}, fmt.Errorf("thread: snapshot %s: %w", id, err)
+		return model.ThreadView{}, fmt.Errorf("thread: snapshot %s: %w", id, err)
 	}
-	return snapshot, nil
+	return snapshotView(snapshot), nil
 }

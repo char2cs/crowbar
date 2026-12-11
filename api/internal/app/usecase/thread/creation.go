@@ -3,16 +3,15 @@ package thread
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Creation interface {
 	Create(
 		ctx context.Context,
-		req newthread.CreateRequest,
+		req CreateRequest,
 	) (
-		thread agent.Thread,
+		view model.ThreadView,
 		err error,
 	)
 }

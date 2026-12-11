@@ -2,14 +2,12 @@ package thread
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 )
 
 type Structure interface {
 	Move(
 		ctx context.Context,
-		req structure.MoveThreadRequest,
+		req MoveRequest,
 	) error
 	CancelMove(
 		ctx context.Context,
@@ -19,5 +17,8 @@ type Structure interface {
 	Delete(
 		ctx context.Context,
 		id string,
-	) error
+	) (
+		taken []string,
+		err error,
+	)
 }

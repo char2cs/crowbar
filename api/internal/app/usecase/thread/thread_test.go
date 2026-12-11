@@ -56,6 +56,8 @@ type fakeAgent struct {
 	calls     []string
 	thread    agent.Thread
 	threads   []agent.Thread
+	taken     []string
+	snapshot  agent.ThreadSnapshot
 	runner    string
 	data      []byte
 	handoff   string
@@ -92,8 +94,11 @@ func (f *fakeAgent) MoveThread(
 func (f *fakeAgent) Thread(
 	_ context.Context,
 	id string,
-) error {
-	return f.record("delete %s", id)
+) (
+	[]string,
+	error,
+) {
+	return f.taken, f.record("delete %s", id)
 }
 
 func (f *fakeAgent) Get(
@@ -261,7 +266,7 @@ func (f *fakeAgent) Snapshot(
 	agent.ThreadSnapshot,
 	error,
 ) {
-	return agent.ThreadSnapshot{}, f.record("snapshot %s", threadID)
+	return f.snapshot, f.record("snapshot %s", threadID)
 }
 
 func (f *fakeAgent) Subscribe(
