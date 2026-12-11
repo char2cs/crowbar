@@ -123,6 +123,7 @@ func CategoryFor(status int) Code {
 func statusesByRank() []int {
 	return []int{
 		http.StatusNotFound,
+		http.StatusUnauthorized,
 		http.StatusBadRequest,
 		http.StatusRequestEntityTooLarge,
 		http.StatusForbidden,
@@ -133,6 +134,15 @@ func statusesByRank() []int {
 		http.StatusServiceUnavailable,
 		http.StatusConflict,
 	}
+}
+
+func (c Code) outranks(
+	other Code,
+) bool {
+	if c.rank() != other.rank() {
+		return c.rank() < other.rank()
+	}
+	return other.isCategory() && !c.isCategory()
 }
 
 func (c Code) rank() int {

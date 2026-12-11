@@ -141,7 +141,12 @@ func (d *Dispatch) locate(
 		return found, fmt.Errorf("mcp: space %s: %w", verified.SpaceID, err)
 	}
 	return dispatchLocation{
-		caller:    DispatchCaller{Caller: verified, Folder: held},
+		caller: DispatchCaller{
+			ThreadID:   verified.ThreadID,
+			SpaceID:    verified.SpaceID,
+			ProviderID: verified.ProviderID,
+			Folder:     held,
+		},
 		tree:      snapshot.Tree,
 		spaceRoot: root.Root,
 	}, nil

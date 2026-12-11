@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"slices"
 	"testing"
 
 	asynxmodels "github.com/char2cs/asynx/models"
@@ -76,6 +77,7 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{safepath.ErrNotAbsolute, http.StatusBadRequest},
 		{safepath.ErrDanglingSymlink, http.StatusBadRequest},
 		{problem.ErrInvalidArgument, http.StatusBadRequest},
+		{problem.ErrUnauthorized, http.StatusUnauthorized},
 		{agentusecase.ErrTreeNameRequired, http.StatusBadRequest},
 		{enginegit.ErrNoRemote, http.StatusBadRequest},
 		{safepath.ErrFileTooLarge, http.StatusRequestEntityTooLarge},
@@ -129,11 +131,7 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 			assert.Equal(t, tc.status, problem.CodeOf(tc.err).Status())
 			wrapped := fmt.Errorf("agent chat folder: move f1: %w", tc.err)
 			assert.Equal(t, tc.status, problem.CodeOf(wrapped).Status())
-			want := tc.err.Error()
-			if isCategory(tc.err) {
-				want = wrapped.Error()
-			}
-			assert.Equal(t, want, problem.Of(wrapped).Message)
+			assert.Equal(t, wantMessage(tc.err, wrapped), problem.Of(wrapped).Message)
 		})
 	}
 }
@@ -170,14 +168,28 @@ func TestCodeOf_PriorityAtTheMultiWrapSites(t *testing.T) {
 	}
 }
 
-func isCategory(err error) bool {
-	for _, c := range []error{
-		problem.ErrNotFound, problem.ErrLocked, problem.ErrInvalidArgument, problem.ErrUnavailable, problem.ErrConflict,
-		problem.ErrUnprocessable, problem.ErrTimeout, problem.ErrBadGateway, problem.ErrFailedDependency,
-	} {
-		if err == c { //nolint:errorlint // identity of the bare sentinel is the question
-			return true
-		}
+func wantMessage(
+	err error,
+	wrapped error,
+) string {
+	if isCategory(err) {
+		return wrapped.Error()
 	}
-	return false
+	return err.Error()
+}
+
+func isCategory(
+	err error,
+) bool {
+	return slices.ContainsFunc(categoryErrors(), func(category error) bool {
+		return any(err) == any(category)
+	})
+}
+
+func categoryErrors() []error {
+	return []error{
+		problem.ErrNotFound, problem.ErrUnauthorized, problem.ErrLocked, problem.ErrInvalidArgument,
+		problem.ErrUnavailable, problem.ErrConflict, problem.ErrUnprocessable, problem.ErrTimeout,
+		problem.ErrBadGateway, problem.ErrFailedDependency,
+	}
 }
