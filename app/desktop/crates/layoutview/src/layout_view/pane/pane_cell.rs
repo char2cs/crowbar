@@ -6,7 +6,7 @@ use gpui::{
 };
 use layout::Rect;
 use protocol::PaneId;
-use ui::{Palette, Surface, Theme, stroke};
+use ui::{ClickTarget as _, Palette, Surface, Theme, stroke};
 
 use crate::geometry::insets::Insets;
 use crate::layout_view::pane::hover_route::route;
@@ -55,6 +55,7 @@ impl RenderOnce for PaneCell {
             .top(px(self.slot.y))
             .w(px(self.slot.width))
             .h(px(self.slot.height))
+            .click_target()
             .on_hover(move |hovered, window, cx| {
                 route([&leave, &enter], usize::from(*hovered), window, cx);
             })

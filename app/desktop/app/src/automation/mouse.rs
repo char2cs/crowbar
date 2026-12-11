@@ -56,12 +56,27 @@ fn carry<'a>(
 ) -> Result<(), &'a str> {
     let from = ui::ClickTargets::find(&drag.from, window, cx).ok_or(drag.from.as_str())?;
     let to = ui::ClickTargets::find(&drag.to, window, cx).ok_or(drag.to.as_str())?;
-    window.dispatch_event(Drag::hover(from), cx);
-    window.dispatch_event(Drag::press(from), cx);
-    window.dispatch_event(Drag::pull(Drag::halfway(from, to)), cx);
-    window.dispatch_event(Drag::pull(to), cx);
-    window.dispatch_event(Drag::release(to), cx);
+    let halfway = Drag::halfway(from, to);
+    let steps = [
+        Drag::hover(from),
+        Drag::press(from),
+        Drag::pull(halfway),
+        Drag::pull(to),
+        Drag::release(to),
+    ];
+    for step in steps {
+        window.dispatch_event(step, cx);
+        redraw(window, cx);
+    }
     Ok(())
+}
+
+fn redraw(
+    window: &mut Window,
+    cx: &mut App,
+) {
+    window.refresh();
+    window.draw(cx).clear(cx);
 }
 
 #[cfg(test)]

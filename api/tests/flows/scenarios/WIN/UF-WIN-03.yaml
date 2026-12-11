@@ -1,11 +1,48 @@
 id: UF-WIN-03
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, shell-restart]
 given:
   - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
 when:
+  - post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a150000-0000-4000-8000-000000000003
+        workspaceId: "${rootWorkspaceId}"
+        provider: claude
+      expect: {status: 201}
+  - click: {target: row-7a150000-0000-4000-8000-000000000003}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
   - key: mod+3
+  - shell-wait: {id: "focus:section", text: changes, deadline: 30s}
   - key: mod+2
+  - shell-wait: {id: "focus:section", text: files, deadline: 30s}
   - key: mod+1
+  - shell-wait: {id: "focus:section", text: chats, deadline: 30s}
+  - key: mod+n
+  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
+  - drag: {from: slot-1, to: p3}
+  - shell-wait: {id: "pane-tab:p2", text: "2", deadline: 30s}
+  - key: mod+alt+arrowleft
+  - shell-wait: {id: "focus:pane", text: p3, deadline: 30s}
+  - key: mod+alt+arrowright
 then:
-  - shell: {id: "focus:section", text: chats}
+  - shell: {id: "focus:pane", text: p2, deadline: 30s}

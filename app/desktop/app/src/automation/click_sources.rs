@@ -47,7 +47,7 @@ mod tests {
             .collect()
     }
 
-    const EXEMPT: [(&str, &str); 36] = [
+    const EXEMPT: [(&str, &str); 35] = [
         (
             "app/src/shell/dialogs/new_thread_modal.rs",
             "scrim that dismisses on press; Escape closes the same surface",
@@ -59,10 +59,6 @@ mod tests {
         (
             "crates/ideshell/src/tabbar/drag/carried_tab.rs",
             "starts a drag or moves the window; nothing to click",
-        ),
-        (
-            "crates/layoutview/src/layout_view/pane/pane_cell.rs",
-            "focuses the pane on press; its tabs and content carry the targets",
         ),
         (
             "crates/oobe/src/view.rs",

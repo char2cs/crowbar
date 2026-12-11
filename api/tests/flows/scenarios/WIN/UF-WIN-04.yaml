@@ -3,7 +3,19 @@ surfaces: [shell]
 variants: [steady, shell-restart]
 given:
   - space: main
+  - provider: claude-echo
 when:
-  - key: mod+t
+  - key: mod+n
+  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - shell-wait: {id: "pane:p2", state: selected, deadline: 30s}
+  - key: mod+j
+  - shell-wait: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
+  - shell-wait: {id: "pane-kind:p2", text: core.chat, deadline: 30s}
+  - shell-wait: {id: "window:size", text: 1280x800, deadline: 30s}
 then:
-  - shell: {id: "window:size", text: 1280x800}
+  - shell: {id: "window:size", text: 1280x800, deadline: 30s}
+  - shell: {id: "space:${space.main.id}", text: main, state: selected, deadline: 30s}
+  - shell: {id: "tab:1", state: selected, deadline: 30s}
+  - shell: {id: "pane-kind:p2", text: core.chat, deadline: 30s}
+  - shell: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
