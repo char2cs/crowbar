@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -61,7 +60,7 @@ func (d *Dispatch) Relay(
 func (d *Dispatch) dispatch(
 	ctx context.Context,
 	req DispatchRequest,
-	verified agent.Caller,
+	verified DispatchVerified,
 ) (
 	resp DispatchResponse,
 	err error,
@@ -119,7 +118,7 @@ func (d *Dispatch) listing(
 
 func (d *Dispatch) locate(
 	ctx context.Context,
-	verified agent.Caller,
+	verified DispatchVerified,
 ) (
 	found dispatchLocation,
 	err error,
@@ -141,7 +140,12 @@ func (d *Dispatch) locate(
 		return found, fmt.Errorf("mcp: space %s: %w", verified.SpaceID, err)
 	}
 	return dispatchLocation{
-		caller:    DispatchCaller{Caller: verified, Folder: held},
+		caller: DispatchCaller{
+			ThreadID:   verified.ThreadID,
+			SpaceID:    verified.SpaceID,
+			ProviderID: verified.ProviderID,
+			Folder:     held,
+		},
 		tree:      snapshot.Tree,
 		spaceRoot: root.Root,
 	}, nil

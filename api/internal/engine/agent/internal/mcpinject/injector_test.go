@@ -232,6 +232,30 @@ func TestInjectorMintRunnerToken(t *testing.T) {
 	}
 }
 
+func TestInjectorVerifyHook(t *testing.T) {
+	r := newRig(t, providerClaude, nil)
+	minted, err := r.injector.MintRunnerToken("runner-1")
+	require.NoError(t, err)
+	other, err := r.injector.MintRunnerToken("runner-2")
+	require.NoError(t, err)
+
+	cases := []struct {
+		name  string
+		token string
+		id    string
+		err   error
+	}{
+		{name: "token of the runner", token: minted, id: "runner-1"},
+		{name: "token of another runner", token: other, id: "runner-1", err: ErrUnauthorized},
+		{name: "malformed", token: "bad", id: "runner-1", err: ErrUnauthorized},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.ErrorIs(t, r.injector.VerifyHook(tc.token, tc.id), tc.err)
+		})
+	}
+}
+
 func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
 	r := newRig(t, providerClaude, nil)
 	minted, err := r.injector.MintRunnerToken(r.request.RunnerID)

@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
 )
@@ -87,7 +86,7 @@ func callBrowserImages(
 	[]enginemcp.Image,
 	error,
 ) {
-	caller := mcp.DispatchCaller{Caller: agent.Caller{ThreadID: "a"}}
+	caller := mcp.DispatchCaller{ThreadID: "a"}
 	return mcp.NewBrowserTools(access).Call(context.Background(), caller, name, json.RawMessage(args))
 }
 

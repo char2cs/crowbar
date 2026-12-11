@@ -1,5 +1,5 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent"
+import "github.com/char2cs/crowbar/api/internal/domain/problem"
 
-var ErrUnauthorized = agent.ErrUnauthorized
+var ErrUnauthorized = problem.ErrUnauthorized

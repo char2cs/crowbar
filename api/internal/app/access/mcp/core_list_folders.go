@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const (
@@ -40,11 +39,11 @@ func (c *Core) listFolders(
 
 func chatsByFolder(
 	scope coreScope,
-	threads []agent.Thread,
+	threads []CoreThread,
 ) (
-	out map[string][]agent.Thread,
+	out map[string][]CoreThread,
 ) {
-	out = map[string][]agent.Thread{}
+	out = map[string][]CoreThread{}
 	for _, thread := range threads {
 		placement, placed := scope.tree.Placement(domain.ThreadID(thread.ID))
 		if placed && scope.sees(placement.Folder) {
@@ -56,7 +55,7 @@ func chatsByFolder(
 
 func renderFolders(
 	scope coreScope,
-	chats map[string][]agent.Thread,
+	chats map[string][]CoreThread,
 ) string {
 	if len(scope.visible) == 0 {
 		return noVisibleFolders
@@ -80,7 +79,7 @@ func renderFolders(
 }
 
 func chatTitle(
-	chat agent.Thread,
+	chat CoreThread,
 ) string {
 	if chat.Title == "" {
 		return untitledChat

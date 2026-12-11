@@ -1,14 +1,16 @@
 package agent
 
 import (
+	"fmt"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 var (
-	ErrUnauthorized      = mcpinject.ErrUnauthorized
+	ErrUnauthorized      = fmt.Errorf("agent: token not accepted: %w", problem.ErrUnauthorized)
+	ErrServerNotInjected = fmt.Errorf("agent: server not injected for this token: %w", problem.ErrNotFound)
 	ErrUnknownRunner     = transcript.ErrUnknownRunner
 	ErrBusy              = prompt.ErrBusy
 	ErrMoving            = prompt.ErrMoving

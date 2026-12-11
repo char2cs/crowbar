@@ -8,11 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func TestListFolders_ReturnsFoldersTheCallerSeesInsteadOfWorkspaces(t *testing.T) {
-	r := newCoreRig([]agent.Thread{
+	r := newCoreRig([]mcp.CoreThread{
 		{ID: "self", Title: "Fix Auth Bug"},
 		{ID: "thread", Title: ""},
 		{ID: "other", Title: "Two\r\nLines\nHere"},

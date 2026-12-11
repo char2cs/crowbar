@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/hook"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -25,21 +26,19 @@ type hookCall struct {
 type fakeRunners struct {
 	verifyErr error
 	hookErr   error
+	awaitErr  error
 	reply     agent.HookReply
+	held      map[string][]byte
 	verified  []string
 	hooks     []hookCall
 }
 
-func (f *fakeRunners) Verify(
-	_ context.Context,
+func (f *fakeRunners) VerifyHook(
 	token string,
-	server string,
-) (
-	agent.Caller,
-	error,
-) {
-	f.verified = append(f.verified, token+"@"+server)
-	return agent.Caller{}, f.verifyErr
+	runnerID string,
+) error {
+	f.verified = append(f.verified, token+"@"+runnerID)
+	return f.verifyErr
 }
 
 func (f *fakeRunners) Hook(
@@ -57,10 +56,26 @@ func (f *fakeRunners) Hook(
 	return f.reply, f.hookErr
 }
 
+func (f *fakeRunners) Holds(
+	askID string,
+) bool {
+	_, held := f.held[askID]
+	return held
+}
+
+func (f *fakeRunners) Await(
+	_ context.Context,
+	askID string,
+) (
+	[]byte,
+	error,
+) {
+	return f.held[askID], f.awaitErr
+}
+
 func TestHandle(t *testing.T) {
 	req := hook.Request{
 		Token:    "tok",
-		Server:   "crw",
 		RunnerID: "r1",
 		Provider: "claude",
 		Event:    "Stop",
@@ -72,13 +87,13 @@ func TestHandle(t *testing.T) {
 		runners   *fakeRunners
 		wantErr   error
 		wantHooks []hookCall
-		wantReply agent.HookReply
+		wantReply model.HookReplyView
 	}{
 		{
 			name:      "verified token forwards the event",
-			runners:   &fakeRunners{reply: agent.HookReply{Body: []byte("ok")}},
+			runners:   &fakeRunners{reply: agent.HookReply{Body: []byte("ok"), Ask: "ask-1"}},
 			wantHooks: forwarded,
-			wantReply: agent.HookReply{Body: []byte("ok")},
+			wantReply: model.HookReplyView{Body: []byte("ok"), AskID: "ask-1"},
 		},
 		{
 			name:    "refused token never reaches the engine",
@@ -94,12 +109,50 @@ func TestHandle(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			reply, err := hook.New(tc.runners).Handle(t.Context(), req)
+			reply, err := hook.New(tc.runners, tc.runners).Handle(t.Context(), req)
 
 			require.ErrorIs(t, err, tc.wantErr)
-			assert.Equal(t, []string{"tok@crw"}, tc.runners.verified)
+			assert.Equal(t, []string{"tok@r1"}, tc.runners.verified)
 			assert.Equal(t, tc.wantHooks, tc.runners.hooks)
 			assert.Equal(t, tc.wantReply, reply)
+		})
+	}
+}
+
+func TestAnswers(t *testing.T) {
+	tests := []struct {
+		name      string
+		runners   *fakeRunners
+		wantHeld  bool
+		wantErr   error
+		wantReply model.HookAnswerView
+	}{
+		{
+			name:      "held ask yields its answer",
+			runners:   &fakeRunners{held: map[string][]byte{"ask-1": []byte("yes")}},
+			wantHeld:  true,
+			wantReply: model.HookAnswerView{Stdout: []byte("yes")},
+		},
+		{
+			name:     "await failure is returned",
+			runners:  &fakeRunners{held: map[string][]byte{"ask-1": nil}, awaitErr: errRefused},
+			wantHeld: true,
+			wantErr:  errRefused,
+		},
+		{
+			name:    "unheld ask",
+			runners: &fakeRunners{},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			access := hook.New(tc.runners, tc.runners)
+
+			answer, err := access.Await(t.Context(), "ask-1")
+
+			assert.Equal(t, tc.wantHeld, access.Holds("ask-1"))
+			require.ErrorIs(t, err, tc.wantErr)
+			assert.Equal(t, tc.wantReply, answer)
 		})
 	}
 }

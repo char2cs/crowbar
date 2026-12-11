@@ -84,20 +84,49 @@ func (t *Tokens) Verify(
 	id string,
 	err error,
 ) {
-	cut := strings.LastIndex(token, tokenSeparator)
-	if cut <= 0 {
-		return "", ErrUnauthorized
-	}
-	t.mu.Lock()
-	entry, known := t.entries[token[:cut]]
-	t.mu.Unlock()
-	if !known || subtle.ConstantTimeCompare([]byte(entry.token), []byte(token)) != 1 {
-		return "", ErrUnauthorized
+	entry, id, err := t.authenticate(token)
+	if err != nil {
+		return "", err
 	}
 	if _, injected := entry.servers[server]; !injected {
 		return "", ErrNotFound
 	}
-	return token[:cut], nil
+	return id, nil
+}
+
+func (t *Tokens) VerifyID(
+	token string,
+	id string,
+) error {
+	_, tokenID, err := t.authenticate(token)
+	if err != nil {
+		return err
+	}
+	if tokenID != id {
+		return ErrUnauthorized
+	}
+	return nil
+}
+
+func (t *Tokens) authenticate(
+	token string,
+) (
+	entry tokenEntry,
+	id string,
+	err error,
+) {
+	cut := strings.LastIndex(token, tokenSeparator)
+	if cut <= 0 {
+		return tokenEntry{}, "", ErrUnauthorized
+	}
+	id = token[:cut]
+	t.mu.Lock()
+	entry, known := t.entries[id]
+	t.mu.Unlock()
+	if !known || subtle.ConstantTimeCompare([]byte(entry.token), []byte(token)) != 1 {
+		return tokenEntry{}, "", ErrUnauthorized
+	}
+	return entry, id, nil
 }
 
 func (t *Tokens) RevokeOwner(

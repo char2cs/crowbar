@@ -14,6 +14,8 @@ import (
 const (
 	packageVarRule    = 24
 	blankName         = "_"
+	problemPackage    = "problem"
+	newName           = "New"
 	embedDirective    = "//go:embed "
 	packageVarMessage = "package-level var %s is mutable state; only errors.New, fmt.Errorf and problem.New sentinels, or Err re-exports of another package's sentinel, are allowed"
 )
@@ -21,7 +23,7 @@ const (
 func PackageVar(file *source.File) (findings []finding.Finding) {
 	embedded := embeddedSpecs(file.AST)
 	for _, spec := range VarSpecs(file.AST) {
-		if !isSentinel(spec) && !embedded[spec] {
+		if !isSentinel(file, spec) && !embedded[spec] {
 			findings = append(findings, varFindings(file, spec)...)
 		}
 	}
@@ -40,19 +42,25 @@ func varFindings(
 	return findings
 }
 
-func isSentinel(spec *ast.ValueSpec) bool {
+func isSentinel(
+	file *source.File,
+	spec *ast.ValueSpec,
+) bool {
 	if len(spec.Values) != len(spec.Names) {
 		return false
 	}
 	for index, value := range spec.Values {
-		if !isErrorConstructor(value) && !isSentinelReexport(spec.Names[index], value) {
+		if !isErrorConstructor(file, value) && !isSentinelReexport(spec.Names[index], value) {
 			return false
 		}
 	}
 	return true
 }
 
-func isSentinelReexport(name *ast.Ident, expr ast.Expr) bool {
+func isSentinelReexport(
+	name *ast.Ident,
+	expr ast.Expr,
+) bool {
 	selector, ok := expr.(*ast.SelectorExpr)
 	if !ok {
 		return false
@@ -61,17 +69,23 @@ func isSentinelReexport(name *ast.Ident, expr ast.Expr) bool {
 	return qualifiedByPackage && strings.HasPrefix(name.Name, sentinelPrefix) && strings.HasPrefix(selector.Sel.Name, sentinelPrefix)
 }
 
-func isErrorConstructor(expr ast.Expr) bool {
+func isErrorConstructor(
+	file *source.File,
+	expr ast.Expr,
+) bool {
 	call, ok := expr.(*ast.CallExpr)
 	if !ok {
 		return false
+	}
+	if ident, local := call.Fun.(*ast.Ident); local {
+		return file.AST.Name.Name == problemPackage && ident.Name == newName
 	}
 	selector, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
 		return false
 	}
 	standard := qualified(selector, "errors", "New") || qualified(selector, "fmt", "Errorf")
-	return standard || qualified(selector, "problem", "New")
+	return standard || qualified(selector, problemPackage, newName)
 }
 
 func qualified(
@@ -83,8 +97,8 @@ func qualified(
 	return ok && ident.Name == packageName && selector.Sel.Name == name
 }
 
-func embeddedSpecs(tree *ast.File) map[*ast.ValueSpec]bool {
-	embedded := map[*ast.ValueSpec]bool{}
+func embeddedSpecs(tree *ast.File) (embedded map[*ast.ValueSpec]bool) {
+	embedded = map[*ast.ValueSpec]bool{}
 	for _, decl := range tree.Decls {
 		general, ok := decl.(*ast.GenDecl)
 		if !ok || general.Tok != token.VAR {

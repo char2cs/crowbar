@@ -1,9 +1,7 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent"
-
 type dispatchCall struct {
-	caller  agent.Caller
+	caller  DispatchVerified
 	owner   string
 	server  string
 	session string

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -102,4 +103,5 @@ func TestRelay_VerifyFailure(t *testing.T) {
 	_, err := r.access.Relay(context.Background(), gitRequest(rpc("ping", 1, `{}`)))
 
 	require.ErrorIs(t, err, agent.ErrUnauthorized)
+	require.ErrorIs(t, err, mcp.ErrUnauthorized)
 }
