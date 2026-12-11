@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
-	crowbarDir  = ".crowbar"
 	sshDir      = ".ssh"
 	gnupgDir    = ".gnupg"
 	awsDir      = ".aws"
@@ -33,7 +34,7 @@ func New(
 		return nil, fmt.Errorf("fs: resolve home: %w", err)
 	}
 	denied := []string{
-		filepath.Join(canonical, crowbarDir),
+		corehome.DefaultRootIn(canonical),
 		filepath.Join(canonical, sshDir),
 		filepath.Join(canonical, gnupgDir),
 		filepath.Join(canonical, awsDir),

@@ -1,6 +1,9 @@
 package spawn
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
 
 const (
 	shimSubcommand = "mcp"
@@ -8,7 +11,6 @@ const (
 	shimServerFlag = "--server"
 	shimTokenFlag  = "--token-file"
 	shimHostFlag   = "--host"
-	homeEnvName    = "CROWBAR_HOME"
 )
 
 func serverEntries(
@@ -39,7 +41,7 @@ func serverEntry(
 			shimHostFlag, ctx.DaemonHost,
 		},
 		"env": []any{
-			map[string]any{"name": homeEnvName, "value": ctx.CrowbarHome},
+			map[string]any{"name": home.EnvVar, "value": ctx.CrowbarHome},
 		},
 	}
 }
