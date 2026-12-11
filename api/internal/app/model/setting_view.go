@@ -8,9 +8,16 @@ import (
 )
 
 type SettingView struct {
-	Key   string `json:"key"`
-	Space string `json:"space,omitempty"`
-	Value string `json:"value"`
+	Key         string `json:"key"`
+	Extension   string `json:"extension,omitempty"`
+	Section     string `json:"section,omitempty"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
+	Type        string `json:"type,omitempty"`
+	Default     any    `json:"default,omitempty"`
+	Scope       string `json:"scope,omitempty"`
+	Space       string `json:"space,omitempty"`
+	Value       string `json:"value"`
 }
 
 func SettingViewOf(

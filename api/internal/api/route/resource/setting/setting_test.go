@@ -80,7 +80,7 @@ func newEngine(
 		&fakeStore{values: map[storeKey]domainsetting.Value{}},
 		fakeDeclarations{
 			"ext": {
-				{Key: "ext.compact", Type: "boolean", Default: false, Scope: "global"},
+				{Key: "ext.compact", Section: "Ext", Title: "Compact", Description: "Denser", Type: "boolean", Default: false, Scope: "global"},
 				{Key: "ext.tabWidth", Type: "number", Default: 4.0, Scope: "space"},
 			},
 		},

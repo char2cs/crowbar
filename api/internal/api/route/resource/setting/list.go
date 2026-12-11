@@ -14,11 +14,16 @@ func list(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		values, err := reader.List(c.Request.Context(), c.Query(spaceQuery))
+		values, err := reader.ListCore(c.Request.Context(), c.Query(spaceQuery))
 		if err != nil {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, model.SettingViewsOf(values))
+		entries, err := reader.ListInstalled(c.Request.Context(), c.Query(spaceQuery))
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, append(model.SettingViewsOf(values), model.ExtensionSettingViewsOf(entries)...))
 	}
 }
