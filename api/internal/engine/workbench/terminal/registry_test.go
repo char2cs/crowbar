@@ -9,7 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+)
+
+var (
+	_ agentport.Terminal       = (*terminal.Engine)(nil)
+	_ agentport.TerminalScreen = (*terminal.Engine)(nil)
+	_ agentport.TerminalProbe  = (*terminal.Engine)(nil)
 )
 
 func TestEngine_UnknownSessionOperations(t *testing.T) {
@@ -33,7 +40,9 @@ func TestEngine_UnknownSessionOperations(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.ErrorIs(t, tt.call(), terminal.ErrSessionNotFound)
+			err := tt.call()
+			require.ErrorIs(t, err, terminal.ErrSessionNotFound)
+			require.ErrorIs(t, err, agentport.ErrTerminalSessionNotFound)
 		})
 	}
 }
@@ -92,6 +101,32 @@ func TestEngine_ScreenState(t *testing.T) {
 		return stateErr == nil && strings.Contains(state.Text, "visible-text")
 	}, awaitTimeout, pollInterval)
 	assert.True(t, engine.SessionLive(context.Background(), id))
+}
+
+func TestEngine_Screen(t *testing.T) {
+	engine := newEngine(t)
+	id, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(),
+		[]string{"/bin/sh", "-c", "echo visible-text; cat"}, os.Environ(), nil,
+	)
+	require.NoError(t, err)
+
+	var gen uint64
+	require.Eventually(t, func() bool {
+		text, current, changed := engine.Screen(id, 0)
+		gen = current
+		return changed && strings.Contains(text, "visible-text")
+	}, awaitTimeout, pollInterval)
+
+	text, same, changed := engine.Screen(id, gen)
+	assert.Empty(t, text)
+	assert.Equal(t, gen, same)
+	assert.False(t, changed)
+
+	text, zero, changed := engine.Screen("missing", 0)
+	assert.Empty(t, text)
+	assert.Zero(t, zero)
+	assert.False(t, changed)
 }
 
 func threadFixture(

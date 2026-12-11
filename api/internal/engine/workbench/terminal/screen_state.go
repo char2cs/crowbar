@@ -1,5 +1,5 @@
 package terminal
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+import "github.com/char2cs/crowbar/api/internal/domain"
 
-type ScreenState = model.ScreenState
+type ScreenState = domain.TerminalScreenState

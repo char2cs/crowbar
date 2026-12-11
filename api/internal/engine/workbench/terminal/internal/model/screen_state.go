@@ -1,9 +1,5 @@
 package model
 
-type ScreenState struct {
-	Text           string
-	CursorRow      int
-	CursorCol      int
-	Faint          [][]bool
-	BracketedPaste bool
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type ScreenState = domain.TerminalScreenState
