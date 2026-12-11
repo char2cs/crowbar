@@ -16,7 +16,6 @@ use crate::scheme::forwarding::{build_request, bundle_response, daemon_response,
 use crate::scheme::menu::menu_route;
 use crate::scheme::menu::pane_menus::PaneMenus;
 use crate::scheme::origin_table::OriginTable;
-use crate::scheme::origin_table::assignment::Assignment;
 use crate::scheme::pane_tables::PaneTables;
 use crate::scheme::route::{Route, parse};
 
@@ -65,8 +64,7 @@ impl PaneProtocol {
     ) {
         let Authorized {
             request,
-            pane,
-            origin,
+            assignment,
             route,
         } = call;
         match route {
@@ -84,15 +82,20 @@ impl PaneProtocol {
                     );
                 }),
             ),
-            Route::Relay { host } => self.relay(RelayScope::new(host, pane, origin), respond),
-            Route::Menu => menu_route::ask(&self.menus, (pane, request), respond),
-            Route::DroppedFile => dropped_route::read(&self.dropped, (pane, request), respond),
+            Route::Relay { host } => {
+                let scope = RelayScope::new(host, assignment.pane, assignment.origin);
+                self.relay(scope, respond);
+            },
+            Route::Menu => menu_route::ask(&self.menus, (assignment, request), respond),
+            Route::DroppedFile => {
+                dropped_route::read(&self.dropped, (assignment.pane, request), respond);
+            },
             Route::Daemon {
                 host,
                 path_and_query,
             } => {
                 self.forward(
-                    build_request(request, &origin, host, &path_and_query),
+                    build_request(request, &assignment.origin, host, &path_and_query),
                     respond,
                 );
             },
@@ -142,13 +145,13 @@ impl ProtocolHandler for PaneProtocol {
         }
         let respond: ProtocolResponder =
             Box::new(move |answer| respond(cross_host::readable_by(caller, answer)));
-        let Some(Assignment { pane, origin }) = self.origins.get(request.web_view) else {
+        let Some(assignment) = self.origins.get(request.web_view) else {
             return respond(status::error(status::FORBIDDEN, "unknown web view"));
         };
         let Some(route) = parse(&self.scheme, &request.uri) else {
             return respond(status::error(status::BAD_REQUEST, "malformed crowbar url"));
         };
-        if !allows(&origin, &route) || !asks_with_json(&request, &route) {
+        if !allows(&assignment, &route) || !asks_with_json(&request, &route) {
             return respond(status::error(
                 status::FORBIDDEN,
                 "not allowed for this pane",
@@ -160,8 +163,7 @@ impl ProtocolHandler for PaneProtocol {
         self.serve(
             Authorized {
                 request,
-                pane,
-                origin,
+                assignment,
                 route,
             },
             respond,
@@ -175,14 +177,15 @@ mod tests {
     use std::sync::mpsc;
 
     use protocol::{
-        DaemonResponse, Error as TransportError, ExtensionId, PaneId, PaneOrigin, RelayEndpoint,
-        RelayScope,
+        DaemonResponse, Error as TransportError, ExtensionId, HostId, PaneId, PaneOrigin,
+        RelayEndpoint, RelayScope,
     };
     use webview::{ParentWindow, ProtocolResponse};
 
     use super::*;
     use crate::catalog::{BundleAsset, BundleSource};
     use crate::scheme::forwarding::CONTENT_TYPE;
+    use crate::scheme::origin_table::assignment::Assignment;
     use crate::test_support::blank_config;
 
     struct Recording {
@@ -249,12 +252,14 @@ mod tests {
         });
         let origins = OriginTable::default();
         let ids = view_ids(2);
-        origins.set(ids[0], PaneId::new("p1").unwrap(), PaneOrigin::Core);
-        origins.set(
-            ids[1],
-            PaneId::new("p2").unwrap(),
-            PaneOrigin::Extension(ExtensionId::new("git").unwrap()),
-        );
+        let page = |pane: &str, origin| Assignment {
+            pane: PaneId::new(pane).unwrap(),
+            origin,
+            host: HostId::new("local").unwrap(),
+        };
+        origins.set(ids[0], page("p1", PaneOrigin::Core));
+        let git = PaneOrigin::Extension(ExtensionId::new("git").unwrap());
+        origins.set(ids[1], page("p2", git));
         let protocol = PaneProtocol::new(
             "crowbar",
             Arc::clone(&transport) as Arc<dyn DaemonTransport>,
@@ -439,9 +444,14 @@ mod tests {
         );
         reply(&f, DaemonResponse::new(204, Vec::new(), Vec::new()));
         assert_eq!(
-            ask(&f, f.ext, "crowbar://local/v0/ext/git/review.diff").status,
+            ask(&f, f.ext, "crowbar://local/v1/ext/git/ui/index.html").status,
             204,
             "own route"
+        );
+        assert_eq!(
+            ask(&f, f.ext, "crowbar://build-box/v1/ext/git/action").status,
+            403,
+            "another host"
         );
         let seen = f.transport.seen.lock().unwrap();
         assert_eq!(
