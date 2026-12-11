@@ -122,6 +122,7 @@ mod tests {
         {"id":"git","desired":"enabled","state":"running","version":"1.0.0"},
         {"id":"dw","desired":"disabled","state":"off","version":"0.9.0","stagedVersion":"0.9.1"}
     ]"#;
+    const SETTINGS: &str = r#"[{"key":"git.compactGitStatusBadges","value":"false"}]"#;
     const GRANTS: &str = r#"[
         {"extension":"git","capability":"process:git","state":"approved","basis":"install"},
         {"extension":"dw","capability":"agents:start","state":"needs-approval"}
@@ -132,6 +133,7 @@ mod tests {
         daemon.ok("GET", "/v1/extensions/contributions", CONTRIBUTIONS);
         daemon.ok("GET", "/v1/extensions", RECORDS);
         daemon.ok("GET", "/v1/permissions", GRANTS);
+        daemon.ok("GET", "/v1/settings", SETTINGS);
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let client = Client::new(transport, HostId::new("local").unwrap());
         (HostExtensions::new(client), daemon)
@@ -261,6 +263,34 @@ mod tests {
         assert_eq!(reads_of(&daemon, "/v1/extensions"), 0);
         extensions.connect().await.unwrap();
         assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 2);
+    }
+
+    #[tokio::test]
+    async fn a_setting_the_daemon_holds_is_readable_after_connecting() {
+        let (extensions, _) = connected().await;
+        assert_eq!(
+            extensions.setting("git.compactGitStatusBadges", None),
+            Some(json!(false))
+        );
+    }
+
+    #[tokio::test]
+    async fn a_refetch_leaves_another_extensions_pending_flip_alone() {
+        let (extensions, daemon) = connected().await;
+        daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
+        extensions
+            .run(Command::Enable("dw".to_owned()))
+            .await
+            .unwrap();
+        daemon.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"cursor":6,"extensions":[]}"#,
+        );
+        extensions.hear(change(6, "git")).await.unwrap();
+        let dw = row(&extensions, "dw");
+        assert!(dw.enabled());
+        assert_eq!(dw.grants.len(), 1);
     }
 
     #[tokio::test]

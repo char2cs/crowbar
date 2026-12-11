@@ -143,6 +143,7 @@ mod tests {
             contributions,
             records: serde_json::from_str(records).unwrap(),
             grants: serde_json::from_str(grants).unwrap(),
+            settings: Vec::new(),
         });
         registry
     }

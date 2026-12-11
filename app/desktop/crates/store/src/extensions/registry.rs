@@ -45,6 +45,11 @@ impl Registry {
         self.entries = snapshot.contributions.extensions;
         self.records = snapshot.records;
         self.grants = snapshot.grants;
+        self.settings = snapshot
+            .settings
+            .iter()
+            .map(|view| (view.slot(), view.decoded()))
+            .collect();
         let wanted: BTreeSet<String> = held
             .into_iter()
             .filter_map(|change| self.hear_live(change))
@@ -88,8 +93,30 @@ impl Registry {
             .into_iter()
             .find(|entry| entry.id == id);
         self.replace_entry(id, entry);
-        self.records = snapshot.records;
-        self.grants = snapshot.grants;
+        let record = snapshot.records.into_iter().find(|record| record.id == id);
+        self.replace_record(id, record);
+        self.grants.retain(|grant| grant.extension != id);
+        self.grants.extend(
+            snapshot
+                .grants
+                .into_iter()
+                .filter(|grant| grant.extension == id),
+        );
+    }
+
+    fn replace_record(
+        &mut self,
+        id: &str,
+        record: Option<RecordView>,
+    ) {
+        let Some(record) = record else {
+            self.records.retain(|held| held.id != id);
+            return;
+        };
+        match self.records.iter_mut().find(|held| held.id == id) {
+            Some(slot) => *slot = record,
+            None => self.records.push(record),
+        }
     }
 
     fn replace_entry(
@@ -165,6 +192,7 @@ mod tests {
             contributions: serde_json::from_str::<ContributionsView>(&text).unwrap(),
             records: Vec::new(),
             grants: Vec::new(),
+            settings: Vec::new(),
         }
     }
 

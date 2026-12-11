@@ -20,6 +20,7 @@ mod record_view;
 mod registry;
 mod row;
 mod run_state;
+mod setting_view;
 mod snapshot;
 mod stage;
 mod undo;
