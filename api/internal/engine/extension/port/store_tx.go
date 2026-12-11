@@ -1,6 +1,7 @@
 package port
 
-type StoreTx[T any, K comparable] interface {
+type StoreTx[T any, K comparable] = interface {
 	Store[T, K]
+	StoreLister[T, K]
 	Native() any
 }

@@ -17,12 +17,28 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal"
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
+	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookserver"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
+)
+
+var (
+	_ registry.Store                                              = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
+	_ registry.GrantStore                                         = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
+	_ extensionport.StoreAtomic[extension.RevisionRecord, string] = adapterstore.Store[extension.RevisionRecord, string](nil)
+	_ agentport.StoreAtomic[domain.Project, string]               = adapterstore.Store[domain.Project, string](nil)
+	_ agentport.Store[domain.Project, string]                     = adapterstore.Store[domain.Project, string](nil)
+	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
 )
 
 func TestNew_BootsFullStack(t *testing.T) {
@@ -248,6 +264,23 @@ func TestNew_HaltsWhenAStepFails(t *testing.T) {
 	assert.Equal(t, migrate.HaltStepFailed, halt.Reason)
 	require.NotNil(t, halt.Step)
 	assert.Equal(t, "workspace-paths-table", halt.Step.Name)
+	requireHomeStillLocked(t, h)
+}
+
+func lockPath(
+	t *testing.T,
+	path string,
+) {
+	t.Helper()
+	require.NoError(t, os.Chmod(path, 0o500))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(path, 0o700)) })
+}
+
+func requireHomeStillLocked(
+	t *testing.T,
+	h home.Home,
+) {
+	t.Helper()
 	sess, err := migrations.Begin(t.Context(), h, migrate.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
@@ -272,9 +305,7 @@ func TestNew_HaltsOnAHomeItCannotPutInOrder(t *testing.T) {
 			testutil.RequirePermissionEnforcement(t)
 			h := testutil.FixtureHome(t)
 			testutil.WriteFile(t, h, tc.file, tc.content)
-			locked := filepath.Join(h.Root(), tc.locked)
-			require.NoError(t, os.Chmod(locked, 0o500))
-			t.Cleanup(func() { require.NoError(t, os.Chmod(locked, 0o700)) })
+			lockPath(t, filepath.Join(h.Root(), tc.locked))
 
 			d, err := boot(t.Context(), t, h)
 
@@ -282,11 +313,7 @@ func TestNew_HaltsOnAHomeItCannotPutInOrder(t *testing.T) {
 			health := d.get(t, "/v0/health")
 			assert.Equal(t, "halted", health.Data.Status, health.raw)
 			assert.Equal(t, migrate.HaltIOFailed, detail[migrate.Halt](t, health).Reason)
-			sess, err := migrations.Begin(t.Context(), h, migrate.Options{})
-			if sess != nil {
-				require.NoError(t, sess.Close())
-			}
-			require.ErrorIs(t, err, migrate.ErrHomeLocked, "the halted daemon still holds the home")
+			requireHomeStillLocked(t, h)
 		})
 	}
 }
@@ -386,33 +413,58 @@ func writeCorruptIdentity(
 	}
 }
 
+func spoilNothing(
+	*testing.T,
+	string,
+) {
+}
+
+func requireLocalDaemonLeavesTLSAlone(
+	t *testing.T,
+	host string,
+	name string,
+	spoil func(t *testing.T, tlsDir string),
+) {
+	t.Helper()
+	h := testutil.FixtureHome(t)
+	tlsDir := filepath.Join(h.Root(), "tls")
+	spoil(t, tlsDir)
+	bind := host
+	if host == "unix" {
+		bind = "unix://" + testutil.ShortSocket(t)
+	}
+
+	c, err := internal.New(context.Background(), bind, nil, internal.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+
+	if name == "absent" {
+		_, statErr := os.Stat(tlsDir)
+		assert.ErrorIs(t, statErr, fs.ErrNotExist, "a local daemon must not create a TLS identity")
+	}
+}
+
 func TestRegression_New_LocalDaemonNeverTouchesTheTLSDir(t *testing.T) {
 	spoilers := map[string]func(t *testing.T, tlsDir string){
-		"absent":    func(*testing.T, string) {},
+		"absent":    spoilNothing,
 		"not a dir": writeFileInPlaceOfDir,
 		"corrupt":   writeCorruptIdentity,
 	}
 	for _, host := range []string{"unix", "tcp://127.0.0.1:0"} {
-		for name, spoil := range spoilers {
-			t.Run(host+" "+name, func(t *testing.T) {
-				h := testutil.FixtureHome(t)
-				tlsDir := filepath.Join(h.Root(), "tls")
-				spoil(t, tlsDir)
-				bind := host
-				if host == "unix" {
-					bind = "unix://" + testutil.ShortSocket(t)
-				}
+		runTLSSpoilers(t, host, spoilers)
+	}
+}
 
-				c, err := internal.New(context.Background(), bind, nil, internal.WithHomeDir(h.Root()))
-				require.NoError(t, err)
-				t.Cleanup(c.Close)
-
-				if name == "absent" {
-					_, statErr := os.Stat(tlsDir)
-					assert.ErrorIs(t, statErr, fs.ErrNotExist, "a local daemon must not create a TLS identity")
-				}
-			})
-		}
+func runTLSSpoilers(
+	t *testing.T,
+	host string,
+	spoilers map[string]func(t *testing.T, tlsDir string),
+) {
+	t.Helper()
+	for name, spoil := range spoilers {
+		t.Run(host+" "+name, func(t *testing.T) {
+			requireLocalDaemonLeavesTLSAlone(t, host, name, spoil)
+		})
 	}
 }
 

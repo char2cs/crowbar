@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -77,6 +79,15 @@ func (b *fakeBackend) Delete(
 }
 
 func (b *fakeBackend) Native() any { return b }
+
+func (b *fakeBackend) FindAll(
+	_ context.Context,
+) (
+	[]record.Record,
+	error,
+) {
+	return slices.Collect(maps.Values(b.rows)), nil
+}
 
 func (b *fakeBackend) Emit(
 	_ context.Context,

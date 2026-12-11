@@ -11,6 +11,7 @@ import (
 	"go/build"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -97,6 +98,17 @@ func (m *memory[T, K]) FindByKey(
 	return &item, nil
 }
 
+func (m *memory[T, K]) FindAll(
+	_ context.Context,
+) (
+	[]T,
+	error,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Collect(maps.Values(m.items)), nil
+}
+
 func (m *memory[T, K]) Save(
 	_ context.Context,
 	item T,
@@ -147,6 +159,17 @@ func (t revisionTx) FindByKey(
 		return nil, err
 	}
 	return &records[0], nil
+}
+
+func (t revisionTx) FindAll(
+	ctx context.Context,
+) (
+	[]extension.RevisionRecord,
+	error,
+) {
+	var records []extension.RevisionRecord
+	err := t.db.WithContext(ctx).Find(&records).Error
+	return records, err
 }
 
 func (t revisionTx) Save(
