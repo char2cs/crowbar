@@ -1,6 +1,5 @@
 package model
 
-type Entry struct {
-	Value    []byte
-	Revision uint64
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type Entry = domain.StorageEntry

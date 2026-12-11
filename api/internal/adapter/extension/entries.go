@@ -9,7 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 type Entries struct {
@@ -33,15 +32,15 @@ func (e *Entries) Get(
 	owner domain.ExtensionID,
 	key string,
 ) (
-	entry extension.Entry,
+	entry domain.StorageEntry,
 	found bool,
 	err error,
 ) {
 	row, found, err := current(e.db.WithContext(ctx), string(owner), key)
 	if err != nil {
-		return extension.Entry{}, false, fmt.Errorf("extension entries: get %s: %w", key, err)
+		return domain.StorageEntry{}, false, fmt.Errorf("extension entries: get %s: %w", key, err)
 	}
-	return extension.Entry{Value: row.Value, Revision: row.Revision}, found, nil
+	return domain.StorageEntry{Value: row.Value, Revision: row.Revision}, found, nil
 }
 
 func (e *Entries) List(
@@ -73,8 +72,8 @@ func (e *Entries) Set(
 	uint64,
 	error,
 ) {
-	op := extension.StorageOp{Kind: extension.StorageSet, Key: key, Value: value, IfRevision: ifRevision}
-	revision, err := e.apply(ctx, string(owner), []extension.StorageOp{op})
+	op := domain.StorageOp{Kind: domain.StorageSet, Key: key, Value: value, IfRevision: ifRevision}
+	revision, err := e.apply(ctx, string(owner), []domain.StorageOp{op})
 	if err != nil {
 		return 0, fmt.Errorf("extension entries: set %s: %w", key, err)
 	}
@@ -87,8 +86,8 @@ func (e *Entries) Delete(
 	key string,
 	ifRevision *uint64,
 ) error {
-	op := extension.StorageOp{Kind: extension.StorageDelete, Key: key, IfRevision: ifRevision}
-	if _, err := e.apply(ctx, string(owner), []extension.StorageOp{op}); err != nil {
+	op := domain.StorageOp{Kind: domain.StorageDelete, Key: key, IfRevision: ifRevision}
+	if _, err := e.apply(ctx, string(owner), []domain.StorageOp{op}); err != nil {
 		return fmt.Errorf("extension entries: delete %s: %w", key, err)
 	}
 	return nil
@@ -97,7 +96,7 @@ func (e *Entries) Delete(
 func (e *Entries) Batch(
 	ctx context.Context,
 	owner domain.ExtensionID,
-	ops []extension.StorageOp,
+	ops []domain.StorageOp,
 ) error {
 	if _, err := e.apply(ctx, string(owner), ops); err != nil {
 		return fmt.Errorf("extension entries: batch: %w", err)
@@ -108,7 +107,7 @@ func (e *Entries) Batch(
 func (e *Entries) apply(
 	ctx context.Context,
 	owner string,
-	ops []extension.StorageOp,
+	ops []domain.StorageOp,
 ) (
 	revision uint64,
 	err error,
@@ -123,7 +122,7 @@ func (e *Entries) apply(
 func applyAll(
 	tx *gorm.DB,
 	owner string,
-	ops []extension.StorageOp,
+	ops []domain.StorageOp,
 ) (
 	revision uint64,
 	err error,
@@ -140,7 +139,7 @@ func applyAll(
 func applyOp(
 	tx *gorm.DB,
 	owner string,
-	op extension.StorageOp,
+	op domain.StorageOp,
 ) (
 	revision uint64,
 	err error,
@@ -150,9 +149,9 @@ func applyOp(
 		return 0, err
 	}
 	if op.IfRevision != nil && *op.IfRevision != row.Revision {
-		return 0, extension.Conflict{Revision: row.Revision}
+		return 0, domain.StorageConflict{Revision: row.Revision}
 	}
-	if op.Kind == extension.StorageDelete {
+	if op.Kind == domain.StorageDelete {
 		return 0, tx.Where("owner = ? AND name = ?", owner, op.Key).Delete(&extensionEntry{}).Error
 	}
 	row = extensionEntry{Owner: owner, Name: op.Key, Value: op.Value, Revision: row.Revision + 1}

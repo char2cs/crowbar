@@ -11,6 +11,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
+type storageUsage interface {
+	Used(ctx context.Context, owner domain.ExtensionID) (bytes uint64, err error)
+}
+
+var _ storageUsage = (*extension.Usage)(nil)
+
 func TestUsage_CountsEntryValuesAndBlobsPerOwner(t *testing.T) {
 	ctx := context.Background()
 	r := open(t)

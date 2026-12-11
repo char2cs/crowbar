@@ -7,8 +7,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
+
+type processAllocations interface {
+	Allocated(ctx context.Context, extension domain.ExtensionID, spaceID string) ([]string, error)
+}
+
+var _ processAllocations = (*folder.AllocationLister)(nil)
 
 func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 	ctx := context.Background()

@@ -1,8 +1,5 @@
 package model
 
-type StorageOp struct {
-	Kind       StorageOpKind
-	Key        string
-	Value      []byte
-	IfRevision *uint64
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type StorageOp = domain.StorageOp
