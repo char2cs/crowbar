@@ -7,24 +7,26 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000006, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000006
         text: count to ten
         clientRequestId: 7a110000-0000-4000-8000-a00000000006
       expect: {status: 200}
   - id: tool-started
-    wait-for: {event: tool.started, deadline: 30s}
+    wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000006, /data/working: true, /data/title: count to ten}}
   - post:
       action: home.thread.stop
-      args: {id: 7a110000-0000-4000-8000-000000000006}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {status: 204}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000006
         text: say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000006
@@ -32,5 +34,5 @@ when:
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a110000-0000-4000-8000-000000000006}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {id: 7a110000-0000-4000-8000-000000000006}
