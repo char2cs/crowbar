@@ -1,0 +1,176 @@
+package mcp_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	repofolder "github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+type coreTitles struct {
+	renamed []string
+	err     error
+}
+
+func (c *coreTitles) Rename(
+	_ context.Context,
+	id string,
+	title string,
+	source string,
+) error {
+	c.renamed = append(c.renamed, id+"|"+title+"|"+source)
+	return c.err
+}
+
+type coreThreads struct {
+	threads []agent.Thread
+	err     error
+}
+
+func (c coreThreads) List(
+	_ context.Context,
+	_ string,
+) (
+	[]agent.Thread,
+	error,
+) {
+	return c.threads, c.err
+}
+
+type coreLogs struct {
+	turns []mcp.CoreChatTurn
+	read  []string
+	err   error
+}
+
+func (c *coreLogs) ReadChatLog(
+	_ context.Context,
+	threadID string,
+) (
+	[]mcp.CoreChatTurn,
+	error,
+) {
+	c.read = append(c.read, threadID)
+	return c.turns, c.err
+}
+
+type coreFolders struct {
+	tree folder.Tree
+	err  error
+}
+
+func (c coreFolders) Tree(
+	_ context.Context,
+	_ string,
+) (
+	repofolder.Snapshot,
+	error,
+) {
+	return repofolder.Snapshot{Tree: c.tree}, c.err
+}
+
+type coreRig struct {
+	core    *mcp.Core
+	titles  *coreTitles
+	logs    *coreLogs
+	metrics *mcp.CoreMetrics
+	caller  mcp.DispatchCaller
+}
+
+func newCoreRig(
+	threads []agent.Thread,
+) (
+	r *coreRig,
+) {
+	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID}, folder.UserOwner(), "")
+	mine := folder.Restore(folder.Folder{ID: "mine", Space: spaceID, Parent: "root"}, folder.UserOwner(), "")
+	below := folder.Restore(folder.Folder{ID: "below", Space: spaceID, Parent: "mine"}, folder.UserOwner(), "")
+	aside := folder.Restore(folder.Folder{ID: "aside", Space: spaceID, Parent: "root"}, folder.UserOwner(), "")
+	tree := folder.Load(spaceID, []folder.Folder{root, mine, below, aside}, map[domain.ThreadID]folder.Placement{
+		"self":    {Folder: "mine", ParentThread: "above"},
+		"above":   {Folder: "mine"},
+		"thread":  {Folder: "mine", ParentThread: "self"},
+		"deep":    {Folder: "below", ParentThread: "thread"},
+		"sibling": {Folder: "mine", ParentThread: "above"},
+		"other":   {Folder: "below"},
+		"outside": {Folder: "aside"},
+	})
+	r = &coreRig{
+		titles:  &coreTitles{},
+		logs:    &coreLogs{},
+		metrics: mcp.NewCoreMetrics(),
+		caller: mcp.DispatchCaller{
+			Caller: agent.Caller{ThreadID: "self", SpaceID: spaceID, ProviderID: "claude"},
+			Folder: mine,
+		},
+	}
+	r.core = mcp.NewCore(r.titles, coreThreads{threads: threads}, r.logs, coreFolders{tree: tree}, r.metrics)
+	return r
+}
+
+func turns(
+	n int,
+) (
+	out []mcp.CoreChatTurn,
+) {
+	for i := 1; i <= n; i++ {
+		out = append(out, mcp.CoreChatTurn{Speaker: "user", Body: fmt.Sprintf("turn-%d", i)})
+	}
+	return out
+}
+
+func (r *coreRig) call(
+	name string,
+	args string,
+) (
+	string,
+	error,
+) {
+	text, _, err := r.core.Call(context.Background(), r.caller, name, json.RawMessage(args))
+	return text, err
+}
+
+func TestCore_UnknownToolIsCountedAsUnknown(t *testing.T) {
+	r := newCoreRig(nil)
+
+	_, err := r.call("nope", `{}`)
+
+	require.ErrorContains(t, err, `unknown tool "nope"`)
+	require.Equal(t, map[string]mcp.CoreToolStat{mcp.UnknownCoreToolMetric: {Calls: 1, Failures: 1}}, r.metrics.Snapshot())
+}
+
+func TestCore_CountsCallsAndFailuresPerTool(t *testing.T) {
+	r := newCoreRig(nil)
+	r.titles.err = errors.New("store down")
+
+	_, first := r.call("set_chat_title", `{"title":"A"}`)
+	r.titles.err = nil
+	_, second := r.call("set_chat_title", `{"title":"B"}`)
+	_, third := r.call("list_folders", ``)
+
+	require.Error(t, first)
+	require.NoError(t, second)
+	require.NoError(t, third)
+	require.Equal(t, map[string]mcp.CoreToolStat{
+		"set_chat_title": {Calls: 2, Failures: 1},
+		"list_folders":   {Calls: 1},
+	}, r.metrics.Snapshot())
+}
+
+func TestCore_RefusesArgumentsThatAreNotJSON(t *testing.T) {
+	r := newCoreRig(nil)
+
+	_, err := r.call("get_chat_log", `[1]`)
+
+	require.ErrorContains(t, err, "arguments are not valid for this tool")
+	require.Equal(t, mcp.CoreToolStat{Calls: 1, Failures: 1}, r.metrics.Snapshot()["get_chat_log"])
+}
