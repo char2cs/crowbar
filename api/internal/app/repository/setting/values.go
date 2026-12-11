@@ -9,11 +9,11 @@ import (
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
-type settings struct {
+type Values struct {
 	rows store.Settings
 }
 
-func (s settings) Get(
+func (s *Values) Get(
 	ctx context.Context,
 	key domainsetting.Key,
 	space string,
@@ -24,7 +24,7 @@ func (s settings) Get(
 	return s.rows.ByKey(ctx, key, space)
 }
 
-func (s settings) ListByPrefix(
+func (s *Values) ListByPrefix(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
@@ -34,14 +34,14 @@ func (s settings) ListByPrefix(
 	return s.rows.ByPrefix(ctx, id.String())
 }
 
-func (s settings) Set(
+func (s *Values) Set(
 	ctx context.Context,
 	value domainsetting.Value,
 ) error {
 	return command.Set(ctx, s.rows, value)
 }
 
-func (s settings) Delete(
+func (s *Values) Delete(
 	ctx context.Context,
 	key domainsetting.Key,
 ) error {

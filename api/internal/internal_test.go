@@ -20,6 +20,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	reposetting "github.com/char2cs/crowbar/api/internal/app/repository/setting"
+	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookserver"
@@ -46,6 +50,14 @@ var (
 	_ agentport.StoreAtomic[domain.Project, string]               = adapterstore.Store[domain.Project, string](nil)
 	_ agentport.Store[domain.Project, string]                     = adapterstore.Store[domain.Project, string](nil)
 	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
+	_ busport.Log                                                 = (*buslog.Log)(nil)
+	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
+	_ busport.DeadLetterCount                                     = (*buslog.Log)(nil)
+	_ busport.Source                                              = (*outbox.Outbox)(nil)
+	_ busport.Spaces                                              = (*repospace.Opener)(nil)
+	_ extensionport.SettingReader                                 = (*reposetting.ExtensionSettings)(nil)
+	_ extensionlife.CommandSettings                               = (*reposetting.Values)(nil)
+	_ usesetting.Store                                            = (*reposetting.Values)(nil)
 )
 
 func TestNew_BootsFullStack(t *testing.T) {

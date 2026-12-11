@@ -30,11 +30,11 @@ func TestHermesInjection(t *testing.T) {
 	}{
 		{name: "core only", extensions: 0, wantNames: 1},
 		{name: "few extensions", extensions: 3, wantNames: 4},
-		{name: "capped at sixteen", extensions: 20, wantNames: hermesMaxNames},
+		{name: "capped at sixteen", extensions: 20, wantNames: relayMaxNames},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			r := newRig(t, providerHermes, extensionNames(tc.extensions))
+			r := newRig(t, "hermes", extensionNames(tc.extensions))
 			got, err := r.injector.Inject(context.Background(), r.request)
 			require.NoError(t, err)
 			require.Len(t, got.Servers, tc.wantNames)
@@ -73,7 +73,7 @@ func requireShimsVerify(
 }
 
 func TestHermesResumeBlockIsStable(t *testing.T) {
-	r := newRig(t, providerHermes, []string{"crw_git"})
+	r := newRig(t, "hermes", []string{"crw_git"})
 	first, err := r.injector.Inject(context.Background(), r.request)
 	require.NoError(t, err)
 
@@ -82,6 +82,7 @@ func TestHermesResumeBlockIsStable(t *testing.T) {
 		fakeSwitch{on: true},
 		fakeListener{},
 		r.relays,
+		newWires(),
 	)
 	second, err := later.Inject(context.Background(), r.request)
 	require.NoError(t, err)
@@ -89,7 +90,7 @@ func TestHermesResumeBlockIsStable(t *testing.T) {
 }
 
 func TestHermesRelayStoreFailures(t *testing.T) {
-	r := newRig(t, providerHermes, nil)
+	r := newRig(t, "hermes", nil)
 	r.relays.err = fmt.Errorf("down")
 	_, err := r.injector.Inject(context.Background(), r.request)
 	require.Error(t, err)

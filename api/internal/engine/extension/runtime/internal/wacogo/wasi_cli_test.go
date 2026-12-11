@@ -231,7 +231,12 @@ func TestWasiCliStdinIsEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if got := firstResult[*wacogo.ValResult](t, results); got.IsOk() {
+	got := firstResult[*wacogo.ValResult](t, results)
+	if !got.IsOk() {
+		return
+	}
+	chunk, isList := got.Ok().(*wacogo.ValList)
+	if !isList || chunk.Len() != 0 {
 		t.Fatalf("stdin yielded data: %v", got.Ok())
 	}
 }

@@ -54,7 +54,7 @@ func newStages(
 	root.agents = hookAgents{descriptors: root.lookup}
 	root.levels = lifecycle.NewPermissionLevels(domain.PermissionLevels())
 	root.live = newLiveStages(snapshotTouch{root: root})
-	root.spawn = newSpawnStages(ports)
+	root.spawn = newSpawnStages(ports, root.lookup)
 	root.discovery = newDiscoveryStages(ports, root.spawn.probes)
 	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory)
 	root.transcript = newTranscriptStages(ports, root.live.locks)
