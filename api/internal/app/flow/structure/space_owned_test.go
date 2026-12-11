@@ -13,11 +13,11 @@ import (
 func TestSpaceRun_OwnersRunOneAfterAnotherOnTheirRootFoldersOnly(t *testing.T) {
 	w := newSpaceWorld(
 		[]structure.SpaceOwner{removingOwner(gitOwner)},
-		ownedBy(gitOwner, "b", ""),
-		ownedBy(gitOwner, "a", ""),
-		ownedBy(gitOwner, "worktree", "a"),
+		spaceOwned(gitOwner, "b", ""),
+		spaceOwned(gitOwner, "a", ""),
+		spaceOwned(gitOwner, "worktree", "a"),
 		user("inner", "a"),
-		ownedBy(gitOwner, "under-user", "inner"),
+		spaceOwned(gitOwner, "under-user", "inner"),
 	)
 
 	if err := w.space().Run(context.Background(), w.task()); err != nil {
@@ -30,8 +30,8 @@ func TestSpaceRun_OwnersRunOneAfterAnotherOnTheirRootFoldersOnly(t *testing.T) {
 func TestSpaceRun_PassesTheStoredOriginConsentAndAPerFolderKey(t *testing.T) {
 	w := newSpaceWorld(
 		[]structure.SpaceOwner{removingOwner(gitOwner)},
-		ownedBy(gitOwner, "a", ""),
-		ownedBy(gitOwner, "b", ""),
+		spaceOwned(gitOwner, "a", ""),
+		spaceOwned(gitOwner, "b", ""),
 	)
 
 	if err := w.space().Run(context.Background(), w.task()); err != nil {
@@ -63,8 +63,8 @@ func requireStoredRemoval(
 func TestSpaceRun_OwnerWithoutRemoveHasItsFoldersDeletedAsRecords(t *testing.T) {
 	w := newSpaceWorld(
 		[]structure.SpaceOwner{recordsOnlyOwner(gitOwner), removingOwner(otherOwner)},
-		ownedBy(gitOwner, "repo", ""),
-		ownedBy(otherOwner, "board", ""),
+		spaceOwned(gitOwner, "repo", ""),
+		spaceOwned(otherOwner, "board", ""),
 	)
 
 	if err := w.space().Run(context.Background(), w.task()); err != nil {
@@ -100,8 +100,8 @@ func runSpaceOffCase(
 	t.Helper()
 	w := newSpaceWorld(
 		[]structure.SpaceOwner{tt.owner, removingOwner(otherOwner)},
-		ownedBy(gitOwner, "repo", ""),
-		ownedBy(otherOwner, "board", ""),
+		spaceOwned(gitOwner, "repo", ""),
+		spaceOwned(otherOwner, "board", ""),
 	)
 
 	err := w.space().Run(context.Background(), w.task())
@@ -141,8 +141,8 @@ func TestSpaceRun_TheFirstRefusalLeavesEarlierOwnersRemovedAndTheRestUntouched(t
 	refusal := errors.New("2 branches would lose work")
 	w := newSpaceWorld(
 		[]structure.SpaceOwner{removingOwner(gitOwner), removingOwner(otherOwner)},
-		ownedBy(gitOwner, "repo", ""),
-		ownedBy(otherOwner, "board", ""),
+		spaceOwned(gitOwner, "repo", ""),
+		spaceOwned(otherOwner, "board", ""),
 	)
 	w.removeErrs["other"] = refusal
 

@@ -13,8 +13,8 @@ func twoOwnerWorld() *spaceWorld {
 	w := newSpaceWorld(
 		[]structure.SpaceOwner{removingOwner(gitOwner), removingOwner(otherOwner)},
 		user("home", ""),
-		ownedBy(gitOwner, "repo", ""),
-		ownedBy(otherOwner, "board", "home"),
+		spaceOwned(gitOwner, "repo", ""),
+		spaceOwned(otherOwner, "board", "home"),
 	)
 	w.records = []agent.Thread{thread("a", "ready")}
 	return w
@@ -138,7 +138,7 @@ func TestSpaceRun_ARecordAlreadyGoneIsDone(t *testing.T) {
 }
 
 func TestSpaceRun_DeletesRemainingFoldersWithTheSpace(t *testing.T) {
-	w := newSpaceWorld(nil, user("home", ""), ownedBy(gitOwner, "repo", ""))
+	w := newSpaceWorld(nil, user("home", ""), spaceOwned(gitOwner, "repo", ""))
 
 	if err := w.space().Run(context.Background(), w.task()); err != nil {
 		t.Fatalf("err = %v", err)

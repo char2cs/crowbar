@@ -16,8 +16,7 @@ import (
 )
 
 const (
-	otherOwner = domain.ExtensionID("other")
-	opID       = "op-1"
+	opID = "op-1"
 )
 
 type spaceWorld struct {
@@ -180,7 +179,7 @@ func (w *spaceWorld) task() structure.SpaceTask {
 	}
 }
 
-func ownedBy(
+func spaceOwned(
 	owner domain.ExtensionID,
 	id string,
 	parent string,

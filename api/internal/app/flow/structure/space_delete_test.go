@@ -12,7 +12,7 @@ import (
 )
 
 func gitSpaceWorld() *spaceWorld {
-	return newSpaceWorld([]structure.SpaceOwner{removingOwner(gitOwner)}, ownedBy(gitOwner, "repo", ""))
+	return newSpaceWorld([]structure.SpaceOwner{removingOwner(gitOwner)}, spaceOwned(gitOwner, "repo", ""))
 }
 
 func requireKeepConsent(
