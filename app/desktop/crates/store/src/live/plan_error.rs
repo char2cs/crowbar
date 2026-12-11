@@ -20,8 +20,6 @@ pub(crate) enum PlanError {
     NoWorkspaceOpen,
     #[error("no workspace is open to change files in")]
     NoWorkspaceToChange,
-    #[error("this folder has no name")]
-    FolderHasNoName,
     #[error("this row cannot go there")]
     CannotGoThere,
     #[error("there is nothing to dismiss")]

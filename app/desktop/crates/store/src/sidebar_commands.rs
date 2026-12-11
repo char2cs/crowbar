@@ -28,10 +28,10 @@ use crate::live::OutcomeSink;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
-use crate::reads::{active_project, host_of, shown};
+use crate::reads::{host_of, shown};
 use crate::{
     live::panel_loader,
-    plan::{create as plan_create, planner, runner},
+    plan::{planner, runner},
 };
 
 #[derive(Clone)]
@@ -119,17 +119,6 @@ impl SidebarCommands {
         self.handle.spawn(async move {
             panel_loader::load_reported(&hub, (&client, &outcome), (&chat, &path)).await;
         });
-    }
-
-    pub fn import_repo(
-        &self,
-        (path, name): (&str, &str),
-    ) -> Result<(), Error> {
-        let plan = self.hub.read(|state| {
-            let project = active_project(state);
-            plan_create::repo(state, project.as_ref(), (path, name))
-        });
-        self.run(plan)
     }
 
     fn plan_and_run(

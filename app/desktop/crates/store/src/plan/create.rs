@@ -90,29 +90,6 @@ pub(crate) fn space(
         .adding(folder)
 }
 
-pub(crate) fn repo(
-    state: &State,
-    project: Option<&ProjectId>,
-    (path, name): (&str, &str),
-) -> Result<Plan, PlanError> {
-    let project = project.ok_or(PlanError::NoSpaceOpen)?;
-    let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
-    let base = std::path::Path::new(path)
-        .file_name()
-        .and_then(std::ffi::OsStr::to_str);
-    let name = Some(name.trim())
-        .filter(|name| !name.is_empty())
-        .or(base)
-        .ok_or(PlanError::FolderHasNoName)?;
-    let call = Call::post(format!("/v0/projects/{}/repos", project.as_str()))
-        .json(json!({NAME: name, "path": path}))
-        .idempotent(&daemonapi::Uuid::random().to_string());
-    let title = format!("Add \u{201c}{name}\u{201d} failed");
-    Ok(Plan::of(&slot.spec.id, vec![call])
-        .adding(path)
-        .failing_as(Some(title)))
-}
-
 pub(crate) fn workspace_for(
     state: &State,
     target: &Target,
@@ -178,9 +155,8 @@ mod tests {
     use sidebar::ProjectId;
 
     use super::*;
-    use crate::live::HostSpec;
     use crate::live::Surface;
-    use crate::test_support::{state, state_on};
+    use crate::test_support::state;
 
     fn body_of(plan: &Plan) -> serde_json::Value {
         plan.calls[0].body.clone().unwrap()
@@ -230,40 +206,5 @@ mod tests {
         assert!(call.headers.contains(&key));
         assert_eq!(plan.after, After::SelectProject("s1".into()));
         assert_eq!(plan.adding.as_deref(), Some("/srv/app"));
-    }
-
-    #[test]
-    fn a_repo_is_added_on_the_host_of_its_space_local_or_remote() {
-        let remote = HostSpec {
-            id: "box".into(),
-            name: "Box".into(),
-            endpoint: Some("box.lan:7000".into()),
-        };
-        for spec in [None, Some(remote)] {
-            let (state, _) = spec.map_or_else(state, state_on);
-            let host = state.hosts[0].spec.id.clone();
-            let project = ProjectId::from("p");
-            let plan = repo(&state, Some(&project), ("/srv/app/", " ")).unwrap();
-            let call = &plan.calls[0];
-            assert_eq!(plan.host, host);
-            assert_eq!(call.body.clone().unwrap()["name"], "app");
-            assert_eq!(call.body.clone().unwrap()["path"], "/srv/app/");
-        }
-    }
-
-    #[test]
-    fn a_named_repo_fails_under_its_title_and_needs_an_open_space_and_a_named_folder() {
-        let (state, _) = state();
-        let project = ProjectId::from("p");
-        let plan = repo(&state, Some(&project), ("/srv/app", "Web")).unwrap();
-        assert_eq!(plan.calls[0].body.clone().unwrap()["name"], "Web");
-        assert_eq!(
-            plan.failure.as_deref(),
-            Some("Add \u{201c}Web\u{201d} failed")
-        );
-        assert_eq!(plan.adding.as_deref(), Some("/srv/app"));
-        assert!(repo(&state, None, ("/srv/app", "")).is_err());
-        assert!(repo(&state, Some(&project), ("/", "")).is_err());
-        assert!(repo(&state, Some(&ProjectId::from("gone")), ("/srv/app", "")).is_err());
     }
 }

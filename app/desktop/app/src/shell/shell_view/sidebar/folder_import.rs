@@ -44,12 +44,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            ImportEvent::Close => {
+            ImportEvent::Close | ImportEvent::Add { .. } => {
                 self.folder_import = None;
                 cx.notify();
             },
             ImportEvent::Browse => self.browse_import_folder(window, cx),
-            ImportEvent::Add { folder, name } => self.add_repository((folder, name), cx),
         }
     }
 
@@ -79,15 +78,6 @@ impl ShellView {
         if let Some(dialog) = &self.folder_import {
             dialog.update(cx, |dialog, cx| dialog.set_folder(path, cx));
         }
-    }
-
-    fn add_repository(
-        &mut self,
-        (folder, name): (&str, &str),
-        cx: &mut Context<'_, Self>,
-    ) {
-        let sent = self.data.commands().import_repo((folder, name));
-        self.report_unadded(sent, cx);
     }
 
     pub(crate) fn report_unadded(
