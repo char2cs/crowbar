@@ -40,7 +40,7 @@ mod tests {
     fn debug_names_the_type_and_nothing_else() {
         let bundles = PaneBundles {
             core: Arc::new(Core),
-            extensions: ExtensionBundles::default(),
+            extensions: crate::test_support::no_extension_bundles(),
         };
         assert_eq!(format!("{bundles:?}"), "PaneBundles { .. }", "opaque");
     }
