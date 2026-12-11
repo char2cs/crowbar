@@ -11,36 +11,46 @@ import (
 	"github.com/stretchr/testify/require"
 
 	slotroute "github.com/char2cs/crowbar/api/internal/api/route/capability/slot"
-	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-type fakePuller struct {
-	got   slot.Query
+type call struct {
+	space  string
+	folder string
+	slot   string
+	mode   string
+}
+
+type fakeSlots struct {
+	got   call
 	calls int
-	out   []slot.Contribution
+	out   []model.SlotView
 	err   error
 }
 
-func (f *fakePuller) Pull(
+func (f *fakeSlots) Slots(
 	_ context.Context,
-	query slot.Query,
+	space string,
+	folder string,
+	slot string,
+	mode string,
 ) (
-	[]slot.Contribution,
+	[]model.SlotView,
 	error,
 ) {
-	f.got = query
+	f.got = call{space: space, folder: folder, slot: slot, mode: mode}
 	f.calls++
 	return f.out, f.err
 }
 
 func serve(
-	puller *fakePuller,
+	slots *fakeSlots,
 	target string,
 ) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	slotroute.Register(engine.Group("/v1"), puller)
+	slotroute.Register(engine.Group("/v1"), slots)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, target, nil))
 	return rec
@@ -50,21 +60,21 @@ func TestAnswers(t *testing.T) {
 	cases := []struct {
 		name      string
 		target    string
-		out       []slot.Contribution
+		out       []model.SlotView
 		err       error
 		wantCode  int
 		wantBody  string
 		wantCalls int
-		wantQuery slot.Query
+		wantCall  call
 	}{
 		{
 			name:      "merged chips are returned",
 			target:    "/v1/slots/new-thread.footer?space=s1&folder=f1&mode=new",
-			out:       []slot.Contribution{{Extension: "git", Status: slot.StatusReady}},
+			out:       []model.SlotView{{Extension: "git", Status: "ready"}},
 			wantCode:  http.StatusOK,
-			wantBody:  `"Extension":"git"`,
+			wantBody:  `"extension":"git"`,
 			wantCalls: 1,
-			wantQuery: slot.Query{Space: "s1", Folder: "f1", Mode: "new"},
+			wantCall:  call{space: "s1", folder: "f1", slot: "new-thread.footer", mode: "new"},
 		},
 		{
 			name:      "no contributor gives an empty list",
@@ -72,12 +82,15 @@ func TestAnswers(t *testing.T) {
 			wantCode:  http.StatusOK,
 			wantBody:  `"data":[]`,
 			wantCalls: 1,
-			wantQuery: slot.Query{Space: "s1", Folder: "f1", Mode: "import"},
+			wantCall:  call{space: "s1", folder: "f1", slot: "new-thread.footer", mode: "import"},
 		},
 		{
-			name:     "unknown slot is not found",
-			target:   "/v1/slots/other?space=s1&folder=f1&mode=new",
-			wantCode: http.StatusNotFound,
+			name:      "unknown slot is not found",
+			target:    "/v1/slots/other?space=s1&folder=f1&mode=new",
+			err:       problem.New(problem.NotFound, "slot not found"),
+			wantCode:  http.StatusNotFound,
+			wantCalls: 1,
+			wantCall:  call{space: "s1", folder: "f1", slot: "other", mode: "new"},
 		},
 		{
 			name:     "missing folder is invalid",
@@ -86,19 +99,13 @@ func TestAnswers(t *testing.T) {
 			wantBody: "folder is required",
 		},
 		{
-			name:     "missing space is invalid",
-			target:   "/v1/slots/new-thread.footer?folder=f1&mode=new",
-			wantCode: http.StatusBadRequest,
-			wantBody: "space is required",
-		},
-		{
-			name:      "flow problem maps to its status",
-			target:    "/v1/slots/new-thread.footer?space=s1&folder=f1&mode=bad",
-			err:       problem.New(problem.InvalidArgument, "slot: mode must be new or import"),
+			name:      "missing space is invalid",
+			target:    "/v1/slots/new-thread.footer?folder=f1&mode=new",
+			err:       problem.New(problem.InvalidArgument, "slot space is required"),
 			wantCode:  http.StatusBadRequest,
-			wantBody:  "mode must be new or import",
+			wantBody:  "space is required",
 			wantCalls: 1,
-			wantQuery: slot.Query{Space: "s1", Folder: "f1", Mode: "bad"},
+			wantCall:  call{folder: "f1", slot: "new-thread.footer", mode: "new"},
 		},
 		{
 			name:      "unexpected failure is internal",
@@ -106,17 +113,17 @@ func TestAnswers(t *testing.T) {
 			err:       errors.New("boom"),
 			wantCode:  http.StatusInternalServerError,
 			wantCalls: 1,
-			wantQuery: slot.Query{Space: "s1", Folder: "f1", Mode: "new"},
+			wantCall:  call{space: "s1", folder: "f1", slot: "new-thread.footer", mode: "new"},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			puller := &fakePuller{out: tc.out, err: tc.err}
-			rec := serve(puller, tc.target)
+			slots := &fakeSlots{out: tc.out, err: tc.err}
+			rec := serve(slots, tc.target)
 			require.Equal(t, tc.wantCode, rec.Code)
 			require.Contains(t, rec.Body.String(), tc.wantBody)
-			require.Equal(t, tc.wantCalls, puller.calls)
-			require.Equal(t, tc.wantQuery, puller.got)
+			require.Equal(t, tc.wantCalls, slots.calls)
+			require.Equal(t, tc.wantCall, slots.got)
 		})
 	}
 }
