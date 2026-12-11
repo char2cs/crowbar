@@ -98,15 +98,28 @@ mod tests {
         HostId::new(id).unwrap()
     }
 
+    async fn assert_digests(
+        set: &HostExtensionSet,
+        host: &HostId,
+        cases: [(&str, Option<&str>); 3],
+    ) {
+        for (extension, expected) in cases {
+            let digest = set.ui_digest(host, extension).await.unwrap();
+            assert_eq!(digest.as_deref(), expected, "{extension}");
+        }
+    }
+
     #[tokio::test]
     async fn a_host_has_one_instance_and_reports_only_the_digest_it_recorded() {
         let daemon = FakeDaemon::shared();
         let set = set_over(&daemon);
         let lab = host("lab");
-        let git = set.ui_digest(&lab, "git").await.unwrap();
-        assert_eq!(git.as_deref(), Some("sha256:ab"));
-        assert_eq!(set.ui_digest(&lab, "plain").await.unwrap(), None);
-        assert_eq!(set.ui_digest(&lab, "absent").await.unwrap(), None);
+        let cases = [
+            ("git", Some("sha256:ab")),
+            ("plain", None),
+            ("absent", None),
+        ];
+        assert_digests(&set, &lab, cases).await;
         assert!(Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("lab"))));
         assert!(!Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("box"))));
     }
