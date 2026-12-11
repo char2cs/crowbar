@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestNew_StartsEmpty(t *testing.T) {
@@ -80,4 +81,8 @@ func TestEngine_CreateRunsProfileStartupCommands(t *testing.T) {
 
 	require.NoError(t, conn.Close())
 	require.NoError(t, <-attached)
+}
+
+func TestMain(m *testing.M) {
+	testutil.RunWithoutLeaks(m)
 }

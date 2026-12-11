@@ -6,13 +6,10 @@ import (
 	"image/color"
 	"math/rand/v2"
 	"os"
-	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -638,72 +635,4 @@ func fixedForeground(
 	) {
 		return pgid, err
 	}
-}
-
-const leakRunEnv = "CRWB_TEST_RUN"
-
-func TestMain(m *testing.M) {
-	run := fmt.Sprintf("%d-%d", os.Getpid(), time.Now().UnixNano())
-	if err := os.Setenv(leakRunEnv, run); err != nil {
-		fmt.Fprintln(os.Stderr, "leak check:", err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	if code == 0 {
-		code = checkNoSurvivors(leakRunEnv + "=" + run)
-	}
-	os.Exit(code)
-}
-
-func checkNoSurvivors(
-	entry string,
-) int {
-	deadline := time.Now().Add(5 * time.Second)
-	ticker := time.NewTicker(10 * time.Millisecond)
-	defer ticker.Stop()
-	for {
-		left, err := processesWithEnv(entry)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "leak check:", err)
-			return 1
-		}
-		if len(left) == 0 {
-			return 0
-		}
-		if time.Now().After(deadline) {
-			fmt.Fprintf(os.Stderr, "leak check: processes outlived the tests: %v\n", left)
-			return 1
-		}
-		<-ticker.C
-	}
-}
-
-func processesWithEnv(
-	entry string,
-) (
-	left []string,
-	err error,
-) {
-	procs, err := os.ReadDir("/proc")
-	if err != nil {
-		return nil, fmt.Errorf("read proc: %w", err)
-	}
-	self := strconv.Itoa(os.Getpid())
-	for _, p := range procs {
-		if p.Name() != self && hasEnv(p.Name(), entry) {
-			left = append(left, p.Name())
-		}
-	}
-	return left, nil
-}
-
-func hasEnv(
-	pid string,
-	entry string,
-) bool {
-	if _, err := strconv.Atoi(pid); err != nil {
-		return false
-	}
-	env, err := os.ReadFile(filepath.Join("/proc", pid, "environ"))
-	return err == nil && bytes.Contains(env, []byte(entry+"\x00"))
 }
