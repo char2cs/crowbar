@@ -229,6 +229,15 @@ mod tests {
         requests: mpsc::UnboundedReceiver<String>,
     }
 
+    async fn send_all(
+        peer: &Peer,
+        frames: [&str; 2],
+    ) {
+        for frame in frames {
+            peer.frames.send(frame.into()).await.unwrap();
+        }
+    }
+
     fn pair() -> (Connection, Peer) {
         let (frames, incoming) = mpsc::channel(64);
         let (outgoing, requests) = mpsc::unbounded_channel();
@@ -336,6 +345,7 @@ mod tests {
             rig.hub
                 .read(|state| state.hosts[0].store.projects.get("p").is_some())
         );
+        assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
         rig.controls.send(StreamControl::Resubscribe).unwrap();
         assert_eq!(
             peer.requests.recv().await.unwrap(),
@@ -363,6 +373,40 @@ mod tests {
         two.frames.send(project("new")).await.unwrap();
         two.frames.send(SYNCED.into()).await.unwrap();
         rig.until(old_replaced_by_new).await;
+    }
+
+    const TREE_FOLDER: &str = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"f","v":1,"data":{"id":"f","spaceId":"p"}}"#;
+    const OTHER_FOLDER: &str = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"g","v":1,"data":{"id":"g","spaceId":"p"}}"#;
+    const TREE_SYNCED: &str = r#"{"t":"synced","scope":"space:p"}"#;
+    const TREE_RESYNC: &str = r#"{"t":"closed","scope":"space:p","reason":"resync"}"#;
+    const TREE_SUB: &str = r#"{"op":"sub","scope":"space:p"}"#;
+
+    fn folder_ids(state: &State) -> Vec<String> {
+        let mut ids: Vec<String> = state.hosts[0]
+            .store
+            .folders
+            .values()
+            .map(|folder| folder.id.clone())
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_resynced_tree_is_subscribed_again_and_its_next_snapshot_replaces_the_rows() {
+        let (connection, mut peer) = pair();
+        let rig = start(vec![connection]);
+        peer.frames.send(READY.into()).await.unwrap();
+        peer.requests.recv().await.unwrap();
+        peer.frames.send(project("p")).await.unwrap();
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
+        send_all(&peer, [TREE_FOLDER, TREE_SYNCED]).await;
+        rig.until(|state| folder_ids(state) == ["f"]).await;
+        peer.frames.send(TREE_RESYNC.into()).await.unwrap();
+        assert_eq!(peer.requests.recv().await.unwrap(), TREE_SUB);
+        send_all(&peer, [OTHER_FOLDER, TREE_SYNCED]).await;
+        rig.until(|state| folder_ids(state) == ["g"]).await;
     }
 
     const LISTING_DEADLINE: Duration = Duration::from_secs(5);

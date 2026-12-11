@@ -8,7 +8,8 @@ use tokio::task::JoinHandle;
 
 use crate::live::fleet::host_stream::file_change::FileChange;
 use crate::live::fleet::host_stream::scope_wire::{
-    followed_scope, is_files, listed_of, load_all, reload_git_when_told, send, wanted_scopes,
+    followed_scope, is_files, listed_of, load_all, reload_git_when_told, resubscribe, send,
+    wanted_scopes,
 };
 use crate::live::state::Hub;
 use crate::live::{Outcome, OutcomeSink};
@@ -62,9 +63,12 @@ impl ScopeHold {
             Frame::Signal { scope, kind, data } if self.holds(scope) => {
                 self.signal(scope, (kind, data.clone()));
             },
-            Frame::Synced { scope, .. } if self.holds(scope) => self.synced(scope),
+            Frame::Synced { scope, .. } if self.holds(scope) && is_files(scope) => {
+                self.synced(scope);
+            },
             Frame::Closed { scope, reason, .. } if self.holds(scope) && reason == RESYNC => {
-                send(outgoing, ("sub", scope));
+                let hub = (self.hub.as_ref(), self.host.as_str());
+                resubscribe(hub, frame, outgoing);
             },
             _ => return false,
         }
@@ -174,8 +178,9 @@ mod tests {
     const HELD: &str = r#"{"t":"closed","scope":"files:hc","reason":"resync"}"#;
     const OTHER: &str = r#"{"t":"synced","scope":"files:elsewhere"}"#;
 
-    const SENT: [&str; 9] = [
+    const SENT: [&str; 10] = [
         r#"{"op":"sub","scope":"files:hc"}"#,
+        r#"{"op":"sub","scope":"space:p"}"#,
         r#"{"op":"sub","scope":"files:hc"}"#,
         r#"{"op":"unsub","scope":"files:hc"}"#,
         r#"{"op":"sub","scope":"files:bo"}"#,
