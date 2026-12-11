@@ -17,3 +17,25 @@ pub(super) fn plan(
     let path = format!("{}/placement", Route::thread(&moved.project, moved.chat()?));
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rows::target::resolve;
+    use crate::test_support::state;
+
+    #[test]
+    fn a_thread_drop_patches_its_placement_in_its_space() {
+        let (state, _) = state();
+        let moved = resolve(&state, "t").unwrap();
+        let slot = Slot {
+            parent: "f".into(),
+            from: String::new(),
+            index: 2,
+        };
+        let plan = plan(&state, &moved, &slot).unwrap();
+        let call = &plan.calls[0];
+        assert_eq!(call.path, "/v1/spaces/p/threads/t/placement");
+        assert_eq!(call.body, Some(json!({"parentId": "f", "index": 2})));
+    }
+}
