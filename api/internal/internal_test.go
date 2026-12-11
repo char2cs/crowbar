@@ -311,6 +311,7 @@ func chmodBack(
 	t *testing.T,
 	path string,
 ) func() {
+	t.Helper()
 	return func() {
 		require.NoError(t, os.Chmod(path, 0o700))
 	}
