@@ -1,4 +1,4 @@
-use crate::Action;
+use crate::{Action, Placement};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Hover<C> {
@@ -14,7 +14,7 @@ impl<C> Hover<C> {
     ) -> Vec<Self> {
         let declared = actions
             .iter()
-            .filter(|action| action.is_hover())
+            .filter(|action| action.placement == Placement::Hover)
             .cloned()
             .map(|action| Self::Action(Box::new(action)));
         before
@@ -29,6 +29,7 @@ impl<C> Hover<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ActionState;
 
     const MORE: &str = "more";
     const THREAD: &str = "thread";
@@ -53,9 +54,9 @@ mod tests {
             .into_iter()
             .map(|action| action.of_extension("git", "Git"))
             .collect();
-        let states: Vec<Action> = pushed
+        let states: Vec<ActionState> = pushed
             .iter()
-            .filter_map(|id| Action::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).ok())
+            .filter_map(|id| ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).ok())
             .flatten()
             .collect();
         let shown = Action::resolve_all(&declared, &states, owner);

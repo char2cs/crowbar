@@ -1,13 +1,8 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::Confirm;
+use crate::{ActionState, Confirm, Placement, Visibility};
 
-const ON_ALWAYS: &str = "always";
-const ON_OWNED: &str = "owned";
-const ON_STATED: &str = "stated";
-const PLACEMENT_HOVER: &str = "hover";
-const PLACEMENT_MENU: &str = "menu";
 const TOOLTIP_SEPARATOR: &str = " · ";
 
 fn enabled_by_default() -> bool {
@@ -22,10 +17,8 @@ pub struct Action {
     pub extension: String,
     #[serde(default)]
     pub extension_name: String,
-    #[serde(default)]
-    pub placement: String,
-    #[serde(default)]
-    pub on: String,
+    pub placement: Placement,
+    pub on: Visibility,
     #[serde(default)]
     pub label: String,
     #[serde(default)]
@@ -38,11 +31,11 @@ pub struct Action {
     pub parent: Option<String>,
     #[serde(default)]
     pub confirm: Option<Confirm>,
-    #[serde(default = "enabled_by_default")]
+    #[serde(skip, default = "enabled_by_default")]
     pub enabled: bool,
-    #[serde(default)]
+    #[serde(skip)]
     pub checked: Option<bool>,
-    #[serde(default)]
+    #[serde(skip)]
     pub params: Vec<(String, String)>,
 }
 
@@ -70,7 +63,7 @@ impl Action {
 
     pub fn resolve_all(
         declared: &[Self],
-        states: &[Self],
+        states: &[ActionState],
         owner: Option<&str>,
     ) -> Vec<Self> {
         declared
@@ -80,14 +73,6 @@ impl Action {
                 action.is_shown(state, owner).then(|| action.merged(state))
             })
             .collect()
-    }
-
-    pub fn is_hover(&self) -> bool {
-        self.placement == PLACEMENT_HOVER
-    }
-
-    pub fn is_menu(&self) -> bool {
-        self.placement == PLACEMENT_MENU
     }
 
     pub fn tooltip_text(&self) -> String {
@@ -100,20 +85,19 @@ impl Action {
 
     fn is_shown(
         &self,
-        state: Option<&Self>,
+        state: Option<&ActionState>,
         owner: Option<&str>,
     ) -> bool {
-        match self.on.as_str() {
-            ON_ALWAYS => true,
-            ON_OWNED => owner == Some(self.extension.as_str()),
-            ON_STATED => state.is_some(),
-            _ => false,
+        match self.on {
+            Visibility::Always => true,
+            Visibility::Owned => owner == Some(self.extension.as_str()),
+            Visibility::Stated => state.is_some(),
         }
     }
 
     fn merged(
         &self,
-        state: Option<&Self>,
+        state: Option<&ActionState>,
     ) -> Self {
         let Some(state) = state else {
             return self.clone();
@@ -157,8 +141,8 @@ mod tests {
             .collect()
     }
 
-    fn states(json: &str) -> Vec<Action> {
-        Action::read_all(json).unwrap_or_default()
+    fn states(json: &str) -> Vec<ActionState> {
+        ActionState::read_all(json).unwrap_or_default()
     }
 
     fn ids(actions: &[Action]) -> Vec<&str> {
@@ -167,7 +151,11 @@ mod tests {
 
     #[test]
     fn declared_items_are_read_and_malformed_ones_skipped() {
-        assert_eq!(declared().len(), 4, "the hologram is skipped");
+        assert_eq!(
+            declared().len(),
+            3,
+            "the bad visibility and the hologram are skipped"
+        );
         assert!(Action::read_all("{}").is_err(), "not a list");
     }
 

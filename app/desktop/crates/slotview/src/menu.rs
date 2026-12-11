@@ -1,4 +1,4 @@
-use crate::Action;
+use crate::{Action, Placement};
 
 const BEFORE: &str = "before:";
 
@@ -6,9 +6,9 @@ const BEFORE: &str = "before:";
 pub enum Menu<C> {
     Core(C),
     Separator,
-    Action(Action),
+    Action(Box<Action>),
     Submenu {
-        header: Action,
+        header: Box<Action>,
         children: Vec<Action>,
     },
 }
@@ -20,24 +20,27 @@ impl<C> Menu<C> {
         key: impl Fn(&C) -> &str,
     ) -> Vec<Self> {
         let has_core = !core.is_empty();
-        let mut pending = Self::items(actions);
-        let placed: Vec<Self> = core
-            .into_iter()
-            .flat_map(|entry| {
-                let (here, rest) = std::mem::take(&mut pending)
-                    .into_iter()
-                    .partition(|item| item.placed_before() == Some(key(&entry)));
-                pending = rest;
-                let before: Vec<Self> = here;
-                before.into_iter().chain(std::iter::once(Self::Core(entry)))
-            })
-            .collect();
-        let separator = (has_core && !pending.is_empty()).then_some(Self::Separator);
-        placed.into_iter().chain(separator).chain(pending).collect()
+        let (mut placed, mut pending) = (Vec::new(), Self::items(actions));
+        for entry in core {
+            let (before, rest): (Vec<Self>, Vec<Self>) = pending
+                .into_iter()
+                .partition(|item| item.placed_before() == Some(key(&entry)));
+            placed.extend(before);
+            placed.push(Self::Core(entry));
+            pending = rest;
+        }
+        if has_core && !pending.is_empty() {
+            placed.push(Self::Separator);
+        }
+        placed.extend(pending);
+        placed
     }
 
     fn items(actions: &[Action]) -> Vec<Self> {
-        let menu: Vec<&Action> = actions.iter().filter(|action| action.is_menu()).collect();
+        let menu: Vec<&Action> = actions
+            .iter()
+            .filter(|action| action.placement == Placement::Menu)
+            .collect();
         menu.iter()
             .filter(|action| action.parent.is_none())
             .map(|header| Self::group(header, &menu))
@@ -54,10 +57,10 @@ impl<C> Menu<C> {
             .map(|child| (*child).clone())
             .collect();
         if children.is_empty() {
-            return Self::Action(header.clone());
+            return Self::Action(Box::new(header.clone()));
         }
         Self::Submenu {
-            header: header.clone(),
+            header: Box::new(header.clone()),
             children,
         }
     }
@@ -75,6 +78,7 @@ impl<C> Menu<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ActionState;
 
     const ROW_MENU: &[&str] = &["rename", "new-folder", "move-to", "separator", "kill"];
 
@@ -105,8 +109,8 @@ mod tests {
             .collect()
     }
 
-    fn state(id: &str) -> Action {
-        Action::read_all(&format!(r#"[{{"id":"{id}"}}]"#))
+    fn state(id: &str) -> ActionState {
+        ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#))
             .unwrap_or_default()
             .remove(0)
     }
@@ -117,7 +121,7 @@ mod tests {
         pushed: &[&str],
         keep: &[&str],
     ) -> Vec<String> {
-        let states: Vec<Action> = pushed.iter().map(|id| state(id)).collect();
+        let states: Vec<ActionState> = pushed.iter().map(|id| state(id)).collect();
         let shown: Vec<Action> = Action::resolve_all(&declared(), &states, owner)
             .into_iter()
             .filter(|action| keep.contains(&action.id.as_str()))
