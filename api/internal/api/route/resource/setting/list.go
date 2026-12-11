@@ -14,7 +14,7 @@ func list(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		values, err := reader.ListCore(c.Request.Context(), c.Query(spaceQuery))
+		values, err := reader.List(c.Request.Context(), c.Query(spaceQuery))
 		if err != nil {
 			response.Fail(c, err)
 			return

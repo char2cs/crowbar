@@ -31,14 +31,22 @@ func (s service) Get(
 	return s.read(ctx, decl, space)
 }
 
-func (s service) ListCore(
+func (s service) List(
 	ctx context.Context,
 	space string,
 ) (
 	values []domainsetting.Value,
 	err error,
 ) {
-	return s.list(ctx, s.core, space)
+	decls := slices.Clone(s.core)
+	for _, id := range s.declarations.Installed() {
+		extension, declErr := s.extensionDeclarations(id)
+		if declErr != nil {
+			return nil, declErr
+		}
+		decls = append(decls, extension...)
+	}
+	return s.list(ctx, decls, space)
 }
 
 func (s service) ListExtension(

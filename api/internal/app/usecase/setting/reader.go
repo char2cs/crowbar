@@ -16,7 +16,7 @@ type Reader interface {
 		value domainsetting.Value,
 		err error,
 	)
-	ListCore(
+	List(
 		ctx context.Context,
 		space string,
 	) (
