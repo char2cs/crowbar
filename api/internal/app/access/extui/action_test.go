@@ -1,0 +1,158 @@
+package extui_test
+
+import (
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+func needsApprovalError() error {
+	denied := problem.New(problem.Forbidden, "denied")
+	needs := fmt.Errorf("needs approval: process:git: %w", problem.New(problem.Forbidden, "needs approval"))
+	return errors.Join(denied, needs)
+}
+
+type actionCase struct {
+	name       string
+	req        extui.ActionRequest
+	off        []domain.ExtensionID
+	actionErr  error
+	wantErr    string
+	wantCode   problem.Code
+	wantOrigin domain.Origin
+	wantCalls  int
+}
+
+func TestAction(t *testing.T) {
+	pageOfGit := extui.Caller{Kind: extui.CallerPage, Page: gitID}
+	direct := extui.Caller{Kind: extui.CallerDirect}
+	cases := []actionCase{
+		{
+			name:       "page call runs with page origin",
+			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Values: "{}", Caller: pageOfGit},
+			wantOrigin: mustOrigin(t, domain.OriginKindPage, "git"),
+			wantCalls:  1,
+		},
+		{
+			name:       "direct call runs as the user",
+			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: direct},
+			wantOrigin: domain.UserOrigin(),
+			wantCalls:  1,
+		},
+		{
+			name:       "direct call reaches any extension",
+			req:        extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: direct},
+			wantOrigin: domain.UserOrigin(),
+			wantCalls:  1,
+		},
+		{
+			name:     "page may not call another extension",
+			req:      extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: pageOfGit},
+			wantErr:  "may not call",
+			wantCode: problem.Forbidden,
+		},
+		{
+			name:     "unknown caller kind",
+			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: "agent"}},
+			wantErr:  "not page or direct",
+			wantCode: problem.InvalidArgument,
+		},
+		{
+			name:     "refused when off",
+			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
+			off:      []domain.ExtensionID{gitID},
+			wantErr:  "Git is off",
+			wantCode: problem.Conflict,
+		},
+		{
+			name:      "needs approval maps to the Settings message",
+			req:       extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
+			actionErr: needsApprovalError(),
+			wantErr:   "Git needs approval in Settings › Extensions",
+			wantCode:  problem.Forbidden,
+			wantCalls: 1,
+		},
+		{
+			name:      "other failures are wrapped",
+			req:       extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
+			actionErr: errBoom,
+			wantErr:   "action git.status of git: boom",
+			wantCode:  problem.Internal,
+			wantCalls: 1,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { runActionCase(t, tc) })
+	}
+}
+
+func runActionCase(
+	t *testing.T,
+	tc actionCase,
+) {
+	t.Helper()
+	r := newRig(t, tc.off...)
+	r.actions.err = tc.actionErr
+	result, err := r.access.Action(t.Context(), tc.req)
+	require.Len(t, r.actions.calls, tc.wantCalls)
+	if tc.wantErr != "" {
+		requireProblem(t, err, tc.wantErr, tc.wantCode)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, `{"ok":true}`, result.Value)
+	assert.Equal(t, tc.wantOrigin, r.actions.calls[0].origin)
+	assert.Equal(t, tc.req.Action, r.actions.calls[0].action)
+	assert.Equal(t, tc.req.Values, r.actions.calls[0].values)
+}
+
+func TestActionResolvesTheSpace(t *testing.T) {
+	r := newRig(t)
+	req := extui.ActionRequest{
+		Extension: gitID,
+		Action:    "git.status",
+		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		SpaceID:   "s1",
+		FolderID:  "f1",
+		ThreadID:  "t1",
+	}
+	_, err := r.access.Action(t.Context(), req)
+	require.NoError(t, err)
+	call := r.actions.calls[0].call
+	assert.Equal(t, "s1", call.SpaceID)
+	assert.Equal(t, "/work/s1", call.SpaceRoot)
+	assert.Equal(t, "f1", call.FolderID)
+	assert.Equal(t, domain.ThreadID("t1"), call.ThreadID)
+}
+
+func TestActionSpaceFailure(t *testing.T) {
+	r := newRig(t)
+	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{err: errBoom})
+	req := extui.ActionRequest{
+		Extension: gitID,
+		Action:    "git.status",
+		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		SpaceID:   "s1",
+	}
+	_, err := failing.Action(t.Context(), req)
+	require.ErrorIs(t, err, errBoom)
+	assert.Empty(t, r.actions.calls)
+}
+
+func mustOrigin(
+	t *testing.T,
+	kind string,
+	name string,
+) domain.Origin {
+	t.Helper()
+	origin, err := domain.NewOrigin(kind, name)
+	require.NoError(t, err)
+	return origin
+}
