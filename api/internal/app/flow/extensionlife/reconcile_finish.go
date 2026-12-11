@@ -1,0 +1,41 @@
+package extensionlife
+
+import (
+	"context"
+	"fmt"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+const (
+	desiredUninstalling = "uninstalling"
+	finishFailure       = "extensionlife: reconcile %s: %w"
+)
+
+func (r *Reconciler) finish(
+	ctx context.Context,
+	held registry.Record,
+) error {
+	if held.Desired == desiredUninstalling {
+		return wrapFinish(held, r.uninstall.Uninstall(ctx, held.ID))
+	}
+	if held.Desired == desiredDisable && slices.Contains(liveStates(), string(held.State)) {
+		return wrapFinish(held, r.power.Disable(ctx, held.ID))
+	}
+	return nil
+}
+
+func liveStates() []string {
+	return []string{"idle", "running", "backoff", "crashed"}
+}
+
+func wrapFinish(
+	held registry.Record,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf(finishFailure, held.ID, err)
+}
