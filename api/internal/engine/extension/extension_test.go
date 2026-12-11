@@ -189,6 +189,7 @@ type guest struct {
 	hosts      []runtime.Host
 	during     func()
 	outcome    runtime.ToolOutcome
+	migrated   runtime.Result[runtime.Unit, string]
 }
 
 func (g *guest) record(
@@ -248,6 +249,8 @@ func (i guestInstance) Call(
 		return []any{[][]runtime.SlotItem{{}}}, nil
 	case "serve":
 		return []any{runtime.Result[string, runtime.Error]{Ok: "{}"}}, nil
+	case "migrate":
+		return []any{i.guest.migrated}, nil
 	}
 	return nil, nil
 }
@@ -528,11 +531,24 @@ func newRig(
 	return &rig{ext: ext, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, home: home}
 }
 
-func demoFiles() (
+func demoFiles() map[string][]byte {
+	return releaseFiles(demoVersion, identity)
+}
+
+func identity(
+	manifest string,
+) string {
+	return manifest
+}
+
+func releaseFiles(
+	version string,
+	edit func(manifest string) string,
+) (
 	files map[string][]byte,
 ) {
 	files = map[string][]byte{
-		demoWasmName:                 []byte("wasm-" + demoVersion),
+		demoWasmName:                 []byte("wasm-" + version),
 		"ui/index.html":              []byte("<html></html>"),
 		"events/changed.schema.json": []byte(`{"type":"object"}`),
 	}
@@ -541,27 +557,37 @@ func demoFiles() (
 		digest := sha256.Sum256(content)
 		listed = append(listed, "  "+name+": "+hex.EncodeToString(digest[:]))
 	}
-	files["crowbar.extension.yaml"] = []byte(fmt.Sprintf(demoManifest, strings.Join(listed, "\n")))
+	manifest := fmt.Sprintf(demoManifest, strings.Join(listed, "\n"))
+	manifest = strings.Replace(manifest, "\nversion: "+demoVersion+"\n", "\nversion: "+version+"\n", 1)
+	files["crowbar.extension.yaml"] = []byte(edit(manifest))
 	return files
 }
 
 func packageOf(
 	t *testing.T,
+) string {
+	t.Helper()
+	return packageAt(t, demoVersion, identity)
+}
+
+func packageAt(
+	t *testing.T,
+	version string,
+	edit func(manifest string) string,
 ) (
 	path string,
 ) {
 	t.Helper()
-	files := demoFiles()
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)
-	for name, content := range files {
+	for name, content := range releaseFiles(version, edit) {
 		member, err := writer.Create(name)
 		require.NoError(t, err)
 		_, err = member.Write(content)
 		require.NoError(t, err)
 	}
 	require.NoError(t, writer.Close())
-	path = filepath.Join(t.TempDir(), "demo-"+demoVersion+".crowbar-ext")
+	path = filepath.Join(t.TempDir(), "demo-"+version+".crowbar-ext")
 	require.NoError(t, os.WriteFile(path, buffer.Bytes(), 0o600))
 	return path
 }

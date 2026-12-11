@@ -38,6 +38,20 @@ func (v *bundleVersions) File(
 	if err != nil {
 		return nil, err
 	}
+	return v.fileAt(id, version, name)
+}
+
+func (v *bundleVersions) fileAt(
+	id domain.ExtensionID,
+	version string,
+	name string,
+) (
+	data []byte,
+	err error,
+) {
+	if !relativeUIPath(name) {
+		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+	}
 	root, err := os.OpenRoot(v.versionDir(id, version))
 	if err != nil {
 		return nil, err

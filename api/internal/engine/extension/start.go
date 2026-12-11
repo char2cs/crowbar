@@ -50,11 +50,11 @@ func (e *Extension) component(
 	return e.unpacker.File(id, spec.Wasm)
 }
 
-func (e *Extension) start(
+func (e *Extension) opener(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
-	started *host,
+	opener *pool.RuntimeOpener,
 	err error,
 ) {
 	component, err := e.component(id)
@@ -65,6 +65,19 @@ func (e *Extension) start(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	opener := pool.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports))
+	return pool.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+}
+
+func (e *Extension) start(
+	ctx context.Context,
+	id domain.ExtensionID,
+) (
+	started *host,
+	err error,
+) {
+	opener, err := e.opener(ctx, id)
+	if err != nil {
+		return nil, err
+	}
 	return &host{pool: pool.New(opener, e.clock, e.reporter)}, nil
 }

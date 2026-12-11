@@ -34,6 +34,8 @@ type Extension struct {
 	decorations   *decoration.Store
 	constraints   *constraint.Store
 	hosts         *hosts
+	handoff       *contract.MigrationStore
+	migrations    *contract.MigrationTransaction
 	operations    *operationLedger
 	opened        *openSpaces
 	imports       contract.ImportPorts
@@ -54,6 +56,7 @@ func New(
 	extension *Extension,
 ) {
 	clock := newWallClock()
+	handoff := contract.NewMigrationStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, specDecoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	extension = &Extension{
@@ -69,6 +72,8 @@ func New(
 		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Emitter),
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         newHosts(),
+		handoff:       handoff,
+		migrations:    contract.NewMigrationTransaction(handoff),
 		operations:    newOperationLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        newOpenSpaces(),
 		clock:         clock,

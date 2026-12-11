@@ -45,6 +45,23 @@ func (u *Unpacker) Install(
 	unpacked Unpacked,
 	err error,
 ) {
+	unpacked, err = u.Stage(ctx, path)
+	if err != nil {
+		return Unpacked{}, err
+	}
+	if err = u.swap(unpacked.ID, unpacked.Version); err != nil {
+		return Unpacked{}, err
+	}
+	return unpacked, nil
+}
+
+func (u *Unpacker) Stage(
+	ctx context.Context,
+	path string,
+) (
+	unpacked Unpacked,
+	err error,
+) {
 	raw, digest, err := readPackage(path)
 	if err != nil {
 		return Unpacked{}, err
@@ -63,9 +80,6 @@ func (u *Unpacker) Install(
 	}
 	if err = u.compile(ctx, spec, archive); err != nil {
 		return Unpacked{}, abandon(err, created)
-	}
-	if err = u.swap(id, spec.Version); err != nil {
-		return Unpacked{}, err
 	}
 	return Unpacked{ID: id, Version: spec.Version, Digest: digest}, nil
 }

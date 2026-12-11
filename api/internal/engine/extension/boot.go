@@ -2,6 +2,7 @@ package extension
 
 import (
 	"context"
+	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
@@ -12,5 +13,7 @@ func (e *Extension) Boot(
 	blamed []domain.ExtensionID,
 	err error,
 ) {
-	return e.safemode.Boot(ctx)
+	recovered := e.recoverUpdates(ctx)
+	blamed, err = e.safemode.Boot(ctx)
+	return blamed, errors.Join(recovered, err)
 }

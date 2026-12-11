@@ -22,24 +22,44 @@ func (e *Extension) Install(
 	installed *registry.Record,
 	err error,
 ) {
-	unpacked, err := e.unpacker.Install(ctx, path)
+	unpacked, err := e.unpacker.Stage(ctx, path)
 	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)
 	}
-	offer, ask, _, err := e.reader.Read(unpacked)
+	outcome, err := e.registry.Decide(ctx, candidateOf(unpacked, 0))
 	if err != nil {
-		return nil, fmt.Errorf(installFailure, err)
+		return nil, errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Discard(unpacked.ID, unpacked.Version))
 	}
-	if err = e.registry.Install(ctx, candidateOf(unpacked)); err != nil {
-		return nil, fmt.Errorf(installFailure, err)
+	switch outcome {
+	case registry.OutcomeInstall:
+		err = e.first(ctx, unpacked)
+	case registry.OutcomeUpdate:
+		err = e.update(ctx, unpacked)
 	}
-	if err = e.registry.Grants().Register(ctx, unpacked.ID, ask); err != nil {
-		return nil, fmt.Errorf(installFailure, err)
-	}
-	if err = e.registry.Declare(offer); err != nil {
+	if err != nil {
 		return nil, fmt.Errorf(installFailure, err)
 	}
 	return e.registry.Find(ctx, unpacked.ID)
+}
+
+func (e *Extension) first(
+	ctx context.Context,
+	unpacked bundle.Unpacked,
+) error {
+	offer, ask, storage, err := e.offerOf(unpacked)
+	if err != nil {
+		return err
+	}
+	if err = e.unpacker.Activate(unpacked.ID, unpacked.Version); err != nil {
+		return err
+	}
+	if err = e.registry.Install(ctx, candidateOf(unpacked, storage)); err != nil {
+		return err
+	}
+	if err = e.registry.Grants().Register(ctx, unpacked.ID, ask); err != nil {
+		return err
+	}
+	return e.registry.Declare(offer)
 }
 
 func (e *Extension) Remove(
@@ -68,12 +88,14 @@ func wrapRemoval(
 
 func candidateOf(
 	unpacked bundle.Unpacked,
+	storage int,
 ) (
 	offered registry.Candidate,
 ) {
 	offered.ID = unpacked.ID
 	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
 	offered.Release.Digest = unpacked.Digest
+	offered.Storage = storage
 	return offered
 }
 

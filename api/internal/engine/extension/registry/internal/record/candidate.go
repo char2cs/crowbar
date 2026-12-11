@@ -6,4 +6,5 @@ type Candidate struct {
 	ID      domain.ExtensionID
 	Release Release
 	Compat  Compat
+	Storage int
 }

@@ -62,3 +62,42 @@ func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
 	_, err = stage.Current("demo")
 	require.ErrorIs(t, err, model.ErrNotFound)
 }
+
+func TestVersions_ActivateMovesThePointerAndKeepsThePrevious(t *testing.T) {
+	ctx := context.Background()
+	stage, home := newUnpacker(t, &fakeCompiler{})
+	install(t, stage, "1.0.0")
+	_, err := stage.Stage(ctx, write(t, good("2.0.0").build(t)))
+	require.NoError(t, err)
+
+	require.NoError(t, stage.Activate("demo", "2.0.0"))
+
+	require.Equal(t, "2.0.0", current(t, stage))
+	require.DirExists(t, filepath.Join(home, "demo", "1.0.0"))
+	require.NoError(t, stage.Rollback("demo"))
+	require.Equal(t, "1.0.0", current(t, stage))
+}
+
+func TestVersions_Discard(t *testing.T) {
+	tests := []struct {
+		name    string
+		version string
+		check   func(t require.TestingT, path string, msgAndArgs ...any)
+	}{
+		{"removes a staged version nothing points to", "2.0.0", require.NoDirExists},
+		{"keeps the version the pointer names", "1.0.0", require.DirExists},
+		{"ignores a version that is absent", "9.0.0", require.NoDirExists},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stage, home := newUnpacker(t, &fakeCompiler{})
+			install(t, stage, "1.0.0")
+			_, err := stage.Stage(context.Background(), write(t, good("2.0.0").build(t)))
+			require.NoError(t, err)
+
+			require.NoError(t, stage.Discard("demo", tt.version))
+
+			tt.check(t, filepath.Join(home, "demo", tt.version))
+		})
+	}
+}

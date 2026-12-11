@@ -24,7 +24,7 @@ func (e *Extension) importPorts(
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
 		Status:      contract.NewLogStatuses(),
-		Handoff:     contract.NewMigrationStore(ports.Stores.Migration),
+		Handoff:     e.handoff,
 		Hosts:       ports.Registry,
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
