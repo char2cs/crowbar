@@ -71,25 +71,35 @@ mod tests {
     use crate::live::IconCache;
     use crate::slots::{SlotStore, SnapshotView, TargetKind};
 
+    fn subtitle(
+        (text, mono): (&str, bool),
+        priority: i32,
+    ) -> Value {
+        let segment = json!({"text": text, "tone": "muted", "mono": mono});
+        json!({"kind": "subtitle", "data": {"segments": [segment], "priority": priority}})
+    }
+
+    fn badge(data: &Value) -> Value {
+        json!({"kind": "badge", "data": data})
+    }
+
+    fn entry(
+        surface: &str,
+        items: &[Value],
+    ) -> Value {
+        json!({"owner": "git", "targetKind": "folder", "targetId": "f",
+            "surface": surface, "items": items})
+    }
+
     fn snapshot() -> SnapshotView {
-        let subtitle = |text: &str, mono: bool, priority: i32| {
-            let segment = json!({"text": text, "tone": "muted", "mono": mono});
-            json!({"kind": "subtitle", "data": {"segments": [segment], "priority": priority}})
-        };
-        let badge = |data: Value| json!({"kind": "badge", "data": data});
-        let entry = |surface: &str, items: Vec<Value>| {
-            json!({"owner": "git", "targetKind": "folder", "targetId": "f",
-                "surface": surface, "items": items})
-        };
         let lock = json!({"icon": "lock", "tone": "warning", "lead": true, "compact": false});
         let count = json!({"text": "M", "tone": "positive", "lead": false, "compact": true});
         let loud = json!({"tone": "loud", "lead": false, "compact": false});
+        let subtitles = [subtitle(("late", false), 5), subtitle(("early", true), 1)];
+        let badges = [badge(&lock), badge(&count), badge(&loud)];
         let entries = [
-            entry(
-                "row.subtitle",
-                vec![subtitle("late", false, 5), subtitle("early", true, 1)],
-            ),
-            entry("row.badges", vec![badge(lock), badge(count), badge(loud)]),
+            entry("row.subtitle", &subtitles),
+            entry("row.badges", &badges),
         ];
         serde_json::from_value(json!({"revision": 1, "entries": entries})).unwrap()
     }

@@ -3,6 +3,8 @@ pub(crate) mod decor;
 mod emitter;
 mod folder_mark;
 mod forest;
+mod level;
+mod line;
 pub(crate) mod look;
 mod owned_row;
 pub(crate) mod pending;

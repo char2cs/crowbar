@@ -2,25 +2,8 @@ use sidebar::{AvatarTint, Mark};
 
 use crate::live::FolderRecord;
 use crate::live::IconCache;
+use crate::rows::level::Level;
 use crate::rows::owned_row::label_of;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Level {
-    Top,
-    Nested,
-}
-
-impl Level {
-    pub(crate) fn under(
-        folder: &FolderRecord,
-        parent: Option<&FolderRecord>,
-    ) -> Self {
-        if parent.is_some_and(|parent| parent.owner == folder.owner) {
-            return Self::Nested;
-        }
-        Self::Top
-    }
-}
 
 const IMAGE_PREFIX: &str = "image:";
 const FALLBACK_LETTER: char = 'R';

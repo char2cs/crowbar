@@ -1,5 +1,5 @@
 use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling, Worktree};
-use slotview::{Item, Segment, Subtitle, Tone};
+use slotview::{Item, Subtitle};
 
 use crate::live::ChatRecord;
 use crate::live::FolderRecord;
@@ -7,7 +7,9 @@ use crate::live::FolderStateKind;
 use crate::live::PendingRow;
 use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
-use crate::rows::folder_mark::{self, Level};
+use crate::rows::folder_mark;
+use crate::rows::level::Level;
+use crate::rows::line::Line;
 use crate::rows::look::{activity_of, title_of, titling_of};
 use crate::slots::{Target, TargetKind};
 
@@ -65,25 +67,6 @@ impl Emitter<'_> {
         }
         if row.subtitle.is_empty() {
             row.subtitle = styled_subtitle(folder, &row.label);
-        }
-    }
-}
-
-struct Line<'a> {
-    text: &'a str,
-    mono: bool,
-}
-
-impl Line<'_> {
-    fn item(&self) -> Item {
-        let segment = Segment {
-            text: self.text.to_owned(),
-            tone: Tone::Muted,
-            mono: self.mono,
-        };
-        Item::Subtitle {
-            segments: vec![segment],
-            priority: 0,
         }
     }
 }
