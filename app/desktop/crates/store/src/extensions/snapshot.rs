@@ -1,0 +1,55 @@
+use daemonapi::Client;
+
+use crate::error::Result;
+use crate::extensions::contributions_view::ContributionsView;
+use crate::extensions::grant_view::GrantView;
+use crate::extensions::record_view::RecordView;
+
+pub(crate) const CONTRIBUTIONS_PATH: &str = "/v1/extensions/contributions";
+pub(crate) const RECORDS_PATH: &str = "/v1/extensions";
+pub(crate) const GRANTS_PATH: &str = "/v1/permissions";
+
+#[derive(Debug)]
+pub(crate) struct Snapshot {
+    pub(crate) contributions: ContributionsView,
+    pub(crate) records: Vec<RecordView>,
+    pub(crate) grants: Vec<GrantView>,
+}
+
+impl Snapshot {
+    pub(crate) async fn read(client: &Client) -> Result<Self> {
+        Ok(Self {
+            contributions: client.read(CONTRIBUTIONS_PATH).await?,
+            records: client.read(RECORDS_PATH).await?,
+            grants: client.read(GRANTS_PATH).await?,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use daemonapi::FakeDaemon;
+    use protocol::{DaemonTransport, HostId};
+
+    use super::*;
+
+    #[tokio::test]
+    async fn reading_asks_for_the_contributions_the_records_and_the_grants() {
+        let daemon = FakeDaemon::shared();
+        daemon.ok("GET", CONTRIBUTIONS_PATH, r#"{"cursor":3,"extensions":[]}"#);
+        daemon.ok(
+            "GET",
+            RECORDS_PATH,
+            r#"[{"id":"git","desired":"enabled","state":"idle"}]"#,
+        );
+        daemon.ok("GET", GRANTS_PATH, "[]");
+        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
+        let client = Client::new(transport, HostId::new("local").unwrap());
+        let snapshot = Snapshot::read(&client).await.unwrap();
+        assert_eq!(snapshot.contributions.cursor, 3);
+        assert_eq!(snapshot.records.len(), 1);
+        assert_eq!(snapshot.grants.len(), 0);
+    }
+}

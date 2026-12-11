@@ -1,0 +1,80 @@
+use serde::Deserialize;
+
+use crate::extensions::action_decl::ActionDecl;
+use crate::extensions::command_decl::CommandDecl;
+use crate::extensions::ide_tab::IdeTab;
+use crate::extensions::modal_decl::ModalDecl;
+use crate::extensions::view_decl::ViewDecl;
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryView {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub ui_digest: String,
+    #[serde(default)]
+    pub ide_tabs: Vec<IdeTab>,
+    #[serde(default)]
+    pub views: Vec<ViewDecl>,
+    #[serde(default)]
+    pub modals: Vec<ModalDecl>,
+    #[serde(default)]
+    pub commands: Vec<CommandDecl>,
+    #[serde(default)]
+    pub actions: Vec<ActionDecl>,
+    #[serde(default)]
+    pub slots: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ENTRY: &str = r#"{
+        "id":"git","name":"Git","uiDigest":"sha256:ab",
+        "ideTabs":[{"id":"review","title":"Review","icon":"git","entry":"ui/index.html#review","when":"thread"}],
+        "views":[{"id":"v","entry":"ui/v.html","for":"folder"}],
+        "modals":[{"id":"m","title":"M","entry":"ui/m.html","size":"md","params":["thread"]}],
+        "commands":[{"id":"git.openReview","title":"Open review","opens":{"ideTab":"review","newThread":{"mode":"chat"}}}],
+        "actions":[{"id":"a","surface":"row","hold":true,"input":{"title":"T","submit":"Go"},"confirm":{"title":"Sure?","destructive":true}}],
+        "slots":["row.subtitle"]
+    }"#;
+
+    #[test]
+    fn an_entry_decodes_every_contribution_kind() {
+        let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
+        assert_eq!(entry.ide_tabs.len(), 1);
+        assert_eq!(
+            entry.views.first().map(|view| view.applies_to.as_str()),
+            Some("folder")
+        );
+        assert_eq!(
+            entry.modals.first().map(|modal| modal.params.len()),
+            Some(1)
+        );
+        let opens = entry
+            .commands
+            .first()
+            .and_then(|command| command.opens.as_ref());
+        assert_eq!(opens.map(|opens| opens.ide_tab.as_str()), Some("review"));
+        let action = entry.actions.first().unwrap();
+        assert!(action.hold && !action.retry);
+        assert_eq!(
+            action.input.as_ref().map(|input| input.submit.as_str()),
+            Some("Go")
+        );
+        assert_eq!(
+            action.confirm.as_ref().map(|confirm| confirm.destructive),
+            Some(true)
+        );
+        assert_eq!(entry.slots, ["row.subtitle"]);
+    }
+
+    #[test]
+    fn an_entry_with_only_an_id_decodes_empty() {
+        let entry: EntryView = serde_json::from_str(r#"{"id":"x"}"#).unwrap();
+        assert!(entry.ide_tabs.is_empty() && entry.actions.is_empty() && entry.name.is_empty());
+    }
+}

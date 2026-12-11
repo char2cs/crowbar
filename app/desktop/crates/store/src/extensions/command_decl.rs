@@ -1,0 +1,16 @@
+use serde::Deserialize;
+
+use crate::extensions::opens_decl::OpensDecl;
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CommandDecl {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub when: String,
+    #[serde(default)]
+    pub keybinding: String,
+    #[serde(default)]
+    pub opens: Option<OpensDecl>,
+}
