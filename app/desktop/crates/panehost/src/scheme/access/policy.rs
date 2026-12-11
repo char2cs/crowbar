@@ -67,6 +67,7 @@ mod tests {
 
     fn bundle(name: &str) -> Route {
         Route::ExtensionBundle {
+            host: HostId::new("local").unwrap(),
             extension: ExtensionId::new(name).unwrap(),
             path: "a".into(),
         }
