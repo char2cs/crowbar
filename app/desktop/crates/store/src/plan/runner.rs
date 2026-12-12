@@ -1,11 +1,8 @@
 use daemonapi::Call;
-use serde::Deserialize;
 use serde_json::Value;
 use sidebar::RowId;
 
-use crate::live::HostSlot;
 use crate::live::Hub;
-use crate::live::PlacementAnswer;
 use crate::live::PlanError;
 use crate::live::Provider;
 use crate::live::State;
@@ -17,7 +14,6 @@ use crate::plan::after::After;
 
 mod hold;
 mod host_unanswered;
-mod settle;
 
 pub(crate) async fn run(
     hub: &Hub,
@@ -64,12 +60,7 @@ async fn carry_out(
     let provider = chosen_provider(hub, &client, plan).await?;
     let mut answer = Value::Null;
     for call in plan.calls.iter().cloned() {
-        let awaited = plan
-            .settling
-            .clone()
-            .filter(|operation| settle::starts(&call, operation));
         answer = send(&client, call, provider.as_ref().zip(Some(plan.landing))).await?;
-        settle::settled(hub, (&plan.host, awaited)).await?;
     }
     Ok(answer)
 }
@@ -142,24 +133,11 @@ async fn finish(
             row: RowId::from(id.as_str()),
             name,
         }),
-        After::Place(workspace) => place(hub, (&plan.host, &workspace), answer),
         After::AnnounceTaken(taken) => taken
             .announce(answer)
             .into_iter()
             .for_each(|named| outcome(named)),
     }
-}
-
-fn place(
-    hub: &Hub,
-    (host, workspace): (&str, &str),
-    answer: &Value,
-) {
-    let Ok(placed) = PlacementAnswer::deserialize(answer) else {
-        return tracing::warn!("a workspace placement answered an unreadable body");
-    };
-    let file = |slot: &mut HostSlot| placed.apply((workspace, &mut slot.store));
-    hub.edit(|state| state.host_mut(host).map(file));
 }
 
 fn fail(

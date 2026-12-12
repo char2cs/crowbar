@@ -26,16 +26,6 @@ impl<T> Table<T> {
         }
     }
 
-    pub(crate) fn patch(
-        &mut self,
-        id: &str,
-        change: impl FnOnce(&mut T),
-    ) {
-        if let Some((_, row)) = self.rows.get_mut(id) {
-            change(row);
-        }
-    }
-
     pub(crate) fn remove(
         &mut self,
         id: &str,
@@ -72,20 +62,18 @@ mod tests {
 
     enum Step {
         Put(&'static str, u64, &'static str),
-        Patch(&'static str, &'static str),
         Void,
         Remove(&'static str),
         Forget(&'static str),
     }
 
-    use Step::{Forget, Patch, Put, Remove, Void};
+    use Step::{Forget, Put, Remove, Void};
 
     fn values(steps: &[Step]) -> Vec<&'static str> {
         let mut table = Table::default();
         for step in steps {
             match step {
                 Put(key, version, value) => table.put(key, *version, *value),
-                Patch(key, value) => table.patch(key, |row| *row = *value),
                 Void => table.void_versions(),
                 Remove(key) => table.remove(key),
                 Forget(value) => table.retain(|_, row| row != value),
@@ -105,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn versions_and_patches_decide_which_write_a_row_keeps() {
+    fn versions_decide_which_write_a_row_keeps() {
         check(vec![
             (
                 "an older version is ignored",
@@ -116,24 +104,6 @@ mod tests {
                 "the same version replaces",
                 vec![Put("a", 5, "five"), Put("a", 5, "again")],
                 vec!["again"],
-            ),
-            (
-                "a patch edits the held row",
-                vec![
-                    Put("a", 5, "five"),
-                    Patch("a", "placed"),
-                    Patch("b", "none"),
-                ],
-                vec!["placed"],
-            ),
-            (
-                "the frame after a patch wins at the version the patch kept",
-                vec![
-                    Put("a", 5, "five"),
-                    Patch("a", "placed"),
-                    Put("a", 5, "frame"),
-                ],
-                vec!["frame"],
             ),
             (
                 "a newer version replaces",

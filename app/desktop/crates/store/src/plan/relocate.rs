@@ -1,19 +1,17 @@
-mod branch_drop;
 mod chat_drop;
-mod container;
+mod dropped;
 mod folder_drop;
 mod placement;
 mod slot;
 
 use daemonapi::{Call, Route};
 use serde_json::json;
-use sidebar::{DropMode, Row};
+use sidebar::DropMode;
 
-use crate::live::HostSlot;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
-use crate::plan::relocate::branch_drop::BranchDrop;
+use crate::plan::relocate::dropped::Dropped;
 use crate::plan::relocate::placement::slot_for;
 use crate::plan::relocate::slot::Slot;
 use crate::reads::{active_project, host_of, tree};
@@ -28,20 +26,28 @@ pub(crate) fn drop_row(
     let mut rows = tree(state, &project).rows;
     rows.retain(|row| row.operation.is_none());
     let slot = slot_for(&rows, (row, target), mode).ok_or(PlanError::CannotGoThere)?;
-    place(state, (&rows, row), &slot)
+    let dropped = Dropped {
+        project: &project,
+        rows: &rows,
+        row,
+    };
+    place(state, &dropped, &slot)
 }
 
 fn place(
     state: &State,
-    (rows, row): (&[Row], &str),
+    dropped: &Dropped<'_>,
     slot: &Slot,
 ) -> Result<Plan, PlanError> {
-    let moved = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
+    if let Some(plan) = folder_drop::plan(state, dropped, slot) {
+        return plan;
+    }
+    let moved = resolve(state, dropped.row).ok_or(PlanError::RowNotLoaded)?;
     match &moved.kind {
-        Kind::Folder => folder_drop::plan(state, (rows, &moved), slot),
-        Kind::Branch { workspace, .. } => branch(state, (&moved, workspace), slot),
-        Kind::Chat { .. } => chat_drop::plan(state, &moved, slot),
         Kind::RepoHeader { .. } => repository(state, &moved, slot),
+        Kind::Folder | Kind::Branch { .. } | Kind::Chat { .. } => {
+            chat_drop::plan(state, &moved, slot)
+        },
     }
 }
 
@@ -54,21 +60,6 @@ fn repository(
     let path = Route::folder(&moved.project, &moved.repo);
     let body = json!({"parentId": slot.parent, "order": slot.index});
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]))
-}
-
-fn branch(
-    state: &State,
-    (moved, workspace): (&Target, &str),
-    slot: &Slot,
-) -> Result<Plan, PlanError> {
-    let held: &HostSlot = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
-    let store = &held.store;
-    let ws = store
-        .workspaces
-        .get(workspace)
-        .ok_or(PlanError::WorkspaceNotLoaded)?;
-    let host = &held.spec.id;
-    BranchDrop { store, host, ws }.plan(slot)
 }
 
 #[cfg(test)]
