@@ -198,7 +198,6 @@ impl ShellView {
             Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),
             Ok(SidebarAction::OwnerDirectory(ask)) => self.show_folder_import(ask, window, cx),
             Ok(SidebarAction::ChooseSpaceFolder(host)) => self.choose_space_folder(&host, cx),
-            Ok(SidebarAction::ImportBranches(row)) => self.show_branch_import(&row, window, cx),
             Ok(SidebarAction::Reveal(path)) => self.reveal_workspace_path(&path),
             Ok(SidebarAction::SetFileTreeFlag { key, on }) => {
                 self.write_setting((key, settings::Value::Bool(on)), cx);

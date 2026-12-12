@@ -1,8 +1,7 @@
 use std::path::Path;
 
-use branchimport::ImportEvent;
 use diagnostics::LogPaths;
-use gpui::{AppContext as _, Context, Entity, Window};
+use gpui::{AppContext as _, Context, Window};
 use settings::RecordBackend as _;
 
 use super::ShellView;
@@ -70,43 +69,6 @@ impl ShellView {
         if let Err(error) = reread {
             tracing::warn!(%error, "the paired devices were not read again");
         }
-    }
-
-    pub(in crate::shell::shell_view) fn show_branch_import(
-        &mut self,
-        row: &str,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.branch_import.is_some() {
-            return;
-        }
-        let (signal, _) = data_signal::callbacks(&self.requests, &self.data_queued);
-        let opened = self
-            .data
-            .branch_import(&sidebar::RowId::from(row), signal)
-            .inspect_err(|error| tracing::warn!(%error, "the branch import could not open"));
-        let Ok(import) = opened else {
-            return;
-        };
-        let dialog = cx.new(|cx| branchimport::View::new(import, window, cx));
-        self.subscriptions.push(
-            cx.subscribe(&dialog, |this, source, event: &ImportEvent, cx| {
-                this.on_branch_import(source, *event, cx);
-            }),
-        );
-        self.branch_import = Some(dialog);
-        cx.notify();
-    }
-
-    fn on_branch_import(
-        &mut self,
-        _: Entity<branchimport::View>,
-        _: ImportEvent,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.branch_import = None;
-        cx.notify();
     }
 
     pub(in crate::shell::shell_view) fn export_diagnostics(&self) {

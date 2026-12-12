@@ -56,7 +56,6 @@ impl ShellView {
         cx: &App,
     ) -> bool {
         self.startup.read(cx).covers()
-            || self.branch_import.is_some()
             || self.remote_folders.is_some()
             || self.folder_import.is_some()
             || self.file_prompt.is_some()

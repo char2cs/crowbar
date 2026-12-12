@@ -68,7 +68,6 @@ pub(crate) struct ShellView {
     layout: Entity<LayoutView>,
     backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
-    branch_import: Option<Entity<branchimport::View>>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,
     file_prompt: Option<Entity<file_prompt::FilePrompt>>,
@@ -161,12 +160,6 @@ impl ShellView {
         let fields = [
             ("new-thread", shown(self.new_thread.is_some())),
             (
-                "branch-import",
-                self.branch_import
-                    .as_ref()
-                    .map(|view| view.read(cx).field_values(cx)),
-            ),
-            (
                 "remote-folders",
                 self.remote_folders
                     .as_ref()
@@ -236,7 +229,6 @@ impl ShellView {
             backdrop: built.backdrop,
             source: built.source,
             startup: built.startup,
-            branch_import: None,
             remote_folders: None,
             folder_import: None,
             file_prompt: None,

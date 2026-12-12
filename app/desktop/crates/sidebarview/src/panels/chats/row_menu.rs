@@ -14,10 +14,6 @@ pub(crate) fn row_menu(
         MenuEntry::action("Rename", intent)
     });
     let is_repo = row.kind == RowKind::RepoHeader;
-    let import = is_repo.then(|| {
-        let intent = Intent::Send(Command::ImportBranches(id.clone()));
-        MenuEntry::action("Import branches", intent)
-    });
     let delete = is_repo.then(|| {
         [
             MenuEntry::Separator,
@@ -27,7 +23,6 @@ pub(crate) fn row_menu(
     rename
         .into_iter()
         .chain(lock_entry(row))
-        .chain(import)
         .chain(std::iter::once(folder_entry(row)))
         .chain(move_entries(row, context))
         .chain(delete.into_iter().flatten())
@@ -206,15 +201,9 @@ mod tests {
 
     const CASES: &[Case] = &[
         (
-            "a repo header gets import, a new folder and delete apart at the end",
+            "a repo header gets a new folder and delete apart at the end",
             repo,
-            &[
-                "Rename",
-                "Import branches",
-                "New folder",
-                "---",
-                "Delete Repo",
-            ],
+            &["Rename", "New folder", "---", "Delete Repo"],
         ),
         (
             "a locked branch cannot be renamed but can be unlocked",
