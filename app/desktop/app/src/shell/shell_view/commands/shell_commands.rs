@@ -174,7 +174,6 @@ fn physical_of(
     crate::adapters::key_places::of(stroke, modifiers_of(stroke.modifiers), cx)
 }
 
-// PLATFORM: macos names a shifted key by its own place already; no lookup is needed there.
 #[cfg(not(target_os = "linux"))]
 fn physical_of(
     _stroke: &gpui::Keystroke,

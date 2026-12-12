@@ -1,10 +1,12 @@
 mod panel_bounds;
 mod panel_hole;
 mod panel_icon;
+mod panel_watch;
 
 pub(crate) use panel_bounds::PanelBounds;
 pub use panel_hole::PanelHole;
 pub(crate) use panel_icon::panel_icons;
+use panel_watch::PanelWatch;
 
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, canvas, div,
@@ -17,9 +19,14 @@ impl Sidebar {
     pub(crate) fn extension_panel(
         &mut self,
         panel: &ExtensionPanel,
+        cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let bounds = self.panel_bounds.clone();
-        let hole = canvas(move |area, _, _| bounds.place(area), |_, (), _, _| {}).size_full();
+        let watch = PanelWatch::new(self.panel_bounds.clone(), cx.entity());
+        let hole = canvas(
+            move |area, window, cx| watch.place(area, window, cx),
+            |_, (), _, _| {},
+        )
+        .size_full();
         div()
             .size_full()
             .debug_selector(|| format!("extension-panel-{}-{}", panel.extension, panel.panel))
@@ -43,8 +50,11 @@ impl Sidebar {
             return None;
         };
         let bounds = self.panel_bounds.last()?;
+        let listed = self.data.extension_panels();
+        let entry = listed.into_iter().find(|listed| listed.panel == panel)?;
         Some(PanelHole {
             panel,
+            entry: entry.entry,
             context: self.data.panel_context(),
             bounds,
         })
@@ -61,7 +71,12 @@ mod tests {
     fn data() -> DemoShell {
         let panel = ExtensionPanel::new("git", "changes");
         DemoShell::reference()
-            .with_panels(vec![PanelEntry::new(panel, "Changes", "git-branch")])
+            .with_panels(vec![PanelEntry::new(
+                panel,
+                "Changes",
+                "git-branch",
+                "ui/changes.html",
+            )])
             .with_panel_context(PanelContext {
                 thread_id: Some("t1".into()),
                 folder_id: Some("f1".into()),
@@ -84,6 +99,7 @@ mod tests {
             .read_with(cx, |this, _| this.panel_hole())
             .expect("the slot");
         assert_eq!(hole.panel, ExtensionPanel::new("git", "changes"));
+        assert_eq!(hole.entry, "ui/changes.html");
         assert_eq!(hole.context.thread_id.as_deref(), Some("t1"));
         assert_eq!(hole.context.folder_id.as_deref(), Some("f1"));
         assert!(hole.bounds.size.width > px(0.0) && hole.bounds.size.height > px(0.0));

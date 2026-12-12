@@ -106,7 +106,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         match mode {
-            Mode::Extension(panel) => own_menus(self.extension_panel(&panel)),
+            Mode::Extension(panel) => own_menus(self.extension_panel(&panel, cx)),
             _ => own_menus(self.files_panel(ground, window, cx)),
         }
     }

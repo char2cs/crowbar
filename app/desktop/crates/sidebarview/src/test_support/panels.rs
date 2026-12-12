@@ -9,5 +9,6 @@ pub(crate) fn with_changes_panel(data: DemoShell) -> DemoShell {
         ExtensionPanel::new("git", "changes"),
         "Changes",
         "git-branch",
+        "ui/changes.html",
     )])
 }

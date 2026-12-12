@@ -39,6 +39,7 @@ mod tests {
                 panel.clone(),
                 "Changes",
                 "git-branch",
+                "ui/changes.html",
             )])
             .with_panel_context(context.clone());
         assert_eq!(data.extension_panels()[0].panel, panel);

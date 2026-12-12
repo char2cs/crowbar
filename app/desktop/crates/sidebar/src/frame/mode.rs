@@ -59,6 +59,7 @@ mod tests {
             ExtensionPanel::new(extension, panel),
             "Changes",
             "git-branch",
+            "ui/changes.html",
         )
     }
 

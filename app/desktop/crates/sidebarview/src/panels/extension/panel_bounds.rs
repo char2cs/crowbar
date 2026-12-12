@@ -10,8 +10,8 @@ impl PanelBounds {
     pub(crate) fn place(
         &self,
         bounds: Bounds<Pixels>,
-    ) {
-        self.0.set(Some(bounds));
+    ) -> bool {
+        self.0.replace(Some(bounds)) != Some(bounds)
     }
 
     pub(crate) fn last(&self) -> Option<Bounds<Pixels>> {
@@ -31,7 +31,8 @@ mod tests {
         let reader = bounds.clone();
         assert_eq!(reader.last(), None);
         let placed = Bounds::new(point(px(1.0), px(2.0)), size(px(3.0), px(4.0)));
-        bounds.place(placed);
+        assert!(bounds.place(placed));
+        assert!(!bounds.place(placed));
         assert_eq!(reader.last(), Some(placed));
     }
 }

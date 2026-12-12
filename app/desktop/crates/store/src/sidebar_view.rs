@@ -8,8 +8,8 @@ mod space_list;
 use std::sync::Arc;
 
 use sidebar::{
-    ActiveSpace, CurrentChat, ExtensionPanels, Focus, MoveTarget, PaneFocus, ProjectId,
-    ProjectTree, RowActions, RowId,
+    ActiveSpace, CurrentChat, ExtensionPanels, Focus, MoveTarget, PaneFocus, PanelContext,
+    PanelEntry, ProjectId, ProjectTree, RowActions, RowId,
 };
 
 use crate::live::Hub;
@@ -76,7 +76,15 @@ impl PaneFocus for SidebarView {
     }
 }
 
-impl ExtensionPanels for SidebarView {}
+impl ExtensionPanels for SidebarView {
+    fn extension_panels(&self) -> Vec<PanelEntry> {
+        self.hub.read(reads::panels)
+    }
+
+    fn panel_context(&self) -> PanelContext {
+        self.hub.read(reads::panel_context)
+    }
+}
 
 impl RowActions for SidebarView {
     fn move_targets(

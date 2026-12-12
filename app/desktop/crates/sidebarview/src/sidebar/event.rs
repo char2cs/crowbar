@@ -6,4 +6,5 @@ pub enum Event {
     PressedOpen,
     KeyboardTaken,
     KeyboardReturned,
+    PanelPlaced,
 }

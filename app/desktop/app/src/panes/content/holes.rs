@@ -19,6 +19,7 @@ pub(crate) fn visible_panes(
             corners: rounded(hole.radius),
             opacity: hole.opacity,
             pane: hole.pane,
+            panel: None,
         })
         .collect()
 }

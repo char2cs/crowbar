@@ -5,6 +5,7 @@ pub struct PanelEntry {
     pub panel: ExtensionPanel,
     pub title: String,
     pub icon: String,
+    pub entry: String,
 }
 
 impl PanelEntry {
@@ -12,11 +13,13 @@ impl PanelEntry {
         panel: ExtensionPanel,
         title: impl Into<String>,
         icon: impl Into<String>,
+        entry: impl Into<String>,
     ) -> Self {
         Self {
             panel,
             title: title.into(),
             icon: icon.into(),
+            entry: entry.into(),
         }
     }
 }
