@@ -48,7 +48,10 @@ mod tests {
         daemon.ok("GET", "/v1/permissions", "[]");
         daemon.ok("GET", "/v1/settings", "[]");
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let extensions = HostExtensions::new(Client::new(transport, HostId::new("local").unwrap()));
+        let extensions = HostExtensions::new(
+            Client::new(transport, HostId::new("local").unwrap()),
+            crate::extensions::changed::Changed::new(|_| ()),
+        );
         assert_eq!(extensions.space_items(), []);
         extensions.connect().await.unwrap();
         let shown: Vec<(String, String)> = extensions

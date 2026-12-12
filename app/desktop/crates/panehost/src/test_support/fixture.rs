@@ -428,3 +428,13 @@ pub(crate) fn blank_config(kind: webview::Kind) -> webview::Config {
         on_page: None,
     }
 }
+
+pub(crate) fn view_ids(count: usize) -> Vec<webview::Id> {
+    let host = webview::Host::with_platform(Rc::new(MockPlatform::default()));
+    (0..count)
+        .map(|_| {
+            let config = blank_config(webview::Kind::Core);
+            host.create_in(ParentWindow::X11(1), config).unwrap().id()
+        })
+        .collect()
+}
