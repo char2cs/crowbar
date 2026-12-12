@@ -87,6 +87,22 @@ impl HostExtensionSet {
         connected.connect_once().await?;
         Ok(digest_of(&connected.extensions, extension))
     }
+
+    #[must_use]
+    pub fn menu_items(
+        &self,
+        host: &HostId,
+        extension: &str,
+    ) -> Vec<String> {
+        self.on(host)
+            .entries()
+            .into_iter()
+            .filter(|entry| entry.id == extension)
+            .flat_map(|entry| entry.actions)
+            .filter(|action| action.placement == "menu")
+            .map(|action| action.id)
+            .collect()
+    }
 }
 
 fn digest_of(
@@ -112,7 +128,8 @@ mod tests {
 
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":["#,
-        r#"{"id":"git","name":"Git","uiDigest":"sha256:ab"},"#,
+        r#"{"id":"git","name":"Git","uiDigest":"sha256:ab","actions":["#,
+        r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}]},"#,
         r#"{"id":"plain","name":"Plain"}]}"#,
     );
     const REINSTALLED: &str = concat!(
@@ -200,6 +217,26 @@ mod tests {
         assert_digests(&set, &lab, cases).await;
         assert!(Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("lab"))));
         assert!(!Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("box"))));
+    }
+
+    #[tokio::test]
+    async fn only_the_menu_actions_of_the_asked_extension_are_menu_items() {
+        let daemon = FakeDaemon::shared();
+        let (set, _peer) = set_over(&daemon);
+        let lab = host("lab");
+        set.ui_digest(&lab, "git").await.unwrap();
+        let cases = [
+            ("lab", "git", vec!["git.lock"]),
+            ("lab", "plain", vec![]),
+            ("lab", "absent", vec![]),
+            ("box", "git", vec![]),
+        ];
+        let found: Vec<_> = cases
+            .iter()
+            .map(|(on, extension, _)| set.menu_items(&host(on), extension))
+            .collect();
+        let expected: Vec<_> = cases.into_iter().map(|case| case.2).collect();
+        assert_eq!(found, expected);
     }
 
     #[tokio::test]

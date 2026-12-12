@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use protocol::{DaemonRequest, DaemonTransport, RelayScope};
+use protocol::{DaemonRequest, DaemonTransport, ExtensionId, HostId, RelayScope};
 use webview::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
 
 use crate::catalog::PaneBundles;
@@ -72,15 +72,7 @@ impl PaneProtocol {
                 host,
                 extension,
                 path,
-            } => self.bundles.extensions.read(
-                &self.transport,
-                ((host, extension), path),
-                Box::new(move |fetched| {
-                    respond(
-                        fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response),
-                    );
-                }),
-            ),
+            } => self.extension_bundle(((host, extension), path), respond),
             Route::Relay { host } => {
                 self.relay(
                     RelayScope::new(host, assignment.pane, assignment.origin),
@@ -105,6 +97,20 @@ impl PaneProtocol {
 }
 
 impl PaneProtocol {
+    fn extension_bundle(
+        &self,
+        (owner, path): ((HostId, ExtensionId), String),
+        respond: ProtocolResponder,
+    ) {
+        self.bundles.extensions.read(
+            &self.transport,
+            (owner, path),
+            Box::new(move |fetched| {
+                respond(fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response));
+            }),
+        );
+    }
+
     fn relay(
         &self,
         scope: RelayScope,
