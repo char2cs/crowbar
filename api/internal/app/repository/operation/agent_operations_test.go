@@ -18,39 +18,43 @@ var _ agentport.Operations = (*operation.AgentOperations)(nil)
 func TestAgentOperationsOpenCreates(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name  string
-		kind  domainoperation.Kind
-		want  []string
-		fails bool
-	}{
+	tests := []openCreatesCase{
 		{name: "an open thread.create is listed", kind: domainoperation.ThreadCreate, want: []string{firstID}},
 		{name: "another kind is not", kind: kind},
-		{name: "a settled thread.create is not", kind: domainoperation.ThreadCreate, fails: true},
+		{name: "a settled thread.create is not", kind: domainoperation.ThreadCreate, settled: true},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := context.Background()
-			repo, db := newRepo(t)
-			agent, err := operation.NewAgentOperations(ctx, db)
-			require.NoError(t, err)
-			started := spec(firstID, "folder-1")
-			started.Kind = tc.kind
-			_, err = repo.Start(ctx, started)
-			require.NoError(t, err)
-			if tc.fails {
-				_, err = repo.Finish(ctx, firstID)
-				require.NoError(t, err)
-			}
-
-			got, err := agent.OpenCreates(ctx)
-
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+type openCreatesCase struct {
+	name    string
+	kind    domainoperation.Kind
+	settled bool
+	want    []string
+}
+
+func (c openCreatesCase) check(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, db := newRepo(t)
+	agent, err := operation.NewAgentOperations(ctx, db)
+	require.NoError(t, err)
+	started := spec(firstID, "folder-1")
+	started.Kind = c.kind
+	_, err = repo.Start(ctx, started)
+	require.NoError(t, err)
+	if c.settled {
+		_, err = repo.Finish(ctx, firstID)
+		require.NoError(t, err)
+	}
+
+	got, err := agent.OpenCreates(ctx)
+
+	require.NoError(t, err)
+	assert.Equal(t, c.want, got)
 }
 
 func TestNewAgentOperationsRefusesClosedDatabase(t *testing.T) {

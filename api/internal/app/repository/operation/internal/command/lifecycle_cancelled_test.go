@@ -10,37 +10,42 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
+const cancelledID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d410"
+
 func TestCancelled(t *testing.T) {
 	t.Parallel()
 
-	const id = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d410"
-	tests := []struct {
-		name     string
-		cancel   bool
-		lookup   string
-		want     bool
-		wantCode problem.Code
-	}{
-		{name: "an open operation is not cancelled", lookup: id},
-		{name: "a cancelled operation is", cancel: true, lookup: id, want: true},
+	tests := []cancelledCase{
+		{name: "an open operation is not cancelled", lookup: cancelledID},
+		{name: "a cancelled operation is", cancel: true, lookup: cancelledID, want: true},
 		{name: "an unknown operation is refused", lookup: otherID, wantCode: problem.NotFound},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			ops, _ := newOps(t)
-			clock := newClock()
-			mustStart(t, ops, clock, testSpec(id))
-			if tc.cancel {
-				_, err := Cancel(context.Background(), ops, clock, id)
-				require.NoError(t, err)
-			}
-
-			got, err := Cancelled(context.Background(), ops, tc.lookup)
-
-			assert.Equal(t, tc.wantCode, codeOf(err))
-			assert.Equal(t, tc.want, got)
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+type cancelledCase struct {
+	name     string
+	cancel   bool
+	lookup   string
+	want     bool
+	wantCode problem.Code
+}
+
+func (c cancelledCase) check(t *testing.T) {
+	t.Parallel()
+
+	ops, _ := newOps(t)
+	clock := newClock()
+	mustStart(t, ops, clock, testSpec(cancelledID))
+	if c.cancel {
+		_, err := Cancel(context.Background(), ops, clock, cancelledID)
+		require.NoError(t, err)
+	}
+
+	got, err := Cancelled(context.Background(), ops, c.lookup)
+
+	assert.Equal(t, c.wantCode, codeOf(err))
+	assert.Equal(t, c.want, got)
 }

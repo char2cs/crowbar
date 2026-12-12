@@ -71,115 +71,112 @@ func TestExtensionOperationsStartRefusesTheSameWorkTwice(t *testing.T) {
 func TestExtensionOperationsLease(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name string
-		act  func(ctx context.Context, extension *operation.ExtensionOperations, id string) error
-		want string
-	}{
-		{
-			name: "renew pushes the lease out",
-			act: func(ctx context.Context, extension *operation.ExtensionOperations, id string) error {
-				return extension.Renew(ctx, id)
-			},
-			want: "",
-		},
-		{
-			name: "save-state keeps what a retry needs",
-			act: func(ctx context.Context, extension *operation.ExtensionOperations, id string) error {
-				return extension.SaveState(ctx, id, json.RawMessage(`{"branch":"feat-x"}`))
-			},
-			want: `{"branch":"feat-x"}`,
-		},
+	tests := []extensionLeaseCase{
+		{name: "renew keeps it running", act: "renew"},
+		{name: "save-state keeps what a retry needs", act: "save", wantRetry: `{"branch":"feat-x"}`},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := context.Background()
-			repo, extension, id := startedExtension(t)
-
-			require.NoError(t, tc.act(ctx, extension, id))
-
-			held, err := repo.Get(ctx, id)
-			require.NoError(t, err)
-			assert.Equal(t, domainoperation.Running, held.State)
-			assert.Equal(t, tc.want, string(held.RetryState))
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+type extensionLeaseCase struct {
+	name      string
+	act       string
+	wantRetry string
+}
+
+func (c extensionLeaseCase) check(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, extension, id := startedExtension(t)
+
+	switch c.act {
+	case "renew":
+		require.NoError(t, extension.Renew(ctx, id))
+	case "save":
+		require.NoError(t, extension.SaveState(ctx, id, json.RawMessage(c.wantRetry)))
+	}
+
+	held, err := repo.Get(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, domainoperation.Running, held.State)
+	assert.Equal(t, c.wantRetry, string(held.RetryState))
 }
 
 func TestExtensionOperationsCancelled(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name   string
-		cancel bool
-		want   bool
-	}{
+	tests := []extensionCancelledCase{
 		{name: "a running operation is not cancelled"},
 		{name: "a cancelled operation is", cancel: true, want: true},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := context.Background()
-			repo, extension, id := startedExtension(t)
-			if tc.cancel {
-				_, err := repo.Cancel(ctx, id)
-				require.NoError(t, err)
-			}
-
-			got, err := extension.Cancelled(ctx, id)
-
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+type extensionCancelledCase struct {
+	name   string
+	cancel bool
+	want   bool
+}
+
+func (c extensionCancelledCase) check(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, extension, id := startedExtension(t)
+	if c.cancel {
+		_, err := repo.Cancel(ctx, id)
+		require.NoError(t, err)
+	}
+
+	got, err := extension.Cancelled(ctx, id)
+
+	require.NoError(t, err)
+	assert.Equal(t, c.want, got)
 }
 
 func TestExtensionOperationsFinish(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name      string
-		finish    func(ctx context.Context, extension *operation.ExtensionOperations, id string) error
-		wantState domainoperation.State
-		wantError string
-	}{
-		{
-			name: "succeed settles it",
-			finish: func(ctx context.Context, extension *operation.ExtensionOperations, id string) error {
-				return extension.Succeed(ctx, id, "Worktree ready")
-			},
-			wantState: domainoperation.Succeeded,
-		},
-		{
-			name: "fail records the reason",
-			finish: func(ctx context.Context, extension *operation.ExtensionOperations, id string) error {
-				return extension.Fail(ctx, id, "git is off")
-			},
-			wantState: domainoperation.Failed,
-			wantError: "git is off",
-		},
+	tests := []extensionFinishCase{
+		{name: "succeed settles it", act: "succeed", wantState: domainoperation.Succeeded},
+		{name: "fail records the reason", act: "fail", wantState: domainoperation.Failed, wantError: "git is off"},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+		t.Run(tc.name, tc.check)
+	}
+}
 
-			ctx := context.Background()
-			repo, extension, id := startedExtension(t)
+type extensionFinishCase struct {
+	name      string
+	act       string
+	wantState domainoperation.State
+	wantError string
+}
 
-			require.NoError(t, tc.finish(ctx, extension, id))
+func (c extensionFinishCase) check(t *testing.T) {
+	t.Parallel()
 
-			held, err := repo.Get(ctx, id)
-			require.NoError(t, err)
-			assert.Equal(t, tc.wantState, held.State)
-			if tc.wantError != "" {
-				require.NotNil(t, held.Error)
-				assert.Equal(t, tc.wantError, held.Error.Message)
-			}
-		})
+	ctx := context.Background()
+	repo, extension, id := startedExtension(t)
+
+	switch c.act {
+	case "succeed":
+		require.NoError(t, extension.Succeed(ctx, id, "Worktree ready"))
+	case "fail":
+		require.NoError(t, extension.Fail(ctx, id, c.wantError))
+	}
+
+	held, err := repo.Get(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, c.wantState, held.State)
+	if c.wantError != "" {
+		require.NotNil(t, held.Error)
+		assert.Equal(t, c.wantError, held.Error.Message)
 	}
 }
 
