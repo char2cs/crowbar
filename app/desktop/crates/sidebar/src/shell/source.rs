@@ -9,6 +9,7 @@ use crate::shell::listing::FolderSource;
 use crate::shell::search::SearchSource;
 use crate::shell::switcher::ActiveSpace;
 use crate::shell::switcher::CurrentChat;
+use crate::shell::switcher::ExtensionPanels;
 use crate::shell::switcher::HostSpaces;
 use crate::shell::switcher::PaneFocus;
 use crate::shell::switcher::Requests;
@@ -22,6 +23,7 @@ pub trait Source:
     + Requests
     + PaneFocus
     + CurrentChat
+    + ExtensionPanels
     + RowActions
     + SpaceActions
     + FilesSource
@@ -41,10 +43,10 @@ impl<T> Source for T where
         + Requests
         + PaneFocus
         + CurrentChat
+        + ExtensionPanels
         + RowActions
         + SpaceActions
         + FilesSource
-        + FileTreeViewSource
         + FileTreeViewSource
         + FolderSource
         + FileAccess

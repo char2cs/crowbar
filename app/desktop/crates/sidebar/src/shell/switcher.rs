@@ -1,4 +1,5 @@
 mod active_space;
+mod extension_panels;
 mod host_spaces;
 mod overview_gesture;
 mod pane_focus;
@@ -12,6 +13,9 @@ mod space_list;
 mod space_swipe;
 
 pub use active_space::ActiveSpace;
+pub use extension_panels::ExtensionPanels;
+pub use extension_panels::panel_context::PanelContext;
+pub use extension_panels::panel_entry::PanelEntry;
 pub use host_spaces::HostSpaces;
 pub use overview_gesture::OverviewGesture;
 pub use overview_gesture::overview_stance::OverviewStance;

@@ -1,0 +1,233 @@
+use std::collections::BTreeMap;
+
+use layout::{Layout, PaneInstance};
+use protocol::{PaneId, PaneState, PaneTypeId, Params};
+
+use crate::catalog::{Multiplicity, PaneKind, PaneLifecycle, PaneType};
+use crate::error::Result;
+use crate::pane_host::PaneHost;
+use crate::pane_host::reconcile::VisiblePane;
+
+const THREAD_ID: &str = "threadId";
+const FOLDER_ID: &str = "folderId";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SidebarPanel {
+    pub extension: String,
+    pub panel: String,
+    pub entry: String,
+    pub thread_id: Option<String>,
+    pub folder_id: Option<String>,
+}
+
+impl SidebarPanel {
+    pub(crate) fn pane_id(&self) -> Result<PaneId> {
+        Ok(PaneId::new(format!(
+            "sidebar:{}.{}",
+            self.extension, self.panel
+        ))?)
+    }
+
+    fn pane_type(&self) -> Result<PaneType> {
+        Ok(PaneType {
+            id: PaneTypeId::new(format!("ext.{}.{}", self.extension, self.panel))?,
+            title: self.panel.clone(),
+            entry: self.entry.clone(),
+            kind: PaneKind::Web,
+            lifecycle: PaneLifecycle::Parkable,
+            multiplicity: Multiplicity::Single,
+        })
+    }
+
+    fn params(&self) -> Result<Params> {
+        let context = [(THREAD_ID, &self.thread_id), (FOLDER_ID, &self.folder_id)];
+        let mut params = Params::default();
+        for (key, value) in context.into_iter().filter_map(held) {
+            params = params.with(key, value)?;
+        }
+        Ok(params)
+    }
+
+    fn instance(&self) -> Result<PaneInstance> {
+        Ok(PaneInstance {
+            pane_id: self.pane_id()?,
+            type_id: self.pane_type()?.id,
+            params: self.params()?,
+            state: PaneState::default(),
+        })
+    }
+}
+
+fn held<'a>((key, value): (&'static str, &'a Option<String>)) -> Option<(&'static str, &'a str)> {
+    value.as_deref().map(|value| (key, value))
+}
+
+pub(crate) fn instance_of<'a>(
+    panels: &'a BTreeMap<PaneId, PaneInstance>,
+    layout: &'a Layout,
+    pane: &PaneId,
+) -> Option<&'a PaneInstance> {
+    panels.get(pane).or_else(|| layout.pane(pane))
+}
+
+impl PaneHost {
+    pub(crate) fn host_panels(
+        &mut self,
+        visible: &[VisiblePane],
+    ) -> Result<()> {
+        self.panels.clear();
+        visible
+            .iter()
+            .filter_map(|shown| shown.panel.as_ref())
+            .try_for_each(|panel| self.host_panel(panel))
+    }
+
+    fn host_panel(
+        &mut self,
+        panel: &SidebarPanel,
+    ) -> Result<()> {
+        let pane_type = panel.pane_type()?;
+        if self.registry.get(&pane_type.id) != Some(&pane_type) {
+            self.registry.unregister(&pane_type.id);
+            self.registry.register(pane_type)?;
+        }
+        let instance = panel.instance()?;
+        self.panels.insert(instance.pane_id.clone(), instance);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use protocol::Lifecycle;
+    use webview::Call;
+
+    use super::*;
+    use crate::pane_host::reconcile::PaneDisplay;
+    use crate::test_support::{fixture, last_lifecycle, lifecycle_events, register};
+
+    const PANE: &str = "sidebar:git.changes";
+    const TYPE: &str = "ext.git.changes";
+
+    fn changes(
+        thread: Option<&str>,
+        folder: Option<&str>,
+    ) -> SidebarPanel {
+        SidebarPanel {
+            extension: "git".into(),
+            panel: "changes".into(),
+            entry: "ui/changes.html".into(),
+            thread_id: thread.map(Into::into),
+            folder_id: folder.map(Into::into),
+        }
+    }
+
+    fn context_of(mock: &webview::MockPlatform) -> (Option<String>, Option<String>) {
+        let (_, params) = last_lifecycle(mock).unwrap();
+        let held = |key| params.get(key).map(str::to_owned);
+        (held("threadId"), held("folderId"))
+    }
+
+    type Context = (Option<String>, Option<String>);
+
+    struct Case {
+        name: &'static str,
+        syncs: Vec<Option<SidebarPanel>>,
+        context: Option<Context>,
+        views: usize,
+        lifecycles: usize,
+    }
+
+    fn held(
+        thread: &str,
+        folder: Option<&str>,
+    ) -> Context {
+        (Some(thread.into()), folder.map(Into::into))
+    }
+
+    fn cases() -> Vec<Case> {
+        vec![
+            Case {
+                name: "mounts with the context",
+                syncs: vec![Some(changes(Some("t1"), Some("f1")))],
+                context: Some(held("t1", Some("f1"))),
+                views: 1,
+                lifecycles: 1,
+            },
+            Case {
+                name: "a new context reaches the page",
+                syncs: vec![
+                    Some(changes(Some("t1"), None)),
+                    Some(changes(Some("t2"), Some("f2"))),
+                ],
+                context: Some(held("t2", Some("f2"))),
+                views: 1,
+                lifecycles: 2,
+            },
+            Case {
+                name: "an unchanged context sends nothing",
+                syncs: vec![
+                    Some(changes(Some("t1"), None)),
+                    Some(changes(Some("t1"), None)),
+                ],
+                context: Some(held("t1", None)),
+                views: 1,
+                lifecycles: 1,
+            },
+            Case {
+                name: "an unlisted panel is destroyed",
+                syncs: vec![Some(changes(None, None)), None],
+                context: None,
+                views: 0,
+                lifecycles: 2,
+            },
+        ]
+    }
+
+    fn play(syncs: Vec<Option<SidebarPanel>>) -> crate::test_support::Fixture {
+        let mut f = fixture();
+        let mut syncs = syncs.into_iter();
+        f.sync_panel(syncs.next().flatten());
+        register(&mut f, PANE, TYPE);
+        for panel in syncs {
+            f.sync_panel(panel);
+        }
+        f
+    }
+
+    #[test]
+    fn a_sidebar_panel_is_hosted_by_the_pane_host_while_it_is_visible() {
+        for case in cases() {
+            let f = play(case.syncs);
+            assert_eq!(f.host.web_view_count(), case.views, "{}", case.name);
+            assert_eq!(
+                lifecycle_events(&f.mock).len(),
+                case.lifecycles,
+                "{}",
+                case.name
+            );
+            let seen = case.context.as_ref().map(|_| context_of(&f.mock));
+            assert_eq!(seen, case.context, "{}", case.name);
+        }
+    }
+
+    #[test]
+    fn a_panel_opens_at_its_extension_route_in_the_web_display() {
+        let mut f = fixture();
+        f.sync_panel(Some(changes(None, None)));
+        let navigated = f.mock.calls().into_iter().find_map(|call| match call {
+            Call::Navigate { url, .. } => Some(url),
+            _ => None,
+        });
+        assert_eq!(
+            navigated.as_deref(),
+            Some("crowbar://local/panes/ext/git/ui/changes.html?g=1")
+        );
+        register(&mut f, PANE, TYPE);
+        assert_eq!(last_lifecycle(&f.mock).unwrap().0, Lifecycle::Mount);
+        assert_eq!(
+            f.host.display(&PaneId::new(PANE).unwrap()),
+            PaneDisplay::Web
+        );
+    }
+}
