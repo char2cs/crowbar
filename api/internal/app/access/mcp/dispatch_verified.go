@@ -1,7 +1,5 @@
 package mcp
 
-type DispatchVerified struct {
-	ThreadID   string
-	SpaceID    string
-	ProviderID string
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type DispatchVerified = domain.AgentCaller

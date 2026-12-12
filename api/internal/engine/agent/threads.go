@@ -3,10 +3,13 @@ package agent
 import (
 	"cmp"
 	"context"
+	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Threads struct {
@@ -15,9 +18,11 @@ type Threads struct {
 	request *lifecycle.MoveRequest
 	cancel  *lifecycle.MoveCancel
 	live    liveStages
+	offset  port.ThreadOffset
 }
 
 func newThreads(
+	ports Ports,
 	stage *stages,
 ) *Threads {
 	return &Threads{
@@ -26,6 +31,7 @@ func newThreads(
 		request: stage.moves.request,
 		cancel:  stage.moves.cancel,
 		live:    stage.live,
+		offset:  ports.ThreadOffset,
 	}
 }
 
@@ -186,4 +192,39 @@ func (t *Threads) SetSelection(
 	effort string,
 ) error {
 	return t.thread.SetSelection(ctx, id, model, effort)
+}
+
+func (t *Threads) IsWorking(
+	id domain.ThreadID,
+) bool {
+	return t.live.running.Is(id.String())
+}
+
+func (t *Threads) Cwd(
+	ctx context.Context,
+	id string,
+) (
+	string,
+	error,
+) {
+	return threadLookup{records: t.records}.Cwd(ctx, id)
+}
+
+func (t *Threads) Snapshot(
+	ctx context.Context,
+	space string,
+) (
+	threads []Thread,
+	offset int64,
+	err error,
+) {
+	offset, err = t.offset.Offset(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("agent: snapshot of %s: offset: %w", space, err)
+	}
+	threads, err = t.records.ListBySpace(ctx, space)
+	if err != nil {
+		return nil, 0, fmt.Errorf("agent: snapshot of %s: %w", space, err)
+	}
+	return threads, offset, nil
 }

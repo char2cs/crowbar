@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/hook"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -17,6 +19,11 @@ import (
 )
 
 const mcpServer = "crw"
+
+var (
+	_ mcp.DispatchRunners = (*agent.Runners)(nil)
+	_ hook.Runners        = (*agent.Runners)(nil)
+)
 
 func (w world) injectedRunnerToken(
 	t *testing.T,

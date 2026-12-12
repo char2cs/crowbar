@@ -2,6 +2,7 @@ package agent_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,10 +10,13 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
+
+var errNotOwned = errors.New("fake: the extension owns no such folder")
 
 type fakeScreen struct {
 	state model.ScreenState
@@ -513,4 +517,73 @@ func (m *memoryTelemetry) FindAll(
 		rows = append(rows, row)
 	}
 	return rows, nil
+}
+
+type fakeThreadFolders struct {
+	at map[domain.ThreadID]string
+	in map[folder.Key][]domain.ThreadID
+}
+
+func (f *fakeThreadFolders) FolderOf(
+	_ context.Context,
+	id domain.ThreadID,
+) (
+	string,
+	error,
+) {
+	return f.at[id], nil
+}
+
+func (f *fakeThreadFolders) ThreadsIn(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	key folder.Key,
+) (
+	[]domain.ThreadID,
+	error,
+) {
+	return f.in[key], nil
+}
+
+type fakeOwnedFolders struct {
+	ids  map[folder.Key]string
+	keys map[string]folder.Key
+}
+
+func (f *fakeOwnedFolders) FolderID(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	key folder.Key,
+) (
+	string,
+	error,
+) {
+	id, ok := f.ids[key]
+	if !ok {
+		return "", errNotOwned
+	}
+	return id, nil
+}
+
+func (f *fakeOwnedFolders) KeyOf(
+	_ context.Context,
+	id string,
+) (
+	folder.Key,
+	error,
+) {
+	return f.keys[id], nil
+}
+
+type fakeOffset int64
+
+func (f fakeOffset) Offset(
+	context.Context,
+) (
+	int64,
+	error,
+) {
+	return int64(f), nil
 }

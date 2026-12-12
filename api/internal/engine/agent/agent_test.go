@@ -34,6 +34,7 @@ const (
 	targetKey = "f2"
 	targetDir = "/space/wt2"
 	requestID = "req-1"
+	offsetSeq = 7
 	claude    = "claude"
 
 	rootImport = "github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -345,7 +346,8 @@ type world struct {
 	letters     *fakeDeadLetters
 	telemetry   *memoryTelemetry
 	operations  *fakeOperations
-	working     chan agent.WorkingChange
+	threadsAt   *fakeThreadFolders
+	owned       *fakeOwnedFolders
 }
 
 func newWorld(
@@ -377,7 +379,8 @@ func newWorld(
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
 		operations:  &fakeOperations{},
-		working:     make(chan agent.WorkingChange, 8),
+		threadsAt:   &fakeThreadFolders{},
+		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
 		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
 	}
@@ -396,7 +399,9 @@ func newWorld(
 		LedgerWindow:        fakeLedgerWindow{},
 		LedgerDeadLetters:   w.letters,
 		LedgerFeed:          w.ledger,
-		AgentWorking:        w.recordWorking,
+		ThreadFolders:       w.threadsAt,
+		OwnedFolders:        w.owned,
+		ThreadOffset:        fakeOffset(offsetSeq),
 		Operations:          w.operations,
 		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
@@ -425,13 +430,6 @@ func newWorld(
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = w.agent.Shutdown(context.WithoutCancel(t.Context())) })
 	return w
-}
-
-func (w world) recordWorking(
-	_ context.Context,
-	change agent.WorkingChange,
-) {
-	w.working <- change
 }
 
 func (w world) create(

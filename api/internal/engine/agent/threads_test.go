@@ -7,12 +7,20 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+var (
+	_ folder.Working        = (*agent.Threads)(nil)
+	_ structure.ReadThreads = (*agent.Threads)(nil)
+	_ lsp.Threads           = (*agent.Threads)(nil)
 )
 
 func (w world) requestMove(
@@ -327,4 +335,39 @@ func TestThreadsSetSurface_WithoutALiveRunnerAnswersNoSession(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, got)
+}
+
+func TestThreadsIsWorking_IsFalseForAThreadNoTurnRuns(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	assert.False(t, w.agent.Threads().IsWorking("t1"))
+	assert.False(t, w.agent.Threads().IsWorking("unknown"))
+}
+
+func TestThreadsCwd_IsTheDirectoryTheThreadWorksIn(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	cwd, err := w.agent.Threads().Cwd(t.Context(), "t1")
+	_, missing := w.agent.Threads().Cwd(t.Context(), "nope")
+
+	require.NoError(t, err)
+	assert.Equal(t, folderDir, cwd)
+	require.Error(t, missing)
+}
+
+func TestThreadsSnapshot_ListsTheThreadsOfOneSpaceWithTheOffsetOfTheirStream(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+
+	threads, offset, err := w.agent.Threads().Snapshot(t.Context(), spaceID)
+	other, _, otherErr := w.agent.Threads().Snapshot(t.Context(), "other")
+
+	require.NoError(t, err)
+	require.NoError(t, otherErr)
+	assert.Len(t, threads, 2)
+	assert.Equal(t, int64(offsetSeq), offset)
+	assert.Empty(t, other)
 }

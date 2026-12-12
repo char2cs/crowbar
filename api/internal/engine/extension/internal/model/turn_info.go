@@ -1,7 +1,5 @@
 package model
 
-type TurnInfo struct {
-	ID     string
-	Status TurnStatus
-	Text   string
-}
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type TurnInfo = folder.TurnInfo

@@ -1,6 +1,5 @@
 package mcp
 
-type CoreChatTurn struct {
-	Speaker string
-	Body    string
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type CoreChatTurn = domain.ChatTurn

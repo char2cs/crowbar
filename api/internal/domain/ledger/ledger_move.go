@@ -40,10 +40,14 @@ func (s *State) applyMove(r Row) {
 	}
 	if isMoveOpen(body.Phase) {
 		s.moves.pending = &body
+		s.moves.failed = nil
 		return
 	}
 	if s.moves.pending != nil && s.moves.pending.RequestID == body.RequestID {
 		s.moves.pending = nil
+	}
+	if body.Phase == MoveFailed {
+		s.moves.failed = &body
 	}
 	if body.Phase != MoveDone {
 		return
@@ -74,6 +78,16 @@ func (s State) PendingMove() (
 		return Move{}, false
 	}
 	return *s.moves.pending, true
+}
+
+func (s State) FailedMove() (
+	Move,
+	bool,
+) {
+	if s.moves.failed == nil {
+		return Move{}, false
+	}
+	return *s.moves.failed, true
 }
 
 func (s State) MoveReady() (

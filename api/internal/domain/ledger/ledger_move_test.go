@@ -131,3 +131,20 @@ func withSeq(
 	r.ChatID, r.Seq = "c1", seq
 	return r
 }
+
+func TestMove_FailedKeepsItsReasonUntilTheNextRequest(t *testing.T) {
+	st := ledger.Fold("c1", sequenced(t,
+		moveRow(t, ledger.Move{Phase: ledger.MoveRequested, RequestID: "m1", To: "ws-b", Prepare: "cut", Owner: "owner", PrepareValues: `{"a":1}`}),
+		moveRow(t, ledger.Move{Phase: ledger.MoveFailed, RequestID: "m1", To: "ws-b", Reason: "boom"}),
+	))
+
+	failed, ok := st.FailedMove()
+	require.True(t, ok)
+	assert.Equal(t, "boom", failed.Reason)
+	_, pending := st.PendingMove()
+	assert.False(t, pending)
+
+	st.Apply(withSeq(moveRow(t, ledger.Move{Phase: ledger.MoveRequested, RequestID: "m2", To: "ws-c"}), 9))
+	_, ok = st.FailedMove()
+	assert.False(t, ok)
+}

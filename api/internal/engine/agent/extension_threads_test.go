@@ -1,0 +1,223 @@
+package agent_test
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+)
+
+const (
+	owner      = domain.ExtensionID("owner")
+	ownedKey   = folder.Key("repo")
+	branchKey  = folder.Key("branch")
+	prepareFor = "cut"
+)
+
+var (
+	_ port.ThreadReader  = (*agent.ExtensionThreads)(nil)
+	_ port.ThreadCreator = (*agent.ExtensionThreads)(nil)
+	_ port.ThreadPoster  = (*agent.ExtensionThreads)(nil)
+	_ port.ThreadMover   = (*agent.ExtensionThreads)(nil)
+	_ port.ThreadDeleter = (*agent.ExtensionThreads)(nil)
+)
+
+func (w world) ownedFolders() {
+	w.owned.ids = map[folder.Key]string{ownedKey: folderKey, branchKey: targetKey}
+	w.owned.keys = map[string]folder.Key{targetKey: branchKey}
+}
+
+func (w world) busy(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), id, started)
+	require.NoError(t, err)
+}
+
+func TestExtensionThreadsCreate_StartsAReadyThreadInTheOwnedFolder(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	spec := folder.ThreadSpec{SpaceID: spaceID, Folder: ownedKey, Provider: claude}
+
+	id, err := w.agent.ExtensionThreads().Create(t.Context(), owner, spec)
+
+	require.NoError(t, err)
+	record, err := w.agent.Threads().Get(t.Context(), id.String())
+	require.NoError(t, err)
+	assert.Equal(t, "ready", record.State)
+	assert.Equal(t, claude, record.ProviderID)
+	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, []placed{{thread: id, placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
+}
+
+func TestExtensionThreadsCreate_RefusesAFolderTheExtensionDoesNotOwn(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+
+	_, err := w.agent.ExtensionThreads().Create(t.Context(), owner, folder.ThreadSpec{SpaceID: spaceID, Folder: "elsewhere"})
+
+	require.ErrorIs(t, err, errNotOwned)
+	listed, listErr := w.agent.Threads().List(t.Context(), spaceID)
+	require.NoError(t, listErr)
+	assert.Empty(t, listed)
+}
+
+func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.threadsAt.at = map[domain.ThreadID]string{"t1": folderKey}
+	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", started, ended)
+	require.NoError(t, err)
+	w.requestMove(t, "t1")
+
+	info, err := w.agent.ExtensionThreads().Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, domain.ThreadID("t1"), info.ID)
+	assert.Equal(t, spaceID, info.SpaceID)
+	assert.Equal(t, folderKey, info.FolderID)
+	assert.Equal(t, claude, info.Provider)
+	assert.Equal(t, folder.ThreadPending, info.State)
+	assert.Equal(t, branchKey, info.PendingMove)
+	require.NotNil(t, info.LastTurn)
+	assert.Equal(t, folder.TurnInfo{ID: "T-1", Status: folder.TurnDone}, *info.LastTurn)
+}
+
+func TestExtensionThreadsGet_ReportsAWorkingThreadAsRunning(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	record, err := w.agent.ExtensionThreads().Create(t.Context(), owner, folder.ThreadSpec{SpaceID: spaceID, Folder: ownedKey})
+	require.NoError(t, err)
+	w.busy(t, record.String())
+
+	info, err := w.agent.ExtensionThreads().Get(t.Context(), record)
+
+	require.NoError(t, err)
+	assert.Equal(t, folder.ThreadRunning, info.State)
+	require.NotNil(t, info.LastTurn)
+	assert.Equal(t, folder.TurnRunning, info.LastTurn.Status)
+}
+
+func TestExtensionThreadsGet_ReportsWhyAMoveFailed(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.requestMove(t, "t1")
+	require.NoError(t, w.agent.Threads().FailMove(t.Context(), "t1", requestID, "boom"))
+
+	info, err := w.agent.ExtensionThreads().Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "boom", info.MoveFailed)
+	assert.Empty(t, info.PendingMove)
+}
+
+func TestExtensionThreadsGet_RefusesAThreadThatDoesNotExist(t *testing.T) {
+	w := newWorld(t)
+
+	_, err := w.agent.ExtensionThreads().Get(t.Context(), "nope")
+
+	require.Error(t, err)
+}
+
+func TestExtensionThreadsList_ReadsTheThreadsOfTheFolderAndSkipsGoneOnes(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+	w.threadsAt.in = map[folder.Key][]domain.ThreadID{ownedKey: {"t1", "gone", "t2"}}
+
+	infos, err := w.agent.ExtensionThreads().List(t.Context(), owner, spaceID, ownedKey)
+
+	require.NoError(t, err)
+	require.Len(t, infos, 2)
+	assert.Equal(t, domain.ThreadID("t1"), infos[0].ID)
+	assert.Equal(t, domain.ThreadID("t2"), infos[1].ID)
+}
+
+func TestExtensionThreadsMove_TheMoveAppliesWhenTheThreadIsQuiet(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+
+	err := w.agent.ExtensionThreads().Move(t.Context(), owner, "t1", branchKey, "", nil)
+
+	require.NoError(t, err)
+	record, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, targetDir, record.Cwd)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, pending := state.PendingMove()
+	assert.False(t, pending)
+}
+
+func TestExtensionThreadsMove_AMoveWithAnActionWaitsWithItsOwnerAndValues(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.busy(t, "t1")
+	values := json.RawMessage(`{"branch":"b"}`)
+
+	err := w.agent.ExtensionThreads().Move(t.Context(), owner, "t1", branchKey, prepareFor, values)
+
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	pending, open := state.PendingMove()
+	require.True(t, open)
+	assert.Equal(t, targetKey, pending.To)
+	assert.Equal(t, prepareFor, pending.Prepare)
+	assert.Equal(t, string(values), pending.PrepareValues)
+	assert.Equal(t, owner.String(), pending.Owner)
+}
+
+func TestExtensionThreadsMove_RefusesAFolderTheExtensionDoesNotOwn(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+
+	err := w.agent.ExtensionThreads().Move(t.Context(), owner, "t1", "elsewhere", "", nil)
+
+	require.ErrorIs(t, err, errNotOwned)
+}
+
+func TestExtensionThreadsPost_RefusesAThreadThatDoesNotExist(t *testing.T) {
+	w := newWorld(t)
+
+	err := w.agent.ExtensionThreads().Post(t.Context(), "nope", "hello")
+
+	require.Error(t, err)
+}
+
+func TestExtensionThreadsDelete_RemovesAnIdleThreadAndRefusesAWorkingOne(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "idle")
+	w.create(t, "working")
+	w.busy(t, "working")
+
+	idleErr := w.agent.ExtensionThreads().Delete(t.Context(), "idle")
+	workingErr := w.agent.ExtensionThreads().Delete(t.Context(), "working")
+
+	require.NoError(t, idleErr)
+	require.Error(t, workingErr)
+	_, gone := w.agent.Threads().Get(t.Context(), "idle")
+	require.Error(t, gone)
+	_, kept := w.agent.Threads().Get(t.Context(), "working")
+	require.NoError(t, kept)
+}

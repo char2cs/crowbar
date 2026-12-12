@@ -6,24 +6,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type ledgerSubscriber struct {
 	threads  *snapshot.Threads
 	feed     *snapshot.Feed
 	unviewed *lifecycle.UnviewedEnd
-	working  func(ctx context.Context, change WorkingChange)
+	running  *thread.LiveRunning
 }
 
 func newLedgerSubscriber(
 	stage *stages,
-	working func(ctx context.Context, change WorkingChange),
 ) ledgerSubscriber {
 	return ledgerSubscriber{
 		threads:  stage.snapshot,
 		feed:     stage.feeds.feed,
 		unviewed: stage.unviewed,
-		working:  working,
+		running:  stage.live.running,
 	}
 }
 
@@ -33,15 +33,24 @@ func (s ledgerSubscriber) Changed(
 	state ledger.State,
 ) {
 	ctx := context.Background()
-	flipped, spaceID := s.threads.ApplyLedger(ctx, threadID, snapshot.LedgerChange{
+	s.threads.ApplyLedger(ctx, threadID, snapshot.LedgerChange{
 		Facts: snapshot.FactsOf(state),
 		Moved: movedTurn(rows, state),
 	})
-	if flipped {
-		s.working(ctx, WorkingChange{SpaceID: spaceID, ThreadID: threadID, Working: state.Busy()})
-	}
+	s.track(threadID, state.Busy())
 	s.feed.Appended(threadID, rows)
 	s.unviewed.Changed(threadID, state)
+}
+
+func (s ledgerSubscriber) track(
+	threadID string,
+	busy bool,
+) {
+	if busy {
+		s.running.Begin(threadID)
+		return
+	}
+	s.running.End(threadID)
 }
 
 func movedTurn(
