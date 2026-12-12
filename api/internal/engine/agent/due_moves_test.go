@@ -17,12 +17,11 @@ var _ structure.DueMoves = (*agent.DueMoves)(nil)
 func (w world) requestPreparedMove(
 	t *testing.T,
 	id string,
-	origin string,
 ) {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{
 		Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, Prepare: "git.cut",
-		PrepareOrigin: origin, PrepareValues: `{"a":1}`, Owner: "git",
+		PrepareValues: `{"a":1}`, Owner: "git",
 	})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), id, row)
@@ -30,12 +29,9 @@ func (w world) requestPreparedMove(
 }
 
 type findCase struct {
-	name       string
-	origin     string
-	request    string
-	wantOpen   bool
-	wantOrigin domain.Origin
-	wantErr    bool
+	name     string
+	request  string
+	wantOpen bool
 }
 
 func (c findCase) run(
@@ -44,29 +40,25 @@ func (c findCase) run(
 	t.Helper()
 	w := newWorld(t)
 	w.create(t, "t1")
-	w.requestPreparedMove(t, "t1", c.origin)
+	w.requestPreparedMove(t, "t1")
 
 	move, open, err := w.agent.DueMoves().Find(t.Context(), "t1", c.request)
 
-	assert.Equal(t, c.wantErr, err != nil)
+	require.NoError(t, err)
 	assert.Equal(t, c.wantOpen, open)
 	if !c.wantOpen {
 		return
 	}
 	assert.Equal(t, domain.DueMove{
 		Thread: "t1", RequestID: requestID, Target: targetKey, Owner: "git",
-		Origin: c.wantOrigin, Values: `{"a":1}`,
+		Origin: domain.UserOrigin(), Values: `{"a":1}`,
 	}, move)
 }
 
 func TestDueMovesFind(t *testing.T) {
-	agentOrigin, err := domain.NewOrigin(domain.OriginKindAgent, "claude")
-	require.NoError(t, err)
 	tests := []findCase{
-		{"an open move of the user", "", requestID, true, domain.UserOrigin(), false},
-		{"an open move of an agent", "agent:claude", requestID, true, agentOrigin, false},
-		{"another request is not open", "", "other", false, domain.Origin{}, false},
-		{"an unreadable origin is refused", "robot:x", requestID, false, domain.Origin{}, true},
+		{"an open move", requestID, true},
+		{"another request is not open", "other", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
@@ -77,8 +69,8 @@ func TestDueMovesPark_KeepsThePreparedNoteUntilTheFolderIsReady(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	w.create(t, "t2")
-	w.requestPreparedMove(t, "t1", "")
-	w.requestPreparedMove(t, "t2", "")
+	w.requestPreparedMove(t, "t1")
+	w.requestPreparedMove(t, "t2")
 	moves := w.agent.DueMoves()
 
 	before, beforeErr := moves.Waiting(t.Context(), spaceID, targetKey)
@@ -104,7 +96,7 @@ func TestDueMovesPark_KeepsThePreparedNoteUntilTheFolderIsReady(t *testing.T) {
 func TestDueMovesPark_AppliesWithTheNoteOnceTheFolderIsReady(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	w.requestPreparedMove(t, "t1", "")
+	w.requestPreparedMove(t, "t1")
 	require.NoError(t, w.agent.DueMoves().Park(t.Context(), "t1", requestID, "kept"))
 
 	require.NoError(t, w.agent.Threads().ApplyMove(t.Context(), "t1", requestID, "kept"))

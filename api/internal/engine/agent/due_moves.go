@@ -3,15 +3,12 @@ package agent
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
-
-const originSeparator = ":"
 
 type DueMoves struct {
 	ledger  port.Ledger
@@ -159,15 +156,11 @@ func dueMoveOf(
 	due domain.DueMove,
 	err error,
 ) {
-	origin, err := originOf(move.PrepareOrigin)
-	if err != nil {
-		return domain.DueMove{}, err
-	}
 	due = domain.DueMove{
 		Thread:    threadID,
 		RequestID: move.RequestID,
 		Target:    move.To,
-		Origin:    origin,
+		Origin:    domain.UserOrigin(),
 		Values:    move.PrepareValues,
 		Note:      move.Note,
 		Parked:    move.Parked,
@@ -177,17 +170,4 @@ func dueMoveOf(
 	}
 	due.Owner, err = domain.NewExtensionID(move.Owner)
 	return due, err
-}
-
-func originOf(
-	raw string,
-) (
-	domain.Origin,
-	error,
-) {
-	if raw == "" {
-		return domain.UserOrigin(), nil
-	}
-	kind, name, _ := strings.Cut(raw, originSeparator)
-	return domain.NewOrigin(kind, name)
 }
