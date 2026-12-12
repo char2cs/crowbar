@@ -1,14 +1,13 @@
-mod changes;
 mod chats;
 mod create_space;
 mod edit;
 mod explorer;
+mod extension;
 mod held_lists;
 mod message;
 mod scrolls;
 mod virtual_rows;
 
-pub(crate) use changes::{ChangeList, MergeDraft};
 pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, ShownCache, row_menu};
 pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
 pub(crate) use chats::{
@@ -21,6 +20,8 @@ pub(crate) use explorer::FileDragState;
 pub use explorer::FileGlyph;
 pub(crate) use explorer::FileList;
 pub(crate) use explorer::FileSearch;
+pub use extension::PanelHole;
+pub(crate) use extension::{PanelBounds, panel_icons};
 pub(crate) use held_lists::HeldLists;
 pub(crate) use scrolls::Scrolls;
 pub(crate) use virtual_rows::{Extents, VirtualRows};

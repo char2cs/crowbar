@@ -82,7 +82,7 @@ mod tests {
 
     impl<'a> Slid<'a> {
         fn open(cx: &'a mut TestAppContext) -> Self {
-            let (_, sidebar, cx) = open(cx, DemoShell::rich());
+            let (_, sidebar, cx) = open(cx, with_changes_panel(DemoShell::rich()));
             let time = Rc::new(Cell::new(Instant::now()));
             let read = Rc::clone(&time);
             sidebar.update(cx, |this, _| this.clock = Rc::new(move || read.get()));
@@ -230,11 +230,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn in_files_and_changes_modes_only_the_space_name_slides(cx: &mut TestAppContext) {
-        for mode in [Mode::Files, Mode::Changes] {
+    fn in_files_and_panel_modes_only_the_space_name_slides(cx: &mut TestAppContext) {
+        for mode in [Mode::Files, changes_mode()] {
             let mut slid = Slid::open(&mut *cx);
             slid.sidebar
-                .update(slid.cx, |this, cx| this.set_mode(mode, cx));
+                .update(slid.cx, |this, cx| this.set_mode(mode.clone(), cx));
             slid.cx.run_until_parked();
             let bar = slid.left("mode-bar");
             slid.select("website");

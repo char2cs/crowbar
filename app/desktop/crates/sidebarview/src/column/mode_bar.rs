@@ -2,30 +2,54 @@ use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window, div,
 };
-use sidebar::{Focus, Mode};
+use sidebar::{Focus, Mode, PanelEntry};
 use ui::{IconName, Surface, TabItem, Tabs};
 
 use crate::column::label_visibility::LabelVisibility;
+use crate::panels::panel_icons;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{SPACE_MD, SPACE_SM};
 
+type Current<'a> = (&'a Mode, Focus, &'a [PanelEntry]);
+
+fn look(
+    mode: &Mode,
+    panels: &[PanelEntry],
+) -> (IconName, IconName, String) {
+    match mode {
+        Mode::Chats => (
+            IconName::ChatsCircle,
+            IconName::ChatsCircleFill,
+            "Chats".into(),
+        ),
+        Mode::Files => (
+            IconName::FolderOpen,
+            IconName::FolderOpenFill,
+            "Files".into(),
+        ),
+        Mode::Extension(panel) => {
+            let entry = panels.iter().find(|entry| &entry.panel == panel);
+            let (plain, filled) = panel_icons(entry.map_or("", |entry| entry.icon.as_str()));
+            let title = entry.map_or_else(String::new, |entry| entry.title.clone());
+            (plain, filled, title)
+        },
+    }
+}
+
 fn item(
-    mode: Mode,
+    mode: &Mode,
     labels: LabelVisibility,
-    (shown, focus): (Mode, Focus),
+    current: Current<'_>,
 ) -> TabItem {
-    let (icon, selected, label) = match mode {
-        Mode::Chats => (IconName::ChatsCircle, IconName::ChatsCircleFill, "Chats"),
-        Mode::Files => (IconName::FolderOpen, IconName::FolderOpenFill, "Files"),
-        Mode::Changes => (IconName::GitBranch, IconName::GitBranchFill, "Changes"),
-    };
+    let (shown, focus, panels) = current;
+    let (icon, selected, label) = look(mode, panels);
     let tab = match (labels, mode == shown) {
         (LabelVisibility::All, _) | (LabelVisibility::ActiveOnly, true) => {
             TabItem::icon(icon, selected).with_label(label)
         },
         (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon, selected),
     };
-    if mode.is_available(focus) {
+    if mode.is_available((focus, panels)) {
         return tab;
     }
     tab.disabled()
@@ -35,7 +59,7 @@ fn selector(
     sidebar: Entity<Sidebar>,
     listed: Vec<Mode>,
 ) -> impl Fn(usize, &mut Window, &mut App) + 'static {
-    move |index, window, cx| select(&sidebar, listed.get(index).copied(), window, cx)
+    move |index, window, cx| select(&sidebar, listed.get(index).cloned(), window, cx)
 }
 
 fn select(
@@ -70,16 +94,15 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let focus = self.data.focus();
-        let shown = self.mode.shown(focus);
+        let panels = self.data.extension_panels();
+        let shown = self.shown_mode();
         let labels = LabelVisibility::for_sidebar(width);
-        let listed: Vec<Mode> = Mode::ALL
-            .into_iter()
-            .filter(|mode| mode.is_listed(focus))
-            .collect();
+        let listed = Mode::listed(&panels);
         let selected = listed.iter().position(|mode| *mode == shown).unwrap_or(0);
+        let current = (&shown, focus, panels.as_slice());
         let items = listed
             .iter()
-            .map(|mode| item(*mode, labels, (shown, focus)))
+            .map(|mode| item(mode, labels, current))
             .collect();
         let sidebar = cx.entity();
         let tabs = Tabs::new("sidebar-modes", items, selected)
@@ -110,11 +133,27 @@ mod tests {
     use sidebar::Focus;
 
     #[gpui::test]
-    fn choosing_a_mode_in_a_repository_shows_it(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        sidebar.update(cx, |this, cx| this.set_mode(Mode::Changes, cx));
+    fn choosing_a_panel_the_extension_lists_shows_it(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, with_changes_panel(DemoShell::reference()));
+        sidebar.update(cx, |this, cx| this.set_mode(changes_mode(), cx));
         cx.run_until_parked();
-        assert_eq!(sidebar.read_with(cx, |this, _| this.mode), Mode::Changes);
+        let shown = sidebar.read_with(cx, |this, _| this.shown_mode());
+        assert_eq!(shown, changes_mode());
+    }
+
+    #[gpui::test]
+    fn the_panel_is_one_tab_after_files(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, with_changes_panel(DemoShell::reference()));
+        let listed = sidebar.read_with(cx, |this, _| Mode::listed(&this.data.extension_panels()));
+        assert_eq!(listed, [Mode::Chats, Mode::Files, changes_mode()]);
+    }
+
+    #[gpui::test]
+    fn a_panel_whose_extension_is_off_is_not_chosen(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        sidebar.update(cx, |this, cx| this.set_mode(changes_mode(), cx));
+        let shown = sidebar.read_with(cx, |this, _| this.shown_mode());
+        assert_eq!(shown, Mode::Chats);
     }
 
     #[gpui::test]
@@ -122,7 +161,10 @@ mod tests {
         let data = DemoShell::reference().with_focus(Focus::Nothing);
         let (_, sidebar, cx) = open(cx, data);
         sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
-        assert_eq!(sidebar.read_with(cx, |this, _| this.mode), Mode::Chats);
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.mode.clone()),
+            Mode::Chats
+        );
     }
 
     #[gpui::test]
@@ -143,7 +185,7 @@ mod tests {
             "a clicked row is highlighted while the tree has focus"
         );
         for mode in [Mode::Chats, Mode::Files] {
-            cx.update(|window, cx| select(&sidebar, Some(mode), window, cx));
+            cx.update(|window, cx| select(&sidebar, Some(mode.clone()), window, cx));
             cx.run_until_parked();
         }
         assert!(
@@ -166,17 +208,9 @@ mod tests {
 
     #[test]
     fn the_active_tab_alone_keeps_its_label_in_a_narrow_column() {
-        let focus = Focus::Repository;
-        let active = item(
-            Mode::Files,
-            LabelVisibility::ActiveOnly,
-            (Mode::Files, focus),
-        );
-        let idle = item(
-            Mode::Chats,
-            LabelVisibility::ActiveOnly,
-            (Mode::Files, focus),
-        );
+        let shown = (&Mode::Files, Focus::Repository, [].as_slice());
+        let active = item(&Mode::Files, LabelVisibility::ActiveOnly, shown);
+        let idle = item(&Mode::Chats, LabelVisibility::ActiveOnly, shown);
         assert_ne!(format!("{active:?}"), format!("{idle:?}"));
     }
 }

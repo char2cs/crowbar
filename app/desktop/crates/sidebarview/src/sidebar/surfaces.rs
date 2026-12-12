@@ -18,9 +18,13 @@ impl Sidebar {
         window: &Window,
     ) -> bool {
         let geometry = self.geometry(window);
-        let mode = self.mode.shown(self.data.focus());
-        let files = mode == Mode::Files && !self.is_overview_open();
+        let files = self.shown_mode() == Mode::Files && !self.is_overview_open();
         files && (geometry.is_docked() || geometry.is_drawer())
+    }
+
+    pub(crate) fn shown_mode(&self) -> Mode {
+        let panels = self.data.extension_panels();
+        self.mode.shown((self.data.focus(), &panels))
     }
 
     pub fn dismiss_drawer(
@@ -111,7 +115,7 @@ mod tests {
         for (name, width, mode, wanted) in CASES {
             let (_, sidebar, cx) = open(&mut *cx, DemoShell::reference());
             cx.simulate_resize(size(px(*width), px(800.0)));
-            sidebar.update(cx, |this, cx| this.set_mode(*mode, cx));
+            sidebar.update(cx, |this, cx| this.set_mode(mode.clone(), cx));
             assert_eq!(shown(&sidebar, cx), *wanted, "{name}");
         }
     }

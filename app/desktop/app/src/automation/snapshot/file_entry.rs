@@ -94,6 +94,7 @@ mod tests {
         );
         assert_eq!(listed[0].path, "src/a.rs");
         assert_eq!(FileEntry::listed(Mode::Chats, rows), []);
-        assert_eq!(FileEntry::listed(Mode::Changes, rows), []);
+        let panel = Mode::Extension(sidebar::ExtensionPanel::new("git", "changes"));
+        assert_eq!(FileEntry::listed(panel, rows), []);
     }
 }

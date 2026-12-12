@@ -4,11 +4,11 @@ use std::cell::RefCell;
 use crate::error::Error;
 use crate::shell::{
     ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
-    Expansion, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase,
-    FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget,
-    Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree,
-    Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+    Expansion, ExtensionPanels, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource,
+    Focus, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces,
+    HostState, IconTarget, Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, PanelContext,
+    PanelEntry, Project, ProjectId, ProjectTree, Requests, Row, RowActions, RowId, RowKind,
+    ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
 };
 use crate::test_support::demo_changes;
 
@@ -37,6 +37,8 @@ pub struct DemoShell {
     adding: Vec<String>,
     files: Option<Vec<FileRow>>,
     changed: Option<Vec<ChangedFile>>,
+    panels: Vec<PanelEntry>,
+    panel_context: PanelContext,
 }
 
 impl DemoShell {
@@ -116,7 +118,27 @@ impl DemoShell {
             adding: Vec::new(),
             files: None,
             changed: None,
+            panels: Vec::new(),
+            panel_context: PanelContext::default(),
         }
+    }
+
+    #[must_use]
+    pub fn with_panels(
+        mut self,
+        panels: Vec<PanelEntry>,
+    ) -> Self {
+        self.panels = panels;
+        self
+    }
+
+    #[must_use]
+    pub fn with_panel_context(
+        mut self,
+        context: PanelContext,
+    ) -> Self {
+        self.panel_context = context;
+        self
     }
 
     #[must_use]
@@ -420,6 +442,16 @@ impl ActiveSpace for DemoShell {
 }
 
 impl CurrentChat for DemoShell {}
+
+impl ExtensionPanels for DemoShell {
+    fn extension_panels(&self) -> Vec<PanelEntry> {
+        self.panels.clone()
+    }
+
+    fn panel_context(&self) -> PanelContext {
+        self.panel_context.clone()
+    }
+}
 
 impl PaneFocus for DemoShell {
     fn focus(&self) -> Focus {
