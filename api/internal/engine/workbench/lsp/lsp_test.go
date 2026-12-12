@@ -118,6 +118,8 @@ func TestDiagnostics_EmitSignalsKeyedByCwdAndKeepLatestSnapshot(t *testing.T) {
 	require.Len(t, snapshot, 1)
 	assert.Equal(t, "again", snapshot[0].Message)
 	assert.Empty(t, e.Diagnostics("ghost"))
+	assert.Equal(t, snapshot, e.DiagnosticsSnapshot(cwd))
+	assert.Empty(t, e.DiagnosticsSnapshot("ghost"))
 }
 
 func TestStatus_ReflectsTheServer(t *testing.T) {

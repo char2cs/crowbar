@@ -8,5 +8,6 @@ type Engine interface {
 	Commander
 	Opener
 	Observer
+	Snapshotter
 	Lifecycle
 }

@@ -43,6 +43,12 @@ func spawnProcess(
 func (e *host[S]) Diagnostics(
 	cwd string,
 ) []domlsp.Diagnostic {
+	return e.DiagnosticsSnapshot(cwd)
+}
+
+func (e *host[S]) DiagnosticsSnapshot(
+	cwd string,
+) []domlsp.Diagnostic {
 	return e.diag.DiagnosticsSnapshot(cwd)
 }
 
