@@ -115,6 +115,7 @@ impl Emitter<'_> {
         row.worktree = self.threads;
         row.pending_move = chat.pending_move.as_ref().map(|moved| moved.label.clone());
         self.decorated(&mut row, &[Target::new(TargetKind::Thread, &tree.id)]);
+        row.owner_off = self.off_owner_of(&chat.parent_id);
         row
     }
 

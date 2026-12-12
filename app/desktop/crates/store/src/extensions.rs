@@ -31,6 +31,7 @@ mod reception;
 mod record_view;
 mod registry;
 mod row;
+mod row_actions;
 mod run_state;
 mod safe_mode_view;
 #[cfg(test)]
@@ -61,5 +62,6 @@ pub use modal_decl::ModalDecl;
 pub use new_thread_decl::NewThreadDecl;
 pub use opens_decl::OpensDecl;
 pub use row::Row;
+pub(crate) use row_actions::declared as declared_row_actions;
 pub use run_state::RunState;
 pub use view_decl::ViewDecl;

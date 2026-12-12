@@ -4,6 +4,7 @@ pub(super) mod trailing;
 use gpui::prelude::FluentBuilder;
 use gpui::{Div, FontWeight, InteractiveElement, ParentElement, Styled, div, px};
 use sidebar::{Row, RowKind, Titling};
+use slotview::Tone;
 use ui::Palette;
 
 use crate::panels::chats::parts::row_label::row_input::RowInput;
@@ -12,7 +13,6 @@ use crate::sidebar::{SPACE_XS, TEXT_SMALL};
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;
 const SUBLABEL_LINE: f32 = 13.0;
-// PLATFORM: Chrome places the baseline of these faces about a pixel lower than GPUI does.
 const TITLE_NUDGE: f32 = 1.0;
 const SUBLABEL_NUDGE: f32 = -0.5;
 
@@ -33,6 +33,9 @@ pub(crate) fn label(
         return column.child(input_view(input, (mono, palette)));
     }
     let title = title(row, mono);
+    if !row.subtitle.is_empty() {
+        return column.child(title).child(subtitle(row, mono, palette));
+    }
     if !row.is_two_line() {
         return column.child(title);
     }
@@ -89,6 +92,28 @@ fn title(
     title
 }
 
+fn subtitle(
+    row: &Row,
+    mono: &'static str,
+    palette: &Palette,
+) -> Div {
+    let segments = row.subtitle.line(0).unwrap_or_default();
+    let texts = segments.iter().map(|segment| {
+        let text = div()
+            .text_color(segment.tone.color(palette))
+            .child(segment.text.clone());
+        text.when(segment.mono, |text| text.font_family(mono))
+    });
+    div()
+        .flex()
+        .gap(SPACE_XS)
+        .truncate()
+        .text_size(px(SUBLABEL_SIZE))
+        .line_height(px(SUBLABEL_LINE))
+        .text_color(palette.muted_foreground())
+        .children(texts)
+}
+
 fn sublabel(
     row: &Row,
     mono: &'static str,
@@ -96,8 +121,8 @@ fn sublabel(
 ) -> Div {
     let counts = row.workspace.iter().flat_map(|workspace| {
         [
-            (workspace.added, '+', palette.sidebar_count_added()),
-            (workspace.deleted, '-', palette.sidebar_count_deleted()),
+            (workspace.added, '+', Tone::Positive.color(palette)),
+            (workspace.deleted, '-', Tone::Negative.color(palette)),
         ]
     });
     let branch = row
