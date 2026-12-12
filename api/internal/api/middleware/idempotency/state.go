@@ -1,9 +1,11 @@
 package idempotency
 
-type State int
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type State = domain.IdempotencyState
 
 const (
-	Reserved State = iota + 1
-	Pending
-	Completed
+	Reserved  = domain.IdempotencyReserved
+	Pending   = domain.IdempotencyPending
+	Completed = domain.IdempotencyCompleted
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func (s *IdempotencyStore) Reserve(
@@ -12,29 +12,29 @@ func (s *IdempotencyStore) Reserve(
 	client string,
 	key string,
 ) (
-	outcome idempotency.Outcome,
+	outcome domain.IdempotencyOutcome,
 	err error,
 ) {
 	begin, err := s.Begin(ctx, client, key, "")
 	if err != nil {
-		return idempotency.Outcome{}, fmt.Errorf("idempotency: reserve: %w", err)
+		return domain.IdempotencyOutcome{}, fmt.Errorf("idempotency: reserve: %w", err)
 	}
-	return idempotency.Outcome{State: stateOf(begin.State), Result: begin.Result}, nil
+	return domain.IdempotencyOutcome{State: stateOf(begin.State), Result: begin.Result}, nil
 }
 
 func stateOf(
 	state IdempotencyState,
 ) (
-	mapped idempotency.State,
+	mapped domain.IdempotencyState,
 ) {
 	switch state {
 	case IdempotencyCompleted:
-		return idempotency.Completed
+		return domain.IdempotencyCompleted
 	case IdempotencyPending:
-		return idempotency.Pending
+		return domain.IdempotencyPending
 	case IdempotencyReserved:
-		return idempotency.Reserved
+		return domain.IdempotencyReserved
 	default:
-		return idempotency.Reserved
+		return domain.IdempotencyReserved
 	}
 }

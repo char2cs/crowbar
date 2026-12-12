@@ -192,10 +192,10 @@ func (b *Bus) DeadLetterCount(
 func (b *Bus) Head(
 	ctx context.Context,
 ) (
-	heads map[string]int64,
+	heads domain.ReadCursor,
 	err error,
 ) {
-	heads = make(map[string]int64, len(b.sources))
+	heads = make(domain.ReadCursor, len(b.sources))
 	for _, source := range b.sources {
 		heads[source], err = b.log.Head(ctx, source)
 		if err != nil {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
@@ -599,7 +600,7 @@ func TestHeadAndOffsetReportEachSourceLogHead(
 
 	empty, err := b.Head(ctx)
 	require.NoError(t, err)
-	require.Equal(t, map[string]int64{"presence": 0, folderSource: 0, threadSource: 0}, empty)
+	require.Equal(t, domain.ReadCursor{"presence": 0, folderSource: 0, threadSource: 0}, empty)
 
 	publishAll(t, b, "a", "b")
 	require.NoError(t, threads.write(ctx, nil, []byte(threadFactJSON)))
