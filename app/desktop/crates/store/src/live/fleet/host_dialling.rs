@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use daemonapi::{CORE_ORIGIN, Dial, HelloDial, RelayDial};
-use protocol::{DaemonTransport, HostId};
-
+use crate::live::fleet::SlotWiring;
 use crate::live::held::HostSlot;
 use crate::live::held::HostSpec;
+use daemonapi::{CORE_ORIGIN, Dial, HelloDial, RelayDial};
+use protocol::{DaemonTransport, HostId};
 
 pub(crate) type Dialled = (HostSpec, Arc<dyn Dial>);
 
@@ -26,18 +26,24 @@ pub(crate) fn relay_for(
 }
 
 pub(crate) fn slot_for(
-    transport: &Arc<dyn DaemonTransport>,
+    wiring: &SlotWiring<'_>,
     spec: HostSpec,
 ) -> Option<HostSlot> {
     let id = addressable(&spec.id)?;
-    let client = daemonapi::Client::new(Arc::clone(transport), id);
-    Some(HostSlot::new(spec, client))
+    let client = daemonapi::Client::new(Arc::clone(wiring.transport), id.clone());
+    Some(HostSlot::new(
+        spec,
+        client,
+        wiring.extensions.follow(&id, wiring.handle),
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extensions::HostExtensionSet;
     use crate::test_support::FakeDaemon;
+    use tokio::runtime::Handle;
 
     fn spec(id: &str) -> HostSpec {
         HostSpec {
@@ -47,13 +53,20 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_host_the_transport_can_address_gets_a_dial_and_a_slot_and_another_neither() {
+    #[tokio::test]
+    async fn a_host_the_transport_can_address_gets_a_dial_and_a_slot_and_another_neither() {
         let transport: Arc<dyn DaemonTransport> = FakeDaemon::shared();
         assert!(relay_for(&transport, spec("lab")).is_some());
-        assert!(slot_for(&transport, spec("lab")).is_some());
+        let extensions = HostExtensionSet::new(FakeDaemon::shared());
+        let handle = Handle::current();
+        let wiring = SlotWiring {
+            transport: &transport,
+            extensions: &extensions,
+            handle: &handle,
+        };
+        assert!(slot_for(&wiring, spec("lab")).is_some());
         assert!(relay_for(&transport, spec("Bad Id")).is_none());
-        assert!(slot_for(&transport, spec("Bad Id")).is_none());
+        assert!(slot_for(&wiring, spec("Bad Id")).is_none());
         assert!(addressable("lab").is_some());
     }
 

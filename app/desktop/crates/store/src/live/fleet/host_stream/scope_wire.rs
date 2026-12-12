@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use daemonapi::Frame;
 use serde_json::json;
 use tokio::sync::{Notify, mpsc};
 
@@ -8,6 +9,7 @@ use crate::live::panel_loader::{ReloadTarget, changes_reload};
 use crate::live::state::{Hub, State};
 
 const FILES_KIND: &str = "files";
+const SPACE_KIND: &str = "space";
 
 pub(crate) fn followed_scope(
     state: &State,
@@ -22,16 +24,48 @@ pub(crate) fn wanted_scopes(
 ) -> BTreeSet<String> {
     let focused = state.panels.chat.as_deref();
     let watched = state.watched_chats.iter().map(String::as_str);
-    watched
+    let files = watched
         .chain(focused)
-        .filter_map(|chat| scope_of(state, FILES_KIND, (host, chat)))
+        .filter_map(|chat| scope_of(state, FILES_KIND, (host, chat)));
+    files.chain(space_scopes(state, host)).collect()
+}
+
+fn space_scopes(
+    state: &State,
+    host: &str,
+) -> Vec<String> {
+    let slot = state.hosts.iter().find(|slot| slot.spec.id == host);
+    slot.into_iter()
+        .flat_map(|slot| slot.store.projects.values())
+        .map(|space| format!("{SPACE_KIND}:{}", space.id))
         .collect()
 }
 
+pub(crate) fn resubscribe(
+    (hub, host): (&Hub, &str),
+    frame: &Frame,
+    outgoing: &mpsc::UnboundedSender<String>,
+) {
+    let Frame::Closed { scope, .. } = frame else {
+        return;
+    };
+    if is_kind(scope, SPACE_KIND) {
+        hub.edit(|state| state.apply(host, frame.clone()));
+    }
+    send(outgoing, ("sub", scope));
+}
+
 pub(crate) fn is_files(scope: &str) -> bool {
+    is_kind(scope, FILES_KIND)
+}
+
+fn is_kind(
+    scope: &str,
+    wanted: &str,
+) -> bool {
     scope
         .split_once(':')
-        .is_some_and(|(kind, _)| kind == FILES_KIND)
+        .is_some_and(|(kind, _)| kind == wanted)
 }
 
 fn scope_of(
@@ -106,7 +140,11 @@ mod tests {
         state.watched_chats = ["bo".to_owned(), "gone".to_owned()].into();
         assert_eq!(followed_scope(&state, "local").as_deref(), Some("files:hc"));
         let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
-        assert_eq!(wanted, ["files:bo", "files:hc"], "each open chat's files");
+        assert_eq!(
+            wanted,
+            ["files:bo", "files:hc", "space:p"],
+            "each open chat's files and each space's tree"
+        );
         assert!(
             wanted_scopes(&state, "elsewhere").is_empty(),
             "another host's chats"
@@ -129,7 +167,7 @@ mod tests {
         });
         state.panels.follow(Some("hc".into()));
         let wanted: Vec<String> = wanted_scopes(&state, "box").into_iter().collect();
-        assert_eq!(wanted, ["files:hc"]);
+        assert_eq!(wanted, ["files:hc", "space:p"]);
         assert_eq!(wanted_scopes(&state, "local"), BTreeSet::new());
     }
 }

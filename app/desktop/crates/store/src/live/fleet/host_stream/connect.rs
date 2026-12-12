@@ -62,7 +62,7 @@ mod tests {
     use tokio::sync::Notify;
 
     use super::*;
-    use crate::live::held::{HostSlot, HostSpec, LinkState};
+    use crate::live::held::{HostSpec, LinkState};
     use crate::live::state::{Hub, State};
     use crate::test_support::{FakeDaemon, local};
 
@@ -90,7 +90,7 @@ mod tests {
         };
         HostStream {
             hub: Hub::new(
-                State::new(vec![HostSlot::new(spec, client.clone())]),
+                State::new(vec![crate::test_support::slot_on(spec, client.clone())]),
                 Arc::new(|| {}),
             ),
             host: "local".into(),

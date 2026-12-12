@@ -108,11 +108,19 @@ pub(crate) fn state() -> (State, Arc<FakeDaemon>) {
     state_on(spec)
 }
 
+pub(crate) fn slot_on(
+    spec: HostSpec,
+    client: daemonapi::Client,
+) -> HostSlot {
+    let extensions = Arc::new(crate::extensions::HostExtensions::new(client.clone()));
+    HostSlot::new(spec, client, extensions)
+}
+
 pub(crate) fn state_on(spec: HostSpec) -> (State, Arc<FakeDaemon>) {
     let daemon = FakeDaemon::shared();
     let client = daemonapi::Client::new(Arc::<FakeDaemon>::clone(&daemon), local());
     let id = spec.id.clone();
-    let mut state = State::new(vec![HostSlot::new(spec, client)]);
+    let mut state = State::new(vec![slot_on(spec, client)]);
     for frame in frames() {
         state.apply(&id, frame);
     }
