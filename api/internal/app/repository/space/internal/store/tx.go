@@ -34,3 +34,13 @@ func (t Tx) Save(
 	}
 	return nil
 }
+
+func (t Tx) Delete(
+	ctx context.Context,
+	id string,
+) error {
+	if err := t.tx.Delete(ctx, id); err != nil {
+		return fmt.Errorf("space tx: delete %s: %w", id, err)
+	}
+	return nil
+}

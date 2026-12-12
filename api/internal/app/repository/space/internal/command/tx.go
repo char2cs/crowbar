@@ -17,4 +17,8 @@ type Tx interface {
 		ctx context.Context,
 		s space.Space,
 	) error
+	Delete(
+		ctx context.Context,
+		id string,
+	) error
 }

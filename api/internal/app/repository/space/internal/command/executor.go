@@ -167,6 +167,25 @@ func (e *Executor[T]) Reorder(
 	return moved, err
 }
 
+func (e *Executor[T]) Delete(
+	ctx context.Context,
+	id string,
+) error {
+	return e.unit.Atomically(ctx, func(tx T) error {
+		all, err := tx.All(ctx)
+		if err != nil {
+			return fmt.Errorf("space: delete %s: %w", id, err)
+		}
+		if _, err := find(all, id); err != nil {
+			return err
+		}
+		if err := tx.Delete(ctx, id); err != nil {
+			return fmt.Errorf("space: delete %s: %w", id, err)
+		}
+		return nil
+	})
+}
+
 func (e *Executor[T]) edit(
 	ctx context.Context,
 	id string,

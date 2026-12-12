@@ -39,6 +39,14 @@ func (m *memory) Save(
 	return nil
 }
 
+func (m *memory) Delete(
+	_ context.Context,
+	id string,
+) error {
+	m.rows = slices.DeleteFunc(m.rows, func(r space.Space) bool { return r.ID == id })
+	return nil
+}
+
 type unit struct {
 	committed *memory
 }
@@ -190,4 +198,46 @@ func TestIcon_UnknownIDIsNotFound(t *testing.T) {
 	for _, err := range []error{imageErr, emojiErr, clearErr} {
 		assert.Equal(t, problem.NotFound, problem.CodeOf(err))
 	}
+}
+
+func idsOf(
+	rows []space.Space,
+) (
+	ids []string,
+) {
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	return ids
+}
+
+func TestDelete(t *testing.T) {
+	tests := []struct {
+		name string
+		id   string
+		want []string
+		code problem.Code
+	}{
+		{"removes only the named space", "s1", []string{"s2"}, ""},
+		{"an unknown id is not found and removes nothing", "nope", []string{"s1", "s2"}, problem.NotFound},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			exec, mem := newExecutor(space.Space{ID: "s1"}, space.Space{ID: "s2"})
+
+			err := exec.Delete(context.Background(), tc.id)
+
+			assert.Equal(t, tc.code, codeOfOrEmpty(err))
+			assert.Equal(t, tc.want, idsOf(mem.rows))
+		})
+	}
+}
+
+func codeOfOrEmpty(
+	err error,
+) problem.Code {
+	if err == nil {
+		return ""
+	}
+	return problem.CodeOf(err)
 }

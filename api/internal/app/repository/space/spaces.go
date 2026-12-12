@@ -109,3 +109,10 @@ func (r spaces) ClearIcon(
 ) {
 	return r.commands.ClearIcon(ctx, id)
 }
+
+func (r spaces) Delete(
+	ctx context.Context,
+	id string,
+) error {
+	return r.commands.Delete(ctx, id)
+}
