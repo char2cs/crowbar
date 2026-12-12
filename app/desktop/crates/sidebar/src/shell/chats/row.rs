@@ -1,5 +1,5 @@
 use crate::shell::chats::facets::Activity;
-use slotview::{Badge, Subtitle};
+use slotview::{Action, Badge, Subtitle};
 
 use crate::shell::chats::facets::Font;
 use crate::shell::chats::facets::Lock;
@@ -32,9 +32,11 @@ pub struct Row {
     pub operation: Option<Operation>,
     pub subtitle: Subtitle,
     pub badges: Vec<Badge>,
+    pub actions: Vec<Action>,
     pub font: Font,
     pub greyed: bool,
     pub owner: Option<String>,
+    pub owner_off: bool,
 }
 
 impl Row {
@@ -62,9 +64,11 @@ impl Row {
             operation: None,
             subtitle: Subtitle::default(),
             badges: Vec::new(),
+            actions: Vec::new(),
             font: Font::default(),
             greyed: false,
             owner: None,
+            owner_off: false,
         }
     }
 }

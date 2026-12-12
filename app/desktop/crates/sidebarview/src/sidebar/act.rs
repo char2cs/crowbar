@@ -146,6 +146,7 @@ impl Sidebar {
                 .into_iter()
                 .find(|agent| &agent.row == row)
                 .map(|agent| agent.title),
+            space: self.data.active_project(),
         }
     }
 

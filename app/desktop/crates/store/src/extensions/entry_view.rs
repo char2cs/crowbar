@@ -1,5 +1,5 @@
 use serde::Deserialize;
-use slotview::SpaceAction;
+use slotview::{Action, SpaceAction};
 
 use crate::extensions::action_decl::ActionDecl;
 use crate::extensions::command_decl::CommandDecl;
@@ -37,6 +37,16 @@ impl EntryView {
         self.actions
             .iter()
             .filter_map(|action| action.space_item((&self.id, name)))
+            .collect()
+    }
+
+    pub fn row_items(
+        &self,
+        name: &str,
+    ) -> Vec<Action> {
+        self.actions
+            .iter()
+            .filter_map(|action| action.row_item((&self.id, name)))
             .collect()
     }
 

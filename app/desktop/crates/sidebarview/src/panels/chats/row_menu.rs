@@ -1,8 +1,13 @@
-use sidebar::{
-    Command, Intent, Lock, MenuContext, MoveTarget, Question, Row, RowKind, WorkspaceStatus,
-};
+use sidebar::{Command, Intent, Lock, MenuContext, MoveTarget, Question, Row, RowKind};
 
 use crate::overlays::MenuEntry;
+
+const RENAME: &str = "Rename";
+
+mod extension_items;
+mod git_items;
+
+use git_items::{git_entries, with_git};
 
 pub(crate) fn row_menu(
     row: &Row,
@@ -13,77 +18,35 @@ pub(crate) fn row_menu(
         .chain(std::iter::once(folder_entry(row)))
         .chain(move_entries(row, context))
         .collect();
-    with_git(core, git_entries(row))
-}
-
-fn with_git(
-    core: Vec<MenuEntry>,
-    git: Vec<MenuEntry>,
-) -> Vec<MenuEntry> {
-    if core.is_empty() || git.is_empty() {
-        return core.into_iter().chain(git).collect();
-    }
-    core.into_iter()
-        .chain(std::iter::once(MenuEntry::Separator))
-        .chain(git)
-        .collect()
+    let shown = with_git(core, git_entries(row));
+    extension_items::compose(shown, row, context)
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
     if is_locked_branch(row) || has_lead_badge(row) {
         return None;
     }
-    if is_owner_off(row) {
-        return Some(MenuEntry::Unavailable {
-            label: "Rename".into(),
-        });
+    if row.owner_off {
+        return Some(unavailable_rename());
     }
-    let intent = Intent::StartRename(row.id.clone());
-    Some(MenuEntry::action("Rename", intent))
+    Some(MenuEntry::action(
+        RENAME,
+        Intent::StartRename(row.id.clone()),
+    ))
+}
+
+fn unavailable_rename() -> MenuEntry {
+    MenuEntry::Unavailable {
+        label: RENAME.into(),
+    }
 }
 
 fn has_lead_badge(row: &Row) -> bool {
     row.badges.iter().any(|badge| badge.lead)
 }
 
-fn is_owner_off(row: &Row) -> bool {
-    row.owner.is_some() && row.greyed
-}
-
-fn git_entries(row: &Row) -> Vec<MenuEntry> {
-    let is_repo = row.kind == RowKind::RepoHeader;
-    let import = is_repo.then(|| {
-        let intent = Intent::Send(Command::ImportBranches(row.id.clone()));
-        MenuEntry::action("Import branches", intent)
-    });
-    let delete =
-        is_repo.then(|| MenuEntry::action("Delete Repo", Intent::RequestRemoval(row.id.clone())));
-    lock_entry(row)
-        .into_iter()
-        .chain(import)
-        .chain(delete)
-        .collect()
-}
-
 fn is_locked_branch(row: &Row) -> bool {
     row.kind == RowKind::Branch && row.lock == Lock::Locked
-}
-
-fn is_placeholder(row: &Row) -> bool {
-    row.workspace
-        .as_ref()
-        .is_some_and(|workspace| workspace.status == WorkspaceStatus::Placeholder)
-}
-
-fn lock_entry(row: &Row) -> Option<MenuEntry> {
-    if row.kind != RowKind::Branch || is_placeholder(row) {
-        return None;
-    }
-    let id = row.id.clone();
-    Some(match row.lock {
-        Lock::Unlocked => MenuEntry::action("Lock", Intent::Send(Command::Lock(id))),
-        Lock::Locked => MenuEntry::action("Unlock", Intent::Send(Command::Unlock(id))),
-    })
 }
 
 fn folder_entry(row: &Row) -> MenuEntry {
@@ -149,7 +112,8 @@ fn kill_entries(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{RowId, Workspace};
+    use sidebar::{OwnerValues, ProjectId, RowId, Workspace, WorkspaceStatus};
+    use slotview::Action;
     use slotview::{Badge, Tone};
 
     fn labels(entries: &[MenuEntry]) -> Vec<String> {
@@ -200,7 +164,7 @@ mod tests {
         };
         let context = MenuContext {
             targets: vec![target],
-            running: None,
+            ..MenuContext::default()
         };
         (row, context)
     }
@@ -252,7 +216,7 @@ mod tests {
     fn owner_off() -> (Row, MenuContext) {
         let mut row = Row::new("f", RowKind::Folder, 0, "Release");
         row.owner = Some("flows".into());
-        row.greyed = true;
+        row.owner_off = true;
         (row, MenuContext::default())
     }
 
@@ -262,7 +226,51 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    const DECLARED: &str = r#"[
+        {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
+        {"id":"git.sync","placement":"menu","on":"always","label":"Sync","parent":"git.more"},
+        {"id":"git.more","placement":"menu","on":"always","label":"More"},
+        {"id":"git.hover","placement":"hover","on":"always","label":"Hover"}
+    ]"#;
+
+    fn extended(locked_out: Option<&str>) -> (Row, MenuContext) {
+        let (mut row, mut context) = running_chat();
+        context.space = Some(ProjectId::from("p"));
+        row.actions = Action::read_all(DECLARED)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|mut action| {
+                action.enabled = locked_out != Some(action.id.as_str());
+                action.of_extension("git", "Git")
+            })
+            .collect();
+        (row, context)
+    }
+
+    fn extension_items() -> (Row, MenuContext) {
+        extended(None)
+    }
+
+    fn lock_entry_of((row, context): &(Row, MenuContext)) -> Option<MenuEntry> {
+        row_menu(row, context)
+            .into_iter()
+            .find(|entry| labels(std::slice::from_ref(entry)) == ["Lock"])
+    }
+
     const CASES: &[Case] = &[
+        (
+            "extension items follow core after a separator",
+            extension_items,
+            &[
+                "Rename",
+                "New folder",
+                "---",
+                "Kill agent",
+                "---",
+                "Lock",
+                "More",
+            ],
+        ),
         (
             "a repo header keeps git's items after a separator",
             repo,
@@ -336,6 +344,22 @@ mod tests {
         let first = |row: &Row| row_menu(row, &context).remove(0);
         assert!(matches!(first(&off), MenuEntry::Unavailable { .. }));
         assert!(matches!(first(&on), MenuEntry::Action { .. }));
+    }
+
+    #[test]
+    fn running_an_extension_item_plans_its_owner_action_and_a_disabled_one_cannot_run() {
+        let enabled = extended(None);
+        let wanted = Intent::Send(Command::OwnerAction {
+            space: ProjectId::from("p"),
+            folder: Some(enabled.0.id.clone()),
+            extension: "git".into(),
+            action: "git.lock".into(),
+            values: Box::new(OwnerValues::bare()),
+        });
+        let lock = lock_entry_of(&enabled);
+        assert!(matches!(lock, Some(MenuEntry::Action { intent, .. }) if intent == wanted));
+        let disabled = lock_entry_of(&extended(Some("git.lock")));
+        assert!(matches!(disabled, Some(MenuEntry::Unavailable { .. })));
     }
 
     #[test]

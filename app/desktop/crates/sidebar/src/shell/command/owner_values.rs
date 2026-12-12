@@ -8,6 +8,10 @@ pub enum OwnerValues {
 }
 
 impl OwnerValues {
+    pub fn bare() -> Self {
+        Self::Given(Value::Null)
+    }
+
     pub fn asked_by(item: &SpaceAction) -> Self {
         match item.directory_prompt() {
             Some((title, submit)) => Self::Directory {
@@ -41,6 +45,7 @@ mod tests {
         };
         assert_eq!(given.given(), Some(&json!({"path": "/r"})));
         assert_eq!(asking.given(), None);
+        assert_eq!(OwnerValues::bare().given(), Some(&Value::Null));
     }
 
     #[test]
