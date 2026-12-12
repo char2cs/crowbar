@@ -15,11 +15,11 @@ pub(crate) use agent::running;
 pub(crate) use failure_title::failure_title;
 
 use daemonapi::Call;
+use sidebar::RowId;
 
 use crate::live::PendingRow;
 use crate::live::Surface;
 use crate::plan::after::After;
-use crate::plan::removal::Removal;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Plan {
@@ -33,7 +33,7 @@ pub(crate) struct Plan {
     pub(crate) committing: bool,
     pub(crate) marking: Option<sidebar::IconTarget>,
     pub(crate) adding: Option<String>,
-    pub(crate) removal: Option<Removal>,
+    pub(crate) removal: Option<RowId>,
     pub(crate) failure: Option<String>,
     pub(crate) explained: Option<String>,
     pub(crate) alerting: Option<String>,
@@ -85,7 +85,7 @@ impl Plan {
     #[must_use]
     pub(crate) fn removing(
         mut self,
-        removal: Removal,
+        removal: RowId,
     ) -> Self {
         self.removal = Some(removal);
         self

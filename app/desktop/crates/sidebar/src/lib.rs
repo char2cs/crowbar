@@ -37,5 +37,4 @@ pub use tree::{Confirmation, Deadline, RowTree};
 pub use tree::{
     DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,
     RemovalKind, RemovalTarget, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
-    WorkAtRisk,
 };

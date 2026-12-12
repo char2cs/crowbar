@@ -9,7 +9,6 @@ use crate::tree::deletion::confirmation::Confirmation;
 use crate::tree::deletion::removal_kind::RemovalKind;
 use crate::tree::deletion::removal_target::RemovalTarget;
 use crate::tree::deletion::removal_tray::RemovalTray;
-use crate::tree::deletion::work_at_risk::WorkAtRisk;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Removals {
@@ -37,10 +36,7 @@ impl Removals {
         self.tray
             .hold(row.id.clone(), (kind, removal_label(row)), now);
         if kind.needs_confirmation() {
-            self.confirmation = self
-                .tray
-                .get(&row.id)
-                .map(|hold| Confirmation::for_hold(hold, Vec::new()));
+            self.confirmation = self.tray.get(&row.id).map(Confirmation::for_hold);
         }
         true
     }
@@ -54,20 +50,7 @@ impl Removals {
             target: RemovalTarget::Project(project),
             kind: RemovalKind::Project,
             label: label.to_owned(),
-            at_risk: Vec::new(),
         });
-    }
-
-    pub(crate) fn ask_to_discard(
-        &mut self,
-        row: &RowId,
-        at_risk: Vec<WorkAtRisk>,
-    ) {
-        let Some(hold) = self.tray.get(row).cloned() else {
-            return;
-        };
-        self.tray.await_confirmation(row);
-        self.confirmation = Some(Confirmation::for_hold(&hold, at_risk));
     }
 
     pub(crate) fn keep(
@@ -130,29 +113,6 @@ fn removal_label(row: &Row) -> String {
 mod tests {
     use super::*;
 
-    fn chat() -> Row {
-        Row::new("chat", RowKind::Chat, 2, "Untitled")
-    }
-
-    #[test]
-    fn a_refused_delete_asks_again_naming_the_loss() {
-        let mut removals = Removals::default();
-        removals.request(&chat(), Instant::now());
-        let risk = WorkAtRisk {
-            branch: "b".into(),
-            uncommitted_files: 2,
-            unmerged_commits: 0,
-        };
-        removals.ask_to_discard(&chat().id, vec![risk]);
-        let title = removals.confirmation().map(Confirmation::title);
-        assert_eq!(
-            title,
-            Some("Delete chat “Untitled” and lose work?".into()),
-            "second question"
-        );
-        assert!(!removals.tray().is_counting(), "no clock while asking");
-    }
-
     #[test]
     fn a_workspace_is_named_by_its_branch() {
         use crate::shell::Workspace;
@@ -167,12 +127,8 @@ mod tests {
         });
         let mut removals = Removals::default();
         removals.request(&row, Instant::now());
-        removals.ask_to_discard(&row.id, Vec::new());
-        assert_eq!(
-            removals.confirmation().map(Confirmation::title),
-            Some("Delete workspace “ws/dirty”?".into()),
-            "the branch, as develop names it"
-        );
+        let held = removals.tray().get(&row.id).map(|hold| hold.label.as_str());
+        assert_eq!(held, Some("ws/dirty"), "the branch, as develop names it");
     }
 
     #[test]

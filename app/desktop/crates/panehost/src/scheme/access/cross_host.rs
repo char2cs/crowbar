@@ -5,7 +5,7 @@ use crate::scheme::access::page_caller::PageCaller;
 const NO_CONTENT: u16 = 204;
 const PREFLIGHT_METHOD: &str = "OPTIONS";
 const ALLOWED_METHODS: &str = "GET, POST, PUT, PATCH, DELETE";
-const PANE_HEADERS: &str = "content-type, idempotency-key, crowbar-discard-work";
+const PANE_HEADERS: &str = "content-type, idempotency-key";
 const PAGE_ORIGIN: &str = "crowbar://local";
 const PREFLIGHT_MAX_AGE: &str = "600";
 const GRANTS: [&str; 3] = [

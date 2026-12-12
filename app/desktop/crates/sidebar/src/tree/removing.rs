@@ -6,7 +6,6 @@ use crate::shell::RowId;
 use crate::tree::Tree;
 use crate::tree::deletion::Confirmation;
 use crate::tree::deletion::Removals;
-use crate::tree::deletion::WorkAtRisk;
 use crate::tree::editing::Editing;
 
 impl Tree {
@@ -32,15 +31,6 @@ impl Tree {
         label: &str,
     ) {
         self.removals.request_project(project, label);
-    }
-
-    pub fn ask_to_discard(
-        &mut self,
-        row: &RowId,
-        at_risk: Vec<WorkAtRisk>,
-    ) {
-        self.shape.change();
-        self.removals.ask_to_discard(row, at_risk);
     }
 
     pub fn keep(
@@ -92,60 +82,44 @@ mod tests {
         assert_eq!(due, vec![row.id.clone()], "the countdown sends the delete");
     }
 
-    fn risk() -> WorkAtRisk {
-        WorkAtRisk {
-            branch: "feature/x".into(),
-            uncommitted_files: 0,
-            unmerged_commits: 1,
-        }
+    fn repository() -> Row {
+        Row::new("repo", RowKind::RepoHeader, 0, "demo")
     }
 
     #[test]
-    fn a_refusal_over_work_at_risk_asks_again_and_only_that_answer_discards_it() {
-        let (mut tree, row) = (Tree::default(), workspace());
-        sent(&mut tree, &row);
-        tree.ask_to_discard(&row.id, vec![risk()]);
-        let asked = tree.removals().confirmation().cloned();
-        assert_eq!(
-            asked.as_ref().map(Confirmation::title).as_deref(),
-            Some("Delete workspace “feature/x” and lose work?"),
-            "asks again"
-        );
-        assert_eq!(
-            asked.map(|c| c.at_risk),
-            Some(vec![risk()]),
-            "names the work"
-        );
+    fn a_confirmed_repository_removal_hides_the_row_and_sends_one_command() {
+        let (mut tree, row) = (Tree::default(), repository());
+        tree.request_removal(&row, Instant::now());
         let accepted = tree.accept_removal().map(|c| c.command());
-        assert_eq!(
-            accepted,
-            Some(Command::RemoveDiscardingWork(row.id.clone()))
-        );
+        assert_eq!(accepted, Some(Command::CommitRemoval(row.id.clone())));
         assert!(
             tree.visible(&[row]).is_empty(),
             "hidden while it is deleted"
         );
     }
 
-    fn cancel_the_question(
-        tree: &mut Tree,
-        row: &RowId,
-    ) {
-        tree.ask_to_discard(row, vec![risk()]);
+    fn cancelled() -> (Tree, Row) {
+        let mut tree = Tree::default();
+        tree.request_removal(&repository(), Instant::now());
         tree.cancel_removal();
+        (tree, repository())
     }
 
-    type Settle = fn(&mut Tree, &RowId);
+    fn refused() -> (Tree, Row) {
+        let (mut tree, row) = (Tree::default(), workspace());
+        sent(&mut tree, &row);
+        tree.keep(&row.id);
+        (tree, row)
+    }
 
-    const CASES: [(&str, Settle); 2] =
-        [("cancelled", cancel_the_question), ("refused", Tree::keep)];
+    type Settled = (&'static str, fn() -> (Tree, Row));
+
+    const CASES: [Settled; 2] = [("cancelled", cancelled), ("refused", refused)];
 
     #[test]
     fn a_cancelled_question_or_a_refused_delete_shows_the_row_again() {
         for (name, settle) in CASES {
-            let (mut tree, row) = (Tree::default(), workspace());
-            sent(&mut tree, &row);
-            settle(&mut tree, &row.id);
+            let (tree, row) = settle();
             assert!(
                 tree.removals().confirmation().is_none(),
                 "{name}: no question"

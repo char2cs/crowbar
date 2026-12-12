@@ -43,7 +43,10 @@ pub(crate) async fn run(
         (Err(PlanError::HostUnanswered(notice)), _) => {
             host_unanswered::tell(hub, &plan, outcome, notice);
         },
-        (Err(error), Some(removal)) => outcome(removal.refused(&error)),
+        (Err(error), Some(row)) => outcome(Outcome::RemovalRefused {
+            row: row.clone(),
+            reason: error.to_string(),
+        }),
         (Err(reason), None) => fail(hub, &plan, outcome, reason.to_string()),
     }
     if holding {

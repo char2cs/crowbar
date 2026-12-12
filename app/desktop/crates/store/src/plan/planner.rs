@@ -7,7 +7,6 @@ use crate::live::State;
 use crate::live::Surface;
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::plan::removal::Removal;
 use crate::plan::{
     agent as plan_agent, create as plan_create,
     create::{draft as plan_draft, folder as plan_folder, landing, new_chat as plan_new_chat},
@@ -132,10 +131,7 @@ fn edit(
         Command::RenameProject { project, name } => {
             plan_edit::rename_project(state, (project, name))
         },
-        Command::CommitRemoval(row) => plan_edit::remove(state, Removal::KeepWork(row.clone())),
-        Command::RemoveDiscardingWork(row) => {
-            plan_edit::remove(state, Removal::DiscardWork(row.clone()))
-        },
+        Command::CommitRemoval(row) => plan_edit::remove(state, row),
         Command::Retry(row) => plan_edit::retry(state, row.as_str()),
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
         Command::SetRepoIcon { row, icon } => plan_icon::repo((state, files), (row.as_str(), icon)),

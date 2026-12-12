@@ -89,13 +89,6 @@ impl Call {
         self.headers.push(("idempotency-key".into(), key.into()));
         self
     }
-
-    #[must_use]
-    pub fn discarding_work(mut self) -> Self {
-        self.headers
-            .push(("crowbar-discard-work".into(), "true".into()));
-        self
-    }
 }
 
 #[cfg(test)]
@@ -106,14 +99,11 @@ mod tests {
 
     #[test]
     fn verbs_set_the_method_and_builders_add_body_and_headers() {
-        let call = Call::delete("/v1/x")
-            .json(json!({"a": 1}))
-            .idempotent("k")
-            .discarding_work();
+        let call = Call::delete("/v1/x").json(json!({"a": 1})).idempotent("k");
         assert_eq!(call.method, "DELETE");
         assert_eq!(call.path, "/v1/x");
         assert_eq!(call.body, Some(json!({"a": 1})));
-        assert_eq!(call.headers.len(), 2);
+        assert_eq!(call.headers.len(), 1);
         for (call, method) in [
             (Call::get("/"), "GET"),
             (Call::post("/"), "POST"),
