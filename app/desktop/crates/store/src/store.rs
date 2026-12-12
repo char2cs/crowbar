@@ -86,20 +86,7 @@ impl Store {
             signal,
             outcome,
         } = wiring;
-        let (slots, dials): (Vec<_>, Vec<_>) = hosts
-            .into_iter()
-            .filter_map(|(spec, dial)| {
-                slot_for(
-                    &SlotWiring {
-                        transport,
-                        extensions: &desk.extensions,
-                        handle,
-                    },
-                    spec,
-                )
-                .map(|slot| (slot, dial))
-            })
-            .unzip();
+        let (slots, dials) = slots_for(handle, transport, &desk, hosts);
         let followed: Vec<(String, daemonapi::Client)> = slots
             .iter()
             .map(|slot| (slot.spec.id.clone(), slot.client.clone()))
@@ -191,6 +178,25 @@ impl Store {
         self.fleet
             .steer(None, crate::live::StreamControl::FollowScopes);
     }
+}
+
+type Held = (Vec<crate::live::HostSlot>, Vec<Arc<dyn daemonapi::Dial>>);
+
+fn slots_for(
+    handle: &Handle,
+    transport: &Arc<dyn DaemonTransport>,
+    desk: &HostDesk,
+    hosts: Vec<Dialled>,
+) -> Held {
+    let wiring = SlotWiring {
+        transport,
+        extensions: &desk.extensions,
+        handle,
+    };
+    hosts
+        .into_iter()
+        .filter_map(|(spec, dial)| slot_for(&wiring, spec).map(|slot| (slot, dial)))
+        .unzip()
 }
 
 impl Drop for Store {

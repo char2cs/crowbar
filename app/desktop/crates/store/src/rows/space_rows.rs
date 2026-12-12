@@ -201,9 +201,11 @@ mod tests {
     }
 
     fn worktree_and_threads() -> Vec<Frame> {
-        let mut frames = folders();
-        frames.extend(threads());
-        frames
+        folders().into_iter().chain(threads()).collect()
+    }
+
+    fn plus(extra: impl IntoIterator<Item = Frame>) -> Vec<Frame> {
+        worktree_and_threads().into_iter().chain(extra).collect()
     }
 
     fn folders() -> Vec<Frame> {
@@ -270,65 +272,41 @@ mod tests {
     }
 
     fn a_folder_without_its_thread_frames() -> Vec<Frame> {
-        let mut frames = worktree_and_threads();
-        frames.push(tree_row(
+        let folder = tree_row(
             "folder",
             "wt",
             json!({"id": "wt", "spaceId": "p", "parentId": "repo", "forThread": "gone",
                 "style": {"titleFrom": "thread", "label": "feat"},
                 "state": {"kind": "failed", "reason": "no disk"}}),
-        ));
-        frames.push(Frame::Entity {
+        );
+        let thread_gone = Frame::Entity {
             scope: "space:p".into(),
             kind: "thread".into(),
             id: "owner".into(),
             v: 2,
             data: None,
             gone: true,
-        });
-        frames
-    }
-
-    #[test]
-    fn a_folder_without_its_thread_shows_its_failed_state() {
-        let rows = drawn(&held(a_folder_without_its_thread_frames()), "p", &[]);
-        let operation = rows[1].operation.as_ref().map(|op| op.phase.clone());
-        assert_eq!(
-            operation,
-            Some(OperationPhase::Failed {
-                reason: "no disk".into()
-            })
-        );
+        };
+        plus([folder, thread_gone])
     }
 
     fn a_busy_folder_frames() -> Vec<Frame> {
-        let mut frames = worktree_and_threads();
-        frames.push(tree_row(
+        plus([tree_row(
             "folder",
             "wt",
             json!({"id": "wt", "spaceId": "p", "parentId": "repo", "forThread": "owner",
                 "style": {"titleFrom": "label", "label": "feat"},
                 "state": {"kind": "busy", "operation": "op"}}),
-        ));
-        frames
-    }
-
-    #[test]
-    fn a_busy_folder_shows_running() {
-        let rows = drawn(&held(a_busy_folder_frames()), "p", &[]);
-        let phase = rows[1].operation.as_ref().map(|op| op.phase.clone());
-        assert_eq!(phase, Some(OperationPhase::Running));
+        )])
     }
 
     fn a_detached_folder_frames() -> Vec<Frame> {
-        let mut frames = worktree_and_threads();
-        frames.push(tree_row(
+        plus([tree_row(
             "folder",
             "repo",
             json!({"id": "repo", "spaceId": "p", "forThread": "main", "detached": true,
                 "style": {"titleFrom": "label", "label": "crowbar"}}),
-        ));
-        frames
+        )])
     }
 
     fn a_pending_thread_frames() -> Vec<Frame> {
@@ -354,7 +332,19 @@ mod tests {
     }
 
     #[test]
-    fn a_pending_thread_is_provisionally_titled() {
+    fn a_folder_shows_its_state_and_a_pending_thread_its_provisional_title() {
+        let failed = OperationPhase::Failed {
+            reason: "no disk".into(),
+        };
+        let states = [
+            (a_folder_without_its_thread_frames(), failed),
+            (a_busy_folder_frames(), OperationPhase::Running),
+        ];
+        for (frames, phase) in states {
+            let rows = drawn(&held(frames), "p", &[]);
+            let shown = rows[1].operation.as_ref().map(|op| op.phase.clone());
+            assert_eq!(shown, Some(phase));
+        }
         let rows = drawn(&held(a_pending_thread_frames()), "p", &the_pending_thread());
         assert_eq!(rows[0].titling, Titling::Provisional);
     }
@@ -376,9 +366,7 @@ mod tests {
     }
 
     fn another_space_frames() -> Vec<Frame> {
-        let mut frames = worktree_and_threads();
-        frames.push(chat_row("far", json!({"id": "far", "projectId": "q"})));
-        frames
+        plus([chat_row("far", json!({"id": "far", "projectId": "q"}))])
     }
 
     type Scenario = (
@@ -387,10 +375,6 @@ mod tests {
         (&'static str, fn() -> Vec<PendingRow>),
         &'static [Line<'static>],
     );
-
-    fn no_pending() -> Vec<PendingRow> {
-        Vec::new()
-    }
 
     const OWNED: [Line<'static>; 5] = [
         ("main", RowKind::Folder, 0, "crowbar"),
@@ -428,25 +412,25 @@ mod tests {
         (
             "owned folders and their threads draw as one row",
             worktree_and_threads,
-            ("p", no_pending),
+            ("p", Vec::new),
             &OWNED,
         ),
         (
             "a folder without its thread draws from its label",
             a_folder_without_its_thread_frames,
-            ("p", no_pending),
+            ("p", Vec::new),
             &FOLDER_ALONE,
         ),
         (
             "a label-titled folder ignores the thread title",
             a_busy_folder_frames,
-            ("p", no_pending),
+            ("p", Vec::new),
             &LABELLED,
         ),
         (
             "a detached folder is not drawn and its children show at space level",
             a_detached_folder_frames,
-            ("p", no_pending),
+            ("p", Vec::new),
             &DETACHED,
         ),
         (
@@ -458,7 +442,7 @@ mod tests {
         (
             "another space has its own rows",
             another_space_frames,
-            ("q", no_pending),
+            ("q", Vec::new),
             &FAR,
         ),
     ];
