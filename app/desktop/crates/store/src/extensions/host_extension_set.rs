@@ -6,15 +6,18 @@ use protocol::{DaemonTransport, HostId};
 use tokio::runtime::Handle;
 
 use crate::error::Result;
+use crate::extensions::changed::{Changed, Listeners};
 use crate::extensions::connected::Connected;
+use crate::extensions::entry_view::EntryView;
 use crate::extensions::host_extensions::HostExtensions;
 
-type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
+pub type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
 
 pub struct HostExtensionSet {
     transport: Arc<dyn DaemonTransport>,
     dials: Dials,
     hosts: Mutex<HashMap<HostId, Arc<Connected>>>,
+    listeners: Listeners,
 }
 
 impl std::fmt::Debug for HostExtensionSet {
@@ -39,7 +42,7 @@ impl HostExtensionSet {
         Self::with_dials(transport, dials)
     }
 
-    fn with_dials(
+    pub fn with_dials(
         transport: Arc<dyn DaemonTransport>,
         dials: Dials,
     ) -> Self {
@@ -47,7 +50,18 @@ impl HostExtensionSet {
             transport,
             dials,
             hosts: Mutex::default(),
+            listeners: Listeners::default(),
         }
+    }
+
+    pub fn on_contributions(
+        &self,
+        listener: impl Fn(&HostId, &[EntryView]) + Send + Sync + 'static,
+    ) {
+        self.listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(Arc::new(listener));
     }
 
     pub fn on(
@@ -74,10 +88,18 @@ impl HostExtensionSet {
     ) -> Arc<Connected> {
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
         let client = Client::new(Arc::clone(&self.transport), host.clone());
-        let instance = hosts
-            .entry(host.clone())
-            .or_insert_with(|| Arc::new(Connected::new(client, (self.dials)(host))));
+        let instance = hosts.entry(host.clone()).or_insert_with(|| {
+            let changed = self.changed(host);
+            Arc::new(Connected::new(client, (self.dials)(host), changed))
+        });
         Arc::clone(instance)
+    }
+
+    fn changed(
+        &self,
+        host: &HostId,
+    ) -> Changed {
+        Changed::toward(Arc::clone(&self.listeners), host.clone())
     }
 
     pub fn forget(
@@ -133,7 +155,8 @@ mod tests {
 
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":["#,
-        r#"{"id":"git","name":"Git","uiDigest":"sha256:ab"},"#,
+        r#"{"id":"git","name":"Git","uiDigest":"sha256:ab","actions":["#,
+        r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}]},"#,
         r#"{"id":"plain","name":"Plain"}]}"#,
     );
     const REINSTALLED: &str = concat!(
@@ -255,6 +278,38 @@ mod tests {
         let decor = Decor::of(&slot, "p", &icons);
         assert!(decor.is_off("git"));
         assert!(!decor.is_off("user"));
+    }
+
+    type Heard = Arc<Mutex<Vec<(String, Vec<Vec<String>>)>>>;
+
+    fn record(
+        sink: &Heard,
+        host: &HostId,
+        entries: &[EntryView],
+    ) {
+        let ids = entries.iter().map(EntryView::menu_item_ids).collect();
+        sink.lock().unwrap().push((host.to_string(), ids));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn listeners_hear_each_host_with_its_entries_on_connect_and_after_a_change() {
+        let daemon = FakeDaemon::shared();
+        let (set, peer) = set_over(&daemon);
+        let heard = Heard::default();
+        let sink = Arc::clone(&heard);
+        set.on_contributions(move |host, entries| record(&sink, host, entries));
+        set.ui_digest(&host("lab"), "git").await.unwrap();
+        serve(&daemon, REINSTALLED);
+        peer.frames.send(CHANGE.to_owned()).await.unwrap();
+        until_idle().await;
+        let heard = heard.lock().unwrap();
+        assert_eq!(
+            *heard,
+            vec![
+                ("lab".to_owned(), vec![vec!["git.lock".to_owned()], vec![]]),
+                ("lab".to_owned(), vec![vec![], vec![]]),
+            ]
+        );
     }
 
     #[tokio::test]

@@ -53,7 +53,10 @@ mod tests {
             name: "L".into(),
             endpoint: None,
         };
-        let extensions = Arc::new(HostExtensions::new(client.clone()));
+        let extensions = Arc::new(HostExtensions::new(
+            client.clone(),
+            crate::extensions::Changed::new(|_| {}),
+        ));
         let slot = HostSlot::new(spec, client, extensions);
         assert_eq!(slot.link, LinkState::Connecting);
         assert!(!slot.store.synced());

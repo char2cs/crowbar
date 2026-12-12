@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::error::{Error, Result};
 use crate::extensions::change::Change;
+use crate::extensions::changed::Changed;
 use crate::extensions::command::Command;
 use crate::extensions::entry_view::EntryView;
 use crate::extensions::reception::Reception;
@@ -16,13 +17,18 @@ use crate::extensions::snapshot::Snapshot;
 pub struct HostExtensions {
     client: Client,
     registry: Mutex<Registry>,
+    changed: Changed,
 }
 
 impl HostExtensions {
-    pub fn new(client: Client) -> Self {
+    pub fn new(
+        client: Client,
+        changed: Changed,
+    ) -> Self {
         Self {
             client,
             registry: Mutex::default(),
+            changed,
         }
     }
 
@@ -37,6 +43,7 @@ impl HostExtensions {
         for id in wanted {
             self.refetch(&id).await?;
         }
+        self.changed.hear(&self.entries());
         Ok(())
     }
 
@@ -57,6 +64,7 @@ impl HostExtensions {
     ) -> Result<()> {
         let snapshot = Snapshot::read(&self.client).await?;
         self.held().refetched(id, snapshot);
+        self.changed.hear(&self.entries());
         Ok(())
     }
 
@@ -135,7 +143,7 @@ mod tests {
         daemon.ok("GET", "/v1/settings", SETTINGS);
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let client = Client::new(transport, HostId::new("local").unwrap());
-        (HostExtensions::new(client), daemon)
+        (HostExtensions::new(client, Changed::new(|_| ())), daemon)
     }
 
     async fn connected() -> (HostExtensions, Arc<FakeDaemon>) {

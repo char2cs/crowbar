@@ -28,6 +28,17 @@ pub struct EntryView {
     pub slots: Vec<String>,
 }
 
+impl EntryView {
+    #[must_use]
+    pub fn menu_item_ids(&self) -> Vec<String> {
+        self.actions
+            .iter()
+            .filter(|action| action.placement == "menu")
+            .map(|action| action.id.clone())
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -41,6 +52,21 @@ mod tests {
         "actions":[{"id":"a","surface":"row","hold":true,"input":{"title":"T","submit":"Go"},"confirm":{"title":"Sure?","destructive":true}}],
         "slots":["row.subtitle"]
     }"#;
+
+    #[test]
+    fn only_menu_placed_actions_are_menu_items() {
+        let cases = [
+            (
+                r#"{"id":"git","actions":[{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"},{"id":"bare"}]}"#,
+                vec!["git.lock"],
+            ),
+            (r#"{"id":"plain"}"#, vec![]),
+        ];
+        for (json, expected) in cases {
+            let entry: EntryView = serde_json::from_str(json).unwrap();
+            assert_eq!(entry.menu_item_ids(), expected, "{json}");
+        }
+    }
 
     #[test]
     fn an_entry_decodes_every_contribution_kind() {

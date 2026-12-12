@@ -112,7 +112,10 @@ pub(crate) fn slot_on(
     spec: HostSpec,
     client: daemonapi::Client,
 ) -> HostSlot {
-    let extensions = Arc::new(crate::extensions::HostExtensions::new(client.clone()));
+    let extensions = Arc::new(crate::extensions::HostExtensions::new(
+        client.clone(),
+        crate::extensions::Changed::new(|_| {}),
+    ));
     HostSlot::new(spec, client, extensions)
 }
 

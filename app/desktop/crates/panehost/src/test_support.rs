@@ -5,7 +5,7 @@ mod unrecorded;
 
 pub(crate) use fixture::{
     Fixture, blank_config, bounds, browser_at, composing, fixture, frames_sent, instance,
-    last_lifecycle, lifecycle_events, pane_type, register, shown,
+    last_lifecycle, lifecycle_events, pane_type, register, shown, view_ids,
 };
 pub(crate) use memory_disk::MemoryDisk;
 pub(crate) use revocations::Revocations;
