@@ -174,7 +174,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::open_shell;
     use crate::test_support::answer_choices_with;
 
     #[gpui::test]

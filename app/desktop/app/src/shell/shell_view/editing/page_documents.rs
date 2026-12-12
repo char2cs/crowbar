@@ -95,8 +95,8 @@ mod tests {
 
     use crate::panes::kinds::core_panes::EDITOR;
     use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::shell_view::test_support::open_shell;
     use crate::shell::shell_view::test_support::panes_of;
-    use crate::shell::shell_view::tests::open_shell;
 
     #[gpui::test]
     fn the_preview_button_opens_the_file_s_preview_beside_its_editor(cx: &mut TestAppContext) {

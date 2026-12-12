@@ -171,7 +171,7 @@ mod tests {
     use ui::{Surface, Theme, ThemeMode, Vibrancy};
 
     use crate::shell::shell_view::ShellView;
-    use crate::shell::shell_view::tests::{Opened, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell};
     use crate::test_support::RecordingHaptics;
 
     const ZEN_FLOOR: f64 = 0.3;
@@ -516,7 +516,7 @@ mod tests {
     #[gpui::test]
     fn a_drag_previews_and_saves_only_when_released(cx: &mut TestAppContext) {
         let mut rig = spaces(cx);
-        crate::shell::shell_view::tests::register_chat(&mut rig.opened);
+        crate::shell::shell_view::test_support::register_chat(&mut rig.opened);
         rig.edit_theme();
         rig.place_a_dot();
         let (placed, accent) = (rig.saved("a"), rig.primary());

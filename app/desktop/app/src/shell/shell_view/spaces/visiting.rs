@@ -92,7 +92,7 @@ mod tests {
     use crate::panes::kinds::core_panes::chat_params;
     use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::shell_view::test_support::{OTHER, list_tabs, listed, switch_to};
-    use crate::shell::shell_view::tests::{Opened, SPACE};
+    use crate::shell::shell_view::test_support::{Opened, SPACE};
 
     struct Mixed {
         opened: Opened,

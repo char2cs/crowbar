@@ -4,7 +4,7 @@ use platform::{ScrollPhase, ScrollSample, ScrollVerdict};
 use protocol::PaneId;
 use webview::Call;
 
-use crate::shell::shell_view::tests::{Opened, open_started_shell};
+use crate::shell::shell_view::test_support::{Opened, open_started_shell};
 
 pub(super) const VIEW: usize = 7;
 pub(super) const HEADER: &str = r#"{"handle":true,"x":null,"y":null}"#;

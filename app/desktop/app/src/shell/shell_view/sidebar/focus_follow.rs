@@ -143,7 +143,7 @@ mod tests {
     use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::inbox::shell_request::ShellRequest;
     use crate::shell::shell_view::test_support::{OTHER, listed, panes_of, run, switch_to};
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_shell_over};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell_over};
     use crate::test_support::FakeDocuments;
 
     const A: &str = "src/a.ts";

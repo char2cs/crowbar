@@ -35,7 +35,6 @@ impl ShellView {
         self.sync(cx);
     }
 
-    // PLATFORM: linux X focus reports own the window once they arrive; GPUI's activation is then an echo of web-view focus.
     pub(super) fn on_gpui_activation(
         &mut self,
         window: &mut Window,
@@ -85,7 +84,7 @@ mod tests {
     use crate::panes::kinds::core_panes;
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::shown_and_focused;
-    use crate::shell::shell_view::tests::{
+    use crate::shell::shell_view::test_support::{
         Opened, open_shell, open_shell_over, open_started_shell, own_keyboard_by_page,
         page_focuses, placed, register_chat,
     };

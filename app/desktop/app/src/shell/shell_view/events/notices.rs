@@ -143,7 +143,7 @@ mod tests {
 
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::tests::{open_shell, open_started_shell};
+    use crate::shell::shell_view::test_support::{open_shell, open_started_shell};
     use crate::shell::window::notice_key::NoticeKey;
 
     #[gpui::test]
@@ -204,7 +204,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let mut opened = open_started_shell(cx);
-        let count = |opened: &mut crate::shell::shell_view::tests::Opened| {
+        let count = |opened: &mut crate::shell::shell_view::test_support::Opened| {
             opened
                 .shell
                 .read_with(&opened.window, |shell, cx| shell.notices.read(cx).len())
@@ -240,7 +240,7 @@ mod tests {
     #[gpui::test]
     fn a_notice_runs_out_while_a_web_view_holds_the_window_s_keyboard(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
-        let count = |opened: &mut crate::shell::shell_view::tests::Opened| {
+        let count = |opened: &mut crate::shell::shell_view::test_support::Opened| {
             opened
                 .shell
                 .read_with(&opened.window, |shell, cx| shell.notices.read(cx).len())

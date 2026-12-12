@@ -137,8 +137,8 @@ mod tests {
     use settings::Write as _;
 
     use super::*;
+    use crate::shell::shell_view::test_support::Opened;
     use crate::shell::shell_view::test_support::with_terminal;
-    use crate::shell::shell_view::tests::Opened;
 
     fn press(chord_key: &str) -> Keystroke {
         Keystroke {

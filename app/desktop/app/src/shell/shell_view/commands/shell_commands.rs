@@ -215,8 +215,8 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::core_panes::EDITOR;
+    use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
     use crate::shell::shell_view::test_support::{keys_of, panes_of, run, with_terminal};
-    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     const MODE_CASES: [(ShellCommand, bool); 3] = [
         (ShellCommand::SidebarChats, false),

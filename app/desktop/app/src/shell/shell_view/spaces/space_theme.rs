@@ -178,7 +178,9 @@ mod tests {
     use ui::Surface;
 
     use super::*;
-    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell, register_chat};
+    use crate::shell::shell_view::test_support::{
+        Opened, open_shell, open_started_shell, register_chat,
+    };
 
     type Case = (Appearance, Vibrancy, Scheme, Backing);
 

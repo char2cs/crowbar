@@ -185,7 +185,7 @@ mod tests {
     use sidebar::Command;
 
     use super::*;
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::open_shell;
     use crate::test_support::answer_choices_with;
 
     fn ask() -> DirectoryAsk {
@@ -212,7 +212,7 @@ mod tests {
         }
     }
 
-    fn dialog_open(opened: &mut crate::shell::shell_view::tests::Opened) -> bool {
+    fn dialog_open(opened: &mut crate::shell::shell_view::test_support::Opened) -> bool {
         opened.window.run_until_parked();
         opened
             .shell

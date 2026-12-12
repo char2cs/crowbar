@@ -33,7 +33,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::shell::shell_view::tests::{PLACED, open_shell};
+    use crate::shell::shell_view::test_support::{PLACED, open_shell};
 
     #[gpui::test]
     fn a_page_s_menu_pops_over_the_page_and_the_page_hears_the_choice(

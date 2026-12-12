@@ -207,8 +207,8 @@ mod tests {
     use crate::panes::kinds::core_panes::EDITOR;
     use crate::panes::kinds::core_panes::THREAD_ID;
     use crate::panes::tracking::open_chats::panes_showing;
+    use crate::shell::shell_view::test_support::open_shell;
     use crate::shell::shell_view::test_support::panes_of;
-    use crate::shell::shell_view::tests::open_shell;
     use crate::test_support::answer_choices_with;
     use crate::test_support::open_chat_beside;
 

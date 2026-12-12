@@ -55,8 +55,8 @@ mod tests {
 
     use crate::panes::kinds::core_panes::EDITOR;
     use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::shell_view::test_support::open_shell;
     use crate::shell::shell_view::test_support::panes_of;
-    use crate::shell::shell_view::tests::open_shell;
 
     #[gpui::test]
     fn a_definition_in_another_file_opens_it_at_the_definition_s_line(cx: &mut TestAppContext) {

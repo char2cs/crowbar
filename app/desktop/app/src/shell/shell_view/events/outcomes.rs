@@ -200,10 +200,10 @@ mod tests {
     use super::*;
     use crate::panes::kinds::core_panes::{EDITOR, REVIEW};
     use crate::panes::kinds::pane_spec::PaneSpec;
-    use crate::shell::shell_view::test_support::{keys_after, panes_of};
-    use crate::shell::shell_view::tests::{
+    use crate::shell::shell_view::test_support::{
         Opened, PLACED, open_started_shell, own_keyboard_by_page,
     };
+    use crate::shell::shell_view::test_support::{keys_after, panes_of};
     use crate::test_support::{open_chat_beside, sync_shown};
 
     fn shows(call: &webview::Call) -> bool {

@@ -73,7 +73,7 @@ mod tests {
     use gpui::TestAppContext;
     use layout::Command;
 
-    use crate::shell::shell_view::tests::{Opened, open_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_shell};
 
     fn post(
         opened: &mut Opened,

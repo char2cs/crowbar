@@ -414,7 +414,7 @@ mod tests {
 
     #[gpui::test]
     fn a_snapshot_of_the_shell_names_the_screen_the_lost_spaces_leave(cx: &mut TestAppContext) {
-        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let opened = crate::shell::shell_view::test_support::open_shell(cx);
         let window = cx.update(|cx| cx.windows()[0]);
         let driver = Driver::new(window, Arc::new(DrivenClock::default()));
         let (reply, answer) = std::sync::mpsc::channel();
@@ -434,7 +434,7 @@ mod tests {
     fn text_the_window_leaves_unhandled_is_replayed_in_the_page_and_answered_by_it(
         cx: &mut TestAppContext
     ) {
-        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let opened = crate::shell::shell_view::test_support::open_shell(cx);
         let window = cx.update(|cx| cx.windows()[0]);
         let driver = Driver::new(window, Arc::new(DrivenClock::default()));
         let view = opened.mock.live_views()[0];
@@ -469,7 +469,7 @@ mod tests {
     fn a_chord_the_window_leaves_unhandled_is_answered_by_the_page_it_was_replayed_in(
         cx: &mut TestAppContext
     ) {
-        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let opened = crate::shell::shell_view::test_support::open_shell(cx);
         let window = cx.update(|cx| cx.windows()[0]);
         let driver = Driver::new(window, Arc::new(DrivenClock::default()));
         let view = opened.mock.live_views()[0];
@@ -488,7 +488,7 @@ mod tests {
 
     #[gpui::test]
     fn keys_sent_when_no_page_can_receive_them_are_not_acknowledged(cx: &mut TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         let window = cx.update(|cx| cx.windows()[0]);
         let driver = Driver::new(window, Arc::new(DrivenClock::default()));
         opened.shell.update(&mut opened.window, |shell, cx| {
@@ -528,7 +528,7 @@ mod tests {
     fn a_pane_of_the_shell_is_asked_by_its_identity_and_answers_through_the_reply(
         cx: &mut TestAppContext
     ) {
-        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let opened = crate::shell::shell_view::test_support::open_shell(cx);
         let window = cx.update(|cx| cx.windows()[0]);
         let driver = Driver::new(window, Arc::new(DrivenClock::default()));
         let pane = opened.pane.to_string();
@@ -564,7 +564,7 @@ mod tests {
     fn text_typed_while_a_native_pane_has_focus_is_never_replayed_in_a_page(
         cx: &mut TestAppContext
     ) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
             let terminal = crate::panes::kinds::pane_spec::PaneSpec::terminal("t9", "t1", None);
             shell.open_spec(terminal, cx);
