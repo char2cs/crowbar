@@ -117,9 +117,8 @@ mod tests {
     use crate::shell::dialogs::modal_attribution::ModalAttribution;
     use crate::shell::dialogs::modal_size::ModalSize;
     use crate::shell::shell_view::test_support::{
-        listed, register, tell_shell, view_of, visibility_of,
+        Opened, PLACED, listed, pictured, register, tell_shell, view_of, visibility_of,
     };
-    use crate::shell::shell_view::tests::{Opened, PLACED, pictured};
     use crate::test_support::open_chat_beside;
 
     fn panes(opened: &Opened) -> Vec<PaneId> {
