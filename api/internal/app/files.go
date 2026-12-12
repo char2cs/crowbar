@@ -1,0 +1,18 @@
+package app
+
+import "io/fs"
+
+type Files interface {
+	Exists(
+		path string,
+	) (
+		bool,
+		error,
+	)
+	Stat(
+		name string,
+	) (
+		fs.FileInfo,
+		error,
+	)
+}

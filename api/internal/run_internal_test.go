@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/hookserver"
+	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -125,14 +125,14 @@ func serving(
 	listeners ...net.Listener,
 ) *Container {
 	t.Helper()
-	hooks, err := hookserver.Listen(context.Background(), http.NewServeMux())
+	hooks, err := hooklistener.Listen(context.Background(), http.NewServeMux(), noPublish{})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = hooks.Close() })
 	c := &Container{
 		server:    server,
 		listeners: listeners,
 		serveErr:  make(chan error, len(listeners)+1),
-		stack:     &stack{hooks: hooks},
+		stack:     &stack{builder: &builder{hooks: hooks}},
 	}
 	for _, ln := range listeners {
 		c.serve(func() error { return server.Serve(ln) })
@@ -186,4 +186,12 @@ func get(t *testing.T, client *http.Client, url string) string {
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	return string(body)
+}
+
+type noPublish struct{}
+
+func (noPublish) Publish(
+	string,
+) error {
+	return nil
 }

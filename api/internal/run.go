@@ -7,8 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-
-	"github.com/char2cs/crowbar/api/internal/app"
 )
 
 func (c *Container) serve(
@@ -31,7 +29,7 @@ func (c *Container) Run(
 	ctx context.Context,
 ) error {
 	if c.stack != nil {
-		c.serve(c.stack.hooks.Serve)
+		c.serve(c.stack.builder.hooks.Serve)
 	}
 	select {
 	case <-ctx.Done():
@@ -43,12 +41,11 @@ func (c *Container) Run(
 		if c.stack == nil {
 			return httpErr
 		}
-		httpErr = errors.Join(httpErr, c.stack.hooks.Shutdown(httpCtx))
+		httpErr = errors.Join(httpErr, c.stack.builder.hooks.Shutdown(httpCtx))
 
-		drainCtx, cancelDrain := context.WithTimeout(context.WithoutCancel(ctx), app.WriterDrainGrace)
+		drainCtx, cancelDrain := context.WithTimeout(context.WithoutCancel(ctx), drainGrace)
 		defer cancelDrain()
-		drainErr := c.stack.app.Shutdown(drainCtx)
-		return errors.Join(httpErr, drainErr)
+		return errors.Join(httpErr, c.stack.close(drainCtx))
 	case err := <-c.serveErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			return fmt.Errorf("internal: serve: %w", err)
@@ -61,7 +58,9 @@ func (c *Container) Close() {
 	c.exposure.Close()
 	errs := []error{c.server.Close()}
 	if c.stack != nil {
-		errs = append(errs, c.stack.close())
+		drainCtx, cancelDrain := context.WithTimeout(context.Background(), drainGrace)
+		defer cancelDrain()
+		errs = append(errs, c.stack.close(drainCtx))
 	}
 	c.serving.Wait()
 	errs = append(errs, c.session.Close())

@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/spec"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func httpEndpointDescriptor(api spec.APISpec) *spec.Descriptor {
@@ -33,7 +33,7 @@ func printing(out string) protocol.ConnectExec {
 	return func(context.Context, []string, []string) ([]byte, error) { return []byte(out), nil }
 }
 
-func openRun(t *testing.T, d *spec.Descriptor, ep protocol.Endpoint, srv *kit.FakeHTTP) []kit.RecordedRequest {
+func openRun(t *testing.T, d *spec.Descriptor, ep protocol.Endpoint, srv *testutil.FakeHTTP) []testutil.RecordedRequest {
 	t.Helper()
 	conn, err := protocol.StartAPIEndpoint(t.Context(), d, ep, nil)
 	require.NoError(t, err)
@@ -44,7 +44,7 @@ func openRun(t *testing.T, d *spec.Descriptor, ep protocol.Endpoint, srv *kit.Fa
 }
 
 func TestStartAPIEndpoint_HTTPStaticURLSendsTheBearerFromTheEnv(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)
 	srv.StreamAt("/runs/r1/events")
 	d := httpEndpointDescriptor(spec.APISpec{StaticURL: srv.URL, Auth: spec.AuthSpec{BearerEnv: "SVC_TOKEN"}})
@@ -64,7 +64,7 @@ func TestStartAPIEndpoint_HTTPRefusesAnUnsetBearerEnv(t *testing.T) {
 }
 
 func TestStartAPIEndpoint_HTTPTakesURLAndTokenFromTheConnectCommand(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)
 	srv.StreamAt("/runs/r1/events")
 	d := httpEndpointDescriptor(spec.APISpec{
@@ -142,7 +142,7 @@ func TestCallOnce_RefusesANonWebsocketDelivery(t *testing.T) {
 }
 
 func TestCallOnce_DialsTheStaticURLHandshakesAndReturnsTheResult(t *testing.T) {
-	ws := kit.NewFakeWS(t)
+	ws := testutil.NewFakeWS(t)
 	d := &spec.Descriptor{ID: "p", Runtime: spec.RuntimeSpec{API: spec.APISpec{
 		Delivery: spec.APIDeliveryWebsocket, StaticURL: ws.URL(ws.NewTicket()),
 		Handshake: spec.HandshakeSpec{Call: "hello"},

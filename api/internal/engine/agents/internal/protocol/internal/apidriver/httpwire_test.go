@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/apidriver"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/httpdriver"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/spec"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func httpWireDescriptor() *spec.Descriptor {
@@ -34,7 +34,7 @@ func httpWireDescriptor() *spec.Descriptor {
 }
 
 func TestStartHTTP_RunsStepsAndAnswersAnAskThroughItsReplyRequest(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)
 	srv.Route("POST", "/runs/r1/say", 200, `{}`)
 	srv.Route("POST", "/runs/r1/cancel", 200, `{}`)

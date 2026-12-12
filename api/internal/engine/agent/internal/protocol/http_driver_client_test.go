@@ -8,11 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestReply_SendsTheAskIDAndPayloadThroughTheNamedRequest(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs/r1/approval", 200, `{}`)
 	c := protocol.NewHTTPDriverClient(protocol.HTTPDriverConfig{
 		BaseURL: srv.URL,
@@ -43,7 +43,7 @@ func TestClose_CancelsStreamAndClosesFrames(t *testing.T) {
 
 func TestClose_RacingACallThatOpensTheStreamNeverPanicsOrLeaks(t *testing.T) {
 	for range 25 {
-		srv := kit.NewFakeHTTP(t)
+		srv := testutil.NewFakeHTTP(t)
 		srv.Route("POST", "/start", 200, `{}`)
 		srv.StreamAt("/events")
 		c := protocol.NewHTTPDriverClient(protocol.HTTPDriverConfig{

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
-	"github.com/char2cs/crowbar/api/internal/core/hookserver"
+	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -20,20 +20,28 @@ import (
 func TestClose_ReleasesTheHomeLock(t *testing.T) {
 	for name, layout := range map[string]string{"serving": "", "halted": "9\n"} {
 		t.Run(name, func(t *testing.T) {
-			h := testutil.FixtureHome(t)
-			if layout != "" {
-				testutil.WriteFile(t, h, "LAYOUT", layout)
-			}
-			c, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, internal.WithHomeDir(h.Root()))
-			require.NoError(t, err)
-
-			c.Close()
-
-			again, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, internal.WithHomeDir(h.Root()))
-			require.NoError(t, err)
-			again.Close()
+			closeAndReopen(t, layout)
 		})
 	}
+}
+
+func closeAndReopen(
+	t *testing.T,
+	layout string,
+) {
+	t.Helper()
+	h := testutil.FixtureHome(t)
+	if layout != "" {
+		testutil.WriteFile(t, h, "LAYOUT", layout)
+	}
+	c, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, internal.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+
+	c.Close()
+
+	again, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, internal.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+	again.Close()
 }
 
 func TestRun_CancelledContext_Returns(t *testing.T) {
@@ -58,7 +66,7 @@ func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 	c, err := internal.New(context.Background(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(home))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
-	url, err := hookserver.Read(home)
+	url, err := hookurl.Read(home)
 	require.NoError(t, err, "the daemon publishes where hooks are served")
 	require.True(t, strings.HasPrefix(url, "http://127.0.0.1:"), url)
 
@@ -70,7 +78,11 @@ func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 		<-done
 	})
 
-	fetch := func(method, target string, payload io.Reader) string {
+	fetch := func(
+		method string,
+		target string,
+		payload io.Reader,
+	) string {
 		req, err := http.NewRequestWithContext(ctx, method, target, payload)
 		require.NoError(t, err)
 		resp, err := http.DefaultClient.Do(req)
@@ -80,9 +92,9 @@ func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 		require.NoError(t, err)
 		return string(b)
 	}
-	assert.Contains(t, fetch(http.MethodPost, url+"/v0/projects/p/repos/r/chats/runners/seg/hooks/claude/tool_pre", strings.NewReader("{}")),
-		"repository not found", "the real router, not the gate, answered")
-	assert.Equal(t, "404 page not found\n", fetch(http.MethodGet, url+"/v0/projects", nil),
+	assert.Contains(t, fetch(http.MethodPost, url+"/v1/spaces/p/runners/seg/hooks/claude/tool_pre", strings.NewReader("{}")),
+		"invalid runner token", "the real router, not the gate, answered")
+	assert.Equal(t, "404 page not found\n", fetch(http.MethodGet, url+"/v1/spaces", nil),
 		"the gate refuses the rest of the API")
 }
 
@@ -97,13 +109,13 @@ func TestRegression_DeviceAccess_OpenPairRevokeCloseReopen(t *testing.T) {
 	t.Cleanup(d.tls.CloseIdleConnections)
 
 	var st accessBody
-	d.local200(http.MethodGet, "/v0/access", "", &st)
+	d.local200(http.MethodGet, "/v1/access", "", &st)
 	require.False(t, st.Enabled, "nothing listens until the owner turns it on")
 	require.NotEmpty(t, st.Fingerprint, "the daemon's identity is known while it is closed")
-	code, _ := d.do(d.local, "http://daemon", http.MethodPost, "/v0/pair/code", "", "")
+	code, _ := d.do(d.local, "http://daemon", http.MethodPost, "/v1/pair/code", "", "")
 	assert.Equal(t, http.StatusConflict, code, "no code while no device can reach the daemon")
 
-	d.local200(http.MethodPut, "/v0/access", `{"enabled":true,"address":"0.0.0.0:`+d.port+`"}`, &st)
+	d.local200(http.MethodPut, "/v1/access", `{"enabled":true,"address":"0.0.0.0:`+d.port+`"}`, &st)
 	require.True(t, st.Enabled)
 	conn, err := d.dial()
 	require.NoError(t, err)
@@ -114,45 +126,48 @@ func TestRegression_DeviceAccess_OpenPairRevokeCloseReopen(t *testing.T) {
 		Code      string `json:"code"`
 		ExpiresAt string `json:"expiresAt"`
 	}
-	d.local200(http.MethodPost, "/v0/pair/code", "", &minted)
-	status, raw := d.remote(http.MethodPost, "/v0/pair", "", `{"code":"`+minted.Code+`","name":"phone"}`)
+	d.local200(http.MethodPost, "/v1/pair/code", "", &minted)
+	status, raw := d.remote(http.MethodPost, "/v1/pair", "", `{"code":"`+minted.Code+`","name":"phone"}`)
 	require.Equal(t, http.StatusOK, status, string(raw))
 	var paired struct{ Token, ClientID string }
 	d.decode(raw, &paired)
-	status, _ = d.remote(http.MethodGet, "/v0/clients", "", "")
+	status, _ = d.remote(http.MethodGet, "/v1/clients", "", "")
 	assert.Equal(t, http.StatusUnauthorized, status, "a device without its token is refused")
 
-	status, raw = d.remote(http.MethodGet, "/v0/clients", paired.Token, "")
+	status, raw = d.remote(http.MethodGet, "/v1/clients", paired.Token, "")
 	require.Equal(t, http.StatusOK, status, string(raw))
 	assert.Contains(t, string(raw), "phone")
-	status, _ = d.remote(http.MethodPost, "/v0/pair/code", paired.Token, "")
+	status, _ = d.remote(http.MethodPost, "/v1/pair/code", paired.Token, "")
 	assert.Equal(t, http.StatusOK, status, "a paired device can add another device")
-	status, _ = d.remote(http.MethodGet, "/v0/access", paired.Token, "")
+	status, _ = d.remote(http.MethodGet, "/v1/access", paired.Token, "")
 	assert.Equal(t, http.StatusOK, status, "a paired device can read the status")
-	status, _ = d.remote(http.MethodPut, "/v0/access", paired.Token, `{"enabled":false}`)
+	status, _ = d.remote(http.MethodPut, "/v1/access", paired.Token, `{"enabled":false}`)
 	assert.Equal(t, http.StatusForbidden, status, "only the owner turns device connections off")
 
-	d.local200(http.MethodPut, "/v0/access", `{"enabled":false}`, &st)
+	d.local200(http.MethodPut, "/v1/access", `{"enabled":false}`, &st)
 	assert.False(t, st.Enabled)
 	_, err = d.dial()
 	require.Error(t, err, "the port is closed")
 	var clients []struct{ ID string }
-	d.local200(http.MethodGet, "/v0/clients", "", &clients)
+	d.local200(http.MethodGet, "/v1/clients", "", &clients)
 	require.Len(t, clients, 1, "turning it off keeps paired devices paired")
 
-	d.local200(http.MethodPut, "/v0/access", `{"enabled":true,"address":"0.0.0.0:`+d.port+`"}`, &st)
-	status, raw = d.remote(http.MethodGet, "/v0/clients", paired.Token, "")
+	d.local200(http.MethodPut, "/v1/access", `{"enabled":true,"address":"0.0.0.0:`+d.port+`"}`, &st)
+	status, raw = d.remote(http.MethodGet, "/v1/clients", paired.Token, "")
 	assert.Equal(t, http.StatusOK, status, "the same token works again: "+string(raw))
 
-	d.local200(http.MethodDelete, "/v0/clients/"+paired.ClientID, "", nil)
-	status, _ = d.remote(http.MethodGet, "/v0/clients", paired.Token, "")
+	d.local200(http.MethodDelete, "/v1/clients/"+paired.ClientID, "", nil)
+	status, _ = d.remote(http.MethodGet, "/v1/clients", paired.Token, "")
 	assert.Equal(t, http.StatusUnauthorized, status, "revoking a device ends its access")
 }
 
 func TestRegression_DeviceAccess_SurvivesARestart(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	port := freePort(t)
-	boot := func() (*device, func()) {
+	boot := func() (
+		*device,
+		func(),
+	) {
 		sock := testutil.ShortSocket(t)
 		c, err := internal.New(context.Background(), "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
 		require.NoError(t, err)
@@ -161,12 +176,12 @@ func TestRegression_DeviceAccess_SurvivesARestart(t *testing.T) {
 
 	first, closeFirst := boot()
 	var st accessBody
-	first.local200(http.MethodPut, "/v0/access", `{"enabled":true,"address":"0.0.0.0:`+port+`"}`, &st)
+	first.local200(http.MethodPut, "/v1/access", `{"enabled":true,"address":"0.0.0.0:`+port+`"}`, &st)
 	require.True(t, st.Enabled)
 	closeFirst()
 
 	second, closeSecond := boot()
 	t.Cleanup(closeSecond)
-	second.local200(http.MethodGet, "/v0/access", "", &st)
+	second.local200(http.MethodGet, "/v1/access", "", &st)
 	assert.True(t, st.Enabled)
 }

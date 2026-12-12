@@ -8,15 +8,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func staleTicketFake(t *testing.T) (
-	fake *kit.FakeWS,
+	fake *testutil.FakeWS,
 	stale string,
 ) {
 	t.Helper()
-	fake = kit.NewFakeWS(t)
+	fake = testutil.NewFakeWS(t)
 	stale = fake.NewTicket()
 	first, err := protocol.DialWsconn(t.Context(), func(context.Context) (
 		protocol.ConnectEndpoint,
