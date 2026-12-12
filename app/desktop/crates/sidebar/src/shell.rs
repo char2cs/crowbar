@@ -12,7 +12,10 @@ pub use chats::{
     Operation, OperationPhase, Presence, ProjectTree, Reach, Row, RowId, RowKind, Titling,
     Workspace, WorkspaceStatus, Worktree,
 };
-pub use command::{ClipMode, Command, Intent, NewEntry, Question, RowActions, Sink, Stakes};
+pub use command::{
+    ClipMode, Command, Intent, NewEntry, OwnerValues, Question, RowActions, Sink, SpaceActions,
+    Stakes,
+};
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone};
 pub use git::{
     AfterMerge, ChangedFile, ChangedRow, Changes, ChangesSource, GitStatus, MergeBox, MergeFacts,

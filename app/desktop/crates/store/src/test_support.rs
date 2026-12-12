@@ -4,6 +4,7 @@ mod fake_book;
 mod fake_files;
 mod fixture;
 pub(crate) mod followed_commands;
+mod git_daemon;
 mod local_store;
 mod paired_store;
 mod settings_rig;
@@ -15,6 +16,7 @@ pub(crate) use fake_book::{CLIENT, FakeBook, PRINT, desk, desk_on, fleet_and_des
 pub(crate) use fake_files::{FakeFiles, notes};
 pub(crate) use fixture::{frames, local, quiet, slot_on, state, state_on, store_of};
 pub(crate) use followed_commands::followed_commands;
+pub(crate) use git_daemon::git_daemon;
 pub(crate) use local_store::{local_store, local_store_on};
 pub(crate) use paired_store::{paired_store, paired_store_on};
 pub(crate) use settings_rig::{

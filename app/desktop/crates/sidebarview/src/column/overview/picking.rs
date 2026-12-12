@@ -1,5 +1,6 @@
 use gpui::{Context, Window};
-use sidebar::{Command, HitTarget, HostId, Intent, ProjectId, RowId};
+use sidebar::{Command, HitTarget, HostId, Intent, OwnerValues, ProjectId, RowId};
+use slotview::SpaceAction;
 
 use crate::sidebar::Sidebar;
 
@@ -50,13 +51,19 @@ impl Sidebar {
         }
     }
 
-    pub(crate) fn import_repo_into(
+    pub(crate) fn owner_action_in(
         &mut self,
-        project: ProjectId,
-        _: &mut Window,
+        (project, item): (ProjectId, SpaceAction),
         cx: &mut Context<'_, Self>,
     ) {
-        self.run_in_space((project, Command::ImportRepo), cx);
+        let command = Command::OwnerAction {
+            space: project.clone(),
+            folder: None,
+            extension: item.action.extension.clone(),
+            action: item.action.id.clone(),
+            values: Box::new(OwnerValues::asked_by(&item)),
+        };
+        self.run_in_space((project, command), cx);
     }
 
     pub(crate) fn new_folder_in(
@@ -107,6 +114,8 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::OwnerValues;
+
     use crate::test_support::context_press;
     use crate::test_support::prelude::*;
     use crate::test_support::press;
@@ -118,13 +127,23 @@ mod tests {
     #[gpui::test]
     fn the_menu_acts_on_its_row_s_space(cx: &mut TestAppContext) {
         let selected = || Command::SelectProject(ProjectId::from("website"));
+        let import = Command::OwnerAction {
+            space: ProjectId::from("website"),
+            folder: None,
+            extension: "git".into(),
+            action: "git.add-repo".into(),
+            values: Box::new(OwnerValues::Directory {
+                title: "Add repository".into(),
+                submit: "Add repository".into(),
+            }),
+        };
         let cases = [
-            (2, vec![selected(), Command::ImportRepo]),
+            (2, vec![selected(), import]),
             (3, vec![selected(), Command::CreateFolder(None)]),
         ];
         for (entry, wanted) in cases {
             answer_menus_with(cx, Some(vec![entry]));
-            let (recorder, _, cx) = open(&mut *cx, DemoShell::rich());
+            let (recorder, _, cx) = open(&mut *cx, DemoShell::rich().with_git_space_actions());
             still(cx);
             press(cx, "space-button");
             context_press(cx, "space-row-website");

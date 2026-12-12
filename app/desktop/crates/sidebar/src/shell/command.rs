@@ -1,17 +1,21 @@
 mod clip_mode;
 mod intent;
 mod new_entry;
+mod owner_values;
 mod question;
 mod row_actions;
 mod sink;
+mod space_actions;
 mod stakes;
 
 pub use clip_mode::ClipMode;
 pub use intent::Intent;
 pub use new_entry::NewEntry;
+pub use owner_values::OwnerValues;
 pub use question::Question;
 pub use row_actions::RowActions;
 pub use sink::Sink;
+pub use space_actions::SpaceActions;
 pub use stakes::Stakes;
 
 use crate::frame::DockSide;
@@ -59,7 +63,13 @@ pub enum Command {
     ComposeThread(ProjectId),
     Thread(RowId),
     CreateFolder(Option<RowId>),
-    ImportRepo,
+    OwnerAction {
+        space: ProjectId,
+        folder: Option<RowId>,
+        extension: String,
+        action: String,
+        values: Box<OwnerValues>,
+    },
     ImportBranches(RowId),
     Lock(RowId),
     Unlock(RowId),

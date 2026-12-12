@@ -1,4 +1,4 @@
-use slotview::{Badge, Tone};
+use slotview::{Badge, SpaceAction, Tone};
 use std::cell::RefCell;
 
 use crate::error::Error;
@@ -7,8 +7,8 @@ use crate::shell::{
     Expansion, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase,
     FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget,
     Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree,
-    Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+    Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceActions, SpaceList, Titling,
+    Workspace, WorkspaceStatus, Worktree,
 };
 use crate::test_support::demo_changes;
 
@@ -18,6 +18,11 @@ const SYNC_LOOP_ADDED: u32 = 42;
 const SYNC_LOOP_DELETED: u32 = 7;
 const SPIKE_ADDED: u32 = 3;
 const SPIKE_DELETED: u32 = 1;
+const GIT_SPACE_ACTIONS: &str = r#"[
+    {"id":"git.add-repo","placement":"menu","on":"always","label":"Import a Repo…",
+     "order":"before:new-folder",
+     "input":{"directory":{"title":"Add repository","submit":"Add repository"}}}
+]"#;
 
 #[derive(Debug)]
 pub struct DemoShell {
@@ -35,6 +40,7 @@ pub struct DemoShell {
     git_error: Option<String>,
     busy_icons: Vec<IconTarget>,
     adding: Vec<String>,
+    space_actions: Vec<SpaceAction>,
     files: Option<Vec<FileRow>>,
     changed: Option<Vec<ChangedFile>>,
 }
@@ -114,6 +120,7 @@ impl DemoShell {
             git_error: None,
             busy_icons: Vec::new(),
             adding: Vec::new(),
+            space_actions: Vec::new(),
             files: None,
             changed: None,
         }
@@ -197,6 +204,16 @@ impl DemoShell {
         count: usize,
     ) -> Self {
         self.changed = Some(demo_changes::files(count));
+        self
+    }
+
+    #[must_use]
+    pub fn with_git_space_actions(mut self) -> Self {
+        self.space_actions = SpaceAction::read_all(GIT_SPACE_ACTIONS)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|item| item.of_extension("git", "Git"))
+            .collect();
         self
     }
 
@@ -451,6 +468,15 @@ impl RowActions for DemoShell {
         path: &str,
     ) -> bool {
         self.removable.iter().any(|folder| folder == path)
+    }
+}
+
+impl SpaceActions for DemoShell {
+    fn space_actions(
+        &self,
+        _project: &ProjectId,
+    ) -> Vec<SpaceAction> {
+        self.space_actions.clone()
     }
 }
 

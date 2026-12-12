@@ -6,6 +6,7 @@ mod failing;
 mod failure_title;
 mod icon;
 mod merge;
+mod owner_action;
 pub(crate) mod planner;
 mod relocate;
 pub(crate) mod removal;

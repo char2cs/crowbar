@@ -1,3 +1,5 @@
+use slotview::SpaceAction;
+
 use crate::shell::chats::RowId;
 use crate::shell::command::Command;
 use crate::shell::command::clip_mode::ClipMode;
@@ -13,7 +15,7 @@ pub enum Intent {
     RequestProjectRemoval(ProjectId),
     RenameSpace(ProjectId),
     ChangeSpaceIcon(ProjectId),
-    ImportRepoInto(ProjectId),
+    OwnerActionIn(ProjectId, Box<SpaceAction>),
     NewFolderIn(ProjectId),
     Keep(RowId),
     ToggleFold(RowId),

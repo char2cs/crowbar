@@ -5,7 +5,7 @@ use sidebar::{
     FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice,
     HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project, ProjectId,
     ProjectTree, Row, RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace,
-    SpaceList,
+    SpaceActions, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -317,6 +317,15 @@ impl RowActions for Recorder {
         path: &str,
     ) -> bool {
         self.data.can_remove_folder(path)
+    }
+}
+
+impl SpaceActions for Recorder {
+    fn space_actions(
+        &self,
+        project: &ProjectId,
+    ) -> Vec<slotview::SpaceAction> {
+        self.data.space_actions(project)
     }
 }
 
