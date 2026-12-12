@@ -11,4 +11,5 @@ pub struct SearchHit {
     pub mark: Mark,
     pub target: HitTarget,
     pub activity: Activity,
+    pub lead_icon: Option<String>,
 }
