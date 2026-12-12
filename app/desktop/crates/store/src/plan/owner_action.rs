@@ -1,6 +1,6 @@
 use sidebar::Command;
 
-use crate::extensions::{ActionCall, ActionOrigin};
+use crate::extensions::{ActionCall, ActionOrigin, ActionTarget};
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
@@ -31,6 +31,7 @@ pub(crate) fn run(
         action: action.clone(),
         values: Some(values.clone()).filter(|values| !values.is_null()),
         origin: ActionOrigin::User,
+        target: ActionTarget::default(),
     };
     Ok(Plan::of(&host, vec![call.call()]))
 }

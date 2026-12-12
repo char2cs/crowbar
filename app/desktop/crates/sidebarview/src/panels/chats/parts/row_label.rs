@@ -1,26 +1,29 @@
+pub(super) mod look;
 pub(super) mod row_input;
 pub(super) mod trailing;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{Div, FontWeight, InteractiveElement, ParentElement, Styled, div, px};
 use sidebar::{Row, RowKind, Titling};
+use slotview::Tone;
 use ui::Palette;
 
+use crate::panels::chats::parts::row_label::look::{Look, Timing};
 use crate::panels::chats::parts::row_label::row_input::RowInput;
 use crate::sidebar::{SPACE_XS, TEXT_SMALL};
 
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;
 const SUBLABEL_LINE: f32 = 13.0;
-// PLATFORM: Chrome places the baseline of these faces about a pixel lower than GPUI does.
 const TITLE_NUDGE: f32 = 1.0;
 const SUBLABEL_NUDGE: f32 = -0.5;
 
 pub(crate) fn label(
     row: &Row,
     input: Option<&RowInput>,
-    (mono, palette): (&'static str, &Palette),
+    look: &Look<'_>,
 ) -> Div {
+    let (mono, palette, rotation) = (look.mono, look.palette, look.timing);
     let column = div()
         .debug_selector(|| "row-label".into())
         .flex()
@@ -33,6 +36,11 @@ pub(crate) fn label(
         return column.child(input_view(input, (mono, palette)));
     }
     let title = title(row, mono);
+    if !row.subtitle.is_empty() {
+        return column
+            .child(title)
+            .child(subtitle(row, rotation, (mono, palette)));
+    }
     if !row.is_two_line() {
         return column.child(title);
     }
@@ -89,6 +97,39 @@ fn title(
     title
 }
 
+fn subtitle(
+    row: &Row,
+    rotation: Option<Timing>,
+    (mono, palette): (&'static str, &Palette),
+) -> Div {
+    let line = div()
+        .text_size(px(SUBLABEL_SIZE))
+        .line_height(px(SUBLABEL_LINE))
+        .text_color(palette.muted_foreground());
+    let Some(timing) = rotation else {
+        return line.truncate().child(static_line(row, mono, palette));
+    };
+    line.child(
+        row.subtitle
+            .view(timing, (palette, mono, px(SUBLABEL_LINE))),
+    )
+}
+
+fn static_line(
+    row: &Row,
+    mono: &'static str,
+    palette: &Palette,
+) -> Div {
+    let segments = row.subtitle.line(0).unwrap_or_default();
+    let texts = segments.iter().map(|segment| {
+        let text = div()
+            .text_color(segment.tone.color(palette))
+            .child(segment.text.clone());
+        text.when(segment.mono, |text| text.font_family(mono))
+    });
+    div().flex().gap(SPACE_XS).children(texts)
+}
+
 fn sublabel(
     row: &Row,
     mono: &'static str,
@@ -96,8 +137,8 @@ fn sublabel(
 ) -> Div {
     let counts = row.workspace.iter().flat_map(|workspace| {
         [
-            (workspace.added, '+', palette.sidebar_count_added()),
-            (workspace.deleted, '-', palette.sidebar_count_deleted()),
+            (workspace.added, '+', Tone::Positive.color(palette)),
+            (workspace.deleted, '-', Tone::Negative.color(palette)),
         ]
     });
     let branch = row
@@ -139,7 +180,11 @@ mod tests {
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
             let palette = &Theme::of(cx).palette(Surface::Chrome);
-            label(&row, None, (Theme::of(cx).mono_family(), palette))
+            label(
+                &row,
+                None,
+                &Look::new(Theme::of(cx).mono_family(), palette, None),
+            )
         });
         f32::from(bounds.size.height)
     }

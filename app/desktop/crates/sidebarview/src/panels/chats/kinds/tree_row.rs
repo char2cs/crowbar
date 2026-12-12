@@ -4,6 +4,7 @@ mod editable_mark;
 mod glyph_box;
 
 use std::rc::Rc;
+use std::time::Instant;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
@@ -11,15 +12,18 @@ use gpui::{
     Stateful, Styled, WeakEntity, Window,
 };
 use sidebar::{Expansion, Presence, Row};
+use slotview::{Badges, Rotation};
 use ui::{Palette, Pose, Surface};
 
 use crate::panels::chats::folds::resting_share;
 use crate::panels::chats::kinds::tree_row::clicks::{open_on_click, pick_on_click, with_menu};
 use crate::panels::chats::kinds::tree_row::glyph_box::glyph_box;
 use crate::panels::chats::parts::ClusterSpec;
+use crate::panels::chats::parts::Look;
 use crate::panels::chats::parts::RowBounds;
 use crate::panels::chats::parts::RowGestures;
 use crate::panels::chats::parts::RowInput;
+use crate::panels::chats::parts::Timing;
 use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::parts::cluster;
 use crate::panels::chats::parts::label;
@@ -44,6 +48,7 @@ pub(crate) struct TreeRow {
     pub(crate) width: f32,
     pub(crate) icon_editing: Option<WeakEntity<Sidebar>>,
     pub(crate) gestures: RowGestures,
+    pub(crate) rotation: Option<(Rotation, Instant)>,
 }
 
 impl TreeRow {
@@ -63,7 +68,16 @@ impl TreeRow {
             width: 0.0,
             icon_editing: None,
             gestures: RowGestures::Pick,
+            rotation: None,
         }
+    }
+
+    fn timing(
+        &self,
+        cx: &App,
+    ) -> Option<Timing> {
+        let motion = ui::Motion::of(cx);
+        self.rotation.map(|(rotation, now)| (rotation, now, motion))
     }
 
     fn shows_buttons(
@@ -128,13 +142,23 @@ impl RenderOnce for TreeRow {
             .child(label(
                 &self.row,
                 self.input.as_ref(),
-                (theme.mono_family(), palette),
+                &Look::new(theme.mono_family(), palette, self.timing(cx)),
             ))
+            .children(trailing_badges(&self.row, (theme.mono_family(), palette)))
             .children(spinner)
             .children(buttons);
         let shell = self.drag.style(shell, &chrome);
         self.with_gestures(shell)
     }
+}
+
+fn trailing_badges(
+    row: &Row,
+    look: (&'static str, &Palette),
+) -> Option<gpui::Div> {
+    let badges = Badges::new(&row.badges);
+    let drawn = badges.trailing().any(|badge| badge.text.is_some());
+    drawn.then(|| badges.view(look.1, look.0).opacity(badges.opacity()))
 }
 
 fn presented(
@@ -183,6 +207,7 @@ fn ghost_row(
         width,
         icon_editing: None,
         gestures: RowGestures::Own,
+        rotation: None,
     }
 }
 
@@ -239,6 +264,7 @@ mod tests {
             handler: Rc::clone(&handler),
             icon_editing: None,
             gestures: RowGestures::Own,
+            rotation: None,
         });
         let none = Modifiers::none();
         let start = point(px(40.0), px(18.0));
@@ -263,6 +289,7 @@ mod tests {
             handler: Rc::clone(&handler),
             icon_editing: None,
             gestures: RowGestures::Own,
+            rotation: None,
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
@@ -284,6 +311,7 @@ mod tests {
             handler: Rc::clone(&handler),
             icon_editing: None,
             gestures: RowGestures::Own,
+            rotation: None,
         })
     }
 

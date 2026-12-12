@@ -1,3 +1,4 @@
+use slotview::{Badges, Tone};
 use ui::IconName;
 
 use sidebar::{Expansion, Lock, Row, RowKind};
@@ -6,6 +7,7 @@ use sidebar::{Expansion, Lock, Row, RowKind};
 pub(crate) enum RowGlyph {
     Mark,
     Icon(IconName),
+    Lead(IconName, Tone),
 }
 
 impl RowGlyph {
@@ -13,12 +15,27 @@ impl RowGlyph {
         row: &Row,
         expansion: Expansion,
     ) -> Option<Self> {
+        if let Some(lead) = Self::lead(row) {
+            return Some(lead);
+        }
         match row.kind {
             RowKind::RepoHeader => Some(Self::Mark),
             RowKind::Folder => Some(Self::folder(expansion)),
             RowKind::Branch if row.lock == Lock::Locked => Some(Self::Icon(IconName::LockFill)),
             RowKind::Branch | RowKind::Chat => None,
         }
+    }
+
+    fn lead(row: &Row) -> Option<Self> {
+        let badge = Badges::new(&row.badges).lead()?;
+        let icon = match badge.icon.as_deref()? {
+            "lock" => IconName::LockFill,
+            "lock-open" => IconName::LockOpen,
+            "warning" => IconName::Warning,
+            "git-branch" => IconName::GitBranchFill,
+            _ => return None,
+        };
+        Some(Self::Lead(icon, badge.tone))
     }
 
     fn folder(expansion: Expansion) -> Self {
@@ -34,6 +51,7 @@ impl RowGlyph {
 mod tests {
     use super::*;
     use sidebar::{Activity, Workspace, WorkspaceStatus, Worktree};
+    use slotview::Badge;
 
     fn working_repo() -> Row {
         let mut row = Row::new("r", RowKind::RepoHeader, 0, "demo");
@@ -71,6 +89,19 @@ mod tests {
 
     fn chat() -> Row {
         Row::new("c", RowKind::Chat, 1, "hi")
+    }
+
+    fn lead_badged() -> Row {
+        let mut row = Row::new("w", RowKind::Chat, 1, "feature");
+        row.badges = vec![Badge {
+            icon: Some("lock".into()),
+            text: None,
+            tone: Tone::Warning,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        row
     }
 
     type Case = (&'static str, fn() -> Row, Expansion, Option<RowGlyph>);
@@ -113,6 +144,12 @@ mod tests {
             None,
         ),
         ("nor does a chat", chat, Expansion::Expanded, None),
+        (
+            "a lead badge takes the glyph slot as the lock",
+            lead_badged,
+            Expansion::Expanded,
+            Some(RowGlyph::Lead(IconName::LockFill, Tone::Warning)),
+        ),
     ];
 
     #[test]

@@ -75,6 +75,11 @@ pub enum Command {
     Unlock(RowId),
     Detach(RowId),
     Retry(RowId),
+    RunRowAction {
+        row: RowId,
+        extension: String,
+        action: String,
+    },
     Dismiss(RowId),
     MoveTo {
         row: RowId,

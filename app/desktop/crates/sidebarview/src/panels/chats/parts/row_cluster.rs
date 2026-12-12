@@ -1,30 +1,40 @@
+mod action_button;
+mod action_icon;
+mod button_state;
 pub(super) mod cluster_spec;
 pub(super) mod menu_anchor;
 pub(super) mod row_report;
 mod row_verb;
 
 use gpui::{
-    Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
-    Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
+    AnyElement, Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
 };
 use sidebar::{Intent, Nesting, RowId};
-use ui::{ClickTarget as _, Icon, IconName, radius};
+use slotview::Hover;
+use ui::{ClickTarget as _, Icon, IconName, Tooltip, radius};
 
+use crate::panels::chats::parts::row_cluster::action_button::action_button;
+use crate::panels::chats::parts::row_cluster::button_state::ButtonState;
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::menu_anchor::MenuAnchor;
 use crate::panels::chats::parts::row_cluster::row_report::report;
-use crate::panels::chats::parts::row_cluster::row_verb::RowVerb;
+use crate::panels::chats::parts::row_cluster::row_verb::{RowVerb, off_tooltip};
 use crate::sidebar::RowAction;
 
 const BUTTON_PADDING: f32 = 6.0;
 const VERB_ICON: f32 = 12.0;
 const MENU_ICON: f32 = 14.0;
 const CLUSTER_GAP: f32 = 6.0;
+const DISABLED_OPACITY: f32 = 0.4;
 
 pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
-    let buttons = RowVerb::for_row(spec.row)
+    let buttons = RowVerb::hover_items(spec.row)
         .into_iter()
-        .map(|verb| verb_button(spec, verb));
+        .map(|item| match item {
+            Hover::Core(verb) => verb_button(spec, verb),
+            Hover::Action(action) => action_button(spec, &action),
+        });
     let fold = (spec.row.nesting == Nesting::Parent).then(|| fold_button(spec));
     div()
         .debug_selector(|| "row-buttons".into())
@@ -39,6 +49,7 @@ pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
 fn button_frame(
     id: ElementId,
     spec: &ClusterSpec<'_>,
+    state: ButtonState,
 ) -> Stateful<Div> {
     let palette = spec.palette;
     let hovered = move |style: StyleRefinement| {
@@ -46,7 +57,7 @@ fn button_frame(
             .bg(palette.sidebar_element_hover())
             .text_color(palette.foreground())
     };
-    div()
+    let frame = div()
         .id(id)
         .flex()
         .flex_none()
@@ -54,29 +65,38 @@ fn button_frame(
         .justify_center()
         .p(px(BUTTON_PADDING))
         .rounded(radius::LG)
-        .cursor_pointer()
         .text_color(palette.muted_foreground())
-        .hover(hovered)
         .on_mouse_down(MouseButton::Left, |_, window, cx| {
             window.prevent_default();
             cx.stop_propagation();
         })
-        .click_target()
+        .click_target();
+    match state {
+        ButtonState::Live => frame.cursor_pointer().hover(hovered),
+        ButtonState::Inert => frame.opacity(DISABLED_OPACITY),
+    }
 }
 
 fn verb_button(
     spec: &ClusterSpec<'_>,
     verb: RowVerb,
-) -> impl IntoElement {
+) -> AnyElement {
     let size = match verb {
         RowVerb::RepoMenu => px(MENU_ICON),
         _ => px(VERB_ICON),
     };
     let id = ElementId::from(SharedString::from(format!("verb-{}-{verb:?}", spec.group)));
-    let frame = button_frame(id, spec).child(Icon::new(verb.icon()).size(size));
+    let disabled = off_tooltip(spec.row).filter(|_| verb == RowVerb::Thread);
+    let frame = button_frame(id.clone(), spec, ButtonState::of(disabled.as_ref()))
+        .child(Icon::new(verb.icon()).size(size));
+    if let Some(reason) = disabled {
+        return Tooltip::new(id, reason, frame).into_any_element();
+    }
     match verb.intent(spec.row) {
-        Some(intent) => frame.on_click(report(&spec.handler, RowAction::Intent(intent))),
-        None => with_repo_menu(frame, spec),
+        Some(intent) => frame
+            .on_click(report(&spec.handler, RowAction::Intent(intent)))
+            .into_any_element(),
+        None => with_repo_menu(frame, spec).into_any_element(),
     }
 }
 
@@ -119,7 +139,7 @@ fn caret_turn(unfolded: f32) -> f32 {
 fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
     let id = ElementId::from(SharedString::from(format!("fold-{}", spec.group)));
     let action = RowAction::Intent(Intent::ToggleFold(spec.row.id.clone()));
-    button_frame(id, spec)
+    button_frame(id, spec, ButtonState::Live)
         .child(
             Icon::new(IconName::CaretRightBold)
                 .size(px(VERB_ICON))
