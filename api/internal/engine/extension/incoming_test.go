@@ -67,15 +67,15 @@ func TestIncomingPendingDescribesEachQueuedFile(t *testing.T) {
 	assert.Equal(t, demoID, pkg.ID)
 	assert.Equal(t, "1.0.0", pkg.Release.Version.String())
 	assert.Equal(t, digest, pkg.Release.Digest)
-	assert.NoError(t, pkg.Invalid)
+	require.NoError(t, pkg.Invalid)
 	request := byName[queuedRequestName]
 	assert.Equal(t, extension.QueuedUninstall, request.Kind)
 	assert.Equal(t, demoID, request.ID)
 	assert.Equal(t, "abc", request.Release.Digest)
-	assert.NoError(t, request.Invalid)
-	assert.Error(t, byName["broken.crowbar-ext"].Invalid)
-	assert.Error(t, byName["uninstall-bad.json"].Invalid)
-	assert.Error(t, byName["uninstall-id.json"].Invalid)
+	require.NoError(t, request.Invalid)
+	require.Error(t, byName["broken.crowbar-ext"].Invalid)
+	require.Error(t, byName["uninstall-bad.json"].Invalid)
+	require.Error(t, byName["uninstall-id.json"].Invalid)
 }
 
 func TestIncomingPendingOfAnEmptyQueue(t *testing.T) {

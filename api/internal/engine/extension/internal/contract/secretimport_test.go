@@ -32,7 +32,7 @@ func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {
 	set, err := secrets.Set(h.ctx(), secretName, "s3cret")
 	require.NoError(t, err)
 	require.False(t, set.Failed)
-	require.Equal(t, map[string]string{"crowbar.ext.ext-a.token": "s3cret"}, items)
+	require.Equal(t, map[string]string{"crowbar.ext.ext-a.token": "s3cret", "crowbar.ext.ext-a": "token"}, items)
 	got, err := secrets.Get(h.ctx(), secretName)
 	require.NoError(t, err)
 	require.Equal(t, "s3cret", *got.Ok)
