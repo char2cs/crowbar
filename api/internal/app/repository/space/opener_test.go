@@ -41,7 +41,7 @@ func openerWith(
 	ctx := context.Background()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "space.db"))
 	require.NoError(t, err)
-	_, creator, _, _, opener, err := repo.New(ctx, db)
+	_, creator, _, _, _, opener, err := repo.New(ctx, db)
 	require.NoError(t, err)
 	for _, id := range ids {
 		_, err := creator.Create(ctx, id, id, "/"+id)
