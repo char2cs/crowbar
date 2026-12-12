@@ -15,3 +15,24 @@ pub(crate) fn activity(row: &Row) -> Vec<Record> {
     };
     vec![record]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extensions::settings_lists::test_support::row;
+
+    #[test]
+    fn a_crashed_extension_offers_restart_and_a_failed_one_shows_its_error() {
+        let crashed = activity(&row("dw", RunState::Crashed)).remove(0);
+        assert_eq!(
+            crashed.offered_action().map(RecordAction::id),
+            Some("restart")
+        );
+        let mut failed = row("dw", RunState::Idle);
+        failed.last_error = Some("no space".to_owned());
+        let shown = activity(&failed).remove(0);
+        assert!(shown.offered_action().is_none());
+        assert_eq!(shown.lines().last().map(Line::text), Some("no space"));
+        assert_eq!(activity(&row("dw", RunState::Idle))[0].lines().len(), 1);
+    }
+}

@@ -243,12 +243,8 @@ fn action_button(
             .shrink(),
         None => Button::icon_only(id, icon),
     };
-    let button = if action.is_disabled() {
-        button.disabled()
-    } else {
-        button
-    };
     button
+        .when(action.is_disabled(), Button::disabled)
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Sm)
         .on_click(frame.sink.send(intent))
@@ -335,7 +331,7 @@ mod tests {
             .or_else(|| cx.debug_bounds("record-hosts-dw"))
             .unwrap();
         cx.simulate_click(button.center(), gpui::Modifiers::none());
-        assert!(harness.backend.commands().is_empty());
+        assert_eq!(harness.backend.commands().len(), 0);
     }
 
     fn last(harness: &crate::test_support::Harness) -> (String, RecordCommand) {

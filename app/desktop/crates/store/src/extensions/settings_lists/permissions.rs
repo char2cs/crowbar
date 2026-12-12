@@ -32,3 +32,44 @@ fn approved_when(grant: &GrantView) -> String {
         _ => "Approved".to_owned(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extensions::run_state::RunState;
+    use crate::extensions::settings_lists::test_support::{grant, row};
+
+    #[test]
+    fn an_approved_grant_offers_revoke_and_any_other_offers_approve() {
+        let mut extension = row("dw", RunState::Running);
+        extension.grants = vec![
+            grant("process:git", GrantState::Approved, "install"),
+            grant("agents:start", GrantState::Revoked, ""),
+            grant("net:github.com", GrantState::NeedsApproval, ""),
+        ];
+        let listed = permissions(&extension);
+        let facts: Vec<(&str, &str, &str)> = listed
+            .iter()
+            .map(|record| {
+                let action = record.offered_action().map_or("", RecordAction::id);
+                (record.title(), record.lines()[0].text(), action)
+            })
+            .collect();
+        assert_eq!(
+            facts,
+            [
+                ("Run git", "Approved · when Crowbar was installed", "revoke"),
+                ("Start and move agents", "Needs approval", "approve"),
+                ("Connect to github.com", "Needs approval", "approve"),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_approval_names_its_time_when_it_has_no_install_basis() {
+        let mut decided = grant("mcp", GrantState::Approved, "turn-on");
+        assert_eq!(approved_when(&decided), "Approved");
+        decided.decided_at = Some("2026-12-01".to_owned());
+        assert_eq!(approved_when(&decided), "Approved · 2026-12-01");
+    }
+}

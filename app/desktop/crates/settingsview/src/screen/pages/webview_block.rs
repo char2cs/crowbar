@@ -1,6 +1,6 @@
 use gpui::{
-    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, canvas,
-    div, px,
+    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    Styled as _, canvas, div, px,
 };
 use settings::WebviewSection;
 use ui::{ScaledText, Surface, Theme};
@@ -24,22 +24,29 @@ pub(super) fn webview_block(
         .text_size(ScaledText::Sm.size(theme))
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.palette(Surface::Window).foreground())
-        .child(name.clone());
-    let body = if is_on(frame.records, section.extension()) {
-        slot(frame, section.extension()).into_any_element()
-    } else {
-        let selector = format!("webview-off-{}", section.extension());
-        div()
-            .debug_selector(move || selector)
-            .child(note_text(&format!("{name} is off"), cx))
-            .into_any_element()
-    };
+        .child(name);
+    let body = body(frame, section, cx);
     div()
         .flex()
         .flex_col()
         .gap(spacing::COMFORTABLE)
         .child(title)
         .child(body)
+}
+
+fn body(
+    frame: &Frame<'_>,
+    section: &WebviewSection,
+    cx: &App,
+) -> AnyElement {
+    if is_on(frame.records, section.extension()) {
+        return slot(frame, section.extension()).into_any_element();
+    }
+    let selector = format!("webview-off-{}", section.extension());
+    div()
+        .debug_selector(move || selector)
+        .child(note_text(&format!("{} is off", section.name()), cx))
+        .into_any_element()
 }
 
 fn slot(

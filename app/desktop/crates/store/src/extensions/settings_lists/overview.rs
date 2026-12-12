@@ -12,23 +12,22 @@ fn entry(row: &Row) -> Record {
     let record = Record::new(row.id.as_str(), row.name.as_str())
         .line(Line::plain(identity(row)))
         .line(state_line(row));
-    let record = match row.unreviewed {
-        true => record.action(RecordAction::new(REVIEW, "eye", "Review").labelled("Review")),
-        false => record.flag(switch(row)),
-    };
-    match row.update_waiting {
-        true => {
-            record.update_waiting(Line::plain("Update waiting for review").toned(Tone::Pending))
-        },
-        false => record,
-    }
+    let review = row
+        .unreviewed
+        .then(|| RecordAction::new(REVIEW, "eye", "Review").labelled("Review"));
+    let switch = (!row.unreviewed).then(|| switch(row));
+    let waiting = row
+        .update_waiting
+        .then(|| Line::plain("Update waiting for review").toned(Tone::Pending));
+    let record = review.into_iter().fold(record, Record::action);
+    let record = switch.into_iter().fold(record, Record::flag);
+    waiting.into_iter().fold(record, Record::update_waiting)
 }
 
 pub(super) fn identity(row: &Row) -> String {
-    let author = match row.author.is_empty() {
-        true => "unknown author",
-        false => row.author.as_str(),
-    };
+    let author = Some(row.author.as_str())
+        .filter(|author| !author.is_empty())
+        .unwrap_or("unknown author");
     format!("{} · {author}", row.version)
 }
 
@@ -46,8 +45,57 @@ pub(super) fn state_line(row: &Row) -> Line {
 
 pub(super) fn switch(row: &Row) -> RecordFlag {
     let flag = RecordFlag::new(ENABLED, "On");
-    match row.enabled() {
-        true => flag.on(),
-        false => flag,
+    if row.enabled() {
+        return flag.on();
+    }
+    flag
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extensions::settings_lists::test_support::row;
+
+    type Fact<'a> = (&'a str, Option<&'a str>, usize, bool);
+
+    #[test]
+    fn a_listed_extension_shows_its_state_and_a_switch_or_review() {
+        let mut crashed = row("dw", RunState::Crashed);
+        crashed.last_error = Some("boom".to_owned());
+        let mut unreviewed = row("rv", RunState::Off);
+        unreviewed.unreviewed = true;
+        unreviewed.update_waiting = true;
+        let listed = overview(&[row("git", RunState::Running), crashed, unreviewed]);
+        let facts: Vec<Fact<'_>> = listed
+            .iter()
+            .map(|record| {
+                (
+                    record.id(),
+                    record.lines().get(1).map(Line::text),
+                    record.flags().len(),
+                    record.offered_action().is_some(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            facts,
+            [
+                ("git", Some("On"), 1, false),
+                ("dw", Some("Crashed: boom"), 1, false),
+                ("rv", Some("Off"), 0, true),
+            ]
+        );
+        assert!(listed[2].update_waiting_line().is_some());
+        assert_eq!(listed[0].lines()[0].text(), "1.0.0 · Crowbar");
+    }
+
+    #[test]
+    fn states_read_as_the_page_words_them() {
+        let mut failed = row("dw", RunState::QueueFailed);
+        failed.last_error = Some("no disk".to_owned());
+        assert_eq!(state_line(&failed).text(), "queue-failed: no disk");
+        let mut nameless = row("dw", RunState::Off);
+        nameless.author.clear();
+        assert_eq!(identity(&nameless), "1.0.0 · unknown author");
     }
 }

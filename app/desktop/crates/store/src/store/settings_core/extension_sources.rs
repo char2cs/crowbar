@@ -7,7 +7,7 @@ use settings::{
 
 use crate::extensions::settings_lists::{self, APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL};
 use crate::extensions::{Command, HostExtensions, Row};
-use crate::live::Outcome;
+use crate::live::{Outcome, State};
 use crate::store::settings_core::SettingsCore;
 
 enum Source<'a> {
@@ -47,7 +47,8 @@ impl SettingsCore {
         Some(Records::Ready(match source {
             Source::Overview => settings_lists::overview(&extensions.rows()),
             Source::SafeMode => {
-                settings_lists::safe_mode(extensions.safe_mode_active(), &extensions.blamed())
+                let blamed = extensions.safe_mode_active().then(|| extensions.blamed());
+                settings_lists::safe_mode(blamed.as_deref())
             },
             Source::Section(section, id) => section_records(section, &extensions.rows(), id),
         }))
@@ -73,7 +74,7 @@ impl SettingsCore {
     }
 
     fn host_extensions(&self) -> Option<Arc<HostExtensions>> {
-        let host = HostId::new(self.hub.read(|state| state.engine_id())).ok()?;
+        let host = HostId::new(self.hub.read(State::engine_id)).ok()?;
         Some(self.extensions.on(&host))
     }
 
@@ -83,18 +84,30 @@ impl SettingsCore {
         command: Command,
     ) {
         let core = Arc::clone(self);
-        self.handle.spawn(async move {
-            let failed = extensions.run(command).await.err();
-            if let Some(error) = failed {
-                tracing::warn!(%error, "an extension command was refused");
-                (core.outcome)(Outcome::Refused {
-                    title: "Couldn't change the extension".to_owned(),
-                    reason: error.reason(),
-                });
-            }
-            core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
+        self.handle.spawn(run_and_report(core, extensions, command));
+    }
+
+    fn refuse(
+        &self,
+        error: &crate::error::Error,
+    ) {
+        tracing::warn!(%error, "an extension command was refused");
+        (self.outcome)(Outcome::Refused {
+            title: "Couldn't change the extension".to_owned(),
+            reason: error.reason(),
         });
     }
+}
+
+async fn run_and_report(
+    core: Arc<SettingsCore>,
+    extensions: Arc<HostExtensions>,
+    command: Command,
+) {
+    if let Err(error) = extensions.run(command).await {
+        core.refuse(&error);
+    }
+    core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
 }
 
 fn section_records(
@@ -117,45 +130,155 @@ fn extension_command(
     record: &str,
     command: &RecordCommand,
 ) -> Option<Command> {
-    let extension = match source {
-        Source::Section(_, id) => (*id).to_owned(),
-        Source::Overview => record.to_owned(),
-        Source::SafeMode => return None,
-    };
     match (source, command) {
-        (
-            Source::Overview | Source::Section(ExtensionSection::Header, _),
-            RecordCommand::SetFlag { flag, on },
-        ) if flag == ENABLED => Some(match on {
-            true => Command::Enable(extension),
-            false => Command::Disable(extension),
-        }),
-        (Source::Section(ExtensionSection::Header, _), RecordCommand::Run { action })
-            if action == UNINSTALL =>
-        {
+        (Source::Overview, command) => switched(record, command),
+        (Source::Section(section, id), command) => section_command(*section, id, record, command),
+        _ => None,
+    }
+}
+
+fn switched(
+    extension: &str,
+    command: &RecordCommand,
+) -> Option<Command> {
+    let extension = extension.to_owned();
+    match command {
+        RecordCommand::SetFlag { flag, on: true } if flag == ENABLED => {
+            Some(Command::Enable(extension))
+        },
+        RecordCommand::SetFlag { flag, on: false } if flag == ENABLED => {
+            Some(Command::Disable(extension))
+        },
+        _ => None,
+    }
+}
+
+fn section_command(
+    section: ExtensionSection,
+    id: &str,
+    record: &str,
+    command: &RecordCommand,
+) -> Option<Command> {
+    let extension = id.to_owned();
+    let capability = record.to_owned();
+    if section == ExtensionSection::Header
+        && let Some(switch) = switched(id, command)
+    {
+        return Some(switch);
+    }
+    match (section, command) {
+        (ExtensionSection::Header, RecordCommand::Run { action }) if action == UNINSTALL => {
             Some(Command::Uninstall(extension))
         },
-        (Source::Section(ExtensionSection::Activity, _), RecordCommand::Run { action })
-            if action == RESTART =>
-        {
+        (ExtensionSection::Activity, RecordCommand::Run { action }) if action == RESTART => {
             Some(Command::Restart(extension))
         },
-        (Source::Section(ExtensionSection::Permissions, _), RecordCommand::Run { action })
-            if action == APPROVE =>
-        {
+        (ExtensionSection::Permissions, RecordCommand::Run { action }) if action == APPROVE => {
             Some(Command::Approve {
                 extension,
-                capability: record.to_owned(),
+                capability,
             })
         },
-        (Source::Section(ExtensionSection::Permissions, _), RecordCommand::Run { action })
-            if action == REVOKE =>
-        {
+        (ExtensionSection::Permissions, RecordCommand::Run { action }) if action == REVOKE => {
             Some(Command::Revoke {
                 extension,
-                capability: record.to_owned(),
+                capability,
             })
         },
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(action: &str) -> RecordCommand {
+        RecordCommand::Run {
+            action: action.to_owned(),
+        }
+    }
+
+    fn enable() -> RecordCommand {
+        RecordCommand::SetFlag {
+            flag: "enabled".to_owned(),
+            on: true,
+        }
+    }
+
+    fn disable() -> RecordCommand {
+        RecordCommand::SetFlag {
+            flag: "enabled".to_owned(),
+            on: false,
+        }
+    }
+
+    fn id(text: &str) -> String {
+        text.to_owned()
+    }
+
+    #[test]
+    fn each_extension_list_is_recognised_by_its_source_name() {
+        let header = ExtensionSection::Header.source("dw");
+        assert!(matches!(
+            Source::of(EXTENSION_RECORDS),
+            Some(Source::Overview)
+        ));
+        assert!(matches!(
+            Source::of(EXTENSION_SAFE_MODE),
+            Some(Source::SafeMode)
+        ));
+        assert!(matches!(
+            Source::of(&header),
+            Some(Source::Section(ExtensionSection::Header, "dw"))
+        ));
+        assert!(Source::of("hosts").is_none());
+        assert!(Source::of("other:dw").is_none());
+    }
+
+    #[test]
+    fn the_switch_and_the_header_commands_reach_the_extension() {
+        let header = Source::Section(ExtensionSection::Header, "dw");
+        let cases = [
+            (&Source::Overview, enable(), Some(Command::Enable(id("dw")))),
+            (&header, disable(), Some(Command::Disable(id("dw")))),
+            (
+                &header,
+                run("uninstall"),
+                Some(Command::Uninstall(id("dw"))),
+            ),
+            (&Source::Overview, run("review"), None),
+            (&Source::SafeMode, run("revoke"), None),
+        ];
+        for (source, command, expected) in cases {
+            assert_eq!(extension_command(source, "dw", &command), expected);
+        }
+    }
+
+    #[test]
+    fn the_activity_and_permission_commands_reach_the_extension() {
+        let activity = Source::Section(ExtensionSection::Activity, "dw");
+        let permissions = Source::Section(ExtensionSection::Permissions, "dw");
+        let (extension, capability) = (id("dw"), id("mcp"));
+        let approve = Command::Approve {
+            extension: extension.clone(),
+            capability: capability.clone(),
+        };
+        let revoke = Command::Revoke {
+            extension,
+            capability,
+        };
+        assert_eq!(
+            extension_command(&activity, "dw", &run("restart")),
+            Some(Command::Restart(id("dw")))
+        );
+        assert_eq!(
+            extension_command(&permissions, "mcp", &run("approve")),
+            Some(approve)
+        );
+        assert_eq!(
+            extension_command(&permissions, "mcp", &run("revoke")),
+            Some(revoke)
+        );
     }
 }

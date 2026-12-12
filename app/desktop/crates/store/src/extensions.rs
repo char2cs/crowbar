@@ -35,7 +35,7 @@ mod safe_mode_view;
 #[cfg(test)]
 mod scripted_dial;
 mod setting_view;
-mod settings_lists;
+pub(crate) mod settings_lists;
 mod snapshot;
 mod stage;
 mod undo;

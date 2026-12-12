@@ -3,6 +3,8 @@ mod header;
 mod overview;
 mod permissions;
 mod safe_mode;
+#[cfg(test)]
+mod test_support;
 
 pub(crate) use activity::activity;
 pub(crate) use header::header;
