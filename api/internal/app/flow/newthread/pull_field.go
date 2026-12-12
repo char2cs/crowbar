@@ -1,6 +1,5 @@
 package newthread
 
-type PullField struct {
-	ID      string
-	Default *string
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type PullField = domain.PullField

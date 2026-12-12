@@ -22,3 +22,17 @@ func advanceRevision(
 	}
 	return revision, nil
 }
+
+func (s *Store) Advance(
+	ctx context.Context,
+	space string,
+) (
+	revision uint64,
+	err error,
+) {
+	err = s.atomic.Atomically(ctx, func(session Session) error {
+		revision, err = advanceRevision(ctx, session, space)
+		return err
+	})
+	return revision, err
+}

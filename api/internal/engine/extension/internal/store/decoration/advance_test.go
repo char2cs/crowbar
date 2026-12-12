@@ -22,3 +22,15 @@ func TestRevisionIncrementsOncePerChange(t *testing.T) {
 	require.Equal(t, uint64(2), backing.entries[keyB].Revision)
 	require.Equal(t, uint64(3), changeOf(t, backing.facts[2]).Revision)
 }
+
+func TestStoreAdvance_SharesTheCounterWithChanges(t *testing.T) {
+	store, backing := newStore()
+	key := keyOf(gitOwner, spaceOne, decoration.TargetFolder, "f1", "row.badges")
+	require.NoError(t, store.Set(context.Background(), key, itemsOf(decoration.KindBadge, `{}`)))
+
+	advanced, err := store.Advance(context.Background(), spaceOne)
+
+	require.NoError(t, err)
+	require.Equal(t, uint64(2), advanced)
+	require.Equal(t, uint64(2), backing.revisions[spaceOne])
+}

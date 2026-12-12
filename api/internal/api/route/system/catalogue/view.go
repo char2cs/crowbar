@@ -1,6 +1,5 @@
 package catalogue
 
-type View struct {
-	Revision   uint64          `json:"revision"`
-	Interfaces []InterfaceView `json:"interfaces"`
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type View = domain.CatalogueView

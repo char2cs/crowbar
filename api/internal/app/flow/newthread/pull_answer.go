@@ -1,6 +1,5 @@
 package newthread
 
-type PullAnswer struct {
-	Submit string
-	Fields []PullField
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type PullAnswer = domain.PullAnswer

@@ -1,8 +1,5 @@
 package catalogue
 
-import "encoding/json"
+import "github.com/char2cs/crowbar/api/internal/domain"
 
-type EventView struct {
-	Name   string          `json:"name"`
-	Schema json.RawMessage `json:"schema"`
-}
+type EventView = domain.CatalogueEventView

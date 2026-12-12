@@ -1,5 +1,5 @@
 package newthread
 
-type SubmitResult struct {
-	Folder string
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type SubmitResult = domain.SubmitResult
