@@ -3,12 +3,14 @@ mod host_desk;
 mod host_dialling;
 pub(crate) mod host_stream;
 mod member;
+mod slot_wiring;
 mod stream_control;
 
 pub(crate) use catalog::{Provider, Surface};
 pub(crate) use host_desk::Roster;
 pub use host_desk::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use host_dialling::{Dialled, relay_for, slot_for};
+pub(crate) use slot_wiring::SlotWiring;
 pub(crate) use stream_control::StreamControl;
 
 use std::collections::BTreeMap;
@@ -113,8 +115,15 @@ impl Fleet {
         }
         let (spec, dial) = relay_for(&self.transport, spec)
             .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
-        let slot = slot_for((&self.transport, extensions, &self.handle), spec)
-            .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
+        let slot = slot_for(
+            &SlotWiring {
+                transport: &self.transport,
+                extensions,
+                handle: &self.handle,
+            },
+            spec,
+        )
+        .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
         let followed = (slot.spec.id.clone(), slot.client.clone());
         self.hub.edit(|state| state.add_host(slot));
         self.run(followed, dial);

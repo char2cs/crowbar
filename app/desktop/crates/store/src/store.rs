@@ -37,7 +37,7 @@ use crate::live::Hub;
 use crate::live::SettingsSlot;
 use crate::live::State;
 use crate::live::panel_loader;
-use crate::live::{Dialled, relay_for, slot_for};
+use crate::live::{Dialled, SlotWiring, relay_for, slot_for};
 use crate::sidebar_commands::SidebarCommands;
 use crate::sidebar_view::SidebarView;
 
@@ -89,7 +89,15 @@ impl Store {
         let (slots, dials): (Vec<_>, Vec<_>) = hosts
             .into_iter()
             .filter_map(|(spec, dial)| {
-                slot_for((transport, &desk.extensions, handle), spec).map(|slot| (slot, dial))
+                slot_for(
+                    &SlotWiring {
+                        transport,
+                        extensions: &desk.extensions,
+                        handle,
+                    },
+                    spec,
+                )
+                .map(|slot| (slot, dial))
             })
             .unzip();
         let followed: Vec<(String, daemonapi::Client)> = slots
