@@ -17,14 +17,16 @@ type Repository struct {
 	reads   port.Store[Record, domain.ExtensionID]
 	writes  port.StoreAtomic[Record, domain.ExtensionID]
 	emitter port.Emitter
+	ids     func() string
 }
 
 func NewRepository(
 	reads port.Store[Record, domain.ExtensionID],
 	writes port.StoreAtomic[Record, domain.ExtensionID],
 	emitter port.Emitter,
+	ids func() string,
 ) *Repository {
-	return &Repository{reads: reads, writes: writes, emitter: emitter}
+	return &Repository{reads: reads, writes: writes, emitter: emitter, ids: ids}
 }
 
 func (r *Repository) Find(
@@ -134,6 +136,7 @@ func (r *Repository) write(
 	tx port.StoreTx[Record, domain.ExtensionID],
 	next Record,
 ) error {
+	next.Identify(r.ids)
 	if err := tx.Save(ctx, next); err != nil {
 		return err
 	}

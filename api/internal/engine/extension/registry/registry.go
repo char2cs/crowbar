@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/google/uuid"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -45,7 +47,7 @@ func New(
 	emitter port.Emitter,
 ) *Registry {
 	return &Registry{
-		records:  record.NewRepository(records, records, emitter),
+		records:  record.NewRepository(records, records, emitter, uuid.NewString),
 		grants:   grant.New(grants, grants),
 		catalog:  contribution.NewCatalog(),
 		tools:    tool.NewCatalogue(),

@@ -13,7 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 )
 
-const statusKey = "status"
+const (
+	statusKey = "status"
+	notKey    = "not"
+)
 
 var ErrUnexpected = errors.New("variant: observed result differs from the scenario")
 
@@ -80,11 +83,26 @@ func expectFields(
 ) error {
 	for _, key := range slices.Sorted(maps.Keys(wanted)) {
 		got := lookup(data, key)
-		if !sameValue(got, wanted[key]) {
+		if !matches(got, wanted[key]) {
 			return fmt.Errorf("expect field %q: got %v, want %v: %w", key, got, wanted[key], ErrUnexpected)
 		}
 	}
 	return nil
+}
+
+func matches(
+	got any,
+	want any,
+) bool {
+	object, isObject := want.(map[string]any)
+	if !isObject || len(object) != 1 {
+		return sameValue(got, want)
+	}
+	unwanted, negated := object[notKey]
+	if !negated {
+		return sameValue(got, want)
+	}
+	return !sameValue(got, unwanted)
 }
 
 func lookup(

@@ -34,3 +34,16 @@ func TestBoot(t *testing.T) {
 		})
 	}
 }
+
+func TestBoot_GivesLegacyRecordsAnInstallID(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	legacy := r.held(t)
+	legacy.InstallID = ""
+	r.records.items[demoID] = *legacy
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.NoError(t, err)
+	require.NotEmpty(t, r.held(t).InstallID)
+}
