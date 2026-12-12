@@ -63,7 +63,7 @@ func TestVaultRoundTrip(t *testing.T) {
 	vault := secret.New(backend)
 
 	require.NoError(t, vault.Set("git", "token", "s3cret"))
-	require.Equal(t, map[string]string{"crowbar.ext.git.token": "s3cret"}, backend.items)
+	require.Equal(t, map[string]string{"crowbar.ext.git.token": "s3cret", "crowbar.ext.git": "token"}, backend.items)
 
 	value, found, err := vault.Get("git", "token")
 	require.NoError(t, err)
@@ -196,10 +196,61 @@ func checkFuzzName(
 		require.Empty(t, backend.items)
 		return
 	}
-	require.Equal(t, map[string]string{"crowbar.ext.git." + name: "v"}, backend.items)
+	require.Equal(t, map[string]string{"crowbar.ext.git." + name: "v", "crowbar.ext.git": name}, backend.items)
 	require.NotContains(t, name, ".")
 	value, found, err := vault.Get("git", name)
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, "v", value)
+}
+
+func TestVaultPurgeDeletesEveryItemOfOneExtension(t *testing.T) {
+	backend := newFakeBackend()
+	vault := secret.New(backend)
+	require.NoError(t, vault.Set("git", "token", "one"))
+	require.NoError(t, vault.Set("git", "other", "two"))
+	require.NoError(t, vault.Set("git", "token", "again"))
+	require.NoError(t, vault.Set("keep", "token", "three"))
+	require.NoError(t, vault.Delete("git", "other"))
+	require.NoError(t, vault.Set("git", "other", "back"))
+
+	require.NoError(t, vault.Purge("git"))
+
+	_, found, err := vault.Get("git", "token")
+	require.NoError(t, err)
+	require.False(t, found)
+	_, found, err = vault.Get("git", "other")
+	require.NoError(t, err)
+	require.False(t, found)
+	require.Equal(t, map[string]string{
+		"crowbar.ext.keep.token": "three",
+		"crowbar.ext.keep":       "token",
+	}, backend.items)
+}
+
+func TestVaultPurgeWithoutItemsOrKeychain(t *testing.T) {
+	tests := []struct {
+		name string
+		fail error
+	}{
+		{name: "no items", fail: nil},
+		{name: "no keychain", fail: model.ErrNoKeychain},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			backend := newFakeBackend()
+			backend.fail = tc.fail
+
+			require.NoError(t, secret.New(backend).Purge("git"))
+		})
+	}
+}
+
+func TestVaultPurgeReportsBackendFailures(t *testing.T) {
+	backend := newFakeBackend()
+	vault := secret.New(backend)
+	require.NoError(t, vault.Set("git", "token", "one"))
+	backend.fail = errors.New("locked")
+
+	require.ErrorContains(t, vault.Purge("git"), "locked")
 }

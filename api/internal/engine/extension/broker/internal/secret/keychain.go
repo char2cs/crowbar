@@ -3,7 +3,9 @@ package secret
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
@@ -14,15 +16,17 @@ const (
 	keyPrefix         = "crowbar.ext."
 	keySeparator      = "."
 	maxNameLength     = 128
+	nameSeparator     = "\n"
 	noKeychainMessage = "no keychain on this host"
 	invalidNameReason = "secret name must be 1 to 128 characters of letters, digits, - and _"
 )
 
-type keychain struct {
+type Keychain struct {
 	backend brokermodel.Backend
+	guard   sync.Mutex
 }
 
-func (k keychain) Get(
+func (k *Keychain) Get(
 	extension string,
 	name string,
 ) (
@@ -44,7 +48,7 @@ func (k keychain) Get(
 	return value, true, nil
 }
 
-func (k keychain) Set(
+func (k *Keychain) Set(
 	extension string,
 	name string,
 	value string,
@@ -53,10 +57,15 @@ func (k keychain) Set(
 	if err != nil {
 		return err
 	}
-	return translate("set", k.backend.Set(key, value))
+	k.guard.Lock()
+	defer k.guard.Unlock()
+	if err = translate("set", k.backend.Set(key, value)); err != nil {
+		return err
+	}
+	return k.remember(extension, name)
 }
 
-func (k keychain) Delete(
+func (k *Keychain) Delete(
 	extension string,
 	name string,
 ) error {
@@ -64,11 +73,13 @@ func (k keychain) Delete(
 	if err != nil {
 		return err
 	}
+	k.guard.Lock()
+	defer k.guard.Unlock()
 	err = k.backend.Delete(key)
-	if errors.Is(err, model.ErrSecretMissing) {
-		return nil
+	if err != nil && !errors.Is(err, model.ErrSecretMissing) {
+		return translate("delete", err)
 	}
-	return translate("delete", err)
+	return k.forget(extension, name)
 }
 
 func itemKey(
@@ -111,4 +122,89 @@ func translate(
 		return model.Unavailable{Reason: noKeychainMessage}
 	}
 	return fmt.Errorf("secret: %s: %w", operation, err)
+}
+
+func (k *Keychain) Purge(
+	extension string,
+) error {
+	k.guard.Lock()
+	defer k.guard.Unlock()
+	names, err := k.names(extension)
+	if errors.Is(err, model.ErrUnavailable) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	failures := make([]error, 0, len(names)+1)
+	for _, name := range names {
+		failures = append(failures, k.discard(keyPrefix+extension+keySeparator+name))
+	}
+	failures = append(failures, k.discard(indexKey(extension)))
+	return errors.Join(failures...)
+}
+
+func (k *Keychain) discard(
+	key string,
+) error {
+	err := k.backend.Delete(key)
+	if errors.Is(err, model.ErrSecretMissing) {
+		return nil
+	}
+	return translate("purge", err)
+}
+
+func (k *Keychain) remember(
+	extension string,
+	name string,
+) error {
+	names, err := k.names(extension)
+	if err != nil || slices.Contains(names, name) {
+		return err
+	}
+	return k.save(extension, append(names, name))
+}
+
+func (k *Keychain) forget(
+	extension string,
+	name string,
+) error {
+	names, err := k.names(extension)
+	position := slices.Index(names, name)
+	if err != nil || position < 0 {
+		return err
+	}
+	return k.save(extension, slices.Delete(names, position, position+1))
+}
+
+func (k *Keychain) names(
+	extension string,
+) (
+	names []string,
+	err error,
+) {
+	raw, err := k.backend.Get(indexKey(extension))
+	if errors.Is(err, model.ErrSecretMissing) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, translate("index", err)
+	}
+	return strings.Split(raw, nameSeparator), nil
+}
+
+func (k *Keychain) save(
+	extension string,
+	names []string,
+) error {
+	if len(names) == 0 {
+		return k.discard(indexKey(extension))
+	}
+	return translate("index", k.backend.Set(indexKey(extension), strings.Join(names, nameSeparator)))
+}
+
+func indexKey(
+	extension string,
+) string {
+	return keyPrefix + extension
 }

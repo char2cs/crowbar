@@ -28,7 +28,10 @@ const (
 	secretName = "token"
 )
 
-var _ extensionlife.ReconcileSweep = (*broker.Broker)(nil)
+var (
+	_ extensionlife.ReconcileSweep = (*broker.Broker)(nil)
+	_ extensionlife.CommandSecrets = (*broker.Broker)(nil)
+)
 
 type memoryBackend struct {
 	items map[string]string
@@ -306,6 +309,30 @@ func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
 	})
 
 	require.ErrorIs(t, err, model.ErrInvalid)
+}
+
+func TestBrokerPurgeDeletesOnlyTheExtensionsSecrets(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	require.NoError(t, fx.broker.SecretSet(owner, secretName, "value"))
+	require.NoError(t, fx.broker.SecretSet(otherOwner, secretName, "kept"))
+
+	require.NoError(t, fx.broker.Purge(context.Background(), owner))
+
+	_, found, err := fx.broker.SecretGet(owner, secretName)
+	require.NoError(t, err)
+	require.False(t, found)
+	value, found, err := fx.broker.SecretGet(otherOwner, secretName)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "kept", value)
+}
+
+func TestBrokerPurgeHonoursACancelledContext(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	require.ErrorIs(t, fx.broker.Purge(ctx, owner), context.Canceled)
 }
 
 func TestBrokerSecrets(t *testing.T) {

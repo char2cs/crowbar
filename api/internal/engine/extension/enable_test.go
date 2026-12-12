@@ -6,9 +6,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+var (
+	_ extensionlife.CommandPower   = (*extension.Extension)(nil)
+	_ extensionlife.ReconcilePower = (*extension.Extension)(nil)
+	_ extensionuse.Switcher        = (*extension.Extension)(nil)
 )
 
 func TestEnable(t *testing.T) {
