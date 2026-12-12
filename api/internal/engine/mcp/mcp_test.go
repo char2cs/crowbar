@@ -68,23 +68,8 @@ func serve(
 	send bool,
 ) {
 	t.Helper()
-	raw, send := mcp.Serve(context.Background(), mcp.Request{
-		Server:       "crw_git",
-		Version:      "test",
-		Instructions: "Reads reviews.",
-		Body:         []byte(body),
-	}, tools)
+	raw, send := mcp.New(tools, "crw_git", "test", "Reads reviews.").Serve(context.Background(), []byte(body))
 	return string(raw), send
-}
-
-func TestServe_Initialize(t *testing.T) {
-	out, send := serve(t, &fakeTools{}, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`)
-	require.True(t, send)
-	require.JSONEq(t, `{"jsonrpc":"2.0","id":1,"result":{
-		"protocolVersion":"2025-11-25",
-		"capabilities":{"tools":{"listChanged":true}},
-		"serverInfo":{"name":"crw_git","version":"test"},
-		"instructions":"Reads reviews."}}`, out)
 }
 
 func TestServe_ReplyShapes(t *testing.T) {

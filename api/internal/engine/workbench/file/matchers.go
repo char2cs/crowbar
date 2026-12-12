@@ -1,25 +1,22 @@
 package file
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/tree"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
 )
 
-type skipFunc func(
-	root string,
-	patterns []string,
-) watch.Matcher
+type Matchers func(
+	sources []folder.IgnoreSource,
+) folder.Matcher
 
-func (f skipFunc) Skip(
-	root string,
-	patterns []string,
-) watch.Matcher {
-	return f(root, patterns)
+func NewMatchers() Matchers {
+	return func(sources []folder.IgnoreSource) folder.Matcher {
+		return tree.NewIgnoreMatcher(sources)
+	}
 }
 
-func ignoreSkip(
-	root string,
-	patterns []string,
-) watch.Matcher {
-	return tree.NewIgnoreMatcher([]tree.IgnoreSource{{Base: root, Lines: patterns}})
+func (m Matchers) Build(
+	sources []folder.IgnoreSource,
+) folder.Matcher {
+	return m(sources)
 }

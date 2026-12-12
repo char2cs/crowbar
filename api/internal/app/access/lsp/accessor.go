@@ -315,7 +315,7 @@ func (a accessor) Diagnostics(
 	if err != nil {
 		return nil, err
 	}
-	return a.engine.Diagnostics(cwd), nil
+	return a.engine.DiagnosticsSnapshot(cwd), nil
 }
 
 func (a accessor) Status(

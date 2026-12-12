@@ -31,7 +31,7 @@ func TestRelease(t *testing.T) {
 			e.Release(context.Background(), tt.releaseCwd)
 
 			assert.Equal(t, tt.wantClosed, fake.closeCount())
-			assert.Len(t, e.Diagnostics(cwd), tt.wantDiags)
+			assert.Len(t, e.DiagnosticsSnapshot(cwd), tt.wantDiags)
 		})
 	}
 }

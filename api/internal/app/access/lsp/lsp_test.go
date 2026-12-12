@@ -121,7 +121,7 @@ func (f *fakeEngine) DidOpen(
 	return nil
 }
 
-func (f *fakeEngine) Diagnostics(
+func (f *fakeEngine) DiagnosticsSnapshot(
 	cwd string,
 ) []domlsp.Diagnostic {
 	f.record(cwd, cwd)
