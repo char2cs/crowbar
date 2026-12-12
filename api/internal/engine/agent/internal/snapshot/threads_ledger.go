@@ -13,23 +13,18 @@ func (t *Threads) ApplyLedger(
 	ctx context.Context,
 	threadID string,
 	change LedgerChange,
-) (
-	flipped bool,
-	spaceID string,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if _, gone := t.deleted[threadID]; gone {
-		return false, ""
+		return
 	}
 	st := t.stateLocked(threadID)
-	flipped = st.facts.Busy != change.Facts.Busy
 	changed := st.facts.differsFrom(change.Facts)
 	st.facts, st.hasFacts = change.Facts, true
 	if change.Moved || changed {
 		t.emitLocked(ctx, threadID)
 	}
-	return flipped, st.record.SpaceID
 }
 
 func (t *Threads) preloadLedger(

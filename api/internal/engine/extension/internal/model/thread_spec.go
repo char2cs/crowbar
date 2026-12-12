@@ -1,8 +1,5 @@
 package model
 
-type ThreadSpec struct {
-	SpaceID  string
-	Folder   FolderKey
-	Prompt   string
-	Provider string
-}
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type ThreadSpec = folder.ThreadSpec

@@ -29,27 +29,24 @@ func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
 	assert.Equal(t, 1, o.rec.count(), "the same facts announce nothing")
 }
 
-func TestThreadsApplyLedgerReportsBusyFlipsAndTheSpace(t *testing.T) {
+func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
 	o := newOwner(thread.Record{ID: "t1", SpaceID: "s1"})
 	_, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	tests := []struct {
-		name        string
-		change      snapshot.LedgerChange
-		wantFlipped bool
-		wantCount   int
+		name      string
+		change    snapshot.LedgerChange
+		wantCount int
 	}{
-		{"busy starts", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}}, true, 1},
-		{"busy unchanged", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}}, false, 1},
-		{"a moved turn announces the same facts", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}, Moved: true}, false, 2},
-		{"busy ends", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{}, Moved: true}, true, 3},
+		{"busy starts", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}}, 1},
+		{"busy unchanged", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}}, 1},
+		{"a moved turn announces the same facts", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}, Moved: true}, 2},
+		{"busy ends", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{}, Moved: true}, 3},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			flipped, spaceID := o.threads.ApplyLedger(t.Context(), "t1", tc.change)
+			o.threads.ApplyLedger(t.Context(), "t1", tc.change)
 
-			assert.Equal(t, tc.wantFlipped, flipped)
-			assert.Equal(t, "s1", spaceID)
 			assert.Equal(t, tc.wantCount, o.rec.count())
 		})
 	}
@@ -74,10 +71,8 @@ func TestThreadsApplyLedgerOnADeletedThreadIsIgnored(t *testing.T) {
 	o.threads.Changed(t.Context(), snapshot.ThreadChange{ThreadID: "t1", Forgotten: true})
 	announced := o.rec.count()
 
-	flipped, spaceID := o.threads.ApplyLedger(t.Context(), "t1", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}, Moved: true})
+	o.threads.ApplyLedger(t.Context(), "t1", snapshot.LedgerChange{Facts: snapshot.LedgerFacts{Busy: true}, Moved: true})
 
-	assert.False(t, flipped)
-	assert.Empty(t, spaceID)
 	assert.Equal(t, announced, o.rec.count())
 }
 

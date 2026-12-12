@@ -1,6 +1,5 @@
 package mcp
 
-type CoreThread struct {
-	ID    string
-	Title string
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type CoreThread = domain.ThreadSummary

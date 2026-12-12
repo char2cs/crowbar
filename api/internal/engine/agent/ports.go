@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"context"
 	"database/sql"
 	"net/http"
 	"time"
@@ -22,6 +21,9 @@ type Ports struct {
 	PlacementTree       port.PlacementTree
 	PlacementOwner      port.PlacementOwner
 	PlacementFolders    port.PlacementFolders
+	ThreadFolders       port.ThreadFolders
+	OwnedFolders        port.OwnedFolders
+	ThreadOffset        port.ThreadOffset
 	FooterDeclarer      port.FooterDeclarer
 	Ledger              port.Ledger
 	LedgerReader        port.LedgerReader
@@ -52,5 +54,4 @@ type Ports struct {
 	NoAPITransport      bool
 	AnswerAfter         func(time.Duration) <-chan time.Time
 	Now                 func() time.Time
-	AgentWorking        func(ctx context.Context, change WorkingChange)
 }

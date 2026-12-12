@@ -14,5 +14,7 @@ type Move struct {
 	Note          string `json:"note,omitempty"`
 	Prepare       string `json:"prepare,omitempty"`
 	PrepareOrigin string `json:"prepareOrigin,omitempty"`
+	PrepareValues string `json:"prepareValues,omitempty"`
+	Owner         string `json:"owner,omitempty"`
 	Reason        string `json:"reason,omitempty"`
 }

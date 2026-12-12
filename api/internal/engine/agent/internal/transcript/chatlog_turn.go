@@ -1,6 +1,5 @@
 package transcript
 
-type ChatlogTurn struct {
-	Speaker string
-	Body    string
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type ChatlogTurn = domain.ChatTurn

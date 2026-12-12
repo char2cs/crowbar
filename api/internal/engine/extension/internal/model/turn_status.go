@@ -1,10 +1,12 @@
 package model
 
-type TurnStatus string
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type TurnStatus = folder.TurnStatus
 
 const (
-	TurnRunning   TurnStatus = "running"
-	TurnDone      TurnStatus = "done"
-	TurnFailed    TurnStatus = "failed"
-	TurnCancelled TurnStatus = "cancelled"
+	TurnRunning   = folder.TurnRunning
+	TurnDone      = folder.TurnDone
+	TurnFailed    = folder.TurnFailed
+	TurnCancelled = folder.TurnCancelled
 )

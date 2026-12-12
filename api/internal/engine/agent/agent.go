@@ -17,6 +17,8 @@ type Agent struct {
 	providers   *Providers
 	feed        *Feed
 	recovery    *Recover
+	extension   *ExtensionThreads
+	chats       *ChatReader
 	stop        context.CancelFunc
 }
 
@@ -34,16 +36,20 @@ func New(
 	stage := newStages(ctx, ports, records)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)
-	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.AgentWorking).Changed)
+	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage).Changed)
+	threads := newThreads(ports, stage)
+	runs := newRuns(stage)
 	return &Agent{
 		stages:      stage,
-		threads:     newThreads(stage),
-		runs:        newRuns(stage),
+		threads:     threads,
+		runs:        runs,
 		attachments: newAttachments(stage),
 		runners:     newRunners(ports, stage),
 		providers:   newProviders(stage),
 		feed:        newFeed(stage),
 		recovery:    newRecover(stage),
+		extension:   newExtensionThreads(ports, threads, runs),
+		chats:       newChatReader(stage),
 		stop:        stop,
 	}, nil
 }
@@ -74,6 +80,14 @@ func (a *Agent) Feed() *Feed {
 
 func (a *Agent) Recover() *Recover {
 	return a.recovery
+}
+
+func (a *Agent) ExtensionThreads() *ExtensionThreads {
+	return a.extension
+}
+
+func (a *Agent) ChatReader() *ChatReader {
+	return a.chats
 }
 
 func (a *Agent) Shutdown(
