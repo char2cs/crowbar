@@ -9,7 +9,6 @@ pub(crate) enum After {
     SelectProject(String),
     ReloadChanges,
     NameFolder { id: String, name: String },
-    Place(String),
     AnnounceTaken(Taken),
 }
 

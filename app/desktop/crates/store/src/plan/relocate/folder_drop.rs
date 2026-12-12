@@ -1,70 +1,267 @@
 use daemonapi::{Call, Route};
 use serde_json::{Map, Value, json};
-use sidebar::{Row, RowKind};
+use sidebar::{ProjectId, Row};
 
-use crate::live::{PlanError, State};
+use crate::live::{Entities, FolderRecord, PlanError, State};
 use crate::plan::Plan;
 use crate::plan::relocate::slot::Slot;
 use crate::reads::host_of;
-use crate::rows::target::{Target, resolve};
 
 pub(super) fn plan(
     state: &State,
-    (rows, moved): (&[Row], &Target),
+    (project, rows, row): (&ProjectId, &[Row], &str),
     slot: &Slot,
-) -> Result<Plan, PlanError> {
-    let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
+) -> Option<Result<Plan, PlanError>> {
+    let held = host_of(state, project.as_str())?;
+    let folder = folder_of(&held.store, row)?;
     let mut body = Map::new();
     body.insert("order".into(), json!(slot.index));
     if slot.parent != slot.from {
-        let parent = parent_id(state, (rows, moved), &slot.parent);
+        let parent = parent_id(&held.store, rows, &slot.parent);
         body.insert("parentId".into(), Value::String(parent));
     }
-    let path = Route::folder(&moved.project, &moved.id);
-    Ok(Plan::of(
-        &held.spec.id,
-        vec![Call::patch(path).json(Value::Object(body))],
-    ))
+    let path = Route::folder(project.as_str(), &folder.id);
+    let call = Call::patch(path).json(Value::Object(body));
+    Some(Ok(Plan::of(&held.spec.id, vec![call])))
+}
+
+fn folder_of<'a>(
+    store: &'a Entities,
+    row: &str,
+) -> Option<&'a FolderRecord> {
+    store.folders.get(row).or_else(|| {
+        store
+            .folders
+            .values()
+            .find(|folder| !folder.detached && folder.for_thread == row)
+    })
 }
 
 fn parent_id(
-    state: &State,
-    (rows, moved): (&[Row], &Target),
+    store: &Entities,
+    rows: &[Row],
     container: &str,
 ) -> String {
-    let Some(row) = rows.iter().find(|row| row.id.as_str() == container) else {
+    if !rows.iter().any(|row| row.id.as_str() == container) {
         return String::new();
-    };
-    match row.kind {
-        RowKind::Folder => container.to_owned(),
-        RowKind::Chat if moved.repo.is_empty() => container.to_owned(),
-        RowKind::Branch => resolve(state, container)
-            .and_then(|target| target.workspace().map(str::to_owned))
-            .unwrap_or_default(),
-        RowKind::Chat | RowKind::RepoHeader => String::new(),
     }
+    folder_of(store, container).map_or_else(|| container.to_owned(), |folder| folder.id.clone())
 }
 
 #[cfg(test)]
 mod tests {
-    use sidebar::ProjectId;
+    use daemonapi::Frame;
+    use serde_json::json;
+    use sidebar::DropMode;
 
-    use super::*;
-    use crate::reads::tree;
-    use crate::rows::target::Kind;
-    use crate::test_support::state;
+    use sidebar::{Command, RowId};
+    use std::sync::{Arc, Mutex};
+
+    use crate::live::{Hub, Outcome, OutcomeSink, State};
+    use crate::plan::planner::plan;
+    use crate::plan::relocate::drop_row;
+    use crate::plan::runner::run;
+    use crate::test_support::{FakeDaemon, FakeFiles, local, quiet, slot_on};
+
+    const WORKTREE: &str = "/v1/spaces/p/folders/wt";
+    const SIBLING: &str = "/v1/spaces/p/folders/other";
+    const NOTES: &str = "/v1/spaces/p/folders/notes";
+
+    fn entity(
+        scope: &str,
+        (kind, id): (&str, &str),
+        data: serde_json::Value,
+    ) -> Frame {
+        Frame::Entity {
+            scope: scope.into(),
+            kind: kind.into(),
+            id: id.into(),
+            v: 1,
+            data: Some(data),
+            gone: false,
+        }
+    }
+
+    fn folder_frames() -> Vec<Frame> {
+        let folder = |id: &str, data: serde_json::Value| entity("space:p", ("folder", id), data);
+        let git = |id: &str, extra: serde_json::Value| {
+            let mut data = json!({"id": id, "spaceId": "p", "owner": "git"});
+            data.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            folder(id, data)
+        };
+        vec![
+            git("repo", json!({"forThread": "main"})),
+            git("wt", json!({"parentId": "repo", "forThread": "owner"})),
+            git("other", json!({"parentId": "repo", "order": 1})),
+            folder(
+                "notes",
+                json!({"id": "notes", "spaceId": "p", "order": 5, "style": {"label": "Notes"}}),
+            ),
+        ]
+    }
+
+    fn thread_frames() -> Vec<Frame> {
+        let held = |id: &str, folder: &str| {
+            entity(
+                "space:p",
+                ("thread", id),
+                json!({"thread": id, "folderId": folder}),
+            )
+        };
+        let chat = |id: &str| entity("spaces", ("chat", id), json!({"id": id, "projectId": "p"}));
+        vec![
+            held("main", "repo"),
+            held("owner", "wt"),
+            chat("main"),
+            chat("owner"),
+        ]
+    }
+
+    fn space() -> (State, Arc<FakeDaemon>) {
+        let spec = crate::live::HostSpec {
+            id: "local".into(),
+            name: "This computer".into(),
+            endpoint: None,
+        };
+        let daemon = FakeDaemon::shared();
+        let client = daemonapi::Client::new(Arc::<FakeDaemon>::clone(&daemon), local());
+        let mut state = State::new(vec![slot_on(spec, client)]);
+        let project = entity(
+            "spaces",
+            ("project", "p"),
+            json!({"id": "p", "name": "Demo"}),
+        );
+        let synced = Frame::Synced {
+            scope: "space:p".into(),
+            unread: Vec::new(),
+        };
+        let tree = folder_frames().into_iter().chain(thread_frames());
+        for frame in [project].into_iter().chain(tree).chain([synced]) {
+            state.apply("local", frame);
+        }
+        (state, daemon)
+    }
+
+    fn sent(
+        state: &State,
+        (row, target): (&str, &str),
+        mode: DropMode,
+    ) -> (String, serde_json::Value) {
+        let plan = drop_row(state, (row, target), mode).unwrap();
+        let call = &plan.calls[0];
+        (call.path.clone(), call.body.clone().unwrap_or_default())
+    }
 
     #[test]
-    fn a_folder_filed_into_a_branch_names_its_workspace() {
-        let (state, _) = state();
-        let rows = tree(&state, &ProjectId::from("p")).rows;
-        let moved = Target {
-            id: "f".into(),
-            project: "p".into(),
-            repo: "r".into(),
-            kind: Kind::Folder,
+    fn a_drop_onto_another_folder_posts_the_folder_move_with_the_drop_index() {
+        let (state, _) = space();
+        let cases = [
+            (
+                ("notes", "owner"),
+                DropMode::Into,
+                NOTES,
+                json!({"order": 0, "parentId": "wt"}),
+            ),
+            (
+                ("owner", "notes"),
+                DropMode::Into,
+                WORKTREE,
+                json!({"order": 0, "parentId": "notes"}),
+            ),
+            (
+                ("owner", "other"),
+                DropMode::After,
+                WORKTREE,
+                json!({"order": 1}),
+            ),
+            (
+                ("other", "owner"),
+                DropMode::Before,
+                SIBLING,
+                json!({"order": 0}),
+            ),
+        ];
+        for (pair, mode, path, body) in cases {
+            assert_eq!(sent(&state, pair, mode), (path.to_owned(), body));
+        }
+    }
+
+    #[test]
+    fn a_row_dropped_inside_itself_is_left_to_the_engine_to_refuse() {
+        let (state, _) = space();
+        let (path, body) = sent(&state, ("main", "owner"), DropMode::Into);
+        assert_eq!(path, "/v1/spaces/p/folders/repo");
+        assert_eq!(body, json!({"order": 0, "parentId": "wt"}));
+    }
+
+    fn refusal(
+        code: &str,
+        message: &str,
+    ) -> String {
+        json!({"success": false, "error": message, "code": code}).to_string()
+    }
+
+    async fn refused_with((code, message): (&str, &str)) -> (Vec<Outcome>, Option<String>) {
+        let (state, daemon) = space();
+        daemon.answer(("PATCH", WORKTREE), 409, &refusal(code, message));
+        let drop = Command::Drop {
+            row: RowId::from("owner"),
+            target: RowId::from("notes"),
+            mode: DropMode::Into,
         };
-        assert_eq!(parent_id(&state, (&rows, &moved), "bo"), "b");
-        assert_eq!(parent_id(&state, (&rows, &moved), "rdo"), "");
+        let plan = plan((&state, &FakeFiles::default()), &drop).unwrap();
+        let hub = Hub::new(state, quiet());
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let keep = Arc::clone(&heard);
+        let outcome: OutcomeSink = Arc::new(move |outcome| keep.lock().unwrap().push(outcome));
+        run(&hub, plan, &outcome).await;
+        let folder = |state: &State| {
+            state.hosts[0]
+                .store
+                .folders
+                .get("wt")
+                .map(|f| f.parent_id.clone())
+        };
+        let heard = heard.lock().unwrap().clone();
+        (heard, hub.read(folder))
+    }
+
+    async fn assert_refused(
+        code: &str,
+        message: &str,
+    ) {
+        let (heard, parent) = refused_with((code, message)).await;
+        let refused = Outcome::Refused {
+            title: "Move".into(),
+            reason: message.into(),
+        };
+        assert_eq!(heard, [refused]);
+        assert_eq!(parent.as_deref(), Some("repo"));
+    }
+
+    #[tokio::test]
+    async fn an_owners_constraint_returns_the_row_with_its_reason() {
+        assert_refused("tree_cross_context", "Git: a row stays in its repository").await;
+    }
+
+    #[tokio::test]
+    async fn a_cycle_returns_the_row_with_its_reason() {
+        assert_refused("tree_cycle", "A row can't be moved inside itself").await;
+    }
+
+    #[tokio::test]
+    async fn a_working_subtree_returns_the_row_with_its_reason() {
+        assert_refused(
+            "tree_subtree_working",
+            "A chat in here is still working; stop it first",
+        )
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_row_that_cannot_hold_another_returns_it_with_the_reason() {
+        assert_refused("tree_not_a_container", "That row can't hold this one").await;
     }
 }
