@@ -13,7 +13,8 @@ import (
 
 type Retryer struct {
 	folders    RetryFolders
-	operations RetryOperations
+	snapshots  RetrySnapshots
+	attempts   RetryAttempts
 	settler    RetrySettler
 	extensions RetryExtensions
 	creates    RetryCreates
@@ -21,14 +22,16 @@ type Retryer struct {
 
 func NewRetryer(
 	folders RetryFolders,
-	operations RetryOperations,
+	snapshots RetrySnapshots,
+	attempts RetryAttempts,
 	settler RetrySettler,
 	extensions RetryExtensions,
 	creates RetryCreates,
 ) *Retryer {
 	return &Retryer{
 		folders:    folders,
-		operations: operations,
+		snapshots:  snapshots,
+		attempts:   attempts,
 		settler:    settler,
 		extensions: extensions,
 		creates:    creates,
@@ -51,7 +54,7 @@ func (r *Retryer) Retry(
 	if err = r.requireRetryable(stored); err != nil {
 		return fmt.Errorf("structure: retry folder %s: %w", id, err)
 	}
-	operations, err := r.operations.Snapshot(ctx)
+	operations, err := r.snapshots.Snapshot(ctx)
 	if err != nil {
 		return fmt.Errorf("structure: retry folder %s: operations: %w", id, err)
 	}
@@ -111,7 +114,7 @@ func (r *Retryer) rerunOperation(
 	failed domainoperation.Operation,
 	call extension.CallContext,
 ) error {
-	key, err := r.operations.BeginAttempt(ctx, failed.ID)
+	key, err := r.attempts.BeginAttempt(ctx, failed.ID)
 	if err != nil {
 		return fmt.Errorf("structure: retry operation %s: begin attempt: %w", failed.ID, err)
 	}

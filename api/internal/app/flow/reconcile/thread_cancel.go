@@ -6,13 +6,7 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
-type ThreadOperations interface {
-	Snapshot(
-		ctx context.Context,
-	) (
-		[]domainoperation.Operation,
-		error,
-	)
+type ThreadCancel interface {
 	Cancel(
 		ctx context.Context,
 		id string,

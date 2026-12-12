@@ -72,11 +72,11 @@ func (f *Newthread) record(
 		Subject: operation.Subject{Space: req.Space, Folder: req.Folder, Thread: domain.ThreadID(req.ID)},
 		Origin:  domain.UserOrigin(),
 	}
-	if _, err := f.operations.Start(ctx, spec); err != nil {
+	if _, err := f.starter.Start(ctx, spec); err != nil {
 		return fmt.Errorf("start operation: %w", err)
 	}
 	action := &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
-	if err := f.operations.Store(ctx, req.ID, operation.Intent{Origin: domain.UserOrigin(), Action: action}); err != nil {
+	if err := f.intents.Store(ctx, req.ID, operation.Intent{Origin: domain.UserOrigin(), Action: action}); err != nil {
 		return fmt.Errorf("store intent: %w", err)
 	}
 	return nil
@@ -98,7 +98,7 @@ func (f *Newthread) begin(
 	if err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: start: %w", req.ID, err)
 	}
-	if _, err := f.operations.Finish(ctx, req.ID); err != nil {
+	if _, err := f.settler.Finish(ctx, req.ID); err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: finish: %w", req.ID, err)
 	}
 	return started, nil

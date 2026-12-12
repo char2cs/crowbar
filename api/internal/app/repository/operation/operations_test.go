@@ -13,9 +13,32 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+var (
+	_ newthread.StartReader     = operation.Reader(nil)
+	_ newthread.RetryReader     = operation.Reader(nil)
+	_ newthread.CreateStarter   = operation.Starter(nil)
+	_ newthread.SubmitProgress  = operation.Progressor(nil)
+	_ newthread.RetryProgress   = operation.Progressor(nil)
+	_ newthread.StartProgress   = operation.Progressor(nil)
+	_ newthread.CreateSettler   = operation.Settler(nil)
+	_ newthread.StartSettler    = operation.Settler(nil)
+	_ newthread.FailOperations  = operation.Settler(nil)
+	_ reconcile.ThreadSnapshots = operation.Reader(nil)
+	_ reconcile.BootOpReader    = operation.Reader(nil)
+	_ reconcile.RetryOperations = operation.Reader(nil)
+	_ reconcile.ThreadCancel    = operation.Settler(nil)
+	_ reconcile.BootOpSettler   = operation.Settler(nil)
+	_ structure.RetrySnapshots  = operation.Reader(nil)
+	_ structure.SpaceStarter    = operation.Starter(nil)
+	_ structure.SpaceSettler    = operation.Settler(nil)
 )
 
 const (

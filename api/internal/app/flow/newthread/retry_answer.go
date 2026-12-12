@@ -46,7 +46,7 @@ func (r *retryRun) store(
 		Consent:       r.op.Consent,
 		ResumeConsent: r.op.ResumeConsent,
 	}
-	if err := r.driver.recorder.Store(ctx, r.req.ID, stored); err != nil {
+	if err := r.driver.intents.Store(ctx, r.req.ID, stored); err != nil {
 		return fmt.Errorf("newthread: retry %s: store intent: %w", r.req.ID, err)
 	}
 	return nil

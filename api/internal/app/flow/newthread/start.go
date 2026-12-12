@@ -15,19 +15,30 @@ import (
 const submitsReturned = "newthread/submits"
 
 type Start struct {
-	folders    StartFolders
-	operations StartOperations
-	threads    StartThreads
-	failer     StartFailer
+	folders  StartFolders
+	reader   StartReader
+	progress StartProgress
+	settler  StartSettler
+	threads  StartThreads
+	failer   StartFailer
 }
 
 func NewStart(
 	folders StartFolders,
-	operations StartOperations,
+	reader StartReader,
+	progress StartProgress,
+	settler StartSettler,
 	threads StartThreads,
 	failer StartFailer,
 ) *Start {
-	return &Start{folders: folders, operations: operations, threads: threads, failer: failer}
+	return &Start{
+		folders:  folders,
+		reader:   reader,
+		progress: progress,
+		settler:  settler,
+		threads:  threads,
+		failer:   failer,
+	}
 }
 
 func (s *Start) Run(
@@ -38,7 +49,7 @@ func (s *Start) Run(
 	err error,
 ) {
 	item := domainoperation.Item{ID: submitsReturned, Label: "Footer submits", State: domainoperation.Succeeded}
-	if _, err := s.operations.Progress(ctx, in.Thread, item); err != nil {
+	if _, err := s.progress.Progress(ctx, in.Thread, item); err != nil {
 		return false, fmt.Errorf("newthread: start %s: record submits: %w", in.Thread, err)
 	}
 	snapshot, err := s.folders.Tree(ctx, in.Space)
@@ -55,7 +66,7 @@ func (s *Start) Heard(
 	if fact.Name != event.FolderChanged {
 		return nil
 	}
-	operations, err := s.operations.Snapshot(ctx)
+	operations, err := s.reader.Snapshot(ctx)
 	if err != nil {
 		return fmt.Errorf("newthread: start: list operations: %w", err)
 	}
@@ -105,7 +116,7 @@ func (s *Start) launch(
 	if _, err := s.threads.Start(ctx, thread); err != nil {
 		return fmt.Errorf("newthread: start %s: %w", thread, err)
 	}
-	_, err := s.operations.Finish(ctx, thread)
+	_, err := s.settler.Finish(ctx, thread)
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("newthread: start %s: finish: %w", thread, err)
 	}

@@ -7,7 +7,8 @@ import (
 )
 
 type RetryDriver struct {
-	recorder   RetryRecorder
+	intents    RetryIntents
+	progress   RetryProgress
 	folders    RetryFolders
 	extensions RetryExtensions
 	puller     RetryPuller
@@ -15,13 +16,21 @@ type RetryDriver struct {
 }
 
 func NewRetryDriver(
-	recorder RetryRecorder,
+	intents RetryIntents,
+	progress RetryProgress,
 	folders RetryFolders,
 	extensions RetryExtensions,
 	puller RetryPuller,
 	placer RetryPlacer,
 ) *RetryDriver {
-	return &RetryDriver{recorder: recorder, folders: folders, extensions: extensions, puller: puller, placer: placer}
+	return &RetryDriver{
+		intents:    intents,
+		progress:   progress,
+		folders:    folders,
+		extensions: extensions,
+		puller:     puller,
+		placer:     placer,
+	}
 }
 
 func (d *RetryDriver) Drive(

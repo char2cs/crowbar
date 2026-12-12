@@ -21,7 +21,8 @@ const (
 var errNoIntent = errors.New("operation holds no intent")
 
 type BootOperations struct {
-	operations BootOpOperations
+	unfinished BootOpUnfinished
+	reader     BootOpReader
 	attempts   StoredAttempts
 	settler    BootOpSettler
 	deletions  BootOpDeletions
@@ -33,7 +34,8 @@ type BootOperations struct {
 }
 
 func NewBootOperations(
-	operations BootOpOperations,
+	unfinished BootOpUnfinished,
+	reader BootOpReader,
 	attempts StoredAttempts,
 	settler BootOpSettler,
 	deletions BootOpDeletions,
@@ -46,7 +48,8 @@ func NewBootOperations(
 	o *BootOperations,
 ) {
 	return &BootOperations{
-		operations: operations,
+		unfinished: unfinished,
+		reader:     reader,
 		attempts:   attempts,
 		settler:    settler,
 		deletions:  deletions,
@@ -61,7 +64,7 @@ func NewBootOperations(
 func (o *BootOperations) Run(
 	ctx context.Context,
 ) error {
-	unfinished, err := o.operations.Unfinished(ctx)
+	unfinished, err := o.unfinished.Unfinished(ctx)
 	if err != nil {
 		return fmt.Errorf("reconcile: operations: list unfinished: %w", err)
 	}
@@ -343,7 +346,7 @@ func (o *BootOperations) followInside(
 	op domainoperation.Operation,
 	rest []domainoperation.Operation,
 ) error {
-	final, err := o.operations.Get(ctx, op.ID)
+	final, err := o.reader.Get(ctx, op.ID)
 	if err != nil {
 		return fmt.Errorf("reconcile: operations %s: read: %w", op.ID, err)
 	}

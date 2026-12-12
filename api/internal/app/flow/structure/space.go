@@ -1,7 +1,8 @@
 package structure
 
 type Space struct {
-	operations SpaceOperations
+	starter    SpaceStarter
+	settler    SpaceSettler
 	intents    SpaceIntents
 	folders    SpaceFolders
 	threads    SpaceThreads
@@ -10,7 +11,8 @@ type Space struct {
 }
 
 func NewSpace(
-	operations SpaceOperations,
+	starter SpaceStarter,
+	settler SpaceSettler,
 	intents SpaceIntents,
 	folders SpaceFolders,
 	threads SpaceThreads,
@@ -18,7 +20,8 @@ func NewSpace(
 	records SpaceRecords,
 ) *Space {
 	return &Space{
-		operations: operations,
+		starter:    starter,
+		settler:    settler,
 		intents:    intents,
 		folders:    folders,
 		threads:    threads,

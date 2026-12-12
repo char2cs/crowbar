@@ -15,23 +15,32 @@ import (
 const failedThread = "failed"
 
 type Retry struct {
-	operations RetryOperations
-	threads    RetryThreads
-	driver     *RetryDriver
-	starter    RetryStarter
-	failer     RetryFailer
+	reader   RetryReader
+	attempts RetryAttempts
+	threads  RetryThreads
+	driver   *RetryDriver
+	starter  RetryStarter
+	failer   RetryFailer
 
 	mu sync.Mutex
 }
 
 func NewRetry(
-	operations RetryOperations,
+	reader RetryReader,
+	attempts RetryAttempts,
 	threads RetryThreads,
 	driver *RetryDriver,
 	starter RetryStarter,
 	failer RetryFailer,
 ) *Retry {
-	return &Retry{operations: operations, threads: threads, driver: driver, starter: starter, failer: failer}
+	return &Retry{
+		reader:   reader,
+		attempts: attempts,
+		threads:  threads,
+		driver:   driver,
+		starter:  starter,
+		failer:   failer,
+	}
 }
 
 func (r *Retry) Run(
@@ -72,7 +81,7 @@ func (r *Retry) begin(
 	if op.Kind != domainoperation.ThreadCreate || !op.State.Retryable() {
 		return false, fmt.Errorf("newthread: retry %s: %w", id, ErrNotRetryable)
 	}
-	if _, err := r.operations.BeginAttempt(ctx, id); err != nil {
+	if _, err := r.attempts.BeginAttempt(ctx, id); err != nil {
 		return false, fmt.Errorf("newthread: retry %s: begin attempt: %w", id, err)
 	}
 	return false, nil
@@ -127,7 +136,7 @@ func (r *Retry) load(
 	op domainoperation.Operation,
 	err error,
 ) {
-	found, err := r.operations.Get(ctx, id)
+	found, err := r.reader.Get(ctx, id)
 	if err != nil {
 		return domainoperation.Operation{}, fmt.Errorf("newthread: retry %s: %w", id, err)
 	}

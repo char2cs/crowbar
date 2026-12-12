@@ -108,7 +108,7 @@ func newRetryWorld(
 }
 
 func (w *retryWorld) retrier() *structure.Retryer {
-	return structure.NewRetryer(w.repo, w.operations, w.operations, w.extensions, w.creates)
+	return structure.NewRetryer(w.repo, w.operations, w.operations, w.operations, w.extensions, w.creates)
 }
 
 func failedOperation(

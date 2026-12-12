@@ -17,7 +17,8 @@ type Reconcile struct {
 	lapseThreads    LapseThreads
 	pathFolders     PathFolders
 	paths           PathStat
-	threadOps       ThreadOperations
+	threadSnapshots ThreadSnapshots
+	threadCancel    ThreadCancel
 	decorations     RemovedDecorations
 	terminals       RemovedTerminals
 
@@ -32,7 +33,8 @@ func New(
 	lapseThreads LapseThreads,
 	pathFolders PathFolders,
 	paths PathStat,
-	threadOps ThreadOperations,
+	threadSnapshots ThreadSnapshots,
+	threadCancel ThreadCancel,
 	decorations RemovedDecorations,
 	terminals RemovedTerminals,
 ) (
@@ -46,7 +48,8 @@ func New(
 		lapseThreads:    lapseThreads,
 		pathFolders:     pathFolders,
 		paths:           paths,
-		threadOps:       threadOps,
+		threadSnapshots: threadSnapshots,
+		threadCancel:    threadCancel,
 		decorations:     decorations,
 		terminals:       terminals,
 	}
