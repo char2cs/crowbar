@@ -11,6 +11,23 @@ import (
 
 const headPage = 1000
 
+func (l *Log) Head(
+	ctx context.Context,
+	source string,
+) (
+	seq int64,
+	err error,
+) {
+	_, err = l.facts.ReadFrom(ctx, source, 0, 1)
+	if errors.Is(err, port.ErrBehindRetention) {
+		return l.head(ctx, source, 0)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("log: head: %s: %w", source, err)
+	}
+	return l.scan(ctx, source, 0)
+}
+
 func (l *Log) head(
 	ctx context.Context,
 	source string,
@@ -23,6 +40,18 @@ func (l *Log) head(
 	if err != nil {
 		return 0, err
 	}
+	return l.scan(ctx, source, seq)
+}
+
+func (l *Log) scan(
+	ctx context.Context,
+	source string,
+	from int64,
+) (
+	seq int64,
+	err error,
+) {
+	seq = from
 	for {
 		facts, err := l.facts.ReadFrom(ctx, source, seq, headPage)
 		if err != nil {

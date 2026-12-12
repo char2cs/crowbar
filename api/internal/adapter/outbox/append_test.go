@@ -77,8 +77,20 @@ func TestAppend_WritesThroughAnAsynxTransaction(t *testing.T) {
 	assert.Equal(t, []string{"committed"}, facts(t, box, 0, 10))
 }
 
-func TestAppend_RejectsAnUnknownTransaction(t *testing.T) {
-	err := outbox.Append(context.Background(), unknownTx{}, []byte("x"))
+func TestAppend_RejectsAnUnsupportedTransaction(t *testing.T) {
+	tests := []struct {
+		name string
+		tx   any
+	}{
+		{"native is neither gorm nor sql", unknownTx{}},
+		{"not a Tx at all", "plain string"},
+		{"nil", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := outbox.Append(context.Background(), tt.tx, []byte("x"))
 
-	assert.ErrorIs(t, err, outbox.ErrUnsupportedTx)
+			assert.ErrorIs(t, err, outbox.ErrUnsupportedTx)
+		})
+	}
 }

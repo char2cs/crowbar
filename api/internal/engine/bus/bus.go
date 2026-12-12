@@ -25,6 +25,7 @@ import (
 
 const (
 	presenceSource    = "presence"
+	threadSource      = "agents"
 	relayInterval     = 50 * time.Millisecond
 	retentionInterval = time.Hour
 	liveCapacity      = 4096
@@ -186,6 +187,35 @@ func (b *Bus) DeadLetterCount(
 		return 0, fmt.Errorf("bus: dead letter count: %w", err)
 	}
 	return count, nil
+}
+
+func (b *Bus) Head(
+	ctx context.Context,
+) (
+	heads map[string]int64,
+	err error,
+) {
+	heads = make(map[string]int64, len(b.sources))
+	for _, source := range b.sources {
+		heads[source], err = b.log.Head(ctx, source)
+		if err != nil {
+			return nil, fmt.Errorf("bus: head: %w", err)
+		}
+	}
+	return heads, nil
+}
+
+func (b *Bus) Offset(
+	ctx context.Context,
+) (
+	offset int64,
+	err error,
+) {
+	offset, err = b.log.Head(ctx, threadSource)
+	if err != nil {
+		return 0, fmt.Errorf("bus: offset: %w", err)
+	}
+	return offset, nil
 }
 
 func (b *Bus) Close() error {
