@@ -5,7 +5,6 @@ use super::assembly::watches::Watches;
 use super::events::first_run::first_run_state::FirstRunState;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::inbox::shell_request::ShellRequest;
-use crate::shell::shell_view::spaces::followed::Followed;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
 use crate::shell::window::readout::readout_state;
 use gpui::Context;
@@ -59,13 +58,13 @@ impl ShellView {
             file_prompt: None,
             name_prompt: None,
             new_thread: None,
+            pane_modal: None,
             pairing: None,
             device_offer: None,
             first_run: FirstRunState::default(),
             closes: CloseQueue::default(),
             theme_popover: None,
             theme_memory: ThemeMemory::default(),
-            followed: Followed::default(),
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),

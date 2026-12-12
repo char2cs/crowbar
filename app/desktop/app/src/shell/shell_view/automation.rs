@@ -61,6 +61,7 @@ impl ShellView {
         self.new_thread
             .as_ref()
             .map(|_| bare("new-thread"))
+            .or_else(|| self.pane_modal.as_ref().map(|_| bare("pane-modal")))
             .or_else(|| {
                 let view = self.branch_import.as_ref()?;
                 Some(Modal::named(
