@@ -6,30 +6,14 @@ use protocol::{
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
+use crate::pane_host::lifecycle::activation::{lifecycle_for, wanted_stage};
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::lifecycle::toast_frames::toast_events;
 use crate::pane_host::reconcile::Keyboard;
+use crate::pane_host::sidebar_panel::instance_of;
 use crate::slot::HostEvent;
-
-fn wanted_stage(
-    runtime: &PaneRuntime,
-    id: &PaneId,
-    focused: Option<&PaneId>,
-) -> Stage {
-    if runtime.is_mounted() && focused == Some(id) {
-        return Stage::Active;
-    }
-    Stage::Shown
-}
-
-fn lifecycle_for(stage: Stage) -> Lifecycle {
-    if stage == Stage::Active {
-        return Lifecycle::Activate;
-    }
-    Lifecycle::Deactivate
-}
 
 impl PaneHost {
     pub(crate) fn route_activation(
@@ -42,14 +26,24 @@ impl PaneHost {
             .iter()
             .filter(|(_, runtime)| runtime.is_visible())
             .map(|(id, runtime)| (id.clone(), wanted_stage(runtime, id, focused)))
-            .filter(|(id, wanted)| {
-                let held = self.panes.get(id);
-                held.is_some_and(|r| r.stage != *wanted || r.is_behind(layout.pane(id)))
-            })
+            .filter(|(id, wanted)| self.needs_telling(id, *wanted, layout))
             .collect();
         changes
             .into_iter()
             .try_for_each(|(pane, stage)| self.set_activation(&pane, stage, layout))
+    }
+
+    fn needs_telling(
+        &self,
+        pane: &PaneId,
+        wanted: Stage,
+        layout: &Layout,
+    ) -> bool {
+        let behind =
+            |runtime: &PaneRuntime| runtime.is_behind(instance_of(&self.panels, layout, pane));
+        self.panes
+            .get(pane)
+            .is_some_and(|runtime| runtime.stage != wanted || behind(runtime))
     }
 
     pub(crate) fn set_activation(
@@ -62,7 +56,11 @@ impl PaneHost {
             return Ok(());
         };
         runtime.stage = stage;
-        let frame = runtime.lifecycle_frame(pane, lifecycle_for(stage), layout.pane(pane));
+        let frame = runtime.lifecycle_frame(
+            pane,
+            lifecycle_for(stage),
+            instance_of(&self.panels, layout, pane),
+        );
         let slot = runtime.slot;
         self.send(pane, &frame)?;
         match (stage, slot.and_then(|id| self.pool.get(id))) {
@@ -157,7 +155,11 @@ impl PaneHost {
             return self.fail(pane, message);
         }
         runtime.phase = PanePhase::Mounted;
-        let mount = runtime.lifecycle_frame(pane, Lifecycle::Mount, layout.pane(pane));
+        let mount = runtime.lifecycle_frame(
+            pane,
+            Lifecycle::Mount,
+            instance_of(&self.panels, layout, pane),
+        );
         runtime.discard_state = false;
         self.send(pane, &mount)?;
         self.send_context(pane)?;

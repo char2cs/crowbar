@@ -3,6 +3,7 @@ use gpui::{App, Context, KeyDownEvent, Window};
 use keymap::ShellCommand;
 use layout::Command;
 use sidebar::{Mode, Sink as _, SpaceList as _};
+use sidebarview::Sidebar;
 
 use crate::shell::shell_view::ShellView;
 
@@ -54,7 +55,9 @@ impl ShellView {
             },
             ShellCommand::SidebarChats => self.set_sidebar_mode(Mode::Chats, cx),
             ShellCommand::SidebarFiles => self.set_sidebar_mode(Mode::Files, cx),
-            ShellCommand::SidebarGit => self.set_sidebar_mode(Mode::Changes, cx),
+            ShellCommand::SidebarGit => {
+                self.sidebar.update(cx, Sidebar::choose_first_panel);
+            },
             ShellCommand::CloseTab => self.close_focused(cx),
             ShellCommand::ReopenClosedTab => self.reopen_closed_tab(cx),
             ShellCommand::NewTerminal => self.new_terminal(window, cx),
@@ -171,7 +174,6 @@ fn physical_of(
     crate::adapters::key_places::of(stroke, modifiers_of(stroke.modifiers), cx)
 }
 
-// PLATFORM: macos names a shifted key by its own place already; no lookup is needed there.
 #[cfg(not(target_os = "linux"))]
 fn physical_of(
     _stroke: &gpui::Keystroke,

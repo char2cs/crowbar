@@ -6,7 +6,7 @@ use sidebar::Mode;
 pub(crate) struct FocusEntry {
     pane: Option<String>,
     tab: Option<String>,
-    section: &'static str,
+    section: String,
 }
 
 impl FocusEntry {
@@ -18,16 +18,16 @@ impl FocusEntry {
         Self {
             pane: showing.and_then(Tab::focused).map(ToString::to_string),
             tab: showing.map(|tab| tab.id().0.to_string()),
-            section: section_name(section),
+            section: section_name(&section),
         }
     }
 }
 
-fn section_name(section: Mode) -> &'static str {
+fn section_name(section: &Mode) -> String {
     match section {
-        Mode::Chats => "chats",
-        Mode::Files => "files",
-        Mode::Changes => "changes",
+        Mode::Chats => "chats".to_owned(),
+        Mode::Files => "files".to_owned(),
+        Mode::Extension(panel) => format!("ext.{}.{}", panel.extension, panel.panel),
     }
 }
 
@@ -42,10 +42,13 @@ mod tests {
         let cases = [
             (Mode::Chats, "chats"),
             (Mode::Files, "files"),
-            (Mode::Changes, "changes"),
+            (
+                Mode::Extension(sidebar::ExtensionPanel::new("git", "changes")),
+                "ext.git.changes",
+            ),
         ];
         for (section, name) in cases {
-            assert_eq!(section_name(section), name);
+            assert_eq!(section_name(&section), name);
         }
     }
 
@@ -60,7 +63,11 @@ mod tests {
         layout.apply(add).unwrap();
         let shown = FocusEntry::of(&layout, ("a", Mode::Files));
         assert_eq!(
-            (shown.tab.as_deref(), shown.pane.as_deref(), shown.section),
+            (
+                shown.tab.as_deref(),
+                shown.pane.as_deref(),
+                shown.section.as_str()
+            ),
             (Some("4"), None, "files")
         );
         let empty = FocusEntry::of(&layout, ("none", Mode::Chats));

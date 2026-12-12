@@ -1,6 +1,9 @@
 use protocol::PaneId;
 use webview::{Bounds, Corners, Placement};
 
+use crate::error::Result;
+use crate::pane_host::sidebar_panel::SidebarPanel;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisiblePane {
     pub pane: PaneId,
@@ -8,6 +11,7 @@ pub struct VisiblePane {
     pub page: Bounds,
     pub opacity: f32,
     pub corners: Corners,
+    pub panel: Option<SidebarPanel>,
 }
 
 impl VisiblePane {
@@ -23,7 +27,20 @@ impl VisiblePane {
             page: bounds,
             opacity: 1.0,
             corners,
+            panel: None,
         }
+    }
+
+    pub fn sidebar(
+        panel: SidebarPanel,
+        bounds: Bounds,
+        corners: Corners,
+    ) -> Result<Self> {
+        let pane = panel.pane_id()?;
+        Ok(Self {
+            panel: Some(panel),
+            ..Self::whole(pane, bounds, corners)
+        })
     }
 
     pub(crate) fn placement(&self) -> Placement {
