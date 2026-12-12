@@ -15,7 +15,6 @@ path = "src/main.rs"
 [features]
 automation = [
     "ui/automation",
-    "branchimport/automation",
     "folderimport/automation",
     "folderpicker/automation",
     "pairing/automation",
@@ -33,7 +32,6 @@ async-channel.workspace = true
 browseragent.workspace = true
 browserbar.workspace = true
 browser.workspace = true
-branchimport.workspace = true
 oobe.workspace = true
 pairing.workspace = true
 folderimport.workspace = true

@@ -62,13 +62,6 @@ impl ShellView {
             .as_ref()
             .map(|_| bare("new-thread"))
             .or_else(|| {
-                let view = self.branch_import.as_ref()?;
-                Some(Modal::named(
-                    "branch-import",
-                    view.read(cx).field_values(cx),
-                ))
-            })
-            .or_else(|| {
                 let view = self.remote_folders.as_ref()?;
                 Some(Modal::named("remote-folders", view.read(cx).field_values()))
             })

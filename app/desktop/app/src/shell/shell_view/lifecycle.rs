@@ -53,7 +53,6 @@ impl ShellView {
             backdrop: built.backdrop,
             source: built.source,
             startup: built.startup,
-            branch_import: None,
             remote_folders: None,
             folder_import: None,
             file_prompt: None,

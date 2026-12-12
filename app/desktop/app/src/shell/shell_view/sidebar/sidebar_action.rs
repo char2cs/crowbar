@@ -19,7 +19,6 @@ pub(crate) enum SidebarAction {
     OpenReview(String),
     OwnerDirectory(DirectoryAsk),
     ChooseSpaceFolder(String),
-    ImportBranches(String),
     Reveal(String),
     SetFileTreeFlag { key: &'static str, on: bool },
     NewThread(sidebar::ProjectId),
@@ -44,9 +43,6 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
         owner @ sidebar::Command::OwnerAction { .. } => Ok(owner_action(owner)),
         sidebar::Command::ChooseSpaceFolder(host) => {
             Ok(SidebarAction::ChooseSpaceFolder(host.as_str().to_owned()))
-        },
-        sidebar::Command::ImportBranches(row) => {
-            Ok(SidebarAction::ImportBranches(row.as_str().to_owned()))
         },
         sidebar::Command::RevealFile { path } => Ok(SidebarAction::Reveal(path.clone())),
         sidebar::Command::SetFileTreeFlag { flag, on } => Ok(SidebarAction::SetFileTreeFlag {
@@ -164,10 +160,6 @@ mod tests {
                 SidebarAction::ChooseSpaceFolder("box".into()),
             ),
             directory_case(),
-            (
-                Command::ImportBranches(RowId::from("r")),
-                SidebarAction::ImportBranches("r".into()),
-            ),
             (
                 Command::RevealFile {
                     path: "src/a.rs".into(),

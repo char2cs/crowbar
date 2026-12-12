@@ -469,7 +469,7 @@ mod tests {
 
     fn assert_all_refused(
         commands: &SidebarCommands,
-        cases: [Command; 6],
+        cases: [Command; 5],
     ) {
         for command in cases {
             assert!(commands.dispatch(command).is_err());
@@ -493,7 +493,6 @@ mod tests {
                     submit: "S".into(),
                 }),
             },
-            Command::ImportBranches(RowId::from("r")),
             Command::OpenFile("a".into()),
         ];
         assert_all_refused(&commands, cases);
