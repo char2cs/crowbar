@@ -10,6 +10,7 @@ use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::reconcile::{Keyboard, Overlays, VisiblePane};
+use crate::scheme::Assignment;
 use crate::slot::{BLANK_URL, Request};
 use crate::slot::{Id, Slot};
 use crate::slot::{first_url, is_browser};
@@ -145,8 +146,12 @@ impl PaneHost {
             return Ok(slot.handle.navigate(&url)?);
         }
         let origin = pane_type.id.origin().clone();
-        self.origins
-            .set(slot.handle.id(), visible.pane.clone(), origin);
+        let assignment = Assignment {
+            pane: visible.pane.clone(),
+            origin,
+            host: self.config.host.clone(),
+        };
+        self.origins.set(slot.handle.id(), assignment);
         Ok(slot.handle.navigate(&tagged(&url, generation))?)
     }
 

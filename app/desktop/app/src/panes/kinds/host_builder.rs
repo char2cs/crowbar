@@ -29,7 +29,7 @@ pub(crate) fn build_host(
         core: Arc::new(DirBundle::new(
             options.resolve_panes_dir(std::env::current_exe().ok().as_deref(), is_file)?,
         )),
-        extensions: ExtensionBundles::new(Arc::new(digests)),
+        extensions: ExtensionBundles::new(Arc::new(digests.declaring(tables.menus.clone()))),
     };
     let protocol = PaneProtocol::new(SCHEME, Arc::clone(&transport), bundles, tables.clone());
     let webviews = webview::Host::native(HostConfig {

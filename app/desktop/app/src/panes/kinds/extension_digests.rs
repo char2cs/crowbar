@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use panehost::{Found, UiDigests};
+use panehost::{Found, PaneMenus, UiDigests};
 use protocol::{ExtensionId, HostId};
 use store::extensions::HostExtensionSet;
 use tokio::runtime::Handle;
@@ -8,6 +8,7 @@ use tokio::runtime::Handle;
 pub(crate) struct ExtensionDigests {
     set: Arc<HostExtensionSet>,
     runtime: Handle,
+    menus: Option<PaneMenus>,
 }
 
 impl ExtensionDigests {
@@ -15,7 +16,21 @@ impl ExtensionDigests {
         set: Arc<HostExtensionSet>,
         runtime: Handle,
     ) -> Self {
-        Self { set, runtime }
+        Self {
+            set,
+            runtime,
+            menus: None,
+        }
+    }
+
+    pub(crate) fn declaring(
+        self,
+        menus: PaneMenus,
+    ) -> Self {
+        Self {
+            menus: Some(menus),
+            ..self
+        }
     }
 }
 
@@ -26,11 +41,31 @@ impl UiDigests for ExtensionDigests {
         found: Found,
     ) {
         let set = Arc::clone(&self.set);
+        let menus = self.menus.clone();
         self.runtime.spawn(async move {
             let digest = set.ui_digest(&host, extension.as_str()).await;
+            declare_menus(
+                menus.as_ref().filter(|_| digest.is_ok()),
+                &set,
+                (&host, &extension),
+            );
             found(digest.map_err(|error| protocol::Error::HostUnavailable(Box::new(error))));
         });
     }
+}
+
+fn declare_menus(
+    menus: Option<&PaneMenus>,
+    set: &HostExtensionSet,
+    (host, extension): (&HostId, &ExtensionId),
+) {
+    let Some(menus) = menus else {
+        return;
+    };
+    menus.declared().declare(
+        (host.clone(), extension.clone()),
+        set.menu_items(host, extension.as_str()),
+    );
 }
 
 #[cfg(test)]
