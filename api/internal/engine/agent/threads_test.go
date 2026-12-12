@@ -109,8 +109,10 @@ func TestThreadsDelete_RemovesTheSubtreeAndRefusesNothingIdle(t *testing.T) {
 	w.create(t, "child")
 	w.subtrees["root"] = []string{"root", "child"}
 
-	require.NoError(t, w.agent.Threads().Delete(t.Context(), "root"))
+	ids, err := w.agent.Threads().Delete(t.Context(), "root")
 
+	require.NoError(t, err)
+	assert.Equal(t, []string{"root", "child"}, ids)
 	_, rootErr := w.agent.Threads().Get(t.Context(), "root")
 	_, childErr := w.agent.Threads().Get(t.Context(), "child")
 	require.Error(t, rootErr)
@@ -247,7 +249,7 @@ type retrier interface {
 }
 
 type deleterMover interface {
-	Delete(ctx context.Context, id string) error
+	Delete(ctx context.Context, id string) ([]string, error)
 	Move(ctx context.Context, id string, move ledger.Move) (bool, error)
 }
 
@@ -395,7 +397,8 @@ func TestThreadsDeleted_TellsAThreadThatWasDeletedFromOneThatNeverExisted(t *tes
 	w.create(t, "t1")
 	live, liveErr := w.agent.Threads().Deleted(t.Context(), "t1")
 	require.NoError(t, liveErr)
-	require.NoError(t, w.agent.Threads().Delete(t.Context(), "t1"))
+	_, deleteErr := w.agent.Threads().Delete(t.Context(), "t1")
+	require.NoError(t, deleteErr)
 
 	gone, goneErr := w.agent.Threads().Deleted(t.Context(), "t1")
 	never, neverErr := w.agent.Threads().Deleted(t.Context(), "nope")

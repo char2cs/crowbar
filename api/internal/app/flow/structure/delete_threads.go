@@ -13,5 +13,8 @@ type DeleteThreads interface {
 	Delete(
 		ctx context.Context,
 		id string,
-	) error
+	) (
+		[]string,
+		error,
+	)
 }

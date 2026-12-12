@@ -17,7 +17,10 @@ func TestThreadsDelete_RemovesTheThreadAndItsSubThreadsWithOneFactEach(t *testin
 	}
 	w.subtree["root"] = []string{"root", "child"}
 
-	require.NoError(t, w.threads.Delete(t.Context(), "root"))
+	ids, err := w.threads.Delete(t.Context(), "root")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"root", "child"}, ids)
 
 	_, rootErr := w.threads.Get(t.Context(), "root")
 	_, childErr := w.threads.Get(t.Context(), "child")
@@ -35,8 +38,9 @@ func TestThreadsDelete_RefusesWhileAnyThreadInTheSubtreeIsWorking(t *testing.T) 
 	w.subtree["root"] = []string{"root", "child"}
 	w.running.Begin("child")
 
-	err := w.threads.Delete(t.Context(), "root")
+	ids, err := w.threads.Delete(t.Context(), "root")
 
+	assert.Empty(t, ids)
 	require.ErrorIs(t, err, thread.ErrSubtreeWorking)
 	_, getErr := w.threads.Get(t.Context(), "root")
 	require.NoError(t, getErr)
@@ -50,8 +54,10 @@ func TestThreadsDeleteStopping_StopsEachWorkingThreadThenDeletes(t *testing.T) {
 	w.subtree["root"] = []string{"root", "child"}
 	w.running.Begin("child")
 
-	require.NoError(t, w.threads.DeleteStopping(t.Context(), "root"))
+	ids, err := w.threads.DeleteStopping(t.Context(), "root")
 
+	require.NoError(t, err)
+	assert.Equal(t, []string{"root", "child"}, ids)
 	assert.Equal(t, []string{"child"}, w.stopper.stopped)
 	_, getErr := w.threads.Get(t.Context(), "child")
 	require.ErrorIs(t, getErr, thread.ErrNotFound)
@@ -60,9 +66,12 @@ func TestThreadsDeleteStopping_StopsEachWorkingThreadThenDeletes(t *testing.T) {
 func TestThreadsDelete_ARepeatIsHarmless(t *testing.T) {
 	w := newWorld(t)
 	w.pending(t, threadID)
-	require.NoError(t, w.threads.Delete(t.Context(), threadID))
+	_, first := w.threads.Delete(t.Context(), threadID)
 
-	require.NoError(t, w.threads.Delete(t.Context(), threadID))
+	_, again := w.threads.Delete(t.Context(), threadID)
+
+	require.NoError(t, first)
+	require.NoError(t, again)
 	assert.Equal(t, 1, countNamed(w.h.outbox.names(), event.ThreadDeleted))
 }
 

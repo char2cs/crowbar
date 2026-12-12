@@ -12,8 +12,8 @@ func (d *Delete) Thread(
 	deleted []string,
 	err error,
 ) {
-	if err = d.threads.Delete(ctx, id); err != nil {
+	if deleted, err = d.threads.Delete(ctx, id); err != nil {
 		return nil, fmt.Errorf("structure: delete thread %s: %w", id, err)
 	}
-	return []string{id}, nil
+	return deleted, nil
 }

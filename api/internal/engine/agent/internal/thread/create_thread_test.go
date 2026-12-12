@@ -75,7 +75,8 @@ func TestThreadsCreate_IsIdempotentOnTheId(t *testing.T) {
 func TestThreadsCreate_AForgottenIdWritesNothing(t *testing.T) {
 	w := newWorld(t)
 	w.pending(t, threadID)
-	require.NoError(t, w.threads.Delete(t.Context(), threadID))
+	_, deleteErr := w.threads.Delete(t.Context(), threadID)
+	require.NoError(t, deleteErr)
 	before := w.h.factCount(t)
 
 	_, err := w.threads.Create(t.Context(), w.spec(threadID))

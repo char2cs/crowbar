@@ -115,10 +115,13 @@ func (f threads) State(
 }
 
 func (f threads) Delete(
-	context.Context,
-	string,
-) error {
-	return nil
+	_ context.Context,
+	id string,
+) (
+	[]string,
+	error,
+) {
+	return []string{id}, nil
 }
 
 type operations struct{}

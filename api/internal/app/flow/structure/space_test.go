@@ -134,9 +134,12 @@ func (w *spaceWorld) Stop(
 func (w *spaceWorld) Delete(
 	_ context.Context,
 	id string,
-) error {
+) (
+	[]string,
+	error,
+) {
 	w.log = append(w.log, "delete:"+id)
-	return w.deleteErrs[id]
+	return []string{id}, w.deleteErrs[id]
 }
 
 type spaceRecords struct{ world *spaceWorld }

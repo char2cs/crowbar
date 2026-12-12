@@ -114,9 +114,12 @@ func (f *storedFake) Get(
 func (f *storedFake) Delete(
 	_ context.Context,
 	id string,
-) error {
+) (
+	[]string,
+	error,
+) {
 	f.deleted = append(f.deleted, id)
-	return f.deleteErr
+	return []string{id}, f.deleteErr
 }
 
 func (f *storedFake) Run(

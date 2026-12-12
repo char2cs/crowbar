@@ -163,7 +163,7 @@ func (s *StoredRemovals) cancelSetup(
 	if waiting.State != pendingState {
 		return nil
 	}
-	err = s.threads.Delete(ctx, id)
+	_, err = s.threads.Delete(ctx, id)
 	if err != nil && problem.CodeOf(err) != problem.NotFound {
 		return fmt.Errorf("reconcile: stored: delete pending thread %s: %w", id, err)
 	}
