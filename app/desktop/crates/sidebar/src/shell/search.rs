@@ -1,5 +1,7 @@
+mod hit_detail;
 mod hit_kind;
 mod hit_target;
+mod ownership;
 mod search_hit;
 mod search_index;
 mod search_source;
