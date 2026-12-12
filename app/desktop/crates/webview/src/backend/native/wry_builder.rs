@@ -6,6 +6,7 @@ use wry::http::header::{HeaderName, HeaderValue};
 use wry::http::{Request, Response};
 use wry::{DragDropEvent, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder};
 
+use crate::backend::native::page_lockdown::locked_to_bundle;
 use crate::scheme::ProtocolHandler;
 use crate::scheme::ProtocolRequest;
 use crate::scheme::ProtocolResponse;
@@ -79,6 +80,7 @@ pub(crate) fn common_attributes<'a>(
         Some(handler) => watch_pages(builder, handler),
         None => builder,
     };
+    let builder = locked_to_bundle(builder, config);
     match &config.initialization_script {
         Some(script) => builder.with_initialization_script(script),
         None => builder,

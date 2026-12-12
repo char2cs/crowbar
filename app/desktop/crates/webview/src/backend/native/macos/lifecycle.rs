@@ -35,9 +35,8 @@ fn builder_for<'a>(
         |builder| register_scheme(builder, &platform.scheme, Arc::clone(&platform.protocol));
     match kind {
         Kind::Core => scheme(WebViewBuilder::new()),
-        Kind::Extension(extension) => {
-            scheme(WebViewBuilder::new()).with_data_store_identifier(store_identifier(extension))
-        },
+        Kind::Extension { host, extension } => scheme(WebViewBuilder::new())
+            .with_data_store_identifier(store_identifier(host, extension)),
         // PLATFORM: macos has no custom scheme here, so a browser page cannot reach the pane protocol; the fixed identifier gives it a data store apart from core and every extension.
         Kind::Browser => WebViewBuilder::new().with_data_store_identifier(BROWSER_STORE),
     }
