@@ -566,6 +566,7 @@ func inventory() []route {
 		{http.MethodPatch, "/v1/spaces/:id/folders/:fid", guarded},
 		{http.MethodDelete, "/v1/spaces/:id/folders/:fid", guarded},
 		{http.MethodPost, "/v1/spaces/:id/folders/:fid/retry", guarded},
+		{http.MethodGet, "/v1/spaces/:id/folders/:fid/icon", guarded},
 		{http.MethodGet, "/v1/spaces/:id/decorations", guarded},
 		{http.MethodGet, "/v1/spaces/:id/files/tree", guarded},
 		{http.MethodPost, "/v1/spaces/:id/files", guarded},

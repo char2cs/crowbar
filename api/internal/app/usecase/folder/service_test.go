@@ -14,6 +14,7 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -32,7 +33,23 @@ type repo struct {
 	snapshot folder.Snapshot
 	renamed  []string
 	deleted  []string
+	images   map[string][]byte
 	err      error
+}
+
+func (r *repo) Icon(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	[]byte,
+	error,
+) {
+	image, found := r.images[id]
+	if !found {
+		return nil, problem.ErrNotFound
+	}
+	return image, nil
 }
 
 func (r *repo) Tree(

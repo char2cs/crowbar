@@ -45,7 +45,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: build: %w", err)
 	}
-	return &Repository{Writer: command.NewWriter(ax, rows, blobs, home), rows: rows}, nil
+	return &Repository{Writer: command.NewWriter(ax, rows, blobs, home), rows: rows, blobs: blobs}, nil
 }
 
 func (r *Repository) Tree(
@@ -182,6 +182,7 @@ var (
 	_ Detacher   = (*Repository)(nil)
 	_ Sweeper    = (*Repository)(nil)
 	_ IconWriter = (*Repository)(nil)
+	_ IconReader = (*Repository)(nil)
 	_ Placements = (*Repository)(nil)
 	_ PathFinder = (*Repository)(nil)
 	_ Orphans    = (*Repository)(nil)
