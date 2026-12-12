@@ -14,7 +14,7 @@ import (
 func TestListerToolsCarryTheRegistrysDefinitions(t *testing.T) {
 	extension := served("git")
 	extension.Tools = []domain.Tool{{Name: "branch_out", Description: "Cuts a branch", InputSchema: json.RawMessage(`{"type":"object"}`)}}
-	lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{extension}}, fakeSwitch{on: true})
+	lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{extension}})
 
 	tools, err := lister.Tools(t.Context(), "claude", toolset.CoreServer+"_git")
 

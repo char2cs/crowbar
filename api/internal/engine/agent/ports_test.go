@@ -99,18 +99,6 @@ func (fakeServers) Names(
 	return []string{"extra"}, nil
 }
 
-type fakeTools struct{}
-
-func (fakeTools) MCPEnabled(
-	context.Context,
-	string,
-) (
-	bool,
-	error,
-) {
-	return true, nil
-}
-
 type fakeBlobs struct {
 	mu    sync.Mutex
 	items [][]byte

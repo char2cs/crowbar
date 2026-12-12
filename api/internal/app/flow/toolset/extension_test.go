@@ -25,7 +25,7 @@ func TestExtension_Served(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			extension := served("git")
 			tc.mutate(&extension)
-			lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{extension}}, fakeSwitch{on: true})
+			lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{extension}})
 
 			names, err := lister.Names(t.Context(), "runner-1", "claude")
 

@@ -3,7 +3,6 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
@@ -69,7 +68,7 @@ func (d *Dispatch) dispatch(
 	if json.Unmarshal(req.Body, &head) != nil {
 		head = dispatchFrame{}
 	}
-	tools, refusal, err := d.listing(ctx, verified.ProviderID, req.Server)
+	tools, err := d.listing(ctx, verified.ProviderID, req.Server)
 	if err != nil {
 		return DispatchResponse{}, err
 	}
@@ -83,10 +82,9 @@ func (d *Dispatch) dispatch(
 		}
 	}
 	set := &dispatchServerTools{
-		access:  d,
-		call:    dispatchCall{caller: verified, owner: req.Owner, server: req.Server, session: session, rpcID: string(head.ID)},
-		tools:   tools,
-		refusal: refusal,
+		access: d,
+		call:   dispatchCall{caller: verified, owner: req.Owner, server: req.Server, session: session, rpcID: string(head.ID)},
+		tools:  tools,
 	}
 	resp.Body, resp.Send = enginemcp.Serve(ctx, enginemcp.Request{
 		Server:       req.Server,
@@ -103,17 +101,13 @@ func (d *Dispatch) listing(
 	server string,
 ) (
 	tools []enginemcp.Tool,
-	refusal error,
 	err error,
 ) {
 	tools, err = d.servers.Tools(ctx, providerID, server)
-	if errors.Is(err, toolset.ErrToolsDisabled) {
-		return nil, err, nil
-	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("mcp: list %s: %w", server, err)
+		return nil, fmt.Errorf("mcp: list %s: %w", server, err)
 	}
-	return tools, nil, nil
+	return tools, nil
 }
 
 func (d *Dispatch) locate(
@@ -193,9 +187,6 @@ func (t *dispatchServerTools) CallWithImages(
 	images []enginemcp.Image,
 	err error,
 ) {
-	if t.refusal != nil {
-		return "", nil, t.refusal
-	}
 	if t.call.server == toolset.CoreServer {
 		return t.access.callCore(ctx, t.call, name, args)
 	}

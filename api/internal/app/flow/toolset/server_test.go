@@ -10,7 +10,7 @@ import (
 )
 
 func TestServer_Naming(t *testing.T) {
-	lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{served("git")}}, fakeSwitch{on: true})
+	lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{served("git")}})
 
 	names, err := lister.Names(t.Context(), "runner-1", "claude")
 

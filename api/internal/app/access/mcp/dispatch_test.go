@@ -66,23 +66,6 @@ func TestRunner_ToolsCallOnCore(t *testing.T) {
 	require.Empty(t, r.extensions.calls)
 }
 
-func TestRunner_ToolsSwitchedOff(t *testing.T) {
-	r := newRig()
-	r.servers.err = toolset.ErrToolsDisabled
-	r.servers.tools = nil
-
-	called, err := r.access.Runner(context.Background(), gitRequest(callBody(4, "branch_out")))
-	require.NoError(t, err)
-	listed, err := r.access.Runner(context.Background(), gitRequest(rpc("tools/list", 5, `{}`)))
-	require.NoError(t, err)
-
-	out := decode(t, called)
-	require.True(t, out.Result.IsError)
-	require.Contains(t, out.Result.Content[0].Text, "Crowbar's tools are switched off for this provider")
-	require.Empty(t, decode(t, listed).Result.Tools)
-	require.Empty(t, r.extensions.calls)
-}
-
 func TestRelay_SharesDispatch(t *testing.T) {
 	r := newRig()
 	req := gitRequest(callBody(7, "branch_out"))

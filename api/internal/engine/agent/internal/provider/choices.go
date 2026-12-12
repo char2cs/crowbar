@@ -13,14 +13,16 @@ type Choices struct {
 	prefs   Preferences
 	catalog Catalog
 	gate    Gate
+	tools   *ToolSwitch
 }
 
 func NewChoices(
 	prefs Preferences,
 	catalog Catalog,
 	gate Gate,
+	tools *ToolSwitch,
 ) *Choices {
-	return &Choices{prefs: prefs, catalog: catalog, gate: gate}
+	return &Choices{prefs: prefs, catalog: catalog, gate: gate, tools: tools}
 }
 
 func (c *Choices) List(
@@ -94,14 +96,10 @@ func (c *Choices) MCPEnabled(
 	ctx context.Context,
 	id string,
 ) (
-	enabled bool,
-	err error,
+	bool,
+	error,
 ) {
-	pref, err := c.prefs.FindByKey(ctx, id)
-	if err != nil {
-		return false, fmt.Errorf("agent: provider mcp preference %q: %w", id, err)
-	}
-	return pref == nil || !pref.MCPDisabled, nil
+	return c.tools.MCPEnabled(ctx, id)
 }
 
 func (c *Choices) Replace(

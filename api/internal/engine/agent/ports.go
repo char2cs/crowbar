@@ -39,7 +39,6 @@ type Ports struct {
 	BinPath             port.BinPath
 	HookURL             port.HookURL
 	Servers             port.Servers
-	MCPTools            port.MCPTools
 	Blobs               port.Blobs
 	BlobNaming          port.BlobNaming
 	PromptTexts         port.PromptTexts
