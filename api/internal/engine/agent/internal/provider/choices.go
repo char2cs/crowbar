@@ -94,14 +94,10 @@ func (c *Choices) MCPEnabled(
 	ctx context.Context,
 	id string,
 ) (
-	enabled bool,
-	err error,
+	bool,
+	error,
 ) {
-	pref, err := c.prefs.FindByKey(ctx, id)
-	if err != nil {
-		return false, fmt.Errorf("agent: provider mcp preference %q: %w", id, err)
-	}
-	return pref == nil || !pref.MCPDisabled, nil
+	return NewToolSwitch(c.prefs).MCPEnabled(ctx, id)
 }
 
 func (c *Choices) Replace(

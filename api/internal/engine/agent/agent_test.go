@@ -412,7 +412,6 @@ func newWorld(
 		BinPath:             fakeBin{},
 		HookURL:             fakeHookURL{},
 		Servers:             fakeServers{},
-		MCPTools:            fakeTools{},
 		Blobs:               w.blobs,
 		BlobNaming:          fakeBlobNaming{},
 		PromptTexts:         fakeTexts{},

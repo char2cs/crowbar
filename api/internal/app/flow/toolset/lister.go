@@ -9,15 +9,13 @@ import (
 )
 
 type Lister struct {
-	registry  Registry
-	providers ProviderTools
+	registry Registry
 }
 
 func New(
 	registry Registry,
-	providers ProviderTools,
 ) *Lister {
-	return &Lister{registry: registry, providers: providers}
+	return &Lister{registry: registry}
 }
 
 func (l *Lister) Names(
@@ -28,10 +26,6 @@ func (l *Lister) Names(
 	names []string,
 	err error,
 ) {
-	on, err := l.switchedOn(ctx, providerID)
-	if err != nil || !on {
-		return nil, err
-	}
 	extensions, err := l.registry.Extensions(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("toolset: names: %w", err)
@@ -57,13 +51,6 @@ func (l *Lister) Tools(
 	[]mcp.Tool,
 	error,
 ) {
-	on, err := l.switchedOn(ctx, providerID)
-	if err != nil {
-		return nil, err
-	}
-	if !on {
-		return nil, ErrToolsDisabled
-	}
 	if server == CoreServer {
 		return coreTools(), nil
 	}
@@ -82,18 +69,4 @@ func (l *Lister) Tools(
 		return nil, nil
 	}
 	return mcpTools(extensions[index].Tools), nil
-}
-
-func (l *Lister) switchedOn(
-	ctx context.Context,
-	providerID string,
-) (
-	bool,
-	error,
-) {
-	on, err := l.providers.ToolsOn(ctx, providerID)
-	if err != nil {
-		return false, fmt.Errorf("toolset: tools switch: %w", err)
-	}
-	return on, nil
 }

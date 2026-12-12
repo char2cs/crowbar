@@ -22,7 +22,7 @@ func TestHermes_Limit(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			lister := toolset.New(fakeRegistry{extensions: numbered(tc.extensions)}, fakeSwitch{on: true})
+			lister := toolset.New(fakeRegistry{extensions: numbered(tc.extensions)})
 
 			names, err := lister.Names(t.Context(), "runner-1", tc.providerID)
 

@@ -3,6 +3,7 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -23,7 +24,7 @@ func newSpawnStages(
 		launcher: spawn.NewLauncher(),
 		injector: mcpinject.New(
 			ports.Servers,
-			ports.MCPTools,
+			provider.NewToolSwitch(ports.ProviderPreferences),
 			hookListener{url: ports.HookURL, home: ports.Home},
 			mcpinject.NewRelayBindings(),
 			wires,

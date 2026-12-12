@@ -11,7 +11,7 @@ import (
 )
 
 func TestCoreTools(t *testing.T) {
-	tools, err := toolset.New(fakeRegistry{}, fakeSwitch{on: true}).Tools(t.Context(), "claude", toolset.CoreServer)
+	tools, err := toolset.New(fakeRegistry{}).Tools(t.Context(), "claude", toolset.CoreServer)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{
