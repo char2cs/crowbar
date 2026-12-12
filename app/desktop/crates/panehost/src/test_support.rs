@@ -1,5 +1,8 @@
+pub(crate) mod core_files;
 pub(crate) mod fixture;
 mod memory_disk;
+pub(crate) mod pane_fixture;
+pub(crate) mod recording_transport;
 mod revocations;
 mod unrecorded;
 
