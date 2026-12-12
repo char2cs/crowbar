@@ -111,6 +111,22 @@ impl PaneHost {
         entry_url(&self.config.scheme, &self.config.host, pane_type)
     }
 
+    fn web_view_kind(
+        &self,
+        pane_type: &PaneType,
+    ) -> webview::Kind {
+        if is_browser(&pane_type.id) {
+            return webview::Kind::Browser;
+        }
+        match pane_type.id.extension() {
+            Some(extension) => webview::Kind::Extension {
+                host: self.config.host.clone(),
+                extension,
+            },
+            None => webview::Kind::Core,
+        }
+    }
+
     pub(crate) fn assign_slot(
         &mut self,
         parent: ParentWindow,
@@ -118,11 +134,7 @@ impl PaneHost {
         (visible, layout): (&VisiblePane, &Layout),
     ) -> Result<()> {
         let browser = is_browser(&pane_type.id);
-        let kind = match pane_type.id.extension() {
-            _ if browser => webview::Kind::Browser,
-            Some(extension) => webview::Kind::Extension(extension),
-            None => webview::Kind::Core,
-        };
+        let kind = self.web_view_kind(pane_type);
         let url = self.page_url(pane_type, (visible, layout));
         let request = Request {
             parent,

@@ -25,7 +25,7 @@ use gtk::glib::prelude::ObjectExt as _;
 use gtk::glib::{self, Cast as _, Propagation};
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use platform::{FocusChange, InputFocus, PageShape, XlibParent};
-use protocol::ExtensionId;
+use protocol::{ExtensionId, HostId};
 use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtUnix, WebViewExtUnix};
 
 use crate::backend::host_config::HostConfig;
@@ -102,7 +102,7 @@ pub(crate) struct GtkState {
     data_dir: Option<PathBuf>,
     core_context: WebContext,
     browser_context: WebContext,
-    extension_contexts: HashMap<ExtensionId, WebContext>,
+    extension_contexts: HashMap<(HostId, ExtensionId), WebContext>,
     keyboard: InputFocus,
     shape: PageShape,
     pub(crate) views: HashMap<Id, LiveView>,
@@ -146,6 +146,7 @@ impl GtkState {
         let id_text = id.to_string();
         let view = common_attributes(builder, &id_text, config)
             .build_as_child(&XlibParent::new(window))?;
+        view_ops::forbid_dns_prefetching_for(&view, &kind);
         if let Some(color) = config.background {
             view_ops::paint_background(&view, color);
         }
@@ -235,13 +236,13 @@ impl GtkState {
         let protocol = Arc::clone(&self.protocol);
         let context = match kind {
             Kind::Core | Kind::Browser => &mut self.core_context,
-            Kind::Extension(extension) => {
+            Kind::Extension { host, extension } => {
                 let dir = self
                     .data_dir
                     .as_ref()
-                    .map(|dir| dir.join("ext").join(extension.as_str()));
+                    .map(|dir| dir.join("ext").join(host.as_str()).join(extension.as_str()));
                 self.extension_contexts
-                    .entry(extension.clone())
+                    .entry((host.clone(), extension.clone()))
                     .or_insert_with(|| WebContext::new(dir))
             },
         };

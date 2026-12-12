@@ -585,7 +585,7 @@ mod tests {
         f.sync(&[review], &["r"], Some("r"));
         let git = ExtensionId::new("git").unwrap();
         assert!(
-            matches!(&f.mock.calls()[0], Call::Create { kind: webview::Kind::Extension(e), .. } if e.as_str() == git.as_str()),
+            matches!(&f.mock.calls()[0], Call::Create { kind: webview::Kind::Extension { host, extension }, .. } if host.as_str() == "local" && extension.as_str() == git.as_str()),
             "extension view"
         );
         register(&mut f, "r", "ext.git.review");
