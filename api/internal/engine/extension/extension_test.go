@@ -216,6 +216,8 @@ type guest struct {
 	outcome    runtime.ToolOutcome
 	migrated   runtime.Result[runtime.Unit, string]
 	failure    error
+	items      []runtime.SlotItem
+	value      string
 }
 
 func (g *guest) record(
@@ -240,6 +242,13 @@ func (g *guest) called(
 		}
 	}
 	return matching
+}
+
+func (g *guest) answer() string {
+	if g.value == "" {
+		return "done"
+	}
+	return g.value
 }
 
 func (g *guest) instances() int {
@@ -269,13 +278,13 @@ func (i guestInstance) Call(
 		if i.guest.failure != nil {
 			return nil, i.guest.failure
 		}
-		return []any{runtime.Result[runtime.ActionResult, runtime.Error]{Ok: runtime.ActionResult{Value: "done"}}}, nil
+		return []any{runtime.Result[runtime.ActionResult, runtime.Error]{Ok: runtime.ActionResult{Value: i.guest.answer()}}}, nil
 	case "mcp-call":
 		return []any{runtime.Result[runtime.ToolOutcome, runtime.Error]{Ok: i.guest.outcome}}, nil
 	case "on-event":
 		return []any{runtime.Result[runtime.Unit, runtime.Error]{}}, nil
 	case "slot":
-		return []any{[][]runtime.SlotItem{{}}}, nil
+		return []any{[][]runtime.SlotItem{i.guest.items}}, nil
 	case "serve":
 		return []any{runtime.Result[string, runtime.Error]{Ok: "{}"}}, nil
 	case "migrate":
