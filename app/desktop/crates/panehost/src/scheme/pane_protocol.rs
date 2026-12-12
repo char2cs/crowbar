@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(preflight.status, 204);
         assert_eq!(
             header_of(&preflight, "access-control-allow-headers"),
-            Some("content-type, idempotency-key, crowbar-discard-work"),
+            Some("content-type, idempotency-key"),
             "a fixed list, never the request's echo"
         );
     }
