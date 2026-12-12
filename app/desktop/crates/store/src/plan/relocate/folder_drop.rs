@@ -1,26 +1,27 @@
 use daemonapi::{Call, Route};
 use serde_json::{Map, Value, json};
-use sidebar::{ProjectId, Row};
+use sidebar::Row;
 
 use crate::live::{Entities, FolderRecord, PlanError, State};
 use crate::plan::Plan;
+use crate::plan::relocate::dropped::Dropped;
 use crate::plan::relocate::slot::Slot;
 use crate::reads::host_of;
 
 pub(super) fn plan(
     state: &State,
-    (project, rows, row): (&ProjectId, &[Row], &str),
+    dropped: &Dropped<'_>,
     slot: &Slot,
 ) -> Option<Result<Plan, PlanError>> {
-    let held = host_of(state, project.as_str())?;
-    let folder = folder_of(&held.store, row)?;
+    let held = host_of(state, dropped.project.as_str())?;
+    let folder = folder_of(&held.store, dropped.row)?;
     let mut body = Map::new();
     body.insert("order".into(), json!(slot.index));
     if slot.parent != slot.from {
-        let parent = parent_id(&held.store, rows, &slot.parent);
+        let parent = parent_id(&held.store, dropped.rows, &slot.parent);
         body.insert("parentId".into(), Value::String(parent));
     }
-    let path = Route::folder(project.as_str(), &folder.id);
+    let path = Route::folder(dropped.project.as_str(), &folder.id);
     let call = Call::patch(path).json(Value::Object(body));
     Some(Ok(Plan::of(&held.spec.id, vec![call])))
 }

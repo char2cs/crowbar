@@ -1,15 +1,17 @@
 mod chat_drop;
+mod dropped;
 mod folder_drop;
 mod placement;
 mod slot;
 
 use daemonapi::{Call, Route};
 use serde_json::json;
-use sidebar::{DropMode, ProjectId, Row};
+use sidebar::DropMode;
 
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
+use crate::plan::relocate::dropped::Dropped;
 use crate::plan::relocate::placement::slot_for;
 use crate::plan::relocate::slot::Slot;
 use crate::reads::{active_project, host_of, tree};
@@ -24,18 +26,23 @@ pub(crate) fn drop_row(
     let mut rows = tree(state, &project).rows;
     rows.retain(|row| row.operation.is_none());
     let slot = slot_for(&rows, (row, target), mode).ok_or(PlanError::CannotGoThere)?;
-    place(state, (&project, &rows, row), &slot)
+    let dropped = Dropped {
+        project: &project,
+        rows: &rows,
+        row,
+    };
+    place(state, &dropped, &slot)
 }
 
 fn place(
     state: &State,
-    (project, rows, row): (&ProjectId, &[Row], &str),
+    dropped: &Dropped<'_>,
     slot: &Slot,
 ) -> Result<Plan, PlanError> {
-    if let Some(plan) = folder_drop::plan(state, (project, rows, row), slot) {
+    if let Some(plan) = folder_drop::plan(state, dropped, slot) {
         return plan;
     }
-    let moved = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
+    let moved = resolve(state, dropped.row).ok_or(PlanError::RowNotLoaded)?;
     match &moved.kind {
         Kind::RepoHeader { .. } => repository(state, &moved, slot),
         Kind::Folder | Kind::Branch { .. } | Kind::Chat { .. } => {
