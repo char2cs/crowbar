@@ -239,6 +239,6 @@ func notFound() error {
 }
 
 var (
-	_ reconcile.RetryRunner  = (*structure.Space)(nil)
+	_ reconcile.RetryRunner  = (*structure.FolderRetry)(nil)
 	_ reconcile.StoredRunner = (*structure.Space)(nil)
 )

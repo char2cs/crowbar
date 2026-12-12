@@ -97,7 +97,7 @@ func (r *Retry) attempt(
 	if err != nil {
 		return fmt.Errorf("reconcile: retry %s: begin attempt: %w", held.ID, err)
 	}
-	run := domainfolder.Task{Folder: held, Origin: last.Origin, Key: key, State: last.RetryState}
+	run := domainfolder.Task{Operation: last, Folder: held, Origin: last.Origin, Key: key, State: last.RetryState}
 	if runErr := r.runner.Run(ctx, run); runErr != nil {
 		_, failErr := r.settler.Fail(ctx, last.ID, runErr)
 		return errors.Join(fmt.Errorf("reconcile: retry %s: %w", held.ID, runErr), failErr)

@@ -1,0 +1,69 @@
+package structure_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+)
+
+func TestFolderRetry_Run(t *testing.T) {
+	tests := []struct {
+		name      string
+		action    string
+		actionErr error
+		wantErr   error
+		wantCalls int
+	}{
+		{name: "reruns the failed folder through its owner", action: retryAction, wantCalls: 1},
+		{name: "owner declares no retry", wantErr: structure.ErrRetryNotOffered},
+		{name: "owner action failure is returned", action: retryAction, actionErr: errBoom, wantErr: errBoom, wantCalls: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			extensions := newExtensions()
+			extensions.retryAction = tt.action
+			extensions.actionErr = tt.actionErr
+			task := domainfolder.Task{Folder: failedFolder(""), Origin: domain.UserOrigin()}
+
+			err := structure.NewFolderRetry(extensions).Run(context.Background(), task)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Len(t, extensions.calls, tt.wantCalls)
+		})
+	}
+}
+
+func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
+	extensions := newExtensions()
+	extensions.retryAction = retryAction
+	task := domainfolder.Task{
+		Operation: domainoperation.Operation{ID: "op"},
+		Folder:    failedFolder(""),
+		Origin:    domain.UserOrigin(),
+		Key:       domain.AttemptKey("op", 2),
+		State:     json.RawMessage(`{"step":"rebase"}`),
+	}
+
+	require.NoError(t, structure.NewFolderRetry(extensions).Run(context.Background(), task))
+
+	require.Len(t, extensions.calls, 1)
+	call := extensions.calls[0]
+	assert.Equal(t, gitOwner, call.owner)
+	assert.Equal(t, retryAction, call.action)
+	assert.Equal(t, domain.UserOrigin(), call.origin)
+	assert.Equal(t, spaceID, call.call.SpaceID)
+	assert.Equal(t, "wt", call.call.FolderID)
+	assert.Equal(t, extension.FolderKey("wt:wt"), call.call.RetryOf)
+	assert.Equal(t, domain.AttemptKey("op", 2), call.call.IdempotencyKey)
+	assert.JSONEq(t, `{"step":"rebase"}`, string(call.call.RetryState))
+	assert.Equal(t, "op", call.call.Operation)
+}
