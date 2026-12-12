@@ -297,6 +297,7 @@ type Engine interface {
 
 	LocalBranchExists(ctx context.Context, repoPath, branch string) (bool, error)
 
+
 	SetUpstream(
 		ctx context.Context,
 		repoPath string,
