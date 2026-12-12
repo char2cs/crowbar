@@ -1,9 +1,12 @@
+mod departure;
 mod frames;
 mod mounted;
 pub(crate) mod pane_phase;
 pub(crate) mod pane_runtime;
 mod placement;
 mod stage;
+mod surface;
 mod teardown;
 mod toast_frames;
 mod visibility;
+mod warm_pool;

@@ -5,6 +5,7 @@ use webview::Bounds;
 use crate::catalog::PaneKind;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::stage::Stage;
+use crate::pane_host::lifecycle::surface::Surface;
 use crate::pane_host::picture::freeze::Freeze;
 use crate::pane_host::reconcile::VisiblePane;
 use crate::slot::Id;
@@ -16,6 +17,8 @@ pub(crate) struct PaneRuntime {
     pub(crate) phase: PanePhase,
     pub(crate) slot: Option<Id>,
     pub(crate) stage: Stage,
+    pub(crate) surface: Surface,
+    pub(crate) last_shown: u64,
     pub(crate) freeze: Freeze,
     pub(crate) shown_at: Option<VisiblePane>,
     pub(crate) hole: Option<Bounds>,
@@ -32,6 +35,8 @@ impl PaneRuntime {
             phase: PanePhase::Parked,
             slot: None,
             stage: Stage::Hidden,
+            surface: Surface::Standalone,
+            last_shown: 0,
             freeze: Freeze::Live,
             shown_at: None,
             hole: None,
