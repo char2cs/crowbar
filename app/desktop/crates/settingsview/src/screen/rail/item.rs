@@ -11,6 +11,7 @@ use crate::frame::PaneWidth;
 use crate::frame::rail_icon;
 use crate::frame::spacing;
 use crate::intent::Intent;
+use crate::screen::rail::review_dot::review_dot;
 
 const HEIGHT: f32 = 30.0;
 const ICON: f32 = 16.0;
@@ -36,10 +37,12 @@ pub(super) fn rail_item(
         .apply(base, (window, cx))
         .when(active, |item| item.bg(fill))
         .cursor_pointer()
+        .relative()
         .debug_selector(move || name)
         .on_click(frame.sink.send(Intent::Select(page.id().clone())))
         .children(rail_icon(page.icon()).map(|icon| Icon::new(icon).size(px(ICON))))
         .children(wide.then(|| label(page)))
+        .children(review_dot(frame, page, cx))
         .click_target();
     if wide {
         return item.into_any_element();

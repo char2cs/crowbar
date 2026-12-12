@@ -1,10 +1,13 @@
 mod drag_record;
+pub(crate) mod extension_state;
 mod hover;
 mod listed_record;
 mod marks;
 mod note_text;
 mod row_shell;
+mod settings_link;
 mod sortable;
+pub(crate) mod test_support;
 
 pub(crate) use note_text::note_text;
 mod tone_color;
