@@ -128,10 +128,93 @@ mod tests {
         (held("threadId"), held("folderId"))
     }
 
-    #[test]
-    fn a_panel_opens_at_its_extension_route_and_mounts_with_the_context() {
+    type Context = (Option<String>, Option<String>);
+
+    struct Case {
+        name: &'static str,
+        syncs: Vec<Option<SidebarPanel>>,
+        context: Option<Context>,
+        views: usize,
+        lifecycles: usize,
+    }
+
+    fn held(
+        thread: &str,
+        folder: Option<&str>,
+    ) -> Context {
+        (Some(thread.into()), folder.map(Into::into))
+    }
+
+    fn cases() -> Vec<Case> {
+        vec![
+            Case {
+                name: "mounts with the context",
+                syncs: vec![Some(changes(Some("t1"), Some("f1")))],
+                context: Some(held("t1", Some("f1"))),
+                views: 1,
+                lifecycles: 1,
+            },
+            Case {
+                name: "a new context reaches the page",
+                syncs: vec![
+                    Some(changes(Some("t1"), None)),
+                    Some(changes(Some("t2"), Some("f2"))),
+                ],
+                context: Some(held("t2", Some("f2"))),
+                views: 1,
+                lifecycles: 2,
+            },
+            Case {
+                name: "an unchanged context sends nothing",
+                syncs: vec![
+                    Some(changes(Some("t1"), None)),
+                    Some(changes(Some("t1"), None)),
+                ],
+                context: Some(held("t1", None)),
+                views: 1,
+                lifecycles: 1,
+            },
+            Case {
+                name: "an unlisted panel is destroyed",
+                syncs: vec![Some(changes(None, None)), None],
+                context: None,
+                views: 0,
+                lifecycles: 2,
+            },
+        ]
+    }
+
+    fn play(syncs: Vec<Option<SidebarPanel>>) -> crate::test_support::Fixture {
         let mut f = fixture();
-        f.sync_panel(Some(changes(Some("t1"), Some("f1"))));
+        let mut syncs = syncs.into_iter();
+        f.sync_panel(syncs.next().flatten());
+        register(&mut f, PANE, TYPE);
+        for panel in syncs {
+            f.sync_panel(panel);
+        }
+        f
+    }
+
+    #[test]
+    fn a_sidebar_panel_is_hosted_by_the_pane_host_while_it_is_visible() {
+        for case in cases() {
+            let f = play(case.syncs);
+            assert_eq!(f.host.web_view_count(), case.views, "{}", case.name);
+            assert_eq!(
+                lifecycle_events(&f.mock).len(),
+                case.lifecycles,
+                "{}",
+                case.name
+            );
+            let seen = case.context.as_ref().map(|_| context_of(&f.mock));
+            assert_eq!(seen, case.context, "{}", case.name);
+        }
+    }
+
+    #[test]
+    fn a_panel_opens_at_its_extension_route_in_the_web_display() {
+        let mut f = fixture();
+        f.sync_panel(Some(changes(None, None)));
         let navigated = f.mock.calls().into_iter().find_map(|call| match call {
             Call::Navigate { url, .. } => Some(url),
             _ => None,
@@ -142,33 +225,9 @@ mod tests {
         );
         register(&mut f, PANE, TYPE);
         assert_eq!(last_lifecycle(&f.mock).unwrap().0, Lifecycle::Mount);
-        assert_eq!(context_of(&f.mock), (Some("t1".into()), Some("f1".into())));
         assert_eq!(
             f.host.display(&PaneId::new(PANE).unwrap()),
             PaneDisplay::Web
         );
-    }
-
-    #[test]
-    fn a_new_context_reaches_the_mounted_page_and_an_unchanged_one_does_not() {
-        let mut f = fixture();
-        f.sync_panel(Some(changes(Some("t1"), None)));
-        register(&mut f, PANE, TYPE);
-        let before = lifecycle_events(&f.mock).len();
-        f.sync_panel(Some(changes(Some("t1"), None)));
-        assert_eq!(lifecycle_events(&f.mock).len(), before);
-        f.sync_panel(Some(changes(Some("t2"), Some("f2"))));
-        assert_eq!(context_of(&f.mock), (Some("t2".into()), Some("f2".into())));
-        assert_eq!(f.host.web_view_count(), 1);
-    }
-
-    #[test]
-    fn a_panel_that_is_no_longer_listed_is_destroyed_with_its_page() {
-        let mut f = fixture();
-        f.sync_panel(Some(changes(None, None)));
-        register(&mut f, PANE, TYPE);
-        f.sync_panel(None);
-        assert_eq!(f.host.web_view_count(), 0);
-        assert!(lifecycle_events(&f.mock).contains(&Lifecycle::Destroy));
     }
 }
