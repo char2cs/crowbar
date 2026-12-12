@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
 func TestDeleteThread(t *testing.T) {
@@ -29,11 +30,20 @@ func runDeleteThread(
 ) {
 	t.Helper()
 	threads := &deleteThreads{deleteErr: failure}
-	err := structure.NewDelete(&deleteFolders{}, threads).Thread(context.Background(), "t1")
+	got, err := structure.NewDelete(&deleteFolders{}, threads).Thread(context.Background(), "t1")
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v, want %v", err, failure)
+	}
+	wantIDs := []string{"t1"}
+	if failure != nil {
+		wantIDs = nil
+	}
+	if !slices.Equal(got, wantIDs) {
+		t.Fatalf("ids = %v, want %v", got, wantIDs)
 	}
 	if !slices.Equal(threads.deleted, []string{"t1"}) {
 		t.Fatalf("deleted = %v", threads.deleted)
 	}
 }
+
+var _ usecase.Deleter = (*structure.Delete)(nil)

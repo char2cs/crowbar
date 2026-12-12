@@ -1,10 +1,14 @@
 package reconcile
 
-import "context"
+import (
+	"context"
+
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+)
 
 type RetryRunner interface {
 	Run(
 		ctx context.Context,
-		run RetryRun,
+		task domainfolder.Task,
 	) error
 }

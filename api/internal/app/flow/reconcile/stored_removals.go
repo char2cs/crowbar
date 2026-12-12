@@ -105,7 +105,7 @@ func (s *StoredRemovals) settle(
 	if err != nil {
 		return fmt.Errorf("reconcile: stored %s: begin attempt: %w", op.ID, err)
 	}
-	run := StoredRun{Operation: op, Key: key, Consent: consent(op)}
+	run := domainfolder.Task{Operation: op, Key: key, Consent: consent(op)}
 	if runErr := s.runner.Run(ctx, run); runErr != nil {
 		return s.refuse(ctx, op.ID, runErr)
 	}

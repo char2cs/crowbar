@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
@@ -171,8 +172,8 @@ func (w *spaceWorld) space() *structure.Space {
 	return structure.NewSpace(spaceOperations{world: w}, spaceOperations{world: w}, w, w, w, w, spaceRecords{world: w})
 }
 
-func (w *spaceWorld) task() structure.SpaceTask {
-	return structure.SpaceTask{
+func (w *spaceWorld) task() domainfolder.Task {
+	return domainfolder.Task{
 		Operation: domainoperation.Operation{ID: opID, Space: spaceID, Origin: domain.UserOrigin()},
 		Key:       "op-1/attempt-1",
 		Consent:   domainoperation.KeepWorkAtRisk,
@@ -236,3 +237,8 @@ func assertLog(
 func notFound() error {
 	return problem.New(problem.NotFound, "gone")
 }
+
+var (
+	_ reconcile.RetryRunner  = (*structure.Space)(nil)
+	_ reconcile.StoredRunner = (*structure.Space)(nil)
+)

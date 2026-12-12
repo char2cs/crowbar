@@ -13,7 +13,7 @@ import (
 
 func (s *Space) removeOwned(
 	ctx context.Context,
-	task SpaceTask,
+	task domainfolder.Task,
 ) error {
 	for _, owner := range s.extensions.Owners() {
 		if err := s.removeRoots(ctx, task, owner); err != nil {
@@ -25,7 +25,7 @@ func (s *Space) removeOwned(
 
 func (s *Space) removeRoots(
 	ctx context.Context,
-	task SpaceTask,
+	task domainfolder.Task,
 	owner SpaceOwner,
 ) error {
 	held, err := s.folders.Tree(ctx, task.Operation.Space)
@@ -52,7 +52,7 @@ func (s *Space) removeRoots(
 
 func (s *Space) removeRoot(
 	ctx context.Context,
-	task SpaceTask,
+	task domainfolder.Task,
 	owner SpaceOwner,
 	root domainfolder.Folder,
 ) error {

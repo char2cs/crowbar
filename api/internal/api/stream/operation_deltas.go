@@ -1,0 +1,42 @@
+package stream
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+)
+
+type OperationDeltas struct {
+	source     *SourceOperations
+	operations SourceOperationsReader
+}
+
+func NewOperationDeltas(
+	source *SourceOperations,
+	operations SourceOperationsReader,
+) *OperationDeltas {
+	return &OperationDeltas{source: source, operations: operations}
+}
+
+func (o *OperationDeltas) Deltas(
+	ctx context.Context,
+	_ Scope,
+	fact event.Fact,
+) (
+	deltas []ReadDelta,
+	err error,
+) {
+	if fact.Name != event.OperationLapsed {
+		return nil, nil
+	}
+	held, err := o.operations.Get(ctx, fact.Target)
+	if err != nil {
+		return nil, fmt.Errorf("stream: operation %s: %w", fact.Target, err)
+	}
+	delta, err := o.source.Upserted(*held)
+	if err != nil {
+		return nil, err
+	}
+	return []ReadDelta{delta}, nil
+}
