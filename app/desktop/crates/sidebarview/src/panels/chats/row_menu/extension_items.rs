@@ -8,7 +8,7 @@ pub(super) fn compose(
     row: &Row,
     context: &MenuContext,
 ) -> Vec<MenuEntry> {
-    Menu::compose(shown, &row.actions, |_| "")
+    Menu::compose(shown, &row.actions, entry_key)
         .into_iter()
         .map(|entry| entry_of(entry, row, context))
         .collect()
@@ -57,4 +57,13 @@ fn declared_entry(
         values: Box::new(OwnerValues::bare()),
     };
     MenuEntry::action(&action.label, Intent::Send(command))
+}
+
+fn entry_key(entry: &MenuEntry) -> &str {
+    match entry {
+        MenuEntry::Action { label, .. }
+        | MenuEntry::Unavailable { label }
+        | MenuEntry::Submenu { label, .. } => label,
+        MenuEntry::Separator => "",
+    }
 }

@@ -42,13 +42,21 @@ fn actions_of(
             let states: Vec<ActionState> = pushed
                 .iter()
                 .filter(|decoration| decoration.owner == extension)
-                .flat_map(|decoration| {
-                    ActionState::read_all(&decoration.data.to_string()).unwrap_or_default()
-                })
+                .flat_map(|decoration| action_states(extension, decoration))
                 .collect();
             Action::resolve_all(&decor.declared(extension), &states, owner)
         })
         .collect()
+}
+
+fn action_states(
+    extension: &str,
+    decoration: &Decoration,
+) -> Vec<ActionState> {
+    ActionState::read_all(&decoration.data.to_string()).unwrap_or_else(|error| {
+        tracing::warn!(extension, %error, "a row's pushed action state could not be read");
+        Vec::new()
+    })
 }
 
 fn items_on(

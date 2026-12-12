@@ -226,6 +226,12 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    fn owned_repo() -> (Row, MenuContext) {
+        let mut row = Row::new("r", RowKind::RepoHeader, 0, "demo");
+        row.owner = Some("flows".into());
+        (row, MenuContext::default())
+    }
+
     const DECLARED: &str = r#"[
         {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
         {"id":"git.sync","placement":"menu","on":"always","label":"Sync","parent":"git.more"},
@@ -326,6 +332,11 @@ mod tests {
             "core never offers delete on an owned folder",
             owned_folder,
             &["Rename", "New folder"],
+        ),
+        (
+            "core never offers delete on an owned repo header",
+            owned_repo,
+            &["Rename", "New folder", "---", "Import branches"],
         ),
     ];
 
