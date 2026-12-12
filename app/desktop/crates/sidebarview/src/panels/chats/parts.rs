@@ -16,6 +16,7 @@ pub(crate) use row_focus::{ringed, row_focus};
 pub(crate) use row_gestures::RowGestures;
 pub(crate) use row_glyph::RowGlyph;
 pub(crate) use row_hover::{hovered_by, row_hover, wash_share};
+pub(crate) use row_label::look::{Look, Timing};
 pub(crate) use row_label::row_input::RowInput;
 pub(crate) use row_label::trailing::Trailing;
 pub(crate) use row_label::{input_view, label};

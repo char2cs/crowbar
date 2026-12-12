@@ -2,6 +2,7 @@ use daemonapi::Call;
 use serde_json::{Map, Value, json};
 
 use crate::extensions::action_origin::ActionOrigin;
+use crate::extensions::action_target::ActionTarget;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ActionCall {
@@ -9,6 +10,7 @@ pub struct ActionCall {
     pub action: String,
     pub values: Option<Value>,
     pub origin: ActionOrigin,
+    pub target: ActionTarget,
 }
 
 impl ActionCall {
@@ -19,6 +21,7 @@ impl ActionCall {
         if let Some(values) = &self.values {
             body.insert("values".to_owned(), values.clone());
         }
+        self.target.write(&mut body);
         Call::post(format!("/v1/ext/{}/action", self.extension)).json(Value::Object(body))
     }
 }
@@ -36,6 +39,7 @@ mod tests {
             action: "git.diff".to_owned(),
             values,
             origin,
+            target: ActionTarget::default(),
         }
     }
 

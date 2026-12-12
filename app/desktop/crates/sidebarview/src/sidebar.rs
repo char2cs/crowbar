@@ -8,6 +8,7 @@ mod removal;
 mod row_action;
 pub(crate) mod scale;
 mod separator;
+mod subtitle_ticks;
 mod surfaces;
 pub(crate) mod window_grip;
 
@@ -112,6 +113,7 @@ impl Sidebar {
             swipe_watch: None,
             listed: HashMap::new(),
             listed_at: None,
+            lists: HeldLists::new(Self::start_subtitles(&clock, cx)),
             peek: Peek::new(Rc::clone(&clock)),
             clock,
             scrolls: Scrolls::default(),
@@ -127,7 +129,6 @@ impl Sidebar {
             drag: DragState::default(),
             file_drag: FileDragState::default(),
             row_bounds: RowBounds::default(),
-            lists: HeldLists::default(),
             active_file: None,
             copied: None,
             reopenable: Rc::new(|_| false),

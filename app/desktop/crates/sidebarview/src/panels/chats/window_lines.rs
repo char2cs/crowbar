@@ -9,7 +9,9 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use sidebar::{Command, Editing, Nesting, Presence, Row, RowKind, SpaceIcon, VisibleRow};
+use sidebar::{
+    Command, Editing, Nesting, OperationPhase, Presence, Row, RowKind, SpaceIcon, VisibleRow,
+};
 
 use crate::panels::chats::folds::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::kinds::{OperationRow, TreeRow, removing_element};
@@ -28,6 +30,14 @@ fn pitched(element: AnyElement) -> AnyElement {
         .h(px(ROW_PITCH))
         .child(element)
         .into_any_element()
+}
+
+fn draws_as_operation(row: &Row) -> bool {
+    let failed = matches!(
+        row.operation.as_ref().map(|operation| &operation.phase),
+        Some(OperationPhase::Failed { .. })
+    );
+    row.operation.is_some() && !(row.owned_root && failed)
 }
 
 fn glides(
@@ -127,7 +137,7 @@ impl Sidebar {
         if let Some(hold) = visible.removal {
             return removing_element((row, hold), now, handler);
         }
-        if row.operation.is_some() {
+        if draws_as_operation(&row) {
             return OperationRow { row, handler }.into_any_element();
         }
         let input = self.input_for(&row);
@@ -150,6 +160,7 @@ impl Sidebar {
             width,
             icon_editing,
             gestures: RowGestures::Own,
+            rotation: Some((self.lists.rotation, now)),
         }
         .into_any_element()
     }
@@ -196,6 +207,33 @@ mod tests {
             .chain(kids)
             .chain(std::iter::once(sibling))
             .collect()
+    }
+
+    fn operation_row(phase: Option<OperationPhase>) -> Row {
+        let mut row = Row::new("r", RowKind::Folder, 1, "r");
+        row.operation = phase.map(|phase| sidebar::Operation {
+            label: "w".into(),
+            phase,
+        });
+        row
+    }
+
+    #[test]
+    fn only_a_failed_owned_root_row_is_drawn_as_a_row_instead_of_an_operation() {
+        let failed = || Some(OperationPhase::Failed { reason: "r".into() });
+        let running = || Some(OperationPhase::Running);
+        let cases = [
+            (None, false, false),
+            (running(), false, true),
+            (running(), true, true),
+            (failed(), false, true),
+            (failed(), true, false),
+        ];
+        for (phase, owned_root, as_operation) in cases {
+            let mut row = operation_row(phase);
+            row.owned_root = owned_root;
+            assert_eq!(draws_as_operation(&row), as_operation);
+        }
     }
 
     #[test]

@@ -27,7 +27,9 @@ pub(crate) fn failure_title(
         Command::MoveTo { .. } | Command::Drop { .. } => "Move".to_owned(),
         Command::CancelMove(_) => "Cancel move".to_owned(),
         Command::RenameProject { .. } => "Failed to rename space".to_owned(),
-        Command::OwnerAction { action, .. } => super::owner_action::failure_title(action),
+        Command::OwnerAction { action, .. } | Command::RunRowAction { action, .. } => {
+            super::owner_action::failure_title(action)
+        },
         _ => return None,
     };
     Some(title)

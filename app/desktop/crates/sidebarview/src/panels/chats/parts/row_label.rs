@@ -1,3 +1,4 @@
+pub(super) mod look;
 pub(super) mod row_input;
 pub(super) mod trailing;
 
@@ -7,6 +8,7 @@ use sidebar::{Row, RowKind, Titling};
 use slotview::Tone;
 use ui::Palette;
 
+use crate::panels::chats::parts::row_label::look::{Look, Timing};
 use crate::panels::chats::parts::row_label::row_input::RowInput;
 use crate::sidebar::{SPACE_XS, TEXT_SMALL};
 
@@ -19,8 +21,9 @@ const SUBLABEL_NUDGE: f32 = -0.5;
 pub(crate) fn label(
     row: &Row,
     input: Option<&RowInput>,
-    (mono, palette): (&'static str, &Palette),
+    look: &Look<'_>,
 ) -> Div {
+    let (mono, palette, rotation) = (look.mono, look.palette, look.timing);
     let column = div()
         .debug_selector(|| "row-label".into())
         .flex()
@@ -34,7 +37,9 @@ pub(crate) fn label(
     }
     let title = title(row, mono);
     if !row.subtitle.is_empty() {
-        return column.child(title).child(subtitle(row, mono, palette));
+        return column
+            .child(title)
+            .child(subtitle(row, rotation, (mono, palette)));
     }
     if !row.is_two_line() {
         return column.child(title);
@@ -94,6 +99,24 @@ fn title(
 
 fn subtitle(
     row: &Row,
+    rotation: Option<Timing>,
+    (mono, palette): (&'static str, &Palette),
+) -> Div {
+    let line = div()
+        .text_size(px(SUBLABEL_SIZE))
+        .line_height(px(SUBLABEL_LINE))
+        .text_color(palette.muted_foreground());
+    let Some(timing) = rotation else {
+        return line.truncate().child(static_line(row, mono, palette));
+    };
+    line.child(
+        row.subtitle
+            .view(timing, (palette, mono, px(SUBLABEL_LINE))),
+    )
+}
+
+fn static_line(
+    row: &Row,
     mono: &'static str,
     palette: &Palette,
 ) -> Div {
@@ -104,14 +127,7 @@ fn subtitle(
             .child(segment.text.clone());
         text.when(segment.mono, |text| text.font_family(mono))
     });
-    div()
-        .flex()
-        .gap(SPACE_XS)
-        .truncate()
-        .text_size(px(SUBLABEL_SIZE))
-        .line_height(px(SUBLABEL_LINE))
-        .text_color(palette.muted_foreground())
-        .children(texts)
+    div().flex().gap(SPACE_XS).children(texts)
 }
 
 fn sublabel(
@@ -164,7 +180,11 @@ mod tests {
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
             let palette = &Theme::of(cx).palette(Surface::Chrome);
-            label(&row, None, (Theme::of(cx).mono_family(), palette))
+            label(
+                &row,
+                None,
+                &Look::new(Theme::of(cx).mono_family(), palette, None),
+            )
         });
         f32::from(bounds.size.height)
     }
