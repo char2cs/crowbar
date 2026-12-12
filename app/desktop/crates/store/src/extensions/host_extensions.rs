@@ -26,7 +26,7 @@ impl HostExtensions {
         }
     }
 
-    fn held(&self) -> MutexGuard<'_, Registry> {
+    pub(super) fn held(&self) -> MutexGuard<'_, Registry> {
         self.registry.lock().unwrap_or_else(PoisonError::into_inner)
     }
 

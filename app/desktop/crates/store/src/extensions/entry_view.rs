@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use slotview::SpaceAction;
 
 use crate::extensions::action_decl::ActionDecl;
 use crate::extensions::command_decl::CommandDecl;
@@ -28,6 +29,18 @@ pub struct EntryView {
     pub slots: Vec<String>,
 }
 
+impl EntryView {
+    pub fn space_items(
+        &self,
+        name: &str,
+    ) -> Vec<SpaceAction> {
+        self.actions
+            .iter()
+            .filter_map(|action| action.space_item((&self.id, name)))
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,7 +51,7 @@ mod tests {
         "views":[{"id":"v","entry":"ui/v.html","for":"folder"}],
         "modals":[{"id":"m","title":"M","entry":"ui/m.html","size":"md","params":["thread"]}],
         "commands":[{"id":"git.openReview","title":"Open review","opens":{"ideTab":"review","newThread":{"mode":"chat"}}}],
-        "actions":[{"id":"a","surface":"row","hold":true,"input":{"title":"T","submit":"Go"},"confirm":{"title":"Sure?","destructive":true}}],
+        "actions":[{"id":"a","surface":"row","hold":true,"input":{"directory":{"title":"T","submit":"Go"}},"confirm":{"title":"Sure?","destructive":true}}],
         "slots":["row.subtitle"]
     }"#;
 
@@ -62,7 +75,11 @@ mod tests {
         let action = entry.actions.first().unwrap();
         assert!(action.hold && !action.retry);
         assert_eq!(
-            action.input.as_ref().map(|input| input.submit.as_str()),
+            action
+                .input
+                .as_ref()
+                .and_then(|input| input.directory.as_ref())
+                .map(|directory| directory.submit.as_str()),
             Some("Go")
         );
         assert_eq!(

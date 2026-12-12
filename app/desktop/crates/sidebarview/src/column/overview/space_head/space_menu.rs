@@ -1,17 +1,39 @@
 use sidebar::{Intent, ProjectId};
+use slotview::{Action, Menu, SpaceAction};
 
 use crate::overlays::MenuEntry;
 
-pub(crate) fn space_menu(project: &ProjectId) -> Vec<MenuEntry> {
+type Core = (&'static str, MenuEntry);
+
+pub(crate) fn space_menu(
+    project: &ProjectId,
+    declared: &[SpaceAction],
+) -> Vec<MenuEntry> {
     let id = || project.clone();
-    vec![
-        MenuEntry::action("Rename", Intent::RenameSpace(id())),
-        MenuEntry::action("Change icon…", Intent::ChangeSpaceIcon(id())),
-        MenuEntry::action("Import a Repo…", Intent::ImportRepoInto(id())),
-        MenuEntry::action("New Folder", Intent::NewFolderIn(id())),
-        MenuEntry::Separator,
-        MenuEntry::action("Delete Space…", Intent::RequestProjectRemoval(id())),
-    ]
+    let core: Vec<Core> = vec![
+        (
+            "rename",
+            MenuEntry::action("Rename", Intent::RenameSpace(id())),
+        ),
+        (
+            "change-icon",
+            MenuEntry::action("Change icon…", Intent::ChangeSpaceIcon(id())),
+        ),
+        (
+            "new-folder",
+            MenuEntry::action("New Folder", Intent::NewFolderIn(id())),
+        ),
+        ("separator", MenuEntry::Separator),
+        (
+            "delete",
+            MenuEntry::action("Delete Space…", Intent::RequestProjectRemoval(id())),
+        ),
+    ];
+    let shown = Action::resolve_all(&SpaceAction::actions(declared), &[], None);
+    Menu::compose(core, &shown, |(key, _)| key)
+        .into_iter()
+        .map(|entry| entry_of(entry, (project, declared)))
+        .collect()
 }
 
 pub(super) fn changes_icon(entry: &MenuEntry) -> bool {
@@ -24,34 +46,121 @@ pub(super) fn changes_icon(entry: &MenuEntry) -> bool {
     )
 }
 
+fn entry_of(
+    entry: Menu<Core>,
+    (project, declared): (&ProjectId, &[SpaceAction]),
+) -> MenuEntry {
+    let item = |action: &Action| declared_entry(action, (project, declared));
+    match entry {
+        Menu::Core((_, entry)) => entry,
+        Menu::Separator => MenuEntry::Separator,
+        Menu::Action(action) => item(&action),
+        Menu::Submenu { header, children } => MenuEntry::Submenu {
+            label: header.label.clone(),
+            entries: children.iter().map(item).collect(),
+        },
+    }
+}
+
+fn declared_entry(
+    action: &Action,
+    (project, declared): (&ProjectId, &[SpaceAction]),
+) -> MenuEntry {
+    let item = declared.iter().find(|item| item.action.id == action.id);
+    match item {
+        Some(item) if action.enabled => MenuEntry::action(
+            &action.label,
+            Intent::OwnerActionIn(project.clone(), Box::new(item.clone())),
+        ),
+        _ => MenuEntry::Unavailable {
+            label: action.label.clone(),
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use sidebar::{Command, SpaceIcon};
+    use sidebar::{Command, SpaceActions as _, SpaceIcon};
 
     use super::*;
     use crate::test_support::prelude::*;
 
-    #[test]
-    fn a_space_offers_its_five_actions() {
-        let entries = space_menu(&ProjectId::from("p"));
-        let labels: Vec<&str> = entries
+    const PLAIN: &str = r#"[
+        {"id":"x.first","placement":"menu","on":"always","label":"First"},
+        {"id":"x.late","placement":"menu","on":"always","label":"Late","order":"before:delete"},
+        {"id":"x.hover","placement":"hover","on":"always","label":"Hover"}
+    ]"#;
+
+    fn declared(json: &str) -> Vec<SpaceAction> {
+        SpaceAction::read_all(json).unwrap_or_default()
+    }
+
+    fn labels(entries: &[MenuEntry]) -> Vec<&str> {
+        entries
             .iter()
             .map(|entry| match entry {
                 MenuEntry::Action { label, .. }
                 | MenuEntry::Submenu { label, .. }
-                | MenuEntry::Unavailable { label } => label,
+                | MenuEntry::Unavailable { label } => label.as_str(),
                 MenuEntry::Separator => "-",
             })
-            .collect();
-        let wanted = [
-            "Rename",
-            "Change icon…",
-            "Import a Repo…",
-            "New Folder",
-            "-",
-            "Delete Space…",
+            .collect()
+    }
+
+    #[test]
+    fn a_space_with_nothing_declared_offers_its_four_actions() {
+        let entries = space_menu(&ProjectId::from("p"), &[]);
+        let wanted = ["Rename", "Change icon…", "New Folder", "-", "Delete Space…"];
+        assert_eq!(labels(&entries), wanted);
+    }
+
+    #[test]
+    fn a_declared_item_takes_the_place_its_order_names() {
+        let git = DemoShell::reference()
+            .with_git_space_actions()
+            .space_actions(&ProjectId::from("p"));
+        let cases = [
+            (
+                git,
+                vec![
+                    "Rename",
+                    "Change icon…",
+                    "Import a Repo…",
+                    "New Folder",
+                    "-",
+                    "Delete Space…",
+                ],
+            ),
+            (
+                declared(PLAIN),
+                vec![
+                    "Rename",
+                    "Change icon…",
+                    "New Folder",
+                    "-",
+                    "Late",
+                    "Delete Space…",
+                    "-",
+                    "First",
+                ],
+            ),
         ];
-        assert_eq!(labels, wanted);
+        for (items, wanted) in cases {
+            let entries = space_menu(&ProjectId::from("p"), &items);
+            assert_eq!(labels(&entries), wanted);
+        }
+    }
+
+    #[test]
+    fn a_declared_item_acts_on_its_space_with_the_item() {
+        let items = declared(PLAIN);
+        let entries = space_menu(&ProjectId::from("p"), &items);
+        let sent = entries.iter().find_map(|entry| match entry {
+            MenuEntry::Action { intent, label, .. } if label == "First" => Some(intent.clone()),
+            _ => None,
+        });
+        let wanted = Intent::OwnerActionIn(ProjectId::from("p"), Box::new(items[0].clone()));
+        assert_eq!(sent, Some(wanted));
     }
 
     #[gpui::test]
@@ -61,7 +170,10 @@ mod tests {
             project: ProjectId::from("inv"),
             icon: SpaceIcon::Default,
         };
-        let (_, sidebar, cx) = open(cx, DemoShell::reference().refusing(unserved));
+        let shell = DemoShell::reference()
+            .with_git_space_actions()
+            .refusing(unserved);
+        let (_, sidebar, cx) = open(cx, shell);
         sidebar.update_in(cx, |this, window, cx| {
             let at = point(px(10.0), px(10.0));
             this.open_space_menu((&ProjectId::from("inv"), at), window, cx);

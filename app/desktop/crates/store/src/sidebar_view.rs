@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use sidebar::{
     ActiveSpace, CurrentChat, Focus, MoveTarget, PaneFocus, ProjectId, ProjectTree, RowActions,
-    RowId,
+    RowId, SpaceActions,
 };
 
 use crate::live::Hub;
@@ -76,6 +76,18 @@ impl PaneFocus for SidebarView {
     }
 }
 
+impl SpaceActions for SidebarView {
+    fn space_actions(
+        &self,
+        project: &ProjectId,
+    ) -> Vec<slotview::SpaceAction> {
+        self.hub.read(|state| {
+            reads::host_of(state, project.as_str())
+                .map_or_else(Vec::new, |slot| slot.extensions.space_items())
+        })
+    }
+}
+
 impl RowActions for SidebarView {
     fn move_targets(
         &self,
@@ -123,5 +135,45 @@ mod tests {
                 .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
             assert_eq!(view.current_chat(), chat.map(RowId::from), "{chat:?}");
         }
+    }
+
+    fn declaring_git() -> (crate::live::State, Arc<crate::extensions::HostExtensions>) {
+        let client = daemonapi::Client::new(
+            crate::test_support::git_daemon(),
+            crate::test_support::local(),
+        );
+        let spec = crate::live::HostSpec {
+            id: "local".into(),
+            name: "L".into(),
+            endpoint: None,
+        };
+        let slot = crate::test_support::slot_on(spec, client);
+        let extensions = Arc::clone(&slot.extensions);
+        let mut state = crate::live::State::new(vec![slot]);
+        for frame in crate::test_support::frames() {
+            state.apply("local", frame);
+        }
+        (state, extensions)
+    }
+
+    fn viewing(state: crate::live::State) -> SidebarView {
+        SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default())
+    }
+
+    #[tokio::test]
+    async fn a_declared_space_action_is_offered_and_an_undeclared_one_is_not() {
+        let (state, extensions) = declaring_git();
+        let view = viewing(state);
+        let project = view.active_project().unwrap();
+        assert_eq!(view.space_actions(&project), []);
+        extensions.connect().await.unwrap();
+        let offered = view.space_actions(&project);
+        let ids: Vec<&str> = offered.iter().map(|item| item.action.id.as_str()).collect();
+        assert_eq!(ids, ["git.add-repo"]);
+        assert_eq!(
+            offered.first().and_then(|item| item.directory_prompt()),
+            Some(("Add repository", "Add"))
+        );
+        assert_eq!(view.space_actions(&ProjectId::from("nowhere")), []);
     }
 }

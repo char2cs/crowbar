@@ -483,7 +483,16 @@ mod tests {
             Command::OpenSettings,
             Command::OpenHostSettings(HostId::from("local")),
             Command::OpenRow(RowId::from("r")),
-            Command::ImportRepo,
+            Command::OwnerAction {
+                space: ProjectId::from("p"),
+                folder: None,
+                extension: "git".into(),
+                action: "git.add-repo".into(),
+                values: Box::new(sidebar::OwnerValues::Directory {
+                    title: "T".into(),
+                    submit: "S".into(),
+                }),
+            },
             Command::ImportBranches(RowId::from("r")),
             Command::OpenFile("a".into()),
         ];
