@@ -23,6 +23,7 @@ use sidebar::{
 };
 
 use crate::live::{HostSlot, LinkState, State};
+use crate::rows::decor::Decor;
 use crate::rows::{pending as pending_rows, project as project_rows};
 
 pub(crate) fn sync_on(
@@ -59,7 +60,12 @@ pub(crate) fn tree(
     let mut pending = pending_rows::of(&slot.store);
     pending.extend(state.local_rows.iter().cloned());
     ProjectTree {
-        rows: project_rows::of(&slot.store, project.as_str(), &pending, &state.icons),
+        rows: project_rows::of(
+            &slot.store,
+            project.as_str(),
+            &pending,
+            &Decor::of(slot, project.as_str(), &state.icons),
+        ),
         notice: notice(slot, project.as_str()),
         reach: reach_of(slot),
     }

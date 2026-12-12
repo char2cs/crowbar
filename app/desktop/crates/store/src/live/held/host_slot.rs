@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
+use crate::extensions::HostExtensions;
 use crate::live::held::entities::Entities;
 use crate::live::held::host_spec::HostSpec;
 use crate::live::held::link_state::LinkState;
@@ -11,6 +13,7 @@ pub(crate) struct HostSlot {
     pub(crate) client: daemonapi::Client,
     pub(crate) store: Entities,
     pub(crate) slots: SlotStore,
+    pub(crate) extensions: Arc<HostExtensions>,
     pub(crate) link: LinkState,
     pub(crate) terminal_threads: bool,
     pub(crate) provider_icons: BTreeMap<String, String>,
@@ -21,12 +24,14 @@ impl HostSlot {
     pub(crate) fn new(
         spec: HostSpec,
         client: daemonapi::Client,
+        extensions: Arc<HostExtensions>,
     ) -> Self {
         Self {
             spec,
             client,
             store: Entities::default(),
             slots: SlotStore::default(),
+            extensions,
             link: LinkState::default(),
             terminal_threads: false,
             provider_icons: BTreeMap::new(),
@@ -48,7 +53,8 @@ mod tests {
             name: "L".into(),
             endpoint: None,
         };
-        let slot = HostSlot::new(spec, client);
+        let extensions = Arc::new(HostExtensions::new(client.clone()));
+        let slot = HostSlot::new(spec, client, extensions);
         assert_eq!(slot.link, LinkState::Connecting);
         assert!(!slot.store.synced());
         assert!(!slot.terminal_threads);

@@ -4,12 +4,16 @@ use sidebar::{Operation, OperationPhase, Row, RowKind, Worktree};
 
 use crate::live::Entities;
 use crate::live::PendingRow;
+use crate::rows::decor::Decor;
 use crate::rows::forest::ItemKind;
 use crate::rows::forest::Tree;
 use crate::rows::look::{
     activity_of, branch_titling_of, lock_of, nesting_of, title_of, titling_of,
 };
+use crate::rows::owned_row::label_of;
+use crate::rows::row_decoration::decorate;
 use crate::rows::workspace_view;
+use crate::slots::{Target, TargetKind};
 
 pub(crate) struct Emitter<'a> {
     pub(crate) store: &'a Entities,
@@ -18,6 +22,7 @@ pub(crate) struct Emitter<'a> {
     pub(crate) folders: Worktree,
     pub(crate) threads: Worktree,
     pub(crate) repos: &'a HashMap<String, Vec<Row>>,
+    pub(crate) decor: Option<&'a Decor<'a>>,
 }
 
 impl Emitter<'_> {
@@ -79,14 +84,15 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let name = self.store.folders.get(&tree.id).map(|f| f.name.as_str());
+        let label = self.store.folders.get(&tree.id).map(label_of);
         let mut row = Row::new(
             tree.id.as_str(),
             RowKind::Folder,
             depth,
-            name.unwrap_or_default(),
+            label.unwrap_or_default(),
         );
         row.worktree = self.folders;
+        self.decorated(&mut row, &[Target::new(TargetKind::Folder, &tree.id)]);
         row
     }
 
@@ -108,7 +114,18 @@ impl Emitter<'_> {
         row.activity = activity_of(chat.working);
         row.worktree = self.threads;
         row.pending_move = chat.pending_move.as_ref().map(|moved| moved.label.clone());
+        self.decorated(&mut row, &[Target::new(TargetKind::Thread, &tree.id)]);
         row
+    }
+
+    pub(crate) fn decorated(
+        &self,
+        row: &mut Row,
+        targets: &[Target],
+    ) {
+        if let Some(decor) = self.decor {
+            decorate(row, targets, decor);
+        }
     }
 
     fn branch(
@@ -116,6 +133,9 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
+        if let Some(folder) = self.store.folders.get(&tree.id) {
+            return self.owned(folder, depth);
+        }
         let Some(ws) = self.store.workspaces.get(&tree.id) else {
             return Row::new(tree.id.as_str(), RowKind::Branch, depth, "");
         };
@@ -246,6 +266,7 @@ mod tests {
             folders: Worktree::Owned,
             threads: Worktree::Shared,
             repos: &HashMap::new(),
+            decor: None,
         };
         let trees = folder_with_a_branch();
         let rows = emitter.rows(&trees, 0);
@@ -261,12 +282,8 @@ mod tests {
                 ("blank", RowKind::Chat, 2, UNTITLED_CHAT),
             ]
         );
-        let folder = (rows[0].nesting, rows[0].worktree);
-        assert_eq!(
-            folder,
-            (Nesting::Parent, Worktree::Owned),
-            "a repo folder forks"
-        );
+        let forks = (rows[0].nesting, rows[0].worktree);
+        assert_eq!(forks, (Nesting::Parent, Worktree::Owned), "forks");
         assert_eq!(rows[1].activity, Activity::Idle);
         assert_eq!(rows[2].titling, Titling::Provisional);
         assert_eq!(rows[2].pending_move.as_deref(), Some("feat"));
@@ -304,6 +321,7 @@ mod tests {
             folders: Worktree::Owned,
             threads: Worktree::Shared,
             repos: &HashMap::new(),
+            decor: None,
         };
         let mut rows = emitter.rows(&[node("w", ItemKind::Workspace, vec![])], 0);
         rows.remove(0)
@@ -328,6 +346,7 @@ mod tests {
             folders: Worktree::Shared,
             threads: Worktree::Shared,
             repos: &HashMap::new(),
+            decor: None,
         };
         let rows = emitter.rows(&[node("c", ItemKind::Chat, vec![])], 0);
         assert_eq!(

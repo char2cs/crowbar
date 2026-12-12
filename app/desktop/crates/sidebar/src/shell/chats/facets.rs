@@ -1,5 +1,6 @@
 mod activity;
 mod expansion;
+mod font;
 mod lock;
 mod nesting;
 mod operation;
@@ -12,6 +13,7 @@ mod worktree;
 
 pub use activity::Activity;
 pub use expansion::Expansion;
+pub use font::Font;
 pub use lock::Lock;
 pub use nesting::Nesting;
 pub use operation::Operation;

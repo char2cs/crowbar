@@ -8,9 +8,9 @@ mod source;
 mod switcher;
 
 pub use chats::{
-    Activity, AvatarTint, DropMode, Expansion, Lock, Mark, MoveTarget, Nesting, Notice, Operation,
-    OperationPhase, Presence, ProjectTree, Reach, Row, RowId, RowKind, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+    Activity, AvatarTint, DropMode, Expansion, Font, Lock, Mark, MoveTarget, Nesting, Notice,
+    Operation, OperationPhase, Presence, ProjectTree, Reach, Row, RowId, RowKind, Titling,
+    Workspace, WorkspaceStatus, Worktree,
 };
 pub use command::{ClipMode, Command, Intent, NewEntry, Question, RowActions, Sink, Stakes};
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone};

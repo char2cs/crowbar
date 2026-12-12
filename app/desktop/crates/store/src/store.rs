@@ -37,7 +37,7 @@ use crate::live::Hub;
 use crate::live::SettingsSlot;
 use crate::live::State;
 use crate::live::panel_loader;
-use crate::live::{Dialled, relay_for, slot_for};
+use crate::live::{Dialled, SlotWiring, relay_for, slot_for};
 use crate::sidebar_commands::SidebarCommands;
 use crate::sidebar_view::SidebarView;
 
@@ -88,7 +88,17 @@ impl Store {
         } = wiring;
         let (slots, dials): (Vec<_>, Vec<_>) = hosts
             .into_iter()
-            .filter_map(|(spec, dial)| slot_for(transport, spec).map(|slot| (slot, dial)))
+            .filter_map(|(spec, dial)| {
+                slot_for(
+                    &SlotWiring {
+                        transport,
+                        extensions: &desk.extensions,
+                        handle,
+                    },
+                    spec,
+                )
+                .map(|slot| (slot, dial))
+            })
             .unzip();
         let followed: Vec<(String, daemonapi::Client)> = slots
             .iter()
@@ -446,6 +456,8 @@ mod tests {
     {
         let mut rig = start();
         rig.hear_the_space().await;
+        let tree = Some(r#"{"op":"sub","scope":"space:p"}"#.to_owned());
+        assert_eq!(rig.next_request().await, tree);
         rig.daemon.ok("GET", ROOT, ONE_FILE);
         rig.data.focus_chat(Some("t"));
         let held = Some(r#"{"op":"sub","scope":"files:t"}"#.to_owned());

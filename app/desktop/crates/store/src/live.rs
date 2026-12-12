@@ -11,15 +11,15 @@ pub use draft_thread::DraftThread;
 pub(crate) use files::{DiskFiles, Files, read_text};
 pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use fleet::{
-    Dialled, Fleet, Provider, Roster, StreamControl, Surface, relay_for, slot_for,
+    Dialled, Fleet, Provider, Roster, SlotWiring, StreamControl, Surface, relay_for, slot_for,
 };
 pub use held::HostSpec;
 #[cfg(feature = "fake")]
 pub(crate) use held::PROJECTS_SCOPE;
 pub(crate) use held::{
-    ChatRecord, Entities, FileEntry, FolderRecord, HostSlot, IconCache, Item, LinkState,
-    OperationRecord, PanelState, PendingRow, PlacementAnswer, ProjectRecord, RepoRecord,
-    SettingsSlot, WorkspaceRecord,
+    ChatRecord, Entities, FileEntry, FolderRecord, FolderStateKind, HostSlot, IconCache, Item,
+    LinkState, OperationRecord, PanelState, PendingRow, PlacementAnswer, ProjectRecord, RepoRecord,
+    SettingsSlot, ThreadRecord, WorkspaceRecord,
 };
 pub use outcome::{Outcome, OutcomeSink};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};

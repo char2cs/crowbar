@@ -20,10 +20,12 @@ mod write_deny;
 
 pub(crate) use chat_record::ChatRecord;
 pub(crate) use folder_record::FolderRecord;
+pub(crate) use folder_state_kind::FolderStateKind;
 pub(crate) use operation_record::{Item, OperationRecord};
 pub(crate) use placement_answer::PlacementAnswer;
 pub(crate) use project_record::ProjectRecord;
 pub(crate) use repo_record::RepoRecord;
+pub(crate) use thread_record::ThreadRecord;
 pub(crate) use workspace_record::WorkspaceRecord;
 
 use std::collections::HashSet;
@@ -35,7 +37,6 @@ use serde_json::Value;
 use crate::live::held::entities::presence_record::PresenceRecord;
 use crate::live::held::entities::stamp::Stamp;
 use crate::live::held::entities::table::Table;
-use crate::live::held::entities::thread_record::ThreadRecord;
 use crate::live::held::entities::tree_frames::is_tree_scope;
 use crate::live::held::entities::tree_scopes::TreeScopes;
 

@@ -8,6 +8,7 @@ use std::path::PathBuf;
 pub enum Mark {
     Letter { letter: char, tint: AvatarTint },
     Emoji(String),
+    Icon(String),
     Image(PathBuf),
     Fallback,
 }

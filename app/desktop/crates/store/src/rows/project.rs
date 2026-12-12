@@ -7,11 +7,12 @@ use crate::live::IconCache;
 use crate::live::PendingRow;
 use crate::live::RepoRecord;
 use crate::live::WorkspaceRecord;
+use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
 use crate::rows::forest::{Item, ItemKind};
 use crate::rows::look::{activity_of, nesting_for};
 use crate::rows::{forest, repo_mark};
-use crate::rows::{scope_items, scope_items::ScopeItems};
+use crate::rows::{scope_items, scope_items::ScopeItems, space_rows};
 
 const REPO_DEPTH: u8 = 1;
 
@@ -19,8 +20,12 @@ pub(crate) fn of(
     store: &Entities,
     project: &str,
     pending: &[PendingRow],
-    icons: &IconCache,
+    decor: &Decor<'_>,
 ) -> Vec<Row> {
+    let icons = decor.icons;
+    if !space_rows::drawn_from_legacy(store, project) {
+        return space_rows::of(store, project, pending, decor);
+    }
     let ScopeItems { mut items, owners } = scope_items::of(store, (project, ""), pending);
     let mut repos = HashMap::new();
     for repo in store.repos.values().filter(|r| r.project_id == project) {
@@ -35,6 +40,7 @@ pub(crate) fn of(
         folders: Worktree::Shared,
         threads: Worktree::Absent,
         repos: &repos,
+        decor: None,
     };
     emitter.rows(&trees, 0)
 }
@@ -76,6 +82,7 @@ fn repo_rows(
         folders: Worktree::Owned,
         threads: Worktree::Shared,
         repos: &HashMap::new(),
+        decor: None,
     };
     emitter.rows(&trees, REPO_DEPTH)
 }
@@ -126,9 +133,12 @@ fn header_id(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use sidebar::Nesting;
 
     use super::*;
+    use crate::slots::SlotStore;
     use crate::test_support::store_of;
 
     const ROWS: [(&str, &str, &str); 10] = [
@@ -193,7 +203,10 @@ mod tests {
         project: &str,
         pending: &[PendingRow],
     ) -> Vec<Row> {
-        super::of(store, project, pending, &IconCache::default())
+        let slots = SlotStore::default();
+        let icons = IconCache::default();
+        let decor = Decor::new((project, &slots, &icons), BTreeSet::new());
+        super::of(store, project, pending, &decor)
     }
 
     type Line<'a> = (&'a str, RowKind, u8, &'a str);
@@ -285,7 +298,9 @@ mod tests {
         let mut icons = IconCache::in_dir("/c".into());
         let url = "/v0/projects/p/repos/r/icon?v=1";
         icons.finish("r", url, Some("/c/r-1".into()));
-        let rows = super::of(&store_of(&PICTURED), "p", &[], &icons);
+        let slots = SlotStore::default();
+        let decor = Decor::new(("p", &slots, &icons), BTreeSet::new());
+        let rows = super::of(&store_of(&PICTURED), "p", &[], &decor);
         let marks: Vec<_> = rows.iter().map(|row| row.mark.clone()).collect();
         assert_eq!(marks, [Some(Mark::Image("/c/r-1".into()))]);
     }
