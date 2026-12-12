@@ -102,7 +102,7 @@ func (r *Retryer) rerun(
 	call.RetryOf = extension.FolderKey(stored.OwnerKey)
 	failed, found := failedFor(operations, stored.ID)
 	if !found {
-		return r.invoke(ctx, owner, action, domain.UserOrigin(), call)
+		return invokeRetry(ctx, r.extensions, owner, action, domain.UserOrigin(), call)
 	}
 	return r.rerunOperation(ctx, owner, action, failed, call)
 }
@@ -121,20 +121,21 @@ func (r *Retryer) rerunOperation(
 	call.IdempotencyKey = key
 	call.RetryState = failed.RetryState
 	call.Operation = failed.ID
-	if err = r.invoke(ctx, owner, action, failed.Origin, call); err != nil {
+	if err = invokeRetry(ctx, r.extensions, owner, action, failed.Origin, call); err != nil {
 		return r.settle(ctx, failed.ID, err)
 	}
 	return r.settle(ctx, failed.ID, nil)
 }
 
-func (r *Retryer) invoke(
+func invokeRetry(
 	ctx context.Context,
+	extensions RetryExtensions,
 	owner domain.ExtensionID,
 	action string,
 	origin domain.Origin,
 	call extension.CallContext,
 ) error {
-	if _, err := r.extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {
+	if _, err := extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {
 		return fmt.Errorf("structure: retry %s %s: %w", owner, action, err)
 	}
 	return nil

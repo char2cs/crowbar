@@ -35,7 +35,7 @@ func TestLedgerSubscriber_AWorkingThreadIsNotDeletedWhileItsSubtreeWorks(t *test
 	_, _, err = w.ledger.Append(t.Context(), "t1", started)
 	require.NoError(t, err)
 
-	err = w.agent.Threads().Delete(t.Context(), "t1")
+	_, err = w.agent.Threads().Delete(t.Context(), "t1")
 
 	require.Error(t, err)
 	_, getErr := w.agent.Threads().Get(t.Context(), "t1")

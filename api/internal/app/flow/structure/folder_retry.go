@@ -1,0 +1,37 @@
+package structure
+
+import (
+	"context"
+	"fmt"
+
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+)
+
+type FolderRetry struct {
+	extensions RetryExtensions
+}
+
+func NewFolderRetry(
+	extensions RetryExtensions,
+) *FolderRetry {
+	return &FolderRetry{extensions: extensions}
+}
+
+func (f *FolderRetry) Run(
+	ctx context.Context,
+	task domainfolder.Task,
+) error {
+	held := task.Folder
+	owner := ownerOf(held)
+	action, declared := f.extensions.RetryAction(owner)
+	if !declared {
+		return fmt.Errorf("structure: retry folder %s: %w", held.ID, ErrRetryNotOffered)
+	}
+	call := folderCall(held.Space, held)
+	call.RetryOf = extension.FolderKey(held.OwnerKey)
+	call.IdempotencyKey = task.Key
+	call.RetryState = task.State
+	call.Operation = task.Operation.ID
+	return invokeRetry(ctx, f.extensions, owner, action, task.Origin, call)
+}

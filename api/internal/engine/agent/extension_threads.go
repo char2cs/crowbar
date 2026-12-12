@@ -152,7 +152,7 @@ func (e *ExtensionThreads) Delete(
 	ctx context.Context,
 	id domain.ThreadID,
 ) error {
-	if err := e.threads.Delete(ctx, id.String()); err != nil {
+	if _, err := e.threads.Delete(ctx, id.String()); err != nil {
 		return fmt.Errorf("agent: extension threads: delete %s: %w", id, err)
 	}
 	return nil

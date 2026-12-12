@@ -105,7 +105,7 @@ func (s *StoredRemovals) settle(
 	if err != nil {
 		return fmt.Errorf("reconcile: stored %s: begin attempt: %w", op.ID, err)
 	}
-	run := StoredRun{Operation: op, Key: key, Consent: consent(op)}
+	run := domainfolder.Task{Operation: op, Key: key, Consent: consent(op)}
 	if runErr := s.runner.Run(ctx, run); runErr != nil {
 		return s.refuse(ctx, op.ID, runErr)
 	}
@@ -163,7 +163,7 @@ func (s *StoredRemovals) cancelSetup(
 	if waiting.State != pendingState {
 		return nil
 	}
-	err = s.threads.Delete(ctx, id)
+	_, err = s.threads.Delete(ctx, id)
 	if err != nil && problem.CodeOf(err) != problem.NotFound {
 		return fmt.Errorf("reconcile: stored: delete pending thread %s: %w", id, err)
 	}

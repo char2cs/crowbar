@@ -47,6 +47,7 @@ type deleteThreads struct {
 	stateErr  error
 	deleteErr error
 	deleted   []string
+	cascade   map[string][]string
 }
 
 func (t *deleteThreads) State(
@@ -62,9 +63,15 @@ func (t *deleteThreads) State(
 func (t *deleteThreads) Delete(
 	_ context.Context,
 	id string,
-) error {
+) (
+	[]string,
+	error,
+) {
 	t.deleted = append(t.deleted, id)
-	return t.deleteErr
+	if t.deleteErr != nil {
+		return nil, t.deleteErr
+	}
+	return append([]string{id}, t.cascade[id]...), nil
 }
 
 type deleteCase struct {

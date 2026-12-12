@@ -24,7 +24,7 @@ func (s *Space) purgeThreads(
 		}
 	}
 	for _, record := range records {
-		if err = s.threads.Delete(ctx, record.ID); !goneOrNil(err) {
+		if _, err = s.threads.Delete(ctx, record.ID); !goneOrNil(err) {
 			return fmt.Errorf("delete thread %s: %w", record.ID, err)
 		}
 	}

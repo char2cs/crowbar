@@ -17,5 +17,8 @@ type StoredThreads interface {
 	Delete(
 		ctx context.Context,
 		id string,
-	) error
+	) (
+		[]string,
+		error,
+	)
 }

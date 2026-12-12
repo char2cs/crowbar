@@ -108,7 +108,10 @@ func (t *Threads) Rename(
 func (t *Threads) Delete(
 	ctx context.Context,
 	id string,
-) error {
+) (
+	[]string,
+	error,
+) {
 	return t.thread.Delete(ctx, id)
 }
 

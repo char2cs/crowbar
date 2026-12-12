@@ -28,7 +28,7 @@ type retryFake struct {
 	runErr    error
 	finishErr error
 	failErr   error
-	runs      []reconcile.RetryRun
+	runs      []domainfolder.Task
 	finished  []string
 	failed    map[string]error
 }
@@ -90,7 +90,7 @@ func (f *retryFake) Fail(
 
 func (f *retryFake) Run(
 	_ context.Context,
-	run reconcile.RetryRun,
+	run domainfolder.Task,
 ) error {
 	f.runs = append(f.runs, run)
 	return f.runErr
@@ -241,7 +241,7 @@ type gatedRetry struct {
 
 func (g *gatedRetry) Run(
 	ctx context.Context,
-	run reconcile.RetryRun,
+	run domainfolder.Task,
 ) error {
 	if g.active.Add(1) > 1 {
 		g.overlap.Store(true)

@@ -32,7 +32,7 @@ type storedFake struct {
 	getErr      error
 	deleteErr   error
 	deleted     []string
-	runs        []reconcile.StoredRun
+	runs        []domainfolder.Task
 	finished    []string
 	failed      map[string]error
 	attemptKeys int
@@ -114,14 +114,17 @@ func (f *storedFake) Get(
 func (f *storedFake) Delete(
 	_ context.Context,
 	id string,
-) error {
+) (
+	[]string,
+	error,
+) {
 	f.deleted = append(f.deleted, id)
-	return f.deleteErr
+	return []string{id}, f.deleteErr
 }
 
 func (f *storedFake) Run(
 	_ context.Context,
-	run reconcile.StoredRun,
+	run domainfolder.Task,
 ) error {
 	f.runs = append(f.runs, run)
 	return f.runErr
@@ -350,7 +353,7 @@ type gatedStored struct {
 
 func (g *gatedStored) Run(
 	ctx context.Context,
-	run reconcile.StoredRun,
+	run domainfolder.Task,
 ) error {
 	if g.active.Add(1) > 1 {
 		g.overlap.Store(true)

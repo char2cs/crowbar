@@ -23,7 +23,7 @@ func (d *Delete) Folder(
 		return fmt.Errorf("structure: delete folder %s: %w", id, err)
 	}
 	for _, thread := range pending {
-		if err := d.threads.Delete(ctx, thread); err != nil {
+		if _, err := d.threads.Delete(ctx, thread); err != nil {
 			return fmt.Errorf("structure: delete folder %s: pending thread %s: %w", id, thread, err)
 		}
 	}
