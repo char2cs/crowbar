@@ -1,29 +1,48 @@
-use protocol::PaneOrigin;
+use protocol::{ExtensionId, HostId, PaneOrigin};
 use webview::ProtocolRequest;
 
+use crate::scheme::origin_table::assignment::Assignment;
 use crate::scheme::route::Route;
 
 const ASK_TYPE: &str = "application/json";
 
 pub(crate) fn allows(
-    origin: &PaneOrigin,
+    assignment: &Assignment,
     route: &Route,
 ) -> bool {
-    match (origin, route) {
-        (_, Route::Relay { .. })
-        | (
-            PaneOrigin::Core,
-            Route::CoreBundle { .. } | Route::Daemon { .. } | Route::Menu | Route::DroppedFile,
-        ) => true,
-        (PaneOrigin::Extension(own), Route::ExtensionBundle { extension, .. }) => own == extension,
-        (PaneOrigin::Extension(own), Route::Daemon { path_and_query, .. }) => {
-            is_plain(path_and_query) && path_and_query.starts_with(&format!("/v0/ext/{own}/"))
-        },
-        (PaneOrigin::Core, Route::ExtensionBundle { .. })
-        | (PaneOrigin::Extension(_), Route::CoreBundle { .. } | Route::Menu | Route::DroppedFile) => {
-            false
-        },
+    match (&assignment.origin, route) {
+        (PaneOrigin::Core, Route::ExtensionBundle { .. }) => false,
+        (PaneOrigin::Core, _) => true,
+        (PaneOrigin::Extension(own), route) => extension_allows(own, &assignment.host, route),
     }
+}
+
+fn extension_allows(
+    own: &ExtensionId,
+    host: &HostId,
+    route: &Route,
+) -> bool {
+    match route {
+        Route::Relay { host: asked } => asked == host,
+        Route::Menu => true,
+        Route::ExtensionBundle {
+            host: asked,
+            extension,
+            path,
+        } => asked == host && extension == own && is_plain(path),
+        Route::Daemon {
+            host: asked,
+            path_and_query,
+        } => asked == host && is_own_call(own, path_and_query),
+        Route::CoreBundle { .. } | Route::DroppedFile => false,
+    }
+}
+
+fn is_own_call(
+    own: &ExtensionId,
+    path_and_query: &str,
+) -> bool {
+    is_plain(path_and_query) && path_and_query.starts_with(&format!("/v1/ext/{own}/"))
 }
 
 pub(crate) fn asks_with_json(
@@ -48,29 +67,65 @@ fn is_plain(path_and_query: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{ExtensionId, HostId};
+    use protocol::PaneId;
 
     use super::*;
 
-    type Case = (&'static str, PaneOrigin, Route, bool);
+    type Case = (&'static str, Assignment, Route, bool);
 
-    fn extension(name: &str) -> PaneOrigin {
-        PaneOrigin::Extension(ExtensionId::new(name).unwrap())
+    fn assigned(
+        origin: PaneOrigin,
+        host: &str,
+    ) -> Assignment {
+        Assignment {
+            pane: PaneId::new("p1").unwrap(),
+            origin,
+            host: HostId::new(host).unwrap(),
+        }
     }
 
-    fn daemon(path: &str) -> Route {
+    fn core() -> Assignment {
+        assigned(PaneOrigin::Core, "local")
+    }
+
+    fn on_host(
+        host: &str,
+        name: &str,
+    ) -> Assignment {
+        assigned(PaneOrigin::Extension(ExtensionId::new(name).unwrap()), host)
+    }
+
+    fn extension(name: &str) -> Assignment {
+        on_host("local", name)
+    }
+
+    fn daemon_on(
+        host: &str,
+        path: &str,
+    ) -> Route {
         Route::Daemon {
-            host: HostId::new("local").unwrap(),
+            host: HostId::new(host).unwrap(),
             path_and_query: path.into(),
         }
     }
 
-    fn bundle(name: &str) -> Route {
+    fn daemon(path: &str) -> Route {
+        daemon_on("local", path)
+    }
+
+    fn bundle_on(
+        host: &str,
+        (name, path): (&str, &str),
+    ) -> Route {
         Route::ExtensionBundle {
-            host: HostId::new("local").unwrap(),
+            host: HostId::new(host).unwrap(),
             extension: ExtensionId::new(name).unwrap(),
-            path: "a".into(),
+            path: path.into(),
         }
+    }
+
+    fn bundle(name: &str) -> Route {
+        bundle_on("local", (name, "a"))
     }
 
     fn core_bundle() -> Route {
@@ -79,42 +134,44 @@ mod tests {
         }
     }
 
-    fn relay() -> Route {
+    fn relay_on(host: &str) -> Route {
         Route::Relay {
-            host: HostId::new("local").unwrap(),
+            host: HostId::new(host).unwrap(),
         }
     }
 
     fn core_cases() -> Vec<Case> {
         vec![
-            (
-                "core reaches the core bundle",
-                PaneOrigin::Core,
-                core_bundle(),
-                true,
-            ),
+            ("core reaches the core bundle", core(), core_bundle(), true),
             (
                 "core reaches the whole daemon",
-                PaneOrigin::Core,
+                core(),
                 daemon("/v0/threads"),
                 true,
             ),
             (
+                "core reaches any paired host",
+                core(),
+                daemon_on("build-box", "/v1/ext/git/action"),
+                true,
+            ),
+            (
                 "core cannot read an extension bundle",
-                PaneOrigin::Core,
+                core(),
                 bundle("git"),
                 false,
             ),
             (
                 "core may ask for its relay",
-                PaneOrigin::Core,
-                relay(),
+                core(),
+                relay_on("local"),
                 true,
             ),
+            ("core may ask for a menu", core(), Route::Menu, true),
             (
-                "extension may ask for its relay",
-                extension("git"),
-                relay(),
+                "core may read a dropped file",
+                core(),
+                Route::DroppedFile,
                 true,
             ),
         ]
@@ -140,6 +197,24 @@ mod tests {
                 core_bundle(),
                 false,
             ),
+            (
+                "extension cannot climb out of its bundle",
+                extension("git"),
+                bundle_on("local", ("git", "../draw/index.html")),
+                false,
+            ),
+            (
+                "extension cannot climb out of its bundle with encoded dots",
+                extension("git"),
+                bundle_on("local", ("git", "%2e%2e/draw/index.html")),
+                false,
+            ),
+            (
+                "extension cannot read a bundle of another host",
+                extension("git"),
+                bundle_on("build-box", ("git", "a")),
+                false,
+            ),
         ]
     }
 
@@ -148,25 +223,54 @@ mod tests {
             (
                 "extension reaches its own routes",
                 extension("git"),
-                daemon("/v0/ext/git/review.diff"),
+                daemon("/v1/ext/git/action"),
                 true,
+            ),
+            (
+                "extension reaches its own routes with a query",
+                extension("git"),
+                daemon("/v1/ext/git/ui/index.html?x=1"),
+                true,
+            ),
+        ]
+    }
+
+    fn extension_refused_cases() -> Vec<Case> {
+        vec![
+            (
+                "extension cannot use the old v0 prefix",
+                extension("git"),
+                daemon("/v0/ext/git/review.diff"),
+                false,
             ),
             (
                 "extension cannot use a prefix lookalike",
                 extension("git"),
-                daemon("/v0/ext/gitx/x"),
+                daemon("/v1/ext/gitx/x"),
                 false,
             ),
             (
                 "extension cannot reach foreign routes",
                 extension("git"),
-                daemon("/v0/ext/draw/x"),
+                daemon("/v1/ext/draw/x"),
                 false,
             ),
             (
                 "extension cannot reach the general api",
                 extension("git"),
                 daemon("/v0/threads"),
+                false,
+            ),
+            (
+                "extension cannot reach the engine hello",
+                extension("git"),
+                daemon("/v1/hello"),
+                false,
+            ),
+            (
+                "extension cannot read a dropped file",
+                extension("git"),
+                Route::DroppedFile,
                 false,
             ),
         ]
@@ -177,26 +281,67 @@ mod tests {
             (
                 "extension cannot climb with dots",
                 extension("git"),
-                daemon("/v0/ext/git/../other/x"),
+                daemon("/v1/ext/git/../other/x"),
                 false,
             ),
             (
                 "extension cannot climb with encoded dots",
                 extension("git"),
-                daemon("/v0/ext/git/%2e%2e/x"),
+                daemon("/v1/ext/git/%2e%2e/x"),
                 false,
             ),
             (
                 "extension cannot climb with upper-case encoding",
                 extension("git"),
-                daemon("/v0/ext/git/%2E%2E/x"),
+                daemon("/v1/ext/git/%2E%2E/x"),
                 false,
             ),
             (
                 "extension cannot smuggle an encoded slash",
                 extension("git"),
-                daemon("/v0/ext/git/a%2fb"),
+                daemon("/v1/ext/git/a%2fb"),
                 false,
+            ),
+            (
+                "extension cannot smuggle a backslash",
+                extension("git"),
+                daemon("/v1/ext/git/a\\b"),
+                false,
+            ),
+        ]
+    }
+
+    fn host_cases() -> Vec<Case> {
+        vec![
+            (
+                "a page reaches its own host",
+                on_host("laptop", "git"),
+                daemon_on("laptop", "/v1/ext/git/action"),
+                true,
+            ),
+            (
+                "a page of host A cannot call host B",
+                on_host("laptop", "git"),
+                daemon_on("build-box", "/v1/ext/git/action"),
+                false,
+            ),
+            (
+                "a page of host A cannot ask host B for a relay",
+                on_host("laptop", "git"),
+                relay_on("build-box"),
+                false,
+            ),
+            (
+                "a page asks for the relay of its own host",
+                on_host("laptop", "git"),
+                relay_on("laptop"),
+                true,
+            ),
+            (
+                "a page may ask for a menu",
+                on_host("laptop", "git"),
+                Route::Menu,
+                true,
             ),
         ]
     }
@@ -206,7 +351,9 @@ mod tests {
             core_cases(),
             extension_bundle_cases(),
             extension_route_cases(),
+            extension_refused_cases(),
             escape_cases(),
+            host_cases(),
         ]
         .concat()
     }
@@ -215,7 +362,7 @@ mod tests {
     fn every_origin_reaches_exactly_what_it_owns() {
         let failed: Vec<&str> = cases()
             .iter()
-            .filter(|(_, origin, route, expected)| allows(origin, route) != *expected)
+            .filter(|(_, assignment, route, expected)| allows(assignment, route) != *expected)
             .map(|(name, ..)| *name)
             .collect();
         assert!(failed.is_empty(), "failed cases: {failed:?}");
