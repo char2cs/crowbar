@@ -19,8 +19,8 @@ pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHan
 pub(crate) use scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
     PEEK_INSET, RAIL_WIDTH, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, ROW_PITCH,
-    SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE,
-    TEXT_SMALL, TRAFFIC_LIGHT_INSET,
+    SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_LARGE, TEXT_SMALL,
+    TRAFFIC_LIGHT_INSET,
 };
 use window_grip::WindowGrip;
 pub(crate) use window_grip::claim_press;
@@ -41,7 +41,7 @@ use crate::panels::FileDragState;
 use crate::panels::FileSearch;
 use crate::panels::HeldLists;
 use crate::panels::Listing;
-use crate::panels::MergeDraft;
+use crate::panels::PanelBounds;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
@@ -73,7 +73,7 @@ pub struct Sidebar {
     pub(crate) readout_room: ReadoutRoom,
     pub(crate) space: Option<SpaceDraft>,
     pub(crate) overview: Option<Overview>,
-    pub(crate) merge: MergeDraft,
+    pub(crate) panel_bounds: PanelBounds,
     pub(crate) search: Option<FileSearch>,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) drag: DragState,
@@ -101,8 +101,8 @@ impl Sidebar {
             sink,
             content,
             panel: preferences.panel(),
-            mode: preferences.mode,
             tree: preferences.tree(),
+            mode: preferences.mode.clone(),
             resizing: None,
             grip: WindowGrip::default(),
             inline: None,
@@ -121,7 +121,7 @@ impl Sidebar {
             readout_room: ReadoutRoom::Unused,
             space: None,
             overview: None,
-            merge: MergeDraft::new(cx, Self::commit_changes),
+            panel_bounds: PanelBounds::default(),
             search: None,
             toasts: Self::toast_column(preferences.panel(), cx),
             drag: DragState::default(),
@@ -142,7 +142,7 @@ impl Sidebar {
     }
 
     pub fn preferences(&self) -> Preferences {
-        Preferences::of(self.panel, self.mode, &self.tree)
+        Preferences::of(self.panel, self.mode.clone(), &self.tree)
     }
 
     pub fn toggle(
@@ -168,12 +168,19 @@ impl Sidebar {
         cx.notify();
     }
 
+    fn is_available(
+        &self,
+        mode: &Mode,
+    ) -> bool {
+        mode.is_available((self.data.focus(), &self.data.extension_panels()))
+    }
+
     pub fn set_mode(
         &mut self,
         mode: Mode,
         cx: &mut Context<'_, Self>,
     ) {
-        if !mode.is_available(self.data.focus()) {
+        if !self.is_available(&mode) {
             return;
         }
         self.mode = mode;
@@ -185,7 +192,7 @@ impl Sidebar {
         mode: Mode,
         cx: &mut Context<'_, Self>,
     ) {
-        if mode.is_available(self.data.focus()) {
+        if self.is_available(&mode) {
             self.close_overview(cx);
         }
         self.set_mode(mode, cx);
