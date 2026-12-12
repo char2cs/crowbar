@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::extensions::connected::Connected;
 use crate::extensions::host_extensions::HostExtensions;
 
-type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
+pub(crate) type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
 
 pub struct HostExtensionSet {
     transport: Arc<dyn DaemonTransport>,
@@ -39,7 +39,7 @@ impl HostExtensionSet {
         Self::with_dials(transport, dials)
     }
 
-    fn with_dials(
+    pub(crate) fn with_dials(
         transport: Arc<dyn DaemonTransport>,
         dials: Dials,
     ) -> Self {
@@ -55,6 +55,13 @@ impl HostExtensionSet {
         host: &HostId,
     ) -> Arc<HostExtensions> {
         Arc::clone(&self.connected(host).extensions)
+    }
+
+    pub(crate) async fn connect(
+        &self,
+        host: &HostId,
+    ) -> Result<()> {
+        self.connected(host).connect_once().await
     }
 
     pub fn space_items(

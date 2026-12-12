@@ -171,6 +171,7 @@ mod tests {
             &tokio::runtime::Handle::current(),
             &hub,
             (&transport, Arc::new(|_| {})),
+            crate::test_support::extensions(),
         );
         let book = Arc::new(book);
         let desk = HostDesk {

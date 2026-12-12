@@ -164,31 +164,10 @@ mod tests {
         SidebarView::new(hub, SettingsSlot::default(), Arc::clone(set))
     }
 
-    fn git_daemon() -> Arc<crate::test_support::FakeDaemon> {
-        let daemon = crate::test_support::FakeDaemon::shared();
-        daemon.ok(
-            "GET",
-            "/v1/extensions/contributions",
-            r#"{"extensions":[{"id":"git","name":"Git","actions":[
-                {"id":"git.add-repo","surface":"space","placement":"menu","on":"always",
-                 "label":"Import a Repo…","order":"before:new-folder",
-                 "input":{"directory":{"title":"Add repository","submit":"Add"}}}]}]}"#,
-        );
-        daemon.ok(
-            "GET",
-            "/v1/extensions",
-            r#"{"extensions":[{"id":"git","desired":"enabled","state":"running","version":"1"}],
-                "safeMode":{"active":false,"blamed":[]}}"#,
-        );
-        daemon.ok("GET", "/v1/permissions", "[]");
-        daemon.ok("GET", "/v1/settings", "[]");
-        daemon
-    }
-
     #[tokio::test]
     async fn a_declared_space_action_is_offered_and_an_undeclared_one_is_not() {
         let (state, _) = state();
-        let set = Arc::new(HostExtensionSet::new(git_daemon()));
+        let set = Arc::new(HostExtensionSet::new(crate::test_support::git_daemon()));
         let view = viewing(state, &set);
         let project = view.active_project().unwrap();
         assert_eq!(view.space_actions(&project), []);

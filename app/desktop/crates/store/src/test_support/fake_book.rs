@@ -109,6 +109,7 @@ pub(crate) fn fleet_and_desk(
         &tokio::runtime::Handle::current(),
         hub,
         (&transport, std::sync::Arc::new(|_| {})),
+        extensions(),
     );
     (fleet, desk())
 }

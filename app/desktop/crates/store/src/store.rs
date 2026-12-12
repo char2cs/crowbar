@@ -99,7 +99,8 @@ impl Store {
         state.settings = settings.clone();
         state.keep_files_beside(&desk.notes);
         let hub = Hub::new(state, signal);
-        let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
+        let extensions = Arc::clone(&desk.extensions);
+        let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)), extensions);
         followed
             .into_iter()
             .zip(dials)

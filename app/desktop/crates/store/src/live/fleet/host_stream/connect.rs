@@ -98,6 +98,7 @@ mod tests {
             client,
             outcome: Arc::new(|_| {}),
             redial: Arc::new(Notify::new()),
+            extensions: crate::test_support::extensions(),
         }
     }
 
