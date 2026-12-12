@@ -8,29 +8,60 @@ pub(crate) fn row_menu(
     row: &Row,
     context: &MenuContext,
 ) -> Vec<MenuEntry> {
-    let id = &row.id;
-    let rename = (!is_locked_branch(row)).then(|| {
-        let intent = Intent::StartRename(id.clone());
-        MenuEntry::action("Rename", intent)
-    });
-    let is_repo = row.kind == RowKind::RepoHeader;
-    let import = is_repo.then(|| {
-        let intent = Intent::Send(Command::ImportBranches(id.clone()));
-        MenuEntry::action("Import branches", intent)
-    });
-    let delete = is_repo.then(|| {
-        [
-            MenuEntry::Separator,
-            MenuEntry::action("Delete Repo", Intent::RequestRemoval(id.clone())),
-        ]
-    });
-    rename
+    let core = rename_entry(row)
         .into_iter()
-        .chain(lock_entry(row))
-        .chain(import)
         .chain(std::iter::once(folder_entry(row)))
         .chain(move_entries(row, context))
-        .chain(delete.into_iter().flatten())
+        .collect();
+    with_git(core, git_entries(row))
+}
+
+fn with_git(
+    core: Vec<MenuEntry>,
+    git: Vec<MenuEntry>,
+) -> Vec<MenuEntry> {
+    if core.is_empty() || git.is_empty() {
+        return core.into_iter().chain(git).collect();
+    }
+    core.into_iter()
+        .chain(std::iter::once(MenuEntry::Separator))
+        .chain(git)
+        .collect()
+}
+
+fn rename_entry(row: &Row) -> Option<MenuEntry> {
+    if is_locked_branch(row) || has_lead_badge(row) {
+        return None;
+    }
+    if is_owner_off(row) {
+        return Some(MenuEntry::Unavailable {
+            label: "Rename".into(),
+        });
+    }
+    let intent = Intent::StartRename(row.id.clone());
+    Some(MenuEntry::action("Rename", intent))
+}
+
+fn has_lead_badge(row: &Row) -> bool {
+    row.badges.iter().any(|badge| badge.lead)
+}
+
+fn is_owner_off(row: &Row) -> bool {
+    row.owner.is_some() && row.greyed
+}
+
+fn git_entries(row: &Row) -> Vec<MenuEntry> {
+    let is_repo = row.kind == RowKind::RepoHeader;
+    let import = is_repo.then(|| {
+        let intent = Intent::Send(Command::ImportBranches(row.id.clone()));
+        MenuEntry::action("Import branches", intent)
+    });
+    let delete =
+        is_repo.then(|| MenuEntry::action("Delete Repo", Intent::RequestRemoval(row.id.clone())));
+    lock_entry(row)
+        .into_iter()
+        .chain(import)
+        .chain(delete)
         .collect()
 }
 
@@ -119,6 +150,7 @@ fn kill_entries(
 mod tests {
     use super::*;
     use sidebar::{RowId, Workspace};
+    use slotview::{Badge, Tone};
 
     fn labels(entries: &[MenuEntry]) -> Vec<String> {
         entries
@@ -204,22 +236,48 @@ mod tests {
         &'static [&'static str],
     );
 
+    fn lead_badged() -> (Row, MenuContext) {
+        let mut row = Row::new("r", RowKind::RepoHeader, 0, "demo");
+        row.badges = vec![Badge {
+            icon: Some("lock".into()),
+            text: None,
+            tone: Tone::Muted,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        (row, MenuContext::default())
+    }
+
+    fn owner_off() -> (Row, MenuContext) {
+        let mut row = Row::new("f", RowKind::Folder, 0, "Release");
+        row.owner = Some("flows".into());
+        row.greyed = true;
+        (row, MenuContext::default())
+    }
+
+    fn owned_folder() -> (Row, MenuContext) {
+        let mut row = Row::new("f", RowKind::Folder, 0, "Release");
+        row.owner = Some("flows".into());
+        (row, MenuContext::default())
+    }
+
     const CASES: &[Case] = &[
         (
-            "a repo header gets import, a new folder and delete apart at the end",
+            "a repo header keeps git's items after a separator",
             repo,
             &[
                 "Rename",
-                "Import branches",
                 "New folder",
                 "---",
+                "Import branches",
                 "Delete Repo",
             ],
         ),
         (
             "a locked branch cannot be renamed but can be unlocked",
             locked_branch,
-            &["Unlock", "New folder"],
+            &["New folder", "---", "Unlock"],
         ),
         (
             "placeholders cannot be locked",
@@ -242,9 +300,24 @@ mod tests {
             &["Rename", "New folder", "Cancel move", "---", "Kill agent"],
         ),
         (
-            "a pending move replaces make a branch with cancel",
+            "a pending move offers cancel",
             moving_chat,
             &["Rename", "New folder", "Cancel move"],
+        ),
+        (
+            "a lead badge removes rename",
+            lead_badged,
+            &["New folder", "---", "Import branches", "Delete Repo"],
+        ),
+        (
+            "rename is disabled while the owner is off",
+            owner_off,
+            &["Rename", "New folder"],
+        ),
+        (
+            "core never offers delete on an owned folder",
+            owned_folder,
+            &["Rename", "New folder"],
         ),
     ];
 
@@ -254,6 +327,15 @@ mod tests {
             let (row, context) = build();
             assert_eq!(labels(&row_menu(&row, &context)), *expected, "{name}");
         }
+    }
+
+    #[test]
+    fn rename_is_unavailable_only_while_the_owner_is_off() {
+        let (off, context) = owner_off();
+        let (on, _) = owned_folder();
+        let first = |row: &Row| row_menu(row, &context).remove(0);
+        assert!(matches!(first(&off), MenuEntry::Unavailable { .. }));
+        assert!(matches!(first(&on), MenuEntry::Action { .. }));
     }
 
     #[test]
