@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use layout::Layout;
 use protocol::{Lifecycle, PaneId};
 
@@ -28,33 +30,31 @@ impl PaneHost {
         pane: &PaneId,
         layout: &Layout,
     ) -> Result<()> {
-        let hidden = self.hide_in_place(pane, layout);
-        let surface = self
-            .panes
-            .get(pane)
-            .map_or(Surface::Standalone, |runtime| runtime.surface);
-        let evicted = self.evict_over_cap(surface, layout);
-        hidden.and(evicted)
+        self.hide_in_place(pane, layout)
     }
 
-    fn evict_over_cap(
+    pub(crate) fn trim_warm_pool(
         &mut self,
-        surface: Surface,
         layout: &Layout,
     ) -> Result<()> {
-        let mut warm: Vec<(u64, PaneId)> = self
+        let mut warm: Vec<(Surface, u64, PaneId)> = self
             .panes
             .iter()
-            .filter(|(_, runtime)| self.is_hidden_warm(runtime, surface))
-            .map(|(id, runtime)| (runtime.last_shown, id.clone()))
+            .filter(|(_, runtime)| self.is_hidden_warm(runtime))
+            .map(|(id, runtime)| (runtime.surface, runtime.last_shown, id.clone()))
             .collect();
         warm.sort();
-        let excess = warm.len().saturating_sub(WARM_PER_SURFACE);
+        let mut kept: HashMap<Surface, usize> = HashMap::new();
         let mut outcome = Ok(());
-        for (_, pane) in warm.into_iter().take(excess) {
-            let sent = self.send_lifecycle(&pane, Lifecycle::Destroy, layout);
-            let released = self.release_slot(&pane);
-            outcome = outcome.and(sent).and(released);
+        for (surface, _, pane) in warm.into_iter().rev() {
+            let count = kept.entry(surface).or_default();
+            *count += 1;
+            let over = *count > WARM_PER_SURFACE;
+            let sent = over.then(|| self.send_lifecycle(&pane, Lifecycle::Destroy, layout));
+            let released = over.then(|| self.release_slot(&pane));
+            outcome = outcome
+                .and(sent.unwrap_or(Ok(())))
+                .and(released.unwrap_or(Ok(())));
         }
         outcome
     }
@@ -62,12 +62,8 @@ impl PaneHost {
     fn is_hidden_warm(
         &self,
         runtime: &PaneRuntime,
-        surface: Surface,
     ) -> bool {
-        runtime.surface == surface
-            && runtime.slot.is_some()
-            && !runtime.is_visible()
-            && self.is_warm(runtime)
+        runtime.slot.is_some() && !runtime.is_visible() && self.is_warm(runtime)
     }
 }
 
@@ -75,10 +71,14 @@ impl PaneHost {
 mod tests {
     use protocol::Lifecycle;
 
+    use super::Surface;
     use crate::catalog::PaneLifecycle;
     use crate::test_support::{Fixture, fixture, instance, lifecycle_events, pane_type, register};
 
     const PAGES: [&str; 4] = ["r1", "r2", "r3", "r4"];
+    const SURFACES: [Surface; 2] = [Surface::IdeTabs, Surface::Standalone];
+    const MIXED: [&str; 6] = ["t1", "t2", "t3", "t4", "c1", "c2"];
+    const REVIEW: &str = "ext.git.review";
 
     fn show(
         f: &mut Fixture,
@@ -152,6 +152,42 @@ mod tests {
             assert_eq!(destroys(&f), *destroyed, "{name}: destroy frames");
             assert_eq!(f.host.web_view_count(), 3, "{name}: released");
         }
+    }
+
+    #[test]
+    fn a_page_shown_again_through_sync_outlives_the_others() {
+        let mut f = fixture();
+        show_first(&mut f, 3);
+        show(&mut f, "r1");
+        show(&mut f, "r4");
+        assert_eq!(PAGES.map(|id| loaded(&f, id)), [true, false, true, true]);
+        assert_eq!(destroys(&f), 1, "destroy frames");
+    }
+
+    fn show_among(
+        f: &mut Fixture,
+        id: &str,
+    ) {
+        let panes = MIXED.map(|id| instance(id, REVIEW));
+        f.sync(&panes, &[id], Some(id));
+        register(f, id, REVIEW);
+    }
+
+    #[test]
+    fn only_the_surface_over_its_cap_loses_its_least_recently_shown() {
+        let mut f = fixture();
+        for id in ["t1", "t2", "c1", "c2"] {
+            show_among(&mut f, id);
+            let pane = protocol::PaneId::new(id).unwrap();
+            let runtime = f.host.panes.get_mut(&pane).unwrap();
+            runtime.surface = SURFACES[usize::from(id.starts_with('c'))];
+        }
+        show_among(&mut f, "t3");
+        assert_eq!(destroys(&f), 0, "two hidden on each surface");
+        show_among(&mut f, "t4");
+        let kept = MIXED.map(|id| loaded(&f, id));
+        assert_eq!(kept, [false, true, true, true, true, true]);
+        assert_eq!(destroys(&f), 1, "destroy frames");
     }
 
     #[test]

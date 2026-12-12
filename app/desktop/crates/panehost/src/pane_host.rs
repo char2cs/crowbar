@@ -170,6 +170,7 @@ impl PaneHost {
             let seen = (snapshot.layout, &snapshot.overlays);
             failures.note(self.show(snapshot.parent, visible, seen));
         }
+        failures.note(self.trim_warm_pool(snapshot.layout));
         self.focused.clone_from(&snapshot.focused);
         let keyboard = match snapshot.overlays.covered {
             _ if snapshot.overlays.typing => Keyboard::Shell,

@@ -1,7 +1,7 @@
 use layout::Layout;
 use protocol::PaneId;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum Surface {
     IdeTabs,
     Standalone,
