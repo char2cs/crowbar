@@ -116,7 +116,7 @@ func (e *MoveExecute) settle(
 	if prepare != "" && move.Phase == transcript.LedgerMoveRequested {
 		return true, e.due.Emit(ctx, threadID, move, prepare)
 	}
-	err = e.applier.ApplyMove(ctx, threadID, move.RequestID, "")
+	err = e.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note)
 	if errors.Is(err, transcript.ErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
 		return false, nil
 	}

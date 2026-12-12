@@ -4,10 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
@@ -21,6 +23,10 @@ var (
 	_ folder.Working        = (*agent.Threads)(nil)
 	_ structure.ReadThreads = (*agent.Threads)(nil)
 	_ lsp.Threads           = (*agent.Threads)(nil)
+
+	_ structure.DeleteThreads   = (*agent.Threads)(nil)
+	_ structure.SpaceThreads    = (*agent.Threads)(nil)
+	_ reconcile.BootOpDeletions = (*agent.Threads)(nil)
 )
 
 func (w world) requestMove(
@@ -370,4 +376,44 @@ func TestThreadsSnapshot_ListsTheThreadsOfOneSpaceWithTheOffsetOfTheirStream(t *
 	assert.Len(t, threads, 2)
 	assert.Equal(t, int64(offsetSeq), offset)
 	assert.Empty(t, other)
+}
+
+func TestThreadsState_ReadsThePhaseOfAThreadAndRefusesOneThatIsGone(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	state, err := w.agent.Threads().State(t.Context(), "t1")
+	_, missing := w.agent.Threads().State(t.Context(), "nope")
+
+	require.NoError(t, err)
+	require.Error(t, missing)
+	assert.Equal(t, "pending", state)
+}
+
+func TestThreadsDeleted_TellsAThreadThatWasDeletedFromOneThatNeverExisted(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	live, liveErr := w.agent.Threads().Deleted(t.Context(), "t1")
+	require.NoError(t, liveErr)
+	require.NoError(t, w.agent.Threads().Delete(t.Context(), "t1"))
+
+	gone, goneErr := w.agent.Threads().Deleted(t.Context(), "t1")
+	never, neverErr := w.agent.Threads().Deleted(t.Context(), "nope")
+
+	require.NoError(t, goneErr)
+	require.NoError(t, neverErr)
+	assert.False(t, live)
+	assert.True(t, gone)
+	assert.False(t, never)
+}
+
+func TestThreadsStop_StopsTheRunOfAThread(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Threads().Stop(t.Context(), "t1"))
+
+	assert.False(t, w.agent.Threads().IsWorking("t1"))
 }

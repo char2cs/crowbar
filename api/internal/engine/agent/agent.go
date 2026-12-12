@@ -19,6 +19,8 @@ type Agent struct {
 	recovery    *Recover
 	extension   *ExtensionThreads
 	chats       *ChatReader
+	retries     *CreateRetries
+	moves       *DueMoves
 	stop        context.CancelFunc
 }
 
@@ -50,6 +52,8 @@ func New(
 		recovery:    newRecover(stage),
 		extension:   newExtensionThreads(ports, threads, runs),
 		chats:       newChatReader(stage),
+		retries:     newCreateRetries(threads),
+		moves:       newDueMoves(ports, stage),
 		stop:        stop,
 	}, nil
 }
@@ -88,6 +92,14 @@ func (a *Agent) ExtensionThreads() *ExtensionThreads {
 
 func (a *Agent) ChatReader() *ChatReader {
 	return a.chats
+}
+
+func (a *Agent) CreateRetries() *CreateRetries {
+	return a.retries
+}
+
+func (a *Agent) DueMoves() *DueMoves {
+	return a.moves
 }
 
 func (a *Agent) Shutdown(

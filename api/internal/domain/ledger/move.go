@@ -16,5 +16,6 @@ type Move struct {
 	PrepareOrigin string `json:"prepareOrigin,omitempty"`
 	PrepareValues string `json:"prepareValues,omitempty"`
 	Owner         string `json:"owner,omitempty"`
+	Parked        bool   `json:"parked,omitempty"`
 	Reason        string `json:"reason,omitempty"`
 }
