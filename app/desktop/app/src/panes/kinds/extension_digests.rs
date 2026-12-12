@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use panehost::{Found, UiDigests};
+use panehost::{Found, PaneMenus, UiDigests};
 use protocol::{ExtensionId, HostId};
-use store::extensions::HostExtensionSet;
+use store::extensions::{EntryView, HostExtensionSet};
 use tokio::runtime::Handle;
 
 pub(crate) struct ExtensionDigests {
@@ -14,7 +14,9 @@ impl ExtensionDigests {
     pub(crate) fn new(
         set: Arc<HostExtensionSet>,
         runtime: Handle,
+        menus: PaneMenus,
     ) -> Self {
+        set.on_contributions(move |host, entries| declare_menus(&menus, host, entries));
         Self { set, runtime }
     }
 }
@@ -33,56 +35,192 @@ impl UiDigests for ExtensionDigests {
     }
 }
 
+fn declare_menus(
+    menus: &PaneMenus,
+    host: &HostId,
+    entries: &[EntryView],
+) {
+    let items = entries.iter().filter_map(|entry| {
+        let extension = ExtensionId::new(&entry.id).ok()?;
+        Some((extension, entry.menu_item_ids()))
+    });
+    menus.declared().declare(host, items);
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::VecDeque;
     use std::sync::Mutex;
 
-    use protocol::{DaemonRequest, DaemonTransport, RelayEndpoint, RelayScope, Responder};
-    use tokio::sync::oneshot;
+    use daemonapi::{Connection, Dial, Error, Opening};
+    use protocol::{
+        DaemonRequest, DaemonResponse, DaemonTransport, RelayEndpoint, RelayScope, Responder,
+    };
+    use store::extensions::Dials;
+    use tokio::sync::{mpsc, oneshot};
 
     use super::*;
 
-    struct Askers(Mutex<Vec<String>>);
+    type Owner = (HostId, ExtensionId);
 
-    impl DaemonTransport for Askers {
+    const CONTRIBUTIONS: &str = concat!(
+        r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","actions":["#,
+        r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}]}]}"#,
+    );
+    const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
+
+    struct Daemon {
+        asked: Mutex<Vec<String>>,
+        answers: bool,
+    }
+
+    impl Daemon {
+        fn up() -> Arc<Self> {
+            Arc::new(Self {
+                asked: Mutex::new(Vec::new()),
+                answers: true,
+            })
+        }
+
+        fn down() -> Arc<Self> {
+            Arc::new(Self {
+                asked: Mutex::new(Vec::new()),
+                answers: false,
+            })
+        }
+
+        fn answer(
+            &self,
+            path: &str,
+        ) -> protocol::Result<DaemonResponse> {
+            let data = Self::body(path);
+            let body = format!(r#"{{"success":true,"data":{data}}}"#).into_bytes();
+            self.answers
+                .then(|| DaemonResponse::new(200, Vec::new(), body))
+                .ok_or(protocol::Error::Timeout)
+        }
+
+        fn body(path: &str) -> &'static str {
+            match path {
+                "/v1/extensions/contributions" => CONTRIBUTIONS,
+                "/v1/extensions" => RECORDS,
+                _ => "[]",
+            }
+        }
+    }
+
+    impl DaemonTransport for Daemon {
         fn request(
             &self,
             request: DaemonRequest,
             respond: Responder,
         ) {
-            self.0.lock().unwrap().push(request.host().to_string());
-            respond(Err(protocol::Error::Timeout));
+            self.asked.lock().unwrap().push(request.host().to_string());
+            respond(self.answer(request.target().as_str()));
         }
 
         fn relay_endpoint(
             &self,
             scope: &RelayScope,
         ) -> protocol::Result<RelayEndpoint> {
-            self.0.lock().unwrap().push(scope.host().to_string());
+            self.asked.lock().unwrap().push(scope.host().to_string());
             Err(protocol::Error::Timeout)
         }
     }
 
-    #[tokio::test]
-    async fn an_unreachable_host_has_no_bundle_and_is_asked_only_for_its_own_extensions() {
-        let askers = Arc::new(Askers(Mutex::new(Vec::new())));
-        let set = HostExtensionSet::new(Arc::clone(&askers) as Arc<dyn DaemonTransport>);
-        let digests = ExtensionDigests::new(Arc::new(set), Handle::current());
+    struct Streams {
+        queue: Mutex<VecDeque<Connection>>,
+        _peer: (mpsc::Sender<String>, Mutex<mpsc::UnboundedReceiver<String>>),
+    }
+
+    impl Streams {
+        fn open_to_one_connection() -> Arc<Self> {
+            let (frames, incoming) = mpsc::channel(8);
+            let (outgoing, requests) = mpsc::unbounded_channel();
+            Arc::new(Self {
+                queue: Mutex::new(VecDeque::from([Connection { incoming, outgoing }])),
+                _peer: (frames, Mutex::new(requests)),
+            })
+        }
+
+        fn closed() -> Arc<Self> {
+            let (frames, _) = mpsc::channel(1);
+            let (_, requests) = mpsc::unbounded_channel();
+            Arc::new(Self {
+                queue: Mutex::default(),
+                _peer: (frames, Mutex::new(requests)),
+            })
+        }
+    }
+
+    impl Dial for Streams {
+        fn open(&self) -> Opening<'_> {
+            let next = self.queue.lock().unwrap().pop_front();
+            let opened = next.ok_or_else(|| Error::Stream("no stream".into()));
+            Box::pin(std::future::ready(opened))
+        }
+    }
+
+    fn dials(streams: Arc<Streams>) -> Dials {
+        Arc::new(move |_| Arc::clone(&streams) as Arc<dyn Dial>)
+    }
+
+    fn owner(
+        host: &str,
+        extension: &str,
+    ) -> Owner {
+        (
+            HostId::new(host).unwrap(),
+            ExtensionId::new(extension).unwrap(),
+        )
+    }
+
+    async fn looked_up(
+        daemon: &Arc<Daemon>,
+        streams: Arc<Streams>,
+    ) -> (PaneMenus, protocol::Result<Option<String>>) {
+        let transport = Arc::clone(daemon) as Arc<dyn DaemonTransport>;
+        let set = HostExtensionSet::with_dials(transport, dials(streams));
+        let menus = PaneMenus::default();
+        let digests = ExtensionDigests::new(Arc::new(set), Handle::current(), menus.clone());
         let (sender, receiver) = oneshot::channel();
-        let owner = (
-            HostId::new("build-box").unwrap(),
-            ExtensionId::new("git").unwrap(),
-        );
         digests.digest(
-            owner,
+            owner("build-box", "git"),
             Box::new(move |digest| assert!(sender.send(digest).is_ok())),
         );
-        assert!(matches!(
-            receiver.await.unwrap(),
-            Err(protocol::Error::HostUnavailable(_))
-        ));
-        let asked = askers.0.lock().unwrap();
-        assert!(!asked.is_empty());
+        (menus, receiver.await.unwrap())
+    }
+
+    fn declared(
+        menus: &PaneMenus,
+        cases: &[(Owner, &str)],
+    ) -> Vec<bool> {
+        let declares = |(who, id): &(Owner, &str)| menus.declared().declares(who, id);
+        cases.iter().map(declares).collect()
+    }
+
+    #[tokio::test]
+    async fn a_reachable_host_declares_exactly_its_menu_items_when_its_digest_is_looked_up() {
+        let streams = Streams::open_to_one_connection();
+        let (menus, digest) = looked_up(&Daemon::up(), streams).await;
+        assert_eq!(digest.unwrap().as_deref(), Some("sha256:ab"));
+        let cases = [
+            (owner("build-box", "git"), "git.lock"),
+            (owner("build-box", "git"), "git.hover"),
+            (owner("build-box", "draw"), "git.lock"),
+            (owner("local", "git"), "git.lock"),
+        ];
+        assert_eq!(declared(&menus, &cases), vec![true, false, false, false]);
+    }
+
+    #[tokio::test]
+    async fn an_unreachable_host_has_no_bundle_declares_nothing_and_is_asked_only_about_itself() {
+        let daemon = Daemon::down();
+        let (menus, digest) = looked_up(&daemon, Streams::closed()).await;
+        assert!(matches!(digest, Err(protocol::Error::HostUnavailable(_))));
+        let cases = [(owner("build-box", "git"), "git.lock")];
+        assert_eq!(declared(&menus, &cases), vec![false]);
+        let asked = daemon.asked.lock().unwrap();
         assert!(asked.iter().all(|asked| asked == "build-box"), "{asked:?}");
     }
 }

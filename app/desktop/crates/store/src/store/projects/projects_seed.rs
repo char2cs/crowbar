@@ -86,7 +86,10 @@ fn pair_empty(
         name: id.to_owned(),
         endpoint: Some(id.to_owned()),
     };
-    let extensions = std::sync::Arc::new(crate::extensions::HostExtensions::new(client.clone()));
+    let extensions = std::sync::Arc::new(crate::extensions::HostExtensions::new(
+        client.clone(),
+        crate::extensions::Changed::new(|_| {}),
+    ));
     let mut slot = HostSlot::new(spec, client, extensions);
     slot.store.apply(synced());
     slot.link = LinkState::Live;

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use protocol::{DaemonRequest, DaemonTransport, RelayScope};
+use protocol::{DaemonRequest, DaemonTransport, ExtensionId, HostId, RelayScope};
 use webview::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
-
-use crate::scheme::status;
 
 use crate::catalog::PaneBundles;
 use crate::scheme::access::authorized::Authorized;
@@ -16,9 +14,9 @@ use crate::scheme::forwarding::{build_request, bundle_response, daemon_response,
 use crate::scheme::menu::menu_route;
 use crate::scheme::menu::pane_menus::PaneMenus;
 use crate::scheme::origin_table::OriginTable;
-use crate::scheme::origin_table::assignment::Assignment;
 use crate::scheme::pane_tables::PaneTables;
 use crate::scheme::route::{Route, parse};
+use crate::scheme::status;
 
 pub struct PaneProtocol {
     scheme: String,
@@ -65,8 +63,7 @@ impl PaneProtocol {
     ) {
         let Authorized {
             request,
-            pane,
-            origin,
+            assignment,
             route,
         } = call;
         match route {
@@ -75,24 +72,23 @@ impl PaneProtocol {
                 host,
                 extension,
                 path,
-            } => self.bundles.extensions.read(
-                &self.transport,
-                ((host, extension), path),
-                Box::new(move |fetched| {
-                    respond(
-                        fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response),
-                    );
-                }),
-            ),
-            Route::Relay { host } => self.relay(RelayScope::new(host, pane, origin), respond),
-            Route::Menu => menu_route::ask(&self.menus, (pane, request), respond),
-            Route::DroppedFile => dropped_route::read(&self.dropped, (pane, request), respond),
+            } => self.extension_bundle(((host, extension), path), respond),
+            Route::Relay { host } => {
+                self.relay(
+                    RelayScope::new(host, assignment.pane, assignment.origin),
+                    respond,
+                );
+            },
+            Route::Menu => menu_route::ask(&self.menus, (assignment, request), respond),
+            Route::DroppedFile => {
+                dropped_route::read(&self.dropped, (assignment.pane, request), respond);
+            },
             Route::Daemon {
                 host,
                 path_and_query,
             } => {
                 self.forward(
-                    build_request(request, &origin, host, &path_and_query),
+                    build_request(request, &assignment.origin, host, &path_and_query),
                     respond,
                 );
             },
@@ -101,6 +97,20 @@ impl PaneProtocol {
 }
 
 impl PaneProtocol {
+    fn extension_bundle(
+        &self,
+        (owner, path): ((HostId, ExtensionId), String),
+        respond: ProtocolResponder,
+    ) {
+        self.bundles.extensions.read(
+            &self.transport,
+            (owner, path),
+            Box::new(move |fetched| {
+                respond(fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response));
+            }),
+        );
+    }
+
     fn relay(
         &self,
         scope: RelayScope,
@@ -142,13 +152,13 @@ impl ProtocolHandler for PaneProtocol {
         }
         let respond: ProtocolResponder =
             Box::new(move |answer| respond(cross_host::readable_by(caller, answer)));
-        let Some(Assignment { pane, origin }) = self.origins.get(request.web_view) else {
+        let Some(assignment) = self.origins.get(request.web_view) else {
             return respond(status::error(status::FORBIDDEN, "unknown web view"));
         };
         let Some(route) = parse(&self.scheme, &request.uri) else {
             return respond(status::error(status::BAD_REQUEST, "malformed crowbar url"));
         };
-        if !allows(&origin, &route) || !asks_with_json(&request, &route) {
+        if !allows(&assignment, &route) || !asks_with_json(&request, &route) {
             return respond(status::error(
                 status::FORBIDDEN,
                 "not allowed for this pane",
@@ -160,8 +170,7 @@ impl ProtocolHandler for PaneProtocol {
         self.serve(
             Authorized {
                 request,
-                pane,
-                origin,
+                assignment,
                 route,
             },
             respond,
@@ -171,160 +180,12 @@ impl ProtocolHandler for PaneProtocol {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
-    use std::sync::mpsc;
+    use protocol::{DaemonResponse, Error as TransportError, ExtensionId, PaneOrigin};
+    use webview::ProtocolResponse;
 
-    use protocol::{
-        DaemonResponse, Error as TransportError, ExtensionId, PaneId, PaneOrigin, RelayEndpoint,
-        RelayScope,
-    };
-    use webview::{ParentWindow, ProtocolResponse};
-
-    use super::*;
-    use crate::catalog::{BundleAsset, BundleSource};
     use crate::scheme::forwarding::CONTENT_TYPE;
-    use crate::test_support::blank_config;
-
-    struct Recording {
-        seen: Mutex<Vec<DaemonRequest>>,
-        answer: Mutex<Option<protocol::Result<DaemonResponse>>>,
-    }
-
-    impl DaemonTransport for Recording {
-        fn request(
-            &self,
-            request: DaemonRequest,
-            respond: protocol::Responder,
-        ) {
-            self.seen.lock().unwrap().push(request);
-            let answer = self.answer.lock().unwrap().take();
-            respond(answer.unwrap_or(Err(TransportError::Timeout)));
-        }
-
-        fn relay_endpoint(
-            &self,
-            scope: &RelayScope,
-        ) -> protocol::Result<RelayEndpoint> {
-            Ok(RelayEndpoint::new(
-                format!("ws://127.0.0.1:1/{}", scope.pane()),
-                "token",
-            ))
-        }
-    }
-
-    struct Files;
-
-    impl BundleSource for Files {
-        fn read(
-            &self,
-            path: &str,
-        ) -> Option<BundleAsset> {
-            (path == "chat/index.html").then(|| BundleAsset {
-                mime: "text/html",
-                bytes: b"<p>".to_vec(),
-            })
-        }
-    }
-
-    fn view_ids(count: usize) -> Vec<webview::Id> {
-        let host = webview::Host::with_platform(std::rc::Rc::new(webview::MockPlatform::default()));
-        let view = |_| {
-            let config = blank_config(webview::Kind::Core);
-            host.create_in(ParentWindow::X11(1), config).unwrap().id()
-        };
-        (0..count).map(view).collect()
-    }
-
-    struct Fixture {
-        protocol: PaneProtocol,
-        transport: Arc<Recording>,
-        core: webview::Id,
-        ext: webview::Id,
-    }
-
-    fn fixture() -> Fixture {
-        let transport = Arc::new(Recording {
-            seen: Mutex::new(Vec::new()),
-            answer: Mutex::new(None),
-        });
-        let origins = OriginTable::default();
-        let ids = view_ids(2);
-        origins.set(ids[0], PaneId::new("p1").unwrap(), PaneOrigin::Core);
-        origins.set(
-            ids[1],
-            PaneId::new("p2").unwrap(),
-            PaneOrigin::Extension(ExtensionId::new("git").unwrap()),
-        );
-        let protocol = PaneProtocol::new(
-            "crowbar",
-            Arc::clone(&transport) as Arc<dyn DaemonTransport>,
-            PaneBundles {
-                core: Arc::new(Files),
-                extensions: crate::test_support::no_extension_bundles(),
-            },
-            PaneTables {
-                origins,
-                ..PaneTables::default()
-            },
-        );
-        Fixture {
-            protocol,
-            transport,
-            core: ids[0],
-            ext: ids[1],
-        }
-    }
-
-    fn reply(
-        f: &Fixture,
-        response: DaemonResponse,
-    ) {
-        *f.transport.answer.lock().unwrap() = Some(Ok(response));
-    }
-
-    fn ask(
-        f: &Fixture,
-        view: webview::Id,
-        uri: &str,
-    ) -> ProtocolResponse {
-        ask_as(f, view, ("GET", uri), &[])
-    }
-
-    fn ask_as(
-        f: &Fixture,
-        view: webview::Id,
-        request: (&str, &str),
-        headers: &[(&str, &str)],
-    ) -> ProtocolResponse {
-        let (method, uri) = request;
-        let (sender, receiver) = mpsc::channel();
-        let request = ProtocolRequest {
-            web_view: view,
-            uri: uri.into(),
-            method: method.into(),
-            headers: headers
-                .iter()
-                .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-                .collect(),
-            body: Vec::new(),
-        };
-        f.protocol.handle(
-            request,
-            Box::new(move |response| sender.send(response).unwrap()),
-        );
-        receiver.recv().unwrap()
-    }
-
-    fn header_of<'a>(
-        response: &'a ProtocolResponse,
-        name: &str,
-    ) -> Option<&'a str> {
-        response
-            .headers
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.as_str())
-    }
+    use crate::test_support::pane_fixture::{ask, ask_as, fixture, header_of, reply};
+    use crate::test_support::view_ids;
 
     #[test]
     fn a_document_of_any_other_origin_is_refused_before_the_daemon() {
@@ -439,9 +300,14 @@ mod tests {
         );
         reply(&f, DaemonResponse::new(204, Vec::new(), Vec::new()));
         assert_eq!(
-            ask(&f, f.ext, "crowbar://local/v0/ext/git/review.diff").status,
+            ask(&f, f.ext, "crowbar://local/v1/ext/git/ui/index.html").status,
             204,
             "own route"
+        );
+        assert_eq!(
+            ask(&f, f.ext, "crowbar://build-box/v1/ext/git/action").status,
+            403,
+            "another host"
         );
         let seen = f.transport.seen.lock().unwrap();
         assert_eq!(
