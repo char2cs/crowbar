@@ -4,7 +4,10 @@ use gpui::{
     AnyElement, App, Context, ElementId, Entity, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement, Pixels, SharedString, Styled, WeakEntity, Window, div,
 };
-use sidebar::{AvatarTint, Command, IconTarget, Mark, Row, RowId, SpaceIcon};
+use sidebar::{
+    AvatarTint, Command, FolderIcon, IconChoice, IconTarget, Mark, OwnerValues, ProjectId, Row,
+    RowId, SpaceIcon,
+};
 use ui::{Placement, Popover};
 
 use crate::column::IconEditor;
@@ -41,15 +44,44 @@ fn send(
 ) {
     sidebar
         .update(cx, |this, cx| this.send(command, cx))
-        .unwrap_or_else(|error| tracing::debug!(%error, "sidebar closed before the repo icon"));
+        .unwrap_or_else(|error| tracing::debug!(%error, "sidebar closed before the folder icon"));
+}
+
+fn owner_icon(
+    sidebar: &WeakEntity<Sidebar>,
+    owner: &str,
+    cx: &App,
+) -> Option<(ProjectId, FolderIcon)> {
+    let this = sidebar.upgrade()?.read(cx);
+    let project = this.data.active_project()?;
+    let icon = this.data.folder_icon(&project, owner)?;
+    Some((project, icon))
+}
+
+fn choose(
+    (sidebar, row, owner): (&WeakEntity<Sidebar>, &RowId, &str),
+    choice: IconChoice,
+    cx: &mut App,
+) {
+    let Some((space, icon)) = owner_icon(sidebar, owner, cx) else {
+        return;
+    };
+    let command = Command::OwnerAction {
+        space,
+        folder: Some(row.clone()),
+        extension: icon.extension,
+        action: icon.action,
+        values: Box::new(OwnerValues::Icon(choice)),
+    };
+    send(sidebar, command, cx);
 }
 
 fn repo_editor(
     sidebar: WeakEntity<Sidebar>,
-    row: RowId,
+    (row, owner): (RowId, String),
     cx: &mut Context<'_, IconEditor>,
 ) -> IconEditor {
-    let (picker, fetcher, reader) = (sidebar.clone(), row.clone(), sidebar.clone());
+    let reader = sidebar.clone();
     let target = IconTarget::Repo(row.clone());
     let busy = Rc::new(move |cx: &App| {
         reader
@@ -57,23 +89,19 @@ fn repo_editor(
             .is_some_and(|this| this.read(cx).data.icon_busy(&target))
     });
     let pick = Rc::new(move |icon: SpaceIcon, cx: &mut App| {
-        let row = row.clone();
-        send(&picker, Command::SetRepoIcon { row, icon }, cx);
+        choose((&sidebar, &row, &owner), IconChoice::Set(icon), cx);
     });
-    let fetch = Rc::new(move |cx: &mut App| {
-        send(&sidebar, Command::UseGithubAvatar(fetcher.clone()), cx);
-    });
-    IconEditor::new((pick, busy), cx).with_github(fetch)
+    IconEditor::new((pick, busy), cx)
 }
 
 fn keyed_editor(
     (window, cx): (&mut Window, &mut App),
-    (sidebar, row): (&WeakEntity<Sidebar>, &RowId),
+    (sidebar, row, owner): (&WeakEntity<Sidebar>, &RowId, &str),
 ) -> Entity<IconEditor> {
     let key = SharedString::from(format!("repo-icon-editor-{}", row.as_str()));
-    let (sidebar, row) = (sidebar.clone(), row.clone());
+    let (sidebar, row, owner) = (sidebar.clone(), row.clone(), owner.to_owned());
     window.use_keyed_state(ElementId::from(key), cx, move |_, cx| {
-        repo_editor(sidebar, row, cx)
+        repo_editor(sidebar, (row, owner), cx)
     })
 }
 
@@ -84,7 +112,7 @@ pub(crate) fn editable_mark(
 ) -> AnyElement {
     let key = SharedString::from(format!("repo-icon-{}", row.id.as_str()));
     let shown = (shown_icon(row.mark.as_ref()), letter_of(row));
-    let id = row.id.clone();
+    let (id, owner) = (row.id.clone(), row.owner.clone().unwrap_or_default());
     let marked = div()
         .relative()
         .size(size)
@@ -93,8 +121,17 @@ pub(crate) fn editable_mark(
         .child(mark)
         .child(edit_pencil(size));
     let popover = Popover::new(ElementId::from(key), marked, move |window, cx| {
-        let editor = keyed_editor((window, cx), (&sidebar, &id));
-        editor.update(cx, |editor, _| editor.show(shown.clone()));
+        let editor = keyed_editor((window, cx), (&sidebar, &id, &owner));
+        let sources = owner_icon(&sidebar, &owner, cx).map(|(_, icon)| icon.sources);
+        let (picker, target, name) = (sidebar.clone(), id.clone(), owner.clone());
+        let source = Rc::new(move |source: &str, cx: &mut App| {
+            let choice = IconChoice::Source(source.to_owned());
+            choose((&picker, &target, &name), choice, cx);
+        });
+        editor.update(cx, |editor, _| {
+            editor.show(shown.clone());
+            editor.offer(sources.unwrap_or_default(), source);
+        });
         editor
     })
     .placement(Placement::Right);
@@ -117,7 +154,8 @@ mod tests {
     fn pressing_a_repo_mark_opens_its_popover_without_folding_and_an_emoji_sets_the_repo_icon(
         cx: &mut TestAppContext
     ) {
-        let mut floating = crate::test_support::open_floating(cx, DemoShell::reference());
+        let mut floating =
+            crate::test_support::open_floating(cx, DemoShell::reference().with_git_owned_repo());
         let mark = floating.window.debug_bounds("repo-mark");
         assert!(
             mark.is_some(),
@@ -143,17 +181,57 @@ mod tests {
         floating.window.simulate_input("⭐");
         floating.window.simulate_keystrokes("enter");
         floating.window.run_until_parked();
-        let want = Command::SetRepoIcon {
-            row: RowId::from("demo"),
-            icon: SpaceIcon::Emoji("⭐".into()),
-        };
+        let want = owner_action(IconChoice::Set(SpaceIcon::Emoji("⭐".into())));
         assert_eq!(floating.recorder.sent(), vec![want]);
+    }
+
+    fn owner_action(choice: IconChoice) -> Command {
+        Command::OwnerAction {
+            space: ProjectId::from("inv"),
+            folder: Some(RowId::from("demo")),
+            extension: "git".into(),
+            action: "git.change-icon".into(),
+            values: Box::new(OwnerValues::Icon(choice)),
+        }
+    }
+
+    #[gpui::test]
+    fn an_owners_declared_source_button_sends_its_id_to_the_owners_icon_action(
+        cx: &mut TestAppContext
+    ) {
+        let data = DemoShell::reference().with_git_owned_repo();
+        let mut floating = crate::test_support::open_floating(cx, data);
+        let mark = floating
+            .window
+            .debug_bounds("repo-mark")
+            .unwrap_or_default();
+        floating
+            .window
+            .simulate_click(mark.center(), Modifiers::none());
+        floating.window.run_until_parked();
+        let actions = floating
+            .window
+            .debug_bounds("icon-actions")
+            .unwrap_or_default();
+        let source = point(actions.right() - px(4.0), actions.center().y);
+        floating.window.simulate_click(source, Modifiers::none());
+        floating.window.run_until_parked();
+        let want = owner_action(IconChoice::Source("forge".into()));
+        assert_eq!(floating.recorder.sent(), vec![want]);
+    }
+
+    #[gpui::test]
+    fn a_row_whose_owner_declares_no_icon_action_has_no_editable_mark(cx: &mut TestAppContext) {
+        let mut floating = crate::test_support::open_floating(cx, DemoShell::reference());
+        assert!(floating.window.debug_bounds("repo-mark").is_none());
     }
 
     #[gpui::test]
     fn a_repo_popover_takes_no_press_while_a_request_for_its_icon_runs(cx: &mut TestAppContext) {
         let busy = IconTarget::Repo(RowId::from("demo"));
-        let data = DemoShell::reference().with_busy_icon(busy);
+        let data = DemoShell::reference()
+            .with_git_owned_repo()
+            .with_busy_icon(busy);
         let mut floating = crate::test_support::open_floating(cx, data);
         let mark = floating
             .window
@@ -177,7 +255,7 @@ mod tests {
         assert_eq!(
             floating.recorder.sent(),
             Vec::new(),
-            "Emoji and GitHub are disabled, as develop's while loading"
+            "Emoji and the owner's source buttons are disabled, as develop's while loading"
         );
     }
 

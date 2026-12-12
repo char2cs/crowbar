@@ -59,7 +59,7 @@ mod tests {
 
     #[gpui::test]
     fn a_repo_header_mark_is_18px(cx: &mut TestAppContext) {
-        let (_, _, cx) = open(cx, DemoShell::reference());
+        let (_, _, cx) = open(cx, DemoShell::reference().with_git_owned_repo());
         let mark = cx.debug_bounds("repo-mark").unwrap_or_default();
         assert_eq!(mark.size, gpui::size(px(18.0), px(18.0)));
     }

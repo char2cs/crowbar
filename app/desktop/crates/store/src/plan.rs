@@ -36,7 +36,6 @@ pub(crate) struct Plan {
     pub(crate) adding: Option<String>,
     pub(crate) removal: Option<RowId>,
     pub(crate) failure: Option<String>,
-    pub(crate) explained: Option<String>,
     pub(crate) alerting: Option<String>,
     pub(crate) settling: Option<String>,
 }
@@ -59,7 +58,6 @@ impl Plan {
             adding: None,
             removal: None,
             failure: None,
-            explained: None,
             alerting: None,
             settling: None,
         }

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use sidebar::{Command, Editing, Nesting, Presence, Row, RowKind, SpaceIcon, VisibleRow};
+use sidebar::{Editing, Nesting, Presence, Row, VisibleRow};
 
 use crate::panels::chats::folds::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::kinds::{OperationRow, TreeRow, removing_element};
@@ -158,11 +158,11 @@ impl Sidebar {
         &self,
         row: &Row,
     ) -> bool {
-        let command = Command::SetRepoIcon {
-            row: row.id.clone(),
-            icon: SpaceIcon::Default,
-        };
-        row.kind == RowKind::RepoHeader && self.data.serves(&command)
+        let owner = row.owner.as_deref();
+        let project = self.data.active_project();
+        owner
+            .zip(project)
+            .is_some_and(|(owner, project)| self.data.folder_icon(&project, owner).is_some())
     }
 
     fn input_for(
@@ -183,6 +183,8 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::RowKind;
+
     use super::*;
 
     fn tree(

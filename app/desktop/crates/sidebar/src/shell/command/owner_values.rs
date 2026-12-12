@@ -1,10 +1,13 @@
 use serde_json::Value;
 use slotview::SpaceAction;
 
+use crate::shell::command::icon_choice::IconChoice;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OwnerValues {
     Given(Value),
     Directory { title: String, submit: String },
+    Icon(IconChoice),
 }
 
 impl OwnerValues {
@@ -18,11 +21,8 @@ impl OwnerValues {
         }
     }
 
-    pub fn given(&self) -> Option<&Value> {
-        match self {
-            Self::Given(values) => Some(values),
-            Self::Directory { .. } => None,
-        }
+    pub fn asks(&self) -> bool {
+        matches!(self, Self::Directory { .. })
     }
 }
 
@@ -33,14 +33,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_values_already_collected_can_be_sent_to_the_owner() {
+    fn only_a_pending_directory_prompt_still_asks_the_user() {
         let given = OwnerValues::Given(json!({"path": "/r"}));
+        let icon = OwnerValues::Icon(IconChoice::Source("forge".into()));
         let asking = OwnerValues::Directory {
             title: "T".into(),
             submit: "S".into(),
         };
-        assert_eq!(given.given(), Some(&json!({"path": "/r"})));
-        assert_eq!(asking.given(), None);
+        assert!(!given.asks() && !icon.asks());
+        assert!(asking.asks());
     }
 
     #[test]

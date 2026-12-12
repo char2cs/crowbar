@@ -1,4 +1,7 @@
 mod clip_mode;
+mod folder_icon;
+mod icon_choice;
+mod icon_source;
 mod intent;
 mod new_entry;
 mod owner_values;
@@ -9,6 +12,9 @@ mod space_actions;
 mod stakes;
 
 pub use clip_mode::ClipMode;
+pub use folder_icon::FolderIcon;
+pub use icon_choice::IconChoice;
+pub use icon_source::IconSource;
 pub use intent::Intent;
 pub use new_entry::NewEntry;
 pub use owner_values::OwnerValues;
@@ -160,11 +166,6 @@ pub enum Command {
         project: ProjectId,
         icon: SpaceIcon,
     },
-    SetRepoIcon {
-        row: RowId,
-        icon: SpaceIcon,
-    },
-    UseGithubAvatar(RowId),
     SetMergeStrategy(MergeStrategy),
     Merge {
         after: AfterMerge,

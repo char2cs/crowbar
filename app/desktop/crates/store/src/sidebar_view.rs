@@ -102,6 +102,17 @@ impl RowActions for SidebarView {
     ) -> bool {
         files_reads::shown(command)
     }
+
+    fn folder_icon(
+        &self,
+        project: &ProjectId,
+        owner: &str,
+    ) -> Option<sidebar::FolderIcon> {
+        self.hub.read(|state| {
+            reads::host_of(state, project.as_str())
+                .and_then(|slot| slot.extensions.folder_icon(owner))
+        })
+    }
 }
 
 #[cfg(test)]
@@ -175,5 +186,19 @@ mod tests {
             Some(("Add repository", "Add"))
         );
         assert_eq!(view.space_actions(&ProjectId::from("nowhere")), []);
+    }
+
+    #[tokio::test]
+    async fn the_owners_icon_action_and_sources_are_offered_once_it_is_connected_and_enabled() {
+        let (state, extensions) = declaring_git();
+        let view = viewing(state);
+        let project = view.active_project().unwrap();
+        assert_eq!(view.folder_icon(&project, "git"), None);
+        extensions.connect().await.unwrap();
+        let icon = view.folder_icon(&project, "git").unwrap();
+        assert_eq!(icon.action, "git.change-icon");
+        assert_eq!(icon.sources.len(), 1);
+        assert_eq!(view.folder_icon(&project, "other"), None);
+        assert_eq!(view.folder_icon(&ProjectId::from("nowhere"), "git"), None);
     }
 }

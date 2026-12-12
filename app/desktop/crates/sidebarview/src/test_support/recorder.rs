@@ -312,6 +312,14 @@ impl RowActions for Recorder {
         self.data.serves(command)
     }
 
+    fn folder_icon(
+        &self,
+        project: &ProjectId,
+        owner: &str,
+    ) -> Option<sidebar::FolderIcon> {
+        self.data.folder_icon(project, owner)
+    }
+
     fn can_remove_folder(
         &self,
         path: &str,

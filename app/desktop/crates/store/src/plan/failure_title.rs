@@ -1,4 +1,4 @@
-use sidebar::Command;
+use sidebar::{Command, IconChoice, OwnerValues};
 
 use crate::live::State;
 use crate::rows::target::{Kind, resolve};
@@ -14,10 +14,7 @@ pub(crate) fn failure_title(
         Command::CreateSpace { name, .. } | Command::CreateSpaceWithIcon { name, .. } => {
             format!("Add \u{201c}{name}\u{201d} failed")
         },
-        Command::SetSpaceIcon { icon, .. } | Command::SetRepoIcon { icon, .. } => {
-            icon_title(icon).to_owned()
-        },
-        Command::UseGithubAvatar(_) => "Could not fetch the GitHub avatar".to_owned(),
+        Command::SetSpaceIcon { icon, .. } => icon_title(icon).to_owned(),
         Command::NewThread(_)
         | Command::NewChat(_)
         | Command::NewTerminalThread(_)
@@ -27,10 +24,21 @@ pub(crate) fn failure_title(
         Command::MoveTo { .. } | Command::Drop { .. } => "Move".to_owned(),
         Command::CancelMove(_) => "Cancel move".to_owned(),
         Command::RenameProject { .. } => "Failed to rename space".to_owned(),
-        Command::OwnerAction { action, .. } => super::owner_action::failure_title(action),
+        Command::OwnerAction { action, values, .. } => owner_title(action, values),
         _ => return None,
     };
     Some(title)
+}
+
+fn owner_title(
+    action: &str,
+    values: &OwnerValues,
+) -> String {
+    match values {
+        OwnerValues::Icon(IconChoice::Set(icon)) => icon_title(icon).to_owned(),
+        OwnerValues::Icon(IconChoice::Source(_)) => "Failed to fetch icon".to_owned(),
+        _ => super::owner_action::failure_title(action),
+    }
 }
 
 fn icon_title(icon: &sidebar::SpaceIcon) -> &'static str {

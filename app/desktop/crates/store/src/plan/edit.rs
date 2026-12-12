@@ -2,6 +2,7 @@ use daemonapi::Call;
 use serde_json::{Value, json};
 use sidebar::{ProjectId, RowId};
 
+use crate::extensions::{ActionCall, ActionOrigin};
 use crate::live::HostSlot;
 use crate::live::PlanError;
 use crate::live::State;
@@ -31,10 +32,8 @@ pub(crate) fn rename(
     let (target, host) = locate(state, row)?;
     let project = &target.project;
     let call = match &target.kind {
-        Kind::Folder => Call::patch(daemonapi::Route::folder(project, row)).json(named(name)),
-        Kind::RepoHeader { .. } => {
-            Call::patch(daemonapi::Route::folder(project, &target.repo)).json(named(name))
-        },
+        Kind::Folder => folder_rename(state, &target, row, name),
+        Kind::RepoHeader { .. } => folder_rename(state, &target, &target.repo, name),
         _ => Call::post(format!(
             "{}/rename",
             daemonapi::Route::thread(project, target.chat()?)
@@ -42,6 +41,34 @@ pub(crate) fn rename(
         .json(json!({"title": name})),
     };
     Ok(Plan::of(&host, vec![call]))
+}
+
+fn folder_rename(
+    state: &State,
+    target: &Target,
+    folder: &str,
+    name: &str,
+) -> Call {
+    owner_rename(state, (&target.project, folder), name).unwrap_or_else(|| {
+        Call::patch(daemonapi::Route::folder(&target.project, folder)).json(named(name))
+    })
+}
+
+fn owner_rename(
+    state: &State,
+    (project, folder): (&str, &str),
+    name: &str,
+) -> Option<Call> {
+    let slot = host_of(state, project)?;
+    let owner = slot.store.folders.get(folder)?.owner.as_str();
+    let action = slot.extensions.folder_rename(owner)?;
+    let call = ActionCall {
+        extension: owner.to_owned(),
+        action,
+        values: Some(named(name)),
+        origin: ActionOrigin::User,
+    };
+    Some(call.call())
 }
 
 pub(crate) fn remove(
@@ -182,6 +209,56 @@ mod tests {
         let body = rename(&state, ("t", "new")).unwrap().calls[0].body.clone();
         assert_eq!(body.unwrap()["title"], "new");
         assert!(rename(&state, ("ghost", "new")).is_err());
+    }
+
+    fn git_owned_state() -> (State, std::sync::Arc<crate::extensions::HostExtensions>) {
+        let client = daemonapi::Client::new(
+            crate::test_support::git_daemon(),
+            crate::test_support::local(),
+        );
+        let spec = crate::live::HostSpec {
+            id: "local".into(),
+            name: "L".into(),
+            endpoint: None,
+        };
+        let slot = crate::test_support::slot_on(spec, client);
+        let extensions = std::sync::Arc::clone(&slot.extensions);
+        let mut state = State::new(vec![slot]);
+        apply_all(&mut state, crate::test_support::frames());
+        let owned = daemonapi::Frame::Entity {
+            scope: "spaces".into(),
+            kind: "folder".into(),
+            id: "f".into(),
+            v: 2,
+            data: serde_json::from_str(
+                r#"{"id":"f","projectId":"p","repoId":"r","name":"Stuff","owner":"git"}"#,
+            )
+            .ok(),
+            gone: false,
+        };
+        state.apply("local", owned);
+        (state, extensions)
+    }
+
+    fn apply_all(
+        state: &mut State,
+        frames: Vec<daemonapi::Frame>,
+    ) {
+        for frame in frames {
+            state.apply("local", frame);
+        }
+    }
+
+    #[tokio::test]
+    async fn an_owned_folder_is_renamed_through_its_owners_declared_action() {
+        let (state, extensions) = git_owned_state();
+        let direct = rename(&state, ("f", "new")).unwrap();
+        assert_eq!(sent(&direct), ("PATCH", "/v1/spaces/p/folders/f"));
+        extensions.connect().await.unwrap();
+        let handed = rename(&state, ("f", "new")).unwrap();
+        assert_eq!(sent(&handed), ("POST", "/v1/ext/git/action"));
+        let wanted = json!({"id": "git.rename", "origin": "user", "values": {"name": "new"}});
+        assert_eq!(handed.calls[0].body, Some(wanted));
     }
 
     #[test]
