@@ -17,7 +17,12 @@ pub(crate) fn followed_commands(
     let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
     let hub = Hub::new(state, Arc::new(|| {}));
     let commands = SidebarCommands {
-        fleet: Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
+        fleet: Fleet::new(
+            &Handle::current(),
+            &hub,
+            (&transport, Arc::new(|_| {})),
+            crate::test_support::extensions(),
+        ),
         hub,
         handle: Handle::current(),
         outcome,

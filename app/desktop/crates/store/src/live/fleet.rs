@@ -20,6 +20,7 @@ use tokio::runtime::Handle;
 use tokio::sync::{Notify, mpsc};
 
 use crate::error::{Error, Result};
+use crate::extensions::HostExtensionSet;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::HostStream;
 use crate::live::fleet::member::Member;
@@ -32,6 +33,7 @@ pub(crate) struct Fleet {
     transport: Arc<dyn DaemonTransport>,
     members: Mutex<BTreeMap<String, Member>>,
     outcome: OutcomeSink,
+    extensions: Arc<HostExtensionSet>,
 }
 
 impl std::fmt::Debug for Fleet {
@@ -51,6 +53,7 @@ impl Fleet {
         handle: &Handle,
         hub: &Arc<Hub>,
         (transport, outcome): (&Arc<dyn DaemonTransport>, OutcomeSink),
+        extensions: Arc<HostExtensionSet>,
     ) -> Arc<Self> {
         Arc::new(Self {
             handle: handle.clone(),
@@ -58,6 +61,7 @@ impl Fleet {
             transport: Arc::clone(transport),
             members: Mutex::default(),
             outcome,
+            extensions,
         })
     }
 
@@ -91,6 +95,7 @@ impl Fleet {
             client,
             outcome: Arc::clone(&self.outcome),
             redial: Arc::clone(&redial),
+            extensions: Arc::clone(&self.extensions),
         };
         let member = Member {
             control,
@@ -164,7 +169,12 @@ mod tests {
         let transport: Arc<dyn DaemonTransport> = daemon;
         let hub = Hub::new(state, Arc::new(|| {}));
         (
-            Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
+            Fleet::new(
+                &Handle::current(),
+                &hub,
+                (&transport, Arc::new(|_| {})),
+                crate::test_support::extensions(),
+            ),
             hub,
         )
     }

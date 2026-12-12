@@ -77,6 +77,12 @@ impl HostBook for FakeBook {
     }
 }
 
+pub(crate) fn extensions() -> std::sync::Arc<crate::extensions::HostExtensionSet> {
+    std::sync::Arc::new(crate::extensions::HostExtensionSet::new(
+        super::FakeDaemon::shared(),
+    ))
+}
+
 pub(crate) fn desk() -> crate::live::HostDesk {
     crate::live::HostDesk {
         book: std::sync::Arc::new(FakeBook::default()),
@@ -103,6 +109,7 @@ pub(crate) fn fleet_and_desk(
         &tokio::runtime::Handle::current(),
         hub,
         (&transport, std::sync::Arc::new(|_| {})),
+        extensions(),
     );
     (fleet, desk())
 }

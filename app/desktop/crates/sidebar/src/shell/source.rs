@@ -1,4 +1,5 @@
 use crate::shell::command::RowActions;
+use crate::shell::command::SpaceActions;
 use crate::shell::daemons::HostChoice;
 use crate::shell::git::ChangesSource;
 use crate::shell::listing::FileAccess;
@@ -22,6 +23,7 @@ pub trait Source:
     + PaneFocus
     + CurrentChat
     + RowActions
+    + SpaceActions
     + FilesSource
     + FileTreeViewSource
     + FolderSource
@@ -40,6 +42,7 @@ impl<T> Source for T where
         + PaneFocus
         + CurrentChat
         + RowActions
+        + SpaceActions
         + FilesSource
         + FileTreeViewSource
         + FileTreeViewSource

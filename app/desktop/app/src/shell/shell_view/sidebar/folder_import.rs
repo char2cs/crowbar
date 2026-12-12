@@ -4,11 +4,13 @@ use std::rc::Rc;
 use folderimport::ImportEvent;
 use folderpicker::PickerEvent;
 use gpui::{AppContext as _, Context, Entity, Window};
-use sidebar::Requests as _;
+use serde_json::json;
+use sidebar::{Requests as _, Sink as _};
 use store::FolderChoice;
 
 use crate::shell::inbox::data_signal;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::sidebar::directory_ask::DirectoryAsk;
 use crate::shell::window::notice_key::NoticeKey;
 
 pub(crate) const IMPORT_FOLDER: ui::FileChoice = ui::FileChoice {
@@ -20,6 +22,7 @@ pub(crate) const IMPORT_FOLDER: ui::FileChoice = ui::FileChoice {
 impl ShellView {
     pub(crate) fn show_folder_import(
         &mut self,
+        ask: DirectoryAsk,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
@@ -28,9 +31,16 @@ impl ShellView {
         }
         let view = self.data.view();
         let adding: folderimport::Adding = Rc::new(move |folder| view.adding(folder));
-        let dialog = cx.new(|cx| folderimport::View::new(adding, window, cx));
-        let subscription = cx.subscribe_in(&dialog, window, |this, _, event, window, cx| {
-            this.on_folder_import(event, window, cx);
+        let dialog = cx.new(|cx| {
+            folderimport::View::new(
+                adding,
+                folderimport::Prompt::new(&ask.title, &ask.submit),
+                window,
+                cx,
+            )
+        });
+        let subscription = cx.subscribe_in(&dialog, window, move |this, _, event, window, cx| {
+            this.on_folder_import((&ask, event), window, cx);
         });
         self.subscriptions.push(subscription);
         self.folder_import = Some(dialog);
@@ -39,17 +49,39 @@ impl ShellView {
 
     fn on_folder_import(
         &mut self,
-        event: &ImportEvent,
+        (ask, event): (&DirectoryAsk, &ImportEvent),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            ImportEvent::Close | ImportEvent::Add { .. } => {
+            ImportEvent::Add { folder, name } => {
+                self.folder_import = None;
+                self.run_owner_action(ask, json!({"path": folder, "name": name}), cx);
+                cx.notify();
+            },
+            ImportEvent::Close => {
                 self.folder_import = None;
                 cx.notify();
             },
             ImportEvent::Browse => self.browse_import_folder(window, cx),
         }
+    }
+
+    fn run_owner_action(
+        &mut self,
+        ask: &DirectoryAsk,
+        values: serde_json::Value,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let command = sidebar::Command::OwnerAction {
+            space: ask.space.clone(),
+            folder: ask.folder.clone(),
+            extension: ask.extension.clone(),
+            action: ask.action.clone(),
+            values: Box::new(sidebar::OwnerValues::Given(values)),
+        };
+        let sent = self.data.commands().dispatch(command);
+        self.report_unadded(sent, cx);
     }
 
     fn browse_import_folder(
@@ -156,6 +188,30 @@ mod tests {
     use crate::shell::shell_view::tests::open_shell;
     use crate::test_support::answer_choices_with;
 
+    fn ask() -> DirectoryAsk {
+        DirectoryAsk {
+            space: sidebar::ProjectId::from("p"),
+            folder: None,
+            extension: "git".into(),
+            action: "git.add-repo".into(),
+            title: "Add repository".into(),
+            submit: "Add repository".into(),
+        }
+    }
+
+    fn asking() -> Command {
+        Command::OwnerAction {
+            space: sidebar::ProjectId::from("p"),
+            folder: None,
+            extension: "git".into(),
+            action: "git.add-repo".into(),
+            values: Box::new(sidebar::OwnerValues::Directory {
+                title: "Add repository".into(),
+                submit: "Add repository".into(),
+            }),
+        }
+    }
+
     fn dialog_open(opened: &mut crate::shell::shell_view::tests::Opened) -> bool {
         opened.window.run_until_parked();
         opened
@@ -172,7 +228,7 @@ mod tests {
         opened
             .shell
             .update_in(&mut opened.window, |shell, window, cx| {
-                shell.on_sidebar_command(&Command::ImportRepo, window, cx);
+                shell.on_sidebar_command(&asking(), window, cx);
             });
         assert!(
             dialog_open(&mut opened),
@@ -196,7 +252,7 @@ mod tests {
         opened
             .shell
             .update_in(&mut opened.window, |shell, window, cx| {
-                shell.show_folder_import(window, cx);
+                shell.show_folder_import(ask(), window, cx);
                 shell.import_folder_chosen("/srv/app", cx);
                 shell.folder_added("/srv/app", cx);
             });
@@ -204,6 +260,28 @@ mod tests {
             !dialog_open(&mut opened),
             "the space exists, the dialog closes"
         );
+    }
+
+    #[gpui::test]
+    fn adding_a_folder_hands_it_to_the_owner_and_closes_the_dialog(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.show_folder_import(ask(), window, cx);
+            });
+        let dialog = opened
+            .shell
+            .update(&mut opened.window, |shell, _| shell.folder_import.clone())
+            .unwrap();
+        let add = ImportEvent::Add {
+            folder: "/srv/app".into(),
+            name: String::new(),
+        };
+        opened
+            .window
+            .update(|_, cx| dialog.update(cx, |_, cx| cx.emit(add)));
+        assert!(!dialog_open(&mut opened), "the owner has the folder");
     }
 
     type FirstPath = (&'static [&'static str], Option<&'static str>);

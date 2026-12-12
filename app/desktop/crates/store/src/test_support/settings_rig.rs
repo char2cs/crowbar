@@ -116,7 +116,12 @@ impl SettingsRig {
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let wiring = Parts {
             file: JsonFile::new(SETTINGS_PATH.into(), Arc::<FakeFiles>::clone(&files)),
-            fleet: Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
+            fleet: Fleet::new(
+                &Handle::current(),
+                &hub,
+                (&transport, Arc::new(|_| {})),
+                crate::test_support::extensions(),
+            ),
             desk: super::desk(),
             hub,
             handle: Handle::current(),
