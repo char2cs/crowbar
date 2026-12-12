@@ -25,6 +25,7 @@ mod next;
 mod opens_decl;
 #[cfg(test)]
 mod peer;
+mod permission_label;
 mod reception;
 mod record_view;
 mod registry;
@@ -34,6 +35,7 @@ mod safe_mode_view;
 #[cfg(test)]
 mod scripted_dial;
 mod setting_view;
+mod settings_lists;
 mod snapshot;
 mod stage;
 mod undo;

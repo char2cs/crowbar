@@ -2,6 +2,7 @@ use gpui::{AnyElement, App, InteractiveElement as _, IntoElement, Window};
 use settings::Block;
 
 use crate::frame::Frame;
+use crate::screen::pages::banner_block::banner_block;
 use crate::screen::pages::button_block::button_block;
 use crate::screen::pages::empty_block::empty_block;
 use crate::screen::pages::records::list_view;
@@ -28,6 +29,7 @@ pub(crate) fn block_view(
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
         Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
         Block::Empty(notice) => Some(empty_block(notice, frame.width, cx).into_any_element()),
+        Block::Banner(banner) => banner_block(frame, banner, cx).map(IntoElement::into_any_element),
         Block::Webview(section) => Some(webview_block(frame, section, cx).into_any_element()),
     }
 }
@@ -63,7 +65,7 @@ mod tests {
         assert!(cx.debug_bounds("page-heading").is_some());
         assert!(cx.debug_bounds("page-empty").is_none());
         let kinds = inspect(&harness, cx, list_flags);
-        assert_eq!(kinds, Some(vec![false, true]));
+        assert_eq!(kinds, Some(vec![false, false, true]));
     }
 
     #[gpui::test]

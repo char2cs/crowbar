@@ -100,6 +100,12 @@ fn text_column(
                 .into_any_element()
         })
         .collect();
+    let waiting = record.update_waiting_line().map(|line| {
+        let selector = format!("record-update-{source}-{}", record.id());
+        line_text(&line.clone().toned(Tone::Pending), theme)
+            .debug_selector(move || selector)
+            .into_any_element()
+    });
     let selector = format!("record-title-{source}-{}", record.id());
     div()
         .flex()
@@ -109,6 +115,7 @@ fn text_column(
         .min_w_0()
         .child(title_line(record, (selector, theme), palette))
         .children(lines)
+        .children(waiting)
 }
 
 fn title_line(
@@ -236,6 +243,11 @@ fn action_button(
             .shrink(),
         None => Button::icon_only(id, icon),
     };
+    let button = if action.is_disabled() {
+        button.disabled()
+    } else {
+        button
+    };
     button
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Sm)
@@ -245,7 +257,9 @@ fn action_button(
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, VisualTestContext, px, size};
-    use settings::{AGENT_RECORDS, HOST_RECORDS, Line, Record, RecordCommand, RecordFlag, Records};
+    use settings::{
+        AGENT_RECORDS, HOST_RECORDS, Line, Record, RecordAction, RecordCommand, RecordFlag, Records,
+    };
 
     use crate::intent::Intent;
     use crate::test_support::{backend, open, open_with, run};
@@ -304,6 +318,24 @@ mod tests {
             assert!(column.left() >= columns.left(), "{selector} {column:?}");
             assert!(column.right() <= columns.right(), "{selector} {column:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_record_shows_its_update_waiting_row_and_a_disabled_action_does_nothing(
+        cx: &mut TestAppContext
+    ) {
+        let waiting = Record::new("dw", "Workflows")
+            .update_waiting(Line::plain("Update 0.9.1 waiting for review"))
+            .action(RecordAction::new("uninstall", "trash", "Uninstall").disabled());
+        let backend = backend().with_records(HOST_RECORDS, Records::Ready(vec![waiting]));
+        let (harness, cx) = open_with(cx, "hosts", backend);
+        assert!(cx.debug_bounds("record-update-hosts-dw").is_some());
+        let button = cx
+            .debug_bounds("record-action-dw-uninstall")
+            .or_else(|| cx.debug_bounds("record-hosts-dw"))
+            .unwrap();
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        assert!(harness.backend.commands().is_empty());
     }
 
     fn last(harness: &crate::test_support::Harness) -> (String, RecordCommand) {

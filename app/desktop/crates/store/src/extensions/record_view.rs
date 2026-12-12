@@ -17,6 +17,8 @@ pub(crate) struct RecordView {
     pub digest: String,
     #[serde(default)]
     pub staged_version: String,
+    #[serde(default)]
+    pub author: String,
 }
 
 #[cfg(test)]

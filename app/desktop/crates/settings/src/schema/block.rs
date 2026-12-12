@@ -1,8 +1,10 @@
+mod banner_block;
 mod heading;
 mod list_block;
 mod section;
 mod webview_section;
 
+pub use banner_block::BannerBlock;
 pub use heading::Heading;
 pub use list_block::ListBlock;
 pub use section::Section;
@@ -21,6 +23,7 @@ pub enum Block {
     Button(ButtonSpec),
     Empty(EmptyNotice),
     Webview(WebviewSection),
+    Banner(BannerBlock),
 }
 
 impl From<Section> for Block {
@@ -59,6 +62,12 @@ impl From<WebviewSection> for Block {
     }
 }
 
+impl From<BannerBlock> for Block {
+    fn from(banner: BannerBlock) -> Self {
+        Self::Banner(banner)
+    }
+}
+
 impl From<EmptyNotice> for Block {
     fn from(notice: EmptyNotice) -> Self {
         Self::Empty(notice)
@@ -79,6 +88,7 @@ mod tests {
             Block::Button(_) => "button",
             Block::Empty(_) => "empty",
             Block::Webview(_) => "webview",
+            Block::Banner(_) => "banner",
         }
     }
 
@@ -94,6 +104,7 @@ mod tests {
                 "button",
             ),
             (Block::from(EmptyNotice::new("books", "None")), "empty"),
+            (Block::from(BannerBlock::new("safe")), "banner"),
             (
                 Block::from(WebviewSection::new(
                     "dw",

@@ -39,7 +39,7 @@ impl SettingsCore {
             HOSTS => Records::Ready(self.hub.read(live_records::hosts)),
             DESCRIPTORS => locked(&self.descriptors).records(|all| descriptor_records::of(all)),
             settings::DEVICE_RECORDS => locked(&self.devices).records(|all| device::records(all)),
-            _ => Records::Failed,
+            other => self.extension_records(other).unwrap_or(Records::Failed),
         }
     }
 
@@ -49,6 +49,9 @@ impl SettingsCore {
         record: &str,
         command: RecordCommand,
     ) -> Result<(), Error> {
+        if let Some(done) = self.apply_extension((source, record), &command) {
+            return done;
+        }
         match (source, command) {
             (AGENTS, command) => self.edit_agents(record, command),
             (SESSIONS, RecordCommand::Run { action }) if action == KILL => self.kill(record),

@@ -15,12 +15,22 @@ pub(crate) fn open_extensions<'a>(
     page: &str,
     listed: Vec<Record>,
 ) -> (Entity<SettingsView>, &'a mut VisualTestContext) {
+    open_with_lists(cx, page, vec![(EXTENSION_RECORDS, listed)])
+}
+
+pub(crate) fn open_with_lists<'a>(
+    cx: &'a mut TestAppContext,
+    page: &str,
+    lists: Vec<(&str, Vec<Record>)>,
+) -> (Entity<SettingsView>, &'a mut VisualTestContext) {
     cx.update(|cx| {
         ui::init(cx).unwrap();
         cx.bind_keys(crate::bindings());
     });
-    let backend = FakeBackend::new(Snapshot::new(Values::default()))
-        .with_records(EXTENSION_RECORDS, Records::Ready(listed));
+    let backend = lists.into_iter().fold(
+        FakeBackend::new(Snapshot::new(Values::default())),
+        |backend, (source, listed)| backend.with_records(source, Records::Ready(listed)),
+    );
     let specs = [
         ExtensionSpec::new("git", "Git"),
         ExtensionSpec::new("dw", "Deterministic Workflows").settings_page("ui/index.html#settings"),

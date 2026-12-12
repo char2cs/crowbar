@@ -1,3 +1,4 @@
+mod banner_block;
 mod block_view;
 mod button_block;
 mod empty_block;

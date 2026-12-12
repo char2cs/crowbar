@@ -1,5 +1,6 @@
 use gpui::{
-    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, div, px,
+    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, canvas,
+    div, px,
 };
 use settings::WebviewSection;
 use ui::{ScaledText, Surface, Theme};
@@ -25,12 +26,7 @@ pub(super) fn webview_block(
         .text_color(theme.palette(Surface::Window).foreground())
         .child(name.clone());
     let body = if is_on(frame.records, section.extension()) {
-        let selector = format!("webview-slot-{}", section.extension());
-        div()
-            .debug_selector(move || selector)
-            .w_full()
-            .h(px(SLOT_HEIGHT))
-            .into_any_element()
+        slot(frame, section.extension()).into_any_element()
     } else {
         let selector = format!("webview-off-{}", section.extension());
         div()
@@ -44,6 +40,32 @@ pub(super) fn webview_block(
         .gap(spacing::COMFORTABLE)
         .child(title)
         .child(body)
+}
+
+fn slot(
+    frame: &Frame<'_>,
+    extension: &str,
+) -> impl IntoElement + use<> {
+    let selector = format!("webview-slot-{extension}");
+    let placement = frame
+        .webviews
+        .cloned()
+        .map(|host| (host, extension.to_owned()));
+    div()
+        .debug_selector(move || selector)
+        .w_full()
+        .h(px(SLOT_HEIGHT))
+        .child(
+            canvas(
+                move |bounds, _, _| {
+                    if let Some((host, extension)) = &placement {
+                        host.place(extension, bounds);
+                    }
+                },
+                |_, (), _, _| {},
+            )
+            .size_full(),
+        )
 }
 
 #[cfg(test)]
