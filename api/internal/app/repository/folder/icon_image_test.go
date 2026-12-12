@@ -35,8 +35,21 @@ func TestIcon_ServesTheStoredImageOfAnOwnedFolder(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := repo.Icon(ctx, tt.space, tt.id)
 
-			assert.ErrorIs(t, err, tt.wantErr)
+			requireIconError(t, tt.wantErr, err)
 			assert.Equal(t, tt.wantImage, got)
 		})
 	}
+}
+
+func requireIconError(
+	t *testing.T,
+	want error,
+	got error,
+) {
+	t.Helper()
+	if want == nil {
+		require.NoError(t, got)
+		return
+	}
+	require.ErrorIs(t, got, want)
 }

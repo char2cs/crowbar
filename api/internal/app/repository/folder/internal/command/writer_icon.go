@@ -75,7 +75,7 @@ func blobRefs(
 	refs []string,
 ) {
 	for _, stored := range tree.Folders() {
-		if digest, ok := strings.CutPrefix(stored.Style.Icon, imageIconPrefix); ok {
+		if digest, ok := store.ImageDigest(stored.Style.Icon); ok {
 			refs = append(refs, blob.RefPrefix+digest)
 		}
 	}

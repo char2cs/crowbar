@@ -4,13 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
-
-const imageIconPrefix = "image:"
 
 func (r *Repository) Icon(
 	ctx context.Context,
@@ -28,7 +26,7 @@ func (r *Repository) Icon(
 	if !found {
 		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
 	}
-	digest, hasImage := strings.CutPrefix(stored.Style.Icon, imageIconPrefix)
+	digest, hasImage := store.ImageDigest(stored.Style.Icon)
 	if !hasImage {
 		return nil, fmt.Errorf("folder: icon %s: no image: %w", id, problem.ErrNotFound)
 	}
