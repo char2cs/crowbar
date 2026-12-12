@@ -1,6 +1,7 @@
 mod group_heading;
 mod host_menu;
 mod item;
+mod review_dot;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels,
