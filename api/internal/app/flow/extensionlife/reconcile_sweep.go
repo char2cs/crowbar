@@ -1,5 +1,9 @@
 package extensionlife
 
+import "context"
+
 type ReconcileSweep interface {
-	Sweep() error
+	Sweep(
+		ctx context.Context,
+	) error
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/engine/mcp"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestExtension_Served(t *testing.T) {
@@ -19,7 +19,7 @@ func TestExtension_Served(t *testing.T) {
 		{name: "enabled granted with tools", mutate: func(*toolset.Extension) {}, want: true},
 		{name: "disabled", mutate: func(e *toolset.Extension) { e.Enabled = false }},
 		{name: "ungranted", mutate: func(e *toolset.Extension) { e.Granted = false }},
-		{name: "no tools", mutate: func(e *toolset.Extension) { e.Tools = []mcp.Tool{} }},
+		{name: "no tools", mutate: func(e *toolset.Extension) { e.Tools = []domain.Tool{} }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

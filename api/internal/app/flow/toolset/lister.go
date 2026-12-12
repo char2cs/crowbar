@@ -38,7 +38,7 @@ func (l *Lister) Names(
 	}
 	var ids []string
 	for _, extension := range extensions {
-		if extension.served() {
+		if served(extension) {
 			ids = append(ids, extension.ID)
 		}
 	}
@@ -78,10 +78,10 @@ func (l *Lister) Tools(
 	index := slices.IndexFunc(extensions, func(extension Extension) bool {
 		return extension.ID == id
 	})
-	if index < 0 || !extensions[index].served() {
+	if index < 0 || !served(extensions[index]) {
 		return nil, nil
 	}
-	return slices.Clone(extensions[index].Tools), nil
+	return mcpTools(extensions[index].Tools), nil
 }
 
 func (l *Lister) switchedOn(

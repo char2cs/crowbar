@@ -1,8 +1,5 @@
 package slot
 
-type Call struct {
-	Space    string
-	Folder   string
-	OwnerKey string
-	Mode     Mode
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type Call = domain.SlotCall

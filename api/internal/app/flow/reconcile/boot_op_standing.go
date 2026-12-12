@@ -1,7 +1,5 @@
 package reconcile
 
-type BootOpStanding struct {
-	Name     string
-	On       bool
-	Approved bool
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type BootOpStanding = domain.BootOpStanding

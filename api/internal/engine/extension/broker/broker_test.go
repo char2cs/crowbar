@@ -14,6 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -26,6 +27,8 @@ const (
 	shortGrace = 50 * time.Millisecond
 	secretName = "token"
 )
+
+var _ extensionlife.ReconcileSweep = (*broker.Broker)(nil)
 
 type memoryBackend struct {
 	items map[string]string

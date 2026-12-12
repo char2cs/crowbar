@@ -1,12 +1,16 @@
 package slot
 
-import "fmt"
+import (
+	"fmt"
 
-type Mode string
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
+
+type Mode = domain.SlotMode
 
 const (
-	ModeNew    Mode = "new"
-	ModeImport Mode = "import"
+	ModeNew    = domain.SlotModeNew
+	ModeImport = domain.SlotModeImport
 )
 
 func parseMode(

@@ -1,10 +1,5 @@
 package structure
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 
-type SpaceOwner struct {
-	ID      domain.ExtensionID
-	Name    string
-	Enabled bool
-	Removes bool
-}
+type SpaceOwner = domainfolder.SpaceOwner

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -52,7 +53,7 @@ func served(
 		ID:      id,
 		Enabled: true,
 		Granted: true,
-		Tools:   []mcp.Tool{{Name: "tool_" + id}},
+		Tools:   []domain.Tool{{Name: "tool_" + id}},
 	}
 }
 

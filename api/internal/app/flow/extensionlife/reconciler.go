@@ -35,7 +35,7 @@ func NewReconciler(
 func (r *Reconciler) Reconcile(
 	ctx context.Context,
 ) error {
-	failures := []error{r.sweep.Sweep(), r.drain.Drain(ctx)}
+	failures := []error{r.sweep.Sweep(ctx), r.drain.Drain(ctx)}
 	held, err := r.records.List(ctx)
 	if err != nil {
 		return errors.Join(append(failures, fmt.Errorf(reconcileFailure, err))...)

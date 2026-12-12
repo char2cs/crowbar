@@ -31,7 +31,7 @@ type fakeReconcileSweep struct {
 	fail    error
 }
 
-func (f fakeReconcileSweep) Sweep() error {
+func (f fakeReconcileSweep) Sweep(_ context.Context) error {
 	f.journal.add("sweep")
 	return f.fail
 }

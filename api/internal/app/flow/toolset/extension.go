@@ -1,14 +1,11 @@
 package toolset
 
-import "github.com/char2cs/crowbar/api/internal/engine/mcp"
+import "github.com/char2cs/crowbar/api/internal/domain"
 
-type Extension struct {
-	ID      string
-	Enabled bool
-	Granted bool
-	Tools   []mcp.Tool
-}
+type Extension = domain.ToolServer
 
-func (e Extension) served() bool {
+func served(
+	e Extension,
+) bool {
 	return e.Enabled && e.Granted && len(e.Tools) > 0
 }

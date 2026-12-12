@@ -164,11 +164,10 @@ func (t revisionTx) FindByKey(
 func (t revisionTx) FindAll(
 	ctx context.Context,
 ) (
-	[]extension.RevisionRecord,
-	error,
+	records []extension.RevisionRecord,
+	err error,
 ) {
-	var records []extension.RevisionRecord
-	err := t.db.WithContext(ctx).Find(&records).Error
+	err = t.db.WithContext(ctx).Find(&records).Error
 	return records, err
 }
 
@@ -488,6 +487,7 @@ type rig struct {
 	finish  *operationFinisher
 	state   *os.Root
 	records *memory[registry.Record, domain.ExtensionID]
+	rules   *memory[extension.ConstraintRecord, string]
 	home    string
 }
 
@@ -507,6 +507,7 @@ func newRig(
 	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
 	require.NoError(t, err)
 	records := newMemory(func(item registry.Record) domain.ExtensionID { return item.ID })
+	rules := newMemory(func(item extension.ConstraintRecord) string { return item.Extension })
 	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
 	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
@@ -553,7 +554,7 @@ func newRig(
 		Stores: extension.Stores{
 			Idempotency: newMemory(func(item extension.IdempotencyRecord) string { return item.Key }),
 			Migration:   newMemory(func(item extension.MigrationRecord) string { return item.Extension }),
-			Constraints: newMemory(func(item extension.ConstraintRecord) string { return item.Extension }),
+			Constraints: rules,
 			Revisions:   gormTransactions{db: db},
 		},
 		Spaces:   spaces,
@@ -561,7 +562,7 @@ func newRig(
 		Emitter:  emitter{},
 	})
 	t.Cleanup(func() { require.NoError(t, ext.Shutdown(context.Background())) })
-	return &rig{clock: clock, ext: ext, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, home: home}
+	return &rig{clock: clock, ext: ext, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, rules: rules, home: home}
 }
 
 type clockWaiter struct {
