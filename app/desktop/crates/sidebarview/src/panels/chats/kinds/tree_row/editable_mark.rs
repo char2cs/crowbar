@@ -37,72 +37,88 @@ fn letter_of(row: &Row) -> Mark {
     }
 }
 
-fn send(
-    sidebar: &WeakEntity<Sidebar>,
-    command: Command,
-    cx: &mut App,
-) {
-    sidebar
-        .update(cx, |this, cx| this.send(command, cx))
-        .unwrap_or_else(|error| tracing::debug!(%error, "sidebar closed before the folder icon"));
-}
-
-fn owner_icon(
-    sidebar: &WeakEntity<Sidebar>,
-    owner: &str,
-    cx: &App,
-) -> Option<(ProjectId, FolderIcon)> {
-    let this = sidebar.upgrade()?.read(cx);
-    let project = this.data.active_project()?;
-    let icon = this.data.folder_icon(&project, owner)?;
-    Some((project, icon))
-}
-
-fn choose(
-    (sidebar, row, owner): (&WeakEntity<Sidebar>, &RowId, &str),
-    choice: IconChoice,
-    cx: &mut App,
-) {
-    let Some((space, icon)) = owner_icon(sidebar, owner, cx) else {
-        return;
-    };
-    let command = Command::OwnerAction {
-        space,
-        folder: Some(row.clone()),
-        extension: icon.extension,
-        action: icon.action,
-        values: Box::new(OwnerValues::Icon(choice)),
-    };
-    send(sidebar, command, cx);
-}
-
-fn repo_editor(
+#[derive(Clone)]
+struct Owned {
     sidebar: WeakEntity<Sidebar>,
-    (row, owner): (RowId, String),
-    cx: &mut Context<'_, IconEditor>,
-) -> IconEditor {
-    let reader = sidebar.clone();
-    let target = IconTarget::Repo(row.clone());
-    let busy = Rc::new(move |cx: &App| {
-        reader
+    row: RowId,
+    owner: String,
+}
+
+impl Owned {
+    fn icon(
+        &self,
+        cx: &App,
+    ) -> Option<(ProjectId, FolderIcon)> {
+        let this = self.sidebar.upgrade()?.read(cx);
+        let project = this.data.active_project()?;
+        let icon = this.data.folder_icon(&project, &self.owner)?;
+        Some((project, icon))
+    }
+
+    fn busy(
+        &self,
+        cx: &App,
+    ) -> bool {
+        let target = IconTarget::Repo(self.row.clone());
+        self.sidebar
             .upgrade()
             .is_some_and(|this| this.read(cx).data.icon_busy(&target))
-    });
-    let pick = Rc::new(move |icon: SpaceIcon, cx: &mut App| {
-        choose((&sidebar, &row, &owner), IconChoice::Set(icon), cx);
-    });
-    IconEditor::new((pick, busy), cx)
-}
+    }
 
-fn keyed_editor(
-    (window, cx): (&mut Window, &mut App),
-    (sidebar, row, owner): (&WeakEntity<Sidebar>, &RowId, &str),
-) -> Entity<IconEditor> {
-    let key = SharedString::from(format!("repo-icon-editor-{}", row.as_str()));
-    let (sidebar, row, owner) = (sidebar.clone(), row.clone(), owner.to_owned());
-    window.use_keyed_state(ElementId::from(key), cx, move |_, cx| {
-        repo_editor(sidebar, (row, owner), cx)
-    })
+    fn choose(
+        &self,
+        choice: IconChoice,
+        cx: &mut App,
+    ) {
+        let Some((space, icon)) = self.icon(cx) else {
+            return;
+        };
+        let command = Command::OwnerAction {
+            space,
+            folder: Some(self.row.clone()),
+            extension: icon.extension,
+            action: icon.action,
+            values: Box::new(OwnerValues::Icon(choice)),
+        };
+        self.sidebar
+            .update(cx, |this, cx| this.send(command, cx))
+            .unwrap_or_else(|error| {
+                tracing::debug!(%error, "sidebar closed before the folder icon");
+            });
+    }
+
+    fn editor(
+        &self,
+        cx: &mut Context<'_, IconEditor>,
+    ) -> IconEditor {
+        let (reader, picker) = (self.clone(), self.clone());
+        let busy = Rc::new(move |cx: &App| reader.busy(cx));
+        let pick = Rc::new(move |icon: SpaceIcon, cx: &mut App| {
+            picker.choose(IconChoice::Set(icon), cx);
+        });
+        IconEditor::new((pick, busy), cx)
+    }
+
+    fn open(
+        &self,
+        shown: (SpaceIcon, Mark),
+        (window, cx): (&mut Window, &mut App),
+    ) -> Entity<IconEditor> {
+        let key = SharedString::from(format!("repo-icon-editor-{}", self.row.as_str()));
+        let built = self.clone();
+        let editor =
+            window.use_keyed_state(ElementId::from(key), cx, move |_, cx| built.editor(cx));
+        let sources = self.icon(cx).map(|(_, icon)| icon.sources);
+        let chooser = self.clone();
+        let source = Rc::new(move |source: &str, cx: &mut App| {
+            chooser.choose(IconChoice::Source(source.to_owned()), cx);
+        });
+        editor.update(cx, |editor, _| {
+            editor.show(shown);
+            editor.offer(sources.unwrap_or_default(), source);
+        });
+        editor
+    }
 }
 
 pub(crate) fn editable_mark(
@@ -112,7 +128,11 @@ pub(crate) fn editable_mark(
 ) -> AnyElement {
     let key = SharedString::from(format!("repo-icon-{}", row.id.as_str()));
     let shown = (shown_icon(row.mark.as_ref()), letter_of(row));
-    let (id, owner) = (row.id.clone(), row.owner.clone().unwrap_or_default());
+    let owned = Owned {
+        sidebar,
+        row: row.id.clone(),
+        owner: row.owner.clone().unwrap_or_default(),
+    };
     let marked = div()
         .relative()
         .size(size)
@@ -121,18 +141,7 @@ pub(crate) fn editable_mark(
         .child(mark)
         .child(edit_pencil(size));
     let popover = Popover::new(ElementId::from(key), marked, move |window, cx| {
-        let editor = keyed_editor((window, cx), (&sidebar, &id, &owner));
-        let sources = owner_icon(&sidebar, &owner, cx).map(|(_, icon)| icon.sources);
-        let (picker, target, name) = (sidebar.clone(), id.clone(), owner.clone());
-        let source = Rc::new(move |source: &str, cx: &mut App| {
-            let choice = IconChoice::Source(source.to_owned());
-            choose((&picker, &target, &name), choice, cx);
-        });
-        editor.update(cx, |editor, _| {
-            editor.show(shown.clone());
-            editor.offer(sources.unwrap_or_default(), source);
-        });
-        editor
+        owned.open(shown.clone(), (window, cx))
     })
     .placement(Placement::Right);
     div()

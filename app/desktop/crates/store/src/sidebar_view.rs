@@ -8,8 +8,8 @@ mod space_list;
 use std::sync::Arc;
 
 use sidebar::{
-    ActiveSpace, CurrentChat, Focus, MoveTarget, PaneFocus, ProjectId, ProjectTree, RowActions,
-    RowId, SpaceActions,
+    ActiveSpace, CurrentChat, Focus, FolderIcons, MoveTarget, PaneFocus, ProjectId, ProjectTree,
+    RowActions, RowId, SpaceActions,
 };
 
 use crate::live::Hub;
@@ -88,6 +88,19 @@ impl SpaceActions for SidebarView {
     }
 }
 
+impl FolderIcons for SidebarView {
+    fn folder_icon(
+        &self,
+        project: &ProjectId,
+        owner: &str,
+    ) -> Option<sidebar::FolderIcon> {
+        self.hub.read(|state| {
+            reads::host_of(state, project.as_str())
+                .and_then(|slot| slot.extensions.folder_icon(owner))
+        })
+    }
+}
+
 impl RowActions for SidebarView {
     fn move_targets(
         &self,
@@ -101,17 +114,6 @@ impl RowActions for SidebarView {
         command: &sidebar::Command,
     ) -> bool {
         files_reads::shown(command)
-    }
-
-    fn folder_icon(
-        &self,
-        project: &ProjectId,
-        owner: &str,
-    ) -> Option<sidebar::FolderIcon> {
-        self.hub.read(|state| {
-            reads::host_of(state, project.as_str())
-                .and_then(|slot| slot.extensions.folder_icon(owner))
-        })
     }
 }
 

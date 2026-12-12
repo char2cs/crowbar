@@ -11,6 +11,7 @@ use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
 
+const ICON: &str = "icon";
 const PNG: &str = "image/png";
 const JPEG: &str = "image/jpeg";
 const WEBP: &str = "image/webp";
@@ -40,8 +41,8 @@ fn upload(
     let name = Path::new(path)
         .file_name()
         .and_then(std::ffi::OsStr::to_str)
-        .unwrap_or("icon");
-    Ok(Call::put(base.to_owned()).file("icon", (name, mime), &bytes))
+        .unwrap_or(ICON);
+    Ok(Call::put(base.to_owned()).file(ICON, (name, mime), &bytes))
 }
 
 pub(crate) fn calls(
@@ -78,8 +79,8 @@ pub(crate) fn values(
 ) -> Result<Value, PlanError> {
     match choice {
         IconChoice::Source(id) => Ok(json!({"source": id})),
-        IconChoice::Set(SpaceIcon::Default) => Ok(json!({"icon": ""})),
-        IconChoice::Set(SpaceIcon::Emoji(emoji)) => Ok(json!({"icon": emoji})),
+        IconChoice::Set(SpaceIcon::Default) => Ok(json!({ICON: ""})),
+        IconChoice::Set(SpaceIcon::Emoji(emoji)) => Ok(json!({ICON: emoji})),
         IconChoice::Set(SpaceIcon::Image(path)) => {
             mime_of(path)?;
             let bytes = files
@@ -142,10 +143,10 @@ mod tests {
         let files = FakeFiles::default();
         files.put("/icons/mark.png", b"img");
         let cases = [
-            (IconChoice::Set(SpaceIcon::Default), json!({"icon": ""})),
+            (IconChoice::Set(SpaceIcon::Default), json!({ICON: ""})),
             (
                 IconChoice::Set(SpaceIcon::Emoji("⭐".into())),
-                json!({"icon": "⭐"}),
+                json!({ICON: "⭐"}),
             ),
             (
                 IconChoice::Set(SpaceIcon::Image("/icons/mark.png".into())),

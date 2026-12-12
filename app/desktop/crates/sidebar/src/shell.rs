@@ -13,8 +13,8 @@ pub use chats::{
     Workspace, WorkspaceStatus, Worktree,
 };
 pub use command::{
-    ClipMode, Command, FolderIcon, IconChoice, IconSource, Intent, NewEntry, OwnerValues, Question,
-    RowActions, Sink, SpaceActions, Stakes,
+    ClipMode, Command, FolderIcon, FolderIcons, IconChoice, IconSource, Intent, NewEntry,
+    OwnerValues, Question, RowActions, Sink, SpaceActions, Stakes,
 };
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone};
 pub use git::{

@@ -2,12 +2,12 @@ use daemonapi::Call;
 use serde_json::{Value, json};
 use sidebar::{ProjectId, RowId};
 
-use crate::extensions::{ActionCall, ActionOrigin};
 use crate::live::HostSlot;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
 use crate::plan::after::After;
+use crate::plan::owner_rename as plan_owner_rename;
 use crate::plan::removal::Taken;
 use crate::reads::host_of;
 use crate::rows::pending as pending_rows;
@@ -49,26 +49,9 @@ fn folder_rename(
     folder: &str,
     name: &str,
 ) -> Call {
-    owner_rename(state, (&target.project, folder), name).unwrap_or_else(|| {
+    plan_owner_rename::call(state, (&target.project, folder), name).unwrap_or_else(|| {
         Call::patch(daemonapi::Route::folder(&target.project, folder)).json(named(name))
     })
-}
-
-fn owner_rename(
-    state: &State,
-    (project, folder): (&str, &str),
-    name: &str,
-) -> Option<Call> {
-    let slot = host_of(state, project)?;
-    let owner = slot.store.folders.get(folder)?.owner.as_str();
-    let action = slot.extensions.folder_rename(owner)?;
-    let call = ActionCall {
-        extension: owner.to_owned(),
-        action,
-        values: Some(named(name)),
-        origin: ActionOrigin::User,
-    };
-    Some(call.call())
 }
 
 pub(crate) fn remove(

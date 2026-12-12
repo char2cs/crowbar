@@ -45,11 +45,10 @@ mod tests {
     );
 
     fn declaring(id: &str) -> Value {
-        json!({"id": id, "name": id, "folders": {
-            "owner": true,
-            "icon": format!("{id}.change-icon"),
-            "iconSources": [{"id": "forge", "label": "GitHub", "icon": "star"}]
-        }})
+        let sources = json!([{"id": "forge", "label": "GitHub", "icon": "star"}]);
+        let icon = format!("{id}.change-icon");
+        let folders = json!({"owner": true, "icon": icon, "iconSources": sources});
+        json!({"id": id, "name": id, "folders": folders})
     }
 
     async fn connected() -> HostExtensions {

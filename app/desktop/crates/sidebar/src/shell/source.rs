@@ -1,3 +1,4 @@
+use crate::shell::command::FolderIcons;
 use crate::shell::command::RowActions;
 use crate::shell::command::SpaceActions;
 use crate::shell::daemons::HostChoice;
@@ -23,6 +24,7 @@ pub trait Source:
     + PaneFocus
     + CurrentChat
     + RowActions
+    + FolderIcons
     + SpaceActions
     + FilesSource
     + FileTreeViewSource
@@ -42,6 +44,7 @@ impl<T> Source for T where
         + PaneFocus
         + CurrentChat
         + RowActions
+        + FolderIcons
         + SpaceActions
         + FilesSource
         + FileTreeViewSource

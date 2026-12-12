@@ -1,8 +1,6 @@
 use crate::shell::chats::MoveTarget;
 use crate::shell::chats::RowId;
 use crate::shell::command::Command;
-use crate::shell::command::folder_icon::FolderIcon;
-use crate::shell::switcher::ProjectId;
 
 pub trait RowActions {
     fn move_targets(
@@ -14,13 +12,6 @@ pub trait RowActions {
         _command: &Command,
     ) -> bool {
         true
-    }
-    fn folder_icon(
-        &self,
-        _project: &ProjectId,
-        _owner: &str,
-    ) -> Option<FolderIcon> {
-        None
     }
     fn can_remove_folder(
         &self,

@@ -5,10 +5,10 @@ use crate::error::Error;
 use crate::shell::{
     ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
     Expansion, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcon,
-    FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces,
-    HostState, IconSource, IconTarget, Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus,
-    Project, ProjectId, ProjectTree, Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink,
-    SpaceActions, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
+    FolderIcons, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId, HostKind,
+    HostSpaces, HostState, IconSource, IconTarget, Lock, Mark, MergeBox, MoveTarget, Nesting,
+    PaneFocus, Project, ProjectId, ProjectTree, Requests, Row, RowActions, RowId, RowKind,
+    ScopeSync, Sink, SpaceActions, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
 };
 use crate::test_support::demo_changes;
 
@@ -482,6 +482,15 @@ impl RowActions for DemoShell {
         !self.refused.contains(command)
     }
 
+    fn can_remove_folder(
+        &self,
+        path: &str,
+    ) -> bool {
+        self.removable.iter().any(|folder| folder == path)
+    }
+}
+
+impl FolderIcons for DemoShell {
     fn folder_icon(
         &self,
         _project: &ProjectId,
@@ -490,13 +499,6 @@ impl RowActions for DemoShell {
         self.folder_icon
             .clone()
             .filter(|icon| icon.extension == owner)
-    }
-
-    fn can_remove_folder(
-        &self,
-        path: &str,
-    ) -> bool {
-        self.removable.iter().any(|folder| folder == path)
     }
 }
 
