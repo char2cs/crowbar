@@ -29,6 +29,21 @@ type fakeEngine struct {
 	moveErr   error
 	deleteErr error
 	retryErr  error
+	image     []byte
+	iconErr   error
+	iconFor   string
+}
+
+func (f *fakeEngine) Icon(
+	_ context.Context,
+	space string,
+	id string,
+) (
+	image []byte,
+	err error,
+) {
+	f.iconFor = space + "/" + id
+	return f.image, f.iconErr
 }
 
 func (f *fakeEngine) Tree(

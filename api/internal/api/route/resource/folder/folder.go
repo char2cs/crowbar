@@ -18,6 +18,7 @@ const (
 	pathFolders = "/spaces/:id/folders"
 	pathFolder  = "/spaces/:id/folders/:fid"
 	pathRetry   = "/spaces/:id/folders/:fid/retry"
+	pathIcon    = "/spaces/:id/folders/:fid/icon"
 )
 
 func Register(
@@ -30,4 +31,5 @@ func Register(
 	guarded.PATCH(pathFolder, patch(folders.Reader, folders.Writer, folders.Arranger))
 	guarded.DELETE(pathFolder, remove(folders.Arranger))
 	guarded.POST(pathRetry, retry(operations))
+	guarded.GET(pathIcon, serveIcon(folders.Reader))
 }

@@ -10,4 +10,12 @@ type Reader interface {
 		snapshot Snapshot,
 		err error,
 	)
+	Icon(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		image []byte,
+		err error,
+	)
 }

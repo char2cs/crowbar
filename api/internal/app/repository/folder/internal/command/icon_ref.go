@@ -3,13 +3,13 @@ package command
 import (
 	"crypto/sha256"
 	"encoding/hex"
-)
 
-const imageIconPrefix = "image:"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+)
 
 func IconRef(
 	image []byte,
 ) string {
 	sum := sha256.Sum256(image)
-	return imageIconPrefix + hex.EncodeToString(sum[:])
+	return store.ImagePrefix + hex.EncodeToString(sum[:])
 }

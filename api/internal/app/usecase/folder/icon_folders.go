@@ -14,4 +14,5 @@ type IconFolders interface {
 		snapshot folder.Snapshot,
 		err error,
 	)
+	folder.IconReader
 }

@@ -30,6 +30,13 @@ func Serve(
 		c.Status(http.StatusNotFound)
 		return
 	}
+	Respond(c, data)
+}
+
+func Respond(
+	c *gin.Context,
+	data []byte,
+) {
 	c.Header(headerCacheControl, cacheNoCache)
 	response.WriteUntrustedFile(c, ContentType(data), data)
 }

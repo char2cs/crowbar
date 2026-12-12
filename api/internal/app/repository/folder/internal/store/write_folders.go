@@ -90,7 +90,7 @@ func writeIconRef(
 	conn *sql.Tx,
 	record FolderRecord,
 ) error {
-	ref, isImage := imageRef(record.Icon)
+	ref, isImage := ImageDigest(record.Icon)
 	if !isImage {
 		return nil
 	}

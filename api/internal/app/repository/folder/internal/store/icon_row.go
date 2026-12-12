@@ -4,7 +4,7 @@ import "strings"
 
 const (
 	iconsTable  = "icon_refs"
-	imagePrefix = "image:"
+	ImagePrefix = "image:"
 )
 
 type iconRow struct {
@@ -17,11 +17,11 @@ func (iconRow) TableName() string {
 	return iconsTable
 }
 
-func imageRef(
+func ImageDigest(
 	icon string,
 ) (
-	ref string,
+	digest string,
 	ok bool,
 ) {
-	return strings.CutPrefix(icon, imagePrefix)
+	return strings.CutPrefix(icon, ImagePrefix)
 }
