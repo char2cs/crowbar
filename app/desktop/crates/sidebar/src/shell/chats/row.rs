@@ -78,10 +78,6 @@ impl Row {
                 .is_some_and(|workspace| workspace.branch != self.label)
     }
 
-    pub fn has_lead_badge(&self) -> bool {
-        self.badges.iter().any(|badge| badge.lead)
-    }
-
     pub fn can_branch(&self) -> bool {
         let thread = self.kind == RowKind::Chat && self.worktree == Worktree::Shared;
         thread && self.pending_move.is_none()

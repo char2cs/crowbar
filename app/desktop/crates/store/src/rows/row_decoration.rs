@@ -13,8 +13,7 @@ pub(crate) fn decorate(
     targets: &[Target],
     decor: &Decor<'_>,
 ) {
-    let mut subtitles = items_on(targets, decor, (SUBTITLE_SURFACE, DecorationKind::Subtitle));
-    subtitles.sort_by_key(priority_of);
+    let subtitles = items_on(targets, decor, (SUBTITLE_SURFACE, DecorationKind::Subtitle));
     if !subtitles.is_empty() {
         row.subtitle = Subtitle::from_items(&subtitles);
     }
@@ -44,13 +43,6 @@ fn item_of(decoration: &Decoration) -> Option<Item> {
         DecorationKind::Chip | DecorationKind::Notice | DecorationKind::Actions => return None,
     };
     serde_json::from_value(json!({ case: &decoration.data })).ok()
-}
-
-fn priority_of(item: &Item) -> i32 {
-    match item {
-        Item::Subtitle { priority, .. } => *priority,
-        Item::Badge(_) => 0,
-    }
 }
 
 fn badge_of(item: Item) -> Option<Badge> {
@@ -117,14 +109,14 @@ mod tests {
     }
 
     #[test]
-    fn subtitles_rotate_by_priority_and_a_lead_badge_is_found() {
+    fn subtitles_keep_the_store_order_and_a_lead_badge_is_found() {
         let row = decorated(&[Target::new(TargetKind::Folder, "f")]);
         let text = |at: usize| row.subtitle.line(at).map(|line| line[0].text.clone());
         assert_eq!(row.subtitle.len(), 2);
-        assert_eq!(text(0).as_deref(), Some("early"));
-        assert_eq!(text(1).as_deref(), Some("late"));
+        assert_eq!(text(0).as_deref(), Some("late"));
+        assert_eq!(text(1).as_deref(), Some("early"));
         assert_eq!(row.badges.len(), 2, "an unknown tone is skipped");
-        assert!(row.has_lead_badge());
+        assert!(row.badges.iter().any(|badge| badge.lead));
     }
 
     #[test]
@@ -132,6 +124,6 @@ mod tests {
         let row = decorated(&[Target::new(TargetKind::Thread, "t")]);
         assert!(row.subtitle.is_empty());
         assert_eq!(row.badges, []);
-        assert!(!row.has_lead_badge());
+        assert!(!row.badges.iter().any(|badge| badge.lead));
     }
 }

@@ -424,7 +424,7 @@ mod tests {
         assert_eq!(repo.mark, Some(sidebar::Mark::Emoji("🦀".into())));
         assert_eq!(repo.font, sidebar::Font::Mono);
         assert!(repo.greyed, "an off owner greys its enterable folder");
-        assert!(rows[1].has_lead_badge());
+        assert!(rows[1].badges.iter().any(|badge| badge.lead));
         assert!(!rows[1].greyed);
         assert_eq!(rows[1].subtitle.len(), 1, "the style label is the subtitle");
         assert_eq!(rows[1].font, sidebar::Font::Text);
