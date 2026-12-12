@@ -20,7 +20,7 @@ const (
 func New(
 	emitter Emitter,
 	overrides map[string]registry.ServerSpec,
-) Engine {
+) *Root {
 	reg := registry.New(overrides)
 	return newHost(emitter, reg, manager.New(reg, spawnProcess))
 }

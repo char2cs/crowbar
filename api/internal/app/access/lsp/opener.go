@@ -1,6 +1,8 @@
 package lsp
 
-import "context"
+import (
+	"context"
+)
 
 type Opener interface {
 	DidOpen(

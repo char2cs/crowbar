@@ -5,57 +5,57 @@ import (
 )
 
 func NewAssistant(
-	engine workbench.Engine,
+	engine workbench.Assistant,
 	threads Threads,
 ) Assistant {
-	return accessor{engine: engine, threads: threads}
+	return assistantAccessor{engine: engine, threads: threads}
 }
 
 func NewNavigator(
-	engine workbench.Engine,
+	engine workbench.Navigator,
 	threads Threads,
 ) Navigator {
-	return accessor{engine: engine, threads: threads}
+	return navigatorAccessor{engine: engine, threads: threads}
 }
 
 func NewActions(
-	engine workbench.Engine,
+	engine workbench.Actions,
 	threads Threads,
 ) Actions {
-	return accessor{engine: engine, threads: threads}
+	return actionsAccessor{engine: engine, threads: threads}
 }
 
 func NewOutline(
-	engine workbench.Engine,
+	engine workbench.Outline,
 	threads Threads,
 ) Outline {
-	return accessor{engine: engine, threads: threads}
+	return outlineAccessor{engine: engine, threads: threads}
 }
 
 func NewCommander(
-	engine workbench.Engine,
+	engine workbench.Commander,
 	threads Threads,
 ) Commander {
-	return accessor{engine: engine, threads: threads}
+	return commanderAccessor{engine: engine, threads: threads}
 }
 
 func NewOpener(
-	engine workbench.Engine,
+	engine workbench.Opener,
 	threads Threads,
 ) Opener {
-	return accessor{engine: engine, threads: threads}
+	return openerAccessor{engine: engine, threads: threads}
 }
 
 func NewObserver(
-	engine workbench.Engine,
+	engine workbench.Observer,
 	threads Threads,
 ) Observer {
-	return accessor{engine: engine, threads: threads}
+	return observerAccessor{engine: engine, threads: threads}
 }
 
 func NewLifecycle(
-	engine workbench.Engine,
+	engine workbench.Lifecycle,
 	threads Threads,
 ) Lifecycle {
-	return accessor{engine: engine, threads: threads}
+	return lifecycleAccessor{engine: engine, threads: threads}
 }
