@@ -187,7 +187,7 @@ mod tests {
         FakeDaemon, followed_commands, local_store, local_store_on, paired_store, paired_store_on,
     };
     use daemonapi::Frame;
-    use sidebar::{HostChoice as _, HostId, ProjectId, RowId, WorkAtRisk};
+    use sidebar::{HostChoice as _, HostId, ProjectId, RowId};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
     const OWNER_DELETE: &str = "/v1/spaces/p/threads/bo";
@@ -205,60 +205,18 @@ mod tests {
         (commands, daemon, heard)
     }
 
-    fn consents(daemon: &FakeDaemon) -> Vec<bool> {
-        let consent = |headers: &[(String, String)]| {
-            headers
-                .iter()
-                .any(|(name, _)| name == "crowbar-discard-work")
-        };
-        daemon
-            .seen()
-            .iter()
-            .filter(|call| call.method == "DELETE" && call.path == OWNER_DELETE)
-            .map(|call| consent(&call.headers))
-            .collect()
-    }
-
-    async fn until_deleted(
-        daemon: &FakeDaemon,
-        count: usize,
-    ) {
-        while consents(daemon).len() < count {
-            tokio::task::yield_now().await;
-        }
-    }
-
-    fn unmerged_feat() -> WorkAtRisk {
-        WorkAtRisk {
-            branch: "feat".into(),
-            uncommitted_files: 0,
-            unmerged_commits: 1,
-        }
-    }
-
     #[tokio::test]
-    async fn a_delete_refused_over_work_at_risk_asks_and_only_the_answer_consents() {
+    async fn a_delete_refused_over_work_at_risk_returns_the_row_with_the_owners_reason() {
         let (commands, daemon, mut heard) = heard_commands();
         daemon.answer(("DELETE", OWNER_DELETE), 409, WORK_AT_RISK);
-        let workspace = RowId::from("b");
         commands
-            .dispatch(Command::CommitRemoval(workspace.clone()))
+            .dispatch(Command::CommitRemoval(RowId::from("b")))
             .unwrap();
-        let asked = Outcome::WorkAtRisk {
-            row: workspace.clone(),
-            at_risk: vec![unmerged_feat()],
+        let refused = Outcome::RemovalRefused {
+            row: RowId::from("b"),
+            reason: "delete would destroy work that exists nowhere else".into(),
         };
-        assert_eq!(heard.recv().await, Some(asked), "asks naming the work");
-        daemon.ok("DELETE", OWNER_DELETE, "[]");
-        commands
-            .dispatch(Command::RemoveDiscardingWork(workspace))
-            .unwrap();
-        until_deleted(&daemon, 2).await;
-        assert_eq!(
-            consents(&daemon),
-            [false, true],
-            "consent only on the resend"
-        );
+        assert_eq!(heard.recv().await, Some(refused));
     }
 
     #[tokio::test]

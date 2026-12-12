@@ -5,14 +5,8 @@ use ui::{AlertButton, AlertRequest, AlertRole, NativeAlert};
 use crate::sidebar::Sidebar;
 
 fn confirmation_request(confirmation: &Confirmation) -> AlertRequest {
-    let (strong, rest) = confirmation.lead();
-    let risks = confirmation
-        .at_risk
-        .iter()
-        .map(|work| format!("\n\n{}\n{}", work.branch, work.summary()));
-    let message = format!("{strong} {rest}{}", risks.collect::<String>());
     let go = AlertButton::new(confirmation.confirm_label(), AlertRole::Destructive);
-    AlertRequest::confirm(confirmation.title(), message, "Cancel", go)
+    AlertRequest::confirm(confirmation.title(), confirmation.lead(), "Cancel", go)
 }
 
 impl Sidebar {
@@ -70,7 +64,7 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Intent, WorkAtRisk};
+    use sidebar::Intent;
 
     use crate::test_support::prelude::*;
 
@@ -104,53 +98,6 @@ mod tests {
             recorder.sent(),
             vec![Command::DeleteProject(ProjectId::from("inv"))]
         );
-    }
-
-    fn asked_to_discard(
-        sidebar: &gpui::Entity<Sidebar>,
-        cx: &mut gpui::VisualTestContext,
-    ) {
-        let risk = WorkAtRisk {
-            branch: "feature/x".into(),
-            uncommitted_files: 0,
-            unmerged_commits: 1,
-        };
-        sidebar.update_in(cx, |this, window, cx| {
-            this.apply(Intent::RequestRemoval(RowId::from("chat")), window, cx);
-            this.ask_to_discard((&RowId::from("chat"), vec![risk]), window, cx);
-        });
-        cx.run_until_parked();
-    }
-
-    fn shown(
-        sidebar: &mut Sidebar,
-        row: &RowId,
-    ) -> bool {
-        let held = sidebar.tree.removals().tray().get(row).is_some();
-        sidebar.row(row).is_some() && !held
-    }
-
-    #[gpui::test]
-    fn only_accepting_the_second_question_resends_the_removal_with_consent(
-        cx: &mut TestAppContext
-    ) {
-        let chat = RowId::from("chat");
-        let cases = [
-            (
-                Some(1),
-                vec![Command::RemoveDiscardingWork(chat.clone())],
-                false,
-            ),
-            (None, Vec::new(), true),
-        ];
-        for (pressed, sent, back) in cases {
-            crate::test_support::answer_alerts_with(cx, pressed);
-            let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
-            asked_to_discard(&sidebar, cx);
-            assert_eq!(recorder.sent(), sent, "{pressed:?}: sent");
-            let shown = sidebar.update(cx, |this, _| shown(this, &chat));
-            assert_eq!(shown, back, "{pressed:?}: the row is back only when kept");
-        }
     }
 
     fn request_space_removal(

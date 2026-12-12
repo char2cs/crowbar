@@ -77,15 +77,6 @@ impl RemovalTray {
         }
     }
 
-    pub(crate) fn await_confirmation(
-        &mut self,
-        row: &RowId,
-    ) {
-        for hold in self.holds.iter_mut().filter(|hold| &hold.row == row) {
-            hold.deadline = Deadline::AwaitsConfirmation;
-        }
-    }
-
     pub fn next_deadline(&self) -> Option<Instant> {
         self.holds
             .iter()

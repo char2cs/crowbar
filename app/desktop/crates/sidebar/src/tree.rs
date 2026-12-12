@@ -11,7 +11,7 @@ mod tree_shape;
 mod visible_row;
 
 pub use deletion::{
-    Confirmation, Deadline, Hold, RemovalKind, RemovalTarget, RemovalTray, Removals, WorkAtRisk,
+    Confirmation, Deadline, Hold, RemovalKind, RemovalTarget, RemovalTray, Removals,
 };
 pub use editing::Editing;
 pub use files_state::FilesState;

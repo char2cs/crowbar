@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use sidebar::{RowId, WorkAtRisk};
+use sidebar::RowId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -28,10 +28,6 @@ pub enum Outcome {
     Alert {
         title: String,
         message: String,
-    },
-    WorkAtRisk {
-        row: RowId,
-        at_risk: Vec<WorkAtRisk>,
     },
     ReviewViewed {
         workspace: String,

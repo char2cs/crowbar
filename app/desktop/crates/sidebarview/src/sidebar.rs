@@ -29,7 +29,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, Context, Entity, EventEmitter, FocusHandle, Subscription, Window};
-use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, SpaceSwipe, WorkAtRisk};
+use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, SpaceSwipe};
 use ui::ToastQueue;
 
 use crate::column::overview::Overview;
@@ -156,18 +156,6 @@ impl Sidebar {
         self.panel_changed(cx);
     }
 
-    pub fn ask_to_discard(
-        &mut self,
-        refused: (&RowId, Vec<WorkAtRisk>),
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let (row, at_risk) = refused;
-        self.tree.ask_to_discard(row, at_risk);
-        self.ask_confirmation(window, cx);
-        cx.notify();
-    }
-
     pub fn set_mode(
         &mut self,
         mode: Mode,
@@ -246,7 +234,7 @@ impl std::fmt::Debug for Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Confirmation, DockSide, Intent};
+    use sidebar::DockSide;
 
     use crate::test_support::prelude::*;
 
@@ -267,24 +255,6 @@ mod tests {
             sidebar.read_with(cx, |this, _| this.preferences().side),
             DockSide::Right
         );
-    }
-
-    #[gpui::test]
-    fn a_refused_removal_asks_again_naming_the_loss(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        let risk = WorkAtRisk {
-            branch: "b".into(),
-            uncommitted_files: 2,
-            unmerged_commits: 0,
-        };
-        sidebar.update_in(cx, |this, window, cx| {
-            this.apply(Intent::RequestRemoval(RowId::from("chat")), window, cx);
-            this.ask_to_discard((&RowId::from("chat"), vec![risk]), window, cx);
-        });
-        let title = sidebar.read_with(cx, |this, _| {
-            this.tree.removals().confirmation().map(Confirmation::title)
-        });
-        assert!(title.is_some_and(|text| text.ends_with("and lose work?")));
     }
 
     #[gpui::test]

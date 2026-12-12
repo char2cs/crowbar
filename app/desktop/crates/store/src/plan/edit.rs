@@ -1,13 +1,13 @@
 use daemonapi::Call;
 use serde_json::{Value, json};
-use sidebar::ProjectId;
+use sidebar::{ProjectId, RowId};
 
 use crate::live::HostSlot;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::plan::removal::{Removal, Taken};
+use crate::plan::removal::Taken;
 use crate::reads::host_of;
 use crate::rows::pending as pending_rows;
 use crate::rows::target::Kind;
@@ -46,9 +46,9 @@ pub(crate) fn rename(
 
 pub(crate) fn remove(
     state: &State,
-    removal: Removal,
+    removal: &RowId,
 ) -> Result<Plan, PlanError> {
-    let row = removal.row().as_str();
+    let row = removal.as_str();
     let (target, host) = locate(state, row)?;
     let project = &target.project;
     let (call, after) = match &target.kind {
@@ -63,8 +63,9 @@ pub(crate) fn remove(
         ),
         _ => chat_delete(state, &target)?,
     };
-    let call = if_consented(call, &removal);
-    Ok(Plan::of(&host, vec![call]).removing(removal).then(after))
+    Ok(Plan::of(&host, vec![call])
+        .removing(removal.clone())
+        .then(after))
 }
 
 fn chat_delete(
@@ -77,16 +78,6 @@ fn chat_delete(
         Call::delete(daemonapi::Route::thread(&target.project, chat)),
         After::AnnounceTaken(taken),
     ))
-}
-
-fn if_consented(
-    call: Call,
-    removal: &Removal,
-) -> Call {
-    if !removal.discards_work() {
-        return call;
-    }
-    call.discarding_work()
 }
 
 fn named(name: &str) -> Value {
@@ -169,18 +160,6 @@ mod tests {
     use super::*;
     use crate::live::PendingRow;
     use crate::test_support::state;
-    use sidebar::{ProjectId, RowId};
-
-    fn discards(
-        state: &State,
-        removal: Removal,
-    ) -> bool {
-        let plan = remove(state, removal).unwrap();
-        plan.calls[0]
-            .headers
-            .iter()
-            .any(|(name, _)| name == "crowbar-discard-work")
-    }
 
     fn sent(plan: &Plan) -> (&str, &str) {
         (plan.calls[0].method, plan.calls[0].path.as_str())
@@ -206,7 +185,7 @@ mod tests {
     }
 
     #[test]
-    fn a_removal_deletes_the_folder_or_thread_and_only_consent_discards_work() {
+    fn a_removal_deletes_the_folder_or_thread_under_its_owner_route() {
         let (state, _) = state();
         let cases = [
             ("f", "/v1/spaces/p/folders/f"),
@@ -214,16 +193,12 @@ mod tests {
             ("t", "/v1/spaces/p/threads/t"),
         ];
         for (row, path) in cases {
-            let plan = remove(&state, Removal::KeepWork(RowId::from(row))).unwrap();
+            let plan = remove(&state, &RowId::from(row)).unwrap();
             assert_eq!(sent(&plan), ("DELETE", path), "{row}");
         }
-        let first = discards(&state, Removal::KeepWork(RowId::from("t")));
-        assert!(!first, "the first delete keeps work at risk");
-        let consented = discards(&state, Removal::DiscardWork(RowId::from("t")));
-        assert!(consented, "the confirmed delete discards it");
-        let folder = remove(&state, Removal::KeepWork(RowId::from("f"))).unwrap();
+        let folder = remove(&state, &RowId::from("f")).unwrap();
         assert_eq!(folder.calls[0].headers.len(), 0);
-        let repo = remove(&state, Removal::KeepWork(RowId::from("rdo"))).unwrap();
+        let repo = remove(&state, &RowId::from("rdo")).unwrap();
         assert_eq!(repo.calls[0].headers[0].0, "idempotency-key");
     }
 

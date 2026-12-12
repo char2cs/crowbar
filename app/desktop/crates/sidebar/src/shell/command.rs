@@ -53,7 +53,6 @@ pub enum Command {
         name: String,
     },
     CommitRemoval(RowId),
-    RemoveDiscardingWork(RowId),
     NewThread(ProjectId),
     NewChat(ProjectId),
     NewTerminalThread(ProjectId),

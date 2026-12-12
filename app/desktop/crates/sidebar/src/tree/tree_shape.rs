@@ -28,12 +28,11 @@ mod tests {
     #[test]
     fn every_change_to_what_shows_moves_the_shape() {
         let row = Row::new("talk", RowKind::Chat, 0, "Talk");
-        let changes: [Change; 9] = [
+        let changes: [Change; 8] = [
             |tree, row| tree.toggle_fold(&row.id),
             |tree, row| tree.unfold(std::slice::from_ref(&row.id)),
             |tree, _| tree.reconcile([]),
             |tree, row| tree.request_removal(row, Instant::now()),
-            |tree, row| tree.ask_to_discard(&row.id, Vec::new()),
             |tree, _| drop(tree.accept_removal()),
             |tree, _| tree.cancel_removal(),
             |tree, row| tree.keep(&row.id),
