@@ -18,13 +18,14 @@ type spawnStages struct {
 func newSpawnStages(
 	ports Ports,
 	wires mcpinject.Wires,
+	tools *provider.ToolSwitch,
 ) spawnStages {
 	return spawnStages{
 		probes:   spawn.NewProbeExecutor(ports.BinPath, newProbeSlots().Acquire, probeCall),
 		launcher: spawn.NewLauncher(),
 		injector: mcpinject.New(
 			ports.Servers,
-			provider.NewToolSwitch(ports.ProviderPreferences),
+			tools,
 			hookListener{url: ports.HookURL, home: ports.Home},
 			mcpinject.NewRelayBindings(),
 			wires,

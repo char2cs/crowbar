@@ -162,7 +162,7 @@ func TestChoicesList(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := provider.NewChoices(newPreferences(tt.stored...), threeProviders(), tt.gate)
+			choices := newChoices(newPreferences(tt.stored...), threeProviders(), tt.gate)
 
 			got, err := choices.List(t.Context())
 
@@ -187,7 +187,7 @@ func TestChoicesList_AppliesTheStoredSwitches(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			catalog := staticCatalog{{ID: "alpha", Connected: true}}
 
-			got, err := provider.NewChoices(newPreferences(tt.stored...), catalog, staticGate{}).List(t.Context())
+			got, err := newChoices(newPreferences(tt.stored...), catalog, staticGate{}).List(t.Context())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantEnabled, got[0].Enabled)
@@ -218,7 +218,7 @@ func TestChoicesDefault(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := provider.NewChoices(newPreferences(tt.stored...), threeProviders(), staticGate{})
+			choices := newChoices(newPreferences(tt.stored...), threeProviders(), staticGate{})
 
 			got, err := choices.Default(t.Context())
 
@@ -249,7 +249,7 @@ func TestChoicesRequireEnabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := provider.NewChoices(newPreferences(tt.stored...), staticCatalog{}, tt.gate)
+			choices := newChoices(newPreferences(tt.stored...), staticCatalog{}, tt.gate)
 
 			err := choices.RequireEnabled(t.Context(), "alpha")
 
@@ -278,7 +278,7 @@ func TestChoicesMCPEnabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			choices := provider.NewChoices(newPreferences(tt.stored...), staticCatalog{}, staticGate{})
+			choices := newChoices(newPreferences(tt.stored...), staticCatalog{}, staticGate{})
 
 			got, err := choices.MCPEnabled(t.Context(), "alpha")
 
@@ -314,7 +314,7 @@ func TestChoicesReplace(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			prefs := newPreferences(tt.existing...)
 
-			err := provider.NewChoices(prefs, threeProviders(), staticGate{}).Replace(t.Context(), tt.submit)
+			err := newChoices(prefs, threeProviders(), staticGate{}).Replace(t.Context(), tt.submit)
 
 			require.Equal(t, tt.wantCode, codeOf(err))
 			require.Equal(t, tt.want, storedIDs(t, prefs))
@@ -326,7 +326,7 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 	boom := errors.New("boom")
 	prefs := newPreferences()
 	prefs.failing = boom
-	choices := provider.NewChoices(prefs, threeProviders(), staticGate{})
+	choices := newChoices(prefs, threeProviders(), staticGate{})
 
 	_, listErr := choices.List(t.Context())
 	_, defaultErr := choices.Default(t.Context())
@@ -337,4 +337,12 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 	for _, err := range []error{listErr, defaultErr, requireErr, mcpErr, replaceErr} {
 		require.ErrorIs(t, err, boom)
 	}
+}
+
+func newChoices(
+	prefs *memoryStore[domain.AgentProviderPreference],
+	catalog provider.Catalog,
+	gate provider.Gate,
+) *provider.Choices {
+	return provider.NewChoices(prefs, catalog, gate, provider.NewToolSwitch(prefs))
 }

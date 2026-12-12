@@ -13,14 +13,16 @@ type Choices struct {
 	prefs   Preferences
 	catalog Catalog
 	gate    Gate
+	tools   *ToolSwitch
 }
 
 func NewChoices(
 	prefs Preferences,
 	catalog Catalog,
 	gate Gate,
+	tools *ToolSwitch,
 ) *Choices {
-	return &Choices{prefs: prefs, catalog: catalog, gate: gate}
+	return &Choices{prefs: prefs, catalog: catalog, gate: gate, tools: tools}
 }
 
 func (c *Choices) List(
@@ -97,7 +99,7 @@ func (c *Choices) MCPEnabled(
 	bool,
 	error,
 ) {
-	return NewToolSwitch(c.prefs).MCPEnabled(ctx, id)
+	return c.tools.MCPEnabled(ctx, id)
 }
 
 func (c *Choices) Replace(

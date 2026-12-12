@@ -17,6 +17,7 @@ func newProviderStages(
 	ports Ports,
 	registry *descriptor.Registry,
 	inventory *discovery.Inventory,
+	tools *provider.ToolSwitch,
 ) providerStages {
 	gate := provider.NewDescriptors(registry)
 	offers := provider.NewOffers(registry, inventory, inventory, ports.BinPath)
@@ -24,6 +25,6 @@ func newProviderStages(
 		defaults: provider.NewLevel(ports.PermissionDefaults),
 		gate:     gate,
 		offers:   offers,
-		choices:  provider.NewChoices(ports.ProviderPreferences, offers, gate),
+		choices:  provider.NewChoices(ports.ProviderPreferences, offers, gate, tools),
 	}
 }

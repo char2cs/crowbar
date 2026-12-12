@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -54,9 +55,10 @@ func newStages(
 	root.agents = hookAgents{descriptors: root.lookup}
 	root.levels = lifecycle.NewPermissionLevels(domain.PermissionLevels())
 	root.live = newLiveStages(snapshotTouch{root: root})
-	root.spawn = newSpawnStages(ports, root.lookup)
+	tools := provider.NewToolSwitch(ports.ProviderPreferences)
+	root.spawn = newSpawnStages(ports, root.lookup, tools)
 	root.discovery = newDiscoveryStages(ports, root.spawn.probes)
-	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory)
+	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory, tools)
 	root.transcript = newTranscriptStages(ports, root.live.locks)
 	root.terminal = newTerminalStages(ports)
 	root.promptBasics = newPromptBasics(ports)
