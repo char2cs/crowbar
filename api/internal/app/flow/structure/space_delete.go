@@ -18,7 +18,7 @@ func (s *Space) Delete(
 	ctx context.Context,
 	space string,
 ) error {
-	op, err := s.operations.Start(ctx, operation.Spec{
+	op, err := s.starter.Start(ctx, operation.Spec{
 		Kind:    SpaceDeleteKind,
 		Label:   spaceDeleteLabel,
 		Subject: operation.Subject{Space: space},
@@ -40,7 +40,7 @@ func (s *Space) Delete(
 	if err = s.Run(ctx, task); err != nil {
 		return s.abandon(ctx, op.ID, err)
 	}
-	if _, err = s.operations.Finish(ctx, op.ID); err != nil {
+	if _, err = s.settler.Finish(ctx, op.ID); err != nil {
 		return fmt.Errorf("structure: delete space %s: finish: %w", space, err)
 	}
 	return nil
@@ -51,7 +51,7 @@ func (s *Space) abandon(
 	id string,
 	cause error,
 ) error {
-	if _, err := s.operations.Fail(ctx, id, cause); err != nil {
+	if _, err := s.settler.Fail(ctx, id, cause); err != nil {
 		return errors.Join(cause, fmt.Errorf("structure: delete space: record refusal: %w", err))
 	}
 	return cause

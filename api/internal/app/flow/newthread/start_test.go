@@ -156,7 +156,7 @@ func (c startRunCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	start := newthread.NewStart(rig, rig, rig, rig)
+	start := newthread.NewStart(rig, rig, rig, rig, rig, rig)
 	started, err := start.Run(context.Background(), newthread.StartInput{Space: spaceID, Thread: threadID, Folder: c.folder})
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantStarted, started)
@@ -227,7 +227,7 @@ func (c startHeardCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	err := newthread.NewStart(rig, rig, rig, rig).Heard(context.Background(), c.fact)
+	err := newthread.NewStart(rig, rig, rig, rig, rig, rig).Heard(context.Background(), c.fact)
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantFail != "", len(rig.failures) == 1)
 	if c.wantErr != nil {

@@ -234,7 +234,7 @@ func (c submitCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	submit := newthread.NewSubmit(rig, rig, rig, rig, rig)
+	submit := newthread.NewSubmit(rig, rig, rig, rig, rig, rig)
 	req := request(func(r *newthread.CreateRequest) { r.Footer = c.footer })
 
 	got, err := submit.Run(context.Background(), newthread.SubmitInput{Request: req, Owner: c.owner, Declared: c.declared, Attempt: 1})

@@ -19,7 +19,8 @@ type Submit struct {
 	extensions SubmitExtensions
 	puller     SubmitPuller
 	placer     SubmitPlacer
-	operations SubmitOperations
+	intents    SubmitIntents
+	progress   SubmitProgress
 	threads    SubmitThreads
 }
 
@@ -27,10 +28,18 @@ func NewSubmit(
 	extensions SubmitExtensions,
 	puller SubmitPuller,
 	placer SubmitPlacer,
-	operations SubmitOperations,
+	intents SubmitIntents,
+	progress SubmitProgress,
 	threads SubmitThreads,
 ) *Submit {
-	return &Submit{extensions: extensions, puller: puller, placer: placer, operations: operations, threads: threads}
+	return &Submit{
+		extensions: extensions,
+		puller:     puller,
+		placer:     placer,
+		intents:    intents,
+		progress:   progress,
+		threads:    threads,
+	}
 }
 
 func (s *Submit) Run(
@@ -120,7 +129,7 @@ func (s *Submit) submit(
 		return SubmitResult{}, next, fmt.Errorf("newthread: submit %s of %s: %w", entry.Submit, ext, err)
 	}
 	item := domainoperation.Item{ID: itemID(entry), Label: entry.Submit, State: domainoperation.Succeeded}
-	if _, err := s.operations.Progress(ctx, req.ID, item); err != nil {
+	if _, err := s.progress.Progress(ctx, req.ID, item); err != nil {
 		return SubmitResult{}, next, fmt.Errorf("newthread: submit %s of %s: record: %w", entry.Submit, ext, err)
 	}
 	return result, next, nil
@@ -160,7 +169,7 @@ func (s *Submit) store(
 		return fmt.Errorf("newthread: submit %s: intent: %w", req.ID, err)
 	}
 	action := &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
-	if err := s.operations.Store(ctx, req.ID, operation.Intent{Origin: domain.UserOrigin(), Action: action}); err != nil {
+	if err := s.intents.Store(ctx, req.ID, operation.Intent{Origin: domain.UserOrigin(), Action: action}); err != nil {
 		return fmt.Errorf("newthread: submit %s: store intent: %w", req.ID, err)
 	}
 	return nil

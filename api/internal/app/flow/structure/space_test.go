@@ -168,7 +168,7 @@ func (w *spaceWorld) Remove(
 }
 
 func (w *spaceWorld) space() *structure.Space {
-	return structure.NewSpace(spaceOperations{world: w}, w, w, w, w, spaceRecords{world: w})
+	return structure.NewSpace(spaceOperations{world: w}, spaceOperations{world: w}, w, w, w, w, spaceRecords{world: w})
 }
 
 func (w *spaceWorld) task() structure.SpaceTask {

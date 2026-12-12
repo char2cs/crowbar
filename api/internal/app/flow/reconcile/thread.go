@@ -28,7 +28,7 @@ func (r *Reconcile) cancelOperationsOf(
 	ctx context.Context,
 	thread string,
 ) error {
-	operations, err := r.threadOps.Snapshot(ctx)
+	operations, err := r.threadSnapshots.Snapshot(ctx)
 	if err != nil {
 		return fmt.Errorf("reconcile: thread %s: list operations: %w", thread, err)
 	}
@@ -45,7 +45,7 @@ func (r *Reconcile) cancelOperation(
 	ctx context.Context,
 	id string,
 ) error {
-	_, err := r.threadOps.Cancel(ctx, id)
+	_, err := r.threadCancel.Cancel(ctx, id)
 	if errors.Is(err, problem.ErrConflict) {
 		return nil
 	}

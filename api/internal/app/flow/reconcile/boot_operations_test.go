@@ -227,7 +227,7 @@ func (b bootOpThreads) Fail(
 }
 
 func (f *bootOpFake) boot() *reconcile.BootOperations {
-	return reconcile.NewBootOperations(f, f, f, f, bootOpThreads{fake: f}, f, f, f, f)
+	return reconcile.NewBootOperations(f, f, f, f, f, bootOpThreads{fake: f}, f, f, f, f)
 }
 
 func createOperation(

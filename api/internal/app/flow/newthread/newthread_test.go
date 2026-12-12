@@ -198,7 +198,7 @@ func newRig(
 		},
 		order: order,
 	}
-	r.flow = newthread.New(r.threads, r.operations, fakeFolders{tree: tree}, r.extensions)
+	r.flow = newthread.New(r.threads, r.operations, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions)
 	return r
 }
 
