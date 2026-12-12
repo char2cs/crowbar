@@ -5,8 +5,9 @@ use tokio::sync::OnceCell;
 use tokio::task::JoinHandle;
 
 use crate::error::Result;
+use crate::extensions::changed::Changed;
 use crate::extensions::follower::Follower;
-use crate::extensions::host_extensions::{Changed, HostExtensions};
+use crate::extensions::host_extensions::HostExtensions;
 
 pub(crate) struct Connected {
     pub(crate) extensions: Arc<HostExtensions>,
@@ -67,7 +68,7 @@ mod tests {
         let (connection, _peer) = pair();
         let dial = Arc::new(ScriptedDial::of(vec![connection]));
         let client = Client::new(transport, HostId::new("lab").unwrap());
-        let connected = Connected::new(client, dial, Arc::new(|_| ()));
+        let connected = Connected::new(client, dial, Changed::new(|_| ()));
         connected.connect_once().await.unwrap();
         connected.connect_once().await.unwrap();
         let reads = daemon

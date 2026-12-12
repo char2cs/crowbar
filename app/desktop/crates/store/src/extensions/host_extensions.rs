@@ -1,10 +1,11 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use daemonapi::{Client, Uuid};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
 use crate::extensions::change::Change;
+use crate::extensions::changed::Changed;
 use crate::extensions::command::Command;
 use crate::extensions::entry_view::EntryView;
 use crate::extensions::reception::Reception;
@@ -12,23 +13,11 @@ use crate::extensions::registry::Registry;
 use crate::extensions::row::Row;
 use crate::extensions::snapshot::Snapshot;
 
-pub type Changed = Arc<dyn Fn(&[EntryView]) + Send + Sync>;
-
+#[derive(Debug)]
 pub struct HostExtensions {
     client: Client,
     registry: Mutex<Registry>,
     changed: Changed,
-}
-
-impl std::fmt::Debug for HostExtensions {
-    fn fmt(
-        &self,
-        f: &mut std::fmt::Formatter<'_>,
-    ) -> std::fmt::Result {
-        f.debug_struct("HostExtensions")
-            .field("client", &self.client)
-            .finish_non_exhaustive()
-    }
 }
 
 impl HostExtensions {
@@ -43,10 +32,6 @@ impl HostExtensions {
         }
     }
 
-    fn announce(&self) {
-        (self.changed)(&self.entries());
-    }
-
     fn held(&self) -> MutexGuard<'_, Registry> {
         self.registry.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -58,7 +43,7 @@ impl HostExtensions {
         for id in wanted {
             self.refetch(&id).await?;
         }
-        self.announce();
+        self.changed.hear(&self.entries());
         Ok(())
     }
 
@@ -79,7 +64,7 @@ impl HostExtensions {
     ) -> Result<()> {
         let snapshot = Snapshot::read(&self.client).await?;
         self.held().refetched(id, snapshot);
-        self.announce();
+        self.changed.hear(&self.entries());
         Ok(())
     }
 
@@ -158,7 +143,7 @@ mod tests {
         daemon.ok("GET", "/v1/settings", SETTINGS);
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let client = Client::new(transport, HostId::new("local").unwrap());
-        (HostExtensions::new(client, Arc::new(|_| ())), daemon)
+        (HostExtensions::new(client, Changed::new(|_| ())), daemon)
     }
 
     async fn connected() -> (HostExtensions, Arc<FakeDaemon>) {

@@ -55,11 +55,17 @@ mod tests {
 
     #[test]
     fn only_menu_placed_actions_are_menu_items() {
-        let entry: EntryView = serde_json::from_str(
-            r#"{"id":"git","actions":[{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"},{"id":"bare"}]}"#,
-        )
-        .unwrap();
-        assert_eq!(entry.menu_item_ids(), vec!["git.lock".to_owned()]);
+        let cases = [
+            (
+                r#"{"id":"git","actions":[{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"},{"id":"bare"}]}"#,
+                vec!["git.lock"],
+            ),
+            (r#"{"id":"plain"}"#, vec![]),
+        ];
+        for (json, expected) in cases {
+            let entry: EntryView = serde_json::from_str(json).unwrap();
+            assert_eq!(entry.menu_item_ids(), expected, "{json}");
+        }
     }
 
     #[test]

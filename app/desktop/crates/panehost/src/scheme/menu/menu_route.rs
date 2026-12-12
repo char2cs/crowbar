@@ -81,6 +81,18 @@ mod tests {
         extension: webview::Id,
     }
 
+    fn declared_git_lock() -> PaneMenus {
+        let menus = PaneMenus::default();
+        let git = (
+            ExtensionId::new("git").unwrap(),
+            vec!["git.lock".to_owned()],
+        );
+        menus
+            .declared()
+            .declare(&HostId::new("local").unwrap(), [git]);
+        menus
+    }
+
     fn fixture() -> Fixture {
         let host = webview::Host::with_platform(std::rc::Rc::new(webview::MockPlatform::default()));
         let mut ids = (0..2).map(|_| {
@@ -97,14 +109,7 @@ mod tests {
         origins.set(core, page("p1", PaneOrigin::Core));
         let git = PaneOrigin::Extension(ExtensionId::new("git").unwrap());
         origins.set(extension, page("p2", git));
-        let menus = PaneMenus::default();
-        menus.declared().declare(
-            &HostId::new("local").unwrap(),
-            [(
-                ExtensionId::new("git").unwrap(),
-                vec!["git.lock".to_owned()],
-            )],
-        );
+        let menus = declared_git_lock();
         let bundles = PaneBundles {
             core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
             extensions: crate::test_support::no_extension_bundles(),

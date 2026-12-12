@@ -130,6 +130,7 @@ mod tests {
     use protocol::{DaemonTransport, HostId};
 
     use super::*;
+    use crate::extensions::changed::Changed;
     use crate::extensions::peer::{Peer, pair};
     use crate::extensions::scripted_dial::ScriptedDial;
 
@@ -161,7 +162,7 @@ mod tests {
         serve(&daemon, CONTRIBUTIONS);
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let client = Client::new(transport, HostId::new("lab").unwrap());
-        let extensions = Arc::new(HostExtensions::new(client, Arc::new(|_| ())));
+        let extensions = Arc::new(HostExtensions::new(client, Changed::new(|_| ())));
         let dial = Arc::new(ScriptedDial::of(connections));
         let follower = Follower::new(Arc::clone(&extensions), dial);
         let following = follower.start().await.unwrap();

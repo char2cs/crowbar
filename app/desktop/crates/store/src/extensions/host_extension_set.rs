@@ -5,9 +5,10 @@ use daemonapi::{CORE_ORIGIN, Client, Dial, RelayDial};
 use protocol::{DaemonTransport, HostId};
 
 use crate::error::Result;
+use crate::extensions::changed::Changed;
 use crate::extensions::connected::Connected;
 use crate::extensions::entry_view::EntryView;
-use crate::extensions::host_extensions::{Changed, HostExtensions};
+use crate::extensions::host_extensions::HostExtensions;
 
 pub type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
 type Listener = Arc<dyn Fn(&HostId, &[EntryView]) + Send + Sync>;
@@ -89,7 +90,7 @@ impl HostExtensionSet {
         host: &HostId,
     ) -> Changed {
         let (listeners, host) = (Arc::clone(&self.listeners), host.clone());
-        Arc::new(move |entries| announce(&listeners, &host, entries))
+        Changed::new(move |entries| announce(&listeners, &host, entries))
     }
 
     pub fn forget(
