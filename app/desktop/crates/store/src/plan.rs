@@ -38,7 +38,6 @@ pub(crate) struct Plan {
     pub(crate) failure: Option<String>,
     pub(crate) explained: Option<String>,
     pub(crate) alerting: Option<String>,
-    pub(crate) settling: Option<String>,
 }
 
 impl Plan {
@@ -61,7 +60,6 @@ impl Plan {
             failure: None,
             explained: None,
             alerting: None,
-            settling: None,
         }
     }
 
@@ -89,15 +87,6 @@ impl Plan {
         removal: RowId,
     ) -> Self {
         self.removal = Some(removal);
-        self
-    }
-
-    #[must_use]
-    pub(crate) fn settling(
-        mut self,
-        operation: String,
-    ) -> Self {
-        self.settling = Some(operation);
         self
     }
 

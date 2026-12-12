@@ -12,16 +12,18 @@ func New(
 	folders Folders,
 	constraints Constraints,
 	matchers Matchers,
+	engine Engine,
 ) (
 	access Access,
 ) {
-	return &service{folders: folders, constraints: constraints, matchers: matchers}
+	return &service{folders: folders, constraints: constraints, matchers: matchers, engine: engine}
 }
 
 type service struct {
 	folders     Folders
 	constraints Constraints
 	matchers    Matchers
+	engine      Engine
 }
 
 func (s *service) Search(
@@ -36,7 +38,7 @@ func (s *service) Search(
 	if err != nil {
 		return model.SearchResultView{}, err
 	}
-	resp, err := workbench.Search(ctx, place.Root, searchRequest(req), skip)
+	resp, err := s.engine.Search(ctx, place.Root, searchRequest(req), skip)
 	if err != nil {
 		return model.SearchResultView{}, err
 	}
@@ -55,7 +57,7 @@ func (s *service) Replace(
 	if err := s.checkWritable(ctx, place); err != nil {
 		return err
 	}
-	return workbench.Replace(ctx, place.Root, replaceRequest(req), skip)
+	return s.engine.Replace(ctx, place.Root, replaceRequest(req), skip)
 }
 
 func (s *service) scope(

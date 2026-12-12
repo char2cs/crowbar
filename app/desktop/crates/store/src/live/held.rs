@@ -13,7 +13,7 @@ mod viewed_files;
 
 pub(crate) use entities::{
     ChatRecord, Entities, FolderRecord, FolderStateKind, Item, OperationRecord, PROJECTS_SCOPE,
-    PlacementAnswer, ProjectRecord, RepoRecord, ThreadRecord, WorkspaceRecord,
+    ProjectRecord, RepoRecord, ThreadRecord, WorkspaceRecord,
 };
 pub(crate) use host_slot::HostSlot;
 pub use host_spec::HostSpec;

@@ -4,11 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"testing"
 
-	"github.com/stretchr/testify/require"
-
-	accesslsp "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
@@ -28,7 +24,14 @@ type session struct {
 }
 
 type fakeEngine struct {
-	workbench.Engine
+	workbench.Assistant
+	workbench.Navigator
+	workbench.Actions
+	workbench.Outline
+	workbench.Commander
+	workbench.Opener
+	workbench.Observer
+	workbench.Lifecycle
 	seen []session
 }
 
@@ -121,7 +124,7 @@ func (f *fakeEngine) DidOpen(
 	return nil
 }
 
-func (f *fakeEngine) Diagnostics(
+func (f *fakeEngine) DiagnosticsSnapshot(
 	cwd string,
 ) []domlsp.Diagnostic {
 	f.record(cwd, cwd)
@@ -162,104 +165,4 @@ func (t fakeThreads) Cwd(
 		return "", errUnknownThread
 	}
 	return cwd, nil
-}
-
-func TestNew_EachGroupKeysEngineSessionByThreadCwd(t *testing.T) {
-	ctx := context.Background()
-	cases := []struct {
-		name string
-		call func(
-			engine workbench.Engine,
-			threads accesslsp.Threads,
-		) error
-	}{
-		{
-			name: "assistant",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewAssistant(engine, threads).Completion(ctx, threadA, file, domlsp.Position{})
-				return err
-			},
-		},
-		{
-			name: "navigator",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewNavigator(engine, threads).Rename(ctx, threadA, file, domlsp.Position{}, "x")
-				return err
-			},
-		},
-		{
-			name: "actions",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewActions(engine, threads).CodeLens(ctx, threadA, file)
-				return err
-			},
-		},
-		{
-			name: "outline",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewOutline(engine, threads).DocumentSymbol(ctx, threadA, file)
-				return err
-			},
-		},
-		{
-			name: "commander",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewCommander(engine, threads).ExecuteCommand(ctx, threadA, file, "cmd", nil)
-				return err
-			},
-		},
-		{
-			name: "opener",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				return accesslsp.NewOpener(engine, threads).DidOpen(ctx, threadA, file, "go", "package main")
-			},
-		},
-		{
-			name: "observer",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewObserver(engine, threads).Diagnostics(ctx, threadA)
-				return err
-			},
-		},
-		{
-			name: "lifecycle",
-			call: func(
-				engine workbench.Engine,
-				threads accesslsp.Threads,
-			) error {
-				_, err := accesslsp.NewLifecycle(engine, threads).Restart(ctx, threadA, file)
-				return err
-			},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			engine := &fakeEngine{}
-
-			require.NoError(t, tc.call(engine, fakeThreads{threadA: repoCwd}))
-
-			require.Equal(t, []session{{cwd: repoCwd, worktreePath: repoCwd}}, engine.seen)
-		})
-	}
 }

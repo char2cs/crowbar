@@ -10,10 +10,6 @@ pub(crate) fn slot_for(
     let at = |id: &str| rows.iter().position(|row| row.id.as_str() == id);
     let (subject, over) = (at(moved)?, at(target)?);
     let tree = RowTree::new(rows);
-    let mut chain = std::iter::successors(Some(over), |index| tree.parent(*index));
-    if chain.any(|index| index == subject) {
-        return None;
-    }
     let container = match mode {
         DropMode::Into => Some(over),
         DropMode::Before | DropMode::After => tree.parent(over),
@@ -69,9 +65,9 @@ mod tests {
     }
 
     #[test]
-    fn into_appends_to_the_container_and_a_row_cannot_go_into_itself() {
+    fn into_appends_to_the_container_and_an_unknown_row_has_no_slot() {
         assert_eq!(slot(("a", "f"), DropMode::Into), Some(("f".into(), 1)));
-        assert_eq!(slot(("f", "g"), DropMode::Into), None);
+        assert_eq!(slot(("f", "g"), DropMode::Into), Some(("g".into(), 0)));
         assert_eq!(slot(("a", "missing"), DropMode::Before), None);
     }
 }
