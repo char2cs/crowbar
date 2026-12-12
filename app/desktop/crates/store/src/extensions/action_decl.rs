@@ -81,17 +81,17 @@ impl ActionDecl {
 mod tests {
     use super::*;
 
-    fn decl(json: &str) -> ActionDecl {
-        serde_json::from_str(json).unwrap()
+    fn decl(value: Value) -> ActionDecl {
+        serde_json::from_value(value).unwrap()
     }
 
     #[test]
     fn a_space_item_keeps_its_order_prompt_and_extension() {
-        let item = decl(
-            r#"{"id":"git.add-repo","surface":"space","placement":"menu","on":"always",
-                "label":"Import a Repo…","order":"before:new-folder",
-                "input":{"directory":{"title":"Add repository","submit":"Add"}}}"#,
-        )
+        let item = decl(json!({
+            "id": "git.add-repo", "surface": "space", "placement": "menu", "on": "always",
+            "label": "Import a Repo…", "order": "before:new-folder",
+            "input": {"directory": {"title": "Add repository", "submit": "Add"}}
+        }))
         .space_item(("git", "Git"))
         .unwrap();
         assert_eq!(item.directory_prompt(), Some(("Add repository", "Add")));
@@ -101,11 +101,14 @@ mod tests {
 
     #[test]
     fn other_surfaces_and_unreadable_items_are_not_space_items() {
-        for json in [
-            r#"{"id":"a","surface":"row","placement":"menu","on":"always"}"#,
-            r#"{"id":"a","surface":"space","placement":"sometimes","on":"always"}"#,
+        for value in [
+            json!({"id": "a", "surface": "row", "placement": "menu", "on": "always"}),
+            json!({"id": "a", "surface": "space", "placement": "sometimes", "on": "always"}),
         ] {
-            assert!(decl(json).space_item(("git", "Git")).is_none(), "{json}");
+            assert!(
+                decl(value.clone()).space_item(("git", "Git")).is_none(),
+                "{value}"
+            );
         }
     }
 }

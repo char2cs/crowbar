@@ -18,6 +18,7 @@ mod grant_state;
 mod grant_view;
 pub(crate) mod host_extension_set;
 mod host_extensions;
+mod host_space_items;
 mod ide_tab;
 mod list_view;
 mod modal_decl;

@@ -3,16 +3,7 @@ use sidebar::DockSide;
 
 use crate::error::Result;
 use crate::panes::kinds::core_panes::{chat_params, chat_type};
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DirectoryAsk {
-    pub(crate) space: sidebar::ProjectId,
-    pub(crate) folder: Option<sidebar::RowId>,
-    pub(crate) extension: String,
-    pub(crate) action: String,
-    pub(crate) title: String,
-    pub(crate) submit: String,
-}
+use crate::shell::shell_view::sidebar::directory_ask::DirectoryAsk;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SidebarAction {
@@ -78,19 +69,17 @@ fn owner_action(command: &sidebar::Command) -> SidebarAction {
     else {
         return SidebarAction::Unserved;
     };
-    match &**values {
-        sidebar::OwnerValues::Directory { title, submit } => {
-            SidebarAction::OwnerDirectory(DirectoryAsk {
-                space: space.clone(),
-                folder: folder.clone(),
-                extension: extension.clone(),
-                action: action.clone(),
-                title: title.clone(),
-                submit: submit.clone(),
-            })
-        },
-        sidebar::OwnerValues::Given(_) => SidebarAction::Unserved,
-    }
+    let sidebar::OwnerValues::Directory { title, submit } = &**values else {
+        return SidebarAction::Unserved;
+    };
+    SidebarAction::OwnerDirectory(DirectoryAsk {
+        space: space.clone(),
+        folder: folder.clone(),
+        extension: extension.clone(),
+        action: action.clone(),
+        title: title.clone(),
+        submit: submit.clone(),
+    })
 }
 
 #[cfg(test)]

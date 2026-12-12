@@ -10,7 +10,7 @@ use store::FolderChoice;
 
 use crate::shell::inbox::data_signal;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::sidebar::sidebar_action::DirectoryAsk;
+use crate::shell::shell_view::sidebar::directory_ask::DirectoryAsk;
 use crate::shell::window::notice_key::NoticeKey;
 
 pub(crate) const IMPORT_FOLDER: ui::FileChoice = ui::FileChoice {

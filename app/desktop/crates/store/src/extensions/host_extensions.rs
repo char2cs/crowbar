@@ -2,7 +2,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use daemonapi::{Client, Uuid};
 use serde_json::Value;
-use slotview::SpaceAction;
 
 use crate::error::{Error, Result};
 use crate::extensions::change::Change;
@@ -27,7 +26,7 @@ impl HostExtensions {
         }
     }
 
-    fn held(&self) -> MutexGuard<'_, Registry> {
+    pub(super) fn held(&self) -> MutexGuard<'_, Registry> {
         self.registry.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -83,16 +82,6 @@ impl HostExtensions {
         self.held().entries()
     }
 
-    pub fn space_items(&self) -> Vec<SpaceAction> {
-        let registry = self.held();
-        let rows = registry.rows();
-        registry
-            .entries()
-            .iter()
-            .flat_map(|entry| enabled_items(&rows, entry))
-            .collect()
-    }
-
     pub fn needs_attention(&self) -> bool {
         self.rows().iter().any(Row::needs_attention)
     }
@@ -112,14 +101,6 @@ impl HostExtensions {
     pub fn safe_mode_active(&self) -> bool {
         self.held().safe_mode_active()
     }
-}
-
-fn enabled_items(
-    rows: &[Row],
-    entry: &EntryView,
-) -> Vec<SpaceAction> {
-    let enabled = rows.iter().find(|row| row.id == entry.id && row.enabled());
-    enabled.map_or_else(Vec::new, |row| entry.space_items(&row.name))
 }
 
 #[cfg(test)]
@@ -161,38 +142,6 @@ mod tests {
         let (extensions, daemon) = rig();
         extensions.connect().await.unwrap();
         (extensions, daemon)
-    }
-
-    fn declaring(id: &str) -> String {
-        format!(
-            r#"{{"id":"{id}","name":"{id}","actions":[
-                {{"id":"{id}.add","surface":"space","placement":"menu","on":"always","label":"Add"}},
-                {{"id":"{id}.row","surface":"row","placement":"menu","on":"always","label":"Row"}}]}}"#
-        )
-    }
-
-    #[tokio::test]
-    async fn only_enabled_extensions_offer_their_space_items() {
-        let daemon = FakeDaemon::shared();
-        let contributions = format!(
-            r#"{{"extensions":[{},{}]}}"#,
-            declaring("git"),
-            declaring("dw")
-        );
-        daemon.ok("GET", "/v1/extensions/contributions", &contributions);
-        daemon.ok("GET", "/v1/extensions", RECORDS);
-        daemon.ok("GET", "/v1/permissions", "[]");
-        daemon.ok("GET", "/v1/settings", "[]");
-        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let extensions = HostExtensions::new(Client::new(transport, HostId::new("local").unwrap()));
-        assert_eq!(extensions.space_items(), []);
-        extensions.connect().await.unwrap();
-        let shown: Vec<(String, String)> = extensions
-            .space_items()
-            .into_iter()
-            .map(|item| (item.action.id, item.action.extension_name))
-            .collect();
-        assert_eq!(shown, [("git.add".to_owned(), "git".to_owned())]);
     }
 
     fn row(
