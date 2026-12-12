@@ -13,9 +13,6 @@ type Observer interface {
 		worktreePath string,
 		filePath string,
 	) error
-	Diagnostics(
-		cwd string,
-	) []domlsp.Diagnostic
 	Status(
 		cwd string,
 		filePath string,
