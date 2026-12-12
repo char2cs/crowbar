@@ -8,9 +8,9 @@ mod values;
 
 pub use catalog::{
     AGENT_RECORDS, DESCRIPTOR_RECORDS, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING,
-    DEVICE_RECORDS, EXTENSION_RECORDS, ExtensionSection, ExtensionSpec, HOST_RECORDS,
-    KEYBINDING_OVERRIDES, KEYBINDING_PRESET, SESSION_RECORDS, SettingKind, SettingSpec,
-    default_schema, preset_overrides, schema_with_extensions,
+    DEVICE_RECORDS, EXTENSION_RECORDS, EXTENSION_SAFE_MODE, ExtensionSection, ExtensionSpec,
+    HOST_RECORDS, KEYBINDING_OVERRIDES, KEYBINDING_PRESET, SESSION_RECORDS, SettingKind,
+    SettingSpec, default_schema, preset_overrides, schema_with_extensions,
 };
 pub use keys::Capture;
 pub use keys::ChordSource;
@@ -21,11 +21,11 @@ pub use records::{
     FlagLook, Line, Record, RecordAction, RecordBackend, RecordCommand, RecordFlag, Records, Tone,
 };
 pub use schema::{Action, Block, ButtonFace, ButtonSpec};
-pub use schema::{ChoiceSource, Confirm, Control, ControlWidth};
 pub use schema::{
-    EmptyNotice, Heading, Issue, LabelStyle, ListBlock, Nudge, NumberRange, Page, PageGroup,
-    PageId, Row, Schema, Section, Validator, WebviewSection,
+    BannerBlock, EmptyNotice, Heading, Issue, LabelStyle, ListBlock, Nudge, NumberRange, Page,
+    PageGroup, PageId, Row, Schema, Section, Validator, WebviewSection,
 };
+pub use schema::{ChoiceSource, Confirm, Control, ControlWidth};
 pub use state::Effect;
 pub use state::{Prompt, RailMove, State};
 pub use values::{

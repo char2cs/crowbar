@@ -2,12 +2,14 @@ use gpui::{AnyElement, App, InteractiveElement as _, IntoElement, Window};
 use settings::Block;
 
 use crate::frame::Frame;
+use crate::screen::pages::banner_block::banner_block;
 use crate::screen::pages::button_block::button_block;
 use crate::screen::pages::empty_block::empty_block;
 use crate::screen::pages::records::list_view;
 use crate::screen::pages::section_view::section_view;
 use crate::screen::pages::shortcuts::shortcuts_view;
 use crate::screen::pages::title_block::page_note;
+use crate::screen::pages::webview_block::webview_block;
 
 pub(crate) fn block_view(
     frame: &Frame<'_>,
@@ -27,7 +29,8 @@ pub(crate) fn block_view(
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
         Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
         Block::Empty(notice) => Some(empty_block(notice, frame.width, cx).into_any_element()),
-        Block::Webview(_) => None,
+        Block::Banner(banner) => banner_block(frame, banner, cx).map(IntoElement::into_any_element),
+        Block::Webview(section) => Some(webview_block(frame, section, cx).into_any_element()),
     }
 }
 
@@ -46,20 +49,23 @@ mod tests {
             .count()
     }
 
+    fn list_flags(view: &crate::settings_view::SettingsView) -> Option<Vec<bool>> {
+        let page = view.state.page()?;
+        let flags = page.blocks().iter();
+        Some(
+            flags
+                .map(|block| matches!(block, settings::Block::List(_)))
+                .collect(),
+        )
+    }
+
     #[gpui::test]
     fn the_extensions_page_lists_the_extensions_under_its_heading(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "extensions");
         assert!(cx.debug_bounds("page-heading").is_some());
         assert!(cx.debug_bounds("page-empty").is_none());
-        let kinds = inspect(&harness, cx, |view| {
-            view.state.page().map(|page| {
-                page.blocks()
-                    .iter()
-                    .map(|block| matches!(block, settings::Block::List(_)))
-                    .collect::<Vec<_>>()
-            })
-        });
-        assert_eq!(kinds, Some(vec![false, true]));
+        let kinds = inspect(&harness, cx, list_flags);
+        assert_eq!(kinds, Some(vec![false, false, true]));
     }
 
     #[gpui::test]

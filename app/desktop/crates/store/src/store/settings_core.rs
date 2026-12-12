@@ -1,6 +1,7 @@
 mod agents;
 mod devices;
 mod engine_target;
+mod extension_sources;
 pub(crate) mod json_file;
 mod lists;
 mod live_records;
@@ -24,6 +25,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use settings::{Change, Error, Key, Snapshot, Value, Values};
 use tokio::runtime::Handle;
 
+use crate::extensions::HostExtensionSet;
 use crate::live::ChangeSignal;
 use crate::live::Hub;
 use crate::live::Provider;
@@ -66,6 +68,7 @@ pub(crate) struct SettingsCore {
     fonts: SystemFonts,
     pub(crate) outcome: OutcomeSink,
     pub(crate) roster: Arc<Roster>,
+    pub(crate) extensions: Arc<HostExtensionSet>,
 }
 
 impl std::fmt::Debug for SettingsCore {
@@ -88,6 +91,7 @@ impl SettingsCore {
         let values = wiring.file.load()?;
         let writer = SettingsWriter::start(wiring.file, Arc::clone(&wiring.outcome))
             .map_err(crate::error::Error::Writer)?;
+        let extensions = Arc::clone(&wiring.desk.extensions);
         let roster = Roster::new(
             (wiring.fleet, wiring.desk),
             (Arc::clone(&wiring.outcome), Arc::clone(&wiring.signal)),
@@ -106,6 +110,7 @@ impl SettingsCore {
             fonts: wiring.fonts,
             outcome: wiring.outcome,
             roster,
+            extensions,
         });
         core.follow_engine_hosts();
         core.refresh();

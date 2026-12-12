@@ -1,0 +1,76 @@
+use gpui::{
+    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, div,
+};
+use settings::{BannerBlock, Records};
+use ui::{ScaledText, Surface, Theme};
+
+use crate::frame::Frame;
+use crate::frame::spacing;
+
+pub(super) fn banner_block(
+    frame: &Frame<'_>,
+    banner: &BannerBlock,
+    cx: &App,
+) -> Option<impl IntoElement + use<>> {
+    let Records::Ready(notices) = frame.records.records(banner.source()) else {
+        return None;
+    };
+    let notice = notices.into_iter().next()?;
+    let theme = Theme::of(cx);
+    let palette = theme.palette(Surface::Window);
+    let selector = format!("banner-{}", banner.source());
+    let lines = notice
+        .lines()
+        .iter()
+        .map(|line| div().child(line.text().to_owned()));
+    Some(
+        div()
+            .debug_selector(move || selector)
+            .flex()
+            .flex_col()
+            .gap(spacing::HAIRLINE)
+            .p(spacing::COMFORTABLE)
+            .rounded_md()
+            .border_1()
+            .border_color(palette.warning())
+            .font_family(theme.ui_family())
+            .text_size(ScaledText::Sm.size(theme))
+            .text_color(palette.foreground())
+            .child(
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(notice.title().to_owned()),
+            )
+            .children(lines),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use settings::{EXTENSION_RECORDS, EXTENSION_SAFE_MODE, Line, Record};
+
+    use crate::screen::pages::records::test_support::open_with_lists;
+
+    #[gpui::test]
+    fn the_overview_shows_the_safe_mode_banner_only_while_the_list_has_a_notice(
+        cx: &mut TestAppContext
+    ) {
+        let blamed = Record::new("safe-mode", "Safe mode").line(Line::plain("Blamed: dw"));
+        let (_view, cx) = open_with_lists(
+            cx,
+            "extensions",
+            vec![
+                (EXTENSION_RECORDS, vec![]),
+                (EXTENSION_SAFE_MODE, vec![blamed]),
+            ],
+        );
+        assert!(cx.debug_bounds("banner-extensions-safe-mode").is_some());
+        let (_view, cx) = open_with_lists(
+            cx,
+            "extensions",
+            vec![(EXTENSION_RECORDS, vec![]), (EXTENSION_SAFE_MODE, vec![])],
+        );
+        assert!(cx.debug_bounds("banner-extensions-safe-mode").is_none());
+    }
+}

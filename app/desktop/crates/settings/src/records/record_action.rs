@@ -7,6 +7,7 @@ pub struct RecordAction {
     pub(crate) icon: String,
     pub(crate) tooltip: String,
     pub(crate) confirm: Option<Confirm>,
+    pub(crate) disabled: bool,
 }
 
 impl RecordAction {
@@ -36,6 +37,7 @@ impl RecordAction {
             icon: icon.into(),
             tooltip: tooltip.into(),
             confirm: None,
+            disabled: false,
         }
     }
 
@@ -46,6 +48,17 @@ impl RecordAction {
     ) -> Self {
         self.label = Some(label.into());
         self
+    }
+
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+
+    #[must_use]
+    pub fn is_disabled(&self) -> bool {
+        self.disabled
     }
 
     #[must_use]
@@ -74,6 +87,8 @@ mod tests {
             .confirm(Confirm::new("Kill?", "Ends it.", "Kill"));
         assert_eq!(action.label.as_deref(), Some("Kill"));
         assert!(action.confirm.is_some());
+        assert!(!action.is_disabled());
+        assert!(action.clone().disabled().is_disabled());
         assert_eq!(
             (action.id.as_str(), action.icon.as_str()),
             ("kill", "skull")
