@@ -107,6 +107,7 @@ impl ShellView {
         self.report_hover(hover, cx);
         self.follow_pages((focused, opens), cx);
         self.fit_new_thread(&heights, cx);
+        self.fit_pane_modal(&heights, cx);
         self.serve_page_commands(commands, cx);
         self.open_dropped(dropped, cx);
         if dirty_changed {

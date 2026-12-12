@@ -67,6 +67,15 @@ impl ShellView {
             || self.backend.crash.is_some()
     }
 
+    pub(crate) fn dismiss_modal(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.dismiss_new_thread(window, cx);
+        self.dismiss_pane_modal(window, cx);
+    }
+
     pub(crate) fn dismiss_new_thread(
         &mut self,
         window: &mut Window,
@@ -120,13 +129,13 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        if self.new_thread.is_none() {
+        if self.new_thread.is_none() && self.pane_modal.is_none() {
             return false;
         }
         match command {
-            ShellCommand::CloseTab => self.dismiss_new_thread(window, cx),
+            ShellCommand::CloseTab => self.dismiss_modal(window, cx),
             ShellCommand::NewChat | ShellCommand::NewChatTerminal => {
-                self.dismiss_new_thread(window, cx);
+                self.dismiss_modal(window, cx);
                 return false;
             },
             ShellCommand::NewTab
@@ -154,14 +163,18 @@ impl ShellView {
     ) -> bool {
         let dismisses =
             ShellCommand::parse(command.as_str()) == Some(ShellCommand::DismissNewThread);
-        !dismisses || self.new_thread_pane(cx) == Some(sender)
+        let own =
+            self.new_thread_pane(cx) == Some(sender) || self.pane_modal_pane(cx) == Some(sender);
+        !dismisses || own
     }
 
     pub(crate) fn spared_pane(
         &self,
         cx: &App,
     ) -> Option<PaneId> {
-        let pane = self.new_thread_pane(cx)?;
+        let pane = self
+            .new_thread_pane(cx)
+            .or_else(|| self.pane_modal_pane(cx))?;
         (!self.other_modal_open(cx)).then(|| pane.clone())
     }
 }

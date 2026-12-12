@@ -5,6 +5,7 @@ mod ide_menu;
 mod new_thread;
 mod new_thread_card;
 mod pane_commands;
+mod pane_modal_card;
 mod project_slot;
 mod renaming;
 mod reveal_target;

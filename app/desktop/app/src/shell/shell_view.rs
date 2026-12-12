@@ -51,6 +51,7 @@ use crate::panes::tracking::open_chats;
 use crate::shell::dialogs::file_prompt;
 use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
+use crate::shell::dialogs::pane_modal::PaneModal;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::shell_view::assembly::children::build_children;
 use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
@@ -74,6 +75,7 @@ pub(crate) struct ShellView {
     file_prompt: Option<Entity<file_prompt::FilePrompt>>,
     name_prompt: Option<(protocol::PaneId, Entity<name_prompt::NamePrompt>)>,
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
+    pane_modal: Option<(Entity<PaneModal>, Subscription)>,
     pairing: Option<Entity<pairing::View>>,
     device_offer: Option<Entity<pairing::OfferView>>,
     first_run: FirstRunState,
@@ -160,6 +162,7 @@ impl ShellView {
         let shown = |open: bool| open.then(Vec::new);
         let fields = [
             ("new-thread", shown(self.new_thread.is_some())),
+            ("pane-modal", shown(self.pane_modal.is_some())),
             (
                 "branch-import",
                 self.branch_import
@@ -242,6 +245,7 @@ impl ShellView {
             file_prompt: None,
             name_prompt: None,
             new_thread: None,
+            pane_modal: None,
             pairing: None,
             device_offer: None,
             first_run: FirstRunState::default(),
@@ -292,7 +296,7 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> bool {
-        self.new_thread.is_some() || self.other_modal_open(cx)
+        self.new_thread.is_some() || self.pane_modal.is_some() || self.other_modal_open(cx)
     }
 
     fn floating(
@@ -340,6 +344,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.drop_stale_new_thread(cx);
+        self.follow_pane_modal_title(cx);
         self.pane_area.composer = self.seat_composer();
         self.follow_focused_space(cx);
         let layout = self.state.layout();
