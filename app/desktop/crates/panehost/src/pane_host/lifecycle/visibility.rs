@@ -12,6 +12,7 @@ use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::picture::freeze::Freeze;
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::reconcile::LayoutSnapshot;
+use crate::pane_host::sidebar_panel::instance_of;
 use crate::slot::HostEvent;
 
 impl PaneHost {
@@ -23,7 +24,7 @@ impl PaneHost {
         let gone: Vec<PaneId> = self
             .panes
             .keys()
-            .filter(|id| snapshot.layout.pane(id).is_none())
+            .filter(|id| instance_of(&self.panels, snapshot.layout, id).is_none())
             .cloned()
             .collect();
         for pane in gone {
@@ -38,7 +39,7 @@ impl PaneHost {
         snapshot: &LayoutSnapshot<'_>,
         id: &PaneId,
     ) {
-        let Some(instance) = snapshot.layout.pane(id) else {
+        let Some(instance) = instance_of(&self.panels, snapshot.layout, id) else {
             return;
         };
         let kind = snapshot
@@ -161,7 +162,7 @@ impl PaneHost {
         let Some(runtime) = runtime.filter(|runtime| runtime.is_mounted()) else {
             return Ok(());
         };
-        let frame = runtime.lifecycle_frame(pane, event, layout.pane(pane));
+        let frame = runtime.lifecycle_frame(pane, event, instance_of(&self.panels, layout, pane));
         self.send(pane, &frame)
     }
 

@@ -1,11 +1,10 @@
 use sidebar::Mode;
 
-use crate::panes::kinds::core_panes::{CHAT, EDITOR, REVIEW};
+use crate::panes::kinds::core_panes::{CHAT, EDITOR};
 
 pub(crate) fn surface_of(type_id: &str) -> Option<Mode> {
     match type_id {
         EDITOR => Some(Mode::Files),
-        REVIEW => Some(Mode::Changes),
         CHAT => Some(Mode::Chats),
         _ => None,
     }
@@ -14,13 +13,13 @@ pub(crate) fn surface_of(type_id: &str) -> Option<Mode> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, TERMINAL};
+    use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, REVIEW, TERMINAL};
 
     #[test]
     fn each_pane_type_names_the_surface_it_belongs_to() {
         const CASES: [(&str, Option<Mode>); 7] = [
             (EDITOR, Some(Mode::Files)),
-            (REVIEW, Some(Mode::Changes)),
+            (REVIEW, None),
             (CHAT, Some(Mode::Chats)),
             (TERMINAL, None),
             (BROWSER, None),

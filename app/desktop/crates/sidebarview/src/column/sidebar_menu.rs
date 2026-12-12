@@ -258,7 +258,7 @@ mod tests {
         mode: Mode,
     ) -> Vec<String> {
         popped.borrow_mut().clear();
-        let data = DemoShell::reference().with_focus(Focus::Repository);
+        let data = with_changes_panel(DemoShell::reference().with_focus(Focus::Repository));
         let (_, sidebar, cx) = open(cx, data);
         sidebar.update(cx, |this, cx| this.set_mode(mode, cx));
         cx.run_until_parked();
@@ -270,9 +270,9 @@ mod tests {
     #[gpui::test]
     fn a_file_row_right_click_opens_only_the_file_menu(cx: &mut TestAppContext) {
         let popped = answer_menus_with(cx, None);
-        let cases: [(Mode, &[&str]); 2] = [(Mode::Files, &["New File"]), (Mode::Changes, &[])];
+        let cases: [(Mode, &[&str]); 2] = [(Mode::Files, &["New File"]), (changes_mode(), &[])];
         for (mode, menus) in cases {
-            assert_eq!(files(&popped, &mut *cx, mode), menus, "{mode:?}");
+            assert_eq!(files(&popped, &mut *cx, mode.clone()), menus, "{mode:?}");
         }
     }
 }

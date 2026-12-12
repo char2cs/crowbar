@@ -7,7 +7,7 @@ use crate::live::State;
 use crate::live::WorkspaceRecord;
 use crate::slots::SlotStore;
 
-fn host_of_followed(state: &State) -> Option<&HostSlot> {
+pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
     let chat = state.panels.chat.as_deref()?;
     state
         .hosts

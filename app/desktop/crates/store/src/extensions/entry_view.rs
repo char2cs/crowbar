@@ -5,6 +5,7 @@ use crate::extensions::action_decl::ActionDecl;
 use crate::extensions::command_decl::CommandDecl;
 use crate::extensions::ide_tab::IdeTab;
 use crate::extensions::modal_decl::ModalDecl;
+use crate::extensions::sidebar_decl::SidebarDecl;
 use crate::extensions::view_decl::ViewDecl;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -27,6 +28,8 @@ pub struct EntryView {
     pub actions: Vec<ActionDecl>,
     #[serde(default)]
     pub slots: Vec<String>,
+    #[serde(default)]
+    pub sidebars: Vec<SidebarDecl>,
 }
 
 impl EntryView {
@@ -61,7 +64,8 @@ mod tests {
         "modals":[{"id":"m","title":"M","entry":"ui/m.html","size":"md","params":["thread"]}],
         "commands":[{"id":"git.openReview","title":"Open review","opens":{"ideTab":"review","newThread":{"mode":"chat"}}}],
         "actions":[{"id":"a","surface":"row","hold":true,"input":{"directory":{"title":"T","submit":"Go"}},"confirm":{"title":"Sure?","destructive":true}}],
-        "slots":["row.subtitle"]
+        "slots":["row.subtitle"],
+        "sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]
     }"#;
 
     #[test]
@@ -114,8 +118,28 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_decodes_its_sidebar_panels() {
+        let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
+        let sidebar = entry.sidebars.first().unwrap();
+        assert_eq!(
+            (
+                sidebar.id.as_str(),
+                sidebar.title.as_str(),
+                sidebar.icon.as_str(),
+                sidebar.entry.as_str()
+            ),
+            ("changes", "Changes", "git-branch", "ui/changes.html")
+        );
+    }
+
+    #[test]
     fn an_entry_with_only_an_id_decodes_empty() {
         let entry: EntryView = serde_json::from_str(r#"{"id":"x"}"#).unwrap();
-        assert!(entry.ide_tabs.is_empty() && entry.actions.is_empty() && entry.name.is_empty());
+        assert!(
+            entry.ide_tabs.is_empty()
+                && entry.sidebars.is_empty()
+                && entry.actions.is_empty()
+                && entry.name.is_empty()
+        );
     }
 }

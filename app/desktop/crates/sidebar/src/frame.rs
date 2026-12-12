@@ -1,4 +1,5 @@
 mod dock_side;
+mod extension_panel;
 mod metrics;
 mod mode;
 mod panel;
@@ -9,6 +10,7 @@ mod separator;
 mod visibility;
 
 pub use dock_side::DockSide;
+pub use extension_panel::ExtensionPanel;
 pub(crate) use metrics::REMOVAL_DRAIN_SECONDS;
 pub use mode::Mode;
 pub use panel::Panel;

@@ -69,7 +69,7 @@ impl Sidebar {
         &mut self,
         side: DockSide,
     ) -> OverviewStance {
-        let chats = self.mode.shown(self.data.focus()) == Mode::Chats;
+        let chats = self.shown_mode() == Mode::Chats;
         let busy = self.space.is_some() || self.drag.lifted.is_some();
         let pullable = chats && !busy && self.is_tree_at_top();
         if pullable {
