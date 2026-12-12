@@ -14,10 +14,16 @@ pub struct DeclaredItems {
 impl DeclaredItems {
     pub fn declare(
         &self,
-        owner: Owner,
-        ids: impl IntoIterator<Item = String>,
+        host: &HostId,
+        items: impl IntoIterator<Item = (ExtensionId, Vec<String>)>,
     ) {
-        self.lock().insert(owner, ids.into_iter().collect());
+        let mut held = self.lock();
+        held.retain(|(owner, _), _| owner != host);
+        held.extend(
+            items
+                .into_iter()
+                .map(|(extension, ids)| ((host.clone(), extension), ids.into_iter().collect())),
+        );
     }
 
     #[must_use]
@@ -48,10 +54,21 @@ mod tests {
         )
     }
 
+    fn declared(
+        extension: &str,
+        ids: &[&str],
+    ) -> (ExtensionId, Vec<String>) {
+        (
+            ExtensionId::new(extension).unwrap(),
+            ids.iter().map(|id| (*id).to_owned()).collect(),
+        )
+    }
+
     #[test]
     fn an_item_is_declared_only_for_the_host_and_extension_that_declared_it() {
         let items = DeclaredItems::default();
-        items.declare(owner("local", "git"), ["git.lock".to_owned()]);
+        let local = HostId::new("local").unwrap();
+        items.declare(&local, [declared("git", &["git.lock"])]);
         let cases = [
             (owner("local", "git"), "git.lock", true),
             (owner("local", "git"), "git.unlock", false),
@@ -64,15 +81,21 @@ mod tests {
     }
 
     #[test]
-    fn declaring_again_replaces_the_earlier_ids_and_clones_share_them() {
+    fn declaring_a_host_again_replaces_all_its_earlier_extensions_and_leaves_other_hosts() {
         let items = DeclaredItems::default();
         let copy = items.clone();
-        items.declare(owner("local", "git"), ["a".to_owned()]);
-        copy.declare(owner("local", "git"), ["b".to_owned()]);
-        let who = owner("local", "git");
-        assert_eq!(
-            (items.declares(&who, "a"), items.declares(&who, "b")),
-            (false, true)
-        );
+        let (local, lab) = (HostId::new("local").unwrap(), HostId::new("lab").unwrap());
+        items.declare(&local, [declared("git", &["a"]), declared("draw", &["x"])]);
+        items.declare(&lab, [declared("git", &["a"])]);
+        copy.declare(&local, [declared("git", &["b"])]);
+        let cases = [
+            (owner("local", "git"), "a", false),
+            (owner("local", "git"), "b", true),
+            (owner("local", "draw"), "x", false),
+            (owner("lab", "git"), "a", true),
+        ];
+        for (who, id, expected) in cases {
+            assert_eq!(items.declares(&who, id), expected, "{who:?} {id}");
+        }
     }
 }

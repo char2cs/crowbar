@@ -98,11 +98,13 @@ mod tests {
         let git = PaneOrigin::Extension(ExtensionId::new("git").unwrap());
         origins.set(extension, page("p2", git));
         let menus = PaneMenus::default();
-        let owner = (
-            HostId::new("local").unwrap(),
-            ExtensionId::new("git").unwrap(),
+        menus.declared().declare(
+            &HostId::new("local").unwrap(),
+            [(
+                ExtensionId::new("git").unwrap(),
+                vec!["git.lock".to_owned()],
+            )],
         );
-        menus.declared().declare(owner, ["git.lock".to_owned()]);
         let bundles = PaneBundles {
             core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
             extensions: crate::test_support::no_extension_bundles(),

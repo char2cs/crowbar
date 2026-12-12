@@ -161,7 +161,7 @@ mod tests {
         serve(&daemon, CONTRIBUTIONS);
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let client = Client::new(transport, HostId::new("lab").unwrap());
-        let extensions = Arc::new(HostExtensions::new(client));
+        let extensions = Arc::new(HostExtensions::new(client, Arc::new(|_| ())));
         let dial = Arc::new(ScriptedDial::of(connections));
         let follower = Follower::new(Arc::clone(&extensions), dial);
         let following = follower.start().await.unwrap();

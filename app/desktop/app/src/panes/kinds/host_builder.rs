@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use panehost::{DirBundle, ExtensionBundles, PaneBundles, PaneHost, PaneProtocol, PaneTables};
+use panehost::{DirBundle, ExtensionBundles, PaneBundles, PaneHost, PaneProtocol};
 use protocol::HostId;
 use webview::HostConfig;
 
@@ -22,14 +22,14 @@ pub(crate) fn build_host(
     let HostInputs {
         transport,
         reports,
+        tables,
         digests,
     } = inputs;
-    let tables = PaneTables::default();
     let bundles = PaneBundles {
         core: Arc::new(DirBundle::new(
             options.resolve_panes_dir(std::env::current_exe().ok().as_deref(), is_file)?,
         )),
-        extensions: ExtensionBundles::new(Arc::new(digests.declaring(tables.menus.clone()))),
+        extensions: ExtensionBundles::new(Arc::new(digests)),
     };
     let protocol = PaneProtocol::new(SCHEME, Arc::clone(&transport), bundles, tables.clone());
     let webviews = webview::Host::native(HostConfig {
@@ -57,6 +57,7 @@ pub(crate) fn build_host(
 mod tests {
     use std::path::PathBuf;
 
+    use panehost::PaneTables;
     use protocol::DaemonTransport;
     use store::extensions::HostExtensionSet;
 
@@ -90,10 +91,17 @@ mod tests {
             .build()
             .unwrap();
         let set = HostExtensionSet::new(Arc::clone(&transport) as Arc<dyn DaemonTransport>);
+        let tables = PaneTables::default();
+        let digests = ExtensionDigests::new(
+            Arc::new(set),
+            runtime.handle().clone(),
+            tables.menus.clone(),
+        );
         let inputs = HostInputs {
             transport,
             reports: silent_reports(),
-            digests: ExtensionDigests::new(Arc::new(set), runtime.handle().clone()),
+            tables,
+            digests,
         };
         let error = build_host(&options(missing.clone()), inputs, |_| false).unwrap_err();
         let Error::PanesMissing(entry) = &error else {

@@ -6,14 +6,18 @@ use protocol::{DaemonTransport, HostId};
 
 use crate::error::Result;
 use crate::extensions::connected::Connected;
-use crate::extensions::host_extensions::HostExtensions;
+use crate::extensions::entry_view::EntryView;
+use crate::extensions::host_extensions::{Changed, HostExtensions};
 
-type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
+pub type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
+type Listener = Arc<dyn Fn(&HostId, &[EntryView]) + Send + Sync>;
+type Listeners = Arc<Mutex<Vec<Listener>>>;
 
 pub struct HostExtensionSet {
     transport: Arc<dyn DaemonTransport>,
     dials: Dials,
     hosts: Mutex<HashMap<HostId, Arc<Connected>>>,
+    listeners: Listeners,
 }
 
 impl std::fmt::Debug for HostExtensionSet {
@@ -38,7 +42,7 @@ impl HostExtensionSet {
         Self::with_dials(transport, dials)
     }
 
-    fn with_dials(
+    pub fn with_dials(
         transport: Arc<dyn DaemonTransport>,
         dials: Dials,
     ) -> Self {
@@ -46,7 +50,18 @@ impl HostExtensionSet {
             transport,
             dials,
             hosts: Mutex::default(),
+            listeners: Listeners::default(),
         }
+    }
+
+    pub fn on_contributions(
+        &self,
+        listener: impl Fn(&HostId, &[EntryView]) + Send + Sync + 'static,
+    ) {
+        self.listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(Arc::new(listener));
     }
 
     pub fn on(
@@ -62,10 +77,19 @@ impl HostExtensionSet {
     ) -> Arc<Connected> {
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
         let client = Client::new(Arc::clone(&self.transport), host.clone());
-        let instance = hosts
-            .entry(host.clone())
-            .or_insert_with(|| Arc::new(Connected::new(client, (self.dials)(host))));
+        let instance = hosts.entry(host.clone()).or_insert_with(|| {
+            let changed = self.changed(host);
+            Arc::new(Connected::new(client, (self.dials)(host), changed))
+        });
         Arc::clone(instance)
+    }
+
+    fn changed(
+        &self,
+        host: &HostId,
+    ) -> Changed {
+        let (listeners, host) = (Arc::clone(&self.listeners), host.clone());
+        Arc::new(move |entries| announce(&listeners, &host, entries))
     }
 
     pub fn forget(
@@ -87,21 +111,19 @@ impl HostExtensionSet {
         connected.connect_once().await?;
         Ok(digest_of(&connected.extensions, extension))
     }
+}
 
-    #[must_use]
-    pub fn menu_items(
-        &self,
-        host: &HostId,
-        extension: &str,
-    ) -> Vec<String> {
-        self.on(host)
-            .entries()
-            .into_iter()
-            .filter(|entry| entry.id == extension)
-            .flat_map(|entry| entry.actions)
-            .filter(|action| action.placement == "menu")
-            .map(|action| action.id)
-            .collect()
+fn announce(
+    listeners: &Listeners,
+    host: &HostId,
+    entries: &[EntryView],
+) {
+    let heard: Vec<Listener> = listeners
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    for listener in &heard {
+        listener(host, entries);
     }
 }
 
@@ -219,24 +241,36 @@ mod tests {
         assert!(!Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("box"))));
     }
 
-    #[tokio::test]
-    async fn only_the_menu_actions_of_the_asked_extension_are_menu_items() {
+    type Heard = Arc<Mutex<Vec<(String, Vec<Vec<String>>)>>>;
+
+    fn record(
+        sink: &Heard,
+        host: &HostId,
+        entries: &[EntryView],
+    ) {
+        let ids = entries.iter().map(EntryView::menu_item_ids).collect();
+        sink.lock().unwrap().push((host.to_string(), ids));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn listeners_hear_each_host_with_its_entries_on_connect_and_after_a_change() {
         let daemon = FakeDaemon::shared();
-        let (set, _peer) = set_over(&daemon);
-        let lab = host("lab");
-        set.ui_digest(&lab, "git").await.unwrap();
-        let cases = [
-            ("lab", "git", vec!["git.lock"]),
-            ("lab", "plain", vec![]),
-            ("lab", "absent", vec![]),
-            ("box", "git", vec![]),
-        ];
-        let found: Vec<_> = cases
-            .iter()
-            .map(|(on, extension, _)| set.menu_items(&host(on), extension))
-            .collect();
-        let expected: Vec<_> = cases.into_iter().map(|case| case.2).collect();
-        assert_eq!(found, expected);
+        let (set, peer) = set_over(&daemon);
+        let heard = Heard::default();
+        let sink = Arc::clone(&heard);
+        set.on_contributions(move |host, entries| record(&sink, host, entries));
+        set.ui_digest(&host("lab"), "git").await.unwrap();
+        serve(&daemon, REINSTALLED);
+        peer.frames.send(CHANGE.to_owned()).await.unwrap();
+        until_idle().await;
+        let heard = heard.lock().unwrap();
+        assert_eq!(
+            *heard,
+            vec![
+                ("lab".to_owned(), vec![vec!["git.lock".to_owned()], vec![]]),
+                ("lab".to_owned(), vec![vec![], vec![]]),
+            ]
+        );
     }
 
     #[tokio::test]
