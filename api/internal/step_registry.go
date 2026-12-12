@@ -1,7 +1,6 @@
 package internal
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
@@ -11,25 +10,35 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-func (b *builder) openRegistry(
-	context.Context,
-) error {
-	db := b.adapters.Store(adapter.Extension)
+func openRegistry(
+	_ env,
+	in layers,
+) (
+	out layers,
+	shut closer,
+	err error,
+) {
+	db := in.adapters.Store(adapter.Extension)
 	records, err := adapterextension.NewDocuments(db, "registry_records", func(r registry.Record) domain.ExtensionID { return r.ID })
 	if err != nil {
-		return fmt.Errorf("records: %w", err)
+		return layers{}, nil, fmt.Errorf("records: %w", err)
 	}
 	grants, err := adapterextension.NewDocuments(db, "registry_books", func(b registry.Book) domain.ExtensionID { return b.Extension })
 	if err != nil {
-		return fmt.Errorf("grants: %w", err)
+		return layers{}, nil, fmt.Errorf("grants: %w", err)
 	}
-	b.registry = registry.New(records, grants, b.bus)
-	return nil
+	in.registry = registry.New(records, grants, in.bus)
+	return in, nil, nil
 }
 
-func (b *builder) openToolset(
-	context.Context,
-) error {
-	b.toolset = toolset.New(registry.NewToolServers(b.registry))
-	return nil
+func openToolset(
+	_ env,
+	in layers,
+) (
+	out layers,
+	shut closer,
+	err error,
+) {
+	in.toolset = toolset.New(registry.NewToolServers(in.registry))
+	return in, nil, nil
 }

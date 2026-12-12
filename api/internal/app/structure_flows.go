@@ -10,7 +10,6 @@ type structureFlows struct {
 	creator  *structure.Creator
 	deleter  *structure.Delete
 	renamer  *structure.Renamer
-	retryer  *structure.Retryer
 	space    *structure.Space
 	due      *structure.Due
 	mover    *structure.Mover
@@ -30,7 +29,6 @@ func newStructure(
 	flows.creator = structure.NewCreator(repos.Folder, host)
 	flows.deleter = structure.NewDelete(repos.Folder, threads)
 	flows.renamer = structure.NewRenamer(repos.Folder, host)
-	flows.retryer = structure.NewRetryer(repos.Folder, repos.OperationReader, repos.Intents, repos.OperationSettle, host, agents.CreateRetries())
 	flows.space = structure.NewSpace(repos.OperationStart, repos.OperationSettle, repos.Intents, repos.Folder, threads,
 		extension.NewSpaceOwners(host), repos.SpaceRemover)
 	flows.mover = structure.NewMover(repos.Folder, repos.Folder, threads, repos.SpaceReader, host, threads)

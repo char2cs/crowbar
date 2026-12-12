@@ -29,7 +29,7 @@ func (c *Container) Run(
 	ctx context.Context,
 ) error {
 	if c.stack != nil {
-		c.serve(c.stack.builder.hooks.Serve)
+		c.serve(c.stack.layers.hooks.Serve)
 	}
 	select {
 	case <-ctx.Done():
@@ -41,7 +41,7 @@ func (c *Container) Run(
 		if c.stack == nil {
 			return httpErr
 		}
-		httpErr = errors.Join(httpErr, c.stack.builder.hooks.Shutdown(httpCtx))
+		httpErr = errors.Join(httpErr, c.stack.layers.hooks.Shutdown(httpCtx))
 
 		drainCtx, cancelDrain := context.WithTimeout(context.WithoutCancel(ctx), drainGrace)
 		defer cancelDrain()

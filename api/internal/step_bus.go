@@ -1,12 +1,27 @@
 package internal
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/app"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
+
+func openBus(
+	e env,
+	in layers,
+) (
+	out layers,
+	shut closer,
+	err error,
+) {
+	in.bus = buildBus(in.adapters, in.repos, e.clock)
+	events := in.bus
+	return in, func(context.Context) error { return events.Close() }, nil
+}
 
 func buildBus(
 	adapters *adapter.Container,

@@ -132,7 +132,7 @@ func serving(
 		server:    server,
 		listeners: listeners,
 		serveErr:  make(chan error, len(listeners)+1),
-		stack:     &stack{builder: &builder{hooks: hooks}},
+		stack:     &stack{layers: layers{hooks: hooks}},
 	}
 	for _, ln := range listeners {
 		c.serve(func() error { return server.Serve(ln) })

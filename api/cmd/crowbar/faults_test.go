@@ -18,10 +18,10 @@ func TestFaults_Arm(
 		request faultRequest
 		want    bool
 	}{
-		{name: "route and method", request: faultRequest{Op: "POST /v0/projects", Status: 500, Times: 1}, want: true},
-		{name: "no method", request: faultRequest{Op: "/v0/projects", Status: 500, Times: 1}},
-		{name: "no times", request: faultRequest{Op: "POST /v0/projects", Status: 500}},
-		{name: "success status", request: faultRequest{Op: "POST /v0/projects", Status: 200, Times: 1}},
+		{name: "route and method", request: faultRequest{Op: "POST /v1/spaces", Status: 500, Times: 1}, want: true},
+		{name: "no method", request: faultRequest{Op: "/v1/spaces", Status: 500, Times: 1}},
+		{name: "no times", request: faultRequest{Op: "POST /v1/spaces", Status: 500}},
+		{name: "success status", request: faultRequest{Op: "POST /v1/spaces", Status: 200, Times: 1}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -34,7 +34,7 @@ func TestFaults_Take(
 	t *testing.T,
 ) {
 	armed := &faults{}
-	assert.True(t, armed.arm(faultRequest{Op: "DELETE /v0/projects/{projectId}", Status: 502, Times: 1}))
+	assert.True(t, armed.arm(faultRequest{Op: "DELETE /v1/spaces/{spaceId}", Status: 502, Times: 1}))
 	tests := []struct {
 		name       string
 		method     string
@@ -42,9 +42,9 @@ func TestFaults_Take(
 		wantStatus int
 		wantHit    bool
 	}{
-		{name: "other route", method: http.MethodGet, path: "/v0/projects/p1"},
-		{name: "match", method: http.MethodDelete, path: "/v0/projects/p1", wantStatus: 502, wantHit: true},
-		{name: "spent", method: http.MethodDelete, path: "/v0/projects/p1"},
+		{name: "other route", method: http.MethodGet, path: "/v1/spaces/p1"},
+		{name: "match", method: http.MethodDelete, path: "/v1/spaces/p1", wantStatus: 502, wantHit: true},
+		{name: "spent", method: http.MethodDelete, path: "/v1/spaces/p1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -66,6 +66,6 @@ func TestFaults_Wrap(
 	})
 	handler := new(faults).wrap(next)
 	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v0/projects", http.NoBody))
+	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/spaces", http.NoBody))
 	assert.Equal(t, http.StatusAccepted, recorder.Code)
 }

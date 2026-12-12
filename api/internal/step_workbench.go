@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/engine"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
@@ -12,6 +14,25 @@ import (
 )
 
 const searchResultLimit = 1000
+
+func openWorkbench(
+	e env,
+	in layers,
+) (
+	out layers,
+	shut closer,
+	err error,
+) {
+	in.bench, err = buildWorkbench(in.adapters, in.bus, e.clock)
+	if err != nil {
+		return layers{}, nil, err
+	}
+	bench := in.bench
+	return in, func(ctx context.Context) error {
+		bench.Close(ctx)
+		return nil
+	}, nil
+}
 
 func buildWorkbench(
 	adapters *adapter.Container,

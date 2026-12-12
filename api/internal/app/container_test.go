@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -104,14 +105,16 @@ func assertWired(
 	path string,
 ) {
 	t.Helper()
-	switch value.Kind() {
-	case reflect.Pointer, reflect.Interface, reflect.Func, reflect.Map, reflect.Slice:
+	nilable := []reflect.Kind{reflect.Pointer, reflect.Interface, reflect.Func, reflect.Map, reflect.Slice}
+	if slices.Contains(nilable, value.Kind()) {
 		assert.False(t, value.IsNil(), path)
-	case reflect.Struct:
-		for i := range value.NumField() {
-			assertWired(t, value.Field(i), path+"."+value.Type().Field(i).Name)
-		}
-	default:
+		return
+	}
+	if value.Kind() != reflect.Struct {
+		return
+	}
+	for i := range value.NumField() {
+		assertWired(t, value.Field(i), path+"."+value.Type().Field(i).Name)
 	}
 }
 

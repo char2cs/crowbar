@@ -2,6 +2,7 @@ package internal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -15,82 +16,110 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func (b *builder) openAgent(
+var (
+	errNoAgentEvents    = errors.New("agents event store is not opened")
+	errNoAgentSnapshots = errors.New("agents snapshot store is not opened")
+)
+
+func openAgent(
 	ctx context.Context,
+	e env,
+	in layers,
 ) (
+	out layers,
+	shut closer,
 	err error,
 ) {
-	ports, err := b.agentPorts()
+	ports, err := agentPorts(e, in)
 	if err != nil {
-		return err
+		return layers{}, nil, err
 	}
-	b.agent, err = agent.New(ctx, ports)
-	return err
+	in.agent, err = agent.New(ctx, ports)
+	if err != nil {
+		return layers{}, nil, err
+	}
+	running := in.agent
+	return in, running.Shutdown, nil
 }
 
-func (b *builder) agentPorts() (
+func agentPorts(
+	e env,
+	in layers,
+) (
 	ports agent.Ports,
 	err error,
 ) {
-	db, err := b.adapters.Store(adapter.Agents).DB()
+	db, err := in.adapters.Store(adapter.Agents).DB()
 	if err != nil {
 		return ports, fmt.Errorf("agents database: %w", err)
 	}
-	ports = b.agentCore()
+	ports = agentCore(e, in)
 	ports.DB = db
-	ports.Events, _ = b.adapters.EventStore(adapter.Agents)
-	ports.Snapshots, _ = b.adapters.SnapshotStore(adapter.Agents)
-	if err = b.agentStores(&ports); err != nil {
+	events, ok := in.adapters.EventStore(adapter.Agents)
+	if !ok {
+		return ports, errNoAgentEvents
+	}
+	snapshots, ok := in.adapters.SnapshotStore(adapter.Agents)
+	if !ok {
+		return ports, errNoAgentSnapshots
+	}
+	ports.Events, ports.Snapshots = events, snapshots
+	if err = agentStores(in, &ports); err != nil {
 		return ports, err
 	}
-	b.agentFolders(&ports)
-	b.agentLedger(&ports)
+	agentFolders(in, &ports)
+	agentLedger(in, &ports)
 	return ports, nil
 }
 
-func (b *builder) agentCore() agent.Ports {
+func agentCore(
+	e env,
+	in layers,
+) agent.Ports {
 	texts := config.NewTexts(config.GetPrompts())
 	return agent.Ports{
-		Home:           b.home.Root(),
-		Emitter:        b.bus,
-		ThreadOffset:   b.bus,
-		FooterDeclarer: b.registry,
-		Operations:     b.repos.AgentOps,
-		Terminal:       b.bench.Terminal,
-		TerminalScreen: b.bench.Terminal,
+		Home:           e.home.Root(),
+		Emitter:        in.bus,
+		ThreadOffset:   in.bus,
+		FooterDeclarer: in.registry,
+		Operations:     in.repos.AgentOps,
+		Terminal:       in.bench.Terminal,
+		TerminalScreen: in.bench.Terminal,
 		Paths:          paths.NewThreadDirs(),
 		BinPath:        binpath.NewResolver(),
 		HookURL:        hookurl.NewReader(),
-		Servers:        b.toolset,
-		Blobs:          b.adapters.Blobs(),
-		BlobNaming:     b.adapters.Blobs(),
+		Servers:        in.toolset,
+		Blobs:          in.adapters.Blobs(),
+		BlobNaming:     in.adapters.Blobs(),
 		PromptTexts:    texts,
 		HandoffTexts:   texts,
 		HTTP:           &http.Client{},
-		DaemonHost:     b.address,
-		CrowbarBin:     b.crowbarBin,
-		AnswerAfter:    b.clock.After,
-		Now:            b.clock.Now,
+		DaemonHost:     e.address,
+		CrowbarBin:     e.crowbarBin,
+		AnswerAfter:    e.clock.After,
+		Now:            e.clock.Now,
 	}
 }
 
-func (b *builder) agentFolders(
+func agentFolders(
+	in layers,
 	ports *agent.Ports,
 ) {
-	repo := b.repos.Folder
+	repo := in.repos.Folder
 	placement := folder.NewAgentPlacement(repo)
 	ports.Placement = placement
 	ports.PlacementOwner = placement
 	ports.PlacementTree = folder.NewThreadTree(repo)
-	ports.PlacementFolders = folder.NewPlacementFolders(b.repos.SpaceReader)
+	ports.PlacementFolders = folder.NewPlacementFolders(in.repos.SpaceReader)
 	ports.ThreadFolders = folder.NewThreadFolders(repo)
 	ports.OwnedFolders = folder.NewOwnedFolders(repo)
 }
 
-func (b *builder) agentLedger(
+func agentLedger(
+	in layers,
 	ports *agent.Ports,
 ) {
-	ledger := b.adapters.Ledger()
+	ledger := in.adapters.Ledger()
 	ports.Ledger = ledger
 	ports.LedgerReader = ledger
 	ports.LedgerSweep = ledger
@@ -100,12 +129,13 @@ func (b *builder) agentLedger(
 	ports.LedgerFeed = ledger
 }
 
-func (b *builder) agentStores(
+func agentStores(
+	in layers,
 	ports *agent.Ports,
 ) (
 	err error,
 ) {
-	db := b.adapters.Store(adapter.Agents)
+	db := in.adapters.Store(adapter.Agents)
 	if ports.ProviderPreferences, err = openRows[domain.AgentProviderPreference](db); err != nil {
 		return err
 	}

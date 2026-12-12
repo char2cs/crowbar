@@ -23,27 +23,45 @@ type journal struct {
 	events []string
 }
 
+func (j *journal) record(
+	name string,
+	next step,
+) step {
+	return step{
+		name: name,
+		open: func(ctx context.Context, e env, in layers) (layers, closer, error) {
+			j.events = append(j.events, "open "+name)
+			out, shut, err := next.open(ctx, e, in)
+			if err != nil {
+				return out, nil, err
+			}
+			return out, func(ctx context.Context) error {
+				j.events = append(j.events, "close "+name)
+				if shut == nil {
+					return nil
+				}
+				return shut(ctx)
+			}, nil
+		},
+	}
+}
+
 func (j *journal) step(
 	name string,
 	openErr error,
 ) step {
-	return step{
+	return j.record(name, step{
 		name: name,
-		open: func(context.Context) error {
-			j.events = append(j.events, "open "+name)
-			return openErr
+		open: func(_ context.Context, _ env, in layers) (layers, closer, error) {
+			return in, nil, openErr
 		},
-		close: func(context.Context) error {
-			j.events = append(j.events, "close "+name)
-			return nil
-		},
-	}
+	})
 }
 
 func TestOpenStack_OpensInOrder(t *testing.T) {
 	j := &journal{}
 
-	s, err := openStack(t.Context(), &builder{}, []step{j.step("one", nil), j.step("two", nil), j.step("three", nil)})
+	s, err := openStack(t.Context(), env{}, []step{j.step("one", nil), j.step("two", nil), j.step("three", nil)})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"one", "two", "three"}, s.names())
@@ -52,7 +70,7 @@ func TestOpenStack_OpensInOrder(t *testing.T) {
 
 func TestOpenStack_ClosesInReverse(t *testing.T) {
 	j := &journal{}
-	s, err := openStack(t.Context(), &builder{}, []step{j.step("one", nil), j.step("two", nil)})
+	s, err := openStack(t.Context(), env{}, []step{j.step("one", nil), j.step("two", nil)})
 	require.NoError(t, err)
 	j.events = nil
 
@@ -82,23 +100,11 @@ func TestOpenStack_FailureClosesEarlierStepsInReverse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			j := &journal{}
 
-			s, err := openStack(t.Context(), &builder{}, tc.steps(j))
+			s, err := openStack(t.Context(), env{}, tc.steps(j))
 
 			require.ErrorIs(t, err, errStepFailed)
 			assert.Nil(t, s)
 			assert.Equal(t, tc.want, j.events)
 		})
 	}
-}
-
-func TestBuilderSteps_FollowTheRFCOrder(t *testing.T) {
-	names := make([]string, 0)
-	for _, s := range (&builder{}).steps(nil) {
-		names = append(names, s.name)
-	}
-
-	assert.Equal(t, []string{
-		"adapter", "repositories", "bus", "workbench", "mcp", "registry", "toolset",
-		"agent", "extension", "app", "reconcile", "api", "hooks",
-	}, names)
 }

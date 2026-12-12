@@ -76,12 +76,12 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 		body   string
 		want   int
 	}{
-		{name: "forwarded", method: http.MethodGet, path: "/v0/projects", want: http.StatusOK},
-		{name: "armed", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"GET /v0/projects/{id}","status":503,"times":2}`, want: http.StatusNoContent},
-		{name: "other route unaffected", method: http.MethodPost, path: "/v0/projects", want: http.StatusOK},
-		{name: "first failure", method: http.MethodGet, path: "/v0/projects/p1", want: http.StatusServiceUnavailable},
-		{name: "second failure", method: http.MethodGet, path: "/v0/projects/p2", want: http.StatusServiceUnavailable},
-		{name: "recovered", method: http.MethodGet, path: "/v0/projects/p3", want: http.StatusOK},
+		{name: "forwarded", method: http.MethodGet, path: "/v1/spaces", want: http.StatusOK},
+		{name: "armed", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"GET /v1/spaces/{id}","status":503,"times":2}`, want: http.StatusNoContent},
+		{name: "other route unaffected", method: http.MethodPost, path: "/v1/spaces", want: http.StatusOK},
+		{name: "first failure", method: http.MethodGet, path: "/v1/spaces/p1", want: http.StatusServiceUnavailable},
+		{name: "second failure", method: http.MethodGet, path: "/v1/spaces/p2", want: http.StatusServiceUnavailable},
+		{name: "recovered", method: http.MethodGet, path: "/v1/spaces/p3", want: http.StatusOK},
 		{name: "refused arm", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"nonsense","status":503,"times":1}`, want: http.StatusBadRequest},
 		{name: "arm needs post", method: http.MethodGet, path: "/testhooks/fault", want: http.StatusBadRequest},
 	}

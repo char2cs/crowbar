@@ -143,16 +143,15 @@ func (c *Container) boot(
 	if err != nil {
 		return fmt.Errorf("internal: executable: %w", err)
 	}
-	b := &builder{
+	s, err := openStack(ctx, env{
 		cfg: cfg, home: c.home, address: c.Address(), exposure: c.exposure, crowbarBin: crowbarBin,
-		clock: cfg.clock, logger: slog.Default(), perf: perf.New(),
-	}
-	s, err := openStack(ctx, b, b.steps(staticFS))
+		clock: cfg.clock, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS,
+	}, buildSteps())
 	if err != nil {
 		return err
 	}
 	c.stack = s
-	c.gate.Open(b.api.Handler())
+	c.gate.Open(s.layers.api.Handler())
 	return nil
 }
 
