@@ -16,8 +16,8 @@ const (
 	readyLineFormat = "crowbar: ready address=%s\n"
 	segidPath       = "/testhooks/segid"
 	chatQuery       = "chat"
-	versionPrefix   = "/v0/"
-	chatsSegment    = "/chats/"
+	versionPrefix   = "/v1/"
+	chatsSegment    = "/threads/"
 	segidField      = "segid"
 )
 

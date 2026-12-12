@@ -51,7 +51,7 @@ func healthStatus(
 	sock string,
 ) string {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://crowbar/v0/health", http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://crowbar/v1/health", http.NoBody)
 	require.NoError(t, err)
 	resp, err := testutil.UnixClient(t, sock).Do(req)
 	require.NoError(t, err)

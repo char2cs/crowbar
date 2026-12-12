@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 const deadline = 5 * time.Second
@@ -18,10 +18,10 @@ func newStreaming(
 	mutate func(*protocol.HTTPDriverConfig),
 ) (
 	*protocol.HTTPDriverClient,
-	*kit.FakeHTTP,
+	*testutil.FakeHTTP,
 ) {
 	t.Helper()
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.StreamAt("/events")
 	srv.Route("POST", "/start", 200, `{}`)
 	cfg := protocol.HTTPDriverConfig{

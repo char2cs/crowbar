@@ -9,53 +9,20 @@ import (
 	"net"
 	"net/http"
 	"slices"
-	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
-	crowbarapi "github.com/char2cs/crowbar/api/internal/api"
 	"github.com/char2cs/crowbar/api/internal/api/middleware"
-	v0 "github.com/char2cs/crowbar/api/internal/api/v0"
-	"github.com/char2cs/crowbar/api/internal/app"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/hookserver"
 	"github.com/char2cs/crowbar/api/internal/core/logring"
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/engine"
+	"github.com/char2cs/crowbar/api/internal/core/paths"
+	"github.com/char2cs/crowbar/api/internal/core/perf"
 )
-
-type Container struct {
-	home      home.Home
-	listeners []net.Listener
-	exposure  *exposure.Exposure
-	server    *http.Server
-	gate      *bootgate.Gate
-	serveErr  chan error
-	serving   sync.WaitGroup
-	session   *migrate.Session
-	stack     *stack
-}
-
-type stack struct {
-	engines *engine.Container
-	adapter *adapter.Container
-	app     *app.Container
-	api     *crowbarapi.Container
-	hooks   *hookserver.Server
-}
-
-type rootOpts struct {
-	homeDir    string
-	logs       logring.Ring
-	migrateLog *slog.Logger
-}
-
-type Option func(*rootOpts)
 
 func WithHomeDir(
 	dir string,
@@ -78,8 +45,11 @@ func New(
 	host string,
 	staticFS fs.FS,
 	options ...Option,
-) (*Container, error) {
-	cfg := rootOpts{}
+) (
+	c *Container,
+	err error,
+) {
+	cfg := rootOpts{clock: wallClock{}}
 	for _, o := range options {
 		o(&cfg)
 	}
@@ -95,7 +65,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("internal: gateway: %w", err)
 	}
-	c := &Container{home: h, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
+	c = &Container{home: h, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
 	report := &bootReport{}
 	c.gate = bootgate.New(metadata.GetVersion(), report.report, middleware.CORSHandler)
 	c.server = newHTTPServer(c.gate, idleConnTimeout)
@@ -148,16 +118,14 @@ func warnHaltedBoot(
 func besidesHalt(
 	err error,
 ) bool {
-	if _, ok := err.(*migrate.Halt); ok { //nolint:errorlint // the tree is walked node by node: a wrapped Halt is reached below
-		return false
-	}
 	if joined, ok := err.(interface{ Unwrap() []error }); ok {
 		return slices.ContainsFunc(joined.Unwrap(), besidesHalt)
 	}
 	if next := errors.Unwrap(err); next != nil {
 		return besidesHalt(next)
 	}
-	return true
+	var halt *migrate.Halt
+	return !errors.As(err, &halt)
 }
 
 func (c *Container) boot(
@@ -171,84 +139,20 @@ func (c *Container) boot(
 	if err := c.session.RunPreOpen(ctx, migrations.PreOpenImpls()); err != nil {
 		return fmt.Errorf("internal: migrate: %w", err)
 	}
-	s, err := openStack(ctx, c.home, cfg, c.Address(), c.exposure, c.session, staticFS)
+	crowbarBin, err := paths.SelfExecutable()
+	if err != nil {
+		return fmt.Errorf("internal: executable: %w", err)
+	}
+	s, err := openStack(ctx, env{
+		cfg: cfg, home: c.home, address: c.Address(), exposure: c.exposure, crowbarBin: crowbarBin,
+		clock: cfg.clock, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS,
+	}, buildSteps())
 	if err != nil {
 		return err
 	}
 	c.stack = s
-	c.gate.Open(s.api.Handler())
+	c.gate.Open(s.layers.api.Handler())
 	return nil
-}
-
-func openStack(
-	ctx context.Context,
-	h home.Home,
-	cfg rootOpts,
-	address string,
-	access v0.Access,
-	post migrate.PostOpenRunner,
-	staticFS fs.FS,
-) (*stack, error) {
-	s := &stack{}
-	if err := s.open(ctx, h, cfg, address, access, post, staticFS); err != nil {
-		//nolint:contextcheck // the Close methods take no ctx: a failed boot's teardown runs even after ctx is done.
-		return nil, errors.Join(err, s.close())
-	}
-	return s, nil
-}
-
-func (s *stack) open(
-	ctx context.Context,
-	h home.Home,
-	cfg rootOpts,
-	address string,
-	access v0.Access,
-	post migrate.PostOpenRunner,
-	staticFS fs.FS,
-) error {
-	var err error
-	s.engines, err = engine.New(ctx, engine.WithHomeDir(cfg.homeDir), engine.WithDaemonAddress(address))
-	if err != nil {
-		return fmt.Errorf("internal: engine: %w", err)
-	}
-	s.adapter, err = adapter.New(adapter.WithHomeDir(h.Root()))
-	if err != nil {
-		return fmt.Errorf("internal: adapter: %w", err)
-	}
-	s.app, err = app.New(ctx, s.engines, s.adapter, post, v0.EncodeEntity, v0.NewSidebar)
-	if err != nil {
-		return fmt.Errorf("internal: app: %w", err)
-	}
-	s.api, err = crowbarapi.NewV0(s.app, s.engines, staticFS, access, preAuthReadTimeout, v0.WithLogs(cfg.logs))
-	if err != nil {
-		return fmt.Errorf("internal: api: %w", err)
-	}
-
-	s.hooks, err = hookserver.Listen(ctx, s.api.Handler())
-	if err != nil {
-		return fmt.Errorf("internal: hooks: %w", err)
-	}
-	if err := hookserver.Publish(s.adapter.Home().Root(), s.hooks.URL()); err != nil {
-		return fmt.Errorf("internal: hooks: %w", err)
-	}
-	return nil
-}
-
-func (s *stack) close() error {
-	var errs []error
-	if s.hooks != nil {
-		errs = append(errs, s.hooks.Close())
-	}
-	if s.app != nil {
-		s.app.Close()
-	}
-	if s.engines != nil {
-		s.engines.Close()
-	}
-	if s.adapter != nil {
-		errs = append(errs, s.adapter.Close())
-	}
-	return errors.Join(errs...)
 }
 
 func addressOf(

@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func freshTickets(fake *kit.FakeWS) func(context.Context) (protocol.ConnectEndpoint, error) {
+func freshTickets(fake *testutil.FakeWS) func(context.Context) (protocol.ConnectEndpoint, error) {
 	return func(context.Context) (
 		protocol.ConnectEndpoint,
 		error,
@@ -23,7 +23,7 @@ func freshTickets(fake *kit.FakeWS) func(context.Context) (protocol.ConnectEndpo
 
 func dialFake(
 	t *testing.T,
-	fake *kit.FakeWS,
+	fake *testutil.FakeWS,
 ) (transport *protocol.WsconnTransport) {
 	t.Helper()
 	transport, err := protocol.DialWsconn(t.Context(), freshTickets(fake))
@@ -33,7 +33,7 @@ func dialFake(
 }
 
 func TestWsconnTransport_RoundTripThroughJSONRPC(t *testing.T) {
-	fake := kit.NewFakeWS(t, "proto")
+	fake := testutil.NewFakeWS(t, "proto")
 	rpc := protocol.NewJSONRPCTransport(dialFake(t, fake))
 	t.Cleanup(func() { _ = rpc.Close() })
 	type outcome struct {
@@ -62,7 +62,7 @@ func TestWsconnTransport_RoundTripThroughJSONRPC(t *testing.T) {
 }
 
 func TestWsconnTransport_FrameWithEmbeddedNewlineIsOneMessage(t *testing.T) {
-	fake := kit.NewFakeWS(t)
+	fake := testutil.NewFakeWS(t)
 	transport := dialFake(t, fake)
 	msg := []byte("{\"a\":\n1}")
 
@@ -76,7 +76,7 @@ func TestWsconnTransport_FrameWithEmbeddedNewlineIsOneMessage(t *testing.T) {
 }
 
 func TestWsconnTransport_DropFailsRecv(t *testing.T) {
-	fake := kit.NewFakeWS(t)
+	fake := testutil.NewFakeWS(t)
 	transport := dialFake(t, fake)
 	<-fake.Accepted
 	failed := make(chan error, 1)
@@ -91,7 +91,7 @@ func TestWsconnTransport_DropFailsRecv(t *testing.T) {
 }
 
 func TestWsconnTransport_CloseIsIdempotentAndEndsRecv(t *testing.T) {
-	fake := kit.NewFakeWS(t)
+	fake := testutil.NewFakeWS(t)
 	transport := dialFake(t, fake)
 	failed := make(chan error, 1)
 	go func() {

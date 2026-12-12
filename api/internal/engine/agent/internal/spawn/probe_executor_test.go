@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 type binPathStub map[string]string
@@ -94,7 +94,7 @@ func TestProbeExecutor_Command_LimitsStdout(t *testing.T) {
 }
 
 func TestProbeExecutor_Call(t *testing.T) {
-	ws := kit.NewFakeWS(t)
+	ws := testutil.NewFakeWS(t)
 	d := &descriptor.Descriptor{ID: "p"}
 	d.Runtime.API.Delivery = descriptor.APIDeliveryWebsocket
 	d.Runtime.API.StaticURL = ws.URL(ws.NewTicket())
@@ -143,7 +143,7 @@ func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T
 	assert.NotContains(t, got.Env, helperPayload+"=x")
 }
 
-func answerCalls(ws *kit.FakeWS) {
+func answerCalls(ws *testutil.FakeWS) {
 	for frame := range ws.Frames {
 		var req struct {
 			ID json.RawMessage `json:"id"`

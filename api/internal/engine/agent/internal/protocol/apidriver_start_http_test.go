@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func httpApidriverDescriptor() *descriptor.Descriptor {
@@ -33,7 +33,7 @@ func httpApidriverDescriptor() *descriptor.Descriptor {
 
 func startHTTPApidriver(
 	t *testing.T,
-	srv *kit.FakeHTTP,
+	srv *testutil.FakeHTTP,
 ) *protocol.ApidriverDriver {
 	t.Helper()
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)
@@ -56,7 +56,7 @@ func startHTTPApidriver(
 	return drv
 }
 
-func postedApidriverBodies(srv *kit.FakeHTTP) (bodies []string) {
+func postedApidriverBodies(srv *testutil.FakeHTTP) (bodies []string) {
 	for _, request := range srv.Requests() {
 		if request.Method == "POST" {
 			bodies = append(bodies, request.Path+" "+request.Body)
@@ -66,7 +66,7 @@ func postedApidriverBodies(srv *kit.FakeHTTP) (bodies []string) {
 }
 
 func TestStartApidriverHTTP_RunsTheDeclaredStepsAndDeliversStreamEvents(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	drv := startHTTPApidriver(t, srv)
 
 	out, err := drv.Dispatch(t.Context(), "prompt", map[string]string{"text": "hi"})
