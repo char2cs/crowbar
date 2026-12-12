@@ -64,15 +64,39 @@ func (t *Thread) pendingCwd(
 	if spec.Cwd != "" {
 		return spec.Cwd, nil
 	}
-	declared, err := t.deps.Footers.Declares(ctx, spec.Folder)
+	declared, err := t.ownerDeclaresFooter(ctx, spec)
 	if err != nil {
-		return "", fmt.Errorf("thread: create %s: footer: %w", spec.ID, err)
+		return "", err
 	}
 	bareTerminal := spec.Surface == SurfaceTerminal && spec.Prompt == ""
 	if declared && !bareTerminal {
 		return "", nil
 	}
 	return t.placedCwd(ctx, spec)
+}
+
+func (t *Thread) ownerDeclaresFooter(
+	ctx context.Context,
+	spec CreateSpec,
+) (
+	bool,
+	error,
+) {
+	if spec.Folder == "" {
+		return false, nil
+	}
+	owner, err := t.deps.Owners.Owner(ctx, spec.Folder)
+	if err != nil {
+		return false, fmt.Errorf("thread: create %s: folder owner: %w", spec.ID, err)
+	}
+	if owner == "" {
+		return false, nil
+	}
+	declared, err := t.deps.Footers.DeclaresFooter(ctx, domain.ExtensionID(owner))
+	if err != nil {
+		return false, fmt.Errorf("thread: create %s: footer: %w", spec.ID, err)
+	}
+	return declared, nil
 }
 
 func (t *Thread) placedCwd(
@@ -126,7 +150,7 @@ func (t *Thread) insert(
 		return Record{}, fmt.Errorf("thread: create %s: %q: %w", spec.ID, spec.Surface, ErrUnknownSurface)
 	}
 	placement := folder.Placement{Folder: spec.Folder, ParentThread: domain.ThreadID(spec.ParentThread)}
-	if err := t.deps.Placement.Place(ctx, domain.ThreadID(spec.ID), placement); err != nil {
+	if err := t.deps.Placement.Place(ctx, spec.SpaceID, domain.ThreadID(spec.ID), placement); err != nil {
 		return Record{}, fmt.Errorf("thread: create %s: place: %w", spec.ID, err)
 	}
 	record, err := t.deps.Records.Apply(ctx, RecordCreate{

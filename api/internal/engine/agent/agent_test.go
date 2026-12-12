@@ -67,10 +67,12 @@ type fakePlacement struct {
 	mu     sync.Mutex
 	placed []placed
 	paths  map[string]string
+	owners map[string]string
 }
 
 func (p *fakePlacement) Place(
 	_ context.Context,
+	_ string,
 	id domain.ThreadID,
 	placement folder.Placement,
 ) error {
@@ -98,6 +100,16 @@ func (p *fakePlacement) State(
 	error,
 ) {
 	return folder.Ready(), nil
+}
+
+func (p *fakePlacement) Owner(
+	_ context.Context,
+	folderID string,
+) (
+	string,
+	error,
+) {
+	return p.owners[folderID], nil
 }
 
 type fakeLedger struct {
@@ -237,17 +249,19 @@ func (l *fakeLedger) Watch(
 	return l.states[id].Clone(), make(chan struct{}), nil
 }
 
-type fakeFolders map[string]bool
+type fakeFooters map[domain.ExtensionID]bool
 
-func (f fakeFolders) Declares(
+func (f fakeFooters) DeclaresFooter(
 	_ context.Context,
-	folderID string,
+	extension domain.ExtensionID,
 ) (
 	bool,
 	error,
 ) {
-	return f[folderID], nil
+	return f[extension], nil
 }
+
+type fakeFolders struct{}
 
 func (fakeFolders) Root(
 	context.Context,
@@ -374,6 +388,7 @@ func newWorld(
 		Snapshots:           snapshots,
 		Emitter:             outbox{},
 		Placement:           w.placement,
+		PlacementOwner:      w.placement,
 		Ledger:              w.ledger,
 		LedgerReader:        w.ledger,
 		LedgerSweep:         fakeLedgerSweep{},
@@ -385,6 +400,7 @@ func newWorld(
 		Operations:          w.operations,
 		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
+		FooterDeclarer:      fakeFooters{},
 		PlacementTree:       w.subtrees,
 		TerminalScreen:      fakeScreen{state: model.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
 		Paths:               fakePaths{},

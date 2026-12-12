@@ -10,6 +10,7 @@ type CreateDeps struct {
 	Records     *RecordStore
 	Running     *LiveRunning
 	Placement   port.Placement
+	Owners      port.PlacementOwner
 	Ledger      port.Ledger
 	Footers     CreateFooters
 	Roots       CreateRoots

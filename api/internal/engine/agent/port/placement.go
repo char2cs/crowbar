@@ -10,6 +10,7 @@ import (
 type Placement interface {
 	Place(
 		ctx context.Context,
+		space string,
 		thread domain.ThreadID,
 		placement folder.Placement,
 	) error

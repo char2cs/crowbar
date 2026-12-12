@@ -11,7 +11,7 @@ import (
 
 func TestThreadsMint_StartsReadyWithCwdFromPlacement(t *testing.T) {
 	w := newWorld(t)
-	w.footers[folderKey] = true
+	w.footers[ownerID] = true
 	spec := w.spec(threadID)
 	spec.Prompt = ""
 

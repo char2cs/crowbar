@@ -12,8 +12,9 @@ func newThread(
 		Records:   root.records,
 		Running:   root.live.running,
 		Placement: ports.Placement,
+		Owners:    ports.PlacementOwner,
 		Ledger:    ports.Ledger,
-		Footers:   ports.PlacementFolders,
+		Footers:   ports.FooterDeclarer,
 		Roots:     ports.PlacementFolders,
 		Permissions: permissionSettings{
 			defaults:    root.provider.defaults,

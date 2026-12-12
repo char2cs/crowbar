@@ -9,13 +9,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
-type processAllocations interface {
-	Allocated(ctx context.Context, extension domain.ExtensionID, spaceID string) ([]string, error)
-}
-
-var _ processAllocations = (*folder.AllocationLister)(nil)
+var _ = extensionengine.FolderPorts{Allocated: (*folder.AllocationLister)(nil)}
 
 func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 	ctx := context.Background()

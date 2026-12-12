@@ -42,7 +42,7 @@ func (t *Thread) place(
 	if applying.Order != nil {
 		placement.Order = *applying.Order
 	}
-	if err := t.deps.Placement.Place(ctx, domain.ThreadID(record.ID), placement); err != nil {
+	if err := t.deps.Placement.Place(ctx, record.SpaceID, domain.ThreadID(record.ID), placement); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {

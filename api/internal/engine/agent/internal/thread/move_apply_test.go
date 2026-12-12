@@ -45,6 +45,7 @@ func TestThreadsApplyMove_PlacesTheThreadSetsItsCwdAndRecordsDone(t *testing.T) 
 	require.NoError(t, err)
 	assert.Equal(t, targetDir, record.Cwd)
 	assert.Equal(t, []placed{{
+		space:     spaceID,
 		thread:    threadID,
 		placement: folder.Placement{Folder: targetKey, ParentThread: domain.ThreadID("parent"), Order: 3},
 	}}, w.placement.placed)
