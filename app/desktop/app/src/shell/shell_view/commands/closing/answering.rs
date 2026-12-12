@@ -165,7 +165,7 @@ mod tests {
     use crate::panes::editor::document_request::DocumentRequest;
     use crate::shell::inbox::request_queue::send;
     use crate::shell::inbox::shell_request::ShellRequest;
-    use crate::shell::shell_view::tests::{Opened, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell};
     use crate::test_support::{FakeDocuments, memory_drafts};
 
     const QUIET: std::time::Duration = std::time::Duration::from_secs(1);

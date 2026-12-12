@@ -3,7 +3,8 @@ use keymap::ShellCommand;
 
 use crate::daemon::startup::startup_action::StartupAction;
 use crate::daemon::startup::startup_command;
-use crate::shell::shell_view::{ShellView, layer};
+use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::layers::layer;
 
 impl ShellView {
     pub(crate) fn gated(
@@ -84,7 +85,9 @@ mod tests {
     use super::*;
     use crate::shell::inbox::request_queue::send;
     use crate::shell::inbox::shell_request::ShellRequest;
-    use crate::shell::shell_view::tests::{open_shell, open_shell_unsettled, open_started_shell};
+    use crate::shell::shell_view::test_support::{
+        open_shell, open_shell_unsettled, open_started_shell,
+    };
 
     fn diagnostics_and_a_tab_are_held(
         shell: &ShellView,

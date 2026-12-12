@@ -169,7 +169,7 @@ mod tests {
     use super::*;
     use crate::panes::kinds::composer_surface::ComposerSurface;
     use crate::shell::shell_view::test_support::{OTHER, composer};
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, open_started_shell};
 
     const SETTLED: Duration = Duration::from_secs(5);
     const FADED: Duration = Duration::from_millis(300);

@@ -203,7 +203,7 @@ mod tests {
     }
 
     fn shown_after(
-        opened: &mut crate::shell::shell_view::tests::Opened,
+        opened: &mut crate::shell::shell_view::test_support::Opened,
         reported: gpui::WindowAppearance,
     ) -> ui::Appearance {
         opened.shell.update(&mut opened.window, |shell, cx| {
@@ -214,7 +214,7 @@ mod tests {
 
     #[gpui::test]
     fn system_mode_follows_the_colour_scheme_the_window_reports(cx: &mut gpui::TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         let schemes = [
             (gpui::WindowAppearance::Dark, ui::Appearance::Dark),
             (gpui::WindowAppearance::Light, ui::Appearance::Light),
@@ -224,12 +224,12 @@ mod tests {
         }
     }
 
-    fn placed(cx: &mut gpui::TestAppContext) -> crate::shell::shell_view::tests::Opened {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+    fn placed(cx: &mut gpui::TestAppContext) -> crate::shell::shell_view::test_support::Opened {
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.pane_area.placement = Some((
                 webview::ParentWindow::X11(9),
-                crate::shell::shell_view::tests::PLACED,
+                crate::shell::shell_view::test_support::PLACED,
             ));
             shell.sync(cx);
         });
@@ -237,7 +237,7 @@ mod tests {
     }
 
     fn last_widget_scheme(
-        opened: &crate::shell::shell_view::tests::Opened
+        opened: &crate::shell::shell_view::test_support::Opened
     ) -> Option<webview::ColorScheme> {
         opened
             .mock

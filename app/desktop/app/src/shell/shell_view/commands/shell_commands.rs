@@ -171,7 +171,6 @@ fn physical_of(
     crate::adapters::key_places::of(stroke, modifiers_of(stroke.modifiers), cx)
 }
 
-// PLATFORM: macos names a shifted key by its own place already; no lookup is needed there.
 #[cfg(not(target_os = "linux"))]
 fn physical_of(
     _stroke: &gpui::Keystroke,
@@ -213,8 +212,8 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::core_panes::EDITOR;
+    use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
     use crate::shell::shell_view::test_support::{keys_of, panes_of, run, with_terminal};
-    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     const MODE_CASES: [(ShellCommand, bool); 3] = [
         (ShellCommand::SidebarChats, false),

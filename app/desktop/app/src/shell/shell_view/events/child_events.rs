@@ -275,7 +275,7 @@ mod tests {
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::panes::tracking::open_chats;
     use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
-    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
 
     #[derive(Clone, Copy, Debug)]
     enum Leaving {

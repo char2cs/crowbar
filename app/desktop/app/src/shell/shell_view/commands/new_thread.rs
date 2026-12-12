@@ -152,7 +152,7 @@ mod tests {
         OTHER, composer, empty_space, in_modal, listed, register, run, shown_and_focused,
         switch_to, tabs_of, tell_shell,
     };
-    use crate::shell::shell_view::tests::{Opened, SPACE};
+    use crate::shell::shell_view::test_support::{Opened, SPACE};
 
     fn surface(params: &Params) -> Option<&str> {
         params.get("surface")

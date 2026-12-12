@@ -136,7 +136,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::open_shell;
 
     #[gpui::test]
     fn a_paired_host_closes_the_dialog_as_develop_does(cx: &mut TestAppContext) {

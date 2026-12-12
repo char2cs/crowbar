@@ -181,7 +181,7 @@ mod tests {
         OTHER, composer, empty_space, in_modal, listed, register, run, shown_and_focused,
         switch_to, tabs_of, tell_shell, view_of, visibility_of,
     };
-    use crate::shell::shell_view::tests::{Opened, PLACED, SPACE, pictured};
+    use crate::shell::shell_view::test_support::{Opened, PLACED, SPACE, pictured};
     use crate::shell::window::pixels;
     use crate::test_support::open_chat_beside;
 

@@ -49,7 +49,7 @@ mod tests {
     use sidebar::Command;
 
     use super::*;
-    use crate::shell::shell_view::tests::{Opened, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell};
 
     #[gpui::test]
     fn the_menu_s_side_is_written_and_the_sidebar_docks_there(cx: &mut TestAppContext) {
