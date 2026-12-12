@@ -18,7 +18,7 @@ import (
 
 var (
 	_ thread.DeleteSubtree     = port.PlacementTree(nil)
-	_ thread.CreateFooters     = port.PlacementFolders(nil)
+	_ thread.CreateFooters     = port.FooterDeclarer(nil)
 	_ thread.CreateRoots       = port.PlacementFolders(nil)
 	_ thread.RecoverOperations = port.Operations(nil)
 )
@@ -27,9 +27,11 @@ const (
 	rootDir   = "/space"
 	folderDir = "/space/wt"
 	folderKey = "f1"
+	ownerID   = "git"
 )
 
 type placed struct {
+	space     string
 	thread    domain.ThreadID
 	placement folder.Placement
 }
@@ -40,10 +42,12 @@ type fakePlacement struct {
 	placed []placed
 	paths  map[string]string
 	states map[string]folder.State
+	owners map[string]string
 }
 
 func (p *fakePlacement) Place(
 	_ context.Context,
+	space string,
 	id domain.ThreadID,
 	placement folder.Placement,
 ) error {
@@ -52,7 +56,7 @@ func (p *fakePlacement) Place(
 	if p.fail != nil {
 		return p.fail
 	}
-	p.placed = append(p.placed, placed{thread: id, placement: placement})
+	p.placed = append(p.placed, placed{space: space, thread: id, placement: placement})
 	return nil
 }
 
@@ -77,6 +81,16 @@ func (p *fakePlacement) State(
 		return state, nil
 	}
 	return folder.Ready(), nil
+}
+
+func (p *fakePlacement) Owner(
+	_ context.Context,
+	folderID string,
+) (
+	string,
+	error,
+) {
+	return p.owners[folderID], nil
 }
 
 type fakeLedger struct {
@@ -143,16 +157,16 @@ func (l *fakeLedger) appendLocked(
 	return state
 }
 
-type fakeFooters map[string]bool
+type fakeFooters map[domain.ExtensionID]bool
 
-func (f fakeFooters) Declares(
+func (f fakeFooters) DeclaresFooter(
 	_ context.Context,
-	folderID string,
+	extension domain.ExtensionID,
 ) (
 	bool,
 	error,
 ) {
-	return f[folderID], nil
+	return f[extension], nil
 }
 
 type fakeRoots struct{}
@@ -284,7 +298,7 @@ func newWorld(
 	running := thread.NewLiveRunning()
 	w = world{
 		h:          h,
-		placement:  &fakePlacement{paths: map[string]string{folderKey: folderDir}, states: map[string]folder.State{}},
+		placement:  &fakePlacement{paths: map[string]string{folderKey: folderDir}, states: map[string]folder.State{}, owners: map[string]string{folderKey: ownerID}},
 		ledger:     &fakeLedger{states: map[string]ledger.State{}},
 		footers:    fakeFooters{},
 		prompts:    &fakePrompts{delivered: map[string]string{}},
@@ -298,6 +312,7 @@ func newWorld(
 		Records:     h.records,
 		Running:     running,
 		Placement:   w.placement,
+		Owners:      w.placement,
 		Ledger:      w.ledger,
 		Footers:     w.footers,
 		Roots:       fakeRoots{},

@@ -30,7 +30,7 @@ func TestThreadsCreate_Cwd(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
-			w.footers[folderKey] = tc.footer
+			w.footers[ownerID] = tc.footer
 			spec := w.spec(threadID)
 			tc.mutate(&spec)
 
@@ -55,6 +55,7 @@ func TestThreadsCreate_StoresThePromptPlacesTheThreadAndSeedsTheLevel(t *testing
 	assert.Equal(t, "default", record.PermissionLevel)
 	assert.False(t, record.PermissionLevelExplicit)
 	assert.Equal(t, []placed{{
+		space:     spaceID,
 		thread:    threadID,
 		placement: folder.Placement{Folder: folderKey, ParentThread: domain.ThreadID("parent")},
 	}}, w.placement.placed)

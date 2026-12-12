@@ -15,7 +15,7 @@ func TestIdle_NoThreadHoldsAMoveBack(t *testing.T) {
 	ctx := context.Background()
 	repo := seeded(t)
 
-	err := folder.NewAgentPlacement(repo).Place(ctx, "t1", domainfolder.Placement{Folder: loose})
+	err := folder.NewAgentPlacement(repo).Place(ctx, space, "t1", domainfolder.Placement{Folder: loose})
 
 	require.NoError(t, err)
 	parent, found, err := repo.Placement(ctx, space, "t1")

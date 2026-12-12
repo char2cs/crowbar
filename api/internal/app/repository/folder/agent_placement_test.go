@@ -14,7 +14,10 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
-var _ agentport.Placement = (*folder.AgentPlacement)(nil)
+var (
+	_ agentport.Placement      = (*folder.AgentPlacement)(nil)
+	_ agentport.PlacementOwner = (*folder.AgentPlacement)(nil)
+)
 
 const (
 	insideRepo = "u-in"
@@ -47,13 +50,14 @@ func TestAgentPlacement_Place(t *testing.T) {
 		{"a new thread under a folder", "t4", domainfolder.Placement{Folder: loose}},
 		{"a new sub-thread under a thread", "t5", domainfolder.Placement{ParentThread: "t1"}},
 		{"a placed thread moves to the top level", "t1", domainfolder.Placement{}},
+		{"a new thread at the top level", "t6", domainfolder.Placement{}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			repo := seeded(t)
 
-			err := folder.NewAgentPlacement(repo).Place(ctx, tc.thread, tc.placement)
+			err := folder.NewAgentPlacement(repo).Place(ctx, space, tc.thread, tc.placement)
 
 			require.NoError(t, err)
 			got, found, err := repo.Placement(ctx, space, tc.thread)
@@ -101,6 +105,27 @@ func TestAgentPlacement_State(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := folder.NewAgentPlacement(seeded(t)).State(context.Background(), tc.folder)
+
+			require.ErrorIs(t, err, tc.wantErr)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestAgentPlacement_Owner(t *testing.T) {
+	tests := []struct {
+		name    string
+		folder  string
+		want    string
+		wantErr error
+	}{
+		{"an extension's folder", "repo", extension, nil},
+		{"a user folder", loose, "", nil},
+		{"an unknown folder", "ghost", "", folder.ErrUnknownFolder},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := folder.NewAgentPlacement(seeded(t)).Owner(context.Background(), tc.folder)
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)

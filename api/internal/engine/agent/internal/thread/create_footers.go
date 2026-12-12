@@ -1,11 +1,15 @@
 package thread
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
 
 type CreateFooters interface {
-	Declares(
+	DeclaresFooter(
 		ctx context.Context,
-		folderID string,
+		extension domain.ExtensionID,
 	) (
 		bool,
 		error,

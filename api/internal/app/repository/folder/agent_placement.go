@@ -20,13 +20,10 @@ func NewAgentPlacement(
 
 func (p *AgentPlacement) Place(
 	ctx context.Context,
+	space string,
 	thread domain.ThreadID,
 	placement domainfolder.Placement,
 ) error {
-	space, err := p.repo.lookup().spaceOfPlacement(ctx, thread, placement)
-	if err != nil {
-		return fmt.Errorf("folder repository: place %s: %w", thread, err)
-	}
 	return p.repo.Place(ctx, space, thread, placement, idle(nil))
 }
 
@@ -60,4 +57,25 @@ func (p *AgentPlacement) State(
 		return domainfolder.State{}, fmt.Errorf("folder repository: state of %s: %w", folderID, ErrUnknownFolder)
 	}
 	return stored.State, nil
+}
+
+func (p *AgentPlacement) Owner(
+	ctx context.Context,
+	folderID string,
+) (
+	owner string,
+	err error,
+) {
+	held, err := p.repo.lookup().ofFolder(ctx, folderID)
+	if err != nil {
+		return "", fmt.Errorf("folder repository: owner of %s: %w", folderID, err)
+	}
+	stored, found := held.Tree.Folder(folderID)
+	if !found {
+		return "", fmt.Errorf("folder repository: owner of %s: %w", folderID, ErrUnknownFolder)
+	}
+	if stored.Owner().IsUser() {
+		return "", nil
+	}
+	return stored.Owner().String(), nil
 }

@@ -20,7 +20,9 @@ type Ports struct {
 	Emitter             port.Emitter
 	Placement           port.Placement
 	PlacementTree       port.PlacementTree
+	PlacementOwner      port.PlacementOwner
 	PlacementFolders    port.PlacementFolders
+	FooterDeclarer      port.FooterDeclarer
 	Ledger              port.Ledger
 	LedgerReader        port.LedgerReader
 	LedgerSweep         port.LedgerSweep

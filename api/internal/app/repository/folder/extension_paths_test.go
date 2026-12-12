@@ -16,7 +16,7 @@ import (
 
 var (
 	_ extensionport.PathAllocator = (*folder.ExtensionPaths)(nil)
-	_                             = extensionengine.FolderPorts{Allocations: (*folder.ExtensionPaths)(nil), Allocated: (*folder.AllocationLister)(nil)}
+	_                             = extensionengine.FolderPorts{Allocations: (*folder.ExtensionPaths)(nil)}
 )
 
 func TestExtensionPaths_AllocatePathIsIdempotentPerRetryKey(t *testing.T) {
