@@ -11,7 +11,8 @@ use crate::plan::removal::Removal;
 use crate::plan::{
     agent as plan_agent, create as plan_create,
     create::{draft as plan_draft, folder as plan_folder, landing, new_chat as plan_new_chat},
-    edit as plan_edit, icon as plan_icon, merge as plan_merge, relocate as plan_move,
+    edit as plan_edit, icon as plan_icon, merge as plan_merge, owner_action as plan_owner,
+    relocate as plan_move,
 };
 use crate::reads::active_project;
 
@@ -145,6 +146,7 @@ fn edit(
         Command::StopAndMerge => plan_merge::stop_and_merge(state),
         Command::CommitChanges { message, paths } => plan_merge::commit(state, (message, paths)),
         Command::KillAgent(row) => plan_agent::kill(state, row),
+        Command::OwnerAction { .. } => plan_owner::run(state, command),
         Command::CancelMove(row) => plan_edit::cancel_move(state, row.as_str()),
         Command::Dismiss(row) => plan_edit::dismiss(state, row.as_str()),
         Command::MoveTo { row, target } => plan_move::drop_row(

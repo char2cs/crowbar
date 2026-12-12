@@ -99,7 +99,8 @@ impl Store {
         state.settings = settings.clone();
         state.keep_files_beside(&desk.notes);
         let hub = Hub::new(state, signal);
-        let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
+        let extensions = Arc::clone(&desk.extensions);
+        let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)), extensions);
         followed
             .into_iter()
             .zip(dials)
@@ -121,7 +122,11 @@ impl Store {
     }
 
     pub fn view(&self) -> SidebarView {
-        SidebarView::new(Arc::clone(&self.hub), self.settings.clone())
+        SidebarView::new(
+            Arc::clone(&self.hub),
+            self.settings.clone(),
+            Arc::clone(&self.desk.extensions),
+        )
     }
 
     pub fn workspace_root(&self) -> Option<std::path::PathBuf> {
@@ -133,30 +138,34 @@ impl Store {
     }
 
     pub fn serves(command: &Command) -> bool {
-        !matches!(
+        let asks = matches!(
             command,
-            Command::OpenSettings
-                | Command::EditTheme
-                | Command::ReopenClosedTab
-                | Command::SetSidebarSide(_)
-                | Command::OpenHostSettings(_)
-                | Command::AddHost
-                | Command::OpenRow(_)
-                | Command::ImportRepo
-                | Command::ChooseSpaceFolder(_)
-                | Command::ImportBranches(_)
-                | Command::OpenFile(_)
-                | Command::PreviewFile(_)
-                | Command::OpenReview { .. }
-                | Command::RevealFile { .. }
-                | Command::OpenAllFiles { .. }
-                | Command::OpenTerminalAt { .. }
-                | Command::UploadFile { .. }
-                | Command::UploadPaths { .. }
-                | Command::GenerateImage { .. }
-                | Command::CreateEnvTemplate { .. }
-                | Command::SetFileTreeFlag { .. }
-        )
+            Command::OwnerAction { values, .. } if values.given().is_none()
+        );
+        !asks
+            && !matches!(
+                command,
+                Command::OpenSettings
+                    | Command::EditTheme
+                    | Command::ReopenClosedTab
+                    | Command::SetSidebarSide(_)
+                    | Command::OpenHostSettings(_)
+                    | Command::AddHost
+                    | Command::OpenRow(_)
+                    | Command::ChooseSpaceFolder(_)
+                    | Command::ImportBranches(_)
+                    | Command::OpenFile(_)
+                    | Command::PreviewFile(_)
+                    | Command::OpenReview { .. }
+                    | Command::RevealFile { .. }
+                    | Command::OpenAllFiles { .. }
+                    | Command::OpenTerminalAt { .. }
+                    | Command::UploadFile { .. }
+                    | Command::UploadPaths { .. }
+                    | Command::GenerateImage { .. }
+                    | Command::CreateEnvTemplate { .. }
+                    | Command::SetFileTreeFlag { .. }
+            )
     }
 
     pub fn focus_chat(
@@ -386,7 +395,17 @@ mod tests {
                 .dispatch(Command::Lock(RowId::from("ghost")))
                 .is_err()
         );
-        assert!(commands.dispatch(Command::ImportRepo).is_err());
+        let asking = Command::OwnerAction {
+            space: ProjectId::from("p"),
+            folder: None,
+            extension: "git".into(),
+            action: "git.add-repo".into(),
+            values: Box::new(sidebar::OwnerValues::Directory {
+                title: "T".into(),
+                submit: "S".into(),
+            }),
+        };
+        assert!(commands.dispatch(asking).is_err());
     }
 
     fn the_shells_own_commands_are_not_served_here() {

@@ -1,6 +1,7 @@
 mod backoff;
 mod connect;
 mod ended;
+mod extension_read;
 mod file_change;
 mod host_stream_event;
 mod icon_ask;
@@ -16,6 +17,7 @@ use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
 use tokio::sync::{Notify, mpsc};
 
+use crate::extensions::HostExtensionSet;
 use crate::journal_sink::emit;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::backoff::Backoff;
@@ -39,6 +41,7 @@ pub(crate) struct HostStream {
     pub(crate) client: daemonapi::Client,
     pub(crate) outcome: OutcomeSink,
     pub(crate) redial: Arc<Notify>,
+    pub(crate) extensions: Arc<HostExtensionSet>,
 }
 
 impl HostStream {
@@ -158,6 +161,14 @@ impl HostStream {
         ));
         held.sync(outgoing);
         self.learn_providers();
+        self.learn_extensions();
+    }
+
+    fn learn_extensions(&self) {
+        let hub = Arc::clone(&self.hub);
+        let extensions = Arc::clone(&self.extensions);
+        let host = self.host.clone();
+        tokio::spawn(async move { extension_read::read(&hub, &extensions, &host).await });
     }
 
     fn learn_providers(&self) {
@@ -205,6 +216,7 @@ mod tests {
 
     use super::*;
     use daemonapi::Opening;
+    use protocol::HostId;
 
     use crate::live::held::HostSlot;
     use crate::live::held::HostSpec;
@@ -266,6 +278,14 @@ mod tests {
         dial: Arc<dyn Dial>,
         daemon: Arc<FakeDaemon>,
     ) -> Rig {
+        start_with(dial, daemon, crate::test_support::extensions())
+    }
+
+    fn start_with(
+        dial: Arc<dyn Dial>,
+        daemon: Arc<FakeDaemon>,
+        extensions: Arc<HostExtensionSet>,
+    ) -> Rig {
         let changed = Arc::new(Notify::new());
         let wake = Arc::clone(&changed);
         let client = daemonapi::Client::new(daemon, local());
@@ -287,6 +307,7 @@ mod tests {
             client,
             outcome: Arc::new(|_| {}),
             redial: Arc::clone(&redial),
+            extensions,
         };
         tokio::spawn(stream.run(inbox));
         Rig {
@@ -319,6 +340,34 @@ mod tests {
         ) {
             wait_until(&self.hub, &self.changed, ready).await;
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_coming_up_has_its_declared_space_items_without_any_ui_digest() {
+        let daemon = crate::test_support::git_daemon();
+        let (extension_stream, _kept) = crate::extensions::peer::pair();
+        let dial = Arc::new(crate::extensions::scripted_dial::ScriptedDial::of(vec![
+            extension_stream,
+        ]));
+        let dials: crate::extensions::host_extension_set::Dials =
+            Arc::new(move |_| Arc::clone(&dial) as Arc<dyn Dial>);
+        let extensions = Arc::new(HostExtensionSet::with_dials(
+            Arc::<FakeDaemon>::clone(&daemon),
+            dials,
+        ));
+        let (connection, peer) = pair();
+        let rig = start_with(
+            Arc::new(Script(Mutex::new(vec![connection].into()))),
+            daemon,
+            Arc::clone(&extensions),
+        );
+        let host = HostId::new("local").unwrap();
+        assert_eq!(extensions.space_items(&host), []);
+        peer.frames.send(READY.into()).await.unwrap();
+        rig.until(|_| !extensions.space_items(&host).is_empty())
+            .await;
+        let offered = extensions.space_items(&host);
+        assert_eq!(offered[0].action.id, "git.add-repo");
     }
 
     #[tokio::test(start_paused = true)]

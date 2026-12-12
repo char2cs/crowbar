@@ -1,5 +1,6 @@
 mod action_call;
 mod action_decl;
+mod action_input;
 mod action_origin;
 mod announcement;
 mod change;
@@ -15,7 +16,7 @@ mod flips;
 mod follower;
 mod grant_state;
 mod grant_view;
-mod host_extension_set;
+pub(crate) mod host_extension_set;
 mod host_extensions;
 mod ide_tab;
 mod list_view;
@@ -24,7 +25,7 @@ mod new_thread_decl;
 mod next;
 mod opens_decl;
 #[cfg(test)]
-mod peer;
+pub(crate) mod peer;
 mod reception;
 mod record_view;
 mod registry;
@@ -32,7 +33,7 @@ mod row;
 mod run_state;
 mod safe_mode_view;
 #[cfg(test)]
-mod scripted_dial;
+pub(crate) mod scripted_dial;
 mod setting_view;
 mod snapshot;
 mod stage;
@@ -41,6 +42,7 @@ mod view_decl;
 
 pub use action_call::ActionCall;
 pub use action_decl::ActionDecl;
+pub use action_input::ActionInput;
 pub use action_origin::ActionOrigin;
 pub use change::Change;
 pub use command::Command;

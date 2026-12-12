@@ -7,11 +7,13 @@ mod space_list;
 
 use std::sync::Arc;
 
+use protocol::HostId;
 use sidebar::{
     ActiveSpace, CurrentChat, Focus, MoveTarget, PaneFocus, ProjectId, ProjectTree, RowActions,
-    RowId,
+    RowId, SpaceActions,
 };
 
+use crate::extensions::HostExtensionSet;
 use crate::live::Hub;
 use crate::live::SettingsSlot;
 use crate::{
@@ -23,14 +25,20 @@ use crate::{
 pub struct SidebarView {
     pub(crate) hub: Arc<Hub>,
     pub(crate) settings: SettingsSlot,
+    pub(crate) extensions: Arc<HostExtensionSet>,
 }
 
 impl SidebarView {
     pub(crate) fn new(
         hub: Arc<Hub>,
         settings: SettingsSlot,
+        extensions: Arc<HostExtensionSet>,
     ) -> Self {
-        Self { hub, settings }
+        Self {
+            hub,
+            settings,
+            extensions,
+        }
     }
 }
 
@@ -76,6 +84,21 @@ impl PaneFocus for SidebarView {
     }
 }
 
+impl SpaceActions for SidebarView {
+    fn space_actions(
+        &self,
+        project: &ProjectId,
+    ) -> Vec<slotview::SpaceAction> {
+        let host = self.hub.read(|state| {
+            reads::host_of(state, project.as_str()).and_then(|slot| HostId::new(&slot.spec.id).ok())
+        });
+        let Some(host) = host else {
+            return Vec::new();
+        };
+        self.extensions.space_items(&host)
+    }
+}
+
 impl RowActions for SidebarView {
     fn move_targets(
         &self,
@@ -105,7 +128,11 @@ mod tests {
     #[test]
     fn the_view_answers_from_the_shared_state() {
         let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let view = SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            SettingsSlot::default(),
+            crate::test_support::extensions(),
+        );
         assert_eq!(view.sync_on(&HostId::from("local")), ScopeSync::Ready);
         assert_eq!(view.projects().len(), 1);
         assert!(!view.can_start_terminal_thread());
@@ -117,11 +144,44 @@ mod tests {
     #[test]
     fn the_current_chat_is_the_one_the_panels_follow() {
         let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let view = SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            SettingsSlot::default(),
+            crate::test_support::extensions(),
+        );
         for chat in [None, Some("t"), Some("hc"), None] {
             view.hub
                 .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
             assert_eq!(view.current_chat(), chat.map(RowId::from), "{chat:?}");
         }
+    }
+
+    fn viewing(
+        state: crate::live::State,
+        set: &Arc<HostExtensionSet>,
+    ) -> SidebarView {
+        let hub = Hub::new(state, Arc::new(|| {}));
+        SidebarView::new(hub, SettingsSlot::default(), Arc::clone(set))
+    }
+
+    #[tokio::test]
+    async fn a_declared_space_action_is_offered_and_an_undeclared_one_is_not() {
+        let (state, _) = state();
+        let set = Arc::new(HostExtensionSet::new(crate::test_support::git_daemon()));
+        let view = viewing(state, &set);
+        let project = view.active_project().unwrap();
+        assert_eq!(view.space_actions(&project), []);
+        set.on(&protocol::HostId::new("local").unwrap())
+            .connect()
+            .await
+            .unwrap();
+        let offered = view.space_actions(&project);
+        let ids: Vec<&str> = offered.iter().map(|item| item.action.id.as_str()).collect();
+        assert_eq!(ids, ["git.add-repo"]);
+        assert_eq!(
+            offered.first().and_then(|item| item.directory_prompt()),
+            Some(("Add repository", "Add"))
+        );
+        assert_eq!(view.space_actions(&ProjectId::from("nowhere")), []);
     }
 }
