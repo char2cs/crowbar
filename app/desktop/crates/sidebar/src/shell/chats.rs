@@ -11,8 +11,8 @@ mod row_kind;
 
 pub use drop_mode::DropMode;
 pub use facets::{
-    Activity, Expansion, Lock, Nesting, Operation, OperationPhase, Presence, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+    Activity, Expansion, Font, Lock, Nesting, Operation, OperationPhase, Presence, Titling,
+    Workspace, WorkspaceStatus, Worktree,
 };
 pub use mark::{AvatarTint, Mark};
 pub use move_target::MoveTarget;

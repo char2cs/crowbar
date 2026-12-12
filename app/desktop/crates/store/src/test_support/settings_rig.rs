@@ -56,7 +56,7 @@ pub(crate) fn box_slot(daemon: Arc<dyn protocol::DaemonTransport>) -> HostSlot {
     };
     let host =
         protocol::HostId::new("box").unwrap_or_else(|error| panic!("box is a host id: {error}"));
-    let mut slot = HostSlot::new(spec, daemonapi::Client::new(daemon, host));
+    let mut slot = super::slot_on(spec, daemonapi::Client::new(daemon, host));
     slot.store = store_of(&BOX_ROWS);
     slot.link = LinkState::Live;
     slot

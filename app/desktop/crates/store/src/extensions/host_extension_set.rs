@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use daemonapi::{CORE_ORIGIN, Client, Dial, RelayDial};
 use protocol::{DaemonTransport, HostId};
+use tokio::runtime::Handle;
 
 use crate::error::Result;
 use crate::extensions::connected::Connected;
@@ -56,6 +57,17 @@ impl HostExtensionSet {
         Arc::clone(&self.connected(host).extensions)
     }
 
+    pub(crate) fn follow(
+        &self,
+        host: &HostId,
+        handle: &Handle,
+    ) -> Arc<HostExtensions> {
+        let connected = self.connected(host);
+        let extensions = Arc::clone(&connected.extensions);
+        handle.spawn(read_once(connected));
+        extensions
+    }
+
     fn connected(
         &self,
         host: &HostId,
@@ -89,6 +101,13 @@ impl HostExtensionSet {
     }
 }
 
+async fn read_once(connected: Arc<Connected>) {
+    let read = connected.connect_once().await;
+    read.unwrap_or_else(|error| {
+        tracing::debug!(%error, "the extensions of a followed host could not be read");
+    });
+}
+
 fn digest_of(
     extensions: &HostExtensions,
     extension: &str,
@@ -109,6 +128,8 @@ mod tests {
     use super::*;
     use crate::extensions::peer::{Peer, pair};
     use crate::extensions::scripted_dial::ScriptedDial;
+    use crate::live::{HostSlot, HostSpec, IconCache};
+    use crate::rows::decor::Decor;
 
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":["#,
@@ -200,6 +221,40 @@ mod tests {
         assert_digests(&set, &lab, cases).await;
         assert!(Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("lab"))));
         assert!(!Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("box"))));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_followed_host_is_read_without_anyone_asking() {
+        let daemon = FakeDaemon::shared();
+        let (set, _peer) = set_over(&daemon);
+        let followed = set.follow(&host("lab"), &Handle::current());
+        until_idle().await;
+        assert_eq!(followed.entries().len(), 2);
+        assert!(Arc::ptr_eq(&followed, &set.on(&host("lab"))));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_followed_host_with_a_disabled_extension_marks_its_owner_off_on_the_slot() {
+        let daemon = FakeDaemon::shared();
+        let (set, _peer) = set_over(&daemon);
+        daemon.ok(
+            "GET",
+            "/v1/extensions",
+            r#"{"extensions":[{"id":"git","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#,
+        );
+        let followed = set.follow(&host("lab"), &Handle::current());
+        until_idle().await;
+        let client = Client::new(Arc::<FakeDaemon>::clone(&daemon), host("lab"));
+        let spec = HostSpec {
+            id: "lab".into(),
+            name: "lab".into(),
+            endpoint: None,
+        };
+        let slot = HostSlot::new(spec, client, followed);
+        let icons = IconCache::default();
+        let decor = Decor::of(&slot, "p", &icons);
+        assert!(decor.is_off("git"));
+        assert!(!decor.is_off("user"));
     }
 
     #[tokio::test]

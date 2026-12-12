@@ -70,7 +70,7 @@ fn mark_tile(
         Mark::Image(path) => {
             Some(tile.child(Logo::new(path).size(px(TILE)).rounded(px(TILE_CORNER))))
         },
-        Mark::Fallback => None,
+        Mark::Icon(_) | Mark::Fallback => None,
     }
 }
 

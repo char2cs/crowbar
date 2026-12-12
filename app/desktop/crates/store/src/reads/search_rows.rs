@@ -2,6 +2,7 @@ use sidebar::SearchSpace;
 
 use super::{host_of, host_of_slot, project_of, sorted_projects};
 use crate::live::{HostSlot, PendingRow, State};
+use crate::rows::decor::Decor;
 use crate::rows::{pending as pending_rows, project as project_rows};
 
 pub(crate) fn of(state: &State) -> Vec<SearchSpace> {
@@ -26,7 +27,7 @@ fn host_spaces(
                 &slot.store,
                 &record.id,
                 &pending_for(state, slot, &record.id),
-                &state.icons,
+                &Decor::of(slot, &record.id, &state.icons),
             ),
         })
         .collect()
@@ -47,7 +48,7 @@ fn pending_for(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::live::{HostSlot, HostSpec};
+    use crate::live::HostSpec;
     use crate::test_support::{state, store_of};
 
     type Listed = (&'static str, &'static str, &'static [&'static str]);
@@ -71,7 +72,7 @@ mod tests {
             name: "box".into(),
             endpoint: Some("box:3737".into()),
         };
-        let mut remote = HostSlot::new(spec, state.hosts[0].client.clone());
+        let mut remote = crate::test_support::slot_on(spec, state.hosts[0].client.clone());
         remote.store = store_of(&[
             (
                 "project",
