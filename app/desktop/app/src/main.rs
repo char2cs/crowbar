@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use diagnostics::LogPaths;
 use gpui::{App, AppContext as _, Entity, Window};
-use panehost::PaneHost;
+use panehost::{PaneHost, PaneTables};
 
 use crate::adapters::disk_files::DiskFiles;
 use crate::adapters::disk_preferences::DiskPreferences;
@@ -199,10 +199,14 @@ fn main() -> anyhow::Result<()> {
     let (motion, motion_changes) = desktop_follower::channel();
     let reports = DesktopReports { caret, motion };
     let clock = Arc::new(RunClock::default());
+    let tables = PaneTables::default();
+    let digests =
+        ExtensionDigests::new(link.desk().extensions, link.handle(), tables.menus.clone());
     let inputs = HostInputs {
         transport: link.transport(),
         reports,
-        digests: ExtensionDigests::new(link.desk().extensions, link.handle()),
+        tables,
+        digests,
     };
     let host = build_host(&options, inputs, Path::is_file)?;
     let parts = shell_parts(&options, (link, host), Arc::clone(&clock))?;
