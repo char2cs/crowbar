@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 const (
 	relayMaxNames    = 16
 	relayCommand     = "mcp"
-	relayHomeEnv     = "CROWBAR_HOME"
 	relayTokenSuffix = ".token"
 )
 
@@ -79,6 +79,6 @@ func relayShim(
 			"--token-file", tokenFile,
 			"--host", req.DaemonHost,
 		},
-		Env: []ShimEnv{{Name: relayHomeEnv, Value: req.CrowbarHome}},
+		Env: []ShimEnv{{Name: home.EnvVar, Value: req.CrowbarHome}},
 	}
 }

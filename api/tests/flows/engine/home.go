@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
@@ -13,7 +15,6 @@ const (
 	homeDirName = "home"
 	logsDirName = "logs"
 	envHome     = "HOME"
-	envCrowbar  = "CROWBAR_HOME"
 	EnvPath     = "PATH"
 	envFakes    = "CROWBAR_FLOWS_FAKES"
 	envPairFmt  = "%s=%s"
@@ -72,9 +73,9 @@ func (h Home) Env(
 	env []string,
 ) {
 	pairs := map[string]string{
-		envHome:    h.Root,
-		envCrowbar: h.Root,
-		EnvPath:    providerPath(),
+		envHome:         h.Root,
+		corehome.EnvVar: h.Root,
+		EnvPath:         providerPath(),
 	}
 	maps.Copy(pairs, extra)
 	for _, key := range slices.Sorted(maps.Keys(pairs)) {

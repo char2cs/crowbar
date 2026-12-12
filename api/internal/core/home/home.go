@@ -9,7 +9,10 @@ import (
 	"testing"
 )
 
-const EnvVar = "CROWBAR_HOME"
+const (
+	EnvVar         = "CROWBAR_HOME"
+	defaultDirName = ".crowbar"
+)
 
 var errRelative = errors.New("home: CROWBAR_HOME must be an absolute path")
 
@@ -20,7 +23,10 @@ type Home struct {
 	overridden bool
 }
 
-func Resolve() (Home, error) {
+func Resolve() (
+	home Home,
+	err error,
+) {
 	override := os.Getenv(EnvVar)
 	if override != "" {
 		return At(override)
@@ -29,12 +35,15 @@ func Resolve() (Home, error) {
 	if err != nil {
 		return Home{}, err
 	}
-	return newHome(root, false)
+	return newHome(root)
 }
 
 func ResolveDir(
 	dir string,
-) (Home, error) {
+) (
+	home Home,
+	err error,
+) {
 	if dir == "" {
 		return Resolve()
 	}
@@ -43,13 +52,21 @@ func ResolveDir(
 
 func At(
 	root string,
-) (Home, error) {
+) (
+	home Home,
+	err error,
+) {
 	if !filepath.IsAbs(root) {
 		return Home{}, fmt.Errorf("%w: %q", errRelative, root)
 	}
 	fallback, err := defaultRoot()
 	overridden := err != nil || filepath.Clean(root) != filepath.Clean(fallback)
-	return newHome(root, overridden)
+	home, err = newHome(root)
+	if err != nil {
+		return Home{}, err
+	}
+	home.overridden = overridden
+	return home, nil
 }
 
 func (h Home) IsDefault() bool {
@@ -96,23 +113,34 @@ func (h Home) MigrateDir() string {
 	return filepath.Join(h.root, "migrate")
 }
 
-func defaultRoot() (string, error) {
+func defaultRoot() (
+	root string,
+	err error,
+) {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("home: default root: %w", err)
 	}
-	return filepath.Join(userHome, ".crowbar"), nil
+	return DefaultRootIn(userHome), nil
+}
+
+func DefaultRootIn(
+	userHome string,
+) string {
+	return filepath.Join(userHome, defaultDirName)
 }
 
 func newHome(
 	given string,
-	overridden bool,
-) (Home, error) {
+) (
+	home Home,
+	err error,
+) {
 	cleaned := filepath.Clean(given)
 	if testing.Testing() && !underDir(os.TempDir(), cleaned) {
 		return Home{}, fmt.Errorf("%w: %s", errOutsideTemp, cleaned)
 	}
-	return Home{root: cleaned, overridden: overridden}, nil
+	return Home{root: cleaned}, nil
 }
 
 func underDir(

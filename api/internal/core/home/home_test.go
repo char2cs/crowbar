@@ -52,6 +52,10 @@ func TestResolve_DefaultsToDotCrowbarUnderTheUserHome(t *testing.T) {
 	assert.Equal(t, filepath.Join(userHome, ".crowbar"), h.Root())
 }
 
+func TestDefaultRootIn_IsDotCrowbarUnderTheUserHome(t *testing.T) {
+	assert.Equal(t, filepath.Join("/u", ".crowbar"), DefaultRootIn("/u"))
+}
+
 func TestResolve_RefusesAHomeOutsideTempInATestBinary(t *testing.T) {
 	t.Setenv(EnvVar, realHomeDirOrSkip(t))
 
