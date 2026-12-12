@@ -11,6 +11,7 @@ use gpui::{
     Stateful, Styled, WeakEntity, Window,
 };
 use sidebar::{Expansion, Presence, Row};
+use slotview::Badges;
 use ui::{Palette, Pose, Surface};
 
 use crate::panels::chats::folds::resting_share;
@@ -130,11 +131,21 @@ impl RenderOnce for TreeRow {
                 self.input.as_ref(),
                 (theme.mono_family(), palette),
             ))
+            .children(trailing_badges(&self.row, (theme.mono_family(), palette)))
             .children(spinner)
             .children(buttons);
         let shell = self.drag.style(shell, &chrome);
         self.with_gestures(shell)
     }
+}
+
+fn trailing_badges(
+    row: &Row,
+    look: (&'static str, &Palette),
+) -> Option<gpui::Div> {
+    let badges = Badges::new(&row.badges);
+    let drawn = badges.trailing().any(|badge| badge.text.is_some());
+    drawn.then(|| badges.view(look.1, look.0).opacity(badges.opacity()))
 }
 
 fn presented(
