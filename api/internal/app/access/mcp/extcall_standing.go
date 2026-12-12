@@ -1,8 +1,5 @@
 package mcp
 
-type ExtcallStanding struct {
-	Name        string
-	Description string
-	Enabled     bool
-	Granted     bool
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type ExtcallStanding = domain.ExtcallStanding

@@ -7,8 +7,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
+
+var _ extensionlife.CommandPackages = (*extension.Extension)(nil)
 
 func TestInstall(t *testing.T) {
 	tests := []struct {

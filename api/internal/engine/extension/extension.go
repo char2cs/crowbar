@@ -23,6 +23,8 @@ type Extension struct {
 	registry      *registry.Registry
 	reader        *registry.Reader
 	unpacker      *bundle.Unpacker
+	bundles       *bundle.Server
+	incoming      *bundle.Incoming
 	wasm          Wasm
 	broker        *broker.Broker
 	contract      *contract.Contract
@@ -64,6 +66,8 @@ func New(
 		registry:      ports.Registry,
 		reader:        registry.NewReader(unpacker),
 		unpacker:      unpacker,
+		bundles:       bundle.NewServer(ports.Home, specDecoder(registry.Decode)),
+		incoming:      bundle.NewIncoming(ports.Home, ports.Logger),
 		wasm:          ports.Wasm,
 		broker:        ports.Broker,
 		contract:      contract.New(clock, idempotency.New(ports.Stores.Idempotency, clock)),

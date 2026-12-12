@@ -1,8 +1,10 @@
 package extensionlife
 
-type QueueKind int
+import "github.com/char2cs/crowbar/api/internal/engine/extension"
+
+type QueueKind = extension.QueueKind
 
 const (
-	QueuedPackage QueueKind = iota
-	QueuedUninstall
+	QueuedPackage   = extension.QueuedPackage
+	QueuedUninstall = extension.QueuedUninstall
 )

@@ -16,10 +16,13 @@ func (r *Registry) DeclaresFooter(
 	declared bool,
 	err error,
 ) {
-	for _, entry := range r.catalog.Snapshot().Entries {
-		if entry.ID == extension.String() {
-			return slices.Contains(entry.Contributions.Slots, slotNewThreadFooter), nil
-		}
-	}
-	return false, nil
+	entry, found := r.enabled(extension.String())
+	return found && declaresSlot(entry, slotNewThreadFooter), nil
+}
+
+func declaresSlot(
+	entry Entry,
+	slot string,
+) bool {
+	return slices.Contains(entry.Contributions.Slots, slot)
 }

@@ -46,7 +46,7 @@ func (r *Reader) Read(
 	declared = ask(parsed, sources)
 	offer = Offer{
 		ID:        unpacked.ID,
-		Entry:     contribution.Entry{ID: parsed.ID, Name: parsed.Name, Contributions: set(parsed)},
+		Entry:     contribution.Entry{ID: parsed.ID, Name: parsed.Name, Description: parsed.Description, Contributions: set(parsed)},
 		Provides:  each(parsed.Provides, provided),
 		Uses:      each(parsed.Uses, used),
 		Tools:     sources,

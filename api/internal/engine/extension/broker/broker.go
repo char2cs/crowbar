@@ -2,10 +2,12 @@ package broker
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
@@ -17,7 +19,7 @@ type Broker struct {
 	sweeper *process.Sweeper
 	files   *fs.Files
 	fetcher *brokernet.Fetcher
-	vault   secret.Vault
+	vault   *secret.Keychain
 }
 
 func New(
@@ -188,4 +190,17 @@ func (b *Broker) SecretDelete(
 	err error,
 ) {
 	return b.vault.Delete(extension, name)
+}
+
+func (b *Broker) Purge(
+	ctx context.Context,
+	id domain.ExtensionID,
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := b.vault.Purge(id.String()); err != nil {
+		return fmt.Errorf("broker: purge secrets of %s: %w", id, err)
+	}
+	return nil
 }
