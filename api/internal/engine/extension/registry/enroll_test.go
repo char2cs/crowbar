@@ -203,6 +203,22 @@ func TestEnroll_FirstRun(t *testing.T) {
 	require.NoError(t, e.registry.Grants().Check(ctx, gitID, registry.ProcessCapability("gh")))
 }
 
+func TestEnroll_InstallIDSurvivesAnUpdate(t *testing.T) {
+	ctx := context.Background()
+	e := newEnrolment(t)
+	require.NoError(t, e.enroll("1.0.0"))
+	first, err := e.registry.Find(ctx, gitID)
+	require.NoError(t, err)
+	require.NotEmpty(t, first.InstallID)
+	e.boot()
+
+	require.NoError(t, e.enroll("1.1.0"))
+
+	second, err := e.registry.Find(ctx, gitID)
+	require.NoError(t, err)
+	assert.Equal(t, first.InstallID, second.InstallID)
+}
+
 func TestEnroll_PackageUnreadable(t *testing.T) {
 	e := newEnrolment(t)
 	e.pack.err = errRead
