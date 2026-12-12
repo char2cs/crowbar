@@ -1,65 +1,84 @@
-use crate::shell::{Lock, Row, RowKind};
+use crate::shell::{Row, RowKind};
+
+use super::ownership;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitKind {
-    Repository,
-    Branch,
-    Locked,
     Thread,
+    Root,
+    Folder,
 }
 
 impl HitKind {
-    pub(crate) fn of(row: &Row) -> Option<Self> {
-        match row.kind {
-            RowKind::RepoHeader => Some(Self::Repository),
-            RowKind::Branch if row.lock == Lock::Locked => Some(Self::Locked),
-            RowKind::Branch if row.is_two_line() => Some(Self::Thread),
-            RowKind::Branch => Some(Self::Branch),
-            RowKind::Chat => Some(Self::Thread),
-            RowKind::Folder => None,
+    pub(crate) fn of(
+        ancestry: &[&Row],
+        row: &Row,
+    ) -> Option<Self> {
+        if row.kind == RowKind::Chat {
+            return Some(Self::Thread);
         }
+        if row.kind != RowKind::Folder || !ownership::is_owned(row) {
+            return None;
+        }
+        if ownership::under_owned(ancestry) {
+            return Some(Self::Folder);
+        }
+        Some(Self::Root)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::{Workspace, WorkspaceStatus};
 
-    type Named = (RowKind, Option<&'static str>, Option<HitKind>);
-
-    const CASES: [Named; 5] = [
-        (RowKind::Folder, None, None),
-        (RowKind::RepoHeader, None, Some(HitKind::Repository)),
-        (RowKind::Branch, Some("main"), Some(HitKind::Branch)),
-        (RowKind::Branch, Some("feature/x"), Some(HitKind::Thread)),
-        (RowKind::Chat, None, Some(HitKind::Thread)),
-    ];
-
-    fn on_branch(branch: &str) -> Workspace {
-        Workspace {
-            status: WorkspaceStatus::New,
-            branch: branch.into(),
-            added: 0,
-            deleted: 0,
-            held_by_path: None,
-        }
+    fn owned(
+        kind: RowKind,
+        owner: Option<&str>,
+    ) -> Row {
+        let mut row = Row::new("row", kind, 1, "row");
+        row.owner = owner.map(str::to_owned);
+        row
     }
 
     #[test]
-    fn a_worktree_titled_apart_from_its_branch_is_a_thread() {
-        for (kind, branch, expected) in CASES {
-            let mut row = Row::new("row", kind, 0, "main");
-            row.workspace = branch.map(on_branch);
-            assert_eq!(HitKind::of(&row), expected, "{kind:?} {branch:?}");
+    fn a_hit_is_a_thread_an_owned_root_or_an_owned_folder_under_one() {
+        let root = owned(RowKind::Folder, Some("git"));
+        let user = owned(RowKind::Folder, None);
+        let cases = [
+            (
+                "a chat",
+                owned(RowKind::Chat, None),
+                vec![],
+                Some(HitKind::Thread),
+            ),
+            (
+                "an owned thread",
+                owned(RowKind::Chat, Some("git")),
+                vec![&root],
+                Some(HitKind::Thread),
+            ),
+            ("a user folder", owned(RowKind::Folder, None), vec![], None),
+            (
+                "a root",
+                owned(RowKind::Folder, Some("git")),
+                vec![],
+                Some(HitKind::Root),
+            ),
+            (
+                "an owned folder under a root",
+                owned(RowKind::Folder, Some("git")),
+                vec![&root],
+                Some(HitKind::Folder),
+            ),
+            (
+                "an owned folder under a user folder",
+                owned(RowKind::Folder, Some("git")),
+                vec![&user],
+                Some(HitKind::Root),
+            ),
+        ];
+        for (name, row, ancestry, expected) in cases {
+            assert_eq!(HitKind::of(&ancestry, &row), expected, "{name}");
         }
-    }
-
-    #[test]
-    fn a_locked_branch_is_its_own_kind() {
-        let mut row = Row::new("row", RowKind::Branch, 0, "main");
-        row.lock = Lock::Locked;
-        row.workspace = Some(on_branch("main"));
-        assert_eq!(HitKind::of(&row), Some(HitKind::Locked));
     }
 }

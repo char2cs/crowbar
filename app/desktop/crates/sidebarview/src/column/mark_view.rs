@@ -51,7 +51,7 @@ pub(crate) fn repo_mark_view(
     typed_mark(mark, (px(SPACE_TILE), SMALL_TYPE), palette)
 }
 
-fn built_in(name: &str) -> Option<IconName> {
+pub(crate) fn built_in(name: &str) -> Option<IconName> {
     IconName::ALL.iter().copied().find(|icon| {
         std::path::Path::new(icon.path())
             .file_stem()
