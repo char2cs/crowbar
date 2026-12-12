@@ -70,10 +70,7 @@ fn declared_entry(
     match item {
         Some(item) if action.enabled => MenuEntry::action(
             &action.label,
-            Intent::OwnerActionIn {
-                project: project.clone(),
-                item: Box::new(item.clone()),
-            },
+            Intent::OwnerActionIn(project.clone(), Box::new(item.clone())),
         ),
         _ => MenuEntry::Unavailable {
             label: action.label.clone(),
@@ -162,10 +159,7 @@ mod tests {
             MenuEntry::Action { intent, label, .. } if label == "First" => Some(intent.clone()),
             _ => None,
         });
-        let wanted = Intent::OwnerActionIn {
-            project: ProjectId::from("p"),
-            item: Box::new(items[0].clone()),
-        };
+        let wanted = Intent::OwnerActionIn(ProjectId::from("p"), Box::new(items[0].clone()));
         assert_eq!(sent, Some(wanted));
     }
 

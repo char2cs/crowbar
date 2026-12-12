@@ -10,7 +10,7 @@ mod settings_rig;
 mod slow_daemon;
 
 pub(crate) use daemonapi::FakeDaemon;
-pub(crate) use fake_book::{CLIENT, FakeBook, PRINT, desk, desk_on, fleet_and_desk};
+pub(crate) use fake_book::{CLIENT, FakeBook, PRINT, desk, desk_on, extensions, fleet_and_desk};
 pub(crate) use fake_files::{FakeFiles, notes};
 pub(crate) use fixture::{frames, local, quiet, state, state_on, store_of};
 pub(crate) use followed_commands::followed_commands;

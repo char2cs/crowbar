@@ -73,7 +73,11 @@ mod tests {
     fn followed(chat: &str) -> (SidebarView, Arc<Hub>) {
         let (state, _) = state();
         let hub = Hub::new(state, Arc::new(|| {}));
-        let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
+        let view = SidebarView::new(
+            Arc::clone(&hub),
+            SettingsSlot::default(),
+            crate::test_support::extensions(),
+        );
         hub.edit_view(|state| state.panels.follow(Some(chat.into())));
         (view, hub)
     }
@@ -124,7 +128,11 @@ mod tests {
     fn the_folder_follows_the_hub_from_no_workspace_to_listed() {
         let (state, _) = state();
         let hub = Hub::new(state, Arc::new(|| {}));
-        let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
+        let view = SidebarView::new(
+            Arc::clone(&hub),
+            SettingsSlot::default(),
+            crate::test_support::extensions(),
+        );
         assert_eq!(view.files().len(), 0);
         assert_eq!(view.folder_phase(), FolderPhase::NoFolder);
         assert_eq!(view.workspace_root(), None);

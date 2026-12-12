@@ -121,7 +121,11 @@ impl Store {
     }
 
     pub fn view(&self) -> SidebarView {
-        SidebarView::new(Arc::clone(&self.hub), self.settings.clone())
+        SidebarView::new(
+            Arc::clone(&self.hub),
+            self.settings.clone(),
+            Arc::clone(&self.desk.extensions),
+        )
     }
 
     pub fn workspace_root(&self) -> Option<std::path::PathBuf> {

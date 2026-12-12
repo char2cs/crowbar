@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use daemonapi::{CORE_ORIGIN, Client, Dial, RelayDial};
 use protocol::{DaemonTransport, HostId};
+use slotview::SpaceAction;
 
 use crate::error::Result;
 use crate::extensions::connected::Connected;
@@ -54,6 +55,13 @@ impl HostExtensionSet {
         host: &HostId,
     ) -> Arc<HostExtensions> {
         Arc::clone(&self.connected(host).extensions)
+    }
+
+    pub fn space_items(
+        &self,
+        host: &HostId,
+    ) -> Vec<SpaceAction> {
+        self.on(host).space_items()
     }
 
     fn connected(
