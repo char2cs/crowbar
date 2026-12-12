@@ -1,15 +1,15 @@
-package stream_test
+package domain_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestCursor_Covers(t *testing.T) {
-	cursor := stream.ReadCursor{"outbox": 5}
+	cursor := domain.ReadCursor{"outbox": 5}
 	tests := []struct {
 		name   string
 		source string

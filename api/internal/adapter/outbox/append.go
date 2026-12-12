@@ -15,10 +15,14 @@ var ErrUnsupportedTx = errors.New("outbox: transaction is neither gorm nor sql")
 
 func Append(
 	ctx context.Context,
-	tx Tx,
+	tx any,
 	fact []byte,
 ) error {
-	conn, err := connOf(tx.Native())
+	typed, ok := tx.(Tx)
+	if !ok {
+		return fmt.Errorf("outbox: append: %w: %T", ErrUnsupportedTx, tx)
+	}
+	conn, err := connOf(typed.Native())
 	if err != nil {
 		return fmt.Errorf("outbox: append: %w", err)
 	}

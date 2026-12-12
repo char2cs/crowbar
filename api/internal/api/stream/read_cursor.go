@@ -1,12 +1,5 @@
 package stream
 
-type ReadCursor map[string]int64
+import "github.com/char2cs/crowbar/api/internal/domain"
 
-func (c ReadCursor) Covers(
-	source string,
-	seq int64,
-) (
-	covered bool,
-) {
-	return seq <= c[source]
-}
+type ReadCursor = domain.ReadCursor

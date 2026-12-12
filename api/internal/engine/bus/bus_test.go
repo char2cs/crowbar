@@ -2,6 +2,7 @@ package bus_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
@@ -19,12 +21,15 @@ const (
 	waitLimit     = 5 * time.Second
 	folderSource  = "folder"
 	relayInterval = 50 * time.Millisecond
+
+	threadFactJSON = `{"id":"t1","name":"thread.created","created":"2026-12-01T00:00:00Z"}`
 )
 
 type store struct {
 	mu      sync.Mutex
 	facts   map[string][]port.Fact
 	floor   map[string]int64
+	readErr error
 	letters chan port.Letter
 }
 
@@ -62,6 +67,9 @@ func (s *store) ReadFrom(
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.readErr != nil {
+		return nil, s.readErr
+	}
 	if after < s.floor[source] {
 		return nil, port.ErrBehindRetention
 	}
@@ -71,6 +79,12 @@ func (s *store) ReadFrom(
 		}
 	}
 	return facts, nil
+}
+
+func (s *store) failReads() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.readErr = errors.New("log unreadable")
 }
 
 func (s *store) Retain(
@@ -568,4 +582,49 @@ func TestDeadLetterCountReportsParkedLetters(t *testing.T) {
 			require.Equal(t, tt.parked, got)
 		})
 	}
+}
+
+func TestHeadAndOffsetReportEachSourceLogHead(
+	t *testing.T,
+) {
+	const threadSource = "agents"
+	r := newRig()
+	threads := &outboxTable{}
+	b := bus.New(
+		r.store, r.store, r.store, r.spaces,
+		map[string]port.Source{folderSource: r.table, threadSource: threads},
+		r.table.write, r.clock,
+	)
+	t.Cleanup(func() { require.NoError(t, b.Close()) })
+	ctx := context.Background()
+
+	empty, err := b.Head(ctx)
+	require.NoError(t, err)
+	require.Equal(t, domain.ReadCursor{"presence": 0, folderSource: 0, threadSource: 0}, empty)
+
+	publishAll(t, b, "a", "b")
+	require.NoError(t, threads.write(ctx, nil, []byte(threadFactJSON)))
+	require.NoError(t, b.Drain(ctx))
+
+	heads, err := b.Head(ctx)
+	require.NoError(t, err)
+	require.Equal(t, int64(2), heads[folderSource])
+	require.Equal(t, int64(1), heads[threadSource])
+	offset, err := b.Offset(ctx)
+	require.NoError(t, err)
+	require.Equal(t, heads[threadSource], offset)
+}
+
+func TestHeadAndOffsetWrapLogFailures(
+	t *testing.T,
+) {
+	r := newRig()
+	b := r.open(t)
+	r.store.failReads()
+
+	_, headErr := b.Head(context.Background())
+	_, offsetErr := b.Offset(context.Background())
+
+	require.ErrorContains(t, headErr, "bus: head")
+	require.ErrorContains(t, offsetErr, "bus: offset")
 }

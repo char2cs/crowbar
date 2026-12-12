@@ -37,6 +37,12 @@ func (r *Resolver) Program(
 	return path
 }
 
+func (r *Resolver) Resolve(
+	name string,
+) string {
+	return r.Program(name)
+}
+
 func lookup(
 	name string,
 ) string {

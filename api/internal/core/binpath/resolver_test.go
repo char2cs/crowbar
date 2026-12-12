@@ -7,7 +7,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
+
+var _ agentport.BinPath = (*Resolver)(nil)
 
 func developerDirWith(
 	t *testing.T,
@@ -61,6 +65,15 @@ func TestResolver_ProgramResolvesOnce(t *testing.T) {
 
 	assert.True(t, filepath.IsAbs(first), "got %q", first)
 	assert.Equal(t, "cached", r.Program("go"))
+}
+
+func TestResolver_ResolveSharesTheProgramCache(t *testing.T) {
+	r := NewResolver()
+	r.found["go"] = "cached"
+
+	assert.Equal(t, "cached", r.Resolve("go"))
+	assert.Equal(t, "no-such-program-xyz", r.Resolve("no-such-program-xyz"))
+	assert.Equal(t, "no-such-program-xyz", r.found["no-such-program-xyz"])
 }
 
 func TestResolver_ProgramUnknownNameStaysBare(t *testing.T) {

@@ -1,6 +1,5 @@
 package idempotency
 
-type Outcome struct {
-	State  State
-	Result []byte
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type Outcome = domain.IdempotencyOutcome
