@@ -37,16 +37,16 @@ func (s ledgerSubscriber) Changed(
 		Facts: snapshot.FactsOf(state),
 		Moved: movedTurn(rows, state),
 	})
-	s.track(threadID, state.Busy())
+	s.track(threadID, state)
 	s.feed.Appended(threadID, rows)
 	s.unviewed.Changed(threadID, state)
 }
 
 func (s ledgerSubscriber) track(
 	threadID string,
-	busy bool,
+	state ledger.State,
 ) {
-	if busy {
+	if state.Busy() {
 		s.running.Begin(threadID)
 		return
 	}

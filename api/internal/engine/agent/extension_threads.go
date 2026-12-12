@@ -57,14 +57,14 @@ func (e *ExtensionThreads) List(
 	space string,
 	key folder.Key,
 ) (
-	[]folder.ThreadInfo,
-	error,
+	infos []folder.ThreadInfo,
+	err error,
 ) {
 	ids, err := e.folders.ThreadsIn(ctx, owner, space, key)
 	if err != nil {
 		return nil, fmt.Errorf("agent: extension threads: list %s in %s: %w", owner, key, err)
 	}
-	infos := make([]folder.ThreadInfo, 0, len(ids))
+	infos = make([]folder.ThreadInfo, 0, len(ids))
 	for _, id := range ids {
 		info, err := e.Get(ctx, id)
 		if transcript.IsNotFound(err) {

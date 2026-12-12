@@ -27,14 +27,14 @@ func (c *ChatReader) List(
 	ctx context.Context,
 	space string,
 ) (
-	[]domain.ThreadSummary,
-	error,
+	summaries []domain.ThreadSummary,
+	err error,
 ) {
 	records, err := c.records.ListBySpace(ctx, space)
 	if err != nil {
 		return nil, fmt.Errorf("agent: list threads of %s: %w", space, err)
 	}
-	summaries := make([]domain.ThreadSummary, 0, len(records))
+	summaries = make([]domain.ThreadSummary, 0, len(records))
 	for _, record := range records {
 		summaries = append(summaries, domain.ThreadSummary{ID: record.ID, Title: record.Title})
 	}
