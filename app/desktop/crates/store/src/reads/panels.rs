@@ -1,15 +1,11 @@
 use sidebar::{ExtensionPanel, PanelContext, PanelEntry};
 
 use crate::extensions::SidebarPanelView;
-use crate::live::{HostSlot, State};
+use crate::live::State;
 use crate::reads::files;
 
-fn host_of_panels(state: &State) -> Option<&HostSlot> {
-    files::host_of_followed(state).or_else(|| state.hosts.first())
-}
-
 pub(crate) fn panels(state: &State) -> Vec<PanelEntry> {
-    let Some(slot) = host_of_panels(state) else {
+    let Some(slot) = files::host_of_followed(state) else {
         return Vec::new();
     };
     let listed = SidebarPanelView::listed(&slot.extensions.rows(), &slot.extensions.entries());

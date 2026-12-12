@@ -42,10 +42,8 @@ impl<T> Source for T where
         + PaneFocus
         + CurrentChat
         + ExtensionPanels
-        + ExtensionPanels
         + RowActions
         + FilesSource
-        + FileTreeViewSource
         + FileTreeViewSource
         + FolderSource
         + FileAccess

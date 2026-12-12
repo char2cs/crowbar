@@ -128,6 +128,7 @@ mod tests {
         (held("threadId"), held("folderId"))
     }
 
+    #[test]
     fn a_panel_opens_at_its_extension_route_and_mounts_with_the_context() {
         let mut f = fixture();
         f.sync_panel(Some(changes(Some("t1"), Some("f1"))));
@@ -148,6 +149,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn a_new_context_reaches_the_mounted_page_and_an_unchanged_one_does_not() {
         let mut f = fixture();
         f.sync_panel(Some(changes(Some("t1"), None)));
@@ -160,6 +162,7 @@ mod tests {
         assert_eq!(f.host.web_view_count(), 1);
     }
 
+    #[test]
     fn a_panel_that_is_no_longer_listed_is_destroyed_with_its_page() {
         let mut f = fixture();
         f.sync_panel(Some(changes(None, None)));
@@ -167,18 +170,5 @@ mod tests {
         f.sync_panel(None);
         assert_eq!(f.host.web_view_count(), 0);
         assert!(lifecycle_events(&f.mock).contains(&Lifecycle::Destroy));
-    }
-
-    const CASES: &[fn()] = &[
-        a_panel_opens_at_its_extension_route_and_mounts_with_the_context,
-        a_new_context_reaches_the_mounted_page_and_an_unchanged_one_does_not,
-        a_panel_that_is_no_longer_listed_is_destroyed_with_its_page,
-    ];
-
-    #[test]
-    fn a_sidebar_panel_is_hosted_by_the_pane_host_while_it_is_visible() {
-        for case in CASES {
-            case();
-        }
     }
 }
