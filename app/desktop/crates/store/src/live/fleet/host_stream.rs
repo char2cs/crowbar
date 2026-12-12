@@ -199,135 +199,15 @@ type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<ScopeHold>);
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use super::*;
     use daemonapi::Opening;
 
-    use crate::live::held::HostSpec;
+    use super::*;
     use crate::live::state::State;
-    use crate::test_support::{FakeDaemon, local};
-
-    fn refused_when_empty(next: Option<Connection>) -> daemonapi::Result<Connection> {
-        next.ok_or_else(|| daemonapi::Error::Stream("no more connections".into()))
-    }
-
-    struct Script(Mutex<VecDeque<Connection>>);
-
-    impl Dial for Script {
-        fn open(&self) -> Opening<'_> {
-            let next = self.0.lock().ok().and_then(|mut queue| queue.pop_front());
-            Box::pin(std::future::ready(refused_when_empty(next)))
-        }
-    }
-
-    struct Peer {
-        frames: mpsc::Sender<String>,
-        requests: mpsc::UnboundedReceiver<String>,
-    }
-
-    async fn send_all(
-        peer: &Peer,
-        frames: [&str; 2],
-    ) {
-        for frame in frames {
-            peer.frames.send(frame.into()).await.unwrap();
-        }
-    }
-
-    fn pair() -> (Connection, Peer) {
-        let (frames, incoming) = mpsc::channel(64);
-        let (outgoing, requests) = mpsc::unbounded_channel();
-        (Connection { incoming, outgoing }, Peer { frames, requests })
-    }
-
-    const READY: &str = r#"{"t":"ready","epoch":"e"}"#;
-    const SYNCED: &str = r#"{"t":"synced","scope":"spaces","unread":[]}"#;
-
-    fn project(id: &str) -> String {
-        format!(
-            r#"{{"t":"entity","scope":"spaces","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
-        )
-    }
-
-    struct Rig {
-        hub: Arc<Hub>,
-        changed: Arc<Notify>,
-        controls: mpsc::UnboundedSender<StreamControl>,
-        redial: Arc<Notify>,
-    }
-
-    fn start(connections: Vec<Connection>) -> Rig {
-        start_on(connections, FakeDaemon::shared())
-    }
-
-    fn start_on(
-        connections: Vec<Connection>,
-        daemon: Arc<FakeDaemon>,
-    ) -> Rig {
-        start_dialling(Arc::new(Script(Mutex::new(connections.into()))), daemon)
-    }
-
-    fn start_dialling(
-        dial: Arc<dyn Dial>,
-        daemon: Arc<FakeDaemon>,
-    ) -> Rig {
-        let changed = Arc::new(Notify::new());
-        let wake = Arc::clone(&changed);
-        let client = daemonapi::Client::new(daemon, local());
-        let spec = HostSpec {
-            id: "local".into(),
-            name: "L".into(),
-            endpoint: None,
-        };
-        let hub = Hub::new(
-            State::new(vec![crate::test_support::slot_on(spec, client.clone())]),
-            Arc::new(move || wake.notify_one()),
-        );
-        let (controls, inbox) = mpsc::unbounded_channel();
-        let redial = Arc::new(Notify::new());
-        let stream = HostStream {
-            hub: Arc::clone(&hub),
-            host: "local".into(),
-            dial,
-            client,
-            outcome: Arc::new(|_| {}),
-            redial: Arc::clone(&redial),
-        };
-        tokio::spawn(stream.run(inbox));
-        Rig {
-            hub,
-            changed,
-            controls,
-            redial,
-        }
-    }
-
-    async fn wait_until(
-        hub: &Hub,
-        changed: &Notify,
-        ready: impl Fn(&State) -> bool,
-    ) {
-        while !hub.read(&ready) {
-            changed.notified().await;
-        }
-    }
-
-    fn old_replaced_by_new(state: &State) -> bool {
-        let projects = &state.hosts[0].store.projects;
-        projects.get("new").is_some() && projects.get("old").is_none()
-    }
-
-    impl Rig {
-        async fn until(
-            &self,
-            ready: impl Fn(&State) -> bool,
-        ) {
-            wait_until(&self.hub, &self.changed, ready).await;
-        }
-    }
+    use crate::test_support::FakeDaemon;
+    use crate::test_support::stream_rig::*;
 
     #[tokio::test(start_paused = true)]
     async fn ready_subscribes_and_the_snapshot_syncs_the_host() {

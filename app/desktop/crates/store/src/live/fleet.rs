@@ -113,7 +113,7 @@ impl Fleet {
         }
         let (spec, dial) = relay_for(&self.transport, spec)
             .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
-        let slot = slot_for((&self.transport, extensions), spec)
+        let slot = slot_for((&self.transport, extensions, &self.handle), spec)
             .ok_or_else(|| Error::Stream("the host id cannot be addressed".to_owned()))?;
         let followed = (slot.spec.id.clone(), slot.client.clone());
         self.hub.edit(|state| state.add_host(slot));

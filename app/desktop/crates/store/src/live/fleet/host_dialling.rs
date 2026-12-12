@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use daemonapi::{CORE_ORIGIN, Dial, HelloDial, RelayDial};
 use protocol::{DaemonTransport, HostId};
+use tokio::runtime::Handle;
 
 use crate::extensions::HostExtensionSet;
 use crate::live::held::HostSlot;
@@ -27,12 +28,12 @@ pub(crate) fn relay_for(
 }
 
 pub(crate) fn slot_for(
-    (transport, extensions): (&Arc<dyn DaemonTransport>, &HostExtensionSet),
+    (transport, extensions, handle): (&Arc<dyn DaemonTransport>, &HostExtensionSet, &Handle),
     spec: HostSpec,
 ) -> Option<HostSlot> {
     let id = addressable(&spec.id)?;
     let client = daemonapi::Client::new(Arc::clone(transport), id.clone());
-    Some(HostSlot::new(spec, client, extensions.on(&id)))
+    Some(HostSlot::new(spec, client, extensions.follow(&id, handle)))
 }
 
 #[cfg(test)]
@@ -48,14 +49,20 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_host_the_transport_can_address_gets_a_dial_and_a_slot_and_another_neither() {
+    #[tokio::test]
+    async fn a_host_the_transport_can_address_gets_a_dial_and_a_slot_and_another_neither() {
         let transport: Arc<dyn DaemonTransport> = FakeDaemon::shared();
         assert!(relay_for(&transport, spec("lab")).is_some());
         let extensions = HostExtensionSet::new(FakeDaemon::shared());
-        assert!(slot_for((&transport, &extensions), spec("lab")).is_some());
+        assert!(slot_for((&transport, &extensions, &Handle::current()), spec("lab")).is_some());
         assert!(relay_for(&transport, spec("Bad Id")).is_none());
-        assert!(slot_for((&transport, &extensions), spec("Bad Id")).is_none());
+        assert!(
+            slot_for(
+                (&transport, &extensions, &Handle::current()),
+                spec("Bad Id")
+            )
+            .is_none()
+        );
         assert!(addressable("lab").is_some());
     }
 

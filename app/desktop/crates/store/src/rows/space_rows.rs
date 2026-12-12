@@ -259,18 +259,9 @@ mod tests {
         ]
     }
 
+    #[test]
     fn owned_folders_and_their_threads_draw_as_one_row() {
         let rows = drawn(&held(worktree_and_threads()), "p", &[]);
-        assert_eq!(
-            lines(&rows),
-            [
-                ("main", RowKind::Folder, 0, "crowbar"),
-                ("owner", RowKind::Chat, 1, "Fix it"),
-                ("talk", RowKind::Chat, 2, "Idea"),
-                ("notes", RowKind::Folder, 0, "Notes"),
-                ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
-            ]
-        );
         assert_eq!(rows[0].nesting, Nesting::Parent);
         assert_eq!(rows[1].nesting, Nesting::Parent);
         assert_eq!(rows[1].activity, Activity::Working);
@@ -278,7 +269,7 @@ mod tests {
         assert_eq!(rows[4].titling, Titling::Provisional);
     }
 
-    fn a_folder_without_its_thread_draws_from_its_label_and_state() {
+    fn a_folder_without_its_thread_frames() -> Vec<Frame> {
         let mut frames = worktree_and_threads();
         frames.push(tree_row(
             "folder",
@@ -295,18 +286,12 @@ mod tests {
             data: None,
             gone: true,
         });
-        let rows = drawn(&held(frames), "p", &[]);
-        assert_eq!(
-            lines(&rows),
-            [
-                ("main", RowKind::Folder, 0, "crowbar"),
-                ("wt", RowKind::Folder, 1, "feat"),
-                ("owner", RowKind::Chat, 0, "Fix it"),
-                ("talk", RowKind::Chat, 1, "Idea"),
-                ("notes", RowKind::Folder, 0, "Notes"),
-                ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
-            ]
-        );
+        frames
+    }
+
+    #[test]
+    fn a_folder_without_its_thread_shows_its_failed_state() {
+        let rows = drawn(&held(a_folder_without_its_thread_frames()), "p", &[]);
         let operation = rows[1].operation.as_ref().map(|op| op.phase.clone());
         assert_eq!(
             operation,
@@ -316,7 +301,7 @@ mod tests {
         );
     }
 
-    fn a_busy_folder_shows_running_and_a_label_titled_one_ignores_the_thread_title() {
+    fn a_busy_folder_frames() -> Vec<Frame> {
         let mut frames = worktree_and_threads();
         frames.push(tree_row(
             "folder",
@@ -325,13 +310,17 @@ mod tests {
                 "style": {"titleFrom": "label", "label": "feat"},
                 "state": {"kind": "busy", "operation": "op"}}),
         ));
-        let rows = drawn(&held(frames), "p", &[]);
-        assert_eq!(lines(&rows)[1], ("owner", RowKind::Folder, 1, "feat"));
+        frames
+    }
+
+    #[test]
+    fn a_busy_folder_shows_running() {
+        let rows = drawn(&held(a_busy_folder_frames()), "p", &[]);
         let phase = rows[1].operation.as_ref().map(|op| op.phase.clone());
         assert_eq!(phase, Some(OperationPhase::Running));
     }
 
-    fn a_detached_folder_is_not_drawn_and_its_children_show_at_space_level() {
+    fn a_detached_folder_frames() -> Vec<Frame> {
         let mut frames = worktree_and_threads();
         frames.push(tree_row(
             "folder",
@@ -339,28 +328,21 @@ mod tests {
             json!({"id": "repo", "spaceId": "p", "forThread": "main", "detached": true,
                 "style": {"titleFrom": "label", "label": "crowbar"}}),
         ));
-        let rows = drawn(&held(frames), "p", &[]);
-        assert_eq!(
-            lines(&rows),
-            [
-                ("owner", RowKind::Chat, 0, "Fix it"),
-                ("talk", RowKind::Chat, 1, "Idea"),
-                ("main", RowKind::Chat, 0, UNTITLED_CHAT),
-                ("notes", RowKind::Folder, 0, "Notes"),
-                ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
-            ]
-        );
+        frames
     }
 
-    fn a_pending_thread_keys_the_folder_made_for_it() {
-        let frames = vec![tree_row(
+    fn a_pending_thread_frames() -> Vec<Frame> {
+        vec![tree_row(
             "folder",
             "wt",
             json!({"id": "wt", "spaceId": "p", "forThread": "new",
                 "style": {"titleFrom": "thread", "label": "feat"},
                 "state": {"kind": "busy"}}),
-        )];
-        let pending = [PendingRow {
+        )]
+    }
+
+    fn the_pending_thread() -> Vec<PendingRow> {
+        vec![PendingRow {
             id: "new".into(),
             label: "New thread".into(),
             project: "p".into(),
@@ -368,15 +350,18 @@ mod tests {
             parent: "wt".into(),
             failure: None,
             operation: Some("op".into()),
-        }];
-        let rows = drawn(&held(frames), "p", &pending);
-        assert_eq!(lines(&rows), [("new", RowKind::Chat, 0, "New thread")]);
+        }]
+    }
+
+    #[test]
+    fn a_pending_thread_is_provisionally_titled() {
+        let rows = drawn(&held(a_pending_thread_frames()), "p", &the_pending_thread());
         assert_eq!(rows[0].titling, Titling::Provisional);
     }
 
-    fn another_space_has_its_own_rows_and_legacy_spaces_are_left_to_the_old_path() {
+    #[test]
+    fn a_legacy_space_is_left_to_the_old_path() {
         let mut frames = worktree_and_threads();
-        frames.push(chat_row("far", json!({"id": "far", "projectId": "q"})));
         frames.push(Frame::Entity {
             scope: "spaces".into(),
             kind: "repo".into(),
@@ -386,10 +371,104 @@ mod tests {
             gone: false,
         });
         let store = held(frames);
-        let far = drawn(&store, "q", &[]);
-        assert_eq!(lines(&far), [("far", RowKind::Chat, 0, UNTITLED_CHAT)]);
         assert!(drawn_from_legacy(&store, "legacy"));
         assert!(!drawn_from_legacy(&store, "p"));
+    }
+
+    fn another_space_frames() -> Vec<Frame> {
+        let mut frames = worktree_and_threads();
+        frames.push(chat_row("far", json!({"id": "far", "projectId": "q"})));
+        frames
+    }
+
+    type Scenario = (
+        &'static str,
+        fn() -> Vec<Frame>,
+        (&'static str, fn() -> Vec<PendingRow>),
+        &'static [Line<'static>],
+    );
+
+    fn no_pending() -> Vec<PendingRow> {
+        Vec::new()
+    }
+
+    const OWNED: [Line<'static>; 5] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Chat, 1, "Fix it"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const FOLDER_ALONE: [Line<'static>; 6] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("wt", RowKind::Folder, 1, "feat"),
+        ("owner", RowKind::Chat, 0, "Fix it"),
+        ("talk", RowKind::Chat, 1, "Idea"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const LABELLED: [Line<'static>; 5] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Folder, 1, "feat"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const DETACHED: [Line<'static>; 5] = [
+        ("owner", RowKind::Chat, 0, "Fix it"),
+        ("talk", RowKind::Chat, 1, "Idea"),
+        ("main", RowKind::Chat, 0, UNTITLED_CHAT),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const PENDING: [Line<'static>; 1] = [("new", RowKind::Chat, 0, "New thread")];
+    const FAR: [Line<'static>; 1] = [("far", RowKind::Chat, 0, UNTITLED_CHAT)];
+
+    const CASES: [Scenario; 6] = [
+        (
+            "owned folders and their threads draw as one row",
+            worktree_and_threads,
+            ("p", no_pending),
+            &OWNED,
+        ),
+        (
+            "a folder without its thread draws from its label",
+            a_folder_without_its_thread_frames,
+            ("p", no_pending),
+            &FOLDER_ALONE,
+        ),
+        (
+            "a label-titled folder ignores the thread title",
+            a_busy_folder_frames,
+            ("p", no_pending),
+            &LABELLED,
+        ),
+        (
+            "a detached folder is not drawn and its children show at space level",
+            a_detached_folder_frames,
+            ("p", no_pending),
+            &DETACHED,
+        ),
+        (
+            "a pending thread keys the folder made for it",
+            a_pending_thread_frames,
+            ("p", the_pending_thread),
+            &PENDING,
+        ),
+        (
+            "another space has its own rows",
+            another_space_frames,
+            ("q", no_pending),
+            &FAR,
+        ),
+    ];
+
+    #[test]
+    fn every_space_draws_its_folders_and_threads() {
+        for (name, frames, (space, pending), expected) in CASES {
+            let rows = drawn(&held(frames()), space, &pending());
+            assert_eq!(lines(&rows), expected, "{name}");
+        }
     }
 
     fn git_repo_frame() -> Frame {
@@ -411,6 +490,7 @@ mod tests {
         slots
     }
 
+    #[test]
     fn an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it() {
         let mut frames = worktree_and_threads();
         frames.push(git_repo_frame());
@@ -429,22 +509,5 @@ mod tests {
         assert_eq!(rows[1].subtitle.len(), 1, "the style label is the subtitle");
         assert_eq!(rows[1].font, sidebar::Font::Text);
         assert_eq!(rows[3].owner, None);
-    }
-
-    const CASES: [fn(); 7] = [
-        owned_folders_and_their_threads_draw_as_one_row,
-        a_folder_without_its_thread_draws_from_its_label_and_state,
-        a_busy_folder_shows_running_and_a_label_titled_one_ignores_the_thread_title,
-        a_detached_folder_is_not_drawn_and_its_children_show_at_space_level,
-        a_pending_thread_keys_the_folder_made_for_it,
-        another_space_has_its_own_rows_and_legacy_spaces_are_left_to_the_old_path,
-        an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it,
-    ];
-
-    #[test]
-    fn every_space_draws_its_folders_and_threads() {
-        for case in CASES {
-            case();
-        }
     }
 }

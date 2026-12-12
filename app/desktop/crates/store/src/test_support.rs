@@ -8,6 +8,7 @@ mod local_store;
 mod paired_store;
 mod settings_rig;
 mod slow_daemon;
+pub(crate) mod stream_rig;
 
 pub(crate) use daemonapi::FakeDaemon;
 pub(crate) use fake_book::{CLIENT, FakeBook, PRINT, desk, desk_on, fleet_and_desk};
