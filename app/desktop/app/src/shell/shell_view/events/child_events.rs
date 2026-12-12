@@ -197,6 +197,7 @@ impl ShellView {
                 self.state.keyboard.take_back();
                 return self.sync(cx);
             },
+            sidebarview::Event::PanelPlaced => return self.sync(cx),
             sidebarview::Event::PreferencesChanged => {},
             _ => return,
         }

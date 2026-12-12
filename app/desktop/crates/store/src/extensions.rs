@@ -34,6 +34,8 @@ mod safe_mode_view;
 #[cfg(test)]
 mod scripted_dial;
 mod setting_view;
+mod sidebar_decl;
+mod sidebar_panel_view;
 mod snapshot;
 mod stage;
 mod undo;
@@ -59,4 +61,6 @@ pub use new_thread_decl::NewThreadDecl;
 pub use opens_decl::OpensDecl;
 pub use row::Row;
 pub use run_state::RunState;
+pub use sidebar_decl::SidebarDecl;
+pub use sidebar_panel_view::SidebarPanelView;
 pub use view_decl::ViewDecl;
