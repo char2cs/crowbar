@@ -42,7 +42,7 @@ impl Sidebar {
             project: project.clone(),
             icon: SpaceIcon::Default,
         });
-        let entries = space_menu(project)
+        let entries = space_menu(project, &self.data.space_actions(project))
             .into_iter()
             .filter(|entry| offers_icon || !changes_icon(entry))
             .collect();
@@ -160,7 +160,7 @@ mod tests {
     fn delete_space_asks_before_removing(cx: &mut TestAppContext) {
         answer_menus_with(cx, Some(vec![5]));
         let asked = crate::test_support::answer_alerts_with(cx, None);
-        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        let (recorder, _, cx) = open(cx, DemoShell::rich().with_git_space_actions());
         still(cx);
         press(cx, "space-button");
         context_press(cx, "space-row-website");
