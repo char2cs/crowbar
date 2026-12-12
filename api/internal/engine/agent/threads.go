@@ -17,6 +17,7 @@ type Threads struct {
 	records *thread.RecordStore
 	request *lifecycle.MoveRequest
 	cancel  *lifecycle.MoveCancel
+	stop    *lifecycle.StopThread
 	live    liveStages
 	offset  port.ThreadOffset
 }
@@ -30,6 +31,7 @@ func newThreads(
 		records: stage.records,
 		request: stage.moves.request,
 		cancel:  stage.moves.cancel,
+		stop:    stage.stop.thread,
 		live:    stage.live,
 		offset:  ports.ThreadOffset,
 	}
@@ -108,6 +110,37 @@ func (t *Threads) Delete(
 	id string,
 ) error {
 	return t.thread.Delete(ctx, id)
+}
+
+func (t *Threads) State(
+	ctx context.Context,
+	id string,
+) (
+	string,
+	error,
+) {
+	record, err := t.records.Get(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return record.State, nil
+}
+
+func (t *Threads) Stop(
+	ctx context.Context,
+	id string,
+) error {
+	return t.stop.Stop(ctx, id)
+}
+
+func (t *Threads) Deleted(
+	ctx context.Context,
+	id string,
+) (
+	bool,
+	error,
+) {
+	return t.records.Deleted(ctx, id)
 }
 
 func (t *Threads) ApplyMove(

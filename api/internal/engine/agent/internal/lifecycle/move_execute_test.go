@@ -76,11 +76,13 @@ type moveExecuteCase struct {
 	busy        bool
 	runner      bool
 	prepare     string
+	note        string
 	applyErr    error
 	quitErr     error
 	wantRan     bool
 	wantErr     string
 	wantApplied []string
+	wantNotes   []string
 	wantFailed  []string
 	wantQuits   []string
 	wantFacts   int
@@ -95,7 +97,7 @@ func (c moveExecuteCase) run(
 		rows = runningTurnRows(t, "r1")
 	}
 	if c.phase != "" {
-		rows = append(rows, moveRow(t, ledger.Move{Phase: c.phase, RequestID: "m1", To: "f1"}))
+		rows = append(rows, moveRow(t, ledger.Move{Phase: c.phase, RequestID: "m1", To: "f1", Note: c.note}))
 	}
 	store := storeWith(t, rows)
 	var runners []model.Runner
@@ -116,6 +118,7 @@ func (c moveExecuteCase) run(
 	requireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantRan, ran)
 	require.Equal(t, c.wantApplied, applier.applied)
+	require.Equal(t, c.wantNotes, applier.notes)
 	require.Equal(t, c.wantFailed, applier.failed)
 	require.Equal(t, c.wantQuits, ender.quits)
 	require.Len(t, emitter.payloads, c.wantFacts)
@@ -127,11 +130,15 @@ func TestMoveExecuteExecute(t *testing.T) {
 		{name: "a move waits for the running turn", phase: ledger.MoveRequested, busy: true},
 		{
 			name: "a quiet move applies directly", phase: ledger.MoveRequested,
-			wantRan: true, wantApplied: []string{"t1/m1"},
+			wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
+		},
+		{
+			name: "a prepared move applies with the note its prepare returned", phase: ledger.MoveRequested, note: "carried",
+			wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{"carried"},
 		},
 		{
 			name: "a live agent is ended before the move applies", phase: ledger.MoveRequested, runner: true,
-			wantRan: true, wantApplied: []string{"t1/m1"}, wantQuits: []string{"r1/rebound"},
+			wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{""}, wantQuits: []string{"r1/rebound"},
 		},
 		{
 			name: "a prepare action makes the move due and applies nothing", phase: ledger.MoveRequested,
@@ -139,19 +146,19 @@ func TestMoveExecuteExecute(t *testing.T) {
 		},
 		{
 			name: "a prepared move already applying is repaired directly", phase: ledger.MoveApplying,
-			prepare: "git.branch-out-cut", wantRan: true, wantApplied: []string{"t1/m1"},
+			prepare: "git.branch-out-cut", wantRan: true, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
 			name: "a move whose parent waits is left queued", phase: ledger.MoveRequested,
-			applyErr: ledger.ErrMoveWaits, wantApplied: []string{"t1/m1"},
+			applyErr: ledger.ErrMoveWaits, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
 			name: "a busy target is left queued", phase: ledger.MoveRequested,
-			applyErr: thread.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"},
+			applyErr: thread.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
 			name: "a refused move ends failed", phase: ledger.MoveRequested, applyErr: errors.New("target gone"),
-			wantRan: true, wantErr: "target gone", wantApplied: []string{"t1/m1"}, wantFailed: []string{"t1/m1/target gone"},
+			wantRan: true, wantErr: "target gone", wantApplied: []string{"t1/m1"}, wantNotes: []string{""}, wantFailed: []string{"t1/m1/target gone"},
 		},
 		{
 			name: "an agent that will not end blocks the move", phase: ledger.MoveRequested, runner: true,
