@@ -38,13 +38,13 @@ fn letter_of(row: &Row) -> Mark {
 }
 
 #[derive(Clone)]
-struct Owned {
+struct EditableMark {
     sidebar: WeakEntity<Sidebar>,
     row: RowId,
     owner: String,
 }
 
-impl Owned {
+impl EditableMark {
     fn icon(
         &self,
         cx: &App,
@@ -128,7 +128,7 @@ pub(crate) fn editable_mark(
 ) -> AnyElement {
     let key = SharedString::from(format!("repo-icon-{}", row.id.as_str()));
     let shown = (shown_icon(row.mark.as_ref()), letter_of(row));
-    let owned = Owned {
+    let editable = EditableMark {
         sidebar,
         row: row.id.clone(),
         owner: row.owner.clone().unwrap_or_default(),
@@ -141,7 +141,7 @@ pub(crate) fn editable_mark(
         .child(mark)
         .child(edit_pencil(size));
     let popover = Popover::new(ElementId::from(key), marked, move |window, cx| {
-        owned.open(shown.clone(), (window, cx))
+        editable.open(shown.clone(), (window, cx))
     })
     .placement(Placement::Right);
     div()
