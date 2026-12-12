@@ -4,12 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func (s *Space) Run(
 	ctx context.Context,
-	task SpaceTask,
+	task domainfolder.Task,
 ) error {
 	space := task.Operation.Space
 	if err := s.removeOwned(ctx, task); err != nil {

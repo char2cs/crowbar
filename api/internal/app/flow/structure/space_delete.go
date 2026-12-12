@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -36,7 +37,7 @@ func (s *Space) Delete(
 	if err = s.intents.Store(ctx, op.ID, intent); err != nil {
 		return s.abandon(ctx, op.ID, fmt.Errorf("structure: delete space %s: store: %w", space, err))
 	}
-	task := SpaceTask{Operation: op, Key: op.AttemptKey(), Consent: intent.Consent}
+	task := domainfolder.Task{Operation: op, Key: op.AttemptKey(), Consent: intent.Consent}
 	if err = s.Run(ctx, task); err != nil {
 		return s.abandon(ctx, op.ID, err)
 	}
