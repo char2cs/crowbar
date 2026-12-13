@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 )
 
@@ -16,13 +16,13 @@ func copyHandler(changer fileaccess.Changer) gin.HandlerFunc {
 			return
 		}
 		if body.SourcePath == "" || body.DestPath == "" {
-			libs.WriteErr(c, http.StatusBadRequest, copyRequiredMsg)
+			response.WriteErr(c, http.StatusBadRequest, copyRequiredMsg)
 			return
 		}
 		if err := changer.Copy(c.Request.Context(), fileID(c), body.SourcePath, body.DestPath); err != nil {
-			libs.Fail(c, err)
+			response.Fail(c, err)
 			return
 		}
-		libs.WriteMutationOK(c, http.StatusCreated, body.DestPath)
+		response.WriteMutationOK(c, http.StatusCreated, body.DestPath)
 	}
 }

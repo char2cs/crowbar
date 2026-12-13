@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -56,4 +58,25 @@ func TestShutdown(t *testing.T) {
 
 	_, err := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
 	require.ErrorIs(t, err, model.ErrUnavailable)
+}
+
+func TestShutdown_WritesTheCleanMarkBeforeTheDrainStarts(t *testing.T) {
+	limits := broker.DefaultLimits()
+	r := newRig(t)
+	r.turnOn(t)
+	require.NoError(t, r.callTimes(t, 1))
+	proc, _ := r.hold(t)
+	stopped := startStop(t, r, shutdownStop)
+
+	r.clock.awaitArmed(t, limits.DrainWait)
+	marker, err := containment.ReadInflightMarker(r.state)
+	require.NoError(t, err)
+	require.True(t, marker.Clean)
+
+	r.clock.advance(limits.DrainWait)
+	r.clock.awaitArmed(t, limits.Grace)
+	r.clock.advance(limits.Grace)
+	_, err = proc.Wait(t.Context())
+	require.ErrorIs(t, err, model.ErrCancelled)
+	require.NoError(t, <-stopped)
 }

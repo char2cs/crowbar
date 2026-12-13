@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -34,7 +34,7 @@ func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 			return
 		}
 		if req.Query == "" {
-			libs.WriteErr(c, http.StatusBadRequest, queryRequiredMsg)
+			response.WriteErr(c, http.StatusBadRequest, queryRequiredMsg)
 			return
 		}
 		resp, err := access.Search(c.Request.Context(), threadID(c), req)
@@ -42,7 +42,7 @@ func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 			failSearch(c, err)
 			return
 		}
-		libs.WriteQueryOK(c, resp)
+		response.WriteQueryOK(c, resp)
 	}
 }
 
@@ -53,7 +53,7 @@ func replaceHandler(access searchaccess.Access) gin.HandlerFunc {
 			return
 		}
 		if err := access.Replace(c.Request.Context(), threadID(c), req); err != nil {
-			libs.Fail(c, err)
+			response.Fail(c, err)
 			return
 		}
 		c.Status(http.StatusOK)
@@ -65,11 +65,11 @@ func failSearch(
 	err error,
 ) {
 	if problem.CodeOf(err) != problem.Internal {
-		libs.Fail(c, err)
+		response.Fail(c, err)
 		return
 	}
-	libs.NoteError(c, err)
-	c.JSON(http.StatusInternalServerError, libs.Envelope{Success: false, Error: searchFailedMsg, Code: problem.Internal})
+	response.NoteError(c, err)
+	c.JSON(http.StatusInternalServerError, response.Envelope{Success: false, Error: searchFailedMsg, Code: problem.Internal})
 }
 
 func bindRequest[Req any](c *gin.Context) (
@@ -77,7 +77,7 @@ func bindRequest[Req any](c *gin.Context) (
 	ok bool,
 ) {
 	if err := c.ShouldBindJSON(&req); err != nil {
-		libs.WriteErr(c, http.StatusBadRequest, err.Error())
+		response.WriteErr(c, http.StatusBadRequest, err.Error())
 		return req, false
 	}
 	return req, true

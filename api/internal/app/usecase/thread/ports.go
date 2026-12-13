@@ -2,6 +2,8 @@ package thread
 
 type Ports struct {
 	Creator       Creator
+	Submitter     Submitter
+	Retrier       Retrier
 	Mover         Mover
 	Deleter       Deleter
 	Registry      Registry
