@@ -1,0 +1,15 @@
+manifest: 1
+id: consumer
+name: Forge consumer
+version: 1.0.0
+author: Crowbar
+description: Uses crowbar:forge/hosting and records forge.pr-changed.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+storage-version: 1
+uses:
+  - iface: crowbar:forge/hosting@1.0.0
+events:
+  subscribe: [forge.pr-changed]
+contributes:
+  handlers: [consumer.pull-request, consumer.available, consumer.last-event]
