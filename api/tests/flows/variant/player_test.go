@@ -447,3 +447,28 @@ func TestPlayerAppliesThePerVariantExpectation(t *testing.T) {
 		})
 	}
 }
+
+func TestPlayerAppliesThePerVersionExpectation(t *testing.T) {
+	steps := []scenario.Step{{
+		ID:   "create",
+		Post: &scenario.Call{Action: "a", Expect: map[string]any{"status": 200}},
+		Versions: map[engine.APIVersion]scenario.StepVersion{
+			engine.V0: {Expect: map[string]any{"status": 201}},
+		},
+	}}
+	tests := []struct {
+		name    string
+		version engine.APIVersion
+		wantErr error
+	}{
+		{name: "v0 expects the override status", version: engine.V0, wantErr: variant.ErrUnexpected},
+		{name: "v1 keeps the base status", version: engine.V1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			job := jobOf(scenario.VariantSteady, steps, []scenario.Check{{Stream: "x"}})
+			err := variant.NewPlayer(tc.version, newRig()).Execute(context.Background(), job)
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
