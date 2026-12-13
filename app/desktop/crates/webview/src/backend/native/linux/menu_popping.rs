@@ -32,7 +32,6 @@ impl MenuPopping for GtkPlatform {
     }
 }
 
-// PLATFORM: linux GTK deactivates a menu before it activates the chosen row, so the answer waits for the next turn of the loop after `deactivate`.
 async fn pop(
     request: MenuRequest,
     top: u32,
@@ -110,11 +109,13 @@ fn row(
             label,
             enabled,
             checked,
+            tooltip,
         } => {
             let row = checked
                 .then(|| checked_item(label))
                 .unwrap_or_else(|| gtk::MenuItem::with_label(label));
             row.set_sensitive(*enabled);
+            row.set_tooltip_text(tooltip.as_deref());
             row.connect_activate(pick(path, picked));
             row
         },
@@ -145,7 +146,6 @@ fn checked_item(label: &str) -> gtk::MenuItem {
     check.upcast()
 }
 
-// PLATFORM: linux a popped-up menu lives in a toplevel GTK keeps; closing that window frees both.
 fn discard(menu: &gtk::Menu) {
     let toplevel = menu
         .toplevel()

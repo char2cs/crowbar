@@ -209,12 +209,14 @@ mod tests {
             label: "Left".into(),
             enabled: false,
             checked: false,
+            tooltip: None,
         };
         let entries = vec![
             MenuEntry::Item {
                 label: "Delete".into(),
                 enabled: true,
                 checked: false,
+                tooltip: None,
             },
             MenuEntry::Separator,
             MenuEntry::Submenu {

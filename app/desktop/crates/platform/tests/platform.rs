@@ -244,6 +244,7 @@ mod appkit {
             label: label.into(),
             enabled: true,
             checked: false,
+            tooltip: None,
         }
     }
 
@@ -260,12 +261,14 @@ mod appkit {
                 label: "Cut & Paste".into(),
                 enabled: false,
                 checked: false,
+                tooltip: None,
             },
             MenuRow::Separator,
             MenuRow::Item {
                 label: "Wrap".into(),
                 enabled: true,
                 checked: true,
+                tooltip: None,
             },
             nested,
         ];

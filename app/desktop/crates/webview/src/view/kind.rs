@@ -1,8 +1,12 @@
-use protocol::ExtensionId;
+use protocol::{ExtensionId, HostId};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Kind {
     Core,
-    Extension(ExtensionId),
+    Extension {
+        host: HostId,
+        extension: ExtensionId,
+        install: String,
+    },
     Browser,
 }

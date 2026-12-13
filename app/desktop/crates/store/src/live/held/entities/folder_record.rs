@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+const IMAGE_PREFIX: &str = "image:";
+
 use crate::live::held::entities::folder_state::FolderState;
 use crate::live::held::entities::folder_style::FolderStyle;
 use crate::live::held::entities::write_deny::WriteDeny;
@@ -24,4 +26,41 @@ pub(crate) struct FolderRecord {
     pub(crate) detached: bool,
     pub(crate) rev: u64,
     pub(crate) write_deny: WriteDeny,
+}
+
+impl FolderRecord {
+    pub(crate) fn image_url(&self) -> Option<String> {
+        let sha = self.style.icon.strip_prefix(IMAGE_PREFIX)?;
+        Some(format!(
+            "/v1/spaces/{}/folders/{}/icon?v={sha}",
+            self.space_id, self.id
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn record(
+        space: &str,
+        icon: &str,
+    ) -> FolderRecord {
+        let style = serde_json::json!({"icon": icon});
+        serde_json::from_value(serde_json::json!({"id": "f", "spaceId": space, "style": style}))
+            .unwrap()
+    }
+
+    #[test]
+    fn only_an_image_icon_has_a_url_and_it_changes_with_the_sha() {
+        let cases = [
+            ("image:ab12", Some("/v1/spaces/s/folders/f/icon?v=ab12")),
+            ("image:cd34", Some("/v1/spaces/s/folders/f/icon?v=cd34")),
+            ("git-branch", None),
+            ("", None),
+        ];
+        for (icon, expected) in cases {
+            assert_eq!(record("s", icon).image_url().as_deref(), expected, "{icon}");
+        }
+    }
 }

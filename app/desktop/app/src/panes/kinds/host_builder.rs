@@ -95,7 +95,7 @@ mod tests {
         let digests = ExtensionDigests::new(
             Arc::new(set),
             runtime.handle().clone(),
-            tables.menus.clone(),
+            (tables.menus.clone(), tables.installs.clone()),
         );
         let inputs = HostInputs {
             transport,

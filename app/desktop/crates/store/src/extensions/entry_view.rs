@@ -17,6 +17,8 @@ pub struct EntryView {
     #[serde(default)]
     pub ui_digest: String,
     #[serde(default)]
+    pub install_id: String,
+    #[serde(default)]
     pub ide_tabs: Vec<IdeTab>,
     #[serde(default)]
     pub views: Vec<ViewDecl>,
@@ -58,7 +60,7 @@ mod tests {
     use super::*;
 
     const ENTRY: &str = r#"{
-        "id":"git","name":"Git","uiDigest":"sha256:ab",
+        "id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-7",
         "ideTabs":[{"id":"review","title":"Review","icon":"git","entry":"ui/index.html#review","when":"thread"}],
         "views":[{"id":"v","entry":"ui/v.html","for":"folder"}],
         "modals":[{"id":"m","title":"M","entry":"ui/m.html","size":"md","params":["thread"]}],
@@ -86,6 +88,7 @@ mod tests {
     #[test]
     fn an_entry_decodes_every_contribution_kind() {
         let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
+        assert_eq!(entry.install_id, "i-7");
         assert_eq!(entry.ide_tabs.len(), 1);
         assert_eq!(
             entry.views.first().map(|view| view.applies_to.as_str()),

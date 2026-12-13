@@ -48,10 +48,15 @@ fn with_images(
 fn images_of(store: &Entities) -> Vec<(String, String)> {
     let projects = store.projects.values().map(|p| (&p.id, &p.avatar_url));
     let repos = store.repos.values().map(|r| (&r.id, &r.avatar_url));
+    let folders = store
+        .folders
+        .values()
+        .filter_map(|folder| Some((&folder.id, folder.image_url()?)));
     projects
         .chain(repos)
         .filter(|(_, url)| !url.is_empty())
         .map(|(id, url)| (id.clone(), url.clone()))
+        .chain(folders.map(|(id, url)| (id.clone(), url)))
         .collect()
 }
 
@@ -183,6 +188,39 @@ mod tests {
             .map(|ask| (ask.project.as_str(), ask.url.as_str()))
             .collect();
         assert_eq!(asked, [("r", url)]);
+    }
+
+    #[test]
+    fn a_folder_image_is_asked_for_by_its_sha_and_again_when_the_sha_changes() {
+        let (mut state, _daemon) = state();
+        state.icons = IconCache::in_dir(PathBuf::from("/crowbar-test-missing/icons"));
+        let folder = |sha: &str, version: u32| {
+            let style = format!(r#"{{"icon":"image:{sha}"}}"#);
+            Frame::decode(&format!(
+                r#"{{"t":"entity","scope":"space:p","kind":"folder","id":"f","v":{version},"data":{{"id":"f","spaceId":"p","style":{style}}}}}"#
+            ))
+            .unwrap()
+        };
+        state.apply("local", folder("ab12", 1));
+        let hub = hub_of(state);
+        let asked = |hub: &Arc<Hub>| {
+            wanted(hub, "local")
+                .into_iter()
+                .map(|ask| (ask.project, ask.url))
+                .collect::<Vec<_>>()
+        };
+        let first = (
+            "f".to_owned(),
+            "/v1/spaces/p/folders/f/icon?v=ab12".to_owned(),
+        );
+        assert_eq!(asked(&hub), [first]);
+        assert!(asked(&hub).is_empty(), "already in flight");
+        hub.edit(|state| state.apply("local", folder("cd34", 2)));
+        let second = (
+            "f".to_owned(),
+            "/v1/spaces/p/folders/f/icon?v=cd34".to_owned(),
+        );
+        assert_eq!(asked(&hub), [second]);
     }
 
     #[test]

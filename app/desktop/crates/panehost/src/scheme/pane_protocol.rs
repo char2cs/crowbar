@@ -8,6 +8,7 @@ use crate::scheme::access::authorized::Authorized;
 use crate::scheme::access::cross_host;
 use crate::scheme::access::page_caller::PageCaller;
 use crate::scheme::access::policy::{allows, asks_with_json};
+use crate::scheme::csp;
 use crate::scheme::dropped::dropped_files::DroppedFiles;
 use crate::scheme::dropped::dropped_route;
 use crate::scheme::forwarding::{build_request, bundle_response, daemon_response, relay_response};
@@ -106,7 +107,9 @@ impl PaneProtocol {
             &self.transport,
             (owner, path),
             Box::new(move |fetched| {
-                respond(fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response));
+                let answer =
+                    fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response);
+                respond(csp::secured(answer));
             }),
         );
     }
@@ -263,6 +266,25 @@ mod tests {
             ask(&f, f.core, "crowbar://local/panes/core/nope.js").status,
             404,
             "missing file"
+        );
+    }
+
+    #[test]
+    fn every_extension_bundle_response_carries_the_fixed_policy_and_core_bundles_do_not() {
+        let f = fixture();
+        let own = ask(&f, f.ext, "crowbar://local/panes/ext/git/ui/index.html");
+        assert_eq!(own.status, 404, "no bundle is registered in the fixture");
+        assert_eq!(
+            header_of(&own, "content-security-policy"),
+            Some(crate::scheme::csp::EXTENSION_POLICY),
+            "policy on an extension bundle response"
+        );
+        let core = ask(&f, f.core, "crowbar://local/panes/core/chat/index.html");
+        assert_eq!(core.status, 200, "core page served");
+        assert_eq!(
+            header_of(&core, "content-security-policy"),
+            None,
+            "core bundles unchanged"
         );
     }
 
