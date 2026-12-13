@@ -441,7 +441,7 @@ func TestStoredRemovalsHold(t *testing.T) {
 		{
 			name: "a busy folder cancels its setup and refuses the removal", tree: busyTree,
 			fake: storedFake{threads: map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}}}, wantStored: 1, wantDeleted: []string{"t1"},
-			wantErr: errors.New("busy"), wantFailed: true,
+			wantErr: errors.New("busy"),
 		},
 		{name: "a replayed id runs nothing again", tree: readyTree, fake: storedFake{replayed: true}},
 		{name: "a start failure", tree: readyTree, fake: storedFake{startErr: errors.New("boom")}, wantErr: errors.New("boom")},

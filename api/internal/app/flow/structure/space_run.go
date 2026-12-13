@@ -37,6 +37,9 @@ func (s *Space) runOwned(
 	task domainfolder.Task,
 ) error {
 	op := task.Operation
+	if op.Action == nil {
+		return fmt.Errorf("structure: run %s: operation %s has no action", op.Kind, op.ID)
+	}
 	held, err := s.folders.Tree(ctx, op.Space)
 	if err != nil {
 		return fmt.Errorf("structure: run %s: tree: %w", op.Kind, err)

@@ -249,6 +249,8 @@ func (s *StoredRemovals) Hold(
 	ctx context.Context,
 	req domainoperation.HoldRequest,
 ) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	op, err := s.starter.Start(ctx, operation.Spec{
 		ID:      req.ID,
 		Kind:    domainoperation.Kind(req.Action),
@@ -289,7 +291,7 @@ func (s *StoredRemovals) attempt(
 		return s.abandon(ctx, op.ID, err)
 	}
 	if blocked {
-		return s.abandon(ctx, op.ID, problem.New(problem.Conflict, busyMessage))
+		return problem.New(problem.Conflict, busyMessage)
 	}
 	runErr := s.runner.Run(ctx, domainfolder.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
 	return errors.Join(runErr, s.conclude(ctx, op.ID, runErr))

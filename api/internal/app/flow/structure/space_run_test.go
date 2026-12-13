@@ -205,6 +205,19 @@ func TestSpaceRun_OtherKindsStopOnFailureOrAMissingFolder(t *testing.T) {
 	}
 }
 
+func TestSpaceRun_AHeldOperationWithoutAnActionIsRefused(t *testing.T) {
+	w := twoOwnerWorld()
+	task := heldTask(w, "repo")
+	task.Operation.Action = nil
+
+	err := w.space().Run(context.Background(), task)
+
+	if err == nil {
+		t.Fatal("err = nil, want a refusal")
+	}
+	assertLog(t, w.log, nil)
+}
+
 type heldFailureCase struct {
 	name    string
 	arrange func(w *spaceWorld)
