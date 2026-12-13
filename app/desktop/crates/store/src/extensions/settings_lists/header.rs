@@ -1,8 +1,8 @@
 use settings::{Line, Record, RecordAction};
 
 use crate::extensions::row::Row;
-use crate::extensions::settings_lists::UNINSTALL;
 use crate::extensions::settings_lists::overview::{identity, switch};
+use crate::extensions::settings_lists::{REVIEW, UNINSTALL};
 
 const BUNDLED: &str = "git";
 
@@ -14,13 +14,16 @@ pub(crate) fn header(row: &Row) -> Vec<Record> {
         .then(|| Line::plain("Update waiting for review"));
     let record = switch.into_iter().fold(record, Record::flag);
     let record = waiting.into_iter().fold(record, Record::update_waiting);
-    vec![with_uninstall(record, row)]
+    vec![with_action(record, row)]
 }
 
-fn with_uninstall(
+fn with_action(
     record: Record,
     row: &Row,
 ) -> Record {
+    if row.unreviewed {
+        return record.action(RecordAction::new(REVIEW, "eye", "Review").labelled("Review"));
+    }
     if row.id == BUNDLED {
         return record;
     }
@@ -51,5 +54,17 @@ mod tests {
             let action = record.offered_action().map(RecordAction::is_disabled);
             assert_eq!(action, disabled, "{}", extension.id);
         }
+    }
+
+    #[test]
+    fn an_unreviewed_extension_offers_review_in_place_of_the_switch() {
+        let mut waiting = row("dw", RunState::Off);
+        waiting.unreviewed = true;
+        let record = header(&waiting).remove(0);
+        assert_eq!(
+            record.offered_action().map(RecordAction::id),
+            Some("review")
+        );
+        assert_eq!(record.flags(), []);
     }
 }

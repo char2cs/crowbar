@@ -1,0 +1,62 @@
+use crate::schema::Schema;
+use crate::state::State;
+
+impl State {
+    pub fn follow_schema(
+        &mut self,
+        schema: Schema,
+    ) {
+        self.document.defaults = schema.defaults().clone();
+        self.schema = schema;
+        self.refresh();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::{ExtensionSpec, default_schema, schema_with_extensions};
+    use crate::schema::PageId;
+    use crate::values::Snapshot;
+    use chord::Primary;
+
+    fn pages(state: &State) -> Vec<String> {
+        state
+            .schema
+            .pages()
+            .iter()
+            .map(|page| page.id().as_str().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_new_schema_adds_the_extension_pages_and_keeps_the_open_page() {
+        let mut state = State::new(
+            default_schema().unwrap(),
+            Snapshot::default(),
+            Some(&PageId::from("browser")),
+            Primary::Control,
+        );
+        let specs = [ExtensionSpec::new("dw", "Workflows")];
+        state.follow_schema(schema_with_extensions(&specs).unwrap());
+        assert!(pages(&state).contains(&"extension-dw".to_owned()));
+        assert_eq!(state.page().map(|page| page.id().as_str()), Some("browser"));
+    }
+
+    #[test]
+    fn the_open_page_falls_back_when_its_extension_is_gone() {
+        let specs = [ExtensionSpec::new("dw", "Workflows")];
+        let mut state = State::new(
+            schema_with_extensions(&specs).unwrap(),
+            Snapshot::default(),
+            Some(&PageId::from("extension-dw")),
+            Primary::Control,
+        );
+        state.follow_schema(default_schema().unwrap());
+        assert!(!pages(&state).contains(&"extension-dw".to_owned()));
+        assert_ne!(
+            state.page().map(|page| page.id().as_str()),
+            Some("extension-dw")
+        );
+    }
+}

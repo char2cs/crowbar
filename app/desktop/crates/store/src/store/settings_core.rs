@@ -113,6 +113,7 @@ impl SettingsCore {
             extensions,
         });
         core.follow_engine_hosts();
+        core.follow_extensions();
         core.refresh();
         Ok(core)
     }

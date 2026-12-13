@@ -1,6 +1,8 @@
 mod field_input;
 mod fitted;
 mod native_prompt;
+mod on_change;
+mod review_requested;
 mod run_intent;
 #[cfg(feature = "automation")]
 mod shown;
@@ -10,10 +12,12 @@ mod view_config;
 mod webview_host;
 mod webview_sync;
 
+pub use review_requested::ReviewRequested;
 #[cfg(feature = "automation")]
 pub use shown::Shown;
 #[cfg(feature = "automation")]
 pub use shown_row::ShownRow;
+use view_config::SchemaSource;
 pub use view_config::ViewConfig;
 pub use webview_host::WebviewHost;
 
@@ -51,6 +55,7 @@ pub struct SettingsView {
     pub(crate) lift: Option<Lift>,
     pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
     pub(crate) webview: Option<String>,
+    schemas: Option<SchemaSource>,
     _subscriptions: Vec<gpui::Subscription>,
     _changes: Subscription,
 }
@@ -91,6 +96,7 @@ impl SettingsView {
             lift: None,
             webviews: config.webviews,
             webview: None,
+            schemas: config.schemas,
             _subscriptions: vec![typing],
             _changes: changes,
         };
@@ -138,22 +144,6 @@ impl SettingsView {
         self.search
             .update(cx, |input, cx| input.set_text(query, cx));
         self
-    }
-
-    fn on_change(
-        &mut self,
-        change: &Change,
-        cx: &mut Context<'_, Self>,
-    ) {
-        match change {
-            Change::Setting(key, value) => self.state.remote_changed(key, value.clone()),
-            Change::Cleared(key) => self.state.remote_cleared(key),
-            Change::EngineHost => self.state.follow_engine_host(self.settings.snapshot()),
-            _ => {},
-        }
-        self.fields.sync(&self.state, cx);
-        self.sync_webview();
-        cx.notify();
     }
 
     fn ensure_fields(
@@ -222,6 +212,8 @@ impl Render for SettingsView {
             .children(self.notice.as_deref().map(notice_view))
     }
 }
+
+impl gpui::EventEmitter<ReviewRequested> for SettingsView {}
 
 impl Drop for SettingsView {
     fn drop(&mut self) {

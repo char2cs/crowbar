@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Entity, Window};
-use settings::default_schema;
+use settings::schema_with_extensions;
 use settingsview::{SettingsView, ViewConfig};
 use store::SettingsAdapter;
 
@@ -41,9 +41,15 @@ fn build_view(
 }
 
 fn settings_config(backend: &SettingsAdapter) -> Result<ViewConfig> {
-    let schema = default_schema().map_err(|e| Error::Settings(e.to_string()))?;
+    let schema = extension_schema(backend)?;
+    let schemas = backend.clone();
     let backend = Rc::new(backend.clone());
-    Ok(ViewConfig::new(schema, Rc::clone(&backend) as _, backend))
+    let config = ViewConfig::new(schema, Rc::clone(&backend) as _, backend);
+    Ok(config.schemas(Rc::new(move || extension_schema(&schemas).ok())))
+}
+
+fn extension_schema(backend: &SettingsAdapter) -> Result<settings::Schema> {
+    schema_with_extensions(&backend.extension_specs()).map_err(|e| Error::Settings(e.to_string()))
 }
 
 #[cfg(test)]

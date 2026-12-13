@@ -18,6 +18,7 @@ mod document;
 mod effect;
 mod navigation;
 mod prompt;
+mod schema_follow;
 mod shortcuts;
 #[cfg(test)]
 mod test_support;

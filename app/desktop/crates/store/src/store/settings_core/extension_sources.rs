@@ -1,8 +1,9 @@
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use protocol::HostId;
 use settings::{
-    Change, EXTENSION_RECORDS, EXTENSION_SAFE_MODE, Error, ExtensionSection, RecordCommand, Records,
+    Change, EXTENSION_RECORDS, EXTENSION_SAFE_MODE, Error, ExtensionSection, ExtensionSpec,
+    RecordCommand, Records,
 };
 
 use crate::extensions::settings_lists::{self, APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL};
@@ -36,6 +37,31 @@ impl<'a> Source<'a> {
 }
 
 impl SettingsCore {
+    pub(crate) fn follow_extensions(self: &Arc<Self>) {
+        let core = Arc::downgrade(self);
+        self.extensions
+            .on_contributions(move |_, _| Self::announce_extensions(&core));
+    }
+
+    fn announce_extensions(core: &Weak<Self>) {
+        let Some(core) = core.upgrade() else {
+            return;
+        };
+        core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
+        core.push(Change::Extensions);
+    }
+
+    pub(crate) fn extension_specs(&self) -> Vec<ExtensionSpec> {
+        let Some(extensions) = self.host_extensions() else {
+            return Vec::new();
+        };
+        extensions
+            .entries()
+            .into_iter()
+            .map(|entry| ExtensionSpec::new(entry.id, entry.name))
+            .collect()
+    }
+
     pub(crate) fn extension_records(
         &self,
         source: &str,

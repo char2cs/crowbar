@@ -8,4 +8,5 @@ pub enum Change {
     Cleared(Key),
     Records(String),
     EngineHost,
+    Extensions,
 }
