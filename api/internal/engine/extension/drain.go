@@ -32,12 +32,11 @@ func (e *Extension) Shutdown(
 	e.closed.Store(true)
 	e.stop()
 	<-e.stopped
-	var failures []error
+	failures := []error{e.inflight.MarkClean()}
 	for id, running := range e.hosts.takeAll() {
 		e.broker.Drain(ctx, broker.StopScope{Owner: id})
 		failures = append(failures, running.pool.Close(ctx))
 	}
 	e.continuations.Shutdown()
-	failures = append(failures, e.inflight.MarkClean())
 	return errors.Join(failures...)
 }

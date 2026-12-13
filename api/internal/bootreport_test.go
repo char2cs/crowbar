@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -81,4 +82,12 @@ func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
 	assert.Equal(t, "daemon_"+string(bootgate.StateMigrating), string(problem.DaemonMigrating))
 	assert.Equal(t, "daemon_"+string(bootgate.StateHalted), string(problem.DaemonHalted))
 	assert.Equal(t, http.StatusServiceUnavailable, problem.DaemonMigrating.Status())
+}
+
+func TestBootReport_IsStartingUntilAStepStarts(t *testing.T) {
+	sess, err := migrations.Begin(t.Context(), testutil.FixtureHome(t), migrate.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, sess.Close()) })
+
+	assert.Equal(t, bootgate.Report{State: bootgate.StateMigrating, Message: internal.StartingMessage}, internal.ReportOf(sess))
 }
