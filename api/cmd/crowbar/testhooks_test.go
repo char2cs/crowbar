@@ -30,7 +30,7 @@ func TestAnnounceReady(
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
-			require.NoError(t, announceReady(&out, tt.address))
+			require.NoError(t, announceReady(t.Context(), &out, tt.address, newHookClock()))
 			assert.Equal(t, tt.want, out.String())
 		})
 	}
@@ -86,6 +86,6 @@ func TestAnnounceReady_UnbindableSocket(
 ) {
 	t.Setenv("CROWBAR_HOME", t.TempDir())
 	var out bytes.Buffer
-	require.Error(t, announceReady(&out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock")))
+	require.Error(t, announceReady(t.Context(), &out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock"), newHookClock()))
 	assert.Empty(t, out.String())
 }
