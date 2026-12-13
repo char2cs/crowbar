@@ -199,3 +199,33 @@ func skipStep(
 ) {
 	return nil, nil
 }
+
+func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.T) {
+	legacy := spacesHome()
+	legacy.Workspaces = append(legacy.Workspaces,
+		legacyWorkspace{ID: "wk1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: "/code/p1/w1", Provisioning: legacyProvisioned},
+	)
+	legacy.Nodes = append(legacy.Nodes,
+		tree.Node{ID: "wk1", Kind: tree.KindWorkspace, ParentID: "r1", Order: 1},
+		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 2},
+		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "wk1", Order: 0},
+		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
+	)
+	legacy.Folders = append(legacy.Folders,
+		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+	)
+	written := newRecordedSpaces()
+
+	require.NoError(t, runSpaces(t, testutil.FixtureHome(t), snapshotSource{home: legacy}, written))
+
+	for _, id := range []string{"u1", "u2", "u3"} {
+		assert.NotContains(t, written.folders, id)
+	}
+	for id, f := range written.folders {
+		if f.Parent != "" {
+			assert.Contains(t, written.folders, f.Parent, id)
+		}
+	}
+}

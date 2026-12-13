@@ -186,6 +186,10 @@ func (p folderPlan) items() (
 	items []folderItem,
 	err error,
 ) {
+	userPlan, err := planUserFolders(p.snapshot, p.spaces.outside, p.spaceIDs)
+	if err != nil {
+		return nil, err
+	}
 	for _, row := range p.snapshot.Rows {
 		if !p.foldered(row) {
 			continue
@@ -196,6 +200,9 @@ func (p folderPlan) items() (
 		}
 		item.counts = withRehung(item.counts, row)
 		items = append(items, item)
+	}
+	for _, b := range userPlan.beneath {
+		items = append(items, userFolderItem(b))
 	}
 	return orderedOwnedItems(items), nil
 }
@@ -375,4 +382,13 @@ func orderedOwnedItems(
 		)
 	})
 	return ordered
+}
+
+func userFolderItem(
+	b spaceFolder,
+) (
+	item folderItem,
+) {
+	placed := folderItemOf(b)
+	return folderItem{key: placed.key, counts: placed.counts, folder: b.folder}
 }

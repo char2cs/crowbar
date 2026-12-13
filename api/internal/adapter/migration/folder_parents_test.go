@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -79,4 +80,30 @@ func unchanged(
 	legacy LegacyHome,
 ) LegacyHome {
 	return legacy
+}
+
+func TestFoldersImpl_PlacesUserFoldersByWhatTheirParentBecomes(t *testing.T) {
+	written := newRecordedFolders()
+	h := testutil.FixtureHome(t)
+
+	require.NoError(t, runFolders(t, h, parentsHome(), recordedChats{}, written))
+
+	tests := []struct {
+		name   string
+		id     string
+		parent string
+	}{
+		{"a repo stays the parent as a folder of the same id", "under-repo", "r1"},
+		{"the default checkout is merged into its repo", "under-checkout", "r1"},
+		{"a worktree stays the parent as a folder of the same id", "under-worktree", "wtree"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := written.folders[tt.id]
+			assert.Equal(t, "p1", got.Space)
+			assert.Equal(t, tt.parent, got.Parent)
+			assert.Less(t, slices.Index(written.puts, "folder:"+tt.parent), slices.Index(written.puts, "folder:"+tt.id))
+		})
+	}
+	assert.NotContains(t, written.folders, "under-home")
 }

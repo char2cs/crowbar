@@ -14,6 +14,7 @@ func buildSteps() []step {
 		{"broker", openBroker},
 		{"wasm", openWasm},
 		{"extension", openExtension},
+		{"migrate", openMigrate},
 		{"app", openApp},
 		{"reconcile", runReconcile},
 		{"hub", openHub},
