@@ -13,7 +13,6 @@ use crate::backend::view::view_capture::Captured;
 use crate::error::Result;
 use crate::view::Color;
 use crate::view::Id;
-use crate::view::Kind;
 use crate::view::Placement;
 use crate::view::Snapshot;
 use crate::view::Visibility;
@@ -26,18 +25,6 @@ pub(super) fn write_console_when_asked(view: &wry::WebView) {
     }
     if let Some(settings) = webkit2gtk::WebViewExt::settings(&view.webview()) {
         settings.set_enable_write_console_messages_to_stdout(true);
-    }
-}
-
-pub(super) fn forbid_dns_prefetching_for(
-    view: &wry::WebView,
-    kind: &Kind,
-) {
-    if !matches!(kind, Kind::Extension { .. }) {
-        return;
-    }
-    if let Some(settings) = webkit2gtk::WebViewExt::settings(&view.webview()) {
-        settings.set_enable_dns_prefetching(false);
     }
 }
 

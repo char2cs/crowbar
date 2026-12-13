@@ -120,6 +120,9 @@ impl PaneHost {
         }
         match pane_type.id.extension() {
             Some(extension) => webview::Kind::Extension {
+                install: self
+                    .installs
+                    .of(&(self.config.host.clone(), extension.clone())),
                 host: self.config.host.clone(),
                 extension,
             },

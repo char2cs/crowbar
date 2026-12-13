@@ -6,6 +6,7 @@ pub enum Kind {
     Extension {
         host: HostId,
         extension: ExtensionId,
+        install: String,
     },
     Browser,
 }

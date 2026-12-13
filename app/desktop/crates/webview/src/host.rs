@@ -210,6 +210,7 @@ mod tests {
         let extension = Kind::Extension {
             host: protocol::HostId::new("local").unwrap(),
             extension: git,
+            install: "i1".into(),
         };
         let cases = [("core", Kind::Core), ("extension", extension)];
         for (name, kind) in cases {

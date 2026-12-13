@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use panehost::{Found, PaneMenus, UiDigests};
+use panehost::{Found, Installs, PaneMenus, UiDigests};
 use protocol::{ExtensionId, HostId};
 use store::extensions::{EntryView, HostExtensionSet};
 use tokio::runtime::Handle;
@@ -14,9 +14,12 @@ impl ExtensionDigests {
     pub(crate) fn new(
         set: Arc<HostExtensionSet>,
         runtime: Handle,
-        menus: PaneMenus,
+        (menus, installs): (PaneMenus, Installs),
     ) -> Self {
-        set.on_contributions(move |host, entries| declare_menus(&menus, host, entries));
+        set.on_contributions(move |host, entries| {
+            declare_menus(&menus, host, entries);
+            declare_installs(&installs, host, entries);
+        });
         Self { set, runtime }
     }
 }
@@ -47,6 +50,18 @@ fn declare_menus(
     menus.declared().declare(host, items);
 }
 
+fn declare_installs(
+    installs: &Installs,
+    host: &HostId,
+    entries: &[EntryView],
+) {
+    let items = entries.iter().filter_map(|entry| {
+        let extension = ExtensionId::new(&entry.id).ok()?;
+        Some((extension, entry.install_id.clone()))
+    });
+    installs.declare(host, items);
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
@@ -62,9 +77,10 @@ mod tests {
     use super::*;
 
     type Owner = (HostId, ExtensionId);
+    type Tables = (PaneMenus, Installs);
 
     const CONTRIBUTIONS: &str = concat!(
-        r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","actions":["#,
+        r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-9","actions":["#,
         r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}]}]}"#,
     );
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
@@ -178,17 +194,17 @@ mod tests {
     async fn looked_up(
         daemon: &Arc<Daemon>,
         streams: Arc<Streams>,
-    ) -> (PaneMenus, protocol::Result<Option<String>>) {
+    ) -> (Tables, protocol::Result<Option<String>>) {
         let transport = Arc::clone(daemon) as Arc<dyn DaemonTransport>;
         let set = HostExtensionSet::with_dials(transport, dials(streams));
-        let menus = PaneMenus::default();
-        let digests = ExtensionDigests::new(Arc::new(set), Handle::current(), menus.clone());
+        let tables = (PaneMenus::default(), Installs::default());
+        let digests = ExtensionDigests::new(Arc::new(set), Handle::current(), tables.clone());
         let (sender, receiver) = oneshot::channel();
         digests.digest(
             owner("build-box", "git"),
             Box::new(move |digest| assert!(sender.send(digest).is_ok())),
         );
-        (menus, receiver.await.unwrap())
+        (tables, receiver.await.unwrap())
     }
 
     fn declared(
@@ -202,7 +218,7 @@ mod tests {
     #[tokio::test]
     async fn a_reachable_host_declares_exactly_its_menu_items_when_its_digest_is_looked_up() {
         let streams = Streams::open_to_one_connection();
-        let (menus, digest) = looked_up(&Daemon::up(), streams).await;
+        let ((menus, installs), digest) = looked_up(&Daemon::up(), streams).await;
         assert_eq!(digest.unwrap().as_deref(), Some("sha256:ab"));
         let cases = [
             (owner("build-box", "git"), "git.lock"),
@@ -211,15 +227,18 @@ mod tests {
             (owner("local", "git"), "git.lock"),
         ];
         assert_eq!(declared(&menus, &cases), vec![true, false, false, false]);
+        assert_eq!(installs.of(&owner("build-box", "git")), "i-9");
+        assert_eq!(installs.of(&owner("local", "git")), "");
     }
 
     #[tokio::test]
     async fn an_unreachable_host_has_no_bundle_declares_nothing_and_is_asked_only_about_itself() {
         let daemon = Daemon::down();
-        let (menus, digest) = looked_up(&daemon, Streams::closed()).await;
+        let ((menus, installs), digest) = looked_up(&daemon, Streams::closed()).await;
         assert!(matches!(digest, Err(protocol::Error::HostUnavailable(_))));
         let cases = [(owner("build-box", "git"), "git.lock")];
         assert_eq!(declared(&menus, &cases), vec![false]);
+        assert_eq!(installs.of(&owner("build-box", "git")), "");
         let asked = daemon.asked.lock().unwrap();
         assert!(asked.iter().all(|asked| asked == "build-box"), "{asked:?}");
     }

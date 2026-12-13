@@ -22,7 +22,6 @@ fn appkit_address(parent: ParentWindow) -> Result<usize> {
     Ok(address)
 }
 
-// PLATFORM: macos the shell's pages show the window blur through them; a site keeps its ground.
 const fn see_through(kind: &Kind) -> bool {
     !matches!(kind, Kind::Browser)
 }
@@ -35,9 +34,12 @@ fn builder_for<'a>(
         |builder| register_scheme(builder, &platform.scheme, Arc::clone(&platform.protocol));
     match kind {
         Kind::Core => scheme(WebViewBuilder::new()),
-        Kind::Extension { host, extension } => scheme(WebViewBuilder::new())
-            .with_data_store_identifier(store_identifier(host, extension)),
-        // PLATFORM: macos has no custom scheme here, so a browser page cannot reach the pane protocol; the fixed identifier gives it a data store apart from core and every extension.
+        Kind::Extension {
+            host,
+            extension,
+            install,
+        } => scheme(WebViewBuilder::new())
+            .with_data_store_identifier(store_identifier((host, extension), install)),
         Kind::Browser => WebViewBuilder::new().with_data_store_identifier(BROWSER_STORE),
     }
 }
