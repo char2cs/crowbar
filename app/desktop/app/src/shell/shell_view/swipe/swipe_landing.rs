@@ -134,7 +134,7 @@ mod tests {
         HEADER, Trackpad, assert_put_back, holding, sample, step_toward,
     };
     use crate::shell::shell_view::test_support::run;
-    use crate::shell::shell_view::tests::{page_focuses, register_chat};
+    use crate::shell::shell_view::test_support::{page_focuses, register_chat};
 
     fn show_as(
         pad: &mut Trackpad,

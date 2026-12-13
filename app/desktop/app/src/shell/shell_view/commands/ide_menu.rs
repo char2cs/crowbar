@@ -41,8 +41,8 @@ mod tests {
     use crate::panes::kinds::core_panes::{TERMINAL, chat_params, chat_type};
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::panes::tracking::group_focus::focused_group;
+    use crate::shell::shell_view::test_support::Opened;
     use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
-    use crate::shell::shell_view::tests::Opened;
 
     fn shown_tab(opened: &Opened) -> Option<PaneId> {
         opened.shell.read_with(&opened.window, |shell, _| {
@@ -65,7 +65,6 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    // PLATFORM: linux reads `mod` as Ctrl, and a focused terminal keeps its Ctrl+letter keys.
     const TERMINAL_KEEPS_THE_CHORD: bool = !cfg!(target_os = "macos");
 
     fn open_menu(opened: &mut Opened) {

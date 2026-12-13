@@ -116,7 +116,7 @@ mod tests {
     use crate::shell::shell_view::test_support::{
         OTHER, keys_of, list_tabs, listed, panes_of, switch_to,
     };
-    use crate::shell::shell_view::tests::{Opened, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell};
     use crate::test_support::open_chat_beside;
 
     const SLOTS: [&str; 3] = ["tab-slot-0", "tab-slot-1", "tab-slot-2"];
@@ -411,7 +411,7 @@ mod tests {
             let tabs = shell.state.layout().tabs().iter();
             tabs.map(Tab::id).next_back().expect("the far tab")
         });
-        switch_to(&mut opened, crate::shell::shell_view::tests::SPACE);
+        switch_to(&mut opened, crate::shell::shell_view::test_support::SPACE);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
             shell.apply_guarded(vec![Command::CloseTab { tab: far }], cx);
@@ -511,7 +511,7 @@ mod tests {
             let mut opened = listed(cx);
             opened.space.know(("far", OTHER));
             open_chats(&mut opened, &["far"]);
-            switch_to(&mut opened, crate::shell::shell_view::tests::SPACE);
+            switch_to(&mut opened, crate::shell::shell_view::test_support::SPACE);
             open_chats(&mut opened, &["t2"]);
             list_tabs(&mut opened, scope);
             pick(&mut opened, &menus, (0, "Close Others"));

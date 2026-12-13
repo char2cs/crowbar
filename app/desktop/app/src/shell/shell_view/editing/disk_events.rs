@@ -72,7 +72,7 @@ mod tests {
     use editorview::DiskTake;
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::open_shell;
 
     const PATH: &str = "src/pricing.ts";
 

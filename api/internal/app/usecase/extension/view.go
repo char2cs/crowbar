@@ -11,12 +11,13 @@ func viewOf(
 	view model.ExtensionView,
 ) {
 	view = model.ExtensionView{
-		ID:      record.ID.String(),
-		Desired: string(record.Desired),
-		State:   string(record.State),
-		Reason:  record.Reason,
-		Version: record.Current.Version.String(),
-		Digest:  record.Current.Digest,
+		ID:        record.ID.String(),
+		Desired:   string(record.Desired),
+		State:     string(record.State),
+		Reason:    record.Reason,
+		Version:   record.Current.Version.String(),
+		Digest:    record.Current.Digest,
+		InstallID: record.InstallID,
 	}
 	if record.Staged != nil {
 		view.StagedVersion = record.Staged.Version.String()

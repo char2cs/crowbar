@@ -7,5 +7,6 @@ type ExtensionView struct {
 	Reason        string `json:"reason,omitempty"`
 	Version       string `json:"version"`
 	Digest        string `json:"digest"`
+	InstallID     string `json:"installId"`
 	StagedVersion string `json:"stagedVersion,omitempty"`
 }

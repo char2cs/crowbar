@@ -49,7 +49,7 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::open_shell;
 
     #[gpui::test]
     fn an_unknown_host_opens_no_folder_picker(cx: &mut TestAppContext) {

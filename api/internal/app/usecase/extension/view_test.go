@@ -14,7 +14,7 @@ func TestListMapsEveryRecord(t *testing.T) {
 	t.Parallel()
 	staged := registry.Record{}.Current
 	staged.Version = "2.0.0"
-	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Reason: "why", Staged: &staged}
+	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Reason: "why", Staged: &staged, InstallID: "install-1"}
 	record.Current.Version = "1.0.0"
 	record.Current.Digest = "abc"
 	manager := newRig(&fakeLife{record: record})
@@ -29,6 +29,7 @@ func TestListMapsEveryRecord(t *testing.T) {
 	assert.Equal(t, "why", views[0].Reason)
 	assert.Equal(t, "1.0.0", views[0].Version)
 	assert.Equal(t, "abc", views[0].Digest)
+	assert.Equal(t, "install-1", views[0].InstallID)
 	assert.Equal(t, "2.0.0", views[0].StagedVersion)
 }
 

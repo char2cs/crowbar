@@ -406,6 +406,9 @@ mod tests {
     fn the_loading_state_renders_a_skeleton_instead_of_rows(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::loading());
         cx.run_until_parked();
-        assert_eq!(sidebar.read_with(cx, |this, _| this.mode), Mode::Chats);
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.mode.clone()),
+            Mode::Chats
+        );
     }
 }

@@ -23,14 +23,13 @@ var ErrPathOutsideWorkspace = problem.New(problem.InvalidArgument, "path is outs
 var ErrBadPattern = problem.New(problem.InvalidArgument, "invalid search pattern")
 
 const (
-	defaultMaxResults = 1000
-	binarySampleSize  = 8192
-	scannerBufSize    = 512 * 1024
-	fileScopePrefix   = "file:"
-	drainLabel        = "search.drainChannel"
+	binarySampleSize = 8192
+	scannerBufSize   = 512 * 1024
+	fileScopePrefix  = "file:"
+	drainLabel       = "search.drainChannel"
 )
 
-func Search(
+func (e *Engine) Search(
 	ctx context.Context,
 	root string,
 	req SearchRequest,
@@ -48,7 +47,7 @@ func Search(
 		return SearchResponse{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
 
-	paths, err := walk.Walk(ctx, root, skipper, req.Include, req.Exclude)
+	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, req.Include, req.Exclude)
 	if errors.Is(err, walk.ErrBadGlob) {
 		return SearchResponse{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
@@ -56,10 +55,10 @@ func Search(
 		return SearchResponse{}, fmt.Errorf("search: walk: %w", err)
 	}
 
-	return collect(paths, root, re), nil
+	return collect(paths, root, re, e.maxResults), nil
 }
 
-func Replace(
+func (e *Engine) Replace(
 	ctx context.Context,
 	root string,
 	req ReplaceRequest,
@@ -74,7 +73,7 @@ func Replace(
 		return fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
 
-	targets, err := replaceTargets(ctx, root, req, skipper)
+	targets, err := e.replaceTargets(ctx, root, req, skipper)
 	if err != nil {
 		return err
 	}
@@ -91,11 +90,12 @@ func collect(
 	paths <-chan string,
 	root string,
 	re *regexp.Regexp,
+	maxResults int,
 ) SearchResponse {
 	var results []SearchResult
 
 	for absPath := range paths {
-		if len(results) >= defaultMaxResults {
+		if len(results) >= maxResults {
 			drainChannel(paths)
 			return SearchResponse{Results: results, Truncated: true}
 		}
@@ -105,7 +105,7 @@ func collect(
 			continue
 		}
 
-		remaining := defaultMaxResults - len(results)
+		remaining := maxResults - len(results)
 		if len(fileResults) > remaining {
 			results = append(results, fileResults[:remaining]...)
 			drainChannel(paths)
@@ -190,7 +190,7 @@ func relativePath(
 	return filepath.ToSlash(rel)
 }
 
-func replaceTargets(
+func (e *Engine) replaceTargets(
 	ctx context.Context,
 	root string,
 	req ReplaceRequest,
@@ -203,7 +203,7 @@ func replaceTargets(
 		return fileTarget(root, strings.TrimPrefix(req.Scope, fileScopePrefix))
 	}
 
-	paths, err := walk.Walk(ctx, root, skipper, nil, nil)
+	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("search: walk: %w", err)
 	}

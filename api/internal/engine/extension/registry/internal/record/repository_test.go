@@ -118,10 +118,66 @@ func (b *fakeBackend) Atomically(
 	return nil
 }
 
+func sequentialIDs() func() string {
+	var issued int
+	return func() string {
+		issued++
+		return "install-" + strconv.Itoa(issued)
+	}
+}
+
 func repositoryOn(
 	backend *fakeBackend,
 ) *record.Repository {
-	return record.NewRepository(backend, backend, backend)
+	return record.NewRepository(backend, backend, backend, sequentialIDs())
+}
+
+func TestRepository_InstallIDLifecycle(t *testing.T) {
+	ctx := context.Background()
+	backend := newBackend()
+	repo := repositoryOn(backend)
+
+	require.NoError(t, repo.Put(ctx, record.New(candidate("1.0.0", "a"))))
+	installed, err := repo.Find(ctx, "quill")
+	require.NoError(t, err)
+	assert.Equal(t, "install-1", installed.InstallID)
+
+	require.NoError(t, repo.Change(ctx, "quill", func(held *record.Record) error {
+		return held.Upgrade(candidate("1.1.0", "b"))
+	}))
+	updated, err := repo.Find(ctx, "quill")
+	require.NoError(t, err)
+	assert.Equal(t, "install-1", updated.InstallID)
+
+	require.NoError(t, repo.Remove(ctx, "quill"))
+	require.NoError(t, repo.Put(ctx, record.New(candidate("1.0.0", "a"))))
+	reinstalled, err := repo.Find(ctx, "quill")
+	require.NoError(t, err)
+	assert.Equal(t, "install-2", reinstalled.InstallID)
+}
+
+func TestRepository_RecordsWithoutAnInstallIDGetOneOnTheirNextWrite(t *testing.T) {
+	ctx := context.Background()
+	backend := newBackend()
+	backend.rows["quill"] = record.New(candidate("1.0.0", "a"))
+	repo := repositoryOn(backend)
+
+	require.NoError(t, repo.Change(ctx, "quill", (*record.Record).Enable))
+
+	held, err := repo.Find(ctx, "quill")
+	require.NoError(t, err)
+	assert.Equal(t, "install-1", held.InstallID)
+}
+
+func TestRepository_FailedQueueRecordHasNoInstallID(t *testing.T) {
+	ctx := context.Background()
+	repo := repositoryOn(newBackend())
+
+	require.NoError(t, repo.Put(ctx, record.Failed("quill", "boom")))
+
+	held, err := repo.Find(ctx, "quill")
+	require.NoError(t, err)
+	assert.Empty(t, held.InstallID)
 }
 
 func TestRepository_PutFindAndAnnounce(t *testing.T) {
@@ -275,7 +331,7 @@ func assertAllOrNothing(
 }
 
 func TestRepository_FindFailureIsWrapped(t *testing.T) {
-	repo := record.NewRepository(failingReads{}, newBackend(), newBackend())
+	repo := record.NewRepository(failingReads{}, newBackend(), newBackend(), sequentialIDs())
 
 	_, err := repo.Find(t.Context(), "quill")
 

@@ -88,7 +88,7 @@ impl Sidebar {
         if creating.is_none() && self.overview.is_some() {
             return self.overview_view((width, ground), window, cx);
         }
-        let shown = self.mode.shown(self.data.focus());
+        let shown = self.shown_mode();
         match (creating, shown) {
             (Some(creating), _) => self.under_modes(creating, width, cx),
             (None, Mode::Chats) => self.chats_view(width, window, cx),
@@ -105,10 +105,10 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        if mode == Mode::Files {
-            return own_menus(self.files_panel(ground, window, cx));
+        match mode {
+            Mode::Extension(panel) => own_menus(self.extension_panel(&panel, cx)),
+            _ => own_menus(self.files_panel(ground, window, cx)),
         }
-        own_menus(self.changes_panel(cx))
     }
 
     pub(crate) fn under_modes(
@@ -179,10 +179,10 @@ mod tests {
     #[gpui::test]
     fn the_column_follows_the_shown_mode(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        for mode in [Mode::Files, Mode::Changes, Mode::Chats] {
-            sidebar.update(cx, |this, cx| this.set_mode(mode, cx));
+        for mode in [Mode::Files, Mode::Chats] {
+            sidebar.update(cx, |this, cx| this.set_mode(mode.clone(), cx));
             cx.run_until_parked();
-            assert_eq!(sidebar.read_with(cx, |this, _| this.mode), mode);
+            assert_eq!(sidebar.read_with(cx, |this, _| this.mode.clone()), mode);
         }
     }
 }

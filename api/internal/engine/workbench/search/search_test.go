@@ -22,6 +22,10 @@ const (
 	limit    = 1000
 )
 
+func newEngine() *search.Engine {
+	return search.New(nil, limit)
+}
+
 type nameSkipper map[string]bool
 
 func (s nameSkipper) Skip(
@@ -89,7 +93,7 @@ func (c matchCase) run(
 ) {
 	dir := buildRepo(t, c.files)
 
-	resp, err := search.Search(context.Background(), dir, c.req, nameSkipper{})
+	resp, err := newEngine().Search(context.Background(), dir, c.req, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.False(t, resp.Truncated)
@@ -181,7 +185,7 @@ func (c skipCase) run(
 		"binary.bin":         "\x00\x01hello",
 	})
 
-	resp, err := search.Search(context.Background(), dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, c.skipper)
+	resp, err := newEngine().Search(context.Background(), dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, c.skipper)
 
 	require.NoError(t, err)
 	assert.ElementsMatch(t, c.wantPaths, paths(resp.Results))
@@ -229,7 +233,7 @@ func (c truncationCase) run(
 		require.NoError(t, os.WriteFile(name, []byte(content), fileMode))
 	}
 
-	resp, err := search.Search(context.Background(), dir, search.SearchRequest{Query: "needle", CaseSensitive: true}, nameSkipper{})
+	resp, err := newEngine().Search(context.Background(), dir, search.SearchRequest{Query: "needle", CaseSensitive: true}, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.True(t, resp.Truncated)
@@ -262,7 +266,7 @@ func (c searchErrorCase) run(
 ) {
 	root := filepath.Join(buildRepo(t, c.files), c.sub)
 
-	_, err := search.Search(context.Background(), root, c.req, nameSkipper{})
+	_, err := newEngine().Search(context.Background(), root, c.req, nameSkipper{})
 
 	require.Error(t, err)
 	if c.wantErr != nil {
@@ -304,7 +308,7 @@ func (c unreadableCase) run(
 	require.NoError(t, os.Chmod(denied, 0o000))
 	t.Cleanup(func() { assert.NoError(t, os.Chmod(denied, dirMode)) })
 
-	resp, err := search.Search(context.Background(), dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, nameSkipper{})
+	resp, err := newEngine().Search(context.Background(), dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.Contains(t, paths(resp.Results), "readable.go")
@@ -336,7 +340,7 @@ func TestSearch_CancelledContextStops(
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	resp, err := search.Search(ctx, dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, nameSkipper{})
+	resp, err := newEngine().Search(ctx, dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.LessOrEqual(t, len(resp.Results), 100)
@@ -355,7 +359,7 @@ func (c replaceCase) run(
 ) {
 	dir := buildRepo(t, c.files)
 
-	err := search.Replace(context.Background(), dir, c.req, c.skipper)
+	err := newEngine().Replace(context.Background(), dir, c.req, c.skipper)
 
 	require.NoError(t, err)
 	for rel, want := range c.want {
@@ -406,7 +410,7 @@ func (c replaceErrorCase) run(
 ) {
 	root := filepath.Join(buildRepo(t, c.files), c.sub)
 
-	err := search.Replace(context.Background(), root, c.req, nameSkipper{})
+	err := newEngine().Replace(context.Background(), root, c.req, nameSkipper{})
 
 	require.Error(t, err)
 	if c.wantErr != nil {

@@ -48,7 +48,7 @@ mod tests {
     use crate::panes::content::settings_panes::is_settings;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{OTHER, listed, switch_to, tabs_of};
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, open_started_shell};
 
     fn show(opened: &mut Opened) {
         let shell = opened.shell.clone();

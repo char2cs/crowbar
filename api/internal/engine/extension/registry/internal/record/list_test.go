@@ -60,7 +60,7 @@ func TestRepositoryList(t *testing.T) {
 func TestRepositoryListWrapsAFailedRead(t *testing.T) {
 	backend := newBackend()
 
-	_, err := record.NewRepository(backend, unreadableStore{fakeBackend: backend}, backend).List(context.Background())
+	_, err := record.NewRepository(backend, unreadableStore{fakeBackend: backend}, backend, sequentialIDs()).List(context.Background())
 
 	require.ErrorIs(t, err, errListed)
 }

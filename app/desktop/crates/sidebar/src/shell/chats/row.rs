@@ -32,11 +32,13 @@ pub struct Row {
     pub operation: Option<Operation>,
     pub subtitle: Subtitle,
     pub badges: Vec<Badge>,
-    pub actions: Vec<Action>,
     pub font: Font,
     pub greyed: bool,
     pub owner: Option<String>,
-    pub owner_off: bool,
+    pub owner_off: Option<String>,
+    pub owned_root: bool,
+    pub path: Option<String>,
+    pub actions: Vec<Action>,
 }
 
 impl Row {
@@ -64,11 +66,13 @@ impl Row {
             operation: None,
             subtitle: Subtitle::default(),
             badges: Vec::new(),
-            actions: Vec::new(),
             font: Font::default(),
             greyed: false,
             owner: None,
-            owner_off: false,
+            owner_off: None,
+            owned_root: false,
+            path: None,
+            actions: Vec::new(),
         }
     }
 }

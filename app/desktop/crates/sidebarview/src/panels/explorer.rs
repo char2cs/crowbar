@@ -13,11 +13,7 @@ mod sticky_ancestors;
 
 pub(crate) use file_drag::FileDragState;
 pub(crate) use file_list::FileList;
-pub(crate) use file_tree_entry::FileTreeEntry;
 pub use file_tree_row::FileGlyph;
-pub(crate) use file_tree_row::badges;
-pub(crate) use file_tree_row::{TreeLook, frame, glyph, tree_guides};
-pub(crate) use files_context::neighbours;
 pub(crate) use search::FileSearch;
 
 use gpui::{

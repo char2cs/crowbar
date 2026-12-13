@@ -20,7 +20,7 @@ const (
 func New(
 	emitter Emitter,
 	overrides map[string]registry.ServerSpec,
-) Engine {
+) *Root {
 	reg := registry.New(overrides)
 	return newHost(emitter, reg, manager.New(reg, spawnProcess))
 }
@@ -40,7 +40,7 @@ func spawnProcess(
 	return srv, nil
 }
 
-func (e *host[S]) Diagnostics(
+func (e *host[S]) DiagnosticsSnapshot(
 	cwd string,
 ) []domlsp.Diagnostic {
 	return e.diag.DiagnosticsSnapshot(cwd)

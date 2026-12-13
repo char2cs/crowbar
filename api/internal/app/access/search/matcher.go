@@ -1,6 +1,5 @@
 package search
 
-type Matcher interface {
-	MatchFile(absPath string) bool
-	MatchDir(absPath string) bool
-}
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type Matcher = folder.Matcher

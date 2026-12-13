@@ -1,3 +1,4 @@
+mod activation;
 mod frames;
 mod mounted;
 pub(crate) mod pane_phase;

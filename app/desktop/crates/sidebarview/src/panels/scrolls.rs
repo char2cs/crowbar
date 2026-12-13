@@ -8,7 +8,6 @@ use sidebar::ProjectId;
 pub(crate) struct Scrolls {
     spaces: HashMap<ProjectId, ScrollHandle>,
     pub(crate) files: ScrollHandle,
-    pub(crate) changes: ScrollHandle,
 }
 
 impl Scrolls {

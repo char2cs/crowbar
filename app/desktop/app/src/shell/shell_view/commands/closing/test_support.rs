@@ -7,7 +7,7 @@ use crate::panes::editor::saved_file::SavedFile;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::tests::{Opened, open_shell_over};
+use crate::shell::shell_view::test_support::{Opened, open_shell_over};
 use crate::test_support::FakeDocuments;
 
 pub(super) const FILE: &str = "src/a.rs";

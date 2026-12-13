@@ -114,10 +114,10 @@ func TestDiagnostics_EmitSignalsKeyedByCwdAndKeepLatestSnapshot(t *testing.T) {
 		{Name: event.Name(event.SignalDiagnostics), Target: cwd, Revision: 1},
 		{Name: event.Name(event.SignalDiagnostics), Target: cwd, Revision: 2},
 	}, emitter.emitted())
-	snapshot := e.Diagnostics(cwd)
+	snapshot := e.DiagnosticsSnapshot(cwd)
 	require.Len(t, snapshot, 1)
 	assert.Equal(t, "again", snapshot[0].Message)
-	assert.Empty(t, e.Diagnostics("ghost"))
+	assert.Empty(t, e.DiagnosticsSnapshot("ghost"))
 }
 
 func TestStatus_ReflectsTheServer(t *testing.T) {

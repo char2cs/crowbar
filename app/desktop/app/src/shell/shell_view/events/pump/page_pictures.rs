@@ -39,7 +39,7 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::tests::{Opened, open_started_shell, pictured};
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell, pictured};
 
     fn covers(call: &webview::Call) -> bool {
         let covered = Some(webview::Visibility::Covered);
