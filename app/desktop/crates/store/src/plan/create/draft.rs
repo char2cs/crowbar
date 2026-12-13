@@ -5,10 +5,10 @@ use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::plan::create::{host_id, parent_chat, thread, workspace_for};
+use crate::footer::Mode;
+use crate::plan::create::{folder_of, host_id, parent_thread};
 use crate::reads::host_of;
-use crate::rows::default_workspace;
-use crate::rows::target::{Kind, resolve};
+use crate::rows::target::resolve;
 
 pub(crate) fn home(
     state: &State,
@@ -25,13 +25,12 @@ pub(crate) fn home_draft<'a>(
     id: &str,
 ) -> Result<(&'a str, DraftThread), PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
-    let home = default_workspace(&slot.store, (project.as_str(), "")).ok_or(PlanError::NoHome)?;
     let draft = DraftThread {
         id: DraftThread::minted(id),
-        project: project.as_str().to_owned(),
-        repo: String::new(),
-        workspace: home.id.clone(),
+        space: project.as_str().to_owned(),
+        folder: String::new(),
         parent: String::new(),
+        mode: Mode::New,
     };
     Ok((&slot.spec.id, draft))
 }
@@ -42,15 +41,12 @@ pub(crate) fn or_thread(
     id: &str,
 ) -> Result<Plan, PlanError> {
     let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
-    if !matches!(target.kind, Kind::Branch { .. } | Kind::RepoHeader { .. }) {
-        return thread(state, row, id);
-    }
     let draft = DraftThread {
         id: DraftThread::minted(id),
-        project: target.project.clone(),
-        repo: target.repo.clone(),
-        workspace: workspace_for(state, &target)?,
-        parent: parent_chat(&target)?,
+        space: target.project.clone(),
+        folder: folder_of(&target),
+        parent: parent_thread(&target)?,
+        mode: Mode::New,
     };
     Ok(Plan::of(&host_id(state, &target)?, Vec::new()).then(After::OpenDraft(draft)))
 }
@@ -76,27 +72,26 @@ mod tests {
     }
 
     #[test]
-    fn a_home_draft_names_the_home_workspace_and_the_panel_root() {
+    fn a_home_draft_is_at_the_space_level_with_no_parent_thread() {
         let (state, _) = state();
         let draft = drafted(&home(&state, &ProjectId::from("p"), "u1").unwrap());
         assert_eq!(
-            (draft.project, draft.repo, draft.workspace, draft.parent),
-            ("p".into(), String::new(), "hw".into(), String::new())
+            (draft.space, draft.folder, draft.parent, draft.mode),
+            ("p".into(), String::new(), String::new(), Mode::New)
         );
     }
 
     #[test]
-    fn a_thread_on_a_branch_drafts_under_its_chat_and_one_under_a_chat_is_created() {
+    fn a_draft_from_a_row_names_its_folder_and_the_thread_it_was_pressed_on() {
         let (state, _) = state();
-        let draft = drafted(&or_thread(&state, "bo", "u1").unwrap());
-        assert_eq!(
-            (draft.repo, draft.workspace, draft.parent),
-            ("r".into(), "b".into(), "bo".into())
-        );
-        let nested = or_thread(&state, "t", "u1").unwrap();
-        assert_eq!(
-            nested.calls[0].body.as_ref().unwrap()["parentThreadId"],
-            "t"
-        );
+        let cases = [("bo", "r", "bo"), ("t", "r", "t"), ("f", "f", "")];
+        for (row, folder, parent) in cases {
+            let draft = drafted(&or_thread(&state, row, "u1").unwrap());
+            assert_eq!(
+                (draft.space, draft.folder, draft.parent),
+                ("p".into(), folder.into(), parent.into()),
+                "{row}"
+            );
+        }
     }
 }

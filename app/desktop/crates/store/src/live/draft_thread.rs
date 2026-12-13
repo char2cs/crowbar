@@ -1,10 +1,12 @@
+use crate::footer::Mode;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DraftThread {
     pub id: String,
-    pub project: String,
-    pub repo: String,
-    pub workspace: String,
+    pub space: String,
+    pub folder: String,
     pub parent: String,
+    pub mode: Mode,
 }
 
 const PREFIX: &str = "draft-";

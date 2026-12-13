@@ -33,7 +33,6 @@ mod tests {
     use crate::test_support::local_store;
 
     const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
-    const HOME: &str = r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"hw","v":1,"data":{"id":"hw","projectId":"p"}}"#;
 
     fn hear(
         data: &Store,
@@ -51,17 +50,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_space_s_home_draft_exists_once_its_home_workspace_is_loaded() {
+    async fn a_space_s_home_draft_exists_once_the_space_is_loaded() {
         let data = local_store(1);
         let project = ProjectId::from("p");
         assert_eq!(data.home_draft(&project), None, "not loaded");
         hear(&data, PROJECT);
-        hear(&data, HOME);
         let draft = data.home_draft(&project).unwrap();
         assert!(crate::DraftThread::is_draft(&draft.id), "{}", draft.id);
         assert_eq!(
-            (draft.project, draft.repo, draft.workspace, draft.parent),
-            ("p".into(), String::new(), "hw".into(), String::new())
+            (draft.space, draft.folder, draft.parent),
+            ("p".into(), String::new(), String::new())
         );
     }
 
