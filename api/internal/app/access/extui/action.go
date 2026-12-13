@@ -2,10 +2,12 @@ package extui
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -17,6 +19,7 @@ const (
 	unknownCaller        = "caller kind %q is not page or direct"
 	spaceFailure         = "extui: space %s: %w"
 	actionFailure        = "extui: action %s of %s: %w"
+	heldNeedsFolder      = "action %s is stored: folderId and spaceId are required"
 )
 
 func (a *Access) Action(
@@ -32,6 +35,9 @@ func (a *Access) Action(
 	}
 	if err = a.requireOn(req.Extension); err != nil {
 		return result, err
+	}
+	if a.isHeld(req) {
+		return result, a.heldFailure(req, a.hold(ctx, req))
 	}
 	call, err := a.callOf(ctx, req)
 	if err != nil {
@@ -93,6 +99,16 @@ func (a *Access) callOf(
 	return call, nil
 }
 
+func (a *Access) heldFailure(
+	req ActionRequest,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return a.failure(req, err)
+}
+
 func (a *Access) failure(
 	req ActionRequest,
 	err error,
@@ -108,4 +124,36 @@ func needsApproval(
 	err error,
 ) bool {
 	return problem.CodeOf(err) == problem.Forbidden && strings.Contains(err.Error(), needsApprovalMessage)
+}
+
+func (a *Access) isHeld(
+	req ActionRequest,
+) bool {
+	return req.Caller.Kind == CallerDirect && a.presence.HeldAction(req.Extension, req.Action)
+}
+
+func (a *Access) hold(
+	ctx context.Context,
+	req ActionRequest,
+) error {
+	if req.FolderID == "" || req.SpaceID == "" {
+		return problem.New(problem.InvalidArgument, fmt.Sprintf(heldNeedsFolder, req.Action))
+	}
+	consent := operation.KeepWorkAtRisk
+	if req.Consent != nil {
+		consent = *req.Consent
+	}
+	resume := consent
+	if req.ResumeConsent != nil {
+		resume = *req.ResumeConsent
+	}
+	return a.holds.Hold(ctx, operation.HoldRequest{
+		ID:            req.OperationID,
+		Action:        req.Action,
+		Space:         req.SpaceID,
+		Folder:        req.FolderID,
+		Values:        json.RawMessage(req.Values),
+		Consent:       consent,
+		ResumeConsent: resume,
+	})
 }

@@ -41,6 +41,8 @@ type spaceWorld struct {
 	intents  []operation.Intent
 	failed   []error
 	removals []structure.SpaceRemoval
+	actions  []structure.SpaceAction
+	actErr   error
 }
 
 type spaceOperations struct{ world *spaceWorld }
@@ -171,13 +173,22 @@ func (w *spaceWorld) Remove(
 	return nil
 }
 
+func (w *spaceWorld) Act(
+	_ context.Context,
+	action structure.SpaceAction,
+) error {
+	w.actions = append(w.actions, action)
+	w.log = append(w.log, "act:"+action.Action+":"+action.Folder.ID)
+	return w.actErr
+}
+
 func (w *spaceWorld) space() *structure.Space {
 	return structure.NewSpace(spaceOperations{world: w}, spaceOperations{world: w}, w, w, w, w, spaceRecords{world: w})
 }
 
 func (w *spaceWorld) task() domainfolder.Task {
 	return domainfolder.Task{
-		Operation: domainoperation.Operation{ID: opID, Space: spaceID, Origin: domain.UserOrigin()},
+		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: domain.UserOrigin()},
 		Key:       "op-1/attempt-1",
 		Consent:   domainoperation.KeepWorkAtRisk,
 	}

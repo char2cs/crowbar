@@ -14,6 +14,8 @@ type ActionRequest struct {
 	FolderID  string
 	ThreadID  string
 
+	OperationID string
+
 	Consent       *operation.DeleteConsent
 	ResumeConsent *operation.DeleteConsent
 }

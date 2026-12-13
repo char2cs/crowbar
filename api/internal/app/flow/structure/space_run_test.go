@@ -3,9 +3,14 @@ package structure_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -147,5 +152,129 @@ func TestSpaceRun_DeletesRemainingFoldersWithTheSpace(t *testing.T) {
 	assertLog(t, w.log, []string{"forget", "record"})
 	if len(w.folders) != 2 {
 		t.Fatalf("folders left = %d, want 2 for the folder repository to forget", len(w.folders))
+	}
+}
+
+func heldTask(
+	w *spaceWorld,
+	folderID string,
+) domainfolder.Task {
+	task := w.task()
+	task.Operation.Kind = "git.discard"
+	task.Operation.Folder = folderID
+	task.Operation.Action = &domainoperation.Action{ID: "git.discard", Target: folderID, Values: []byte(`{"a":1}`)}
+	task.Operation.RetryState = nil
+	task.State = []byte(`{"checked":true}`)
+	task.Consent = domainoperation.DiscardWorkAtRisk
+	return task
+}
+
+func TestSpaceRun_OtherKindsRunTheOwnerActionOnTheFolder(t *testing.T) {
+	w := twoOwnerWorld()
+
+	err := w.space().Run(context.Background(), heldTask(w, "board"))
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	assertLog(t, w.log, []string{"act:git.discard:board"})
+	got := w.actions[0]
+	want := structure.SpaceAction{
+		Owner:     otherOwner,
+		Folder:    w.folders[2],
+		Action:    "git.discard",
+		Values:    `{"a":1}`,
+		Origin:    domain.UserOrigin(),
+		Key:       "op-1/attempt-1",
+		Consent:   domainoperation.DiscardWorkAtRisk,
+		Operation: opID,
+		State:     []byte(`{"checked":true}`),
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("action = %+v, want %+v", got, want)
+	}
+}
+
+func TestSpaceRun_OtherKindsStopOnFailureOrAMissingFolder(t *testing.T) {
+	tests := []heldFailureCase{
+		{name: "folder already gone", folder: "missing"},
+		{name: "owner refuses", folder: "repo", arrange: func(w *spaceWorld) { w.actErr = errBoom }, wantErr: errBoom, wantLog: []string{"act:git.discard:repo"}},
+		{name: "tree unreadable", folder: "repo", arrange: func(w *spaceWorld) { w.treeErr = errBoom }, wantErr: errBoom},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type heldFailureCase struct {
+	name    string
+	arrange func(w *spaceWorld)
+	folder  string
+	wantErr error
+	wantLog []string
+}
+
+func (c heldFailureCase) check(t *testing.T) {
+	w := twoOwnerWorld()
+	if c.arrange != nil {
+		c.arrange(w)
+	}
+
+	err := w.space().Run(context.Background(), heldTask(w, c.folder))
+
+	if !errors.Is(err, c.wantErr) {
+		t.Fatalf("err = %v, want %v", err, c.wantErr)
+	}
+	assertLog(t, w.log, c.wantLog)
+}
+
+type resumeWorld struct {
+	*spaceWorld
+	unfinished []domainoperation.Operation
+}
+
+func (r resumeWorld) Unfinished(
+	context.Context,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return r.unfinished, nil
+}
+
+func (r resumeWorld) BeginAttempt(
+	_ context.Context,
+	id string,
+) (
+	domain.IdempotencyKey,
+	error,
+) {
+	return domain.AttemptKey(id, 2), nil
+}
+
+func (r resumeWorld) Get(
+	context.Context,
+	string,
+) (
+	agent.Thread,
+	error,
+) {
+	return agent.Thread{}, notFound()
+}
+
+func TestSpaceRun_AHeldDiscardResumesAtBootAsTheOwnerActionNeverASpaceDelete(t *testing.T) {
+	w := twoOwnerWorld()
+	held := heldTask(w, "board").Operation
+	held.State = domainoperation.Lapsed
+	held.ResumeConsent = domainoperation.KeepWorkAtRisk
+	boot := resumeWorld{spaceWorld: w, unfinished: []domainoperation.Operation{held}}
+	removals := reconcile.NewStoredRemovals(boot, boot, spaceOperations{world: w}, boot, boot, w.space(), spaceOperations{world: w}, boot)
+
+	err := removals.Resume(context.Background())
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	assertLog(t, w.log, []string{"act:git.discard:board", "finish"})
+	if got := w.actions[0]; got.Key != domain.AttemptKey(opID, 2) || got.Consent != domainoperation.KeepWorkAtRisk {
+		t.Fatalf("action = %+v", got)
 	}
 }

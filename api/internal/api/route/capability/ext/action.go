@@ -3,6 +3,7 @@ package ext
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/libs"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -29,6 +30,7 @@ func action(
 			response.Fail(c, err)
 			return
 		}
+		req.OperationID = libs.IdempotencyKey(c)
 		result, err := actions.Action(c.Request.Context(), req)
 		if err != nil {
 			response.Fail(c, err)

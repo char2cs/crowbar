@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -89,6 +90,27 @@ func (f *fakeActions) Action(
 type fakePresence struct {
 	names map[domain.ExtensionID]string
 	off   map[domain.ExtensionID]bool
+	held  map[string]bool
+}
+
+func (f fakePresence) HeldAction(
+	_ domain.ExtensionID,
+	action string,
+) bool {
+	return f.held[action]
+}
+
+type fakeHolds struct {
+	err  error
+	reqs []operation.HoldRequest
+}
+
+func (f *fakeHolds) Hold(
+	_ context.Context,
+	req operation.HoldRequest,
+) error {
+	f.reqs = append(f.reqs, req)
+	return f.err
 }
 
 func (f fakePresence) Display(
@@ -117,6 +139,7 @@ func (f fakeSpaces) Get(
 type rig struct {
 	bundles *fakeBundles
 	actions *fakeActions
+	holds   *fakeHolds
 	access  *extui.Access
 }
 
@@ -133,8 +156,9 @@ func newRig(
 	for _, id := range off {
 		offSet[id] = true
 	}
-	presence := fakePresence{names: map[domain.ExtensionID]string{gitID: "Git"}, off: offSet}
-	return &rig{bundles: bundles, actions: actions, access: extui.New(bundles, actions, presence, fakeSpaces{})}
+	presence := fakePresence{names: map[domain.ExtensionID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
+	holds := &fakeHolds{}
+	return &rig{bundles: bundles, actions: actions, holds: holds, access: extui.New(bundles, actions, presence, fakeSpaces{}, holds)}
 }
 
 type fileCase struct {
