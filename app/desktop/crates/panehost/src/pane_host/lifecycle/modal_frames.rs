@@ -8,7 +8,7 @@ pub(crate) fn modal_events(
     frame: PaneFrame,
 ) -> Vec<HostEvent> {
     let event = match frame {
-        PaneFrame::ModalClose { result } => HostEvent::ModalClosed { pane, result },
+        PaneFrame::ModalClose { .. } => HostEvent::ModalClosed { pane },
         PaneFrame::ModalSetTitle { title } => HostEvent::TitleChanged { pane, title },
         PaneFrame::ModalSetBusy { busy } => HostEvent::ModalBusy { pane, busy },
         PaneFrame::ModalHandlesDismiss => HostEvent::ModalHandlesDismiss { pane },
@@ -45,10 +45,7 @@ mod tests {
         let cases = [
             (
                 PaneFrame::ModalClose { result: None },
-                Some(HostEvent::ModalClosed {
-                    pane: pane.clone(),
-                    result: None,
-                }),
+                Some(HostEvent::ModalClosed { pane: pane.clone() }),
             ),
             (
                 PaneFrame::ModalSetTitle {

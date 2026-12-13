@@ -147,31 +147,10 @@ mod tests {
 
     #[test]
     fn the_shell_service_frames_round_trip() {
-        let cases = [
-            r#"{"kind":"shell.openExternal","url":"https://example.com/"}"#,
-            r#"{"kind":"shell.reveal","path":"/tmp/a b"}"#,
-            r#"{"kind":"review.setViewed","files":[{"path":"src/a.ts","signature":"M||1|0"}],"viewed":true}"#,
-            r#"{"kind":"shell.toast","key":"t1","tone":"error","title":"Save the file","description":"disk full","pinned":false}"#,
-            r#"{"kind":"shell.toast","key":"t2","tone":"loading","title":"Taking the prompt back…","pinned":true}"#,
-            r#"{"kind":"shell.toastClose","key":"t2"}"#,
-            r#"{"kind":"pane.openRefused","title":"File not found","message":"src/a.ts"}"#,
-            r#"{"kind":"pane.openRefused","message":"This project is no longer in your list"}"#,
-            r#"{"kind":"document.edit","text":"Title\n"}"#,
-            r#"{"kind":"document.showSource"}"#,
-            r#"{"kind":"document.save"}"#,
-            r#"{"kind":"pane.setParams","params":{"threadId":"c1"}}"#,
-            r#"{"kind":"pane.setHeight","height":420}"#,
-            r#"{"kind":"modal.close"}"#,
-            r#"{"kind":"modal.close","result":{"consent":"discard-work-at-risk"}}"#,
-            r#"{"kind":"modal.setBusy","busy":true}"#,
-            r#"{"kind":"modal.setTitle","title":"Delete repository"}"#,
-            r#"{"kind":"modal.onDismissRequest"}"#,
-            r#"{"kind":"modal.dismissAnswer","close":false}"#,
-            r#"{"kind":"panel.context"}"#,
-            r#"{"kind":"slot.action","extensionId":"git","action":"git.retry","params":{"branch":"feat/x"}}"#,
-        ];
+        let cases: Vec<String> =
+            serde_json::from_str(include_str!("../../tests/fixtures/pane_frames.json")).unwrap();
         for text in cases {
-            let frame: PaneFrame = serde_json::from_str(text).unwrap();
+            let frame: PaneFrame = serde_json::from_str(&text).unwrap();
             assert_eq!(serde_json::to_string(&frame).unwrap(), text);
         }
     }

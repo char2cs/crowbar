@@ -81,7 +81,7 @@ impl ShellView {
         };
         let modal = modal.clone();
         match event {
-            HostEvent::ModalClosed { pane, .. } if &pane == modal.read(cx).pane() => {
+            HostEvent::ModalClosed { pane } if &pane == modal.read(cx).pane() => {
                 self.dismiss_pane_modal(window, cx);
             },
             HostEvent::ModalDismissAnswered { pane, close: true }

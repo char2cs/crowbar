@@ -4,7 +4,7 @@ export interface SlotField {
   id: string
   label: string
   kind: SlotFieldKind
-  required?: boolean
+  required: boolean
   default?: string
   placeholder?: string
   pattern?: string

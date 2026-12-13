@@ -121,24 +121,10 @@ mod tests {
 
     #[test]
     fn the_review_and_breakpoint_frames_have_the_shape_the_pane_sdk_reads() {
-        let cases = [
-            r#"{"kind":"review.viewed","workspace":"w1","viewed":{"src/a.ts":"M||1|0"}}"#,
-            r#"{"kind":"review.reveal","path":"src/a.ts"}"#,
-            r#"{"kind":"breakpoints","cleared":["sm","md"]}"#,
-            r#"{"kind":"chat.zoom","percent":120}"#,
-            r#"{"kind":"agents.changed"}"#,
-            r#"{"kind":"hosts","hosts":[{"id":"h1","name":"rigremote","endpoint":"127.0.0.1:4747"}]}"#,
-            r#"{"kind":"document.text","text":"Title\n"}"#,
-            r#"{"kind":"files.dropped","paths":["/tmp/a b.rs"],"x":12.5,"y":40.0}"#,
-            r#"{"kind":"modal.dismissRequest"}"#,
-            r#"{"kind":"panel.context","threadId":"t1","folderId":"f1"}"#,
-            r#"{"kind":"panel.contextChange"}"#,
-            r#"{"kind":"slot.thread-header.chips","items":[{"extensionId":"git","icon":"git-pull-request","segments":[{"text":"+4","tone":"positive","mono":true}],"action":"git.openReview"}]}"#,
-            r#"{"kind":"slot.thread.notices","items":[{"extensionId":"git","text":"Needs approval","tone":"warning","params":{"branch":"feat/x"}}]}"#,
-            r#"{"kind":"slot.new-thread.footer","items":[{"extensionId":"git","fields":[{"id":"mode","label":"Mode","kind":{"kind":"toggle","value":false},"required":false}],"submit":"git.create"}]}"#,
-        ];
+        let cases: Vec<String> =
+            serde_json::from_str(include_str!("../../tests/fixtures/shell_frames.json")).unwrap();
         for text in cases {
-            let frame: ShellFrame = serde_json::from_str(text).unwrap();
+            let frame: ShellFrame = serde_json::from_str(&text).unwrap();
             assert_eq!(serde_json::to_string(&frame).unwrap(), text);
         }
     }
