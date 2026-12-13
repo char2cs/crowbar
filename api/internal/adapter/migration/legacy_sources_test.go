@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -8,15 +8,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 var errBroken = errors.New("broken source")
 
 type fakeSources struct {
-	home   migration.LegacyHome
+	home   LegacyHome
 	failAt string
 }
 
@@ -34,7 +32,7 @@ func (f fakeSources) fail(
 func (f fakeSources) Projects(
 	context.Context,
 ) (
-	[]domain.Project,
+	[]legacyProject,
 	error,
 ) {
 	return f.home.Projects, f.fail("projects")
@@ -43,7 +41,7 @@ func (f fakeSources) Projects(
 func (f fakeSources) Workspaces(
 	context.Context,
 ) (
-	[]domain.Workspace,
+	[]legacyWorkspace,
 	error,
 ) {
 	return f.home.Workspaces, f.fail("workspaces")
@@ -52,7 +50,7 @@ func (f fakeSources) Workspaces(
 func (f fakeSources) Repos(
 	context.Context,
 ) (
-	[]domain.Repository,
+	[]legacyRepository,
 	error,
 ) {
 	return f.home.Repos, f.fail("repos")
@@ -61,7 +59,7 @@ func (f fakeSources) Repos(
 func (f fakeSources) Chats(
 	context.Context,
 ) (
-	[]migration.LegacyChat,
+	[]LegacyChat,
 	[]string,
 	error,
 ) {
@@ -86,23 +84,23 @@ func (f fakeSources) Folders(
 	return f.home.Folders, f.fail("folders")
 }
 
-func (f fakeSources) sources() migration.LegacySources {
-	return migration.LegacySources{Records: f, Placements: f, Folders: f}
+func (f fakeSources) sources() LegacySources {
+	return LegacySources{Records: f, Placements: f, Folders: f}
 }
 
 func TestReadLegacy_ClassifiesWhatTheSourcesHold(t *testing.T) {
 	h := baseHome()
-	h.Chats = []migration.LegacyChat{{ID: "c1", Workspace: "home1"}}
+	h.Chats = []LegacyChat{{ID: "c1", Workspace: "home1"}}
 
-	got, err := migration.ReadLegacy(context.Background(), fakeSources{home: h}.sources())
+	got, err := ReadLegacy(context.Background(), fakeSources{home: h}.sources())
 
 	require.NoError(t, err)
 	assert.Equal(t, h, got.Home)
-	assert.Equal(t, migration.ClassChat, classOf(got, "c1"))
+	assert.Equal(t, ClassChat, classOf(got, "c1"))
 }
 
 func TestReadLegacy_AFreshHomeIsEmpty(t *testing.T) {
-	got, err := migration.ReadLegacy(context.Background(), fakeSources{}.sources())
+	got, err := ReadLegacy(context.Background(), fakeSources{}.sources())
 
 	require.NoError(t, err)
 	assert.Empty(t, got.Rows)
@@ -112,7 +110,7 @@ func TestReadLegacy_AFreshHomeIsEmpty(t *testing.T) {
 func TestReadLegacy_AFailingSourceNamesItself(t *testing.T) {
 	for _, name := range []string{"projects", "workspaces", "repos", "chats", "nodes", "folders"} {
 		t.Run(name, func(t *testing.T) {
-			_, err := migration.ReadLegacy(context.Background(), fakeSources{failAt: name}.sources())
+			_, err := ReadLegacy(context.Background(), fakeSources{failAt: name}.sources())
 
 			require.ErrorIs(t, err, errBroken)
 			assert.ErrorContains(t, err, name)

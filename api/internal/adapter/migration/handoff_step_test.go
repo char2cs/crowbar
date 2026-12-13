@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -11,54 +11,52 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
-type handoffRecords struct {
-	repos      []domain.Repository
-	workspaces []domain.Workspace
+type staticRecords struct {
+	repos      []legacyRepository
+	workspaces []legacyWorkspace
 }
 
-func (r handoffRecords) Projects(
+func (r staticRecords) Projects(
 	context.Context,
 ) (
-	[]domain.Project,
+	[]legacyProject,
 	error,
 ) {
 	return nil, nil
 }
 
-func (r handoffRecords) Workspaces(
+func (r staticRecords) Workspaces(
 	context.Context,
 ) (
-	[]domain.Workspace,
+	[]legacyWorkspace,
 	error,
 ) {
 	return r.workspaces, nil
 }
 
-func (r handoffRecords) Repos(
+func (r staticRecords) Repos(
 	context.Context,
 ) (
-	[]domain.Repository,
+	[]legacyRepository,
 	error,
 ) {
 	return r.repos, nil
 }
 
 type handoffPlacements struct {
-	chats []migration.LegacyChat
+	chats []LegacyChat
 }
 
 func (p handoffPlacements) Chats(
 	context.Context,
 ) (
-	[]migration.LegacyChat,
+	[]LegacyChat,
 	[]string,
 	error,
 ) {
@@ -106,8 +104,8 @@ func (s *handoffStore) Put(
 }
 
 type handoffCase struct {
-	workspaces []domain.Workspace
-	chats      []migration.LegacyChat
+	workspaces []legacyWorkspace
+	chats      []LegacyChat
 	ledgers    handoffLedger
 	viewed     string
 	failOn     string
@@ -133,8 +131,8 @@ func runHandoff(
 		writeViewed(t, h, c.viewed)
 	}
 	store := &handoffStore{records: map[string]string{}, failOn: c.failOn}
-	impl := migration.HandoffImpl(migration.HandoffSources{
-		Records:    handoffRecords{repos: []domain.Repository{{ID: "r1", Path: "/repo"}}, workspaces: c.workspaces},
+	impl := HandoffImpl(HandoffSources{
+		Records:    staticRecords{repos: []legacyRepository{{ID: "r1", Path: "/repo"}}, workspaces: c.workspaces},
 		Placements: handoffPlacements{chats: c.chats},
 		Ledger:     c.ledgers,
 		Store:      store,
@@ -173,7 +171,7 @@ func writeViewed(
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "review-viewed.json"), []byte(body), 0o600))
 }
 
-func held() *bool {
+func lockHeld() *bool {
 	value := true
 	return &value
 }
@@ -185,8 +183,8 @@ func released() *bool {
 
 func TestHandoffImpl_StoresEveryRecordKindTogether(t *testing.T) {
 	run := runHandoff(t, handoffCase{
-		workspaces: []domain.Workspace{{ID: "w1", RepoID: "r1", WorktreePath: "/wt/a", LockOverride: held()}},
-		chats:      []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+		workspaces: []legacyWorkspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: lockHeld()}},
+		chats:      []LegacyChat{{ID: "c1", Workspace: "w1"}},
 		ledgers:    handoffLedger{"c1": {moveRow(t, "feat", "abc", "")}},
 		viewed:     `{"w1":{"a.go":"s"}}`,
 	})
@@ -200,7 +198,7 @@ func TestHandoffImpl_StoresEveryRecordKindTogether(t *testing.T) {
 
 func TestHandoffImpl_FailsWhenTheStoreRefuses(t *testing.T) {
 	run := runHandoff(t, handoffCase{
-		workspaces: []domain.Workspace{{ID: "w1", RepoID: "r1", WorktreePath: "/wt/a", LockOverride: held()}},
+		workspaces: []legacyWorkspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: lockHeld()}},
 		failOn:     "locks/repo:/repo/wt:/wt/a",
 	})
 

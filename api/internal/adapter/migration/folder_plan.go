@@ -22,9 +22,9 @@ type folderPlan struct {
 	snapshot  LegacySnapshot
 	owner     folder.Owner
 	spaces    spaceFolders
-	repos     map[string]domain.Repository
-	works     map[string]domain.Workspace
-	checkouts map[string]domain.Workspace
+	repos     map[string]legacyRepository
+	works     map[string]legacyWorkspace
+	checkouts map[string]legacyWorkspace
 	placed    folderParents
 	states    folderStates
 	threads   folderThreads
@@ -34,7 +34,7 @@ type folderPlan struct {
 func planFolders(
 	h home.Home,
 	snapshot LegacySnapshot,
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 ) (
 	items []folderItem,
 	err error,
@@ -49,7 +49,7 @@ func planFolders(
 func newFolderPlan(
 	h home.Home,
 	snapshot LegacySnapshot,
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 ) (
 	plan folderPlan,
 	err error,
@@ -62,9 +62,9 @@ func newFolderPlan(
 		home:      h,
 		snapshot:  snapshot,
 		owner:     folder.ExtensionOwner(extension),
-		repos:     map[string]domain.Repository{},
-		works:     map[string]domain.Workspace{},
-		checkouts: map[string]domain.Workspace{},
+		repos:     map[string]legacyRepository{},
+		works:     map[string]legacyWorkspace{},
+		checkouts: map[string]legacyWorkspace{},
 		threads:   newFolderThreads(chats),
 	}
 	plan.index()
@@ -79,13 +79,13 @@ func (p *folderPlan) index() {
 	for _, w := range p.snapshot.Home.Workspaces {
 		p.works[w.ID] = w
 		if mergedCheckout(w) {
-			p.checkouts[w.RepoID] = w
+			p.checkouts[w.RepositoryID] = w
 		}
 	}
 }
 
 func (p *folderPlan) assign() {
-	outside := map[string]domain.Repository{}
+	outside := map[string]legacyRepository{}
 	roots := map[string]string{}
 	for _, project := range p.snapshot.Home.Projects {
 		roots[project.ID] = project.Path
@@ -99,7 +99,7 @@ func (p *folderPlan) assign() {
 	nodes, folders := treeIndex(p.snapshot)
 	p.spaces = spaceFolders{nodes: nodes, folders: folders, outside: outside}
 	owner := p.ownership()
-	parents := newSpaceParents(p.snapshot.Home, nodes, map[string]domain.Repository{}, owner)
+	parents := newSpaceParents(p.snapshot.Home, nodes, map[string]legacyRepository{}, owner)
 	p.placed = newFolderParents(parents, p.snapshot, nodes)
 	p.states = folderStates{crowbarHome: p.home.Root(), roots: roots}
 }
@@ -156,7 +156,7 @@ func (p folderPlan) foldered(
 		return true
 	}
 	w := p.works[row.ID]
-	return slices.Contains(workspaceClasses(), row.Class) && w.Kind != domain.WorkspaceKindHome && !mergedCheckout(w)
+	return slices.Contains(workspaceClasses(), row.Class) && w.Kind != legacyKindHome && !mergedCheckout(w)
 }
 
 func repoClasses() (
@@ -172,14 +172,14 @@ func workspaceClasses() (
 }
 
 func mergedCheckout(
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	merged bool,
 ) {
-	return w.Kind != domain.WorkspaceKindHome &&
-		w.Status != domain.WorkspaceStatusDeleted &&
+	return w.Kind != legacyKindHome &&
+		w.Status != legacyStatusDeleted &&
 		w.IsDefault &&
-		w.Provisioning == domain.WorkspaceShared
+		w.Provisioning == legacyShared
 }
 
 func (p folderPlan) items() (
@@ -243,7 +243,7 @@ func (p folderPlan) repoItem(
 }
 
 func (p folderPlan) repoThreads(
-	r domain.Repository,
+	r legacyRepository,
 ) (
 	owner domain.ThreadID,
 	mint domain.ThreadID,
@@ -263,7 +263,7 @@ func (p folderPlan) workspaceItem(
 	err error,
 ) {
 	w := p.works[row.ID]
-	r, known := p.repos[w.RepoID]
+	r, known := p.repos[w.RepositoryID]
 	if !known {
 		return skippedOwnedItem(row.ID), nil
 	}
@@ -278,8 +278,8 @@ func (p folderPlan) workspaceItem(
 	item = p.ownedItem(f, owner, mint)
 	item.flattened = row.Class == ClassWorkspaceUnderChat
 	if hasOwnPath(w) {
-		item.folder.Path = w.WorktreePath
-		item.allocation = w.WorktreePath
+		item.folder.Path = w.CheckoutPath
+		item.allocation = w.CheckoutPath
 	}
 	item.counts = countsOf(item, workspaceFolderCount(item))
 	return item, nil

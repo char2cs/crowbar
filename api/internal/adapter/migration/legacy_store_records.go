@@ -6,8 +6,6 @@ import (
 	"fmt"
 
 	gormdb "gorm.io/gorm"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const workspacesTable = "read_workspaces"
@@ -27,32 +25,32 @@ func NewLegacyStoreRecords(
 func (r *legacyStoreRecords) Projects(
 	ctx context.Context,
 ) (
-	projects []domain.Project,
+	projects []legacyProject,
 	err error,
 ) {
-	return readRows[domain.Project](ctx, r.view, domain.Project{}.TableName(), "projects")
+	return readRows[legacyProject](ctx, r.view, legacyProject{}.TableName(), "projects")
 }
 
 func (r *legacyStoreRecords) Repos(
 	ctx context.Context,
 ) (
-	repos []domain.Repository,
+	repos []legacyRepository,
 	err error,
 ) {
-	return readRows[domain.Repository](ctx, r.view, domain.Repository{}.TableName(), "repositories")
+	return readRows[legacyRepository](ctx, r.view, legacyRepository{}.TableName(), "repositories")
 }
 
 func (r *legacyStoreRecords) Workspaces(
 	ctx context.Context,
 ) (
-	workspaces []domain.Workspace,
+	workspaces []legacyWorkspace,
 	err error,
 ) {
 	rows, err := readRows[legacyWorkspaceRow](ctx, r.workspaces, workspacesTable, "workspaces")
 	if err != nil {
 		return nil, err
 	}
-	workspaces = make([]domain.Workspace, len(rows))
+	workspaces = make([]legacyWorkspace, len(rows))
 	for i, row := range rows {
 		if err = json.Unmarshal(row.Data, &workspaces[i]); err != nil {
 			return nil, fmt.Errorf("migration: read workspaces: row %s: %w", row.ID, err)

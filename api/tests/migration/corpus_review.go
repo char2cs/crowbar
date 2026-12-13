@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const (
@@ -18,7 +16,7 @@ const (
 func (b *corpusBuilder) addReviews() {
 	var viewed []string
 	for index, ws := range b.world.workspaces {
-		if ws.Provisioning != domain.WorkspaceProvisioned || index%corpusReviewEvery != 0 {
+		if ws.Provisioning != legacyProvisioned || index%corpusReviewEvery != 0 {
 			continue
 		}
 		b.addReviewThread(ws)
@@ -29,19 +27,19 @@ func (b *corpusBuilder) addReviews() {
 }
 
 func (b *corpusBuilder) addReviewThread(
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) {
 	created := b.clock()
-	b.world.reviews = append(b.world.reviews, domain.ReviewThread{
+	b.world.reviews = append(b.world.reviews, legacyReviewThread{
 		ID:         b.id("review"),
 		WsID:       ws.ID,
 		FilePath:   "src/main.go",
 		LineNumber: corpusReviewLine,
 		StartLine:  corpusReviewLine,
 		EndLine:    corpusReviewLine,
-		Side:       domain.ReviewSideRight,
-		Status:     domain.ReviewThreadStatusOpen,
-		Messages: []domain.ReviewMessage{
+		Side:       legacyReviewSideRight,
+		Status:     legacyReviewOpen,
+		Messages: []legacyReviewMessage{
 			{ID: b.id("message"), Author: "reviewer", Body: "please check this", CreatedAt: created},
 		},
 		CreatedAt: created,

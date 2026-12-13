@@ -1,18 +1,17 @@
 package migration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
 )
 
 type corpusWorkspaceSpec struct {
-	Project       domain.Project
-	Repo          domain.Repository
+	Project       legacyProject
+	Repo          legacyRepository
 	NodeParent    string
 	ForkParent    string
 	Branch        string
-	Status        domain.WorkspaceStatus
-	Provisioning  domain.WorkspaceProvisioning
+	Status        string
+	Provisioning  string
 	HeldByPath    string
 	Strategy      gitdomain.MergeStrategy
 	LockOverride  *bool

@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"testing"
@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
@@ -28,12 +27,12 @@ func TestReportOf_RefusesACountThatDoesNotMatchTheLegacyHome(t *testing.T) {
 			counts := reportAfter()
 			tt.change(counts)
 
-			_, err := migration.ReportCountsOf(counts, reportBefore())
+			_, err := ReportCountsOf(counts, reportBefore())
 
-			require.ErrorIs(t, err, migration.ErrReportMismatch)
-			var got migration.ReportMismatch
+			require.ErrorIs(t, err, ErrReportMismatch)
+			var got ReportMismatch
 			require.ErrorAs(t, err, &got)
-			assert.Equal(t, migration.ReportMismatch{Subject: tt.subject, Before: tt.before, After: tt.after}, got)
+			assert.Equal(t, ReportMismatch{Subject: tt.subject, Before: tt.before, After: tt.after}, got)
 		})
 	}
 }
@@ -43,7 +42,7 @@ func TestReportOf_NamesEveryMismatchAtOnce(t *testing.T) {
 	counts["placements"] = 1
 	counts["repo_spaces"] = 0
 
-	_, err := migration.ReportCountsOf(counts, reportBefore())
+	_, err := ReportCountsOf(counts, reportBefore())
 
 	require.ErrorContains(t, err, "placements: 3 before the migration, 1 after")
 	require.ErrorContains(t, err, "orphan Spaces: 1 before the migration, 0 after")

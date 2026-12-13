@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -26,7 +25,7 @@ type folderStates struct {
 }
 
 func (s folderStates) of(
-	w domain.Workspace,
+	w legacyWorkspace,
 	space string,
 ) (
 	state folder.State,
@@ -34,22 +33,22 @@ func (s folderStates) of(
 ) {
 	switch {
 	case hasOwnPath(w):
-		return folder.Ready(), pathMissing(w.WorktreePath)
+		return folder.Ready(), pathMissing(w.CheckoutPath)
 	case w.HeldByPath != "":
 		return s.held(w, space), false
 	default:
-		return folder.Failed(fmt.Sprintf(noPathReason, w.Branch)), false
+		return folder.Failed(fmt.Sprintf(noPathReason, w.RefName)), false
 	}
 }
 
 func (s folderStates) held(
-	w domain.Workspace,
+	w legacyWorkspace,
 	space string,
 ) (
 	state folder.State,
 ) {
 	holder := w.HeldByPath
-	protected := w.Status == domain.WorkspaceStatusLocked
+	protected := w.Status == legacyStatusLocked
 	switch {
 	case within(s.crowbarHome, holder):
 		return folder.Failed(managedHolderReason)

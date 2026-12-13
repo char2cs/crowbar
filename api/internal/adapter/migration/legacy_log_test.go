@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -7,13 +7,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 )
 
 func TestLegacyLog_AMissingLogReadsAsEmpty(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "absent.db")
-	placements := migration.NewLegacyEventPlacements(missing, missing)
+	placements := NewLegacyEventPlacements(missing, missing)
 
 	chats, unread, chatErr := placements.Chats(context.Background())
 	nodes, nodeErr := placements.Nodes(context.Background())
@@ -30,7 +28,7 @@ func TestLegacyLog_AMissingLogReadsAsEmpty(t *testing.T) {
 
 func TestLegacyLog_AnUnreadableLogFails(t *testing.T) {
 	dir := t.TempDir()
-	placements := migration.NewLegacyEventPlacements(dir, dir)
+	placements := NewLegacyEventPlacements(dir, dir)
 
 	_, _, err := placements.Chats(context.Background())
 

@@ -1,33 +1,31 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain"
-
 func (b *corpusBuilder) addBranch(
 	spec corpusWorkspaceSpec,
 ) (
-	ws domain.Workspace,
-	owner domain.Chat,
+	ws legacyWorkspace,
+	owner legacyChatRecord,
 ) {
 	ws = b.addWorkspace(spec)
 	owner = b.addChat(corpusChatSpec{
 		Workspace:     ws,
 		ParentID:      ws.ID,
-		Type:          domain.ChatTypeBranch,
+		Type:          legacyChatTypeBranch,
 		OwnsWorkspace: true,
 	})
 	return ws, owner
 }
 
 func (b *corpusBuilder) addProvisioned(
-	project domain.Project,
-	repo domain.Repository,
+	project legacyProject,
+	repo legacyRepository,
 	branch string,
 ) corpusWorkspaceSpec {
 	return corpusWorkspaceSpec{
 		Project:       project,
 		Repo:          repo,
 		Branch:        branch,
-		Provisioning:  domain.WorkspaceProvisioned,
+		Provisioning:  legacyProvisioned,
 		CreatedBranch: true,
 	}
 }

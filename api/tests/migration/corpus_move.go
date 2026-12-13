@@ -3,13 +3,12 @@ package migration
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func (b *corpusBuilder) requestBranchOut(
-	chat domain.Chat,
-	from domain.Workspace,
+	chat legacyChatRecord,
+	from legacyWorkspace,
 	branch string,
 ) {
 	body := fmt.Sprintf(
@@ -20,9 +19,9 @@ func (b *corpusBuilder) requestBranchOut(
 }
 
 func (b *corpusBuilder) requestMove(
-	chat domain.Chat,
-	from domain.Workspace,
-	to domain.Workspace,
+	chat legacyChatRecord,
+	from legacyWorkspace,
+	to legacyWorkspace,
 ) {
 	body := fmt.Sprintf(
 		`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q,"by":"user"}`,
@@ -32,9 +31,9 @@ func (b *corpusBuilder) requestMove(
 }
 
 func (b *corpusBuilder) completeMove(
-	chat domain.Chat,
-	from domain.Workspace,
-	to domain.Workspace,
+	chat legacyChatRecord,
+	from legacyWorkspace,
+	to legacyWorkspace,
 ) {
 	request := b.id("request")
 	requested := fmt.Sprintf(`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q}`,

@@ -1,7 +1,5 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain"
-
 const (
 	repoKeyPrefix  = "repo:"
 	pathKeyInfix   = "/wt:"
@@ -18,20 +16,20 @@ func repoOwnerKey(
 
 func workspaceOwnerKey(
 	root string,
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	key string,
 ) {
 	if hasOwnPath(w) {
-		return repoOwnerKey(root) + pathKeyInfix + w.WorktreePath
+		return repoOwnerKey(root) + pathKeyInfix + w.CheckoutPath
 	}
-	return repoOwnerKey(root) + branchKeyInfix + w.Branch
+	return repoOwnerKey(root) + branchKeyInfix + w.RefName
 }
 
 func hasOwnPath(
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	has bool,
 ) {
-	return w.Provisioning != domain.WorkspacePlaceholder && w.WorktreePath != ""
+	return w.Provisioning != legacyPlaceholder && w.CheckoutPath != ""
 }

@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -18,15 +17,15 @@ func inspect(
 	h home.Home,
 ) migrate.Report {
 	t.Helper()
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	return report
 }
 
 func TestCatalog_IsValid(t *testing.T) {
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, cat.Known(), "the ledger layout and the import are the two bumps")
@@ -64,13 +63,13 @@ func TestCatalog_PlansConvertEachStepWhenALegacyStoreExists(t *testing.T) {
 		subject string
 		backsUp []string
 	}{
-		{"spaces", migration.StepSpaces, "projects → spaces", []string{"shell/settings.json", "shell/layout.json", "shell/review-viewed.json", "shell/sidebar.json"}},
-		{"folders", migration.StepFolders, "repos and workspaces → owned folders", nil},
-		{"threads", migration.StepThreads, "chats → threads and placements", nil},
-		{"split view.db", migration.StepSplitViewDB, "state/view.db → one store per owner", nil},
-		{"thread data", migration.StepThreadData, "chats/<id> and terminal buffers → threads/<id>", []string{"chats/*/relay", "chats/*/prompt-requests", "projects/*/*/workspaces/*/storages", "projects/*/workspaces/*/storages"}},
-		{"hand-off", migration.StepHandOff, "git facts → hand-off records for owner git", nil},
-		{"drop", migration.StepDrop, "git-only fields and review tables dropped", nil},
+		{"spaces", StepSpaces, "projects → spaces", []string{"shell/settings.json", "shell/layout.json", "shell/review-viewed.json", "shell/sidebar.json"}},
+		{"folders", StepFolders, "repos and workspaces → owned folders", nil},
+		{"threads", StepThreads, "chats → threads and placements", nil},
+		{"split view.db", StepSplitViewDB, "state/view.db → one store per owner", nil},
+		{"thread data", StepThreadData, "chats/<id> and terminal buffers → threads/<id>", []string{"chats/*/relay", "chats/*/prompt-requests", "projects/*/*/workspaces/*/storages", "projects/*/workspaces/*/storages"}},
+		{"hand-off", StepHandOff, "git facts → hand-off records for owner git", nil},
+		{"drop", StepDrop, "git-only fields and review tables dropped", nil},
 	}
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/view.db", "rows")
@@ -96,10 +95,10 @@ func TestCatalog_PlansConvertEachStepWhenALegacyStoreExists(t *testing.T) {
 func TestCatalog_ALegacyStoreThatCannotBeExaminedFailsThePlan(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state", "")
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
 
-	_, err = migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	_, err = migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 
 	require.Error(t, err)
 }

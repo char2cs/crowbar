@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"testing"
@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -16,10 +14,10 @@ func epoch() time.Time {
 }
 
 func classOf(
-	snapshot migration.LegacySnapshot,
+	snapshot LegacySnapshot,
 	id string,
 ) (
-	class migration.LegacyClass,
+	class LegacyClass,
 ) {
 	for _, row := range snapshot.Rows {
 		if row.ID == id {
@@ -30,10 +28,10 @@ func classOf(
 }
 
 func fateOf(
-	snapshot migration.LegacySnapshot,
+	snapshot LegacySnapshot,
 	id string,
 ) (
-	fate migration.LegacyFate,
+	fate LegacyFate,
 ) {
 	for _, row := range snapshot.Rows {
 		if row.ID == id {
@@ -43,13 +41,13 @@ func fateOf(
 	return ""
 }
 
-func baseHome() migration.LegacyHome {
-	return migration.LegacyHome{
-		Projects: []domain.Project{{ID: "p1", Path: "/code/p1"}},
-		Workspaces: []domain.Workspace{
-			{ID: "home1", ProjectID: "p1", Kind: domain.WorkspaceKindHome, CreatedAt: epoch()},
+func baseHome() LegacyHome {
+	return LegacyHome{
+		Projects: []legacyProject{{ID: "p1", Path: "/code/p1"}},
+		Workspaces: []legacyWorkspace{
+			{ID: "home1", ProjectID: "p1", Kind: legacyKindHome, CreatedAt: epoch()},
 		},
-		Repos: []domain.Repository{{ID: "r1", ProjectID: "p1", Path: "/code/p1/r1"}},
+		Repos: []legacyRepository{{ID: "r1", ProjectID: "p1", Path: "/code/p1/r1"}},
 		Nodes: []tree.Node{{ID: "r1", Kind: tree.KindRepo}},
 	}
 }
@@ -57,29 +55,29 @@ func baseHome() migration.LegacyHome {
 func TestClassify_WorkspaceShapes(t *testing.T) {
 	tests := []struct {
 		name      string
-		workspace domain.Workspace
+		workspace legacyWorkspace
 		parent    string
-		want      migration.LegacyClass
+		want      LegacyClass
 	}{
-		{"provisioned_workspace", domain.Workspace{Provisioning: domain.WorkspaceProvisioned}, "r1", migration.ClassProvisioned},
-		{"default checkout", domain.Workspace{IsDefault: true, Provisioning: domain.WorkspaceShared}, "r1", migration.ClassDefaultCheckout},
-		{"held placeholder", domain.Workspace{Provisioning: domain.WorkspacePlaceholder, HeldByPath: "/other"}, "r1", migration.ClassHeldPlaceholder},
-		{"unheld placeholder", domain.Workspace{Provisioning: domain.WorkspacePlaceholder}, "r1", migration.ClassUnheldPlaceholder},
-		{"deleted tombstone", domain.Workspace{Status: domain.WorkspaceStatusDeleted}, "r1", migration.ClassDeletedWorkspace},
-		{"under a chat", domain.Workspace{Provisioning: domain.WorkspaceProvisioned}, "c1", migration.ClassWorkspaceUnderChat},
+		{"provisioned_workspace", legacyWorkspace{Provisioning: legacyProvisioned}, "r1", ClassProvisioned},
+		{"default checkout", legacyWorkspace{IsDefault: true, Provisioning: legacyShared}, "r1", ClassDefaultCheckout},
+		{"held placeholder", legacyWorkspace{Provisioning: legacyPlaceholder, HeldByPath: "/other"}, "r1", ClassHeldPlaceholder},
+		{"unheld placeholder", legacyWorkspace{Provisioning: legacyPlaceholder}, "r1", ClassUnheldPlaceholder},
+		{"deleted tombstone", legacyWorkspace{Status: legacyStatusDeleted}, "r1", ClassDeletedWorkspace},
+		{"under a chat", legacyWorkspace{Provisioning: legacyProvisioned}, "c1", ClassWorkspaceUnderChat},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := baseHome()
-			tt.workspace.ID, tt.workspace.ProjectID, tt.workspace.RepoID = "w1", "p1", "r1"
+			tt.workspace.ID, tt.workspace.ProjectID, tt.workspace.RepositoryID = "w1", "p1", "r1"
 			h.Workspaces = append(h.Workspaces, tt.workspace)
-			h.Chats = []migration.LegacyChat{{ID: "c1", Workspace: "home1"}}
+			h.Chats = []LegacyChat{{ID: "c1", Workspace: "home1"}}
 			h.Nodes = append(h.Nodes, tree.Node{ID: "w1", Kind: tree.KindWorkspace, ParentID: tt.parent})
 
-			got := migration.Classify(h)
+			got := Classify(h)
 
 			assert.Equal(t, tt.want, classOf(got, "w1"))
-			assert.Equal(t, migration.FatePlaced, fateOf(got, "w1"))
+			assert.Equal(t, FatePlaced, fateOf(got, "w1"))
 		})
 	}
 }
@@ -87,40 +85,40 @@ func TestClassify_WorkspaceShapes(t *testing.T) {
 func TestClassify_ProjectAndRepoShapes(t *testing.T) {
 	tests := []struct {
 		name   string
-		mutate func(h *migration.LegacyHome)
+		mutate func(h *LegacyHome)
 		id     string
-		want   migration.LegacyClass
+		want   LegacyClass
 	}{
-		{"project", func(*migration.LegacyHome) {}, "p1", migration.ClassProject},
-		{"deleting project", func(h *migration.LegacyHome) { h.Projects[0].Deleting = true }, "p1", migration.ClassDeletingProject},
-		{"home workspace", func(*migration.LegacyHome) {}, "home1", migration.ClassHomeWorkspace},
-		{"repo", func(*migration.LegacyHome) {}, "r1", migration.ClassRepo},
-		{"deleting repo", func(h *migration.LegacyHome) { h.Repos[0].Deleting = true }, "r1", migration.ClassDeletingRepo},
-		{"repo outside the project path", func(h *migration.LegacyHome) { h.Repos[0].Path = "/elsewhere/r1" }, "r1", migration.ClassRepoOutsidePath},
-		{"repo beside the project path", func(h *migration.LegacyHome) { h.Repos[0].Path = "/code/p1-sibling" }, "r1", migration.ClassRepoOutsidePath},
-		{"repo at the project path", func(h *migration.LegacyHome) { h.Repos[0].Path = "/code/p1" }, "r1", migration.ClassRepo},
-		{"repo in a user folder", func(h *migration.LegacyHome) {
+		{"project", func(*LegacyHome) {}, "p1", ClassProject},
+		{"deleting project", func(h *LegacyHome) { h.Projects[0].Deleting = true }, "p1", ClassDeletingProject},
+		{"home workspace", func(*LegacyHome) {}, "home1", ClassHomeWorkspace},
+		{"repo", func(*LegacyHome) {}, "r1", ClassRepo},
+		{"deleting repo", func(h *LegacyHome) { h.Repos[0].Deleting = true }, "r1", ClassDeletingRepo},
+		{"repo outside the project path", func(h *LegacyHome) { h.Repos[0].Path = "/elsewhere/r1" }, "r1", ClassRepoOutsidePath},
+		{"repo beside the project path", func(h *LegacyHome) { h.Repos[0].Path = "/code/p1-sibling" }, "r1", ClassRepoOutsidePath},
+		{"repo at the project path", func(h *LegacyHome) { h.Repos[0].Path = "/code/p1" }, "r1", ClassRepo},
+		{"repo in a user folder", func(h *LegacyHome) {
 			h.Folders = []tree.Folder{{ID: "f1", Name: "Work", HomeID: "home1"}}
 			h.Nodes = []tree.Node{{ID: "f1", Kind: tree.KindFolder}, {ID: "r1", Kind: tree.KindRepo, ParentID: "f1"}}
-		}, "r1", migration.ClassRepoInUserFolder},
-		{"user folder", func(h *migration.LegacyHome) {
+		}, "r1", ClassRepoInUserFolder},
+		{"user folder", func(h *LegacyHome) {
 			h.Folders = []tree.Folder{{ID: "f1", Name: "Work", HomeID: "home1"}}
 			h.Nodes = append(h.Nodes, tree.Node{ID: "f1", Kind: tree.KindFolder})
-		}, "f1", migration.ClassUserFolder},
-		{"chat", func(h *migration.LegacyHome) {
-			h.Chats = []migration.LegacyChat{{ID: "c1", Workspace: "home1"}}
-		}, "c1", migration.ClassChat},
-		{"chat whose history does not replay", func(h *migration.LegacyHome) { h.UnreadChats = []string{"c9"} }, "c9", migration.ClassUnknown},
-		{"node of an unknown kind", func(h *migration.LegacyHome) {
+		}, "f1", ClassUserFolder},
+		{"chat", func(h *LegacyHome) {
+			h.Chats = []LegacyChat{{ID: "c1", Workspace: "home1"}}
+		}, "c1", ClassChat},
+		{"chat whose history does not replay", func(h *LegacyHome) { h.UnreadChats = []string{"c9"} }, "c9", ClassUnknown},
+		{"node of an unknown kind", func(h *LegacyHome) {
 			h.Nodes = append(h.Nodes, tree.Node{ID: "x1", Kind: "widget", ParentID: "r1"})
-		}, "x1", migration.ClassUnknown},
+		}, "x1", ClassUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := baseHome()
 			tt.mutate(&h)
 
-			got := migration.Classify(h)
+			got := Classify(h)
 
 			assert.Equal(t, tt.want, classOf(got, tt.id))
 		})
@@ -129,7 +127,7 @@ func TestClassify_ProjectAndRepoShapes(t *testing.T) {
 
 func TestClassify_Fates(t *testing.T) {
 	h := baseHome()
-	h.Chats = []migration.LegacyChat{
+	h.Chats = []LegacyChat{
 		{ID: "c-ok", Workspace: "home1"},
 		{ID: "c-orphan", Workspace: "home1", Placement: tree.Placement{ParentID: "gone", Order: 2}},
 		{ID: "c-loose"},
@@ -140,30 +138,30 @@ func TestClassify_Fates(t *testing.T) {
 		tree.Node{ID: "x2", Kind: "widget", ParentID: "r1"},
 	)
 
-	got := migration.Classify(h)
+	got := Classify(h)
 
-	assert.Equal(t, migration.FatePlaced, fateOf(got, "c-ok"))
-	assert.Equal(t, migration.FateRehungToRoot, fateOf(got, "c-orphan"), "a parent nothing names hangs at the Space root")
-	assert.Equal(t, migration.FateUnplaced, fateOf(got, "c-loose"))
-	assert.Equal(t, migration.FateDroppedOrphan, fateOf(got, "ghost"))
-	assert.Equal(t, migration.ClassOrphan, classOf(got, "ghost"))
-	assert.Equal(t, 1, got.ClassCounts()[migration.ClassOrphan])
-	assert.Equal(t, migration.FateRehungToRoot, fateOf(got, "x1"), "an unknown shape is rehung, never dropped")
-	assert.Equal(t, migration.FatePlaced, fateOf(got, "x2"))
+	assert.Equal(t, FatePlaced, fateOf(got, "c-ok"))
+	assert.Equal(t, FateRehungToRoot, fateOf(got, "c-orphan"), "a parent nothing names hangs at the Space root")
+	assert.Equal(t, FateUnplaced, fateOf(got, "c-loose"))
+	assert.Equal(t, FateDroppedOrphan, fateOf(got, "ghost"))
+	assert.Equal(t, ClassOrphan, classOf(got, "ghost"))
+	assert.Equal(t, 1, got.ClassCounts()[ClassOrphan])
+	assert.Equal(t, FateRehungToRoot, fateOf(got, "x1"), "an unknown shape is rehung, never dropped")
+	assert.Equal(t, FatePlaced, fateOf(got, "x2"))
 }
 
 func TestClassify_EveryRowOfTheHomeIsClassified(t *testing.T) {
 	h := baseHome()
-	h.Chats = []migration.LegacyChat{{ID: "c1", Workspace: "home1"}}
+	h.Chats = []LegacyChat{{ID: "c1", Workspace: "home1"}}
 	h.UnreadChats = []string{"c9"}
 
-	got := migration.Classify(h)
+	got := Classify(h)
 
 	assert.ElementsMatch(t, []string{"p1", "home1", "r1", "c1", "c9"}, rowIDs(got))
 }
 
 func rowIDs(
-	snapshot migration.LegacySnapshot,
+	snapshot LegacySnapshot,
 ) (
 	ids []string,
 ) {
