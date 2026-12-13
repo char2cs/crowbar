@@ -9,11 +9,3 @@ func WithMigrateLog(
 		o.migrateLog = l
 	}
 }
-
-func WithClock(
-	clock Clock,
-) Option {
-	return func(o *rootOpts) {
-		o.clock = clock
-	}
-}

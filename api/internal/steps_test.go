@@ -23,7 +23,7 @@ func stepNames(
 
 func TestBuildSteps_FollowTheRFCOrder(t *testing.T) {
 	assert.Equal(t, []string{
-		"adapter", "repositories", "bus", "workbench", "mcp", "registry", "toolset", "hooks",
+		"adapter", "bus", "repositories", "workbench", "mcp", "registry", "toolset", "hooks",
 		"agent", "broker", "wasm", "extension", "app", "reconcile", "hub", "api",
 	}, stepNames(buildSteps()))
 }

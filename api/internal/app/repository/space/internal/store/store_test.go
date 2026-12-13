@@ -26,7 +26,7 @@ func open(
 		require.NoError(t, err)
 		_ = sqlDB.Close()
 	})
-	s, err := store.New(context.Background(), db)
+	s, err := store.New(db)
 	require.NoError(t, err)
 	return s
 }

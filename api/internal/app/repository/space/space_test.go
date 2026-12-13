@@ -37,7 +37,7 @@ func open(
 		require.NoError(t, err)
 		_ = sqlDB.Close()
 	})
-	reader, creator, editor, icons, remover, _, err := repo.New(context.Background(), db)
+	reader, creator, editor, icons, remover, err := repo.New(db)
 	require.NoError(t, err)
 	return handle{Remover: remover, Reader: reader, Creator: creator, Editor: editor, Icons: icons}
 }

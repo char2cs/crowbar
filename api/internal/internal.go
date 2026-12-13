@@ -40,6 +40,14 @@ func WithLogRing(
 	}
 }
 
+func WithClock(
+	clock Clock,
+) Option {
+	return func(o *rootOpts) {
+		o.clock = clock
+	}
+}
+
 func New(
 	ctx context.Context,
 	host string,

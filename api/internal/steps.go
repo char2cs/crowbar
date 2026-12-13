@@ -3,8 +3,8 @@ package internal
 func buildSteps() []step {
 	return []step{
 		{"adapter", plain(openAdapter)},
-		{"repositories", openRepositories},
 		{"bus", plain(openBus)},
+		{"repositories", openRepositories},
 		{"workbench", plain(openWorkbench)},
 		{"mcp", plain(openMCP)},
 		{"registry", plain(openRegistry)},

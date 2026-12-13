@@ -19,7 +19,6 @@ type Repositories struct {
 	SpaceEditor     space.Editor
 	SpaceIcons      space.Icons
 	SpaceRemover    space.Remover
-	SpaceOpener     *space.Opener
 	Folder          *folder.Repository
 	ClientReader    client.Reader
 	ClientWriter    client.Writer
@@ -46,7 +45,7 @@ func NewRepositories(
 	err error,
 ) {
 	repos = &Repositories{}
-	if err = repos.openSpaces(ctx, adapters); err != nil {
+	if err = repos.openSpaces(adapters); err != nil {
 		return nil, err
 	}
 	if err = repos.openFolders(ctx, adapters); err != nil {
@@ -68,13 +67,12 @@ func (r *Repositories) Close() {
 }
 
 func (r *Repositories) openSpaces(
-	ctx context.Context,
 	adapters *adapter.Container,
 ) (
 	err error,
 ) {
-	r.SpaceReader, r.SpaceCreator, r.SpaceEditor, r.SpaceIcons, r.SpaceRemover, r.SpaceOpener, err = space.New(
-		ctx, adapters.Store(adapter.Space))
+	r.SpaceReader, r.SpaceCreator, r.SpaceEditor, r.SpaceIcons, r.SpaceRemover, err = space.New(
+		adapters.Store(adapter.Space))
 	if err != nil {
 		return fmt.Errorf("app: space repository: %w", err)
 	}
