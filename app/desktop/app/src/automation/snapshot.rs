@@ -100,7 +100,7 @@ fn take(
         tree: TreeEntry::listed(&view, (&folds, chat.as_deref())),
         tabs: TabEntry::listed(layout, &space),
         panes: PaneEntry::listed(layout, (&space, &sources.state.titles())),
-        files: FileEntry::listed(preferences.mode, || view.files()),
+        files: FileEntry::listed(&preferences.mode, || view.files()),
         sidebar: SidebarEntry::of(preferences.visibility),
         targets,
         theme: appearance_name(Theme::of(cx).appearance()),
