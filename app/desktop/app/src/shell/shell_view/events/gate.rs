@@ -68,7 +68,6 @@ impl ShellView {
             .inset_0()
             .children(layer(self.new_thread.as_ref().map(|(modal, _)| modal)))
             .children(layer(self.pane_modal.as_ref().map(|(modal, _)| modal)))
-            .children(layer(self.branch_import.as_ref()))
             .children(layer(self.remote_folders.as_ref()))
             .children(self.prompt_layer())
             .children(layer(self.name_prompt.as_ref().map(|(_, prompt)| prompt)))

@@ -216,14 +216,6 @@ mod tests {
             include_str!("../../../app/src/shell/dialogs/new_thread_modal.rs"),
         ),
         (
-            "crates/branchimport/src/row.rs",
-            include_str!("../../../crates/branchimport/src/row.rs"),
-        ),
-        (
-            "crates/branchimport/src/view/rows.rs",
-            include_str!("../../../crates/branchimport/src/view/rows.rs"),
-        ),
-        (
             "crates/browserbar/src/browser_bar.rs",
             include_str!("../../../crates/browserbar/src/browser_bar.rs"),
         ),

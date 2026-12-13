@@ -78,7 +78,6 @@ pub enum Command {
         action: String,
         values: Box<OwnerValues>,
     },
-    ImportBranches(RowId),
     Lock(RowId),
     Unlock(RowId),
     Detach(RowId),
