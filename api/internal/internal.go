@@ -11,7 +11,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/api/middleware"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
@@ -98,7 +98,7 @@ func New(
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())
 	}
 
-	c.session, err = migrations.Begin(ctx, h, migrate.Options{Version: metadata.GetVersion(), Log: cfg.migrateLog})
+	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: metadata.GetVersion(), Log: cfg.migrateLog})
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: migrate: %w", err), c.release())
 	}
@@ -152,7 +152,7 @@ func (c *Container) boot(
 	if halt := c.session.Halt(); halt != nil {
 		return halt
 	}
-	if err := c.session.RunPreOpen(ctx, migrations.PreOpenImpls()); err != nil {
+	if err := c.session.RunPreOpen(ctx, migration.PreOpenImpls()); err != nil {
 		return fmt.Errorf("internal: migrate: %w", err)
 	}
 	crowbarBin, err := paths.SelfExecutable()
@@ -161,7 +161,7 @@ func (c *Container) boot(
 	}
 	s, err := openStack(ctx, env{
 		cfg: cfg, home: c.home, address: c.Address(), exposure: c.exposure, crowbarBin: crowbarBin,
-		clock: cfg.clock, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS,
+		clock: cfg.clock, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
 	}, buildSteps())
 	if err != nil {
 		return err

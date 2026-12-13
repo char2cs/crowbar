@@ -1,9 +1,16 @@
 package internal_test
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"crypto/tls"
+	"encoding/json"
+	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,7 +25,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal"
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
-	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
@@ -143,7 +150,7 @@ func TestNew_InvalidHomeDir_ReturnsError(t *testing.T) {
 		nil,
 		internal.WithHomeDir(filepath.Join(file, "home")),
 	)
-	assert.ErrorContains(t, err, "internal: migrate: migrate: create home")
+	assert.ErrorContains(t, err, "internal: migrate: migration: begin: migrate: create home")
 }
 
 func TestNew_RefusesASecondDaemonOnTheSameHome(t *testing.T) {
@@ -165,7 +172,7 @@ func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
 	require.NoError(t, err)
 
 	applied := migratetest.Applied(t, h)
-	for _, step := range []int{2, 6, 8, 9, 10, 11, 13} {
+	for _, step := range []int{6, 9, 10, 11, 21} {
 		assert.Len(t, applied[step], 1, "step %d", step)
 	}
 	health := d.get(t, "/v1/health")
@@ -267,9 +274,9 @@ func TestNew_AMigratingDaemonShowsABrowserAPageThatReloads(t *testing.T) {
 	assert.Equal(t, "application/json", got["head"].header.Get("Content-Type"), "only a GET opens the page")
 }
 
-func TestNew_HaltsWhenAStepFails(t *testing.T) {
+func TestNew_HaltsWhenAPlanFails(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	testutil.WriteFile(t, h, "state/view.db", "not a database")
+	testutil.WriteFile(t, h, "state/store/agent_activity.db", "not a database")
 	warnings := testutil.CaptureLog(t, testutil.AtLeast(slog.LevelWarn))
 
 	d, err := boot(t.Context(), t, h)
@@ -280,10 +287,10 @@ func TestNew_HaltsWhenAStepFails(t *testing.T) {
 	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status)
 	halt := detail[migrate.Halt](t, health)
-	assert.Equal(t, migrate.HaltStepFailed, halt.Reason)
+	assert.Equal(t, migrate.HaltPlanFailed, halt.Reason)
 	require.NotNil(t, halt.Step)
-	assert.Equal(t, "workspace-paths-table", halt.Step.Name)
-	sess, err := migrations.Begin(t.Context(), h, migrate.Options{})
+	assert.Equal(t, "chat-ledger", halt.Step.Name)
+	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -347,7 +354,7 @@ func assertHomeStillLocked(
 	h home.Home,
 ) {
 	t.Helper()
-	sess, err := migrations.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
 	if sess != nil {
 		require.NoError(t, sess.Close())
 	}
@@ -371,7 +378,7 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 	cancel()
 	assert.NoError(t, d.Run(cancelled))
 	require.NoError(t, os.Remove(filepath.Join(h.Root(), "state")))
-	sess, err := migrations.Begin(t.Context(), h, migrate.Options{})
+	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
 	require.NoError(t, err, "the halted daemon holds no lock")
 	require.NoError(t, sess.Close())
 }
@@ -547,4 +554,243 @@ func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {
 	t.Cleanup(c.Close)
 
 	assert.Positive(t, clock.reads.Load())
+}
+
+type daemon struct {
+	*internal.Container
+	client *http.Client
+}
+
+func boot(
+	ctx context.Context,
+	t *testing.T,
+	h home.Home,
+) (
+	d daemon,
+	err error,
+) {
+	t.Helper()
+	sock := testutil.ShortSocket(t)
+	c, err := internal.New(ctx, "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
+	if c != nil {
+		t.Cleanup(c.Close)
+	}
+	return daemon{Container: c, client: testutil.UnixClient(t, sock)}, err
+}
+
+type envelope struct {
+	Success bool   `json:"success"`
+	Error   string `json:"error"`
+	Code    string `json:"code"`
+	Data    struct {
+		Status string          `json:"status"`
+		PID    int             `json:"pid"`
+		Detail json.RawMessage `json:"detail"`
+	} `json:"data"`
+}
+
+type answer struct {
+	status int
+	header http.Header
+	raw    string
+	envelope
+}
+
+func call(
+	t *testing.T,
+	client *http.Client,
+	method string,
+	path string,
+	header http.Header,
+) (
+	a answer,
+) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, "http://crowbar"+path, http.NoBody)
+	require.NoError(t, err)
+	for k, v := range header {
+		req.Header[k] = v
+	}
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, resp.Body.Close()) }()
+	raw, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	a = answer{status: resp.StatusCode, header: resp.Header, raw: string(raw)}
+	if len(raw) > 0 && strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
+		require.NoError(t, json.Unmarshal(raw, &a.envelope), string(raw))
+	}
+	return a
+}
+
+func (d daemon) get(
+	t *testing.T,
+	path string,
+) (
+	a answer,
+) {
+	t.Helper()
+	return call(t, d.client, http.MethodGet, path, nil)
+}
+
+func detail[T any](
+	t *testing.T,
+	a answer,
+) (
+	out T,
+) {
+	t.Helper()
+	require.NoError(t, json.Unmarshal(a.Data.Detail, &out), a.raw)
+	return out
+}
+
+type ledgerRecord struct {
+	Kind    string `json:"kind"`
+	Step    int    `json:"step,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Outcome string `json:"outcome,omitempty"`
+}
+
+func readLedger(
+	t *testing.T,
+	h home.Home,
+) (
+	out []ledgerRecord,
+) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(h.MigrateDir(), "ledger.jsonl"))
+	require.NoError(t, err)
+	lines := bufio.NewScanner(bytes.NewReader(raw))
+	for lines.Scan() {
+		var r ledgerRecord
+		require.NoError(t, json.Unmarshal(lines.Bytes(), &r))
+		out = append(out, r)
+	}
+	require.NoError(t, lines.Err())
+	return out
+}
+
+func requireHomeFree(
+	t *testing.T,
+	h home.Home,
+) {
+	t.Helper()
+	sess, err := migration.Begin(t.Context(), h, migrate.Options{})
+	require.NoError(t, err, "the home is free")
+	require.NoError(t, sess.Close())
+}
+
+func labelled(
+	t *testing.T,
+	key string,
+	value string,
+) bool {
+	t.Helper()
+	var buf bytes.Buffer
+	require.NoError(t, pprof.Lookup("goroutine").WriteTo(&buf, 1))
+	return strings.Contains(buf.String(), fmt.Sprintf("%q:%q", key, value))
+}
+
+type device struct {
+	t     *testing.T
+	local *http.Client
+	tls   *http.Client
+	port  string
+}
+
+func (d *device) do(
+	client *http.Client,
+	base string,
+	method string,
+	path string,
+	bearer string,
+	body string,
+) (
+	status int,
+	raw []byte,
+) {
+	d.t.Helper()
+	req, err := http.NewRequestWithContext(d.t.Context(), method, base+path, strings.NewReader(body))
+	require.NoError(d.t, err)
+	req.Header.Set("Content-Type", "application/json")
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, []byte(err.Error())
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err = io.ReadAll(resp.Body)
+	require.NoError(d.t, err)
+	return resp.StatusCode, raw
+}
+
+func (d *device) local200(
+	method string,
+	path string,
+	body string,
+	out any,
+) {
+	d.t.Helper()
+	code, raw := d.do(d.local, "http://daemon", method, path, "", body)
+	require.Equal(d.t, http.StatusOK, code, string(raw))
+	d.decode(raw, out)
+}
+
+func (d *device) remote(
+	method string,
+	path string,
+	bearer string,
+	body string,
+) (
+	int,
+	[]byte,
+) {
+	d.t.Helper()
+	d.tls.CloseIdleConnections()
+	return d.do(d.tls, "https://127.0.0.1:"+d.port, method, path, bearer, body)
+}
+
+func (d *device) dial() (
+	*tls.Conn,
+	error,
+) {
+	conn, err := (&tls.Dialer{Config: &tls.Config{InsecureSkipVerify: true}}).DialContext(d.t.Context(), "tcp", "127.0.0.1:"+d.port)
+	if err != nil {
+		return nil, err
+	}
+	tlsConn, ok := conn.(*tls.Conn)
+	require.True(d.t, ok)
+	return tlsConn, nil
+}
+
+func (d *device) decode(
+	raw []byte,
+	out any,
+) {
+	d.t.Helper()
+	if out == nil {
+		return
+	}
+	var env struct {
+		Data json.RawMessage `json:"data"`
+	}
+	require.NoError(d.t, json.Unmarshal(raw, &env), string(raw))
+	require.NoError(d.t, json.Unmarshal(env.Data, out), string(raw))
+}
+
+func freePort(t *testing.T) string {
+	t.Helper()
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer func() { _ = ln.Close() }()
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	require.NoError(t, err)
+	return port
+}
+
+type accessBody struct {
+	Enabled     bool   `json:"enabled"`
+	Fingerprint string `json:"fingerprint"`
 }
