@@ -39,7 +39,8 @@ func (c HarnessCLI) Run(
 	runErr := execute(ctx, cmd)
 	var exit *exec.ExitError
 	stopped := ctx.Err() != nil
-	if stopped || (runErr != nil && !errors.As(runErr, &exit)) {
+	failedToRun := runErr != nil && !errors.As(runErr, &exit)
+	if stopped || failedToRun {
 		return HarnessCLIResult{}, fmt.Errorf("run %v: %w", args, errors.Join(ctx.Err(), runErr))
 	}
 	return HarnessCLIResult{Stdout: stdout.String(), Stderr: stderr.String(), Code: cmd.ProcessState.ExitCode()}, nil
