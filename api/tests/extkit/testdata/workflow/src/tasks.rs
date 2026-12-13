@@ -1,7 +1,9 @@
 use crate::crowbar::extension::types::{Context, Error, ThreadSpec};
 use crate::crowbar::extension::{calls, events, storage, threads};
 use crate::decorate;
-use crate::keys::{COUNTER, EVENT_CHANGED, MODE_TASK, TASKS_PREFIX, WAIT_TOPIC};
+use crate::keys::{
+    COUNTER, EVENT_CHANGED, MODE_TASK, TASKS_PREFIX, TIMEOUT_TEXT, WAIT_TIMEOUT_MS, WAIT_TOPIC,
+};
 use crate::wire::{quoted, require, text};
 
 pub fn next_number() -> Result<u64, Error> {
@@ -59,11 +61,7 @@ pub fn open_thread(ctx: &Context, title: &str) -> Result<String, Error> {
 }
 
 pub fn wait() -> String {
-    calls::pending(
-        crate::keys::WAIT_TIMEOUT_MS,
-        &text(crate::keys::TIMEOUT_TEXT.to_string()),
-        WAIT_TOPIC,
-    )
+    calls::pending(WAIT_TIMEOUT_MS, &text(TIMEOUT_TEXT.to_string()), WAIT_TOPIC)
 }
 
 pub fn complete(title: &str) -> Result<(), Error> {

@@ -1,6 +1,6 @@
 use crate::crowbar::extension::types::{ConstrainedOp, Constraint, Effect, Error, Target};
 use crate::crowbar::extension::{constraints, storage};
-use crate::keys::LOCK_PREFIX;
+use crate::keys::{LOCK_MARKER, LOCK_PREFIX};
 
 const LOCK_REASON: &str = "Read-only: this board is locked";
 const MOVE_ACTION: &str = "workflow.reparent";
@@ -32,7 +32,7 @@ pub fn lock(folder: &str) -> Result<(), Error> {
             },
         ],
     )?;
-    storage::set(&lock_key(folder), b"1", None)?;
+    storage::set(&lock_key(folder), LOCK_MARKER, None)?;
     Ok(())
 }
 

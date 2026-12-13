@@ -25,7 +25,21 @@ pub fn string_field(json: &str, key: &str) -> Option<String> {
 }
 
 pub fn quoted(value: &str) -> String {
-    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+    serde_json::to_string(value).unwrap_or_default()
+}
+
+pub fn describe(error: &Error) -> String {
+    match error {
+        Error::Unavailable(message)
+        | Error::Invalid(message)
+        | Error::NotFound(message)
+        | Error::Failed(message) => message.clone(),
+        Error::Denied(_) => "denied".to_string(),
+        Error::Conflict(_) => "conflict".to_string(),
+        Error::Timeout => "timeout".to_string(),
+        Error::Cancelled => "cancelled".to_string(),
+        Error::Full => "full".to_string(),
+    }
 }
 
 pub fn require<T>(value: Option<T>, what: &str) -> Result<T, Error> {

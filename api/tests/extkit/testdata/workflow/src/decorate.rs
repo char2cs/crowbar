@@ -4,7 +4,8 @@ use crate::crowbar::extension::types::{
 };
 use crate::crowbar::extension::{decorations, settings, threads};
 use crate::keys::{
-    SETTING_BADGES, SURFACE_BADGES, SURFACE_CHIPS, SURFACE_NOTICES, SURFACE_SUBTITLE,
+    ICON_BOARD, SETTING_BADGES, SURFACE_BADGES, SURFACE_CHIPS, SURFACE_NOTICES, SURFACE_SUBTITLE,
+    TOOLTIP_TASKS,
 };
 
 const SUBTITLE_PRIORITY: i32 = 10;
@@ -42,10 +43,10 @@ fn badges(tasks: u64, locked: bool) -> Vec<Decoration> {
     }
     vec![
         Decoration::Badge(Badge {
-            icon: Some("kanban".to_string()),
+            icon: Some(ICON_BOARD.to_string()),
             text: Some(tasks.to_string()),
             tone: Tone::Accent,
-            tooltip: Some("Tasks".to_string()),
+            tooltip: Some(TOOLTIP_TASKS.to_string()),
             lead: false,
             compact: true,
         }),
@@ -67,7 +68,7 @@ fn lock_state(locked: bool) -> Vec<ActionState> {
 pub fn thread(thread: &str, title: &str) -> Result<(), Error> {
     let target = Target::Thread(thread.to_string());
     let chip = Decoration::Chip(Chip {
-        icon: Some("kanban".to_string()),
+        icon: Some(ICON_BOARD.to_string()),
         segments: vec![segment(title.to_string(), Tone::Neutral)],
         tooltip: None,
         action: Some(OPEN_BOARD_COMMAND.to_string()),

@@ -3,12 +3,11 @@ use crate::crowbar::extension::operations::{self, Outcome};
 use crate::crowbar::extension::types::{
     Context, Error, Folder, FolderSpec, FolderState, Font, Style, TitleFrom,
 };
-use crate::keys::{BOARD_PREFIX, DEFAULT_NAME, PARAM_NAME, VIEW_BOARD};
-use crate::wire::{param, require};
+use crate::keys::{BOARD_PREFIX, DEFAULT_NAME, ICON_BOARD, PARAM_NAME, VIEW_BOARD};
+use crate::wire::{describe, param, require};
 use crate::{constrain, decorate, tasks};
 
 const OPERATION_KIND: &str = "create-board";
-const BOARD_ICON: &str = "kanban";
 const PATH_HINT: &str = "board";
 
 pub fn create(ctx: &Context) -> Result<Folder, Error> {
@@ -19,7 +18,7 @@ pub fn create(ctx: &Context) -> Result<Folder, Error> {
             Ok(folder)
         }
         Err(error) => {
-            operation.finish(&Outcome::Failed(format!("{error:?}")))?;
+            operation.finish(&Outcome::Failed(describe(&error)))?;
             Err(error)
         }
     }
@@ -42,7 +41,7 @@ fn spec(ctx: &Context, number: u64, label: String, path: String) -> FolderSpec {
         parent: None,
         path: Some(path),
         style: Style {
-            icon: BOARD_ICON.to_string(),
+            icon: ICON_BOARD.to_string(),
             font: Font::Heading,
             label,
             subtext: None,

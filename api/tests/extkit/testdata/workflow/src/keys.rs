@@ -19,3 +19,6 @@ pub const PARAM_TITLE: &str = "title";
 pub const DEFAULT_NAME: &str = "Board";
 pub const WAIT_TIMEOUT_MS: u64 = 60_000;
 pub const TIMEOUT_TEXT: &str = "No task completed yet.";
+pub const ICON_BOARD: &str = "kanban";
+pub const TOOLTIP_TASKS: &str = "Tasks";
+pub const LOCK_MARKER: &[u8] = b"1";
