@@ -46,7 +46,11 @@ func (s dropStep) apply(
 	if err := writeDropItems(ctx, session, cp, planDrop(legacy)); err != nil {
 		return nil, err
 	}
-	return nil, dropLegacyState(ctx, session, cp)
+	if err := dropLegacyState(ctx, session, cp); err != nil {
+		return nil, err
+	}
+	_, err = removeSources(ctx, env, handedOffSources())
+	return nil, err
 }
 
 func writeDropItems(

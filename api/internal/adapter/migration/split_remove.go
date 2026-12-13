@@ -17,7 +17,17 @@ func presentSources(
 	present []string,
 	err error,
 ) {
-	for _, rel := range splitSources() {
+	return presentIn(h, splitSources())
+}
+
+func presentIn(
+	h home.Home,
+	rels []string,
+) (
+	present []string,
+	err error,
+) {
+	for _, rel := range rels {
 		_, err := os.Stat(sourcePath(h, rel))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -33,11 +43,12 @@ func presentSources(
 func removeSources(
 	ctx context.Context,
 	env migrate.Env,
+	rels []string,
 ) (
 	counts migrate.Counts,
 	err error,
 ) {
-	present, err := presentSources(env.Home)
+	present, err := presentIn(env.Home, rels)
 	if err != nil || len(present) == 0 {
 		return nil, err
 	}

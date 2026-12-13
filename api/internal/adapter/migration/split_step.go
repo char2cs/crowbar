@@ -8,7 +8,7 @@ import (
 
 const (
 	splitSubject  = "state/view.db and the agent stores → one store per owner"
-	removeSubject = "split sources, kept in the backup"
+	removeSubject = "merged agent stores, kept in the backup"
 )
 
 func SplitImpl() (
@@ -28,13 +28,15 @@ func PlanSplit(
 	if err != nil || len(present) == 0 {
 		return migrate.Plan{}, err
 	}
-	return migrate.Plan{
-		Actions: []migrate.Action{
-			{Kind: migrate.Convert, Subject: splitSubject, Count: migrate.Unknown},
-			{Kind: migrate.Delete, Subject: removeSubject, Count: int64(len(present))},
-		},
-		RewritesState: true,
-	}, nil
+	released, err := presentIn(env.Home, releasedSources())
+	if err != nil {
+		return migrate.Plan{}, err
+	}
+	actions := []migrate.Action{{Kind: migrate.Convert, Subject: splitSubject, Count: migrate.Unknown}}
+	if len(released) > 0 {
+		actions = append(actions, migrate.Action{Kind: migrate.Delete, Subject: removeSubject, Count: int64(len(released))})
+	}
+	return migrate.Plan{Actions: actions, RewritesState: true}, nil
 }
 
 func applySplit(
@@ -54,7 +56,7 @@ func applySplit(
 			return nil, err
 		}
 	}
-	return removeSources(ctx, env)
+	return removeSources(ctx, env, releasedSources())
 }
 
 func copyOnce(

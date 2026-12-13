@@ -71,13 +71,13 @@ func runMoves(
 	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := Impls()
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
 	impls[StepSplitViewDB] = splitAway(t, h)
 	impls[StepHandOff] = MoveImpl(snapshotSource{home: corpus.home}, corpus.chats, ledgers, threads)
-	return sess.RunPreOpen(context.Background(), impls)
+	return RunAll(context.Background(), sess, impls)
 }
 
 func splitAway(

@@ -127,13 +127,13 @@ func runDrop(
 	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := Impls()
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
 	impls[StepSplitViewDB] = splitAway(t, h)
 	impls[StepDrop] = DropImpl(source, destination)
-	return sess.RunPreOpen(context.Background(), impls)
+	return RunAll(context.Background(), sess, impls)
 }
 
 func carriedBy(
@@ -229,4 +229,16 @@ func TestDropImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	assert.Empty(t, counts)
 	assert.Empty(t, written.puts)
 	assert.Zero(t, written.legacy)
+}
+
+func TestDropImpl_RemovesTheSourcesTheHandOffReadsOnceItIsDone(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	testutil.WriteFile(t, h, "state/events/agent_chat.db", "rows")
+	testutil.WriteFile(t, h, "state/store/agent_chat.db", "rows")
+
+	require.NoError(t, runDrop(t, h, droppedOperations{}, newRecordedDrop()))
+
+	for _, rel := range handedOffSources() {
+		assert.NoFileExists(t, sourcePath(h, rel))
+	}
 }

@@ -19,6 +19,10 @@ func TestImplemented_CoversEveryCatalogStep(t *testing.T) {
 		want   bool
 	}{
 		{"ledger layout", StepLedgerLayout, true},
+		{"chat ledger", StepChatLedger, true},
+		{"retire legacy", StepRetireLegacy, true},
+		{"owner only", StepOwnerOnly, true},
+		{"layout", StepLayout, true},
 		{"spaces", StepSpaces, true},
 		{"folders", StepFolders, true},
 		{"threads", StepThreads, true},
@@ -41,7 +45,7 @@ func TestBegin_AHomeWithoutLegacyDataMigratesToTheCurrentLayout(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	require.NoError(t, sess.RunPreOpen(context.Background(), Impls()))
+	require.NoError(t, RunAll(context.Background(), sess, Impls(ImplArgs{})))
 
 	layout, err := os.ReadFile(h.LayoutFile())
 	require.NoError(t, err)
@@ -58,19 +62,23 @@ func TestBegin_ARefusedHomeIsALiveHaltedSession(t *testing.T) {
 	require.NotNil(t, sess.Halt())
 	assert.Equal(t, migrate.HaltLayoutNewer, sess.Halt().Reason)
 	var halt *migrate.Halt
-	require.ErrorAs(t, sess.RunPreOpen(context.Background(), Impls()), &halt)
+	require.ErrorAs(t, sess.RunPreOpen(context.Background(), PreOpenImpls()), &halt)
 	assert.NoDirExists(t, h.MigrateDir())
 }
 
-func TestBegin_ALegacyStoreHaltsUntilItsStepsAreImplemented(t *testing.T) {
+func TestBegin_TheImportRunsAfterTheLayoutBumpWithTheStoresOpen(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/view.db", "rows")
 	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	var halt *migrate.Halt
-	require.ErrorAs(t, sess.RunPreOpen(context.Background(), Impls()), &halt)
+	require.NoError(t, sess.RunPreOpen(context.Background(), PreOpenImpls()))
 
-	assert.Contains(t, halt.Message, `migration step 14 "spaces" failed`)
+	layout, err := os.ReadFile(h.LayoutFile())
+	require.NoError(t, err)
+	assert.Equal(t, "2\n", string(layout))
+	var halt *migrate.Halt
+	require.ErrorAs(t, sess.RunPostOpen(context.Background(), PreOpenImpls()), &halt)
+	assert.Contains(t, halt.Message, `migration step 14 "spaces" cannot run`)
 }

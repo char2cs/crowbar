@@ -2,15 +2,13 @@ package migration
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"slices"
 
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
-
-var ErrImportUnavailable = errors.New("migration: the one-shot import of this home is not available in this build")
 
 func Begin(
 	ctx context.Context,
@@ -32,13 +30,35 @@ func Begin(
 	return session, nil
 }
 
-func Impls() (
+func PreOpenImpls() (
 	impls migrate.Impls,
 ) {
-	impls = migrate.Impls{StepLedgerLayout: {Apply: recordLayout}}
-	for _, number := range importSteps() {
-		impls[number] = migrate.Impl{Apply: importStep}
+	return migrate.Impls{
+		StepLedgerLayout: {Apply: recordLayout},
+		StepChatLedger:   Impl(),
+		StepRetireLegacy: RetireImpl(),
+		StepOwnerOnly:    {Apply: narrowOwnerOnly},
+		StepLayout:       {Apply: recordLayout},
 	}
+}
+
+func Impls(
+	args ImplArgs,
+) (
+	impls migrate.Impls,
+) {
+	snapshots, chats := NewLegacySpaceSource(), NewLegacyFolderChats()
+	impls = PreOpenImpls()
+	impls[StepSpaces] = SpacesImpl(snapshots, args.Spaces)
+	impls[StepFolders] = chainImpls(
+		FoldersImpl(snapshots, chats, args.Folders),
+		PendingImpl(snapshots, chats, args.Pending, args.Clock),
+	)
+	impls[StepThreads] = ThreadsImpl(snapshots, chats, args.Threads)
+	impls[StepSplitViewDB] = SplitImpl()
+	impls[StepThreadData] = ThreadDataImpl()
+	impls[StepHandOff] = handoffStep(snapshots, chats, args)
+	impls[StepDrop] = DropImpl(NewLegacyDropSource(), args.Drop)
 	return impls
 }
 
@@ -47,7 +67,8 @@ func Implemented(
 ) (
 	implemented bool,
 ) {
-	return Impls()[number].Apply != nil
+	_, preOpen := PreOpenImpls()[number]
+	return preOpen || slices.Contains(importSteps(), number)
 }
 
 func recordLayout(
@@ -59,19 +80,4 @@ func recordLayout(
 	error,
 ) {
 	return nil, nil
-}
-
-func importStep(
-	_ context.Context,
-	env migrate.Env,
-	_ *migrate.Checkpoints,
-) (
-	migrate.Counts,
-	error,
-) {
-	present, err := legacyStorePresent(env.Home)
-	if err != nil || !present {
-		return nil, err
-	}
-	return nil, ErrImportUnavailable
 }
