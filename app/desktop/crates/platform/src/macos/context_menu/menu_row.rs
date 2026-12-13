@@ -4,6 +4,7 @@ pub enum MenuRow {
         label: String,
         enabled: bool,
         checked: bool,
+        tooltip: Option<String>,
     },
     Submenu {
         label: String,

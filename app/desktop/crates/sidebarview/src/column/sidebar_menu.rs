@@ -65,9 +65,7 @@ impl Sidebar {
     ) {
         let space = self.data.active_project();
         let offered = (self.reopenable)(cx).then(reopen_entry);
-        let reopen = offered.unwrap_or_else(|| MenuEntry::Unavailable {
-            label: REOPEN.to_owned(),
-        });
+        let reopen = offered.unwrap_or_else(|| MenuEntry::unavailable(REOPEN));
         let entries = sidebar_menu(space.as_ref(), self.panel.side(), reopen);
         Self::pop_menu((entries, at), window, cx);
     }
@@ -107,7 +105,7 @@ mod tests {
             .map(|entry| match entry {
                 MenuEntry::Action { label, .. }
                 | MenuEntry::Submenu { label, .. }
-                | MenuEntry::Unavailable { label } => label,
+                | MenuEntry::Unavailable { label, .. } => label,
                 MenuEntry::Separator => "-",
             })
             .collect()

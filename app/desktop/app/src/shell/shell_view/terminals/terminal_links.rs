@@ -159,6 +159,7 @@ mod tests {
             label: label.into(),
             enabled: true,
             checked: false,
+            tooltip: None,
         }
     }
 

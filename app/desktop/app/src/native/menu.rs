@@ -55,10 +55,12 @@ fn web_entry(entry: &ui::NativeEntry) -> webview::MenuEntry {
             label,
             enabled,
             checked,
+            tooltip,
         } => webview::MenuEntry::Item {
             label: label.to_string(),
             enabled: *enabled,
             checked: *checked,
+            tooltip: tooltip.as_ref().map(ToString::to_string),
         },
         ui::NativeEntry::Submenu {
             label,
@@ -84,6 +86,7 @@ mod tests {
             label: "Open".into(),
             enabled: true,
             checked: false,
+            tooltip: None,
         };
         let move_to = ui::NativeEntry::Submenu {
             label: "Move to…".into(),
@@ -98,6 +101,7 @@ mod tests {
             label: "Open".into(),
             enabled: true,
             checked: false,
+            tooltip: None,
         };
         let move_to = webview::MenuEntry::Submenu {
             label: "Move to…".into(),

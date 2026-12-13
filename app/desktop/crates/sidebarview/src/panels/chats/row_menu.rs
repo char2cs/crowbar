@@ -26,7 +26,7 @@ fn rename_entry(row: &Row) -> Option<MenuEntry> {
     if is_locked_branch(row) || has_lead_badge(row) {
         return None;
     }
-    if row.owner_off {
+    if row.owner_off.is_some() {
         return Some(unavailable_rename());
     }
     Some(MenuEntry::action(
@@ -36,9 +36,7 @@ fn rename_entry(row: &Row) -> Option<MenuEntry> {
 }
 
 fn unavailable_rename() -> MenuEntry {
-    MenuEntry::Unavailable {
-        label: RENAME.into(),
-    }
+    MenuEntry::unavailable(RENAME)
 }
 
 fn has_lead_badge(row: &Row) -> bool {
@@ -122,7 +120,7 @@ mod tests {
             .map(|entry| match entry {
                 MenuEntry::Action { label, .. }
                 | MenuEntry::Submenu { label, .. }
-                | MenuEntry::Unavailable { label } => label.clone(),
+                | MenuEntry::Unavailable { label, .. } => label.clone(),
                 MenuEntry::Separator => "---".into(),
             })
             .collect()
@@ -216,7 +214,7 @@ mod tests {
     fn owner_off() -> (Row, MenuContext) {
         let mut row = Row::new("f", RowKind::Folder, 0, "Release");
         row.owner = Some("flows".into());
-        row.owner_off = true;
+        row.owner_off = Some("Git".into());
         (row, MenuContext::default())
     }
 

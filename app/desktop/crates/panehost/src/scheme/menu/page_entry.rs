@@ -36,6 +36,7 @@ impl PageEntry {
                 label,
                 enabled,
                 checked: false,
+                tooltip: None,
             },
             Self::Submenu {
                 label,
@@ -64,6 +65,7 @@ mod tests {
             label: label.into(),
             enabled,
             checked: false,
+            tooltip: None,
         };
         let align = MenuEntry::Submenu {
             label: "Align".into(),

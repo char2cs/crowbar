@@ -45,9 +45,7 @@ fn declared_entry(
     context: &MenuContext,
 ) -> MenuEntry {
     let Some(space) = context.space.clone().filter(|_| action.enabled) else {
-        return MenuEntry::Unavailable {
-            label: action.label.clone(),
-        };
+        return MenuEntry::unavailable(&action.label).with_tooltip(action.tooltip_text());
     };
     let command = Command::OwnerAction {
         space,
@@ -56,13 +54,13 @@ fn declared_entry(
         action: action.id.clone(),
         values: Box::new(OwnerValues::bare()),
     };
-    MenuEntry::action(&action.label, Intent::Send(command))
+    MenuEntry::action(&action.label, Intent::Send(command)).with_tooltip(action.tooltip_text())
 }
 
 fn entry_key(entry: &MenuEntry) -> &str {
     match entry {
         MenuEntry::Action { label, .. }
-        | MenuEntry::Unavailable { label }
+        | MenuEntry::Unavailable { label, .. }
         | MenuEntry::Submenu { label, .. } => label,
         MenuEntry::Separator => "",
     }

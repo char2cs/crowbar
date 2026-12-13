@@ -487,7 +487,7 @@ mod tests {
         assert_eq!(repo.owner.as_deref(), Some("git"));
         assert_eq!(repo.mark, Some(sidebar::Mark::Emoji("🦀".into())));
         assert_eq!(repo.font, sidebar::Font::Mono);
-        let off = (repo.greyed, repo.owner_off);
+        let off = (repo.greyed, repo.owner_off.is_some());
         assert_eq!(off, (true, true), "an off owner greys its enterable folder");
         assert!(rows[1].badges.iter().any(|badge| badge.lead));
         assert!(!rows[1].greyed);

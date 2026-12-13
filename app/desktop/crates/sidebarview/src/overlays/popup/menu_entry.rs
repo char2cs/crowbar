@@ -8,10 +8,12 @@ pub(crate) enum MenuEntry {
         label: String,
         intent: Intent,
         checked: Option<Check>,
+        tooltip: Option<String>,
     },
     Separator,
     Unavailable {
         label: String,
+        tooltip: Option<String>,
     },
     Submenu {
         label: String,
@@ -28,7 +30,26 @@ impl MenuEntry {
             label: label.to_owned(),
             intent,
             checked: None,
+            tooltip: None,
         }
+    }
+
+    pub(crate) fn unavailable(label: &str) -> Self {
+        Self::Unavailable {
+            label: label.to_owned(),
+            tooltip: None,
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn with_tooltip(
+        mut self,
+        text: String,
+    ) -> Self {
+        if let Self::Action { tooltip, .. } | Self::Unavailable { tooltip, .. } = &mut self {
+            *tooltip = Some(text);
+        }
+        self
     }
 
     pub(crate) fn toggle(
@@ -39,6 +60,7 @@ impl MenuEntry {
             label: label.to_owned(),
             intent,
             checked: Some(check),
+            tooltip: None,
         }
     }
 }
@@ -61,5 +83,19 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_tooltip_attaches_to_actions_and_unavailable_entries_only() {
+        let intent = Intent::Send(Command::Lock(RowId::from("r")));
+        let tip = || "Lock - Git".to_owned();
+        let action = MenuEntry::action("Lock", intent).with_tooltip(tip());
+        let off = MenuEntry::unavailable("Lock").with_tooltip(tip());
+        assert!(matches!(action, MenuEntry::Action { tooltip: Some(text), .. } if text == tip()));
+        assert!(matches!(off, MenuEntry::Unavailable { tooltip: Some(text), .. } if text == tip()));
+        assert_eq!(
+            MenuEntry::Separator.with_tooltip(tip()),
+            MenuEntry::Separator
+        );
     }
 }
