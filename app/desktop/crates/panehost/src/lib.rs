@@ -8,7 +8,7 @@ mod test_support;
 
 pub use catalog::{
     BundleAsset, BundleSource, DirBundle, ExtensionBundles, Found, Installs, Multiplicity,
-    PaneBundles, PaneKind, PaneLifecycle, PaneRegistry, PaneType, UiDigests,
+    PaneBundles, PaneKind, PaneLifecycle, PaneRegistry, PaneType, Surface, UiDigests,
 };
 pub use error::{Error, Result};
 pub use pane_host::{
