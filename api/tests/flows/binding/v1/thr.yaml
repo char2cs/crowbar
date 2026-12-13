@@ -1,0 +1,2 @@
+thread.create: {method: POST, path: "/v1/spaces/{projectId}/threads"}
+thread.retry-provision: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/retry"}
