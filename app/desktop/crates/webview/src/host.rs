@@ -207,7 +207,12 @@ mod tests {
     #[test]
     fn the_config_reaches_the_backend_unchanged() {
         let git = protocol::ExtensionId::new("git").unwrap();
-        let cases = [("core", Kind::Core), ("extension", Kind::Extension(git))];
+        let extension = Kind::Extension {
+            host: protocol::HostId::new("local").unwrap(),
+            extension: git,
+            install: "i1".into(),
+        };
+        let cases = [("core", Kind::Core), ("extension", extension)];
         for (name, kind) in cases {
             let mock = Rc::new(MockPlatform::default());
             let host = Host::with_platform(Rc::<MockPlatform>::clone(&mock));
