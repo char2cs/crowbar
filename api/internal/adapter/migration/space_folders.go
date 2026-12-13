@@ -30,6 +30,21 @@ func folderItems(
 	items []spaceItem,
 	err error,
 ) {
+	plan, err := planUserFolders(snapshot, outside, spaces)
+	if err != nil {
+		return nil, err
+	}
+	return append(plan.skipped, orderedFolderItems(plan.rooted)...), nil
+}
+
+func planUserFolders(
+	snapshot LegacySnapshot,
+	outside map[string]legacyRepository,
+	spaces []string,
+) (
+	plan userFolderPlan,
+	err error,
+) {
 	sf := spaceFolders{nodes: map[string]tree.Node{}, folders: map[string]tree.Folder{}, outside: outside}
 	for _, t := range snapshot.Trees {
 		for id, n := range t.Nodes {
@@ -51,16 +66,55 @@ func folderItems(
 	for _, row := range rows {
 		s, placed := owner[row.ID]
 		if !placed {
-			items = append(items, skippedItem(row))
+			plan.skipped = append(plan.skipped, skippedItem(row))
 			continue
 		}
 		made, err := sf.build(row, s, parents)
 		if err != nil {
-			return nil, err
+			return userFolderPlan{}, err
 		}
 		built = append(built, made)
 	}
-	return append(items, orderedFolderItems(built)...), nil
+	plan.rooted, plan.beneath = splitBeneathOwned(built)
+	return plan, nil
+}
+
+func splitBeneathOwned(
+	built []spaceFolder,
+) (
+	rooted []spaceFolder,
+	beneath []spaceFolder,
+) {
+	byID := map[string]folder.Folder{}
+	for _, b := range built {
+		byID[b.folder.ID] = b.folder
+	}
+	for _, b := range built {
+		if hangsFromOwned(b.folder.ID, byID) {
+			beneath = append(beneath, b)
+			continue
+		}
+		rooted = append(rooted, b)
+	}
+	return rooted, beneath
+}
+
+func hangsFromOwned(
+	id string,
+	byID map[string]folder.Folder,
+) (
+	owned bool,
+) {
+	for seen := map[string]struct{}{}; byID[id].Parent != ""; id = byID[id].Parent {
+		if _, looped := seen[id]; looped {
+			return false
+		}
+		seen[id] = struct{}{}
+		if _, user := byID[byID[id].Parent]; !user {
+			return true
+		}
+	}
+	return false
 }
 
 func (sf spaceFolders) selected(
