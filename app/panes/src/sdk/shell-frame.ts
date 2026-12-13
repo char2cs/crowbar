@@ -2,9 +2,13 @@ import type { Breakpoint } from './breakpoint'
 import type { FileDrop } from './file-drop'
 import type { LifecycleMessage } from './lifecycle-message'
 import type { PairedHost } from './paired-host'
+import type { PanelContext } from './panel-context'
 import type { ReviewViewedFrame } from './review-viewed-frame'
 import type { RpcFailure } from './rpc-failure'
 import type { SettingValues } from './setting-values'
+import type { SlotChip } from './slot-chip'
+import type { SlotFooter } from './slot-footer'
+import type { SlotNotice } from './slot-notice'
 import type { ThemeTokens } from './theme-tokens'
 
 export type ShellFrame =
@@ -29,3 +33,9 @@ export type ShellFrame =
   | { kind: 'review.reveal'; path: string }
   | { kind: 'document.text'; text: string }
   | ({ kind: 'files.dropped' } & FileDrop)
+  | { kind: 'modal.dismissRequest' }
+  | ({ kind: 'panel.context' } & PanelContext)
+  | ({ kind: 'panel.contextChange' } & PanelContext)
+  | { kind: 'slot.thread-header.chips'; items: SlotChip[] }
+  | { kind: 'slot.thread.notices'; items: SlotNotice[] }
+  | { kind: 'slot.new-thread.footer'; items: SlotFooter[] }

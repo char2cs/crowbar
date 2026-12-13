@@ -1,5 +1,6 @@
 use gpui::{AppContext as _, Context, Window};
-use protocol::PaneId;
+use panehost::HostEvent;
+use protocol::{PaneId, ShellFrame};
 
 use crate::shell::dialogs::pane_modal::PaneModal;
 use crate::shell::dialogs::pane_modal_event::PaneModalEvent;
@@ -28,7 +29,7 @@ impl ShellView {
             &modal,
             window,
             |this, _, event: &PaneModalEvent, window, cx| match event {
-                PaneModalEvent::AskDismiss => {},
+                PaneModalEvent::AskDismiss => this.ask_pane_modal_page(cx),
                 PaneModalEvent::Close => this.dismiss_pane_modal(window, cx),
                 PaneModalEvent::OpenApproval => {
                     this.dismiss_pane_modal(window, cx);
@@ -40,6 +41,65 @@ impl ShellView {
         window.focus(&self.focus, cx);
         self.refresh(cx);
         true
+    }
+
+    fn ask_pane_modal_page(
+        &self,
+        cx: &Context<'_, Self>,
+    ) {
+        let Some(pane) = self.pane_modal_pane(cx) else {
+            return;
+        };
+        if let Err(error) = self
+            .state
+            .host()
+            .send(pane, &ShellFrame::ModalDismissRequest)
+        {
+            tracing::warn!(%error, "the modal page could not be asked to close");
+        }
+    }
+
+    pub(crate) fn serve_pane_modal(
+        &mut self,
+        events: Vec<HostEvent>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        for event in events {
+            self.serve_pane_modal_event(event, window, cx);
+        }
+    }
+
+    fn serve_pane_modal_event(
+        &mut self,
+        event: HostEvent,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some((modal, _)) = &self.pane_modal else {
+            return;
+        };
+        let modal = modal.clone();
+        match event {
+            HostEvent::ModalClosed { pane, .. } if &pane == modal.read(cx).pane() => {
+                self.dismiss_pane_modal(window, cx);
+            },
+            HostEvent::ModalDismissAnswered { pane, close: true }
+                if &pane == modal.read(cx).pane() =>
+            {
+                self.dismiss_pane_modal(window, cx);
+            },
+            HostEvent::ModalBusy { pane, busy: true } if &pane == modal.read(cx).pane() => {
+                modal.update(cx, PaneModal::work_started);
+            },
+            HostEvent::ModalBusy { pane, busy: false } if &pane == modal.read(cx).pane() => {
+                modal.update(cx, PaneModal::work_finished);
+            },
+            HostEvent::ModalHandlesDismiss { pane } if &pane == modal.read(cx).pane() => {
+                modal.update(cx, |modal, _| modal.page_handles_dismiss());
+            },
+            _ => {},
+        }
     }
 
     pub(crate) fn pane_modal_pane<'a>(
@@ -251,5 +311,45 @@ mod tests {
         tell_shell(&mut opened, (&page, dismiss()));
         pictured(&mut opened);
         assert_eq!(visibility(&mut opened, &behind), Some(Visibility::Shown));
+    }
+
+    fn asked_to_dismiss(opened: &Opened) -> usize {
+        opened
+            .mock
+            .calls()
+            .iter()
+            .filter(|call| matches!(call, Call::Eval { script, .. } if script.contains("modal.dismissRequest")))
+            .count()
+    }
+
+    #[gpui::test]
+    fn a_page_closes_only_its_own_modal(cx: &mut TestAppContext) {
+        let (mut opened, behind, page) = modal_over_a_split(cx);
+        tell_shell(
+            &mut opened,
+            (&behind, PaneFrame::ModalClose { result: None }),
+        );
+        assert_eq!(open_pane(&opened), Some(page.clone()), "not its own");
+        tell_shell(&mut opened, (&page, PaneFrame::ModalClose { result: None }));
+        assert_eq!(open_pane(&opened), None);
+    }
+
+    #[gpui::test]
+    fn a_page_that_handles_dismissal_is_asked_and_decides(cx: &mut TestAppContext) {
+        let (mut opened, _, page) = modal_over_a_split(cx);
+        tell_shell(&mut opened, (&page, PaneFrame::ModalHandlesDismiss));
+        opened.window.simulate_keystrokes("escape");
+        assert_eq!(asked_to_dismiss(&opened), 1, "asked");
+        assert_eq!(open_pane(&opened), Some(page.clone()), "still open");
+        tell_shell(
+            &mut opened,
+            (&page, PaneFrame::ModalDismissAnswer { close: false }),
+        );
+        assert_eq!(open_pane(&opened), Some(page.clone()), "kept open");
+        tell_shell(
+            &mut opened,
+            (&page, PaneFrame::ModalDismissAnswer { close: true }),
+        );
+        assert_eq!(open_pane(&opened), None);
     }
 }

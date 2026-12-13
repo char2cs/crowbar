@@ -9,13 +9,6 @@ use crate::shell::dialogs::pane_modal_event::PaneModalEvent;
 const FORCE_CLOSE_AFTER: Duration = Duration::from_millis(300);
 
 impl PaneModal {
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the modal.onDismissRequest frame that calls it lands with the page SDK frames"
-        )
-    )]
     pub(crate) fn page_handles_dismiss(&mut self) {
         self.dismissal = Dismissal::AsksPage;
     }

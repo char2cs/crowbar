@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use browser::PageUpdate;
 use protocol::{
-    CommandId, DisplayText, ExternalUrl, FsPath, PaneId, PaneOpen, PaneState, PaneTitle, PaneToast,
-    Params, SettingKey, ViewedFile,
+    CommandId, DisplayText, ExternalUrl, FsPath, ModalResult, PaneId, PaneOpen, PaneState,
+    PaneTitle, PaneToast, Params, SettingKey, ViewedFile,
 };
 use serde_json::Value;
 
@@ -101,5 +101,20 @@ pub enum HostEvent {
     FilesDropped {
         pane: PaneId,
         paths: Vec<PathBuf>,
+    },
+    ModalClosed {
+        pane: PaneId,
+        result: Option<ModalResult>,
+    },
+    ModalBusy {
+        pane: PaneId,
+        busy: bool,
+    },
+    ModalHandlesDismiss {
+        pane: PaneId,
+    },
+    ModalDismissAnswered {
+        pane: PaneId,
+        close: bool,
     },
 }

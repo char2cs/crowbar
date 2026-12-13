@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -8,6 +10,7 @@ use crate::control::config::SettingKey;
 use crate::control::payload::DisplayText;
 use crate::control::payload::ExternalUrl;
 use crate::control::payload::FsPath;
+use crate::control::payload::ModalResult;
 use crate::control::payload::PaneOpen;
 use crate::control::payload::PaneState;
 use crate::control::payload::PaneTitle;
@@ -16,6 +19,7 @@ use crate::control::payload::Params;
 use crate::control::payload::ViewedFile;
 use crate::control::sdk_version::SdkVersion;
 use crate::identity::CommandId;
+use crate::identity::ExtensionId;
 use crate::identity::PaneTypeId;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -108,6 +112,33 @@ pub enum PaneFrame {
     ToastClose {
         key: DisplayText,
     },
+    #[serde(rename = "modal.close")]
+    ModalClose {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        result: Option<ModalResult>,
+    },
+    #[serde(rename = "modal.setBusy")]
+    ModalSetBusy {
+        busy: bool,
+    },
+    #[serde(rename = "modal.setTitle")]
+    ModalSetTitle {
+        title: PaneTitle,
+    },
+    #[serde(rename = "modal.onDismissRequest")]
+    ModalHandlesDismiss,
+    #[serde(rename = "modal.dismissAnswer")]
+    ModalDismissAnswer {
+        close: bool,
+    },
+    #[serde(rename = "panel.context")]
+    PanelContext,
+    #[serde(rename = "slot.action")]
+    SlotAction {
+        extension_id: ExtensionId,
+        action: CommandId,
+        params: BTreeMap<String, String>,
+    },
 }
 
 #[cfg(test)]
@@ -130,6 +161,14 @@ mod tests {
             r#"{"kind":"document.save"}"#,
             r#"{"kind":"pane.setParams","params":{"threadId":"c1"}}"#,
             r#"{"kind":"pane.setHeight","height":420}"#,
+            r#"{"kind":"modal.close"}"#,
+            r#"{"kind":"modal.close","result":{"consent":"discard-work-at-risk"}}"#,
+            r#"{"kind":"modal.setBusy","busy":true}"#,
+            r#"{"kind":"modal.setTitle","title":"Delete repository"}"#,
+            r#"{"kind":"modal.onDismissRequest"}"#,
+            r#"{"kind":"modal.dismissAnswer","close":false}"#,
+            r#"{"kind":"panel.context"}"#,
+            r#"{"kind":"slot.action","extensionId":"git","action":"git.retry","params":{"branch":"feat/x"}}"#,
         ];
         for text in cases {
             let frame: PaneFrame = serde_json::from_str(text).unwrap();

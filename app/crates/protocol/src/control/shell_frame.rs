@@ -10,11 +10,16 @@ use crate::control::config::SettingValues;
 use crate::control::config::ThemeTokens;
 use crate::control::lifecycle::Lifecycle;
 use crate::control::payload::Breakpoint;
+use crate::control::payload::Chip;
 use crate::control::payload::DisplayText;
 use crate::control::payload::ExtensionStatus;
+use crate::control::payload::Footer;
+use crate::control::payload::Notice;
 use crate::control::payload::PairedHost;
 use crate::control::payload::PaneState;
+use crate::control::payload::PanelContext;
 use crate::control::payload::Params;
+use crate::control::payload::SlotItems;
 use crate::identity::ExtensionId;
 use crate::identity::PaneId;
 use crate::identity::SpaceId;
@@ -90,6 +95,24 @@ pub enum ShellFrame {
         x: f64,
         y: f64,
     },
+    #[serde(rename = "modal.dismissRequest")]
+    ModalDismissRequest,
+    #[serde(rename = "panel.context")]
+    PanelContext(PanelContext),
+    #[serde(rename = "panel.contextChange")]
+    PanelContextChange(PanelContext),
+    #[serde(rename = "slot.thread-header.chips")]
+    ThreadHeaderChips {
+        items: SlotItems<Chip>,
+    },
+    #[serde(rename = "slot.thread.notices")]
+    ThreadNotices {
+        items: SlotItems<Notice>,
+    },
+    #[serde(rename = "slot.new-thread.footer")]
+    NewThreadFooter {
+        items: SlotItems<Footer>,
+    },
 }
 
 #[cfg(test)]
@@ -107,6 +130,12 @@ mod tests {
             r#"{"kind":"hosts","hosts":[{"id":"h1","name":"rigremote","endpoint":"127.0.0.1:4747"}]}"#,
             r#"{"kind":"document.text","text":"Title\n"}"#,
             r#"{"kind":"files.dropped","paths":["/tmp/a b.rs"],"x":12.5,"y":40.0}"#,
+            r#"{"kind":"modal.dismissRequest"}"#,
+            r#"{"kind":"panel.context","threadId":"t1","folderId":"f1"}"#,
+            r#"{"kind":"panel.contextChange"}"#,
+            r#"{"kind":"slot.thread-header.chips","items":[{"extensionId":"git","icon":"git-pull-request","segments":[{"text":"+4","tone":"positive","mono":true}],"action":"git.openReview"}]}"#,
+            r#"{"kind":"slot.thread.notices","items":[{"extensionId":"git","text":"Needs approval","tone":"warning","params":{"branch":"feat/x"}}]}"#,
+            r#"{"kind":"slot.new-thread.footer","items":[{"extensionId":"git","fields":[{"id":"mode","label":"Mode","kind":{"kind":"toggle","value":false},"required":false}],"submit":"git.create"}]}"#,
         ];
         for text in cases {
             let frame: ShellFrame = serde_json::from_str(text).unwrap();

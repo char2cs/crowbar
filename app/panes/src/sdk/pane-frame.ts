@@ -1,6 +1,7 @@
 import type { PaneParams } from './pane-params'
 import type { OpenTarget } from './open-target'
 import type { ViewedFile } from './viewed-file'
+import type { ModalResult } from './modal-result'
 import type { PaneToast } from './pane-toast'
 
 export type PaneFrame =
@@ -25,3 +26,15 @@ export type PaneFrame =
   | { kind: 'document.save' }
   | ({ kind: 'shell.toast' } & PaneToast)
   | { kind: 'shell.toastClose'; key: string }
+  | { kind: 'modal.close'; result?: ModalResult }
+  | { kind: 'modal.setBusy'; busy: boolean }
+  | { kind: 'modal.setTitle'; title: string }
+  | { kind: 'modal.onDismissRequest' }
+  | { kind: 'modal.dismissAnswer'; close: boolean }
+  | { kind: 'panel.context' }
+  | {
+      kind: 'slot.action'
+      extensionId: string
+      action: string
+      params: Record<string, string>
+    }

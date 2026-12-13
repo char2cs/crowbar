@@ -7,10 +7,10 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
 use crate::pane_host::lifecycle::activation::{lifecycle_for, wanted_stage};
+use crate::pane_host::lifecycle::modal_frames::modal_events;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::stage::Stage;
-use crate::pane_host::lifecycle::toast_frames::toast_events;
 use crate::pane_host::reconcile::Keyboard;
 use crate::pane_host::sidebar_panel::instance_of;
 use crate::slot::HostEvent;
@@ -87,12 +87,10 @@ impl PaneHost {
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
             PaneFrame::SetHeight { height } => HostEvent::HeightWanted { pane, height },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
-            PaneFrame::Request { id, method, .. } => {
-                return self.refuse_request(&pane, id, &method);
-            },
-            PaneFrame::Subscribe { event, .. } => {
-                return self.refuse(&pane, format!("no extension serves the event {event}"));
-            },
+            frame @ (PaneFrame::Request { .. }
+            | PaneFrame::Subscribe { .. }
+            | PaneFrame::PanelContext
+            | PaneFrame::SlotAction { .. }) => return self.refuse_unserved(&pane, frame),
             PaneFrame::Unsubscribe { .. } => return Ok(Vec::new()),
             frame @ PaneFrame::SettingsSet { .. } => return Ok(setting_event(pane, frame)),
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
@@ -108,7 +106,12 @@ impl PaneHost {
             PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
             frame @ (PaneFrame::Toast(_)
             | PaneFrame::ToastClose { .. }
-            | PaneFrame::OpenRefused { .. }) => return Ok(toast_events(pane, frame)),
+            | PaneFrame::OpenRefused { .. }
+            | PaneFrame::ModalClose { .. }
+            | PaneFrame::ModalSetTitle { .. }
+            | PaneFrame::ModalSetBusy { .. }
+            | PaneFrame::ModalHandlesDismiss
+            | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
         };
         Ok(vec![event])
     }
@@ -517,6 +520,30 @@ mod tests {
                 "a toast close frame",
                 PaneFrame::ToastClose { key: key.clone() },
                 HostEvent::ToastClosed { pane, key },
+            ),
+        ];
+        assert_events(cases);
+    }
+
+    #[test]
+    fn modal_frames_become_their_events() {
+        let pane = PaneId::new("p1").unwrap();
+        let title: PaneTitle = "Delete repository".parse().unwrap();
+        let cases: Vec<Case> = vec![
+            (
+                "a modal title",
+                PaneFrame::ModalSetTitle {
+                    title: title.clone(),
+                },
+                HostEvent::TitleChanged {
+                    pane: pane.clone(),
+                    title,
+                },
+            ),
+            (
+                "a modal close",
+                PaneFrame::ModalClose { result: None },
+                HostEvent::ModalClosed { pane, result: None },
             ),
         ];
         assert_events(cases);

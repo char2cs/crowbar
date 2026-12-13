@@ -1,6 +1,6 @@
 use protocol::{
-    DisplayText, ErrorCode, MethodName, PaneId, RequestId, RpcError, RpcOutcome, RpcResponse,
-    ShellFrame,
+    DisplayText, ErrorCode, MethodName, PaneFrame, PaneId, RequestId, RpcError, RpcOutcome,
+    RpcResponse, ShellFrame,
 };
 
 use crate::error::Result;
@@ -39,7 +39,21 @@ impl PaneHost {
         Ok(Vec::new())
     }
 
-    pub(crate) fn refuse_request(
+    pub(crate) fn refuse_unserved(
+        &mut self,
+        pane: &PaneId,
+        frame: PaneFrame,
+    ) -> Result<Vec<HostEvent>> {
+        match frame {
+            PaneFrame::Request { id, method, .. } => self.refuse_request(pane, id, &method),
+            PaneFrame::Subscribe { event, .. } => {
+                self.refuse(pane, format!("no extension serves the event {event}"))
+            },
+            _ => self.refuse(pane, "no extension serves this frame".to_owned()),
+        }
+    }
+
+    fn refuse_request(
         &mut self,
         pane: &PaneId,
         id: RequestId,

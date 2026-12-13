@@ -145,6 +145,14 @@ describe('PaneClient', () => {
     expect(heard).toHaveBeenCalledTimes(1)
   })
 
+  it('ignores a frame kind it does not know', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    client.onSave(heard)
+    expect(() => pane.deliver({ sdk: 1, kind: 'slot.from-the-future', items: [] })).not.toThrow()
+    expect(heard).not.toHaveBeenCalled()
+  })
+
   it('refuses state over the shell limit without sending it', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     expect(() => client.setState('x'.repeat(64 * 1024))).toThrow(RangeError)
