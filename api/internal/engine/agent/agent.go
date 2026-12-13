@@ -21,6 +21,7 @@ type Agent struct {
 	chats       *ChatReader
 	retries     *CreateRetries
 	moves       *DueMoves
+	importer    *Importer
 	stop        context.CancelFunc
 }
 
@@ -54,6 +55,7 @@ func New(
 		chats:       newChatReader(stage),
 		retries:     newCreateRetries(threads),
 		moves:       newDueMoves(ports, stage),
+		importer:    newImporter(stage),
 		stop:        stop,
 	}, nil
 }
@@ -100,6 +102,10 @@ func (a *Agent) CreateRetries() *CreateRetries {
 
 func (a *Agent) DueMoves() *DueMoves {
 	return a.moves
+}
+
+func (a *Agent) Importer() *Importer {
+	return a.importer
 }
 
 func (a *Agent) Shutdown(
