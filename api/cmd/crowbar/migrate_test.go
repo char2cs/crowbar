@@ -42,11 +42,11 @@ func TestMigrateCmd_PlanPrintsAndChangesNothingOnDisk(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Contains(t, out, "home      "+h.Root())
-	assert.Contains(t, out, "8 pending steps, in execution order")
+	assert.Contains(t, out, "12 pending steps, in execution order")
 	assert.Contains(t, out, "#9 ledger-layout   pre-open   layout 0 -> 1")
-	assert.Contains(t, out, "#14 spaces   pre-open   layout 1")
+	assert.Contains(t, out, "#14 spaces   post-open   layout 2")
 	assert.Contains(t, out, "projects → spaces")
-	assert.Contains(t, out, "#20 drop   pre-open   layout 1 -> 2")
+	assert.Contains(t, out, "#20 drop   post-open   layout 2")
 	assert.Contains(t, out, "state backup  required")
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h))
 	assert.NoDirExists(t, h.MigrateDir())
@@ -76,7 +76,7 @@ func TestMigrateCmd_PlanNamesTheThreadDataStep(t *testing.T) {
 	out, err := runMigrate(t, "--plan")
 
 	require.NoError(t, err)
-	assert.Contains(t, out, "#18 thread-data   pre-open   layout 1")
+	assert.Contains(t, out, "#18 thread-data   post-open   layout 2")
 	assert.Contains(t, out, "chats/<id> and terminal buffers → threads/<id>")
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h), "nothing written")
 	assert.NoDirExists(t, h.MigrateDir())

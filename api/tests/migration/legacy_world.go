@@ -127,7 +127,7 @@ func (w legacyWorld) impls(
 ) (
 	impls migrate.Impls,
 ) {
-	impls = legacy.Impls()
+	impls = legacy.Impls(legacy.ImplArgs{})
 	impls[legacy.StepSpaces] = legacy.SpacesImpl(w, opener[legacy.SpaceSession]{spaceSession{r}})
 	impls[legacy.StepFolders] = chain(
 		legacy.FoldersImpl(w, w, opener[legacy.FolderSession]{r}),

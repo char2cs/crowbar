@@ -141,12 +141,12 @@ func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {
 	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls()
+	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
 	impls[migration.StepThreads] = migration.ThreadsImpl(droppingSource{home: corpus.home, drop: "c3"}, corpus.chats, written)
-	require.NoError(t, sess.RunPreOpen(context.Background(), impls))
+	require.NoError(t, migration.RunAll(context.Background(), sess, impls))
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)

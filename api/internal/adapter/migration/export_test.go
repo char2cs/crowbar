@@ -93,3 +93,14 @@ func viewDBHasTable(
 	t.Cleanup(func() { require.NoError(t, closeDB(db)) })
 	return db.Migrator().HasTable(table)
 }
+
+func RunAll(
+	ctx context.Context,
+	sess *migrate.Session,
+	impls migrate.Impls,
+) error {
+	if err := sess.RunPreOpen(ctx, impls); err != nil {
+		return err
+	}
+	return sess.RunPostOpen(ctx, impls)
+}

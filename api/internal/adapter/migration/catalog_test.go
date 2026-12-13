@@ -29,7 +29,24 @@ func TestCatalog_IsValid(t *testing.T) {
 	cat, err := migration.Catalog()
 
 	require.NoError(t, err)
-	assert.Equal(t, 2, cat.Known(), "the ledger layout and the import are the two bumps")
+	assert.Equal(t, 2, cat.Known(), "the ledger layout and the layout step are the two bumps")
+}
+
+func TestCatalog_TheImportRunsAfterTheStoresOpenAndTheBumpRunsBefore(t *testing.T) {
+	h := testutil.FixtureHome(t)
+
+	report := inspect(t, h)
+
+	phases := map[int]migrate.Phase{}
+	for _, step := range report.Steps {
+		phases[step.Step.Number] = step.Step.Phase
+	}
+	for _, number := range []int{migration.StepLedgerLayout, migration.StepChatLedger, migration.StepRetireLegacy, migration.StepOwnerOnly, migration.StepLayout} {
+		assert.Equal(t, migrate.PreOpen, phases[number], number)
+	}
+	for _, number := range []int{migration.StepSpaces, migration.StepFolders, migration.StepThreads, migration.StepSplitViewDB, migration.StepThreadData, migration.StepHandOff, migration.StepDrop} {
+		assert.Equal(t, migrate.PostOpen, phases[number], number)
+	}
 }
 
 func TestCatalog_ListsTheImportStepsInOrder(t *testing.T) {
@@ -42,7 +59,8 @@ func TestCatalog_ListsTheImportStepsInOrder(t *testing.T) {
 		got = append(got, step.Step.Name)
 	}
 	assert.Equal(t, []string{
-		"ledger-layout", "spaces", "folders", "threads", "split-view-db", "thread-data", "hand-off", "drop",
+		"ledger-layout", "chat-ledger", "retire-legacy", "owner-only", "layout",
+		"spaces", "folders", "threads", "split-view-db", "thread-data", "hand-off", "drop",
 	}, got)
 }
 
@@ -51,8 +69,8 @@ func TestCatalog_PlansAreEmptyWithoutALegacyStore(t *testing.T) {
 
 	report := inspect(t, h)
 
-	for _, step := range report.Steps[1:] {
-		assert.True(t, step.Plan.Empty(), step.Step.Name)
+	for _, step := range report.Steps {
+		assert.True(t, step.Plan.Empty() || step.Step.Number == migration.StepLedgerLayout, step.Step.Name)
 	}
 	assert.False(t, report.Backup.Required)
 }

@@ -21,6 +21,7 @@ const (
 	StepThreadData   = 18
 	StepHandOff      = 19
 	StepDrop         = 20
+	StepLayout       = 21
 )
 
 const (
@@ -80,19 +81,23 @@ func steps() (
 			To:     legacyLayout,
 			Plan:   planLedgerLayout,
 		},
+		recurring(preOpenStep(StepChatLedger, chatLedgerStepName, legacyLayout, Plan)),
+		recurring(preOpenStep(StepRetireLegacy, "retire-legacy", legacyLayout, planRetire)),
+		preOpenStep(StepOwnerOnly, "owner-only", legacyLayout, planOwnerOnly),
 		importStepOf(StepSpaces, "spaces", "projects → spaces", shellFiles()),
 		importStepOf(StepFolders, "folders", "repos and workspaces → owned folders", nil),
 		importStepOf(StepThreads, "threads", "chats → threads and placements", nil),
 		importStepOf(StepSplitViewDB, "split-view-db", "state/view.db → one store per owner", nil),
 		importStepOf(StepThreadData, "thread-data", "chats/<id> and terminal buffers → threads/<id>", threadFiles()),
 		importStepOf(StepHandOff, "hand-off", "git facts → hand-off records for owner git", nil),
+		importStepOf(StepDrop, "drop", "git-only fields and review tables dropped", nil),
 		{
-			Number: StepDrop,
-			Name:   "drop",
+			Number: StepLayout,
+			Name:   "layout",
 			Phase:  migrate.PreOpen,
 			From:   legacyLayout,
 			To:     currentLayout,
-			Plan:   importPlan("git-only fields and review tables dropped", nil),
+			Plan:   staticPlan(migrate.Plan{}),
 		},
 	}
 }
@@ -108,9 +113,9 @@ func importStepOf(
 	return migrate.Step{
 		Number: number,
 		Name:   name,
-		Phase:  migrate.PreOpen,
-		From:   legacyLayout,
-		To:     legacyLayout,
+		Phase:  migrate.PostOpen,
+		From:   currentLayout,
+		To:     currentLayout,
 		Plan:   importPlan(subject, backsUp),
 	}
 }

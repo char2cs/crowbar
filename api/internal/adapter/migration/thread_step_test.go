@@ -72,12 +72,12 @@ func runThreads(
 	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls()
+	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
 	impls[migration.StepThreads] = migration.ThreadsImpl(snapshotSource{home: legacy}, chats, destination)
-	return sess.RunPreOpen(context.Background(), impls)
+	return migration.RunAll(context.Background(), sess, impls)
 }
 
 func newThreadsCorpus(
