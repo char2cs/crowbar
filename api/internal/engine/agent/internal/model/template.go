@@ -17,8 +17,7 @@ func (c TemplateCtx) HookURL() string {
 	if c.HookBase == "" {
 		return ""
 	}
-	scope := "/v0/projects/" + c.ProjectID + "/home"
-	return c.HookBase + scope + "/chats/runners/" + c.Segid + "/hooks/" + c.Provider
+	return c.HookBase + "/v1/spaces/" + c.ProjectID + "/runners/" + c.Segid + "/hooks/" + c.Provider
 }
 
 func (c TemplateCtx) HookCurl() string {

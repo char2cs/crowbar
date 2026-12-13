@@ -98,7 +98,7 @@ func TestHookURL_ScopesToTheRunnerLikeTheRelayDid(t *testing.T) {
 		HookBase: "http://127.0.0.1:4242", ProjectID: "p1", Segid: "seg-1", Provider: "claude",
 	}
 
-	if got, want := base.HookURL(), "http://127.0.0.1:4242/v0/projects/p1/home/chats/runners/seg-1/hooks/claude"; got != want {
+	if got, want := base.HookURL(), "http://127.0.0.1:4242/v1/spaces/p1/runners/seg-1/hooks/claude"; got != want {
 		t.Fatalf("HookURL() for a project home = %q, want %q", got, want)
 	}
 	if got := (model.TemplateCtx{ProjectID: "p1"}).HookURL(); got != "" {
@@ -109,7 +109,7 @@ func TestHookURL_ScopesToTheRunnerLikeTheRelayDid(t *testing.T) {
 func TestReplacer_ExpandsTheHookURL(t *testing.T) {
 	c := model.TemplateCtx{HookBase: "http://127.0.0.1:1", ProjectID: "p", Segid: "s", Provider: "codex"}
 	got := c.Replacer().Replace("{hook_url}/tool_pre")
-	want := "http://127.0.0.1:1/v0/projects/p/home/chats/runners/s/hooks/codex/tool_pre"
+	want := "http://127.0.0.1:1/v1/spaces/p/runners/s/hooks/codex/tool_pre"
 	if got != want {
 		t.Fatalf("{hook_url} expanded to %q, want %q", got, want)
 	}

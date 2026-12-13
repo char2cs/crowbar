@@ -8,20 +8,44 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 )
 
-var hookRoute = regexp.MustCompile(
-	`^/v0/projects/[^/]+/(repos/[^/]+|home)/chats/runners/[^/]+/hooks/[^/]+/[^/]+$`,
+const (
+	hookSegments = 8
+	routePrefix  = "v1"
 )
+
+func isHookRoute(
+	path string,
+) bool {
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(parts) != hookSegments || parts[0] != routePrefix {
+		return false
+	}
+	fixed := map[int]string{1: "spaces", 3: "runners", 5: "hooks"}
+	for i, want := range fixed {
+		if parts[i] != want {
+			return false
+		}
+	}
+	for _, i := range []int{2, 4, 6, 7} {
+		if parts[i] == "" {
+			return false
+		}
+	}
+	return true
+}
 
 func Gate(
 	next http.Handler,
 ) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || !hookRoute.MatchString(r.URL.Path) {
+	return http.HandlerFunc(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		if r.Method != http.MethodPost || !isHookRoute(r.URL.Path) {
 			http.NotFound(w, r)
 			return
 		}
@@ -37,7 +61,10 @@ type Server struct {
 func Listen(
 	ctx context.Context,
 	next http.Handler,
-) (*Server, error) {
+) (
+	server *Server,
+	err error,
+) {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
@@ -78,7 +105,8 @@ func endpointFile(
 }
 
 func Publish(
-	home, url string,
+	home string,
+	url string,
 ) error {
 	path := endpointFile(home)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -96,7 +124,10 @@ func Publish(
 
 func Read(
 	home string,
-) (string, error) {
+) (
+	url string,
+	err error,
+) {
 	b, err := os.ReadFile(endpointFile(home))
 	if err != nil {
 		return "", fmt.Errorf("hookserver: read endpoint: %w", err)
