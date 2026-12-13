@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 )
 
@@ -16,14 +16,14 @@ func createHandler(maker fileaccess.Maker) gin.HandlerFunc {
 			return
 		}
 		if body.Path == "" {
-			libs.WriteErr(c, http.StatusBadRequest, pathRequiredMsg)
+			response.WriteErr(c, http.StatusBadRequest, pathRequiredMsg)
 			return
 		}
 		if err := create(c, maker, body); err != nil {
-			libs.Fail(c, err)
+			response.Fail(c, err)
 			return
 		}
-		libs.WriteMutationOK(c, http.StatusCreated, body.Path)
+		response.WriteMutationOK(c, http.StatusCreated, body.Path)
 	}
 }
 

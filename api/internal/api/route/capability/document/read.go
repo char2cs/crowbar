@@ -3,7 +3,7 @@ package document
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	access "github.com/char2cs/crowbar/api/internal/app/access/document"
 )
 
@@ -16,10 +16,10 @@ func readHandler(reader Reader) gin.HandlerFunc {
 		target := targetOf(c.Query(workspaceQuery), path)
 		doc, err := reader.Read(c.Request.Context(), target, access.TransportOf(c.Request.Context()))
 		if err != nil {
-			libs.Fail(c, err)
+			response.Fail(c, err)
 			return
 		}
-		libs.WriteQueryOK(c, documentView{refView: viewOf(doc.Ref), Content: doc.Content, Encoding: doc.Encoding})
+		response.WriteQueryOK(c, documentView{refView: viewOf(doc.Ref), Content: doc.Content, Encoding: doc.Encoding})
 	}
 }
 
