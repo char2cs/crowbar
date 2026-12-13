@@ -48,16 +48,6 @@ fn kind_name(kind: FileKind) -> &'static str {
 mod tests {
     use super::*;
 
-    fn badge(text: &Option<&str>) -> slotview::Badge {
-        let wire = serde_json::json!({
-            "text": text,
-            "tone": "muted",
-            "lead": false,
-            "compact": false,
-        });
-        serde_json::from_value(wire).unwrap()
-    }
-
     fn row(
         kind: FileKind,
         badges: &[Option<&str>],
@@ -67,7 +57,18 @@ mod tests {
             name: "a.rs".into(),
             depth: 1,
             kind,
-            badges: badges.iter().map(badge).collect(),
+            badges: badges
+                .iter()
+                .map(|text| {
+                    serde_json::from_value(serde_json::json!({
+                        "text": text,
+                        "tone": "muted",
+                        "lead": false,
+                        "compact": false,
+                    }))
+                    .unwrap()
+                })
+                .collect(),
         }
     }
 

@@ -73,7 +73,7 @@ mod tests {
         let empty = FocusEntry::of(&layout, ("none", Mode::Chats));
         assert_eq!(
             (empty.tab, empty.pane, empty.section),
-            (None, None, "chats")
+            (None, None, "chats".to_owned())
         );
     }
 }
