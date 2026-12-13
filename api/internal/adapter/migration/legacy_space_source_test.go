@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -32,7 +31,7 @@ func TestLegacySpaceSource_ReadsTheProjectsOfTheLegacyStore(t *testing.T) {
 	snapshot, err := NewLegacySpaceSource().Snapshot(t.Context(), h)
 
 	require.NoError(t, err)
-	assert.Equal(t, []domain.Project{{ID: "p1", Name: "One", Path: "/one"}}, snapshot.Home.Projects)
+	assert.Equal(t, []legacyProject{{ID: "p1", Name: "One", Path: "/one"}}, snapshot.Home.Projects)
 }
 
 func TestLegacySpaceSource_KeepsWhatItReadAfterTheStoreIsGone(t *testing.T) {

@@ -94,7 +94,7 @@ func rowCount(
 	return rows, present
 }
 
-func TestSplit_RoutesEveryTableToItsOwnerAndRemovesTheSources(t *testing.T) {
+func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
 
@@ -116,7 +116,7 @@ func TestSplit_RoutesEveryTableToItsOwnerAndRemovesTheSources(t *testing.T) {
 		{"agent events", agentsFile, "events", 2, true},
 		{"chat ledger", agentsFile, "chat_ledger", 3, true},
 		{"the old outbox is not carried", agentsFile, "outbox", 0, false},
-		{"repositories are dropped", spaceFile, "repositories", 0, false},
+		{"repositories stay for the hand-off", spaceFile, "repositories", 0, false},
 		{"unrouted view tables stay behind", spaceFile, "unrelated", 0, false},
 	}
 	for _, tt := range tests {
@@ -126,9 +126,11 @@ func TestSplit_RoutesEveryTableToItsOwnerAndRemovesTheSources(t *testing.T) {
 			assert.Equal(t, tt.rows, rows)
 		})
 	}
-	for _, rel := range splitSources() {
+	for _, rel := range releasedSources() {
 		assert.NoFileExists(t, sourcePath(h, rel))
 	}
+	assert.FileExists(t, sourcePath(h, "state/"+viewDBFile))
+	assert.FileExists(t, sourcePath(h, "state/events/agent_chat.db"))
 }
 
 func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
@@ -164,6 +166,6 @@ func TestPlanSplit_NamesTheConversionAndTheRemoval(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, plan.Actions, 2)
-	assert.EqualValues(t, 3, plan.Actions[1].Count)
+	assert.EqualValues(t, 1, plan.Actions[1].Count)
 	assert.True(t, plan.RewritesState)
 }

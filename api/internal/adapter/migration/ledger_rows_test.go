@@ -20,13 +20,24 @@ func writeLedger(
 	path string,
 ) {
 	t.Helper()
+	writeLedgerRows(t, path, ledger.Row{Kind: ledger.KindUserMessage, TurnID: "t1", Body: []byte(`{}`), At: time.Now()})
+}
+
+func writeLedgerRows(
+	t *testing.T,
+	path string,
+	rows ...ledger.Row,
+) {
+	t.Helper()
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), storeDirMode))
 	db, err := storesqlite.OpenDB(path)
 	require.NoError(t, err)
 	store, err := ledgerstore.Open(t.Context(), db, time.Now)
 	require.NoError(t, err)
-	_, _, err = store.Append(t.Context(), "c1", ledger.Row{Kind: ledger.KindUserMessage, TurnID: "t1", Body: []byte(`{}`), At: time.Now()})
-	require.NoError(t, err)
+	for _, row := range rows {
+		_, _, err = store.Append(t.Context(), "c1", row)
+		require.NoError(t, err)
+	}
 	require.NoError(t, closeDB(db))
 }
 

@@ -3,6 +3,7 @@ package migration
 import (
 	"context"
 	"io"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -42,8 +43,19 @@ func writeLog[T any](
 	path string,
 ) {
 	t.Helper()
-	ctx := context.Background()
 	path = filepath.Join(t.TempDir(), "events.db")
+	writeLogAt(t, path, histories)
+	return path
+}
+
+func writeLogAt[T any](
+	t *testing.T,
+	path string,
+	histories map[string][]T,
+) {
+	t.Helper()
+	ctx := context.Background()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), storeDirMode))
 	log, err := eventsqlite.NewEventStore(path)
 	require.NoError(t, err)
 	ax, err := asynx.New[T]().WithEventStore(log).WithSnapshotStore(asynxstore.NewSnapshots()).
@@ -59,7 +71,6 @@ func writeLog[T any](
 	closer, ok := log.(io.Closer)
 	require.True(t, ok)
 	require.NoError(t, closer.Close())
-	return path
 }
 
 func TestLegacyEventPlacements_Chats(t *testing.T) {

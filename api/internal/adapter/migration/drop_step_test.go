@@ -230,3 +230,15 @@ func TestDropImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	assert.Empty(t, written.puts)
 	assert.Zero(t, written.legacy)
 }
+
+func TestDropImpl_RemovesTheSourcesTheHandOffReadsOnceItIsDone(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	testutil.WriteFile(t, h, "state/events/agent_chat.db", "rows")
+	testutil.WriteFile(t, h, "state/store/agent_chat.db", "rows")
+
+	require.NoError(t, runDrop(t, h, droppedOperations{}, newRecordedDrop()))
+
+	for _, rel := range handedOffSources() {
+		assert.NoFileExists(t, sourcePath(h, rel))
+	}
+}
