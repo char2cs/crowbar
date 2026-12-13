@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
@@ -39,9 +38,7 @@ func openAgent(
 	if err != nil {
 		return layers{}, nil, err
 	}
-	if _, err = in.agent.Providers().List(context.WithoutCancel(ctx)); err != nil {
-		slog.WarnContext(ctx, "agent: model discovery warmup", "err", err)
-	}
+	in.agent.WarmCatalog()
 	running := in.agent
 	return in, running.Shutdown, nil
 }
