@@ -14,5 +14,6 @@ when:
       event: entity
       deadline: 30s
       match: {/data/kind: project.delete, /data/state: succeeded}
+    versions: {v1: {wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: space.delete, /data/state: succeeded}}}}
 then:
   - get: {action: space.get, args: {projectId: "${space.main.id}"}, expect: {status: 404}}
