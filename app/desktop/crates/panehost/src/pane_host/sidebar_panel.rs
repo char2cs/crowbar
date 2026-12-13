@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use layout::{Layout, PaneInstance};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
-use crate::catalog::{Multiplicity, PaneKind, PaneLifecycle, PaneType};
+use crate::catalog::{Multiplicity, PaneKind, PaneLifecycle, PaneType, Surface};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::reconcile::VisiblePane;
@@ -36,6 +36,7 @@ impl SidebarPanel {
             kind: PaneKind::Web,
             lifecycle: PaneLifecycle::Parkable,
             multiplicity: Multiplicity::Single,
+            surface: Some(Surface::SidebarColumn),
         })
     }
 
@@ -75,7 +76,9 @@ impl PaneHost {
         &mut self,
         visible: &[VisiblePane],
     ) -> Result<()> {
-        self.panels.clear();
+        let panes = &self.panes;
+        self.panels
+            .retain(|id, _| panes.get(id).is_some_and(|runtime| runtime.slot.is_some()));
         visible
             .iter()
             .filter_map(|shown| shown.panel.as_ref())
@@ -108,6 +111,13 @@ mod tests {
 
     const PANE: &str = "sidebar:git.changes";
     const TYPE: &str = "ext.git.changes";
+
+    fn named(panel: &str) -> SidebarPanel {
+        SidebarPanel {
+            panel: panel.into(),
+            ..changes(None, None)
+        }
+    }
 
     fn changes(
         thread: Option<&str>,
@@ -145,8 +155,21 @@ mod tests {
         (Some(thread.into()), folder.map(Into::into))
     }
 
+    fn rotating() -> Case {
+        Case {
+            name: "a third hidden panel destroys the least recently shown",
+            syncs: ["a", "b", "c", "d"]
+                .map(|panel| Some(named(panel)))
+                .to_vec(),
+            context: None,
+            views: 3,
+            lifecycles: 5,
+        }
+    }
+
     fn cases() -> Vec<Case> {
         vec![
+            rotating(),
             Case {
                 name: "mounts with the context",
                 syncs: vec![Some(changes(Some("t1"), Some("f1")))],
@@ -175,22 +198,38 @@ mod tests {
                 lifecycles: 1,
             },
             Case {
-                name: "an unlisted panel is destroyed",
+                name: "an unlisted panel stays loaded, hidden",
                 syncs: vec![Some(changes(None, None)), None],
                 context: None,
-                views: 0,
-                lifecycles: 2,
+                views: 1,
+                lifecycles: 1,
             },
         ]
     }
 
+    fn sync_hosted(
+        f: &mut crate::test_support::Fixture,
+        seen: &mut Vec<String>,
+        panel: Option<SidebarPanel>,
+    ) {
+        let name = panel.as_ref().map(|panel| panel.panel.clone());
+        f.sync_panel(panel);
+        let Some(name) = name.filter(|name| !seen.contains(name)) else {
+            return;
+        };
+        register(
+            f,
+            &format!("sidebar:git.{name}"),
+            &format!("ext.git.{name}"),
+        );
+        seen.push(name);
+    }
+
     fn play(syncs: Vec<Option<SidebarPanel>>) -> crate::test_support::Fixture {
         let mut f = fixture();
-        let mut syncs = syncs.into_iter();
-        f.sync_panel(syncs.next().flatten());
-        register(&mut f, PANE, TYPE);
+        let mut seen = Vec::new();
         for panel in syncs {
-            f.sync_panel(panel);
+            sync_hosted(&mut f, &mut seen, panel);
         }
         f
     }

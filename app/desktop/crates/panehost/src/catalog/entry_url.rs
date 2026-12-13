@@ -50,6 +50,7 @@ mod tests {
             kind: crate::catalog::pane_kind::PaneKind::Web,
             lifecycle: PaneLifecycle::Parkable,
             multiplicity: Multiplicity::Single,
+            surface: None,
         }
     }
 
