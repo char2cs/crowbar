@@ -19,12 +19,12 @@ when:
       expect: {status: 200}
   - get-until:
       action: thread.row.list
-      args: {chatId: 7a170000-0000-4000-8000-000000000007, before: 1000, bytes: 262144}
+      args: {projectId: "${space.main.id}", chatId: 7a170000-0000-4000-8000-000000000007, before: 1000, bytes: 262144}
       deadline: 30s
       contains: {/rows: [{kind: assistant_text}]}
   - post:
       action: thread.kill
-      args: {chatId: 7a170000-0000-4000-8000-000000000007}
+      args: {projectId: "${space.main.id}", chatId: 7a170000-0000-4000-8000-000000000007}
       expect: {status: 204}
 then:
   - get:

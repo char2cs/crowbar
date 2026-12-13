@@ -1,0 +1,7 @@
+home.folder.create: {method: POST, path: "/v1/spaces/{projectId}/folders"}
+home.folder.list: {method: GET, path: "/v1/spaces/{projectId}/tree"}
+home.folder.update: {method: PATCH, path: "/v1/spaces/{projectId}/folders/{folderId}"}
+home.get: {method: GET, path: "/v1/spaces/{projectId}"}
+home.thread.placement: {method: PATCH, path: "/v1/spaces/{projectId}/threads/{id}/placement", fields: {order: index}}
+thread.move-cancel: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/move/cancel"}
+thread.placement: {method: PATCH, path: "/v1/spaces/{projectId}/threads/{id}/placement", fields: {order: index}}
