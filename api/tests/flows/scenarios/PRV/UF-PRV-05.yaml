@@ -29,7 +29,7 @@ when:
   - capture: {choice: "/rows/[kind=ask]/body/askId"}
     get-until:
       action: thread.row.list
-      args: {chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
       deadline: 30s
       contains: {/rows: [{kind: ask, body: {kind: tool_permission, toolName: Bash, answerable: true}}]}
   - id: answer
@@ -44,6 +44,6 @@ when:
 then:
   - get:
       action: thread.row.list
-      args: {chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
       expect: {status: 200}
       contains: {/rows: [{kind: ask_resolved}]}

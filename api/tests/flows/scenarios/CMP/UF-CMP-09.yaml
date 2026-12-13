@@ -19,7 +19,7 @@ when:
       expect: {status: 200}
   - get-until:
       action: thread.row.list
-      args: {chatId: 7a110000-0000-4000-8000-0000000c0009, before: 1000, bytes: 262144}
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000c0009, before: 1000, bytes: 262144}
       contains:
         /rows:
           - kind: plan
@@ -27,7 +27,7 @@ when:
 then:
   - get:
       action: thread.row.list
-      args: {chatId: 7a110000-0000-4000-8000-0000000c0009, before: 1000, bytes: 262144}
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000c0009, before: 1000, bytes: 262144}
       contains:
         /rows:
           - kind: plan

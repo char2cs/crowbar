@@ -22,6 +22,7 @@ type Session struct {
 	Faults     Faults
 	Health     Health
 	Shell      Shell
+	Engine     Clock
 	Extensions Extensions
 	Keep       func() error
 	Close      func(ctx context.Context) error
