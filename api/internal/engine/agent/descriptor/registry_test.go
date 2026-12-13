@@ -26,6 +26,28 @@ func TestRegistryValidateAll(t *testing.T) {
 	require.Empty(t, byID["codex"].Source)
 }
 
+func TestRegistryReport(t *testing.T) {
+	registry := descriptor.New("")
+	shipped, found := registry.EmbeddedSource("claude")
+	require.True(t, found)
+	tests := []struct {
+		name   string
+		raw    string
+		wantOK bool
+		rules  []string
+	}{
+		{"shipped descriptor", string(shipped.Raw), true, nil},
+		{"yaml syntax", invalidOverride, false, []string{"yaml.syntax"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			report := registry.Report([]byte(tc.raw))
+			require.Equal(t, tc.wantOK, report.OK())
+			require.Equal(t, tc.rules, ruleNames(report))
+		})
+	}
+}
+
 func TestRegistryConform_StopsAtStaticFindings(t *testing.T) {
 	report := descriptor.New("").Conform(context.Background(), nil, []byte(invalidOverride), descriptor.LiveOptions{})
 	require.False(t, report.OK())
@@ -50,4 +72,11 @@ func TestRegistryOverridePath(t *testing.T) {
 
 func TestRegistryModelManifest(t *testing.T) {
 	require.NotEmpty(t, descriptor.New("").ModelManifest())
+}
+
+func ruleNames(report descriptor.Report) (names []string) {
+	for _, finding := range report.Findings {
+		names = append(names, finding.Rule)
+	}
+	return names
 }
