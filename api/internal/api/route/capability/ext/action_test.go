@@ -20,6 +20,8 @@ func TestActionRunsAndAnswersOnTheSameResponse(t *testing.T) {
 	rec := h.send(t, http.MethodPost, "/ext/git/action", body)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), `"value":"{\"ok\":true}"`)
+	require.NotEmpty(t, h.actions.got.OperationID)
+	h.actions.got.OperationID = ""
 	require.Equal(t, extui.ActionRequest{
 		Extension: "git",
 		Action:    "git.diff",
