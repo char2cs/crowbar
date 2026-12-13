@@ -1,5 +1,5 @@
 id: UF-EXT-01
-surfaces: [api]
+surfaces: [api, cli]
 variants: [steady]
 given:
   - extension: sample
