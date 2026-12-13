@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use slotview::{Action, SpaceAction};
+use slotview::SpaceAction;
 
 use crate::extensions::action_input::ActionInput;
 use crate::extensions::confirm_decl::ConfirmDecl;
@@ -38,7 +38,6 @@ pub struct ActionDecl {
 }
 
 const SPACE_SURFACE: &str = "space";
-const ROW_SURFACE: &str = "row";
 
 impl ActionDecl {
     pub fn space_item(
@@ -57,19 +56,6 @@ impl ActionDecl {
             item.insert("input".to_owned(), json!({ "directory": directory }));
         }
         let declared = SpaceAction::read_all(&Value::Array(vec![Value::Object(item)]).to_string());
-        let (id, name) = extension;
-        declared.ok()?.pop().map(|item| item.of_extension(id, name))
-    }
-
-    pub fn row_item(
-        &self,
-        extension: (&str, &str),
-    ) -> Option<Action> {
-        if self.surface != ROW_SURFACE {
-            return None;
-        }
-        let declared =
-            Action::read_all(&Value::Array(vec![Value::Object(self.item())]).to_string());
         let (id, name) = extension;
         declared.ok()?.pop().map(|item| item.of_extension(id, name))
     }
@@ -116,33 +102,22 @@ mod tests {
         assert_eq!(item.directory_prompt(), Some(("Add repository", "Add")));
         assert_eq!(item.action.order.as_deref(), Some("before:new-folder"));
         assert_eq!(item.action.extension_name, "Git");
-        let row = decl(json!({
-            "id": "git.lock", "surface": "row", "placement": "menu", "on": "stated",
-            "label": "Lock", "parent": "git.more"
-        }))
-        .row_item(("git", "Git"))
-        .unwrap();
-        assert_eq!(row.parent.as_deref(), Some("git.more"));
-        assert_eq!(row.extension_name, "Git");
     }
 
     #[test]
     fn an_item_belongs_only_to_its_own_surface() {
         let cases = [
-            ("space", "menu", true, false),
-            ("row", "menu", false, true),
-            ("space", "sometimes", false, false),
-            ("row", "sometimes", false, false),
+            ("space", "menu", true),
+            ("row", "menu", false),
+            ("space", "sometimes", false),
+            ("row", "sometimes", false),
         ];
-        for (surface, placement, space, row) in cases {
+        for (surface, placement, space) in cases {
             let item = decl(
                 json!({"id": "a", "surface": surface, "placement": placement, "on": "always"}),
             );
-            let found = (
-                item.space_item(("git", "Git")).is_some(),
-                item.row_item(("git", "Git")).is_some(),
-            );
-            assert_eq!(found, (space, row), "{surface} {placement}");
+            let found = item.space_item(("git", "Git")).is_some();
+            assert_eq!(found, space, "{surface} {placement}");
         }
     }
 }

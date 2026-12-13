@@ -1,19 +1,9 @@
-use slotview::{Action, SpaceAction};
+use slotview::SpaceAction;
 
 use crate::extensions::entry_view::EntryView;
 use crate::extensions::host_extensions::HostExtensions;
 
 impl HostExtensions {
-    pub fn row_actions(&self) -> Vec<Action> {
-        let registry = self.held();
-        let rows = registry.rows();
-        let enabled = |entry: &EntryView| {
-            let row = rows.iter().find(|row| row.id == entry.id && row.enabled());
-            row.map_or_else(Vec::new, |row| entry.row_items(&row.name))
-        };
-        registry.entries().iter().flat_map(enabled).collect()
-    }
-
     pub fn space_items(&self) -> Vec<SpaceAction> {
         let registry = self.held();
         let rows = registry.rows();
@@ -63,7 +53,6 @@ mod tests {
             crate::extensions::changed::Changed::new(|_| ()),
         );
         assert_eq!(extensions.space_items(), []);
-        assert_eq!(extensions.row_actions(), []);
         extensions.connect().await.unwrap();
         let shown: Vec<(String, String)> = extensions
             .space_items()
@@ -71,11 +60,5 @@ mod tests {
             .map(|item| (item.action.id, item.action.extension_name))
             .collect();
         assert_eq!(shown, [("git.add".to_owned(), "git".to_owned())]);
-        let rows: Vec<(String, String)> = extensions
-            .row_actions()
-            .into_iter()
-            .map(|action| (action.id, action.extension))
-            .collect();
-        assert_eq!(rows, [("git.row".to_owned(), "git".to_owned())]);
     }
 }
