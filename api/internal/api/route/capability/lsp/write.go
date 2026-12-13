@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
@@ -17,14 +17,14 @@ func writeRaw(
 	err error,
 ) {
 	if err != nil {
-		libs.Fail(c, err)
+		response.Fail(c, err)
 		return
 	}
 	if len(raw) == 0 {
-		libs.WriteQueryOK(c, json.RawMessage(nullJSON))
+		response.WriteQueryOK(c, json.RawMessage(nullJSON))
 		return
 	}
-	libs.WriteQueryOK(c, raw)
+	response.WriteQueryOK(c, raw)
 }
 
 func writeLocations(
@@ -33,14 +33,14 @@ func writeLocations(
 	err error,
 ) {
 	if err != nil {
-		libs.Fail(c, err)
+		response.Fail(c, err)
 		return
 	}
 	if locations == nil {
-		libs.WriteQueryOK(c, []domlsp.Location{})
+		response.WriteQueryOK(c, []domlsp.Location{})
 		return
 	}
-	libs.WriteQueryOK(c, locations)
+	response.WriteQueryOK(c, locations)
 }
 
 func writeValue[T any](
@@ -49,8 +49,8 @@ func writeValue[T any](
 	err error,
 ) {
 	if err != nil {
-		libs.Fail(c, err)
+		response.Fail(c, err)
 		return
 	}
-	libs.WriteQueryOK(c, value)
+	response.WriteQueryOK(c, value)
 }

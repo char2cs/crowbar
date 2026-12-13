@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 )
 
 const threadParam = "id"
@@ -15,7 +15,7 @@ func bindRequest[Req any](c *gin.Context) (
 	ok bool,
 ) {
 	if err := c.ShouldBindJSON(&req); err != nil {
-		libs.WriteErr(c, http.StatusBadRequest, err.Error())
+		response.WriteErr(c, http.StatusBadRequest, err.Error())
 		return req, false
 	}
 	return req, true

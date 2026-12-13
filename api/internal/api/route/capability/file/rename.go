@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 )
 
@@ -16,13 +16,13 @@ func renameHandler(changer fileaccess.Changer) gin.HandlerFunc {
 			return
 		}
 		if body.Path == "" || body.NewPath == "" {
-			libs.WriteErr(c, http.StatusBadRequest, renameRequiredMsg)
+			response.WriteErr(c, http.StatusBadRequest, renameRequiredMsg)
 			return
 		}
 		if err := changer.Rename(c.Request.Context(), fileID(c), body.Path, body.NewPath); err != nil {
-			libs.Fail(c, err)
+			response.Fail(c, err)
 			return
 		}
-		libs.WriteMutationOK(c, http.StatusOK, body.NewPath)
+		response.WriteMutationOK(c, http.StatusOK, body.NewPath)
 	}
 }
