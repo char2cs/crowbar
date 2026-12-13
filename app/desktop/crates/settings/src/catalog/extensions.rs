@@ -9,12 +9,15 @@ pub use extension_spec::ExtensionSpec;
 pub use setting_kind::SettingKind;
 pub use setting_spec::SettingSpec;
 
+use crate::schema::BannerBlock;
 use crate::schema::Heading;
 use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::PageGroup;
 
 pub(in crate::catalog) const EXTENSIONS: &str = "extensions";
+
+pub(in crate::catalog) const SAFE_MODE: &str = "extensions-safe-mode";
 
 const TITLE: &str = "All extensions";
 
@@ -27,6 +30,7 @@ pub(super) fn pages(extensions: &[ExtensionSpec]) -> Vec<Page> {
 fn overview() -> Page {
     Page::new(EXTENSIONS, TITLE, "books")
         .in_group(PageGroup::Extensions)
+        .block(BannerBlock::new(SAFE_MODE))
         .block(Heading::new(
             "Extensions you install add their settings here, one page each",
         ))
@@ -50,10 +54,17 @@ mod tests {
         let pages = pages(&specs);
         let ids: Vec<&str> = pages.iter().map(|page| page.id().as_str()).collect();
         assert_eq!(ids, ["extensions", "extension-git", "extension-dw"]);
-        let Some([Block::Heading(heading), Block::List(list)]) = pages.first().map(Page::blocks)
+        let Some(
+            [
+                Block::Banner(banner),
+                Block::Heading(heading),
+                Block::List(list),
+            ],
+        ) = pages.first().map(Page::blocks)
         else {
             panic!("a heading, then the extension list");
         };
+        assert_eq!(banner.source(), SAFE_MODE);
         assert!(heading.description().starts_with("Extensions you install"));
         assert_eq!(
             (list.source(), list.empty()),

@@ -22,6 +22,7 @@ impl Runner for SettingsView {
             self.ask_natively(window, cx);
         }
         self.fields.sync(&self.state, cx);
+        self.sync_webview();
         cx.notify();
     }
 }

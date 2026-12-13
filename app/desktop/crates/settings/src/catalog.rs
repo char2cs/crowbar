@@ -25,6 +25,7 @@ pub fn preset_overrides(preset: &str) -> std::collections::BTreeMap<String, Stri
 }
 
 pub const EXTENSION_RECORDS: &str = extensions::EXTENSIONS;
+pub const EXTENSION_SAFE_MODE: &str = extensions::SAFE_MODE;
 
 pub fn default_schema() -> Result<Schema, Error> {
     schema_with_extensions(&[])
