@@ -30,7 +30,7 @@ fn create(ctx: &Context) -> Result<ActionResult, Error> {
 fn add_thread(ctx: &Context) -> Result<ActionResult, Error> {
     let title = param(ctx, PARAM_TITLE).unwrap_or_else(|| DEFAULT_TASK.to_string());
     let thread = tasks::open_thread(ctx, &title)?;
-    tasks::add(ctx, &title)?;
+    tasks::add(ctx)?;
     done(quoted(&thread), Some(FollowUp::OpenThread(thread)))
 }
 

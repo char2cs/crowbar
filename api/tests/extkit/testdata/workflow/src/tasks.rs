@@ -27,7 +27,7 @@ fn read_number(key: &str) -> Result<Option<u64>, Error> {
     Ok(entry.and_then(|found| String::from_utf8(found.value).ok()?.parse().ok()))
 }
 
-pub fn add(ctx: &Context, title: &str) -> Result<u64, Error> {
+pub fn add(ctx: &Context) -> Result<u64, Error> {
     let board = require(ctx.folder_key.clone(), "folder")?;
     let key = tasks_key(&board);
     let total = count(&board)? + 1;
@@ -43,7 +43,6 @@ pub fn add(ctx: &Context, title: &str) -> Result<u64, Error> {
     if let Some(folder) = &ctx.folder_id {
         decorate::board(folder, &board, total)?;
     }
-    complete(title)?;
     Ok(total)
 }
 
