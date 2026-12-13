@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/httpdriver"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestCall_CapturesRunIDThenOpensTheStreamOnItsPath(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs", 200, `{"data":{"id":"r 1"}}`)
 	srv.StreamAt("/runs/r 1/events")
 	c := httpdriver.New(httpdriver.Config{
@@ -42,7 +42,7 @@ func TestCall_CapturesRunIDThenOpensTheStreamOnItsPath(t *testing.T) {
 }
 
 func TestCall_UnresolvedPathVarIsAnError(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	c := httpdriver.New(httpdriver.Config{BaseURL: srv.URL, Requests: map[string]httpdriver.Request{
 		"stop": {Method: "POST", Path: "/runs/{run_id}/stop"},
 	}})
@@ -53,7 +53,7 @@ func TestCall_UnresolvedPathVarIsAnError(t *testing.T) {
 }
 
 func TestCall_ErrorNamesRequestAndStatusButNotBodyOrSecret(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/x", 500, "leaky-body")
 	c := httpdriver.New(httpdriver.Config{BaseURL: srv.URL, Bearer: "s3cret", Requests: map[string]httpdriver.Request{
 		"x": {Method: "POST", Path: "/x"},
@@ -67,7 +67,7 @@ func TestCall_ErrorNamesRequestAndStatusButNotBodyOrSecret(t *testing.T) {
 }
 
 func TestCall_OKStatusOverridesTheDefault(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/x", 409, `{}`)
 	c := httpdriver.New(httpdriver.Config{BaseURL: srv.URL, Requests: map[string]httpdriver.Request{
 		"x": {Method: "POST", Path: "/x", OKStatus: []int{409}},
@@ -78,7 +78,7 @@ func TestCall_OKStatusOverridesTheDefault(t *testing.T) {
 }
 
 func TestCall_CancelledContextFailsTheCall(t *testing.T) {
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/x", 200, `{}`)
 	c := httpdriver.New(httpdriver.Config{BaseURL: srv.URL, Requests: map[string]httpdriver.Request{
 		"x": {Method: "POST", Path: "/x"},

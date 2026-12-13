@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime/pprof"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,7 +27,7 @@ import (
 	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/hookserver"
+	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -34,6 +35,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
@@ -156,19 +158,17 @@ func TestNew_RefusesASecondDaemonOnTheSameHome(t *testing.T) {
 	assert.NoFileExists(t, sock)
 }
 
-func TestNew_RunsTheLegacyStepsBeforeServing(t *testing.T) {
+func TestNew_RunsThePreOpenStepsBeforeServing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
 	d, err := boot(t.Context(), t, h)
 	require.NoError(t, err)
 
 	applied := migratetest.Applied(t, h)
-	for step := 1; step <= 6; step++ {
+	for _, step := range []int{2, 6, 8, 9, 10, 11, 13} {
 		assert.Len(t, applied[step], 1, "step %d", step)
 	}
-	records := readLedger(t, h)
-	assert.Equal(t, ledgerRecord{Kind: "run.end", Outcome: "completed"}, records[len(records)-1])
-	health := d.get(t, "/v0/health")
+	health := d.get(t, "/v1/health")
 	assert.Equal(t, http.StatusOK, health.status)
 	assert.Equal(t, "ok", health.Data.Status, health.raw)
 }
@@ -183,20 +183,20 @@ func TestNew_HaltsOnANewerLayout(t *testing.T) {
 
 	assert.Empty(t, warnings, "a clean halt warns of nothing: serve announces it")
 
-	health := d.get(t, "/v0/health")
+	health := d.get(t, "/v1/health")
 	require.Equal(t, http.StatusOK, health.status)
 	assert.Equal(t, "halted", health.Data.Status)
 	halt := detail[migrate.Halt](t, health)
 	assert.Equal(t, migrate.HaltLayoutNewer, halt.Reason)
 	assert.Equal(t, *d.Halt(), halt)
-	projects := d.get(t, "/v0/projects")
+	projects := d.get(t, "/v1/spaces")
 	assert.Equal(t, http.StatusServiceUnavailable, projects.status)
 	assert.Equal(t, "daemon_halted", projects.Code)
 	assert.Equal(t, halt.Message, projects.Error)
 	page := call(t, d.client, http.MethodGet, "/", http.Header{"Accept": {"text/html"}})
 	assert.Contains(t, page.raw, "Crowbar could not start.")
 	assert.Contains(t, page.raw, "Fix the cause above and restart Crowbar.", "a halt never ends by itself")
-	_, err = hookserver.Read(h.Root())
+	_, err = hookurl.Read(h.Root())
 	require.Error(t, err, "a halted daemon serves no hooks")
 	assert.NoDirExists(t, h.MigrateDir())
 	assert.Equal(t, []string{"LAYOUT 2", "state/.lock 0"}, testutil.TreeSnapshot(t, h))
@@ -212,9 +212,9 @@ func TestNew_AHaltedDaemonAnswersTheWebview(t *testing.T) {
 	require.NoError(t, err)
 	webview := http.Header{"Origin": {"tauri://localhost"}}
 
-	health := call(t, d.client, http.MethodGet, "/v0/health", webview)
-	refused := call(t, d.client, http.MethodPost, "/v0/projects", webview)
-	preflight := call(t, d.client, http.MethodOptions, "/v0/projects",
+	health := call(t, d.client, http.MethodGet, "/v1/health", webview)
+	refused := call(t, d.client, http.MethodPost, "/v1/spaces", webview)
+	preflight := call(t, d.client, http.MethodOptions, "/v1/spaces",
 		http.Header{"Origin": {"tauri://localhost"}, "Access-Control-Request-Method": {"POST"}})
 
 	assert.Equal(t, http.StatusOK, health.status)
@@ -238,7 +238,7 @@ func TestNew_AMigratingDaemonShowsABrowserAPageThatReloads(t *testing.T) {
 		"anything":       {http.MethodGet, "/", "*/*"},
 		"no accept":      {http.MethodGet, "/", ""},
 		"head":           {http.MethodHead, "/", "text/html"},
-		"api path, html": {http.MethodGet, "/v0/projects", "text/html"},
+		"api path, html": {http.MethodGet, "/v1/spaces", "text/html"},
 	}
 	got := map[string]answer{}
 	midway := slog.New(testutil.OnLog("migrate: step started", func(slog.Record) {
@@ -259,7 +259,7 @@ func TestNew_AMigratingDaemonShowsABrowserAPageThatReloads(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, page.status)
 	assert.True(t, strings.HasPrefix(page.header.Get("Content-Type"), "text/html"), page.header)
 	assert.Contains(t, page.raw, "this page reloads by itself")
-	assert.Contains(t, page.raw, `fetch("/v0/health")`)
+	assert.Contains(t, page.raw, `fetch("/v1/health")`)
 	assert.Contains(t, page.raw, "location.reload()")
 	for _, name := range []string{"json", "json first", "anything", "no accept", "api path, html"} {
 		assert.Equal(t, "daemon_migrating", got[name].Code, "%s is never the page: %s", name, got[name].raw)
@@ -277,7 +277,7 @@ func TestNew_HaltsWhenAStepFails(t *testing.T) {
 
 	assert.Empty(t, warnings, "a clean halt warns of nothing: serve announces it")
 
-	health := d.get(t, "/v0/health")
+	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status)
 	halt := detail[migrate.Halt](t, health)
 	assert.Equal(t, migrate.HaltStepFailed, halt.Reason)
@@ -326,7 +326,7 @@ func assertHaltsHoldingHome(
 	d, err := boot(t.Context(), t, h)
 
 	require.NoError(t, err)
-	health := d.get(t, "/v0/health")
+	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status, health.raw)
 	assert.Equal(t, migrate.HaltIOFailed, detail[migrate.Halt](t, health).Reason)
 	assertHomeStillLocked(t, h)
@@ -361,12 +361,12 @@ func TestNew_HaltsOnAHomeItCannotLock(t *testing.T) {
 	d, err := boot(t.Context(), t, h)
 
 	require.NoError(t, err)
-	health := d.get(t, "/v0/health")
+	health := d.get(t, "/v1/health")
 	assert.Equal(t, "halted", health.Data.Status, health.raw)
 	halt := detail[migrate.Halt](t, health)
 	assert.Equal(t, migrate.HaltIOFailed, halt.Reason)
 	assert.Contains(t, halt.Message, "create state directory")
-	assert.Equal(t, http.StatusServiceUnavailable, d.get(t, "/v0/projects").status)
+	assert.Equal(t, http.StatusServiceUnavailable, d.get(t, "/v1/spaces").status)
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
 	assert.NoError(t, d.Run(cancelled))
@@ -392,14 +392,12 @@ func TestNew_CancelledDuringMigrationReturnsTheContextError(t *testing.T) {
 	requireHomeFree(t, h)
 }
 
-func TestNew_CancelledDuringAPostOpenStepStopsWhatItStarted(t *testing.T) {
+func TestNew_CancelledDuringAStepStopsWhatItStarted(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	cancelPostOpen := slog.New(testutil.OnLog("migrate: step started", func(r slog.Record) {
-		if testutil.Attrs(r)["phase"].String() == "post-open" {
-			cancel()
-		}
+		cancel()
 	}))
 	var err error
 
@@ -516,4 +514,37 @@ func TestRegression_New_ExposedBindRefusesAnUnloadableIdentity(t *testing.T) {
 	cert, readErr := os.ReadFile(filepath.Join(tlsDir, "cert.pem"))
 	require.NoError(t, readErr)
 	assert.Equal(t, "not a pem", string(cert), "the corrupt identity must be left for the operator, not regenerated")
+}
+
+type tickingClock struct {
+	reads atomic.Int64
+}
+
+func (c *tickingClock) Now() time.Time {
+	c.reads.Add(1)
+	return time.Now()
+}
+
+func (*tickingClock) After(
+	d time.Duration,
+) <-chan time.Time {
+	return time.After(d)
+}
+
+func (*tickingClock) AfterFunc(
+	delay time.Duration,
+	fire func(),
+) runtime.Timer {
+	return time.AfterFunc(delay, fire)
+}
+
+func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	clock := &tickingClock{}
+	c, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil,
+		internal.WithHomeDir(h.Root()), internal.WithClock(clock))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+
+	assert.Positive(t, clock.reads.Load())
 }

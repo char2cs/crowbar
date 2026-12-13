@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecases/pairing"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
 )
 
@@ -16,7 +16,10 @@ func newPairCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "pair",
 		Short: "Mint a one-time pairing code for connecting a Crowbar client (needs device connections on)",
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(
+			_ *cobra.Command,
+			_ []string,
+		) error {
 			socket, err := transports.SocketPath("unix://")
 			if err != nil {
 				return err
@@ -26,14 +29,13 @@ func newPairCmd() *cobra.Command {
 	}
 }
 
-type mintCodeResponse struct {
-	Code              string   `json:"code"`
-	ServerFingerprint string   `json:"serverFingerprint"`
-	Addresses         []string `json:"addresses"`
-}
-
-func runPair(socket string, out io.Writer) error {
-	got, err := postJSON[mintCodeResponse](socket, "/v0/pair/code")
+func runPair(
+	socket string,
+	out io.Writer,
+) (
+	err error,
+) {
+	got, err := postJSON[mintCodeResponse](socket, "/v1/pair/code")
 	if err != nil {
 		return err
 	}

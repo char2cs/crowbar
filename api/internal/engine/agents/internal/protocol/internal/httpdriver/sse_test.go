@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/httpdriver"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 const deadline = 5 * time.Second
 
-func newStreaming(t *testing.T, mutate func(*httpdriver.Config)) (*httpdriver.Client, *kit.FakeHTTP) {
+func newStreaming(t *testing.T, mutate func(*httpdriver.Config)) (*httpdriver.Client, *testutil.FakeHTTP) {
 	t.Helper()
-	srv := kit.NewFakeHTTP(t)
+	srv := testutil.NewFakeHTTP(t)
 	srv.StreamAt("/events")
 	srv.Route("POST", "/start", 200, `{}`)
 	cfg := httpdriver.Config{

@@ -3,6 +3,7 @@ package mcp
 import "github.com/char2cs/crowbar/api/internal/app/repository/folder"
 
 func New(
+	engine DispatchEngine,
 	runners DispatchRunners,
 	folders folder.Reader,
 	spaces DispatchSpaces,
@@ -14,6 +15,7 @@ func New(
 	bus StreamBus,
 ) *Dispatch {
 	return &Dispatch{
+		engine:      engine,
 		runners:     runners,
 		folders:     folders,
 		spaces:      spaces,

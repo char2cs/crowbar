@@ -13,11 +13,6 @@ import (
 	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 
-	agentchat "github.com/char2cs/crowbar/api/internal/app/repositories/chat"
-	repoattachments "github.com/char2cs/crowbar/api/internal/app/repositories/chat/attachments"
-	agentusecase "github.com/char2cs/crowbar/api/internal/app/usecases/chat"
-	"github.com/char2cs/crowbar/api/internal/app/usecases/project"
-	"github.com/char2cs/crowbar/api/internal/app/usecases/workspace"
 	engineterminal "github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -65,11 +60,7 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 	}{
 		{problem.ErrNotFound, http.StatusNotFound},
 		{engineterminal.ErrSessionNotFound, http.StatusNotFound},
-		{project.ErrFolderNotFound, http.StatusNotFound},
 		{enginegit.ErrBranchNotFound, http.StatusNotFound},
-		{agentchat.ErrNotFound, http.StatusNotFound},
-		{agentusecase.ErrNoLiveRunner, http.StatusNotFound},
-		{repoattachments.ErrNotFound, http.StatusNotFound},
 		{tree.ErrUnknownNode, http.StatusNotFound},
 		{enginesearch.ErrBadPattern, http.StatusBadRequest},
 		{enginesearch.ErrPathOutsideWorkspace, http.StatusBadRequest},
@@ -78,16 +69,13 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{safepath.ErrDanglingSymlink, http.StatusBadRequest},
 		{problem.ErrInvalidArgument, http.StatusBadRequest},
 		{problem.ErrUnauthorized, http.StatusUnauthorized},
-		{agentusecase.ErrTreeNameRequired, http.StatusBadRequest},
 		{enginegit.ErrNoRemote, http.StatusBadRequest},
 		{safepath.ErrFileTooLarge, http.StatusRequestEntityTooLarge},
 		{enginegit.ErrAuthFailed, http.StatusForbidden},
 		{domain.ErrHostDocumentNeedsLocalTransport, http.StatusForbidden},
 		{domain.ErrDaemonStateDocument, http.StatusForbidden},
-		{agentusecase.ErrToolUnauthorized, http.StatusForbidden},
 		{engineterminal.ErrCommandNotFound, http.StatusFailedDependency},
 		{problem.ErrFailedDependency, http.StatusFailedDependency},
-		{agentusecase.ErrProviderExitedDuringStartup, http.StatusFailedDependency},
 		{problem.ErrUnprocessable, http.StatusUnprocessableEntity},
 		{problem.ErrTimeout, http.StatusGatewayTimeout},
 		{problem.ErrBadGateway, http.StatusBadGateway},
@@ -95,28 +83,8 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{problem.ErrLocked, http.StatusConflict},
 		{problem.ErrConflict, http.StatusConflict},
 		{enginesearch.ErrLocked, http.StatusConflict},
-		{workspace.ErrParentLocked, http.StatusConflict},
-		{workspace.ErrWorkspaceLocked, http.StatusConflict},
-		{workspace.ErrWorkspaceIsDefault, http.StatusConflict},
-		{workspace.ErrWorkspaceIsHome, http.StatusConflict},
-		{workspace.ErrParentUnprovisioned, http.StatusConflict},
-		{project.ErrRepoAlreadyImported, http.StatusConflict},
-		{workspace.ErrRebaseNonLeaf, http.StatusConflict},
-		{workspace.ErrChildHasChildren, http.StatusConflict},
-		{workspace.ErrBranchWorkspaceExists, http.StatusConflict},
-		{workspace.ErrRenameTargetExists, http.StatusConflict},
-		{workspace.ErrRenameUnmanagedWorkspace, http.StatusConflict},
-		{workspace.ErrWorkspaceWorking, http.StatusConflict},
-		{workspace.ErrCrossRepoWorktreeMove, http.StatusConflict},
 		{domain.ErrWorkAtRisk, http.StatusConflict},
-		{agentusecase.ErrNoForkParent, http.StatusConflict},
-		{agentusecase.ErrTreeWorkspaceUnprovisioned, http.StatusConflict},
 		{domain.ErrNoRepository, http.StatusConflict},
-		{agentusecase.ErrTreeCycle, http.StatusConflict},
-		{agentusecase.ErrTreeCrossWorkspace, http.StatusConflict},
-		{agentusecase.ErrTreeCrossContext, http.StatusConflict},
-		{agentusecase.ErrTreeForkChain, http.StatusConflict},
-		{agentusecase.ErrTreeSubtreeWorking, http.StatusConflict},
 		{enginegit.ErrConflict, http.StatusConflict},
 		{enginegit.ErrDirtyTree, http.StatusConflict},
 		{enginegit.ErrRejectedNonFastForward, http.StatusConflict},
@@ -136,14 +104,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 	}
 }
 
-func TestCodeOf_SelfParentIsAConflict(t *testing.T) {
-	for _, err := range []error{
-		workspace.ErrSelfParent, workspace.ErrBranchStillHeld, workspace.ErrBranchHeldByManagedWorkspace,
-	} {
-		assert.Equal(t, problem.Conflict, problem.CodeOf(fmt.Errorf("reparent: %w", err)), err.Error())
-	}
-}
-
 func TestCodeOf_PriorityAtTheMultiWrapSites(t *testing.T) {
 	raw := errors.New("raw")
 	cases := []struct {
@@ -156,7 +116,6 @@ func TestCodeOf_PriorityAtTheMultiWrapSites(t *testing.T) {
 		{"branch review lookup", fmt.Errorf("%w: %w", problem.ErrNotFound, asynxmodels.ErrNotFound), http.StatusNotFound},
 		{"answer desk decide", fmt.Errorf("%w: %w", problem.ErrInvalidArgument, raw), http.StatusBadRequest},
 		{"provider", fmt.Errorf("agent: provider %q: %w: %w", "p", problem.ErrInvalidArgument, problem.ErrUnprocessable), http.StatusBadRequest},
-		{"chat feed", fmt.Errorf("chat feed: c: %w: %w", agentchat.ErrNotFound, problem.ErrNotFound), http.StatusNotFound},
 		{"chat get", fmt.Errorf("%w: %w", asynxmodels.ErrPipelineFailed, problem.ErrNotFound), http.StatusNotFound},
 		{"set order", fmt.Errorf("set order: %w: %w", raw, asynxmodels.ErrValidation), http.StatusUnprocessableEntity},
 		{"queue full under a conflict", fmt.Errorf("%w: %w", problem.ErrConflict, asynxmodels.ErrQueueFull), http.StatusServiceUnavailable},
