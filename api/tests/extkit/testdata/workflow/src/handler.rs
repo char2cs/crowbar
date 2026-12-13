@@ -1,5 +1,6 @@
 use crate::crowbar::extension::folders;
 use crate::crowbar::extension::types::{Context, Error};
+use crate::wire::string_field;
 use crate::{decorate, tasks};
 
 const EVENT_THREAD_CREATED: &str = "thread.created";
@@ -13,16 +14,20 @@ pub fn on_event(name: &str, payload: &str, ctx: &Context) -> Result<(), Error> {
     }
 }
 
-fn thread_created(title: &str, ctx: &Context) -> Result<(), Error> {
-    match &ctx.thread_id {
-        Some(thread) => decorate::thread(thread, title),
-        None => Ok(()),
+fn thread_created(payload: &str, ctx: &Context) -> Result<(), Error> {
+    match (&ctx.thread_id, string_field(payload, "title")) {
+        (Some(thread), Some(title)) => decorate::thread(thread, &title),
+        _ => Ok(()),
     }
 }
 
 fn space_opened(ctx: &Context) -> Result<(), Error> {
     for folder in folders::list(&ctx.space_id)? {
-        decorate::board(&folder.id, tasks::count(&folder.spec.key)?)?;
+        decorate::board(
+            &folder.id,
+            &folder.spec.key,
+            tasks::count(&folder.spec.key)?,
+        )?;
     }
     Ok(())
 }

@@ -2,7 +2,7 @@ use crate::crowbar::extension::threads;
 use crate::crowbar::extension::types::{ActionResult, Context, Error, FollowUp, NewThreadOpen};
 use crate::keys::{MODE_TASK, PARAM_NAME, PARAM_TITLE};
 use crate::wire::{done, param, quoted, require};
-use crate::{attach, board, constrain, tasks};
+use crate::{attach, board, constrain, decorate, tasks};
 
 const DEFAULT_TASK: &str = "Task";
 
@@ -36,12 +36,15 @@ fn add_thread(ctx: &Context) -> Result<ActionResult, Error> {
 
 fn toggle_lock(ctx: &Context) -> Result<ActionResult, Error> {
     let folder = require(ctx.folder_id.clone(), "folder")?;
-    if param(ctx, "locked").as_deref() == Some("true") {
+    let key = require(ctx.folder_key.clone(), "folder")?;
+    let locked = constrain::is_locked(&folder)?;
+    if locked {
         constrain::unlock(&folder)?;
-        return done(quoted("unlocked"), None);
+    } else {
+        constrain::lock(&folder)?;
     }
-    constrain::lock(&folder)?;
-    done(quoted("locked"), None)
+    decorate::board(&folder, &key, tasks::count(&key)?)?;
+    done(quoted(if locked { "unlocked" } else { "locked" }), None)
 }
 
 fn rename(ctx: &Context) -> Result<ActionResult, Error> {

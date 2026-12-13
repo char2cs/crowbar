@@ -41,7 +41,7 @@ pub fn add(ctx: &Context, title: &str) -> Result<u64, Error> {
         &format!("{{\"board\":{},\"tasks\":{total}}}", quoted(&board)),
     )?;
     if let Some(folder) = &ctx.folder_id {
-        decorate::board(folder, total)?;
+        decorate::board(folder, &board, total)?;
     }
     complete(title)?;
     Ok(total)

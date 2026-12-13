@@ -1,5 +1,6 @@
 pub const BOARD_PREFIX: &str = "board:";
 pub const COUNTER: &str = "counter";
+pub const LOCK_PREFIX: &str = "lock:";
 pub const TASKS_PREFIX: &str = "tasks:";
 pub const NOTE_PREFIX: &str = "note:";
 pub const WAIT_TOPIC: &str = "board-wait";

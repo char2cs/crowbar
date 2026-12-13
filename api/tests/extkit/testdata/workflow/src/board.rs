@@ -31,7 +31,7 @@ fn build(ctx: &Context) -> Result<Folder, Error> {
     let path = folders::allocate_path(&ctx.space_id, PATH_HINT)?;
     let folder = folders::upsert(&spec(ctx, number, name, path), None)?;
     constrain::lock(&folder.id)?;
-    decorate::board(&folder.id, 0)?;
+    decorate::board(&folder.id, &folder.spec.key, 0)?;
     Ok(folder)
 }
 
@@ -66,6 +66,8 @@ pub fn rename(ctx: &Context, label: String) -> Result<Folder, Error> {
 
 pub fn remove(ctx: &Context) -> Result<(), Error> {
     let key = require(ctx.folder_key.clone(), "folder")?;
+    let folder = require(ctx.folder_id.clone(), "folder")?;
+    constrain::unlock(&folder)?;
     tasks::forget(&key)?;
     folders::remove(&ctx.space_id, &key)
 }

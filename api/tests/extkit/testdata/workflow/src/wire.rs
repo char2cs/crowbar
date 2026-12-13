@@ -19,6 +19,11 @@ pub fn text(text: String) -> ToolResult {
     }
 }
 
+pub fn string_field(json: &str, key: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    value.get(key)?.as_str().map(str::to_string)
+}
+
 pub fn quoted(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
 }
