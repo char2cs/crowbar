@@ -38,6 +38,10 @@ func (r *Registry) Validate(raw []byte) (
 	return check(raw)
 }
 
+func (r *Registry) Report(raw []byte) Report {
+	return conform.Validate(raw)
+}
+
 func (r *Registry) ValidateAll() (
 	[]Report,
 	error,
