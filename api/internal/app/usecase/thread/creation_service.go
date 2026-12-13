@@ -6,9 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
-
-const pendingThread = "pending"
 
 type creationService struct {
 	creator   Creator
@@ -30,7 +29,7 @@ func (s *creationService) Create(
 	if err != nil {
 		return model.ThreadView{}, fmt.Errorf("thread: create %s: %w", req.ID, err)
 	}
-	if record.State == pendingThread {
+	if record.State == string(folder.ThreadPending) {
 		if err = s.submitter.Submit(ctx, input); err != nil {
 			return model.ThreadView{}, fmt.Errorf("thread: create %s: submit: %w", req.ID, err)
 		}

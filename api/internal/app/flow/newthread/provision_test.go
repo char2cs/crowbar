@@ -124,6 +124,7 @@ func (c provisionCase) check(
 	t *testing.T,
 	who newthread.Contributors,
 ) {
+	t.Helper()
 	rig := c.rig
 
 	err := rig.flow().Run(t.Context(), request(nil))
