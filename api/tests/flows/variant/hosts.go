@@ -100,7 +100,7 @@ func (l Live) pairHost(
 ) {
 	home := boot.home
 	cli := client.CLI{Binary: boot.binary.Path, Dir: home.Root, Env: home.Env(nil)}
-	code, err := client.MintCode(ctx, cli)
+	code, err := mintFor(ctx, cli, boot.url)
 	if err != nil {
 		return Host{}, err
 	}
@@ -110,8 +110,24 @@ func (l Live) pairHost(
 	}
 	stack.Add(func(context.Context) error { return link.Close() })
 	scope.Set(scenario.HostURL(boot.name), boot.url)
-	scope.Set(scenario.HostCode(boot.name), code)
+	if code != "" {
+		scope.Set(scenario.HostCode(boot.name), code)
+	}
 	return Host{Link: link, Commands: cli}, nil
+}
+
+func mintFor(
+	ctx context.Context,
+	cli client.CLI,
+	address string,
+) (
+	code string,
+	err error,
+) {
+	if client.IsUnixAddress(address) {
+		return "", nil
+	}
+	return client.MintCode(ctx, cli)
 }
 
 func (l Live) hostEndpoint(
