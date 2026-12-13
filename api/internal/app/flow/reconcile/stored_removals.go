@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
+const busyMessage = "the folder is busy; try again when its setup has stopped"
+
 type StoredRemovals struct {
 	operations StoredOperations
 	attempts   StoredAttempts
@@ -283,8 +285,11 @@ func (s *StoredRemovals) attempt(
 		return s.abandon(ctx, op.ID, fmt.Errorf("reconcile: hold %s: read tree: %w", op.ID, err))
 	}
 	blocked, err := s.release(ctx, op, snapshot.Tree)
-	if err != nil || blocked {
-		return err
+	if err != nil {
+		return s.abandon(ctx, op.ID, err)
+	}
+	if blocked {
+		return s.abandon(ctx, op.ID, problem.New(problem.Conflict, busyMessage))
 	}
 	runErr := s.runner.Run(ctx, domainfolder.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
 	return errors.Join(runErr, s.conclude(ctx, op.ID, runErr))
