@@ -57,7 +57,7 @@ func newStages(
 	root.live = newLiveStages(snapshotTouch{root: root})
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)
-	root.discovery = newDiscoveryStages(ports, root.spawn.probes)
+	root.discovery = newDiscoveryStages(ports, root.spawn.probes, root.descriptors.ModelManifest())
 	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory, tools)
 	root.transcript = newTranscriptStages(ports, root.live.locks)
 	root.terminal = newTerminalStages(ports)

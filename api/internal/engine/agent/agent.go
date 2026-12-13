@@ -38,6 +38,7 @@ func New(
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
 	stage := newStages(ctx, ports, records)
+	records.Subscribe(stage.snapshot.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)
 	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage).Changed)
