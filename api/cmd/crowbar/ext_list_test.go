@@ -78,7 +78,7 @@ func (c listCase) check(t *testing.T) {
 	r, held := withEngine(t, reply(engineList))
 	installedOnDisk(t, r.home, "quill", "1.2.0", "author: Ada\n")
 	if c.asJSON {
-		r.deps.emit = emitJSON
+		r.deps.emit = jsonEmitter{}
 	}
 
 	err := runList(t.Context(), r.deps)
@@ -126,7 +126,7 @@ func TestListWithNoEngineReadsTheDatabase(t *testing.T) {
 
 func (c offlineListCase) check(t *testing.T) {
 	r := noEngine(t)
-	r.deps.emit = emitJSON
+	r.deps.emit = jsonEmitter{}
 	if c.seed != nil {
 		seedRecords(t, r.home, c.seed...)
 	}
@@ -135,4 +135,38 @@ func (c offlineListCase) check(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.JSONEq(t, c.want, r.out.String())
+}
+
+func TestListSurvivesACorruptManifest(t *testing.T) {
+	tests := []listCase{
+		{
+			name: "table leaves the author blank",
+			want: "ID      VERSION  AUTHOR  STATE\n" +
+				"git     1.0.0            idle\n" +
+				"quill   1.2.0            off\n" +
+				"broken                   queue-failed: bad package: files: x",
+		},
+		{
+			name:   "json does not read manifests",
+			asJSON: true,
+			want: `[{"id":"git","version":"1.0.0","state":"idle"},{"id":"quill","version":"1.2.0","state":"off"},` +
+				`{"id":"broken","version":"","state":"queue-failed: bad package: files: x"}]`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.checkCorrupt)
+	}
+}
+
+func (c listCase) checkCorrupt(t *testing.T) {
+	r, _ := withEngine(t, reply(engineList))
+	installedOnDisk(t, r.home, "quill", "1.2.0", "author: [unterminated\n")
+	if c.asJSON {
+		r.deps.emit = jsonEmitter{}
+	}
+
+	err := runList(t.Context(), r.deps)
+
+	require.NoError(t, err)
+	assertListed(t, c, r.out.String())
 }

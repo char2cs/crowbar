@@ -89,7 +89,7 @@ func (c uninstallCase) checkRunning(t *testing.T) {
 
 func TestUninstallFromAnEmptyEngine(t *testing.T) {
 	r, _ := withEngine(t, reply(emptyEngine))
-	r.deps.emit = emitJSON
+	r.deps.emit = jsonEmitter{}
 
 	err := runUninstall(t.Context(), r.deps, "quill")
 

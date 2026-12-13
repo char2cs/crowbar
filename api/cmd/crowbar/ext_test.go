@@ -67,7 +67,7 @@ func newRig(
 	out := &bytes.Buffer{}
 	local := extension.NewLocal(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	return rig{
-		deps: ext{socket: socket, timeout: timeout, local: local, out: out, emit: emitText},
+		deps: ext{socket: socket, timeout: timeout, local: local, out: out, emit: textEmitter{local: local}},
 		out:  out,
 		home: home,
 	}
@@ -203,8 +203,8 @@ func TestEngineAnswersThatAreNotEnvelopesFail(t *testing.T) {
 func TestEmitters(t *testing.T) {
 	var asText, asJSON bytes.Buffer
 
-	require.NoError(t, emitText(&asText, nil, "quill 1.0.0 off"))
-	require.NoError(t, emitJSON(&asJSON, summary("quill", "1.0.0", "off"), ""))
+	require.NoError(t, textEmitter{}.record(&asText, summary("quill", "1.0.0", "off")))
+	require.NoError(t, jsonEmitter{}.record(&asJSON, summary("quill", "1.0.0", "off")))
 
 	assert.Equal(t, "quill 1.0.0 off\n", asText.String())
 	assert.JSONEq(t, `{"id":"quill","version":"1.0.0","state":"off"}`, asJSON.String())

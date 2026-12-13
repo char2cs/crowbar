@@ -4,17 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strings"
-	"text/tabwriter"
 
 	"github.com/spf13/cobra"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
-)
-
-const (
-	listHeader   = "ID\tVERSION\tAUTHOR\tSTATE"
-	tablePadding = 2
 )
 
 type extList struct {
@@ -64,11 +55,7 @@ func runList(
 	for _, view := range held {
 		rows = append(rows, summary(view.ID, view.Version, stateText(view)))
 	}
-	table, err := tableOf(deps, rows)
-	if err != nil {
-		return err
-	}
-	return deps.emit(deps.out, rows, table)
+	return deps.emit.table(deps.out, rows)
 }
 
 func engineExtensions(
@@ -115,31 +102,4 @@ func stateText(
 		return fmt.Sprintf("%s: %s", stateQueueFailed, view.Reason)
 	}
 	return view.State
-}
-
-func tableOf(
-	deps ext,
-	rows []map[string]string,
-) (
-	text string,
-	err error,
-) {
-	var out strings.Builder
-	table := tabwriter.NewWriter(&out, 0, 0, tablePadding, ' ', 0)
-	if _, err = fmt.Fprintln(table, listHeader); err != nil {
-		return "", err
-	}
-	for _, row := range rows {
-		author, authorErr := deps.local.Author(domain.ExtensionID(row[keyID]))
-		if authorErr != nil {
-			return "", authorErr
-		}
-		if _, err = fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", row[keyID], row[keyVersion], author, row[keyState]); err != nil {
-			return "", err
-		}
-	}
-	if err = table.Flush(); err != nil {
-		return "", err
-	}
-	return strings.TrimSuffix(out.String(), "\n"), nil
 }
