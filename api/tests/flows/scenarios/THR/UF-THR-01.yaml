@@ -1,6 +1,7 @@
 id: UF-THR-01
 surfaces: [shell]
 variants: [steady, shell-restart]
+tags: ["@real"]
 given:
   - space: main
   - provider: claude-echo

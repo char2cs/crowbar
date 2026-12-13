@@ -1,6 +1,7 @@
 id: UF-TOL-04
 surfaces: [api]
 variants: [steady, ext-off, ext-crash, engine-kill9-branchout]
+tags: ["@real"]
 given:
   - space: main
   - repo: {name: app, commits: 2, origin: true}

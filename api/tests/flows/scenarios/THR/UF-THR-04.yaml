@@ -1,6 +1,7 @@
 id: UF-THR-04
 surfaces: [api]
 variants: [steady, engine-kill9-tool-started]
+tags: ["@real"]
 given:
   - space: main
   - provider: claude-long
