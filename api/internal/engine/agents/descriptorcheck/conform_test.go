@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agents/descriptorcheck"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 type run struct {
@@ -205,7 +205,7 @@ func TestConform_ADialedProviderIsCheckedThroughItsConnectCommand(t *testing.T) 
 		assert.Contains(t, s.Detail, "connect")
 	})
 	t.Run("websocket that answers the handshake", func(t *testing.T) {
-		ws := kit.NewFakeWS(t)
+		ws := testutil.NewFakeWS(t)
 		go func() {
 			for frame := range ws.Frames {
 				var req struct {

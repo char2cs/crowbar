@@ -1,13 +1,10 @@
 package app_test
 
 import (
-	"bytes"
-	"context"
-	"fmt"
-	"maps"
-	"runtime/pprof"
+	"io/fs"
+	"os"
+	"reflect"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -15,159 +12,121 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
-	v0 "github.com/char2cs/crowbar/api/internal/api/v0"
 	"github.com/char2cs/crowbar/api/internal/app"
-	"github.com/char2cs/crowbar/api/internal/app/repositories/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/engine"
-	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
-func newEng(t *testing.T) *engine.Container {
-	t.Helper()
-	eng, err := engine.New(context.Background())
-	require.NoError(t, err)
-	t.Cleanup(eng.Close)
-	return eng
+type wallClock struct{}
+
+func (wallClock) Now() time.Time {
+	return time.Now()
 }
 
-func TestApp_New_BootsFullLayer(t *testing.T) {
-	ctx := context.Background()
+func (wallClock) After(
+	d time.Duration,
+) <-chan time.Time {
+	return time.After(d)
+}
+
+type fixedIDs struct{}
+
+func (fixedIDs) New() string {
+	return "id"
+}
+
+type osFiles struct{}
+
+func (osFiles) Exists(
+	path string,
+) (
+	bool,
+	error,
+) {
+	_, err := os.Stat(path)
+	return err == nil, nil
+}
+
+func (osFiles) Stat(
+	name string,
+) (
+	fs.FileInfo,
+	error,
+) {
+	return os.Stat(name)
+}
+
+func newRepositories(
+	t *testing.T,
+) *app.Repositories {
+	t.Helper()
 	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = adapters.Close() })
-
-	c, err := app.New(ctx, newEng(t), adapters, migratetest.NoPostOpen(), v0.EncodeEntity, v0.NewSidebar)
+	repos, err := app.NewRepositories(t.Context(), adapters, wallClock{})
 	require.NoError(t, err)
-	assert.NotNil(t, c.Stream)
-	assert.NotNil(t, c.Repositories)
-	assert.NotNil(t, c.GORM)
-	assert.NotNil(t, c.Repositories.Workspace)
-	assert.NotNil(t, c.Usecases)
-	assert.NotNil(t, c.Usecases.Workspace)
+	t.Cleanup(repos.Close)
+	return repos
 }
 
-func TestApp_New_UsecasesWorkspaceListEndToEnd(t *testing.T) {
-	ctx := context.Background()
-	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = adapters.Close() })
-
-	c, err := app.New(ctx, newEng(t), adapters, migratetest.NoPostOpen(), v0.EncodeEntity, v0.NewSidebar)
-	require.NoError(t, err)
-
-	_, err = c.Repositories.Workspace.Create(
-		ctx,
-		workspace.CreateInput{ID: "w1", RepoID: "r1", ProjectID: "p1", Branch: "b", Provisioning: domain.WorkspacePlaceholder},
-		time.Unix(1, 0).UTC(),
-	)
-	require.NoError(t, err)
-
-	c.Repositories.WaitQuiescent()
-	rows, err := c.Usecases.Workspace.List(ctx)
-	require.NoError(t, err)
-	require.Len(t, rows, 1)
-	require.Equal(t, "w1", rows[0].ID)
-}
-
-type recordingRunner struct {
-	steps []int
-	err   error
-}
-
-func (r *recordingRunner) RunPostOpen(
-	_ context.Context,
-	impls migrate.Impls,
-) error {
-	r.steps = slices.Sorted(maps.Keys(impls))
-	return r.err
-}
-
-func TestApp_New_HandsEveryPostOpenStepToTheRunner(t *testing.T) {
-	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, adapters.Close()) })
-	runner := &recordingRunner{}
-
-	c, err := app.New(t.Context(), newEng(t), adapters, runner, v0.EncodeEntity, v0.NewSidebar)
-
-	require.NoError(t, err)
-	t.Cleanup(c.Close)
-	assert.Equal(t, []int{
-		migrations.StepProjectHomes, migrations.StepChatTypes, migrations.StepChatProviders, migrations.StepHookDeliveries,
-		migrations.StepPlacementTree,
-	}, runner.steps)
-}
-
-func TestApp_New_AHaltedMigrationFailsTheBoot(t *testing.T) {
-	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, adapters.Close()) })
-	eng := newEng(t)
-	halt := &migrate.Halt{Reason: migrate.HaltStepFailed, Message: "step 3 failed"}
-
-	pprof.Do(t.Context(), pprof.Labels("app_new", t.Name()), func(ctx context.Context) {
-		_, err = app.New(ctx, eng, adapters, &recordingRunner{err: halt}, v0.EncodeEntity, v0.NewSidebar)
+func newContainer(
+	t *testing.T,
+) *app.Container {
+	t.Helper()
+	reg := registry.New(nil, nil, nil)
+	container, err := app.New(app.Inputs{
+		Repositories: newRepositories(t),
+		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: &extension.Extension{}, MCP: mcp.New("test")},
+		Registry:     reg,
+		Toolset:      toolset.New(registry.NewToolServers(reg)),
+		Clock:        wallClock{},
+		Identifiers:  fixedIDs{},
+		Files:        osFiles{},
+		Home:         t.TempDir(),
+		StateRoot:    t.TempDir(),
 	})
+	require.NoError(t, err)
+	return container
+}
 
-	var got *migrate.Halt
-	require.ErrorAs(t, err, &got)
-	assert.Same(t, halt, got)
-	stopped := assert.Eventually(t, func() bool { return !labelledGoroutines(t, t.Name()) },
-		5*time.Second, 10*time.Millisecond, "goroutines New started outlived it")
-	if !stopped {
-		t.Log(goroutineDump(t))
+func reflectOf(
+	v any,
+) reflect.Value {
+	return reflect.Indirect(reflect.ValueOf(v))
+}
+
+func assertWired(
+	t *testing.T,
+	value reflect.Value,
+	path string,
+) {
+	t.Helper()
+	nilable := []reflect.Kind{reflect.Pointer, reflect.Interface, reflect.Func, reflect.Map, reflect.Slice}
+	if slices.Contains(nilable, value.Kind()) {
+		assert.False(t, value.IsNil(), path)
+		return
+	}
+	if value.Kind() != reflect.Struct {
+		return
+	}
+	for i := range value.NumField() {
+		assertWired(t, value.Field(i), path+"."+value.Type().Field(i).Name)
 	}
 }
 
-type cancellingRunner struct {
-	cancel context.CancelFunc
+func TestNew_AssemblesEveryLayer(t *testing.T) {
+	container := newContainer(t)
+
+	assert.NotNil(t, container.Repositories)
+	assert.NotNil(t, container.Flows)
 }
 
-func (r cancellingRunner) RunPostOpen(
-	ctx context.Context,
-	_ migrate.Impls,
-) error {
-	r.cancel()
-	return ctx.Err()
-}
+func TestContainer_CloseBeforeStartIsSafe(t *testing.T) {
+	container := newContainer(t)
 
-func TestApp_New_ACancelledBootStillDrainsWhatItStarted(t *testing.T) {
-	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, adapters.Close()) })
-	eng := newEng(t)
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-
-	pprof.Do(ctx, pprof.Labels("app_new", t.Name()), func(ctx context.Context) {
-		_, err = app.New(ctx, eng, adapters, cancellingRunner{cancel: cancel}, v0.EncodeEntity, v0.NewSidebar)
-	})
-
-	require.ErrorIs(t, err, context.Canceled)
-	assert.Equal(t, "app: migrate: context canceled", err.Error(), "the teardown failed nothing")
-	stopped := assert.Eventually(t, func() bool { return !labelledGoroutines(t, t.Name()) },
-		5*time.Second, 10*time.Millisecond, "goroutines New started outlived it")
-	if !stopped {
-		t.Log(goroutineDump(t))
-	}
-}
-
-func labelledGoroutines(
-	t *testing.T,
-	value string,
-) bool {
-	t.Helper()
-	return strings.Contains(goroutineDump(t), fmt.Sprintf("%q:%q", "app_new", value))
-}
-
-func goroutineDump(
-	t *testing.T,
-) string {
-	t.Helper()
-	var buf bytes.Buffer
-	require.NoError(t, pprof.Lookup("goroutine").WriteTo(&buf, 1))
-	return buf.String()
+	assert.NotPanics(t, container.Close)
 }

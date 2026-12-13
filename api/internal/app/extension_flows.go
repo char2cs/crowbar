@@ -1,0 +1,39 @@
+package app
+
+import (
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+type extensionFlows struct {
+	life     *extensionlife.Extensionlife
+	queue    *extensionlife.Queue
+	reconcil *extensionlife.Reconciler
+	delivery *delivery.Delivery
+	relay    *delivery.DeliverRelay
+	slot     *slot.Slot
+	slots    *extension.SlotCaller
+}
+
+func newExtensionFlows(
+	in Inputs,
+) (
+	flows extensionFlows,
+) {
+	repos := in.Repositories
+	host := in.Engines.Extensions
+	bench := in.Engines.Workbench
+	events := in.Engines.Bus
+	flows.slots = extension.NewSlotCaller(host)
+	flows.life = extensionlife.New(host, host, repos.SpaceReader, repos.Folder, repos.SettingValues, in.Storage, in.Broker)
+	incoming := extension.NewIncoming(host)
+	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry, in.Registry, incoming)
+	flows.reconcil = extensionlife.NewReconciler(in.Broker, events, registry.NewRecordList(in.Registry), host, flows.life)
+	flows.delivery = delivery.New(events, bench.File, repos.SpaceReader, repos.Folder, in.Registry)
+	flows.relay = delivery.NewDeliverRelay(events, in.Registry, host, repos.SpaceReader)
+	flows.slot = slot.New(repos.Folder, in.Registry, flows.slots, events, extension.NewRevisions(host), in.Clock)
+	return flows
+}

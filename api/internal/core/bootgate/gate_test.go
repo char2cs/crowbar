@@ -20,10 +20,10 @@ import (
 
 const (
 	testVersion      = "1.2.3-test"
-	healthPath       = "/v0/health"
-	projectsPath     = "/v0/projects"
-	chatsPath        = "/v0/chats"
-	chatWSPath       = "/v0/chats/chat-1/ws"
+	healthPath       = "/v1/health"
+	projectsPath     = "/v1/projects"
+	chatsPath        = "/v1/chats"
+	chatWSPath       = "/v1/chats/chat-1/ws"
 	migratingMessage = "migrating storage (3/5)"
 	haltedMessage    = "halted: ledger is corrupt"
 )

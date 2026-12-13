@@ -187,7 +187,7 @@ func newRig() (
 		standing:   &mcp.ExtcallStanding{Name: "Git", Description: "Branches and reviews", Enabled: true, Granted: true},
 		servers:    &fakeServers{tools: []enginemcp.Tool{{Name: "branch_out", InputSchema: json.RawMessage(`{"type":"object"}`)}}},
 	}
-	r.access = mcp.New(r.runners, fakeFolders{snapshot: repofolder.Snapshot{Tree: tree}}, fakeSpaces{}, r.servers,
+	r.access = mcp.New(enginemcp.New("test"), r.runners, fakeFolders{snapshot: repofolder.Snapshot{Tree: tree}}, fakeSpaces{}, r.servers,
 		r.core, standingRef{held: r.standing}, r.extensions, &fakeIDs{}, r.bus)
 	return r
 }

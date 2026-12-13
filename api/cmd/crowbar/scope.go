@@ -9,27 +9,27 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-func scopedAgentPath(
-	project, repo, workspace, suffix string,
+func spaceThreadPath(
+	space string,
+	suffix string,
 ) string {
-	if repo == "" {
-		return "/v0/projects/" + project + "/home/chats" + suffix
-	}
-	return "/v0/projects/" + project + "/repos/" + repo + "/chats" + suffix
+	return "/v1/spaces/" + space + "/threads" + suffix
 }
 
 func bindScopeFlags(
 	cmd *cobra.Command,
-	project, repo, workspace, homeFlag, host *string,
+	space *string,
+	homeFlag *string,
+	host *string,
 ) {
-	cmd.Flags().StringVar(project, "project", "", "project id")
-	cmd.Flags().StringVar(repo, "repo", "", "repo id")
-	cmd.Flags().StringVar(workspace, "workspace", "", "workspace id")
+	cmd.Flags().StringVar(space, "project", "", "space id the chat belongs to")
 	cmd.Flags().StringVar(homeFlag, "home", "", "crowbar home this callback must operate against")
 	cmd.Flags().StringVar(host, "host", "unix://", "daemon address to dial; the spawn hands over the socket the daemon bound")
 }
 
-func applyHomeOverride(override string) error {
+func applyHomeOverride(
+	override string,
+) error {
 	if override == "" {
 		return nil
 	}

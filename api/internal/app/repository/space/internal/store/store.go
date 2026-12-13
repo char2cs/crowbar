@@ -16,7 +16,6 @@ type Store struct {
 }
 
 func New(
-	ctx context.Context,
 	db *gorm.DB,
 ) (
 	*Store,

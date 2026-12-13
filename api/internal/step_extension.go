@@ -1,0 +1,134 @@
+package internal
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/adapter"
+	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+)
+
+func openExtension(
+	ctx context.Context,
+	e env,
+	in layers,
+) (
+	out layers,
+	shut closer,
+	err error,
+) {
+	ports, storage, err := extensionPorts(e, in)
+	if err != nil {
+		return layers{}, nil, err
+	}
+	in.storage = storage
+	in.extension = extension.New(ctx, ports)
+	running := in.extension
+	return in, running.Shutdown, nil
+}
+
+func extensionPorts(
+	e env,
+	in layers,
+) (
+	ports extension.Ports,
+	storage *adapterextension.Storage,
+	err error,
+) {
+	ports = extension.Ports{
+		State:      in.state,
+		Broker:     in.broker,
+		Wasm:       in.wasm,
+		Registry:   in.registry,
+		Logger:     e.logger,
+		Home:       e.home.Root(),
+		Spaces:     in.repos.SpaceReader,
+		Settings:   in.repos.SettingExt,
+		Emitter:    in.bus,
+		Folders:    extensionFolders(in),
+		Threads:    extensionThreads(in),
+		Operations: extensionOperations(in),
+	}
+	if ports.Storage, storage, err = extensionStorage(in); err != nil {
+		return ports, nil, err
+	}
+	if ports.Stores, err = extensionStores(in); err != nil {
+		return ports, nil, err
+	}
+	return ports, storage, nil
+}
+
+func extensionFolders(
+	in layers,
+) extension.FolderPorts {
+	repo := in.repos.Folder
+	folders := folder.NewExtensionFolders(repo)
+	paths := folder.NewExtensionPaths(repo)
+	return extension.FolderPorts{
+		Lister:      folders,
+		Writer:      folders,
+		Ignore:      folder.NewExtensionIgnore(repo),
+		Icons:       folder.NewExtensionIcons(repo),
+		Allocator:   paths,
+		Allocations: paths,
+		Allocated:   repo.Allocations(),
+	}
+}
+
+func extensionThreads(
+	in layers,
+) extension.ThreadPorts {
+	threads := in.agent.ExtensionThreads()
+	return extension.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
+}
+
+func extensionOperations(
+	in layers,
+) extension.OperationPorts {
+	ops := in.repos.ExtensionOps
+	return extension.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
+}
+
+func extensionStorage(
+	in layers,
+) (
+	ports extension.StoragePorts,
+	storage *adapterextension.Storage,
+	err error,
+) {
+	db := in.adapters.Store(adapter.Extension)
+	entries, err := adapterextension.NewEntries(db)
+	if err != nil {
+		return ports, nil, fmt.Errorf("storage entries: %w", err)
+	}
+	blobs, err := adapterextension.NewBlobs(db, in.adapters.Blobs(), in.adapters.Blobs())
+	if err != nil {
+		return ports, nil, fmt.Errorf("storage blobs: %w", err)
+	}
+	return extension.StoragePorts{
+		Entries: entries, Writes: entries, Batches: entries,
+		Blobs: blobs, Puts: blobs, Usage: adapterextension.NewUsage(db),
+	}, adapterextension.NewStorage(entries, blobs), nil
+}
+
+func extensionStores(
+	in layers,
+) (
+	stores extension.Stores,
+	err error,
+) {
+	db := in.adapters.Store(adapter.Extension)
+	if stores.Idempotency, err = openRows[extension.IdempotencyRecord](db); err != nil {
+		return stores, err
+	}
+	if stores.Migration, err = openRows[extension.MigrationRecord](db); err != nil {
+		return stores, err
+	}
+	if stores.Constraints, err = openRows[extension.ConstraintRecord](db); err != nil {
+		return stores, err
+	}
+	stores.Revisions, err = openRows[extension.RevisionRecord](db)
+	return stores, err
+}

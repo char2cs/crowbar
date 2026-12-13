@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/relay"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/runner"
+	"github.com/char2cs/crowbar/api/internal/api/stream"
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
@@ -17,6 +18,9 @@ type Access struct {
 	FileViewer         fileaccess.Viewer
 	FileMaker          fileaccess.Maker
 	FileChanger        fileaccess.Changer
+	SpaceFileViewer    fileaccess.Viewer
+	SpaceFileMaker     fileaccess.Maker
+	SpaceFileChanger   fileaccess.Changer
 	Search             searchaccess.Access
 	TerminalLauncher   terminalaccess.Launcher
 	TerminalRoster     terminalaccess.Roster
@@ -44,4 +48,5 @@ type Access struct {
 	ExtensionActions   ext.Actions
 	ExtensionStatuses  ext.Statuses
 	Decorations        decoration.Snapshotter
+	DocumentAdmitter   stream.SourceDocAdmitter
 }

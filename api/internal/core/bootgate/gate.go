@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	healthPath        = "/v0/health"
+	healthPath        = "/v1/health"
 	refusalCodePrefix = "daemon_"
 )
 
@@ -125,7 +125,7 @@ type refusal struct {
 func navigation(
 	r *http.Request,
 ) bool {
-	if r.Method != http.MethodGet || strings.HasPrefix(r.URL.Path, "/v0/") {
+	if r.Method != http.MethodGet || strings.HasPrefix(r.URL.Path, "/v1/") {
 		return false
 	}
 	accept := r.Header.Get("Accept")
@@ -139,7 +139,7 @@ const page = `<!doctype html>
 <title>Crowbar</title></head>
 <body style="font:16px system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 16px">
 <p>%s</p><p style="opacity:.6">%s</p><p>%s</p>
-<script>setInterval(() => fetch("/v0/health").then((r) => r.json())
+<script>setInterval(() => fetch("/v1/health").then((r) => r.json())
   .then((b) => { if (b.data && b.data.status === "ok") location.reload() }).catch(() => {}), 1000)</script>
 </body></html>`
 
