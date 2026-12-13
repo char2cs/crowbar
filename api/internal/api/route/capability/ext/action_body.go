@@ -6,13 +6,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
 	originPage    = "page"
 	originUser    = "user"
-	badBody       = "action body must be {id, values?, origin, spaceId?, folderId?, threadId?}"
+	badBody       = "action body must be {id, values?, origin, spaceId?, folderId?, threadId?, consent?, resumeConsent?}"
 	missingAction = "action id is required"
 	badOrigin     = "origin %q must be page or user"
 )
@@ -24,6 +25,9 @@ type actionBody struct {
 	SpaceID  string          `json:"spaceId"`
 	FolderID string          `json:"folderId"`
 	ThreadID string          `json:"threadId"`
+
+	Consent       string `json:"consent"`
+	ResumeConsent string `json:"resumeConsent"`
 }
 
 func (b actionBody) request(
@@ -39,14 +43,24 @@ func (b actionBody) request(
 	if err != nil {
 		return req, err
 	}
+	consent, err := operation.ParseDeleteConsent(b.Consent)
+	if err != nil {
+		return req, err
+	}
+	resumeConsent, err := operation.ParseDeleteConsent(b.ResumeConsent)
+	if err != nil {
+		return req, err
+	}
 	return extui.ActionRequest{
-		Extension: extension,
-		Action:    b.ID,
-		Values:    string(b.Values),
-		Caller:    caller,
-		SpaceID:   b.SpaceID,
-		FolderID:  b.FolderID,
-		ThreadID:  b.ThreadID,
+		Extension:     extension,
+		Action:        b.ID,
+		Values:        string(b.Values),
+		Caller:        caller,
+		SpaceID:       b.SpaceID,
+		FolderID:      b.FolderID,
+		ThreadID:      b.ThreadID,
+		Consent:       consent,
+		ResumeConsent: resumeConsent,
 	}, nil
 }
 

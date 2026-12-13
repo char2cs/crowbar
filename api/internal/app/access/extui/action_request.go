@@ -1,6 +1,9 @@
 package extui
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+)
 
 type ActionRequest struct {
 	Extension domain.ExtensionID
@@ -10,4 +13,7 @@ type ActionRequest struct {
 	SpaceID   string
 	FolderID  string
 	ThreadID  string
+
+	Consent       *operation.DeleteConsent
+	ResumeConsent *operation.DeleteConsent
 }
