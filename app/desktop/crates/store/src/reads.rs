@@ -5,6 +5,7 @@ pub(crate) mod files;
 mod listing;
 mod merge;
 mod merge_inputs;
+mod panels;
 pub(crate) mod read_only;
 pub(crate) mod search_rows;
 mod selection;
@@ -17,6 +18,7 @@ pub(crate) use listing::{
     host_of_slot, project_of, projects, projects_among, projects_on, sorted_projects,
 };
 pub(crate) use merge::{merge_box, strategy_wire};
+pub(crate) use panels::{panel_context, panels};
 
 use sidebar::{
     Changes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,

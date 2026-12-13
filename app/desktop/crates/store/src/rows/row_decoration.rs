@@ -21,6 +21,7 @@ pub(crate) fn decorate(
         .into_iter()
         .filter_map(badge_of)
         .collect();
+    row.actions = decor.actions(targets, row.owner.as_deref());
 }
 
 fn items_on(

@@ -250,10 +250,10 @@ mod tests {
     use gpui::{AppContext as _, IntoElement, Render, TestAppContext};
 
     use super::*;
-    use crate::shell::shell_view::test_support::{listed, shown_and_focused, view_of};
-    use crate::shell::shell_view::tests::{
+    use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_started_shell, own_keyboard_by_page,
     };
+    use crate::shell::shell_view::test_support::{listed, shown_and_focused, view_of};
 
     #[derive(Default)]
     struct Collector {
@@ -309,7 +309,7 @@ mod tests {
     fn a_restart_or_a_wedge_is_a_toast_and_leaves_the_running_shell_uncovered(
         cx: &mut TestAppContext
     ) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         let shown = |opened: &mut Opened| {
             opened.window.run_until_parked();
             opened

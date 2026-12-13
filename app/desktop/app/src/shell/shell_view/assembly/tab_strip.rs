@@ -254,7 +254,7 @@ mod tests {
         );
     }
 
-    fn listed(opened: &mut crate::shell::shell_view::tests::Opened) -> Vec<layout::TabId> {
+    fn listed(opened: &mut crate::shell::shell_view::test_support::Opened) -> Vec<layout::TabId> {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.tabs.read(cx).listed().collect()
         })
@@ -262,7 +262,7 @@ mod tests {
 
     #[gpui::test]
     fn tabs_are_rebuilt_only_when_the_layout_changed(cx: &mut gpui::TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         let planted = TabView {
             id: layout::TabId(900),
             pinned: false,
@@ -299,7 +299,7 @@ mod tests {
     fn the_pane_under_a_flush_first_tab_is_told_to_square_that_corner(
         cx: &mut gpui::TestAppContext
     ) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         opened.window.update(|window, _| window.refresh());
         opened.window.run_until_parked();
         let shell = opened.shell.read_with(&opened.window, |shell, cx| {

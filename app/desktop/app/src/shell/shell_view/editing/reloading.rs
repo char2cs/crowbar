@@ -38,7 +38,7 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::open_shell;
 
     const PATH: &str = "src/pricing.ts";
 
@@ -60,7 +60,7 @@ mod tests {
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.pane_area.placement = Some((webview::ParentWindow::X11(9), area));
         });
-        let ask = |opened: &mut crate::shell::shell_view::tests::Opened| {
+        let ask = |opened: &mut crate::shell::shell_view::test_support::Opened| {
             let layout = opened
                 .shell
                 .read_with(&opened.window, |shell, _| shell.layout.clone());

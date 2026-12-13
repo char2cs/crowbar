@@ -1,23 +1,21 @@
-use serde_json::Value;
-use sidebar::{Command, IconTarget, OwnerValues};
+use sidebar::Command;
 
-use crate::extensions::{ActionCall, ActionOrigin};
+use crate::extensions::{ActionCall, ActionOrigin, ActionTarget};
+use crate::live::PlanError;
 use crate::live::State;
-use crate::live::{Files, PlanError};
 use crate::plan::Plan;
-use crate::plan::icon;
 use crate::reads::host_of;
 
 pub(crate) fn run(
-    (state, files): (&State, &dyn Files),
+    state: &State,
     command: &Command,
 ) -> Result<Plan, PlanError> {
     let Command::OwnerAction {
         space,
-        folder,
         extension,
         action,
         values,
+        ..
     } = command
     else {
         return Err(PlanError::NotADataCommand(format!("{command:?}")));
@@ -25,35 +23,17 @@ pub(crate) fn run(
     let host = host_of(state, space.as_str())
         .map(|slot| slot.spec.id.clone())
         .ok_or(PlanError::SpaceNotLoaded)?;
-    let sent = values_of(files, (action, values.as_ref()))?;
+    let values = values
+        .given()
+        .ok_or_else(|| PlanError::NotADataCommand(format!("{action} still asks for input")))?;
     let call = ActionCall {
         extension: extension.clone(),
         action: action.clone(),
-        values: Some(sent).filter(|values| !values.is_null()),
+        values: Some(values.clone()).filter(|values| !values.is_null()),
         origin: ActionOrigin::User,
+        target: ActionTarget::default(),
     };
-    let plan = Plan::of(&host, vec![call.call()]);
-    let marking = match (values.as_ref(), folder) {
-        (OwnerValues::Icon(_), Some(row)) => Some(IconTarget::Repo(row.clone())),
-        _ => None,
-    };
-    Ok(match marking {
-        Some(target) => plan.marking(target),
-        None => plan,
-    })
-}
-
-fn values_of(
-    files: &dyn Files,
-    (action, values): (&str, &OwnerValues),
-) -> Result<Value, PlanError> {
-    match values {
-        OwnerValues::Given(given) => Ok(given.clone()),
-        OwnerValues::Icon(choice) => icon::values(files, choice),
-        OwnerValues::Directory { .. } => Err(PlanError::NotADataCommand(format!(
-            "{action} still asks for input"
-        ))),
-    }
+    Ok(Plan::of(&host, vec![call.call()]))
 }
 
 pub(crate) fn failure_title(action: &str) -> String {
@@ -63,10 +43,10 @@ pub(crate) fn failure_title(action: &str) -> String {
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use sidebar::{IconChoice, IconTarget, OwnerValues, ProjectId, RowId};
+    use sidebar::{OwnerValues, ProjectId};
 
     use super::*;
-    use crate::test_support::{FakeFiles, state};
+    use crate::test_support::state;
 
     fn run_with(
         space: &str,
@@ -80,7 +60,7 @@ mod tests {
             action: "git.add-repo".into(),
             values: Box::new(values.clone()),
         };
-        run((&state, &FakeFiles::default()), &command)
+        run(&state, &command)
     }
 
     #[test]
@@ -118,23 +98,6 @@ mod tests {
             let refused = run_with(space, &values).unwrap_err();
             assert!(format!("{refused:?}").starts_with(error), "{refused:?}");
         }
-    }
-
-    #[test]
-    fn an_icon_choice_posts_its_value_to_the_icon_action_and_marks_the_folder_busy() {
-        let (state, _) = state();
-        let command = Command::OwnerAction {
-            space: ProjectId::from("p"),
-            folder: Some(RowId::from("rdo")),
-            extension: "git".into(),
-            action: "git.change-icon".into(),
-            values: Box::new(OwnerValues::Icon(IconChoice::Source("forge".into()))),
-        };
-        let plan = run((&state, &FakeFiles::default()), &command).unwrap();
-        let wanted =
-            json!({"id": "git.change-icon", "origin": "user", "values": {"source": "forge"}});
-        assert_eq!(plan.calls[0].body, Some(wanted));
-        assert_eq!(plan.marking, Some(IconTarget::Repo(RowId::from("rdo"))));
     }
 
     #[test]

@@ -1,4 +1,8 @@
-use gpui::TestAppContext;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gpui::{Entity, TestAppContext};
 use keymap::ShellCommand;
 use protocol::{PaneId, Params, ShellFrame};
 use terminalview::Event;
@@ -6,8 +10,9 @@ use webview::{Call, Visibility};
 
 use super::ShellView;
 use crate::panes::kinds::core_panes::TERMINAL;
+use crate::shell::ports::Ports;
+use crate::shell::shell_view::assembly::shell_parts::ShellParts;
 use crate::shell::shell_view::assembly::tab_strip::TAB_LIST_SCOPE;
-use crate::shell::shell_view::tests::{Opened, SPACE, open_shell, open_started_shell};
 
 pub(super) const OTHER: &str = "p2";
 
@@ -236,4 +241,247 @@ pub(super) fn shown_and_focused(
         .find_map(|call| visibility_of(call, view));
     let focused = calls.iter().fold(None, keys_after);
     (seen == Some(Visibility::Shown), focused == Some(view))
+}
+
+pub(crate) struct Opened {
+    pub(crate) shell: Entity<ShellView>,
+    pub(crate) window: gpui::VisualTestContext,
+    pub(crate) mock: Rc<webview::MockPlatform>,
+    pub(crate) pane: PaneId,
+    pub(super) preferences: Arc<crate::test_support::MemoryPreferences>,
+    pub(super) space: Rc<crate::test_support::FakeSpace>,
+    pub(super) quits: Rc<std::cell::Cell<usize>>,
+    pub(super) drafts: crate::test_support::MemoryDraftFile,
+    pub(super) streams: tokio::runtime::Runtime,
+}
+
+pub(super) fn start(opened: &mut Opened) {
+    ready(opened);
+    opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+        shell.data.lose_projects_snapshot();
+        shell.data.lose_projects_snapshot();
+        shell.update_landing(cx);
+    });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn ready(opened: &mut Opened) {
+    let gate = opened
+        .shell
+        .read_with(&opened.window, |shell, _| shell.startup.clone());
+    for input in [startup::Input::Restarted, startup::Input::Ready] {
+        gate.update(&mut opened.window, |gate, cx| gate.apply(input, cx));
+    }
+    opened.window.run_until_parked();
+}
+
+pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
+    let rig = shell_rig(cx);
+    settled(window_over(rig, cx))
+}
+
+pub(super) fn open_shell_over(
+    cx: &mut TestAppContext,
+    documents: &Rc<crate::test_support::FakeDocuments>,
+) -> Opened {
+    let mut rig = shell_rig(cx);
+    let documents = Rc::clone(documents);
+    let source = move |_: &store::Store| -> crate::panes::editor::document_source::SharedSource {
+        Rc::<crate::test_support::FakeDocuments>::clone(&documents)
+    };
+    rig.parts.ports.documents = Rc::new(source);
+    placed(settled(window_over(rig, cx)))
+}
+
+fn settled(mut opened: Opened) -> Opened {
+    start(&mut opened);
+    opened
+        .window
+        .executor()
+        .advance_clock(crate::shell::shell_view::events::backend::SHOW_DELAY);
+    opened.window.run_until_parked();
+    opened
+}
+
+pub(super) struct Rig {
+    pub(super) parts: ShellParts,
+    mock: Rc<webview::MockPlatform>,
+    pane: PaneId,
+    preferences: Arc<crate::test_support::MemoryPreferences>,
+    space: Rc<crate::test_support::FakeSpace>,
+    quits: Rc<std::cell::Cell<usize>>,
+    drafts: crate::test_support::MemoryDraftFile,
+    streams: tokio::runtime::Runtime,
+}
+
+pub(super) const SPACE: &str = "p1";
+
+fn frozen_clock() -> Rc<dyn layoutview::Clock> {
+    let now = std::time::Instant::now();
+    Rc::new(move || now)
+}
+
+fn fake_ports(
+    preferences: &Arc<crate::test_support::MemoryPreferences>,
+    (quits, drafts): (
+        &Rc<std::cell::Cell<usize>>,
+        &crate::test_support::MemoryDraftFile,
+    ),
+) -> Ports {
+    let file = drafts.clone();
+    let counted = Rc::clone(quits);
+    Ports {
+        clock: Arc::new(crate::test_support::FixedClock::at(0)),
+        bytes: Arc::new(crate::test_support::MemoryFiles::default()),
+        preferences: Arc::<crate::test_support::MemoryPreferences>::clone(preferences),
+        haptics: Rc::new(crate::test_support::RecordingHaptics::default()),
+        quit: Rc::new(move |_| counted.set(counted.get() + 1)),
+        drafts: Rc::new(move || Box::new(file.clone())),
+        documents: Rc::new(|data| Rc::new(data.documents())),
+        layout_clock: frozen_clock(),
+    }
+}
+
+fn undriven() -> tokio::runtime::Runtime {
+    let mut runtime = tokio::runtime::Builder::new_current_thread();
+    runtime.enable_all().build().unwrap()
+}
+
+pub(super) fn shell_rig(cx: &mut TestAppContext) -> Rig {
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        ui::init(cx).expect("ui installs");
+        ui::testing::open_float_windows(cx);
+    });
+    cx.update(editorview::init);
+    let mut rig = crate::test_support::shell_rig();
+    rig.space.select(SPACE);
+    let pane = crate::test_support::synced_chat(&mut rig);
+    let preferences = Arc::new(crate::test_support::MemoryPreferences::default());
+    let quits = Rc::new(std::cell::Cell::new(0));
+    let drafts = crate::test_support::MemoryDraftFile::default();
+    let ports = fake_ports(&preferences, (&quits, &drafts));
+    let link = Rc::new(crate::test_support::link_without_daemon());
+    let (requests, queue) = async_channel::unbounded();
+    let streams = undriven();
+    let (data, data_queued) =
+        crate::shell::inbox::data_signal::start_data(&link, streams.handle(), &requests);
+    let parts = ShellParts {
+        state: rig.shell,
+        link,
+        preferences_path: PathBuf::from("/state/sidebar.json"),
+        ports,
+        data,
+        data_queued,
+        requests,
+        queue,
+    };
+    Rig {
+        parts,
+        mock: rig.mock,
+        pane,
+        preferences,
+        space: rig.space,
+        quits,
+        drafts,
+        streams,
+    }
+}
+
+pub(super) fn open_shell_unsettled(cx: &mut TestAppContext) -> Opened {
+    let rig = shell_rig(cx);
+    window_over(rig, cx)
+}
+
+fn window_over(
+    rig: Rig,
+    cx: &mut TestAppContext,
+) -> Opened {
+    let Rig {
+        parts,
+        mock,
+        pane,
+        preferences,
+        space,
+        quits,
+        drafts,
+        streams,
+    } = rig;
+    let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
+    let shell = window.entity(cx).expect("the shell view");
+    let owner: gpui::AnyWindowHandle = window.into();
+    let window = gpui::VisualTestContext::from_window(owner, cx);
+    window.run_until_parked();
+    Opened {
+        shell,
+        window,
+        mock,
+        pane,
+        preferences,
+        space,
+        quits,
+        drafts,
+        streams,
+    }
+}
+
+pub(super) fn pictured(opened: &mut Opened) {
+    let shot = || webview::Snapshot::new((1, 1), vec![0, 0, 0, 255]);
+    for view in opened.mock.live_views() {
+        opened.mock.answer_capture(view, shot()).unwrap_or_default();
+    }
+    opened.window.run_until_parked();
+    opened.window.update(|window, cx| {
+        window.draw(cx).clear(cx);
+        window.simulate_next_frame(cx);
+    });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn page_focuses(mock: &webview::MockPlatform) -> usize {
+    let focuses = |call: &&Call| matches!(call, Call::Focus { .. });
+    mock.calls().iter().filter(focuses).count()
+}
+
+pub(super) const PLACED: webview::Bounds = webview::Bounds {
+    x: 300.0,
+    y: 40.0,
+    width: 900.0,
+    height: 700.0,
+};
+
+pub(super) fn register_chat(opened: &mut Opened) {
+    let register = protocol::PaneFrame::Register {
+        type_id: crate::panes::kinds::core_panes::chat_type()
+            .unwrap_or_else(|error| panic!("{error}")),
+        sdk: protocol::SDK_VERSION,
+    };
+    let text = protocol::encode(&register).unwrap_or_else(|error| panic!("{error}"));
+    let pane = opened.pane.clone();
+    let message = panehost::IpcMessage { pane, text };
+    opened.shell.update(&mut opened.window, |shell, _| {
+        shell.state.handle_ipc(message)
+    });
+}
+
+pub(super) fn open_started_shell(cx: &mut TestAppContext) -> Opened {
+    placed(open_shell(cx))
+}
+
+pub(super) fn placed(mut opened: Opened) -> Opened {
+    opened.shell.update(&mut opened.window, |shell, cx| {
+        shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
+        cx.notify();
+    });
+    opened.window.run_until_parked();
+    opened
+}
+
+pub(super) fn own_keyboard_by_page(opened: &mut Opened) {
+    opened.shell.update(&mut opened.window, |shell, cx| {
+        shell.state.apply(Vec::new());
+        shell.sync(cx);
+    });
+    opened.window.update(|window, _| window.activate_window());
+    opened.window.run_until_parked();
 }

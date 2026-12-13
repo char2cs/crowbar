@@ -12,15 +12,15 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let followed = self.focused_visit();
-        if followed == self.followed {
+        if followed == self.theme_memory.followed {
             return;
         }
-        let held = &self.followed.chosen;
+        let held = &self.theme_memory.followed.chosen;
         let picked = !held.is_empty() && *held != followed.chosen;
         let before = self.data.active_project();
         self.data
             .visit(followed.visit.as_deref().filter(|_| !picked));
-        self.followed = followed;
+        self.theme_memory.followed = followed;
         if self.data.active_project() == before {
             return;
         }
@@ -92,7 +92,7 @@ mod tests {
     use crate::panes::kinds::core_panes::chat_params;
     use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::shell_view::test_support::{OTHER, list_tabs, listed, switch_to};
-    use crate::shell::shell_view::tests::{Opened, SPACE};
+    use crate::shell::shell_view::test_support::{Opened, SPACE};
 
     struct Mixed {
         opened: Opened,

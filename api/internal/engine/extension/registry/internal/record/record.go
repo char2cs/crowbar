@@ -16,6 +16,7 @@ type Record struct {
 	Previous       *Release
 	Staged         *Release
 	StorageVersion int
+	InstallID      string
 }
 
 func New(
@@ -44,6 +45,15 @@ func Failed(
 
 func (r *Record) hasRelease() bool {
 	return r.Current.Version != ""
+}
+
+func (r *Record) Identify(
+	next func() string,
+) {
+	if r.InstallID != "" || !r.hasRelease() {
+		return
+	}
+	r.InstallID = next()
 }
 
 func (r *Record) Enable() error {

@@ -81,7 +81,7 @@ mod tests {
     use super::*;
     use crate::daemon::backend::BackendStatus;
     use crate::shell::dialogs::unsaved::closing::Closing;
-    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
 
     fn saves_asked(mock: &webview::MockPlatform) -> usize {
         let asks = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("pane.save"));

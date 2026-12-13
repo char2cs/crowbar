@@ -72,6 +72,20 @@ impl Fixture {
         synced(&mut self.host, &snapshot)
     }
 
+    pub(crate) fn sync_panel(
+        &mut self,
+        panel: Option<crate::pane_host::SidebarPanel>,
+    ) -> Vec<HostEvent> {
+        let visible = panel
+            .map(|panel| VisiblePane::sidebar(panel, bounds(), webview::Corners::default()))
+            .transpose()
+            .unwrap()
+            .into_iter()
+            .collect();
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible);
+        synced(&mut self.host, &snapshot)
+    }
+
     pub(crate) fn sync_under(
         &mut self,
         panes: &[PaneInstance],

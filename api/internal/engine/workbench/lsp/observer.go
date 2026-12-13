@@ -13,7 +13,7 @@ type Observer interface {
 		worktreePath string,
 		filePath string,
 	) error
-	Diagnostics(
+	DiagnosticsSnapshot(
 		cwd string,
 	) []domlsp.Diagnostic
 	Status(

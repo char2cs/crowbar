@@ -145,10 +145,10 @@ mod tests {
     use crate::daemon::backend::{BackendStatus, CrashPanel};
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{
-        composer, listed, register, view_of, visibility_of,
-    };
-    use crate::shell::shell_view::tests::{
         Opened, SPACE, open_shell, open_shell_unsettled, open_started_shell, pictured,
+    };
+    use crate::shell::shell_view::test_support::{
+        composer, listed, register, view_of, visibility_of,
     };
 
     fn shown(opened: &mut Opened) -> usize {

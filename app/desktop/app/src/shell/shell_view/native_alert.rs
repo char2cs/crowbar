@@ -57,7 +57,7 @@ mod tests {
     fn closing_with_unsaved_work_and_no_window_to_ask_over_stays_open_and_cancels(
         cx: &mut gpui::TestAppContext
     ) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         let pane = opened.pane.clone();
         let closes = opened.shell.update(&mut opened.window, |shell, cx| {
             shell.pane_area.placement = None;
@@ -76,7 +76,7 @@ mod tests {
     fn closing_with_unsaved_work_asks_the_desktop_s_dialog_whose_save_saves(
         cx: &mut gpui::TestAppContext
     ) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         let pane = opened.pane.clone();
         opened.mock.press_button(2);
         let area = webview::Bounds {

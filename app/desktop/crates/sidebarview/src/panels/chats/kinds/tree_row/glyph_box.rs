@@ -30,6 +30,10 @@ pub(super) fn glyph_box(
                 .children(header_mark(row, icon_editing, palette))
         },
         RowGlyph::Icon(name) => frame.size(px(GLYPH)).child(Icon::new(name).size(px(GLYPH))),
+        RowGlyph::Lead(name, tone) => {
+            let icon = Icon::new(name).size(px(GLYPH)).color(tone.color(palette));
+            frame.size(px(GLYPH)).child(icon)
+        },
     };
     Some(framed.into_any_element())
 }

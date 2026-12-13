@@ -7,12 +7,14 @@ mod picture;
 mod probe;
 mod reconcile;
 mod refusals;
+mod sidebar_panel;
 
 pub use browser::BrowseAction;
 pub use picture::{FrozenPage, PageNotice, Ticket};
 pub use reconcile::{
     Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
 };
+pub use sidebar_panel::SidebarPanel;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -39,6 +41,7 @@ pub struct PaneHost {
     pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
+    pub(crate) panels: BTreeMap<PaneId, layout::PaneInstance>,
     pub(crate) keybindings: Vec<KeyBinding>,
     pub(crate) theme: Option<ThemeTokens>,
     pub(crate) breakpoints: Option<Vec<protocol::Breakpoint>>,
@@ -89,6 +92,7 @@ impl PaneHost {
             dropped,
             transport,
             panes: BTreeMap::new(),
+            panels: BTreeMap::new(),
             keybindings: Vec::new(),
             theme: None,
             breakpoints: None,
@@ -159,8 +163,13 @@ impl PaneHost {
     ) -> SyncReport {
         let mut events = Vec::new();
         let mut failures = Failures::default();
+        failures.note(self.host_panels(&snapshot.visible));
         self.retire_removed(snapshot, &mut failures);
-        for id in snapshot.pane_ids() {
+        let tracked: Vec<PaneId> = snapshot
+            .pane_ids()
+            .chain(self.panels.keys().cloned())
+            .collect();
+        for id in tracked {
             self.track(snapshot, &id);
         }
         self.hide_unlisted(snapshot, &mut events, &mut failures);

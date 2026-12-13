@@ -3,7 +3,8 @@ use keymap::ShellCommand;
 
 use crate::daemon::startup::startup_action::StartupAction;
 use crate::daemon::startup::startup_command;
-use crate::shell::shell_view::{ShellView, layer};
+use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::layers::layer;
 
 impl ShellView {
     pub(crate) fn gated(
@@ -66,6 +67,7 @@ impl ShellView {
             .absolute()
             .inset_0()
             .children(layer(self.new_thread.as_ref().map(|(modal, _)| modal)))
+            .children(layer(self.pane_modal.as_ref().map(|(modal, _)| modal)))
             .children(layer(self.branch_import.as_ref()))
             .children(layer(self.remote_folders.as_ref()))
             .children(self.prompt_layer())
@@ -84,7 +86,9 @@ mod tests {
     use super::*;
     use crate::shell::inbox::request_queue::send;
     use crate::shell::inbox::shell_request::ShellRequest;
-    use crate::shell::shell_view::tests::{open_shell, open_shell_unsettled, open_started_shell};
+    use crate::shell::shell_view::test_support::{
+        open_shell, open_shell_unsettled, open_started_shell,
+    };
 
     fn diagnostics_and_a_tab_are_held(
         shell: &ShellView,

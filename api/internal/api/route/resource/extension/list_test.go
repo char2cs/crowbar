@@ -26,6 +26,12 @@ func TestListAnswers(t *testing.T) {
 			wantBody:   `"extensions":[{"id":"git","desired":"on","state":"crashed","reason":"trap"`,
 		},
 		{
+			name:       "rows carry the install id",
+			views:      []model.ExtensionView{{ID: "git", InstallID: "install-1"}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"installId":"install-1"`,
+		},
+		{
 			name:       "safe mode names the blamed ids beside the list",
 			views:      []model.ExtensionView{},
 			safeMode:   model.SafeModeView{Active: true, Blamed: []string{"git"}},

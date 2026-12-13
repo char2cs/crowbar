@@ -71,7 +71,6 @@ fn monitor(heard: Heard) -> Option<Box<dyn Any>> {
     }
 }
 
-// PLATFORM: linux no scroll monitor exists, so the IDE shell is not swiped there.
 #[cfg(not(target_os = "macos"))]
 fn window_view(_: ParentWindow) -> Option<usize> {
     None
@@ -89,7 +88,7 @@ mod tests {
     use webview::ParentWindow;
 
     use crate::shell::shell_view::ShellView;
-    use crate::shell::shell_view::tests::open_started_shell;
+    use crate::shell::shell_view::test_support::open_started_shell;
 
     fn watches(
         shell: &mut ShellView,

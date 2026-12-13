@@ -49,7 +49,7 @@ impl ShellView {
         if let Err(error) = self.data.commands().dispatch(select) {
             return tracing::warn!(%error, "the switch to the tab's space was refused");
         }
-        space.clone_into(&mut self.followed.chosen);
+        space.clone_into(&mut self.theme_memory.followed.chosen);
     }
 
     pub(crate) fn keep_showing(

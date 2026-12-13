@@ -62,7 +62,7 @@ mod tests {
 
     use crate::panes::kinds::core_panes::CHAT;
     use crate::shell::shell_view::test_support::panes_of;
-    use crate::shell::shell_view::tests::{Opened, open_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_shell};
 
     fn chats_after(
         opened: &mut Opened,

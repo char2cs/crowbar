@@ -8,8 +8,8 @@ mod space_list;
 use std::sync::Arc;
 
 use sidebar::{
-    ActiveSpace, CurrentChat, Focus, FolderIcons, MoveTarget, PaneFocus, ProjectId, ProjectTree,
-    RowActions, RowId, SpaceActions,
+    ActiveSpace, CurrentChat, ExtensionPanels, Focus, MoveTarget, PaneFocus, PanelContext,
+    PanelEntry, ProjectId, ProjectTree, RowActions, RowId, SpaceActions,
 };
 
 use crate::live::Hub;
@@ -88,16 +88,13 @@ impl SpaceActions for SidebarView {
     }
 }
 
-impl FolderIcons for SidebarView {
-    fn folder_icon(
-        &self,
-        project: &ProjectId,
-        owner: &str,
-    ) -> Option<sidebar::FolderIcon> {
-        self.hub.read(|state| {
-            reads::host_of(state, project.as_str())
-                .and_then(|slot| slot.extensions.folder_icon(owner))
-        })
+impl ExtensionPanels for SidebarView {
+    fn extension_panels(&self) -> Vec<PanelEntry> {
+        self.hub.read(reads::panels)
+    }
+
+    fn panel_context(&self) -> PanelContext {
+        self.hub.read(reads::panel_context)
     }
 }
 
@@ -188,19 +185,5 @@ mod tests {
             Some(("Add repository", "Add"))
         );
         assert_eq!(view.space_actions(&ProjectId::from("nowhere")), []);
-    }
-
-    #[tokio::test]
-    async fn the_owners_icon_action_and_sources_are_offered_once_it_is_connected_and_enabled() {
-        let (state, extensions) = declaring_git();
-        let view = viewing(state);
-        let project = view.active_project().unwrap();
-        assert_eq!(view.folder_icon(&project, "git"), None);
-        extensions.connect().await.unwrap();
-        let icon = view.folder_icon(&project, "git").unwrap();
-        assert_eq!(icon.action, "git.change-icon");
-        assert_eq!(icon.sources.len(), 1);
-        assert_eq!(view.folder_icon(&project, "other"), None);
-        assert_eq!(view.folder_icon(&ProjectId::from("nowhere"), "git"), None);
     }
 }

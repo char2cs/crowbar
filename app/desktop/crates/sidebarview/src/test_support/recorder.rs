@@ -1,11 +1,11 @@
 use std::cell::{Cell, RefCell};
 
 use sidebar::{
-    ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
-    FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase, FolderSource, Host,
-    HostChoice, HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project,
-    ProjectId, ProjectTree, Row, RowActions, RowId, RunningAgent, ScopeSync, SearchSource,
-    SearchSpace, SpaceActions, SpaceList,
+    ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, ExtensionPanels,
+    FileAccess, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase, FolderSource, Host,
+    HostChoice, HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice, PaneFocus, PanelContext,
+    PanelEntry, Project, ProjectId, ProjectTree, Row, RowActions, RowId, RunningAgent, ScopeSync,
+    SearchSource, SearchSpace, SpaceActions, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -283,6 +283,16 @@ impl sidebar::Requests for Recorder {
 
 impl CurrentChat for Recorder {}
 
+impl ExtensionPanels for Recorder {
+    fn extension_panels(&self) -> Vec<PanelEntry> {
+        self.data.extension_panels()
+    }
+
+    fn panel_context(&self) -> PanelContext {
+        self.data.panel_context()
+    }
+}
+
 impl PaneFocus for Recorder {
     fn focus(&self) -> Focus {
         self.data.focus()
@@ -317,16 +327,6 @@ impl RowActions for Recorder {
         path: &str,
     ) -> bool {
         self.data.can_remove_folder(path)
-    }
-}
-
-impl FolderIcons for Recorder {
-    fn folder_icon(
-        &self,
-        project: &ProjectId,
-        owner: &str,
-    ) -> Option<sidebar::FolderIcon> {
-        self.data.folder_icon(project, owner)
     }
 }
 

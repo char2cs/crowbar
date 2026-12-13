@@ -143,7 +143,7 @@ mod tests {
     use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::inbox::shell_request::ShellRequest;
     use crate::shell::shell_view::test_support::{OTHER, listed, panes_of, run, switch_to};
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_shell_over};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell_over};
     use crate::test_support::FakeDocuments;
 
     const A: &str = "src/a.ts";
@@ -329,8 +329,8 @@ mod tests {
         sidebar::Command::OpenReview { path: A.to_owned() }
     }
 
-    use Mode::{Changes, Chats, Files};
-    use ShellCommand::{SidebarChats, SidebarFiles, SidebarGit};
+    use Mode::{Chats, Files};
+    use ShellCommand::{SidebarChats, SidebarFiles};
 
     #[gpui::test]
     fn opening_and_pressing_a_pane_shows_the_section_it_belongs_to(cx: &mut TestAppContext) {
@@ -338,19 +338,17 @@ mod tests {
             (Step::OpenFile(A), Files),
             (Step::Pick(SidebarChats), Chats),
             (Step::Press(A), Chats),
-            (Step::Pick(SidebarGit), Changes),
             (Step::Press(CHAT), Chats),
             (Step::Press(A), Files),
             (Step::Pick(SidebarChats), Chats),
             (Step::OpenFile(B), Files),
             (Step::Run(ShellCommand::FocusPaneLeft), Files),
-            (Step::Sidebar(review_of_a), Changes),
+            (Step::Sidebar(review_of_a), Files),
             (Step::Press(CHAT), Chats),
             (Step::Run(ShellCommand::NewFile), Files),
-            (Step::Pick(SidebarGit), Changes),
-            (Step::Run(ShellCommand::NewTerminal), Changes),
-            (Step::Press(TERMINAL), Changes),
-            (Step::Run(ShellCommand::OpenReview), Changes),
+            (Step::Run(ShellCommand::NewTerminal), Files),
+            (Step::Press(TERMINAL), Files),
+            (Step::Run(ShellCommand::OpenReview), Files),
         ];
         let mut opened = open(cx);
         opened
@@ -374,12 +372,12 @@ mod tests {
     #[gpui::test]
     fn a_press_reported_by_a_web_page_counts_only_when_it_moves_focus(cx: &mut TestAppContext) {
         let steps = [
-            (Step::Run(ShellCommand::OpenReview), Changes),
-            (Step::Pick(SidebarChats), Chats),
-            (Step::PageSays(REVIEW, "shell.focus"), Chats),
+            (Step::Run(ShellCommand::OpenReview), Chats),
             (Step::Pick(SidebarFiles), Files),
+            (Step::PageSays(REVIEW, "shell.focus"), Files),
             (Step::PageSays(CHAT, "shell.focus"), Chats),
-            (Step::PageSays(REVIEW, "shell.focus"), Changes),
+            (Step::Pick(SidebarFiles), Files),
+            (Step::PageSays(REVIEW, "shell.focus"), Files),
         ];
         walk(&mut open(cx), &steps);
     }
@@ -392,12 +390,11 @@ mod tests {
             (Step::Pick(SidebarChats), Chats),
             (Step::Run(ShellCommand::CloseTab), Chats),
             (Step::Run(ShellCommand::CloseTab), Chats),
-            (Step::Pick(SidebarGit), Changes),
-            (Step::Switch(OTHER), Changes),
-            (Step::Switch(SPACE), Changes),
+            (Step::Pick(SidebarFiles), Files),
+            (Step::Switch(OTHER), Files),
+            (Step::Switch(SPACE), Files),
             (Step::OpenFile(A), Files),
-            (Step::Pick(SidebarGit), Changes),
-            (Step::Run(ShellCommand::ToggleEditor), Changes),
+            (Step::Run(ShellCommand::ToggleEditor), Files),
             (Step::Run(ShellCommand::ToggleEditor), Files),
         ];
         walk(&mut open(cx), &steps);

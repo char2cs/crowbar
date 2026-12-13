@@ -150,7 +150,7 @@ mod tests {
     use super::*;
     use crate::panes::kinds::core_panes::{chat_params, chat_type};
     use crate::shell::shell_view::test_support::{OTHER, list_tabs, listed, switch_to};
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_shell};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell};
     use layoutview::LayoutEvent;
 
     fn open_chats(

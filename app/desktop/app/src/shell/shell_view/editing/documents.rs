@@ -211,7 +211,7 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::pane_spec::PaneSpec;
-    use crate::shell::shell_view::tests::{Opened, PLACED, open_started_shell};
+    use crate::shell::shell_view::test_support::{Opened, PLACED, open_started_shell};
 
     const PATH: &str = "src/pricing.ts";
     const README: &str = "README.md";

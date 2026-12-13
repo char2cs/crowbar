@@ -13,10 +13,11 @@ func (e *Extension) Boot(
 	blamed []domain.ExtensionID,
 	err error,
 ) {
+	identified := e.registry.IdentifyAll(ctx)
 	recovered := e.recoverUpdates(ctx)
 	blamed, err = e.safemode.Boot(ctx)
 	if err == nil {
 		e.keepBlame(blamed)
 	}
-	return blamed, errors.Join(recovered, err)
+	return blamed, errors.Join(identified, recovered, err)
 }

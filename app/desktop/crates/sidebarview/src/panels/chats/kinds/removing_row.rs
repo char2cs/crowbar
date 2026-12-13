@@ -122,6 +122,9 @@ fn glyph(
         RowGlyph::Icon(name) => Icon::new(name)
             .color(palette.foreground())
             .into_any_element(),
+        RowGlyph::Lead(name, tone) => Icon::new(name)
+            .color(tone.color(palette))
+            .into_any_element(),
         RowGlyph::Mark => repo_mark_view(row.mark.as_ref()?, palette),
     };
     let frame = div().flex().flex_none().items_center().justify_center();

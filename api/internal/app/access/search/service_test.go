@@ -136,7 +136,7 @@ func newAccess(
 	names []string,
 	bases *[]string,
 ) access.Access {
-	return access.New(folders, constraints, recordingMatchers{bases: bases, names: names})
+	return access.New(folders, constraints, recordingMatchers{bases: bases, names: names}, workbench.New(nil, 1000))
 }
 
 func found(

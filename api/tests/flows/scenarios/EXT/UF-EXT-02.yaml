@@ -1,0 +1,14 @@
+id: UF-EXT-02
+surfaces: [api]
+variants: [ext-uninstall-reinstall]
+given:
+  - extension: sample
+when:
+  - get:
+      action: extension.list
+      expect: {/extensions/1/id: sample}
+    capture: {installId: /extensions/1/installId}
+then:
+  - get:
+      action: extension.list
+      expect: {/extensions/1/id: sample, /extensions/1/installId: {not: "${installId}"}}

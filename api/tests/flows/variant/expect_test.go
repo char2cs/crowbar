@@ -81,6 +81,8 @@ func TestExpectedValuesCompareAsJSON(t *testing.T) {
 		{name: "integer against float", body: `{"data":{"n":3}}`, expect: map[string]any{"n": 3}},
 		{name: "nested object", body: `{"data":{"o":{"a":[1,2]}}}`, expect: map[string]any{"o": map[string]any{"a": []any{1, 2}}}},
 		{name: "list order matters", body: `{"data":{"l":[1,2]}}`, expect: map[string]any{"l": []any{2, 1}}, wantErr: variant.ErrUnexpected},
+		{name: "not differing passes", body: `{"data":{"n":3}}`, expect: map[string]any{"n": map[string]any{"not": 4}}},
+		{name: "not equal fails", body: `{"data":{"n":3}}`, expect: map[string]any{"n": map[string]any{"not": 3}}, wantErr: variant.ErrUnexpected},
 		{name: "string against number", body: `{"data":{"n":3}}`, expect: map[string]any{"n": "3"}, wantErr: variant.ErrUnexpected},
 	}
 	for _, tc := range tests {

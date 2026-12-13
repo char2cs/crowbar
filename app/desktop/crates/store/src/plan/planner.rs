@@ -11,7 +11,7 @@ use crate::plan::{
     agent as plan_agent, create as plan_create,
     create::{draft as plan_draft, folder as plan_folder, landing, new_chat as plan_new_chat},
     edit as plan_edit, icon as plan_icon, merge as plan_merge, owner_action as plan_owner,
-    relocate as plan_move,
+    relocate as plan_move, row_action as plan_row,
 };
 use crate::reads::active_project;
 
@@ -135,12 +135,15 @@ fn edit(
         Command::CommitRemoval(row) => plan_edit::remove(state, row),
         Command::Retry(row) => plan_edit::retry(state, row.as_str()),
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
+        Command::SetRepoIcon { row, icon } => plan_icon::repo((state, files), (row.as_str(), icon)),
+        Command::UseGithubAvatar(row) => plan_icon::github(state, row.as_str()),
         Command::SetMergeStrategy(strategy) => plan_merge::set_strategy(state, *strategy),
         Command::Merge { after } => plan_merge::merge(state, *after),
         Command::StopAndMerge => plan_merge::stop_and_merge(state),
         Command::CommitChanges { message, paths } => plan_merge::commit(state, (message, paths)),
         Command::KillAgent(row) => plan_agent::kill(state, row),
-        Command::OwnerAction { .. } => plan_owner::run((state, files), command),
+        Command::OwnerAction { .. } => plan_owner::run(state, command),
+        Command::RunRowAction { .. } => plan_row::run(state, command),
         Command::CancelMove(row) => plan_edit::cancel_move(state, row.as_str()),
         Command::Dismiss(row) => plan_edit::dismiss(state, row.as_str()),
         Command::MoveTo { row, target } => plan_move::drop_row(

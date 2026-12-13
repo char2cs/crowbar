@@ -12,12 +12,12 @@ pub use explorer::{
     FileProperties, MenuScope, ShellAnswers,
 };
 pub use frame::{
-    DockSide, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation, ResizeDrag, ResizeKey,
-    Resizing, Visibility,
+    DockSide, ExtensionPanel, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation,
+    ResizeDrag, ResizeKey, Resizing, Visibility,
 };
 pub use shell::{
     ActiveSpace, Activity, AfterMerge, AvatarTint, ChangedFile, ChangedRow, Changes, ChangesSource,
-    ClipMode, Command, CurrentChat, Sink,
+    ClipMode, Command, CurrentChat, ExtensionPanels, PanelContext, PanelEntry, Sink,
 };
 pub use shell::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,

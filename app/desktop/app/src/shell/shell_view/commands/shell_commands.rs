@@ -3,6 +3,7 @@ use gpui::{App, Context, KeyDownEvent, Window};
 use keymap::ShellCommand;
 use layout::Command;
 use sidebar::{Mode, Sink as _, SpaceList as _};
+use sidebarview::Sidebar;
 
 use crate::shell::shell_view::ShellView;
 
@@ -29,6 +30,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.keystroke.key == "escape" && self.escape_pane_modal(cx) {
+            return cx.stop_propagation();
+        }
         let stroke = heard(&event.keystroke, cx);
         let Some(command) = self.keymap.resolve(&stroke) else {
             return self.on_unbound_key(&stroke, window, cx);
@@ -54,7 +58,9 @@ impl ShellView {
             },
             ShellCommand::SidebarChats => self.set_sidebar_mode(Mode::Chats, cx),
             ShellCommand::SidebarFiles => self.set_sidebar_mode(Mode::Files, cx),
-            ShellCommand::SidebarGit => self.set_sidebar_mode(Mode::Changes, cx),
+            ShellCommand::SidebarGit => {
+                self.sidebar.update(cx, Sidebar::choose_first_panel);
+            },
             ShellCommand::CloseTab => self.close_focused(cx),
             ShellCommand::ReopenClosedTab => self.reopen_closed_tab(cx),
             ShellCommand::NewTerminal => self.new_terminal(window, cx),
@@ -66,7 +72,7 @@ impl ShellView {
             ShellCommand::OpenLog => self.open_log(),
             ShellCommand::ExportDiagnostics => self.export_diagnostics(),
             ShellCommand::NewTab => self.new_tab(window, cx),
-            ShellCommand::DismissNewThread => self.dismiss_new_thread(window, cx),
+            ShellCommand::DismissNewThread => self.dismiss_modal(window, cx),
             ShellCommand::NewChat => self.new_chat(cx),
             ShellCommand::NewChatTerminal => self.new_terminal_chat(),
             ShellCommand::FocusPaneLeft => self.focus_towards(Direction::Left, cx),
@@ -171,7 +177,6 @@ fn physical_of(
     crate::adapters::key_places::of(stroke, modifiers_of(stroke.modifiers), cx)
 }
 
-// PLATFORM: macos names a shifted key by its own place already; no lookup is needed there.
 #[cfg(not(target_os = "linux"))]
 fn physical_of(
     _stroke: &gpui::Keystroke,
@@ -213,8 +218,8 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::core_panes::EDITOR;
+    use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
     use crate::shell::shell_view::test_support::{keys_of, panes_of, run, with_terminal};
-    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     const MODE_CASES: [(ShellCommand, bool); 3] = [
         (ShellCommand::SidebarChats, false),

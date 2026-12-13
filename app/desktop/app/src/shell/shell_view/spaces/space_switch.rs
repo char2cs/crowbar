@@ -34,7 +34,7 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_view::test_support::list_tabs;
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_shell};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell};
 
     fn shown(opened: &mut Opened) -> (Option<TabId>, bool) {
         opened.shell.read_with(&opened.window, |shell, cx| {

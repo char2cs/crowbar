@@ -46,6 +46,16 @@ impl Emitter<'_> {
         row
     }
 
+    pub(crate) fn off_owner_of(
+        &self,
+        folder: &str,
+    ) -> Option<String> {
+        let decor = self.decor?;
+        let owner = &self.store.folders.get(folder)?.owner;
+        let owned = !owner.is_empty() && owner != USER_OWNER;
+        (owned && decor.is_off(owner)).then(|| decor.owner_name(owner))
+    }
+
     fn dress(
         &self,
         row: &mut Row,
@@ -54,12 +64,15 @@ impl Emitter<'_> {
     ) {
         let mut targets = vec![Target::new(TargetKind::Folder, &folder.id)];
         targets.extend(thread.map(|id| Target::new(TargetKind::Thread, id)));
-        self.decorated(row, &targets);
         let owner = folder.owner.as_str();
         let owned = !owner.is_empty() && owner != USER_OWNER;
         let parent = self.store.folders.get(&folder.parent_id);
         let level = Level::under(folder, parent);
         row.owner = owned.then(|| owner.to_owned());
+        self.decorated(row, &targets);
+        row.owner_off = self.off_owner_of(&folder.id);
+        row.owned_root = owned && level == Level::Top;
+        row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());
         row.mark = folder_mark::of(folder, level, decor.icons);
         row.greyed = owned && !folder.style.view.is_empty() && decor.is_off(owner);
         if row.kind == RowKind::Folder {
