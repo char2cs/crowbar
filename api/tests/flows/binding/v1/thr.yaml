@@ -19,10 +19,12 @@ home.thread.switch-to-terminal: {method: POST, path: "/v1/spaces/{projectId}/thr
 home.thread.telemetry: {method: GET, path: "/v1/spaces/{projectId}/threads/{id}/telemetry"}
 home.thread.terminal-wait-answer: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/terminal-wait/answer"}
 thread.blob.get: {method: GET, path: "/v1/spaces/{projectId}/threads/{chatId}/blobs/{ref}"}
+thread.create: {method: POST, path: "/v1/spaces/{projectId}/threads"}
 thread.get: {method: GET, path: "/v1/spaces/{projectId}/threads/{id}"}
 thread.kill: {method: POST, path: "/v1/spaces/{projectId}/threads/{chatId}/kill"}
 thread.prompt: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/prompts"}
 thread.rename: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/rename"}
+thread.retry-provision: {method: POST, path: "/v1/spaces/{projectId}/threads/{chatId}/retry"}
 thread.row.get: {method: GET, path: "/v1/spaces/{projectId}/threads/{chatId}/rows/{seq}"}
 thread.row.list: {method: GET, path: "/v1/spaces/{projectId}/threads/{chatId}/rows"}
 thread.runner.hook: {method: POST, path: "/v1/spaces/{projectId}/runners/{segid}/hooks/{provider}/{event}"}
