@@ -1,6 +1,7 @@
 id: UF-TOL-01
 surfaces: [api]
 variants: [steady, engine-kill9-turn]
+tags: ["@real"]
 given:
   - space: main
   - provider: claude-tool

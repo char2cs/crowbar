@@ -1,6 +1,7 @@
 id: UF-THR-14
 surfaces: [api]
 variants: [steady]
+tags: ["@real"]
 given:
   - space: main
   - provider: claude-echo
