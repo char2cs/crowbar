@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
@@ -49,7 +49,7 @@ func status(observer lspaccess.Observer) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		filePath := c.Query(pathQuery)
 		if filePath == "" {
-			libs.WriteErr(c, http.StatusBadRequest, pathRequiredText)
+			response.WriteErr(c, http.StatusBadRequest, pathRequiredText)
 			return
 		}
 		serverStatus, err := observer.Status(c.Request.Context(), threadID(c), filePath)

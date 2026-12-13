@@ -17,14 +17,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/hookserver"
 )
 
-const hookPath = "/v0/projects/p1/repos/r1/chats/runners/seg-1/hooks/claude/tool_pre"
+const hookPath = "/v1/spaces/p1/runners/seg-1/hooks/claude/tool_pre"
 
 func gateStatus(
 	t *testing.T,
-	method, path string,
-) (status int, reached bool) {
+	method string,
+	path string,
+) (
+	status int,
+	reached bool,
+) {
 	t.Helper()
-	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	next := http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
 		reached = true
 		w.WriteHeader(http.StatusOK)
 	})
@@ -36,7 +43,7 @@ func gateStatus(
 func TestGate_AllowsOnlyTheRunnerHookRoute(t *testing.T) {
 	for _, path := range []string{
 		hookPath,
-		"/v0/projects/p1/home/chats/runners/seg-1/hooks/codex/session_start",
+		"/v1/spaces/p1/runners/seg-1/hooks/codex/session_start",
 	} {
 		status, reached := gateStatus(t, http.MethodPost, path)
 		assert.Equal(t, http.StatusOK, status, path)
@@ -48,14 +55,13 @@ func TestGate_RefusesEverythingElse(t *testing.T) {
 	cases := []struct{ method, path string }{
 		{http.MethodGet, hookPath},
 		{http.MethodDelete, hookPath},
-		{http.MethodPost, "/v0/projects/p1/repos/r1/chats"},
-		{http.MethodPost, "/v0/projects/p1/repos/r1/chats/c1/prompts"},
-		{http.MethodPost, "/v0/projects/p1/repos/r1/chats/runners/seg-1/mcp"},
-		{http.MethodGet, "/v0/projects"},
-		{http.MethodGet, "/v0/console/logs"},
+		{http.MethodPost, "/v1/spaces/p1/threads"},
+		{http.MethodPost, "/v1/runners/seg-1/mcp/git"},
+		{http.MethodGet, "/v1/spaces"},
+		{http.MethodPost, "/v0/projects/p1/home/chats/runners/seg-1/hooks/claude/tool_pre"},
 		{http.MethodPost, hookPath + "/extra"},
-		{http.MethodPost, "/v0/projects/p1/repos/r1/chats/runners//hooks/claude/tool_pre"},
-		{http.MethodPost, "/v0/projects/p1/repos/r1/chats/runners/seg-1/hooks/claude"},
+		{http.MethodPost, "/v1/spaces/p1/runners//hooks/claude/tool_pre"},
+		{http.MethodPost, "/v1/spaces/p1/runners/seg-1/hooks/claude"},
 		{http.MethodPost, "/anything"},
 	}
 	for _, tc := range cases {
@@ -76,7 +82,10 @@ func TestListen_BindsLoopbackOnly(t *testing.T) {
 }
 
 func TestServe_AnswersTheHookRouteAndNothingElse(t *testing.T) {
-	s, err := hookserver.Listen(t.Context(), http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	s, err := hookserver.Listen(t.Context(), http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
 		_, _ = io.WriteString(w, "routed")
 	}))
 	require.NoError(t, err)
@@ -88,14 +97,15 @@ func TestServe_AnswersTheHookRouteAndNothingElse(t *testing.T) {
 	_ = resp.Body.Close()
 	assert.Equal(t, "routed", string(body))
 
-	resp = do(t, http.MethodGet, s.URL()+"/v0/projects", nil)
+	resp = do(t, http.MethodGet, s.URL()+"/v1/spaces", nil)
 	_ = resp.Body.Close()
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func do(
 	t *testing.T,
-	method, url string,
+	method string,
+	url string,
 	body io.Reader,
 ) *http.Response {
 	t.Helper()

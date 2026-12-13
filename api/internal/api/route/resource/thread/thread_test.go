@@ -36,6 +36,8 @@ type fakeThreads struct {
 	moved     usecase.MoveRequest
 	cancelled [2]string
 	deleted   string
+	retried   string
+	retryErr  error
 	taken     []string
 	surface   string
 	err       error
@@ -68,6 +70,14 @@ func (f *fakeThreads) Create(
 	view = model.ThreadView{ID: req.ID, Space: req.Space, Surface: req.Surface}
 	f.created[req.ID] = view
 	return view, nil
+}
+
+func (f *fakeThreads) Retry(
+	_ context.Context,
+	id string,
+) error {
+	f.retried = id
+	return f.retryErr
 }
 
 func (f *fakeThreads) Get(
@@ -197,6 +207,7 @@ func newEngine(
 	engine := gin.New()
 	thread.Register(engine.Group("/v1"), usecase.Usecase{
 		Creation:  fake,
+		Retries:   fake,
 		Reads:     fake,
 		Edits:     fake,
 		Surface:   fake,
@@ -240,6 +251,7 @@ func TestRegisterMountsThreadRoutes(t *testing.T) {
 		{"cancel move", http.MethodPost, item + "/move/cancel", "", http.StatusOK},
 		{"switch to terminal", http.MethodPost, item + "/switch-to-terminal", "", http.StatusOK},
 		{"switch to native", http.MethodPost, item + "/switch-to-native", "", http.StatusNoContent},
+		{"retry", http.MethodPost, item + "/retry", "", http.StatusAccepted},
 		{"branch out is absent", http.MethodPost, item + "/branch-out", "", http.StatusNotFound},
 		{"workspaces is absent", http.MethodGet, "/workspaces", "", http.StatusNotFound},
 	}
@@ -266,6 +278,7 @@ func TestThreadOfAnotherSpaceIsNotFound(t *testing.T) {
 		{"permission level", http.MethodPut, "/" + threadID + "/permission-level", `{"level":"ask"}`},
 		{"placement", http.MethodPatch, "/" + threadID + "/placement", `{}`},
 		{"cancel move", http.MethodPost, "/" + threadID + "/move/cancel", ""},
+		{"retry", http.MethodPost, "/" + threadID + "/retry", ""},
 		{"switch to terminal", http.MethodPost, "/" + threadID + "/switch-to-terminal", ""},
 		{"switch to native", http.MethodPost, "/" + threadID + "/switch-to-native", ""},
 	}
@@ -275,6 +288,7 @@ func TestThreadOfAnotherSpaceIsNotFound(t *testing.T) {
 			require.Equal(t, http.StatusNotFound, rec.Code)
 			require.Empty(t, fake.deleted)
 			require.Empty(t, fake.surface)
+			require.Empty(t, fake.retried)
 		})
 	}
 }

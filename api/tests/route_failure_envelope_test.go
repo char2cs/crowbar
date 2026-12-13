@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -80,7 +80,7 @@ func TestRoute_AFailureCarriesItsCodeAndItsMessage(t *testing.T) {
 	}
 	for _, tc := range cases {
 		resp := h.raw(tc.method, tc.path, tc.body, tc.status)
-		var env libs.Envelope
+		var env response.Envelope
 		require.NoError(t, json.NewDecoder(resp.Body).Decode(&env), tc.name)
 		require.NoError(t, resp.Body.Close())
 		assert.Equal(t, tc.code, env.Code, tc.name)

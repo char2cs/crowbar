@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -377,4 +378,12 @@ func conclude(
 	require.NoError(t, err)
 	defer func() { require.NoError(t, report.Close()) }()
 	return flow.Conclude(report, platform, outcomes)
+}
+
+func TestTheShippedScenariosLoad(t *testing.T) {
+	scenarioFS, err := fs.Sub(os.DirFS("."), scenariosDir)
+	require.NoError(t, err)
+	found, err := registry.LoadScenarios(scenarioFS)
+	require.NoError(t, err)
+	require.NotEmpty(t, found)
 }

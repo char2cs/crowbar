@@ -91,6 +91,20 @@ func (f *fakeAgent) Create(
 	return f.thread, f.record("create %s %s", req.ID, req.Space)
 }
 
+func (f *fakeAgent) Submit(
+	_ context.Context,
+	req newthread.CreateRequest,
+) error {
+	return f.record("submit %s %s", req.ID, req.Space)
+}
+
+func (f *fakeAgent) Retry(
+	_ context.Context,
+	thread domain.ThreadID,
+) error {
+	return f.record("retry %s", thread)
+}
+
 func (f *fakeAgent) MoveThread(
 	_ context.Context,
 	req structure.MoveThreadRequest,
@@ -446,6 +460,8 @@ func newUsecase(
 ) thread.Usecase {
 	return thread.New(thread.Ports{
 		Creator:       fake,
+		Submitter:     fake,
+		Retrier:       fake,
 		Mover:         fake,
 		Deleter:       fake,
 		Registry:      fake,
@@ -471,6 +487,7 @@ func TestNewWiresEveryRole(t *testing.T) {
 	usecase := newUsecase(&fakeAgent{}, &fakeFiles{})
 
 	assert.NotNil(t, usecase.Creation)
+	assert.NotNil(t, usecase.Retries)
 	assert.NotNil(t, usecase.Reads)
 	assert.NotNil(t, usecase.Edits)
 	assert.NotNil(t, usecase.Surface)

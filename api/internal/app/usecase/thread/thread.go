@@ -4,7 +4,8 @@ func New(
 	ports Ports,
 ) Usecase {
 	return Usecase{
-		Creation:    &creationService{creator: ports.Creator},
+		Creation:    &creationService{creator: ports.Creator, submitter: ports.Submitter},
+		Retries:     &retryService{retrier: ports.Retrier},
 		Reads:       &readService{registry: ports.Registry, snapshots: ports.Snapshots},
 		Edits:       &editService{settings: ports.Settings},
 		Surface:     &surfaceService{surfaces: ports.SurfaceSetter},
