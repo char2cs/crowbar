@@ -7,6 +7,7 @@ mod failure_title;
 mod icon;
 mod merge;
 mod owner_action;
+mod owner_rename;
 pub(crate) mod planner;
 mod relocate;
 pub(crate) mod removal;
@@ -37,7 +38,6 @@ pub(crate) struct Plan {
     pub(crate) adding: Option<String>,
     pub(crate) removal: Option<RowId>,
     pub(crate) failure: Option<String>,
-    pub(crate) explained: Option<String>,
     pub(crate) alerting: Option<String>,
 }
 
@@ -59,7 +59,6 @@ impl Plan {
             adding: None,
             removal: None,
             failure: None,
-            explained: None,
             alerting: None,
         }
     }

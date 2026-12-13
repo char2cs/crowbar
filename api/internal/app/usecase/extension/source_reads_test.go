@@ -32,6 +32,7 @@ func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 	for _, want := range []string{
 		`"id":"bare"`, `"uiDigest":"d"`, `"ideTabs":[]`, `"views":[]`,
 		`"modals":[]`, `"commands":[]`, `"actions":[]`, `"slots":[]`,
+		`"folders":{"owner":false,"rename":"","icon":"","iconSources":[],"remove":""}`,
 	} {
 		assert.Contains(t, string(body), want)
 	}
@@ -49,6 +50,16 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 	assert.Equal(t, "fresh", rich.Actions[0].Opens.NewThread.Mode)
 	assert.Equal(t, "Dir", rich.Actions[0].Input.Title)
 	assert.True(t, rich.Actions[0].Confirm.Destructive)
+}
+
+func TestContributionsViewCarriesTheFoldersDeclaration(t *testing.T) {
+	t.Parallel()
+	view := newRig(&fakeLife{}).reads.Contributions()
+
+	body, err := json.Marshal(view.Extensions[1].Folders)
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"owner":true,"rename":"git.rename","icon":"git.change-icon","iconSources":[{"id":"forge","label":"GitHub","icon":"star"}],"remove":"git.remove"}`, string(body))
 }
 
 func one[T any](
@@ -74,6 +85,8 @@ func richEntry() (
 	set.Actions[0].Opens = &registry.Opens{NewThread: &registry.NewThreadOpen{Mode: "fresh"}}
 	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir"}
 	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
+	set.Folders.Owner, set.Folders.Rename, set.Folders.Icon, set.Folders.Remove = true, "git.rename", "git.change-icon", "git.remove"
+	set.Folders.IconSources = []registry.IconSource{{ID: "forge", Label: "GitHub", Icon: "star"}}
 	return entry
 }
 

@@ -147,6 +147,19 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    fn lead_badged_chat() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 2, "hi");
+        row.badges = vec![Badge {
+            icon: None,
+            text: Some("G".into()),
+            tone: Tone::Neutral,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        (row, MenuContext::default())
+    }
+
     fn placeholder() -> (Row, MenuContext) {
         let mut row = Row::new("b", RowKind::Branch, 1, "wip");
         row.workspace = Some(workspace(WorkspaceStatus::Placeholder));
@@ -290,6 +303,11 @@ mod tests {
             "a locked branch cannot be renamed but can be unlocked",
             locked_branch,
             &["New folder", "---", "Unlock"],
+        ),
+        (
+            "a row with a lead badge offers no rename",
+            lead_badged_chat,
+            &["New folder"],
         ),
         (
             "placeholders cannot be locked",

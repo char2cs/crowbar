@@ -1,5 +1,5 @@
-mod github;
 mod preview;
+mod sources;
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -10,7 +10,7 @@ use gpui::{
     App, AppContext as _, Context, Div, InteractiveElement as _, IntoElement, ParentElement,
     Render, Styled, Subscription, Window, div, px,
 };
-use sidebar::{Mark, SpaceIcon};
+use sidebar::{IconSource, Mark, SpaceIcon};
 use ui::{
     Button, ButtonSize, ButtonVariant, ChoiceKind, FileChoice, FileChooser, FileFilter, IconName,
     Surface, TextInput, TextInputEvent, TextInputStyle, Theme,
@@ -32,7 +32,7 @@ const ICON_IMAGE: FileChoice = FileChoice {
 };
 
 pub(crate) type Pick = Rc<dyn Fn(SpaceIcon, &mut App)>;
-pub(crate) type Act = Rc<dyn Fn(&mut App)>;
+pub(crate) type Choose = Rc<dyn Fn(&str, &mut App)>;
 pub(crate) type Busy = Rc<dyn Fn(&App) -> bool>;
 
 pub(crate) struct IconEditor {
@@ -42,7 +42,8 @@ pub(crate) struct IconEditor {
     pick: Pick,
     busy: Busy,
     fallback: Mark,
-    github: Option<Act>,
+    sources: Vec<IconSource>,
+    choose_source: Option<Choose>,
     _typed: Subscription,
 }
 
@@ -67,7 +68,8 @@ impl IconEditor {
             pick,
             busy,
             fallback: Mark::Fallback,
-            github: None,
+            sources: Vec::new(),
+            choose_source: None,
             _typed: typed,
         }
     }
@@ -172,7 +174,7 @@ impl IconEditor {
             .debug_selector(|| "icon-actions".into())
             .child(upload)
             .child(emoji)
-            .children(self.github_button(cx))
+            .children(self.source_buttons(cx))
     }
 
     fn typing_row(
