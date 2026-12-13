@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -88,4 +89,18 @@ func TestAnnounceReady_UnbindableSocket(
 	var out bytes.Buffer
 	require.Error(t, announceReady(t.Context(), &out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock"), newHookClock()))
 	assert.Empty(t, out.String())
+}
+
+func TestAnnounceReady_AfterKilledEngine(
+	t *testing.T,
+) {
+	t.Setenv("CROWBAR_HOME", t.TempDir())
+	socket := filepath.Join(t.TempDir(), "e.sock")
+	leftover, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket+".hooks")
+	require.NoError(t, err)
+	leftover.(*net.UnixListener).SetUnlinkOnClose(false)
+	require.NoError(t, leftover.Close())
+	var out bytes.Buffer
+	require.NoError(t, announceReady(t.Context(), &out, "unix://"+socket, newHookClock()))
+	assert.Equal(t, "crowbar: ready address=unix://"+socket+".hooks\n", out.String())
 }
