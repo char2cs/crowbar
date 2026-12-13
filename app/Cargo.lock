@@ -798,15 +798,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "branchimport"
-version = "0.1.0"
-dependencies = [
- "gpui-pre",
- "store",
- "ui",
-]
-
-[[package]]
 name = "browser"
 version = "0.1.0"
 dependencies = [
@@ -1524,7 +1515,6 @@ dependencies = [
  "async-channel",
  "atomicfile",
  "base64",
- "branchimport",
  "browser",
  "browseragent",
  "browserbar",
