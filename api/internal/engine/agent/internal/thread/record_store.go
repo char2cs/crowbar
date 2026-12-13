@@ -30,6 +30,7 @@ func NewRecordStore(
 	events asynxModels.Store,
 	snapshots asynxModels.SnapshotStore,
 	emitter port.Emitter,
+	parked Parked,
 ) (
 	records *RecordStore,
 	err error,
@@ -42,7 +43,8 @@ func NewRecordStore(
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
-		WithSyncProjection(allEvents, recordProjection{rows: held, emitter: emitter}.project)
+		WithSyncProjection(allEvents, recordProjection{rows: held, emitter: emitter}.project).
+		WithDeliveryErrorHandler(ParkedHandler(parked))
 	RetiredFields(builder)
 	ax, err := builder.Build()
 	if err != nil {

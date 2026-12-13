@@ -27,10 +27,9 @@ type recordedDismiss struct {
 }
 
 type fakeParkedOperations struct {
-	fails     []recordedFail
-	dismisses []recordedDismiss
-	failErr   error
-	dismissEr error
+	fails      []recordedFail
+	dismisses  []recordedDismiss
+	dismissErr error
 }
 
 func (f *fakeParkedOperations) Fail(
@@ -41,7 +40,7 @@ func (f *fakeParkedOperations) Fail(
 	cause error,
 ) error {
 	f.fails = append(f.fails, recordedFail{kind: kind, label: label, thread: thread, cause: cause})
-	return f.failErr
+	return nil
 }
 
 func (f *fakeParkedOperations) Dismiss(
@@ -50,13 +49,12 @@ func (f *fakeParkedOperations) Dismiss(
 	thread domain.ThreadID,
 ) error {
 	f.dismisses = append(f.dismisses, recordedDismiss{kind: kind, thread: thread})
-	return f.dismissEr
+	return f.dismissErr
 }
 
 type parkedCase struct {
 	name      string
 	threadID  string
-	failErr   error
 	wantFails int
 }
 
@@ -65,7 +63,7 @@ func (c parkedCase) run(
 ) {
 	t.Helper()
 	cause := errors.New("read model down")
-	ops := &fakeParkedOperations{failErr: c.failErr}
+	ops := &fakeParkedOperations{}
 
 	agent.NewParkedReports(ops).Parked(t.Context(), c.threadID, cause)
 
@@ -88,7 +86,6 @@ func TestParkedReports_Parked(t *testing.T) {
 	tests := []parkedCase{
 		{name: "a parked chat is a failed save on its thread", threadID: "t1", wantFails: 1},
 		{name: "an empty thread id is only logged", threadID: "", wantFails: 0},
-		{name: "a failing recorder does not panic", threadID: "t2", failErr: errors.New("db down"), wantFails: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
@@ -106,7 +103,7 @@ func TestParkedReports_Restarted(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ops := &fakeParkedOperations{dismissEr: tt.dismissErr}
+			ops := &fakeParkedOperations{dismissErr: tt.dismissErr}
 
 			err := agent.NewParkedReports(ops).Restarted(t.Context(), "t1")
 

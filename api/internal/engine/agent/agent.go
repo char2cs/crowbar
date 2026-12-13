@@ -31,7 +31,8 @@ func New(
 	agent *Agent,
 	err error,
 ) {
-	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter)
+	parked := NewParkedReports(ports.ParkedOperations)
+	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
@@ -49,7 +50,7 @@ func New(
 		runners:     newRunners(ports, stage),
 		providers:   newProviders(stage),
 		feed:        newFeed(stage),
-		recovery:    newRecover(stage),
+		recovery:    newRecover(stage, parked),
 		extension:   newExtensionThreads(ports, threads, runs),
 		chats:       newChatReader(stage),
 		retries:     newCreateRetries(threads),

@@ -12,10 +12,9 @@ import (
 )
 
 const (
-	saveKind     operation.Kind = "thread.save"
-	parkedWhat                  = "chat"
-	parkedLabel                 = "Save " + parkedWhat
-	parkedReason                = "Crowbar stopped saving this " + parkedWhat + "'s changes until it restarts"
+	saveKind     = operation.Kind("thread.save")
+	parkedLabel  = "Save chat"
+	parkedReason = "Crowbar stopped saving this chat's changes until it restarts"
 )
 
 type ParkedReports struct {
@@ -34,13 +33,13 @@ func (p *ParkedReports) Parked(
 	cause error,
 ) {
 	if threadID == "" {
-		slog.ErrorContext(ctx, "agent: delivery parked", "what", parkedWhat, "cause", cause)
+		slog.ErrorContext(ctx, "agent: delivery parked", "thread", threadID, "cause", cause)
 		return
 	}
 	reason := &problem.Error{Code: problem.Unavailable, Message: parkedReason, Err: cause}
 	err := p.operations.Fail(context.WithoutCancel(ctx), saveKind, parkedLabel, domain.ThreadID(threadID), reason)
 	if err != nil {
-		slog.ErrorContext(ctx, "agent: record a parked delivery", "thread", threadID, "cause", cause, "err", fmt.Errorf("parked: %w", err))
+		slog.ErrorContext(ctx, "agent: record a parked delivery", "thread", threadID, "cause", cause, "err", err)
 	}
 }
 
