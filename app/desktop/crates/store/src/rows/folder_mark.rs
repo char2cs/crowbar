@@ -5,7 +5,6 @@ use crate::live::IconCache;
 use crate::rows::level::Level;
 use crate::rows::owned_row::label_of;
 
-const IMAGE_PREFIX: &str = "image:";
 const FALLBACK_LETTER: char = 'R';
 
 pub(crate) fn of(
@@ -17,8 +16,8 @@ pub(crate) fn of(
     if icon.is_empty() {
         return (level == Level::Top).then(|| letter_of(folder));
     }
-    if icon.starts_with(IMAGE_PREFIX) {
-        return Some(image_of(folder, icons));
+    if let Some(url) = folder.image_url() {
+        return Some(image_of(folder, &url, icons));
     }
     if is_icon_name(icon) {
         return Some(Mark::Icon(icon.to_owned()));
@@ -39,10 +38,11 @@ fn letter_of(folder: &FolderRecord) -> Mark {
 
 fn image_of(
     folder: &FolderRecord,
+    url: &str,
     icons: &IconCache,
 ) -> Mark {
     icons
-        .file_for(&folder.id, &folder.style.icon)
+        .file_for(&folder.id, url)
         .map_or(Mark::Fallback, |path| Mark::Image(path.into()))
 }
 
