@@ -346,6 +346,7 @@ type world struct {
 	letters     *fakeDeadLetters
 	telemetry   *memoryTelemetry
 	operations  *fakeOperations
+	parked      *fakeParkedOperations
 	threadsAt   *fakeThreadFolders
 	owned       *fakeOwnedFolders
 }
@@ -379,6 +380,7 @@ func newWorld(
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
 		operations:  &fakeOperations{},
+		parked:      &fakeParkedOperations{},
 		threadsAt:   &fakeThreadFolders{},
 		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
@@ -403,6 +405,7 @@ func newWorld(
 		OwnedFolders:        w.owned,
 		ThreadOffset:        fakeOffset(offsetSeq),
 		Operations:          w.operations,
+		ParkedOperations:    w.parked,
 		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
 		FooterDeclarer:      fakeFooters{},

@@ -129,7 +129,7 @@ func (r *Repositories) openOperations(
 	if r.Lease, err = operation.NewLease(ctx, db, clock); err != nil {
 		return fmt.Errorf("app: operation lease: %w", err)
 	}
-	if r.AgentOps, err = operation.NewAgentOperations(ctx, db); err != nil {
+	if r.AgentOps, err = operation.NewAgentOperations(ctx, db, clock); err != nil {
 		return fmt.Errorf("app: agent operations: %w", err)
 	}
 	if r.ExtensionOps, err = operation.NewExtensionOperations(ctx, db, clock); err != nil {
