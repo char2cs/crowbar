@@ -937,7 +937,7 @@ case $sub in
   pick) one_app "${1:-}"; pick "$1" "${2:?pick <app> <path>}" ;;
   fault) fault_cmd "$RIG_DIR/faults" "$@" ;;
   api) python3 /opt/rig/bin/rigapi.py "$@" ;;
-  ledger) python3 /opt/rig/bin/rigapi.py ledger "${1:?ledger <chat-id>}" ;;
+  ledger) python3 /opt/rig/bin/rigapi.py ledger "${1:?ledger <thread-id>}" ;;
   agent) python3 /opt/rig/bin/rigops.py "$@" ;;
   provider)
     case ${1:-list} in

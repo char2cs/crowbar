@@ -11,7 +11,6 @@ HOME = os.environ["CROWBAR_HOME"]
 FIXTURES = os.path.expanduser("~/fixtures")
 SEED_SPACE = "Crowbar Seed"
 CHECKOUT = f"{HOME}/seed/checkout"
-SETTLED_KINDS = ("turn_ended", "turn_failed", "ask", "runner_exited", "prompt_settled")
 
 api = Api()
 threads = Threads(api)
@@ -51,6 +50,4 @@ def place(space_id, thread_id, folder_id):
 def play(thread_id, *scenarios, space_id):
     for s in scenarios:
         text = s if s.startswith(("#", "/")) or " " in s else f"#{s}"
-        rows = threads.send(thread_id, text, space_id, timeout=120)
-        if not any(r["kind"] in SETTLED_KINDS for r in rows):
-            raise RuntimeError(f"{s} on {thread_id} did not settle: {[r['kind'] for r in rows]}")
+        threads.send_and_settle(thread_id, text, space_id, timeout=120)

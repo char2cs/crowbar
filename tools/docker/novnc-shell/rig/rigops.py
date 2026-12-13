@@ -52,13 +52,16 @@ class Threads:
     def rows(self, thread_id, space_id=None):
         return ledger(self.api, thread_id, space_id or self.space_of(thread_id))
 
-    def send(self, thread_id, text, space_id=None, wait=True, timeout=60):
+    def send(self, thread_id, text, space_id=None):
         space_id = space_id or self.space_of(thread_id)
         before = len(self.rows(thread_id, space_id))
         self.api.post(f"/v1/spaces/{space_id}/threads/{thread_id}/prompts",
                       {"text": text, "clientRequestId": str(uuid.uuid4())})
-        if not wait:
-            return None
+        return before
+
+    def send_and_settle(self, thread_id, text, space_id=None, timeout=60):
+        space_id = space_id or self.space_of(thread_id)
+        before = self.send(thread_id, text, space_id)
         return self.settle(thread_id, before, space_id, timeout)
 
     def settle(self, thread_id, since, space_id, timeout=60):
@@ -82,7 +85,7 @@ class Threads:
         resolved = {r["body"]["askId"] for r in rows if r["kind"] == "ask_resolved"}
         return [r["body"] for r in rows if r["kind"] == "ask" and r["body"]["askId"] not in resolved]
 
-    def answer(self, thread_id, option_ids, ask_id=None, reason=None, content=None, space_id=None, wait=True):
+    def answer(self, thread_id, option_ids, ask_id=None, reason=None, content=None, space_id=None):
         space_id = space_id or self.space_of(thread_id)
         rows = self.rows(thread_id, space_id)
         if not ask_id:
@@ -96,9 +99,12 @@ class Threads:
         if content is not None:
             body["content"] = content
         self.api.post(f"/v1/spaces/{space_id}/threads/{thread_id}/choices/{ask_id}/answer", body)
-        if not wait:
-            return None
-        return self.settle(thread_id, len(rows), space_id)
+        return len(rows)
+
+    def answer_and_settle(self, thread_id, option_ids, ask_id=None, reason=None, content=None, space_id=None):
+        space_id = space_id or self.space_of(thread_id)
+        before = self.answer(thread_id, option_ids, ask_id, reason, content, space_id)
+        return self.settle(thread_id, before, space_id)
 
     def stop(self, thread_id, space_id=None):
         space_id = space_id or self.space_of(thread_id)
@@ -148,12 +154,12 @@ def main(argv):
         print(new_thread(threads, args))
     elif cmd in ("play", "say"):
         text = f"#{args[1]} {' '.join(args[2:])}".strip() if cmd == "play" else " ".join(args[1:])
-        summary(threads.send(args[0], text, timeout=int(os.environ.get("RIG_TIMEOUT", "60"))))
+        summary(threads.send_and_settle(args[0], text, timeout=int(os.environ.get("RIG_TIMEOUT", "60"))))
     elif cmd == "asks":
         for a in threads.pending(threads.rows(args[0])):
             print(a["askId"], a.get("kind"), a.get("title"), [o["id"] for o in a.get("options", [])])
     elif cmd == "answer":
-        summary(threads.answer(args[0], args[1].split(","), args[2] if len(args) > 2 else None))
+        summary(threads.answer_and_settle(args[0], args[1].split(","), args[2] if len(args) > 2 else None))
     elif cmd == "stop":
         threads.stop(args[0])
     else:

@@ -6,7 +6,6 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import files
 from seedlib import CHECKOUT, FIXTURES, HOME, SEED_SPACE, add_space, api, new_folder, new_thread, note, place, play, report, space_named, threads
-from rigapi import ApiError
 
 SCRIPTED = ("scripted", "scripted-lite")
 FILLER_ROWS = 24
@@ -41,15 +40,14 @@ def resolve_asks(thread, space):
         play(thread, scenario, space_id=space)
         pending = threads.pending(threads.rows(thread, space))
         if not pending:
-            note(f"  skipped    {scenario}: no ask opened")
-            continue
-        threads.answer(thread, answer_picks(pending[-1], option), reason=extra.get("reason"),
+            raise RuntimeError(f"{scenario} on {thread} opened no ask")
+        threads.answer_and_settle(thread, answer_picks(pending[-1], option), reason=extra.get("reason"),
                        content=extra.get("content"), space_id=space)
     play(thread, "#ask-unknown", space_id=space)
 
 
 def interrupt(thread, space):
-    threads.send(thread, "#working", space, wait=False)
+    threads.send(thread, "#working", space)
     api.until("a running turn", lambda: any(r["kind"] == "turn_started" for r in threads.rows(thread, space)[-3:]), 30)
     threads.stop(thread, space)
 
@@ -58,12 +56,9 @@ def markers(thread, space):
     play(thread, "#fail-auth", "#fail-limit", "#fail-overloaded", "#fail-other", "#fail-nokind", "#compact", space_id=space)
     api.patch(f"/v1/spaces/{space}/threads/{thread}/selection", {"model": "scripted-small", "effort": "low"})
     play(thread, "After a model and effort change.", space_id=space)
-    try:
-        api.post(f"/v1/spaces/{space}/threads/{thread}/switch", {"provider": "scripted-lite"})
-        play(thread, "After a provider switch.", space_id=space)
-        api.post(f"/v1/spaces/{space}/threads/{thread}/switch", {"provider": "scripted"})
-    except ApiError as err:
-        note(f"  skipped    provider switch: {err}")
+    api.post(f"/v1/spaces/{space}/threads/{thread}/switch", {"provider": "scripted-lite"})
+    play(thread, "After a provider switch.", space_id=space)
+    api.post(f"/v1/spaces/{space}/threads/{thread}/switch", {"provider": "scripted"})
     play(thread, "#lose-session", "After the session was lost.", "#exit", space_id=space)
     interrupt(thread, space)
 
