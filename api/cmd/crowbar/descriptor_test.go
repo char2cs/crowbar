@@ -14,7 +14,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-func runDescriptor(t *testing.T, args ...string) (string, error) {
+func runDescriptor(
+	t *testing.T,
+	args ...string,
+) (
+	string,
+	error,
+) {
 	t.Helper()
 	cmd := newDescriptorCmd()
 	var out bytes.Buffer
