@@ -28,7 +28,7 @@ func newFlows(
 	flows = &Flows{}
 	flows.Extension = newExtensionFlows(in)
 	flows.Structure = newStructure(in)
-	flows.Newthread = newNewthread(in)
+	flows.Newthread = newNewthread(in, flows.Extension.slots, &flows.running)
 	flows.Reconcile = newReconcile(in, flows.Structure.space, flows.Structure.folderRe)
 	return flows
 }

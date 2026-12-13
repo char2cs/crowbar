@@ -74,7 +74,7 @@ func threadPorts(
 	agents := in.Engines.Agents
 	threads, runs, files, feed := agents.Threads(), agents.Runs(), agents.Attachments(), agents.Feed()
 	return threadusecase.Ports{
-		Creator: flows.Newthread.create, Mover: flows.Structure.mover, Deleter: flows.Structure.deleter,
+		Creator: flows.Newthread.create, Submitter: flows.Newthread.provision, Retrier: flows.Newthread.reprovision, Mover: flows.Structure.mover, Deleter: flows.Structure.deleter,
 		Registry: threads, Settings: threads, SurfaceSetter: threads, MoveCanceller: threads,
 		Prompter: runs, Answerer: runs, Stopper: runs, Resumer: runs,
 		Storage: files, Chunker: files,

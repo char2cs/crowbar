@@ -13,6 +13,7 @@ const (
 
 	pathThreads        = "/spaces/:id/threads"
 	pathThread         = pathThreads + "/:threadId"
+	pathRetry          = pathThread + "/retry"
 	pathRename         = pathThread + "/rename"
 	pathSelection      = pathThread + "/selection"
 	pathPermission     = pathThread + "/permission-level"
@@ -33,6 +34,7 @@ func Register(
 	guarded.GET(pathThreads, list(threads.Reads))
 	guarded.GET(pathThread, get(threads.Reads))
 	guarded.DELETE(pathThread, remove(threads.Reads, threads.Structure))
+	guarded.POST(pathRetry, retry(threads.Reads, threads.Retries))
 	guarded.POST(pathRename, rename(threads.Reads, threads.Edits))
 	guarded.PATCH(pathSelection, selection(threads.Reads, threads.Edits))
 	guarded.PUT(pathPermission, permission(threads.Reads, threads.Edits))
