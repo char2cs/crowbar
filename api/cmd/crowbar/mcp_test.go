@@ -59,3 +59,48 @@ func TestMCP_RelaysToADaemonOnTCP(
 	}
 	require.JSONEq(t, `{"jsonrpc":"2.0","id":1,"result":{}}`, strings.TrimSpace(out.String()))
 }
+
+func TestMCP_RequiresRelayAndServer(
+	t *testing.T,
+) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"no relay", []string{"mcp", "--server", "crw_git"}, "--relay"},
+		{"no server", []string{"mcp", "--relay", "RELAY"}, "--server"},
+		{"removed segment flag", []string{"mcp", "--relay", "R", "--server", "s", "--segment", "x"}, "segment"},
+		{"removed scope flag", []string{"mcp", "--relay", "R", "--server", "s", "--project", "x"}, "project"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := newRootCmd()
+			root.SetIn(strings.NewReader(""))
+			root.SetOut(&bytes.Buffer{})
+			root.SetErr(&bytes.Buffer{})
+			root.SetArgs(tt.args)
+
+			err := root.Execute()
+
+			require.Error(t, err)
+			require.Contains(t, err.Error(), tt.want)
+		})
+	}
+}
+
+func TestReadRunnerToken_RereadsTheFileEachCall(
+	t *testing.T,
+) {
+	path := filepath.Join(t.TempDir(), "mcp.token")
+	require.NoError(t, os.WriteFile(path, []byte("ONE\n"), 0o600))
+	first, err := readRunnerToken(path)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, []byte("TWO\n"), 0o600))
+
+	second, err := readRunnerToken(path)
+
+	require.NoError(t, err)
+	require.Equal(t, "ONE", first)
+	require.Equal(t, "TWO", second)
+}

@@ -10,7 +10,7 @@ import (
 
 const (
 	keyID          = "id"
-	reasonReserved = "the id %s is reserved for the extension bundled in the Engine"
+	reasonReserved = "id is reserved for the extension bundled in the Engine: %s"
 	reasonNotGit   = "the bundled package must have id %s, not %s"
 )
 

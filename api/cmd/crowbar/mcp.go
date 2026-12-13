@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -40,6 +41,9 @@ func runMCPCmd(
 	cmd *cobra.Command,
 	flags *relayFlags,
 ) error {
+	if flags.relay == "" || flags.server == "" {
+		return errors.New("mcp: --relay and --server are required")
+	}
 	if err := applyHomeOverride(flags.home); err != nil {
 		return err
 	}

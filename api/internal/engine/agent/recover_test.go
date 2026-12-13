@@ -70,3 +70,16 @@ func TestRecoverRun_ARepeatAfterAFailureChangesNothing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, first, second)
 }
+
+func TestRecoverRun_ClearsTheParkedSaveReportOfEveryThread(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	assert.ElementsMatch(t, []recordedDismiss{
+		{kind: "thread.save", thread: "t1"},
+		{kind: "thread.save", thread: "t2"},
+	}, w.parked.dismisses)
+}

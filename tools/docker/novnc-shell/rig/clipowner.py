@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Owns the CLIPBOARD selection and fails every read of it, for `rig clip deny|hang`.
-
-    clipowner.py deny   every conversion is refused (SelectionNotify with property None), TARGETS too
-    clipowner.py hang   every request is left unanswered, so the reader waits for its own timeout
-
-Exits when another client takes the selection (`rig clip set`, a copy in either app)."""
 import sys
 
 from Xlib import X, display

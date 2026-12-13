@@ -12,6 +12,7 @@ func announceReady(
 	_ io.Writer,
 	_ string,
 	_ hookClock,
+	_ hookExit,
 ) error {
 	return nil
 }

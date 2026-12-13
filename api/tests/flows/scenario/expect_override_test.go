@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -75,7 +76,7 @@ func TestCallExpectFor(t *testing.T) {
 func TestScenarioForVariantResolvesStepsAndChecks(t *testing.T) {
 	parsed, err := scenario.Parse([]byte(overrideScenario))
 	require.NoError(t, err)
-	resolved := parsed.ForVariant("engine-kill9-prompt")
+	resolved := parsed.ForVariant("engine-kill9-prompt", engine.V1)
 	require.Equal(t, map[string]any{"status": 200}, resolved.When[0].Post.Expect)
 	require.Equal(t, map[string]any{"state": "idle"}, resolved.Then[0].Get.Expect)
 	require.Contains(t, parsed.When[0].Post.Expect, "variants")

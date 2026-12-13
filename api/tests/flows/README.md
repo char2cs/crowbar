@@ -23,3 +23,13 @@ A `post`, `get`, `get-until` or `then` `get` expectation may carry overrides und
 ```yaml
 expect: {status: 409, variants: {engine-kill9-tool-started: {status: 200}}}
 ```
+
+## Per-API-version overrides
+
+A step may carry `versions`, keyed by `v0` or `v1`. An override replaces the step's `expect` (on `post`, `get` or `get-until`), its `capture` or its `wait-for` for that API version only; the version is the one the run was started with. An unknown version, an empty override, or an `expect` or `wait-for` override on a step that has none is rejected at load. Overrides apply before `variants`.
+
+```yaml
+- post: {action: thread.create, expect: {status: 200}}
+  capture: {thread: /data/id}
+  versions: {v0: {expect: {status: 201}, capture: {thread: /id}}}
+```

@@ -21,6 +21,7 @@ type Agent struct {
 	chats       *ChatReader
 	retries     *CreateRetries
 	moves       *DueMoves
+	importer    *Importer
 	stop        context.CancelFunc
 }
 
@@ -31,7 +32,8 @@ func New(
 	agent *Agent,
 	err error,
 ) {
-	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter)
+	parked := NewParkedReports(ports.ParkedOperations)
+	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
@@ -49,11 +51,12 @@ func New(
 		runners:     newRunners(ports, stage),
 		providers:   newProviders(stage),
 		feed:        newFeed(stage),
-		recovery:    newRecover(stage),
+		recovery:    newRecover(stage, parked),
 		extension:   newExtensionThreads(ports, threads, runs),
 		chats:       newChatReader(stage),
 		retries:     newCreateRetries(threads),
 		moves:       newDueMoves(ports, stage),
+		importer:    newImporter(stage),
 		stop:        stop,
 	}, nil
 }
@@ -100,6 +103,10 @@ func (a *Agent) CreateRetries() *CreateRetries {
 
 func (a *Agent) DueMoves() *DueMoves {
 	return a.moves
+}
+
+func (a *Agent) Importer() *Importer {
+	return a.importer
 }
 
 func (a *Agent) Shutdown(

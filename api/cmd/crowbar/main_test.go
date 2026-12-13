@@ -119,3 +119,10 @@ func TestServe_AHaltedDaemonLogsWhyAndServesUntilStopped(t *testing.T) {
 	assert.Equal(t, "layout_newer", attrs["reason"].String())
 	assert.Contains(t, attrs["message"].String(), "this home is at layout 9")
 }
+
+func TestRootCarriesTheExtCommand(t *testing.T) {
+	found, _, err := newRootCmd().Find([]string{"ext", "install"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "install", found.Name())
+}

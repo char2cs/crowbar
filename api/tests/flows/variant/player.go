@@ -38,15 +38,16 @@ func (p Player) Execute(
 		return fmt.Errorf("execute %s %s: open: %w", job.Case.ID, job.Case.Name(), err)
 	}
 	defer func() { err = finish(ctx, session, err) }()
-	return play(ctx, session, job)
+	return play(ctx, session, job, p.version)
 }
 
 func play(
 	ctx context.Context,
 	session Session,
 	job Job,
+	version engine.APIVersion,
 ) error {
-	declared := job.Scenario.ForVariant(job.Case.Variant)
+	declared := job.Scenario.ForVariant(job.Case.Variant, version)
 	treatment := treatmentFor(session, job)
 	if err := treatment.Prepare(ctx); err != nil {
 		return fmt.Errorf("prepare %s: %w", job.Case.Variant, err)

@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -13,15 +14,20 @@ type Recover struct {
 	thread    *thread.Thread
 	reconcile *lifecycle.ReconcileBoot
 	prompt    *prompt.Prompt
+	records   *thread.RecordStore
+	parked    *ParkedReports
 }
 
 func newRecover(
 	stage *stages,
+	parked *ParkedReports,
 ) *Recover {
 	return &Recover{
 		thread:    stage.thread,
 		reconcile: stage.moves.reconcile,
 		prompt:    stage.prompt.prompt,
+		records:   stage.records,
+		parked:    parked,
 	}
 }
 
@@ -32,5 +38,20 @@ func (r *Recover) Run(
 		r.thread.Recover(ctx),
 		r.reconcile.Run(ctx),
 		r.prompt.SettleOnBoot(ctx),
+		r.clearParked(ctx),
 	)
+}
+
+func (r *Recover) clearParked(
+	ctx context.Context,
+) error {
+	records, err := r.records.List(ctx)
+	if err != nil {
+		return fmt.Errorf("agent: recover: list threads: %w", err)
+	}
+	var failures []error
+	for _, record := range records {
+		failures = append(failures, r.parked.Restarted(ctx, record.ID))
+	}
+	return errors.Join(failures...)
 }

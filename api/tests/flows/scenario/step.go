@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const pointerPrefix = "/"
@@ -40,16 +42,22 @@ type Step struct {
 	PaneEval     *PaneEval         `yaml:"pane.eval"`
 	PaneCheck    *PaneCheck        `yaml:"pane.check"`
 	ShellWait    *ShellWait        `yaml:"shell-wait"`
+
+	Versions map[engine.APIVersion]StepVersion `yaml:"versions"`
 }
 
 func (s Step) Validate(declared []Surface) error {
 	if err := s.validateModifiers(); err != nil {
 		return err
 	}
-	if s.Surface == "" {
-		return validateSingle("step", s.members(), declared)
+	allowed := declared
+	if s.Surface != "" {
+		allowed = []Surface{s.Surface}
 	}
-	return validateSingle("step", s.members(), []Surface{s.Surface})
+	if err := validateSingle("step", s.members(), allowed); err != nil {
+		return err
+	}
+	return s.validateVersions(declared)
 }
 
 func (s Step) members() []member {

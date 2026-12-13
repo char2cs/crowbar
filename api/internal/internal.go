@@ -48,6 +48,14 @@ func WithClock(
 	}
 }
 
+func WithCommitHook(
+	hook func(fact string),
+) Option {
+	return func(o *rootOpts) {
+		o.commitHook = hook
+	}
+}
+
 func New(
 	ctx context.Context,
 	host string,

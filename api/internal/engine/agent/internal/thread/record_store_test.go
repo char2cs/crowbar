@@ -102,7 +102,7 @@ func openAt(
 	snapshots, err := eventstore.NewSnapshotStore(path)
 	require.NoError(t, err)
 	box := &outbox{}
-	records, err := thread.NewRecordStore(t.Context(), db, events, snapshots, box)
+	records, err := thread.NewRecordStore(t.Context(), db, events, snapshots, box, ignoreParked)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
 	return harness{records: records, db: db, outbox: box, path: path}
@@ -292,4 +292,11 @@ func TestRecords_ReopeningKeepsTheRowsAndHealsAnEmptyReadModel(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, spaceID, got.SpaceID)
 	assert.Empty(t, second.outbox.names(), "healing re-announces nothing")
+}
+
+func ignoreParked(
+	context.Context,
+	string,
+	error,
+) {
 }

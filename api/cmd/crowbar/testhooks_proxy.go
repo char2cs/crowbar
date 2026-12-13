@@ -32,6 +32,7 @@ func interpose(
 	ctx context.Context,
 	address string,
 	clock hookClock,
+	exit hookExit,
 ) (
 	announced string,
 	err error,
@@ -52,7 +53,7 @@ func interpose(
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
 	}
-	server := &http.Server{Handler: new(faults).wrap(readsSegid(readsToken(advancesClock(forwardTo(socket), clock), resolved.Root()))), ReadHeaderTimeout: headerTimeout}
+	server := &http.Server{Handler: new(faults).wrap(readsSegid(readsToken(advancesClock(armsExit(forwardTo(socket), exit), clock), resolved.Root()))), ReadHeaderTimeout: headerTimeout}
 	go serveHooks(server, listener)
 	return unixScheme + front, nil
 }

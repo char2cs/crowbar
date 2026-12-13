@@ -13,7 +13,7 @@ import (
 
 func TestProjection_NeedsTheWritersSQLTransaction(t *testing.T) {
 	ctx := t.Context()
-	records, err := thread.NewRecordStore(ctx, openDB(t, t.TempDir()+"/agent.db"), store.New(), store.NewSnapshots(), &outbox{})
+	records, err := thread.NewRecordStore(ctx, openDB(t, t.TempDir()+"/agent.db"), store.New(), store.NewSnapshots(), &outbox{}, ignoreParked)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(ctx)) })
 
