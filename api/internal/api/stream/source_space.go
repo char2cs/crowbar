@@ -17,13 +17,15 @@ const (
 )
 
 type SourceSpace struct {
-	tree SourceSpaceTree
+	tree    SourceSpaceTree
+	threads SourceSpaceThreads
 }
 
 func NewSourceSpace(
 	tree SourceSpaceTree,
+	threads SourceSpaceThreads,
 ) *SourceSpace {
-	return &SourceSpace{tree: tree}
+	return &SourceSpace{tree: tree, threads: threads}
 }
 
 func (s *SourceSpace) Read(
@@ -45,7 +47,7 @@ func (s *SourceSpace) Read(
 		snap.Frames = append(snap.Frames, frame)
 	}
 	for _, view := range read.Tree.Threads {
-		frame, err := entityFrame(SpaceThreadKind, view.Thread, view)
+		frame, err := s.threadFrame(ctx, view)
 		if err != nil {
 			return ReadSnapshot{}, err
 		}
@@ -79,13 +81,14 @@ func (s *SourceSpace) FolderRemoved(
 }
 
 func (s *SourceSpace) ThreadPlaced(
+	ctx context.Context,
 	seq int64,
 	view model.TreeThreadView,
 ) (
 	delta ReadDelta,
 	err error,
 ) {
-	frame, err := entityFrame(SpaceThreadKind, view.Thread, view)
+	frame, err := s.threadFrame(ctx, view)
 	if err != nil {
 		return ReadDelta{}, err
 	}

@@ -23,7 +23,7 @@ func openHub(
 	})
 	presence := stream.NewPresence(holder, in.bus, sessions)
 	tree := in.app.Usecases.Folders.Reader
-	space := stream.NewSourceSpace(tree)
+	space := stream.NewSourceSpace(tree, agents.ExtensionThreads())
 	operations := stream.NewSourceOperations(in.app.Usecases.OperationReader, in.bus)
 	spaces := stream.NewSourceSpaces(in.repos.SpaceReader, in.bus)
 	threads := in.app.Usecases.Threads

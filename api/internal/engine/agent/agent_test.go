@@ -334,6 +334,7 @@ func (d *fakeDefaults) Delete(
 }
 
 type world struct {
+	db          *sql.DB
 	agent       *agent.Agent
 	placement   *fakePlacement
 	ledger      *fakeLedger
@@ -371,6 +372,7 @@ func newWorld(
 	require.NoError(t, err)
 	home := t.TempDir()
 	w = world{
+		db:          db,
 		home:        home,
 		blobs:       &fakeBlobs{},
 		preferences: &fakePreferences{},
@@ -511,4 +513,23 @@ func importsOf(
 	}
 	require.NoError(t, err)
 	return slices.Concat(pkg.Imports, pkg.TestImports, pkg.XTestImports)
+}
+
+func (w world) announced(
+	t *testing.T,
+	target string,
+) (
+	names []event.Name,
+) {
+	t.Helper()
+	rows, err := w.db.QueryContext(t.Context(), "SELECT name FROM fake_outbox WHERE target = ? ORDER BY rowid", target)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, rows.Close()) }()
+	for rows.Next() {
+		var name event.Name
+		require.NoError(t, rows.Scan(&name))
+		names = append(names, name)
+	}
+	require.NoError(t, rows.Err())
+	return names
 }
