@@ -22,7 +22,7 @@ func TestInventory_AProviderThatDiscoversAnswersFromTheLiveCatalogue(t *testing.
 	live.Refresh(context.Background(), codex, t.TempDir())
 	awaitModels(t, live, "codex", []string{"m1", "m2"})
 	live.Close()
-	inventory := discovery.NewInventory(live)
+	inventory := discovery.NewInventory(live, "", nil)
 
 	assert.Equal(t, []string{"m1", "m2"}, inventory.Models(codex))
 	assert.Equal(t, []string{"low", "high"}, inventory.Efforts(codex, "m1"))
@@ -33,7 +33,7 @@ func TestInventory_AProviderThatDiscoversAnswersFromTheLiveCatalogue(t *testing.
 func TestInventory_AProviderThatDoesNotDiscoverAnswersFromItsDescriptor(t *testing.T) {
 	claude := &descriptor.Descriptor{ID: "static", Model: &descriptor.ModelSpec{Available: []string{"sonnet", "opus"}}}
 	live := newDiscovery(newExecutor(t), nil, newMemoryStore())
-	inventory := discovery.NewInventory(live)
+	inventory := discovery.NewInventory(live, "", nil)
 
 	assert.Equal(t, []string{"sonnet", "opus"}, inventory.Models(claude))
 	assert.Equal(t, discovery.Efforts(claude, "sonnet"), inventory.Efforts(claude, "sonnet"))
@@ -43,7 +43,7 @@ func TestInventory_AProviderThatDoesNotDiscoverAnswersFromItsDescriptor(t *testi
 
 func TestInventory_WithoutALiveCatalogueEveryProviderAnswersFromItsDescriptor(t *testing.T) {
 	codex := loadDescriptor(t, "codex")
-	inventory := discovery.NewInventory(nil)
+	inventory := discovery.NewInventory(nil, "", nil)
 
 	assert.Equal(t, discovery.Models(codex), inventory.Models(codex))
 	assert.Empty(t, inventory.DefaultModel(codex))

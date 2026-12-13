@@ -24,6 +24,33 @@ func TestFeedSnapshot_ReturnsTheThreadWithItsLiveState(t *testing.T) {
 	require.Error(t, missing)
 }
 
+func TestFeedSnapshot_FollowsTheRecordAfterItIsEdited(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", "trusted"))
+
+	snap, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "trusted", snap.Record.PermissionLevel)
+	assert.True(t, snap.Record.PermissionLevelExplicit)
+}
+
+func TestFeedSnapshot_RefusesAThreadAfterItIsDeleted(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+
+	_, err = w.agent.Threads().Delete(t.Context(), "t1")
+	require.NoError(t, err)
+
+	_, err = w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.Error(t, err)
+}
+
 func TestFeedSubscribe_OpensAFrameStreamForAThread(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")

@@ -45,6 +45,7 @@ func (o *Offers) Providers(
 	}
 	offered = make([]domain.AgentProvider, 0, len(listed))
 	for _, d := range listed {
+		o.models.Refresh(ctx, d)
 		offered = append(offered, o.offer(d))
 	}
 	return offered, nil

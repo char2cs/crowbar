@@ -1,15 +1,35 @@
 package discovery
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 type Inventory struct {
-	live *Discovery
+	live     *Discovery
+	home     string
+	manifest []byte
 }
 
 func NewInventory(
 	live *Discovery,
+	home string,
+	manifest []byte,
 ) *Inventory {
-	return &Inventory{live: live}
+	return &Inventory{live: live, home: home, manifest: manifest}
+}
+
+func (i *Inventory) Refresh(
+	ctx context.Context,
+	d *descriptor.Descriptor,
+) {
+	if i.live == nil {
+		return
+	}
+	detached := context.WithoutCancel(ctx)
+	i.live.Refresh(detached, d, i.home)
+	i.live.RefreshManifest(detached, d, i.home, i.manifest)
 }
 
 func (i *Inventory) Models(

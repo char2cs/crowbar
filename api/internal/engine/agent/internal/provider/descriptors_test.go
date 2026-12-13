@@ -13,7 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
 
-const malformedDescriptor = "id: x\nruntime: {\n"
+const (
+	malformedDescriptor  = "id: x\nruntime: {\n"
+	incompleteDescriptor = "id: claude\nspawn: {cmd: \"true\", interactive_required: true}\n"
+)
 
 func renamedClaude(
 	t *testing.T,
@@ -65,6 +68,7 @@ func TestDescriptorsInstall_Rejects(t *testing.T) {
 		{name: "uppercase id", id: "Mine", wantCode: problem.Unprocessable},
 		{name: "leading digit", id: "1mine", wantCode: problem.Unprocessable},
 		{name: "malformed", id: "x", raw: malformedDescriptor, wantCode: problem.Unprocessable},
+		{name: "incomplete descriptor of a shipped id", id: "claude", raw: incompleteDescriptor, wantCode: problem.Unprocessable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

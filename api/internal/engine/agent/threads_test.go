@@ -11,8 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -165,6 +167,19 @@ func TestThreadsFailAndRetry_MoveAThreadThroughFailedAndBackToPending(t *testing
 	assert.Equal(t, "pending", retried.State)
 }
 
+func TestThreadsCreate_RefusesAProviderTheUserDisabled(t *testing.T) {
+	w := newWorld(t)
+	require.NoError(t, w.preferences.Save(t.Context(), domain.AgentProviderPreference{ProviderID: claude, Disabled: true}))
+
+	_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
+	})
+
+	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+	_, getErr := w.agent.Threads().Get(t.Context(), "t1")
+	require.Error(t, getErr)
+}
+
 func TestThreadsSetPermissionLevel(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -188,6 +203,19 @@ func TestThreadsSetPermissionLevel(t *testing.T) {
 			assert.Equal(t, !tc.wantErr, got.PermissionLevelExplicit)
 		})
 	}
+}
+
+func TestThreadsSetPermissionLevel_TheLatestChoiceWins(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", "guarded"))
+	require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", "trusted"))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "trusted", got.PermissionLevel)
+	assert.True(t, got.PermissionLevelExplicit)
 }
 
 func TestThreadsSetSurface_SwitchesBetweenChatAndTerminal(t *testing.T) {

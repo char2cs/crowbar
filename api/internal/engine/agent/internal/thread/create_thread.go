@@ -22,11 +22,27 @@ func (t *Thread) Create(
 	if err != nil || found {
 		return existing, err
 	}
+	if err := t.requireProvider(ctx, spec); err != nil {
+		return Record{}, err
+	}
 	cwd, err := t.pendingCwd(ctx, spec)
 	if err != nil {
 		return Record{}, err
 	}
 	return t.insert(ctx, spec, cwd, StatePending)
+}
+
+func (t *Thread) requireProvider(
+	ctx context.Context,
+	spec CreateSpec,
+) error {
+	if spec.ProviderID == "" {
+		return nil
+	}
+	if err := t.deps.Providers.RequireEnabled(ctx, spec.ProviderID); err != nil {
+		return fmt.Errorf("thread: create %s: %w", spec.ID, err)
+	}
+	return nil
 }
 
 func (t *Thread) existing(
