@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""The rig's local web fixture for the browser pane (`rig http start`): links, target=_blank, a
-form, a long page, a changing <title>, a redirect, a download, a slow endpoint, an image and a 404.
-
-    fixture-http.py [port]      serves on 127.0.0.1:<port> (default 8088)
-"""
 import html
 import os
 import sys

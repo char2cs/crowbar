@@ -1,5 +1,4 @@
 #!/bin/bash
-# Drives the Tauri app (develop) and the Rust shell (this branch) side by side. See README.md.
 set -euo pipefail
 export DISPLAY=${DISPLAY:-:1}
 RIG_W=${RIG_W:-1280} RIG_H=${RIG_H:-800} RIG_GAP=${RIG_GAP:-20}
@@ -12,7 +11,6 @@ REMOTE_PORT=${RIG_REMOTE_PORT:-4747}
 KEYRING_PASSWORD=rig
 KEYRINGS=$HOME/.local/share/keyrings
 TAURI_DB=$HOME/.local/share/software.rabbyte.crowbar/localstorage/tauri_localhost_0.localstorage
-# shellcheck source=points.conf
 source /opt/rig/points.conf
 [[ -f $RIG_DIR/points.conf ]] && source "$RIG_DIR/points.conf"
 
@@ -39,14 +37,12 @@ pid_of() {
 }
 running() { pid_of "$1" >/dev/null; }
 socket() { /opt/crowbar/crowbar-api.real paths | python3 -c 'import json,sys; print(json.load(sys.stdin)["socket"])'; }
-SHARED_SERVE="crowbar-api.real serve --host unix://$(socket)" # the shared daemon's command line
+SHARED_SERVE="crowbar-api.real serve --host unix://$(socket)"
 
-# `rig daemon mode own`: each app supervises its own daemon (the wrapper execs the real one) in its
-# own home, a copy of the shared one; the shared daemon is paused meanwhile.
 own_mode() { [[ -e $RIG_DIR/daemon.own ]]; }
 app_home() { if own_mode; then echo "$HOME/.crowbar-rig-$1"; else echo "$CROWBAR_HOME"; fi; }
 app_socket() { CROWBAR_HOME=$(app_home "$1") socket; }
-own_daemon_pid() { # the app's own daemon: the crowbar-api.real descendant of the app
+own_daemon_pid() {
   local pid todo
   todo=$(pid_of "$1") || return 1
   while [[ -n $todo ]]; do
@@ -58,20 +54,18 @@ own_daemon_pid() { # the app's own daemon: the crowbar-api.real descendant of th
   return 1
 }
 
-winid() { # the app's largest visible window carrying its _NET_WM_PID (both apps set it)
+winid() {
   local pid w g best="" area=0
-  # return, not die: wait_window polls this before the forked shell has exec'd the app
   pid=$(pid_of "$1") || { echo "rig: $1 is not running" >&2; return 1; }
   for w in $(xdotool search --onlyvisible --pid "$pid" 2>/dev/null); do
     g=$(xdotool getwindowgeometry "$w" 2>/dev/null | awk '/Geometry/ {print $2}')
-    [[ $g == *x* ]] || continue # the window went away since the search
+    [[ $g == *x* ]] || continue
     ((${g%x*} * ${g#*x} > area)) && area=$((${g%x*} * ${g#*x})) && best=$w
   done
   ((area > 0)) || return 1
   echo "$best"
 }
 
-# min_size <app>: the minimum the app declares in WM_NORMAL_HINTS, else $RIG_MIN (the Rust shell's).
 min_size() {
   local hint
   hint=$(xprop -id "$(winid "$1")" WM_NORMAL_HINTS | sed -n 's/.*minimum size: \([0-9]*\) by \([0-9]*\).*/\1x\2/p')
@@ -91,7 +85,7 @@ wait_window() {
   die "$1 opened no window in 60s; see $RIG_DIR/$1/app.log"
 }
 
-place() { # place <app> <w> <h>
+place() {
   local w
   w=$(winid "$1") || die "$1 has no window"
   xdotool windowmove "$w" "$(slot_x "$1")" 0 windowsize "$w" "$2" "$3"
@@ -101,7 +95,6 @@ place() { # place <app> <w> <h>
     [[ $g == "$2x$3" ]] && break
     sleep 0.1
   done
-  # The client rectangle (inside openbox's border), which `perf startup` samples before a window exists.
   local X Y WIDTH HEIGHT WINDOW SCREEN
   eval "$(xdotool getwindowgeometry --shell "$w")"
   echo "$X,$Y,$WIDTH,$HEIGHT" >"$RIG_DIR/$1/rect"
@@ -124,13 +117,11 @@ start_app() {
   echo "$app started (pid $(pid_of "$app"))"
 }
 
-# app_env: the env(1) arguments `rig a11y`, `rig ime` and `rig motion` leave in $RIG_DIR/app.env for
-# the next app start ("NAME=value" sets, "-u NAME" unsets).
-app_env() { # env(1) takes its -u options before any assignment
+app_env() {
   [[ -f $RIG_DIR/app.env ]] || return 0
   { grep '^-u ' "$RIG_DIR/app.env"; grep -v -e '^-u ' -e '^#' "$RIG_DIR/app.env"; } | tr '\n' ' '; true
 }
-env_set() { # env_set <NAME> [value]: no value unsets NAME for the apps
+env_set() {
   local tmp
   tmp=$(mktemp)
   grep -v -e "^$1=" -e "^-u $1\$" "$RIG_DIR/app.env" 2>/dev/null >"$tmp" || true
@@ -149,7 +140,6 @@ stop_app() {
   echo "$app stopped"
 }
 
-# bus_up: the session bus (file-chooser portal, ibus, AT-SPI), started once; the apps get its address.
 bus_up() {
   if [[ -f $RIG_DIR/bus.env ]] && kill -0 "$(sed -n 's/^PID=//p' "$RIG_DIR/bus.env")" 2>/dev/null; then return; fi
   local out
@@ -160,25 +150,21 @@ bus_up() {
   keyring_up
 }
 
-# keyring_up: gnome-keyring's Secret Service on the session bus, its login keyring created (first
-# start) or unlocked with the rig's fixed password: both apps keep host tokens there. Not after
-# `rig keyring off`, which stands for a desktop with no Secret Service.
 keyring_up() {
   [[ -e $RIG_DIR/keyring.off ]] && return
   printf %s "$KEYRING_PASSWORD" | DBUS_SESSION_BUS_ADDRESS=$(sed -n 's/^ADDR=//p' "$RIG_DIR/bus.env") \
     setsid gnome-keyring-daemon --daemonize --unlock --components=secrets >>"$RIG_DIR/keyring.log" 2>&1
 }
 keyring_down() {
-  pkill -x gnome-keyring-d || true # comm is cut to 15 characters
+  pkill -x gnome-keyring-d || true
   while pgrep -x gnome-keyring-d >/dev/null; do sleep 0.1; done
 }
-keyring_reset() { # every saved token gone: a new, empty login keyring
+keyring_reset() {
   keyring_down
   rm -rf "$KEYRINGS"
   keyring_up
 }
 
-# with_stopped <apps> -- <command...>: stop the running ones, run the command, restart them.
 with_stopped() {
   local apps=() was=() app
   while [[ $1 != -- ]]; do apps+=("$1"); shift; done
@@ -188,7 +174,6 @@ with_stopped() {
   for app in "${was[@]}"; do start_app "$app"; done
 }
 
-# WebKit discards a localStorage database it did not create itself, so let Tauri create it once.
 tauri_db_ready() {
   [[ -f $TAURI_DB ]] && return
   start_app tauri >/dev/null
@@ -198,7 +183,7 @@ tauri_db_ready() {
   [[ -f $TAURI_DB ]] || die "Tauri did not create its localStorage at $TAURI_DB"
 }
 
-set_setting() { # set_setting <key> <value> <apps...>
+set_setting() {
   local key=$1 value=$2 app
   shift 2
   for app; do
@@ -210,7 +195,7 @@ set_setting() { # set_setting <key> <value> <apps...>
   done
 }
 
-shot() { # shot <app> <file>
+shot() {
   local w
   w=$(winid "$1") || die "$1 has no window"
   xdotool windowraise "$w"
@@ -221,28 +206,25 @@ shot() { # shot <app> <file>
 activate() {
   local w
   w=$(winid "$1") || die "$1 has no window"
-  # Leave an active window alone: activating it again moves X focus off an embedded page and ends an input method composition.
   if [[ $(xdotool getactivewindow 2>/dev/null) != "$w" ]]; then
     xdotool windowactivate --sync "$w" 2>/dev/null || xdotool windowfocus --sync "$w"
   fi
   echo "$w"
 }
 
-point() { # point <app> <name>  -> "x,y" from points.conf
+point() {
   local var="${1}_$2"
   [[ -n ${!var:-} ]] || die "no point '$2' for $1: set ${var}=x,y in $RIG_DIR/points.conf"
   echo "${!var}"
 }
 
-click_point() { # click_point <app> <name>: click a points.conf point in the app's window
+click_point() {
   local w xy
   w=$(activate "$1")
   xy=$(point "$1" "$2")
   xdotool mousemove --window "$w" "${xy%,*}" "${xy#*,}" click 1
 }
 
-# init: the state every comparison starts from — same theme and sidebar side in both apps, both
-# seeded chats open as tabs with "Perf fixture" active (both apps restore their tabs on restart).
 initial_settings() {
   set_setting themeMode "${RIG_THEME:-dark}" tauri rust
   set_setting sidebarPosition left tauri rust
@@ -251,8 +233,6 @@ init() {
   local app
   with_stopped tauri rust -- initial_settings
   for app in tauri rust; do running "$app" || start_app "$app"; done
-  # points.conf names the baseline's sidebar rows (noproviders and extras share them); the other
-  # profiles start on what each app restores.
   if [[ $(profile) == baseline || $(profile) == noproviders || $(profile) == extras ]]; then
     for app in tauri rust; do
       click_point "$app" perf_chat; sleep 3
@@ -265,7 +245,6 @@ init() {
 
 profile() { cat "$RIG_DIR/profile" 2>/dev/null || echo "${RIG_PROFILE:-baseline}"; }
 
-# extract_profile <name>: that profile's daemon home, scripted-agent state and ~/fixtures, as built.
 extract_profile() {
   [[ -f $PROFILES/$1.tar ]] || die "no profile '$1' (have: $(cd "$PROFILES" && ls *.tar | sed 's/\.tar$//' | xargs))"
   chmod -R u+rwX "$CROWBAR_HOME" "$HOME/fixtures" 2>/dev/null || true
@@ -275,8 +254,6 @@ extract_profile() {
   echo "$1" >"$RIG_DIR/profile"
 }
 
-# seed_profile <name>: both apps stopped, the daemon paused, the profile restored, both apps'
-# own storage wiped, then `init`. `rig reset` is this with the current profile.
 seed_profile() {
   stop_app tauri
   stop_app rust
@@ -295,17 +272,15 @@ seed_profile() {
   init
 }
 reset_state() { seed_profile "$(profile)"; }
-feature_worktree() { # the baseline's feature/pricing-rounding checkout
+feature_worktree() {
   git -C "$CROWBAR_HOME/seed/checkout" worktree list --porcelain |
     awk '/^worktree /{w=$2} /^branch refs\/heads\/feature\/pricing-rounding$/{print w}'
 }
-case_cmd() { # case_cmd <name> on|off|status [args]
+case_cmd() {
   local name=${1:-} verb=${2:-status} tauri_idb=$HOME/.local/share/software.rabbyte.crowbar/databases/indexeddb
   local rust_layout=$CROWBAR_HOME/shell/layout.json
   case $name:$verb in
     restore-fails:on)
-      # Tauri's pane layout lives in IndexedDB: an unreadable store makes its hydrate reject. The Rust
-      # shell's lives in layout.json: a truncated file fails to parse.
       stop_app tauri; stop_app rust
       [[ -d $tauri_idb ]] && chmod 000 "$tauri_idb"
       [[ -f $rust_layout.rig ]] || cp "$rust_layout" "$rust_layout.rig"
@@ -324,7 +299,6 @@ case_cmd() { # case_cmd <name> on|off|status [args]
       if [[ -f $rust_layout.rig ]]; then echo "restore-fails on"; else echo "restore-fails off"; fi
       ;;
     missing-file:on)
-      # A tab restored on a file that is gone: moved aside while the apps are down, so both restore it.
       local wt file=${3:-README.md}
       wt=$(feature_worktree)
       [[ -e $wt/$file ]] || die "case missing-file: no $file in $wt"
@@ -349,10 +323,7 @@ case_cmd() { # case_cmd <name> on|off|status [args]
   esac
 }
 
-# The paired-host daemons (`rig remote`, `rig remote2`): each its own home and an inner TLS
-# listener, fronted on the public port by rig-proxy.py with the daemon's own TLS key (so remote
-# faults can be injected); no supervisor loop, so a stop is a host that is down until started.
-remote_select() { # remote_select 1|2: R_HOME, R_PORT (public), R_INNER (the daemon's), R_FAULTS, R_NAME
+remote_select() {
   local n=$1
   R_N=$n
   R_HOME=$HOME/.crowbar-remote$([[ $n == 1 ]] || echo "$n")
@@ -363,7 +334,7 @@ remote_select() { # remote_select 1|2: R_HOME, R_PORT (public), R_INNER (the dae
   R_ROOT=$HOME/remote-host$([[ $n == 1 ]] || echo "$n")/remote-app$([[ $n == 1 ]] || echo "-$n")
 }
 remote() { CROWBAR_HOME=$R_HOME "$@"; }
-remote_addresses() { # every address the remote host answers on
+remote_addresses() {
   local a=(127.0.0.1:$R_PORT localhost:$R_PORT) ip
   for ip in $(hostname -I 2>/dev/null); do a+=("$ip:$R_PORT"); done
   echo "${a[*]}"
@@ -390,30 +361,30 @@ remote_stop() {
   while remote_pid >/dev/null || remote_proxy_pid >/dev/null; do sleep 0.2; done
 }
 remote_wipe() { remote_stop; rm -rf "$R_HOME" "$(dirname "$R_ROOT")" "$R_FAULTS"; }
-remote_cmd() { # remote_cmd <1|2> <subcommand...>
+remote_cmd() {
   remote_select "$1"
   shift
   case ${1:-status} in
     start) remote_start; echo "remote host $R_N up: $(remote_addresses)" ;;
     stop) remote_stop; echo "remote host $R_N down" ;;
     restart) remote_stop; remote_start; echo "remote host $R_N up" ;;
-    code) # a one-time pairing code and the fingerprint to enter in the app
+    code)
       remote_pid >/dev/null || remote_start
       remote /opt/crowbar/crowbar-api.real pair
       echo "Address         $(remote_addresses)"
       ;;
-    clients) remote python3 /opt/rig/bin/rigapi.py GET /v0/clients ;;
-    revoke) # every paired client: the app's next call gets 401
+    clients) remote python3 /opt/rig/bin/rigapi.py GET /v1/clients ;;
+    revoke)
       remote python3 - <<'PY'
 import sys; sys.path.insert(0, "/opt/rig/bin")
 import rigapi
 api = rigapi.Api()
-for c in api.get("/v0/clients") or []:
-    api.delete(f"/v0/clients/{c['id']}")
+for c in api.get("/v1/clients") or []:
+    api.delete(f"/v1/clients/{c['id']}")
     print("revoked", c["id"])
 PY
       ;;
-    rekey) # a new TLS key and certificate: the pinned fingerprint no longer matches
+    rekey)
       remote_stop; rm -rf "$R_HOME/tls"; remote_start
       echo "remote host $R_N re-keyed: $(remote /opt/crowbar/crowbar-api.real pair | sed -n 's/^Fingerprint *//p')"
       ;;
@@ -423,8 +394,8 @@ PY
 import sys; sys.path.insert(0, "/opt/rig/bin")
 import rigapi
 api = rigapi.Api()
-cur = api.get("/v0/settings/chat/providers")
-api.put("/v0/settings/chat/providers", {"providers": [
+cur = api.get("/v1/providers")
+api.put("/v1/providers", {"providers": [
     {"id": p["id"], "disabled": sys.argv[1] == "off", "mcpDisabled": not p["mcpEnabled"]} for p in cur]})
 print("remote providers", sys.argv[1])
 PY
@@ -451,7 +422,6 @@ daemon_start() {
   rm -f "$RIG_DIR/daemon.paused" "$RIG_DIR/daemon.crashloop"
   echo "daemon starting"
 }
-# own_on / own_off: switch between the shared daemon behind the proxy and app-supervised daemons.
 own_on() {
   local app
   stop_app tauri >/dev/null; stop_app rust >/dev/null
@@ -459,7 +429,7 @@ own_on() {
   for app in tauri rust; do
     chmod -R u+rwX "$HOME/.crowbar-rig-$app" 2>/dev/null || true
     rm -rf "$HOME/.crowbar-rig-$app" "$RIG_DIR/$app/daemon.crashloop"
-    cp -a "$CROWBAR_HOME" "$HOME/.crowbar-rig-$app" 2>/dev/null || true # mode-000 fixtures are skipped
+    cp -a "$CROWBAR_HOME" "$HOME/.crowbar-rig-$app" 2>/dev/null || true
   done
   touch "$RIG_DIR/daemon.own"
   for app in tauri rust; do start_app "$app"; done
@@ -476,7 +446,6 @@ own_off() {
   daemon_start >/dev/null
   "$0" _wait-daemon
 }
-# own_daemon <verb> [app]: status|kill|wedge|unwedge|crashloop on|off on each app's own daemon.
 own_daemon() {
   local verb=$1 arg=${2:-} app pid
   [[ $verb == crashloop ]] && arg=${3:-all}
@@ -498,14 +467,10 @@ own_daemon() {
   done
 }
 
-# daemon_path: the shared daemon's PATH; `rig daemon nogit` drops the one directory holding git
-# (the image keeps git only there, so the daemon's fallback to /usr/bin finds none either).
 daemon_path() {
   if [[ -e $RIG_DIR/daemon.nogit ]]; then tr : '\n' <<<"$PATH" | grep -vx /opt/rig/git-bin | paste -sd:; else echo "$PATH"; fi
 }
 
-# chooser <app>: the open file-chooser window, the GTK dialog the app opens itself — the largest
-# visible window of the app's process other than its own window.
 chooser() {
   local pid main w g best="" area=0
   pid=$(pid_of "$1") || return 1
@@ -513,15 +478,12 @@ chooser() {
   for w in $(xdotool search --onlyvisible --pid "$pid" 2>/dev/null); do
     [[ $w == "$main" ]] && continue
     g=$(xdotool getwindowgeometry "$w" 2>/dev/null | awk '/Geometry/ {print $2}')
-    [[ $g == *x* ]] || continue # the window went away since the search
+    [[ $g == *x* ]] || continue
     ((${g%x*} * ${g#*x} > area)) && area=$((${g%x*} * ${g#*x})) && best=$w
   done
   ((area > 0)) && echo "$best"
 }
 
-# pick <app> <path>: types the path into the open chooser's location bar and confirms it. The
-# chooser opens on "Recent", where Enter on a typed path does nothing: alt+Home leaves it first. A
-# folder chooser may only enter the folder on the first Enter; the second one selects it.
 pick() {
   local w="" i
   for i in $(seq 100); do w=$(chooser "$1") && break; sleep 0.1; done
@@ -543,10 +505,8 @@ pick() {
   echo "$1: picked $2"
 }
 
-# fault rules for rig-proxy.py: one JSON object per line in a faults file (the apps' proxies read
-# $RIG_DIR/faults, a remote host's its own), reloaded on SIGUSR1.
 fault_signal() { pkill -USR1 -f /opt/rig/bin/rig-proxy.py || true; }
-fault_cmd() { # fault_cmd <faults file> list|clear|<method> <path-regex> <action> [ms]
+fault_cmd() {
   local file=$1
   shift
   case ${1:-list} in
@@ -555,7 +515,7 @@ fault_cmd() { # fault_cmd <faults file> list|clear|<method> <path-regex> <action
     *) fault_add "$file" "$1" "${2:?fault <method> <path-regex> <status|drop|delay ms|refuse>}" "${3:-}" "${4:-}"; cat "$file" ;;
   esac
 }
-fault_add() { # fault_add <file> <method> <path-regex> <status|drop|delay|refuse> [ms]
+fault_add() {
   local file=$1 method=${2^^} action=$4 value=null
   shift
   case $3 in
@@ -573,7 +533,6 @@ print(json.dumps({"method": "*" if m in ("*", "ANY") else m, "path": path, "acti
   fault_signal
 }
 
-# perf_one <metric> <app> [extra rigx args]: the other app is stopped while one is measured.
 perf_one() {
   local metric=$1 app=$2 other
   shift 2
@@ -610,7 +569,6 @@ perf_one() {
       start_app "$app" >/dev/null
       activate "$app" >/dev/null
       python3 "$RIGX" memory "$app" --pid "$(pid_of "$app")" --focus "$(point "$app" switch_a)" "$@"
-      # Both apps persist the tabs it opened and a terminal swallows mod+w: put the seeded state back.
       [[ ${RIG_NO_RESET:-0} == 1 ]] || reset_state >/dev/null
       ;;
     *) die "unknown metric '$metric'" ;;
@@ -669,7 +627,6 @@ case $sub in
     one_app "${1:-}"
     w=$(activate "$1")
     shift
-    # XTest to the focused window: WebKit ignores synthetic (XSendEvent) key events.
     xdotool key --clearmodifiers "$@"
     ;;
   type)
@@ -734,7 +691,7 @@ case $sub in
       start) daemon_start; "$0" _wait-daemon && echo "daemon up" ;;
       restart) rm -f "$RIG_DIR/daemon.paused"; pkill -f "$SHARED_SERVE" || true; echo "daemon restarting" ;;
       kill) pkill -KILL -f "$SHARED_SERVE" || true; echo "daemon killed (the loop respawns it)" ;;
-      wedge) # alive with its socket open, answering nothing (SIGSTOP)
+      wedge)
         pkill -STOP -f "$SHARED_SERVE"; echo "daemon wedged (\`rig daemon unwedge\` resumes it)" ;;
       unwedge) pkill -CONT -f "$SHARED_SERVE"; echo "daemon resumed" ;;
       nogit)
@@ -768,9 +725,6 @@ case $sub in
     esac
     ;;
   drag)
-    # drag <app> <x1> <y1> <x2> <y2> [steps] [button] [hold-ms] [--mods M] [--frames N] [--every ms]:
-    # press, move in steps, hold, release, all from one X client (rigx.py), which also captures the
-    # frames: one mid-path, N-1 held at the end (every ms apart), one after the drop.
     one_app "${1:-}"
     app=$1 w=$(activate "$1")
     shift
@@ -782,8 +736,6 @@ case $sub in
       --hold "${pos[6]:-150}" --out "$SHOTS/drag" "${flags[@]}"
     ;;
   dragfile)
-    # dragfile <app> <x> <y> <file>...: an OS file drag (XDND) from a GTK drag source window below
-    # the app onto the app's point (x, y), as from a file manager.
     one_app "${1:-}"
     app=$1 x=${2:?dragfile <app> <x> <y> <file>...} y=${3:?dragfile <app> <x> <y> <file>...}
     shift 3
@@ -806,14 +758,13 @@ case $sub in
     pkill -f "/opt/rig/bin/dragsource.py" || true
     ;;
   clip)
-    # The CLIPBOARD selection, served by xclip until something else owns it.
     case ${1:-get} in
       set) printf '%s' "${2:?clip set <text>}" | xclip -selection clipboard -i ;;
       file)
         mime=${3:-$(python3 -c 'import mimetypes, sys; print(mimetypes.guess_type(sys.argv[1])[0] or "text/plain")' "${2:?clip file <path> [mime]}")}
         xclip -selection clipboard -t "$mime" -i "$2"
         ;;
-      copy-file) # a file "copied" in a file manager: GNOME's target and a uri-list
+      copy-file)
         f=$(realpath "${2:?clip copy-file <path>}")
         printf 'copy\nfile://%s' "$f" | xclip -selection clipboard -t x-special/gnome-copied-files -i
         ;;
@@ -823,7 +774,7 @@ case $sub in
       get) xclip -selection clipboard -o ${2:+-t "$2"} ;;
       targets) xclip -selection clipboard -o -t TARGETS ;;
       clear) printf '' | xclip -selection clipboard -i ;;
-      deny | hang) # an owner that refuses every read (deny) or never answers one (hang)
+      deny | hang)
         pkill -f "clipowner.py" || true
         setsid python3 /opt/rig/bin/clipowner.py "$1" >>"$RIG_DIR/clipowner.log" 2>&1 </dev/null &
         for _ in $(seq 50); do grep -q "owned, $1" "$RIG_DIR/clipowner.log" 2>/dev/null && break; sleep 0.1; done
@@ -849,8 +800,6 @@ case $sub in
     esac
     ;;
   motion)
-    # GTK's animation switch: WebKitGTK maps it to prefers-reduced-motion (Tauri, and the panes'
-    # webview in the Rust shell). GPUI reads no OS motion setting on Linux. Apps restart to pick it up.
     case ${1:-} in
       reduced) v=false ;;
       full) v=true ;;
@@ -863,13 +812,9 @@ case $sub in
     echo "gtk-enable-animations=$v"
     ;;
   ime)
-    # An input method on the session bus: fcitx5 (default) or ibus, each with pinyin. Webviews (Tauri,
-    # the Rust shell's panes) reach it through its GTK 3 module; GPUI's X11 backend speaks only XIM,
-    # which both servers also serve (fcitx5 on-the-spot, so GPUI gets the preedit inline). Webviews
-    # are not offered GTK's xim module: Tauri's webview renders blank with it.
     server=$(cat "$RIG_DIR/ime.server" 2>/dev/null || echo fcitx)
     ime_up() { pgrep -x fcitx5 >/dev/null || pgrep -r R,S,D -x ibus-daemon >/dev/null; }
-    ime_engine() { # ime_engine [name]: set it, then print the current one
+    ime_engine() {
       if [[ $server == fcitx ]]; then
         [[ -z ${1:-} ]] || env $(app_env) fcitx5-remote -s "$1"
         env $(app_env) fcitx5-remote -n 2>/dev/null
@@ -891,7 +836,6 @@ case $sub in
         else
           (setsid env $(app_env) ibus-daemon --xim --daemonize --replace >>"$RIG_DIR/ibus.log" 2>&1 </dev/null)
         fi
-        # The engine loads lazily: setting it can fail until the server is up.
         for _ in $(seq 60); do [[ $(ime_engine "$engine") == "$engine" ]] && break; sleep 0.25; done
         env_set GTK_IM_MODULE "$server"; env_set XMODIFIERS "@im=$server"; env_set QT_IM_MODULE "$server"
         read -ra targets <<<"$(apps_of all)"; with_stopped "${targets[@]}" -- true
@@ -918,7 +862,6 @@ case $sub in
     esac
     ;;
   keys)
-    # X keyboard layouts: a Compose key (Right Alt) and a layout with dead keys (us intl).
     case ${1:-} in
       compose) setxkbmap -layout us -option '' -option compose:ralt; echo "us, Compose on Right Alt" ;;
       deadkeys) setxkbmap -layout us -variant intl -option '' -option compose:ralt; echo "us intl (dead keys), Compose on Right Alt" ;;
@@ -928,7 +871,6 @@ case $sub in
     esac
     ;;
   a11y)
-    # AT-SPI: a session bus and the registry, and the apps restarted with their bridge on.
     case ${1:-status} in
       on)
         bus_up
@@ -955,7 +897,6 @@ case $sub in
     esac
     ;;
   keyring)
-    # The Secret Service the apps keep host tokens in (gnome-keyring, started with the session bus).
     case ${1:-status} in
       status)
         if [[ -e $RIG_DIR/keyring.off ]]; then echo "keyring off: no Secret Service"; exit 0; fi
@@ -971,10 +912,9 @@ case $sub in
       *) die "keyring status|on|off|reset" ;;
     esac
     ;;
-  remote) remote_cmd 1 "$@" ;;   # a second daemon on this container as a paired remote host (TLS, paired clients only)
-  remote2) remote_cmd 2 "$@" ;;  # another one, on the next port pair: two paired hosts
+  remote) remote_cmd 1 "$@" ;;
+  remote2) remote_cmd 2 "$@" ;;
   forge)
-    # The forge CLI stand-ins (forge/forge as glab and gh): signed in or out, and what they report.
     case ${2:-all} in
       all) clis="glab gh" ;;
       glab | gh) clis=$2 ;;
@@ -1001,15 +941,15 @@ case $sub in
   agent) python3 /opt/rig/bin/rigops.py "$@" ;;
   provider)
     case ${1:-list} in
-      list) python3 /opt/rig/bin/rigapi.py GET /v0/settings/chat/providers |
+      list) python3 /opt/rig/bin/rigapi.py GET /v1/providers |
         python3 -c 'import json,sys; [print("%-14s enabled=%-5s connected=%s" % (p["id"], p["enabled"], p["connected"])) for p in json.load(sys.stdin)]' ;;
       enable | disable)
         python3 - "$1" "${2:?provider enable|disable <id>}" <<'PY'
 import json, subprocess, sys
 verb, target = sys.argv[1], sys.argv[2]
-cur = json.loads(subprocess.run(["python3", "/opt/rig/bin/rigapi.py", "GET", "/v0/settings/chat/providers"], capture_output=True, text=True, check=True).stdout)
+cur = json.loads(subprocess.run(["python3", "/opt/rig/bin/rigapi.py", "GET", "/v1/providers"], capture_output=True, text=True, check=True).stdout)
 prefs = [{"id": p["id"], "disabled": (verb == "disable") if p["id"] == target else not p["enabled"], "mcpDisabled": not p["mcpEnabled"]} for p in cur]
-subprocess.run(["python3", "/opt/rig/bin/rigapi.py", "PUT", "/v0/settings/chat/providers", json.dumps({"providers": prefs})], check=True, capture_output=True)
+subprocess.run(["python3", "/opt/rig/bin/rigapi.py", "PUT", "/v1/providers", json.dumps({"providers": prefs})], check=True, capture_output=True)
 print(f"{target} {verb}d")
 PY
         ;;
@@ -1021,7 +961,6 @@ PY
     while true; do
       while [[ -e $RIG_DIR/daemon.paused ]]; do sleep 0.5; done
       if [[ -e $RIG_DIR/daemon.crashloop ]]; then
-        # `rig daemon crashloop`: up for about 2 s, then SIGKILL, over and over.
         PATH=$(daemon_path) /opt/crowbar/crowbar-api.real serve --host "unix://$sock" >>"$RIG_DIR/daemon.log" 2>&1 &
         sleep 2
         kill -KILL $! 2>/dev/null || true
@@ -1032,7 +971,7 @@ PY
       sleep 1
     done
     ;;
-  _session) # at boot: a fresh session bus for the apps (the file-chooser portal is D-Bus activated)
+  _session)
     rm -f "$RIG_DIR/bus.env"
     bus_up
     ;;
