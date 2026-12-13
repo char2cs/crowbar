@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const expectVariantsKey = "variants"
@@ -93,6 +95,9 @@ func (s Scenario) validateOverrides() error {
 	var calls []*Call
 	for _, step := range s.When {
 		calls = append(calls, step.calls()...)
+		for version := range step.Versions {
+			calls = append(calls, step.forVersion(version).calls()...)
+		}
 	}
 	for _, check := range s.Then {
 		if check.Get != nil {
@@ -109,10 +114,11 @@ func (s Scenario) validateOverrides() error {
 
 func (s Scenario) ForVariant(
 	variant Variant,
+	version engine.APIVersion,
 ) Scenario {
 	s.When = slices.Clone(s.When)
 	for index := range s.When {
-		s.When[index] = s.When[index].forVariant(variant)
+		s.When[index] = s.When[index].forVersion(version).forVariant(variant)
 	}
 	s.Then = slices.Clone(s.Then)
 	for index := range s.Then {

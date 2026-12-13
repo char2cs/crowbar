@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
@@ -46,4 +47,20 @@ func idsOf(loaded registry.Scenarios) (ids []scenario.ID) {
 		ids = append(ids, id)
 	}
 	return ids
+}
+
+func TestLoadScenariosKeepsVersionOverrides(t *testing.T) {
+	source := `id: UF-THR-03
+surfaces: [api]
+variants: [steady]
+when:
+  - post: {action: thread.create, expect: {status: 200}}
+    versions: {v0: {expect: {status: 201}}}
+then:
+  - stream: turn.finished
+`
+	loaded, err := registry.LoadScenarios(fstest.MapFS{"THR/UF-THR-03.yaml": &fstest.MapFile{Data: []byte(source)}})
+	require.NoError(t, err)
+	resolved := loaded["UF-THR-03"].ForVariant(scenario.VariantSteady, engine.V0)
+	require.Equal(t, 201, resolved.When[0].Post.Expect["status"])
 }

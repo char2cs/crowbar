@@ -13,6 +13,7 @@ const (
 	keyGiven       = "given"
 	keyWhen        = "when"
 	keyCapture     = "capture"
+	keyVersions    = "versions"
 	keyThen        = "then"
 	keyStore       = "store"
 	keyDatabase    = "db"
