@@ -24,7 +24,7 @@ func newRootCmd() (
 		Use:   "crowbar",
 		Short: "Crowbar — self-improving agentic development platform",
 	}
-	root.AddCommand(newServeCmd(), newVersionCmd(), newHandoffCmd(), newMCPCmd(), newDescriptorCmd(), newPathsCmd(), newMigrateCmd(), newPairCmd())
+	root.AddCommand(newServeCmd(), newVersionCmd(), newHandoffCmd(), newMCPCmd(), newDescriptorCmd(), newPathsCmd(), newMigrateCmd(), newPairCmd(), newExtCmd())
 	return root
 }
 
@@ -124,6 +124,6 @@ func embeddedStaticFS() (
 
 func main() {
 	if err := newRootCmd().Execute(); err != nil {
-		os.Exit(1)
+		os.Exit(exitCodeOf(err))
 	}
 }
