@@ -13,7 +13,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/engine/agents/descriptorcheck"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 var errDescriptorBlocked = errors.New("descriptor check failed")
@@ -48,7 +49,7 @@ func newDescriptorValidateCmd() *cobra.Command {
 func newDescriptorTestCmd() *cobra.Command {
 	var (
 		asJSON, isLive bool
-		opts           descriptorcheck.LiveOptions
+		opts           descriptor.LiveOptions
 	)
 	cmd := &cobra.Command{
 		Use:   "test <provider-id|file.yaml>",
@@ -59,12 +60,16 @@ func newDescriptorTestCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			registry, err := newRegistry()
+			if err != nil {
+				return err
+			}
 			if !isLive {
-				return printReports(c.OutOrStdout(), []descriptorcheck.Report{descriptorcheck.Validate(raw)}, asJSON)
+				return printReports(c.OutOrStdout(), []descriptor.Report{registry.Report(raw)}, asJSON)
 			}
 			ctx, cancel := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer cancel()
-			rep := descriptorcheck.Conform(ctx, raw, opts)
+			rep := registry.Conform(ctx, agent.NewRuntimeFactory(), raw, opts)
 			return printLive(c.OutOrStdout(), rep, asJSON)
 		},
 	}
@@ -77,21 +82,21 @@ func newDescriptorTestCmd() *cobra.Command {
 
 func descriptorBytes(target string) ([]byte, error) {
 	if strings.HasSuffix(target, ".yaml") || strings.ContainsRune(target, os.PathSeparator) {
-		raw, err := os.ReadFile(target) //nolint:gosec // a path the user named on the command line
+		raw, err := os.ReadFile(target)
 		if err != nil {
 			return nil, fmt.Errorf("descriptor: %w", err)
 		}
 		return raw, nil
 	}
-	root, err := crowbarHome()
+	registry, err := newRegistry()
 	if err != nil {
 		return nil, err
 	}
-	reports, err := descriptorcheck.Sources(root)
+	sources, err := registry.Sources()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("descriptor: %w", err)
 	}
-	for _, src := range reports {
+	for _, src := range sources {
 		if src.ID == target {
 			return src.Raw, nil
 		}
@@ -99,36 +104,36 @@ func descriptorBytes(target string) ([]byte, error) {
 	return nil, fmt.Errorf("descriptor: no provider %q", target)
 }
 
-func crowbarHome() (string, error) {
+func newRegistry() (*descriptor.Registry, error) {
 	h, err := home.Resolve()
 	if err != nil {
-		return "", fmt.Errorf("descriptor: %w", err)
+		return nil, fmt.Errorf("descriptor: %w", err)
 	}
-	return h.Root(), nil
+	return descriptor.New(h.Root()), nil
 }
 
-func validateTargets(files []string) ([]descriptorcheck.Report, error) {
-	if len(files) == 0 {
-		root, err := crowbarHome()
-		if err != nil {
-			return nil, err
-		}
-		return descriptorcheck.ValidateAll(root)
+func validateTargets(files []string) ([]descriptor.Report, error) {
+	registry, err := newRegistry()
+	if err != nil {
+		return nil, err
 	}
-	out := make([]descriptorcheck.Report, 0, len(files))
+	if len(files) == 0 {
+		return registry.ValidateAll()
+	}
+	out := make([]descriptor.Report, 0, len(files))
 	for _, f := range files {
 		raw, err := descriptorBytes(f)
 		if err != nil {
 			return nil, err
 		}
-		rep := descriptorcheck.Validate(raw)
+		rep := registry.Report(raw)
 		rep.Source = f
 		out = append(out, rep)
 	}
 	return out, nil
 }
 
-func printReports(w io.Writer, reports []descriptorcheck.Report, asJSON bool) error {
+func printReports(w io.Writer, reports []descriptor.Report, asJSON bool) error {
 	ok := true
 	for _, r := range reports {
 		ok = ok && r.OK()
@@ -172,7 +177,7 @@ func (s *stickyWriter) printf(format string, a ...any) {
 	}
 }
 
-func (s *stickyWriter) report(r descriptorcheck.Report) {
+func (s *stickyWriter) report(r descriptor.Report) {
 	status := "ok"
 	if !r.OK() {
 		status = "BLOCKED"
@@ -190,7 +195,7 @@ func (s *stickyWriter) report(r descriptorcheck.Report) {
 	}
 }
 
-func printLive(w io.Writer, rep descriptorcheck.LiveReport, asJSON bool) error {
+func printLive(w io.Writer, rep descriptor.LiveReport, asJSON bool) error {
 	if err := emit(w, rep, asJSON, func() error {
 		out := &stickyWriter{w: w}
 		out.report(rep.Report)

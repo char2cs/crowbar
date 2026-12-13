@@ -36,6 +36,7 @@ func TestDescriptorValidate_TheShippedDescriptorsPass(t *testing.T) {
 }
 
 func TestDescriptorValidate_ABrokenFileFailsWithItsFindings(t *testing.T) {
+	t.Setenv(home.EnvVar, t.TempDir())
 	file := filepath.Join(t.TempDir(), "broken.yaml")
 	require.NoError(t, os.WriteFile(file, []byte("id: broken\nspawn:\n  cmd: broken\n"), 0o600))
 
@@ -47,8 +48,7 @@ func TestDescriptorValidate_ABrokenFileFailsWithItsFindings(t *testing.T) {
 	assert.Contains(t, out, "hint:")
 }
 
-const socketDescriptor = `schema_version: 0
-id: socketed
+const socketDescriptor = `id: socketed
 display_name: Socketed
 runtime:
   transport: api
@@ -82,6 +82,7 @@ events:
 `
 
 func TestDescriptorValidate_AServelessEndpointDescriptorPasses(t *testing.T) {
+	t.Setenv(home.EnvVar, t.TempDir())
 	file := filepath.Join(t.TempDir(), "socketed.yaml")
 	require.NoError(t, os.WriteFile(file, []byte(socketDescriptor), 0o600))
 
@@ -125,6 +126,7 @@ func TestDescriptorTest_AnUnknownProviderIsAnError(t *testing.T) {
 }
 
 func TestDescriptorTest_LiveStopsAtAStaticError(t *testing.T) {
+	t.Setenv(home.EnvVar, t.TempDir())
 	file := filepath.Join(t.TempDir(), "broken.yaml")
 	require.NoError(t, os.WriteFile(file, []byte("id: broken\nspawn:\n  cmd: broken\n"), 0o600))
 
