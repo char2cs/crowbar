@@ -12,7 +12,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
 
-const runnerAction = "thread/chats/runners/seg-1/hooks/claude/stop"
+const (
+	runnerAction = "v1/spaces/sp-1/runners/seg-1/hooks/claude/stop"
+	mcpAction    = "v1/runners/seg-1/mcp/crowbar"
+)
 
 func runnerStep(
 	action string,
@@ -33,10 +36,25 @@ func TestRunnerStepCarriesTheIssuedToken(t *testing.T) {
 	issue, call := r.requests[0], r.requests[1]
 	require.Equal(t, http.MethodGet, issue.Method)
 	require.Equal(t, "/testhooks/token", issue.Path)
-	require.Equal(t, "/thread/chats/c1", issue.Query.Get("chat"))
+	require.Equal(t, "/v1/spaces/sp-1/threads/c1", issue.Query.Get("chat"))
 	require.Equal(t, "/"+runnerAction, call.Path)
 	require.Equal(t, "tok-1", call.Header.Get("X-Crowbar-Runner-Token"))
 	require.Equal(t, map[string]any{"event": "stop"}, r.args[runnerAction])
+}
+
+func TestRunnerMCPStepTakesTheSpaceFromItsArgument(t *testing.T) {
+	r := newRig()
+	r.sequence = []string{`{"token":"tok-2"}`, `{"data":{}}`}
+	step := runnerStep(mcpAction, map[string]any{"chat": "c1", "space": "sp-9", "method": "tools/list"})
+	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
+
+	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+
+	require.Len(t, r.requests, 2)
+	require.Equal(t, "/v1/spaces/sp-9/threads/c1", r.requests[0].Query.Get("chat"))
+	require.Equal(t, "/"+mcpAction, r.requests[1].Path)
+	require.Equal(t, "tok-2", r.requests[1].Header.Get("X-Crowbar-Runner-Token"))
+	require.Equal(t, map[string]any{"method": "tools/list"}, r.args[mcpAction])
 }
 
 func TestRunnerStepFailures(t *testing.T) {
@@ -49,6 +67,7 @@ func TestRunnerStepFailures(t *testing.T) {
 		wantErr error
 	}{
 		{name: "no chat argument", action: runnerAction, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNoRunnerChat},
+		{name: "mcp route without a space", action: mcpAction, args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNoRunnerSpace},
 		{name: "not a runner route", action: "thread/get", args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNotRunnerCall},
 		{name: "engine refuses the token", action: runnerAction, args: map[string]any{"chat": "c1"}, status: 404, body: `Not Found`, wantErr: variant.ErrNoRunnerToken},
 		{name: "empty token", action: runnerAction, args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":""}`, wantErr: variant.ErrNoRunnerToken},

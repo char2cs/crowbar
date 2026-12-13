@@ -25,3 +25,5 @@ thread.prompt: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/prompts
 thread.rename: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/rename"}
 thread.row.get: {method: GET, path: "/v1/spaces/{projectId}/threads/{chatId}/rows/{seq}"}
 thread.row.list: {method: GET, path: "/v1/spaces/{projectId}/threads/{chatId}/rows"}
+thread.runner.hook: {method: POST, path: "/v1/spaces/{projectId}/runners/{segid}/hooks/{provider}/{event}"}
+thread.runner.mcp: {method: POST, path: "/v1/runners/{segid}/mcp/{server}"}
