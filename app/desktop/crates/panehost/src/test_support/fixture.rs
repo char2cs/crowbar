@@ -12,7 +12,7 @@ use webview::{Bounds, Call, MockPlatform, ParentWindow, Visibility};
 use crate::catalog::Multiplicity;
 use crate::catalog::PaneKind;
 use crate::catalog::PaneLifecycle;
-use crate::catalog::PaneType;
+use crate::catalog::{PaneType, Surface};
 use crate::pane_host::Keyboard;
 use crate::pane_host::LayoutSnapshot;
 use crate::pane_host::Overlays;
@@ -285,7 +285,16 @@ pub(crate) fn pane_type(
         kind: PaneKind::Web,
         lifecycle,
         multiplicity: Multiplicity::Many,
+        surface: id.starts_with("ext.").then_some(Surface::IdeTab),
     }
+}
+
+fn register_board(host: &mut PaneHost) {
+    let board = PaneType {
+        surface: Some(Surface::View),
+        ..pane_type("ext.git.board", PaneLifecycle::Parkable)
+    };
+    host.registry_mut().register(board).unwrap();
 }
 
 pub(crate) fn fixture() -> Fixture {
@@ -316,6 +325,7 @@ pub(crate) fn fixture() -> Fixture {
     host.registry_mut()
         .register(pane_type("ext.git.review", PaneLifecycle::Parkable))
         .unwrap();
+    register_board(&mut host);
     Fixture {
         host,
         mock,

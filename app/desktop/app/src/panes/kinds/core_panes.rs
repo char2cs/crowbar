@@ -117,6 +117,7 @@ pub(crate) fn register_core_panes(
         kind: PaneKind::Web,
         lifecycle: PaneLifecycle::KeepAlive,
         multiplicity: Multiplicity::PerParams,
+        surface: None,
     })?;
     for spec in TYPES {
         registry.register(pane_type(&spec)?)?;
@@ -132,6 +133,7 @@ fn pane_type(spec: &CoreType) -> Result<PaneType> {
         kind: spec.kind,
         lifecycle: spec.lifecycle,
         multiplicity: spec.multiplicity,
+        surface: None,
     })
 }
 
