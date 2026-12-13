@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -220,17 +221,25 @@ func TestMigration_AFailingStepHaltsAndLeavesTheBackupUntouched(t *testing.T) {
 	assert.Equal(t, held, fileSum(t, halt.Backup))
 }
 
+func restoreBackup(
+	t *testing.T,
+	u migration.Migration,
+) {
+	t.Helper()
+	archives, err := filepath.Glob(filepath.Join(u.Home.Root(), "migrate", "backups", "*.tar.gz"))
+	require.NoError(t, err)
+	require.Len(t, archives, 1)
+	require.NoError(t, os.RemoveAll(filepath.Join(u.Home.Root(), "state")))
+	out, err := exec.CommandContext(t.Context(), "tar", "-xzf", archives[0], "-C", u.Home.Root()).CombinedOutput()
+	require.NoError(t, err, string(out))
+}
+
 func TestMigration_TheBackupRestoresTheHome(t *testing.T) {
 	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 	before := digest(t, u.Home.Root())
 	require.NoError(t, u.Run(t.Context(), t))
-	archives, err := filepath.Glob(filepath.Join(u.Home.Root(), "migrate", "backups", "*.tar.gz"))
-	require.NoError(t, err)
-	require.Len(t, archives, 1)
 
-	require.NoError(t, os.RemoveAll(filepath.Join(u.Home.Root(), "state")))
-	out, err := exec.CommandContext(t.Context(), "tar", "-xzf", archives[0], "-C", u.Home.Root()).CombinedOutput()
-	require.NoError(t, err, string(out))
+	restoreBackup(t, u)
 
 	after := digest(t, u.Home.Root())
 	for rel, sum := range before {
@@ -271,4 +280,34 @@ func TestMigration_TenThousandThreadsWithinTheBudget(t *testing.T) {
 
 	assert.Less(t, time.Since(started), budget(), "%d threads", bigThreads)
 	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
+}
+
+func boot(
+	t *testing.T,
+	u migration.Migration,
+) {
+	t.Helper()
+	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(u.Home.Root()))
+	require.NoError(t, err)
+	defer c.Close()
+	require.Nil(t, c.Halt())
+}
+
+func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	before := digest(t, u.Home.Root())
+
+	boot(t, u)
+
+	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
+	reported := talliesOf(u.Reported(t))
+	state := digest(t, filepath.Join(u.Home.Root(), "migrate"))
+	boot(t, u)
+	assert.Equal(t, reported, talliesOf(u.Reported(t)))
+	assert.Equal(t, state, digest(t, filepath.Join(u.Home.Root(), "migrate")))
+	restoreBackup(t, u)
+	after := digest(t, u.Home.Root())
+	for rel, sum := range before {
+		assert.Equal(t, sum, after[rel], rel)
+	}
 }

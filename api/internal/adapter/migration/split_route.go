@@ -12,7 +12,6 @@ const (
 	operationFile = "operation.db"
 	agentsFile    = "agents.db"
 	terminalFile  = "terminal.db"
-	outboxTable   = "outbox"
 )
 
 type splitRoute struct {
@@ -26,7 +25,6 @@ func viewRoutes() (
 	return []splitRoute{
 		{legacyProject{}, spaceFile},
 		{legacyClient{}, clientFile},
-		{legacyOperation{}, operationFile},
 		{legacyTerminalProfile{}, terminalFile},
 		{legacyTerminalSession{}, terminalFile},
 		{legacyAgentProviderPreference{}, agentsFile},
@@ -50,4 +48,10 @@ func viewTargets() (
 		targets[parsed.Table] = route.target
 	}
 	return targets, nil
+}
+
+func ownerWrittenTables() (
+	tables []string,
+) {
+	return []string{"outbox", "events", "deliveries"}
 }

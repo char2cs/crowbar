@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -40,7 +41,18 @@ type importCase struct {
 func TestImport(t *testing.T) {
 	open := carriedFailure(otherID)
 	open.State = domainoperation.Running
+	lapsed := carriedFailure(otherID)
+	lapsed.State = domainoperation.Lapsed
+	lapsed.Origin = domain.UserOrigin()
+	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
+	unattributed := lapsed
+	unattributed.Origin = domain.Origin{}
+	actionless := lapsed
+	actionless.Action = nil
 	tests := []importCase{
+		{"carries an unfinished delete as it was", lapsed, ""},
+		{"refuses a lapsed operation not made by the user", unattributed, problem.InvalidArgument},
+		{"refuses a lapsed operation without an action", actionless, problem.InvalidArgument},
 		{"carries a failed operation as it was", carriedFailure(otherID), ""},
 		{"refuses an operation without an id", carriedFailure(""), problem.InvalidArgument},
 		{"refuses an id that is not a UUID", carriedFailure("not-a-uuid"), problem.InvalidArgument},

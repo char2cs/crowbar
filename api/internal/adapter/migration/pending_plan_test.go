@@ -11,7 +11,7 @@ import (
 func TestPendingImpl_WritesTheHiddenFoldersBesideTheirOperations(t *testing.T) {
 	written := writePending(t, testutil.FixtureHome(t))
 
-	assert.Contains(t, written.folders, "r1")
+	assert.NotContains(t, written.folders, "r1")
 	assert.Contains(t, written.folders, "t1")
 	assert.Equal(t, "git", written.folders["t1"].Owner().String())
 	assert.Equal(t, "p2/git", written.allocations[written.folders["t1"].Path])

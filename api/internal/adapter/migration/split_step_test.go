@@ -109,11 +109,11 @@ func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testin
 	}{
 		{"projects", spaceFile, "projects", 2, true},
 		{"clients", clientFile, "clients", 1, true},
-		{"operations", operationFile, "operations", 0, true},
+		{"operations reach their owner through its importer", operationFile, "operations", 0, false},
 		{"terminal profiles", terminalFile, "terminal_profiles", 0, true},
 		{"terminal sessions", terminalFile, "terminal_sessions", 1, true},
 		{"provider preferences", agentsFile, "agent_provider_preferences", 1, true},
-		{"agent events", agentsFile, "events", 2, true},
+		{"agent events are rebuilt by the threads step", agentsFile, "events", 0, false},
 		{"chat ledger", agentsFile, "chat_ledger", 3, true},
 		{"the old outbox is not carried", agentsFile, "outbox", 0, false},
 		{"repositories stay for the hand-off", spaceFile, "repositories", 0, false},
@@ -147,6 +147,23 @@ func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 	rows, _ := rowCount(t, h, spaceFile, "projects")
 	assert.EqualValues(t, 3, rows)
 	assert.Len(t, migratetest.Applied(t, h)[StepSplitViewDB], 1)
+}
+
+func TestSplit_LeavesATableItsOwnerAlreadyCreatedWithAnotherShape(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedLegacy(t, h)
+	withDB(t, filepath.Join(h.Store(), terminalFile), func(db *gormdb.DB) {
+		require.NoError(t, db.Exec("CREATE TABLE terminal_sessions (session_id TEXT PRIMARY KEY, thread_id TEXT)").Error)
+	})
+
+	runSplit(t, h)
+
+	rows, present := rowCount(t, h, terminalFile, "terminal_sessions")
+	assert.True(t, present)
+	assert.Zero(t, rows)
+	withDB(t, filepath.Join(h.Store(), terminalFile), func(db *gormdb.DB) {
+		assert.False(t, db.Migrator().HasColumn("terminal_sessions", "chat_id"))
+	})
 }
 
 func TestPlanSplit_IsEmptyWithoutSources(t *testing.T) {

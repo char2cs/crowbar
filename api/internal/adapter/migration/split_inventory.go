@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
@@ -54,7 +55,7 @@ func inventoryOf(
 		if c.fromViewDB() {
 			c.target = viewTargetOf[table]
 		}
-		if c.target == "" || table == outboxTable {
+		if c.target == "" || slices.Contains(ownerWrittenTables(), table) {
 			continue
 		}
 		copies = append(copies, c)

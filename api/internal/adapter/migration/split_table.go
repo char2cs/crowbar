@@ -51,6 +51,10 @@ func moveRows(
 	rows int64,
 	err error,
 ) {
+	owned, err := ownedByTarget(tx, c.table)
+	if err != nil || owned {
+		return 0, err
+	}
 	if err := carrySchema(tx, c.table); err != nil {
 		return 0, err
 	}

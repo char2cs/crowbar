@@ -162,7 +162,7 @@ func (p folderPlan) foldered(
 func repoClasses() (
 	classes []LegacyClass,
 ) {
-	return []LegacyClass{ClassRepo, ClassRepoInUserFolder, ClassRepoOutsidePath}
+	return []LegacyClass{ClassRepo, ClassRepoInUserFolder, ClassRepoOutsidePath, ClassDeletingRepo}
 }
 
 func workspaceClasses() (
