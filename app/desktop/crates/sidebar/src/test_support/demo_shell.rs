@@ -5,10 +5,11 @@ use crate::error::Error;
 use crate::shell::{
     ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
     Expansion, ExtensionPanels, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource,
-    Focus, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces,
-    HostState, IconTarget, Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, PanelContext,
-    PanelEntry, Project, ProjectId, ProjectTree, Requests, Row, RowActions, RowId, RowKind,
-    ScopeSync, Sink, SpaceActions, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
+    Focus, FolderIcon, FolderIcons, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId,
+    HostKind, HostSpaces, HostState, IconSource, IconTarget, Lock, Mark, MergeBox, MoveTarget,
+    Nesting, PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, Requests, Row,
+    RowActions, RowId, RowKind, ScopeSync, Sink, SpaceActions, SpaceList, Titling, Workspace,
+    WorkspaceStatus, Worktree,
 };
 use crate::test_support::demo_changes;
 
@@ -41,6 +42,7 @@ pub struct DemoShell {
     busy_icons: Vec<IconTarget>,
     adding: Vec<String>,
     space_actions: Vec<SpaceAction>,
+    folder_icon: Option<FolderIcon>,
     files: Option<Vec<FileRow>>,
     changed: Option<Vec<ChangedFile>>,
     panels: Vec<PanelEntry>,
@@ -123,6 +125,7 @@ impl DemoShell {
             busy_icons: Vec::new(),
             adding: Vec::new(),
             space_actions: Vec::new(),
+            folder_icon: None,
             files: None,
             changed: None,
             panels: Vec::new(),
@@ -236,6 +239,23 @@ impl DemoShell {
             .into_iter()
             .map(|item| item.of_extension("git", "Git"))
             .collect();
+        self
+    }
+
+    #[must_use]
+    pub fn with_git_owned_repo(mut self) -> Self {
+        if let Some(repo) = self.rows.get_mut().first_mut() {
+            repo.owner = Some("git".to_owned());
+        }
+        self.folder_icon = Some(FolderIcon {
+            extension: "git".to_owned(),
+            action: "git.change-icon".to_owned(),
+            sources: vec![IconSource {
+                id: "forge".to_owned(),
+                label: "GitHub".to_owned(),
+                icon: "star".to_owned(),
+            }],
+        });
         self
     }
 
@@ -500,6 +520,18 @@ impl RowActions for DemoShell {
         path: &str,
     ) -> bool {
         self.removable.iter().any(|folder| folder == path)
+    }
+}
+
+impl FolderIcons for DemoShell {
+    fn folder_icon(
+        &self,
+        _project: &ProjectId,
+        owner: &str,
+    ) -> Option<FolderIcon> {
+        self.folder_icon
+            .clone()
+            .filter(|icon| icon.extension == owner)
     }
 }
 

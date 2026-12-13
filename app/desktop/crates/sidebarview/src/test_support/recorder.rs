@@ -2,10 +2,10 @@ use std::cell::{Cell, RefCell};
 
 use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, ExtensionPanels,
-    FileAccess, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase, FolderSource, Host,
-    HostChoice, HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice, PaneFocus, PanelContext,
-    PanelEntry, Project, ProjectId, ProjectTree, Row, RowActions, RowId, RunningAgent, ScopeSync,
-    SearchSource, SearchSpace, SpaceActions, SpaceList,
+    FileAccess, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase,
+    FolderSource, Host, HostChoice, HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice,
+    PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, Row, RowActions, RowId,
+    RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceActions, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -327,6 +327,16 @@ impl RowActions for Recorder {
         path: &str,
     ) -> bool {
         self.data.can_remove_folder(path)
+    }
+}
+
+impl FolderIcons for Recorder {
+    fn folder_icon(
+        &self,
+        project: &ProjectId,
+        owner: &str,
+    ) -> Option<sidebar::FolderIcon> {
+        self.data.folder_icon(project, owner)
     }
 }
 

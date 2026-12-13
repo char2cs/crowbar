@@ -1,7 +1,7 @@
 use daemonapi::Call;
 use serde_json::json;
 
-use crate::extensions::{ActionCall, ActionOrigin};
+use crate::extensions::{ActionCall, ActionOrigin, ActionTarget};
 use crate::live::State;
 use crate::reads::host_of;
 
@@ -18,6 +18,7 @@ pub(crate) fn call(
         action,
         values: Some(json!({"name": name})),
         origin: ActionOrigin::User,
+        target: ActionTarget::default(),
     };
     Some(call.call())
 }
