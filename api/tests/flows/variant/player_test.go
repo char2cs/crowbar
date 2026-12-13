@@ -28,6 +28,7 @@ type rig struct {
 	paneText   string
 	paneValue  string
 	shellless  bool
+	engineless bool
 	root       string
 	args       map[string]map[string]any
 	stdin      string
@@ -318,7 +319,12 @@ func (r *rig) Open(
 	if r.shellless {
 		shell = variant.Shell{}
 	}
+	var engineClock variant.Clock
+	if !r.engineless {
+		engineClock = r
+	}
 	return variant.Session{
+		Engine:   engineClock,
 		Version:  engine.V1,
 		Root:     r.root,
 		Resolver: r,

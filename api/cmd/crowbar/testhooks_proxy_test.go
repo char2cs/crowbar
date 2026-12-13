@@ -65,7 +65,7 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 	t.Cleanup(upstream.Close)
 
 	t.Setenv("CROWBAR_HOME", t.TempDir())
-	announced, err := interpose("unix://" + socket)
+	announced, err := interpose(t.Context(), "unix://"+socket, newHookClock())
 	require.NoError(t, err)
 	client := unixClient(strings.TrimPrefix(announced, "unix://"))
 
@@ -83,6 +83,9 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 		{name: "second failure", method: http.MethodGet, path: "/v1/spaces/p2", want: http.StatusServiceUnavailable},
 		{name: "recovered", method: http.MethodGet, path: "/v1/spaces/p3", want: http.StatusOK},
 		{name: "refused arm", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"nonsense","status":503,"times":1}`, want: http.StatusBadRequest},
+		{name: "clock advanced", method: http.MethodPost, path: "/testhooks/clock", body: `{"millis":1500}`, want: http.StatusNoContent},
+		{name: "clock refuses zero", method: http.MethodPost, path: "/testhooks/clock", body: `{"millis":0}`, want: http.StatusBadRequest},
+		{name: "clock needs post", method: http.MethodGet, path: "/testhooks/clock", want: http.StatusBadRequest},
 		{name: "arm needs post", method: http.MethodGet, path: "/testhooks/fault", want: http.StatusBadRequest},
 	}
 	for _, step := range steps {

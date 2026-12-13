@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,10 +23,12 @@ const (
 )
 
 func announceReady(
+	ctx context.Context,
 	w io.Writer,
 	address string,
+	clock hookClock,
 ) error {
-	announced, err := interpose(address)
+	announced, err := interpose(ctx, address, clock)
 	if err != nil {
 		return fmt.Errorf("announce ready: %w", err)
 	}
