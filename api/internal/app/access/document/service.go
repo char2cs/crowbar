@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/fs/safepath"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -108,8 +107,8 @@ func (s *Service) resolve(
 	if !filepath.IsAbs(target.Path) {
 		return Ref{}, fmt.Errorf("document access: %q: no thread and not absolute: %w", target.Path, problem.ErrInvalidArgument)
 	}
-	canon := safepath.Canonical(target.Path)
-	if hits, _ := safepath.Locate(canon, []string{s.stateRoot}); len(hits) > 0 {
+	canon := workbench.Canonical(target.Path)
+	if hits, _ := workbench.Locate(canon, []string{s.stateRoot}); len(hits) > 0 {
 		return Ref{}, fmt.Errorf("document access: %s: %w", canon, ErrDaemonState)
 	}
 	if transport != TransportLocal {

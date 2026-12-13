@@ -13,13 +13,13 @@ import (
 	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 
-	engineterminal "github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
-	"github.com/char2cs/crowbar/api/internal/engine/fs/safepath"
 	enginegit "github.com/char2cs/crowbar/api/internal/engine/git"
-	enginesearch "github.com/char2cs/crowbar/api/internal/engine/search"
+	safepath "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
+	enginesearch "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
+	engineterminal "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 func TestCodeOf_ForeignErrors(t *testing.T) {
@@ -82,7 +82,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{problem.ErrUnavailable, http.StatusServiceUnavailable},
 		{problem.ErrLocked, http.StatusConflict},
 		{problem.ErrConflict, http.StatusConflict},
-		{enginesearch.ErrLocked, http.StatusConflict},
 		{domain.ErrWorkAtRisk, http.StatusConflict},
 		{domain.ErrNoRepository, http.StatusConflict},
 		{enginegit.ErrConflict, http.StatusConflict},
