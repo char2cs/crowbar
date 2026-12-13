@@ -77,6 +77,22 @@ func TestAppend_WritesThroughAnAsynxTransaction(t *testing.T) {
 	assert.Equal(t, []string{"committed"}, facts(t, box, 0, 10))
 }
 
+func TestAppend_AcceptsANativeTransactionDirectly(t *testing.T) {
+	db, box := openOutbox(t, filepath.Join(t.TempDir(), "n.db"))
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+
+	sqlTx, err := sqlDB.Begin()
+	require.NoError(t, err)
+	require.NoError(t, outbox.Append(context.Background(), sqlTx, []byte("from sql")))
+	require.NoError(t, sqlTx.Commit())
+	require.NoError(t, db.Transaction(func(tx *gorm.DB) error {
+		return outbox.Append(context.Background(), tx, []byte("from gorm"))
+	}))
+
+	assert.Equal(t, []string{"from sql", "from gorm"}, facts(t, box, 0, 10))
+}
+
 func TestAppend_RejectsAnUnsupportedTransaction(t *testing.T) {
 	tests := []struct {
 		name string
