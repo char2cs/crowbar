@@ -276,15 +276,9 @@ mod tests {
             ],
         ),
         (
-            "a repo header keeps git's items after a separator",
+            "a repo header keeps delete after a separator",
             repo,
-            &[
-                "Rename",
-                "New folder",
-                "---",
-                "Import branches",
-                "Delete Repo",
-            ],
+            &["Rename", "New folder", "---", "Delete Repo"],
         ),
         (
             "a locked branch cannot be renamed but can be unlocked",
@@ -319,7 +313,7 @@ mod tests {
         (
             "a lead badge removes rename",
             lead_badged,
-            &["New folder", "---", "Import branches", "Delete Repo"],
+            &["New folder", "---", "Delete Repo"],
         ),
         (
             "rename is disabled while the owner is off",
@@ -334,7 +328,7 @@ mod tests {
         (
             "core never offers delete on an owned repo header",
             owned_repo,
-            &["Rename", "New folder", "---", "Import branches"],
+            &["Rename", "New folder"],
         ),
     ];
 
