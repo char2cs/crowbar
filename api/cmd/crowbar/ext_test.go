@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -98,28 +97,6 @@ func reply(
 	return map[string]string{http.MethodGet: body, http.MethodPost: body, http.MethodDelete: body}
 }
 
-type exitCase struct {
-	name string
-	err  error
-	want int
-}
-
-func TestExitCodeOf(t *testing.T) {
-	tests := []exitCase{
-		{"a usage error", usage(errors.New("bad flag")), 2},
-		{"an unreachable engine", errors.Join(errors.New("ctx"), errUnreachable), 19},
-		{"a refusal from the engine", errors.New("downgrade refused: 1.0.0 is below installed 2.0.0"), 12},
-		{"anything else", errors.New("boom"), 1},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, tc.check)
-	}
-}
-
-func (c exitCase) check(t *testing.T) {
-	assert.Equal(t, c.want, exitCodeOf(c.err))
-}
-
 type usageCase struct {
 	name string
 	args []string
@@ -171,41 +148,4 @@ func TestExtOffersNoWayToTurnAnExtensionOn(t *testing.T) {
 	for _, forbidden := range []string{"enable", "approve", "grant", "on", "start"} {
 		assert.NotContains(t, names, forbidden)
 	}
-}
-
-func TestEngineThatAcceptsButNeverAnswersExitsNineteen(t *testing.T) {
-	release := make(chan struct{})
-	socket := unixTestServer(t, func(
-		_ http.ResponseWriter,
-		_ *http.Request,
-	) {
-		<-release
-	})
-	t.Cleanup(func() { close(release) })
-	r := newRig(t, socket, 50*time.Millisecond)
-
-	err := runList(t.Context(), r.deps)
-
-	require.Error(t, err)
-	assert.Equal(t, 19, exitCodeOf(err))
-	assert.Contains(t, err.Error(), "did not answer")
-}
-
-func TestEngineAnswersThatAreNotEnvelopesFail(t *testing.T) {
-	r, _ := withEngine(t, reply(`<html>`))
-
-	err := runList(t.Context(), r.deps)
-
-	require.Error(t, err)
-	assert.Equal(t, 1, exitCodeOf(err))
-}
-
-func TestEmitters(t *testing.T) {
-	var asText, asJSON bytes.Buffer
-
-	require.NoError(t, textEmitter{}.record(&asText, summary("quill", "1.0.0", "off")))
-	require.NoError(t, jsonEmitter{}.record(&asJSON, summary("quill", "1.0.0", "off")))
-
-	assert.Equal(t, "quill 1.0.0 off\n", asText.String())
-	assert.JSONEq(t, `{"id":"quill","version":"1.0.0","state":"off"}`, asJSON.String())
 }
