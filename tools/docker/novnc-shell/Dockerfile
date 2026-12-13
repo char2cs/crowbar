@@ -1,10 +1,3 @@
-# Side-by-side rig: the Tauri app (origin/develop) and the Rust/GPUI shell (this branch) on one
-# seeded daemon, in an open, unauthenticated noVNC desktop. Build with build.sh, which stages
-# stage/{crowbar,crowbar-api,crowbar-seed,crowbar-seed-chat,panes/,crowbar-desktop.deb} here.
-# The scripted provider (agent/), the forge CLI stand-ins (forge/), the seed profiles (seed/) and the
-# rig driver (rig/) are added on top.
-# The TypeScript language server the daemon runs for .ts files (it looks for it on PATH); only its
-# node_modules are kept, on the image's own nodejs.
 FROM node:22-bookworm-slim AS tsserver
 RUN npm install -g --no-fund --no-audit typescript@5.6.3 typescript-language-server@4.3.3
 
@@ -25,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && mkdir -p /opt/rig/git-bin \
     && mv /usr/bin/git /usr/bin/git-receive-pack /usr/bin/git-shell /usr/bin/git-upload-archive \
           /usr/bin/git-upload-pack /usr/bin/scalar /opt/rig/git-bin/
-COPY stage/crowbar stage/crowbar-seed stage/crowbar-seed-chat /opt/crowbar/
+COPY stage/crowbar /opt/crowbar/
 COPY stage/crowbar-api /opt/crowbar/crowbar-api.real
 COPY stage/panes /opt/crowbar/panes
 COPY rig/rig rig/rigx.py rig/rig-proxy.py rig/crowbar-api rig/rigapi.py rig/rigops.py rig/fixture-http.py \
@@ -43,8 +36,6 @@ COPY rig/portals.conf /home/user/.config/xdg-desktop-portal/portals.conf
 COPY rig/fcitx5 /home/user/.config/fcitx5
 COPY index.html /usr/share/novnc/index.html
 COPY entrypoint.sh /opt/rig/entrypoint.sh
-# Tauri runs its sidecar from beside its binary: point it at the rig's per-app proxy wrapper.
-# gnome-keyring is not D-Bus activated: the Secret Service is up exactly while the rig runs it.
 RUN ln -sf /opt/rig/bin/crowbar-api /usr/bin/crowbar-api \
     && mkdir -p /home/user/.config/fcitx5/conf && mv /home/user/.config/fcitx5/xim.conf /home/user/.config/fcitx5/conf/ \
     && rm /usr/share/dbus-1/services/org.freedesktop.secrets.service \
@@ -56,8 +47,6 @@ RUN ln -sf /opt/rig/bin/crowbar-api /usr/bin/crowbar-api \
     && ln -s ../lib/node_modules/typescript/bin/tsserver /usr/local/bin/tsserver \
     && install -d -o user -g user /opt/rig/profiles \
     && chown -R user:user /home/user/.config
-# git lives only in /opt/rig/git-bin, so `rig daemon nogit` can take it off the daemon's PATH (the
-# daemon also looks in /usr/bin and /usr/local/bin when PATH has no git).
 ENV PATH=/opt/rig/git-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     HOME=/home/user DISPLAY=:1 CROWBAR_HOME=/home/user/.crowbar-rig NO_AT_BRIDGE=1 \
     ZED_ALLOW_EMULATED_GPU=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 \
