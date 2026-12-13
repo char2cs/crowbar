@@ -188,7 +188,7 @@ func (r *liveRig) serveSpace(
 		r.reply(w, `{"data":{"operation":{"projectId":"id-`+body["name"]+`"}}}`)
 		return
 	}
-	r.reply(w, `{"data":{"projectId":"id-`+body["name"]+`"}}`)
+	r.reply(w, `{"data":{"id":"id-`+body["name"]+`","name":"`+body["name"]+`","root":"`+body["path"]+`"}}`)
 }
 
 func (r *liveRig) serveStream(
