@@ -16,7 +16,7 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> bool {
-        self.new_thread.is_some() || self.other_modal_open(cx)
+        self.new_thread.is_some() || self.pane_modal.is_some() || self.other_modal_open(cx)
     }
 
     pub(super) fn floating(

@@ -3,6 +3,7 @@ use themepicker::PickerMemory;
 use ui::Theme;
 
 use crate::shell::shell_view::settings::family_names::FamilyNames;
+use crate::shell::shell_view::spaces::followed::Followed;
 use crate::shell::shell_view::spaces::theme_source::ThemeSource;
 use crate::shell::shell_view::spaces::worn_tints::WornTints;
 
@@ -12,6 +13,7 @@ pub(crate) struct ThemeMemory {
     pub(crate) picker: PickerMemory,
     pub(crate) tints: WornTints,
     pub(crate) families: FamilyNames,
+    pub(crate) followed: Followed,
 }
 
 impl ThemeMemory {

@@ -30,6 +30,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.keystroke.key == "escape" && self.escape_pane_modal(cx) {
+            return cx.stop_propagation();
+        }
         let stroke = heard(&event.keystroke, cx);
         let Some(command) = self.keymap.resolve(&stroke) else {
             return self.on_unbound_key(&stroke, window, cx);
@@ -69,7 +72,7 @@ impl ShellView {
             ShellCommand::OpenLog => self.open_log(),
             ShellCommand::ExportDiagnostics => self.export_diagnostics(),
             ShellCommand::NewTab => self.new_tab(window, cx),
-            ShellCommand::DismissNewThread => self.dismiss_new_thread(window, cx),
+            ShellCommand::DismissNewThread => self.dismiss_modal(window, cx),
             ShellCommand::NewChat => self.new_chat(cx),
             ShellCommand::NewChatTerminal => self.new_terminal_chat(),
             ShellCommand::FocusPaneLeft => self.focus_towards(Direction::Left, cx),

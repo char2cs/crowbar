@@ -1,8 +1,12 @@
 pub(crate) mod file_prompt;
+pub(crate) mod modal_attribution;
+pub(crate) mod modal_size;
 pub(crate) mod name_event;
 pub(crate) mod name_prompt;
 pub(crate) mod new_thread_event;
 pub(crate) mod new_thread_modal;
+pub(crate) mod pane_modal;
+pub(crate) mod pane_modal_event;
 pub(crate) mod pending_file;
 mod prefill;
 pub(crate) mod prompt_event;
