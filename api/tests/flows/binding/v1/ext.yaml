@@ -1,1 +1,2 @@
+extension.action: {method: POST, path: "/v1/ext/{id}/action"}
 extension.list: {method: GET, path: "/v1/extensions"}

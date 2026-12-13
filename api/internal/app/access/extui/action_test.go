@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -130,6 +131,26 @@ func TestActionResolvesTheSpace(t *testing.T) {
 	assert.Equal(t, "/work/s1", call.SpaceRoot)
 	assert.Equal(t, "f1", call.FolderID)
 	assert.Equal(t, domain.ThreadID("t1"), call.ThreadID)
+}
+
+func TestActionHandsTheConsentToTheCall(t *testing.T) {
+	discard := operation.DiscardWorkAtRisk
+	tests := []struct {
+		name    string
+		consent *operation.DeleteConsent
+	}{
+		{name: "absent means none"},
+		{name: "discard reaches ctx.consent", consent: &discard},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			req := extui.ActionRequest{Extension: gitID, Action: "git.discard-done", Caller: extui.Caller{Kind: extui.CallerDirect}, Consent: tt.consent}
+			_, err := r.access.Action(t.Context(), req)
+			require.NoError(t, err)
+			assert.Equal(t, tt.consent, r.actions.calls[0].call.Consent)
+		})
+	}
 }
 
 func TestActionSpaceFailure(t *testing.T) {
