@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "properties": { "board": { "type": "string" }, "tasks": { "type": "integer" } },
+  "required": ["board", "tasks"],
+  "additionalProperties": false
+}

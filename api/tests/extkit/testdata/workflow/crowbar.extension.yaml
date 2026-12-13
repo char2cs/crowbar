@@ -1,0 +1,54 @@
+manifest: 1
+id: workflow
+name: Workflow
+version: 1.0.0
+author: Crowbar
+description: Sample extension that owns boards and tracks the threads inside them.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+ui: ui/
+storage-version: 1
+grants:
+  - mcp
+  - agents: start
+contributes:
+  folders: { owner: true, rename: workflow.rename, remove: workflow.remove }
+  decorations: [row.subtitle, row.badges, thread-header.chips, thread.notices]
+  actions:
+    - { id: workflow.create, surface: space, placement: menu, label: New board, on: always }
+    - { id: workflow.add-thread, surface: row, placement: hover, icon: plus, label: Add thread, on: owned }
+    - { id: workflow.toggle-lock, surface: row, placement: menu, label: Toggle lock, on: owned }
+    - { id: workflow.archive, surface: row, placement: menu, label: Archive, on: owned,
+        opens: { modal: archive, on-close: workflow.archive-done } }
+    - { id: workflow.attach-note, surface: composer, placement: menu, label: Attach note, icon: note, on: always }
+  handlers: [workflow.rename, workflow.remove, workflow.reparent, workflow.archive-done, workflow.submit, workflow.open-note, workflow.complete]
+  slots: [new-thread.footer]
+  constraints: [move, file-write]
+  ide-tabs: [{ id: board, title: Board, icon: kanban, entry: ui/index.html#board, when: folder }]
+  views:
+    - { id: board, entry: ui/index.html#board, for: folder }
+    - { id: task, entry: ui/index.html#task, for: thread }
+  modals:
+    - { id: archive, title: Archive board, entry: ui/index.html#archive, size: small, params: [folder] }
+  commands:
+    - { id: workflow.openBoard, title: Open board, when: folder, opens: { ide-tab: board } }
+  attachment-types:
+    - { id: note, title: Note, icon: note, mime: [text/markdown], open: workflow.open-note }
+  block-renderers:
+    - { lang: workflow-chart, entry: ui/index.html#chart }
+  settings:
+    - { key: workflow.showBadges, section: Board, title: Show Board Badges, type: boolean, default: true, scope: global,
+        description: "Draw the task count badge on boards" }
+  tools:
+    - name: add_task
+      description: "Add a task to the board that holds this thread."
+      schema: tools/add_task.schema.json
+    - name: wait_task
+      description: "Wait until a task of this board is completed."
+      schema: tools/wait_task.schema.json
+      read-only: true
+events:
+  subscribe: [space.opened, thread.created]
+  emit: [workflow.changed]
+provides: []
+uses: []
