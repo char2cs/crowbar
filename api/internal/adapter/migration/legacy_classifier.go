@@ -5,14 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type legacyClassifier struct {
 	pl       *legacyPlacer
 	nodes    map[string]tree.Node
-	projects map[string]domain.Project
+	projects map[string]legacyProject
 	rows     []LegacyRow
 }
 
@@ -23,7 +22,7 @@ func Classify(
 ) {
 	pl := newLegacyPlacer(h)
 	trees, tally := convertLegacy(pl, h)
-	c := &legacyClassifier{pl: pl, nodes: map[string]tree.Node{}, projects: map[string]domain.Project{}}
+	c := &legacyClassifier{pl: pl, nodes: map[string]tree.Node{}, projects: map[string]legacyProject{}}
 	for _, n := range h.Nodes {
 		c.nodes[n.ID] = n
 	}
@@ -76,7 +75,7 @@ func (c *legacyClassifier) keptFate(
 }
 
 func (c *legacyClassifier) projectRows(
-	projects []domain.Project,
+	projects []legacyProject,
 ) {
 	for _, p := range projects {
 		class := ClassProject
@@ -88,7 +87,7 @@ func (c *legacyClassifier) projectRows(
 }
 
 func (c *legacyClassifier) repoRows(
-	repos []domain.Repository,
+	repos []legacyRepository,
 ) {
 	for _, r := range repos {
 		parent := c.nodes[r.ID].ParentID
@@ -97,7 +96,7 @@ func (c *legacyClassifier) repoRows(
 }
 
 func (c *legacyClassifier) repoClass(
-	r domain.Repository,
+	r legacyRepository,
 	parent string,
 ) (
 	class LegacyClass,
@@ -115,8 +114,8 @@ func (c *legacyClassifier) repoClass(
 }
 
 func outsideProject(
-	p domain.Project,
-	r domain.Repository,
+	p legacyProject,
+	r legacyRepository,
 ) (
 	outside bool,
 ) {
@@ -128,7 +127,7 @@ func outsideProject(
 }
 
 func (c *legacyClassifier) workspaceRows(
-	workspaces []domain.Workspace,
+	workspaces []legacyWorkspace,
 ) {
 	for _, w := range workspaces {
 		parent := c.nodes[w.ID].ParentID
@@ -137,24 +136,24 @@ func (c *legacyClassifier) workspaceRows(
 }
 
 func (c *legacyClassifier) workspaceClass(
-	w domain.Workspace,
+	w legacyWorkspace,
 	parent string,
 ) (
 	class LegacyClass,
 ) {
 	_, underChat := c.pl.chatWS[parent]
 	switch {
-	case w.Status == domain.WorkspaceStatusDeleted:
+	case w.Status == legacyStatusDeleted:
 		return ClassDeletedWorkspace
 	case parent != "" && underChat:
 		return ClassWorkspaceUnderChat
-	case w.Kind == domain.WorkspaceKindHome:
+	case w.Kind == legacyKindHome:
 		return ClassHomeWorkspace
-	case w.IsDefault && w.Provisioning == domain.WorkspaceShared:
+	case w.IsDefault && w.Provisioning == legacyShared:
 		return ClassDefaultCheckout
-	case w.Provisioning == domain.WorkspacePlaceholder && w.HeldByPath != "":
+	case w.Provisioning == legacyPlaceholder && w.HeldByPath != "":
 		return ClassHeldPlaceholder
-	case w.Provisioning == domain.WorkspacePlaceholder:
+	case w.Provisioning == legacyPlaceholder:
 		return ClassUnheldPlaceholder
 	default:
 		return ClassProvisioned

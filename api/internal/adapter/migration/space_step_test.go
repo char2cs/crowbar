@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -8,10 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
@@ -21,17 +19,17 @@ import (
 var errPutRefused = errors.New("destination refused the write")
 
 type snapshotSource struct {
-	home migration.LegacyHome
+	home LegacyHome
 }
 
 func (s snapshotSource) Snapshot(
 	context.Context,
 	home.Home,
 ) (
-	migration.LegacySnapshot,
+	LegacySnapshot,
 	error,
 ) {
-	return migration.Classify(s.home), nil
+	return Classify(s.home), nil
 }
 
 type recordedSpaces struct {
@@ -50,7 +48,7 @@ func (r *recordedSpaces) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.SpaceSession,
+	SpaceSession,
 	error,
 ) {
 	return r, nil
@@ -86,32 +84,32 @@ func runSpaces(
 	t *testing.T,
 	h home.Home,
 	source snapshotSource,
-	destination migration.SpaceDestination,
+	destination SpaceDestination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls()
+	impls := Impls()
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepSpaces] = migration.SpacesImpl(source, destination)
+	impls[StepSpaces] = SpacesImpl(source, destination)
 	return sess.RunPreOpen(context.Background(), impls)
 }
 
-func spacesHome() migration.LegacyHome {
-	return migration.LegacyHome{
-		Projects: []domain.Project{
+func spacesHome() LegacyHome {
+	return LegacyHome{
+		Projects: []legacyProject{
 			{ID: "p1", Name: "Alpha", Path: "/code/p1", Order: 0, AvatarEmoji: "🚀"},
 			{ID: "p2", Name: "Beta", Path: "/code/p2", Order: 1, AvatarHasIcon: true, AvatarVersion: 3},
 		},
-		Workspaces: []domain.Workspace{
-			{ID: "home1", ProjectID: "p1", Kind: domain.WorkspaceKindHome},
-			{ID: "home2", ProjectID: "p2", Kind: domain.WorkspaceKindHome},
+		Workspaces: []legacyWorkspace{
+			{ID: "home1", ProjectID: "p1", Kind: legacyKindHome},
+			{ID: "home2", ProjectID: "p2", Kind: legacyKindHome},
 		},
-		Repos: []domain.Repository{
+		Repos: []legacyRepository{
 			{ID: "r1", ProjectID: "p1", Name: "inside", Path: "/code/p1/inside"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 		},
@@ -138,9 +136,9 @@ func TestSpacesImpl_CountsWhatItWrote(t *testing.T) {
 
 	require.NoError(t, runSpaces(t, h, snapshotSource{home: spacesHome()}, newRecordedSpaces()))
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migrate.Counts{
@@ -179,11 +177,11 @@ func TestSpacesImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 func TestSpacesImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := newRecordedSpaces()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := migration.SpacesImpl(snapshotSource{home: spacesHome()}, written)
+	impl := SpacesImpl(snapshotSource{home: spacesHome()}, written)
 	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 
 	require.NoError(t, err)

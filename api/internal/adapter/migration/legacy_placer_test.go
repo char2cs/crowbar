@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"testing"
@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -15,13 +13,13 @@ func twoProjects(
 	madeA time.Time,
 	madeB time.Time,
 ) (
-	h migration.LegacyHome,
+	h LegacyHome,
 ) {
-	return migration.LegacyHome{
-		Projects: []domain.Project{{ID: "pa"}, {ID: "pb"}},
-		Workspaces: []domain.Workspace{
-			{ID: "home-b", ProjectID: "pb", Kind: domain.WorkspaceKindHome, CreatedAt: madeB},
-			{ID: "home-a", ProjectID: "pa", Kind: domain.WorkspaceKindHome, CreatedAt: madeA},
+	return LegacyHome{
+		Projects: []legacyProject{{ID: "pa"}, {ID: "pb"}},
+		Workspaces: []legacyWorkspace{
+			{ID: "home-b", ProjectID: "pb", Kind: legacyKindHome, CreatedAt: madeB},
+			{ID: "home-a", ProjectID: "pa", Kind: legacyKindHome, CreatedAt: madeA},
 		},
 		Folders: []tree.Folder{{ID: "loose", Name: "Loose"}},
 		Nodes:   []tree.Node{{ID: "loose", Kind: tree.KindFolder}},
@@ -41,7 +39,7 @@ func TestClassify_ALooseFolderGoesToTheOldestProject(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := migration.Classify(twoProjects(tt.madeA, tt.madeB))
+			got := Classify(twoProjects(tt.madeA, tt.madeB))
 
 			assert.Contains(t, treeOf(got, tt.want).Folders, "loose")
 		})
@@ -50,9 +48,9 @@ func TestClassify_ALooseFolderGoesToTheOldestProject(t *testing.T) {
 
 func TestClassify_ALooseFolderTakesTheHomeOfItsNeighbour(t *testing.T) {
 	h := twoProjects(epoch(), epoch().Add(time.Hour))
-	h.Chats = []migration.LegacyChat{{ID: "c1", Workspace: "home-b", Placement: tree.Placement{ParentID: "loose"}}}
+	h.Chats = []LegacyChat{{ID: "c1", Workspace: "home-b", Placement: tree.Placement{ParentID: "loose"}}}
 
-	got := migration.Classify(h)
+	got := Classify(h)
 
 	assert.Equal(t, "home-b", treeOf(got, "pb").Folders["loose"].HomeID)
 }
@@ -65,13 +63,13 @@ func TestClassify_AParentCycleTerminates(t *testing.T) {
 		{ID: "y", Kind: tree.KindFolder, ParentID: "x"},
 	}
 
-	got := migration.Classify(h)
+	got := Classify(h)
 
 	assert.Len(t, treeOf(got, "pa").Folders, 2)
 }
 
 func treeOf(
-	snapshot migration.LegacySnapshot,
+	snapshot LegacySnapshot,
 	project string,
 ) (
 	found tree.Tree,

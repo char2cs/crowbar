@@ -2,11 +2,10 @@ package migration
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func planDrop(
-	legacy []domain.Operation,
+	legacy []legacyOperation,
 ) (
 	items []dropItem,
 ) {
@@ -18,12 +17,12 @@ func planDrop(
 }
 
 func dropItemOf(
-	row domain.Operation,
+	row legacyOperation,
 ) (
 	item dropItem,
 ) {
 	key := dropOperationKeyPrefix + row.ID
-	if row.State != domain.OpFailed || row.Dismissed {
+	if row.State != legacyOpFailed || row.Dismissed {
 		return dropItem{key: key, counts: migrate.Counts{countDroppedOperations: 1}}
 	}
 	op := carriedOperation(row)

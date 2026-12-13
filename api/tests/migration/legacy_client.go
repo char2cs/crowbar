@@ -1,8 +1,8 @@
-package domain
+package migration
 
 import "time"
 
-type Client struct {
+type legacyClient struct {
 	ID        string     `gorm:"primaryKey" json:"id"`
 	TokenHash string     `gorm:"uniqueIndex" json:"-"`
 	Name      string     `json:"name"`
@@ -11,6 +11,6 @@ type Client struct {
 	RevokedAt *time.Time `json:"revokedAt,omitempty"`
 }
 
-func (Client) TableName() string {
+func (legacyClient) TableName() string {
 	return "clients"
 }

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -18,13 +17,13 @@ const (
 func (b *corpusBuilder) addChat(
 	spec corpusChatSpec,
 ) (
-	chat domain.Chat,
+	chat legacyChatRecord,
 ) {
 	id := b.id("chat")
 	number := b.serials["chat"]
-	chat = domain.Chat{
+	chat = legacyChatRecord{
 		ID:                      id,
-		Type:                    cmp.Or(spec.Type, domain.ChatTypeChat),
+		Type:                    cmp.Or(spec.Type, legacyChatTypeChat),
 		WorkspaceID:             spec.Workspace.ID,
 		OwnsWorkspace:           spec.OwnsWorkspace,
 		Title:                   fmt.Sprintf("%s %d", b.pick([]string{"Refactor", "Fix", "Explore", "Review", "Plan"}), number),
@@ -39,7 +38,7 @@ func (b *corpusBuilder) addChat(
 		ProviderID:              cmp.Or(spec.Provider, corpusProvider),
 	}
 	order := b.order(spec.ParentID)
-	b.world.chats = append(b.world.chats, corpusChat{Chat: chat, ParentID: spec.ParentID, Order: order})
+	b.world.chats = append(b.world.chats, corpusChat{legacyChatRecord: chat, ParentID: spec.ParentID, Order: order})
 	b.treeFor(cmp.Or(spec.Tree, spec.Workspace.ProjectID)).Chats[id] = tree.Placement{
 		ParentID: spec.ParentID,
 		Order:    order,

@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -17,14 +16,14 @@ const (
 
 type pendingPlan struct {
 	folders  folderPlan
-	projects map[string]domain.Project
+	projects map[string]legacyProject
 	now      time.Time
 }
 
 func planPending(
 	h home.Home,
 	snapshot LegacySnapshot,
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 	now time.Time,
 ) (
 	items []pendingItem,
@@ -34,7 +33,7 @@ func planPending(
 	if err != nil {
 		return nil, err
 	}
-	plan := pendingPlan{folders: folders, projects: map[string]domain.Project{}, now: now}
+	plan := pendingPlan{folders: folders, projects: map[string]legacyProject{}, now: now}
 	for _, p := range snapshot.Home.Projects {
 		plan.projects[p.ID] = p
 	}
@@ -139,7 +138,7 @@ func (p pendingPlan) tombstoneItem(
 		return pendingItem{}, err
 	}
 	unwritten := written.folder.ID == ""
-	discardsFolder := w.Provisioning == domain.WorkspaceProvisioned && hasOwnPath(w)
+	discardsFolder := w.Provisioning == legacyProvisioned && hasOwnPath(w)
 	if unwritten || !discardsFolder {
 		return pendingItem{key: key, counts: counts}, nil
 	}

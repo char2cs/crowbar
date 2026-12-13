@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -9,9 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -53,15 +51,15 @@ func TestFoldersImpl_WritesAFolderAfterItsParent(t *testing.T) {
 func TestFoldersImpl_SkipsWhatTheLegacyTreeNeverShowed(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := newFoldersCorpus(t, h)
-	corpus.home.Repos = append(corpus.home.Repos, domain.Repository{ID: "r9", ProjectID: "ghost", Name: "stray", Path: "/x/stray"})
+	corpus.home.Repos = append(corpus.home.Repos, legacyRepository{ID: "r9", ProjectID: "ghost", Name: "stray", Path: "/x/stray"})
 	corpus.home.Nodes = append(corpus.home.Nodes, tree.Node{ID: "r9", Kind: tree.KindRepo})
 
 	written := writeFolders(t, h, corpus)
 
 	assert.NotContains(t, written.folders, "r9")
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(1), report.Last.Counts["skipped"])

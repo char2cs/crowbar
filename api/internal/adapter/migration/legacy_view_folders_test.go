@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
@@ -54,7 +53,7 @@ func TestLegacyViewFolders_ReadsEveryFolderRow(t *testing.T) {
 			db := openView(t)
 			require.NoError(t, db.Exec(tt.ddl).Error)
 
-			got, err := migration.NewLegacyViewFolders(db).Folders(context.Background())
+			got, err := NewLegacyViewFolders(db).Folders(context.Background())
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -68,7 +67,7 @@ func TestLegacyViewFolders_AnUnreadableStoreFails(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, sqlDB.Close())
 
-	_, err = migration.NewLegacyViewFolders(db).Folders(context.Background())
+	_, err = NewLegacyViewFolders(db).Folders(context.Background())
 
 	assert.Error(t, err)
 }

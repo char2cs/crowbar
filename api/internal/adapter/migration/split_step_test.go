@@ -13,7 +13,6 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -38,14 +37,14 @@ func seedLegacy(
 	t.Helper()
 	withDB(t, filepath.Join(h.State(), viewDBFile), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(
-			&domain.Project{}, &domain.Client{}, &domain.Operation{}, &domain.TerminalProfile{},
-			&domain.TerminalSession{}, &domain.AgentProviderPreference{}, &domain.Repository{},
+			&legacyProject{}, &legacyClient{}, &legacyOperation{}, &legacyTerminalProfile{},
+			&legacyTerminalSession{}, &legacyAgentProviderPreference{}, &legacyRepository{},
 		))
-		require.NoError(t, db.Create([]domain.Project{{ID: "p1", Name: "one"}, {ID: "p2", Name: "two"}}).Error)
-		require.NoError(t, db.Create(&domain.Client{ID: "c1", TokenHash: "h1"}).Error)
-		require.NoError(t, db.Create(&domain.TerminalSession{SessionID: "s1", ChatID: "chat"}).Error)
-		require.NoError(t, db.Create(&domain.AgentProviderPreference{ProviderID: "claude", Priority: 2}).Error)
-		require.NoError(t, db.Create(&domain.Repository{ID: "r1", ProjectID: "p1"}).Error)
+		require.NoError(t, db.Create([]legacyProject{{ID: "p1", Name: "one"}, {ID: "p2", Name: "two"}}).Error)
+		require.NoError(t, db.Create(&legacyClient{ID: "c1", TokenHash: "h1"}).Error)
+		require.NoError(t, db.Create(&legacyTerminalSession{SessionID: "s1", ChatID: "chat"}).Error)
+		require.NoError(t, db.Create(&legacyAgentProviderPreference{ProviderID: "claude", Priority: 2}).Error)
+		require.NoError(t, db.Create(&legacyRepository{ID: "r1", ProjectID: "p1"}).Error)
 		require.NoError(t, db.Exec("CREATE TABLE unrelated (id TEXT PRIMARY KEY)").Error)
 	})
 	withDB(t, filepath.Join(h.Events(), "agent_chat.db"), func(db *gormdb.DB) {
@@ -136,8 +135,8 @@ func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
 	withDB(t, filepath.Join(h.Store(), spaceFile), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&domain.Project{}))
-		require.NoError(t, db.Create([]domain.Project{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
+		require.NoError(t, db.AutoMigrate(&legacyProject{}))
+		require.NoError(t, db.Create([]legacyProject{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
 	})
 
 	runSplit(t, h)

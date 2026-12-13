@@ -2,17 +2,15 @@ package migration
 
 import (
 	"path/filepath"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func (b *corpusBuilder) addMainSpace() {
-	project, home := b.addProject(domain.Project{Name: "main", AvatarEmoji: "rocket"})
+	project, home := b.addProject(legacyProject{Name: "main", AvatarEmoji: "rocket"})
 	first := b.addChat(corpusChatSpec{Workspace: home})
 	b.addChat(corpusChatSpec{Workspace: home, ParentID: first.ID})
 	notes := b.addSpaceFolder(project, home, "Notes", "")
 	b.addChat(corpusChatSpec{Workspace: home, ParentID: notes})
-	b.addTerminalThread(project, domain.Repository{}, home)
+	b.addTerminalThread(project, legacyRepository{}, home)
 
 	alpha, checkout := b.addRepo(corpusRepoSpec{
 		Project: project,
@@ -29,8 +27,8 @@ func (b *corpusBuilder) addMainSpace() {
 }
 
 func (b *corpusBuilder) addNestedRepos(
-	project domain.Project,
-	home domain.Workspace,
+	project legacyProject,
+	home legacyWorkspace,
 ) {
 	folder := b.addSpaceFolder(project, home, "Repos", "")
 	beta, betaCheckout := b.addRepo(corpusRepoSpec{
@@ -58,7 +56,7 @@ func (b *corpusBuilder) addNestedRepos(
 }
 
 func (b *corpusBuilder) addOutsideRepo(
-	project domain.Project,
+	project legacyProject,
 ) {
 	outside, checkout := b.addRepo(corpusRepoSpec{
 		Project: project,

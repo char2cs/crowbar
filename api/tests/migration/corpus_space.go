@@ -3,15 +3,14 @@ package migration
 import (
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func (b *corpusBuilder) addProject(
-	seed domain.Project,
+	seed legacyProject,
 ) (
-	project domain.Project,
-	home domain.Workspace,
+	project legacyProject,
+	home legacyWorkspace,
 ) {
 	project = seed
 	project.ID = b.id("project")
@@ -20,12 +19,12 @@ func (b *corpusBuilder) addProject(
 	project.Order = b.order("projects")
 	b.world.projects = append(b.world.projects, project)
 	b.mkdir(project.Path)
-	home = domain.Workspace{
+	home = legacyWorkspace{
 		ID:           b.id("workspace"),
 		ProjectID:    project.ID,
 		WorktreePath: project.Path,
-		Kind:         domain.WorkspaceKindHome,
-		Provisioning: domain.WorkspaceShared,
+		Kind:         legacyKindHome,
+		Provisioning: legacyShared,
 		IsDefault:    true,
 		CreatedAt:    b.clock(),
 		LastActivity: b.clock(),
@@ -35,8 +34,8 @@ func (b *corpusBuilder) addProject(
 }
 
 func (b *corpusBuilder) addSpaceFolder(
-	project domain.Project,
-	home domain.Workspace,
+	project legacyProject,
+	home legacyWorkspace,
 	name string,
 	parent string,
 ) string {
@@ -44,8 +43,8 @@ func (b *corpusBuilder) addSpaceFolder(
 }
 
 func (b *corpusBuilder) addRepoFolder(
-	project domain.Project,
-	repo domain.Repository,
+	project legacyProject,
+	repo legacyRepository,
 	name string,
 	parent string,
 ) string {

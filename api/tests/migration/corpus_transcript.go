@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -16,7 +15,7 @@ const (
 )
 
 func (b *corpusBuilder) addTranscript(
-	chat domain.Chat,
+	chat legacyChatRecord,
 	spec corpusChatSpec,
 ) {
 	session := b.id("session")

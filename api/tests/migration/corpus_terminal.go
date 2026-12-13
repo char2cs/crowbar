@@ -2,20 +2,18 @@ package migration
 
 import (
 	"path/filepath"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const corpusTerminalState = "running"
 
 func (b *corpusBuilder) addTerminalProfiles() {
 	b.world.profiles = append(b.world.profiles,
-		domain.TerminalProfile{
+		legacyTerminalProfile{
 			ID:              b.id("profile"),
 			Name:            "Default",
 			StartupCommands: []string{},
 		},
-		domain.TerminalProfile{
+		legacyTerminalProfile{
 			ID:               b.id("profile"),
 			Name:             "Tools",
 			Shell:            "/bin/zsh",
@@ -28,16 +26,16 @@ func (b *corpusBuilder) addTerminalProfiles() {
 }
 
 func (b *corpusBuilder) addTerminalThread(
-	project domain.Project,
-	repo domain.Repository,
-	workspace domain.Workspace,
+	project legacyProject,
+	repo legacyRepository,
+	workspace legacyWorkspace,
 ) {
 	chat := b.addChat(corpusChatSpec{
 		Workspace: workspace,
 		ParentID:  repo.ID,
-		Surface:   domain.SurfaceTerminal,
+		Surface:   legacySurfaceTerminal,
 	})
-	session := domain.TerminalSession{
+	session := legacyTerminalSession{
 		SessionID:    b.id("terminal"),
 		ChatID:       chat.ID,
 		ProjectID:    project.ID,

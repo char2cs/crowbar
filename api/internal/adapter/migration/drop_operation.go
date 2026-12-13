@@ -11,7 +11,7 @@ import (
 const carriedAttempt = 1
 
 func carriedOperation(
-	legacy domain.Operation,
+	legacy legacyOperation,
 ) (
 	op operation.Operation,
 ) {
@@ -35,18 +35,18 @@ func carriedOperation(
 }
 
 func threadOf(
-	subject domain.EntityRef,
+	subject legacyEntityRef,
 ) (
 	thread domain.ThreadID,
 ) {
-	if subject.Kind != domain.EntityChat {
+	if subject.Kind != legacyEntityChat {
 		return ""
 	}
 	return domain.ThreadID(subject.ID)
 }
 
 func carriedItems(
-	legacy []domain.OperationItem,
+	legacy []legacyOperationItem,
 ) (
 	items []operation.Item,
 ) {

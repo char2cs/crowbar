@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -27,7 +26,7 @@ type recordedFolders struct {
 	puts        []string
 	allocations map[string]string
 	icons       map[string][]byte
-	threads     map[domain.ThreadID]migration.FolderThread
+	threads     map[domain.ThreadID]FolderThread
 	failAt      string
 	failOnce    bool
 	failMint    bool
@@ -38,7 +37,7 @@ func newRecordedFolders() *recordedFolders {
 		folders:     map[string]folder.Folder{},
 		allocations: map[string]string{},
 		icons:       map[string][]byte{},
-		threads:     map[domain.ThreadID]migration.FolderThread{},
+		threads:     map[domain.ThreadID]FolderThread{},
 	}
 }
 
@@ -46,7 +45,7 @@ func (r *recordedFolders) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.FolderSession,
+	FolderSession,
 	error,
 ) {
 	return r, nil
@@ -54,7 +53,7 @@ func (r *recordedFolders) Open(
 
 func (r *recordedFolders) PutFolder(
 	_ context.Context,
-	write migration.FolderWrite,
+	write FolderWrite,
 ) error {
 	f := write.Folder
 	if r.failOnce && r.failAt == f.ID {
@@ -76,7 +75,7 @@ func (r *recordedFolders) PutFolder(
 
 func (r *recordedFolders) MintThread(
 	_ context.Context,
-	thread migration.FolderThread,
+	thread FolderThread,
 ) error {
 	if r.failMint {
 		r.failMint = false
@@ -92,7 +91,7 @@ func (r *recordedFolders) Close() error {
 }
 
 type recordedChats struct {
-	chats []domain.Chat
+	chats []legacyChatRecord
 	err   error
 }
 
@@ -100,7 +99,7 @@ func (c recordedChats) Chats(
 	context.Context,
 	home.Home,
 ) (
-	[]domain.Chat,
+	[]legacyChatRecord,
 	error,
 ) {
 	return c.chats, c.err
@@ -109,25 +108,25 @@ func (c recordedChats) Chats(
 func runFolders(
 	t *testing.T,
 	h home.Home,
-	legacy migration.LegacyHome,
+	legacy LegacyHome,
 	chats recordedChats,
-	destination migration.FolderDestination,
+	destination FolderDestination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls()
+	impls := Impls()
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepFolders] = migration.FoldersImpl(snapshotSource{home: legacy}, chats, destination)
+	impls[StepFolders] = FoldersImpl(snapshotSource{home: legacy}, chats, destination)
 	return sess.RunPreOpen(context.Background(), impls)
 }
 
 type foldersCorpus struct {
-	home    migration.LegacyHome
+	home    LegacyHome
 	chats   recordedChats
 	live    string
 	missing string
@@ -158,27 +157,27 @@ func newFoldersCorpus(
 func foldersLegacyHome(
 	corpus foldersCorpus,
 	managed string,
-) migration.LegacyHome {
+) LegacyHome {
 	live := corpus.live
-	return migration.LegacyHome{
-		Projects: []domain.Project{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
-		Workspaces: []domain.Workspace{
-			{ID: "home1", ProjectID: "p1", Kind: domain.WorkspaceKindHome},
-			{ID: "dw1", RepoID: "r1", ProjectID: "p1", Branch: "main", IsDefault: true, Provisioning: domain.WorkspaceShared},
-			{ID: "w1", RepoID: "r1", ProjectID: "p1", Branch: "feat", WorktreePath: filepath.Join(live, "w1"), Provisioning: domain.WorkspaceProvisioned},
-			{ID: "w2", RepoID: "r1", ProjectID: "p1", Branch: "old", WorktreePath: corpus.missing, Provisioning: domain.WorkspaceProvisioned},
-			{ID: "w3", RepoID: "r1", ProjectID: "p1", Branch: "release", Status: domain.WorkspaceStatusLocked, HeldByPath: "/code/p1/main", Provisioning: domain.WorkspacePlaceholder},
-			{ID: "w4", RepoID: "r1", ProjectID: "p1", Branch: "hotfix", HeldByPath: "/code/p1/main", Provisioning: domain.WorkspacePlaceholder},
-			{ID: "w5", RepoID: "r1", ProjectID: "p1", Branch: "stable", Status: domain.WorkspaceStatusLocked, HeldByPath: "/elsewhere/checkout", Provisioning: domain.WorkspacePlaceholder},
-			{ID: "w6", RepoID: "r1", ProjectID: "p1", Branch: "managed", HeldByPath: managed, Provisioning: domain.WorkspacePlaceholder},
-			{ID: "w7", RepoID: "r1", ProjectID: "p1", Branch: "lts", Status: domain.WorkspaceStatusLocked, Provisioning: domain.WorkspacePlaceholder},
-			{ID: "w8", RepoID: "r1", ProjectID: "p1", Branch: "nested", WorktreePath: filepath.Join(live, "w8"), Provisioning: domain.WorkspaceProvisioned},
-			{ID: "w9", RepoID: "r1", ProjectID: "p1", Branch: "dead", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspaceProvisioned},
-			{ID: "w11", RepoID: "r1", ProjectID: "p1", Branch: "orphaned", WorktreePath: filepath.Join(live, "w11"), Provisioning: domain.WorkspaceProvisioned},
-			{ID: "dw2", RepoID: "r2", ProjectID: "p1", Branch: "main", IsDefault: true, Provisioning: domain.WorkspaceShared},
-			{ID: "w10", RepoID: "r2", ProjectID: "p1", Branch: "side", WorktreePath: filepath.Join(live, "w10"), Provisioning: domain.WorkspaceProvisioned},
+	return LegacyHome{
+		Projects: []legacyProject{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
+		Workspaces: []legacyWorkspace{
+			{ID: "home1", ProjectID: "p1", Kind: legacyKindHome},
+			{ID: "dw1", RepositoryID: "r1", ProjectID: "p1", RefName: "main", IsDefault: true, Provisioning: legacyShared},
+			{ID: "w1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: filepath.Join(live, "w1"), Provisioning: legacyProvisioned},
+			{ID: "w2", RepositoryID: "r1", ProjectID: "p1", RefName: "old", CheckoutPath: corpus.missing, Provisioning: legacyProvisioned},
+			{ID: "w3", RepositoryID: "r1", ProjectID: "p1", RefName: "release", Status: legacyStatusLocked, HeldByPath: "/code/p1/main", Provisioning: legacyPlaceholder},
+			{ID: "w4", RepositoryID: "r1", ProjectID: "p1", RefName: "hotfix", HeldByPath: "/code/p1/main", Provisioning: legacyPlaceholder},
+			{ID: "w5", RepositoryID: "r1", ProjectID: "p1", RefName: "stable", Status: legacyStatusLocked, HeldByPath: "/elsewhere/checkout", Provisioning: legacyPlaceholder},
+			{ID: "w6", RepositoryID: "r1", ProjectID: "p1", RefName: "managed", HeldByPath: managed, Provisioning: legacyPlaceholder},
+			{ID: "w7", RepositoryID: "r1", ProjectID: "p1", RefName: "lts", Status: legacyStatusLocked, Provisioning: legacyPlaceholder},
+			{ID: "w8", RepositoryID: "r1", ProjectID: "p1", RefName: "nested", CheckoutPath: filepath.Join(live, "w8"), Provisioning: legacyProvisioned},
+			{ID: "w9", RepositoryID: "r1", ProjectID: "p1", RefName: "dead", Status: legacyStatusDeleted, Provisioning: legacyProvisioned},
+			{ID: "w11", RepositoryID: "r1", ProjectID: "p1", RefName: "orphaned", CheckoutPath: filepath.Join(live, "w11"), Provisioning: legacyProvisioned},
+			{ID: "dw2", RepositoryID: "r2", ProjectID: "p1", RefName: "main", IsDefault: true, Provisioning: legacyShared},
+			{ID: "w10", RepositoryID: "r2", ProjectID: "p1", RefName: "side", CheckoutPath: filepath.Join(live, "w10"), Provisioning: legacyProvisioned},
 		},
-		Repos: []domain.Repository{
+		Repos: []legacyRepository{
 			{ID: "r1", ProjectID: "p1", Name: "app", Path: "/code/p1/app", AvatarEmoji: "🧪"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 			{ID: "r3", ProjectID: "p1", Name: "lib", Path: "/code/p1/lib", AvatarHasIcon: true},
@@ -205,18 +204,18 @@ func foldersLegacyHome(
 			{ID: "w10", Kind: tree.KindWorkspace, ParentID: "dw2", Order: 1},
 		},
 		Folders: []tree.Folder{{ID: "f1", Name: "Docs", HomeID: "home1"}},
-		Chats:   []migration.LegacyChat{{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 8}}},
+		Chats:   []LegacyChat{{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 8}}},
 	}
 }
 
-func foldersChats() []domain.Chat {
+func foldersChats() []legacyChatRecord {
 	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	return []domain.Chat{
-		{ID: "c1", WorkspaceID: "dw1", OwnsWorkspace: true, CreatedAt: first},
-		{ID: "c2", WorkspaceID: "w1", OwnsWorkspace: true, CreatedAt: first},
-		{ID: "c3a", WorkspaceID: "w3", Type: domain.ChatTypeChat, CreatedAt: first},
-		{ID: "c3", WorkspaceID: "w3", Type: domain.ChatTypeBranch, CreatedAt: first.Add(time.Hour)},
-		{ID: "c4", WorkspaceID: "dw1", CreatedAt: first},
+	return []legacyChatRecord{
+		{ID: "c1", WorkspaceRef: "dw1", IsWorkspaceOwner: true, CreatedAt: first},
+		{ID: "c2", WorkspaceRef: "w1", IsWorkspaceOwner: true, CreatedAt: first},
+		{ID: "c3a", WorkspaceRef: "w3", Type: "chat", CreatedAt: first},
+		{ID: "c3", WorkspaceRef: "w3", Type: legacyChatTypeLead, CreatedAt: first.Add(time.Hour)},
+		{ID: "c4", WorkspaceRef: "dw1", CreatedAt: first},
 	}
 }
 
@@ -250,9 +249,9 @@ func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	writeFolders(t, h, newFoldersCorpus(t, h))
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migrate.Counts{
@@ -319,11 +318,11 @@ func TestFoldersImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := newFoldersCorpus(t, h)
 	written := newRecordedFolders()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := migration.FoldersImpl(snapshotSource{home: corpus.home}, corpus.chats, written)
+	impl := FoldersImpl(snapshotSource{home: corpus.home}, corpus.chats, written)
 	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 
 	require.NoError(t, err)

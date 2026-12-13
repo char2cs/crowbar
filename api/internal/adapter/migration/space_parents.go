@@ -1,30 +1,29 @@
 package migration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type spaceParents struct {
 	nodes      map[string]tree.Node
-	workspaces map[string]domain.Workspace
-	repos      map[string]domain.Repository
-	outside    map[string]domain.Repository
+	workspaces map[string]legacyWorkspace
+	repos      map[string]legacyRepository
+	outside    map[string]legacyRepository
 	owner      map[string]string
 }
 
 func newSpaceParents(
 	home LegacyHome,
 	nodes map[string]tree.Node,
-	outside map[string]domain.Repository,
+	outside map[string]legacyRepository,
 	owner map[string]string,
 ) (
 	parents spaceParents,
 ) {
 	parents = spaceParents{
 		nodes:      nodes,
-		workspaces: map[string]domain.Workspace{},
-		repos:      map[string]domain.Repository{},
+		workspaces: map[string]legacyWorkspace{},
+		repos:      map[string]legacyRepository{},
 		outside:    outside,
 		owner:      owner,
 	}
@@ -54,12 +53,12 @@ func (p spaceParents) of(
 }
 
 func (p spaceParents) ofWorkspace(
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	parent string,
 ) {
-	hidden := w.Kind == domain.WorkspaceKindHome || w.Status == domain.WorkspaceStatusDeleted
-	sharedCheckout := w.IsDefault && w.Provisioning == domain.WorkspaceShared
+	hidden := w.Kind == legacyKindHome || w.Status == legacyStatusDeleted
+	sharedCheckout := w.IsDefault && w.Provisioning == legacyShared
 	switch {
 	case hidden:
 		return ""
