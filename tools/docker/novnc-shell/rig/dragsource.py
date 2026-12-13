@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""An OS drag source for `rig dragfile`: a small GTK 3 window offering files as a file manager does
-(text/uri-list, plus text/plain paths), so XDND drops onto either app can be driven with XTest.
-Exits when its drag ends, or after --timeout seconds.
-
-    dragsource.py [--timeout S] <file>...
-"""
 import argparse
 import os
 import pathlib
@@ -13,7 +7,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk
 
 p = argparse.ArgumentParser()
 p.add_argument("--timeout", type=float, default=30)

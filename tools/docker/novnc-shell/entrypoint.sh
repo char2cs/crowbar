@@ -1,6 +1,4 @@
 #!/bin/bash
-# Xvfb wide enough for both app windows side by side, openbox, passwordless x11vnc, noVNC on 6080,
-# the one shared daemon, then both apps at the rig's standard size.
 set -uo pipefail
 unset XAUTHORITY
 W=${RIG_W:-1280} H=${RIG_H:-800} GAP=${RIG_GAP:-20}
@@ -24,5 +22,4 @@ essential+=($!)
   rig _wait-daemon || exit 1
   if [[ -e $HOME/.rig/initialised ]]; then rig start all; else rig init; fi
 ) >>"$HOME/.rig/entrypoint.log" 2>&1 &
-# The container lives as long as the desktop and the daemon loop do (the apps come and go).
 wait -n "${essential[@]}"
