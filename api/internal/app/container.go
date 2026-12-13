@@ -25,7 +25,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in), inputs: in}, nil
+	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in, flows.Reconcile.removals), inputs: in}, nil
 }
 
 func (c *Container) Boot(

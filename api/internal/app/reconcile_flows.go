@@ -8,9 +8,10 @@ import (
 )
 
 type reconcileFlows struct {
-	watch *reconcile.Reconcile
-	boot  *reconcile.Boot
-	retry *reconcile.Retry
+	watch    *reconcile.Reconcile
+	boot     *reconcile.Boot
+	retry    *reconcile.Retry
+	removals *reconcile.StoredRemovals
 }
 
 func newReconcile(
@@ -23,7 +24,8 @@ func newReconcile(
 	threads := agents.Threads()
 	host := in.Engines.Extensions
 	events := in.Engines.Bus
-	removals := reconcile.NewStoredRemovals(repos.Intents, repos.Intents, repos.OperationSettle, repos.Folder, threads, space)
+	removals := reconcile.NewStoredRemovals(repos.Intents, repos.Intents, repos.OperationSettle, repos.Folder, threads, space,
+		repos.OperationStart, repos.Intents)
 	leases := reconcile.NewBootLeases(in.Broker, repos.Lease)
 	moves := reconcile.NewBootMoves(agents.Recover(), repos.SpaceReader, repos.Folder, threads)
 	placements := reconcile.NewBootPlacements(repos.SpaceReader, repos.Folder, threads, repos.OperationReader, repos.Folder, repos.Folder, threads)
@@ -32,7 +34,8 @@ func newReconcile(
 	return reconcileFlows{
 		watch: reconcile.New(events, repos.SpaceReader, repos.OperationReader, repos.Folder, threads, repos.Folder, in.Files,
 			repos.OperationReader, repos.OperationSettle, host, in.Engines.Workbench.Terminal),
-		boot:  reconcile.NewBoot(leases, moves, placements, operations, extension.NewBootPass(host).Run, events.Drain),
-		retry: reconcile.NewRetry(repos.Folder, repos.OperationReader, repos.Intents, repos.OperationSettle, folderRetry),
+		boot:     reconcile.NewBoot(leases, moves, placements, operations, extension.NewBootPass(host).Run, events.Drain),
+		retry:    reconcile.NewRetry(repos.Folder, repos.OperationReader, repos.Intents, repos.OperationSettle, folderRetry),
+		removals: removals,
 	}
 }

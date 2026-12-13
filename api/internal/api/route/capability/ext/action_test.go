@@ -3,6 +3,8 @@ package ext_test
 import (
 	"errors"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,6 +20,8 @@ func TestActionRunsAndAnswersOnTheSameResponse(t *testing.T) {
 	rec := h.send(t, http.MethodPost, "/ext/git/action", body)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), `"value":"{\"ok\":true}"`)
+	require.NotEmpty(t, h.actions.got.OperationID)
+	h.actions.got.OperationID = ""
 	require.Equal(t, extui.ActionRequest{
 		Extension: "git",
 		Action:    "git.diff",
@@ -58,4 +62,17 @@ func TestActionFailuresMapToProblems(t *testing.T) {
 			require.Equal(t, tt.wantCalls, h.actions.calls)
 		})
 	}
+}
+
+func TestActionOperationIdIsTheIdempotencyKey(t *testing.T) {
+	h := newHarness(t)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/ext/git/action", strings.NewReader(`{"id":"git.discard","origin":"user"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Idempotency-Key", "5b6e4a0e-6a43-4b7b-9a53-0a1b2c3d4e5f")
+	rec := httptest.NewRecorder()
+
+	h.engine.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "5b6e4a0e-6a43-4b7b-9a53-0a1b2c3d4e5f", h.actions.got.OperationID)
 }

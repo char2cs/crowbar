@@ -9,4 +9,8 @@ type Presence interface {
 		name string,
 		enabled bool,
 	)
+	HeldAction(
+		id domain.ExtensionID,
+		action string,
+	) bool
 }

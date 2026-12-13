@@ -12,6 +12,9 @@ func (s *Space) Run(
 	ctx context.Context,
 	task domainfolder.Task,
 ) error {
+	if task.Operation.Kind != SpaceDeleteKind {
+		return s.runOwned(ctx, task)
+	}
 	space := task.Operation.Space
 	if err := s.removeOwned(ctx, task); err != nil {
 		return fmt.Errorf("structure: delete space %s: %w", space, err)
@@ -25,6 +28,39 @@ func (s *Space) Run(
 	err := s.records.Delete(ctx, space)
 	if err != nil && problem.CodeOf(err) != problem.NotFound {
 		return fmt.Errorf("structure: delete space %s: record: %w", space, err)
+	}
+	return nil
+}
+
+func (s *Space) runOwned(
+	ctx context.Context,
+	task domainfolder.Task,
+) error {
+	op := task.Operation
+	if op.Action == nil {
+		return fmt.Errorf("structure: run %s: operation %s has no action", op.Kind, op.ID)
+	}
+	held, err := s.folders.Tree(ctx, op.Space)
+	if err != nil {
+		return fmt.Errorf("structure: run %s: tree: %w", op.Kind, err)
+	}
+	target, found := held.Tree.Folder(op.Folder)
+	if !found {
+		return nil
+	}
+	err = s.extensions.Act(ctx, SpaceAction{
+		Owner:     ownerOf(target),
+		Folder:    target,
+		Action:    op.Action.ID,
+		Values:    string(op.Action.Values),
+		Origin:    op.Origin,
+		Key:       task.Key,
+		Consent:   task.Consent,
+		Operation: op.ID,
+		State:     task.State,
+	})
+	if err != nil {
+		return fmt.Errorf("structure: run %s: %w", op.Kind, err)
 	}
 	return nil
 }

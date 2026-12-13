@@ -13,6 +13,7 @@ import (
 const (
 	removeValues        = "{}"
 	removeFolderFailure = "extension: remove folder %s of %s: %w"
+	actFolderFailure    = "extension: %s on folder %s of %s: %w"
 )
 
 type SpaceOwners struct {
@@ -58,6 +59,30 @@ func (o *SpaceOwners) Remove(
 	call.Consent = &removal.Consent
 	if _, err = o.extension.Action(ctx, removal.Owner, owners[index].Remove, removal.Origin, call, removeValues); err != nil {
 		return fmt.Errorf(removeFolderFailure, removal.Folder.ID, removal.Owner, err)
+	}
+	return nil
+}
+
+func (o *SpaceOwners) Act(
+	ctx context.Context,
+	act folder.SpaceAction,
+) error {
+	call, err := o.extension.callIn(ctx, act.Folder.Space)
+	if err != nil {
+		return err
+	}
+	call.FolderID = act.Folder.ID
+	call.FolderKey = model.FolderKey(act.Folder.OwnerKey)
+	call.IdempotencyKey = act.Key
+	call.Consent = &act.Consent
+	call.Operation = act.Operation
+	call.RetryState = act.State
+	values := act.Values
+	if values == "" {
+		values = removeValues
+	}
+	if _, err = o.extension.Action(ctx, act.Owner, act.Action, act.Origin, call, values); err != nil {
+		return fmt.Errorf(actFolderFailure, act.Action, act.Folder.ID, act.Owner, err)
 	}
 	return nil
 }

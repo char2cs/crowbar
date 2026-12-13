@@ -44,3 +44,16 @@ func (r *Registry) RetryAction(
 	}
 	return entry.Contributions.Actions[index].ID, true
 }
+
+func (r *Registry) HeldAction(
+	owner domain.ExtensionID,
+	action string,
+) bool {
+	entry, found := r.enabled(owner.String())
+	if !found {
+		return false
+	}
+	return slices.ContainsFunc(entry.Contributions.Actions, func(held Action) bool {
+		return (held.ID == action && held.Hold) || (held.Opens != nil && held.Opens.OnClose == action)
+	})
+}

@@ -82,6 +82,16 @@ func TestShippedV0BindsTheConsoleLogs(t *testing.T) {
 	require.Equal(t, "/v0/console/logs", request.Path)
 }
 
+func TestShippedV1BindsTheExtensionAction(t *testing.T) {
+	loaded, err := binding.Load(os.DirFS("."))
+	require.NoError(t, err)
+	request, err := loaded.Resolve(engine.V1, "extension.action", map[string]any{"id": "git", "consent": "discard-work-at-risk"})
+	require.NoError(t, err)
+	require.Equal(t, "POST", request.Method)
+	require.Equal(t, "/v1/ext/git/action", request.Path)
+	require.JSONEq(t, `{"consent":"discard-work-at-risk"}`, string(request.Body))
+}
+
 func mapFS(
 	files map[string]string,
 ) (
