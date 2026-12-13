@@ -2,6 +2,7 @@ package extension_test
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -81,5 +82,31 @@ func (c removeCase) check(t *testing.T) {
 	scope := fmt.Sprintf("%+v", calls[0].args[1])
 	for _, fragment := range []string{"SpaceId:space-1", "SpaceRoot:/spaces/one", "FolderKey:", "IdempotencyKey:"} {
 		assert.Contains(t, scope, fragment)
+	}
+}
+
+func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
+	r := newRig(t)
+	r.turnOnEdited(t, owning)
+
+	err := extension.NewSpaceOwners(r.ext).Act(t.Context(), folder.SpaceAction{
+		Owner:     demoID,
+		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
+		Action:    "demo.discard",
+		Values:    `{"a":1}`,
+		Origin:    domain.UserOrigin(),
+		Key:       "key/folder-1",
+		Consent:   operation.DiscardWorkAtRisk,
+		Operation: "op-1",
+		State:     []byte(`{"checked":true}`),
+	})
+
+	require.NoError(t, err)
+	calls := r.guest.called("action")
+	require.Len(t, calls, 1)
+	assert.Equal(t, "demo.discard", calls[0].args[0])
+	scope := reflect.ValueOf(calls[0].args[1])
+	for field, want := range map[string]string{"FolderKey": "repo", "IdempotencyKey": "key/folder-1", "RetryState": `{"checked":true}`} {
+		assert.Equal(t, want, reflect.Indirect(scope.FieldByName(field)).String(), field)
 	}
 }

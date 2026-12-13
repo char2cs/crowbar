@@ -2,14 +2,19 @@ package reconcile
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
+
+const busyMessage = "the folder is busy; try again when its setup has stopped"
 
 type StoredRemovals struct {
 	operations StoredOperations
@@ -18,6 +23,8 @@ type StoredRemovals struct {
 	folders    StoredFolders
 	threads    StoredThreads
 	runner     StoredRunner
+	starter    StoredStarter
+	intents    StoredIntents
 
 	mu sync.Mutex
 }
@@ -29,6 +36,8 @@ func NewStoredRemovals(
 	folders StoredFolders,
 	threads StoredThreads,
 	runner StoredRunner,
+	starter StoredStarter,
+	intents StoredIntents,
 ) (
 	s *StoredRemovals,
 ) {
@@ -39,6 +48,8 @@ func NewStoredRemovals(
 		folders:    folders,
 		threads:    threads,
 		runner:     runner,
+		starter:    starter,
+		intents:    intents,
 	}
 }
 
@@ -86,7 +97,7 @@ func (s *StoredRemovals) sweep(
 	var failures []error
 	for _, op := range unfinished {
 		if op.State == waiting && isRemoval(op) {
-			failures = append(failures, s.settle(ctx, op, consent))
+			failures = append(failures, s.settle(ctx, op, consent, unfinished))
 		}
 	}
 	return errors.Join(failures...)
@@ -96,8 +107,13 @@ func (s *StoredRemovals) settle(
 	ctx context.Context,
 	op domainoperation.Operation,
 	consent func(op domainoperation.Operation) domainoperation.DeleteConsent,
+	unfinished []domainoperation.Operation,
 ) error {
-	blocked, err := s.release(ctx, op)
+	snapshot, err := s.folders.Tree(ctx, op.Space)
+	if err != nil {
+		return fmt.Errorf("reconcile: stored %s: read tree: %w", op.ID, err)
+	}
+	blocked, err := s.release(ctx, op, snapshot.Tree)
 	if err != nil || blocked {
 		return err
 	}
@@ -105,12 +121,36 @@ func (s *StoredRemovals) settle(
 	if err != nil {
 		return fmt.Errorf("reconcile: stored %s: begin attempt: %w", op.ID, err)
 	}
-	run := domainfolder.Task{Operation: op, Key: key, Consent: consent(op)}
-	if runErr := s.runner.Run(ctx, run); runErr != nil {
-		return s.refuse(ctx, op.ID, runErr)
+	run := domainfolder.Task{Operation: op, Key: key, Consent: consent(op), State: carriedState(snapshot.Tree, op, unfinished)}
+	return s.conclude(ctx, op.ID, s.runner.Run(ctx, run))
+}
+
+func (s *StoredRemovals) conclude(
+	ctx context.Context,
+	id string,
+	runErr error,
+) error {
+	if runErr != nil {
+		return s.refuse(ctx, id, runErr)
 	}
-	if _, err := s.settler.Finish(ctx, op.ID); err != nil {
-		return fmt.Errorf("reconcile: stored %s: finish: %w", op.ID, err)
+	if _, err := s.settler.Finish(ctx, id); err != nil {
+		return fmt.Errorf("reconcile: stored %s: finish: %w", id, err)
+	}
+	return nil
+}
+
+func carriedState(
+	tree domainfolder.Tree,
+	op domainoperation.Operation,
+	unfinished []domainoperation.Operation,
+) json.RawMessage {
+	if op.State != domainoperation.Lapsed {
+		return nil
+	}
+	for _, held := range unfinished {
+		if savedInside(tree, op, held) {
+			return held.RetryState
+		}
 	}
 	return nil
 }
@@ -129,15 +169,12 @@ func (s *StoredRemovals) refuse(
 func (s *StoredRemovals) release(
 	ctx context.Context,
 	op domainoperation.Operation,
+	tree domainfolder.Tree,
 ) (
 	blocked bool,
 	err error,
 ) {
-	snapshot, err := s.folders.Tree(ctx, op.Space)
-	if err != nil {
-		return false, fmt.Errorf("reconcile: stored %s: read tree: %w", op.ID, err)
-	}
-	busy := busyUnderOthers(snapshot.Tree, op)
+	busy := busyUnderOthers(tree, op)
 	var failures []error
 	for _, held := range busy {
 		failures = append(failures, s.cancelSetup(ctx, held))
@@ -206,4 +243,71 @@ func within(
 		held = parent
 	}
 	return false
+}
+
+func (s *StoredRemovals) Hold(
+	ctx context.Context,
+	req domainoperation.HoldRequest,
+) error {
+	op, err := s.starter.Start(ctx, operation.Spec{
+		ID:      req.ID,
+		Kind:    domainoperation.Kind(req.Action),
+		Label:   req.Action,
+		Subject: operation.Subject{Space: req.Space, Folder: req.Folder},
+		Origin:  domain.UserOrigin(),
+	})
+	if err != nil {
+		return fmt.Errorf("reconcile: hold %s: start: %w", req.Action, err)
+	}
+	if op.State != domainoperation.Running || op.Action != nil {
+		return nil
+	}
+	intent := operation.Intent{
+		Origin:        op.Origin,
+		Action:        &domainoperation.Action{ID: req.Action, Target: req.Folder, Values: req.Values},
+		Consent:       req.Consent,
+		ResumeConsent: req.ResumeConsent,
+	}
+	if err = s.intents.Store(ctx, op.ID, intent); err != nil {
+		return s.abandon(ctx, op.ID, fmt.Errorf("reconcile: hold %s: store: %w", req.Action, err))
+	}
+	op.Action = intent.Action
+	return s.attempt(ctx, op, req.Consent)
+}
+
+func (s *StoredRemovals) attempt(
+	ctx context.Context,
+	op domainoperation.Operation,
+	consent domainoperation.DeleteConsent,
+) error {
+	snapshot, err := s.folders.Tree(ctx, op.Space)
+	if err != nil {
+		return s.abandon(ctx, op.ID, fmt.Errorf("reconcile: hold %s: read tree: %w", op.ID, err))
+	}
+	blocked, err := s.release(ctx, op, snapshot.Tree)
+	if err != nil {
+		return s.abandon(ctx, op.ID, err)
+	}
+	if blocked {
+		return s.abandon(ctx, op.ID, problem.New(problem.Conflict, busyMessage))
+	}
+	runErr := s.runner.Run(ctx, domainfolder.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
+	return errors.Join(runErr, s.conclude(ctx, op.ID, runErr))
+}
+
+func (s *StoredRemovals) abandon(
+	ctx context.Context,
+	id string,
+	cause error,
+) error {
+	return errors.Join(cause, s.refuse(ctx, id, cause))
+}
+
+func savedInside(
+	tree domainfolder.Tree,
+	root domainoperation.Operation,
+	candidate domainoperation.Operation,
+) bool {
+	saved := candidate.Action == nil && len(candidate.RetryState) > 0
+	return saved && inside(tree, root, candidate)
 }

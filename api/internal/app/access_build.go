@@ -19,13 +19,14 @@ import (
 
 func newAccess(
 	in Inputs,
+	holds extuiaccess.Holds,
 ) (
 	access Access,
 ) {
 	access.addFiles(in)
 	access.addWorkbench(in)
 	access.addRunner(in)
-	access.addExtensions(in)
+	access.addExtensions(in, holds)
 	return access
 }
 
@@ -87,9 +88,10 @@ func (a *Access) addRunner(
 
 func (a *Access) addExtensions(
 	in Inputs,
+	holds extuiaccess.Holds,
 ) {
 	host := in.Engines.Extensions
-	ui := extuiaccess.New(host, host, host, in.Repositories.SpaceReader)
+	ui := extuiaccess.New(host, host, host, in.Repositories.SpaceReader, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
 	a.ExtensionStatuses = extension.NewStatuses(host)
 	a.Decorations = decorationaccess.New(host)

@@ -27,6 +27,7 @@ const owningContributions = `  slots: [new-thread.footer]
   handlers: [demo.rename, demo.icon, demo.remove]
   actions:
     - { id: demo.retry, surface: row, placement: hover, icon: arrow-clockwise, label: Retry, on: stated, retry: true }
+    - { id: demo.discard, surface: row, placement: hover, icon: x, label: Discard, on: stated, hold: true }
 `
 
 func owning(
@@ -52,11 +53,12 @@ type folderActionsCase struct {
 	icon     string
 	retry    string
 	declared bool
+	held     bool
 }
 
 func TestFolderActions(t *testing.T) {
 	tests := []folderActionsCase{
-		{name: "an owner declaring the folder actions", edit: owning, rename: "demo.rename", icon: "demo.icon", retry: "demo.retry", declared: true},
+		{name: "an owner declaring the folder actions", edit: owning, rename: "demo.rename", icon: "demo.icon", retry: "demo.retry", declared: true, held: true},
 		{name: "an extension declaring none", edit: identity},
 	}
 	for _, tc := range tests {
@@ -74,4 +76,6 @@ func (c folderActionsCase) check(t *testing.T) {
 
 	assert.Equal(t, []string{c.rename, c.icon, c.retry}, []string{rename, icon, retry})
 	assert.Equal(t, []bool{c.declared, c.declared, c.declared}, []bool{renames, icons, retries})
+	assert.Equal(t, c.held, r.ext.HeldAction(demoID, "demo.discard"))
+	assert.False(t, r.ext.HeldAction(demoID, "demo.retry"))
 }
