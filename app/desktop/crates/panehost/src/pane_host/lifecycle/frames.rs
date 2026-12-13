@@ -586,10 +586,6 @@ mod tests {
         let review = instance("r", "ext.git.review");
         f.sync(&[review], &["r"], Some("r"));
         let git = ExtensionId::new("git").unwrap();
-        assert!(
-            matches!(&f.mock.calls()[0], Call::Create { kind: webview::Kind::Extension(e), .. } if e.as_str() == git.as_str()),
-            "extension view"
-        );
         register(&mut f, "r", "ext.git.review");
         let down = ExtensionStatus::new(
             git.clone(),
@@ -616,6 +612,33 @@ mod tests {
             .filter(|e| **e == Lifecycle::Mount)
             .count();
         assert_eq!(mounts, 2, "mount re-sent with the saved state");
+    }
+
+    fn created_kinds(f: &Fixture) -> Vec<webview::Kind> {
+        let calls = f.mock.calls().into_iter();
+        calls
+            .filter_map(|call| match call {
+                Call::Create { kind, .. } => Some(kind),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn an_extension_view_is_partitioned_by_its_host_extension_and_install() {
+        let mut f = fixture();
+        let git = ExtensionId::new("git").unwrap();
+        let local = protocol::HostId::new("local").unwrap();
+        f.host
+            .installs
+            .declare(&local, [(git.clone(), "i1".to_owned())]);
+        f.sync(&[instance("r", "ext.git.review")], &["r"], Some("r"));
+        let want = webview::Kind::Extension {
+            host: local,
+            extension: git,
+            install: "i1".into(),
+        };
+        assert_eq!(created_kinds(&f), [want]);
     }
 
     #[test]

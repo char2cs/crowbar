@@ -23,7 +23,7 @@ use protocol::{
     DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
-use crate::catalog::{PaneKind, PaneRegistry};
+use crate::catalog::{Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
@@ -38,6 +38,7 @@ pub struct PaneHost {
     pub(crate) pool: Pool,
     pub(crate) origins: OriginTable,
     pub(crate) menus: PaneMenus,
+    pub(crate) installs: Installs,
     pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
@@ -79,6 +80,7 @@ impl PaneHost {
         let PaneTables {
             origins,
             menus,
+            installs,
             dropped,
         } = tables;
         let (sink, inbox) = async_channel::unbounded();
@@ -89,6 +91,7 @@ impl PaneHost {
             factory: Factory::new(webviews, config.clone(), Arc::clone(&gate), dropped.clone()),
             origins,
             menus,
+            installs,
             dropped,
             transport,
             panes: BTreeMap::new(),

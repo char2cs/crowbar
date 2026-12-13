@@ -1,5 +1,6 @@
 #[cfg(target_os = "linux")]
 mod adapters;
+mod extension_page;
 #[cfg(target_os = "linux")]
 mod file_chooser;
 #[cfg(target_os = "linux")]
@@ -25,7 +26,7 @@ use gtk::glib::prelude::ObjectExt as _;
 use gtk::glib::{self, Cast as _, Propagation};
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use platform::{FocusChange, InputFocus, PageShape, XlibParent};
-use protocol::ExtensionId;
+use protocol::{ExtensionId, HostId};
 use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtUnix, WebViewExtUnix};
 
 use crate::backend::host_config::HostConfig;
@@ -102,7 +103,7 @@ pub(crate) struct GtkState {
     data_dir: Option<PathBuf>,
     core_context: WebContext,
     browser_context: WebContext,
-    extension_contexts: HashMap<ExtensionId, WebContext>,
+    extension_contexts: HashMap<(HostId, ExtensionId, String), WebContext>,
     keyboard: InputFocus,
     shape: PageShape,
     pub(crate) views: HashMap<Id, LiveView>,
@@ -143,9 +144,9 @@ impl GtkState {
         };
         let kind = config.kind.clone();
         let builder = self.builder_for(&kind);
-        let id_text = id.to_string();
-        let view = common_attributes(builder, &id_text, config)
+        let view = common_attributes(builder, &id.to_string(), config)
             .build_as_child(&XlibParent::new(window))?;
+        extension_page::forbid_dns_prefetching(&view, &kind);
         if let Some(color) = config.background {
             view_ops::paint_background(&view, color);
         }
@@ -235,13 +236,17 @@ impl GtkState {
         let protocol = Arc::clone(&self.protocol);
         let context = match kind {
             Kind::Core | Kind::Browser => &mut self.core_context,
-            Kind::Extension(extension) => {
+            Kind::Extension {
+                host,
+                extension,
+                install,
+            } => {
                 let dir = self
                     .data_dir
                     .as_ref()
-                    .map(|dir| dir.join("ext").join(extension.as_str()));
+                    .map(|dir| extension_page::data_dir(dir, (host, extension), install));
                 self.extension_contexts
-                    .entry(extension.clone())
+                    .entry((host.clone(), extension.clone(), install.clone()))
                     .or_insert_with(|| WebContext::new(dir))
             },
         };

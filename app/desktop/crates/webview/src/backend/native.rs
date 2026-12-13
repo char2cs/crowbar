@@ -2,6 +2,7 @@
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+mod page_lockdown;
 mod wry_builder;
 
 #[cfg(target_os = "linux")]
