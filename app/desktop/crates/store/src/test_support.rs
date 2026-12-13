@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod extensions_rig;
 mod fake_book;
 mod fake_files;
 mod fixture;
@@ -12,6 +13,7 @@ mod slow_daemon;
 pub(crate) mod stream_rig;
 
 pub(crate) use daemonapi::FakeDaemon;
+pub(crate) use extensions_rig::{connected, host_over};
 pub(crate) use fake_book::{CLIENT, FakeBook, PRINT, desk, desk_on, fleet_and_desk};
 pub(crate) use fake_files::{FakeFiles, notes};
 pub(crate) use fixture::{frames, local, quiet, slot_on, state, state_on, store_of};

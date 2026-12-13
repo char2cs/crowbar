@@ -132,7 +132,7 @@ impl Store {
     pub fn serves(command: &Command) -> bool {
         let asks = matches!(
             command,
-            Command::OwnerAction { values, .. } if values.given().is_none()
+            Command::OwnerAction { values, .. } if values.asks()
         );
         !asks
             && !matches!(

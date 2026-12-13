@@ -3,6 +3,7 @@ use slotview::SpaceAction;
 
 use crate::extensions::action_decl::ActionDecl;
 use crate::extensions::command_decl::CommandDecl;
+use crate::extensions::folders_decl::FoldersDecl;
 use crate::extensions::ide_tab::IdeTab;
 use crate::extensions::modal_decl::ModalDecl;
 use crate::extensions::sidebar_decl::SidebarDecl;
@@ -28,6 +29,8 @@ pub struct EntryView {
     pub actions: Vec<ActionDecl>,
     #[serde(default)]
     pub slots: Vec<String>,
+    #[serde(default)]
+    pub folders: FoldersDecl,
     #[serde(default)]
     pub sidebars: Vec<SidebarDecl>,
 }
@@ -65,6 +68,7 @@ mod tests {
         "commands":[{"id":"git.openReview","title":"Open review","opens":{"ideTab":"review","newThread":{"mode":"chat"}}}],
         "actions":[{"id":"a","surface":"row","hold":true,"input":{"directory":{"title":"T","submit":"Go"}},"confirm":{"title":"Sure?","destructive":true}}],
         "slots":["row.subtitle"],
+        "folders":{"owner":true,"rename":"git.rename","icon":"git.change-icon","iconSources":[{"id":"forge","label":"GitHub","icon":"star"}],"remove":"git.remove"},
         "sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]
     }"#;
 
@@ -118,6 +122,27 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_decodes_its_folders_declaration() {
+        let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
+        let folders = &entry.folders;
+        assert!(folders.owner);
+        assert_eq!(
+            (
+                folders.rename.as_deref(),
+                folders.icon.as_deref(),
+                folders.remove.as_deref()
+            ),
+            (
+                Some("git.rename"),
+                Some("git.change-icon"),
+                Some("git.remove")
+            )
+        );
+        assert_eq!(folders.icon_sources.len(), 1);
+        assert_eq!(folders.icon_sources[0].label, "GitHub");
+    }
+
+    #[test]
     fn an_entry_decodes_its_sidebar_panels() {
         let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
         let sidebar = entry.sidebars.first().unwrap();
@@ -141,5 +166,6 @@ mod tests {
                 && entry.actions.is_empty()
                 && entry.name.is_empty()
         );
+        assert_eq!(entry.folders, FoldersDecl::default());
     }
 }

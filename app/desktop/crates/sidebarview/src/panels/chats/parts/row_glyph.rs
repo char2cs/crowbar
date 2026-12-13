@@ -20,6 +20,7 @@ impl RowGlyph {
         }
         match row.kind {
             RowKind::RepoHeader => Some(Self::Mark),
+            RowKind::Folder if row.owner.is_some() && row.mark.is_some() => Some(Self::Mark),
             RowKind::Folder => Some(Self::folder(expansion)),
             RowKind::Branch if row.lock == Lock::Locked => Some(Self::Icon(IconName::LockFill)),
             RowKind::Branch | RowKind::Chat => None,

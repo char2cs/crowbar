@@ -21,6 +21,7 @@ func entryViewOf(
 		Commands: make([]model.ContributionCommand, 0, len(set.Commands)),
 		Actions:  make([]model.ContributionAction, 0, len(set.Actions)),
 		Slots:    append([]string{}, set.Slots...),
+		Folders:  foldersViewOf(set.Folders),
 	}
 	for _, tab := range set.IDETabs {
 		view.IDETabs = append(view.IDETabs, model.ContributionIDETab(tab))
@@ -42,6 +43,21 @@ func entryViewOf(
 	}
 	for _, action := range set.Actions {
 		view.Actions = append(view.Actions, actionViewOf(action))
+	}
+	return view
+}
+
+func foldersViewOf(
+	folders registry.Folders,
+) (
+	view model.ContributionFolders,
+) {
+	view = model.ContributionFolders{
+		Owner: folders.Owner, Rename: folders.Rename, Icon: folders.Icon, Remove: folders.Remove,
+		IconSources: make([]model.ContributionIconSource, 0, len(folders.IconSources)),
+	}
+	for _, source := range folders.IconSources {
+		view.IconSources = append(view.IconSources, model.ContributionIconSource(source))
 	}
 	return view
 }

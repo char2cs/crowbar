@@ -15,6 +15,21 @@ type ExtensionContributionsView struct {
 	Commands []ContributionCommand `json:"commands"`
 	Actions  []ContributionAction  `json:"actions"`
 	Slots    []string              `json:"slots"`
+	Folders  ContributionFolders   `json:"folders"`
+}
+
+type ContributionFolders struct {
+	Owner       bool                     `json:"owner"`
+	Rename      string                   `json:"rename"`
+	Icon        string                   `json:"icon"`
+	IconSources []ContributionIconSource `json:"iconSources"`
+	Remove      string                   `json:"remove"`
+}
+
+type ContributionIconSource struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Icon  string `json:"icon"`
 }
 
 type ContributionIDETab struct {
