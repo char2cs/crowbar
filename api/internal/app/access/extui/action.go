@@ -37,7 +37,7 @@ func (a *Access) Action(
 		return result, err
 	}
 	if a.isHeld(req) {
-		return result, a.heldFailure(req, a.hold(ctx, req))
+		return result, a.hold(ctx, req)
 	}
 	call, err := a.callOf(ctx, req)
 	if err != nil {
@@ -99,16 +99,6 @@ func (a *Access) callOf(
 	return call, nil
 }
 
-func (a *Access) heldFailure(
-	req ActionRequest,
-	err error,
-) error {
-	if err == nil {
-		return nil
-	}
-	return a.failure(req, err)
-}
-
 func (a *Access) failure(
 	req ActionRequest,
 	err error,
@@ -133,6 +123,17 @@ func (a *Access) isHeld(
 }
 
 func (a *Access) hold(
+	ctx context.Context,
+	req ActionRequest,
+) error {
+	err := a.store(ctx, req)
+	if err == nil {
+		return nil
+	}
+	return a.failure(req, err)
+}
+
+func (a *Access) store(
 	ctx context.Context,
 	req ActionRequest,
 ) error {

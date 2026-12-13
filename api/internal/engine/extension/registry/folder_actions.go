@@ -54,6 +54,6 @@ func (r *Registry) HeldAction(
 		return false
 	}
 	return slices.ContainsFunc(entry.Contributions.Actions, func(held Action) bool {
-		return held.ID == action && held.Hold || held.Opens != nil && held.Opens.OnClose == action
+		return (held.ID == action && held.Hold) || (held.Opens != nil && held.Opens.OnClose == action)
 	})
 }
