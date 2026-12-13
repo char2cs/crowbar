@@ -47,6 +47,20 @@ impl ActionDecl {
         if self.surface != SPACE_SURFACE {
             return None;
         }
+        let mut item = self.item();
+        if let Some(directory) = self
+            .input
+            .as_ref()
+            .and_then(|input| input.directory.as_ref())
+        {
+            item.insert("input".to_owned(), json!({ "directory": directory }));
+        }
+        let declared = SpaceAction::read_all(&Value::Array(vec![Value::Object(item)]).to_string());
+        let (id, name) = extension;
+        declared.ok()?.pop().map(|item| item.of_extension(id, name))
+    }
+
+    fn item(&self) -> Map<String, Value> {
         let mut item = Map::new();
         let texts = [
             ("id", &self.id),
@@ -64,16 +78,7 @@ impl ActionDecl {
         if let Some(confirm) = &self.confirm {
             item.insert("confirm".to_owned(), json!(confirm));
         }
-        if let Some(directory) = self
-            .input
-            .as_ref()
-            .and_then(|input| input.directory.as_ref())
-        {
-            item.insert("input".to_owned(), json!({ "directory": directory }));
-        }
-        let declared = SpaceAction::read_all(&Value::Array(vec![Value::Object(item)]).to_string());
-        let (id, name) = extension;
-        declared.ok()?.pop().map(|item| item.of_extension(id, name))
+        item
     }
 }
 
@@ -86,7 +91,7 @@ mod tests {
     }
 
     #[test]
-    fn a_space_item_keeps_its_order_prompt_and_extension() {
+    fn a_declared_item_keeps_its_order_prompt_and_extension() {
         let item = decl(json!({
             "id": "git.add-repo", "surface": "space", "placement": "menu", "on": "always",
             "label": "Import a Repo…", "order": "before:new-folder",
@@ -100,15 +105,19 @@ mod tests {
     }
 
     #[test]
-    fn other_surfaces_and_unreadable_items_are_not_space_items() {
-        for value in [
-            json!({"id": "a", "surface": "row", "placement": "menu", "on": "always"}),
-            json!({"id": "a", "surface": "space", "placement": "sometimes", "on": "always"}),
-        ] {
-            assert!(
-                decl(value.clone()).space_item(("git", "Git")).is_none(),
-                "{value}"
+    fn an_item_belongs_only_to_its_own_surface() {
+        let cases = [
+            ("space", "menu", true),
+            ("row", "menu", false),
+            ("space", "sometimes", false),
+            ("row", "sometimes", false),
+        ];
+        for (surface, placement, space) in cases {
+            let item = decl(
+                json!({"id": "a", "surface": surface, "placement": placement, "on": "always"}),
             );
+            let found = item.space_item(("git", "Git")).is_some();
+            assert_eq!(found, space, "{surface} {placement}");
         }
     }
 }

@@ -62,10 +62,12 @@ fn row(entry: &MenuEntry) -> MenuRow {
             label,
             enabled,
             checked,
+            tooltip,
         } => MenuRow::Item {
             label: label.clone(),
             enabled: *enabled,
             checked: *checked,
+            tooltip: tooltip.clone(),
         },
         MenuEntry::Submenu {
             label,

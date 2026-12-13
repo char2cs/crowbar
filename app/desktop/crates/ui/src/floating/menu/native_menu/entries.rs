@@ -33,6 +33,7 @@ fn action_entry(
             label,
             enabled,
             checked: action.checked,
+            tooltip: None,
         },
     }
 }
@@ -64,6 +65,7 @@ mod tests {
             label: "Off".into(),
             enabled: false,
             checked: false,
+            tooltip: None,
         };
         assert_eq!(entries(&items), [drawn, NativeEntry::Separator]);
         for path in [vec![], vec![0], vec![1], vec![9], vec![0, 4]] {

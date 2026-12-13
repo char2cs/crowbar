@@ -90,7 +90,6 @@ pub fn on_context_click<E: InteractiveElement>(
 ) -> E {
     let on_press: Rc<Open> = Rc::new(open);
     let on_release = Rc::clone(&on_press);
-    // PLATFORM: linux the press holds an implicit X grab on the shell window, so GTK can only take the pointer for its menu once the button is up; macos opens menus on the press.
     element
         .on_mouse_down(MouseButton::Right, move |event, window, cx| {
             pressed(&on_press, event.position, (window, cx));
@@ -156,6 +155,7 @@ mod tests {
             label: label.into(),
             enabled: true,
             checked: false,
+            tooltip: None,
         }
     }
 
@@ -187,6 +187,7 @@ mod tests {
             label: "Off".into(),
             enabled: false,
             checked: false,
+            tooltip: None,
         };
         let entries = vec![item("Rename"), NativeEntry::Separator, submenu, off];
         let want = NativeRequest {
@@ -300,7 +301,6 @@ mod tests {
         })
     }
 
-    // PLATFORM: linux GTK opens on the release, macos on the press.
     fn heard_here() -> (u32, u32) {
         if cfg!(target_os = "linux") {
             return (0, 1);

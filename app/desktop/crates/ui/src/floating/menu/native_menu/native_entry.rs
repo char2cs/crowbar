@@ -6,6 +6,7 @@ pub enum NativeEntry {
         label: SharedString,
         enabled: bool,
         checked: bool,
+        tooltip: Option<SharedString>,
     },
     Submenu {
         label: SharedString,

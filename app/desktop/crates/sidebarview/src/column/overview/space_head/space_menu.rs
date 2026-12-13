@@ -71,10 +71,9 @@ fn declared_entry(
         Some(item) if action.enabled => MenuEntry::action(
             &action.label,
             Intent::OwnerActionIn(project.clone(), Box::new(item.clone())),
-        ),
-        _ => MenuEntry::Unavailable {
-            label: action.label.clone(),
-        },
+        )
+        .with_tooltip(action.tooltip_text()),
+        _ => MenuEntry::unavailable(&action.label).with_tooltip(action.tooltip_text()),
     }
 }
 
@@ -101,7 +100,7 @@ mod tests {
             .map(|entry| match entry {
                 MenuEntry::Action { label, .. }
                 | MenuEntry::Submenu { label, .. }
-                | MenuEntry::Unavailable { label } => label.as_str(),
+                | MenuEntry::Unavailable { label, .. } => label.as_str(),
                 MenuEntry::Separator => "-",
             })
             .collect()

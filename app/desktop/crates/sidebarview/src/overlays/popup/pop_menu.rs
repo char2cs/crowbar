@@ -52,20 +52,27 @@ fn native_entries(entries: &[MenuEntry]) -> Vec<NativeEntry> {
 
 fn native_entry(entry: &MenuEntry) -> NativeEntry {
     match entry {
-        MenuEntry::Action { label, checked, .. } => NativeEntry::Item {
+        MenuEntry::Action {
+            label,
+            checked,
+            tooltip,
+            ..
+        } => NativeEntry::Item {
             label: label.clone().into(),
             enabled: true,
             checked: *checked == Some(Check::On),
+            tooltip: tooltip.clone().map(Into::into),
         },
         MenuEntry::Submenu { label, entries, .. } => NativeEntry::Submenu {
             label: label.clone().into(),
             enabled: true,
             entries: native_entries(entries),
         },
-        MenuEntry::Unavailable { label } => NativeEntry::Item {
+        MenuEntry::Unavailable { label, tooltip } => NativeEntry::Item {
             label: label.clone().into(),
             enabled: false,
             checked: false,
+            tooltip: tooltip.clone().map(Into::into),
         },
         MenuEntry::Separator => NativeEntry::Separator,
     }
@@ -110,16 +117,36 @@ mod tests {
         }
     }
 
+    fn drawn(entry: &MenuEntry) -> (bool, Option<String>) {
+        match native_entries(std::slice::from_ref(entry)).as_slice() {
+            [
+                NativeEntry::Item {
+                    enabled, tooltip, ..
+                },
+            ] => (*enabled, tooltip.as_ref().map(ToString::to_string)),
+            other => panic!("one item expected, drew {}", other.len()),
+        }
+    }
+
     #[test]
-    fn an_unavailable_entry_is_drawn_disabled_and_sends_nothing() {
-        let label = "Reopen".to_owned();
-        let entries = [MenuEntry::Unavailable { label }];
-        let drawn = native_entries(&entries);
-        assert!(matches!(
-            drawn.as_slice(),
-            [NativeEntry::Item { enabled: false, .. }]
-        ));
-        assert_eq!(intent_at(&entries, &[0]), None);
+    fn entries_are_drawn_with_their_availability_and_tooltip_and_unavailable_ones_send_nothing() {
+        let intent = Intent::Send(Command::Lock(RowId::from("r")));
+        let tip = |text: &str| Some(text.to_owned());
+        let cases = [
+            (MenuEntry::unavailable("Reopen"), (false, None)),
+            (
+                MenuEntry::action("Lock", intent).with_tooltip("Lock - Git".into()),
+                (true, tip("Lock - Git")),
+            ),
+            (
+                MenuEntry::unavailable("Import").with_tooltip("Import - Git".into()),
+                (false, tip("Import - Git")),
+            ),
+        ];
+        for (entry, want) in cases {
+            assert_eq!(drawn(&entry), want);
+            assert_eq!(intent_at(&[entry], &[0]).is_none(), !want.0);
+        }
     }
 
     #[gpui::test]
