@@ -59,7 +59,7 @@ func TestOpenContainer_FailureNamesTheOwner(t *testing.T) {
 			path := filepath.Join(h.Root(), tc.rel)
 			tc.block(t, path)
 
-			c, err := openContainer(context.Background(), h, time.Now)
+			c, err := openContainer(context.Background(), h, adapterOpts{clock: time.Now})
 
 			require.Error(t, err)
 			assert.Nil(t, c)
@@ -71,7 +71,7 @@ func TestOpenContainer_FailureNamesTheOwner(t *testing.T) {
 func TestOpenContainer_Success(t *testing.T) {
 	h := homeWithDirs(t)
 
-	c, err := openContainer(context.Background(), h, time.Now)
+	c, err := openContainer(context.Background(), h, adapterOpts{clock: time.Now})
 
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.Close() })

@@ -106,6 +106,24 @@ func TestOutbox_RollsBackWithTheOwnersTransaction(t *testing.T) {
 	assert.Empty(t, got)
 }
 
+func TestNew_CommitHookReportsEachCommittedOutboxFact(t *testing.T) {
+	var seen []string
+	c := openAt(t, t.TempDir(), adapter.WithCommitHook(func(fact string) { seen = append(seen, fact) }))
+	ctx := context.Background()
+
+	rolledBack := c.Store(adapter.Space).Transaction(func(tx *gorm.DB) error {
+		require.NoError(t, outbox.Append(ctx, gormTx{db: tx}, []byte(`{"name":"lost"}`)))
+		return assert.AnError
+	})
+	committed := c.Store(adapter.Folder).Transaction(func(tx *gorm.DB) error {
+		return outbox.Append(ctx, gormTx{db: tx}, []byte(`{"name":"folder.created"}`))
+	})
+
+	require.ErrorIs(t, rolledBack, assert.AnError)
+	require.NoError(t, committed)
+	assert.Equal(t, []string{"folder.created"}, seen)
+}
+
 func TestEventStore_OnlyEventSourcedOwnersHaveOne(t *testing.T) {
 	c := openAt(t, t.TempDir())
 

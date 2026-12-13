@@ -48,7 +48,7 @@ func New(
 		return nil, err
 	}
 
-	return openContainer(context.Background(), h, cfg.clock)
+	return openContainer(context.Background(), h, cfg)
 }
 
 func (c *Container) Store(

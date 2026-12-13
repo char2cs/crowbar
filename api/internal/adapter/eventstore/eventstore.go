@@ -22,6 +22,7 @@ const (
 
 func NewEventStore(
 	path string,
+	opts ...storesqlite.Option,
 ) (
 	store models.Store,
 	err error,
@@ -29,7 +30,11 @@ func NewEventStore(
 	if err = storesqlite.OwnerOnly(path); err != nil {
 		return nil, fmt.Errorf("eventstore: %w", err)
 	}
-	db, err := gorm.Open(sqlite.Open(eventStoreDSN(path)), &gorm.Config{
+	dialector, err := storesqlite.Dialector(eventStoreDSN(path), opts...)
+	if err != nil {
+		return nil, fmt.Errorf("eventstore: dialector: %w", err)
+	}
+	db, err := gorm.Open(dialector, &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {

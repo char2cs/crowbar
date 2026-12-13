@@ -11,4 +11,5 @@ type rootOpts struct {
 	logs       logring.Ring
 	migrateLog *slog.Logger
 	clock      Clock
+	commitHook func(fact string)
 }
