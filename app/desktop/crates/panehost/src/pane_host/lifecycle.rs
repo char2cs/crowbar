@@ -1,4 +1,5 @@
 mod activation;
+mod departure;
 mod frames;
 mod mounted;
 pub(crate) mod pane_phase;
@@ -8,3 +9,4 @@ mod stage;
 mod teardown;
 mod toast_frames;
 mod visibility;
+mod warm_pool;
