@@ -9,7 +9,7 @@ pub(crate) fn row_menu(
     context: &MenuContext,
 ) -> Vec<MenuEntry> {
     let id = &row.id;
-    let rename = (!is_locked_branch(row)).then(|| {
+    let rename = (!is_locked_branch(row) && !has_lead_badge(row)).then(|| {
         let intent = Intent::StartRename(id.clone());
         MenuEntry::action("Rename", intent)
     });
@@ -36,6 +36,10 @@ pub(crate) fn row_menu(
 
 fn is_locked_branch(row: &Row) -> bool {
     row.kind == RowKind::Branch && row.lock == Lock::Locked
+}
+
+fn has_lead_badge(row: &Row) -> bool {
+    row.badges.iter().any(|badge| badge.lead)
 }
 
 fn is_placeholder(row: &Row) -> bool {
@@ -153,6 +157,19 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    fn lead_badged_chat() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 2, "hi");
+        row.badges = vec![slotview::Badge {
+            icon: None,
+            text: Some("G".into()),
+            tone: slotview::Tone::Neutral,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        (row, MenuContext::default())
+    }
+
     fn placeholder() -> (Row, MenuContext) {
         let mut row = Row::new("b", RowKind::Branch, 1, "wip");
         row.workspace = Some(workspace(WorkspaceStatus::Placeholder));
@@ -220,6 +237,11 @@ mod tests {
             "a locked branch cannot be renamed but can be unlocked",
             locked_branch,
             &["Unlock", "New folder"],
+        ),
+        (
+            "a row with a lead badge offers no rename",
+            lead_badged_chat,
+            &["New folder"],
         ),
         (
             "placeholders cannot be locked",

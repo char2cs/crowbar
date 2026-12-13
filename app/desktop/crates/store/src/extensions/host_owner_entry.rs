@@ -19,12 +19,6 @@ impl HostExtensions {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use daemonapi::{Client, FakeDaemon};
-    use protocol::{DaemonTransport, HostId};
-
-    use super::*;
 
     const RECORDS: &str = concat!(
         r#"{"extensions":["#,
@@ -35,20 +29,8 @@ mod tests {
 
     #[tokio::test]
     async fn only_an_enabled_extension_the_daemon_declares_is_an_owner_entry() {
-        let daemon = FakeDaemon::shared();
-        daemon.ok(
-            "GET",
-            "/v1/extensions/contributions",
-            r#"{"extensions":[{"id":"git"},{"id":"dw"}]}"#,
-        );
-        daemon.ok("GET", "/v1/extensions", RECORDS);
-        daemon.ok("GET", "/v1/permissions", "[]");
-        daemon.ok("GET", "/v1/settings", "[]");
-        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let extensions = HostExtensions::new(
-            Client::new(transport, HostId::new("local").unwrap()),
-            crate::extensions::changed::Changed::new(|_| ()),
-        );
+        let extensions =
+            crate::test_support::host_over(r#"{"extensions":[{"id":"git"},{"id":"dw"}]}"#, RECORDS);
         assert_eq!(extensions.enabled_entry("git"), None);
         extensions.connect().await.unwrap();
         let found = ["git", "dw", "nobody"].map(|owner| extensions.enabled_entry(owner));

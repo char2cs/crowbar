@@ -11,13 +11,7 @@ impl HostExtensions {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use daemonapi::{Client, FakeDaemon};
-    use protocol::{DaemonTransport, HostId};
     use serde_json::json;
-
-    use super::*;
 
     const RECORDS: &str = concat!(
         r#"{"extensions":["#,
@@ -28,22 +22,12 @@ mod tests {
 
     #[tokio::test]
     async fn only_an_enabled_owner_that_declares_a_rename_action_takes_the_rename() {
-        let daemon = FakeDaemon::shared();
         let contributions = json!({"extensions": [
             {"id": "git", "folders": {"owner": true, "rename": "git.rename"}},
             {"id": "dw", "folders": {"owner": true, "rename": "dw.rename"}}
         ]})
         .to_string();
-        daemon.ok("GET", "/v1/extensions/contributions", &contributions);
-        daemon.ok("GET", "/v1/extensions", RECORDS);
-        daemon.ok("GET", "/v1/permissions", "[]");
-        daemon.ok("GET", "/v1/settings", "[]");
-        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let extensions = HostExtensions::new(
-            Client::new(transport, HostId::new("local").unwrap()),
-            crate::extensions::changed::Changed::new(|_| ()),
-        );
-        extensions.connect().await.unwrap();
+        let extensions = crate::test_support::connected(&contributions, RECORDS).await;
         assert_eq!(
             extensions.folder_rename("git").as_deref(),
             Some("git.rename")

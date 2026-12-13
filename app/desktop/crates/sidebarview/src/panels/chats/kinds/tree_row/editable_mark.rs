@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, ElementId, Entity, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement, Pixels, SharedString, Styled, WeakEntity, Window, div,
+    ParentElement, SharedString, Styled, WeakEntity, Window, div, px,
 };
 use sidebar::{
     AvatarTint, Command, FolderIcon, IconChoice, IconTarget, Mark, OwnerValues, ProjectId, Row,
@@ -10,8 +10,8 @@ use sidebar::{
 };
 use ui::{Placement, Popover};
 
-use crate::column::IconEditor;
 use crate::column::space_icon::edit_pencil::{GROUP, edit_pencil};
+use crate::column::{IconEditor, SPACE_TILE};
 use crate::sidebar::Sidebar;
 
 fn shown_icon(mark: Option<&Mark>) -> SpaceIcon {
@@ -123,7 +123,8 @@ impl EditableMark {
 
 pub(crate) fn editable_mark(
     row: &Row,
-    (mark, size): (AnyElement, Pixels),
+    owner: String,
+    mark: AnyElement,
     sidebar: WeakEntity<Sidebar>,
 ) -> AnyElement {
     let key = SharedString::from(format!("repo-icon-{}", row.id.as_str()));
@@ -131,15 +132,15 @@ pub(crate) fn editable_mark(
     let editable = EditableMark {
         sidebar,
         row: row.id.clone(),
-        owner: row.owner.clone().unwrap_or_default(),
+        owner,
     };
     let marked = div()
         .relative()
-        .size(size)
+        .size(px(SPACE_TILE))
         .group(GROUP)
         .debug_selector(|| "repo-mark".into())
         .child(mark)
-        .child(edit_pencil(size));
+        .child(edit_pencil(px(SPACE_TILE)));
     let popover = Popover::new(ElementId::from(key), marked, move |window, cx| {
         editable.open(shown.clone(), (window, cx))
     })

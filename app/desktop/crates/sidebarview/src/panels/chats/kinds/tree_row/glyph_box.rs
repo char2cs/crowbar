@@ -40,14 +40,10 @@ fn header_mark(
     palette: &Palette,
 ) -> Option<AnyElement> {
     let mark = repo_mark_view(row.mark.as_ref()?, palette);
-    let Some(sidebar) = icon_editing else {
+    let (Some(sidebar), Some(owner)) = (icon_editing, row.owner.clone()) else {
         return Some(mark);
     };
-    Some(editable_mark::editable_mark(
-        row,
-        (mark, px(SPACE_TILE)),
-        sidebar,
-    ))
+    Some(editable_mark::editable_mark(row, owner, mark, sidebar))
 }
 
 #[cfg(test)]

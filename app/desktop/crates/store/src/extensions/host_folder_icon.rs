@@ -28,10 +28,6 @@ fn icon_of(entry: &EntryView) -> Option<FolderIcon> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use daemonapi::{Client, FakeDaemon};
-    use protocol::{DaemonTransport, HostId};
     use serde_json::{Value, json};
 
     use super::*;
@@ -52,20 +48,9 @@ mod tests {
     }
 
     async fn connected() -> HostExtensions {
-        let daemon = FakeDaemon::shared();
         let contributions =
             json!({"extensions": [declaring("git"), declaring("dw"), {"id": "plain"}]}).to_string();
-        daemon.ok("GET", "/v1/extensions/contributions", &contributions);
-        daemon.ok("GET", "/v1/extensions", RECORDS);
-        daemon.ok("GET", "/v1/permissions", "[]");
-        daemon.ok("GET", "/v1/settings", "[]");
-        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let extensions = HostExtensions::new(
-            Client::new(transport, HostId::new("local").unwrap()),
-            crate::extensions::changed::Changed::new(|_| ()),
-        );
-        extensions.connect().await.unwrap();
-        extensions
+        crate::test_support::connected(&contributions, RECORDS).await
     }
 
     #[tokio::test]
