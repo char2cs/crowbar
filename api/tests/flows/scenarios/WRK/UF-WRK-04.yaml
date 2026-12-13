@@ -3,11 +3,18 @@ surfaces: [api]
 variants: [steady, engine-kill9-saved, disk-full, slow-fs]
 given:
   - space: main
+  - provider: claude-echo
 when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f04, provider: claude}
+      expect: {status: 201}
+    versions: {v1: {capture: {home: /id}}}
   - capture: {home: /id}
     get:
       action: home.get
       args: {projectId: "${space.main.id}"}
+    versions: {v1: {capture: {space: /id}}}
   - post:
       action: home.file.create
       args: {projectId: "${space.main.id}", path: main.go, type: file}
