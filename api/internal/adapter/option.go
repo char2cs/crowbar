@@ -19,3 +19,11 @@ func WithClock(
 		o.clock = now
 	}
 }
+
+func WithCommitHook(
+	hook func(fact string),
+) Option {
+	return func(o *adapterOpts) {
+		o.commitHook = hook
+	}
+}

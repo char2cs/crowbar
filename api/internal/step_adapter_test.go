@@ -11,3 +11,8 @@ func TestOpenAdapter_BuildsTheStores(t *testing.T) {
 
 	assert.NotNil(t, built.adapters)
 }
+
+func TestCommitHookOptions(t *testing.T) {
+	assert.Empty(t, commitHookOptions(nil))
+	assert.Len(t, commitHookOptions(func(string) {}), 1)
+}

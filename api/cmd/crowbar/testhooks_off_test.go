@@ -23,7 +23,7 @@ func TestAnnounceReady_WritesNothingWithoutTheTag(
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
-			require.NoError(t, announceReady(t.Context(), &out, tt.address, newHookClock()))
+			require.NoError(t, announceReady(t.Context(), &out, tt.address, newHookClock(), newHookExit()))
 			assert.Empty(t, out.String())
 		})
 	}

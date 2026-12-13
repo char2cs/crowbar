@@ -31,7 +31,7 @@ func TestAnnounceReady(
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
-			require.NoError(t, announceReady(t.Context(), &out, tt.address, newHookClock()))
+			require.NoError(t, announceReady(t.Context(), &out, tt.address, newHookClock(), newHookExit()))
 			assert.Equal(t, tt.want, out.String())
 		})
 	}
@@ -87,7 +87,7 @@ func TestAnnounceReady_UnbindableSocket(
 ) {
 	t.Setenv("CROWBAR_HOME", t.TempDir())
 	var out bytes.Buffer
-	require.Error(t, announceReady(t.Context(), &out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock"), newHookClock()))
+	require.Error(t, announceReady(t.Context(), &out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock"), newHookClock(), newHookExit()))
 	assert.Empty(t, out.String())
 }
 
@@ -101,6 +101,6 @@ func TestAnnounceReady_AfterKilledEngine(
 	leftover.(*net.UnixListener).SetUnlinkOnClose(false)
 	require.NoError(t, leftover.Close())
 	var out bytes.Buffer
-	require.NoError(t, announceReady(t.Context(), &out, "unix://"+socket, newHookClock()))
+	require.NoError(t, announceReady(t.Context(), &out, "unix://"+socket, newHookClock(), newHookExit()))
 	assert.Equal(t, "crowbar: ready address=unix://"+socket+".hooks\n", out.String())
 }

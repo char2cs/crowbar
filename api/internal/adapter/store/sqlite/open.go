@@ -3,7 +3,6 @@ package sqlite
 import (
 	"fmt"
 
-	glebarez "github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -18,25 +17,28 @@ const (
 
 func OpenDB(
 	path string,
+	opts ...Option,
 ) (
 	*gorm.DB,
 	error,
 ) {
-	return openWithMaxConns(path, writerConns)
+	return openWithMaxConns(path, writerConns, opts)
 }
 
 func OpenReadPoolDB(
 	path string,
+	opts ...Option,
 ) (
 	*gorm.DB,
 	error,
 ) {
-	return openWithMaxConns(path, readPoolConns)
+	return openWithMaxConns(path, readPoolConns, opts)
 }
 
 func openWithMaxConns(
 	path string,
 	maxConns int,
+	opts []Option,
 ) (
 	*gorm.DB,
 	error,
@@ -44,7 +46,11 @@ func openWithMaxConns(
 	if err := OwnerOnly(path); err != nil {
 		return nil, err
 	}
-	db, err := gorm.Open(glebarez.Open(DSN(path)), &gorm.Config{
+	dialector, err := Dialector(DSN(path), opts...)
+	if err != nil {
+		return nil, err
+	}
+	db, err := gorm.Open(dialector, &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {

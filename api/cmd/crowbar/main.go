@@ -85,7 +85,9 @@ func serve(
 	options ...internal.Option,
 ) error {
 	clock := newHookClock()
-	container, err := internal.New(ctx, host, staticFS, append(options, clockOptions(clock)...)...)
+	exit := newHookExit()
+	options = append(options, clockOptions(clock)...)
+	container, err := internal.New(ctx, host, staticFS, append(options, commitOptions(exit)...)...)
 	if ctx.Err() != nil && errors.Is(err, ctx.Err()) {
 		slog.Warn("daemon: boot interrupted", "component", "daemon", "err", err)
 		return nil
@@ -102,7 +104,7 @@ func serve(
 		slog.Error("daemon: halted", "component", "daemon", "reason", string(halt.Reason),
 			"message", halt.Message, "ledger", halt.Ledger, "backup", halt.Backup)
 	}
-	if err := announceReady(ctx, os.Stdout, container.Address(), clock); err != nil {
+	if err := announceReady(ctx, os.Stdout, container.Address(), clock, exit); err != nil {
 		slog.Warn("daemon: ready line not written", "component", "daemon", "err", err)
 	}
 	return container.Run(ctx)
