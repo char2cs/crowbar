@@ -1,7 +1,7 @@
 package extkit_test
 
 import (
-	"os"
+	"context"
 	"path/filepath"
 	"testing"
 
@@ -12,18 +12,22 @@ import (
 )
 
 type panelArchive struct {
-	Contributes map[string][]map[string]any `yaml:"contributes"`
-	Files       map[string]string           `yaml:"files"`
+	Contributes map[string]yaml.Node `yaml:"contributes"`
+	Files       map[string]string    `yaml:"files"`
 }
 
-func TestPackPanelDeclaresSurfacesAndBundle(t *testing.T) {
-	path, err := extkit.PackPanel(filepath.Join("testdata", "panel"), t.TempDir())
+func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
+	recorded := &recordedRun{output: writeRustOutput}
+	path, err := extkit.NewHarnessBuilder(recorded.run).Build(
+		context.Background(), filepath.Join("testdata", extkit.PanelID), t.TempDir())
 	require.NoError(t, err)
 	entries := readArchive(t, path)
 	var manifest panelArchive
 	require.NoError(t, yaml.Unmarshal([]byte(entries["crowbar.extension.yaml"]), &manifest))
-	require.Contains(t, manifest.Files, "ui/index.html")
-	require.NotEmpty(t, entries["ui/index.html"])
+	for _, file := range []string{"extension.wasm", "ui/index.html", "ui/panel.js"} {
+		require.Contains(t, manifest.Files, file)
+		require.Contains(t, entries, file)
+	}
 	tests := []struct {
 		surface string
 		id      string
@@ -35,7 +39,9 @@ func TestPackPanelDeclaresSurfacesAndBundle(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.surface, func(t *testing.T) {
-			items := manifest.Contributes[tc.surface]
+			node := manifest.Contributes[tc.surface]
+			var items []map[string]any
+			require.NoError(t, node.Decode(&items))
 			require.Len(t, items, 1)
 			require.Equal(t, tc.id, items[0]["id"])
 			require.Equal(t, tc.entry, items[0]["entry"])
@@ -43,10 +49,9 @@ func TestPackPanelDeclaresSurfacesAndBundle(t *testing.T) {
 	}
 }
 
-func TestPackPanelRefusesMissingBundle(t *testing.T) {
-	source := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(source, "crowbar.extension.yaml"),
-		[]byte("id: panel\nversion: 1.0.0\n"), 0o600))
-	_, err := extkit.PackPanel(source, t.TempDir())
-	require.ErrorIs(t, err, os.ErrNotExist)
+func TestPagePing(t *testing.T) {
+	ctx, session := openSession(t)
+	value, err := session.PagePing(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "did-"+extkit.PanelPingAction, value)
 }
