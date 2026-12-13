@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -20,7 +19,7 @@ func TestThreadsImpl_CarriesEveryGenericChatField(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := writeThreads(t, h, newThreadsCorpus(t, h))
 
-	assert.Equal(t, migration.ThreadRecord{
+	assert.Equal(t, ThreadRecord{
 		ID:                      "c1",
 		Space:                   "p1",
 		Title:                   "Main",
@@ -32,9 +31,9 @@ func TestThreadsImpl_CarriesEveryGenericChatField(t *testing.T) {
 		Effort:                  "high",
 		PermissionLevel:         "plan",
 		PermissionLevelExplicit: true,
-		Surface:                 domain.SurfaceChat,
+		Surface:                 "chat",
 	}, written.threads["c1"].Record)
-	assert.Equal(t, domain.SurfaceTerminal, written.threads["c5"].Record.Surface)
+	assert.Equal(t, "terminal", written.threads["c5"].Record.Surface)
 }
 
 func TestThreadsImpl_UsesTheWorkspacePathAsTheWorkingDirectory(t *testing.T) {
@@ -104,8 +103,8 @@ func TestThreadsImpl_SkipsChatsTheTreeNeverShowed(t *testing.T) {
 func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := newThreadsCorpus(t, h)
-	corpus.home.Chats = append(corpus.home.Chats, migration.LegacyChat{ID: "c14", Workspace: "ghost"})
-	corpus.chats.chats = append(corpus.chats.chats, domain.Chat{ID: "c14", WorkspaceID: "ghost"})
+	corpus.home.Chats = append(corpus.home.Chats, LegacyChat{ID: "c14", Workspace: "ghost"})
+	corpus.chats.chats = append(corpus.chats.chats, legacyChatRecord{ID: "c14", WorkspaceRef: "ghost"})
 
 	written := writeThreads(t, h, corpus)
 
@@ -113,7 +112,7 @@ func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 }
 
 type droppingSource struct {
-	home migration.LegacyHome
+	home LegacyHome
 	drop string
 }
 
@@ -121,13 +120,13 @@ func (s droppingSource) Snapshot(
 	context.Context,
 	home.Home,
 ) (
-	migration.LegacySnapshot,
+	LegacySnapshot,
 	error,
 ) {
-	snapshot := migration.Classify(s.home)
+	snapshot := Classify(s.home)
 	for i, row := range snapshot.Rows {
-		if row.ID == s.drop && row.Class == migration.ClassChat {
-			snapshot.Rows[i].Fate = migration.FateDroppedOrphan
+		if row.ID == s.drop && row.Class == ClassChat {
+			snapshot.Rows[i].Fate = FateDroppedOrphan
 		}
 	}
 	return snapshot, nil
@@ -138,19 +137,19 @@ func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {
 	corpus := newThreadsCorpus(t, h)
 	written := newRecordedThreads()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls(migration.ImplArgs{})
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepThreads] = migration.ThreadsImpl(droppingSource{home: corpus.home, drop: "c3"}, corpus.chats, written)
-	require.NoError(t, migration.RunAll(context.Background(), sess, impls))
+	impls[StepThreads] = ThreadsImpl(droppingSource{home: corpus.home, drop: "c3"}, corpus.chats, written)
+	require.NoError(t, RunAll(context.Background(), sess, impls))
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.NotContains(t, written.threads, domain.ThreadID("c3"))

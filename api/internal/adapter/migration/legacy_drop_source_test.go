@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -21,8 +20,8 @@ func writeOperation(
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), storeDirMode))
 	db, err := storesqlite.OpenDB(path)
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&domain.Operation{}))
-	require.NoError(t, db.Create(&domain.Operation{ID: "op1", Label: "Merge", State: domain.OpFailed}).Error)
+	require.NoError(t, db.AutoMigrate(&legacyOperation{}))
+	require.NoError(t, db.Create(&legacyOperation{ID: "op1", Label: "Merge", State: legacyOpFailed}).Error)
 	require.NoError(t, closeDB(db))
 }
 
@@ -65,7 +64,7 @@ type homeFile struct {
 }
 
 func operationIDs(
-	operations []domain.Operation,
+	operations []legacyOperation,
 ) (
 	ids []string,
 ) {

@@ -9,31 +9,31 @@ import (
 const mintedThreadPrefix = "owner-"
 
 type folderThreads struct {
-	byWorkspace map[string][]domain.Chat
+	byWorkspace map[string][]legacyChatRecord
 }
 
 func newFolderThreads(
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 ) (
 	threads folderThreads,
 ) {
-	threads = folderThreads{byWorkspace: map[string][]domain.Chat{}}
+	threads = folderThreads{byWorkspace: map[string][]legacyChatRecord{}}
 	for _, c := range chats {
-		if c.WorkspaceID != "" {
-			threads.byWorkspace[c.WorkspaceID] = append(threads.byWorkspace[c.WorkspaceID], c)
+		if c.WorkspaceRef != "" {
+			threads.byWorkspace[c.WorkspaceRef] = append(threads.byWorkspace[c.WorkspaceRef], c)
 		}
 	}
 	return threads
 }
 
 func (t folderThreads) of(
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	owner domain.ThreadID,
 	mint domain.ThreadID,
 ) {
 	rows := t.byWorkspace[w.ID]
-	if resolved, found := domain.ResolveOwningChat(rows); found {
+	if resolved, found := resolveOwningChat(rows); found {
 		return domain.ThreadID(resolved.ID), ""
 	}
 	if adopted, found := adoptedOwner(rows, w); found {
@@ -44,18 +44,18 @@ func (t folderThreads) of(
 }
 
 func sharedGround(
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	shared bool,
 ) {
-	return w.IsDefault || w.RepoID == "" || w.Status == domain.WorkspaceStatusLocked
+	return w.IsDefault || w.RepositoryID == "" || w.Status == legacyStatusLocked
 }
 
 func adoptedOwner(
-	rows []domain.Chat,
-	w domain.Workspace,
+	rows []legacyChatRecord,
+	w legacyWorkspace,
 ) (
-	owner domain.Chat,
+	owner legacyChatRecord,
 	found bool,
 ) {
 	for _, row := range rows {
@@ -68,16 +68,16 @@ func adoptedOwner(
 }
 
 func candidate(
-	row domain.Chat,
-	rows []domain.Chat,
-	w domain.Workspace,
+	row legacyChatRecord,
+	rows []legacyChatRecord,
+	w legacyWorkspace,
 ) (
 	eligible bool,
 ) {
 	switch {
 	case leadsOwnership(row):
 		return true
-	case row.WorkspaceID != "" && row.ParentID == row.WorkspaceID:
+	case row.WorkspaceRef != "" && row.ParentID == row.WorkspaceRef:
 		return false
 	case row.ParentID != "" && slices.ContainsFunc(rows, isParentOf(row)):
 		return false
@@ -89,24 +89,24 @@ func candidate(
 }
 
 func isParentOf(
-	row domain.Chat,
-) func(domain.Chat) bool {
-	return func(other domain.Chat) bool {
+	row legacyChatRecord,
+) func(legacyChatRecord) bool {
+	return func(other legacyChatRecord) bool {
 		return other.ID == row.ParentID
 	}
 }
 
 func leadsOwnership(
-	c domain.Chat,
+	c legacyChatRecord,
 ) (
 	leads bool,
 ) {
-	return c.Type == domain.ChatTypeBranch
+	return c.Type == legacyChatTypeLead
 }
 
 func preferred(
-	challenger domain.Chat,
-	held domain.Chat,
+	challenger legacyChatRecord,
+	held legacyChatRecord,
 ) (
 	wins bool,
 ) {

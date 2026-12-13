@@ -12,14 +12,14 @@ import (
 type threadPlan struct {
 	folders folderPlan
 	rows    map[string]LegacyRow
-	chats   []domain.Chat
+	chats   []legacyChatRecord
 	kept    map[string]string
 }
 
 func planThreads(
 	h home.Home,
 	snapshot LegacySnapshot,
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 ) (
 	items []threadItem,
 	err error,
@@ -58,14 +58,14 @@ func (p threadPlan) admitAll() (
 }
 
 func (p threadPlan) admit(
-	c domain.Chat,
+	c legacyChatRecord,
 ) (
 	space string,
 	skipped string,
 ) {
 	row, placed := p.rows[c.ID]
 	switch {
-	case p.folders.works[c.WorkspaceID].Status == domain.WorkspaceStatusDeleted:
+	case p.folders.works[c.WorkspaceRef].Status == legacyStatusDeleted:
 		return "", countTombstonedChats
 	case row.Fate == FateDroppedOrphan:
 		return "", countDroppedChats
@@ -80,7 +80,7 @@ func (p threadPlan) admit(
 }
 
 func (p threadPlan) itemOf(
-	c domain.Chat,
+	c legacyChatRecord,
 	space string,
 ) (
 	item threadItem,
@@ -107,18 +107,18 @@ func (p threadPlan) itemOf(
 }
 
 func (p threadPlan) cwdOf(
-	c domain.Chat,
+	c legacyChatRecord,
 ) (
 	cwd string,
 ) {
-	w, known := p.folders.works[c.WorkspaceID]
+	w, known := p.folders.works[c.WorkspaceRef]
 	switch {
 	case !known:
 		return ""
 	case hasOwnPath(w):
-		return w.WorktreePath
+		return w.CheckoutPath
 	default:
-		return p.folders.repos[w.RepoID].Path
+		return p.folders.repos[w.RepositoryID].Path
 	}
 }
 

@@ -1,0 +1,13 @@
+settings.chat.descriptor.add: {method: POST, path: "/v1/providers/descriptors"}
+settings.chat.descriptors: {method: GET, path: "/v1/providers/descriptors"}
+settings.chat.model-manifest-fetch.get: {method: GET, path: "/v1/providers/model-manifest-fetch"}
+settings.chat.model-manifest-fetch.set: {method: PUT, path: "/v1/providers/model-manifest-fetch"}
+settings.chat.permission-level.get: {method: GET, path: "/v1/providers/permission-level"}
+settings.chat.permission-level.set: {method: PUT, path: "/v1/providers/permission-level"}
+settings.chat.providers.get: {method: GET, path: "/v1/providers"}
+settings.chat.providers.set: {method: PUT, path: "/v1/providers"}
+settings.terminal.profile.create: {method: POST, path: "/v1/terminal/profiles"}
+settings.terminal.profile.get: {method: GET, path: "/v1/terminal/profiles/{id}"}
+settings.terminal.profile.set: {method: PUT, path: "/v1/terminal/profiles/{id}"}
+settings.terminal.theme.get: {method: GET, path: "/v1/terminal/theme"}
+settings.terminal.theme.set: {method: PUT, path: "/v1/terminal/theme"}

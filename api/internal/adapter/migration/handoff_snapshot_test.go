@@ -6,15 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func TestHandoffSnapshot_ServesTheSnapshotItWasMadeFrom(t *testing.T) {
 	legacy := LegacyHome{
-		Projects:    []domain.Project{{ID: "p1"}},
-		Workspaces:  []domain.Workspace{{ID: "w1"}},
-		Repos:       []domain.Repository{{ID: "r1"}},
+		Projects:    []legacyProject{{ID: "p1"}},
+		Workspaces:  []legacyWorkspace{{ID: "w1"}},
+		Repos:       []legacyRepository{{ID: "r1"}},
 		Chats:       []LegacyChat{{ID: "c1"}},
 		UnreadChats: []string{"c2"},
 		Nodes:       []tree.Node{{ID: "n1"}},

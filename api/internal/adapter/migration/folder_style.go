@@ -10,12 +10,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func repoStyle(
-	r domain.Repository,
+	r legacyRepository,
 ) (
 	style folder.Style,
 ) {
@@ -28,12 +27,12 @@ func repoStyle(
 }
 
 func worktreeStyle(
-	w domain.Workspace,
+	w legacyWorkspace,
 ) (
 	style folder.Style,
 ) {
-	style = folder.Style{TitleFrom: folder.TitleFromThread, Label: cmp.Or(w.Branch, w.ID)}
-	if w.Status == domain.WorkspaceStatusLocked {
+	style = folder.Style{TitleFrom: folder.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
+	if w.Status == legacyStatusLocked {
 		style.TitleFrom = folder.TitleFromLabel
 		style.Font = folder.FontMono
 	}
@@ -42,7 +41,7 @@ func worktreeStyle(
 
 func repoImage(
 	h home.Home,
-	r domain.Repository,
+	r legacyRepository,
 ) (
 	image []byte,
 	err error,

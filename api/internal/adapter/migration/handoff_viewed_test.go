@@ -1,14 +1,13 @@
-package migration_test
+package migration
 
 import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestHandoffImpl_CarriesViewedMarksOfLocalWorkspaces(t *testing.T) {
-	local := []domain.Workspace{{ID: "w1", RepoID: "r1", WorktreePath: "/wt/a"}}
+	local := []legacyWorkspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a"}}
 	tests := map[string]struct {
 		viewed string
 		want   map[string]string

@@ -3,7 +3,6 @@ package migration
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -14,7 +13,7 @@ type handoffSnapshot struct {
 func (s handoffSnapshot) Projects(
 	context.Context,
 ) (
-	projects []domain.Project,
+	projects []legacyProject,
 	err error,
 ) {
 	return s.home.Projects, nil
@@ -23,7 +22,7 @@ func (s handoffSnapshot) Projects(
 func (s handoffSnapshot) Workspaces(
 	context.Context,
 ) (
-	workspaces []domain.Workspace,
+	workspaces []legacyWorkspace,
 	err error,
 ) {
 	return s.home.Workspaces, nil
@@ -32,7 +31,7 @@ func (s handoffSnapshot) Workspaces(
 func (s handoffSnapshot) Repos(
 	context.Context,
 ) (
-	repos []domain.Repository,
+	repos []legacyRepository,
 	err error,
 ) {
 	return s.home.Repos, nil

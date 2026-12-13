@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
@@ -70,7 +69,7 @@ func tallyThreads(
 	counts *CorpusCounts,
 	world corpusWorld,
 ) {
-	status := map[string]domain.WorkspaceStatus{}
+	status := map[string]string{}
 	for _, ws := range world.workspaces {
 		status[ws.ID] = ws.Status
 	}
@@ -83,13 +82,13 @@ func tallyThreads(
 			counts.NestedChats++
 		}
 		state, placed := status[chat.WorkspaceID]
-		if !placed || state == domain.WorkspaceStatusDeleted {
+		if !placed || state == legacyStatusDeleted {
 			counts.Skipped++
 			continue
 		}
 		counts.Threads++
 		counts.Placements++
-		if chat.Surface == domain.SurfaceTerminal {
+		if chat.Surface == legacySurfaceTerminal {
 			counts.TerminalThreads++
 		}
 	}
@@ -166,7 +165,7 @@ func tallyOperations(
 	world corpusWorld,
 ) {
 	for _, op := range world.operations {
-		if op.State == domain.OpFailed && !op.Dismissed {
+		if op.State == legacyOpFailed && !op.Dismissed {
 			counts.FailedOperations++
 			continue
 		}

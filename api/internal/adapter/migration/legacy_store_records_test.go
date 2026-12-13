@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -6,9 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
@@ -23,7 +20,7 @@ func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 	require.NoError(t, workspaces.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
 			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","projectId":"p1","kind":"home"}')`).Error)
-	records := migration.NewLegacyStoreRecords(view, workspaces)
+	records := NewLegacyStoreRecords(view, workspaces)
 
 	projects, projectErr := records.Projects(context.Background())
 	repos, repoErr := records.Repos(context.Background())
@@ -35,13 +32,13 @@ func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 	require.Len(t, projects, 2)
 	assert.Equal(t, "p1", projects[0].ID)
 	assert.True(t, projects[1].Deleting)
-	assert.Equal(t, []domain.Repository{{ID: "r1", ProjectID: "p1", Name: "Repo", Path: "/one/repo"}}, repos)
+	assert.Equal(t, []legacyRepository{{ID: "r1", ProjectID: "p1", Name: "Repo", Path: "/one/repo"}}, repos)
 	require.Len(t, got, 1)
-	assert.Equal(t, domain.Workspace{ID: "w1", ProjectID: "p1", Kind: domain.WorkspaceKindHome}, got[0])
+	assert.Equal(t, legacyWorkspace{ID: "w1", ProjectID: "p1", Kind: legacyKindHome}, got[0])
 }
 
 func TestLegacyStoreRecords_AFreshHomeHoldsNothing(t *testing.T) {
-	records := migration.NewLegacyStoreRecords(openView(t), openView(t))
+	records := NewLegacyStoreRecords(openView(t), openView(t))
 
 	projects, projectErr := records.Projects(context.Background())
 	repos, repoErr := records.Repos(context.Background())
@@ -60,7 +57,7 @@ func TestLegacyStoreRecords_AWorkspaceRowThatDoesNotDecodeFailsNamingIt(t *testi
 	require.NoError(t, workspaces.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);INSERT INTO read_workspaces VALUES ('w9', 'nope')").Error)
 
-	_, err := migration.NewLegacyStoreRecords(openView(t), workspaces).Workspaces(context.Background())
+	_, err := NewLegacyStoreRecords(openView(t), workspaces).Workspaces(context.Background())
 
 	assert.ErrorContains(t, err, "w9")
 }

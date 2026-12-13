@@ -8,13 +8,12 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const operationsTable = "operations"
 
 type LegacyDropSource struct {
-	operations []domain.Operation
+	operations []legacyOperation
 	read       bool
 }
 
@@ -26,7 +25,7 @@ func (s *LegacyDropSource) Operations(
 	ctx context.Context,
 	h home.Home,
 ) (
-	operations []domain.Operation,
+	operations []legacyOperation,
 	err error,
 ) {
 	if s.read {
@@ -44,7 +43,7 @@ func readLegacyOperations(
 	ctx context.Context,
 	h home.Home,
 ) (
-	operations []domain.Operation,
+	operations []legacyOperation,
 	err error,
 ) {
 	path, err := firstExisting(viewDBPath(h), targetPath(h, operationFile))
@@ -56,7 +55,7 @@ func readLegacyOperations(
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, closeExistingDB(db)) }()
-	return readRows[domain.Operation](ctx, db, operationsTable, "operations")
+	return readRows[legacyOperation](ctx, db, operationsTable, "operations")
 }
 
 func firstExisting(

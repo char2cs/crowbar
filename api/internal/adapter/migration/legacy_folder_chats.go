@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const (
@@ -17,7 +16,7 @@ const (
 )
 
 type LegacyFolderChats struct {
-	chats []domain.Chat
+	chats []legacyChatRecord
 	read  bool
 }
 
@@ -29,7 +28,7 @@ func (c *LegacyFolderChats) Chats(
 	ctx context.Context,
 	h home.Home,
 ) (
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 	err error,
 ) {
 	if c.read {
@@ -47,7 +46,7 @@ func readLegacyChats(
 	ctx context.Context,
 	h home.Home,
 ) (
-	chats []domain.Chat,
+	chats []legacyChatRecord,
 	err error,
 ) {
 	db, err := openExistingDB(filepath.Join(h.Store(), chatStoreFile))
@@ -59,7 +58,7 @@ func readLegacyChats(
 	if err != nil {
 		return nil, err
 	}
-	chats = make([]domain.Chat, len(rows))
+	chats = make([]legacyChatRecord, len(rows))
 	for i, row := range rows {
 		if err = json.Unmarshal(row.Data, &chats[i]); err != nil {
 			return nil, fmt.Errorf("migration: read chats: row %s: %w", row.ID, err)

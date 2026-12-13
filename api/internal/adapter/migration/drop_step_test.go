@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -9,10 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -34,7 +32,7 @@ func dropFailure() *problem.Problem {
 }
 
 type droppedOperations struct {
-	rows []domain.Operation
+	rows []legacyOperation
 	err  error
 }
 
@@ -42,7 +40,7 @@ func (d droppedOperations) Operations(
 	context.Context,
 	home.Home,
 ) (
-	[]domain.Operation,
+	[]legacyOperation,
 	error,
 ) {
 	return d.rows, d.err
@@ -66,7 +64,7 @@ func (r *recordedDrop) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.DropSession,
+	DropSession,
 	error,
 ) {
 	return r, r.openErr
@@ -101,41 +99,41 @@ func (r *recordedDrop) Close() error {
 	return nil
 }
 
-func legacyOperations() []domain.Operation {
-	return []domain.Operation{
+func legacyOperations() []legacyOperation {
+	return []legacyOperation{
 		{
-			ID: "failed-push", Kind: domain.OpGitPush, Label: "Push feat", ProjectID: "p1",
-			Subject: domain.EntityRef{Kind: domain.EntityChat, ID: "c1"},
-			State:   domain.OpFailed, Error: dropFailure(), Version: 3, CreatedAt: dropMoment(), UpdatedAt: dropMoment().Add(time.Minute),
-			Items: []domain.OperationItem{{
-				Ref: domain.EntityRef{Kind: domain.EntityWorkspace, ID: "w1"}, Label: "feat", State: domain.OpFailed, Error: dropFailure(),
+			ID: "failed-push", Kind: "git.push", Label: "Push feat", ProjectID: "p1",
+			Subject: legacyEntityRef{Kind: legacyEntityChat, ID: "c1"},
+			State:   legacyOpFailed, Error: dropFailure(), Version: 3, CreatedAt: dropMoment(), UpdatedAt: dropMoment().Add(time.Minute),
+			Items: []legacyOperationItem{{
+				Ref: legacyEntityRef{Kind: "workspace", ID: "w1"}, Label: "feat", State: legacyOpFailed, Error: dropFailure(),
 			}},
 		},
-		{ID: "failed-future-kind", Kind: "forge.merge", Label: "Merge", ProjectID: "p2", State: domain.OpFailed, Error: dropFailure()},
-		{ID: "dismissed", Kind: domain.OpGitFetch, ProjectID: "p1", State: domain.OpFailed, Dismissed: true},
-		{ID: "succeeded", Kind: domain.OpGitPull, ProjectID: "p1", State: domain.OpSucceeded},
-		{ID: "running", Kind: domain.OpGitMerge, ProjectID: "p1", State: domain.OpRunning},
+		{ID: "failed-future-kind", Kind: "forge.merge", Label: "Merge", ProjectID: "p2", State: legacyOpFailed, Error: dropFailure()},
+		{ID: "dismissed", Kind: "git.fetch", ProjectID: "p1", State: legacyOpFailed, Dismissed: true},
+		{ID: "succeeded", Kind: "git.pull", ProjectID: "p1", State: "succeeded"},
+		{ID: "running", Kind: "git.merge", ProjectID: "p1", State: "running"},
 	}
 }
 
 func runDrop(
 	t *testing.T,
 	h home.Home,
-	source migration.DropSource,
-	destination migration.DropDestination,
+	source DropSource,
+	destination DropDestination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls(migration.ImplArgs{})
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepSplitViewDB] = splitAway(t, h)
-	impls[migration.StepDrop] = migration.DropImpl(source, destination)
-	return migration.RunAll(context.Background(), sess, impls)
+	impls[StepSplitViewDB] = splitAway(t, h)
+	impls[StepDrop] = DropImpl(source, destination)
+	return RunAll(context.Background(), sess, impls)
 }
 
 func carriedBy(
@@ -157,9 +155,9 @@ func TestDropImpl_CountsWhatItCarriedAndDropped(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	require.NoError(t, runDrop(t, h, droppedOperations{rows: legacyOperations()}, newRecordedDrop()))
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(2), report.Last.Counts["carried_operations"])
@@ -223,7 +221,7 @@ func TestDropImpl_HaltsWhenTheLegacyStateCannotBeRead(t *testing.T) {
 func TestDropImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := newRecordedDrop()
-	impl := migration.DropImpl(droppedOperations{rows: legacyOperations()}, written)
+	impl := DropImpl(droppedOperations{rows: legacyOperations()}, written)
 
 	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 

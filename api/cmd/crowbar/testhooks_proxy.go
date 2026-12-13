@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -44,6 +45,9 @@ func interpose(
 		return "", fmt.Errorf("interpose: resolve home: %w", err)
 	}
 	front := socket + hooksSuffix
+	if err = os.Remove(front); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("interpose: remove stale %s: %w", front, err)
+	}
 	listener, err := (&net.ListenConfig{}).Listen(ctx, unixNetwork, front)
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -16,15 +15,18 @@ import (
 
 const (
 	argChat        = "chat"
+	argSpace       = "space"
 	chatQuery      = "chat"
 	runnerHeader   = "X-Crowbar-Runner-Token"
 	tokenPath      = "/testhooks/token"
-	chatsSegment   = "/chats/"
-	runnersSegment = "/chats/runners/"
+	spacesPrefix   = "/v1/spaces/"
+	threadsSegment = "/threads/"
+	runnersSegment = "/runners/"
 )
 
 var (
 	ErrNoRunnerChat  = errors.New("variant: a runner step needs the chat argument")
+	ErrNoRunnerSpace = errors.New("variant: a runner step off a space path needs the space argument")
 	ErrNotRunnerCall = errors.New("variant: the action is not a runner route")
 	ErrNoRunnerToken = errors.New("variant: the engine issued no runner token")
 )
@@ -41,54 +43,39 @@ func prepareAs(
 	if to.as != scenario.AsRunner {
 		return prepareCall(session, to, call)
 	}
-	stripped, chat, err := splitChat(session.Scope, call)
+	stripped, target, err := splitTarget(session.Scope, call)
 	if err != nil {
 		return attempt{}, err
 	}
 	if next, err = prepareCall(session, to, stripped); err != nil {
 		return attempt{}, err
 	}
-	if next.request, err = authorizeRunner(ctx, next.link, next.request, chat); err != nil {
+	if next.request, err = authorizeRunner(ctx, next.link, next.request, target); err != nil {
 		return attempt{}, err
 	}
 	return next, nil
-}
-
-func splitChat(
-	scope *Scope,
-	call scenario.Call,
-) (
-	stripped scenario.Call,
-	chat string,
-	err error,
-) {
-	raw, found := call.Args[argChat]
-	if !found {
-		return call, "", ErrNoRunnerChat
-	}
-	if chat, err = scope.ExpandText(fmt.Sprint(raw)); err != nil {
-		return call, "", err
-	}
-	stripped = call
-	stripped.Args = maps.Clone(call.Args)
-	delete(stripped.Args, argChat)
-	return stripped, chat, nil
 }
 
 func authorizeRunner(
 	ctx context.Context,
 	link Link,
 	request binding.Request,
-	chat string,
+	target runnerTarget,
 ) (
 	authorized binding.Request,
 	err error,
 ) {
-	base, _, isRunner := strings.Cut(request.Path, runnersSegment)
-	if !isRunner {
+	if !strings.Contains(request.Path, runnersSegment) {
 		return binding.Request{}, fmt.Errorf("authorize runner %s: %w", request.Path, ErrNotRunnerCall)
 	}
-	token, err := issueToken(ctx, link, base+chatsSegment+chat)
+	space := target.space
+	if onSpace, isSpacePath := strings.CutPrefix(request.Path, spacesPrefix); isSpacePath {
+		space, _, _ = strings.Cut(onSpace, "/")
+	}
+	if space == "" {
+		return binding.Request{}, fmt.Errorf("authorize runner %s: %w", request.Path, ErrNoRunnerSpace)
+	}
+	token, err := issueToken(ctx, link, spacesPrefix+space+threadsSegment+target.chat)
 	if err != nil {
 		return binding.Request{}, err
 	}

@@ -4,16 +4,15 @@ import (
 	"cmp"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func (b *corpusBuilder) addWorkspace(
 	spec corpusWorkspaceSpec,
 ) (
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) {
-	ws = domain.Workspace{
+	ws = legacyWorkspace{
 		ID:            b.id("workspace"),
 		RepoID:        spec.Repo.ID,
 		ProjectID:     spec.Project.ID,
@@ -25,11 +24,11 @@ func (b *corpusBuilder) addWorkspace(
 		LockOverride:  spec.LockOverride,
 		CreatedBranch: spec.CreatedBranch,
 		Provisioning:  spec.Provisioning,
-		Kind:          domain.WorkspaceKindGit,
+		Kind:          legacyKindGit,
 		CreatedAt:     b.clock(),
 		LastActivity:  b.clock(),
 	}
-	if spec.Provisioning == domain.WorkspaceProvisioned {
+	if spec.Provisioning == legacyProvisioned {
 		ws.WorktreePath = b.worktreePath(spec, ws.ID)
 	}
 	b.world.workspaces = append(b.world.workspaces, ws)

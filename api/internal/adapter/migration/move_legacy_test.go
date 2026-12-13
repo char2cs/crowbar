@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -32,9 +31,9 @@ func TestMoveImpl_CountsRowsThatCarryTheDroppedFields(t *testing.T) {
 
 			require.NoError(t, runMoves(t, h, newThreadsCorpus(t, h), handoffLedger{"c2": rows}, newRecordedMoves()))
 
-			cat, err := migration.Catalog()
+			cat, err := Catalog()
 			require.NoError(t, err)
-			report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+			report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 			require.NoError(t, err)
 			require.NotNil(t, report.Last)
 			assert.Equal(t, tc.want, report.Last.Counts)

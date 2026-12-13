@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"encoding/json"
@@ -6,9 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -44,33 +42,33 @@ func legacyMoveRow(
 }
 
 func TestHandoffImpl_CarriesPendingBranchOuts(t *testing.T) {
-	local := []domain.Workspace{{ID: "w1", RepoID: "r1", WorktreePath: "/wt/a"}}
+	local := []legacyWorkspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a"}}
 	tests := map[string]struct {
-		chats   []migration.LegacyChat
+		chats   []LegacyChat
 		ledgers handoffLedger
 		want    map[string]string
 		counts  migrate.Counts
 	}{
 		"a pending branch-out is keyed by the source folder": {
-			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			chats:   []LegacyChat{{ID: "c1", Workspace: "w1"}},
 			ledgers: handoffLedger{"c1": {moveRow(t, "feat-x", "abc123", "")}},
 			want:    map[string]string{"move/repo:/repo/wt:/wt/a/c1": `{"threadId":"c1","branch":"feat-x","base":"abc123"}`},
 			counts:  migrate.Counts{"pending-moves": 1},
 		},
 		"a plain pending move is not handed": {
-			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			chats:   []LegacyChat{{ID: "c1", Workspace: "w1"}},
 			ledgers: handoffLedger{"c1": {moveRow(t, "", "", "folder-2")}},
 			want:    map[string]string{},
 			counts:  migrate.Counts{},
 		},
 		"an applying branch-out is carried": {
-			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			chats:   []LegacyChat{{ID: "c1", Workspace: "w1"}},
 			ledgers: handoffLedger{"c1": {legacyMoveRow(t, 1, "req", ledger.MoveApplying, "feat-x", "abc123", "")}},
 			want:    map[string]string{"move/repo:/repo/wt:/wt/a/c1": `{"threadId":"c1","branch":"feat-x","base":"abc123"}`},
 			counts:  migrate.Counts{"pending-moves": 1},
 		},
 		"a settled branch-out is not handed": {
-			chats: []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			chats: []LegacyChat{{ID: "c1", Workspace: "w1"}},
 			ledgers: handoffLedger{"c1": {
 				moveRow(t, "feat-x", "abc123", ""),
 				legacyMoveRow(t, 2, "req", ledger.MoveDone, "feat-x", "abc123", "folder-2"),
@@ -79,13 +77,13 @@ func TestHandoffImpl_CarriesPendingBranchOuts(t *testing.T) {
 			counts: migrate.Counts{},
 		},
 		"a chat with an empty ledger hands nothing": {
-			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			chats:   []LegacyChat{{ID: "c1", Workspace: "w1"}},
 			ledgers: handoffLedger{},
 			want:    map[string]string{},
 			counts:  migrate.Counts{},
 		},
 		"a chat outside every workspace hands nothing": {
-			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "gone"}},
+			chats:   []LegacyChat{{ID: "c1", Workspace: "gone"}},
 			ledgers: handoffLedger{"c1": {moveRow(t, "feat-x", "abc123", "")}},
 			want:    map[string]string{},
 			counts:  migrate.Counts{},

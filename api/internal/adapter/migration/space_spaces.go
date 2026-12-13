@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -12,7 +11,7 @@ const spaceKeyPrefix = "space:"
 
 func spaceItems(
 	snapshot LegacySnapshot,
-	repos []domain.Repository,
+	repos []legacyRepository,
 ) (
 	items []spaceItem,
 ) {
@@ -21,7 +20,7 @@ func spaceItems(
 }
 
 func projectItems(
-	projects []domain.Project,
+	projects []legacyProject,
 ) (
 	items []spaceItem,
 ) {
@@ -47,7 +46,7 @@ func projectItems(
 func outsideRepos(
 	snapshot LegacySnapshot,
 ) (
-	repos []domain.Repository,
+	repos []legacyRepository,
 ) {
 	rows := map[string]LegacyRow{}
 	for _, row := range snapshot.Rows {
@@ -63,8 +62,8 @@ func outsideRepos(
 }
 
 func repoItems(
-	repos []domain.Repository,
-	projects []domain.Project,
+	repos []legacyRepository,
+	projects []legacyProject,
 ) (
 	items []spaceItem,
 ) {

@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"testing"
@@ -6,22 +6,20 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func parentsHome() migration.LegacyHome {
-	return migration.LegacyHome{
-		Projects: []domain.Project{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
-		Workspaces: []domain.Workspace{
-			{ID: "home1", ProjectID: "p1", Kind: domain.WorkspaceKindHome},
-			{ID: "wcheck", ProjectID: "p1", IsDefault: true, Provisioning: domain.WorkspaceShared},
-			{ID: "wtree", ProjectID: "p1", Provisioning: domain.WorkspaceProvisioned},
-			{ID: "wgone", ProjectID: "p1", Status: domain.WorkspaceStatusDeleted},
+func parentsHome() LegacyHome {
+	return LegacyHome{
+		Projects: []legacyProject{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
+		Workspaces: []legacyWorkspace{
+			{ID: "home1", ProjectID: "p1", Kind: legacyKindHome},
+			{ID: "wcheck", ProjectID: "p1", IsDefault: true, Provisioning: legacyShared},
+			{ID: "wtree", ProjectID: "p1", Provisioning: legacyProvisioned},
+			{ID: "wgone", ProjectID: "p1", Status: legacyStatusDeleted},
 		},
-		Repos: []domain.Repository{
+		Repos: []legacyRepository{
 			{ID: "r1", ProjectID: "p1", Name: "inside", Path: "/code/p1/inside"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 		},

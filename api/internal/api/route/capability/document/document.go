@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	access "github.com/char2cs/crowbar/api/internal/app/access/document"
 )
 
@@ -44,6 +44,6 @@ func requirePath(
 	if path != "" {
 		return true
 	}
-	libs.WriteErr(c, http.StatusBadRequest, pathRequiredMsg)
+	response.WriteErr(c, http.StatusBadRequest, pathRequiredMsg)
 	return false
 }

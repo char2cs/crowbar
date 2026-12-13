@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
@@ -20,12 +19,12 @@ const (
 type spaceFolders struct {
 	nodes   map[string]tree.Node
 	folders map[string]tree.Folder
-	outside map[string]domain.Repository
+	outside map[string]legacyRepository
 }
 
 func folderItems(
 	snapshot LegacySnapshot,
-	outside map[string]domain.Repository,
+	outside map[string]legacyRepository,
 	spaces []string,
 ) (
 	items []spaceItem,

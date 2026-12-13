@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -64,21 +63,21 @@ func runMoves(
 	t *testing.T,
 	h home.Home,
 	corpus foldersCorpus,
-	ledgers migration.MoveLedger,
-	threads migration.MoveThreads,
+	ledgers MoveLedger,
+	threads MoveThreads,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls(migration.ImplArgs{})
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepSplitViewDB] = splitAway(t, h)
-	impls[migration.StepHandOff] = migration.MoveImpl(snapshotSource{home: corpus.home}, corpus.chats, ledgers, threads)
-	return migration.RunAll(context.Background(), sess, impls)
+	impls[StepSplitViewDB] = splitAway(t, h)
+	impls[StepHandOff] = MoveImpl(snapshotSource{home: corpus.home}, corpus.chats, ledgers, threads)
+	return RunAll(context.Background(), sess, impls)
 }
 
 func splitAway(
@@ -148,17 +147,17 @@ func TestMoveImpl_ARerunAfterAFailureIssuesNothingTwice(t *testing.T) {
 func TestMoveImpl_ReportsWhatCannotBeRead(t *testing.T) {
 	errChats := errors.New("chats unreadable")
 	tests := map[string]struct {
-		chats   func(foldersCorpus) migration.FolderChats
-		ledgers migration.MoveLedger
+		chats   func(foldersCorpus) FolderChats
+		ledgers MoveLedger
 		want    string
 	}{
 		"the chats": {
-			chats:   func(foldersCorpus) migration.FolderChats { return recordedChats{err: errChats} },
+			chats:   func(foldersCorpus) FolderChats { return recordedChats{err: errChats} },
 			ledgers: handoffLedger{},
 			want:    errChats.Error(),
 		},
 		"a ledger": {
-			chats:   func(c foldersCorpus) migration.FolderChats { return c.chats },
+			chats:   func(c foldersCorpus) FolderChats { return c.chats },
 			ledgers: failingLedger{},
 			want:    errLedgerUnreadable.Error(),
 		},
@@ -169,7 +168,7 @@ func TestMoveImpl_ReportsWhatCannotBeRead(t *testing.T) {
 			corpus := newThreadsCorpus(t, h)
 			moves := newRecordedMoves()
 			testutil.WriteFile(t, h, "state/view.db", "rows")
-			impl := migration.MoveImpl(snapshotSource{home: corpus.home}, tc.chats(corpus), tc.ledgers, moves)
+			impl := MoveImpl(snapshotSource{home: corpus.home}, tc.chats(corpus), tc.ledgers, moves)
 
 			_, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 
@@ -183,7 +182,7 @@ func TestMoveImpl_AHomeWithoutALegacyStoreIssuesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := newThreadsCorpus(t, h)
 	moves := newRecordedMoves()
-	impl := migration.MoveImpl(snapshotSource{home: corpus.home}, corpus.chats, handoffLedger{"c2": plainMove(t, "w3")}, moves)
+	impl := MoveImpl(snapshotSource{home: corpus.home}, corpus.chats, handoffLedger{"c2": plainMove(t, "w3")}, moves)
 
 	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 

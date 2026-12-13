@@ -10,7 +10,6 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -30,8 +29,8 @@ func legacyWithTargetProject(
 	h = testutil.FixtureHome(t)
 	seedLegacy(t, h)
 	withDB(t, filepath.Join(h.Store(), spaceFile), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&domain.Project{}))
-		require.NoError(t, db.Create(&domain.Project{ID: "p1", Name: name}).Error)
+		require.NoError(t, db.AutoMigrate(&legacyProject{}))
+		require.NoError(t, db.Create(&legacyProject{ID: "p1", Name: name}).Error)
 	})
 	return h
 }

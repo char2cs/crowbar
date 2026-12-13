@@ -1,0 +1,87 @@
+package command
+
+import (
+	"fmt"
+
+	asynxModels "github.com/char2cs/asynx/models"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+type ImportFolder struct {
+	Folder     folder.Folder
+	Allocation string
+}
+
+func (c ImportFolder) AggregateID() string {
+	return c.Folder.Space
+}
+
+func (c ImportFolder) EventName() string {
+	return "folder.imported." + c.Folder.Space
+}
+
+func (c ImportFolder) ShouldSnapshot() bool {
+	return true
+}
+
+func (c ImportFolder) Validate(
+	current *store.Aggregate,
+) error {
+	_, err := c.next(current)
+	return err
+}
+
+func (c ImportFolder) EmitEvent(
+	current *store.Aggregate,
+) store.Aggregate {
+	next, err := c.next(current)
+	if err != nil {
+		return unchanged(current, c.Folder.Space)
+	}
+	return next
+}
+
+func (c ImportFolder) next(
+	current *store.Aggregate,
+) (
+	next store.Aggregate,
+	err error,
+) {
+	if c.Folder.Space == "" {
+		return store.Aggregate{}, fmt.Errorf("folder: import %s: missing space: %w", c.Folder.ID, asynxModels.ErrValidation)
+	}
+	aggregate, tree, err := load(current, c.Folder.Space)
+	if err != nil {
+		return store.Aggregate{}, err
+	}
+	if aggregate, err = c.allocated(aggregate); err != nil {
+		return store.Aggregate{}, err
+	}
+	if _, held := tree.Folder(c.Folder.ID); held {
+		return aggregate, nil
+	}
+	inserted, err := tree.InsertFolder(c.Folder, c.Folder.Order)
+	if err != nil {
+		return store.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, err)
+	}
+	return aggregate.WithTree(inserted), nil
+}
+
+func (c ImportFolder) allocated(
+	aggregate store.Aggregate,
+) (
+	next store.Aggregate,
+	err error,
+) {
+	if c.Allocation == "" {
+		return aggregate, nil
+	}
+	owner := c.Folder.Owner()
+	if owner.IsUser() {
+		return store.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, ErrUserOwner)
+	}
+	register := AllocRegister{Space: c.Folder.Space, Extension: owner.String(), Path: c.Allocation}
+	return register.next(&aggregate)
+}

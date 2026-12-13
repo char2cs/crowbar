@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -29,15 +28,15 @@ func runThreadData(
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls(migration.ImplArgs{})
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepThreadData] = impl
-	return migration.RunAll(context.Background(), sess, impls)
+	impls[StepThreadData] = impl
+	return RunAll(context.Background(), sess, impls)
 }
 
 func crashingAfter(
@@ -92,9 +91,9 @@ func lastCounts(
 	h home.Home,
 ) migrate.Counts {
 	t.Helper()
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	return report.Last.Counts
@@ -116,7 +115,7 @@ func TestThreadDataImpl_MovesEachThreadsDataIntoItsThreadDirectory(t *testing.T)
 	h := testutil.FixtureHome(t)
 	seedThreadData(t, h)
 
-	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
+	require.NoError(t, runThreadData(t, h, ThreadDataImpl()))
 
 	moved := map[string]string{
 		"threads/c1/relay/r1.json":            "relay",
@@ -150,7 +149,7 @@ func TestThreadDataImpl_RewritesStoredAttachmentRefsInTheTranscripts(t *testing.
 		`{"text":"see chats/c1/attachments/a1.png and chats/c1/attachments/a1.png"}`,
 		`{"text":"see chats/c1/attachments/a1.png"}`).Error)
 
-	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
+	require.NoError(t, runThreadData(t, h, ThreadDataImpl()))
 
 	assert.JSONEq(t, `{"text":"see threads/c1/attachments/a1.png and threads/c1/attachments/a1.png"}`, ledgerBody(t, db, "c1"))
 	assert.JSONEq(t, `{"text":"see chats/c1/attachments/a1.png"}`, ledgerBody(t, db, "c2"), "another thread's body is not touched")
@@ -160,7 +159,7 @@ func TestThreadDataImpl_RewritesStoredAttachmentRefsInTheTranscripts(t *testing.
 func TestThreadDataImpl_AHomeWithoutThreadDataMovesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
+	require.NoError(t, runThreadData(t, h, ThreadDataImpl()))
 
 	assert.NoDirExists(t, filepath.Join(h.Root(), "threads"))
 }
@@ -169,7 +168,7 @@ func TestThreadDataImpl_MovesTheTerminalBufferOfAHomeWorkspace(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "projects/p1/workspaces/c3/storages/term/home.log", "home buffer")
 
-	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
+	require.NoError(t, runThreadData(t, h, ThreadDataImpl()))
 
 	got, err := os.ReadFile(filepath.Join(h.Root(), "threads/c3/terminal/term/home.log"))
 	require.NoError(t, err)

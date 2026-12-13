@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -20,7 +19,7 @@ import (
 var errThreadRefused = errors.New("destination refused the thread")
 
 type recordedThreads struct {
-	threads  map[domain.ThreadID]migration.ThreadWrite
+	threads  map[domain.ThreadID]ThreadWrite
 	puts     []string
 	failAt   domain.ThreadID
 	failOnce bool
@@ -28,14 +27,14 @@ type recordedThreads struct {
 }
 
 func newRecordedThreads() *recordedThreads {
-	return &recordedThreads{threads: map[domain.ThreadID]migration.ThreadWrite{}}
+	return &recordedThreads{threads: map[domain.ThreadID]ThreadWrite{}}
 }
 
 func (r *recordedThreads) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.ThreadSession,
+	ThreadSession,
 	error,
 ) {
 	return r, nil
@@ -43,7 +42,7 @@ func (r *recordedThreads) Open(
 
 func (r *recordedThreads) PutThread(
 	_ context.Context,
-	write migration.ThreadWrite,
+	write ThreadWrite,
 ) error {
 	id := write.Record.ID
 	if r.failOnce && r.failAt == id {
@@ -63,21 +62,21 @@ func (r *recordedThreads) Close() error {
 func runThreads(
 	t *testing.T,
 	h home.Home,
-	legacy migration.LegacyHome,
+	legacy LegacyHome,
 	chats recordedChats,
-	destination migration.ThreadDestination,
+	destination ThreadDestination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls(migration.ImplArgs{})
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepThreads] = migration.ThreadsImpl(snapshotSource{home: legacy}, chats, destination)
-	return migration.RunAll(context.Background(), sess, impls)
+	impls[StepThreads] = ThreadsImpl(snapshotSource{home: legacy}, chats, destination)
+	return RunAll(context.Background(), sess, impls)
 }
 
 func newThreadsCorpus(
@@ -89,7 +88,7 @@ func newThreadsCorpus(
 	t.Helper()
 	corpus = newFoldersCorpus(t, h)
 	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	corpus.home.Chats = []migration.LegacyChat{
+	corpus.home.Chats = []LegacyChat{
 		{ID: "c1", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 0}},
 		{ID: "c2", Workspace: "w1", Placement: tree.Placement{ParentID: "w1", Order: 0}},
 		{ID: "c3", Workspace: "w3", Placement: tree.Placement{ParentID: "w3", Order: 2}},
@@ -103,20 +102,20 @@ func newThreadsCorpus(
 		{ID: "c11", Workspace: "dw1", Placement: tree.Placement{ParentID: "f1", Order: 6}},
 		{ID: "c12", Workspace: "w2", Placement: tree.Placement{ParentID: "r1", Order: 4}},
 	}
-	corpus.chats = recordedChats{chats: []domain.Chat{
-		{ID: "c1", WorkspaceID: "dw1", OwnsWorkspace: true, Title: "Main", TitleLocked: true, CreatedAt: first, Model: "m1", Effort: "high", PermissionLevel: "plan", PermissionLevelExplicit: true, Surface: domain.SurfaceChat, ProviderID: "claude", Type: domain.ChatTypeBranch, RepoID: "r1"},
-		{ID: "c2", WorkspaceID: "w1", OwnsWorkspace: true, CreatedAt: first},
-		{ID: "c3", WorkspaceID: "w3", CreatedAt: first},
-		{ID: "c4", WorkspaceID: "dw1", CreatedAt: first},
-		{ID: "c5", WorkspaceID: "w1", CreatedAt: first, Surface: domain.SurfaceTerminal},
-		{ID: "c6", WorkspaceID: "w1", CreatedAt: first},
-		{ID: "c7", WorkspaceID: "home1", CreatedAt: first},
-		{ID: "c8", WorkspaceID: "w9", CreatedAt: first},
-		{ID: "c9", WorkspaceID: "dw2", CreatedAt: first},
-		{ID: "c10", WorkspaceID: "w10", CreatedAt: first},
-		{ID: "c11", WorkspaceID: "dw1", CreatedAt: first},
-		{ID: "c12", WorkspaceID: "w2", CreatedAt: first},
-		{ID: "c13", WorkspaceID: "dw1", CreatedAt: first},
+	corpus.chats = recordedChats{chats: []legacyChatRecord{
+		{ID: "c1", WorkspaceRef: "dw1", IsWorkspaceOwner: true, Title: "Main", TitleLocked: true, CreatedAt: first, Model: "m1", Effort: "high", PermissionLevel: "plan", PermissionLevelExplicit: true, Surface: "chat", ProviderID: "claude", Type: legacyChatTypeLead, RepositoryID: "r1"},
+		{ID: "c2", WorkspaceRef: "w1", IsWorkspaceOwner: true, CreatedAt: first},
+		{ID: "c3", WorkspaceRef: "w3", CreatedAt: first},
+		{ID: "c4", WorkspaceRef: "dw1", CreatedAt: first},
+		{ID: "c5", WorkspaceRef: "w1", CreatedAt: first, Surface: "terminal"},
+		{ID: "c6", WorkspaceRef: "w1", CreatedAt: first},
+		{ID: "c7", WorkspaceRef: "home1", CreatedAt: first},
+		{ID: "c8", WorkspaceRef: "w9", CreatedAt: first},
+		{ID: "c9", WorkspaceRef: "dw2", CreatedAt: first},
+		{ID: "c10", WorkspaceRef: "w10", CreatedAt: first},
+		{ID: "c11", WorkspaceRef: "dw1", CreatedAt: first},
+		{ID: "c12", WorkspaceRef: "w2", CreatedAt: first},
+		{ID: "c13", WorkspaceRef: "dw1", CreatedAt: first},
 	}}
 	return corpus
 }
@@ -136,9 +135,9 @@ func TestThreadsImpl_CountsWhatItWroteAndWhatItSkipped(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	writeThreads(t, h, newThreadsCorpus(t, h))
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migrate.Counts{
@@ -194,11 +193,11 @@ func TestThreadsImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := newThreadsCorpus(t, h)
 	written := newRecordedThreads()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := migration.ThreadsImpl(snapshotSource{home: corpus.home}, corpus.chats, written)
+	impl := ThreadsImpl(snapshotSource{home: corpus.home}, corpus.chats, written)
 	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 
 	require.NoError(t, err)

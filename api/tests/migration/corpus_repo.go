@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -17,10 +16,10 @@ const (
 func (b *corpusBuilder) addRepo(
 	spec corpusRepoSpec,
 ) (
-	repo domain.Repository,
-	checkout domain.Workspace,
+	repo legacyRepository,
+	checkout legacyWorkspace,
 ) {
-	repo = domain.Repository{
+	repo = legacyRepository{
 		ID:            b.id("repo"),
 		ProjectID:     spec.Project.ID,
 		Name:          spec.Name,
@@ -46,15 +45,15 @@ func (b *corpusBuilder) addRepo(
 		ParentID: spec.NodeParent,
 		Order:    b.order(spec.NodeParent),
 	}
-	checkout = domain.Workspace{
+	checkout = legacyWorkspace{
 		ID:           b.id("workspace"),
 		RepoID:       repo.ID,
 		ProjectID:    spec.Project.ID,
 		Branch:       repo.DefaultBranch,
 		WorktreePath: repo.Path,
-		Provisioning: domain.WorkspaceShared,
+		Provisioning: legacyShared,
 		IsDefault:    true,
-		Kind:         domain.WorkspaceKindGit,
+		Kind:         legacyKindGit,
 		CreatedAt:    b.clock(),
 		LastActivity: b.clock(),
 	}

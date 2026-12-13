@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"testing"
@@ -6,18 +6,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func reportBefore() migration.LegacySnapshot {
-	return migration.LegacySnapshot{
-		Home: migration.LegacyHome{Chats: []migration.LegacyChat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
-		Rows: []migration.LegacyRow{
-			{ID: "c1", Class: migration.ClassChat, Fate: migration.FatePlaced},
-			{ID: "c2", Class: migration.ClassChat, Fate: migration.FateRehungToRoot},
-			{ID: "r1", Class: migration.ClassRepoOutsidePath, Fate: migration.FateRehungToRoot},
-			{ID: "r2", Class: migration.ClassRepoOutsidePath, Fate: migration.FateDroppedOrphan},
+func reportBefore() LegacySnapshot {
+	return LegacySnapshot{
+		Home: LegacyHome{Chats: []LegacyChat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
+		Rows: []LegacyRow{
+			{ID: "c1", Class: ClassChat, Fate: FatePlaced},
+			{ID: "c2", Class: ClassChat, Fate: FateRehungToRoot},
+			{ID: "r1", Class: ClassRepoOutsidePath, Fate: FateRehungToRoot},
+			{ID: "r2", Class: ClassRepoOutsidePath, Fate: FateDroppedOrphan},
 		},
 	}
 }
@@ -46,10 +45,10 @@ func reportAfter() migrate.Counts {
 }
 
 func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
-	got, err := migration.ReportCountsOf(reportAfter(), reportBefore())
+	got, err := ReportCountsOf(reportAfter(), reportBefore())
 
 	require.NoError(t, err)
-	assert.Equal(t, migration.ReportCounts{
+	assert.Equal(t, ReportCounts{
 		Threads:            3,
 		Folders:            10,
 		Placements:         3,
@@ -63,8 +62,8 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 }
 
 func TestReportOf_AnEmptyHomeReportsZeros(t *testing.T) {
-	got, err := migration.ReportCountsOf(migrate.Counts{}, migration.LegacySnapshot{})
+	got, err := ReportCountsOf(migrate.Counts{}, LegacySnapshot{})
 
 	require.NoError(t, err)
-	assert.Equal(t, migration.ReportCounts{}, got)
+	assert.Equal(t, ReportCounts{}, got)
 }

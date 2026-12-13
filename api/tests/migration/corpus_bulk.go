@@ -2,8 +2,6 @@ package migration
 
 import (
 	"strconv"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const (
@@ -17,9 +15,9 @@ func (b *corpusBuilder) addBulk(
 	if count == 0 {
 		return
 	}
-	project, _ := b.addProject(domain.Project{Name: "bulk"})
+	project, _ := b.addProject(legacyProject{Name: "bulk"})
 	repo, checkout := b.addRepo(corpusRepoSpec{Project: project, Name: "bulk-repo"})
-	targets := []domain.Workspace{checkout}
+	targets := []legacyWorkspace{checkout}
 	parents := map[string]string{checkout.ID: repo.ID}
 	worktrees := count / corpusThreadsPerWorkspace
 	for index := range worktrees {

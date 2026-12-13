@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
 )
 
@@ -62,10 +61,10 @@ func tallyWorkspaces(
 ) {
 	for _, ws := range world.workspaces {
 		switch {
-		case ws.Kind == domain.WorkspaceKindHome:
+		case ws.Kind == legacyKindHome:
 		case ws.IsDefault:
 			counts.DefaultCheckouts++
-		case ws.Status == domain.WorkspaceStatusDeleted:
+		case ws.Status == legacyStatusDeleted:
 			tallyTombstone(counts, ws)
 		default:
 			tallyLive(counts, world, ws)
@@ -75,10 +74,10 @@ func tallyWorkspaces(
 
 func tallyTombstone(
 	counts *CorpusCounts,
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) {
 	counts.Tombstones++
-	if ws.Provisioning == domain.WorkspaceProvisioned {
+	if ws.Provisioning == legacyProvisioned {
 		counts.HiddenTombstones++
 	}
 }
@@ -86,15 +85,15 @@ func tallyTombstone(
 func tallyLive(
 	counts *CorpusCounts,
 	world corpusWorld,
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) {
-	locked := ws.Status == domain.WorkspaceStatusLocked
+	locked := ws.Status == legacyStatusLocked
 	nonDefaultStrategy := ws.MergeStrategy == gitdomain.MergeStrategySquash || ws.MergeStrategy == gitdomain.MergeStrategyRebase
 	handedOff := locked || nonDefaultStrategy
 	if handedOff || ws.LockOverride != nil {
 		counts.HandOffs++
 	}
-	if ws.Provisioning == domain.WorkspacePlaceholder {
+	if ws.Provisioning == legacyPlaceholder {
 		tallyPlaceholder(counts, ws)
 		return
 	}
@@ -109,7 +108,7 @@ func tallyLive(
 
 func tallyPlaceholder(
 	counts *CorpusCounts,
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) {
 	if ws.HeldByPath != "" {
 		counts.HeldPlaceholders++
