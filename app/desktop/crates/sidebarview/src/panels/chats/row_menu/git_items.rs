@@ -26,16 +26,13 @@ fn repo_entries(row: &Row) -> Vec<MenuEntry> {
     if row.kind != RowKind::RepoHeader {
         return Vec::new();
     }
-    let id = &row.id;
-    let import = Intent::Send(Command::ImportBranches(id.clone()));
-    let mut entries = vec![MenuEntry::action("Import branches", import)];
-    if row.owner.is_none() {
-        entries.push(MenuEntry::action(
-            "Delete Repo",
-            Intent::RequestRemoval(id.clone()),
-        ));
+    if row.owner.is_some() {
+        return Vec::new();
     }
-    entries
+    vec![MenuEntry::action(
+        "Delete Repo",
+        Intent::RequestRemoval(row.id.clone()),
+    )]
 }
 
 fn is_placeholder(row: &Row) -> bool {

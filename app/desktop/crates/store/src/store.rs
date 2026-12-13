@@ -1,4 +1,3 @@
-mod branch_import;
 mod chat_reads;
 mod dialogs;
 mod draft_reads;
@@ -10,7 +9,6 @@ mod projects;
 pub(crate) mod settings_core;
 mod space_themes;
 
-pub use branch_import::{Availability, BranchImport, BranchListing, ImportBranch, ImportPlan};
 pub use folder_browse::{BrowseEntry, FolderBrowse, FolderChoice, FolderListing, ROOT_PATH};
 pub use local_link::LocalLink;
 pub use pairing::device_offer::DeviceOffer;
@@ -145,7 +143,6 @@ impl Store {
                     | Command::AddHost
                     | Command::OpenRow(_)
                     | Command::ChooseSpaceFolder(_)
-                    | Command::ImportBranches(_)
                     | Command::OpenFile(_)
                     | Command::PreviewFile(_)
                     | Command::OpenReview { .. }

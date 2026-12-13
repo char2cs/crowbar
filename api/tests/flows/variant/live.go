@@ -165,6 +165,7 @@ func (l Live) connect(
 		Streams:    link,
 		Commands:   cli,
 		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), fault.NewEngineError(locateEngine(host))),
+		Engine:     fault.NewEngineClock(locateEngine(host)),
 		Health:     hostHealth{host: host},
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},
 	}, nil

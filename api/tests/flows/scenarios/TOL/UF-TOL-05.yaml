@@ -45,7 +45,7 @@ then:
       expect: {id: 7a130000-0000-4000-8000-000000000005, working: false}
   - get:
       action: thread.row.list
-      args: {chatId: 7a130000-0000-4000-8000-000000000005, before: 1000, bytes: 262144}
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000000005, before: 1000, bytes: 262144}
       contains:
         /rows:
           - kind: assistant_text

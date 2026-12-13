@@ -37,7 +37,6 @@ settingsview = { path = "desktop/crates/settingsview" }
 store = { path = "desktop/crates/store" }
 keymap = { path = "desktop/crates/keymap" }
 browserbar = { path = "desktop/crates/browserbar" }
-branchimport = { path = "desktop/crates/branchimport" }
 pairing = { path = "desktop/crates/pairing" }
 oobe = { path = "desktop/crates/oobe" }
 folderimport = { path = "desktop/crates/folderimport" }

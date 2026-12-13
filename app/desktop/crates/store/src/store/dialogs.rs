@@ -1,12 +1,9 @@
 use std::sync::Arc;
 
-use sidebar::RowId;
-
 use crate::error::{Error, Result};
 use crate::live::ChangeSignal;
 use crate::live::State;
 use crate::store::Store;
-use crate::store::branch_import::BranchImport;
 use crate::store::folder_browse::FolderBrowse;
 use crate::store::folder_browse::{FolderChoice, folder_choice};
 use crate::store::pairing::device_offer::DeviceOffer;
@@ -19,15 +16,6 @@ use crate::store::settings_core::{SettingsAdapter, SettingsCore};
 const NO_ENGINE_HOST: &str = "the chosen host is not followed";
 
 impl Store {
-    pub fn branch_import(
-        &self,
-        row: &RowId,
-        signal: ChangeSignal,
-    ) -> Result<Arc<BranchImport>> {
-        let parts = (&self.hub, &self.commands.handle, &self.commands.outcome);
-        BranchImport::open(parts, row.as_str(), signal)
-    }
-
     pub fn folder_choice(&self) -> FolderChoice {
         self.hub.read(folder_choice::of)
     }
@@ -118,6 +106,5 @@ mod tests {
         assert_eq!(data.folder_choice(), FolderChoice::Native);
         assert!(data.pairing(quiet()).state().error.is_none());
         assert!(data.folder_browse_on("ghost", quiet()).is_err());
-        assert!(data.branch_import(&RowId::from("ghost"), quiet()).is_err());
     }
 }
