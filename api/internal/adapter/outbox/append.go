@@ -18,11 +18,11 @@ func Append(
 	tx any,
 	fact []byte,
 ) error {
-	typed, ok := tx.(Tx)
-	if !ok {
-		return fmt.Errorf("outbox: append: %w: %T", ErrUnsupportedTx, tx)
+	native := tx
+	if typed, ok := tx.(Tx); ok {
+		native = typed.Native()
 	}
-	conn, err := connOf(typed.Native())
+	conn, err := connOf(native)
 	if err != nil {
 		return fmt.Errorf("outbox: append: %w", err)
 	}
