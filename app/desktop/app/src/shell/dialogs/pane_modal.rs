@@ -3,14 +3,17 @@ mod closing;
 mod dismissal;
 mod geometry;
 mod header;
+mod hosting;
 mod look;
 #[cfg(test)]
 mod test_support;
 
 use gpui::{Context, EventEmitter, FocusHandle, SharedString, Task, WeakFocusHandle};
+use panehost::ModalPage;
 use protocol::PaneId;
 
 use crate::shell::dialogs::modal_attribution::ModalAttribution;
+use crate::shell::dialogs::modal_runner::ModalRun;
 use crate::shell::dialogs::modal_size::ModalSize;
 use crate::shell::dialogs::pane_modal::dismissal::Dismissal;
 use crate::shell::dialogs::pane_modal_event::PaneModalEvent;
@@ -26,18 +29,13 @@ pub(crate) struct PaneModal {
     needs_approval: bool,
     back: Option<WeakFocusHandle>,
     force_close: Option<Task<()>>,
+    hosting: Option<ModalPage>,
+    run: Option<ModalRun>,
 }
 
 impl EventEmitter<PaneModalEvent> for PaneModal {}
 
 impl PaneModal {
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the modal runner that opens an extension's declared modal lands next"
-        )
-    )]
     pub(crate) fn new(
         pane: PaneId,
         attribution: ModalAttribution,
@@ -55,6 +53,8 @@ impl PaneModal {
             needs_approval: false,
             back: None,
             force_close: None,
+            hosting: None,
+            run: None,
         }
     }
 

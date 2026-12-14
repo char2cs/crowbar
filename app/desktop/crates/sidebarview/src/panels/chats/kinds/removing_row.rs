@@ -192,6 +192,7 @@ mod tests {
             kind: RemovalKind::Chat,
             label: "x".into(),
             deadline: Deadline::At(now + Duration::from_secs(4)),
+            run: None,
         };
         let bounds = measure(cx, move |_, _| RemovingRow {
             row: chat("x"),

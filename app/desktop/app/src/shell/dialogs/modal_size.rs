@@ -8,13 +8,6 @@ const LEAST_HEIGHT: f32 = 200.0;
 const TOP: f32 = 180.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the modal runner that builds modals from manifest declarations lands next"
-    )
-)]
 pub(crate) enum ModalSize {
     Small,
     Medium,
@@ -23,13 +16,6 @@ pub(crate) enum ModalSize {
 }
 
 impl ModalSize {
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the modal runner that builds modals from manifest declarations lands next"
-        )
-    )]
     pub(crate) fn from_decl(text: &str) -> Self {
         match text {
             "small" => Self::Small,

@@ -32,6 +32,9 @@ pub(crate) fn run(
         values: Some(sent).filter(|values| !values.is_null()),
         origin: ActionOrigin::User,
         target: ActionTarget::default(),
+        operation: None,
+        consent: None,
+        resume_consent: None,
     };
     let plan = Plan::of(&host, vec![call.call()]);
     let marking = match (values.as_ref(), folder) {
