@@ -106,3 +106,15 @@ func TestEndCompaction_EndsOnlyAnOpenOne(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, none)
 }
+
+func TestEndCompaction_KeepsTheDetailTheCompactionStartedWith(t *testing.T) {
+	started := row(t, ledger.KindMarker, "", ledger.Marker{Kind: ledger.MarkerCompactionStarted, Detail: "manual"})
+	open := ledger.Fold("c1", sequenced(t, started))
+
+	rows, err := ledger.EndCompaction(open)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	body, err := ledger.DecodeBody[ledger.Marker](rows[0])
+	require.NoError(t, err)
+	assert.Equal(t, ledger.Marker{Kind: ledger.MarkerCompactionEnded, Detail: "manual"}, body)
+}

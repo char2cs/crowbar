@@ -445,3 +445,26 @@ func TestLeave_ACarriedCommandRanInTheCLI(t *testing.T) {
 	assert.Equal(t, ledger.PromptSettled{RequestID: "r1", Consumed: true, Reason: ledger.ReasonProviderBuiltin}, got["r1"])
 	assert.Equal(t, ledger.PromptSettled{RequestID: "r2", Reason: ledger.ReasonNotAcknowledged}, got["r2"])
 }
+
+func TestExit_ClosesTheHeldAsksOfItsRunnerAsProceeded(t *testing.T) {
+	st := ledger.Fold("c1", sequenced(t,
+		started(t, "r1"), turnStarted(t, "T1", "r1"), ask(t, ledger.Ask{AskID: "a1", Answerable: true}),
+	))
+
+	rows, err := ledger.Exit(st, ledger.RunnerExited{RunnerID: "r1", Reason: "exited"}, ledger.ReasonRunnerExited)
+	require.NoError(t, err)
+	require.Len(t, rows, 3)
+	assert.Equal(t,
+		[]ledger.Kind{ledger.KindAskResolved, ledger.KindTurnEnded, ledger.KindRunnerExited},
+		[]ledger.Kind{rows[0].Kind, rows[1].Kind, rows[2].Kind})
+	body, err := ledger.DecodeBody[ledger.AskResolved](rows[0])
+	require.NoError(t, err)
+	assert.Equal(t, ledger.AskResolved{AskID: "a1", Resolution: ledger.ResolutionProceeded}, body)
+
+	other := ledger.Fold("c1", sequenced(t,
+		started(t, "r2"), turnStarted(t, "T1", "r2"), ask(t, ledger.Ask{AskID: "a1", Answerable: true}),
+	))
+	rows, err = ledger.Exit(other, ledger.RunnerExited{RunnerID: "r1", Reason: "exited"}, ledger.ReasonRunnerExited)
+	require.NoError(t, err)
+	require.Len(t, rows, 1, "a late exit closes no ask of another runner")
+}

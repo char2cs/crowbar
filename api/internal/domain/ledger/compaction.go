@@ -5,4 +5,5 @@ type compaction struct {
 	providerTurnID string
 	turnID         string
 	runnerID       string
+	detail         string
 }
