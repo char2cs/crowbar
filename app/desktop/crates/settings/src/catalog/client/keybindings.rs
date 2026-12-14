@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::catalog::ExtensionSpec;
 use crate::keys::Shortcut;
 use crate::keys::ShortcutGroup;
 use crate::schema::Action;
@@ -32,7 +33,6 @@ const NAVIGATION: &[(&str, &str, &str)] = &[
     ("navigation.toggleConsole", "Toggle console", "mod+`"),
     ("navigation.sidebarChats", "Sidebar: Chats", "mod+1"),
     ("navigation.sidebarFiles", "Sidebar: Files", "mod+2"),
-    ("navigation.sidebarGit", "Sidebar: Git", "mod+3"),
 ];
 const PANES: &[(&str, &str, &str)] = &[
     ("panes.navigateLeft", "Focus pane left", "mod+alt+arrowleft"),
@@ -71,7 +71,7 @@ const EDITOR: &[(&str, &str, &str)] = &[
     ("editor.saveAll", "Save all", "mod+shift+s"),
 ];
 
-pub(super) fn page() -> Page {
+pub(super) fn page(extensions: &[ExtensionSpec]) -> Page {
     let groups = [
         ("Navigation", NAVIGATION),
         ("Panes", PANES),
@@ -83,10 +83,27 @@ pub(super) fn page() -> Page {
     let page = groups.iter().fold(page, |page, &(title, commands)| {
         page.block(group(title, commands))
     });
+    let page = extensions
+        .iter()
+        .filter_map(extension_group)
+        .fold(page, Page::block);
     page.block(ButtonSpec::new(
         "Reset all custom keybindings",
         Action::ResetOverrides(OVERRIDES.into()),
     ))
+}
+
+fn extension_group(extension: &ExtensionSpec) -> Option<ShortcutGroup> {
+    let commands = extension.commands();
+    if commands.is_empty() {
+        return None;
+    }
+    let group = ShortcutGroup::new(extension.name(), OVERRIDES).preset_from(PRESET);
+    Some(commands.iter().fold(group, |group, command| {
+        let title = Some(command.title.as_str()).filter(|title| !title.is_empty());
+        let label = title.unwrap_or(command.id.as_str());
+        group.shortcut(Shortcut::new(command.id.as_str(), label, &command.chord))
+    }))
 }
 
 fn preset() -> Section {
@@ -145,6 +162,8 @@ fn fixed(shortcut: Shortcut) -> Shortcut {
 mod tests {
     use super::*;
 
+    type Held<'a> = (&'a str, &'a str, Option<&'a str>);
+
     #[test]
     fn presets_bind_only_their_own_commands() {
         let cases = [("default", 0), ("compact", 1), ("emacs", 0)];
@@ -161,7 +180,7 @@ mod tests {
 
     #[test]
     fn the_page_opens_with_the_preset_row_and_every_group_follows_it() {
-        let page = page();
+        let page = page(&[]);
         let first = page.rows().next().map(|row| row.key().as_str().to_owned());
         assert_eq!(first.as_deref(), Some("keybindingPreset"));
         assert!(page.shortcut_groups().all(|group| group.preset.is_some()));
@@ -175,14 +194,14 @@ mod tests {
             None,
             chord::Primary::Control,
         );
-        let preset = page().rows().next().cloned().unwrap();
+        let preset = page(&[]).rows().next().cloned().unwrap();
         drop(state.choose(&preset, 1));
         assert!(!state.resettable(&preset));
     }
 
     #[test]
     fn the_registry_has_every_command_once_in_category_order() {
-        let page = page();
+        let page = page(&[]);
         let groups: Vec<&ShortcutGroup> = page.shortcut_groups().collect();
         let titles: Vec<&str> = groups.iter().map(|group| group.title.as_str()).collect();
         assert_eq!(titles, ["Navigation", "Panes", "Tabs", "Chats", "Editor"]);
@@ -190,15 +209,15 @@ mod tests {
             .iter()
             .flat_map(|group| group.shortcuts.iter().map(Shortcut::command))
             .collect();
-        assert_eq!(commands.len(), 24);
+        assert_eq!(commands.len(), 23);
         commands.sort_unstable();
         commands.dedup();
-        assert_eq!(commands.len(), 24, "no command repeats");
+        assert_eq!(commands.len(), 23, "no command repeats");
     }
 
     #[test]
     fn every_default_chord_parses_and_only_one_command_ships_unbound() {
-        let page = page();
+        let page = page(&[]);
         let unbound: Vec<&str> = page
             .shortcut_groups()
             .flat_map(|group| group.shortcuts.iter())
@@ -209,8 +228,39 @@ mod tests {
     }
 
     #[test]
+    fn each_extension_with_commands_adds_a_group_of_its_own_after_the_core_ones() {
+        let git = ExtensionSpec::new("git", "Git")
+            .command("git.openReview", "Open branch review", "")
+            .command("git.showChanges", "", "mod+3");
+        let plain = ExtensionSpec::new("plain", "Plain");
+        let page = page(&[git, plain]);
+        let groups: Vec<&ShortcutGroup> = page.shortcut_groups().collect();
+        let titles: Vec<&str> = groups.iter().map(|group| group.title.as_str()).collect();
+        assert_eq!(
+            titles,
+            ["Navigation", "Panes", "Tabs", "Chats", "Editor", "Git"]
+        );
+        let held: Vec<Held<'_>> = groups[5]
+            .shortcuts
+            .iter()
+            .map(|shortcut| {
+                let chord = shortcut.default.as_ref().map(chord::Chord::as_str);
+                (shortcut.command(), shortcut.label(), chord)
+            })
+            .collect();
+        assert_eq!(
+            held,
+            [
+                ("git.openReview", "Open branch review", None),
+                ("git.showChanges", "git.showChanges", Some("mod+3")),
+            ]
+        );
+        assert_eq!(groups[5].overrides.as_str(), OVERRIDES);
+    }
+
+    #[test]
     fn the_ide_toggle_is_a_panes_shortcut_and_the_view_switch_has_none() {
-        let page = page();
+        let page = page(&[]);
         let held: Vec<(&str, &str)> = page
             .shortcut_groups()
             .flat_map(|group| {
@@ -232,7 +282,7 @@ mod tests {
 
     #[test]
     fn only_save_and_save_all_are_display_only() {
-        let page = page();
+        let page = page(&[]);
         let fixed: Vec<&str> = page
             .shortcut_groups()
             .flat_map(ShortcutGroup::shortcuts)

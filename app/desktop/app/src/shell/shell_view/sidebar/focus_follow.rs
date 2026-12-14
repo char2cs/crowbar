@@ -142,7 +142,9 @@ mod tests {
     use crate::panes::kinds::core_panes::{CHAT, EDITOR, TERMINAL};
     use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::inbox::shell_request::ShellRequest;
-    use crate::shell::shell_view::test_support::{OTHER, listed, panes_of, run, switch_to};
+    use crate::shell::shell_view::test_support::{
+        OTHER, listed, panes_of, review_command, run, run_extension, switch_to,
+    };
     use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell_over};
     use crate::test_support::FakeDocuments;
     use crate::test_support::GIT_REVIEW;
@@ -185,6 +187,7 @@ mod tests {
     enum Step {
         Pick(ShellCommand),
         Run(ShellCommand),
+        Review,
         OpenFile(&'static str),
         Sidebar(fn() -> sidebar::Command),
         Press(&'static str),
@@ -307,6 +310,7 @@ mod tests {
     ) {
         match step {
             Step::Pick(command) | Step::Run(command) => run(opened, command),
+            Step::Review => run_extension(opened, &review_command()),
             Step::OpenFile(path) => ask(opened, sidebar::Command::OpenFile(path.to_owned())),
             Step::Sidebar(command) => ask(opened, command()),
             Step::Press(wanted) => press(opened, wanted),
@@ -349,7 +353,7 @@ mod tests {
             (Step::Run(ShellCommand::NewFile), Files),
             (Step::Run(ShellCommand::NewTerminal), Files),
             (Step::Press(TERMINAL), Files),
-            (Step::Run(ShellCommand::OpenReview), Files),
+            (Step::Review, Files),
         ];
         let mut opened = open(cx);
         opened
@@ -373,7 +377,7 @@ mod tests {
     #[gpui::test]
     fn a_press_reported_by_a_web_page_counts_only_when_it_moves_focus(cx: &mut TestAppContext) {
         let steps = [
-            (Step::Run(ShellCommand::OpenReview), Chats),
+            (Step::Review, Chats),
             (Step::Pick(SidebarFiles), Files),
             (Step::PageSays(GIT_REVIEW, "shell.focus"), Files),
             (Step::PageSays(CHAT, "shell.focus"), Chats),

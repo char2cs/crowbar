@@ -6,6 +6,7 @@ use crate::extensions::command_decl::CommandDecl;
 use crate::extensions::folders_decl::FoldersDecl;
 use crate::extensions::ide_tab::IdeTab;
 use crate::extensions::modal_decl::ModalDecl;
+use crate::extensions::row::Row;
 use crate::extensions::setting_decl::SettingDecl;
 use crate::extensions::sidebar_decl::SidebarDecl;
 use crate::extensions::view_decl::ViewDecl;
@@ -51,6 +52,13 @@ impl EntryView {
             .iter()
             .filter_map(|action| action.space_item((&self.id, name)))
             .collect()
+    }
+
+    pub(crate) fn enabled_in(
+        &self,
+        rows: &[Row],
+    ) -> bool {
+        rows.iter().any(|row| row.id == self.id && row.enabled())
     }
 
     #[must_use]

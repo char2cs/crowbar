@@ -168,9 +168,11 @@ impl ShellView {
         for (sender, command) in heard {
             self.focus_pages(vec![sender.clone()], cx);
             let opens = self.state.host().ide_tab_opened_by(command.as_str());
-            match opens {
-                Some(tab) => self.open_tab_from(&sender, (&tab, Params::default()), cx),
-                None => self.serve(&command),
+            let declared = self.keymap.extension_command(command.as_str()).cloned();
+            match (opens, declared) {
+                (Some(tab), _) => self.open_tab_from(&sender, (&tab, Params::default()), cx),
+                (None, Some(declared)) => self.run_extension_command(&declared, cx),
+                (None, None) => self.serve(&command),
             }
         }
     }

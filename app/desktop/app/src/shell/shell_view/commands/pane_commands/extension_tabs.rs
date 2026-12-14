@@ -52,18 +52,14 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-    use keymap::ShellCommand;
-
-    use crate::shell::shell_view::test_support::{Opened, open_shell, panes_of};
+    use crate::shell::shell_view::test_support::{
+        Opened, open_shell, panes_of, review_command, run_extension,
+    };
     use crate::test_support::GIT_REVIEW;
+    use gpui::TestAppContext;
 
     fn run_open_review(opened: &mut Opened) {
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.run_shell_command(ShellCommand::OpenReview, window, cx);
-        });
-        opened.window.run_until_parked();
+        run_extension(opened, &review_command());
     }
 
     #[gpui::test]

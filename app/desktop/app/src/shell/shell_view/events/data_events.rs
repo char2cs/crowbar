@@ -59,6 +59,7 @@ impl ShellView {
         let left = self.data.take_departed_projects();
         self.close_departed((&departed, &left), cx);
         self.close_withdrawn_extension_tabs(cx);
+        self.request_keymap_when_extension_commands_moved();
         self.source.native().data_changed(cx);
         self.update_landing(cx);
         self.follow_backend(cx);
