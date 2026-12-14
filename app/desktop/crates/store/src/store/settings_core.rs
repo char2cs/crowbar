@@ -30,6 +30,7 @@ use crate::live::ChangeSignal;
 use crate::live::Hub;
 use crate::live::Provider;
 use crate::live::Roster;
+use crate::live::State;
 use crate::live::{Outcome, OutcomeSink};
 use crate::store::settings_core::agents::descriptor_report::DescriptorReport;
 use crate::store::settings_core::agents::permission_key::PERMISSION;
@@ -170,10 +171,19 @@ impl SettingsCore {
         &self,
         key: &Key,
     ) -> Option<Value> {
+        let engine = self.hub.read(State::engine_id);
+        self.get_on(key, &engine)
+    }
+
+    pub(crate) fn get_on(
+        &self,
+        key: &Key,
+        engine: &str,
+    ) -> Option<Value> {
         let held = locked(&self.values).get(key.as_str()).cloned();
         held.or_else(|| {
             let (_, value) = self
-                .extension_values()
+                .extension_values_on(engine)
                 .into_iter()
                 .find(|(held, _)| held == key.as_str())?;
             Some(value)
@@ -271,6 +281,30 @@ mod tests {
             saved.contains("light") && !saved.contains("dark") && !saved.contains(PERMISSION),
             "{saved}"
         );
+    }
+
+    fn read_inside_the_hub_on_a_thread(
+        core: &Arc<SettingsCore>
+    ) -> std::sync::mpsc::Receiver<Option<Value>> {
+        let (hub, reading) = (Arc::clone(&core.hub), Arc::clone(core));
+        hub.read(|state| {
+            state
+                .settings
+                .install(move |key, engine| reading.get_on(key, engine));
+        });
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let read = hub.read(|state| state.setting("chatIsDefaultPresentation"));
+            done.send(read).unwrap_or_default();
+        });
+        finished
+    }
+
+    #[tokio::test]
+    async fn an_unset_setting_is_readable_from_inside_a_hub_read() {
+        let rig = SettingsRig::open(&[]);
+        let read = read_inside_the_hub_on_a_thread(&rig.core).recv_timeout(DEADLINE);
+        assert_eq!(read, Ok(None));
     }
 
     #[tokio::test]

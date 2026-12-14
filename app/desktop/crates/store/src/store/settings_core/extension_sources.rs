@@ -63,7 +63,15 @@ impl SettingsCore {
     }
 
     pub(crate) fn extension_values(&self) -> Vec<(String, settings::Value)> {
-        let Some(extensions) = self.host_extensions() else {
+        let engine = self.hub.read(State::engine_id);
+        self.extension_values_on(&engine)
+    }
+
+    pub(crate) fn extension_values_on(
+        &self,
+        engine: &str,
+    ) -> Vec<(String, settings::Value)> {
+        let Some(extensions) = self.host_extensions_on(engine) else {
             return Vec::new();
         };
         extensions
@@ -140,7 +148,14 @@ impl SettingsCore {
     }
 
     fn host_extensions(&self) -> Option<Arc<HostExtensions>> {
-        let host = HostId::new(self.hub.read(State::engine_id)).ok()?;
+        self.host_extensions_on(&self.hub.read(State::engine_id))
+    }
+
+    fn host_extensions_on(
+        &self,
+        engine: &str,
+    ) -> Option<Arc<HostExtensions>> {
+        let host = HostId::new(engine).ok()?;
         Some(self.extensions.on(&host))
     }
 

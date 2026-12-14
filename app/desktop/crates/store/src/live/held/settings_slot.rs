@@ -2,7 +2,7 @@ use std::sync::{Arc, OnceLock};
 
 use settings::{Key, Value};
 
-type Reader = Arc<dyn Fn(&Key) -> Option<Value> + Send + Sync>;
+type Reader = Arc<dyn Fn(&Key, &str) -> Option<Value> + Send + Sync>;
 
 #[derive(Clone, Default)]
 pub(crate) struct SettingsSlot {
@@ -23,7 +23,7 @@ impl std::fmt::Debug for SettingsSlot {
 impl SettingsSlot {
     pub(crate) fn install(
         &self,
-        reader: impl Fn(&Key) -> Option<Value> + Send + Sync + 'static,
+        reader: impl Fn(&Key, &str) -> Option<Value> + Send + Sync + 'static,
     ) {
         self.reader.get_or_init(|| Arc::new(reader));
     }
@@ -31,8 +31,9 @@ impl SettingsSlot {
     pub(crate) fn get(
         &self,
         key: &str,
+        engine: &str,
     ) -> Option<Value> {
-        self.reader.get()?(&Key::new(key))
+        self.reader.get()?(&Key::new(key), engine)
     }
 }
 
@@ -42,6 +43,6 @@ mod tests {
 
     #[test]
     fn nothing_is_read_before_the_settings_open() {
-        assert_eq!(SettingsSlot::default().get("fileTreeDensity"), None);
+        assert_eq!(SettingsSlot::default().get("fileTreeDensity", ""), None);
     }
 }

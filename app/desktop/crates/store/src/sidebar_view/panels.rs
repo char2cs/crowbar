@@ -3,6 +3,7 @@ use sidebar::{
     FolderSource,
 };
 
+use crate::live::State;
 use crate::sidebar_view::SidebarView;
 use crate::{reads, reads::files as files_reads};
 
@@ -18,7 +19,8 @@ impl FilesSource for SidebarView {
 
 impl FileTreeViewSource for SidebarView {
     fn file_tree_view(&self) -> sidebar::FileTreeView {
-        crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key))
+        let engine = self.hub.read(State::engine_id);
+        crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key, &engine))
     }
 }
 
@@ -91,7 +93,7 @@ mod tests {
         view.files();
         view.changes();
         assert_eq!(stamps(&view), before, "reading changes nothing");
-        let edits: [fn(&mut crate::live::State); 3] = [
+        let edits: [fn(&mut State); 3] = [
             |state| state.panels.list("hc", "", Vec::new()),
             |state| {
                 state.panels.expansions.toggle("hw", "src");

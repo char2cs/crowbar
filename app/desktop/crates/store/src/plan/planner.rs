@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn a_new_thread_on_the_terminal_by_default_is_created_at_once() {
         let (state, _) = state();
-        state.settings.install(|key| {
+        state.settings.install(|key, _| {
             (key.as_str() == "chatIsDefaultPresentation").then_some(settings::Value::Bool(false))
         });
         let plan = plan(
