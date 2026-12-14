@@ -1,6 +1,6 @@
 import type { StateCreator } from 'zustand'
 import { viewedOwner } from '@/features/git/lib/viewed-owner'
-import type { ViewedFile } from '@/sdk/viewed-file'
+import type { ViewedFile } from '@/features/git/lib/viewed-owner'
 import type { WorkspaceState } from '../workspace-store.types'
 
 export type MergeStrategy = 'merge' | 'squash' | 'rebase'

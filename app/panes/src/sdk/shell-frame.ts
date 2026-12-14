@@ -3,7 +3,6 @@ import type { FileDrop } from './file-drop'
 import type { LifecycleMessage } from './lifecycle-message'
 import type { PairedHost } from './paired-host'
 import type { PanelContext } from './panel-context'
-import type { ReviewViewedFrame } from './review-viewed-frame'
 import type { RpcFailure } from './rpc-failure'
 import type { SettingValues } from './setting-values'
 import type { SlotChip } from './slot-chip'
@@ -30,8 +29,6 @@ export type ShellFrame =
   | { kind: 'settings'; version: number; values: SettingValues }
   | { kind: 'hosts'; hosts: PairedHost[] }
   | { kind: 'agents.changed' }
-  | ({ kind: 'review.viewed' } & ReviewViewedFrame)
-  | { kind: 'review.reveal'; path: string }
   | { kind: 'document.text'; text: string }
   | ({ kind: 'files.dropped' } & FileDrop)
   | { kind: 'modal.dismissRequest' }

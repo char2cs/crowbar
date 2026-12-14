@@ -1,7 +1,6 @@
 [
   "{\"kind\":\"shell.openExternal\",\"url\":\"https://example.com/\"}",
   "{\"kind\":\"shell.reveal\",\"path\":\"/tmp/a b\"}",
-  "{\"kind\":\"review.setViewed\",\"files\":[{\"path\":\"src/a.ts\",\"signature\":\"M||1|0\"}],\"viewed\":true}",
   "{\"kind\":\"shell.toast\",\"key\":\"t1\",\"tone\":\"error\",\"title\":\"Save the file\",\"description\":\"disk full\",\"pinned\":false}",
   "{\"kind\":\"shell.toast\",\"key\":\"t2\",\"tone\":\"loading\",\"title\":\"Taking the prompt back\u2026\",\"pinned\":true}",
   "{\"kind\":\"shell.toastClose\",\"key\":\"t2\"}",

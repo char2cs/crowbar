@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -77,15 +75,6 @@ pub enum ShellFrame {
     },
     #[serde(rename = "agents.changed")]
     AgentsChanged,
-    #[serde(rename = "review.viewed")]
-    ReviewViewed {
-        workspace: String,
-        viewed: BTreeMap<String, String>,
-    },
-    #[serde(rename = "review.reveal")]
-    ReviewReveal {
-        path: String,
-    },
     #[serde(rename = "document.text")]
     DocumentText {
         text: String,
@@ -123,7 +112,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_review_and_breakpoint_frames_have_the_shape_the_pane_sdk_reads() {
+    fn the_shell_frames_have_the_shape_the_pane_sdk_reads() {
         let cases: Vec<String> =
             serde_json::from_str(include_str!("../../tests/fixtures/shell_frames.json")).unwrap();
         for text in cases {

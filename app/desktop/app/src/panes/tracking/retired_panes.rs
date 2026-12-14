@@ -4,6 +4,7 @@ use protocol::PaneId;
 use crate::panes::kinds::core_panes::{CONSOLE, TERMINAL, THREAD_ID};
 
 const NEW_TAB_PAGE: &str = "core.newtab";
+const REVIEW_PAGE: &str = "core.review";
 
 pub(crate) fn without_retired(mut layout: Layout) -> (Layout, Vec<PaneInstance>) {
     let panes: Vec<PaneId> = layout
@@ -31,7 +32,9 @@ fn is_retired(
     layout.pane(pane).is_some_and(|found| {
         let kind = found.type_id.as_str();
         let ownerless = found.params.get(THREAD_ID).is_none();
-        kind == NEW_TAB_PAGE || ((kind == TERMINAL || kind == CONSOLE) && ownerless)
+        kind == NEW_TAB_PAGE
+            || kind == REVIEW_PAGE
+            || ((kind == TERMINAL || kind == CONSOLE) && ownerless)
     })
 }
 
@@ -93,11 +96,13 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_new_tab_page_or_a_terminal_or_console_with_no_chat_is_closed_on_load() {
+    fn a_saved_new_tab_page_or_review_pane_or_a_terminal_or_console_with_no_chat_is_closed_on_load()
+    {
         let cases = [
             ("n1", "core.newtab", "threadId"),
             ("h1", "core.terminal", "projectId"),
             ("k1", "core.console", "unowned"),
+            ("r1", "core.review", "threadId"),
         ];
         for retired in cases {
             let kept = [

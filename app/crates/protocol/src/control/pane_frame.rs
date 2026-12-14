@@ -16,7 +16,6 @@ use crate::control::payload::PaneState;
 use crate::control::payload::PaneTitle;
 use crate::control::payload::PaneToast;
 use crate::control::payload::Params;
-use crate::control::payload::ViewedFile;
 use crate::control::sdk_version::SdkVersion;
 use crate::identity::CommandId;
 use crate::identity::ExtensionId;
@@ -82,11 +81,6 @@ pub enum PaneFrame {
     #[serde(rename = "shell.openExternal")]
     OpenExternal {
         url: ExternalUrl,
-    },
-    #[serde(rename = "review.setViewed")]
-    ReviewSetViewed {
-        files: Vec<ViewedFile>,
-        viewed: bool,
     },
     #[serde(rename = "shell.reveal")]
     Reveal {

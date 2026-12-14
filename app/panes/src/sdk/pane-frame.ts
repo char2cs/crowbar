@@ -1,6 +1,5 @@
 import type { PaneParams } from './pane-params'
 import type { OpenTarget } from './open-target'
-import type { ViewedFile } from './viewed-file'
 import type { ModalResult } from './modal-result'
 import type { PaneToast } from './pane-toast'
 
@@ -20,7 +19,6 @@ export type PaneFrame =
   | { kind: 'shell.openExternal'; url: string }
   | { kind: 'shell.reveal'; path: string }
   | { kind: 'settings.set'; version: number; key: string; value: unknown }
-  | { kind: 'review.setViewed'; files: ViewedFile[]; viewed: boolean }
   | { kind: 'document.edit'; text: string }
   | { kind: 'document.showSource' }
   | { kind: 'document.save' }

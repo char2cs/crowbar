@@ -1,6 +1,4 @@
 [
-  "{\"kind\":\"review.viewed\",\"workspace\":\"w1\",\"viewed\":{\"src/a.ts\":\"M||1|0\"}}",
-  "{\"kind\":\"review.reveal\",\"path\":\"src/a.ts\"}",
   "{\"kind\":\"breakpoints\",\"cleared\":[\"sm\",\"md\"]}",
   "{\"kind\":\"chat.zoom\",\"percent\":120}",
   "{\"kind\":\"agents.changed\"}",
