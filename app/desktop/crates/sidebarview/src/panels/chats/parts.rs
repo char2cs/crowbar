@@ -12,6 +12,7 @@ pub(crate) use row_bounds::RowBounds;
 pub(crate) use row_cluster::cluster;
 pub(crate) use row_cluster::cluster_spec::ClusterSpec;
 pub(crate) use row_cluster::row_report::report;
+pub(crate) use row_cluster::row_verb::off_tooltip;
 pub(crate) use row_focus::{ringed, row_focus};
 pub(crate) use row_gestures::RowGestures;
 pub(crate) use row_glyph::RowGlyph;

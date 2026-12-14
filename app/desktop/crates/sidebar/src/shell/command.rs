@@ -60,6 +60,7 @@ pub enum Command {
     },
     RetryChats(ProjectId),
     OpenRow(RowId),
+    EnterFolder(RowId),
     Rename {
         row: RowId,
         name: String,

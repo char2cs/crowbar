@@ -2,8 +2,8 @@ use layout::Layout;
 use protocol::{Lifecycle, PaneId, PaneTypeId};
 use webview::Visibility;
 
-use crate::catalog::PaneKind;
 use crate::catalog::PaneLifecycle;
+use crate::catalog::{ExtensionView, PaneKind};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
@@ -40,14 +40,16 @@ impl PaneHost {
         let Some(instance) = instance_of(&self.panels, snapshot.layout, id) else {
             return;
         };
+        let content = ExtensionView::content_of(&instance.type_id, &instance.params)
+            .unwrap_or_else(|| instance.type_id.clone());
         let kind = snapshot
             .kinds
             .kind_of(id)
-            .unwrap_or_else(|| self.type_kind(&instance.type_id));
+            .unwrap_or_else(|| self.type_kind(&content));
         let runtime = self
             .panes
             .entry(id.clone())
-            .or_insert_with(|| PaneRuntime::new(instance.type_id.clone()));
+            .or_insert_with(|| PaneRuntime::new(content));
         runtime.kind = kind;
     }
 

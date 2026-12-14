@@ -36,9 +36,7 @@ impl ShellState {
             return self.extension_open(from, open);
         }
         if open.type_id.is_chat() {
-            let space = self.space_of(&open.params);
-            let view = (open.type_id, open.params);
-            return open_view_commands(layout, &space, view, &self.serials);
+            return self.chat_commands(open);
         }
         let Some(chat) = chat_of_pane(layout, from) else {
             tracing::warn!(%from, "a pane with no chat asked to open a pane");
@@ -56,6 +54,17 @@ impl ShellState {
             params: open.params.with(THREAD_ID, chat)?,
             state: PaneState::default(),
         })
+    }
+
+    fn chat_commands(
+        &self,
+        open: PaneOpen,
+    ) -> Result<Vec<Command>> {
+        let space = self.space_of(&open.params);
+        let Some(view) = self.routed_view((open.type_id, open.params)) else {
+            return Ok(Vec::new());
+        };
+        open_view_commands(self.history.layout(), &space, view, &self.serials)
     }
 
     fn extension_open(

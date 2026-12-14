@@ -13,7 +13,9 @@ impl ShellState {
         type_id: PaneTypeId,
         params: Params,
     ) {
-        let view = (type_id, params);
+        let Some(view) = self.routed_view((type_id, params)) else {
+            return;
+        };
         if self.reopen_chat((&view.0, &view.1)) {
             return;
         }

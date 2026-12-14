@@ -8,6 +8,7 @@ use crate::shell::shell_view::sidebar::directory_ask::DirectoryAsk;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SidebarAction {
     Open(PaneTypeId, Params),
+    EnterFolder(String),
     OpenSettings,
     EditTheme,
     ReopenClosedTab,
@@ -31,6 +32,9 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
             chat_type()?,
             chat_params(row.as_str())?,
         )),
+        sidebar::Command::EnterFolder(row) => {
+            Ok(SidebarAction::EnterFolder(row.as_str().to_owned()))
+        },
         sidebar::Command::OpenSettings => Ok(SidebarAction::OpenSettings),
         sidebar::Command::EditTheme => Ok(SidebarAction::EditTheme),
         sidebar::Command::ReopenClosedTab => Ok(SidebarAction::ReopenClosedTab),

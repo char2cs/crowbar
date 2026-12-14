@@ -1,9 +1,9 @@
 use layout::{Command, PaneInstance};
-use panehost::{IdeTab, Offer};
+use panehost::IdeTab;
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
-use crate::panes::kinds::core_panes::THREAD_ID;
+use crate::panes::kinds::extension_view::params::marks_view;
 use crate::panes::kinds::pane_opener::extension_tab_commands;
 use crate::panes::tracking::tab_context::{TabContext, tab_context};
 use crate::shell::shell_state::ShellState;
@@ -28,14 +28,14 @@ impl ShellState {
         let Some(context) = self.offered_context(from, tab) else {
             return Ok(Vec::new());
         };
-        let params = extra.with(THREAD_ID, &context.chat)?;
+        let params = extra.with(context.key, &context.value)?;
         let instance = PaneInstance {
             pane_id: PaneId::new(self.serials.next_pane())?,
             type_id: tab.type_id()?,
             params,
             state: PaneState::default(),
         };
-        let held = (THREAD_ID, context.chat.as_str());
+        let held = (context.key, context.value.as_str());
         let layout = self.history.layout();
         Ok(extension_tab_commands(
             layout,
@@ -50,7 +50,7 @@ impl ShellState {
         tab: &IdeTab,
     ) -> Option<TabContext> {
         let context = tab_context(self.history.layout(), &self.space(), from);
-        let offered = context.filter(|_| tab.offer.admits(Offer::Thread));
+        let offered = context.filter(|context| tab.offer.admits(context.offer));
         if offered.is_none() {
             tracing::info!(tab = %tab.id, "the extension tab is not offered here");
         }
@@ -74,6 +74,7 @@ impl ShellState {
             .iter()
             .flat_map(layout::Tab::pane_ids)
             .filter_map(|pane| layout.pane(&pane))
+            .filter(|instance| !marks_view(&instance.params))
             .filter(|instance| self.host.withdrawn_ide_tab(&instance.type_id))
             .map(|instance| Command::ClosePane {
                 pane: instance.pane_id.clone(),
@@ -84,10 +85,23 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
+    use panehost::Offer;
+
     use super::*;
+    use crate::panes::kinds::core_panes::folder_type;
     use crate::test_support::{
         GIT_REVIEW, git_review, git_tables, local, mock_host_over, open_chat, shell_rig,
     };
+
+    fn board_of(folder: &str) -> Params {
+        let board = panehost::ExtensionView {
+            extension: protocol::ExtensionId::new("dw").unwrap(),
+            id: "board".to_owned(),
+            entry: "ui/index.html#board".to_owned(),
+            scope: panehost::ViewScope::Folder,
+        };
+        crate::panes::kinds::extension_view::params::folder_view(folder, &board).unwrap()
+    }
 
     fn chat_pane(rig: &crate::test_support::ShellRig) -> PaneId {
         rig.shell.showing().unwrap().pane_ids()[0].clone()
@@ -152,6 +166,45 @@ mod tests {
         for (name, offer, opened) in cases {
             assert_eq!(reviews_opened_for(offer), opened, "{name}");
         }
+    }
+
+    #[test]
+    fn a_folder_tab_opens_beside_the_folder_view_it_came_from_with_that_folder() {
+        let mut rig = shell_rig();
+        rig.shell.open_view(folder_type().unwrap(), board_of("f1"));
+        let board = rig.shell.showing().unwrap().pane_ids()[0].clone();
+        let notes = IdeTab {
+            id: "notes".to_owned(),
+            offer: Offer::Folder,
+            ..git_review()
+        };
+        let thread_only = IdeTab {
+            id: "thread-only".to_owned(),
+            ..git_review()
+        };
+        rig.shell
+            .open_extension_tab(&board, (&thread_only, Params::default()));
+        rig.shell
+            .open_extension_tab(&board, (&notes, Params::default()));
+        let layout = rig.shell.layout();
+        let held = layout.tabs().iter().flat_map(layout::Tab::pane_ids);
+        let tabs: Vec<PaneInstance> = held
+            .filter_map(|pane| layout.pane(&pane).cloned())
+            .filter(|instance| instance.type_id.as_str().starts_with("ext.git."))
+            .collect();
+        assert_eq!(tabs.len(), 1, "only the folder tab is offered there");
+        assert_eq!(tabs[0].type_id.as_str(), "ext.git.notes");
+        assert_eq!(tabs[0].params.get("folderId"), Some("f1"));
+        let group = rig.shell.showing().unwrap().group_of(&tabs[0].pane_id);
+        let beside = group.is_some_and(|group| group.chat() == Some(&board));
+        assert!(beside, "in the view's own pane");
+    }
+
+    #[test]
+    fn the_tabs_of_a_view_stay_open_when_its_extension_is_off() {
+        let mut rig = shell_rig();
+        rig.shell.open_view(folder_type().unwrap(), board_of("f1"));
+        assert_eq!(rig.shell.withdrawn_extension_tabs(), []);
     }
 
     #[test]

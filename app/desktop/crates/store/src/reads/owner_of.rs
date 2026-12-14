@@ -64,15 +64,17 @@ fn owner_is_off(
     nearest(&slot.store, folder).is_some_and(|owned| is_off(&owned.owner))
 }
 
-fn nearest<'a>(
+pub(crate) fn is_owned(folder: &FolderRecord) -> bool {
+    !folder.owner.is_empty() && folder.owner != USER_OWNER
+}
+
+pub(crate) fn nearest<'a>(
     store: &'a Entities,
     folder: &str,
 ) -> Option<&'a FolderRecord> {
     let first = store.folders.get(folder);
     let above = std::iter::successors(first, |at| store.folders.get(&at.parent_id));
-    above
-        .take(MAX_DEPTH)
-        .find(|at| !at.owner.is_empty() && at.owner != USER_OWNER)
+    above.take(MAX_DEPTH).find(|at| is_owned(at))
 }
 
 #[cfg(test)]

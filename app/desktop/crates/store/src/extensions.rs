@@ -65,9 +65,11 @@ mod sidebar_opening;
 mod sidebar_panel_view;
 mod snapshot;
 mod stage;
+mod standing;
 mod tool_view;
 mod undo;
 mod view_decl;
+mod view_target;
 mod wake;
 
 pub use action_call::ActionCall;
@@ -103,4 +105,6 @@ pub use run_state::RunState;
 pub use setting_decl::SettingDecl;
 pub use sidebar_decl::SidebarDecl;
 pub use sidebar_panel_view::SidebarPanelView;
+pub use standing::Standing;
 pub use view_decl::ViewDecl;
+pub use view_target::ViewTarget;
