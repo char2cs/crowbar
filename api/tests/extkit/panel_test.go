@@ -28,6 +28,8 @@ func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
 		require.Contains(t, manifest.Files, file)
 		require.Contains(t, entries, file)
 	}
+	require.Contains(t, entries["ui/panel.js"], `from "@crowbar/pane-sdk"`)
+	require.Contains(t, entries["ui/panel.js"], extkit.PanelPingAction)
 	tests := []struct {
 		surface string
 		id      string
