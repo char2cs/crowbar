@@ -2,6 +2,7 @@ mod field_input;
 mod fitted;
 mod native_prompt;
 mod on_change;
+mod review_answer;
 mod review_requested;
 mod run_intent;
 #[cfg(feature = "automation")]
@@ -12,7 +13,6 @@ mod view_config;
 mod webview_host;
 mod webview_sync;
 
-pub use review_requested::ReviewRequested;
 #[cfg(feature = "automation")]
 pub use shown::Shown;
 #[cfg(feature = "automation")]
@@ -38,7 +38,7 @@ use crate::intent::Runner as _;
 use crate::intent::Sink;
 use crate::lift::Lift;
 use crate::screen::focus_walk::walking;
-use crate::screen::notice_view;
+use crate::screen::{notice_view, review_cover};
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -55,6 +55,7 @@ pub struct SettingsView {
     pub(crate) lift: Option<Lift>,
     pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
     pub(crate) webview: Option<String>,
+    pub(crate) reviewing: bool,
     schemas: Option<SchemaSource>,
     _subscriptions: Vec<gpui::Subscription>,
     _changes: Subscription,
@@ -96,6 +97,7 @@ impl SettingsView {
             lift: None,
             webviews: config.webviews,
             webview: None,
+            reviewing: false,
             schemas: config.schemas,
             _subscriptions: vec![typing],
             _changes: changes,
@@ -210,10 +212,9 @@ impl Render for SettingsView {
             .font_family(theme.ui_family())
             .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
+            .children(self.reviewing.then(review_cover))
     }
 }
-
-impl gpui::EventEmitter<ReviewRequested> for SettingsView {}
 
 impl Drop for SettingsView {
     fn drop(&mut self) {

@@ -18,7 +18,8 @@ pub use keys::{ModifierKey, Pressed, Refusal, Shortcut, ShortcutGroup};
 #[cfg(feature = "fake")]
 pub use records::FakeBackend;
 pub use records::{
-    FlagLook, Line, Record, RecordAction, RecordBackend, RecordCommand, RecordFlag, Records, Tone,
+    FlagLook, Line, Record, RecordAction, RecordBackend, RecordCommand, RecordFlag, Records,
+    Review, ReviewAsk, ReviewTool, Tone,
 };
 pub use schema::{Action, Block, ButtonFace, ButtonSpec};
 pub use schema::{

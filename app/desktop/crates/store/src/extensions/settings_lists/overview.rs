@@ -39,7 +39,14 @@ pub(super) fn state_line(row: &Row) -> Line {
         RunState::NeedsNewerCrowbar => Line::plain("Needs a newer Crowbar").toned(Tone::Warning),
         RunState::Backoff => Line::plain("Restarting").toned(Tone::Pending),
         RunState::Running | RunState::Idle => Line::plain("On").toned(Tone::Success),
-        RunState::Off | RunState::Unknown => Line::plain("Off"),
+        RunState::Off | RunState::Unknown => off_line(row),
+    }
+}
+
+fn off_line(row: &Row) -> Line {
+    match row.last_error.as_deref() {
+        Some(reason) => Line::plain(format!("Off: {reason}")).toned(Tone::Error),
+        None => Line::plain("Off"),
     }
 }
 
@@ -94,6 +101,10 @@ mod tests {
         let mut failed = row("dw", RunState::QueueFailed);
         failed.last_error = Some("no disk".to_owned());
         assert_eq!(state_line(&failed).text(), "queue-failed: no disk");
+        let mut refused = row("dw", RunState::Off);
+        refused.last_error = Some("no space left".to_owned());
+        assert_eq!(state_line(&refused).text(), "Off: no space left");
+        assert_eq!(state_line(&row("dw", RunState::Off)).text(), "Off");
         let mut nameless = row("dw", RunState::Off);
         nameless.author.clear();
         assert_eq!(identity(&nameless), "1.0.0 · unknown author");

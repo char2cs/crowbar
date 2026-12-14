@@ -16,7 +16,7 @@ pub use command::{
     ClipMode, Command, FolderIcon, FolderIcons, IconChoice, IconSource, Intent, NewEntry,
     OwnerValues, Question, RowActions, Sink, SpaceActions, Stakes,
 };
-pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone};
+pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone, ReviewWait};
 pub use git::{
     AfterMerge, ChangedFile, ChangedRow, Changes, ChangesSource, GitStatus, MergeBox, MergeFacts,
     MergeStrategy, MergeWork, Uncommitted,

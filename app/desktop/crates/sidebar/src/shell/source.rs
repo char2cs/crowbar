@@ -2,6 +2,7 @@ use crate::shell::command::FolderIcons;
 use crate::shell::command::RowActions;
 use crate::shell::command::SpaceActions;
 use crate::shell::daemons::HostChoice;
+use crate::shell::daemons::ReviewWait;
 use crate::shell::git::ChangesSource;
 use crate::shell::listing::FileAccess;
 use crate::shell::listing::FileTreeViewSource;
@@ -20,6 +21,7 @@ pub trait Source:
     SpaceList
     + HostSpaces
     + HostChoice
+    + ReviewWait
     + ActiveSpace
     + Requests
     + PaneFocus
@@ -41,6 +43,7 @@ impl<T> Source for T where
     T: SpaceList
         + HostSpaces
         + HostChoice
+        + ReviewWait
         + ActiveSpace
         + Requests
         + PaneFocus

@@ -18,7 +18,7 @@ impl Runner for SettingsView {
         self.notice = None;
         let asking = self.state.prompt().is_some();
         let effect = self.apply(intent, window, cx);
-        let effect = Self::announce_review(effect, cx);
+        let effect = self.announce_review(effect, window, cx);
         self.perform(effect);
         if !asking {
             self.ask_natively(window, cx);
@@ -31,17 +31,19 @@ impl Runner for SettingsView {
 
 impl SettingsView {
     fn announce_review(
+        &mut self,
         effect: Option<Effect>,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<Effect> {
-        let Some(request) = effect.as_ref().and_then(ReviewRequested::of) else {
+        let Some(ReviewRequested(extension)) = effect.as_ref().and_then(ReviewRequested::of) else {
             return effect;
         };
-        cx.emit(request);
+        self.ask_review(&extension, window, cx);
         None
     }
 
-    fn perform(
+    pub(super) fn perform(
         &mut self,
         effect: Option<Effect>,
     ) {

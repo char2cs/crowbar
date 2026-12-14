@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 use crate::extensions::desired::Desired;
 use crate::extensions::run_state::RunState;
+use crate::extensions::tool_view::ToolView;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +20,10 @@ pub(crate) struct RecordView {
     pub staged_version: String,
     #[serde(default)]
     pub author: String,
+    #[serde(default)]
+    pub adds: Vec<String>,
+    #[serde(default)]
+    pub tools: Vec<ToolView>,
 }
 
 #[cfg(test)]
@@ -41,5 +46,21 @@ mod tests {
             (staged.staged_version.as_str(), staged.reason.as_str()),
             ("0.9.1", "x")
         );
+        assert_eq!((bare.adds.len(), bare.tools.len()), (0, 0));
+    }
+
+    #[test]
+    fn a_record_carries_what_the_manifest_adds_and_its_tools() {
+        let listed: RecordView = serde_json::from_str(
+            r#"{"id":"dw","desired":"disabled","state":"off","adds":["A Workflows tab"],"tools":[{"name":"run","description":"Run one"},{"name":"stop"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(listed.adds, ["A Workflows tab"]);
+        let tools: Vec<(&str, &str)> = listed
+            .tools
+            .iter()
+            .map(|tool| (tool.name.as_str(), tool.description.as_str()))
+            .collect();
+        assert_eq!(tools, [("run", "Run one"), ("stop", "")]);
     }
 }
