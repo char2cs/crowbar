@@ -237,7 +237,7 @@ func (e *Engine) ScreenState(
 	if !ok {
 		return ScreenState{}, fmt.Errorf("terminal: screen state: %w: %s", ErrScreenStateUnavailable, sessionID)
 	}
-	return ScreenState(read), nil
+	return read, nil
 }
 
 func (e *Engine) Write(

@@ -5,12 +5,14 @@ import (
 	"log/slog"
 )
 
-func (e *Engine) Shutdown() {
+func (e *Engine) Shutdown(
+	ctx context.Context,
+) {
 	e.stopOnce.Do(func() { close(e.stop) })
 	<-e.maintDone
 	e.releaseTicks()
 	reaped := e.reaps.drain()
-	ctx := context.Background()
+	ctx = context.WithoutCancel(ctx)
 	for _, ent := range e.snapshot() {
 		ent.mu.Lock()
 		effects := e.shutdownLocked(ctx, ent)

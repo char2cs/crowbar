@@ -19,7 +19,7 @@ func TestEngine_ShutdownPersistsShellsAndDropsCommands(t *testing.T) {
 	command, err := r.engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
 	require.NoError(t, err)
 
-	r.engine.Shutdown()
+	r.engine.Shutdown(context.Background())
 
 	row := r.row(t, shell)
 	require.NotNil(t, row)
@@ -55,7 +55,7 @@ func TestEngine_ShutdownRefusesNewSessions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			engine := newEngine(t)
-			engine.Shutdown()
+			engine.Shutdown(context.Background())
 
 			require.ErrorIs(t, tt.create(engine), terminal.ErrShuttingDown)
 			assert.Empty(t, engine.ListSessions())

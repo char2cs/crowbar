@@ -22,7 +22,7 @@ func (w Workbench) Close(
 	ctx context.Context,
 ) {
 	if w.Terminal != nil {
-		w.Terminal.Shutdown()
+		w.Terminal.Shutdown(ctx)
 	}
 	if w.LSP != nil {
 		w.LSP.Shutdown(ctx)

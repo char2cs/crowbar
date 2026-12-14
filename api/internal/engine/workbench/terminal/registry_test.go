@@ -218,7 +218,7 @@ func TestEngine_FolderSurvivesRestart(t *testing.T) {
 	id := readyShell(t, first, owner, t.TempDir())
 	touch(t, first, id)
 	require.Equal(t, "folder-1", first.row(t, id).FolderID)
-	first.engine.Shutdown()
+	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
 	require.NoError(t, second.engine.RestorePersisted(context.Background()))
