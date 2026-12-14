@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
@@ -15,7 +17,6 @@ const (
 	logsDirName = "logs"
 	logFileName = "engine.log"
 	envHome     = "HOME"
-	envCrowbar  = "CROWBAR_HOME"
 	envPath     = "PATH"
 	envPairFmt  = "%s=%s"
 )
@@ -53,9 +54,9 @@ func (h HarnessHome) Env(
 	env []string,
 ) {
 	pairs := map[string]string{
-		envHome:    h.Root,
-		envCrowbar: h.Root,
-		envPath:    os.Getenv(envPath),
+		envHome:     h.Root,
+		home.EnvVar: h.Root,
+		envPath:     os.Getenv(envPath),
 	}
 	maps.Copy(pairs, extra)
 	for _, key := range slices.Sorted(maps.Keys(pairs)) {

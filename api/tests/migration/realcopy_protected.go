@@ -4,14 +4,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 func protectedNames() []string {
-	return []string{".crowbar", ".claude", ".claude.json", ".codex", ".hermes"}
+	return []string{".claude", ".claude.json", ".codex", ".hermes"}
 }
 
 func protectedEnvs() []string {
-	return []string{"CROWBAR_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "HERMES_HOME"}
+	return []string{home.EnvVar, "CLAUDE_CONFIG_DIR", "CODEX_HOME", "HERMES_HOME"}
 }
 
 func protectedPaths() (
@@ -22,6 +24,7 @@ func protectedPaths() (
 	if err != nil {
 		return nil, fmt.Errorf("realcopy: user home: %w", err)
 	}
+	paths = append(paths, home.DefaultRootIn(userHome))
 	for _, name := range protectedNames() {
 		paths = append(paths, filepath.Join(userHome, name))
 	}
