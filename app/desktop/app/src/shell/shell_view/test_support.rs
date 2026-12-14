@@ -83,6 +83,26 @@ pub(super) fn run(
     opened.window.run_until_parked();
 }
 
+pub(super) fn review_command() -> keymap::ExtensionCommand {
+    keymap::ExtensionCommand {
+        extension: "git".to_owned(),
+        id: "git.openReview".to_owned(),
+        chord: String::new(),
+        opens: Some(keymap::Opens::IdeTab("review".to_owned())),
+    }
+}
+
+pub(super) fn run_extension(
+    opened: &mut Opened,
+    command: &keymap::ExtensionCommand,
+) {
+    let shell = opened.shell.clone();
+    shell.update(&mut opened.window, |shell, cx| {
+        shell.run_extension_command(command, cx);
+    });
+    opened.window.run_until_parked();
+}
+
 pub(super) fn tell_shell(
     opened: &mut Opened,
     (pane, frame): (&PaneId, protocol::PaneFrame),

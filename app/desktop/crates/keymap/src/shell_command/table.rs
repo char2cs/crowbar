@@ -29,7 +29,6 @@ const TABLE: &[CommandEntry] = &[
     entry(ShellCommand::NewBrowser, "tabs.newBrowser", ""),
     entry(ShellCommand::NewFile, "tabs.newFile", "mod+shift+n"),
     entry(ShellCommand::OpenFile, "tabs.openFile", "mod+o"),
-    entry(ShellCommand::OpenReview, "git.openReview", ""),
     entry(
         ShellCommand::ToggleConsole,
         "navigation.toggleConsole",
@@ -71,7 +70,6 @@ const TABLE: &[CommandEntry] = &[
         "navigation.sidebarFiles",
         "mod+2",
     ),
-    entry(ShellCommand::SidebarGit, "navigation.sidebarGit", "mod+3"),
     entry(ShellCommand::OpenLog, "app.openLog", ""),
     entry(ShellCommand::ExportDiagnostics, "app.exportDiagnostics", ""),
     entry(ShellCommand::ZoomChatIn, "agent.zoomIn", "mod+="),
@@ -144,7 +142,13 @@ mod tests {
             (ShellCommand::ToggleEditor, "mod+/"),
             (ShellCommand::DismissNewThread, ""),
         ];
-        const NOT_SHELL: &[&str] = &["editor.save", "ext.git.openReview", ""];
+        const NOT_SHELL: &[&str] = &[
+            "editor.save",
+            "git.openReview",
+            "git.showChanges",
+            "navigation.sidebarGit",
+            "",
+        ];
         for id in NOT_SHELL {
             assert_eq!(ShellCommand::parse(id), None, "{id:?}");
         }

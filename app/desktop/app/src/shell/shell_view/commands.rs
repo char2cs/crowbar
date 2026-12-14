@@ -1,5 +1,6 @@
 mod closing;
 mod direction;
+mod extension_commands;
 mod focus_neighbour;
 mod ide_menu;
 mod modal_commands;

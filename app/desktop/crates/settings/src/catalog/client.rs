@@ -7,9 +7,10 @@ pub(super) mod hosts;
 pub(super) mod keybindings;
 mod terminal;
 
+use crate::catalog::ExtensionSpec;
 use crate::schema::Page;
 
-pub(super) fn pages() -> Vec<Page> {
+pub(super) fn pages(extensions: &[ExtensionSpec]) -> Vec<Page> {
     vec![
         general::page(),
         appearance::page(),
@@ -17,7 +18,7 @@ pub(super) fn pages() -> Vec<Page> {
         terminal::page(),
         files::page(),
         browser::page(),
-        keybindings::page(),
+        keybindings::page(extensions),
         hosts::page(),
     ]
 }
@@ -29,7 +30,9 @@ mod tests {
 
     #[test]
     fn every_client_page_is_in_the_client_group() {
-        let grouped = pages().iter().all(|page| page.group() == PageGroup::Client);
+        let grouped = pages(&[])
+            .iter()
+            .all(|page| page.group() == PageGroup::Client);
         assert!(grouped);
     }
 }

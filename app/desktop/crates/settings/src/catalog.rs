@@ -32,7 +32,7 @@ pub fn default_schema() -> Result<Schema, Error> {
 }
 
 pub fn schema_with_extensions(extensions: &[ExtensionSpec]) -> Result<Schema, Error> {
-    let pages = client::pages()
+    let pages = client::pages(extensions)
         .into_iter()
         .chain(engine::pages())
         .chain(extensions::pages(extensions));
