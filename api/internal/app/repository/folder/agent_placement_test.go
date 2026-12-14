@@ -30,7 +30,7 @@ func seeded(
 	t.Helper()
 	ctx := context.Background()
 	repo := open(t)
-	upsert(t, repo, space, "repo", repoPath)
+	upsert(t, repo, "repo")
 	_, err := repo.Create(ctx, space, insideRepo, "repo", "In", 0)
 	require.NoError(t, err)
 	_, err = repo.Create(ctx, space, loose, noParent, "Loose", 1)

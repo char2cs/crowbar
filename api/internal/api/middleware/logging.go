@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -26,16 +27,16 @@ func Logger() gin.HandlerFunc {
 			"path", c.Request.URL.Path, "status", status, "took", took,
 		}
 		ctx := c.Request.Context()
-		if status >= 500 && ctx.Err() != nil {
+		if status >= http.StatusInternalServerError && ctx.Err() != nil {
 			slog.DebugContext(ctx, "http: client went away", attrs...)
 			return
 		}
-		if errs := c.Errors.Errors(); len(errs) > 0 && status >= 500 {
+		if errs := c.Errors.Errors(); len(errs) > 0 && status >= http.StatusInternalServerError {
 			slog.ErrorContext(ctx, "http: request failed", append(attrs, "err", strings.Join(errs, "; "))...)
 			return
 		}
 		switch {
-		case status >= 500:
+		case status >= http.StatusInternalServerError:
 			slog.ErrorContext(ctx, "http: request failed", attrs...)
 		case took >= slowRequest:
 			slog.WarnContext(ctx, "http: slow request", attrs...)

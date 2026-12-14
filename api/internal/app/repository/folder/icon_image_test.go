@@ -13,8 +13,8 @@ import (
 func TestIcon_ServesTheStoredImageOfAnOwnedFolder(t *testing.T) {
 	ctx := context.Background()
 	repo := open(t)
-	upsert(t, repo, space, "with-image", repoPath)
-	upsert(t, repo, space, "without-image", repoPath)
+	upsert(t, repo, "with-image")
+	upsert(t, repo, "without-image")
 	image := []byte("png bytes")
 	_, err := repo.PutIcon(ctx, space, owner(t), "with-image", image)
 	require.NoError(t, err)

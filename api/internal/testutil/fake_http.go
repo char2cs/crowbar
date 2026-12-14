@@ -1,6 +1,7 @@
 package testutil
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log"
@@ -10,18 +11,10 @@ import (
 	"testing"
 )
 
-type RecordedRequest struct {
-	Method      string
-	Path        string
-	Body        string
-	HasAuth     bool
-	LastEventID string
-}
-
-type fakeRoute struct {
-	status int
-	body   string
-}
+const (
+	eventBuffer  = 64
+	signalBuffer = 8
+)
 
 type FakeHTTP struct {
 	URL string
@@ -36,13 +29,15 @@ type FakeHTTP struct {
 	opened chan struct{}
 }
 
-func NewFakeHTTP(t *testing.T) *FakeHTTP {
+func NewFakeHTTP(
+	t *testing.T,
+) (f *FakeHTTP) {
 	t.Helper()
-	f := &FakeHTTP{
+	f = &FakeHTTP{
 		routes: map[string]fakeRoute{},
-		events: make(chan string, 64),
-		drops:  make(chan struct{}, 8),
-		opened: make(chan struct{}, 8),
+		events: make(chan string, eventBuffer),
+		drops:  make(chan struct{}, signalBuffer),
+		opened: make(chan struct{}, signalBuffer),
 	}
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
@@ -50,21 +45,36 @@ func NewFakeHTTP(t *testing.T) *FakeHTTP {
 	return f
 }
 
-func (f *FakeHTTP) Route(method, path string, status int, body string) {
+func (f *FakeHTTP) Route(
+	method string,
+	path string,
+	status int,
+	body string,
+) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.routes[method+" "+path] = fakeRoute{status, body}
 }
 
-func (f *FakeHTTP) StreamAt(path string) {
+func (f *FakeHTTP) StreamAt(
+	path string,
+) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.streamPath = path
 }
 
-func (f *FakeHTTP) Emit(raw string) { f.events <- raw }
+func (f *FakeHTTP) Emit(
+	raw string,
+) {
+	f.events <- raw
+}
 
-func (f *FakeHTTP) Event(id, name, data string) {
+func (f *FakeHTTP) Event(
+	id string,
+	name string,
+	data string,
+) {
 	f.Emit(fmt.Sprintf("id: %s\nevent: %s\ndata: %s\n\n", id, name, data))
 }
 
@@ -78,7 +88,10 @@ func (f *FakeHTTP) Requests() []RecordedRequest {
 	return append([]RecordedRequest(nil), f.requests...)
 }
 
-func (f *FakeHTTP) serve(w http.ResponseWriter, r *http.Request) {
+func (f *FakeHTTP) serve(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -106,7 +119,10 @@ func (f *FakeHTTP) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (f *FakeHTTP) stream(w http.ResponseWriter, r *http.Request) {
+func (f *FakeHTTP) stream(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.WriteHeader(http.StatusOK)
 	flush := http.NewResponseController(w).Flush
@@ -115,15 +131,36 @@ func (f *FakeHTTP) stream(w http.ResponseWriter, r *http.Request) {
 	}
 	f.opened <- struct{}{}
 	for {
-		select {
-		case raw := <-f.events:
-			if _, err := io.WriteString(w, raw); err != nil || flush() != nil {
-				return
-			}
-		case <-f.drops:
-			return
-		case <-r.Context().Done():
+		raw, ok := f.nextEvent(r.Context())
+		if !ok || writeEvent(w, flush, raw) != nil {
 			return
 		}
 	}
+}
+
+func (f *FakeHTTP) nextEvent(
+	ctx context.Context,
+) (
+	raw string,
+	ok bool,
+) {
+	select {
+	case raw = <-f.events:
+		return raw, true
+	case <-f.drops:
+		return "", false
+	case <-ctx.Done():
+		return "", false
+	}
+}
+
+func writeEvent(
+	w io.Writer,
+	flush func() error,
+	raw string,
+) error {
+	if _, err := io.WriteString(w, raw); err != nil {
+		return fmt.Errorf("fake http: write event: %w", err)
+	}
+	return flush()
 }

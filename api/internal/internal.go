@@ -116,11 +116,13 @@ const idleConnTimeout = 2 * time.Minute
 
 const preAuthReadTimeout = 10 * time.Second
 
+const readHeaderTimeout = 30 * time.Second
+
 func newHTTPServer(
 	handler http.Handler,
 	idleTimeout time.Duration,
 ) *http.Server {
-	return &http.Server{Handler: handler, ReadHeaderTimeout: 30 * time.Second, IdleTimeout: idleTimeout}
+	return &http.Server{Handler: handler, ReadHeaderTimeout: readHeaderTimeout, IdleTimeout: idleTimeout}
 }
 
 func warnHaltedBoot(

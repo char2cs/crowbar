@@ -13,6 +13,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+const frameBuffer = 16
+
 type FakeWS struct {
 	Frames   chan []byte
 	Accepted chan struct{}
@@ -25,17 +27,35 @@ type FakeWS struct {
 	closing chan struct{}
 }
 
-func NewFakeWS(t *testing.T, protocols ...string) *FakeWS {
+func NewFakeWS(
+	t *testing.T,
+	protocols ...string,
+) (f *FakeWS) {
 	t.Helper()
-	f := &FakeWS{
+	f = &FakeWS{
 		t:        t,
-		Frames:   make(chan []byte, 16),
-		Accepted: make(chan struct{}, 16),
+		Frames:   make(chan []byte, frameBuffer),
+		Accepted: make(chan struct{}, frameBuffer),
 		tickets:  map[string]bool{},
 		closing:  make(chan struct{}),
 	}
 	up := websocket.Upgrader{Subprotocols: protocols}
-	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	f.srv = httptest.NewServer(f.accept(up))
+	t.Cleanup(func() {
+		close(f.closing)
+		f.Drop()
+		f.srv.Close()
+	})
+	return f
+}
+
+func (f *FakeWS) accept(
+	up websocket.Upgrader,
+) http.HandlerFunc {
+	return func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
 		if !f.redeem(r) {
 			http.Error(w, "ticket rejected", http.StatusUnauthorized)
 			return
@@ -49,28 +69,26 @@ func NewFakeWS(t *testing.T, protocols ...string) *FakeWS {
 		f.mu.Unlock()
 		f.Accepted <- struct{}{}
 		f.pump(conn)
-	}))
-	t.Cleanup(func() {
-		close(f.closing)
-		f.Drop()
-		f.srv.Close()
-	})
-	return f
+	}
 }
 
-func (f *FakeWS) NewTicket() string {
-	ticket := rand.Text()
+func (f *FakeWS) NewTicket() (ticket string) {
+	ticket = rand.Text()
 	f.mu.Lock()
 	f.tickets[ticket] = false
 	f.mu.Unlock()
 	return ticket
 }
 
-func (f *FakeWS) URL(ticket string) string {
+func (f *FakeWS) URL(
+	ticket string,
+) string {
 	return "ws" + strings.TrimPrefix(f.srv.URL, "http") + "/?ticket=" + ticket
 }
 
-func (f *FakeWS) Send(msg []byte) error {
+func (f *FakeWS) Send(
+	msg []byte,
+) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.conn == nil {
@@ -89,7 +107,9 @@ func (f *FakeWS) Drop() {
 	}
 }
 
-func (f *FakeWS) redeem(r *http.Request) bool {
+func (f *FakeWS) redeem(
+	r *http.Request,
+) bool {
 	ticket := r.URL.Query().Get("ticket")
 	if ticket == "" {
 		ticket = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -104,7 +124,9 @@ func (f *FakeWS) redeem(r *http.Request) bool {
 	return true
 }
 
-func (f *FakeWS) pump(conn *websocket.Conn) {
+func (f *FakeWS) pump(
+	conn *websocket.Conn,
+) {
 	for {
 		kind, msg, err := conn.ReadMessage()
 		if err != nil {
