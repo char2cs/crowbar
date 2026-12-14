@@ -37,12 +37,6 @@ func (f *Fanout) Unsubscribe(
 	f.drop(events)
 }
 
-func (f *Fanout) Announce(
-	announcement Announcement,
-) {
-	f.deliver(FanoutEvent{Announcement: &announcement})
-}
-
 func (f *Fanout) Publish(
 	threadID string,
 	report thread.AliasModelTelemetry,

@@ -24,7 +24,7 @@ func (s conformSpawner) SpawnPlan(
 	for index, step := range extra {
 		steps[index] = spawn.Step(step)
 	}
-	plan, err = spawn.Plan(s.descriptor, templates, baseEnv, steps)
+	plan, err = spawn.Plan(s.descriptor, templates, baseEnv, nil, steps)
 	if err != nil {
 		return nil, fmt.Errorf("agent: conform spawn plan: %w", err)
 	}
