@@ -208,6 +208,7 @@ mod tests {
         opened: &mut Opened,
         opening: &ModalOpening,
     ) {
+        seeded(opened, &records("enabled", "running"));
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
             shell.show_modal_run(&RowId::from("f"), opening, (window, cx));
