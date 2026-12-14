@@ -78,3 +78,15 @@ func (b actionBody) caller(
 	}
 	return caller, problem.New(problem.InvalidArgument, fmt.Sprintf(badOrigin, b.Origin))
 }
+
+func (b actionBody) view(
+	result extui.ActionResult,
+) (
+	view actionView,
+) {
+	view.Value = result.Value
+	if b.Origin == originUser {
+		view.Then = result.Then
+	}
+	return view
+}

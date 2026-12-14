@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -75,4 +76,46 @@ func TestActionOperationIdIsTheIdempotencyKey(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "5b6e4a0e-6a43-4b7b-9a53-0a1b2c3d4e5f", h.actions.got.OperationID)
+}
+
+func TestActionReturnsTheFollowUpOnlyToAUserOrigin(t *testing.T) {
+	tests := []struct {
+		name     string
+		origin   string
+		wantCode int
+		wantThen string
+	}{
+		{name: "user origin", origin: "user", wantCode: http.StatusOK, wantThen: `"then":{"kind":"open-thread","thread":"t9"}`},
+		{name: "page origin", origin: "page", wantCode: http.StatusOK},
+		{name: "event origin", origin: "event", wantCode: http.StatusBadRequest},
+		{name: "timer origin", origin: "timer", wantCode: http.StatusBadRequest},
+		{name: "agent origin", origin: "agent", wantCode: http.StatusBadRequest},
+		{name: "modal origin", origin: "modal", wantCode: http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t)
+			h.actions.result = extui.ActionResult{Value: `{}`, Then: &model.ActionFollowUp{Kind: "open-thread", Thread: "t9"}}
+			rec := h.send(t, http.MethodPost, "/ext/git/action", `{"id":"git.diff","origin":"`+tt.origin+`"}`)
+			require.Equal(t, tt.wantCode, rec.Code)
+			requireThen(t, rec, tt.wantThen)
+		})
+	}
+}
+
+func requireThen(
+	t *testing.T,
+	rec *httptest.ResponseRecorder,
+	want string,
+) {
+	t.Helper()
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		return
+	}
+	if want == "" {
+		require.NotContains(t, body, `"then"`)
+		return
+	}
+	require.Contains(t, body, want)
 }

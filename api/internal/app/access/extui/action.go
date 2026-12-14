@@ -47,7 +47,7 @@ func (a *Access) Action(
 	if err != nil {
 		return result, a.failure(req, err)
 	}
-	return ActionResult{Value: ran.Value}, nil
+	return ActionResult{Value: ran.Value, Then: followUpOf(ran.Then)}, nil
 }
 
 func originOf(
