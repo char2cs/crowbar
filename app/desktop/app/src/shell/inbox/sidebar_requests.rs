@@ -12,7 +12,10 @@ impl sidebar::Sink for SidebarRequests {
         &self,
         command: sidebar::Command,
     ) -> Result<(), sidebar::Error> {
-        let composes = matches!(command, sidebar::Command::NewThread(_));
+        let composes = matches!(
+            command,
+            sidebar::Command::NewThread(_) | sidebar::Command::RunRowAction { .. }
+        );
         if store::Store::serves(&command) && !composes {
             return self.data.dispatch(command);
         }

@@ -1,5 +1,6 @@
 pub(crate) mod file_prompt;
 pub(crate) mod modal_attribution;
+pub(crate) mod modal_runner;
 pub(crate) mod modal_size;
 pub(crate) mod name_event;
 pub(crate) mod name_prompt;

@@ -24,12 +24,12 @@ pub use shell::{
     FileTreeViewSource, FilesSource, Focus, FolderIcon, FolderIcons, FolderPhase, FolderSource,
     Font, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, HostTone,
     IconChoice, IconSource, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, MergeBox,
-    MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry, Notice, Operation,
-    OperationPhase, OverviewGesture, OverviewStance, OverviewStep, OwnerValues, PaneFocus,
-    PathText, Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, ReviewWait,
-    Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceActions,
-    SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
-    Uncommitted, Workspace, WorkspaceStatus, Worktree,
+    MergeFacts, MergeStrategy, MergeWork, ModalClose, MoveTarget, Nesting, NewEntry, Notice,
+    Operation, OperationPhase, OverviewGesture, OverviewStance, OverviewStep, OwnerValues,
+    PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests,
+    ReviewWait, Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection, Source,
+    SpaceActions, SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe, Stakes, SwipeSample, SwipeStep,
+    Titling, Uncommitted, Workspace, WorkspaceStatus, Worktree,
 };
 pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
