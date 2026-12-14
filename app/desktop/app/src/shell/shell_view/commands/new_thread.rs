@@ -71,10 +71,10 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.visits(&draft.project) {
-            self.choose_space(&draft.project);
+        if self.visits(&draft.space) {
+            self.choose_space(&draft.space);
         }
-        if self.state.layout().showing(&draft.project).is_none() {
+        if self.state.layout().showing(&draft.space).is_none() {
             return self.compose_in_pane(draft, cx);
         }
         self.show_new_thread_modal(draft, window, cx);
@@ -133,7 +133,7 @@ impl ShellView {
         let space = self.state.space();
         let draft = match self.state.layout().composer(&space) {
             Some(held) if ComposerSurface::of(&held.params) != Some(ComposerSurface::Modal) => None,
-            Some(held) => draft_of(&held.params),
+            Some(held) => draft_of(space.as_str(), &held.params),
             None => self.data.home_draft(&ProjectId::from(space.as_str())),
         };
         if let Some(draft) = draft {
@@ -167,7 +167,7 @@ mod tests {
         let (pane, params) = composer(&opened, OTHER).expect("a composer");
         let thread = params.get("threadId").unwrap();
         assert!(thread.starts_with("draft-"), "{thread}");
-        assert_eq!(params.get("workspaceId"), Some("p2-home"));
+        assert_eq!(params.get("folderId"), None);
         assert_eq!(surface(&params), None);
         register(&mut opened, &pane);
         assert_eq!(shown_and_focused(&mut opened, &pane), (true, true));
@@ -245,14 +245,14 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_branch_draft_with_no_tabs_composes_for_its_workspace(cx: &mut TestAppContext) {
+    fn a_folder_draft_with_no_tabs_composes_for_its_folder(cx: &mut TestAppContext) {
         let mut opened = empty_space(cx);
         let draft = DraftThread {
             id: "draft-b".into(),
-            project: OTHER.into(),
-            repo: "r".into(),
-            workspace: "w-branch".into(),
+            space: OTHER.into(),
+            folder: "r".into(),
             parent: "c-parent".into(),
+            mode: store::footer::Mode::New,
         };
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
@@ -262,8 +262,8 @@ mod tests {
         let (_, params) = composer(&opened, OTHER).unwrap();
         let read = |key| params.get(key);
         assert_eq!(
-            [read("threadId"), read("workspaceId"), read("parentId")],
-            [Some("draft-b"), Some("w-branch"), Some("c-parent")]
+            [read("threadId"), read("folderId"), read("parentThreadId")],
+            [Some("draft-b"), Some("r"), Some("c-parent")]
         );
         assert_eq!(tabs_of(&opened, OTHER), 0);
     }
@@ -285,10 +285,10 @@ mod tests {
     ) {
         let draft = DraftThread {
             id: chat.into(),
-            project: space.into(),
-            repo: String::new(),
-            workspace: format!("{space}-home"),
+            space: space.into(),
+            folder: String::new(),
             parent: String::new(),
+            mode: store::footer::Mode::New,
         };
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
@@ -367,7 +367,7 @@ mod tests {
             awaiting(&params),
             [Some("c9"), Some("first-message"), Some("modal")]
         );
-        assert_eq!(params.get("workspaceId"), Some("p1-home"));
+        assert_eq!(params.get("folderId"), None);
         assert_eq!(in_modal(&opened), Some(pane));
         let card = opened.window.debug_bounds("new-thread-card").unwrap();
         assert_eq!(card.size.height, gpui::px(480.0), "room for a terminal");
