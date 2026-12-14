@@ -29,6 +29,20 @@ func Inject(
 	return applySteps(steps, ctx, plan)
 }
 
+func injectWith(
+	d *descriptor.Descriptor,
+	ctx model.TemplateCtx,
+	plan *model.SpawnPlan,
+	injected []string,
+	extra []Step,
+) error {
+	if err := Inject(d, ctx, plan, nil); err != nil {
+		return err
+	}
+	plan.Argv = append(plan.Argv, injected...)
+	return applySteps(extra, ctx, plan)
+}
+
 func InjectServe(
 	d *descriptor.Descriptor,
 	ctx model.TemplateCtx,
@@ -65,15 +79,4 @@ func applySteps(
 		}
 	}
 	return nil
-}
-
-func InsertOptions(
-	argv []string,
-	options []string,
-) []string {
-	end := slices.Index(argv, optionsEnd)
-	if end < 0 {
-		return append(argv, options...)
-	}
-	return slices.Concat(argv[:end], options, argv[end:])
 }

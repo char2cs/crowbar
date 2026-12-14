@@ -98,7 +98,7 @@ func TestPlan_Argv(t *testing.T) {
 			ctx := scratch(t)
 			ctx.Segid, ctx.Message = "SEG", "hello world"
 
-			plan, err := spawn.Plan(probe(t, tc.extra), ctx, nil, tc.steps)
+			plan, err := spawn.Plan(probe(t, tc.extra), ctx, nil, nil, tc.steps)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Argv)
@@ -134,7 +134,7 @@ func TestPlan_Env(t *testing.T) {
 			ctx := scratch(t)
 			ctx.Segid = "SEG"
 
-			plan, err := spawn.Plan(probe(t, tc.extra), ctx, tc.base, nil)
+			plan, err := spawn.Plan(probe(t, tc.extra), ctx, tc.base, nil, nil)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Env)
@@ -164,7 +164,7 @@ func TestPlan_Refusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := scratch(t)
 
-			_, err := spawn.Plan(probe(t, tc.extra), ctx, nil, nil)
+			_, err := spawn.Plan(probe(t, tc.extra), ctx, nil, nil, nil)
 
 			require.ErrorIs(t, err, tc.is)
 			assert.NoDirExists(t, ctx.Tmp, "a refused plan must not leave its spawn dir behind")
@@ -178,7 +178,7 @@ func TestPlan_WriteFileFailureCleansUpAndReports(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	extra := "config_injection:\n  - write_file: { path: " + filepath.Join(blocker, "x.json") + ", content: '{}' }\n"
 
-	_, err := spawn.Plan(probe(t, extra), ctx, nil, nil)
+	_, err := spawn.Plan(probe(t, extra), ctx, nil, nil, nil)
 
 	require.Error(t, err)
 	assert.NoDirExists(t, ctx.Tmp)
@@ -198,7 +198,7 @@ func TestPlan_ShippedProviders(t *testing.T) {
 			ctx := scratch(t)
 			ctx.Segid, ctx.CrowbarBin, ctx.RelayID, ctx.RelayDir = "seg", "crowbar", "relay", ctx.Tmp
 
-			plan, err := spawn.Plan(shipped(t, tc.id), ctx, []string{"A=1"}, tc.steps)
+			plan, err := spawn.Plan(shipped(t, tc.id), ctx, []string{"A=1"}, nil, tc.steps)
 
 			require.NoError(t, err)
 			assert.NotEmpty(t, plan.Executable)

@@ -50,11 +50,10 @@ func (p *SpawnPlanner) Build(
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: spawn runner: inject mcp: %w", err)
 	}
-	plan, err = spawn.Plan(d, tctx, os.Environ(), steps)
+	plan, err = spawn.Plan(d, tctx, os.Environ(), injection.Args, steps)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: spawn runner: build spawn plan: %w", err)
 	}
-	plan.Argv = spawn.InsertOptions(plan.Argv, injection.Args)
 	plan.Env = withPWD(append(plan.Env, injection.Env...), tctx.Cwd)
 	p.pointAtAttach(plan, attachArgv)
 	return plan, nil

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -26,13 +27,15 @@ var (
 type SourceThread struct {
 	feeds     thread.Feeds
 	artifacts thread.Artifacts
+	reads     thread.Reads
 }
 
 func NewSourceThread(
 	feeds thread.Feeds,
 	artifacts thread.Artifacts,
+	reads thread.Reads,
 ) *SourceThread {
-	return &SourceThread{feeds: feeds, artifacts: artifacts}
+	return &SourceThread{feeds: feeds, artifacts: artifacts, reads: reads}
 }
 
 func (s *SourceThread) Attach(
@@ -52,10 +55,13 @@ func (s *SourceThread) Attach(
 		return unreadableThread(ctx, id, err)
 	}
 	s.emitTelemetry(ctx, id, emit)
+	s.emitLive(ctx, id, emit)
 	for f := range frames {
 		switch {
 		case f.Type == threadFeedFailed:
 			return unreadableThread(ctx, id, errThreadFeedFailed)
+		case f.Live != nil:
+			emitLiveEntity(ctx, *f.Live, emit)
 		case f.Row != nil:
 			emit(event.Frame{T: event.FrameRow, Row: f.Row, From: f.From})
 		case f.Delta != nil:
@@ -86,6 +92,32 @@ func (s *SourceThread) emitTelemetry(
 		return
 	}
 	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindTelemetry), ID: id, Data: data})
+}
+
+func (s *SourceThread) emitLive(
+	ctx context.Context,
+	id string,
+	emit func(f event.Frame),
+) {
+	view, err := s.reads.Snapshot(ctx, id)
+	if err != nil {
+		slog.WarnContext(ctx, "stream: read a thread's live state", "thread_id", id, "err", err)
+		return
+	}
+	emitLiveEntity(ctx, view, emit)
+}
+
+func emitLiveEntity(
+	ctx context.Context,
+	view model.ThreadView,
+	emit func(f event.Frame),
+) {
+	data, err := json.Marshal(view)
+	if err != nil {
+		slog.ErrorContext(ctx, "stream: encode a thread's live state", "thread_id", view.ID, "err", err)
+		return
+	}
+	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindChatEntity), ID: view.ID, V: uint64(view.Version), Data: data})
 }
 
 func unreadableThread(
