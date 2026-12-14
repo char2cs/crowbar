@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+use crate::extensions::add_view::AddView;
 use crate::extensions::desired::Desired;
 use crate::extensions::run_state::RunState;
 use crate::extensions::tool_view::ToolView;
@@ -21,7 +22,7 @@ pub(crate) struct RecordView {
     #[serde(default)]
     pub author: String,
     #[serde(default)]
-    pub adds: Vec<String>,
+    pub adds: Vec<AddView>,
     #[serde(default)]
     pub tools: Vec<ToolView>,
 }
@@ -52,10 +53,15 @@ mod tests {
     #[test]
     fn a_record_carries_what_the_manifest_adds_and_its_tools() {
         let listed: RecordView = serde_json::from_str(
-            r#"{"id":"dw","desired":"disabled","state":"off","adds":["A Workflows tab"],"tools":[{"name":"run","description":"Run one"},{"name":"stop"}]}"#,
+            r#"{"id":"dw","desired":"disabled","state":"off","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run","description":"Run one"},{"name":"stop"}]}"#,
         )
         .unwrap();
-        assert_eq!(listed.adds, ["A Workflows tab"]);
+        let adds: Vec<(&str, &str)> = listed
+            .adds
+            .iter()
+            .map(|add| (add.kind.as_str(), add.title.as_str()))
+            .collect();
+        assert_eq!(adds, [("ide-tab", "Workflows")]);
         let tools: Vec<(&str, &str)> = listed
             .tools
             .iter()

@@ -1,5 +1,6 @@
 use settings::{Review, ReviewAsk, ReviewTool};
 
+use crate::extensions::add_sentence::add_sentence;
 use crate::extensions::grant_state::GrantState;
 use crate::extensions::grant_view::GrantView;
 use crate::extensions::host_extensions::HostExtensions;
@@ -32,7 +33,7 @@ impl Registry {
         Some(Review {
             asks: asks(&row, record, host),
             tools: tools(record),
-            adds: record.adds.clone(),
+            adds: record.adds.iter().map(add_sentence).collect(),
             name: row.name,
             version: row.version,
             author: row.author,
@@ -109,7 +110,7 @@ mod tests {
         registry
     }
 
-    const OFF: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","author":"Ada","adds":["A Workflows tab"],"tools":[{"name":"run","description":"Run one"},{"name":"stop","description":"Stop one"}]}]"#;
+    const OFF: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","author":"Ada","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run","description":"Run one"},{"name":"stop","description":"Stop one"}]}]"#;
     const WAITING: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","author":"Ada","stagedVersion":"1.3.0","tools":[{"name":"run"},{"name":"stop"}]}]"#;
     const GRANTS: &str = r#"[
         {"extension":"dw","capability":"process:git","state":"needs-approval"},

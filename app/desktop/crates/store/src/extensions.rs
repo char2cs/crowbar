@@ -3,6 +3,8 @@ mod action_decl;
 mod action_input;
 mod action_origin;
 mod action_target;
+mod add_sentence;
+mod add_view;
 mod announcement;
 mod change;
 mod changed;
