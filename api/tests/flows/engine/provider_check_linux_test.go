@@ -10,7 +10,8 @@ import (
 )
 
 func TestEscapedMember(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
 	source, err := exec.LookPath("sleep")
 	require.NoError(t, err)
 	body, err := os.ReadFile(source)
