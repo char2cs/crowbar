@@ -4,7 +4,7 @@ mod button_state;
 pub(super) mod cluster_spec;
 pub(super) mod menu_anchor;
 pub(super) mod row_report;
-mod row_verb;
+pub(super) mod row_verb;
 
 use gpui::{
     AnyElement, Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,

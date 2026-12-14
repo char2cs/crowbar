@@ -17,6 +17,7 @@ use super::sidebar_wiring::SidebarWiring;
 use crate::daemon::backend::ProjectsFailed;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::browser::browser_bars::BrowserBars;
+use crate::panes::content::disabled_view::DisabledView;
 use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::content::native_panes::NativePanes;
 use crate::panes::content::settings_panes::SettingsPanes;
@@ -99,6 +100,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
         requests.clone(),
     );
     let ide_menus = IdeMenuPanes::new(requests.clone());
+    let disabled = DisabledView::of_store(data, requests.clone());
     let editors = editors_of((data, documents), drafts, requests);
     editors.spare_drafts(state.dropped());
     if state.layout_unread() {
@@ -106,7 +108,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
     }
     terminals.end_once_hosted(state.dropped());
     let settings = SettingsPanes::new(settings_builder(settings, Rc::clone(&webviews)), webviews);
-    NativePanes::new(terminals, ide_menus, editors, settings)
+    NativePanes::new(terminals, ide_menus, editors, settings).disabling(disabled)
 }
 
 fn workspace_of<V: 'static>(

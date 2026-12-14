@@ -18,6 +18,7 @@ pub(crate) enum ShellRequest {
     KeymapChanged,
     PaneSettingsChanged,
     AppearanceChanged,
+    ExtensionSettings(String),
     IdeMenuChoice {
         chat: protocol::PaneId,
         action: IdeMenuAction,

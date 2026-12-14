@@ -1,5 +1,6 @@
 mod closing;
 mod direction;
+mod enter_folder;
 mod focus_neighbour;
 mod ide_menu;
 mod new_thread;

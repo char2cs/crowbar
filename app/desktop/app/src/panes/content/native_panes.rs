@@ -2,6 +2,7 @@ use gpui::{AnyElement, App, IntoElement as _, Window, div};
 use keymap::Keymap;
 use protocol::PaneId;
 
+use crate::panes::content::disabled_view::DisabledView;
 use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::content::settings_panes::SettingsPanes;
 use crate::panes::editor::editor_panes::EditorPanes;
@@ -14,6 +15,7 @@ pub(crate) struct NativePanes {
     ide_menus: IdeMenuPanes,
     editors: EditorPanes,
     settings: SettingsPanes,
+    disabled: DisabledView,
 }
 
 impl NativePanes {
@@ -28,7 +30,16 @@ impl NativePanes {
             ide_menus,
             editors,
             settings,
+            disabled: DisabledView::unwatched(),
         }
+    }
+
+    pub(crate) fn disabling(
+        mut self,
+        disabled: DisabledView,
+    ) -> Self {
+        self.disabled = disabled;
+        self
     }
 
     pub(crate) fn settings(&self) -> &SettingsPanes {
@@ -48,6 +59,7 @@ impl NativePanes {
         self.ide_menus.follow(layout, keymap);
         self.editors.follow(layout, space);
         self.settings.follow(layout, space);
+        self.disabled.follow(layout);
     }
 
     pub(crate) fn data_changed(
@@ -81,7 +93,10 @@ impl NativePanes {
         &self,
         pane: &PaneId,
     ) -> bool {
-        self.terminals.is_terminal(pane) || self.editors.draws(pane) || self.settings.contains(pane)
+        self.terminals.is_terminal(pane)
+            || self.editors.draws(pane)
+            || self.settings.contains(pane)
+            || self.disabled.is_off(pane)
     }
 
     pub(crate) fn empty_editor(
@@ -106,6 +121,9 @@ impl NativePanes {
         if let Some(view) = self.settings.view(pane, window, cx) {
             return view.into_any_element();
         }
+        if let Some(view) = self.disabled.view(pane, cx) {
+            return view;
+        }
         match self.terminals.view(pane, window, cx) {
             Some(view) => view.into_any_element(),
             None => div().into_any_element(),
@@ -113,16 +131,7 @@ impl NativePanes {
     }
 }
 
-impl std::fmt::Debug for NativePanes {
-    fn fmt(
-        &self,
-        formatter: &mut std::fmt::Formatter<'_>,
-    ) -> std::fmt::Result {
-        formatter
-            .debug_struct("NativePanes")
-            .finish_non_exhaustive()
-    }
-}
+ui::opaque_debug!(NativePanes);
 
 impl panehost::PaneKinds for NativePanes {
     fn kind_of(

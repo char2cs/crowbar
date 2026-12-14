@@ -23,7 +23,9 @@ pub(crate) use idle_settings::idle_settings;
 pub(crate) use idle_terminals::{
     heard_terminals, hosted_terminals, idle_terminals, idle_terminals_into, telling_sessions,
 };
-pub(crate) use mock_host::{GIT_REVIEW, git_review, git_tables, local, mock_host, mock_host_over};
+pub(crate) use mock_host::{
+    DW_BOARD, GIT_REVIEW, git_review, git_tables, local, mock_host, mock_host_over,
+};
 pub(crate) use native::file_choices::answer_choices_with;
 pub(crate) use native::keys_bound::keys_bound_to;
 pub(crate) use native::native_menus::answer_menus_with;

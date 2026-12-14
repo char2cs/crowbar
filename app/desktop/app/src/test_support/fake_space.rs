@@ -1,8 +1,11 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
+use store::extensions::ViewTarget;
+
 use crate::panes::ide::known_chats::KnownChats;
 use crate::shell::shell_state::active_space::ActiveSpace;
+use crate::shell::shell_state::view_source::ViewSource;
 
 #[derive(Debug, Default)]
 pub(crate) struct FakeSpace {
@@ -10,6 +13,7 @@ pub(crate) struct FakeSpace {
     chats: RefCell<BTreeMap<String, String>>,
     workspaces: RefCell<BTreeMap<String, String>>,
     deleted: RefCell<BTreeSet<String>>,
+    views: RefCell<BTreeMap<String, ViewTarget>>,
 }
 
 impl FakeSpace {
@@ -34,6 +38,13 @@ impl FakeSpace {
         self.chats
             .borrow_mut()
             .insert(chat.to_owned(), space.to_owned());
+    }
+
+    pub(crate) fn show_view(
+        &self,
+        (target, view): (&str, ViewTarget),
+    ) {
+        self.views.borrow_mut().insert(target.to_owned(), view);
     }
 
     pub(crate) fn know_workspace(
@@ -63,6 +74,22 @@ impl ActiveSpace for FakeSpace {
         chat: &str,
     ) -> Option<String> {
         self.workspaces.borrow().get(chat).cloned()
+    }
+}
+
+impl ViewSource for FakeSpace {
+    fn thread_view(
+        &self,
+        chat: &str,
+    ) -> Option<ViewTarget> {
+        self.views.borrow().get(chat).cloned()
+    }
+
+    fn folder_view(
+        &self,
+        folder: &str,
+    ) -> Option<ViewTarget> {
+        self.views.borrow().get(folder).cloned()
     }
 }
 

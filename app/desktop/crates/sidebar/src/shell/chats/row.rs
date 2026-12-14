@@ -34,6 +34,7 @@ pub struct Row {
     pub badges: Vec<Badge>,
     pub font: Font,
     pub greyed: bool,
+    pub view: Option<String>,
     pub owner: Option<String>,
     pub owner_off: Option<String>,
     pub owned_root: bool,
@@ -68,6 +69,7 @@ impl Row {
             badges: Vec::new(),
             font: Font::default(),
             greyed: false,
+            view: None,
             owner: None,
             owner_off: None,
             owned_root: false,
@@ -91,6 +93,10 @@ impl Row {
         thread && self.pending_move.is_none()
     }
 
+    pub fn is_enterable(&self) -> bool {
+        self.view.is_some() && !self.greyed
+    }
+
     pub fn is_container(&self) -> bool {
         match self.kind {
             RowKind::Folder | RowKind::RepoHeader => true,
@@ -103,6 +109,21 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_is_enterable_only_with_a_view_and_while_its_owner_is_on() {
+        let cases = [
+            ("no view", None, false, false),
+            ("a view", Some("run"), false, true),
+            ("a view, owner off", Some("run"), true, false),
+        ];
+        for (name, view, greyed, enterable) in cases {
+            let mut row = Row::new("f", RowKind::Folder, 0, "Release");
+            row.view = view.map(str::to_owned);
+            row.greyed = greyed;
+            assert_eq!(row.is_enterable(), enterable, "{name}");
+        }
+    }
 
     #[test]
     fn two_lines_need_an_unlocked_workspace_with_another_name() {

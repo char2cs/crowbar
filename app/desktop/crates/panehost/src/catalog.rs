@@ -1,4 +1,6 @@
 mod entry_url;
+mod extension_view;
+mod extension_views;
 mod ide_tab;
 mod ide_tabs;
 mod installs;
@@ -10,8 +12,11 @@ mod pane_lifecycle;
 mod pane_registry;
 mod pane_type;
 mod surface;
+mod view_scope;
 
 pub(crate) use entry_url::{entry_url, tagged};
+pub use extension_view::ExtensionView;
+pub use extension_views::ExtensionViews;
 pub use ide_tab::IdeTab;
 pub use ide_tabs::IdeTabs;
 pub use installs::Installs;
@@ -25,3 +30,4 @@ pub use pane_lifecycle::PaneLifecycle;
 pub use pane_registry::PaneRegistry;
 pub use pane_type::PaneType;
 pub use surface::Surface;
+pub use view_scope::ViewScope;

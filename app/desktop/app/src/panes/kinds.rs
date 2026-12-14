@@ -4,6 +4,7 @@ pub(crate) mod core_panes;
 mod core_type;
 pub(crate) mod desktop_reports;
 pub(crate) mod extension_digests;
+pub(crate) mod extension_view;
 pub(crate) mod host_builder;
 pub(crate) mod host_inputs;
 pub(crate) mod pane_opener;
