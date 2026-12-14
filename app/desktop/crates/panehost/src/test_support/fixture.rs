@@ -86,6 +86,15 @@ impl Fixture {
         synced(&mut self.host, &snapshot)
     }
 
+    pub(crate) fn sync_modal(
+        &mut self,
+        page: crate::pane_host::ModalPage,
+    ) -> crate::pane_host::SyncReport {
+        let shown = VisiblePane::modal(page, bounds(), webview::Corners::default()).unwrap();
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, vec![shown]);
+        self.host.sync(&snapshot)
+    }
+
     pub(crate) fn sync_under(
         &mut self,
         panes: &[PaneInstance],

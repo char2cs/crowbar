@@ -137,7 +137,9 @@ fn edit(
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
         Command::KillAgent(row) => plan_agent::kill(state, row),
         Command::OwnerAction { .. } => plan_owner::run((state, files), command),
-        Command::RunRowAction { .. } => plan_row::run(state, command),
+        Command::RunRowAction { .. }
+        | Command::RunHeldRowAction { .. }
+        | Command::CloseModal(_) => plan_row::run(state, command),
         Command::CancelMove(row) => plan_edit::cancel_move(state, row.as_str()),
         Command::Dismiss(row) => plan_edit::dismiss(state, row.as_str()),
         Command::MoveTo { row, target } => plan_move::drop_row(

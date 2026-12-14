@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::frame::REMOVAL_DRAIN_SECONDS;
+use crate::shell::Command;
 use crate::shell::RowId;
 use crate::tree::deletion::deadline::Deadline;
 use crate::tree::deletion::hold::Hold;
@@ -27,6 +28,7 @@ impl RemovalTray {
             kind,
             label,
             deadline,
+            run: None,
         });
     }
 
@@ -52,6 +54,27 @@ impl RemovalTray {
         row: &RowId,
     ) {
         self.holds.retain(|hold| &hold.row != row);
+    }
+
+    pub(crate) fn run_on_due(
+        &mut self,
+        row: &RowId,
+        run: &Command,
+        now: Instant,
+    ) {
+        for hold in self.holds.iter_mut().filter(|hold| &hold.row == row) {
+            hold.run = Some(run.clone());
+            hold.deadline = Deadline::At(now + Self::DRAIN);
+        }
+    }
+
+    pub(crate) fn await_modal(
+        &mut self,
+        row: &RowId,
+    ) {
+        for hold in self.holds.iter_mut().filter(|hold| &hold.row == row) {
+            hold.deadline = Deadline::AwaitsConfirmation;
+        }
     }
 
     pub(crate) fn take_due(
@@ -132,6 +155,47 @@ mod tests {
             let shown = counting.then(|| hold.seconds_left(now));
             assert_eq!(shown, *seconds, "{name}");
         }
+    }
+
+    #[test]
+    fn a_held_run_counts_down_even_on_a_row_that_would_ask_and_is_sent_when_due() {
+        let now = Instant::now();
+        let mut tray = RemovalTray::default();
+        let run = Command::RunHeldRowAction {
+            row: RowId::from("r"),
+            extension: "git".into(),
+            action: "git.remove".into(),
+        };
+        tray.hold(RowId::from("r"), (RemovalKind::Repo, "demo".into()), now);
+        tray.run_on_due(&RowId::from("r"), &run, now);
+        assert!(tray.is_counting());
+        let due = tray.take_due(now + RemovalTray::DRAIN);
+        assert_eq!(due, vec![RowId::from("r")]);
+        assert_eq!(
+            tray.get(&RowId::from("r"))
+                .and_then(|hold| hold.run.clone()),
+            Some(run)
+        );
+    }
+
+    #[test]
+    fn a_row_awaiting_its_modal_neither_counts_nor_is_due_until_it_is_hidden_or_kept() {
+        let now = Instant::now();
+        let mut tray = RemovalTray::default();
+        tray.hold(RowId::from("c"), (RemovalKind::Chat, "c".into()), now);
+        tray.await_modal(&RowId::from("c"));
+        assert!(!tray.is_counting());
+        assert!(
+            tray.take_due(now + RemovalTray::DRAIN).is_empty(),
+            "never due"
+        );
+        tray.commit(&RowId::from("c"));
+        assert_eq!(
+            tray.get(&RowId::from("c")).map(|hold| hold.deadline),
+            Some(Deadline::Committed)
+        );
+        tray.keep(&RowId::from("c"));
+        assert!(tray.get(&RowId::from("c")).is_none());
     }
 
     #[test]

@@ -13,8 +13,8 @@ pub use catalog::{
 };
 pub use error::{Error, Result};
 pub use pane_host::{
-    BrowseAction, Covered, FrozenPage, Keyboard, LayoutSnapshot, Overlays, PageNotice, PaneDisplay,
-    PaneHost, PaneKinds, SidebarPanel, SyncReport, Ticket, VisiblePane,
+    BrowseAction, Covered, FrozenPage, Keyboard, LayoutSnapshot, ModalPage, Overlays, PageNotice,
+    PaneDisplay, PaneHost, PaneKinds, SidebarPanel, SyncReport, Ticket, VisiblePane,
 };
 pub use protocol::PaneOrigin;
 pub use scheme::{Assignment, MenuAsk, OriginTable, PaneMenus, PaneProtocol, PaneTables};

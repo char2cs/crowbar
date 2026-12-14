@@ -4,6 +4,7 @@ mod desktop;
 mod ide_tab_types;
 mod ipc;
 mod lifecycle;
+mod modal_page;
 mod picture;
 mod probe;
 mod reconcile;
@@ -11,6 +12,7 @@ mod refusals;
 mod sidebar_panel;
 
 pub use browser::BrowseAction;
+pub use modal_page::ModalPage;
 pub use picture::{FrozenPage, PageNotice, Ticket};
 pub use reconcile::{
     Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
@@ -176,6 +178,7 @@ impl PaneHost {
         let mut failures = Failures::default();
         failures.note(self.host_ide_tabs());
         failures.note(self.host_panels(&snapshot.visible));
+        failures.note(self.host_modals(&snapshot.visible));
         self.retire_removed(snapshot, &mut failures);
         let tracked: Vec<PaneId> = snapshot
             .pane_ids()
