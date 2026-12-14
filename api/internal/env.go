@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
 )
 
@@ -21,4 +22,5 @@ type env struct {
 	perf       *perf.Ring
 	gate       http.Handler
 	staticFS   fs.FS
+	migration  migrate.PostOpenRunner
 }

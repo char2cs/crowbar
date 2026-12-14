@@ -59,9 +59,6 @@ func TestSpacesImpl_PlacesFoldersByWhatTheirParentBecomes(t *testing.T) {
 		parent string
 	}{
 		{"the home workspace is the space root", "under-home", "p1", ""},
-		{"a repo stays the parent as a folder of the same id", "under-repo", "p1", "r1"},
-		{"the default checkout is merged into its repo", "under-checkout", "p1", "r1"},
-		{"a worktree stays the parent as a folder of the same id", "under-worktree", "p1", "wtree"},
 		{"a deleted workspace leaves its folder at the root", "under-deleted", "p1", ""},
 		{"a repo outside the project path is the root of its own space", "under-outside", "r2", ""},
 	}

@@ -55,7 +55,7 @@ func Impls(
 		PendingImpl(snapshots, chats, args.Pending, args.Clock),
 	)
 	impls[StepThreads] = ThreadsImpl(snapshots, chats, args.Threads)
-	impls[StepSplitViewDB] = SplitImpl()
+	impls[StepSplitViewDB] = chainImpls(SplitImpl(), TerminalImpl(args.Terminals))
 	impls[StepThreadData] = ThreadDataImpl()
 	impls[StepHandOff] = handoffStep(snapshots, chats, args)
 	impls[StepDrop] = DropImpl(NewLegacyDropSource(), args.Drop)

@@ -24,6 +24,7 @@ func openExtension(
 		return layers{}, nil, err
 	}
 	in.storage = storage
+	in.stores = ports.Stores
 	in.extension = extension.New(ctx, ports)
 	running := in.extension
 	return in, running.Shutdown, nil

@@ -120,8 +120,7 @@ func (p pendingPlan) repoItem(
 	if err != nil {
 		return pendingItem{}, err
 	}
-	written.counts[countDeletingRepos] = 1
-	return pendingItem{key: key, counts: written.counts, folder: written, op: &op}, nil
+	return pendingItem{key: key, counts: migrate.Counts{countDeletingRepos: 1}, op: &op}, nil
 }
 
 func (p pendingPlan) tombstoneItem(

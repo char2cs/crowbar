@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -20,8 +21,8 @@ func Import(
 	if _, err := operationID(imported.ID); err != nil {
 		return fmt.Errorf("repository/operation: import: %w", err)
 	}
-	if imported.State != domainoperation.Failed {
-		return fmt.Errorf("repository/operation: import %s: only a failed operation is carried: %w", imported.ID, problem.ErrInvalidArgument)
+	if !carried(imported) {
+		return fmt.Errorf("repository/operation: import %s: only a failed or an unfinished delete is carried: %w", imported.ID, problem.ErrInvalidArgument)
 	}
 	_, err := inTx(ctx, ops, func(
 		ctx context.Context,
@@ -40,4 +41,19 @@ func Import(
 		return persist(ctx, tx, imported)
 	})
 	return err
+}
+
+func carried(
+	imported domainoperation.Operation,
+) bool {
+	return imported.State == domainoperation.Failed || unfinishedDelete(imported)
+}
+
+func unfinishedDelete(
+	imported domainoperation.Operation,
+) bool {
+	return imported.State == domainoperation.Lapsed &&
+		imported.Action != nil &&
+		imported.Origin == domain.UserOrigin() &&
+		imported.Consent == imported.ResumeConsent
 }

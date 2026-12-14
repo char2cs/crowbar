@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
-	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -62,20 +62,20 @@ func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
-	require.Len(t, healths, 7)
+	require.Len(t, healths, 12)
 	for _, health := range healths {
 		assert.Equal(t, http.StatusOK, health.status)
 		assert.Equal(t, "migrating", health.Data.Status, health.raw)
 	}
-	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 2, Name: "workspace-paths-table"}, Index: 1, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 9, Name: "ledger-layout"}, Index: 1, Total: 12},
 		detail[progress](t, healths[0]))
-	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 8, Name: "chat-attachments"}, Index: 2, Total: 12},
+	assert.Equal(t, progress{Phase: "pre-open", Step: migrate.ID{Number: 6, Name: "chat-ledger"}, Index: 2, Total: 12},
 		detail[progress](t, healths[1]))
 	assert.Equal(t, http.StatusServiceUnavailable, refusals[0].status)
 	assert.Equal(t, "daemon_migrating", refusals[0].Code)
-	assert.Equal(t, "Crowbar is upgrading its data (step 1 of 12: workspace-paths-table)", refusals[0].Error)
-	assert.Equal(t, "Crowbar is upgrading its data (step 2 of 12: chat-attachments)", refusals[1].Error)
-	assert.Equal(t, "Crowbar is upgrading its data (step 7 of 12: worktree-reach)", refusals[6].Error)
+	assert.Equal(t, "Crowbar is upgrading its data (step 1 of 12: ledger-layout)", refusals[0].Error)
+	assert.Equal(t, "Crowbar is upgrading its data (step 2 of 12: chat-ledger)", refusals[1].Error)
+	assert.Equal(t, "Crowbar is upgrading its data (step 12 of 12: drop)", refusals[11].Error)
 }
 
 func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
@@ -85,7 +85,7 @@ func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
 }
 
 func TestBootReport_IsStartingUntilAStepStarts(t *testing.T) {
-	sess, err := migrations.Begin(t.Context(), testutil.FixtureHome(t), migrate.Options{})
+	sess, err := migration.Begin(t.Context(), testutil.FixtureHome(t), migrate.Options{})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 

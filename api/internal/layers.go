@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 type layers struct {
@@ -25,6 +26,7 @@ type layers struct {
 	repos     *app.Repositories
 	bus       *bus.Bus
 	bench     engine.Workbench
+	sessions  terminal.StoreWriter[terminal.StoreSession]
 	mcp       *mcp.Engine
 	registry  *registry.Registry
 	toolset   *toolset.Lister
@@ -35,6 +37,7 @@ type layers struct {
 	wasm      *runtime.Wacogo
 	storage   *adapterextension.Storage
 	extension *extension.Extension
+	stores    extension.Stores
 	app       *app.Container
 	hub       *stream.Hub
 	api       *crowbarapi.Container

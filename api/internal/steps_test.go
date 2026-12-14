@@ -13,8 +13,10 @@ import (
 
 func stepNames(
 	steps []step,
-) []string {
-	names := make([]string, len(steps))
+) (
+	names []string,
+) {
+	names = make([]string, len(steps))
 	for i, s := range steps {
 		names[i] = s.name
 	}
@@ -24,7 +26,7 @@ func stepNames(
 func TestBuildSteps_FollowTheRFCOrder(t *testing.T) {
 	assert.Equal(t, []string{
 		"adapter", "bus", "repositories", "workbench", "mcp", "registry", "toolset", "hooks",
-		"agent", "broker", "wasm", "extension", "app", "reconcile", "hub", "api",
+		"agent", "broker", "wasm", "extension", "migrate", "app", "reconcile", "hub", "api",
 	}, stepNames(buildSteps()))
 }
 
@@ -52,7 +54,15 @@ func TestBuildSteps_ConstructionOrderIsRecordedAndReleasedInReverse(t *testing.T
 func TestBuildSteps_AFailureAfterTheExtensionReleasesTheBrokerAndTheRuntime(t *testing.T) {
 	e := testEnv(t)
 	var seen layers
-	boom := step{name: "boom", open: func(_ context.Context, _ env, in layers) (layers, closer, error) {
+	boom := step{name: "boom", open: func(
+		_ context.Context,
+		_ env,
+		in layers,
+	) (
+		layers,
+		closer,
+		error,
+	) {
 		seen = in
 		return in, nil, errStepFailed
 	}}
@@ -73,7 +83,15 @@ func TestBuildSteps_PublishTheHookURLBeforeAnyAgentIsBuilt(t *testing.T) {
 	var published string
 	var readErr error
 	var listening *hooklistener.Listener
-	steps[len(steps)-1] = step{name: agent.name, open: func(ctx context.Context, e env, in layers) (layers, closer, error) {
+	steps[len(steps)-1] = step{name: agent.name, open: func(
+		ctx context.Context,
+		e env,
+		in layers,
+	) (
+		layers,
+		closer,
+		error,
+	) {
 		published, readErr = hookurl.Read(e.home.Root())
 		listening = in.hooks
 		return agent.open(ctx, e, in)

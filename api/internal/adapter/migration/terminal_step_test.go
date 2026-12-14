@@ -1,0 +1,151 @@
+package migration
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	gormdb "gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/testutil"
+)
+
+var (
+	errTerminalRefused = errors.New("terminal store refused the session")
+	errTerminalOpen    = errors.New("terminal store unavailable")
+)
+
+type recordedTerminals struct {
+	sessions map[string]TerminalRecord
+	puts     int
+	failPut  bool
+	openErr  error
+	closed   int
+}
+
+func newRecordedTerminals() *recordedTerminals {
+	return &recordedTerminals{sessions: map[string]TerminalRecord{}}
+}
+
+func (r *recordedTerminals) Open(
+	context.Context,
+	home.Home,
+) (
+	TerminalWriter,
+	error,
+) {
+	return r, r.openErr
+}
+
+func (r *recordedTerminals) PutSession(
+	_ context.Context,
+	record TerminalRecord,
+) error {
+	if r.failPut {
+		r.failPut = false
+		return errTerminalRefused
+	}
+	r.puts++
+	r.sessions[record.ID] = record
+	return nil
+}
+
+func (r *recordedTerminals) Close() error {
+	r.closed++
+	return nil
+}
+
+func runTerminals(
+	t *testing.T,
+	h home.Home,
+	destination TerminalDestination,
+) error {
+	t.Helper()
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, sess.Close()) }()
+	impls := Impls(ImplArgs{})
+	for number := range impls {
+		impls[number] = migrate.Impl{Apply: skipStep}
+	}
+	impls[StepSplitViewDB] = TerminalImpl(destination)
+	return RunAll(context.Background(), sess, impls)
+}
+
+func seedTerminalSessions(
+	t *testing.T,
+	h home.Home,
+) {
+	t.Helper()
+	seen := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	withDB(t, viewDBPath(h), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacyProject{}, &legacyTerminalSession{}))
+		require.NoError(t, db.Create([]legacyTerminalSession{
+			{SessionID: "s2", ChatID: "c2", ProjectID: "p1", RepositoryID: "r1", CWD: "/w2", Shell: "/bin/zsh", ProfileID: "pr", State: "running", CreatedAt: time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC), LastActiveAt: seen},
+			{SessionID: "s1", ChatID: "c1", ProjectID: "p1", RepositoryID: "r1", CWD: "/w1", Shell: "/bin/bash", State: "running"},
+		}).Error)
+	})
+}
+
+func TestTerminalImpl_CarriesEverySessionToItsThread(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedTerminalSessions(t, h)
+	written := newRecordedTerminals()
+
+	require.NoError(t, runTerminals(t, h, written))
+
+	assert.Equal(t, TerminalRecord{
+		ID: "s2", ThreadID: "c2", SpaceID: "p1", CWD: "/w2", Shell: "/bin/zsh", ProfileID: "pr",
+		CreatedAt: time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC), LastActiveAt: time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC),
+	}, written.sessions["s2"])
+	assert.Equal(t, "c1", written.sessions["s1"].ThreadID)
+	assert.Len(t, written.sessions, 2)
+	assert.Equal(t, 1, written.closed)
+}
+
+func TestTerminalImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedTerminalSessions(t, h)
+	written := newRecordedTerminals()
+	written.failPut = true
+
+	var halt *migrate.Halt
+	err := runTerminals(t, h, written)
+	require.ErrorAs(t, err, &halt)
+	require.ErrorContains(t, err, errTerminalRefused.Error())
+
+	require.NoError(t, runTerminals(t, h, written))
+	require.NoError(t, runTerminals(t, h, written))
+
+	assert.Equal(t, 2, written.puts)
+	assert.Len(t, written.sessions, 2)
+}
+
+func TestTerminalImpl_HaltsWhenTheDestinationIsUnavailable(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedTerminalSessions(t, h)
+	written := &recordedTerminals{openErr: errTerminalOpen}
+
+	var halt *migrate.Halt
+	err := runTerminals(t, h, written)
+
+	require.ErrorAs(t, err, &halt)
+	require.ErrorContains(t, err, errTerminalOpen.Error())
+}
+
+func TestTerminalImpl_AHomeWithoutSessionsOpensNothing(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	withDB(t, viewDBPath(h), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacyProject{}))
+	})
+	written := &recordedTerminals{openErr: errTerminalOpen}
+
+	require.NoError(t, runTerminals(t, h, written))
+
+	assert.Zero(t, written.puts)
+}

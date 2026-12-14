@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -348,4 +349,46 @@ func TestFoldersImpl_ARerunAfterAFailureBetweenAFolderAndItsThreadWritesNothingT
 	for put, n := range seen {
 		assert.Equal(t, 1, n, put)
 	}
+}
+
+func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	corpus := newFoldersCorpus(t, h)
+	corpus.home.Nodes = append(corpus.home.Nodes,
+		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 20},
+		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "w1", Order: 0},
+		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
+	)
+	corpus.home.Folders = append(corpus.home.Folders,
+		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+	)
+	written := newRecordedFolders()
+	written.failAt, written.failOnce = "u3", true
+
+	var halt *migrate.Halt
+	require.ErrorAs(t, runFolders(t, h, corpus.home, corpus.chats, written), &halt)
+	require.NoError(t, runFolders(t, h, corpus.home, corpus.chats, written))
+
+	seen := map[string]int{}
+	for _, put := range written.puts {
+		seen[put]++
+	}
+	for put, n := range seen {
+		assert.Equal(t, 1, n, put)
+	}
+	for id, f := range written.folders {
+		if f.Parent != "" && f.Parent != "f1" {
+			require.Contains(t, written.folders, f.Parent, id)
+			assert.Less(t, slices.Index(written.puts, "folder:"+f.Parent), slices.Index(written.puts, "folder:"+id), id)
+		}
+	}
+	for _, id := range []string{"u1", "u2", "u3"} {
+		assert.True(t, written.folders[id].Owner().IsUser(), id)
+	}
+	assert.Equal(t, "r1", written.folders["u1"].Parent)
+	assert.Equal(t, "w1", written.folders["u2"].Parent)
+	assert.Equal(t, "u1", written.folders["u3"].Parent)
+	assert.Equal(t, "f1", written.folders["r1"].Parent)
 }

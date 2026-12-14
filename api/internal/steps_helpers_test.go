@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
+	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
 
 func testEnv(
@@ -23,7 +24,7 @@ func testEnv(
 	require.NoError(t, err)
 	return env{
 		cfg: rootOpts{clock: wallClock{}}, home: h, address: "unix://" + h.Socket(), crowbarBin: "/bin/crowbar",
-		clock: wallClock{}, logger: slog.Default(), perf: perf.New(), gate: http.NotFoundHandler(),
+		clock: wallClock{}, logger: slog.Default(), perf: perf.New(), gate: http.NotFoundHandler(), migration: migratetest.NoPostOpen(),
 	}
 }
 
