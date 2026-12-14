@@ -103,9 +103,7 @@ func owner(
 func upsert(
 	t *testing.T,
 	repo *folder.Repository,
-	space string,
 	id string,
-	path string,
 ) {
 	t.Helper()
 	_, err := repo.Upsert(context.Background(), folder.OwnerUpsert{
@@ -113,7 +111,7 @@ func upsert(
 		Owner: owner(t),
 		Key:   id + "-key",
 		ID:    id,
-		Spec:  folder.OwnerSpec{Path: path, State: domainfolder.Ready()},
+		Spec:  folder.OwnerSpec{Path: repoPath, State: domainfolder.Ready()},
 		Paths: allowed{repoPath: true},
 	})
 	require.NoError(t, err)
@@ -201,7 +199,7 @@ func TestPlacements_ReadWhatPlaceWrote(t *testing.T) {
 func TestFolderLookups_ResolveByPathAndNearestOwner(t *testing.T) {
 	ctx := context.Background()
 	repo := open(t)
-	upsert(t, repo, space, "repo", repoPath)
+	upsert(t, repo, "repo")
 	_, err := repo.Create(ctx, space, "u-a", noParent, "A", 0)
 	require.NoError(t, err)
 
@@ -249,7 +247,7 @@ func TestAllocation_IsDurableIdempotentAndChecked(t *testing.T) {
 func TestIgnore_StoresPatternsPerFolderAndDropsThemOnDetach(t *testing.T) {
 	ctx := context.Background()
 	repo := open(t)
-	upsert(t, repo, space, "repo", repoPath)
+	upsert(t, repo, "repo")
 
 	_, err := repo.SetIgnorePatterns(ctx, folder.IgnoreSet{
 		Space:    space,

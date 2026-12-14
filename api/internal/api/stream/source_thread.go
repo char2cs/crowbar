@@ -117,7 +117,7 @@ func emitLiveEntity(
 		slog.ErrorContext(ctx, "stream: encode a thread's live state", "thread_id", view.ID, "err", err)
 		return
 	}
-	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindChatEntity), ID: view.ID, V: uint64(view.Version), Data: data})
+	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindChatEntity), ID: view.ID, V: uint64(max(view.Version, 0)), Data: data})
 }
 
 func unreadableThread(

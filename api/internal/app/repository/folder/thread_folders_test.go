@@ -53,7 +53,7 @@ func TestThreadFolders_ThreadsIn(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			repo := seeded(t)
-			upsert(t, repo, space, "empty", repoPath)
+			upsert(t, repo, "empty")
 			require.NoError(t, repo.Place(ctx, space, "t8", domainfolder.Placement{Folder: "repo", Order: 1}, idle{}))
 			require.NoError(t, repo.Place(ctx, space, "t7", domainfolder.Placement{Folder: "repo"}, idle{}))
 

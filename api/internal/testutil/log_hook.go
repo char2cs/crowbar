@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+const recordBuffer = 16
+
 type logHook struct {
 	match func(slog.Record) bool
 	f     func(slog.Record)
@@ -33,13 +35,14 @@ func AtLeast(
 func CaptureLog(
 	tb testing.TB,
 	match func(slog.Record) bool,
-) <-chan slog.Record {
+) (records <-chan slog.Record) {
 	tb.Helper()
-	records := make(chan slog.Record, 16)
+	sink := make(chan slog.Record, recordBuffer)
+	records = sink
 	prev := slog.Default()
 	slog.SetDefault(slog.New(logHook{match: match, f: func(r slog.Record) {
 		select {
-		case records <- r:
+		case sink <- r:
 		default:
 		}
 	}}))
@@ -47,7 +50,12 @@ func CaptureLog(
 	return records
 }
 
-func (logHook) Enabled(context.Context, slog.Level) bool { return true }
+func (logHook) Enabled(
+	_ context.Context,
+	_ slog.Level,
+) bool {
+	return true
+}
 
 func (h logHook) Handle(
 	_ context.Context,
@@ -59,14 +67,22 @@ func (h logHook) Handle(
 	return nil
 }
 
-func (h logHook) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h logHook) WithAttrs(
+	_ []slog.Attr,
+) slog.Handler {
+	return h
+}
 
-func (h logHook) WithGroup(string) slog.Handler { return h }
+func (h logHook) WithGroup(
+	_ string,
+) slog.Handler {
+	return h
+}
 
 func Attrs(
 	r slog.Record,
-) map[string]slog.Value {
-	attrs := map[string]slog.Value{}
+) (attrs map[string]slog.Value) {
+	attrs = map[string]slog.Value{}
 	r.Attrs(func(a slog.Attr) bool {
 		attrs[a.Key] = a.Value
 		return true

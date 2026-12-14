@@ -3,6 +3,7 @@ package api_test
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"io"
 	"io/fs"
 	"net/http"
@@ -56,7 +57,7 @@ func TestRegisterStatic_KnownFile_Served(t *testing.T) {
 	crowbarapi.RegisterStatic(router, newStaticFS(t))
 
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/app.js", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/app.js", nil)
 	router.ServeHTTP(rec, req)
 
 	assert.Equal(t, http.StatusOK, rec.Code)
@@ -69,7 +70,7 @@ func TestRegisterStatic_UnknownPath_FallsBackToIndex(t *testing.T) {
 	crowbarapi.RegisterStatic(router, newStaticFS(t))
 
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/some/spa/route", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/some/spa/route", nil)
 	router.ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusOK, rec.Code)
