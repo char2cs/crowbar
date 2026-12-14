@@ -15,11 +15,10 @@ const (
 	workDir      = ".work"
 	stageDir     = "stage"
 	targetDir    = "target"
-	rustTriple   = "wasm32-unknown-unknown"
+	rustTriple   = "wasm32-wasip2"
 	rustRelease  = "release"
 	wasmGlob     = "*.wasm"
 	tinygoOutput = "guest.wasm"
-	rustOutput   = "component.wasm"
 )
 
 var (
@@ -104,11 +103,7 @@ func (b HarnessBuilder) compileRust(
 	if len(built) != 1 {
 		return "", fmt.Errorf("%d components: %w", len(built), ErrGuestOutput)
 	}
-	wasm = filepath.Join(work, rustOutput)
-	if err = b.run(ctx, guest, "wasm-tools", "component", "new", built[0], "-o", wasm); err != nil {
-		return "", err
-	}
-	return wasm, nil
+	return built[0], nil
 }
 
 func (b HarnessBuilder) compileTinyGo(

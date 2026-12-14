@@ -23,8 +23,8 @@ import (
 
 const versionSeparator = "@"
 
-func AllowedWASIImports() (names []string) {
-	versioned := []string{
+func versionedWASIImports() (names []string) {
+	return []string{
 		wioerror.InterfaceName,
 		poll.InterfaceName,
 		streams.InterfaceName,
@@ -42,7 +42,10 @@ func AllowedWASIImports() (names []string) {
 		preopens.InterfaceName,
 		monotonicclock.InterfaceName,
 	}
-	for _, name := range versioned {
+}
+
+func AllowedWASIImports() (names []string) {
+	for _, name := range versionedWASIImports() {
 		unversioned, _, _ := strings.Cut(name, versionSeparator)
 		names = append(names, unversioned)
 	}

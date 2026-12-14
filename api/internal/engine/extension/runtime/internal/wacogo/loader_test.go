@@ -90,3 +90,50 @@ func TestLoaderInstantiateReportsComponentsWithoutTheGuestExport(t *testing.T) {
 	require.Nil(t, instance)
 	require.Error(t, err)
 }
+
+const (
+	wallClockImporter = `(component (import "wasi:clocks/wall-clock@%s" (instance
+		(type $datetime (record (field "seconds" u64) (field "nanoseconds" u32)))
+		(export "datetime" (type $exported (eq $datetime)))
+		(export "now" (func (result $exported)))
+		(export "resolution" (func (result $exported))))))`
+	exitImporter = `(component (import "wasi:cli/exit@%s" (instance
+		(export "exit" (func (param "status" (result)))))))`
+)
+
+func TestLoaderLinksWASIImportsAtAnyPatchVersion(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		version string
+		wantErr bool
+	}{
+		{name: "wall clock 0.2.0", source: wallClockImporter, version: "0.2.0"},
+		{name: "wall clock 0.2.12", source: wallClockImporter, version: "0.2.12"},
+		{name: "exit 0.2.12", source: exitImporter, version: "0.2.12"},
+		{name: "wall clock 0.3.0", source: wallClockImporter, version: "0.3.0", wantErr: true},
+		{name: "wall clock 1.0.0", source: wallClockImporter, version: "1.0.0", wantErr: true},
+		{name: "exit 0.3.0", source: exitImporter, version: "0.3.0", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			loader := newTestLoader(ctx, t)
+			tool, err := wasmtools.Default(ctx)
+			require.NoError(t, err)
+			wasm, err := tool.Parse(ctx, fmt.Appendf(nil, tt.source, tt.version))
+			require.NoError(t, err)
+			module, err := loader.Compile(ctx, wasm)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
+			options := append(loader.stub.Imports(), loader.linked.Options()...)
+			component, err := module.component.Instantiate(ctx, options...)
+			require.NoError(t, err)
+			require.NoError(t, component.Close(ctx))
+		})
+	}
+}

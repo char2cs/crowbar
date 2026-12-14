@@ -57,10 +57,7 @@ func outputArg(
 func writeRustOutput(
 	args []string,
 ) error {
-	if args[0] == "component" {
-		return os.WriteFile(outputArg(args), []byte("rust"), 0o600)
-	}
-	target := filepath.Join(args[len(args)-1], "wasm32-unknown-unknown", "release")
+	target := filepath.Join(args[len(args)-1], "wasm32-wasip2", "release")
 	if err := os.MkdirAll(target, 0o700); err != nil {
 		return err
 	}
@@ -91,7 +88,6 @@ func TestBuildRust(t *testing.T) {
 	path, err := extkit.NewHarnessBuilder(recorded.run).Build(context.Background(), guest, t.TempDir())
 	require.NoError(t, err)
 	require.Equal(t, "cargo", recorded.calls[0][0])
-	require.Equal(t, "wasm-tools", recorded.calls[1][0])
 	require.Equal(t, "rust", readArchive(t, path)["extension.wasm"])
 }
 
