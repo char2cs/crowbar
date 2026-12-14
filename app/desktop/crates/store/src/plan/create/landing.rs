@@ -1,23 +1,15 @@
 use settings::Value;
 use sidebar::Command;
 
-use crate::live::State;
 use crate::live::Surface;
 
 pub(crate) const CHAT_BY_DEFAULT: &str = "chatIsDefaultPresentation";
-
-pub(crate) fn of(
-    state: &State,
-    command: &Command,
-) -> Surface {
-    surface_for(state.settings.get(CHAT_BY_DEFAULT), command)
-}
 
 pub(crate) fn chat_first(stored: Option<Value>) -> bool {
     stored.and_then(|value| value.as_bool()).unwrap_or(true)
 }
 
-fn surface_for(
+pub(crate) fn of(
     stored: Option<Value>,
     command: &Command,
 ) -> Surface {
@@ -55,7 +47,7 @@ mod tests {
             (terminal_first, &Command::OpenSettings, Surface::Default),
         ];
         for (stored, command, expected) in cases {
-            assert_eq!(surface_for(stored.clone(), command), expected, "{stored:?}");
+            assert_eq!(of(stored.clone(), command), expected, "{stored:?}");
         }
     }
 }

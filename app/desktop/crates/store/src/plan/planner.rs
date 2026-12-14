@@ -1,3 +1,4 @@
+use settings::Value;
 use sidebar::{Command, ProjectId};
 
 use crate::live::DraftThread;
@@ -18,9 +19,11 @@ use crate::reads::active_project;
 pub(crate) fn plan(
     (state, files): (&State, &dyn Files),
     command: &Command,
+    stored: Option<Value>,
 ) -> Result<Plan, PlanError> {
     let id = daemonapi::Uuid::random().to_string();
     let failure = crate::plan::failure_title(state, command);
+    let surface = landing::of(stored, command);
     let plan = match command {
         Command::NewThread(_)
         | Command::NewChat(_)
@@ -29,18 +32,12 @@ pub(crate) fn plan(
         | Command::Thread(_)
         | Command::CreateFolder(_)
         | Command::CreateSpace { .. }
-        | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id)
-            .map(|plan| plan.landing_on(landing::of(state, command))),
+        | Command::CreateSpaceWithIcon { .. } => {
+            creation((state, files), (command, surface), &id).map(|plan| plan.landing_on(surface))
+        },
         other => edit((state, files), other),
     };
     plan.map(|plan| plan.failing_as(failure))
-}
-
-fn drafts(
-    state: &State,
-    command: &Command,
-) -> bool {
-    landing::of(state, command) == Surface::Default
 }
 
 fn not_data(command: &Command) -> PlanError {
@@ -48,11 +45,11 @@ fn not_data(command: &Command) -> PlanError {
 }
 
 fn thread(
-    (state, command): (&State, &Command),
+    (state, command, surface): (&State, &Command, Surface),
     id: &str,
 ) -> Result<Plan, PlanError> {
     match command {
-        Command::NewThread(project) if drafts(state, command) => {
+        Command::NewThread(project) if surface == Surface::Default => {
             plan_draft::home(state, project, id)
         },
         Command::NewThread(project) => {
@@ -63,7 +60,7 @@ fn thread(
             plan_create::home_thread(state, project, id, Surface::Terminal)
         },
         Command::ComposeThread(project) => composed(state, project, id),
-        Command::Thread(row) if drafts(state, command) => {
+        Command::Thread(row) if surface == Surface::Default => {
             plan_draft::or_thread(state, row.as_str(), id)
         },
         Command::Thread(row) => plan_create::thread(state, row.as_str(), id),
@@ -87,7 +84,7 @@ fn composed(
 
 fn creation(
     (state, files): (&State, &dyn Files),
-    command: &Command,
+    (command, surface): (&Command, Surface),
     id: &str,
 ) -> Result<Plan, PlanError> {
     match command {
@@ -95,7 +92,7 @@ fn creation(
         | Command::NewChat(_)
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
-        | Command::Thread(_) => thread((state, command), id),
+        | Command::Thread(_) => thread((state, command, surface), id),
         Command::CreateFolder(row) => {
             let active = active_project(state);
             plan_folder::folder(
@@ -165,7 +162,7 @@ mod tests {
 
     fn plan_of(command: &Command) -> Result<Plan, PlanError> {
         let (state, _) = state();
-        plan((&state, &FakeFiles::default()), command)
+        plan((&state, &FakeFiles::default()), command, None)
     }
 
     #[test]
@@ -197,6 +194,7 @@ mod tests {
         let plan = plan(
             (&state, &FakeFiles::default()),
             &Command::NewChat(ProjectId::from("p")),
+            None,
         )
         .unwrap();
         let call = &plan.calls[0];
@@ -211,12 +209,10 @@ mod tests {
     #[test]
     fn a_new_thread_on_the_terminal_by_default_is_created_at_once() {
         let (state, _) = state();
-        state.settings.install(|key| {
-            (key.as_str() == "chatIsDefaultPresentation").then_some(settings::Value::Bool(false))
-        });
         let plan = plan(
             (&state, &FakeFiles::default()),
             &Command::NewThread(ProjectId::from("p")),
+            Some(Value::Bool(false)),
         )
         .unwrap();
         let call = &plan.calls[0];

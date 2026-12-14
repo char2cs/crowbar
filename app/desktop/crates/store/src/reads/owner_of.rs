@@ -1,6 +1,23 @@
 use crate::live::{DraftThread, Entities, FolderRecord, HostSlot, State};
-use crate::reads::owned_folder::OwnedFolder;
 use crate::rows::decor::Decor;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerOf {
+    pub space: String,
+    pub folder: String,
+}
+
+impl OwnerOf {
+    pub(crate) fn new(
+        space: &str,
+        folder: &str,
+    ) -> Self {
+        Self {
+            space: space.to_owned(),
+            folder: folder.to_owned(),
+        }
+    }
+}
 
 const MAX_DEPTH: usize = 64;
 const USER_OWNER: &str = "user";
@@ -8,17 +25,17 @@ const USER_OWNER: &str = "user";
 pub(crate) fn of_thread(
     state: &State,
     chat: &str,
-) -> Option<OwnedFolder> {
+) -> Option<OwnerOf> {
     state.hosts.iter().find_map(|slot| in_slot(slot, chat))
 }
 
 fn in_slot(
     slot: &HostSlot,
     chat: &str,
-) -> Option<OwnedFolder> {
+) -> Option<OwnerOf> {
     let thread = slot.store.threads.get(chat)?;
     let owned = nearest(&slot.store, &thread.folder_id)?;
-    Some(OwnedFolder::new(&thread.space_id, &owned.id))
+    Some(OwnerOf::new(&thread.space_id, &owned.id))
 }
 
 pub(crate) fn settled(
@@ -108,7 +125,7 @@ mod tests {
     fn a_thread_reads_the_nearest_owned_folder_at_or_above_it() {
         let (mut state, _) = state();
         folders(&mut state);
-        let owned = Some(OwnedFolder::new("p", "w"));
+        let owned = Some(OwnerOf::new("p", "w"));
         let cases = [
             ("on the owned folder", "a", owned.clone()),
             ("in a user folder inside it", "b", owned.clone()),

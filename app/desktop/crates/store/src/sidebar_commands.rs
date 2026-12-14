@@ -26,6 +26,7 @@ use crate::live::Fleet;
 use crate::live::Hub;
 use crate::live::OutcomeSink;
 use crate::live::PlanError;
+use crate::live::SettingsSlot;
 use crate::live::State;
 use crate::plan::Plan;
 use crate::reads::{host_of, shown};
@@ -41,6 +42,7 @@ pub struct SidebarCommands {
     pub(crate) outcome: OutcomeSink,
     pub(crate) fleet: Arc<Fleet>,
     pub(crate) files: Arc<dyn Files>,
+    pub(crate) settings: SettingsSlot,
 }
 
 impl std::fmt::Debug for SidebarCommands {
@@ -125,8 +127,11 @@ impl SidebarCommands {
         &self,
         command: &Command,
     ) -> Result<(), Error> {
+        let stored = self
+            .settings
+            .get(crate::plan::create::landing::CHAT_BY_DEFAULT);
         let (plan, title) = self.hub.read(|state| {
-            let plan = planner::plan((state, self.files.as_ref()), command);
+            let plan = planner::plan((state, self.files.as_ref()), command, stored);
             (plan, crate::plan::failure_title(state, command))
         });
         let plan = plan.map_err(|error| refusal(title, &error))?;
@@ -497,6 +502,26 @@ mod tests {
         assert!(
             matches!(&failed, Err(Error::Failed { title, .. }) if title == "Failed to update lock"),
             "a command develop titles is refused under its title: {failed:?}"
+        );
+    }
+
+    fn dispatched_apart(commands: SidebarCommands) -> std::sync::mpsc::Receiver<Result<(), Error>> {
+        let (done, finished) = std::sync::mpsc::channel();
+        let create = Command::NewThread(ProjectId::from("p"));
+        std::thread::spawn(move || done.send(commands.dispatch(create)));
+        finished
+    }
+
+    #[tokio::test]
+    async fn a_creation_reads_the_settings_without_holding_the_hub() {
+        let data = local_store(1);
+        let hub = Arc::clone(&data.hub);
+        data.settings.install(move |_| hub.read(|_| None));
+        let finished = dispatched_apart(data.commands());
+        let waited = finished.recv_timeout(std::time::Duration::from_secs(10));
+        assert!(
+            waited.is_ok(),
+            "the settings reader waited on the hub the planner holds"
         );
     }
 }

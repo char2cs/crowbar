@@ -92,7 +92,6 @@ impl Store {
             .collect();
         let mut state = State::new(slots);
         let settings = SettingsSlot::default();
-        state.settings = settings.clone();
         state.keep_files_beside(&desk.notes);
         let hub = Hub::new(state, signal);
         let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
@@ -106,6 +105,7 @@ impl Store {
             outcome,
             fleet: Arc::clone(&fleet),
             files: Arc::new(DiskFiles::default()),
+            settings: settings.clone(),
         };
         Self {
             hub,

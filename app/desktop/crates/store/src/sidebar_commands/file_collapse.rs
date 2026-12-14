@@ -37,6 +37,7 @@ mod tests {
     use super::*;
     use crate::live::Fleet;
     use crate::live::Hub;
+    use crate::live::SettingsSlot;
     use crate::test_support::{FakeDaemon, FakeFiles, state};
 
     fn opened(directories: &[&str]) -> SidebarCommands {
@@ -55,6 +56,7 @@ mod tests {
             handle: Handle::current(),
             outcome: Arc::new(|_| {}),
             files: Arc::new(FakeFiles::default()),
+            settings: SettingsSlot::default(),
         }
     }
 

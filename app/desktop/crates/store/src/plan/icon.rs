@@ -179,7 +179,7 @@ mod tests {
             project: ProjectId::from("p"),
             icon: SpaceIcon::Default,
         };
-        let plan = crate::plan::planner::plan((&state, &files), &command).ok();
+        let plan = crate::plan::planner::plan((&state, &files), &command, None).ok();
         let marked = plan.and_then(|plan| plan.marking);
         assert_eq!(marked, Some(IconTarget::Space(ProjectId::from("p"))));
     }

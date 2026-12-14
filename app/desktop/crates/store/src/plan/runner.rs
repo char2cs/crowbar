@@ -382,7 +382,7 @@ mod tests {
         daemon.ok("GET", "/v1/providers", able);
         daemon.ok("POST", "/v1/spaces/p/threads", "{}");
         let compose = sidebar::Command::ComposeThread("p".into());
-        let plan = plan((&state, &FakeFiles::default()), &compose).unwrap();
+        let plan = plan((&state, &FakeFiles::default()), &compose, None).unwrap();
         let (outcome, seen) = sink();
         run(&Hub::new(state, Arc::new(|| {})), plan, &outcome).await;
         let calls = daemon.seen();

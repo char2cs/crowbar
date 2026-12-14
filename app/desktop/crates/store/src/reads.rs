@@ -5,7 +5,6 @@ pub(crate) mod files;
 mod listing;
 mod merge;
 mod merge_inputs;
-pub(crate) mod owned_folder;
 pub(crate) mod owner_of;
 mod panels;
 pub(crate) mod read_only;

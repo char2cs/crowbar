@@ -18,7 +18,6 @@ use crate::live::held::LeftBehind;
 use crate::live::held::LinkState;
 use crate::live::held::PanelState;
 use crate::live::held::PendingRow;
-use crate::live::held::SettingsSlot;
 use crate::live::held::SpaceChoices;
 use crate::live::held::ViewedFiles;
 
@@ -32,7 +31,6 @@ pub(crate) struct State {
     pub(crate) panels: PanelState,
     pub(crate) unrevoked: BTreeMap<String, String>,
     pub(crate) icons: IconCache,
-    pub(crate) settings: SettingsSlot,
     pub(crate) viewed: ViewedFiles,
     pub(crate) watched_chats: BTreeSet<String>,
     pub(crate) marking: BTreeSet<sidebar::IconTarget>,
@@ -51,7 +49,6 @@ impl State {
             panels: PanelState::default(),
             unrevoked: BTreeMap::new(),
             icons: IconCache::default(),
-            settings: SettingsSlot::default(),
             viewed: ViewedFiles::default(),
             watched_chats: BTreeSet::new(),
             marking: BTreeSet::new(),

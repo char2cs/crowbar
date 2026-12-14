@@ -6,6 +6,7 @@ use super::{FakeDaemon, FakeFiles, state};
 use crate::live::Fleet;
 use crate::live::Hub;
 use crate::live::OutcomeSink;
+use crate::live::SettingsSlot;
 use crate::sidebar_commands::SidebarCommands;
 
 pub(crate) fn followed_commands(
@@ -22,6 +23,7 @@ pub(crate) fn followed_commands(
         handle: Handle::current(),
         outcome,
         files: Arc::<FakeFiles>::clone(files),
+        settings: SettingsSlot::default(),
     };
     (commands, daemon)
 }
