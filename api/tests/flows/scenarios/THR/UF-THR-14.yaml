@@ -20,6 +20,7 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-a00000000014
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000014, /data/working: false, /data/title: hello}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000014, /data/state: ready, /data/title: hello}}}}
   - id: switch
     post:
       action: home.thread.switch

@@ -45,7 +45,7 @@ func New(
 	records.Subscribe(stage.snapshot.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)
-	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage).Changed)
+	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)
 	threads := newThreads(ports, stage)
 	runs := newRuns(stage)
 	return &Agent{
