@@ -19,8 +19,8 @@ impl FilesSource for SidebarView {
 
 impl FileTreeViewSource for SidebarView {
     fn file_tree_view(&self) -> sidebar::FileTreeView {
-        let engine = self.hub.read(State::engine_id);
-        crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key, &engine))
+        let scope = self.hub.read(State::setting_scope);
+        crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key, &scope))
     }
 }
 

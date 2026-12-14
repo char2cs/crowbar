@@ -9,6 +9,7 @@ use self::spec::spec_of;
 use self::values::{held_value, json_value};
 use crate::extensions::settings_lists;
 use crate::extensions::{Command, HostExtensions};
+use crate::live::SettingScope;
 use crate::live::{Outcome, State};
 use crate::reads::active_project;
 use crate::store::settings_core::SettingsCore;
@@ -50,24 +51,23 @@ impl SettingsCore {
     }
 
     pub(crate) fn extension_values(&self) -> Vec<(String, settings::Value)> {
-        let engine = self.hub.read(State::engine_id);
-        self.extension_values_on(&engine)
+        let scope = self.hub.read(State::setting_scope);
+        self.extension_values_on(&scope)
     }
 
     pub(crate) fn extension_values_on(
         &self,
-        engine: &str,
+        scope: &SettingScope,
     ) -> Vec<(String, settings::Value)> {
-        let Some(extensions) = self.host_extensions_on(engine) else {
+        let Some(extensions) = self.host_extensions_on(&scope.engine) else {
             return Vec::new();
         };
-        let active = self.active_space();
         extensions
             .entries()
             .iter()
             .flat_map(|entry| entry.settings.iter())
             .filter_map(|decl| {
-                let space = decl.space_of(active.as_deref());
+                let space = decl.space_of(scope.space.as_deref());
                 let held = extensions.setting(&decl.key, space.as_deref())?;
                 Some((decl.key.clone(), held_value(&held)?))
             })

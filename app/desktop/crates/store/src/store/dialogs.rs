@@ -53,7 +53,7 @@ impl Store {
         })?;
         let reading = Arc::clone(&core);
         self.settings
-            .install(move |key, engine| reading.get_on(key, engine));
+            .install(move |key, scope| reading.get_on(key, scope));
         Ok(SettingsAdapter::new(core))
     }
 
