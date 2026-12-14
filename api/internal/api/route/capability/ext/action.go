@@ -37,7 +37,7 @@ func action(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, actionView{Value: result.Value})
+		response.WriteQueryOK(c, body.view(result))
 	}
 }
 
