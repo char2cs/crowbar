@@ -11,11 +11,13 @@ import (
 )
 
 const (
-	psColumns   = "pid=,pgid=,command="
-	psMinFields = 3
+	psColumns   = "pid=,pgid=,stat=,command="
+	psMinFields = 4
 	psPIDField  = 0
 	psPGIDField = 1
-	psCmdField  = 2
+	psStatField = 2
+	psCmdField  = 3
+	zombieState = 'Z'
 )
 
 func GroupMembers(
@@ -61,7 +63,8 @@ func parseMember(
 	linePGID, pgidErr := strconv.Atoi(fields[psPGIDField])
 	pid, pidErr := strconv.Atoi(fields[psPIDField])
 	malformed := pgidErr != nil || pidErr != nil
-	if malformed || linePGID != pgid {
+	zombie := fields[psStatField][0] == zombieState
+	if malformed || zombie || linePGID != pgid {
 		return Member{}, false
 	}
 	return Member{PID: pid, Command: strings.Join(fields[psCmdField:], " ")}, true

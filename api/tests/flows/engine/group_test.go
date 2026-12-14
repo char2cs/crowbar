@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -35,4 +36,24 @@ func TestGroupMembersAndKill(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, members)
 	require.NoError(t, engine.KillGroup(pgid))
+}
+
+func TestGroupMembersSkipsUnreapedZombies(t *testing.T) {
+	cmd := exec.CommandContext(context.Background(), "sleep", "600")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	require.NoError(t, cmd.Start())
+	pgid := cmd.Process.Pid
+	t.Cleanup(func() {
+		_ = engine.KillGroup(pgid)
+		_ = cmd.Wait()
+	})
+	members, err := engine.GroupMembers(context.Background(), pgid)
+	require.NoError(t, err)
+	require.NoError(t, engine.KillGroup(pgid))
+
+	require.NoError(t, engine.AwaitExit(time.Minute, members))
+
+	members, err = engine.GroupMembers(context.Background(), pgid)
+	require.NoError(t, err)
+	require.Empty(t, members)
 }

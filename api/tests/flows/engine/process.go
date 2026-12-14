@@ -117,7 +117,9 @@ func (p *Process) Stop(
 	if err != nil || len(members) == 0 {
 		return errors.Join(stopErr, err, reapErr)
 	}
-	return errors.Join(stopErr, &LeftoverError{Members: members}, KillGroup(p.PID()), reapErr)
+	killErr := KillGroup(p.PID())
+	awaitErr := AwaitExit(p.spec.Timeouts.Stop, members)
+	return errors.Join(stopErr, &LeftoverError{Members: members}, killErr, awaitErr, reapErr)
 }
 
 func (p *Process) Preserve(
