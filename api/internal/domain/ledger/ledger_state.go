@@ -271,6 +271,14 @@ func (k *keys) openTurn(
 	return gone
 }
 
+func (k keys) ranOn(
+	turnID,
+	runnerID string,
+) bool {
+	ran := k.runnerOf(turnID)
+	return ran == "" || ran == runnerID
+}
+
 func (k keys) runnerOf(turnID string) string {
 	for _, t := range k.turns {
 		if t.id == turnID {
