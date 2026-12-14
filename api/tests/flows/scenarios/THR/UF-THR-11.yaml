@@ -19,11 +19,13 @@ when:
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000011, /data/working: false, /data/title: fill the context}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000011, /data/state: ready, /data/title: fill the context}}}}
-  - id: compact
-    post:
+  - post:
       action: home.thread.compact
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000011}
       expect: {status: 202}
+  - id: compact
+    wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000011, /data/working: false, /data/title: fill the context}}
+    versions: {v1: {wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-000000000011", deadline: 30s, match: {/row/kind: marker, /row/body/kind: compaction_started, /row/body/detail: manual}}}}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000011, /data/working: false, /data/title: fill the context}}
     versions: {v1: {wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-000000000011", deadline: 30s, match: {/row/kind: marker, /row/body/kind: compaction_ended, /row/body/detail: manual}}}}
 then:

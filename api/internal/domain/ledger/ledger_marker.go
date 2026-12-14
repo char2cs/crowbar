@@ -45,7 +45,7 @@ func (s *State) applyMarker(r Row) {
 	switch body.Kind {
 	case MarkerCompactionStarted:
 		s.keys.compaction = compaction{
-			open: true, providerTurnID: body.ProviderTurnID, turnID: r.TurnID, runnerID: s.live.RunnerID,
+			open: true, providerTurnID: body.ProviderTurnID, turnID: r.TurnID, runnerID: s.live.RunnerID, detail: body.Detail,
 		}
 	case MarkerCompactionEnded:
 		s.keys.compaction.open = false
@@ -72,7 +72,7 @@ func EndCompaction(st State) (
 	if !st.keys.compaction.open {
 		return nil, nil
 	}
-	r, err := NewRow(KindMarker, "", "", Marker{Kind: MarkerCompactionEnded})
+	r, err := NewRow(KindMarker, "", "", Marker{Kind: MarkerCompactionEnded, Detail: st.keys.compaction.detail})
 	return []Row{r}, err
 }
 
