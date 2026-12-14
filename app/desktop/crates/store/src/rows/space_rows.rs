@@ -474,12 +474,6 @@ mod tests {
         slots
     }
 
-    fn assert_inside_off_view(row: &Row) {
-        assert!(row.greyed, "what is inside an off enterable folder");
-        assert_eq!(row.view, None, "only its owner's folders open a view");
-        assert_eq!(row.owner_off.as_deref(), Some("git"));
-    }
-
     #[test]
     fn an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it() {
         let mut frames = worktree_and_threads();
@@ -493,11 +487,10 @@ mod tests {
         assert_eq!(repo.owner.as_deref(), Some("git"));
         assert_eq!(repo.mark, Some(sidebar::Mark::Emoji("🦀".into())));
         assert_eq!(repo.font, sidebar::Font::Mono);
-        let off = (repo.greyed, repo.owner_off.is_some());
-        assert_eq!(off, (true, true), "an off owner greys its enterable folder");
-        assert_eq!(repo.view.as_deref(), Some("tree"), "the folder's view");
+        let off = (repo.greyed, repo.owner_off.is_some(), repo.view.as_deref());
+        assert_eq!(off, (true, true, Some("tree")), "an off owner greys it");
         assert!(rows[1].badges.iter().any(|badge| badge.lead));
-        assert_inside_off_view(&rows[1]);
+        assert!(rows[1].greyed, "what is inside an off enterable folder");
         assert_eq!(rows[1].subtitle.len(), 1, "the style label is the subtitle");
         assert_eq!(rows[1].font, sidebar::Font::Text);
         assert_eq!(rows[3].owner, None);

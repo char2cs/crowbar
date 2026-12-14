@@ -54,16 +54,31 @@ impl Tab {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::tab_fixtures::{editor, id, order, tab_with};
+    use protocol::PaneTypeId;
+
+    use crate::layout::tab::pane_instance::PaneInstance;
+    use crate::test_support::tab_fixtures::{editor, id, order, pane, tab_with};
+    use crate::tree::edge::Edge;
+    use crate::tree::placement::Placement;
+
+    fn pane_of_type(
+        name: &str,
+        type_id: &str,
+    ) -> PaneInstance {
+        PaneInstance {
+            type_id: PaneTypeId::new(type_id).unwrap(),
+            ..pane(name)
+        }
+    }
 
     #[test]
     fn only_a_chat_and_what_its_ide_holds_stand_in_a_tab() {
         let mut tab = tab_with(&["a"]);
         tab.open(editor("t1"), None).unwrap();
         assert!(tab.out_of_standing().is_empty(), "a chat and its IDE tab");
-        let beside = crate::tree::placement::Placement {
+        let beside = Placement {
             target: id("a"),
-            edge: crate::tree::edge::Edge::Right,
+            edge: Edge::Right,
         };
         tab.open(editor("t2"), Some(beside)).unwrap();
         assert_eq!(tab.out_of_standing(), [id("t2")], "alone beside it");
@@ -73,20 +88,23 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_pane_stands_top_level_with_its_own_ide_and_an_extension_view_does_not() {
-        let folder = |name: &str, type_id: &str| crate::layout::tab::pane_instance::PaneInstance {
-            type_id: protocol::PaneTypeId::new(type_id).unwrap(),
-            ..crate::test_support::tab_fixtures::pane(name)
-        };
-        let mut tab = tab_with(&["a"]);
-        tab.open(folder("f", "core.folder"), None).unwrap();
-        tab.open(editor("t1"), None).unwrap();
-        assert!(tab.out_of_standing().is_empty(), "folder with its IDE tab");
-        let beside = crate::tree::placement::Placement {
-            target: id("f"),
-            edge: crate::tree::edge::Edge::Right,
-        };
-        tab.open(folder("v", "ext.dw.board"), Some(beside)).unwrap();
-        assert_eq!(tab.out_of_standing(), [id("v")], "a view alone");
+    fn a_folder_pane_stands_with_its_own_ide_tab_and_an_extension_view_alone_does_not() {
+        let cases = [
+            ("core.folder", "f", true, Vec::new()),
+            ("ext.dw.board", "v", false, vec![id("v")]),
+        ];
+        for (type_id, name, with_ide, expected) in cases {
+            let mut tab = tab_with(&["a"]);
+            let beside = Placement {
+                target: id("a"),
+                edge: Edge::Right,
+            };
+            tab.open(pane_of_type(name, type_id), Some(beside)).unwrap();
+            if with_ide {
+                tab.open(editor("t1"), None).unwrap();
+            }
+            let left: Vec<_> = tab.out_of_standing();
+            assert_eq!(left, expected, "{type_id}");
+        }
     }
 }

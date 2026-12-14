@@ -144,9 +144,11 @@ ui::opaque_debug!(DisabledView);
 mod tests {
     use gpui::TestAppContext;
     use layout::{Command, PaneInstance, SpaceId, TabId};
+    use panehost::{ExtensionView, ViewScope};
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
+    use crate::panes::kinds::extension_view::params::{folder_view, thread_view};
 
     fn marked(extension: &str) -> Params {
         Params::default()
@@ -264,6 +266,50 @@ mod tests {
         ask_settings(&sender, "dw");
         let asked = receiver.try_recv().unwrap();
         assert_eq!(asked, ShellRequest::ExtensionSettings("dw".into()));
+    }
+
+    #[gpui::test]
+    fn the_extkit_sample_s_folder_and_thread_views_are_disabled_with_their_owner(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let sample = |id: &str, scope| ExtensionView {
+            extension: protocol::ExtensionId::new("workflow").unwrap(),
+            id: id.to_owned(),
+            entry: format!("ui/index.html#{id}"),
+            scope,
+        };
+        let board = folder_view("f1", &sample("board", ViewScope::Folder)).unwrap();
+        let task = thread_view("t1", &sample("task", ViewScope::Thread)).unwrap();
+        let mut layout = Layout::default();
+        let add = Command::AddTab {
+            id: TabId(1),
+            title: String::new(),
+            space: SpaceId::new("s"),
+        };
+        layout.apply(add).unwrap();
+        place(&mut layout, instance("board", "core.folder", board));
+        place(&mut layout, instance("task", "core.chat", task));
+        let standing = |on| Standing {
+            name: "Workflow".into(),
+            on,
+        };
+        let state = Rc::new(RefCell::new(standing(false)));
+        let held = Rc::clone(&state);
+        let standings: Standings = Rc::new(move |space, extension| {
+            (space == "s" && extension == "workflow").then(|| held.borrow().clone())
+        });
+        let views = DisabledView::new(standings, async_channel::unbounded().0);
+        views.follow(&layout);
+        let ids = ["board", "task"].map(|id| PaneId::new(id).unwrap());
+        let drawn = |views: &DisabledView, cx: &mut TestAppContext| {
+            ids.iter()
+                .map(|pane| cx.update(|cx| views.view(pane, cx).is_some()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(drawn(&views, cx), [true, true], "owner off");
+        *state.borrow_mut() = standing(true);
+        assert_eq!(drawn(&views, cx), [false, false], "owner on again");
     }
 
     #[test]
