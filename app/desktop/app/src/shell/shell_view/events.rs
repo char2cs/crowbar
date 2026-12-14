@@ -4,6 +4,7 @@ mod data_events;
 mod evictions;
 pub(crate) mod first_run;
 mod gate;
+mod new_thread_footer;
 mod notices;
 mod outcomes;
 mod pane_toasts;

@@ -98,16 +98,17 @@ impl ShellView {
             documents,
             heights,
             dropped,
+            footer_retries,
             ..
         } = outcome;
+        self.serve_footer(&mounted, &footer_retries);
         self.serve_mounted(&mounted, (documents, viewed), cx);
         self.store_pane_settings(settings);
         self.finish_picks(picks, cx);
         self.show_addresses(pages, cx);
         self.report_hover(hover, cx);
         self.follow_pages((focused, opens), cx);
-        self.fit_new_thread(&heights, cx);
-        self.fit_pane_modal(&heights, cx);
+        self.fit_modals(&heights, cx);
         self.serve_page_commands(commands, cx);
         self.open_dropped(dropped, cx);
         if dirty_changed {

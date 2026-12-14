@@ -97,6 +97,10 @@ mod tests {
             dial,
             client,
             outcome: Arc::new(|_| {}),
+            footers: Arc::new(crate::footer::Footers::new(
+                &tokio::runtime::Handle::current(),
+                Arc::new(|_| {}),
+            )),
             redial: Arc::new(Notify::new()),
         }
     }

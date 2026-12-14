@@ -23,6 +23,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.drop_stale_new_thread(cx);
+        self.follow_footer(cx);
         self.follow_pane_modal_title(cx);
         self.pane_area.composer = self.seat_composer();
         self.follow_focused_space(cx);

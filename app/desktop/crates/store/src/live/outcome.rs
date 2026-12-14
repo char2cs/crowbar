@@ -45,6 +45,11 @@ pub enum Outcome {
         reason: String,
     },
     Added(String),
+    Footer {
+        pane: String,
+        space: String,
+        contributors: Vec<crate::footer::Contributor>,
+    },
     AlsoRemoved {
         titles: Vec<String>,
     },

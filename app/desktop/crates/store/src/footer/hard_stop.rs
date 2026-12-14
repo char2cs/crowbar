@@ -1,9 +1,9 @@
 use std::time::Duration;
 
-pub const HARD_STOP: Duration = Duration::from_secs(2);
+pub(crate) const HARD_STOP: Duration = Duration::from_secs(2);
 
-pub async fn hard_stop() {
-    tokio::time::sleep(HARD_STOP).await;
+pub(crate) fn hard_stop() -> tokio::time::Sleep {
+    tokio::time::sleep(HARD_STOP)
 }
 
 #[cfg(test)]

@@ -191,6 +191,10 @@ fn note_report(
         outcome.mounted.push(pane);
         return;
     }
+    if let HostEvent::NewThreadFooterRetried { pane } = event {
+        outcome.footer_retries.push(pane);
+        return;
+    }
     if let Some(request) = page_document(&event) {
         outcome.documents.push(request);
         return;

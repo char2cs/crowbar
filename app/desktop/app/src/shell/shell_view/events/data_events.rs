@@ -118,6 +118,11 @@ impl ShellView {
                 .sidebar
                 .update(cx, |sidebar, cx| sidebar.also_removed(&titles, cx)),
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
+            DataOutcome::Footer {
+                pane,
+                space,
+                contributors,
+            } => self.relay_footer((&pane, &space), &contributors),
         }
     }
 
