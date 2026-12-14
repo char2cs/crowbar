@@ -3,6 +3,7 @@ package extkit_test
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"net"
 	"net/http"
@@ -43,6 +44,7 @@ func TestMain(m *testing.M) {
 func runWithCasesScript(
 	m *testing.M,
 ) int {
+	flag.Parse()
 	dir, err := os.MkdirTemp("", "ek")
 	if err != nil {
 		return 1
@@ -53,7 +55,7 @@ func runWithCasesScript(
 		return 1
 	}
 	script := filepath.Join(dir, "crowbar")
-	body := fmt.Sprintf("#!/bin/sh\n%s=1 %s=\"$(cat \"$CROWBAR_HOME/%s\")\" exec %q -test.run='^TestFakeCases$' \"$@\"\n", casesEnv, casesModeEnv, casesModeFile, self)
+	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q %s=1 %s=\"$(cat \"$CROWBAR_HOME/%s\")\" exec %q -test.run='^TestFakeCases$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), casesEnv, casesModeEnv, casesModeFile, self)
 	if os.WriteFile(script, []byte(body), 0o700) != nil || os.Setenv(casesScriptEnv, script) != nil {
 		return 1
 	}
@@ -207,8 +209,11 @@ func fakeConfig(
 	t *testing.T,
 ) extkit.HarnessConfig {
 	t.Helper()
-	binary, err := os.Executable()
+	self, err := os.Executable()
 	require.NoError(t, err)
+	binary := filepath.Join(shortDir(t), "crowbar")
+	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q exec %q \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), self)
+	require.NoError(t, os.WriteFile(binary, []byte(body), 0o700))
 	return extkit.HarnessConfig{Binary: binary, Package: "sample-1.0.0.crowbar-ext"}
 }
 
