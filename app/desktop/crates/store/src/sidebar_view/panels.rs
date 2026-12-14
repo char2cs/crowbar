@@ -1,7 +1,4 @@
-use sidebar::{
-    Changes, ChangesSource, FileAccess, FileRow, FileTreeViewSource, FilesSource, FolderPhase,
-    FolderSource,
-};
+use sidebar::{FileAccess, FileRow, FileTreeViewSource, FilesSource, FolderPhase, FolderSource};
 
 use crate::live::State;
 use crate::sidebar_view::SidebarView;
@@ -48,20 +45,6 @@ impl FileAccess for SidebarView {
     }
 }
 
-impl ChangesSource for SidebarView {
-    fn changes(&self) -> Changes {
-        self.hub.read(reads::changes)
-    }
-
-    fn merge_box(&self) -> Option<sidebar::MergeBox> {
-        self.hub.read(reads::merge_box)
-    }
-
-    fn changes_stamp(&self) -> Option<u64> {
-        Some(self.hub.read(files_reads::panel_stamp))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -80,31 +63,28 @@ mod tests {
         (view, hub)
     }
 
-    fn stamps(view: &SidebarView) -> (Option<u64>, Option<u64>) {
-        (view.files_stamp(), view.changes_stamp())
+    fn stamp(view: &SidebarView) -> Option<u64> {
+        view.files_stamp()
     }
 
     #[test]
-    fn the_stamps_stand_still_for_reads_and_move_for_every_panel_edit_the_hub_revision_misses() {
+    fn the_stamp_stands_still_for_reads_and_moves_for_every_panel_edit_the_hub_revision_misses() {
         let (view, hub) = followed("hc");
         let revision = hub.revision();
-        let mut before = stamps(&view);
-        assert!(before.0.is_some() && before.1.is_some());
+        let mut before = stamp(&view);
+        assert!(before.is_some());
         view.files();
-        view.changes();
-        assert_eq!(stamps(&view), before, "reading changes nothing");
-        let edits: [fn(&mut State); 3] = [
+        assert_eq!(stamp(&view), before, "reading changes nothing");
+        let edits: [fn(&mut State); 2] = [
             |state| state.panels.list("hc", "", Vec::new()),
             |state| {
                 state.panels.expansions.toggle("hw", "src");
             },
-            |state| state.panels.fail("hc", "unreadable".into()),
         ];
         for (nth, edit) in edits.iter().enumerate() {
             hub.edit_view(edit);
-            let after = stamps(&view);
-            assert_ne!(after.0, before.0, "files after edit {nth}");
-            assert_ne!(after.1, before.1, "changes after edit {nth}");
+            let after = stamp(&view);
+            assert_ne!(after, before, "files after edit {nth}");
             before = after;
         }
         assert_eq!(
@@ -113,13 +93,11 @@ mod tests {
             "edit_view never moves the revision"
         );
         hub.edit(|state| state.hosts[0].store.workspaces.remove("hw"));
-        let before = stamps(&view);
+        let before = stamp(&view);
         let workspace: WorkspaceRecord =
             serde_json::from_value(serde_json::json!({"id": "hw", "localPath": "/w"})).unwrap();
         hub.edit(|state| state.hosts[0].store.workspaces.put("hw", 99, workspace));
-        let after = stamps(&view);
-        assert_ne!(after.0, before.0, "files after the workspace arrives");
-        assert_ne!(after.1, before.1, "changes after the workspace arrives");
+        assert_ne!(stamp(&view), before, "files after the workspace arrives");
     }
 
     #[test]
@@ -130,7 +108,6 @@ mod tests {
         assert_eq!(view.files().len(), 0);
         assert_eq!(view.folder_phase(), FolderPhase::NoFolder);
         assert_eq!(view.workspace_root(), None);
-        assert_eq!(view.changes().files.len(), 0);
         hub.edit(|state| {
             state.panels.follow(Some("hc".into()));
             state.panels.ask();

@@ -3,14 +3,13 @@ use crate::live::{Outcome, OutcomeSink};
 use crate::plan::Plan;
 
 pub(super) fn holds(plan: &Plan) -> bool {
-    plan.committing || plan.marking.is_some() || plan.adding.is_some()
+    plan.marking.is_some() || plan.adding.is_some()
 }
 
 pub(super) fn hold(
     state: &mut State,
     plan: &Plan,
 ) {
-    state.panels.committing |= plan.committing;
     state.marking.extend(plan.marking.clone());
     state.adding.extend(plan.adding.clone());
 }
@@ -19,9 +18,6 @@ pub(super) fn release(
     state: &mut State,
     plan: &Plan,
 ) {
-    if plan.committing {
-        state.panels.committing = false;
-    }
     if let Some(target) = &plan.marking {
         state.marking.remove(target);
     }

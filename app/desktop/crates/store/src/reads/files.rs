@@ -38,17 +38,6 @@ pub(crate) fn followed_workspace_id(state: &State) -> &str {
     followed_workspace(state).map_or("", |workspace| workspace.id.as_str())
 }
 
-pub(crate) fn workspace_of_chat(
-    state: &State,
-    chat: &str,
-) -> Option<String> {
-    state
-        .hosts
-        .iter()
-        .find_map(|slot| slot.store.chats.get(chat))
-        .map(|record| record.workspace_id.clone())
-}
-
 pub(crate) fn focus_of(
     state: &State,
     chat: &str,

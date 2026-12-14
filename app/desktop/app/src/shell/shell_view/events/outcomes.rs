@@ -11,13 +11,11 @@ use crate::shell::shell_view::ShellView;
 type PageHover = fn(&mut LayoutView, &PaneId, &mut Context<'_, LayoutView>);
 
 const PAGE_HOVER: [PageHover; 2] = [LayoutView::page_left, LayoutView::page_entered];
-use crate::panes::content::review_panes::ViewedChanges;
 use crate::panes::editor::document_request::DocumentRequest;
 use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_state::host::outcome::Outcome;
 
-type ViewedPanes = Vec<(PaneId, ViewedChanges)>;
 type Hovers = Vec<(PaneId, bool)>;
 
 impl ShellView {
@@ -57,11 +55,10 @@ impl ShellView {
     fn serve_mounted(
         &mut self,
         mounted: &[PaneId],
-        (documents, viewed): (Vec<DocumentRequest>, ViewedPanes),
+        documents: Vec<DocumentRequest>,
         cx: &mut Context<'_, Self>,
     ) {
         self.serve_page_documents(mounted, documents, cx);
-        self.serve_review_viewed(mounted, viewed);
     }
 
     fn report_hover(
@@ -94,7 +91,6 @@ impl ShellView {
             picks,
             settings,
             mounted,
-            viewed,
             documents,
             heights,
             dropped,
@@ -102,7 +98,7 @@ impl ShellView {
             ..
         } = outcome;
         self.serve_footer(&mounted, &footer_retries);
-        self.serve_mounted(&mounted, (documents, viewed), cx);
+        self.serve_mounted(&mounted, documents, cx);
         self.store_pane_settings(settings);
         self.finish_picks(picks, cx);
         self.show_addresses(pages, cx);

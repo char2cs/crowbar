@@ -28,7 +28,7 @@ use crate::live::fleet::host_stream::terminal_offer::read_terminal_support;
 use crate::live::fleet::stream_control::StreamControl;
 use crate::live::held::LinkState;
 use crate::live::held::PROJECTS_SCOPE;
-use crate::live::panel_loader::{changes_reload, followed_ask};
+use crate::live::panel_loader::followed_ask;
 use crate::live::state::Hub;
 
 const RESYNC: &str = "resync";
@@ -176,11 +176,7 @@ impl HostStream {
         &self,
         frame: Frame,
     ) {
-        let operation = changes_reload::is_operation(&frame);
         self.hub.edit(|state| state.apply(&self.host, frame));
-        if operation {
-            changes_reload::follow(&self.hub);
-        }
         let handle = tokio::runtime::Handle::current();
         followed_ask::ask(&self.hub, (&handle, &self.outcome));
         icon_fetch::follow(&self.hub, &self.host, &self.client);

@@ -5,11 +5,8 @@ mod file_entry;
 pub(crate) use expansions::Expansions;
 pub(crate) use file_entry::FileEntry;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-use sidebar::{ChangedFile, Changes, Uncommitted};
-
-use crate::live::held::OpenThreads;
 use crate::live::held::panel_state::asking::Asking;
 
 #[derive(Debug, Clone, Default)]
@@ -18,11 +15,6 @@ pub(crate) struct PanelState {
     pub(crate) asking: Asking,
     pub(crate) listings: HashMap<String, Vec<FileEntry>>,
     pub(crate) expansions: Expansions,
-    pub(crate) uncommitted: Uncommitted,
-    pub(crate) changes: Changes,
-    pub(crate) staged: HashSet<String>,
-    pub(crate) open_threads: OpenThreads,
-    pub(crate) committing: bool,
     version: u64,
 }
 
@@ -71,51 +63,6 @@ impl PanelState {
             self.version += 1;
         }
     }
-
-    pub(crate) fn change(
-        &mut self,
-        chat: &str,
-        (working, listed): (Changes, Vec<ChangedFile>),
-    ) {
-        if self.chat.as_deref() != Some(chat) {
-            return;
-        }
-        self.uncommitted = working.files.iter().map(|file| file.path.clone()).collect();
-        self.changes = Changes {
-            files: listed,
-            ..working
-        };
-        self.version += 1;
-    }
-
-    pub(crate) fn fail(
-        &mut self,
-        chat: &str,
-        error: String,
-    ) {
-        if self.chat.as_deref() != Some(chat) {
-            return;
-        }
-        self.uncommitted = Uncommitted::default();
-        self.staged.clear();
-        self.changes = Changes {
-            error: Some(error),
-            ..Changes::default()
-        };
-        self.version += 1;
-    }
-
-    pub(crate) fn staged_and_threads(
-        &mut self,
-        chat: &str,
-        (staged, open_threads): (HashSet<String>, OpenThreads),
-    ) {
-        if self.chat.as_deref() == Some(chat) {
-            self.staged = staged;
-            self.open_threads = open_threads;
-            self.version += 1;
-        }
-    }
 }
 
 #[cfg(test)]
@@ -143,21 +90,6 @@ mod tests {
             true,
         ),
         (
-            "changes of the followed chat",
-            |panel| panel.change("a", (Changes::default(), Vec::new())),
-            true,
-        ),
-        (
-            "failing the followed chat",
-            |panel| panel.fail("a", "unreadable".into()),
-            true,
-        ),
-        (
-            "staged and threads of the followed chat",
-            |panel| panel.staged_and_threads("a", (HashSet::new(), OpenThreads::default())),
-            true,
-        ),
-        (
             "clearing an expansion",
             |panel| panel.expansions.of_mut("w").clear(),
             true,
@@ -177,21 +109,6 @@ mod tests {
         (
             "listing a chat that is not followed",
             |panel| panel.list("elsewhere", "", Vec::new()),
-            false,
-        ),
-        (
-            "changes of a chat that is not followed",
-            |panel| panel.change("elsewhere", (Changes::default(), Vec::new())),
-            false,
-        ),
-        (
-            "failing a chat that is not followed",
-            |panel| panel.fail("elsewhere", "unreadable".into()),
-            false,
-        ),
-        (
-            "staged and threads of a chat that is not followed",
-            |panel| panel.staged_and_threads("elsewhere", (HashSet::new(), OpenThreads::default())),
             false,
         ),
     ];

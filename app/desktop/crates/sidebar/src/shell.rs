@@ -1,7 +1,6 @@
 mod chats;
 mod command;
 mod daemons;
-mod git;
 mod listing;
 mod search;
 mod source;
@@ -17,10 +16,6 @@ pub use command::{
     OwnerValues, Question, RowActions, Sink, SpaceActions, Stakes,
 };
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone, ReviewWait};
-pub use git::{
-    AfterMerge, ChangedFile, ChangedRow, Changes, ChangesSource, GitStatus, MergeBox, MergeFacts,
-    MergeStrategy, MergeWork, Uncommitted,
-};
 pub use listing::{
     FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FileTreeViewSource,
     FilesSource, FolderPhase, FolderSource, IconTheme, IndentGuides, PathText,

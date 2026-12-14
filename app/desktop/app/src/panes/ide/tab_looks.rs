@@ -4,7 +4,7 @@ use ui::IconName;
 
 use crate::panes::content::settings_panes::SETTINGS;
 use crate::panes::kinds::chat_label::NEW_CHAT;
-use crate::panes::kinds::core_panes::{BROWSER, CHAT, CONSOLE, EDITOR, REVIEW, TERMINAL};
+use crate::panes::kinds::core_panes::{BROWSER, CHAT, CONSOLE, EDITOR, TERMINAL};
 
 pub(crate) const UNTITLED: &str = "Untitled";
 const THREAD_ID: &str = "threadId";
@@ -71,7 +71,6 @@ fn by_type(instance: &PaneInstance) -> (String, IconName) {
         CHAT => (NEW_CHAT.into(), IconName::ChatsCircle),
         TERMINAL => ("Terminal".into(), IconName::TerminalWindow),
         BROWSER => ("Browser".into(), IconName::Globe),
-        REVIEW => ("Branch Review".into(), IconName::GitPullRequest),
         CONSOLE => ("Console".into(), IconName::TerminalWindow),
         SETTINGS => ("Settings".into(), IconName::Gear),
         EDITOR => (file_name(instance), IconName::FileText),
@@ -132,7 +131,7 @@ mod tests {
 
     const FILE_ICON: IconName = IconName::FileText;
 
-    const CASES: [Case; 11] = [
+    const CASES: [Case; 10] = [
         Case {
             name: "an untitled chat",
             kind: CHAT,
@@ -196,14 +195,6 @@ mod tests {
             title: None,
             label: "Untitled",
             icon: FILE_ICON,
-        },
-        Case {
-            name: "the review",
-            kind: REVIEW,
-            state: "null",
-            title: None,
-            label: "Branch Review",
-            icon: IconName::GitPullRequest,
         },
         Case {
             name: "an extension tab",

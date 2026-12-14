@@ -326,8 +326,8 @@ mod tests {
         }
     }
 
-    fn review_of_a() -> sidebar::Command {
-        sidebar::Command::OpenReview { path: A.to_owned() }
+    fn open_a() -> sidebar::Command {
+        sidebar::Command::OpenFile(A.to_owned())
     }
 
     use Mode::{Chats, Files};
@@ -344,7 +344,7 @@ mod tests {
             (Step::Pick(SidebarChats), Chats),
             (Step::OpenFile(B), Files),
             (Step::Run(ShellCommand::FocusPaneLeft), Files),
-            (Step::Sidebar(review_of_a), Files),
+            (Step::Sidebar(open_a), Files),
             (Step::Press(CHAT), Chats),
             (Step::Run(ShellCommand::NewFile), Files),
             (Step::Run(ShellCommand::NewTerminal), Files),

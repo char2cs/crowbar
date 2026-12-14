@@ -77,8 +77,8 @@ impl PaneFocus for SidebarView {
 #[cfg(test)]
 mod tests {
     use sidebar::{
-        Changes, ChangesSource as _, FileTreeViewSource as _, FilesSource as _, HostId,
-        HostSpaces as _, ScopeSync, SpaceList as _,
+        FileTreeViewSource as _, FilesSource as _, HostId, HostSpaces as _, ScopeSync,
+        SpaceList as _,
     };
 
     use super::*;
@@ -92,7 +92,6 @@ mod tests {
         assert_eq!(view.projects().len(), 1);
         assert!(!view.can_start_terminal_thread());
         assert_eq!(view.files().len(), 0);
-        assert_eq!(view.changes(), Changes::default());
         assert_eq!(view.file_tree_view(), sidebar::FileTreeView::default());
     }
 

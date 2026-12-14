@@ -24,9 +24,7 @@ pub use live::{
     Note, Outcome, OutcomeSink, PairingRequest,
 };
 pub use reads::owner_of::OwnerOf;
-pub use sidebar_commands::{
-    FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome, ViewedMarks,
-};
+pub use sidebar_commands::{FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome};
 pub use sidebar_view::SidebarView;
 pub use store::{
     BrowseEntry, DeviceOffer, FolderBrowse, FolderChoice, FolderListing, Landing, LocalLink, Offer,

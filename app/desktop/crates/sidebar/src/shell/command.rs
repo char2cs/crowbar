@@ -30,8 +30,6 @@ use crate::frame::DockSide;
 use crate::shell::chats::DropMode;
 use crate::shell::chats::RowId;
 use crate::shell::daemons::HostId;
-use crate::shell::git::AfterMerge;
-use crate::shell::git::MergeStrategy;
 use crate::shell::listing::FileTreeFlag;
 use crate::shell::switcher::ProjectId;
 use crate::shell::switcher::SpaceIcon;
@@ -100,12 +98,6 @@ pub enum Command {
     },
     OpenFile(String),
     PreviewFile(String),
-    OpenReview {
-        path: String,
-    },
-    SetFilesViewed {
-        files: Vec<(String, Option<String>)>,
-    },
     RevealFile {
         path: String,
     },
@@ -171,15 +163,6 @@ pub enum Command {
     SetSpaceIcon {
         project: ProjectId,
         icon: SpaceIcon,
-    },
-    SetMergeStrategy(MergeStrategy),
-    Merge {
-        after: AfterMerge,
-    },
-    StopAndMerge,
-    CommitChanges {
-        message: String,
-        paths: Vec<String>,
     },
     KillAgent(RowId),
     SetFileTreeFlag {

@@ -16,7 +16,6 @@ pub(crate) enum SidebarAction {
     AddHost,
     OpenFile(String),
     PreviewFile(String),
-    OpenReview(String),
     OwnerDirectory(DirectoryAsk),
     ChooseSpaceFolder(String),
     Reveal(String),
@@ -39,7 +38,6 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
         sidebar::Command::AddHost => Ok(SidebarAction::AddHost),
         sidebar::Command::OpenFile(path) => Ok(SidebarAction::OpenFile(path.clone())),
         sidebar::Command::PreviewFile(path) => Ok(SidebarAction::PreviewFile(path.clone())),
-        sidebar::Command::OpenReview { path } => Ok(SidebarAction::OpenReview(path.clone())),
         owner @ sidebar::Command::OwnerAction { .. } => Ok(owner_action(owner)),
         sidebar::Command::ChooseSpaceFolder(host) => {
             Ok(SidebarAction::ChooseSpaceFolder(host.as_str().to_owned()))
@@ -83,12 +81,6 @@ mod tests {
     use sidebar::{Command, RowId};
 
     use super::*;
-
-    fn review_case() -> (Command, SidebarAction) {
-        let path = String::from("src/a.rs");
-        let action = SidebarAction::OpenReview(path.clone());
-        (Command::OpenReview { path }, action)
-    }
 
     fn thread_case() -> (Command, SidebarAction) {
         let project = || sidebar::ProjectId::from("p");
@@ -150,7 +142,6 @@ mod tests {
                 SidebarAction::Open(chat_type().unwrap(), chat_params("t1").unwrap()),
             ),
             thread_case(),
-            review_case(),
             (
                 Command::OpenHostSettings(sidebar::HostId::from("box")),
                 SidebarAction::OpenHosts,

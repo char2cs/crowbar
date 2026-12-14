@@ -3,18 +3,16 @@ use std::cell::RefCell;
 
 use crate::error::Error;
 use crate::shell::{
-    ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
-    Expansion, ExtensionPanels, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource,
-    Focus, FolderIcon, FolderIcons, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId,
-    HostKind, HostSpaces, HostState, IconSource, IconTarget, Lock, Mark, MergeBox, MoveTarget,
-    Nesting, PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, Requests,
-    ReviewWait, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceActions, SpaceList, Titling,
-    Workspace, WorkspaceStatus, Worktree,
+    ActiveSpace, Activity, AvatarTint, Command, CurrentChat, Expansion, ExtensionPanels,
+    FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcon, FolderIcons,
+    FolderPhase, FolderSource, Host, HostChoice, HostId, HostKind, HostSpaces, HostState,
+    IconSource, IconTarget, Lock, Mark, MoveTarget, Nesting, PaneFocus, PanelContext, PanelEntry,
+    Project, ProjectId, ProjectTree, Requests, ReviewWait, Row, RowActions, RowId, RowKind,
+    ScopeSync, Sink, SpaceActions, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
 };
-use crate::test_support::demo_changes;
 
-const RICH_COUNTS: (usize, usize) = (3, 2);
 const MAIN: &str = "main";
+const RICH_COUNTS: (usize, usize) = (3, 2);
 const SYNC_LOOP_ADDED: u32 = 42;
 const SYNC_LOOP_DELETED: u32 = 7;
 const SPIKE_ADDED: u32 = 3;
@@ -37,14 +35,11 @@ pub struct DemoShell {
     focus: Focus,
     refused: Vec<Command>,
     removable: Vec<String>,
-    merge: Option<MergeBox>,
-    git_error: Option<String>,
     busy_icons: Vec<IconTarget>,
     adding: Vec<String>,
     space_actions: Vec<SpaceAction>,
     folder_icon: Option<FolderIcon>,
     files: Option<Vec<FileRow>>,
-    changed: Option<Vec<ChangedFile>>,
     panels: Vec<PanelEntry>,
     panel_context: PanelContext,
     review_waits: bool,
@@ -128,14 +123,11 @@ impl DemoShell {
             focus: Focus::Repository,
             refused: Vec::new(),
             removable: Vec::new(),
-            merge: None,
-            git_error: None,
             busy_icons: Vec::new(),
             adding: Vec::new(),
             space_actions: Vec::new(),
             folder_icon: None,
             files: None,
-            changed: None,
             panels: Vec::new(),
             panel_context: PanelContext::default(),
             review_waits: false,
@@ -197,24 +189,6 @@ impl DemoShell {
     }
 
     #[must_use]
-    pub fn with_merge_box(
-        mut self,
-        merge: MergeBox,
-    ) -> Self {
-        self.merge = Some(merge);
-        self
-    }
-
-    #[must_use]
-    pub fn with_git_error(
-        mut self,
-        reason: &str,
-    ) -> Self {
-        self.git_error = Some(reason.to_owned());
-        self
-    }
-
-    #[must_use]
     pub fn with_busy_icon(
         mut self,
         target: IconTarget,
@@ -229,15 +203,6 @@ impl DemoShell {
         files: Vec<FileRow>,
     ) -> Self {
         self.files = Some(files);
-        self
-    }
-
-    #[must_use]
-    pub fn with_changed_files(
-        mut self,
-        count: usize,
-    ) -> Self {
-        self.changed = Some(demo_changes::files(count));
         self
     }
 
@@ -612,34 +577,6 @@ fn letter(
         lead: false,
         compact: false,
     }]
-}
-
-fn added_lib() -> Vec<ChangedFile> {
-    let file = ChangedFile {
-        path: "src/lib.rs".into(),
-        status: GitStatus::Added,
-        added: 1,
-        deleted: 0,
-        ..ChangedFile::default()
-    };
-    vec![file]
-}
-
-impl ChangesSource for DemoShell {
-    fn merge_box(&self) -> Option<MergeBox> {
-        self.merge.clone()
-    }
-
-    fn changes(&self) -> Changes {
-        let files = self.changed.clone().unwrap_or_else(added_lib);
-        Changes {
-            branch: "inv-rb".into(),
-            parent: Some(MAIN.into()),
-            files,
-            error: self.git_error.clone(),
-            ..Changes::default()
-        }
-    }
 }
 
 impl FileAccess for DemoShell {}

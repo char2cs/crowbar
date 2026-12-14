@@ -146,7 +146,6 @@ impl Store {
                     | Command::ChooseSpaceFolder(_)
                     | Command::OpenFile(_)
                     | Command::PreviewFile(_)
-                    | Command::OpenReview { .. }
                     | Command::RevealFile { .. }
                     | Command::OpenAllFiles { .. }
                     | Command::OpenTerminalAt { .. }
@@ -465,8 +464,8 @@ mod tests {
 
     const STUCK: std::time::Duration = std::time::Duration::from_secs(5);
 
-    fn b_listed_on_feature(state: &State) -> bool {
-        root_names(state) == ["a.txt", "b.txt"] && state.panels.changes.branch == "feature"
+    fn b_listed(state: &State) -> bool {
+        root_names(state) == ["a.txt", "b.txt"]
     }
 
     #[tokio::test(start_paused = true)]
@@ -482,12 +481,10 @@ mod tests {
         assert_eq!(rig.next_request().await, held);
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
         rig.daemon.ok("GET", ROOT, TWO_FILES);
-        let status = r#"{"branch":"feature","files":[]}"#;
-        rig.daemon.ok("GET", "/v0/chats/t/git/status", status);
         rig.send(B_CREATED).await;
         assert!(
-            rig.until(b_listed_on_feature).await,
-            "a created file re-lists its folder and git"
+            rig.until(b_listed).await,
+            "a created file re-lists its folder"
         );
         rig.daemon.ok("GET", ROOT, ONE_FILE);
         rig.send(FILES_SYNCED).await;
