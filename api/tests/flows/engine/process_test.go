@@ -139,7 +139,9 @@ func startFake(
 func quick() (
 	timeouts engine.Timeouts,
 ) {
-	return engine.Timeouts{Ready: time.Second, Health: time.Second, Stop: time.Second, Poll: time.Millisecond}
+	timeouts = engine.DefaultTimeouts()
+	timeouts.Poll = time.Millisecond
+	return timeouts
 }
 
 func TestProcessLifecycle(t *testing.T) {
