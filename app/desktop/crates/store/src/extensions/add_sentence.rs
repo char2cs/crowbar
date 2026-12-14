@@ -25,6 +25,16 @@ pub(crate) fn add_sentence(add: &AddView) -> String {
 mod tests {
     use super::*;
 
+    fn add(
+        kind: &str,
+        title: &str,
+    ) -> AddView {
+        AddView {
+            kind: kind.to_owned(),
+            title: title.to_owned(),
+        }
+    }
+
     #[test]
     fn each_kind_the_engine_emits_reads_as_one_line() {
         let cases = [
@@ -43,11 +53,7 @@ mod tests {
             ("later", "Thing", "Thing"),
         ];
         for (kind, title, expected) in cases {
-            let add = AddView {
-                kind: kind.to_owned(),
-                title: title.to_owned(),
-            };
-            assert_eq!(add_sentence(&add), expected, "{kind}");
+            assert_eq!(add_sentence(&add(kind, title)), expected, "{kind}");
         }
     }
 }
