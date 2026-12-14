@@ -8,7 +8,6 @@ use layout::{Axis, DragSubject, Sash as ModelSash};
 use protocol::PaneId;
 use ui::{Button, ClickTarget as _, DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
 
-use crate::empty_stage::EmptyStage;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
@@ -65,15 +64,6 @@ impl Render for LayoutView {
 }
 
 impl LayoutView {
-    pub fn set_empty_stage(
-        &mut self,
-        empty: EmptyStage,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.empty = empty;
-        cx.notify();
-    }
-
     fn announce_hole(
         &mut self,
         window: &mut Window,
@@ -112,14 +102,12 @@ impl LayoutView {
         }
         let local = self.local();
         let frame = PaneFrame::new(local, local, self.chrome);
-        let offered = self.empty == EmptyStage::NewThread;
-        let button = offered.then(|| new_thread_button(cx));
         let palette = &Theme::of(cx).palette(Surface::Window);
         let stage = pane_box(&frame, local, palette)
             .flex()
             .items_center()
             .justify_center()
-            .children(button)
+            .child(new_thread_button(cx))
             .debug_selector(|| "empty-stage".into());
         Some(stage.into_any_element())
     }
@@ -229,20 +217,15 @@ mod tests {
     use crate::test_support::{layout_of, open};
 
     #[gpui::test]
-    fn an_empty_stage_draws_a_pane_and_a_button_only_when_offered(cx: &mut TestAppContext) {
+    fn an_empty_stage_draws_a_pane_with_a_new_thread_button(cx: &mut TestAppContext) {
         let empty = open(cx, &layout::Layout::default());
         let (view, opened, cx) = (empty.view, empty.opened, empty.cx);
         cx.run_until_parked();
         let pane = cx
             .debug_bounds("empty-stage")
-            .expect("a pane to compose in");
+            .expect("a pane to start a thread from");
         let bounds = view.read_with(cx, |view, _| view.bounds);
         assert!(pane.size.width > bounds.size.width / 2.0, "{pane:?}");
-        assert_eq!(cx.debug_bounds("empty-new-thread"), None, "bare");
-        view.update(cx, |view, cx| {
-            view.set_empty_stage(EmptyStage::NewThread, cx);
-        });
-        cx.run_until_parked();
         let button = cx.debug_bounds("empty-new-thread").expect("a button");
         cx.simulate_click(button.center(), Modifiers::none());
         assert_eq!(*opened.borrow(), [LayoutEvent::NewThread]);

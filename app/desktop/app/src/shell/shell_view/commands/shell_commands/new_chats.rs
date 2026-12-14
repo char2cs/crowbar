@@ -1,22 +1,26 @@
 use gpui::{Context, Window};
 use sidebar::{ActiveSpace as _, PaneFocus as _, Sink as _};
 
+use store::DraftThread;
+
 use super::ShellView;
 use crate::shell::inbox::logged::emit;
 
 mod new_chat_event;
+use crate::panes::tracking::focused_chat::focused_chat;
 use crate::panes::tracking::group_focus;
 use new_chat_event::NewChatEvent;
 
 impl ShellView {
     pub(super) fn new_chat(
         &mut self,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if group_focus::ide_focused(self.state.layout(), &self.state.space()) {
             return self.show_ide_menu(cx);
         }
-        self.start_chat(sidebar::Command::NewChat);
+        self.new_chat_at_focus(window, cx);
     }
 
     pub(super) fn new_tab(
@@ -27,18 +31,43 @@ impl ShellView {
         let Some(project) = self.data.view().active_project() else {
             return emit(&NewChatEvent::NeedsProject);
         };
-        if self.data.drafts_new_threads() {
-            return self.new_thread(&project, window, cx);
-        }
-        self.new_terminal_thread(&project, window, cx);
+        self.new_thread(&project, window, cx);
     }
 
-    pub(super) fn new_terminal_chat(&self) {
+    pub(super) fn new_terminal_chat(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         let terminal_ok = self.data.view().can_start_terminal_thread();
         if terminal_ok {
             return self.start_chat(sidebar::Command::NewTerminalThread);
         }
-        self.start_chat(sidebar::Command::NewChat);
+        self.new_chat_at_focus(window, cx);
+    }
+
+    fn new_chat_at_focus(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.data.drafts_new_threads() {
+            return self.start_chat(sidebar::Command::NewChat);
+        }
+        let Some(project) = self.data.view().active_project() else {
+            return emit(&NewChatEvent::NeedsProject);
+        };
+        let Some(home) = self.data.home_draft(&project) else {
+            return;
+        };
+        let chat = focused_chat(self.state.layout(), &self.state.space());
+        let owned = chat.and_then(|chat| self.data.chat_owned_folder(&chat));
+        let folder = owned.filter(|owned| owned.space == home.space);
+        let draft = DraftThread {
+            folder: folder.map_or_else(String::new, |owned| owned.folder),
+            ..home
+        };
+        self.open_new_thread(&draft, window, cx);
     }
 
     pub(super) fn start_chat(

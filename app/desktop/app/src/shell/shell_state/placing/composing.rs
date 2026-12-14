@@ -14,9 +14,8 @@ impl ShellState {
     pub(crate) fn compose(
         &mut self,
         draft: &DraftThread,
-        surface: Option<ComposerSurface>,
     ) -> Option<PaneId> {
-        let instance = match self.composing(draft, surface) {
+        let instance = match self.composing(draft) {
             Ok(instance) => instance,
             Err(error) => {
                 tracing::warn!(%error, "could not compose a new thread");
@@ -33,28 +32,9 @@ impl ShellState {
         self.keyboard.give_to_pane();
     }
 
-    pub(crate) fn stage_composer(&self) -> Option<&PaneInstance> {
-        if self.showing().is_some() {
-            return None;
-        }
-        let held = self.history.layout().composer(&self.space());
-        let seatable = held.filter(|held| self.space.drafts_new_threads() || !unsent_draft(held));
-        seatable.filter(|held| ComposerSurface::of(&held.params) != Some(ComposerSurface::Modal))
-    }
-
-    pub(crate) fn awaiting_composer(
-        &self,
-        home: &DraftThread,
-    ) -> Option<DraftThread> {
-        let mut held = self.composers_at(home);
-        held.find(|(composer, _)| awaits(composer))
-            .map(|(_, thread)| thread)
-    }
-
     fn composing(
         &self,
         draft: &DraftThread,
-        surface: Option<ComposerSurface>,
     ) -> Result<PaneInstance> {
         let (pane_id, thread) = match self.held_composer(draft) {
             Some(held) => held,
@@ -68,10 +48,7 @@ impl ShellState {
         if !DraftThread::is_draft(&draft.id) {
             params = awaiting_first_message(params)?;
         }
-        let params = match surface {
-            Some(surface) => surface.tagged(params)?,
-            None => params,
-        };
+        let params = ComposerSurface::Modal.tagged(params)?;
         Ok(PaneInstance {
             pane_id,
             type_id: chat_type()?,
@@ -123,11 +100,6 @@ impl ShellState {
         self.run(opening);
         any
     }
-}
-
-fn unsent_draft(composer: &PaneInstance) -> bool {
-    let thread = composer.params.get(THREAD_ID);
-    thread.is_some_and(DraftThread::is_draft)
 }
 
 fn awaits(composer: &PaneInstance) -> bool {

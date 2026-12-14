@@ -32,7 +32,6 @@ mod placing;
 mod renaming;
 pub(crate) mod reopening;
 mod separating;
-pub(crate) mod thread_style;
 
 pub(crate) struct ShellState {
     history: LayoutHistory,
@@ -168,7 +167,6 @@ impl ShellState {
         self.keyboard.keep_in_shell();
     }
 
-    // PLATFORM: linux GTK ends the process on its next request to a web view whose parent window is gone.
     pub(crate) fn close_web_views(&mut self) {
         if let Err(error) = self.host.close_web_views() {
             tracing::warn!(%error, "the web views did not close before their window");
