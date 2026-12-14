@@ -27,6 +27,7 @@ pub(crate) fn review_panes(layout: &Layout) -> Vec<(PaneId, String)> {
 #[cfg(test)]
 mod tests {
     use layout::{Command, PaneInstance, TabId};
+    use protocol::PaneTypeId;
 
     use super::*;
     use crate::panes::kinds::core_panes::{chat_params, chat_type};
@@ -56,7 +57,11 @@ mod tests {
                 space: layout::SpaceId::default(),
             })
             .unwrap();
-        let review = |chat: &str| PaneSpec::review(chat, None).unwrap();
+        let review = |chat: &str| PaneSpec {
+            type_id: PaneTypeId::new(REVIEW).unwrap(),
+            params: chat_params(chat).unwrap(),
+            state: protocol::PaneState::default(),
+        };
         let chat = PaneInstance {
             pane_id: PaneId::new("ch").unwrap(),
             type_id: chat_type().unwrap(),

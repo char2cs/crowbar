@@ -1,6 +1,7 @@
 mod browser;
 mod context;
 mod desktop;
+mod ide_tab_types;
 mod ipc;
 mod lifecycle;
 mod picture;
@@ -16,14 +17,14 @@ pub use reconcile::{
 };
 pub use sidebar_panel::SidebarPanel;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use protocol::{
-    DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, encode,
+    DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
-use crate::catalog::{Installs, PaneKind, PaneRegistry};
+use crate::catalog::{IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
@@ -39,6 +40,8 @@ pub struct PaneHost {
     pub(crate) origins: OriginTable,
     pub(crate) menus: PaneMenus,
     pub(crate) installs: Installs,
+    pub(crate) ide_tabs: IdeTabs,
+    pub(crate) ide_tab_types: BTreeSet<PaneTypeId>,
     pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
@@ -82,6 +85,7 @@ impl PaneHost {
             origins,
             menus,
             installs,
+            ide_tabs,
             dropped,
         } = tables;
         let (sink, inbox) = async_channel::unbounded();
@@ -93,6 +97,8 @@ impl PaneHost {
             origins,
             menus,
             installs,
+            ide_tabs,
+            ide_tab_types: BTreeSet::new(),
             dropped,
             transport,
             panes: BTreeMap::new(),
@@ -168,6 +174,7 @@ impl PaneHost {
     ) -> SyncReport {
         let mut events = Vec::new();
         let mut failures = Failures::default();
+        failures.note(self.host_ide_tabs());
         failures.note(self.host_panels(&snapshot.visible));
         self.retire_removed(snapshot, &mut failures);
         let tracked: Vec<PaneId> = snapshot
