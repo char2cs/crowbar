@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use panehost::{Found, Installs, PaneMenus, UiDigests};
+use panehost::{Found, IdeTab, IdeTabs, Installs, Offer, PaneMenus, PaneTables, UiDigests};
 use protocol::{ExtensionId, HostId};
 use store::extensions::{EntryView, HostExtensionSet};
 use tokio::runtime::Handle;
@@ -14,11 +14,17 @@ impl ExtensionDigests {
     pub(crate) fn new(
         set: Arc<HostExtensionSet>,
         runtime: Handle,
-        (menus, installs): (PaneMenus, Installs),
+        tables: &PaneTables,
     ) -> Self {
+        let (menus, installs, ide_tabs) = (
+            tables.menus.clone(),
+            tables.installs.clone(),
+            tables.ide_tabs.clone(),
+        );
         set.on_contributions(move |host, entries| {
             declare_menus(&menus, host, entries);
             declare_installs(&installs, host, entries);
+            declare_ide_tabs(&ide_tabs, host, entries);
         });
         Self { set, runtime }
     }
@@ -62,6 +68,53 @@ fn declare_installs(
     installs.declare(host, items);
 }
 
+fn declare_ide_tabs(
+    ide_tabs: &IdeTabs,
+    host: &HostId,
+    entries: &[EntryView],
+) {
+    let tabs = entries
+        .iter()
+        .flat_map(tabs_of)
+        .filter(|tab| tab.type_id().is_ok());
+    ide_tabs.declare(host, tabs);
+}
+
+fn tabs_of(entry: &EntryView) -> Vec<IdeTab> {
+    let Ok(extension) = ExtensionId::new(&entry.id) else {
+        return Vec::new();
+    };
+    entry
+        .ide_tabs
+        .iter()
+        .map(|tab| IdeTab {
+            extension: extension.clone(),
+            id: tab.id.clone(),
+            title: tab.title.clone(),
+            entry: tab.entry.clone(),
+            offer: Offer::parse(&tab.when),
+            opened_by: opened_by(entry, &tab.id),
+        })
+        .collect()
+}
+
+fn opened_by(
+    entry: &EntryView,
+    tab: &str,
+) -> Vec<String> {
+    entry
+        .commands
+        .iter()
+        .filter(|command| {
+            command
+                .opens
+                .as_ref()
+                .is_some_and(|opens| opens.ide_tab == tab)
+        })
+        .map(|command| command.id.clone())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
@@ -77,11 +130,13 @@ mod tests {
     use super::*;
 
     type Owner = (HostId, ExtensionId);
-    type Tables = (PaneMenus, Installs);
+    type Tables = PaneTables;
 
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-9","actions":["#,
-        r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}]}]}"#,
+        r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}],"#,
+        r#""ideTabs":[{"id":"review","title":"Review","entry":"ui/index.html#review","when":"thread"}],"#,
+        r#""commands":[{"id":"git.openReview","opens":{"ideTab":"review"}},{"id":"git.other"}]}]}"#,
     );
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
 
@@ -197,8 +252,8 @@ mod tests {
     ) -> (Tables, protocol::Result<Option<String>>) {
         let transport = Arc::clone(daemon) as Arc<dyn DaemonTransport>;
         let set = HostExtensionSet::with_dials(transport, dials(streams));
-        let tables = (PaneMenus::default(), Installs::default());
-        let digests = ExtensionDigests::new(Arc::new(set), Handle::current(), tables.clone());
+        let tables = PaneTables::default();
+        let digests = ExtensionDigests::new(Arc::new(set), Handle::current(), &tables);
         let (sender, receiver) = oneshot::channel();
         digests.digest(
             owner("build-box", "git"),
@@ -218,7 +273,13 @@ mod tests {
     #[tokio::test]
     async fn a_reachable_host_declares_exactly_its_menu_items_when_its_digest_is_looked_up() {
         let streams = Streams::open_to_one_connection();
-        let ((menus, installs), digest) = looked_up(&Daemon::up(), streams).await;
+        let (tables, digest) = looked_up(&Daemon::up(), streams).await;
+        let PaneTables {
+            menus,
+            installs,
+            ide_tabs,
+            ..
+        } = tables;
         assert_eq!(digest.unwrap().as_deref(), Some("sha256:ab"));
         let cases = [
             (owner("build-box", "git"), "git.lock"),
@@ -229,16 +290,30 @@ mod tests {
         assert_eq!(declared(&menus, &cases), vec![true, false, false, false]);
         assert_eq!(installs.of(&owner("build-box", "git")), "i-9");
         assert_eq!(installs.of(&owner("local", "git")), "");
+        let host = HostId::new("build-box").unwrap();
+        let review = ide_tabs.opened_by(&host, "git.openReview").unwrap();
+        assert_eq!(review.id, "review");
+        assert_eq!(review.offer, Offer::Thread);
+        assert_eq!(review.opened_by, ["git.openReview"]);
+        assert!(ide_tabs.opened_by(&host, "git.other").is_none());
+        assert!(!ide_tabs.declared(&HostId::new("local").unwrap()));
     }
 
     #[tokio::test]
     async fn an_unreachable_host_has_no_bundle_declares_nothing_and_is_asked_only_about_itself() {
         let daemon = Daemon::down();
-        let ((menus, installs), digest) = looked_up(&daemon, Streams::closed()).await;
+        let (tables, digest) = looked_up(&daemon, Streams::closed()).await;
+        let PaneTables {
+            menus,
+            installs,
+            ide_tabs,
+            ..
+        } = tables;
         assert!(matches!(digest, Err(protocol::Error::HostUnavailable(_))));
         let cases = [(owner("build-box", "git"), "git.lock")];
         assert_eq!(declared(&menus, &cases), vec![false]);
         assert_eq!(installs.of(&owner("build-box", "git")), "");
+        assert!(!ide_tabs.declared(&HostId::new("build-box").unwrap()));
         let asked = daemon.asked.lock().unwrap();
         assert!(asked.iter().all(|asked| asked == "build-box"), "{asked:?}");
     }

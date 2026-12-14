@@ -92,11 +92,7 @@ mod tests {
             .unwrap();
         let set = HostExtensionSet::new(Arc::clone(&transport) as Arc<dyn DaemonTransport>);
         let tables = PaneTables::default();
-        let digests = ExtensionDigests::new(
-            Arc::new(set),
-            runtime.handle().clone(),
-            (tables.menus.clone(), tables.installs.clone()),
-        );
+        let digests = ExtensionDigests::new(Arc::new(set), runtime.handle().clone(), &tables);
         let inputs = HostInputs {
             transport,
             reports: silent_reports(),

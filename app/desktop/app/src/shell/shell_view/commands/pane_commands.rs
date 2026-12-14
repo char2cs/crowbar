@@ -6,6 +6,7 @@ use layout::Command;
 use crate::shell::shell_state::reopening::Reopened;
 use crate::shell::shell_view::ShellView;
 
+mod extension_tabs;
 mod files;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::{chat_of_pane, focused_chat_pane};
@@ -89,16 +90,6 @@ impl ShellView {
         let id = self.state.serials().next_pane();
         let name = self.state.free_untitled_name();
         self.open_spec(PaneSpec::untitled(&chat, (&id, &name)), cx);
-    }
-
-    pub(crate) fn open_review(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(chat) = self.chat_for("a review") else {
-            return;
-        };
-        self.open_spec(PaneSpec::review(&chat, None), cx);
     }
 
     pub(crate) fn toggle_editor(

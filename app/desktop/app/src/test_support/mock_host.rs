@@ -1,26 +1,51 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use panehost::PaneHost;
-use protocol::HostId;
+use panehost::{IdeTab, Offer, PaneHost, PaneTables};
+use protocol::{ExtensionId, HostId};
 use webview::MockPlatform;
 
 use super::NoDaemon;
-use crate::panes::kinds::core_panes::register_core_panes;
+use crate::panes::kinds::core_panes::{OPEN_REVIEW, register_core_panes};
+
+pub(crate) const GIT_REVIEW: &str = "ext.git.review";
+
+pub(crate) fn git_review() -> IdeTab {
+    IdeTab {
+        extension: ExtensionId::new("git").unwrap(),
+        id: "review".to_owned(),
+        title: "Review".to_owned(),
+        entry: "ui/index.html#review".to_owned(),
+        offer: Offer::Thread,
+        opened_by: vec![OPEN_REVIEW.to_owned()],
+    }
+}
+
+pub(crate) fn local() -> HostId {
+    HostId::new("local").unwrap()
+}
+
+pub(crate) fn git_tables() -> PaneTables {
+    let tables = PaneTables::default();
+    tables.ide_tabs.declare(&local(), [git_review()]);
+    tables
+}
 
 pub(crate) fn mock_host(mock: &Rc<MockPlatform>) -> PaneHost {
+    mock_host_over(mock, git_tables())
+}
+
+pub(crate) fn mock_host_over(
+    mock: &Rc<MockPlatform>,
+    tables: PaneTables,
+) -> PaneHost {
     let config = panehost::Config {
         scheme: "crowbar".into(),
-        host: HostId::new("local").unwrap(),
+        host: local(),
         page_handler: None,
     };
     let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(mock));
-    let mut host = PaneHost::new(
-        config,
-        webviews,
-        panehost::PaneTables::default(),
-        Arc::new(NoDaemon::timing_out()),
-    );
+    let mut host = PaneHost::new(config, webviews, tables, Arc::new(NoDaemon::timing_out()));
     register_core_panes(host.registry_mut(), "chat/index.html").unwrap();
     host
 }

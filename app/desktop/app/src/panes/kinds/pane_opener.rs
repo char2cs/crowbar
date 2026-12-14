@@ -98,6 +98,47 @@ pub(crate) fn into_chat(
     }]
 }
 
+pub(crate) fn extension_tab_commands(
+    layout: &Layout,
+    onto: &PaneId,
+    (instance, context): (PaneInstance, (&str, &str)),
+) -> Vec<Command> {
+    match held_tab(layout, &instance, context) {
+        Some(held) => reopened(layout, held, instance),
+        None => vec![Command::OpenPaneInGroup {
+            instance,
+            onto: onto.clone(),
+            index: None,
+        }],
+    }
+}
+
+fn held_tab<'a>(
+    layout: &'a Layout,
+    instance: &PaneInstance,
+    (key, value): (&str, &str),
+) -> Option<&'a PaneInstance> {
+    let panes = layout.tabs().iter().flat_map(Tab::pane_ids);
+    let mut found = panes.filter_map(|pane| layout.pane(&pane));
+    found.find(|held| held.type_id == instance.type_id && held.params.get(key) == Some(value))
+}
+
+fn reopened(
+    layout: &Layout,
+    held: &PaneInstance,
+    instance: PaneInstance,
+) -> Vec<Command> {
+    let changed = held.params != instance.params;
+    let update = changed.then(|| Command::SetPaneParams {
+        pane: held.pane_id.clone(),
+        params: instance.params,
+    });
+    update
+        .into_iter()
+        .chain(focus_commands(layout, &held.pane_id))
+        .collect()
+}
+
 fn open_in_new_tab(
     (id, space): (TabId, &str),
     instance: PaneInstance,
@@ -223,6 +264,49 @@ mod tests {
         let joined = PaneId::new("t").unwrap();
         let group = layout.tab_of(&joined).and_then(|tab| tab.group_of(&joined));
         assert_eq!(group.and_then(layout::PaneGroup::chat), Some(&host));
+    }
+
+    fn open_review(
+        layout: &mut Layout,
+        (pane, path): (&str, Option<&str>),
+    ) {
+        let host = PaneId::new("p1").unwrap();
+        let params = Params::default().with("threadId", "a").unwrap();
+        let params = match path {
+            Some(path) => params.with("path", path).unwrap(),
+            None => params,
+        };
+        let opened = PaneInstance {
+            pane_id: PaneId::new(pane).unwrap(),
+            type_id: PaneTypeId::new("ext.git.review").unwrap(),
+            params,
+            state: PaneState::default(),
+        };
+        let commands = extension_tab_commands(layout, &host, (opened, ("threadId", "a")));
+        apply(layout, commands);
+    }
+
+    #[test]
+    fn an_extension_tab_joins_its_chat_once_and_is_told_new_params_when_opened_again() {
+        let mut layout = open_all(&["a"]);
+        open_review(&mut layout, ("r1", None));
+        open_review(&mut layout, ("r2", None));
+        assert_eq!(layout.pane_count(), 2, "one review for the thread");
+        open_review(&mut layout, ("r3", Some("readme")));
+        assert_eq!(layout.pane_count(), 2, "still one");
+        let held = layout.pane(&PaneId::new("r1").unwrap()).unwrap();
+        assert_eq!(
+            held.params.get("path"),
+            Some("readme"),
+            "the path reaches it"
+        );
+        let group = layout
+            .tab_of(&held.pane_id)
+            .and_then(|tab| tab.group_of(&held.pane_id));
+        assert_eq!(
+            group.and_then(layout::PaneGroup::chat),
+            Some(&PaneId::new("p1").unwrap())
+        );
     }
 
     fn dropped(

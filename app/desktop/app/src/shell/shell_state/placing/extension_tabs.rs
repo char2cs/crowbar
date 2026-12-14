@@ -1,0 +1,178 @@
+use layout::{Command, PaneInstance};
+use panehost::{IdeTab, Offer};
+use protocol::{PaneId, PaneState, PaneTypeId, Params};
+
+use crate::error::Result;
+use crate::panes::kinds::core_panes::THREAD_ID;
+use crate::panes::kinds::pane_opener::extension_tab_commands;
+use crate::panes::tracking::tab_context::{TabContext, tab_context};
+use crate::shell::shell_state::ShellState;
+
+impl ShellState {
+    pub(crate) fn open_extension_tab(
+        &mut self,
+        from: &PaneId,
+        (tab, extra): (&IdeTab, Params),
+    ) {
+        match self.extension_tab_commands(from, (tab, extra)) {
+            Ok(commands) => self.apply(commands),
+            Err(error) => tracing::warn!(%error, "the extension tab could not be opened"),
+        }
+    }
+
+    pub(crate) fn extension_tab_commands(
+        &self,
+        from: &PaneId,
+        (tab, extra): (&IdeTab, Params),
+    ) -> Result<Vec<Command>> {
+        let Some(context) = self.offered_context(from, tab) else {
+            return Ok(Vec::new());
+        };
+        let params = extra.with(THREAD_ID, &context.chat)?;
+        let instance = PaneInstance {
+            pane_id: PaneId::new(self.serials.next_pane())?,
+            type_id: tab.type_id()?,
+            params,
+            state: PaneState::default(),
+        };
+        let held = (THREAD_ID, context.chat.as_str());
+        let layout = self.history.layout();
+        Ok(extension_tab_commands(
+            layout,
+            &context.onto,
+            (instance, held),
+        ))
+    }
+
+    fn offered_context(
+        &self,
+        from: &PaneId,
+        tab: &IdeTab,
+    ) -> Option<TabContext> {
+        let context = tab_context(self.history.layout(), &self.space(), from);
+        let offered = context.filter(|_| tab.offer.admits(Offer::Thread));
+        if offered.is_none() {
+            tracing::info!(tab = %tab.id, "the extension tab is not offered here");
+        }
+        offered
+    }
+
+    pub(crate) fn offered_tab_of(
+        &self,
+        from: &PaneId,
+        type_id: &PaneTypeId,
+    ) -> Option<IdeTab> {
+        let own = self.host.type_of(from)?.extension()?;
+        let tab = type_id.as_str().strip_prefix(&format!("ext.{own}."))?;
+        self.host.ide_tab(&own, tab)
+    }
+
+    pub(crate) fn withdrawn_extension_tabs(&self) -> Vec<Command> {
+        let layout = self.history.layout();
+        layout
+            .tabs()
+            .iter()
+            .flat_map(layout::Tab::pane_ids)
+            .filter_map(|pane| layout.pane(&pane))
+            .filter(|instance| self.host.withdrawn_ide_tab(&instance.type_id))
+            .map(|instance| Command::ClosePane {
+                pane: instance.pane_id.clone(),
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{
+        GIT_REVIEW, git_review, git_tables, local, mock_host_over, open_chat, shell_rig,
+    };
+
+    fn chat_pane(rig: &crate::test_support::ShellRig) -> PaneId {
+        rig.shell.showing().unwrap().pane_ids()[0].clone()
+    }
+
+    fn reviews(shell: &ShellState) -> Vec<PaneInstance> {
+        let layout = shell.layout();
+        let panes = layout.tabs().iter().flat_map(layout::Tab::pane_ids);
+        let found = panes.filter_map(|pane| layout.pane(&pane));
+        found
+            .filter(|instance| instance.type_id.as_str() == GIT_REVIEW)
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn a_tab_opens_beside_its_chat_and_a_second_open_updates_and_focuses_it() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        let chat = chat_pane(&rig);
+        let path = Params::default().with("path", "readme").unwrap();
+        for extra in [Params::default(), path] {
+            rig.shell.open_extension_tab(&chat, (&git_review(), extra));
+        }
+        let opened = reviews(&rig.shell);
+        assert_eq!(opened.len(), 1, "one review for the thread");
+        assert_eq!(opened[0].params.get("threadId"), Some("t1"), "the thread");
+        assert_eq!(opened[0].params.get("path"), Some("readme"), "the path");
+        let group = rig.shell.showing().unwrap().group_of(&opened[0].pane_id);
+        assert_eq!(
+            group.and_then(layout::PaneGroup::chat),
+            Some(&chat),
+            "in the chat's IDE"
+        );
+        assert_eq!(
+            rig.shell.showing().unwrap().focused(),
+            Some(&opened[0].pane_id),
+            "focused"
+        );
+    }
+
+    fn reviews_opened_for(offer: Offer) -> usize {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        let chat = chat_pane(&rig);
+        let tab = IdeTab {
+            offer,
+            ..git_review()
+        };
+        rig.shell
+            .open_extension_tab(&chat, (&tab, Params::default()));
+        reviews(&rig.shell).len()
+    }
+
+    #[test]
+    fn a_tab_is_opened_only_where_its_extension_offers_it() {
+        let cases = [
+            ("a thread tab in a thread", Offer::Thread, 1),
+            ("an any tab in a thread", Offer::Any, 1),
+            ("a folder tab in a thread", Offer::Folder, 0),
+        ];
+        for (name, offer, opened) in cases {
+            assert_eq!(reviews_opened_for(offer), opened, "{name}");
+        }
+    }
+
+    #[test]
+    fn tabs_of_an_extension_that_left_the_table_are_closed_and_others_stay() {
+        let mock = std::rc::Rc::new(webview::MockPlatform::default());
+        let tables = git_tables();
+        let files = std::sync::Arc::new(crate::test_support::MemoryFiles::default());
+        let space = std::rc::Rc::new(crate::test_support::FakeSpace::default());
+        let host = mock_host_over(&mock, tables.clone());
+        let mut shell = ShellState::new(host, files.store(), space).unwrap();
+        open_chat(&mut shell, "t1");
+        let chat = shell.showing().unwrap().pane_ids()[0].clone();
+        shell.open_extension_tab(&chat, (&git_review(), Params::default()));
+        assert!(shell.withdrawn_extension_tabs().is_empty(), "offered");
+        tables.ide_tabs.declare(&local(), []);
+        let closing = shell.withdrawn_extension_tabs();
+        let review = reviews(&shell)[0].pane_id.clone();
+        assert_eq!(
+            closing,
+            vec![Command::ClosePane { pane: review }],
+            "only the review"
+        );
+    }
+}

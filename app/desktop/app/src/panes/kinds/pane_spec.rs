@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::error::Result;
-use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, REVIEW, TERMINAL, THREAD_ID};
+use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, TERMINAL, THREAD_ID};
 use crate::panes::kinds::pane_opener::into_chat;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::opened_state;
@@ -66,15 +66,6 @@ impl PaneSpec {
             params: instance.params.clone(),
             state: instance.state.clone(),
         }
-    }
-
-    pub(crate) fn review(
-        chat: &str,
-        reveal: Option<&str>,
-    ) -> Result<Self> {
-        let params = Params::default().with(THREAD_ID, chat)?;
-        let state = reveal.map(|path| PaneState::new(json!({ "reveal": path })));
-        Self::new(REVIEW, params, state.transpose()?.unwrap_or_default())
     }
 
     pub(crate) fn console(chat: &str) -> Result<Self> {
@@ -191,13 +182,8 @@ mod tests {
         (&'static str, &'static str),
     );
 
-    const CASES: [Case; 4] = [
+    const CASES: [Case; 3] = [
         ("console", || PaneSpec::console("c1"), ("threadId", "c1")),
-        (
-            "review",
-            || PaneSpec::review("c1", None),
-            ("threadId", "c1"),
-        ),
         (
             "terminal",
             || PaneSpec::terminal("t1", "c1", None),

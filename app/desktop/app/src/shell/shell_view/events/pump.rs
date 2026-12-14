@@ -197,7 +197,7 @@ impl ShellView {
             },
             Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file(&path, cx),
             Ok(SidebarAction::PreviewFile(path)) => self.preview_workspace_file(&path, cx),
-            Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),
+            Ok(SidebarAction::OpenReview(_)) => self.open_review(cx),
             Ok(SidebarAction::OwnerDirectory(ask)) => self.show_folder_import(ask, window, cx),
             Ok(SidebarAction::ChooseSpaceFolder(host)) => self.choose_space_folder(&host, cx),
             Ok(SidebarAction::Reveal(path)) => self.reveal_workspace_path(&path),
