@@ -1,5 +1,6 @@
 use std::time::Instant;
 
+use crate::shell::Command;
 use crate::shell::ProjectId;
 use crate::shell::Row;
 use crate::shell::RowId;
@@ -23,6 +24,37 @@ impl Tree {
         if self.removals.request(row, now) && self.editing.row() == Some(&row.id) {
             self.editing = Editing::Nothing;
         }
+    }
+
+    pub fn request_removal_run(
+        &mut self,
+        row: &Row,
+        run: &Command,
+        now: Instant,
+    ) {
+        self.shape.change();
+        if self.removals.request_run(row, run, now) && self.editing.row() == Some(&row.id) {
+            self.editing = Editing::Nothing;
+        }
+    }
+
+    pub fn await_removal_modal(
+        &mut self,
+        row: &Row,
+        now: Instant,
+    ) {
+        self.shape.change();
+        if self.removals.await_modal(row, now) && self.editing.row() == Some(&row.id) {
+            self.editing = Editing::Nothing;
+        }
+    }
+
+    pub fn hide_removal(
+        &mut self,
+        row: &RowId,
+    ) {
+        self.shape.change();
+        self.removals.hide(row);
     }
 
     pub fn request_project_removal(

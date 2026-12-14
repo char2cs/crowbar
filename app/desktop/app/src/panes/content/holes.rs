@@ -20,6 +20,7 @@ pub(crate) fn visible_panes(
             opacity: hole.opacity,
             pane: hole.pane,
             panel: None,
+            modal: None,
         })
         .collect()
 }

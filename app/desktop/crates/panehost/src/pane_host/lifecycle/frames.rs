@@ -552,7 +552,7 @@ mod tests {
             (
                 "a modal close",
                 PaneFrame::ModalClose { result: None },
-                HostEvent::ModalClosed { pane },
+                HostEvent::ModalClosed { pane, result: None },
             ),
         ];
         assert_events(cases);

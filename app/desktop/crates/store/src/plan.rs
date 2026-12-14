@@ -11,7 +11,7 @@ mod owner_rename;
 pub(crate) mod planner;
 mod relocate;
 pub(crate) mod removal;
-mod row_action;
+pub(crate) mod row_action;
 pub(crate) mod runner;
 
 pub(crate) use agent::running;

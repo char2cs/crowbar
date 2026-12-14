@@ -3,6 +3,7 @@ use super::assembly::children::build_children;
 use super::assembly::shell_parts::ShellParts;
 use super::assembly::watches::Watches;
 use super::events::first_run::first_run_state::FirstRunState;
+use crate::shell::dialogs::modal_runner::ModalRunner;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
@@ -58,6 +59,7 @@ impl ShellView {
             name_prompt: None,
             new_thread: None,
             pane_modal: None,
+            modal_runner: ModalRunner::default(),
             pairing: None,
             device_offer: None,
             first_run: FirstRunState::default(),

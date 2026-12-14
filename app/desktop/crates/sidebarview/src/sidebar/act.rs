@@ -1,3 +1,4 @@
+mod held;
 mod refusal;
 
 use gpui::TaskExt as _;
@@ -212,7 +213,14 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         for row in self.tree.take_due_removals(self.clock.now()) {
-            self.send_removal((&row, Command::CommitRemoval(row.clone())), cx);
+            let run = self
+                .tree
+                .removals()
+                .tray()
+                .get(&row)
+                .and_then(|hold| hold.run.clone())
+                .unwrap_or_else(|| Command::CommitRemoval(row.clone()));
+            self.send_removal((&row, run), cx);
         }
         self.schedule_removals(cx);
         cx.notify();

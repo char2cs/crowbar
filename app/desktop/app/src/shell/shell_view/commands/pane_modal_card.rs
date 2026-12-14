@@ -7,13 +7,6 @@ use crate::shell::dialogs::pane_modal_event::PaneModalEvent;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the modal runner that opens an extension's declared modal lands next"
-        )
-    )]
     pub(crate) fn show_pane_modal(
         &mut self,
         modal: PaneModal,
@@ -81,8 +74,8 @@ impl ShellView {
         };
         let modal = modal.clone();
         match event {
-            HostEvent::ModalClosed { pane } if &pane == modal.read(cx).pane() => {
-                self.dismiss_pane_modal(window, cx);
+            HostEvent::ModalClosed { pane, result } => {
+                self.close_pane_modal((&pane, result), window, cx);
             },
             HostEvent::ModalDismissAnswered { pane, close: true }
                 if &pane == modal.read(cx).pane() =>
@@ -118,6 +111,8 @@ impl ShellView {
         let Some((modal, _)) = self.pane_modal.take() else {
             return;
         };
+        let cancelled = modal.update(cx, |modal, _| modal.take_run());
+        self.cancel_modal_run(cancelled, cx);
         let back = modal.read(cx).back().unwrap_or_else(|| self.focus.clone());
         window.focus(&back, cx);
         self.state.give_keyboard_to_pane();
