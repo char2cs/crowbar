@@ -83,6 +83,9 @@ fn plan_of(
         values: None,
         origin: ActionOrigin::User,
         target: target_of(state, &decl.when)?,
+        operation: None,
+        consent: None,
+        resume_consent: None,
     };
     let failure = format!("Failed to run {command}");
     Some(Plan::of(&slot.spec.id, vec![call.call()]).failing_as(Some(failure)))
