@@ -392,10 +392,10 @@ mod tests {
         assert_eq!(sent, ["terminal", "", ""]);
         let created = DraftThread {
             id: body["id"].as_str().unwrap().to_owned(),
-            project: "p".into(),
-            repo: String::new(),
-            workspace: "hw".into(),
+            space: "p".into(),
+            folder: String::new(),
             parent: String::new(),
+            mode: crate::footer::Mode::New,
         };
         assert_eq!(*seen.lock().unwrap(), [Outcome::ComposeChat(created)]);
     }

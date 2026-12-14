@@ -14,7 +14,6 @@ use crate::live::Surface;
 use crate::plan::Plan;
 use crate::plan::after::After;
 use crate::reads::host_of;
-use crate::rows::default_workspace;
 use crate::rows::target::Kind;
 use crate::rows::target::{Target, resolve};
 
@@ -63,14 +62,14 @@ pub(crate) fn folder_of(target: &Target) -> String {
     }
 }
 
-fn parent_thread(target: &Target) -> Result<String, PlanError> {
+pub(crate) fn parent_thread(target: &Target) -> Result<String, PlanError> {
     if target.kind == Kind::Folder {
         return Ok(String::new());
     }
     parent_chat(target)
 }
 
-pub(crate) fn parent_chat(target: &Target) -> Result<String, PlanError> {
+fn parent_chat(target: &Target) -> Result<String, PlanError> {
     if matches!(target.kind, Kind::Branch { .. }) {
         return target.chat().map(str::to_owned);
     }
@@ -88,19 +87,6 @@ pub(crate) fn space(
     Plan::of(host.as_str(), vec![call])
         .then(After::SelectProject(id.to_owned()))
         .adding(folder)
-}
-
-pub(crate) fn workspace_for(
-    state: &State,
-    target: &Target,
-) -> Result<String, PlanError> {
-    if let Some(workspace) = target.workspace().filter(|workspace| !workspace.is_empty()) {
-        return Ok(workspace.to_owned());
-    }
-    let slot = host_of(state, &target.project).ok_or(PlanError::SpaceNotLoaded)?;
-    default_workspace(&slot.store, (&target.project, &target.repo))
-        .map(|ws| ws.id.clone())
-        .ok_or(PlanError::NoWorkspaceToRunIn)
 }
 
 pub(crate) fn host_id(

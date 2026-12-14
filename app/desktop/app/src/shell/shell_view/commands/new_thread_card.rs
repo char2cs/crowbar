@@ -415,10 +415,10 @@ mod tests {
         let mut opened = listed(cx);
         let draft = DraftThread {
             id: "draft-b".into(),
-            project: SPACE.into(),
-            repo: "r".into(),
-            workspace: "w-branch".into(),
+            space: SPACE.into(),
+            folder: "r".into(),
             parent: "c-parent".into(),
+            mode: store::footer::Mode::New,
         };
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
@@ -426,7 +426,7 @@ mod tests {
         });
         opened.window.run_until_parked();
         let (pane, params) = composer(&opened, SPACE).unwrap();
-        assert_eq!(params.get("workspaceId"), Some("w-branch"));
+        assert_eq!(params.get("folderId"), Some("r"));
         assert_eq!(in_modal(&opened), Some(pane));
         assert_eq!(tabs_of(&opened, SPACE), 1, "no draft tab");
         switch_to(&mut opened, OTHER);

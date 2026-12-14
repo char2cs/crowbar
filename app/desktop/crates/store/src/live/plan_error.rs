@@ -6,8 +6,6 @@ use crate::error::Error;
 pub(crate) enum PlanError {
     #[error("this space is not loaded yet")]
     SpaceNotLoaded,
-    #[error("this space has no home to run a thread in yet")]
-    NoHome,
     #[error("this row is not loaded any more")]
     RowNotLoaded,
     #[error("this chat is not loaded any more")]
@@ -24,8 +22,6 @@ pub(crate) enum PlanError {
     CannotGoThere,
     #[error("there is nothing to dismiss")]
     NothingToDismiss,
-    #[error("start a thread from a workspace row, a folder has none to run it in")]
-    NoWorkspaceToRunIn,
     #[error("its chat is still loading — try again in a moment")]
     ChatLoading,
     #[error("a folder has no chat")]

@@ -1,5 +1,6 @@
 use panehost::{Multiplicity, PaneKind, PaneLifecycle, PaneRegistry, PaneType};
 use protocol::{PaneTypeId, Params};
+use store::footer::Mode;
 
 use crate::error::Result;
 use crate::panes::content::settings_panes::SETTINGS;
@@ -12,6 +13,10 @@ pub(crate) const CONSOLE: &str = "core.console";
 pub(crate) const TERMINAL: &str = "core.terminal";
 pub(crate) const THREAD_ID: &str = "threadId";
 pub(crate) const AWAITING: &str = "awaiting";
+const FOLDER_ID: &str = "folderId";
+const PARENT_THREAD_ID: &str = "parentThreadId";
+const MODE: &str = "mode";
+const IMPORT: &str = "import";
 pub(crate) const BROWSER: &str = browser::BROWSER_PANE_TYPE;
 
 pub(crate) fn chat_type() -> Result<PaneTypeId> {
@@ -23,25 +28,30 @@ pub(crate) fn chat_params(thread: &str) -> Result<Params> {
 }
 
 pub(crate) fn draft_params(draft: &store::DraftThread) -> Result<Params> {
-    let params = chat_params(&draft.id)?
-        .with("workspaceId", &draft.workspace)?
-        .with("projectId", &draft.project)?;
-    let params = with_set(params, ("repoId", &draft.repo))?;
-    with_set(params, ("parentId", &draft.parent))
+    let params = chat_params(&draft.id)?.with(MODE, draft.mode.as_str())?;
+    let params = with_set(params, (FOLDER_ID, &draft.folder))?;
+    with_set(params, (PARENT_THREAD_ID, &draft.parent))
 }
 
 pub(crate) fn awaiting_first_message(params: Params) -> Result<Params> {
     Ok(params.with(AWAITING, "first-message")?)
 }
 
-pub(crate) fn draft_of(params: &Params) -> Option<store::DraftThread> {
+pub(crate) fn draft_of(
+    space: &str,
+    params: &Params,
+) -> Option<store::DraftThread> {
     let read = |key| params.get(key).unwrap_or_default().to_owned();
+    let mode = match params.get(MODE) {
+        Some(IMPORT) => Mode::Import,
+        _ => Mode::New,
+    };
     Some(store::DraftThread {
         id: params.get(THREAD_ID)?.to_owned(),
-        project: read("projectId"),
-        repo: read("repoId"),
-        workspace: read("workspaceId"),
-        parent: read("parentId"),
+        space: space.to_owned(),
+        folder: read(FOLDER_ID),
+        parent: read(PARENT_THREAD_ID),
+        mode,
     })
 }
 
@@ -142,27 +152,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_draft_names_its_workspace_scope_and_leaves_out_what_it_has_not() {
+    fn a_draft_names_its_folder_parent_thread_and_mode_and_leaves_out_what_it_has_not() {
         let draft = store::DraftThread {
             id: "draft-u1".into(),
-            project: "p".into(),
-            repo: "r".into(),
-            workspace: "w".into(),
+            space: "p".into(),
+            folder: "f".into(),
             parent: String::new(),
+            mode: Mode::Import,
         };
         let params = draft_params(&draft).unwrap();
         let read = |key| params.get(key);
         assert_eq!(
-            [
-                read("threadId"),
-                read("projectId"),
-                read("repoId"),
-                read("workspaceId")
-            ],
-            [Some("draft-u1"), Some("p"), Some("r"), Some("w")]
+            [read("threadId"), read("folderId"), read("mode")],
+            [Some("draft-u1"), Some("f"), Some("import")]
         );
-        assert_eq!(read("parentId"), None, "the home has no parent row");
-        assert_eq!(draft_of(&params), Some(draft), "read back whole");
+        assert_eq!(read("parentThreadId"), None, "the home has no parent row");
+        assert_eq!(read("workspaceId"), None, "no workspace is named");
+        assert_eq!(draft_of("p", &params), Some(draft), "read back whole");
     }
 
     fn registered() -> PaneRegistry {
