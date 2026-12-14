@@ -6,28 +6,6 @@ import (
 	"fmt"
 )
 
-func sameShape(
-	before rerunTree,
-	after rerunTree,
-) error {
-	return after.sameShape(before.shape())
-}
-
-func reclaimed(
-	before rerunTree,
-	after rerunTree,
-) error {
-	return before.reclaimed(after)
-}
-
-func restarted(
-	ctx context.Context,
-	s *HarnessSession,
-	subject RerunSubject,
-) error {
-	return s.RestartExtension(ctx, subject.ID)
-}
-
 func (s *HarnessSession) OffOn(
 	ctx context.Context,
 	subject RerunSubject,
@@ -67,9 +45,10 @@ func (s *HarnessSession) offonStep(
 	if err != nil {
 		return err
 	}
-	faults := errors.Join(before.lost(after), after.faults(), s.threadsOpen(ctx, space, after))
-	if step.check != nil {
-		faults = errors.Join(faults, step.check(before, after))
-	}
-	return faults
+	return errors.Join(
+		before.lost(after),
+		after.faults(),
+		s.threadsOpen(ctx, space, after),
+		step.check(before, after),
+	)
 }

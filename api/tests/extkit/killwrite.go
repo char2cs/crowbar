@@ -19,6 +19,8 @@ const (
 	factOperation        = "operation.changed"
 )
 
+var ErrNoUpdate = errors.New("extkit: subject names no update package to kill during")
+
 var ErrNoWrite = errors.New("extkit: the engine was never killed at a durable write")
 
 func writeFacts() []string {
@@ -51,7 +53,11 @@ func (s *HarnessSession) KillWrite(
 	if err != nil {
 		return fmt.Errorf("kill write: %w", err)
 	}
-	for _, step := range transitions(subject) {
+	steps, err := transitions(subject)
+	if err != nil {
+		return fmt.Errorf("kill write: %w", err)
+	}
+	for _, step := range steps {
 		err = errors.Join(err, s.killTransition(ctx, subject, space, before, step))
 	}
 	return err

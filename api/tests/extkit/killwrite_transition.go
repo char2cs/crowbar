@@ -13,8 +13,12 @@ func transitions(
 	subject RerunSubject,
 ) (
 	steps []killwriteTransition,
+	err error,
 ) {
-	steps = []killwriteTransition{
+	if subject.Update == "" {
+		return nil, ErrNoUpdate
+	}
+	return []killwriteTransition{
 		{name: "install", facts: []string{factExtensionChanged}, ready: removed, fire: installed},
 		{name: "disable", facts: []string{factExtensionChanged, factDecorations}, ready: ensured, fire: disabled},
 		{
@@ -23,16 +27,8 @@ func transitions(
 			ready: ensured,
 			fire:  uninstalled,
 		},
-	}
-	if subject.Update != "" {
-		steps = append(steps, killwriteTransition{
-			name:  "update",
-			facts: []string{factExtensionChanged},
-			ready: ensured,
-			fire:  updated,
-		})
-	}
-	return steps
+		{name: "update", facts: []string{factExtensionChanged}, ready: ensured, fire: updated},
+	}, nil
 }
 
 func ensured(
