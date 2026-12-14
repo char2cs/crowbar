@@ -1,0 +1,46 @@
+package migration_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/migration"
+)
+
+func TestOpenRealCopy_RefusesTheLiveHome(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	live := filepath.Join(userHome, ".crowbar")
+	require.NoError(t, os.MkdirAll(live, 0o700))
+	scratch := t.TempDir()
+	_, err := migration.OpenRealCopy(t.Context(), live, scratch)
+	require.ErrorIs(t, err, migration.ErrProtectedStore)
+	require.NoDirExists(t, filepath.Join(scratch, "home"))
+}
+
+func TestOpenRealCopy_CountsTheLegacyStore(t *testing.T) {
+	t.Parallel()
+	source, counts := smallCorpus(t)
+	copied, err := migration.OpenRealCopy(t.Context(), source, t.TempDir())
+	require.NoError(t, err)
+	require.Equal(t, counts.Threads+counts.Skipped, copied.Before.Threads)
+	require.Equal(t, counts.ReviewThreads, copied.Before.ReviewThreads)
+}
+
+func TestRealCopy_MaintainerStore(t *testing.T) {
+	source, provided := migration.RealCopySource()
+	if !provided {
+		t.Skipf("no real store copy: set %s to a directory copied from a Crowbar home", migration.RealCopyEnv)
+	}
+	before, err := migration.StoreChecksums(source)
+	require.NoError(t, err)
+	copied, err := migration.OpenRealCopy(t.Context(), source, t.TempDir())
+	require.NoError(t, err)
+	require.NoError(t, copied.Migrate(t.Context(), "v-realcopy"))
+	after, err := migration.StoreChecksums(source)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}
