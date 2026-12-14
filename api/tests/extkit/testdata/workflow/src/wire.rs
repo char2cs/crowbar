@@ -50,3 +50,14 @@ pub fn describe(error: &Error) -> String {
 pub fn require<T>(value: Option<T>, what: &str) -> Result<T, Error> {
     value.ok_or_else(|| Error::Invalid(format!("missing {what}")))
 }
+
+pub fn report<T>(name: &str, result: Result<T, Error>) -> String {
+    match result {
+        Ok(_) => format!("{name}:ok"),
+        Err(error) => format!("{name}:{}", describe(&error)),
+    }
+}
+
+pub fn outcomes(steps: &[String]) -> String {
+    serde_json::to_string(steps).unwrap_or_default()
+}

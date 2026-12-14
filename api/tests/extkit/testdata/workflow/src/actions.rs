@@ -2,7 +2,7 @@ use crate::crowbar::extension::threads;
 use crate::crowbar::extension::types::{ActionResult, Context, Error, FollowUp, NewThreadOpen};
 use crate::keys::{MODE_TASK, PARAM_NAME, PARAM_TITLE};
 use crate::wire::{done, param, quoted, require};
-use crate::{attach, board, constrain, decorate, revision, secrets, stamp, tasks};
+use crate::{attach, board, constrain, decorate, host, revision, secrets, stamp, survey, tasks};
 
 const DEFAULT_TASK: &str = "Task";
 
@@ -22,6 +22,12 @@ pub fn run(id: &str, ctx: &Context, values: &str) -> Result<ActionResult, Error>
         "workflow.revision" => revision::current(),
         "workflow.secret" => secrets::round_trip(values),
         "workflow.stamp" => stamp::take(),
+        "workflow.survey" => survey::engine(ctx),
+        "workflow.survey-owned" => survey::owned(ctx),
+        "workflow.survey-stored" => survey::stored(),
+        "workflow.survey-files" => host::files(ctx),
+        "workflow.survey-network" => host::network(),
+        "workflow.survey-program" => host::program(ctx),
         other => Err(Error::NotFound(other.to_string())),
     }
 }

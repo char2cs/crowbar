@@ -10,15 +10,18 @@ mod board;
 mod constrain;
 mod decorate;
 mod handler;
+mod host;
 mod keys;
 mod revision;
 mod secrets;
 mod slot;
 mod stamp;
+mod survey;
 mod tasks;
 mod tools;
 mod wire;
 
+use crowbar::extension::migration;
 use crowbar::extension::types::{ActionResult, Context, Error, ToolOutcome};
 use exports::crowbar::extension::guest::{Guest, SlotItem};
 
@@ -32,7 +35,9 @@ impl Guest for Component {
     fn deactivate() {}
 
     fn migrate(_from_version: u32) -> Result<(), String> {
-        Ok(())
+        migration::handoff()
+            .map(|_| ())
+            .map_err(|error| wire::describe(&error))
     }
 
     fn on_event(_id: String, name: String, payload: String, ctx: Context) -> Result<(), Error> {
