@@ -1,6 +1,7 @@
 use gpui::{Context, Window};
 use settings::PageId;
 
+use crate::panes::content::disabled_view::settings_page;
 use crate::shell::shell_view::ShellView;
 
 const HOSTS_PAGE: &str = "hosts";
@@ -20,6 +21,16 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.show_settings_page(Some(PageId::from(HOSTS_PAGE)), window, cx);
+    }
+
+    pub(crate) fn show_extension_settings(
+        &mut self,
+        extension: &str,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let page = settings_page(extension);
+        self.show_settings_page(Some(page), window, cx);
     }
 
     pub(crate) fn show_settings_page(

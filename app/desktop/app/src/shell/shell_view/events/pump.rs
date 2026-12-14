@@ -2,7 +2,6 @@ use gpui::{Context, MouseMoveEvent, PlatformInput, Window, point, px};
 use panehost::Inbound;
 use protocol::PaneId;
 
-use crate::panes::content::disabled_view::settings_page;
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
@@ -169,16 +168,6 @@ impl ShellView {
             ShellRequest::Document(request) => self.on_document(request, window, cx),
             ShellRequest::FirstRun(event) => self.on_oobe(event, window, cx),
         }
-    }
-
-    fn show_extension_settings(
-        &mut self,
-        extension: &str,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let page = settings_page(extension);
-        self.show_settings_page(Some(page), window, cx);
     }
 
     pub(crate) fn on_sidebar_command(
