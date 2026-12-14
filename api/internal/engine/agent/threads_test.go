@@ -68,6 +68,64 @@ func TestThreadsSetSelection_StoresTheModelAndEffort(t *testing.T) {
 	require.Error(t, w.agent.Threads().SetSelection(t.Context(), "nope", "opus", "high"))
 }
 
+func (w world) afterATurn(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), id, started, ended)
+	require.NoError(t, err)
+}
+
+func (w world) markers(
+	t *testing.T,
+	id string,
+) (
+	got []ledger.Marker,
+) {
+	t.Helper()
+	rows, err := w.ledger.Read(t.Context(), id, 0, 100)
+	require.NoError(t, err)
+	for _, row := range rows {
+		if row.Kind != ledger.KindMarker {
+			continue
+		}
+		body, err := ledger.DecodeBody[ledger.Marker](row)
+		require.NoError(t, err)
+		got = append(got, body)
+	}
+	return got
+}
+
+func TestThreadsSetSelection_RecordsAMarkerForEachHalfThatChangedAfterATurn(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.afterATurn(t, "t1")
+
+	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "high"))
+	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "low"))
+	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "low"))
+
+	assert.Equal(t, []ledger.Marker{
+		{Kind: ledger.MarkerModelChanged, Detail: "opus"},
+		{Kind: ledger.MarkerEffortChanged, Detail: "high"},
+		{Kind: ledger.MarkerEffortChanged, Detail: "low"},
+	}, w.markers(t, "t1"))
+}
+
+func TestThreadsSetSelection_RecordsNoMarkerBeforeTheFirstTurn(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "high"))
+
+	assert.Empty(t, w.markers(t, "t1"))
+}
+
 func TestThreadsGet_ReturnsTheStoredThread(t *testing.T) {
 	w := newWorld(t)
 	created := w.create(t, "t1")

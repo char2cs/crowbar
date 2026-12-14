@@ -8,7 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestRunsSend_RefusesARequestIDThatIsNotAUUID(t *testing.T) {
@@ -145,4 +148,39 @@ func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
 			require.Error(t, tc.call(w.agent.Runs()))
 		})
 	}
+}
+
+func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{
+		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
+		LaunchPermissionLevel: domain.PermissionLevels()[2],
+	}))
+	w.busy(t, "t1")
+
+	requestID := uuid.NewString()
+
+	submission, err := w.agent.Runs().Send(t.Context(), "t1", "then say hi", requestID, "", nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, "r1", submission.RunnerID)
+	assert.Contains(t, w.terminal.wrote("s1"), "then say hi")
+	_, retractErr := w.agent.Runs().Retract(t.Context(), "t1", requestID)
+	var refusal *problem.Error
+	require.ErrorAs(t, retractErr, &refusal)
+	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
+}
+
+func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	requestID := uuid.NewString()
+	_, err := w.agent.Runs().Send(t.Context(), "t1", "one", requestID, "", nil)
+	require.NoError(t, err)
+
+	got, err := w.agent.Runs().Retract(t.Context(), "t1", requestID)
+
+	require.NoError(t, err)
+	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "one"}, got)
 }

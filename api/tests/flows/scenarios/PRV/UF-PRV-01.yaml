@@ -27,8 +27,27 @@ when:
       action: home.thread.selection
       args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000001, model: opus}
       expect: {status: 204}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000001
+        text: hello
+        clientRequestId: 7a120000-0000-4000-8000-a00000000001
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000001, /data/working: false, /data/title: hello}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000001, /data/state: ready, /data/title: hello}}}}
+  - post:
+      action: home.thread.selection
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000001, model: sonnet, effort: low}
+      expect: {status: 204}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000001}
-      expect: {activeProviderId: claude, model: opus}
+      expect: {activeProviderId: claude, model: sonnet, effort: low}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000001, before: 1000}
+      expect: {status: 200}
+      contains: {/rows: [{kind: marker, body: {kind: model_changed, detail: sonnet}}, {kind: marker, body: {kind: effort_changed, detail: low}}]}

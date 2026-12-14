@@ -8,12 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Threads struct {
 	thread  *thread.Thread
+	prompt  *prompt.Prompt
 	records *thread.RecordStore
 	request *lifecycle.MoveRequest
 	cancel  *lifecycle.MoveCancel
@@ -28,6 +30,7 @@ func newThreads(
 ) *Threads {
 	return &Threads{
 		thread:  stage.thread,
+		prompt:  stage.prompt.prompt,
 		records: stage.records,
 		request: stage.moves.request,
 		cancel:  stage.moves.cancel,
@@ -227,7 +230,7 @@ func (t *Threads) SetSelection(
 	model string,
 	effort string,
 ) error {
-	return t.thread.SetSelection(ctx, id, model, effort)
+	return t.prompt.SetSelection(ctx, id, model, effort)
 }
 
 func (t *Threads) IsWorking(
