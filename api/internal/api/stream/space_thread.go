@@ -7,6 +7,7 @@ import (
 
 type spaceThread struct {
 	model.TreeThreadView
+	SpaceID     string           `json:"spaceId"`
 	Title       string           `json:"title"`
 	Provider    string           `json:"provider,omitempty"`
 	State       string           `json:"state"`
@@ -23,6 +24,7 @@ func spaceThreadOf(
 ) {
 	held = spaceThread{
 		TreeThreadView: view,
+		SpaceID:        info.SpaceID,
 		Title:          info.Title,
 		Provider:       info.Provider,
 		State:          string(info.State),

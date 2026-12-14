@@ -66,3 +66,14 @@ func applySteps(
 	}
 	return nil
 }
+
+func InsertOptions(
+	argv []string,
+	options []string,
+) []string {
+	end := slices.Index(argv, optionsEnd)
+	if end < 0 {
+		return append(argv, options...)
+	}
+	return slices.Concat(argv[:end], options, argv[end:])
+}

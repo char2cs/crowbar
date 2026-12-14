@@ -57,7 +57,7 @@ func TestSourceSpace_ReadSnapshotsTheTreeWithItsCursor(t *testing.T) {
 	assert.Equal(t, stream.ReadCursor{"folder": 5, "agents": 8}, snap.Cursor)
 	assert.Equal(t, []string{"entity:f1", "entity:f2", "entity:t1"}, wantedIDs(snap.Frames))
 	assert.Equal(t, []string{"folder", "folder", "thread"}, wantedKinds(snap.Frames))
-	assert.JSONEq(t, `{"thread":"t1","folderId":"f1","order":0,"title":"","state":""}`, string(snap.Frames[2].Data))
+	assert.JSONEq(t, `{"thread":"t1","spaceId":"","folderId":"f1","order":0,"title":"","state":""}`, string(snap.Frames[2].Data))
 }
 
 func TestSourceSpace_ReadFailure(t *testing.T) {
