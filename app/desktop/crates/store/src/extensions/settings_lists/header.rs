@@ -21,9 +21,11 @@ fn with_action(
     record: Record,
     row: &Row,
 ) -> Record {
-    if row.unreviewed {
-        return record.action(RecordAction::new(REVIEW, "eye", "Review").labelled("Review"));
-    }
+    let record = if row.unreviewed {
+        record.action(RecordAction::new(REVIEW, "eye", "Review").labelled("Review"))
+    } else {
+        record
+    };
     if row.id == BUNDLED {
         return record;
     }
@@ -57,7 +59,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unreviewed_extension_offers_review_in_place_of_the_switch() {
+    fn an_unreviewed_extension_offers_review_and_uninstall_in_place_of_the_switch() {
         let mut waiting = row("dw", RunState::Off);
         waiting.unreviewed = true;
         let record = header(&waiting).remove(0);
@@ -65,6 +67,13 @@ mod tests {
             record.offered_action().map(RecordAction::id),
             Some("review")
         );
+        let offered: Vec<&str> = record
+            .offered_actions()
+            .iter()
+            .map(RecordAction::id)
+            .collect();
+        assert_eq!(offered, ["review", "uninstall"]);
+        assert!(!record.offered_actions()[1].is_disabled());
         assert_eq!(record.flags(), []);
     }
 }

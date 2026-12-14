@@ -12,6 +12,7 @@ use crate::shell::inbox::logged::logged;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
 use crate::shell::shell_view::settings::installed_fonts;
+use crate::shell::shell_view::settings::settings_webviews::SettingsWebviews;
 
 pub(crate) const NOT_OPENED: &str = "could not open settings";
 const SETTINGS_FILE: &str = "settings.json";
@@ -27,16 +28,20 @@ pub(crate) fn open_settings_backend(
     logged(parts.data.settings(file, signal, fonts), NOT_OPENED)
 }
 
-pub(crate) fn settings_builder(backend: Option<SettingsAdapter>) -> BuildSettings {
-    Rc::new(move |window, cx| build_view(backend.as_ref()?, window, cx))
+pub(crate) fn settings_builder(
+    backend: Option<SettingsAdapter>,
+    webviews: Rc<SettingsWebviews>,
+) -> BuildSettings {
+    Rc::new(move |window, cx| build_view(backend.as_ref()?, &webviews, window, cx))
 }
 
 fn build_view(
     backend: &SettingsAdapter,
+    webviews: &Rc<SettingsWebviews>,
     window: &mut Window,
     cx: &mut App,
 ) -> Option<Entity<SettingsView>> {
-    let config = logged(settings_config(backend), NOT_OPENED)?;
+    let config = logged(settings_config(backend), NOT_OPENED)?.webviews(Rc::clone(webviews) as _);
     Some(cx.new(|cx| SettingsView::new(config, window, cx)))
 }
 
@@ -61,7 +66,8 @@ mod tests {
     #[gpui::test]
     fn a_shell_without_settings_builds_no_view(cx: &mut TestAppContext) {
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
-        let build = settings_builder(None);
+        let (requests, _queue) = async_channel::unbounded();
+        let build = settings_builder(None, Rc::new(SettingsWebviews::new(requests)));
         assert!(cx.update(|window, cx| build(window, cx)).is_none());
     }
 }

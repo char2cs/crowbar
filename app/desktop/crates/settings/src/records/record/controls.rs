@@ -18,7 +18,7 @@ impl Record {
         mut self,
         action: RecordAction,
     ) -> Self {
-        self.action = Some(action);
+        self.actions.push(action);
         self
     }
 
@@ -49,7 +49,12 @@ impl Record {
 
     #[must_use]
     pub fn offered_action(&self) -> Option<&RecordAction> {
-        self.action.as_ref()
+        self.actions.first()
+    }
+
+    #[must_use]
+    pub fn offered_actions(&self) -> &[RecordAction] {
+        &self.actions
     }
 
     #[must_use]

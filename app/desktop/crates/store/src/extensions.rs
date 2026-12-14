@@ -39,6 +39,7 @@ mod run_state;
 mod safe_mode_view;
 #[cfg(test)]
 pub(crate) mod scripted_dial;
+mod setting_decl;
 mod setting_view;
 pub(crate) mod settings_lists;
 mod sidebar_decl;
@@ -72,6 +73,7 @@ pub use opens_decl::OpensDecl;
 pub use row::Row;
 pub(crate) use row_actions::declared as declared_row_actions;
 pub use run_state::RunState;
+pub use setting_decl::SettingDecl;
 pub use sidebar_decl::SidebarDecl;
 pub use sidebar_panel_view::SidebarPanelView;
 pub use view_decl::ViewDecl;

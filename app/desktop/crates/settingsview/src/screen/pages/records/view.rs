@@ -42,12 +42,13 @@ pub(crate) fn record_view(
         .children(leading)
         .children(artwork)
         .child(text);
-    let action = record
-        .offered_action()
-        .as_ref()
-        .map(|action| action_button(frame, (source, record), action).into_any_element());
+    let actions: Vec<AnyElement> = record
+        .offered_actions()
+        .iter()
+        .map(|action| action_button(frame, (source, record), action).into_any_element())
+        .collect();
     let link = settings_link(frame, (source, record)).map(IntoElement::into_any_element);
-    let controls: Vec<AnyElement> = flags.into_iter().chain(action).chain(link).collect();
+    let controls: Vec<AnyElement> = flags.into_iter().chain(actions).chain(link).collect();
     let row = row_shell(source, record)
         .font_family(theme.ui_family())
         .text_size(ScaledText::Sm.size(&theme))

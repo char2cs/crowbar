@@ -7,7 +7,7 @@ use settings::{
 };
 
 use crate::extensions::settings_lists::{self, APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL};
-use crate::extensions::{Command, HostExtensions, Row};
+use crate::extensions::{Command, EntryView, HostExtensions, Row, SettingDecl};
 use crate::live::{Outcome, State};
 use crate::store::settings_core::SettingsCore;
 
@@ -58,8 +58,48 @@ impl SettingsCore {
         extensions
             .entries()
             .into_iter()
-            .map(|entry| ExtensionSpec::new(entry.id, entry.name))
+            .map(|entry| spec_of(&entry))
             .collect()
+    }
+
+    pub(crate) fn extension_values(&self) -> Vec<(String, settings::Value)> {
+        let Some(extensions) = self.host_extensions() else {
+            return Vec::new();
+        };
+        extensions
+            .entries()
+            .iter()
+            .flat_map(|entry| entry.settings.iter())
+            .filter_map(|decl| {
+                let held = extensions.setting(&decl.key, None)?;
+                Some((decl.key.clone(), held_value(&held)?))
+            })
+            .collect()
+    }
+
+    pub(crate) fn put_extension_setting(
+        self: &Arc<Self>,
+        key: &settings::Key,
+        value: &settings::Value,
+    ) -> bool {
+        let Some(extensions) = self.host_extensions() else {
+            return false;
+        };
+        let declared = extensions
+            .entries()
+            .iter()
+            .flat_map(|entry| entry.settings.iter())
+            .any(|decl| decl.key == key.as_str());
+        let Some(json) = json_value(value).filter(|_| declared) else {
+            return false;
+        };
+        let command = Command::PutSetting {
+            key: key.as_str().to_owned(),
+            value: json,
+            space: None,
+        };
+        self.run_extension_command(extensions, command);
+        true
     }
 
     pub(crate) fn extension_records(
@@ -125,15 +165,55 @@ impl SettingsCore {
     }
 }
 
+fn spec_of(entry: &EntryView) -> ExtensionSpec {
+    let spec = entry.settings.iter().filter_map(SettingDecl::spec).fold(
+        ExtensionSpec::new(&entry.id, &entry.name),
+        ExtensionSpec::setting,
+    );
+    Some(entry.settings_page.as_str())
+        .filter(|page| !page.is_empty())
+        .into_iter()
+        .fold(spec, ExtensionSpec::settings_page)
+}
+
 async fn run_and_report(
     core: Arc<SettingsCore>,
     extensions: Arc<HostExtensions>,
     command: Command,
 ) {
+    let put = match &command {
+        Command::PutSetting { key, .. } => Some(key.clone()),
+        _ => None,
+    };
     if let Err(error) = extensions.run(command).await {
         core.refuse(&error);
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
+    let held = put.and_then(|key| {
+        let value = held_value(&extensions.setting(&key, None)?)?;
+        Some((key, value))
+    });
+    if let Some((key, value)) = held {
+        core.push(Change::Setting(settings::Key::new(key), value));
+    }
+}
+
+fn held_value(json: &serde_json::Value) -> Option<settings::Value> {
+    match json {
+        serde_json::Value::Bool(flag) => Some(settings::Value::Bool(*flag)),
+        serde_json::Value::Number(number) => number.as_f64().map(settings::Value::Number),
+        serde_json::Value::String(text) => Some(settings::Value::Text(text.clone())),
+        _ => None,
+    }
+}
+
+fn json_value(value: &settings::Value) -> Option<serde_json::Value> {
+    match value {
+        settings::Value::Bool(flag) => Some(serde_json::Value::Bool(*flag)),
+        settings::Value::Number(number) => serde_json::Number::from_f64(*number).map(Into::into),
+        settings::Value::Text(text) => Some(serde_json::Value::String(text.clone())),
+        _ => None,
+    }
 }
 
 fn section_records(
@@ -306,5 +386,50 @@ mod tests {
             extension_command(&permissions, "mcp", &run("revoke")),
             Some(revoke)
         );
+    }
+
+    #[test]
+    fn an_entrys_settings_and_page_become_native_rows_and_a_webview_section() {
+        let entry: EntryView = serde_json::from_str(
+            r#"{"id":"dw","name":"Workflows","settings":[
+                {"key":"dw.fast","title":"Fast","type":"boolean","default":true},
+                {"key":"dw.odd","type":"object","default":{}}],
+               "settingsPage":"ui/index.html#settings"}"#,
+        )
+        .unwrap();
+        let schema = settings::schema_with_extensions(&[spec_of(&entry)]).unwrap();
+        let page = schema
+            .pages()
+            .iter()
+            .find(|page| page.id().as_str() == "extension-dw")
+            .unwrap();
+        let webview = page.blocks().iter().find_map(|block| match block {
+            settings::Block::Webview(section) => Some(section.entry().to_owned()),
+            _ => None,
+        });
+        assert_eq!(webview.as_deref(), Some("ui/index.html#settings"));
+        let rows = page
+            .blocks()
+            .iter()
+            .filter(|block| matches!(block, settings::Block::Section(_)))
+            .count();
+        assert_eq!(rows, 1);
+    }
+
+    #[test]
+    fn setting_values_cross_between_the_registry_and_the_rows() {
+        let cases = [
+            (serde_json::json!(true), settings::Value::Bool(true)),
+            (serde_json::json!(2.5), settings::Value::Number(2.5)),
+            (
+                serde_json::json!("x"),
+                settings::Value::Text("x".to_owned()),
+            ),
+        ];
+        for (json, held) in cases {
+            assert_eq!(held_value(&json), Some(held.clone()));
+            assert_eq!(json_value(&held), Some(json));
+        }
+        assert_eq!(held_value(&serde_json::json!({})), None);
     }
 }

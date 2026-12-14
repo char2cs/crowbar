@@ -17,7 +17,7 @@ pub struct Record {
     pub(crate) aside: Option<Line>,
     pub(crate) badge: Option<Line>,
     pub(crate) flags: Vec<RecordFlag>,
-    pub(crate) action: Option<RecordAction>,
+    pub(crate) actions: Vec<RecordAction>,
     pub(crate) movable: bool,
     pub(crate) update_waiting: Option<Line>,
 }
@@ -37,7 +37,7 @@ impl Record {
             aside: None,
             badge: None,
             flags: Vec::new(),
-            action: None,
+            actions: Vec::new(),
             movable: false,
             update_waiting: None,
         }

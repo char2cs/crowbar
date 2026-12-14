@@ -36,6 +36,7 @@ use crate::shell::shell_view::assembly::workspace::{StageViews, Workspace};
 use crate::shell::shell_view::settings::settings_source::{
     open_settings_backend, settings_builder,
 };
+use crate::shell::shell_view::settings::settings_webviews::SettingsWebviews;
 use crate::shell::window::backdrop::Backdrop;
 
 fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
@@ -89,6 +90,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
         documents,
         terminals,
         settings,
+        webviews,
     } = wiring;
     let terminals = TerminalPanes::new(
         state.terminals(),
@@ -102,7 +104,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
         editors.spare_every_draft();
     }
     terminals.end_once_hosted(state.dropped());
-    let settings = SettingsPanes::new(settings_builder(settings));
+    let settings = SettingsPanes::new(settings_builder(settings, webviews));
     NativePanes::new(terminals, ide_menus, editors, settings)
 }
 
@@ -182,12 +184,15 @@ fn preferences_or_default(loaded: Result<Preferences, sidebar::Error>) -> Prefer
     })
 }
 
+type SettingsParts<'a> = (
+    &'a async_channel::Sender<ShellRequest>,
+    Option<store::SettingsAdapter>,
+    Rc<SettingsWebviews>,
+);
+
 fn panes_for<V: 'static>(
     parts: &shell_parts::ShellParts,
-    (requests, settings): (
-        &async_channel::Sender<ShellRequest>,
-        Option<store::SettingsAdapter>,
-    ),
+    (requests, settings, webviews): SettingsParts<'_>,
     cx: &mut Context<'_, V>,
 ) -> Panes {
     let wiring = PaneWiring {
@@ -198,6 +203,7 @@ fn panes_for<V: 'static>(
         documents: (parts.ports.documents)(&parts.data),
         terminals: terminal_sessions(&parts.link),
         settings,
+        webviews,
     };
     build_panes((wiring, Rc::clone(&parts.ports.layout_clock)), cx)
 }
@@ -210,7 +216,12 @@ pub(crate) fn build_children<V: 'static>(
 ) -> Built {
     let data = Rc::clone(&parts.data);
     let settings = open_settings_backend(parts, requests, cx);
-    let panes = panes_for(parts, (requests, settings.clone()), cx);
+    let webviews = Rc::new(SettingsWebviews::new(requests.clone()));
+    let panes = panes_for(
+        parts,
+        (requests, settings.clone(), Rc::clone(&webviews)),
+        cx,
+    );
     let sidebar = build_sidebar(
         &SidebarWiring {
             requests,
@@ -224,6 +235,7 @@ pub(crate) fn build_children<V: 'static>(
         data,
         data_queued: Arc::clone(&parts.data_queued),
         settings_backend: settings,
+        settings_webviews: webviews,
         layout: panes.layout,
         backdrop: cx.new(|_| Backdrop::default()),
         tabs: panes.tabs,
@@ -297,6 +309,7 @@ mod tests {
             documents: Rc::new(data.documents()),
             terminals,
             settings: None,
+            webviews: Rc::new(SettingsWebviews::new(requests.clone())),
         };
         cx.update(|cx| ui::init(cx).unwrap());
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);

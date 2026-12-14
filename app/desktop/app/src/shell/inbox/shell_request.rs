@@ -11,6 +11,7 @@ pub(crate) enum ShellRequest {
     Closing(crate::shell::dialogs::unsaved::close_choice::CloseChoice),
     ReloadDiscarding(protocol::PaneId),
     DataChanged,
+    SettingsWebviewMoved,
     Outcome(store::Outcome),
     Command(keymap::ShellCommand),
     Contextual(keymap::ContextualCommand),

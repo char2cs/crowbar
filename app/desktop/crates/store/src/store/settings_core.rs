@@ -150,6 +150,9 @@ impl SettingsCore {
         for (key, value) in locked(&self.values).iter() {
             values.set(Key::new(key.as_str()), value.clone());
         }
+        for (key, value) in self.extension_values() {
+            values.set(Key::new(key), value);
+        }
         let offered = CLEARS_BROWSING_DATA.then_some(CLEAR_BROWSING_DATA);
         let (hosts, chosen) = self
             .hub
@@ -167,7 +170,14 @@ impl SettingsCore {
         &self,
         key: &Key,
     ) -> Option<Value> {
-        locked(&self.values).get(key.as_str()).cloned()
+        let held = locked(&self.values).get(key.as_str()).cloned();
+        held.or_else(|| {
+            let (_, value) = self
+                .extension_values()
+                .into_iter()
+                .find(|(held, _)| held == key.as_str())?;
+            Some(value)
+        })
     }
 
     pub(crate) fn set(
@@ -175,6 +185,9 @@ impl SettingsCore {
         key: &Key,
         value: Value,
     ) {
+        if self.put_extension_setting(key, &value) {
+            return;
+        }
         let level = value.as_text().unwrap_or_default().to_owned();
         let announced = value.clone();
         let target = self.engine_target();

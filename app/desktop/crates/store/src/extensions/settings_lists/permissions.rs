@@ -5,6 +5,7 @@ use crate::extensions::grant_view::GrantView;
 use crate::extensions::permission_label::permission_label;
 use crate::extensions::row::Row;
 use crate::extensions::settings_lists::{APPROVE, REVOKE};
+use crate::store::pairing::local_dates::day;
 
 pub(crate) fn permissions(row: &Row) -> Vec<Record> {
     row.grants.iter().map(grant).collect()
@@ -28,7 +29,10 @@ fn grant(grant: &GrantView) -> Record {
 fn approved_when(grant: &GrantView) -> String {
     match (grant.basis.as_str(), grant.decided_at.as_deref()) {
         ("install", _) => "Approved · when Crowbar was installed".to_owned(),
-        (_, Some(when)) => format!("Approved · {when}"),
+        (_, Some(when)) => match day(when) {
+            Some(day) => format!("Approved · {day}"),
+            None => "Approved".to_owned(),
+        },
         _ => "Approved".to_owned(),
     }
 }
@@ -69,7 +73,9 @@ mod tests {
     fn an_approval_names_its_time_when_it_has_no_install_basis() {
         let mut decided = grant("mcp", GrantState::Approved, "turn-on");
         assert_eq!(approved_when(&decided), "Approved");
-        decided.decided_at = Some("2026-12-01".to_owned());
-        assert_eq!(approved_when(&decided), "Approved · 2026-12-01");
+        decided.decided_at = Some("garbled".to_owned());
+        assert_eq!(approved_when(&decided), "Approved");
+        decided.decided_at = Some("2026-12-01T12:00:00Z".to_owned());
+        assert_eq!(approved_when(&decided), "Approved · Dec 1, 2026");
     }
 }

@@ -21,6 +21,12 @@ func entryViewOf(
 		Commands: make([]model.ContributionCommand, 0, len(set.Commands)),
 		Actions:  make([]model.ContributionAction, 0, len(set.Actions)),
 		Slots:    append([]string{}, set.Slots...),
+
+		Settings:     make([]model.ContributionSetting, 0, len(set.Settings)),
+		SettingsPage: set.SettingsPage,
+	}
+	for _, setting := range set.Settings {
+		view.Settings = append(view.Settings, model.ContributionSetting(setting))
 	}
 	for _, tab := range set.IDETabs {
 		view.IDETabs = append(view.IDETabs, model.ContributionIDETab(tab))
