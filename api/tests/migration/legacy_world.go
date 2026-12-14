@@ -179,23 +179,3 @@ func openSQL(
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	return db
 }
-
-func queryTexts(
-	t *testing.T,
-	file string,
-	query string,
-) (
-	values []string,
-) {
-	t.Helper()
-	rows, err := openSQL(t, file).QueryContext(t.Context(), query)
-	require.NoError(t, err)
-	defer func() { require.NoError(t, rows.Close()) }()
-	for rows.Next() {
-		var value string
-		require.NoError(t, rows.Scan(&value))
-		values = append(values, value)
-	}
-	require.NoError(t, rows.Err())
-	return values
-}

@@ -55,6 +55,18 @@ func (textEmitter) record(
 	return err
 }
 
+func (e textEmitter) author(
+	id domain.ExtensionID,
+) (
+	author string,
+) {
+	author, err := e.local.Author(id)
+	if err != nil {
+		return ""
+	}
+	return author
+}
+
 func (e textEmitter) table(
 	out io.Writer,
 	rows []map[string]string,
@@ -65,7 +77,7 @@ func (e textEmitter) table(
 		return err
 	}
 	for _, row := range rows {
-		author, _ := e.local.Author(domain.ExtensionID(row[keyID]))
+		author := e.author(domain.ExtensionID(row[keyID]))
 		if _, err := fmt.Fprintf(grid, "%s\t%s\t%s\t%s\n", row[keyID], row[keyVersion], author, row[keyState]); err != nil {
 			return err
 		}

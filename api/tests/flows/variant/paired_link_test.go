@@ -105,11 +105,16 @@ func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {
 func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
 	rig := newLiveRig(t)
 	socket := filepath.Join(t.TempDir(), "engine.sock")
-	listener, err := net.Listen("unix", socket)
+	var listenConfig net.ListenConfig
+	listener, err := listenConfig.Listen(t.Context(), "unix", socket)
 	require.NoError(t, err)
 	server := &http.Server{Handler: rig.serve(), ReadHeaderTimeout: time.Minute}
-	go server.Serve(listener)
-	t.Cleanup(func() { server.Close() })
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	t.Cleanup(func() {
+		require.NoError(t, server.Close())
+		require.ErrorIs(t, <-served, http.ErrServerClosed)
+	})
 	rig.address = "unix://" + socket
 	config := rig.config()
 	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\necho 'device connections are off' >&2\nexit 1\n"), 0o700))
