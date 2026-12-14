@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-
-	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
@@ -73,9 +71,8 @@ func (h Home) Env(
 	env []string,
 ) {
 	pairs := map[string]string{
-		envHome:     h.Root,
-		home.EnvVar: h.Root,
-		EnvPath:     providerPath(),
+		envHome: h.Root,
+		EnvPath: providerPath(),
 	}
 	maps.Copy(pairs, extra)
 	for _, key := range slices.Sorted(maps.Keys(pairs)) {
