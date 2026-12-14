@@ -38,3 +38,4 @@ export type PaneFrame =
       action: string
       params: Record<string, string>
     }
+  | { kind: 'slot.new-thread.footer.retry' }

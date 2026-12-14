@@ -1,5 +1,6 @@
 mod breakpoint;
 mod extension_status;
+mod footer_state;
 mod modal_result;
 mod paired_host;
 mod pane_open;
@@ -14,6 +15,8 @@ mod viewed_file;
 pub use breakpoint::Breakpoint;
 pub use extension_status::ExtensionStatus;
 pub use extension_status::status_kind::StatusKind;
+pub use footer_state::FooterState;
+pub use footer_state::unanswered::Unanswered;
 pub use modal_result::ModalResult;
 pub use modal_result::modal_consent::ModalConsent;
 pub use paired_host::PairedHost;

@@ -14,6 +14,7 @@ use crate::control::payload::Chip;
 use crate::control::payload::DisplayText;
 use crate::control::payload::ExtensionStatus;
 use crate::control::payload::Footer;
+use crate::control::payload::FooterState;
 use crate::control::payload::Notice;
 use crate::control::payload::PairedHost;
 use crate::control::payload::PaneState;
@@ -113,6 +114,8 @@ pub enum ShellFrame {
     NewThreadFooter {
         items: SlotItems<Footer>,
     },
+    #[serde(rename = "slot.new-thread.footer.state")]
+    NewThreadFooterState(FooterState),
 }
 
 #[cfg(test)]

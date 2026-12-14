@@ -86,6 +86,7 @@ impl PaneHost {
             PaneFrame::SetState { state } => HostEvent::StateChanged { pane, state },
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
             PaneFrame::SetHeight { height } => HostEvent::HeightWanted { pane, height },
+            PaneFrame::NewThreadFooterRetry => HostEvent::NewThreadFooterRetried { pane },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
             frame @ (PaneFrame::Request { .. }
             | PaneFrame::Subscribe { .. }
@@ -436,6 +437,14 @@ mod tests {
             ),
         ];
         assert_events(cases);
+    }
+
+    #[test]
+    fn the_new_thread_footer_retry_frame_becomes_its_event() {
+        let pane = PaneId::new("p1").unwrap();
+        let expected = HostEvent::NewThreadFooterRetried { pane };
+        let frame = PaneFrame::NewThreadFooterRetry;
+        assert_events(vec![("a footer retry", frame, expected)]);
     }
 
     #[test]
