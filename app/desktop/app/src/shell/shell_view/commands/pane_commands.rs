@@ -170,7 +170,9 @@ mod tests {
     };
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{Opened, open_shell};
-    use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
+    use crate::shell::shell_view::test_support::{
+        keys_of, panes_of, review_command, run_extension, with_terminal,
+    };
     use crate::test_support::answer_choices_with;
 
     #[gpui::test]
@@ -246,12 +248,11 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    const NEEDS_A_CHAT: [ShellCommand; 6] = [
+    const NEEDS_A_CHAT: [ShellCommand; 5] = [
         ShellCommand::NewTerminal,
         ShellCommand::NewBrowser,
         ShellCommand::NewFile,
         ShellCommand::OpenFile,
-        ShellCommand::OpenReview,
         ShellCommand::ToggleConsole,
     ];
 
@@ -265,6 +266,8 @@ mod tests {
             run(&mut opened, command);
             assert_eq!(layout_of(&opened), before, "{command:?}");
         }
+        run_extension(&mut opened, &review_command());
+        assert_eq!(layout_of(&opened), before, "the review command");
         assert!(asked.borrow().is_empty(), "no file prompt");
     }
 

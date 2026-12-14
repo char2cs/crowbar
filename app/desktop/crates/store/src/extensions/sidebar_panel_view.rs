@@ -29,11 +29,9 @@ impl SidebarPanelView {
         rows: &[Row],
         entries: &[EntryView],
     ) -> Vec<Self> {
-        let enabled =
-            |entry: &&EntryView| rows.iter().any(|row| row.id == entry.id && row.enabled());
         entries
             .iter()
-            .filter(enabled)
+            .filter(|entry| entry.enabled_in(rows))
             .flat_map(|entry| entry.sidebars.iter().map(|decl| Self::of(&entry.id, decl)))
             .collect()
     }

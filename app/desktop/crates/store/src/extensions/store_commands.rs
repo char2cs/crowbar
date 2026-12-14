@@ -1,0 +1,206 @@
+use std::sync::Arc;
+
+use keymap::ExtensionCommand;
+
+use crate::extensions::action_call::ActionCall;
+use crate::extensions::action_origin::ActionOrigin;
+use crate::extensions::action_target::ActionTarget;
+use crate::extensions::keymap_commands;
+use crate::live::{HostSlot, State};
+use crate::plan::{Plan, runner};
+use crate::reads::{active_project, files, host_of};
+use crate::store::Store;
+
+impl Store {
+    pub fn extension_commands(&self) -> Vec<ExtensionCommand> {
+        self.hub.read(listed)
+    }
+
+    pub fn run_extension_command(
+        &self,
+        extension: &str,
+        command: &str,
+    ) -> bool {
+        let Some(plan) = self.hub.read(|state| plan_of(state, (extension, command))) else {
+            return false;
+        };
+        let (hub, outcome) = (Arc::clone(&self.hub), Arc::clone(&self.commands.outcome));
+        self.commands
+            .handle
+            .spawn(async move { runner::run(&hub, plan, &outcome).await });
+        true
+    }
+}
+
+fn space_host(state: &State) -> Option<&HostSlot> {
+    let project = active_project(state)?;
+    host_of(state, project.as_str())
+}
+
+fn listed(state: &State) -> Vec<ExtensionCommand> {
+    let Some(slot) = space_host(state) else {
+        return Vec::new();
+    };
+    keymap_commands::listed(&slot.extensions.rows(), &slot.extensions.entries())
+}
+
+fn target_of(
+    state: &State,
+    when: &str,
+) -> Option<ActionTarget> {
+    let folder = Some(files::followed_workspace_id(state))
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned);
+    let target = ActionTarget {
+        space: active_project(state).map(|project| project.as_str().to_owned()),
+        folder,
+        thread: state.panels.chat.clone(),
+    };
+    let required = match when {
+        "thread" => &target.thread,
+        "folder" => &target.folder,
+        _ => &target.space,
+    };
+    required.as_ref()?;
+    Some(target)
+}
+
+fn plan_of(
+    state: &State,
+    (extension, command): (&str, &str),
+) -> Option<Plan> {
+    let slot = space_host(state)?;
+    let entries = slot.extensions.entries();
+    let decl = entries
+        .iter()
+        .find(|entry| entry.id == extension)?
+        .commands
+        .iter()
+        .find(|decl| decl.id == command)?;
+    let call = ActionCall {
+        extension: extension.to_owned(),
+        action: command.to_owned(),
+        values: None,
+        origin: ActionOrigin::User,
+        target: target_of(state, &decl.when)?,
+    };
+    let failure = format!("Failed to run {command}");
+    Some(Plan::of(&slot.spec.id, vec![call.call()]).failing_as(Some(failure)))
+}
+
+#[cfg(test)]
+mod tests {
+    use daemonapi::FakeDaemon;
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::test_support::state;
+
+    const GIT: &str = "git";
+    const SHOW_CHANGES: &str = "git.showChanges";
+    const SYNC: &str = "git.sync";
+    const PRUNE: &str = "git.prune";
+    const CASES: [(&str, &str); 2] = [(GIT, "git.ghost"), ("dw", SYNC)];
+
+    fn command(
+        id: &str,
+        when: &str,
+    ) -> Value {
+        json!({"id": id, "when": when})
+    }
+
+    fn contributions() -> Value {
+        let mut show = command(SHOW_CHANGES, "space");
+        show["keybinding"] = json!("mod+3");
+        show["opens"] = json!({"sidebar": "changes"});
+        let commands = [show, command(SYNC, "thread"), command(PRUNE, "folder")];
+        json!({"extensions": [{"id": GIT, "name": "Git", "commands": commands}]})
+    }
+
+    fn records() -> Value {
+        json!({
+            "extensions": [{"id": GIT, "desired": "enabled", "state": "running", "version": "1"}],
+            "safeMode": {"active": false, "blamed": []},
+        })
+    }
+
+    fn serve(
+        daemon: &FakeDaemon,
+        answers: &[(&str, String)],
+    ) {
+        for (path, body) in answers {
+            daemon.ok("GET", path, body);
+        }
+    }
+
+    async fn with_git() -> State {
+        let (state, daemon) = state();
+        let answers = [
+            ("/v1/extensions/contributions", contributions().to_string()),
+            ("/v1/extensions", records().to_string()),
+            ("/v1/permissions", "[]".to_owned()),
+            ("/v1/settings", "[]".to_owned()),
+        ];
+        serve(&daemon, &answers);
+        state.hosts[0]
+            .extensions
+            .connect()
+            .await
+            .expect("connected");
+        state
+    }
+
+    fn body_of(plan: &Plan) -> Value {
+        plan.calls[0].body.clone().unwrap_or_default()
+    }
+
+    fn plan_for(
+        state: &State,
+        command: &str,
+    ) -> Option<Plan> {
+        plan_of(state, (GIT, command))
+    }
+
+    #[tokio::test]
+    async fn the_space_hosts_enabled_commands_are_listed_for_the_keymap() {
+        let state = with_git().await;
+        let ids: Vec<String> = listed(&state)
+            .into_iter()
+            .map(|command| command.id)
+            .collect();
+        assert_eq!(ids, [SHOW_CHANGES, SYNC, PRUNE]);
+    }
+
+    #[tokio::test]
+    async fn a_plain_command_posts_its_action_with_the_active_surfaces_context() {
+        let mut state = with_git().await;
+        let active = active_project(&state).map(|project| project.as_str().to_owned());
+        let space = plan_for(&state, SHOW_CHANGES).expect("a space command needs only a space");
+        assert_eq!(space.host, "local");
+        assert_eq!(space.calls[0].path, "/v1/ext/git/action");
+        assert_eq!(
+            body_of(&space),
+            json!({"id": SHOW_CHANGES, "origin": "user", "spaceId": active})
+        );
+        assert!(plan_for(&state, SYNC).is_none(), "no thread is followed");
+        state.panels.follow(Some("hc".into()));
+        let thread = plan_for(&state, SYNC).expect("a followed thread");
+        assert_eq!(body_of(&thread)["threadId"], "hc");
+        assert_eq!(body_of(&thread)["origin"], "user");
+        assert_eq!(thread.failure.as_deref(), Some("Failed to run git.sync"));
+        let folder = plan_for(&state, PRUNE).expect("the followed chat's folder");
+        assert!(body_of(&folder)["folderId"].is_string());
+    }
+
+    fn assert_unplanned(state: &State) {
+        for asked in CASES {
+            assert!(plan_of(state, asked).is_none(), "{asked:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn an_unknown_command_or_extension_plans_nothing() {
+        let state = with_git().await;
+        assert_unplanned(&state);
+    }
+}

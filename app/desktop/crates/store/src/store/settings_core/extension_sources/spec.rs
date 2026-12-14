@@ -7,6 +7,9 @@ pub(super) fn spec_of(entry: &EntryView) -> ExtensionSpec {
         ExtensionSpec::new(&entry.id, &entry.name),
         ExtensionSpec::setting,
     );
+    let spec = entry.commands.iter().fold(spec, |spec, command| {
+        spec.command(&command.id, &command.title, &command.keybinding)
+    });
     Some(entry.settings_page.as_str())
         .filter(|page| !page.is_empty())
         .into_iter()
@@ -23,7 +26,8 @@ mod tests {
             r#"{"id":"dw","name":"Workflows","settings":[
                 {"key":"dw.fast","title":"Fast","type":"boolean","default":true},
                 {"key":"dw.odd","type":"object","default":{}}],
-               "settingsPage":"ui/index.html#settings"}"#,
+               "settingsPage":"ui/index.html#settings",
+               "commands":[{"id":"dw.run","title":"Run","keybinding":"mod+4"}]}"#,
         )
         .unwrap();
         let schema = settings::schema_with_extensions(&[spec_of(&entry)]).unwrap();
@@ -43,5 +47,15 @@ mod tests {
             .filter(|block| matches!(block, settings::Block::Section(_)))
             .count();
         assert_eq!(rows, 1);
+        let keys = schema
+            .pages()
+            .iter()
+            .find(|page| page.id().as_str() == "keybindings")
+            .unwrap();
+        let Some(settings::Block::Shortcuts(group)) = keys.blocks().iter().rev().nth(1) else {
+            panic!("the extension's shortcut group precedes the reset button");
+        };
+        assert_eq!(group.title(), "Workflows");
+        assert_eq!(group.shortcuts()[0].command(), "dw.run");
     }
 }
