@@ -23,12 +23,12 @@ pub use shell::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,
     FileTreeViewSource, FilesSource, Focus, FolderIcon, FolderIcons, FolderPhase, FolderSource,
     Font, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, HostTone, IconChoice,
-    IconSource, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, MoveTarget, Nesting,
-    NewEntry, Notice, Operation, OperationPhase, OverviewGesture, OverviewStance, OverviewStep,
-    OwnerValues, PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree, Question, Reach,
-    Requests, ReviewWait, Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection,
-    Source, SpaceActions, SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe, Stakes, SwipeSample,
-    SwipeStep, Titling, Workspace, WorkspaceStatus, Worktree,
+    IconSource, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, ModalClose, MoveTarget,
+    Nesting, NewEntry, Notice, Operation, OperationPhase, OverviewGesture, OverviewStance,
+    OverviewStep, OwnerValues, PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree,
+    Question, Reach, Requests, ReviewWait, Row, RowActions, RowId, RowKind, RunningAgent,
+    ScopeSync, SlideDirection, Source, SpaceActions, SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe,
+    Stakes, SwipeSample, SwipeStep, Titling, Workspace, WorkspaceStatus, Worktree,
 };
 pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]

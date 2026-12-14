@@ -2,6 +2,7 @@ mod closing;
 mod direction;
 mod focus_neighbour;
 mod ide_menu;
+mod modal_commands;
 mod new_thread;
 mod new_thread_card;
 mod pane_commands;

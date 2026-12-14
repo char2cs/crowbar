@@ -21,6 +21,7 @@ pub(crate) enum SidebarAction {
     Reveal(String),
     SetFileTreeFlag { key: &'static str, on: bool },
     NewThread(sidebar::ProjectId),
+    RowItem,
     Unserved,
 }
 
@@ -48,6 +49,7 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
             on: *on,
         }),
         sidebar::Command::NewThread(project) => Ok(SidebarAction::NewThread(project.clone())),
+        sidebar::Command::RunRowAction { .. } => Ok(SidebarAction::RowItem),
         _ => Ok(SidebarAction::Unserved),
     }
 }

@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use crate::shell::Command;
 use crate::shell::RowId;
 use crate::tree::deletion::deadline::Deadline;
 use crate::tree::deletion::removal_kind::RemovalKind;
@@ -12,6 +13,7 @@ pub struct Hold {
     pub kind: RemovalKind,
     pub label: String,
     pub deadline: Deadline,
+    pub run: Option<Command>,
 }
 
 impl Hold {
@@ -63,6 +65,7 @@ mod tests {
             kind: RemovalKind::Chat,
             label: "chat".into(),
             deadline,
+            run: None,
         }
     }
 

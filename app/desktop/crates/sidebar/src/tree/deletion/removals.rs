@@ -1,3 +1,5 @@
+mod owned;
+
 use std::time::Instant;
 
 use crate::shell::Lock;
