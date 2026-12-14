@@ -12,6 +12,10 @@ grants:
   - mcp
   - secret
   - agents: start
+  - fs: read-write
+  - net: [example.test]
+  - process:
+      echo: { program: echo, env: [] }
 contributes:
   folders: { owner: true, rename: workflow.rename, remove: workflow.remove }
   decorations: [row.subtitle, row.badges, thread-header.chips, thread.notices]
@@ -23,7 +27,9 @@ contributes:
         opens: { modal: archive, on-close: workflow.archive-done } }
     - { id: workflow.attach-note, surface: composer, placement: menu, label: Attach note, icon: note, on: always }
   handlers: [workflow.rename, workflow.remove, workflow.reparent, workflow.archive-done, workflow.submit, workflow.open-note, workflow.complete,
-             workflow.cas, workflow.revision, workflow.secret, workflow.stamp]
+             workflow.cas, workflow.revision, workflow.secret, workflow.stamp,
+             workflow.survey, workflow.survey-owned, workflow.survey-stored, workflow.survey-files, workflow.survey-network,
+             workflow.survey-program]
   slots: [new-thread.footer]
   constraints: [move, file-write]
   ide-tabs: [{ id: board, title: Board, icon: kanban, entry: ui/index.html#board, when: folder }]

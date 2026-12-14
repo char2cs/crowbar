@@ -32,11 +32,11 @@ func (f coverageWit) String() string {
 func (f coverageWit) exercisedBy(
 	sample coverageSample,
 ) bool {
-	pattern := `\b` + regexp.QuoteMeta(f.String()) + `\b`
+	pattern := `\b` + regexp.QuoteMeta(f.String()) + `_?\b`
 	if f.method {
 		pattern = `\.` + regexp.QuoteMeta(f.name) + `\(`
 	}
-	return regexp.MustCompile(pattern).MatchString(sample.guest)
+	return regexp.MustCompile(pattern).MatchString(sample.guest) || f.calledFromGo(sample.goGuest)
 }
 
 func importedFunctions(

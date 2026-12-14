@@ -163,3 +163,12 @@ func TestCoverageAcrossSamples(t *testing.T) {
 	consumer := writeSample(t, rest, "", "")
 	require.NoError(t, extkit.Coverage(fullWit(t), []string{provider, consumer}))
 }
+
+func TestCoverageOverTheSamples(t *testing.T) {
+	var samples []string
+	for _, name := range []string{"consumer", "panel", "provider", "workflow"} {
+		samples = append(samples, filepath.Join("testdata", name))
+	}
+	samples = append(samples, filepath.Join("..", "..", "..", "extensions", "git"))
+	require.NoError(t, extkit.Coverage(filepath.Join("..", "..", "wit", "crowbar-extension@1"), samples))
+}

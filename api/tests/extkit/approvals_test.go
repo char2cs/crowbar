@@ -22,12 +22,14 @@ import (
 )
 
 const (
-	casesEnv      = "EXTKIT_FAKE_CASES"
-	casesModeEnv  = "EXTKIT_FAKE_MODE"
-	casesGrant    = "secret"
-	casesHold     = 600 * time.Millisecond
-	casesOffDelay = 1200 * time.Millisecond
-	casesUserLane = 2
+	casesEnv       = "EXTKIT_FAKE_CASES"
+	casesModeEnv   = "EXTKIT_FAKE_MODE"
+	casesModeFile  = "mode"
+	casesScriptEnv = "EXTKIT_CASES_SCRIPT"
+	casesGrant     = "secret"
+	casesHold      = 600 * time.Millisecond
+	casesOffDelay  = 1200 * time.Millisecond
+	casesUserLane  = 2
 )
 
 type casesEngine struct {
@@ -394,14 +396,12 @@ func casesSession(
 	session *extkit.HarnessSession,
 ) {
 	t.Helper()
-	self, err := os.Executable()
-	require.NoError(t, err)
-	script := filepath.Join(shortDir(t), "crowbar")
-	body := fmt.Sprintf("#!/bin/sh\n%s=1 %s=%s exec %q -test.run='^TestFakeCases$' \"$@\"\n", casesEnv, casesModeEnv, mode, self)
-	require.NoError(t, os.WriteFile(script, []byte(body), 0o700))
+	dir := shortDir(t)
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "home"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "home", casesModeFile), []byte(mode), 0o600))
 	ctx, cancel := context.WithTimeout(context.Background(), testWindow)
 	t.Cleanup(cancel)
-	session, err = extkit.Open(ctx, extkit.HarnessConfig{Binary: script}, shortDir(t))
+	session, err := extkit.Open(ctx, extkit.HarnessConfig{Binary: os.Getenv(casesScriptEnv)}, dir)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
 	return ctx, session

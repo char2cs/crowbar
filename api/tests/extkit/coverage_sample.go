@@ -20,6 +20,7 @@ const (
 type coverageSample struct {
 	manifest coverageManifest
 	guest    string
+	goGuest  string
 	ui       string
 }
 
@@ -54,6 +55,9 @@ func loadSample(
 		return coverageSample{}, err
 	}
 	if sample.guest, err = concatenated(source, guestDir, guestExt); err != nil {
+		return coverageSample{}, err
+	}
+	if sample.goGuest, err = goSources(source); err != nil {
 		return coverageSample{}, err
 	}
 	if sample.ui, err = concatenated(source, uiDir, ""); err != nil {

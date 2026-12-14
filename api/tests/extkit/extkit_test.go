@@ -37,7 +37,27 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == fakeExtArg {
 		os.Exit(fakeExt(os.Args[2:]))
 	}
-	os.Exit(m.Run())
+	os.Exit(runWithCasesScript(m))
+}
+
+func runWithCasesScript(
+	m *testing.M,
+) int {
+	dir, err := os.MkdirTemp("", "ek")
+	if err != nil {
+		return 1
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	self, err := os.Executable()
+	if err != nil {
+		return 1
+	}
+	script := filepath.Join(dir, "crowbar")
+	body := fmt.Sprintf("#!/bin/sh\n%s=1 %s=\"$(cat \"$CROWBAR_HOME/%s\")\" exec %q -test.run='^TestFakeCases$' \"$@\"\n", casesEnv, casesModeEnv, casesModeFile, self)
+	if os.WriteFile(script, []byte(body), 0o700) != nil || os.Setenv(casesScriptEnv, script) != nil {
+		return 1
+	}
+	return m.Run()
 }
 
 func fakeServe() int {
