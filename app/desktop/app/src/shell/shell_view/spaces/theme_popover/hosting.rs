@@ -298,7 +298,7 @@ mod tests {
 
         fn theme_pushes(&self) -> usize {
             let calls = self.opened.mock.calls();
-            let themed = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("sidebar-count-added"));
+            let themed = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("positive"));
             calls.iter().filter(themed).count()
         }
 

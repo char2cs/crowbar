@@ -38,4 +38,26 @@ describe('followTheme', () => {
     stop()
     expect(root.hasAttribute('data-theme-crossfade')).toBe(false)
   })
+
+  it('publishes the tone, surface, border, radius and font tokens as CSS variables', () => {
+    const channel: PaneChannel = { post: () => {}, onmessage: null }
+    const root = document.createElement('div')
+    const stop = followTheme(new PaneClient(channel, 'core.chat'), root)
+    const tokens = {
+      positive: '#4e7a36',
+      negative: '#b8422c',
+      warning: '#d9a441',
+      muted: '#6a6a65',
+      accent: '#606c38',
+      surface: '#fcfcfa',
+      border: '#0000001a',
+      radius: '10px',
+      font: '"Cal Sans UI", sans-serif',
+    }
+    deliverTheme(channel, tokens)
+    for (const [name, value] of Object.entries(tokens)) {
+      expect(root.style.getPropertyValue(`--${name}`), name).toBe(value)
+    }
+    stop()
+  })
 })

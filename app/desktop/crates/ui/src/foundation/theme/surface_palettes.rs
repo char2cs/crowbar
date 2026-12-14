@@ -224,12 +224,7 @@ mod tests {
         ),
     ];
 
-    const SIGNALS: [Read; 4] = [
-        Palette::sidebar_count_added,
-        Palette::sidebar_count_deleted,
-        Palette::git_modified,
-        Palette::destructive,
-    ];
+    const SIGNALS: [Read; 1] = [Palette::destructive];
 
     fn colour(value: u32) -> Hsla {
         Hsla::from(hex(value))
