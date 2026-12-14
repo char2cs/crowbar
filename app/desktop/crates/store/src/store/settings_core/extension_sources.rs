@@ -1,7 +1,7 @@
 use std::sync::{Arc, Weak};
 
 use protocol::HostId;
-use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records};
+use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records, Review};
 
 use self::commands::extension_command;
 use self::source::{Source, section_records};
@@ -115,6 +115,19 @@ impl SettingsCore {
             },
             Source::Section(section, id) => section_records(section, &extensions.rows(), id),
         }))
+    }
+
+    pub(crate) fn extension_review(
+        &self,
+        id: &str,
+    ) -> Option<Review> {
+        let extensions = self.host_extensions()?;
+        let remote = self.hub.read(|state| {
+            let slot = state.engine_slot()?;
+            slot.spec.endpoint.as_ref()?;
+            Some(slot.spec.name.clone())
+        });
+        extensions.review(id, remote.as_deref())
     }
 
     pub(crate) fn apply_extension(

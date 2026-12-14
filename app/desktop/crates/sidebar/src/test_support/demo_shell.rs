@@ -7,9 +7,9 @@ use crate::shell::{
     Expansion, ExtensionPanels, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource,
     Focus, FolderIcon, FolderIcons, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId,
     HostKind, HostSpaces, HostState, IconSource, IconTarget, Lock, Mark, MergeBox, MoveTarget,
-    Nesting, PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, Requests, Row,
-    RowActions, RowId, RowKind, ScopeSync, Sink, SpaceActions, SpaceList, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+    Nesting, PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, Requests,
+    ReviewWait, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceActions, SpaceList, Titling,
+    Workspace, WorkspaceStatus, Worktree,
 };
 use crate::test_support::demo_changes;
 
@@ -47,6 +47,7 @@ pub struct DemoShell {
     changed: Option<Vec<ChangedFile>>,
     panels: Vec<PanelEntry>,
     panel_context: PanelContext,
+    review_waits: bool,
 }
 
 impl DemoShell {
@@ -56,6 +57,13 @@ impl DemoShell {
 
     pub fn rich() -> Self {
         Self::with_rows(rich_rows(), RICH_COUNTS)
+    }
+
+    pub fn awaiting_review() -> Self {
+        Self {
+            review_waits: true,
+            ..Self::reference()
+        }
     }
 
     pub fn alone() -> Self {
@@ -130,6 +138,7 @@ impl DemoShell {
             changed: None,
             panels: Vec::new(),
             panel_context: PanelContext::default(),
+            review_waits: false,
         }
     }
 
@@ -458,6 +467,12 @@ impl HostChoice for DemoShell {
 
     fn shown_host(&self) -> Option<HostId> {
         Some(self.shown.clone())
+    }
+}
+
+impl ReviewWait for DemoShell {
+    fn awaits_review(&self) -> bool {
+        self.review_waits
     }
 }
 

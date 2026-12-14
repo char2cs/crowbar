@@ -1,4 +1,4 @@
-use settings::{Error, RecordBackend, RecordCommand, Records};
+use settings::{Error, RecordBackend, RecordCommand, Records, Review};
 
 use crate::store::settings_core::settings_adapter::SettingsAdapter;
 
@@ -8,6 +8,13 @@ impl RecordBackend for SettingsAdapter {
         source: &str,
     ) -> Records {
         self.core.records(source)
+    }
+
+    fn review(
+        &self,
+        extension: &str,
+    ) -> Option<Review> {
+        self.core.extension_review(extension)
     }
 
     fn apply(
@@ -32,5 +39,6 @@ mod tests {
         assert!(matches!(adapter.records("hosts"), Records::Ready(list) if list.len() == 1));
         let refreshed = adapter.apply("hosts", "local", RecordCommand::Refresh);
         assert!(refreshed.is_ok());
+        assert_eq!(adapter.review("dw"), None);
     }
 }

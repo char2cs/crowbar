@@ -1,0 +1,65 @@
+use crate::records::Records;
+use crate::records::fake_backend::FakeBackend;
+use crate::records::record_backend::RecordBackend;
+use crate::records::record_command::RecordCommand;
+use crate::records::review::Review;
+use crate::values::Change;
+use crate::values::Error;
+
+impl RecordBackend for FakeBackend {
+    fn records(
+        &self,
+        source: &str,
+    ) -> Records {
+        self.state
+            .borrow()
+            .records
+            .get(source)
+            .cloned()
+            .unwrap_or(Records::Loading)
+    }
+
+    fn review(
+        &self,
+        extension: &str,
+    ) -> Option<Review> {
+        self.state.borrow().reviews.get(extension).cloned()
+    }
+
+    fn apply(
+        &self,
+        source: &str,
+        record: &str,
+        command: RecordCommand,
+    ) -> Result<(), Error> {
+        let logged = (source.to_owned(), record.to_owned(), command);
+        self.state.borrow_mut().commands.push(logged);
+        self.notify(&Change::Records(source.to_owned()));
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn workflows() -> Review {
+        Review {
+            name: "Workflows".to_owned(),
+            version: "1.0.0".to_owned(),
+            author: String::new(),
+            host: None,
+            adds: Vec::new(),
+            asks: Vec::new(),
+            tools: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_review_is_served_for_the_extension_it_was_set_for_and_records_default_to_loading() {
+        let backend = FakeBackend::default().with_review("dw", workflows());
+        assert_eq!(backend.review("dw"), Some(workflows()));
+        assert_eq!(backend.review("other"), None);
+        assert_eq!(backend.records("extensions"), Records::Loading);
+    }
+}
