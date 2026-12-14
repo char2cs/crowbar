@@ -41,6 +41,7 @@ type casesEngine struct {
 	lastLimit string
 	lingering int
 	lastEvent string
+	revision  uint64
 	lane      chan struct{}
 }
 
@@ -273,6 +274,8 @@ func (e *casesEngine) action(
 		e.quick(w, r)
 	case "refused":
 		e.fail(w, http.StatusConflict, "conflict", "refused")
+	case "stored.revision", "stored.write":
+		e.stored(w, r, body.ID, body.Values)
 	case "faulty.memory", "faulty.loop":
 		e.overLimit(w, r, body.ID)
 	default:
