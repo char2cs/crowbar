@@ -40,7 +40,7 @@ pub(crate) fn is_settings(
 
 pub(crate) struct SettingsPanes {
     build: BuildSettings,
-    webviews: Rc<SettingsWebviews>,
+    pub(crate) webviews: Rc<SettingsWebviews>,
     views: RefCell<Views>,
     asked: RefCell<BTreeMap<PaneId, PageId>>,
     focused: RefCell<Option<PaneId>>,
@@ -88,16 +88,6 @@ impl SettingsPanes {
         pane: &PaneId,
     ) -> Option<Entity<SettingsView>> {
         self.views.borrow().get(pane).cloned().flatten()
-    }
-
-    pub(crate) fn webview_pane(
-        &self,
-        layout: &Layout,
-        space: &str,
-    ) -> Option<panehost::VisiblePane> {
-        let tab = layout.showing(space)?;
-        let showing = tab.pane_ids().iter().any(|pane| is_settings(layout, pane));
-        showing.then(|| self.webviews.visible())?
     }
 
     pub(crate) fn contains(

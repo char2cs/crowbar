@@ -117,7 +117,8 @@ impl ShellView {
             self.source
                 .native()
                 .settings()
-                .webview_pane(self.state.layout(), &self.state.space()),
+                .webviews
+                .visible_in(self.state.layout(), &self.state.space()),
         );
         let modal = self.new_thread.as_ref().map(|(modal, _)| modal.read(cx));
         shown.extend(modal.map(|modal| modal.visible_card(self.pane_area.viewport)));

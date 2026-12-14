@@ -3,6 +3,7 @@ pub(crate) mod children;
 pub(crate) mod pane_area;
 mod pane_wiring;
 mod panes;
+mod settings_parts;
 pub(crate) mod shell_parts;
 mod sidebar_wiring;
 pub(crate) mod tab_inputs;

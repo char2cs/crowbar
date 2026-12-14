@@ -12,6 +12,7 @@ use super::built::Built;
 use super::pane_area::PaneArea;
 use super::pane_wiring::PaneWiring;
 use super::panes::Panes;
+use super::settings_parts::SettingsParts;
 use super::sidebar_wiring::SidebarWiring;
 use crate::daemon::backend::ProjectsFailed;
 use crate::daemon::daemon_link::DaemonLink;
@@ -182,12 +183,6 @@ fn preferences_or_default(loaded: Result<Preferences, sidebar::Error>) -> Prefer
         tracing::warn!(%error, "sidebar preferences unreadable, using defaults");
         Preferences::default()
     })
-}
-
-struct SettingsParts<'a> {
-    requests: &'a async_channel::Sender<ShellRequest>,
-    backend: Option<store::SettingsAdapter>,
-    webviews: Rc<SettingsWebviews>,
 }
 
 fn panes_for<V: 'static>(
