@@ -3,16 +3,8 @@ use panehost::IdeTab;
 use protocol::{PaneId, Params};
 
 use super::ShellView;
-use crate::panes::kinds::core_panes::OPEN_REVIEW;
 
 impl ShellView {
-    pub(crate) fn open_review(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.open_extension_command(OPEN_REVIEW, Params::default(), cx);
-    }
-
     pub(crate) fn open_extension_command(
         &mut self,
         command: &str,
