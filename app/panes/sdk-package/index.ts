@@ -1,3 +1,4 @@
+export * from './page-api'
 export * from './pane-client'
 export * from './pane-toast'
 export * from './setting-values'

@@ -6,7 +6,8 @@
     "scripts/*.mjs",
     "doctor.config.ts",
     "src/__tests__/**/*.{ts,tsx}",
-    "src/lib/stubs/*.ts"
+    "src/lib/stubs/*.ts",
+    "src/sdk/page-api.ts"
   ],
   "project": ["src/**/*.{ts,tsx,css}!", "scripts/**/*.mjs"]
 }
