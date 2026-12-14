@@ -1,4 +1,4 @@
-.PHONY: check-tools fetch bindings build ui pack extkit clean
+.PHONY: check-tools fetch bindings vet-handwritten test verify build ui pack extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -47,6 +47,14 @@ fetch: check-tools
 bindings: fetch
 	rm -rf $(BINDINGS)
 	go run go.bytecodealliance.org/cmd/wit-bindgen-go@$(WIT_BINDGEN_GO_VERSION) generate -w $(WIT_WORLD) -o $(BINDINGS) -p "$$(go list -m)/$(BINDINGS)" $(WORK)/wit
+
+vet-handwritten: bindings
+	go vet $$(go list ./... | grep -v '/$(BINDINGS)/')
+
+test: bindings
+	go test -race -count=1 ./...
+
+verify: vet-handwritten test
 
 build: bindings
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .

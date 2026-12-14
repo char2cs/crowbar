@@ -254,7 +254,7 @@ jobs:
           make -C api wit-package extkit-package
           make -C app pane-sdk
       - name: Git extension tests
-        run: cd extensions/git && go vet ./... && go test -race -count=1 ./...
+        run: make -C extensions/git verify
       - name: Build the git package and run extkit against it
         run: make -C extensions/git extkit
 
