@@ -1,7 +1,7 @@
 use settings::EngineHost;
 
-use crate::live::held::HostSlot;
 use crate::live::state::State;
+use crate::live::{HostSlot, SettingScope};
 
 impl State {
     pub(crate) fn engine_slot(&self) -> Option<&HostSlot> {
@@ -30,11 +30,18 @@ impl State {
         slot.map_or_default(|slot| slot.spec.id.clone())
     }
 
+    pub(crate) fn setting_scope(&self) -> SettingScope {
+        SettingScope {
+            engine: self.engine_id(),
+            space: crate::reads::active_project(self).map(|project| project.as_str().to_owned()),
+        }
+    }
+
     pub(crate) fn setting(
         &self,
         key: &str,
     ) -> Option<settings::Value> {
-        self.settings.get(key, &self.engine_id())
+        self.settings.get(key, &self.setting_scope())
     }
 
     pub(crate) fn engine_stranded(&self) -> bool {

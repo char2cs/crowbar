@@ -30,6 +30,7 @@ use crate::live::ChangeSignal;
 use crate::live::Hub;
 use crate::live::Provider;
 use crate::live::Roster;
+use crate::live::SettingScope;
 use crate::live::State;
 use crate::live::{Outcome, OutcomeSink};
 use crate::store::settings_core::agents::descriptor_report::DescriptorReport;
@@ -171,19 +172,19 @@ impl SettingsCore {
         &self,
         key: &Key,
     ) -> Option<Value> {
-        let engine = self.hub.read(State::engine_id);
-        self.get_on(key, &engine)
+        let scope = self.hub.read(State::setting_scope);
+        self.get_on(key, &scope)
     }
 
     pub(crate) fn get_on(
         &self,
         key: &Key,
-        engine: &str,
+        scope: &SettingScope,
     ) -> Option<Value> {
         let held = locked(&self.values).get(key.as_str()).cloned();
         held.or_else(|| {
             let (_, value) = self
-                .extension_values_on(engine)
+                .extension_values_on(scope)
                 .into_iter()
                 .find(|(held, _)| held == key.as_str())?;
             Some(value)
@@ -290,7 +291,7 @@ mod tests {
         hub.read(|state| {
             state
                 .settings
-                .install(move |key, engine| reading.get_on(key, engine));
+                .install(move |key, scope| reading.get_on(key, scope));
         });
         let (done, finished) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
