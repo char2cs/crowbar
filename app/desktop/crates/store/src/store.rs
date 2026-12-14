@@ -94,6 +94,7 @@ impl Store {
         let settings = SettingsSlot::default();
         state.settings = settings.clone();
         state.keep_files_beside(&desk.notes);
+        desk.extensions.wake(Arc::clone(&signal));
         let hub = Hub::new(state, signal);
         let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
         followed

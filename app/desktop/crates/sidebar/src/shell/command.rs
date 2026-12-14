@@ -4,6 +4,7 @@ mod folder_icons;
 mod icon_choice;
 mod icon_source;
 mod intent;
+mod modal_close;
 mod new_entry;
 mod owner_values;
 mod question;
@@ -18,6 +19,7 @@ pub use folder_icons::FolderIcons;
 pub use icon_choice::IconChoice;
 pub use icon_source::IconSource;
 pub use intent::Intent;
+pub use modal_close::ModalClose;
 pub use new_entry::NewEntry;
 pub use owner_values::OwnerValues;
 pub use question::Question;
@@ -87,6 +89,12 @@ pub enum Command {
         extension: String,
         action: String,
     },
+    RunHeldRowAction {
+        row: RowId,
+        extension: String,
+        action: String,
+    },
+    CloseModal(Box<ModalClose>),
     Dismiss(RowId),
     MoveTo {
         row: RowId,

@@ -13,7 +13,11 @@ impl PaneModal {
         window: Size<Pixels>,
     ) -> VisiblePane {
         let body = pixels::to_bounds(self.body_bounds(window));
-        VisiblePane::whole(self.pane.clone(), body, body_corners())
+        let Some(page) = self.hosting.clone() else {
+            return VisiblePane::whole(self.pane.clone(), body, body_corners());
+        };
+        VisiblePane::modal(page, body, body_corners())
+            .unwrap_or_else(|_| VisiblePane::whole(self.pane.clone(), body, body_corners()))
     }
 
     pub(super) fn card_bounds(
