@@ -1,15 +1,29 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, Context, Div, InteractiveElement, ParentElement, Pixels, Styled, div, px};
 use sidebar::{Command, DockSide, Intent, Visibility};
-use ui::{IconButton, IconName, Surface, Theme};
+use ui::{Icon, IconButton, IconName, Surface, Theme, radius};
 
 use crate::column::overview::{BUTTON_GLYPH, Opener, host_icon};
 
 use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;
-use crate::sidebar::{FOOT_HEIGHT, SPACE_MD};
+use crate::sidebar::{FOOT_HEIGHT, ICON_LARGE, SPACE_MD};
 
 const GAP: Pixels = px(2.0);
+const DOT_SIZE: f32 = 6.0;
+const DOT_RIGHT: f32 = -2.0;
+const DOT_TOP: f32 = -1.0;
+
+fn review_dot(fill: gpui::Hsla) -> Div {
+    div()
+        .debug_selector(|| "sidebar-settings-review".into())
+        .absolute()
+        .right(px(DOT_RIGHT))
+        .top(px(DOT_TOP))
+        .size(px(DOT_SIZE))
+        .rounded(radius::FULL)
+        .bg(fill)
+}
 
 pub(crate) fn foot_row(side: DockSide) -> Div {
     div()
@@ -66,12 +80,25 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> IconButton {
         let action = RowAction::Intent(Intent::Send(Command::OpenSettings));
-        IconButton::new("sidebar-settings", IconName::Gear)
+        let button = IconButton::new("sidebar-settings", IconName::Gear)
             .tooltip("Settings")
             .focus(&self.settings_focus)
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.act(action.clone(), window, cx);
-            }))
+            }));
+        if !self.data.awaits_review() {
+            return button;
+        }
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        button.glyph(
+            div()
+                .relative()
+                .flex_none()
+                .size(ICON_LARGE)
+                .text_color(palette.muted_foreground())
+                .child(Icon::new(IconName::Gear).size(ICON_LARGE))
+                .child(review_dot(palette.warning())),
+        )
     }
 
     fn theme_button(cx: &mut Context<'_, Self>) -> IconButton {
@@ -204,6 +231,19 @@ mod tests {
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         assert!(!sidebar.read_with(cx, |this, _| this.is_overview_open()));
+    }
+
+    #[gpui::test]
+    fn the_gear_wears_a_dot_only_while_an_extension_awaits_review(cx: &mut TestAppContext) {
+        let cases = [
+            (DemoShell::reference(), false),
+            (DemoShell::awaiting_review(), true),
+        ];
+        for (data, dotted) in cases {
+            let (_, _, cx) = open(cx, data);
+            assert_eq!(cx.debug_bounds("sidebar-settings-review").is_some(), dotted);
+            assert!(cx.debug_bounds("sidebar-settings").is_some());
+        }
     }
 
     #[gpui::test]

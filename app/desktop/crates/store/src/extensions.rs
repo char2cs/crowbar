@@ -35,9 +35,11 @@ mod opens_decl;
 #[cfg(test)]
 pub(crate) mod peer;
 mod permission_label;
+mod permission_sentence;
 mod reception;
 mod record_view;
 mod registry;
+mod review;
 mod row;
 mod row_actions;
 mod run_state;
@@ -51,6 +53,7 @@ mod sidebar_decl;
 mod sidebar_panel_view;
 mod snapshot;
 mod stage;
+mod tool_view;
 mod undo;
 mod view_decl;
 

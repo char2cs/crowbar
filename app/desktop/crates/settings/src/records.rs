@@ -7,6 +7,9 @@ mod record_action;
 mod record_backend;
 mod record_command;
 mod record_flag;
+mod review;
+mod review_ask;
+mod review_tool;
 mod tone;
 
 #[cfg(feature = "fake")]
@@ -18,6 +21,9 @@ pub use record_action::RecordAction;
 pub use record_backend::RecordBackend;
 pub use record_command::RecordCommand;
 pub use record_flag::RecordFlag;
+pub use review::Review;
+pub use review_ask::ReviewAsk;
+pub use review_tool::ReviewTool;
 pub use tone::Tone;
 
 #[derive(Debug, Clone, PartialEq)]

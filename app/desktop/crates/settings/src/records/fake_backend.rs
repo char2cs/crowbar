@@ -1,3 +1,4 @@
+mod record_backend;
 mod state;
 mod values;
 
@@ -6,10 +7,9 @@ use std::rc::Rc;
 
 use crate::records::Records;
 use crate::records::fake_backend::state::State;
-use crate::records::record_backend::RecordBackend;
 use crate::records::record_command::RecordCommand;
+use crate::records::review::Review;
 use crate::values::Change;
-use crate::values::Error;
 use crate::values::Key;
 use crate::values::Listener;
 use crate::values::Snapshot;
@@ -41,6 +41,19 @@ impl FakeBackend {
             .borrow_mut()
             .records
             .insert(source.to_owned(), records);
+        self
+    }
+
+    #[must_use]
+    pub fn with_review(
+        self,
+        extension: &str,
+        review: Review,
+    ) -> Self {
+        self.state
+            .borrow_mut()
+            .reviews
+            .insert(extension.to_owned(), review);
         self
     }
 
@@ -99,35 +112,10 @@ impl std::fmt::Debug for FakeBackend {
     }
 }
 
-impl RecordBackend for FakeBackend {
-    fn records(
-        &self,
-        source: &str,
-    ) -> Records {
-        self.state
-            .borrow()
-            .records
-            .get(source)
-            .cloned()
-            .unwrap_or(Records::Loading)
-    }
-
-    fn apply(
-        &self,
-        source: &str,
-        record: &str,
-        command: RecordCommand,
-    ) -> Result<(), Error> {
-        let logged = (source.to_owned(), record.to_owned(), command);
-        self.state.borrow_mut().commands.push(logged);
-        self.notify(&Change::Records(source.to_owned()));
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::records::record_backend::RecordBackend as _;
     use crate::values::Write as _;
 
     #[test]

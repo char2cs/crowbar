@@ -26,8 +26,8 @@ pub use shell::{
     IconChoice, IconSource, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, MergeBox,
     MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry, Notice, Operation,
     OperationPhase, OverviewGesture, OverviewStance, OverviewStep, OwnerValues, PaneFocus,
-    PathText, Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, Row,
-    RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceActions,
+    PathText, Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, ReviewWait,
+    Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceActions,
     SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
     Uncommitted, Workspace, WorkspaceStatus, Worktree,
 };

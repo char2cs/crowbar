@@ -4,8 +4,8 @@ use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, ExtensionPanels,
     FileAccess, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase,
     FolderSource, Host, HostChoice, HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice,
-    PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, Row, RowActions, RowId,
-    RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceActions, SpaceList,
+    PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, ReviewWait, Row,
+    RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceActions, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -240,6 +240,12 @@ impl HostChoice for Recorder {
     fn shown_host(&self) -> Option<HostId> {
         let shown = self.host.borrow().clone();
         shown.or_else(|| self.data.shown_host())
+    }
+}
+
+impl ReviewWait for Recorder {
+    fn awaits_review(&self) -> bool {
+        self.data.awaits_review()
     }
 }
 

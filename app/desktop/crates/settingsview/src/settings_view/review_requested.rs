@@ -3,7 +3,7 @@ use settings::{Effect, RecordCommand};
 const REVIEW: &str = "review";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReviewRequested(pub String);
+pub(crate) struct ReviewRequested(pub(crate) String);
 
 impl ReviewRequested {
     pub(crate) fn of(effect: &Effect) -> Option<Self> {
