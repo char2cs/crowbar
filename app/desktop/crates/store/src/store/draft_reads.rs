@@ -44,7 +44,7 @@ mod tests {
 
     fn prefers(stored: Option<Value>) -> Store {
         let data = local_store(1);
-        let reader = move |_: &settings::Key| stored.clone();
+        let reader = move |_: &settings::Key, _: &str| stored.clone();
         data.hub.read(|state| state.settings.install(reader));
         data
     }

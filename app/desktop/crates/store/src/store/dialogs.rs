@@ -52,7 +52,8 @@ impl Store {
             desk: self.desk.clone(),
         })?;
         let reading = Arc::clone(&core);
-        self.settings.install(move |key| reading.get(key));
+        self.settings
+            .install(move |key, engine| reading.get_on(key, engine));
         Ok(SettingsAdapter::new(core))
     }
 

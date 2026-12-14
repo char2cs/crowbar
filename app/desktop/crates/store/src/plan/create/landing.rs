@@ -10,11 +10,11 @@ pub(crate) fn of(
     state: &State,
     command: &Command,
 ) -> Surface {
-    surface_for(state.settings.get(CHAT_BY_DEFAULT), command)
+    surface_for(state.setting(CHAT_BY_DEFAULT), command)
 }
 
 pub(crate) fn drafts_new_threads(state: &State) -> bool {
-    chat_first(state.settings.get(CHAT_BY_DEFAULT))
+    chat_first(state.setting(CHAT_BY_DEFAULT))
 }
 
 fn chat_first(stored: Option<Value>) -> bool {

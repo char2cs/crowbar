@@ -30,6 +30,13 @@ impl State {
         slot.map_or_default(|slot| slot.spec.id.clone())
     }
 
+    pub(crate) fn setting(
+        &self,
+        key: &str,
+    ) -> Option<settings::Value> {
+        self.settings.get(key, &self.engine_id())
+    }
+
     pub(crate) fn engine_stranded(&self) -> bool {
         self.engine_host.is_some() && self.engine_slot().is_none()
     }
