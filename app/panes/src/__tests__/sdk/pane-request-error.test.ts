@@ -7,4 +7,11 @@ describe('PaneRequestError', () => {
     expect(error).toBeInstanceOf(Error)
     expect(error).toMatchObject({ name: 'PaneRequestError', code: 'denied', message: 'no access' })
   })
+
+  it.each([
+    ['needs-approval', true],
+    ['denied', false],
+  ])('marks %s as needing approval: %s', (code, needsApproval) => {
+    expect(new PaneRequestError({ code, message: 'm' }).needsApproval).toBe(needsApproval)
+  })
 })
