@@ -61,6 +61,7 @@ mod tests {
     #[test]
     fn an_unreviewed_extension_offers_review_and_uninstall_in_place_of_the_switch() {
         let mut waiting = row("dw", RunState::Off);
+        waiting.desired = crate::extensions::desired::Desired::Disabled;
         waiting.unreviewed = true;
         let record = header(&waiting).remove(0);
         assert_eq!(
