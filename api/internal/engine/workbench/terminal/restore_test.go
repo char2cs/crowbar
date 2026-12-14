@@ -66,7 +66,7 @@ func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
 	touch(t, first, id)
 	command, err := first.engine.CreateCommand(context.Background(), spaceFixtureID, cwd, []string{"/bin/cat"}, os.Environ(), nil)
 	require.NoError(t, err)
-	first.engine.Shutdown()
+	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
 	require.NoError(t, second.engine.RestorePersisted(context.Background()))

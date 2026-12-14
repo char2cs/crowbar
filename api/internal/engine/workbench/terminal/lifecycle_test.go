@@ -11,48 +11,41 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
-func killer(
+func kill(
 	ctx context.Context,
-) func(engine *terminal.Engine, id string) error {
-	return func(
-		engine *terminal.Engine,
-		id string,
-	) error {
-		return engine.Kill(ctx, id)
-	}
+	engine *terminal.Engine,
+	id string,
+) error {
+	return engine.Kill(ctx, id)
 }
 
-func terminator(
+func terminate(
 	ctx context.Context,
-) func(engine *terminal.Engine, id string) error {
-	return func(
-		engine *terminal.Engine,
-		id string,
-	) error {
-		return engine.TerminateGraceful(ctx, id)
-	}
+	engine *terminal.Engine,
+	id string,
+) error {
+	return engine.TerminateGraceful(ctx, id)
 }
 
 func TestEngine_EndingASession(t *testing.T) {
-	ctx := context.Background()
 	tests := []struct {
 		name string
-		end  func(engine *terminal.Engine, id string) error
+		end  func(ctx context.Context, engine *terminal.Engine, id string) error
 	}{
-		{name: "kill", end: killer(ctx)},
-		{name: "terminate", end: terminator(ctx)},
+		{name: "kill", end: kill},
+		{name: "terminate", end: terminate},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			engine := newEngine(t)
-			id, err := engine.Create(ctx, terminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
+			id, err := engine.Create(context.Background(), terminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
 			require.NoError(t, err)
 
-			require.NoError(t, tt.end(engine, id))
+			require.NoError(t, tt.end(context.Background(), engine, id))
 
-			assert.False(t, engine.SessionExists(ctx, id))
+			assert.False(t, engine.SessionExists(context.Background(), id))
 			assert.Empty(t, engine.ListSessionsForSpace(spaceFixtureID))
-			require.ErrorIs(t, tt.end(engine, id), terminal.ErrSessionNotFound)
+			require.ErrorIs(t, tt.end(context.Background(), engine, id), terminal.ErrSessionNotFound)
 		})
 	}
 }
@@ -117,7 +110,7 @@ func TestEngine_ShutdownEndsEverySession(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	engine.Shutdown()
+	engine.Shutdown(context.Background())
 
 	assert.Empty(t, engine.ListSessions())
 	assert.Len(t, reports, 1)
@@ -222,7 +215,7 @@ func TestEngine_MaintenanceNeverSuspendsCommandSessions(t *testing.T) {
 func TestEngine_ShutdownStopsMaintenance(t *testing.T) {
 	r := newRig(t)
 
-	r.engine.Shutdown()
+	r.engine.Shutdown(context.Background())
 
 	select {
 	case r.ticks <- r.clock.Now():

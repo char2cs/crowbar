@@ -18,7 +18,7 @@ func TestEngine_ShutdownWaitsForEveryReaper(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	engine.Shutdown()
+	engine.Shutdown(context.Background())
 
 	select {
 	case <-exited:
@@ -30,8 +30,8 @@ func TestEngine_ShutdownWaitsForEveryReaper(t *testing.T) {
 func TestEngine_ShutdownIsRepeatable(t *testing.T) {
 	engine := newEngine(t)
 
-	engine.Shutdown()
-	engine.Shutdown()
+	engine.Shutdown(context.Background())
+	engine.Shutdown(context.Background())
 
 	assert.Empty(t, engine.ListSessions())
 }
@@ -43,7 +43,7 @@ func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
 	)
 	require.Error(t, err)
 
-	engine.Shutdown()
+	engine.Shutdown(context.Background())
 
 	assert.Empty(t, engine.ListSessions())
 }

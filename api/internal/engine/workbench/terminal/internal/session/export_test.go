@@ -44,14 +44,7 @@ func (w *wrappedModel) ScreenText() string {
 
 func (w *wrappedModel) ScreenState() ScreenState {
 	reader, _ := w.Input.(model.ScreenStateReader)
-	state := reader.ScreenState()
-	return ScreenState{
-		Text:           state.Text,
-		CursorRow:      state.CursorRow,
-		CursorCol:      state.CursorCol,
-		Faint:          state.Faint,
-		BracketedPaste: state.BracketedPaste,
-	}
+	return reader.ScreenState()
 }
 
 func (w *wrappedModel) Degraded() bool {

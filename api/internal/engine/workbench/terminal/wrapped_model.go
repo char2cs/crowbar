@@ -38,7 +38,7 @@ func (w *wrappedModel) ScreenState() session.ScreenState {
 	if !ok {
 		return session.ScreenState{}
 	}
-	return session.ScreenState(reader.ScreenState())
+	return reader.ScreenState()
 }
 
 func (w *wrappedModel) Degraded() bool {

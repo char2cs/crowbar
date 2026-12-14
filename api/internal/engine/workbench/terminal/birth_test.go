@@ -79,7 +79,7 @@ func TestEngine_CreateCommandKeysSessionBySpace(t *testing.T) {
 
 func TestEngine_CreateAfterShutdownIsRefused(t *testing.T) {
 	engine := newEngine(t)
-	engine.Shutdown()
+	engine.Shutdown(context.Background())
 
 	_, shellErr := engine.Create(context.Background(), terminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
 	_, commandErr := engine.CreateCommand(

@@ -194,7 +194,7 @@ func newRigOn(
 		Ticks:    ticks,
 		Limits:   limits,
 	})
-	tb.Cleanup(engine.Shutdown)
+	tb.Cleanup(func() { engine.Shutdown(context.Background()) })
 	return &rig{engine: engine, rows: rows, home: home, ticks: ticks, clock: clock, start: start}
 }
 
