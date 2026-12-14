@@ -72,7 +72,6 @@ impl ShellView {
             data: built.data,
             data_queued: built.data_queued,
             settings_backend: built.settings_backend,
-            settings_webviews: built.settings_webviews,
             readout: readout_state::ReadoutState::new(Arc::clone(&parts.ports.clock)),
             ports: parts.ports,
             notices: built.notices,

@@ -35,11 +35,10 @@ impl SettingDecl {
         let spec = SettingSpec::new(self.key.as_str(), title.unwrap_or(&self.key), kind, default)
             .in_section(self.section.as_str())
             .described(self.description.as_str());
-        Some(if self.scope == "space" {
-            spec.per_space()
-        } else {
-            spec
-        })
+        if self.scope != "space" {
+            return Some(spec);
+        }
+        Some(spec.per_space())
     }
 }
 

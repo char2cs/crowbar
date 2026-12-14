@@ -4,18 +4,11 @@ use gpui::{Bounds, Pixels};
 use panehost::{SidebarPanel, VisiblePane};
 use settingsview::WebviewHost;
 
-use crate::panes::content::settings_panes::is_settings;
 use crate::shell::inbox::shell_request::ShellRequest;
-use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::settings::settings_webview_slot::Slot;
 use crate::shell::window::pixels::to_bounds;
 
 const PANEL: &str = "settings";
-
-struct Slot {
-    extension: String,
-    entry: String,
-    bounds: Option<Bounds<Pixels>>,
-}
 
 pub(crate) struct SettingsWebviews {
     slot: RefCell<Option<Slot>>,
@@ -96,15 +89,6 @@ impl WebviewHost for SettingsWebviews {
         if closed {
             self.moved();
         }
-    }
-}
-
-impl ShellView {
-    pub(crate) fn settings_webview_pane(&self) -> Option<VisiblePane> {
-        let layout = self.state.layout();
-        let tab = layout.showing(&self.state.space())?;
-        let showing_settings = tab.pane_ids().iter().any(|pane| is_settings(layout, pane));
-        showing_settings.then(|| self.settings_webviews.visible())?
     }
 }
 

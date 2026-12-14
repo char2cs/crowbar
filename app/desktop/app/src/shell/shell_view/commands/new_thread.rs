@@ -113,7 +113,12 @@ impl ShellView {
         let composer = self.state.stage_composer();
         shown.extend(composer.map(|held| visible_composer(held.pane_id.clone(), area, chrome)));
         shown.extend(self.sidebar_panel_pane(cx));
-        shown.extend(self.settings_webview_pane());
+        shown.extend(
+            self.source
+                .native()
+                .settings()
+                .webview_pane(self.state.layout(), &self.state.space()),
+        );
         let modal = self.new_thread.as_ref().map(|(modal, _)| modal.read(cx));
         shown.extend(modal.map(|modal| modal.visible_card(self.pane_area.viewport)));
         let held = self.pane_modal.as_ref().map(|(modal, _)| modal.read(cx));

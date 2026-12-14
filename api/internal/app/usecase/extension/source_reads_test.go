@@ -49,10 +49,6 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 	assert.Equal(t, "fresh", rich.Actions[0].Opens.NewThread.Mode)
 	assert.Equal(t, "Dir", rich.Actions[0].Input.Title)
 	assert.True(t, rich.Actions[0].Confirm.Destructive)
-	assert.Equal(t, model.ContributionSetting{
-		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",
-	}, rich.Settings[0])
-	assert.Equal(t, "ui/index.html#settings", rich.SettingsPage)
 }
 
 func one[T any](

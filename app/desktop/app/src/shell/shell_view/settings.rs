@@ -9,5 +9,6 @@ mod pane_settings_watch;
 mod readout;
 pub(crate) mod settings_source;
 pub(crate) mod settings_tab;
+mod settings_webview_slot;
 pub(crate) mod settings_webviews;
 mod terminal_preferences;

@@ -28,3 +28,40 @@ impl SettingsView {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use gpui::TestAppContext;
+    use settings::{
+        Change, ExtensionSpec, FakeBackend, PageId, Snapshot, Values, schema_with_extensions,
+    };
+
+    use crate::settings_view::{SettingsView, ViewConfig};
+
+    fn opens_dw(
+        view: &mut SettingsView,
+        cx: &mut gpui::Context<'_, SettingsView>,
+    ) -> bool {
+        view.show_page(&PageId::from("extension-dw"), cx);
+        view.state.page().map(|page| page.id().as_str()) == Some("extension-dw")
+    }
+
+    #[gpui::test]
+    fn an_extensions_change_rebuilds_the_pages_from_the_schema_source(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let backend = FakeBackend::new(Snapshot::new(Values::default()));
+        let before = schema_with_extensions(&[ExtensionSpec::new("git", "Git")]).unwrap();
+        let after = [
+            ExtensionSpec::new("git", "Git"),
+            ExtensionSpec::new("dw", "Workflows"),
+        ];
+        let config = ViewConfig::new(before, Rc::new(backend.clone()), Rc::new(backend))
+            .schemas(Rc::new(move || schema_with_extensions(&after).ok()));
+        let (view, cx) = cx.add_window_view(|window, cx| SettingsView::new(config, window, cx));
+        assert!(!view.update(cx, opens_dw));
+        view.update(cx, |view, cx| view.on_change(&Change::Extensions, cx));
+        assert!(view.update(cx, opens_dw));
+    }
+}

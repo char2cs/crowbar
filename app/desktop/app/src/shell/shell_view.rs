@@ -22,7 +22,7 @@ mod layers;
 mod lifecycle;
 mod native_alert;
 mod render;
-mod settings;
+pub(crate) mod settings;
 mod sidebar;
 mod spaces;
 mod swipe;
@@ -45,7 +45,6 @@ use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
 use crate::shell::shell_view::assembly::watches::Watches;
 use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
-use crate::shell::shell_view::settings::settings_webviews::SettingsWebviews;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
 use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
 use crate::shell::window::backdrop::Backdrop;
@@ -82,7 +81,6 @@ pub(crate) struct ShellView {
     data: Rc<store::Store>,
     data_queued: Arc<AtomicBool>,
     settings_backend: Option<SettingsAdapter>,
-    settings_webviews: Rc<SettingsWebviews>,
     pane_area: PaneArea,
     ports: Ports,
     readout: readout_state::ReadoutState,

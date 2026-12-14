@@ -21,19 +21,29 @@ fn with_action(
     record: Record,
     row: &Row,
 ) -> Record {
-    let record = if row.unreviewed {
-        record.action(RecordAction::new(REVIEW, "eye", "Review").labelled("Review"))
-    } else {
-        record
-    };
+    let record = with_review(record, row);
     if row.id == BUNDLED {
         return record;
     }
-    let uninstall = RecordAction::new(UNINSTALL, "trash", "Uninstall").labelled("Uninstall");
-    if row.enabled() {
-        return record.action(uninstall.disabled());
+    record.action(uninstall(row))
+}
+
+fn with_review(
+    record: Record,
+    row: &Row,
+) -> Record {
+    if !row.unreviewed {
+        return record;
     }
-    record.action(uninstall)
+    record.action(RecordAction::new(REVIEW, "eye", "Review").labelled("Review"))
+}
+
+fn uninstall(row: &Row) -> RecordAction {
+    let action = RecordAction::new(UNINSTALL, "trash", "Uninstall").labelled("Uninstall");
+    if row.enabled() {
+        return action.disabled();
+    }
+    action
 }
 
 #[cfg(test)]
