@@ -8,6 +8,7 @@ import type { RpcFailure } from './rpc-failure'
 import type { SettingValues } from './setting-values'
 import type { SlotChip } from './slot-chip'
 import type { SlotFooter } from './slot-footer'
+import type { SlotFooterState } from './slot-footer-state'
 import type { SlotNotice } from './slot-notice'
 import type { ThemeTokens } from './theme-tokens'
 
@@ -39,3 +40,4 @@ export type ShellFrame =
   | { kind: 'slot.thread-header.chips'; items: SlotChip[] }
   | { kind: 'slot.thread.notices'; items: SlotNotice[] }
   | { kind: 'slot.new-thread.footer'; items: SlotFooter[] }
+  | ({ kind: 'slot.new-thread.footer.state' } & SlotFooterState)

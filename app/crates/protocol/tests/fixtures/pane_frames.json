@@ -19,5 +19,6 @@
   "{\"kind\":\"modal.onDismissRequest\"}",
   "{\"kind\":\"modal.dismissAnswer\",\"close\":false}",
   "{\"kind\":\"panel.context\"}",
-  "{\"kind\":\"slot.action\",\"extensionId\":\"git\",\"action\":\"git.retry\",\"params\":{\"branch\":\"feat/x\"}}"
+  "{\"kind\":\"slot.action\",\"extensionId\":\"git\",\"action\":\"git.retry\",\"params\":{\"branch\":\"feat/x\"}}",
+  "{\"kind\":\"slot.new-thread.footer.retry\"}"
 ]

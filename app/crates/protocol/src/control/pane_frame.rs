@@ -139,6 +139,8 @@ pub enum PaneFrame {
         action: CommandId,
         params: BTreeMap<String, String>,
     },
+    #[serde(rename = "slot.new-thread.footer.retry")]
+    NewThreadFooterRetry,
 }
 
 #[cfg(test)]

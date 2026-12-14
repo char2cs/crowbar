@@ -102,6 +102,9 @@ pub enum HostEvent {
         pane: PaneId,
         paths: Vec<PathBuf>,
     },
+    NewThreadFooterRetried {
+        pane: PaneId,
+    },
     ModalClosed {
         pane: PaneId,
     },

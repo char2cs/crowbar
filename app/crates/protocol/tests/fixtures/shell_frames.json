@@ -12,5 +12,6 @@
   "{\"kind\":\"panel.contextChange\"}",
   "{\"kind\":\"slot.thread-header.chips\",\"items\":[{\"extensionId\":\"git\",\"icon\":\"git-pull-request\",\"segments\":[{\"text\":\"+4\",\"tone\":\"positive\",\"mono\":true}],\"action\":\"git.openReview\"}]}",
   "{\"kind\":\"slot.thread.notices\",\"items\":[{\"extensionId\":\"git\",\"text\":\"Needs approval\",\"tone\":\"warning\",\"params\":{\"branch\":\"feat/x\"}}]}",
-  "{\"kind\":\"slot.new-thread.footer\",\"items\":[{\"extensionId\":\"git\",\"fields\":[{\"id\":\"mode\",\"label\":\"Mode\",\"kind\":{\"kind\":\"toggle\",\"value\":false},\"required\":false}],\"submit\":\"git.create\"}]}"
+  "{\"kind\":\"slot.new-thread.footer\",\"items\":[{\"extensionId\":\"git\",\"fields\":[{\"id\":\"mode\",\"label\":\"Mode\",\"kind\":{\"kind\":\"toggle\",\"value\":false},\"required\":false}],\"submit\":\"git.create\"}]}",
+  "{\"kind\":\"slot.new-thread.footer.state\",\"waiting\":[\"git\"],\"didNotAnswer\":[{\"extensionId\":\"jira\",\"name\":\"Jira\"}]}"
 ]
