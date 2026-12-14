@@ -113,7 +113,7 @@ export function applyRows(feed: ChatFeed, rows: LedgerRow[]): ChatFeed {
 
 const LIVE3 = resolve(
   import.meta.dirname,
-  '../../../../../api/internal/app/usecases/chat/internal/ingress/testdata/live3',
+  '../../../../../api/internal/engine/agent/internal/transcript/testdata/live3',
 )
 
 export function recordedRows(name: string, from: number, to: number): LedgerRow[] {
