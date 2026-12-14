@@ -3,7 +3,6 @@ package migration
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"path/filepath"
 	"testing"
 	"time"
@@ -15,16 +14,15 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type legacyWorld struct {
 	snapshot legacy.LegacySnapshot
 	records  legacy.LegacyRecords
-	chats    []domain.Chat
-	ledgers  map[string][]ledger.Row
-	ops      []domain.Operation
+	legacy.LegacyChats
+	legacy.LegacyOperations
+	ledgers map[string][]ledger.Row
 }
 
 func (w legacyWorld) Snapshot(
@@ -37,16 +35,6 @@ func (w legacyWorld) Snapshot(
 	return w.snapshot, nil
 }
 
-func (w legacyWorld) Chats(
-	context.Context,
-	home.Home,
-) (
-	[]domain.Chat,
-	error,
-) {
-	return w.chats, nil
-}
-
 func (w legacyWorld) Rows(
 	_ context.Context,
 	chatID string,
@@ -55,16 +43,6 @@ func (w legacyWorld) Rows(
 	error,
 ) {
 	return w.ledgers[chatID], nil
-}
-
-func (w legacyWorld) Operations(
-	context.Context,
-	home.Home,
-) (
-	[]domain.Operation,
-	error,
-) {
-	return w.ops, nil
 }
 
 func openGorm(
@@ -80,21 +58,6 @@ func openGorm(
 		require.NoError(t, sqlDB.Close())
 	})
 	return db
-}
-
-func readChats(
-	t *testing.T,
-	file string,
-) (
-	chats []domain.Chat,
-) {
-	t.Helper()
-	for _, data := range queryTexts(t, file, "SELECT data FROM agent_chats_read ORDER BY id") {
-		var chat domain.Chat
-		require.NoError(t, json.Unmarshal([]byte(data), &chat))
-		chats = append(chats, chat)
-	}
-	return chats
 }
 
 func readLedgers(
@@ -127,7 +90,7 @@ func (w legacyWorld) impls(
 ) (
 	impls migrate.Impls,
 ) {
-	impls = legacy.Impls()
+	impls = legacy.Impls(legacy.ImplArgs{})
 	impls[legacy.StepSpaces] = legacy.SpacesImpl(w, opener[legacy.SpaceSession]{spaceSession{r}})
 	impls[legacy.StepFolders] = chain(
 		legacy.FoldersImpl(w, w, opener[legacy.FolderSession]{r}),
@@ -198,8 +161,10 @@ func readWorld(
 	})
 	require.NoError(t, err)
 	w.snapshot = snapshot
-	require.NoError(t, view.WithContext(t.Context()).Find(&w.ops).Error)
-	w.chats = readChats(t, filepath.Join(state, "store", "agent_chat.db"))
+	w.LegacyOperations, err = legacy.ReadLegacyOperations(t.Context(), view)
+	require.NoError(t, err)
+	w.LegacyChats, err = legacy.ReadLegacyChats(t.Context(), openSQL(t, filepath.Join(state, "store", "agent_chat.db")))
+	require.NoError(t, err)
 	w.ledgers = readLedgers(t, filepath.Join(state, "store", "chat_ledger.db"))
 	return w
 }

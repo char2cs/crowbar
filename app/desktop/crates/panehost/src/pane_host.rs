@@ -50,6 +50,7 @@ pub struct PaneHost {
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
     pub(crate) agents_revision: u64,
+    pub(crate) shown_clock: u64,
     pub(crate) focused: Option<PaneId>,
     pub(crate) keyboard: Keyboard,
     pub(crate) inbox: async_channel::Receiver<Inbound>,
@@ -103,6 +104,7 @@ impl PaneHost {
             settings: None,
             paired_hosts: None,
             agents_revision: 0,
+            shown_clock: 0,
             focused: None,
             keyboard: Keyboard::default(),
             inbox,
@@ -180,6 +182,7 @@ impl PaneHost {
             let seen = (snapshot.layout, &snapshot.overlays);
             failures.note(self.show(snapshot.parent, visible, seen));
         }
+        failures.note(self.trim_warm_pool(snapshot.layout));
         self.focused.clone_from(&snapshot.focused);
         let keyboard = match snapshot.overlays.covered {
             _ if snapshot.overlays.typing => Keyboard::Shell,

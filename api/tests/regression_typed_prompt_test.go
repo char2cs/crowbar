@@ -18,8 +18,8 @@ import (
 
 	repoattachments "github.com/char2cs/crowbar/api/internal/app/repositories/chat/attachments"
 	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/tests/kit"
 )
 
@@ -62,7 +62,9 @@ func (c typedChat) awaitCursor(t *testing.T, col int) {
 	t.Helper()
 	sessionID := getAgentChat(t, c.h, repoBase(c.imported), c.chatID).TerminalSessionID
 	require.NotEmpty(t, sessionID)
-	screens, ok := c.h.eng.Terminal.(terminal.ScreenStateReader)
+	screens, ok := c.h.eng.Terminal.(interface {
+		ScreenState(sessionID string) (terminal.ScreenState, error)
+	})
 	require.True(t, ok, "the terminal engine reports screen state")
 	tap := kit.AttachPTY(t, c.h.eng.Terminal, sessionID)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

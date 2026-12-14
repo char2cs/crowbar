@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
@@ -34,12 +33,12 @@ func restrictDirs(
 func openContainer(
 	ctx context.Context,
 	h home.Home,
-	clock func() time.Time,
+	cfg adapterOpts,
 ) (
 	c *Container,
 	err error,
 ) {
-	var o opens
+	o := opens{store: cfg.storeOptions()}
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, o.unwind())
@@ -55,7 +54,7 @@ func openContainer(
 		}
 	}
 	c.log = o.log(c.owners[Bus].db)
-	c.ledger = o.ledger(ctx, filepath.Join(h.Store(), Agents.file()), clock)
+	c.ledger = o.ledger(ctx, filepath.Join(h.Store(), Agents.file()), cfg.clock)
 	c.blobs = o.blobs(h.Content())
 	if o.err != nil {
 		return nil, o.err

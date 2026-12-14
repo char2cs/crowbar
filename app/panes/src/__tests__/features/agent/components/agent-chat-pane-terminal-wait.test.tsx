@@ -39,8 +39,10 @@ vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyEntityFrame } from '@/core/entities/entity-store'
 import {
   chatSnapshot,
+  nextVersion,
   provider,
   resetChatStore,
   seedChats,
@@ -137,6 +139,38 @@ describe('AgentChatPane — waiting in the terminal', () => {
     )
     expect(screen.getByRole('button', { name: 'Open Terminal' })).toBeInTheDocument()
     expect(showing()).toBe('chat')
+  })
+
+  it('shows the banner from the live state frame the engine streams on the chat scope', async () => {
+    const store = seed()
+    await renderPane(store)
+
+    await act(async () => {
+      applyEntityFrame('local', {
+        t: 'entity',
+        scope: 'chat:c1',
+        kind: 'chat',
+        id: 'c1',
+        v: nextVersion(),
+        data: {
+          id: 'c1',
+          spaceId: 'w1',
+          title: 'Chat c1',
+          liveRunnerId: 'r1',
+          terminalSessionId: 'pty-1',
+          activeProviderId: 'claude',
+          working: true,
+          terminalWait: { kind: 'workspace_trust' },
+          createdAt: '2026-01-01T00:00:00Z',
+          version: 1,
+          phase: 'live',
+        },
+      })
+    })
+
+    expect(screen.getByTestId('agent-terminal-wait')).toHaveTextContent(
+      'Claude is asking whether you trust this folder',
+    )
   })
 
   it('reports an unidentified prompt without naming it', async () => {

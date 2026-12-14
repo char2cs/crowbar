@@ -2,6 +2,7 @@ package thread
 
 type Usecase struct {
 	Creation    Creation
+	Retries     Retries
 	Reads       Reads
 	Edits       Edits
 	Surface     Surface

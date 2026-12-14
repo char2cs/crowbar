@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/modeldiscovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/models"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/spec"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func codexShapedDescriptor(fixture string) *spec.Descriptor {
@@ -170,7 +170,7 @@ func TestProbe_RowsMissingIDOrLabelAreDropped(t *testing.T) {
 
 func apiCatalogDescriptor(t *testing.T, replies map[string]string) (*spec.Descriptor, <-chan string) {
 	t.Helper()
-	ws := kit.NewFakeWS(t)
+	ws := testutil.NewFakeWS(t)
 	endpoint := filepath.Join(t.TempDir(), "endpoint.json")
 	body := `{"url":"` + ws.URL(ws.NewTicket()) + `"}`
 	require.NoError(t, os.WriteFile(endpoint, []byte(body), 0o600))

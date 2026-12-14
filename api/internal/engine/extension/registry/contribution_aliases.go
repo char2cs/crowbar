@@ -11,3 +11,7 @@ type Confirm = contribution.Confirm
 type DirectoryInput = contribution.DirectoryInput
 
 type NewThreadOpen = contribution.NewThreadOpen
+
+type Folders = contribution.Folders
+
+type IconSource = contribution.IconSource

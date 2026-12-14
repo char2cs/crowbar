@@ -18,8 +18,9 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-a00000000019
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000019, /data/working: false, /data/title: review the diff with a subagent}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000019, /data/state: ready, /data/title: review the diff with a subagent}}}}
 then:
   - get:
       action: thread.row.list
-      args: {chatId: 7a110000-0000-4000-8000-000000000019, before: 1000, bytes: 262144}
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 1000, bytes: 262144}
       expect: {status: 200}

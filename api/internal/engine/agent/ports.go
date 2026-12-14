@@ -33,6 +33,7 @@ type Ports struct {
 	LedgerDeadLetters   port.LedgerDeadLetters
 	LedgerFeed          port.LedgerFeed
 	Operations          port.Operations
+	ParkedOperations    port.ParkedOperations
 	Terminal            port.Terminal
 	TerminalScreen      port.TerminalScreen
 	Paths               port.Paths

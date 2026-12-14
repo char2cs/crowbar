@@ -65,7 +65,7 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 	t.Cleanup(upstream.Close)
 
 	t.Setenv("CROWBAR_HOME", t.TempDir())
-	announced, err := interpose("unix://" + socket)
+	announced, err := interpose(t.Context(), "unix://"+socket, newHookClock(), newHookExit())
 	require.NoError(t, err)
 	client := unixClient(strings.TrimPrefix(announced, "unix://"))
 
@@ -76,13 +76,16 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 		body   string
 		want   int
 	}{
-		{name: "forwarded", method: http.MethodGet, path: "/v0/projects", want: http.StatusOK},
-		{name: "armed", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"GET /v0/projects/{id}","status":503,"times":2}`, want: http.StatusNoContent},
-		{name: "other route unaffected", method: http.MethodPost, path: "/v0/projects", want: http.StatusOK},
-		{name: "first failure", method: http.MethodGet, path: "/v0/projects/p1", want: http.StatusServiceUnavailable},
-		{name: "second failure", method: http.MethodGet, path: "/v0/projects/p2", want: http.StatusServiceUnavailable},
-		{name: "recovered", method: http.MethodGet, path: "/v0/projects/p3", want: http.StatusOK},
+		{name: "forwarded", method: http.MethodGet, path: "/v1/spaces", want: http.StatusOK},
+		{name: "armed", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"GET /v1/spaces/{id}","status":503,"times":2}`, want: http.StatusNoContent},
+		{name: "other route unaffected", method: http.MethodPost, path: "/v1/spaces", want: http.StatusOK},
+		{name: "first failure", method: http.MethodGet, path: "/v1/spaces/p1", want: http.StatusServiceUnavailable},
+		{name: "second failure", method: http.MethodGet, path: "/v1/spaces/p2", want: http.StatusServiceUnavailable},
+		{name: "recovered", method: http.MethodGet, path: "/v1/spaces/p3", want: http.StatusOK},
 		{name: "refused arm", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"nonsense","status":503,"times":1}`, want: http.StatusBadRequest},
+		{name: "clock advanced", method: http.MethodPost, path: "/testhooks/clock", body: `{"millis":1500}`, want: http.StatusNoContent},
+		{name: "clock refuses zero", method: http.MethodPost, path: "/testhooks/clock", body: `{"millis":0}`, want: http.StatusBadRequest},
+		{name: "clock needs post", method: http.MethodGet, path: "/testhooks/clock", want: http.StatusBadRequest},
 		{name: "arm needs post", method: http.MethodGet, path: "/testhooks/fault", want: http.StatusBadRequest},
 	}
 	for _, step := range steps {

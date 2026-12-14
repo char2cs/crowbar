@@ -24,11 +24,8 @@ func TestInventory(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		"state/view.db#projects>space.db",
 		"state/view.db#clients>client.db",
-		"state/view.db#operations>operation.db",
 		"state/view.db#terminal_profiles>terminal.db",
-		"state/view.db#terminal_sessions>terminal.db",
 		"state/view.db#agent_provider_preferences>agents.db",
-		"state/events/agent_chat.db#events>agents.db",
 		"state/store/chat_ledger.db#chat_ledger>agents.db",
 	}, keys)
 }

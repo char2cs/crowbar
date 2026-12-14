@@ -60,7 +60,6 @@ pub(crate) struct ShellView {
     layout: Entity<LayoutView>,
     backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
-    branch_import: Option<Entity<branchimport::View>>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,
     file_prompt: Option<Entity<file_prompt::FilePrompt>>,

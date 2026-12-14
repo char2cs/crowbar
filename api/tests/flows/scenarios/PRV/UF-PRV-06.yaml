@@ -25,6 +25,13 @@ when:
       event: chat
       deadline: 30s
       match: {/data/id: 7a120000-0000-4000-8000-000000000006, /data/phase: live}
+    versions:
+      v1:
+        wait-for:
+          event: entity
+          scope: "chat:7a120000-0000-4000-8000-000000000006"
+          deadline: 30s
+          match: {/kind: chat, /id: 7a120000-0000-4000-8000-000000000006, /data/phase: live}
 then:
   - get:
       action: home.thread.get
@@ -32,6 +39,6 @@ then:
       expect: {id: 7a120000-0000-4000-8000-000000000006, phase: live, permissionLevel: guarded}
   - get:
       action: thread.row.list
-      args: {chatId: 7a120000-0000-4000-8000-000000000006, before: 50}
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000006, before: 50}
       expect: {status: 200, "/rows/[kind=turn_ended]/seq": null, "/rows/[kind=ask_resolved]/seq": null}
       contains: {/rows: [{kind: user_message, body: {text: edit the readme}}]}

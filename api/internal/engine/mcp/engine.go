@@ -3,27 +3,23 @@ package mcp
 import "context"
 
 type Engine struct {
-	tools        ToolSet
-	server       string
-	version      string
-	instructions string
+	version string
 }
 
 func New(
-	tools ToolSet,
-	server string,
 	version string,
-	instructions string,
 ) *Engine {
-	return &Engine{tools: tools, server: server, version: version, instructions: instructions}
+	return &Engine{version: version}
 }
 
 func (e *Engine) Serve(
 	ctx context.Context,
-	body []byte,
+	request Request,
+	tools ToolSet,
 ) (
 	response []byte,
 	send bool,
 ) {
-	return Serve(ctx, Request{Server: e.server, Version: e.version, Instructions: e.instructions, Body: body}, e.tools)
+	request.Version = e.version
+	return Serve(ctx, request, tools)
 }

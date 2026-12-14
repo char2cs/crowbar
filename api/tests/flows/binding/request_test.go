@@ -11,6 +11,33 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
+func TestRequest_UnusedArgsRideAlongOnV0(t *testing.T) {
+	tables := map[engine.APIVersion]binding.Table{
+		engine.V0: {
+			"thread.kill": {Method: "POST", Path: "/v0/chats/{chatId}/kill"},
+			"thread.rows": {Method: "GET", Path: "/v0/chats/{chatId}/rows"},
+		},
+		engine.V1: {
+			"thread.kill": {Method: "POST", Path: "/v1/spaces/{projectId}/threads/{chatId}/kill"},
+			"thread.rows": {Method: "GET", Path: "/v1/spaces/{projectId}/threads/{chatId}/rows"},
+		},
+	}
+	args := map[string]any{"projectId": "p1", "chatId": "c1"}
+
+	kill0, err := binding.New(tables).Resolve(engine.V0, "thread.kill", args)
+	require.NoError(t, err)
+	require.Equal(t, "/v0/chats/c1/kill", kill0.Path)
+	require.JSONEq(t, `{"projectId":"p1"}`, string(kill0.Body))
+	rows0, err := binding.New(tables).Resolve(engine.V0, "thread.rows", args)
+	require.NoError(t, err)
+	require.Equal(t, url.Values{"projectId": {"p1"}}, rows0.Query)
+
+	kill1, err := binding.New(tables).Resolve(engine.V1, "thread.kill", args)
+	require.NoError(t, err)
+	require.Equal(t, "/v1/spaces/p1/threads/c1/kill", kill1.Path)
+	require.Empty(t, kill1.Body)
+}
+
 func TestRequest_Payload(t *testing.T) {
 	tables := map[engine.APIVersion]binding.Table{engine.V0: {
 		"thread.send":   {Method: "POST", Path: "/v0/chats/{id}/messages"},

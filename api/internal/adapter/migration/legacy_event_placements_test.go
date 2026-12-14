@@ -1,8 +1,9 @@
-package migration_test
+package migration
 
 import (
 	"context"
 	"io"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -12,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -43,8 +43,19 @@ func writeLog[T any](
 	path string,
 ) {
 	t.Helper()
-	ctx := context.Background()
 	path = filepath.Join(t.TempDir(), "events.db")
+	writeLogAt(t, path, histories)
+	return path
+}
+
+func writeLogAt[T any](
+	t *testing.T,
+	path string,
+	histories map[string][]T,
+) {
+	t.Helper()
+	ctx := context.Background()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), storeDirMode))
 	log, err := eventsqlite.NewEventStore(path)
 	require.NoError(t, err)
 	ax, err := asynx.New[T]().WithEventStore(log).WithSnapshotStore(asynxstore.NewSnapshots()).
@@ -60,14 +71,13 @@ func writeLog[T any](
 	closer, ok := log.(io.Closer)
 	require.True(t, ok)
 	require.NoError(t, closer.Close())
-	return path
 }
 
 func TestLegacyEventPlacements_Chats(t *testing.T) {
 	tests := []struct {
 		name string
 		docs map[string][]chatDoc
-		want []migration.LegacyChat
+		want []LegacyChat
 	}{
 		{
 			name: "latest placement wins",
@@ -75,7 +85,7 @@ func TestLegacyEventPlacements_Chats(t *testing.T) {
 				{ID: "c1", Workspace: "w1"},
 				{ID: "c1", Workspace: "w1", ParentID: "f1", Order: 2},
 			}},
-			want: []migration.LegacyChat{{ID: "c1", Workspace: "w1", Placement: tree.Placement{ParentID: "f1", Order: 2}}},
+			want: []LegacyChat{{ID: "c1", Workspace: "w1", Placement: tree.Placement{ParentID: "f1", Order: 2}}},
 		},
 		{
 			name: "no history",
@@ -85,7 +95,7 @@ func TestLegacyEventPlacements_Chats(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			placements := migration.NewLegacyEventPlacements(writeLog(t, tt.docs), filepath.Join(t.TempDir(), "none.db"))
+			placements := NewLegacyEventPlacements(writeLog(t, tt.docs), filepath.Join(t.TempDir(), "none.db"))
 
 			got, unread, err := placements.Chats(context.Background())
 
@@ -108,7 +118,7 @@ func TestLegacyEventPlacements_NodesAndFolders(t *testing.T) {
 			Folders: map[string]tree.Folder{"f1": {ID: "f1", Name: "Docs", RepoID: "r1"}},
 		}},
 	}
-	placements := migration.NewLegacyEventPlacements(filepath.Join(t.TempDir(), "none.db"), writeLog(t, docs))
+	placements := NewLegacyEventPlacements(filepath.Join(t.TempDir(), "none.db"), writeLog(t, docs))
 
 	nodes, nodeErr := placements.Nodes(context.Background())
 	folders, folderErr := placements.Folders(context.Background())

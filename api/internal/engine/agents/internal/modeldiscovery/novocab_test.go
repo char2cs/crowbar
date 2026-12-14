@@ -24,8 +24,11 @@ func TestRegression_ModelDiscoveryGoSourceCarriesNoProviderWireVocabulary(t *tes
 		"internal/engine/agents/internal/protocol/internal/descriptor/internal/rules/model_discover.go",
 		"internal/engine/agents/internal/protocol/internal/descriptor/internal/rules/model_manifest.go",
 		"internal/engine/agents/internal/protocol/internal/descriptor/internal/rules/effort_catalog.go",
-		"internal/app/usecases/chat/internal/runner/promptswitch.go",
-		"internal/app/usecases/chat/internal/conversation/selection.go",
+		"internal/engine/agent/internal/prompt/switch_selection.go",
+		"internal/engine/agent/internal/prompt/switch_send.go",
+		"internal/engine/agent/internal/prompt/switch_launch.go",
+		"internal/engine/agent/internal/prompt/selections.go",
+		"internal/engine/agent/internal/thread/settings_selection.go",
 	}
 	forbidden := []string{
 		"codex", "debug models", "slug", "display_name",

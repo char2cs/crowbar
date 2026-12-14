@@ -9,6 +9,8 @@ import (
 
 const (
 	listDefinitions = "SELECT sql FROM src.sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL ORDER BY type = 'table' DESC, name"
+	countHeld       = "SELECT COUNT(*) FROM pragma_table_info(?, 'main')"
+	countUnheld     = "SELECT COUNT(*) FROM pragma_table_info(?, 'src') s WHERE s.name NOT IN (SELECT name FROM pragma_table_info(?, 'main'))"
 	listColumns     = "SELECT s.name FROM pragma_table_info(?, 'src') s JOIN pragma_table_info(?, 'main') m ON m.name = s.name ORDER BY s.cid"
 )
 
@@ -54,4 +56,21 @@ func sharedColumns(
 		return nil, fmt.Errorf("%s: columns of %s: %w", splitScope, table, err)
 	}
 	return cols, nil
+}
+
+func ownedByTarget(
+	tx *gormdb.DB,
+	table string,
+) (
+	owned bool,
+	err error,
+) {
+	var held, unheld int64
+	if err := tx.Raw(countHeld, table).Scan(&held).Error; err != nil {
+		return false, fmt.Errorf("%s: read the target of %s: %w", splitScope, table, err)
+	}
+	if err := tx.Raw(countUnheld, table, table).Scan(&unheld).Error; err != nil {
+		return false, fmt.Errorf("%s: compare the columns of %s: %w", splitScope, table, err)
+	}
+	return held > 0 && unheld > 0, nil
 }

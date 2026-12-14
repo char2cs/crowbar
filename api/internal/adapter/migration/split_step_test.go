@@ -13,7 +13,6 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -38,14 +37,14 @@ func seedLegacy(
 	t.Helper()
 	withDB(t, filepath.Join(h.State(), viewDBFile), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(
-			&domain.Project{}, &domain.Client{}, &domain.Operation{}, &domain.TerminalProfile{},
-			&domain.TerminalSession{}, &domain.AgentProviderPreference{}, &domain.Repository{},
+			&legacyProject{}, &legacyClient{}, &legacyOperation{}, &legacyTerminalProfile{},
+			&legacyTerminalSession{}, &legacyAgentProviderPreference{}, &legacyRepository{},
 		))
-		require.NoError(t, db.Create([]domain.Project{{ID: "p1", Name: "one"}, {ID: "p2", Name: "two"}}).Error)
-		require.NoError(t, db.Create(&domain.Client{ID: "c1", TokenHash: "h1"}).Error)
-		require.NoError(t, db.Create(&domain.TerminalSession{SessionID: "s1", ChatID: "chat"}).Error)
-		require.NoError(t, db.Create(&domain.AgentProviderPreference{ProviderID: "claude", Priority: 2}).Error)
-		require.NoError(t, db.Create(&domain.Repository{ID: "r1", ProjectID: "p1"}).Error)
+		require.NoError(t, db.Create([]legacyProject{{ID: "p1", Name: "one"}, {ID: "p2", Name: "two"}}).Error)
+		require.NoError(t, db.Create(&legacyClient{ID: "c1", TokenHash: "h1"}).Error)
+		require.NoError(t, db.Create(&legacyTerminalSession{SessionID: "s1", ChatID: "chat"}).Error)
+		require.NoError(t, db.Create(&legacyAgentProviderPreference{ProviderID: "claude", Priority: 2}).Error)
+		require.NoError(t, db.Create(&legacyRepository{ID: "r1", ProjectID: "p1"}).Error)
 		require.NoError(t, db.Exec("CREATE TABLE unrelated (id TEXT PRIMARY KEY)").Error)
 	})
 	withDB(t, filepath.Join(h.Events(), "agent_chat.db"), func(db *gormdb.DB) {
@@ -95,7 +94,7 @@ func rowCount(
 	return rows, present
 }
 
-func TestSplit_RoutesEveryTableToItsOwnerAndRemovesTheSources(t *testing.T) {
+func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
 
@@ -110,14 +109,14 @@ func TestSplit_RoutesEveryTableToItsOwnerAndRemovesTheSources(t *testing.T) {
 	}{
 		{"projects", spaceFile, "projects", 2, true},
 		{"clients", clientFile, "clients", 1, true},
-		{"operations", operationFile, "operations", 0, true},
+		{"operations reach their owner through its importer", operationFile, "operations", 0, false},
 		{"terminal profiles", terminalFile, "terminal_profiles", 0, true},
-		{"terminal sessions", terminalFile, "terminal_sessions", 1, true},
+		{"terminal sessions reach their owner through its importer", terminalFile, "terminal_sessions", 0, false},
 		{"provider preferences", agentsFile, "agent_provider_preferences", 1, true},
-		{"agent events", agentsFile, "events", 2, true},
+		{"agent events are rebuilt by the threads step", agentsFile, "events", 0, false},
 		{"chat ledger", agentsFile, "chat_ledger", 3, true},
 		{"the old outbox is not carried", agentsFile, "outbox", 0, false},
-		{"repositories are dropped", spaceFile, "repositories", 0, false},
+		{"repositories stay for the hand-off", spaceFile, "repositories", 0, false},
 		{"unrouted view tables stay behind", spaceFile, "unrelated", 0, false},
 	}
 	for _, tt := range tests {
@@ -127,17 +126,19 @@ func TestSplit_RoutesEveryTableToItsOwnerAndRemovesTheSources(t *testing.T) {
 			assert.Equal(t, tt.rows, rows)
 		})
 	}
-	for _, rel := range splitSources() {
+	for _, rel := range releasedSources() {
 		assert.NoFileExists(t, sourcePath(h, rel))
 	}
+	assert.FileExists(t, sourcePath(h, "state/"+viewDBFile))
+	assert.FileExists(t, sourcePath(h, "state/events/agent_chat.db"))
 }
 
 func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
 	withDB(t, filepath.Join(h.Store(), spaceFile), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&domain.Project{}))
-		require.NoError(t, db.Create([]domain.Project{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
+		require.NoError(t, db.AutoMigrate(&legacyProject{}))
+		require.NoError(t, db.Create([]legacyProject{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
 	})
 
 	runSplit(t, h)
@@ -146,6 +147,23 @@ func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 	rows, _ := rowCount(t, h, spaceFile, "projects")
 	assert.EqualValues(t, 3, rows)
 	assert.Len(t, migratetest.Applied(t, h)[StepSplitViewDB], 1)
+}
+
+func TestSplit_LeavesATableItsOwnerAlreadyCreatedWithAnotherShape(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedLegacy(t, h)
+	withDB(t, filepath.Join(h.Store(), terminalFile), func(db *gormdb.DB) {
+		require.NoError(t, db.Exec("CREATE TABLE terminal_profiles (id TEXT PRIMARY KEY, label TEXT)").Error)
+	})
+
+	runSplit(t, h)
+
+	rows, present := rowCount(t, h, terminalFile, "terminal_profiles")
+	assert.True(t, present)
+	assert.Zero(t, rows)
+	withDB(t, filepath.Join(h.Store(), terminalFile), func(db *gormdb.DB) {
+		assert.False(t, db.Migrator().HasColumn("terminal_profiles", "name"))
+	})
 }
 
 func TestPlanSplit_IsEmptyWithoutSources(t *testing.T) {
@@ -165,6 +183,6 @@ func TestPlanSplit_NamesTheConversionAndTheRemoval(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, plan.Actions, 2)
-	assert.EqualValues(t, 3, plan.Actions[1].Count)
+	assert.EqualValues(t, 1, plan.Actions[1].Count)
 	assert.True(t, plan.RewritesState)
 }

@@ -10,6 +10,7 @@ type ExtensionContributionsView struct {
 	Commands []ContributionCommand `json:"commands"`
 	Actions  []ContributionAction  `json:"actions"`
 	Slots    []string              `json:"slots"`
+	Folders  ContributionFolders   `json:"folders"`
 
 	Settings     []ContributionSetting `json:"settings"`
 	SettingsPage string                `json:"settingsPage"`

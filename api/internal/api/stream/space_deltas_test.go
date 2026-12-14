@@ -32,7 +32,7 @@ func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tree := &fakeSpaceTree{snapshot: spaceTree()}
-			got, err := stream.NewSpaceDeltas(stream.NewSourceSpace(tree), tree).Deltas(t.Context(), scope, tt.fact)
+			got, err := stream.NewSpaceDeltas(stream.NewSourceSpace(tree, &fakeThreadInfos{}), tree).Deltas(t.Context(), scope, tt.fact)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, summaries(got))
@@ -60,7 +60,7 @@ func summaries(
 func TestSpaceDeltas_AnUnreadableTreeFails(t *testing.T) {
 	boom := errors.New("boom")
 	tree := &fakeSpaceTree{err: boom}
-	deltas := stream.NewSpaceDeltas(stream.NewSourceSpace(tree), tree)
+	deltas := stream.NewSpaceDeltas(stream.NewSourceSpace(tree, &fakeThreadInfos{}), tree)
 	scope := stream.Scope{Kind: stream.ScopeSpace, Key: "s1"}
 	for _, name := range []event.Name{event.FolderChanged, event.ThreadCreated} {
 		t.Run(string(name), func(t *testing.T) {

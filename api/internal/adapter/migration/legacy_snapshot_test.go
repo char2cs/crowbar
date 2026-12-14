@@ -1,23 +1,21 @@
-package migration_test
+package migration
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 )
 
 func TestLegacySnapshot_CountsEveryClassAndFate(t *testing.T) {
-	snapshot := migration.LegacySnapshot{Rows: []migration.LegacyRow{
-		{ID: "a", Class: migration.ClassRepo, Fate: migration.FatePlaced},
-		{ID: "b", Class: migration.ClassRepo, Fate: migration.FateRehungToRoot},
-		{ID: "c", Class: migration.ClassChat, Fate: migration.FatePlaced},
-		{ID: "d", Class: migration.ClassOrphan, Fate: migration.FateDroppedOrphan},
+	snapshot := LegacySnapshot{Rows: []LegacyRow{
+		{ID: "a", Class: ClassRepo, Fate: FatePlaced},
+		{ID: "b", Class: ClassRepo, Fate: FateRehungToRoot},
+		{ID: "c", Class: ClassChat, Fate: FatePlaced},
+		{ID: "d", Class: ClassOrphan, Fate: FateDroppedOrphan},
 	}}
 
-	assert.Equal(t, map[migration.LegacyClass]int{migration.ClassRepo: 2, migration.ClassChat: 1, migration.ClassOrphan: 1}, snapshot.ClassCounts())
-	assert.Equal(t, map[migration.LegacyFate]int{
-		migration.FatePlaced: 2, migration.FateRehungToRoot: 1, migration.FateDroppedOrphan: 1,
+	assert.Equal(t, map[LegacyClass]int{ClassRepo: 2, ClassChat: 1, ClassOrphan: 1}, snapshot.ClassCounts())
+	assert.Equal(t, map[LegacyFate]int{
+		FatePlaced: 2, FateRehungToRoot: 1, FateDroppedOrphan: 1,
 	}, snapshot.FateCounts())
 }

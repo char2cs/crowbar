@@ -1,6 +1,3 @@
-# The rig's scripted provider: /usr/local/bin/scripted-agent plays a scenario
-# (agent/scenarios/<name>.json) per prompt and posts each step to the daemon's hook
-# server. Its payloads use Crowbar's canonical field names, so every map is 1:1.
 id: scripted
 display_name: Scripted
 sign_in: scripted-agent login
@@ -383,7 +380,6 @@ mcp_injection:
       arg: "--mcp-config"
       value: '{"command":"{crowbar}","args":["mcp","--segment","{segid}","--token-file","{tmp}/mcp.token","--project","{project_id}","--workspace","{workspace_id}","--repo","{repo_id}","--host","{daemon_host}"]}'
 
-# Modals and banners the CLI paints on its PTY (scenarios trust, blocked and usage-limit).
 terminal_prompts:
   - kind: workspace_trust
     needle: "Do you trust the files in this folder?"
@@ -395,7 +391,6 @@ terminal_prompts:
         label: "Trust workspace"
         option: "Yes, trust this folder"
         keys: "\r"
-  # Unkinded: a modal Crowbar cannot answer, only point at.
   - needle: "Press Enter to continue"
 terminal_notices:
   - kind: usage_limit

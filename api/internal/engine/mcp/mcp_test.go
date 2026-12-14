@@ -68,7 +68,8 @@ func serve(
 	send bool,
 ) {
 	t.Helper()
-	raw, send := mcp.New(tools, "crw_git", "test", "Reads reviews.").Serve(context.Background(), []byte(body))
+	request := mcp.Request{Server: "crw_git", Version: "test", Instructions: "Reads reviews.", Body: []byte(body)}
+	raw, send := mcp.New("test").Serve(context.Background(), request, tools)
 	return string(raw), send
 }
 

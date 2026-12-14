@@ -71,3 +71,14 @@ func TestEndpoint_HTTPClientDialsTheUnixSocket(t *testing.T) {
 	require.NoError(t, res.Body.Close())
 	require.Equal(t, "over the socket", string(body))
 }
+
+func TestEndpointKnowsAUnixSocket(t *testing.T) {
+	unix, err := client.NewEndpoint("unix:///tmp/s")
+	require.NoError(t, err)
+	tcp, err := client.NewEndpoint("http://127.0.0.1:9")
+	require.NoError(t, err)
+	require.True(t, unix.IsUnix())
+	require.False(t, tcp.IsUnix())
+	require.True(t, client.IsUnixAddress("unix:///tmp/s"))
+	require.False(t, client.IsUnixAddress("https://127.0.0.1:9"))
+}

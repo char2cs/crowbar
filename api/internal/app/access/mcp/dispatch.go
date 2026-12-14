@@ -7,7 +7,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
@@ -16,6 +15,7 @@ import (
 const methodInitialize = "initialize"
 
 type Dispatch struct {
+	engine      DispatchEngine
 	runners     DispatchRunners
 	folders     folder.Reader
 	spaces      DispatchSpaces
@@ -86,9 +86,8 @@ func (d *Dispatch) dispatch(
 		call:   dispatchCall{caller: verified, owner: req.Owner, server: req.Server, session: session, rpcID: string(head.ID)},
 		tools:  tools,
 	}
-	resp.Body, resp.Send = enginemcp.Serve(ctx, enginemcp.Request{
+	resp.Body, resp.Send = d.engine.Serve(ctx, enginemcp.Request{
 		Server:       req.Server,
-		Version:      metadata.GetVersion(),
 		Instructions: instructions,
 		Body:         req.Body,
 	}, set)
@@ -126,7 +125,7 @@ func (d *Dispatch) locate(
 		return found, fmt.Errorf("mcp: thread %s: %w", verified.ThreadID, problem.ErrNotFound)
 	}
 	held, exists := snapshot.Tree.Folder(placement.Folder)
-	if !exists {
+	if !exists && placement.Folder != "" {
 		return found, fmt.Errorf("mcp: folder %s: %w", placement.Folder, problem.ErrNotFound)
 	}
 	root, err := d.spaces.Get(ctx, verified.SpaceID)

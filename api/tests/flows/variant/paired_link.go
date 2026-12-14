@@ -212,7 +212,7 @@ func (l *pairedLink) open(
 	paired *client.Paired,
 	err error,
 ) {
-	if l.version == engine.V0 {
+	if l.version == engine.V0 || endpoint.IsUnix() {
 		return client.Local(endpoint), nil
 	}
 	code, err := client.MintCode(ctx, l.cli)

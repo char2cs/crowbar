@@ -2,13 +2,12 @@ package migration
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
 )
 
 func handoffLockRecords(
 	owners handoffOwners,
-	workspaces []domain.Workspace,
+	workspaces []legacyWorkspace,
 ) (
 	records []handoffRecord,
 ) {
@@ -43,12 +42,12 @@ func handoffLockCounts(
 }
 
 func handoffLockOf(
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) (
 	lock HandoffLock,
 ) {
 	lock.LockOverride = ws.LockOverride
-	if lock.LockOverride == nil && ws.Status == domain.WorkspaceStatusLocked {
+	if lock.LockOverride == nil && ws.Status == legacyStatusLocked {
 		held := true
 		lock.LockOverride = &held
 	}

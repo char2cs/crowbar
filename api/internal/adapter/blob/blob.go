@@ -4,11 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const privateDirMode os.FileMode = 0o700
 
-var ErrNotFound = errors.New("blob: not found")
+var ErrNotFound = fmt.Errorf("blob: %w", problem.ErrNotFound)
 
 func Open(
 	root string,

@@ -12,6 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -36,6 +37,11 @@ type storedFake struct {
 	finished    []string
 	failed      map[string]error
 	attemptKeys int
+	startErr    error
+	storeErr    error
+	started     []operation.Spec
+	stored      []operation.Intent
+	replayed    bool
 }
 
 func (f *storedFake) Unfinished(
@@ -130,8 +136,33 @@ func (f *storedFake) Run(
 	return f.runErr
 }
 
+func (f *storedFake) Start(
+	_ context.Context,
+	spec operation.Spec,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	f.started = append(f.started, spec)
+	op := storedOperation(domainoperation.Running, spec.Subject.Folder)
+	op.ID, op.Kind, op.Action, op.Attempt = spec.ID, spec.Kind, nil, 1
+	if f.replayed {
+		op.Action = &domainoperation.Action{ID: string(spec.Kind)}
+	}
+	return op, f.startErr
+}
+
+func (f *storedFake) Store(
+	_ context.Context,
+	_ string,
+	intent operation.Intent,
+) error {
+	f.stored = append(f.stored, intent)
+	return f.storeErr
+}
+
 func (f *storedFake) removals() *reconcile.StoredRemovals {
-	return reconcile.NewStoredRemovals(f, f, f, f, f, f)
+	return reconcile.NewStoredRemovals(f, f, f, f, f, f, f, f)
 }
 
 func storedOperation(
@@ -373,7 +404,7 @@ func TestStoredRemovalsRunOneAttemptAtATime(t *testing.T) {
 		tree: treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
 	}
 	gate := &gatedStored{StoredRunner: fake, entered: make(chan struct{}, 2), release: make(chan struct{})}
-	removals := reconcile.NewStoredRemovals(fake, fake, fake, fake, fake, gate)
+	removals := reconcile.NewStoredRemovals(fake, fake, fake, fake, fake, gate, fake, fake)
 	var group sync.WaitGroup
 	group.Go(func() { assert.NoError(t, removals.Run(t.Context())) })
 	<-gate.entered
@@ -383,4 +414,136 @@ func TestStoredRemovalsRunOneAttemptAtATime(t *testing.T) {
 
 	assert.False(t, gate.overlap.Load())
 	assert.Len(t, fake.runs, 2)
+}
+
+func holdRequest() domainoperation.HoldRequest {
+	return domainoperation.HoldRequest{
+		ID:            "rm",
+		Action:        "git.discard",
+		Space:         spaceID,
+		Folder:        "wt",
+		Values:        []byte(`{"x":1}`),
+		Consent:       domainoperation.KeepWorkAtRisk,
+		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+	}
+}
+
+func TestStoredRemovalsHold(t *testing.T) {
+	busyTree := treeOf(withThread(ownedFolder(t, "wt", "/work/wt", domainfolder.Busy("create")), "t1"))
+	readyTree := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))
+	refused := problem.New(problem.WorkAtRisk, "work at risk")
+	tests := []holdCase{
+		{name: "an idle folder runs the action at once", tree: readyTree, wantRuns: 1, wantStored: 1},
+		{
+			name: "a refusal comes back and ends the operation", tree: readyTree, fake: storedFake{runErr: refused},
+			wantErr: refused, wantRuns: 1, wantStored: 1, wantFailed: true,
+		},
+		{
+			name: "a busy folder cancels its setup and refuses the removal", tree: busyTree,
+			fake: storedFake{threads: map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}}}, wantStored: 1, wantDeleted: []string{"t1"},
+			wantErr: errors.New("busy"),
+		},
+		{name: "a replayed id runs nothing again", tree: readyTree, fake: storedFake{replayed: true}},
+		{name: "a start failure", tree: readyTree, fake: storedFake{startErr: errors.New("boom")}, wantErr: errors.New("boom")},
+		{
+			name: "an unstorable intent ends the operation", tree: readyTree, fake: storedFake{storeErr: errors.New("boom")},
+			wantErr: errors.New("boom"), wantStored: 1, wantFailed: true,
+		},
+		{
+			name: "an unreadable tree ends the operation", tree: readyTree, fake: storedFake{treeErr: errors.New("boom")},
+			wantErr: errors.New("boom"), wantStored: 1, wantFailed: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type holdCase struct {
+	name        string
+	tree        domainfolder.Tree
+	fake        storedFake
+	wantErr     error
+	wantRuns    int
+	wantStored  int
+	wantDeleted []string
+	wantFailed  bool
+}
+
+func (c holdCase) check(t *testing.T) {
+	fake := c.fake
+	fake.tree = c.tree
+
+	err := fake.removals().Hold(t.Context(), holdRequest())
+
+	assert.Len(t, fake.runs, c.wantRuns)
+	assert.Len(t, fake.stored, c.wantStored)
+	assert.Equal(t, c.wantDeleted, fake.deleted)
+	assert.Equal(t, c.wantFailed, len(fake.failed) > 0)
+	assert.Equal(t, c.wantRuns == 1 && !c.wantFailed, len(fake.finished) == 1)
+	if c.wantErr != nil {
+		require.ErrorContains(t, err, c.wantErr.Error())
+		return
+	}
+	require.NoError(t, err)
+}
+
+func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
+	fake := &storedFake{tree: treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))}
+
+	require.NoError(t, fake.removals().Hold(t.Context(), holdRequest()))
+
+	require.Len(t, fake.started, 1)
+	assert.Equal(t, operation.Spec{
+		ID:      "rm",
+		Kind:    "git.discard",
+		Label:   "git.discard",
+		Subject: operation.Subject{Space: spaceID, Folder: "wt"},
+		Origin:  domain.UserOrigin(),
+	}, fake.started[0])
+	assert.Equal(t, operation.Intent{
+		Origin:        domain.UserOrigin(),
+		Action:        &domainoperation.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
+		Consent:       domainoperation.KeepWorkAtRisk,
+		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+	}, fake.stored[0])
+	require.Len(t, fake.runs, 1)
+	assert.Equal(t, domain.AttemptKey("rm", 1), fake.runs[0].Key)
+	assert.Equal(t, domainoperation.KeepWorkAtRisk, fake.runs[0].Consent)
+}
+
+func inner(
+	folderID string,
+	state string,
+) domainoperation.Operation {
+	return domainoperation.Operation{ID: "i", Space: spaceID, Folder: folderID, State: domainoperation.Running, RetryState: []byte(state)}
+}
+
+func TestStoredRemovalsResumePassesTheStateSavedInsideTheOperation(t *testing.T) {
+	child := ownedFolder(t, "child", "/work/child", domainfolder.Ready())
+	child.Parent = "wt"
+	elsewhere := ownedFolder(t, "elsewhere", "/work/elsewhere", domainfolder.Ready())
+	tree := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()), child, elsewhere)
+	tests := []struct {
+		name  string
+		state domainoperation.State
+		inner []domainoperation.Operation
+		want  string
+	}{
+		{name: "the state of an operation inside the run", state: domainoperation.Lapsed, inner: []domainoperation.Operation{inner("child", `{"checked":true}`)}, want: `{"checked":true}`},
+		{name: "an operation outside the folder is not passed", state: domainoperation.Lapsed, inner: []domainoperation.Operation{inner("elsewhere", `{"checked":true}`)}},
+		{name: "an operation without a saved state passes nothing", state: domainoperation.Lapsed, inner: []domainoperation.Operation{inner("child", "")}},
+		{name: "a first run never gets it", state: domainoperation.Accepted, inner: []domainoperation.Operation{inner("child", `{"checked":true}`)}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &storedFake{unfinished: append([]domainoperation.Operation{storedOperation(tc.state, "wt")}, tc.inner...), tree: tree}
+
+			require.NoError(t, fake.removals().Resume(t.Context()))
+			require.NoError(t, fake.removals().Run(t.Context()))
+
+			require.Len(t, fake.runs, 1)
+			assert.Equal(t, tc.want, string(fake.runs[0].State))
+		})
+	}
 }

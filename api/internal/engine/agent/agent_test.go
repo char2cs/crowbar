@@ -7,9 +7,11 @@ import (
 	"go/build"
 	"io/fs"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const (
@@ -334,6 +337,7 @@ func (d *fakeDefaults) Delete(
 }
 
 type world struct {
+	db          *sql.DB
 	agent       *agent.Agent
 	placement   *fakePlacement
 	ledger      *fakeLedger
@@ -346,12 +350,21 @@ type world struct {
 	letters     *fakeDeadLetters
 	telemetry   *memoryTelemetry
 	operations  *fakeOperations
+	parked      *fakeParkedOperations
 	threadsAt   *fakeThreadFolders
 	owned       *fakeOwnedFolders
 }
 
 func newWorld(
 	t *testing.T,
+) world {
+	t.Helper()
+	return newWorldWith(t, fakeBin{})
+}
+
+func newWorldWith(
+	t *testing.T,
+	bin port.BinPath,
 ) (
 	w world,
 ) {
@@ -370,6 +383,7 @@ func newWorld(
 	require.NoError(t, err)
 	home := t.TempDir()
 	w = world{
+		db:          db,
 		home:        home,
 		blobs:       &fakeBlobs{},
 		preferences: &fakePreferences{},
@@ -379,6 +393,7 @@ func newWorld(
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
 		operations:  &fakeOperations{},
+		parked:      &fakeParkedOperations{},
 		threadsAt:   &fakeThreadFolders{},
 		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
@@ -403,13 +418,14 @@ func newWorld(
 		OwnedFolders:        w.owned,
 		ThreadOffset:        fakeOffset(offsetSeq),
 		Operations:          w.operations,
+		ParkedOperations:    w.parked,
 		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
 		FooterDeclarer:      fakeFooters{},
 		PlacementTree:       w.subtrees,
 		TerminalScreen:      fakeScreen{state: model.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
 		Paths:               fakePaths{},
-		BinPath:             fakeBin{},
+		BinPath:             bin,
 		HookURL:             fakeHookURL{},
 		Servers:             fakeServers{},
 		Blobs:               w.blobs,
@@ -508,4 +524,54 @@ func importsOf(
 	}
 	require.NoError(t, err)
 	return slices.Concat(pkg.Imports, pkg.TestImports, pkg.XTestImports)
+}
+
+func (w world) announced(
+	t *testing.T,
+	target string,
+) (
+	names []event.Name,
+) {
+	t.Helper()
+	rows, err := w.db.QueryContext(t.Context(), "SELECT name FROM fake_outbox WHERE target = ? ORDER BY rowid", target)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, rows.Close()) }()
+	for rows.Next() {
+		var name event.Name
+		require.NoError(t, rows.Scan(&name))
+		names = append(names, name)
+	}
+	require.NoError(t, rows.Err())
+	return names
+}
+
+type gatedBin struct {
+	entered  chan struct{}
+	release  chan struct{}
+	finished *atomic.Bool
+	once     *sync.Once
+}
+
+func (g gatedBin) Resolve(
+	string,
+) string {
+	g.once.Do(func() { close(g.entered) })
+	<-g.release
+	g.finished.Store(true)
+	return os.Args[0]
+}
+
+func TestAgentWarmCatalog_ReturnsAtOnceAndShutdownWaitsForIt(t *testing.T) {
+	gate := gatedBin{entered: make(chan struct{}), release: make(chan struct{}), finished: &atomic.Bool{}, once: &sync.Once{}}
+	w := newWorldWith(t, gate)
+
+	w.agent.WarmCatalog()
+	<-gate.entered
+	assert.False(t, gate.finished.Load())
+	done := make(chan error, 1)
+	go func() { done <- w.agent.Shutdown(context.WithoutCancel(t.Context())) }()
+	close(gate.release)
+
+	require.NoError(t, <-done)
+	assert.True(t, gate.finished.Load())
 }

@@ -12,16 +12,16 @@ func entryViewOf(
 ) {
 	set := entry.Contributions
 	view = model.ExtensionContributionsView{
-		ID:       entry.ID,
-		Name:     entry.Name,
-		UIDigest: entry.UIDigest,
-		IDETabs:  make([]model.ContributionIDETab, 0, len(set.IDETabs)),
-		Views:    make([]model.ContributionView, 0, len(set.Views)),
-		Modals:   make([]model.ContributionModal, 0, len(set.Modals)),
-		Commands: make([]model.ContributionCommand, 0, len(set.Commands)),
-		Actions:  make([]model.ContributionAction, 0, len(set.Actions)),
-		Slots:    append([]string{}, set.Slots...),
-
+		ID:           entry.ID,
+		Name:         entry.Name,
+		UIDigest:     entry.UIDigest,
+		IDETabs:      make([]model.ContributionIDETab, 0, len(set.IDETabs)),
+		Views:        make([]model.ContributionView, 0, len(set.Views)),
+		Modals:       make([]model.ContributionModal, 0, len(set.Modals)),
+		Commands:     make([]model.ContributionCommand, 0, len(set.Commands)),
+		Actions:      make([]model.ContributionAction, 0, len(set.Actions)),
+		Slots:        append([]string{}, set.Slots...),
+		Folders:      foldersViewOf(set.Folders),
 		Settings:     make([]model.ContributionSetting, 0, len(set.Settings)),
 		SettingsPage: set.SettingsPage,
 	}
@@ -48,6 +48,21 @@ func entryViewOf(
 	}
 	for _, action := range set.Actions {
 		view.Actions = append(view.Actions, actionViewOf(action))
+	}
+	return view
+}
+
+func foldersViewOf(
+	folders registry.Folders,
+) (
+	view model.ContributionFolders,
+) {
+	view = model.ContributionFolders{
+		Owner: folders.Owner, Rename: folders.Rename, Icon: folders.Icon, Remove: folders.Remove,
+		IconSources: make([]model.ContributionIconSource, 0, len(folders.IconSources)),
+	}
+	for _, source := range folders.IconSources {
+		view.IconSources = append(view.IconSources, model.ContributionIconSource(source))
 	}
 	return view
 }

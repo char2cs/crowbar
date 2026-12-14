@@ -3,7 +3,9 @@ package migration_test
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -13,11 +15,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
 
@@ -220,17 +227,25 @@ func TestMigration_AFailingStepHaltsAndLeavesTheBackupUntouched(t *testing.T) {
 	assert.Equal(t, held, fileSum(t, halt.Backup))
 }
 
+func restoreBackup(
+	t *testing.T,
+	u migration.Migration,
+) {
+	t.Helper()
+	archives, err := filepath.Glob(filepath.Join(u.Home.Root(), "migrate", "backups", "*.tar.gz"))
+	require.NoError(t, err)
+	require.Len(t, archives, 1)
+	require.NoError(t, os.RemoveAll(filepath.Join(u.Home.Root(), "state")))
+	out, err := exec.CommandContext(t.Context(), "tar", "-xzf", archives[0], "-C", u.Home.Root()).CombinedOutput()
+	require.NoError(t, err, string(out))
+}
+
 func TestMigration_TheBackupRestoresTheHome(t *testing.T) {
 	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 	before := digest(t, u.Home.Root())
 	require.NoError(t, u.Run(t.Context(), t))
-	archives, err := filepath.Glob(filepath.Join(u.Home.Root(), "migrate", "backups", "*.tar.gz"))
-	require.NoError(t, err)
-	require.Len(t, archives, 1)
 
-	require.NoError(t, os.RemoveAll(filepath.Join(u.Home.Root(), "state")))
-	out, err := exec.CommandContext(t.Context(), "tar", "-xzf", archives[0], "-C", u.Home.Root()).CombinedOutput()
-	require.NoError(t, err, string(out))
+	restoreBackup(t, u)
 
 	after := digest(t, u.Home.Root())
 	for rel, sum := range before {
@@ -271,4 +286,156 @@ func TestMigration_TenThousandThreadsWithinTheBudget(t *testing.T) {
 
 	assert.Less(t, time.Since(started), budget(), "%d threads", bigThreads)
 	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
+}
+
+func boot(
+	t *testing.T,
+	u migration.Migration,
+) {
+	t.Helper()
+	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(u.Home.Root()))
+	require.NoError(t, err)
+	defer c.Close()
+	require.Nil(t, c.Halt())
+}
+
+func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	before := digest(t, u.Home.Root())
+
+	boot(t, u)
+
+	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
+	cat, err := legacy.Catalog()
+	require.NoError(t, err)
+	plan, err := migrate.Inspect(t.Context(), u.Home, cat, legacy.Implemented, migrate.Options{})
+	require.NoError(t, err)
+	assert.Empty(t, plan.Steps)
+	reported := talliesOf(u.Reported(t))
+	state := digest(t, filepath.Join(u.Home.Root(), "migrate"))
+	boot(t, u)
+	assert.Equal(t, reported, talliesOf(u.Reported(t)))
+	assert.Equal(t, state, digest(t, filepath.Join(u.Home.Root(), "migrate")))
+	restoreBackup(t, u)
+	after := digest(t, u.Home.Root())
+	for rel, sum := range before {
+		assert.Equal(t, sum, after[rel], rel)
+	}
+}
+
+func splitTargets() []string {
+	return []string{"space.db", "client.db", "terminal.db", "agents.db"}
+}
+
+func splitSources() []string {
+	return []string{
+		"state/view.db",
+		"state/events/agent_chat.db",
+		"state/events/agent_chat_snapshots.db",
+		"state/store/agent_chat.db",
+		"state/store/chat_ledger.db",
+	}
+}
+
+func shapes(
+	t *testing.T,
+	files []string,
+) (
+	found map[string]map[string][]string,
+) {
+	t.Helper()
+	found = map[string]map[string][]string{}
+	for _, file := range files {
+		if _, err := os.Stat(file); err != nil {
+			continue
+		}
+		found[filepath.Base(file)] = shapesOf(t, file)
+	}
+	return found
+}
+
+func shapesOf(
+	t *testing.T,
+	file string,
+) (
+	tables map[string][]string,
+) {
+	t.Helper()
+	db, err := sql.Open(sqlite.DriverName, storesqlite.ReadOnlyDSN(file))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db.Close()) }()
+	rows, err := db.QueryContext(t.Context(), "SELECT m.name, c.name FROM sqlite_master m JOIN pragma_table_info(m.name) c WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'")
+	require.NoError(t, err)
+	defer func() { require.NoError(t, rows.Close()) }()
+	tables = map[string][]string{}
+	for rows.Next() {
+		var table, column string
+		require.NoError(t, rows.Scan(&table, &column))
+		tables[table] = append(tables[table], column)
+	}
+	require.NoError(t, rows.Err())
+	return tables
+}
+
+func inDir(
+	dir string,
+	rels []string,
+) (
+	paths []string,
+) {
+	for _, rel := range rels {
+		paths = append(paths, filepath.Join(dir, filepath.FromSlash(rel)))
+	}
+	return paths
+}
+
+func TestMigration_SplitRoutesNeverLandOnATableAnOwnerCreated(t *testing.T) {
+	fresh, err := home.At(t.TempDir())
+	require.NoError(t, err)
+	c, err := internal.New(t.Context(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(fresh.Root()))
+	require.NoError(t, err)
+	c.Close()
+	owners := shapes(t, inDir(fresh.Store(), splitTargets()))
+	require.Len(t, owners, len(splitTargets()))
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	legacyShapes := map[string][]string{}
+	for _, tables := range shapes(t, inDir(u.Home.Root(), splitSources())) {
+		maps.Copy(legacyShapes, tables)
+	}
+
+	boot(t, u)
+
+	carried := migratetest.Applied(t, u.Home)[legacy.StepSplitViewDB]
+	require.NotEmpty(t, carried)
+	for table := range carried[0] {
+		assertSameShape(t, owners, table, legacyShapes[table])
+	}
+}
+
+func assertSameShape(
+	t *testing.T,
+	owners map[string]map[string][]string,
+	table string,
+	legacyShape []string,
+) {
+	t.Helper()
+	for file, created := range owners {
+		if ownerShape, collides := created[table]; collides {
+			assert.ElementsMatch(t, ownerShape, legacyShape, "the split routes %s into %s, a table its owner created with another shape", table, file)
+		}
+	}
+}
+
+func TestMigration_BootCarriesEveryTerminalSessionToItsThread(t *testing.T) {
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	require.Positive(t, u.Want.TerminalThreads)
+
+	boot(t, u)
+
+	db, err := sql.Open(sqlite.DriverName, storesqlite.ReadOnlyDSN(filepath.Join(u.Home.Store(), "terminal.db")))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db.Close()) }()
+	var rows int
+	require.NoError(t, db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM terminal_sessions WHERE thread_id <> '' AND state = 'suspended'").Scan(&rows))
+	assert.Equal(t, u.Want.TerminalThreads, rows)
 }

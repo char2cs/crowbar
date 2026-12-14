@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"testing"
@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -38,30 +37,30 @@ func TestFoldersImpl_MintsAThreadOnlyWhenNoChatQualifies(t *testing.T) {
 	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name   string
-		chats  []domain.Chat
+		chats  []legacyChatRecord
 		thread domain.ThreadID
 		minted bool
 	}{
 		{"nothing to adopt", nil, "owner-w1", true},
 		{
 			"the oldest candidate is adopted",
-			[]domain.Chat{
-				{ID: "newer", WorkspaceID: "w1", CreatedAt: first.Add(time.Hour)},
-				{ID: "older", WorkspaceID: "w1", CreatedAt: first},
+			[]legacyChatRecord{
+				{ID: "newer", WorkspaceRef: "w1", CreatedAt: first.Add(time.Hour)},
+				{ID: "older", WorkspaceRef: "w1", CreatedAt: first},
 			},
 			"older", false,
 		},
 		{
 			"a chat nested under another of the workspace is not a candidate",
-			[]domain.Chat{
-				{ID: "top", WorkspaceID: "w1", CreatedAt: first.Add(time.Hour)},
-				{ID: "nested", WorkspaceID: "w1", ParentID: "top", CreatedAt: first},
+			[]legacyChatRecord{
+				{ID: "top", WorkspaceRef: "w1", CreatedAt: first.Add(time.Hour)},
+				{ID: "nested", WorkspaceRef: "w1", ParentID: "top", CreatedAt: first},
 			},
 			"top", false,
 		},
 		{
 			"a chat parented to the workspace itself is not a candidate",
-			[]domain.Chat{{ID: "child", WorkspaceID: "w1", ParentID: "w1", CreatedAt: first}},
+			[]legacyChatRecord{{ID: "child", WorkspaceRef: "w1", ParentID: "w1", CreatedAt: first}},
 			"owner-w1", true,
 		},
 	}
@@ -85,7 +84,7 @@ func TestFoldersImpl_PlacesAMintedThreadInItsFolderAtTheFolderPath(t *testing.T)
 	corpus := newFoldersCorpus(t, h)
 	written := writeFolders(t, h, corpus)
 
-	assert.Equal(t, migration.FolderThread{ID: "owner-w2", Space: "p1", Folder: "w2", Cwd: corpus.missing}, written.threads["owner-w2"])
-	assert.Equal(t, migration.FolderThread{ID: "owner-dw2", Space: "r2", Folder: "r2", Cwd: "/srv/elsewhere"}, written.threads["owner-dw2"])
+	assert.Equal(t, FolderThread{ID: "owner-w2", Space: "p1", Folder: "w2", Cwd: corpus.missing}, written.threads["owner-w2"])
+	assert.Equal(t, FolderThread{ID: "owner-dw2", Space: "r2", Folder: "r2", Cwd: "/srv/elsewhere"}, written.threads["owner-dw2"])
 	assert.Empty(t, written.threads["owner-w7"].Cwd)
 }

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	spaceIDPointer     = "/projectId"
+	spaceIDPointer     = "/id"
 	spaceIDPointerV0   = "/operation/projectId"
 	developSpaceEvent  = "project"
 	spaceReadyDeadline = 30 * time.Second

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 func TestActionOriginComesFromTheBodyAsCallerKind(t *testing.T) {
@@ -36,4 +37,29 @@ func TestActionValuesAreOptional(t *testing.T) {
 	rec := h.send(t, http.MethodPost, "/ext/git/action", `{"id":"a","origin":"user"}`)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Empty(t, h.actions.got.Values)
+}
+
+func TestActionConsentsComeFromTheBody(t *testing.T) {
+	keep, discard := operation.KeepWorkAtRisk, operation.DiscardWorkAtRisk
+	tests := []struct {
+		name       string
+		body       string
+		wantStatus int
+		consent    *operation.DeleteConsent
+		resume     *operation.DeleteConsent
+	}{
+		{name: "absent means none", body: `{"id":"a","origin":"user"}`, wantStatus: http.StatusOK},
+		{name: "discard with keep on resume", body: `{"id":"a","origin":"user","consent":"discard-work-at-risk","resumeConsent":"keep-work-at-risk"}`, wantStatus: http.StatusOK, consent: &discard, resume: &keep},
+		{name: "unknown consent", body: `{"id":"a","origin":"user","consent":"yes"}`, wantStatus: http.StatusBadRequest},
+		{name: "unknown resume consent", body: `{"id":"a","origin":"user","resumeConsent":"true"}`, wantStatus: http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t)
+			rec := h.send(t, http.MethodPost, "/ext/git/action", tt.body)
+			require.Equal(t, tt.wantStatus, rec.Code)
+			require.Equal(t, tt.consent, h.actions.got.Consent)
+			require.Equal(t, tt.resume, h.actions.got.ResumeConsent)
+		})
+	}
 }

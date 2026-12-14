@@ -28,3 +28,10 @@ func (e *Extension) RetryAction(
 ) {
 	return e.registry.RetryAction(owner)
 }
+
+func (e *Extension) HeldAction(
+	owner domain.ExtensionID,
+	action string,
+) bool {
+	return e.registry.HeldAction(owner, action)
+}

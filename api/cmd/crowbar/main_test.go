@@ -51,7 +51,7 @@ func healthStatus(
 	sock string,
 ) string {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://crowbar/v0/health", http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://crowbar/v1/health", http.NoBody)
 	require.NoError(t, err)
 	resp, err := testutil.UnixClient(t, sock).Do(req)
 	require.NoError(t, err)
@@ -118,4 +118,11 @@ func TestServe_AHaltedDaemonLogsWhyAndServesUntilStopped(t *testing.T) {
 	assert.Equal(t, slog.LevelError, record.Level)
 	assert.Equal(t, "layout_newer", attrs["reason"].String())
 	assert.Contains(t, attrs["message"].String(), "this home is at layout 9")
+}
+
+func TestRootCarriesTheExtCommand(t *testing.T) {
+	found, _, err := newRootCmd().Find([]string{"ext", "install"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "install", found.Name())
 }

@@ -3,7 +3,6 @@ package sqlite
 import (
 	"fmt"
 
-	glebarez "github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -13,30 +12,33 @@ const (
 	writerConns   = 1
 	busyTimeoutMS = 5000
 	pragmaJournal = "PRAGMA journal_mode=WAL"
-	pragmaBusyFmt = "PRAGMA busy_timeout=%d"
+	connQueryFmt  = "&_pragma=busy_timeout(%d)&_txlock=immediate"
 )
 
 func OpenDB(
 	path string,
+	opts ...Option,
 ) (
 	*gorm.DB,
 	error,
 ) {
-	return openWithMaxConns(path, writerConns)
+	return openWithMaxConns(path, writerConns, opts)
 }
 
 func OpenReadPoolDB(
 	path string,
+	opts ...Option,
 ) (
 	*gorm.DB,
 	error,
 ) {
-	return openWithMaxConns(path, readPoolConns)
+	return openWithMaxConns(path, readPoolConns, opts)
 }
 
 func openWithMaxConns(
 	path string,
 	maxConns int,
+	opts []Option,
 ) (
 	*gorm.DB,
 	error,
@@ -44,7 +46,11 @@ func openWithMaxConns(
 	if err := OwnerOnly(path); err != nil {
 		return nil, err
 	}
-	db, err := gorm.Open(glebarez.Open(DSN(path)), &gorm.Config{
+	dialector, err := Dialector(DSN(path)+fmt.Sprintf(connQueryFmt, busyTimeoutMS), opts...)
+	if err != nil {
+		return nil, err
+	}
+	db, err := gorm.Open(dialector, &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
@@ -57,9 +63,6 @@ func openWithMaxConns(
 	sqlDB.SetMaxOpenConns(maxConns)
 	if err := db.Exec(pragmaJournal).Error; err != nil {
 		return nil, fmt.Errorf("sqlite: journal_mode: %w", err)
-	}
-	if err := db.Exec(fmt.Sprintf(pragmaBusyFmt, busyTimeoutMS)).Error; err != nil {
-		return nil, fmt.Errorf("sqlite: busy_timeout: %w", err)
 	}
 	return db, nil
 }

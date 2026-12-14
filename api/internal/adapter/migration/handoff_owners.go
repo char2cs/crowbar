@@ -1,14 +1,12 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain"
-
 type handoffOwners struct {
 	keys map[string]string
 }
 
 func newHandoffOwners(
-	repos []domain.Repository,
-	workspaces []domain.Workspace,
+	repos []legacyRepository,
+	workspaces []legacyWorkspace,
 ) (
 	owners handoffOwners,
 ) {
@@ -18,7 +16,7 @@ func newHandoffOwners(
 		roots[repo.ID] = repo.Path
 	}
 	for _, ws := range workspaces {
-		root, known := roots[ws.RepoID]
+		root, known := roots[ws.RepositoryID]
 		if !known || handoffWithoutFolder(ws) {
 			continue
 		}
@@ -38,29 +36,29 @@ func (o handoffOwners) key(
 }
 
 func handoffWithoutFolder(
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) (
 	without bool,
 ) {
-	isHome := ws.Kind == domain.WorkspaceKindHome
-	isDeleted := ws.Status == domain.WorkspaceStatusDeleted
+	isHome := ws.Kind == legacyKindHome
+	isDeleted := ws.Status == legacyStatusDeleted
 	return isHome || isDeleted
 }
 
 func handoffOwnerKey(
 	root string,
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) (
 	key string,
 ) {
 	repo := "repo:" + root
-	hasPath := ws.WorktreePath != "" && ws.Provisioning != domain.WorkspacePlaceholder
+	hasPath := ws.CheckoutPath != "" && ws.Provisioning != legacyPlaceholder
 	switch {
 	case !hasPath:
-		return repo + "/branch:" + ws.Branch
-	case ws.WorktreePath == root:
+		return repo + "/branch:" + ws.RefName
+	case ws.CheckoutPath == root:
 		return repo
 	default:
-		return repo + "/wt:" + ws.WorktreePath
+		return repo + "/wt:" + ws.CheckoutPath
 	}
 }

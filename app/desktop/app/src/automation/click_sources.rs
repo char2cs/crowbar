@@ -190,7 +190,7 @@ mod tests {
         ),
     ];
 
-    const SOURCES: [(&str, &str); 105] = [
+    const SOURCES: [(&str, &str); 99] = [
         (
             "app/src/daemon/backend/projects_failed.rs",
             include_str!("../../../app/src/daemon/backend/projects_failed.rs"),
@@ -214,14 +214,6 @@ mod tests {
         (
             "app/src/shell/dialogs/new_thread_modal.rs",
             include_str!("../../../app/src/shell/dialogs/new_thread_modal.rs"),
-        ),
-        (
-            "crates/branchimport/src/row.rs",
-            include_str!("../../../crates/branchimport/src/row.rs"),
-        ),
-        (
-            "crates/branchimport/src/view/rows.rs",
-            include_str!("../../../crates/branchimport/src/view/rows.rs"),
         ),
         (
             "crates/browserbar/src/browser_bar.rs",
@@ -400,24 +392,8 @@ mod tests {
             include_str!("../../../crates/sidebarview/src/column/space_icon/icon_editor.rs"),
         ),
         (
-            "crates/sidebarview/src/column/space_icon/icon_editor/github.rs",
-            include_str!("../../../crates/sidebarview/src/column/space_icon/icon_editor/github.rs"),
-        ),
-        (
             "crates/sidebarview/src/column/window_ground.rs",
             include_str!("../../../crates/sidebarview/src/column/window_ground.rs"),
-        ),
-        (
-            "crates/sidebarview/src/panels/changes/changed_tree_row.rs",
-            include_str!("../../../crates/sidebarview/src/panels/changes/changed_tree_row.rs"),
-        ),
-        (
-            "crates/sidebarview/src/panels/changes/merge_card.rs",
-            include_str!("../../../crates/sidebarview/src/panels/changes/merge_card.rs"),
-        ),
-        (
-            "crates/sidebarview/src/panels/changes/merge_controls.rs",
-            include_str!("../../../crates/sidebarview/src/panels/changes/merge_controls.rs"),
         ),
         (
             "crates/sidebarview/src/panels/chats/kinds/notice_row.rs",

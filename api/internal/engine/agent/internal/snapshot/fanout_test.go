@@ -10,7 +10,6 @@ import (
 )
 
 var (
-	_ snapshot.Announcer          = (*snapshot.Fanout)(nil)
 	_ snapshot.TelemetryPublisher = (*snapshot.Fanout)(nil)
 )
 
@@ -18,14 +17,10 @@ func TestFanoutDeliversInOrderToEverySubscriber(t *testing.T) {
 	fan := snapshot.NewFanout(8)
 	first, second := fan.Subscribe(), fan.Subscribe()
 
-	fan.Announce(snapshot.Announcement{Deleted: true})
 	fan.Publish("t1", report(), 7)
 	fan.Retract("t1", 9)
 
 	for _, events := range []<-chan snapshot.FanoutEvent{first, second} {
-		announced := <-events
-		require.NotNil(t, announced.Announcement)
-		assert.True(t, announced.Announcement.Deleted)
 		published := <-events
 		require.NotNil(t, published.Telemetry)
 		assert.Equal(t, "t1", published.Telemetry.ThreadID)
@@ -45,22 +40,22 @@ func TestFanoutUnsubscribeClosesAndStopsDelivery(t *testing.T) {
 
 	fan.Unsubscribe(gone)
 	fan.Unsubscribe(gone)
-	fan.Announce(snapshot.Announcement{})
+	fan.Retract("t1", 1)
 
 	_, open := <-gone
 	assert.False(t, open)
-	assert.NotNil(t, (<-kept).Announcement)
+	assert.NotNil(t, (<-kept).Telemetry)
 }
 
 func TestFanoutDropsASubscriberThatFallsBehindTheCapacity(t *testing.T) {
 	fan := snapshot.NewFanout(2)
 	slow, fast := fan.Subscribe(), fan.Subscribe()
 
-	fan.Announce(snapshot.Announcement{})
-	fan.Announce(snapshot.Announcement{})
+	fan.Retract("t1", 1)
+	fan.Retract("t1", 1)
 	<-fast
 	<-fast
-	fan.Announce(snapshot.Announcement{})
+	fan.Retract("t1", 1)
 
 	_, open := <-slow
 	assert.True(t, open)
@@ -68,5 +63,5 @@ func TestFanoutDropsASubscriberThatFallsBehindTheCapacity(t *testing.T) {
 	assert.True(t, open)
 	_, open = <-slow
 	assert.False(t, open)
-	assert.NotNil(t, (<-fast).Announcement)
+	assert.NotNil(t, (<-fast).Telemetry)
 }

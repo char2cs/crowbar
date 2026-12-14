@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -8,10 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
@@ -21,17 +19,17 @@ import (
 var errPutRefused = errors.New("destination refused the write")
 
 type snapshotSource struct {
-	home migration.LegacyHome
+	home LegacyHome
 }
 
 func (s snapshotSource) Snapshot(
 	context.Context,
 	home.Home,
 ) (
-	migration.LegacySnapshot,
+	LegacySnapshot,
 	error,
 ) {
-	return migration.Classify(s.home), nil
+	return Classify(s.home), nil
 }
 
 type recordedSpaces struct {
@@ -50,7 +48,7 @@ func (r *recordedSpaces) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.SpaceSession,
+	SpaceSession,
 	error,
 ) {
 	return r, nil
@@ -86,32 +84,32 @@ func runSpaces(
 	t *testing.T,
 	h home.Home,
 	source snapshotSource,
-	destination migration.SpaceDestination,
+	destination SpaceDestination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls()
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepSpaces] = migration.SpacesImpl(source, destination)
-	return sess.RunPreOpen(context.Background(), impls)
+	impls[StepSpaces] = SpacesImpl(source, destination)
+	return RunAll(context.Background(), sess, impls)
 }
 
-func spacesHome() migration.LegacyHome {
-	return migration.LegacyHome{
-		Projects: []domain.Project{
+func spacesHome() LegacyHome {
+	return LegacyHome{
+		Projects: []legacyProject{
 			{ID: "p1", Name: "Alpha", Path: "/code/p1", Order: 0, AvatarEmoji: "🚀"},
 			{ID: "p2", Name: "Beta", Path: "/code/p2", Order: 1, AvatarHasIcon: true, AvatarVersion: 3},
 		},
-		Workspaces: []domain.Workspace{
-			{ID: "home1", ProjectID: "p1", Kind: domain.WorkspaceKindHome},
-			{ID: "home2", ProjectID: "p2", Kind: domain.WorkspaceKindHome},
+		Workspaces: []legacyWorkspace{
+			{ID: "home1", ProjectID: "p1", Kind: legacyKindHome},
+			{ID: "home2", ProjectID: "p2", Kind: legacyKindHome},
 		},
-		Repos: []domain.Repository{
+		Repos: []legacyRepository{
 			{ID: "r1", ProjectID: "p1", Name: "inside", Path: "/code/p1/inside"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 		},
@@ -138,9 +136,9 @@ func TestSpacesImpl_CountsWhatItWrote(t *testing.T) {
 
 	require.NoError(t, runSpaces(t, h, snapshotSource{home: spacesHome()}, newRecordedSpaces()))
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migrate.Counts{
@@ -179,11 +177,11 @@ func TestSpacesImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 func TestSpacesImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := newRecordedSpaces()
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := migration.SpacesImpl(snapshotSource{home: spacesHome()}, written)
+	impl := SpacesImpl(snapshotSource{home: spacesHome()}, written)
 	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
 
 	require.NoError(t, err)
@@ -200,4 +198,34 @@ func skipStep(
 	error,
 ) {
 	return nil, nil
+}
+
+func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.T) {
+	legacy := spacesHome()
+	legacy.Workspaces = append(legacy.Workspaces,
+		legacyWorkspace{ID: "wk1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: "/code/p1/w1", Provisioning: legacyProvisioned},
+	)
+	legacy.Nodes = append(legacy.Nodes,
+		tree.Node{ID: "wk1", Kind: tree.KindWorkspace, ParentID: "r1", Order: 1},
+		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 2},
+		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "wk1", Order: 0},
+		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
+	)
+	legacy.Folders = append(legacy.Folders,
+		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+	)
+	written := newRecordedSpaces()
+
+	require.NoError(t, runSpaces(t, testutil.FixtureHome(t), snapshotSource{home: legacy}, written))
+
+	for _, id := range []string{"u1", "u2", "u3"} {
+		assert.NotContains(t, written.folders, id)
+	}
+	for id, f := range written.folders {
+		if f.Parent != "" {
+			assert.Contains(t, written.folders, f.Parent, id)
+		}
+	}
 }

@@ -8,4 +8,5 @@ type FeedFrameView struct {
 	Seq   int64
 	From  int64
 	Delta *ledger.FeedDelta
+	Live  *ThreadView
 }

@@ -1,6 +1,7 @@
 id: UF-THR-04
 surfaces: [api]
 variants: [steady, engine-kill9-tool-started]
+tags: ["@real"]
 given:
   - space: main
   - provider: claude-long
@@ -19,6 +20,7 @@ when:
       expect: {status: 200}
   - id: tool-started
     wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000004, /data/working: true, /data/title: count to ten}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: running, /data/title: count to ten}}}}
   - post:
       action: home.thread.prompt
       args:
@@ -28,6 +30,7 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-b00000000004
       expect: {status: 409, variants: {engine-kill9-tool-started: {status: 200}}}
   - wait-for: {event: chat, deadline: 60s, match: {/data/id: 7a110000-0000-4000-8000-000000000004, /data/working: false, /data/title: count to ten}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: ready, /data/title: count to ten}}}}
 then:
   - get:
       action: home.thread.get

@@ -4,8 +4,6 @@ import (
 	"sync"
 
 	"gorm.io/gorm/schema"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const (
@@ -14,7 +12,6 @@ const (
 	operationFile = "operation.db"
 	agentsFile    = "agents.db"
 	terminalFile  = "terminal.db"
-	outboxTable   = "outbox"
 )
 
 type splitRoute struct {
@@ -26,15 +23,13 @@ func viewRoutes() (
 	routes []splitRoute,
 ) {
 	return []splitRoute{
-		{domain.Project{}, spaceFile},
-		{domain.Client{}, clientFile},
-		{domain.Operation{}, operationFile},
-		{domain.TerminalProfile{}, terminalFile},
-		{domain.TerminalSession{}, terminalFile},
-		{domain.AgentProviderPreference{}, agentsFile},
-		{domain.AgentPermissionDefault{}, agentsFile},
-		{domain.AgentModelManifestFetch{}, agentsFile},
-		{domain.AgentChatTelemetry{}, agentsFile},
+		{legacyProject{}, spaceFile},
+		{legacyClient{}, clientFile},
+		{legacyTerminalProfile{}, terminalFile},
+		{legacyAgentProviderPreference{}, agentsFile},
+		{legacyAgentPermissionDefault{}, agentsFile},
+		{legacyAgentModelManifestFetch{}, agentsFile},
+		{legacyAgentChatTelemetry{}, agentsFile},
 	}
 }
 
@@ -52,4 +47,10 @@ func viewTargets() (
 		targets[parsed.Table] = route.target
 	}
 	return targets, nil
+}
+
+func ownerWrittenTables() (
+	tables []string,
+) {
+	return []string{"outbox", "events", "deliveries", "receipts"}
 }

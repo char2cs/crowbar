@@ -12,10 +12,10 @@ pub(crate) struct FileEntry {
 
 impl FileEntry {
     pub(crate) fn listed(
-        section: Mode,
+        section: &Mode,
         rows: impl FnOnce() -> Vec<FileRow>,
     ) -> Vec<Self> {
-        if section != Mode::Files {
+        if *section != Mode::Files {
             return Vec::new();
         }
         rows().into_iter().map(Self::of).collect()
@@ -48,16 +48,6 @@ fn kind_name(kind: FileKind) -> &'static str {
 mod tests {
     use super::*;
 
-    fn badge(text: &Option<&str>) -> slotview::Badge {
-        let wire = serde_json::json!({
-            "text": text,
-            "tone": "muted",
-            "lead": false,
-            "compact": false,
-        });
-        serde_json::from_value(wire).unwrap()
-    }
-
     fn row(
         kind: FileKind,
         badges: &[Option<&str>],
@@ -67,7 +57,18 @@ mod tests {
             name: "a.rs".into(),
             depth: 1,
             kind,
-            badges: badges.iter().map(badge).collect(),
+            badges: badges
+                .iter()
+                .map(|text| {
+                    serde_json::from_value(serde_json::json!({
+                        "text": text,
+                        "tone": "muted",
+                        "lead": false,
+                        "compact": false,
+                    }))
+                    .unwrap()
+                })
+                .collect(),
         }
     }
 
@@ -80,7 +81,7 @@ mod tests {
                 row(FileKind::Directory(Expansion::Collapsed), &[None]),
             ]
         };
-        let listed = FileEntry::listed(Mode::Files, rows);
+        let listed = FileEntry::listed(&Mode::Files, rows);
         let seen: Vec<_> = listed
             .iter()
             .map(|file| (file.kind, file.badges.clone()))
@@ -94,8 +95,8 @@ mod tests {
             ]
         );
         assert_eq!(listed[0].path, "src/a.rs");
-        assert_eq!(FileEntry::listed(Mode::Chats, rows), []);
+        assert_eq!(FileEntry::listed(&Mode::Chats, rows), []);
         let panel = Mode::Extension(sidebar::ExtensionPanel::new("git", "changes"));
-        assert_eq!(FileEntry::listed(panel, rows), []);
+        assert_eq!(FileEntry::listed(&panel, rows), []);
     }
 }

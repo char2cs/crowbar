@@ -18,6 +18,6 @@ func newSnapshot(
 			Runners:   root.live.table,
 			Terminals: root.live.attached,
 		},
-		root.feeds.fanout,
+		root.feeds.feed,
 	)
 }

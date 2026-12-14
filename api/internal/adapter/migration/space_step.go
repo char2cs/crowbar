@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type spaceStep struct {
@@ -101,7 +100,7 @@ func planSpaces(
 	err error,
 ) {
 	repos := outsideRepos(snapshot)
-	outside := map[string]domain.Repository{}
+	outside := map[string]legacyRepository{}
 	spaces := []string{}
 	for _, p := range snapshot.Home.Projects {
 		spaces = append(spaces, p.ID)

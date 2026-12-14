@@ -6,11 +6,13 @@ mod protocol;
 mod string_id;
 
 pub use control::{
-    Breakpoint, DisplayText, DocumentPath, ErrorCode, EventName, ExtensionStatus, ExternalUrl,
-    FsPath, KeyBinding, KeyChord, Lifecycle, MethodName, OpenMode, PANE_SETTING_KEYS, PairedHost,
-    PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, Params, RequestId, RpcError, RpcOutcome,
-    RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, SettingKey, SettingValues,
-    ShellFrame, StatusKind, ThemeTokens, ToastTone, ViewedFile,
+    Breakpoint, Chip, Choice, Contribution, DisplayText, DocumentPath, ErrorCode, EventName,
+    ExtensionStatus, ExternalUrl, Field, FieldKind, Footer, FsPath, KeyBinding, KeyChord,
+    Lifecycle, MethodName, ModalConsent, ModalResult, Notice, OpenMode, OptionsSource,
+    PANE_SETTING_KEYS, PairedHost, PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast,
+    PanelContext, Params, RequestId, RpcError, RpcOutcome, RpcResponse, SDK_VERSION,
+    SETTINGS_FRAME_VERSION, SdkVersion, Segment, SettingKey, SettingValues, ShellFrame, SlotItems,
+    SlotTone, StatusKind, ThemeTokens, ToastTone, ViewedFile,
 };
 pub use error::{Error, Result};
 pub use identity::{

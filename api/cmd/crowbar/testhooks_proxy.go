@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -28,7 +29,10 @@ const (
 )
 
 func interpose(
+	ctx context.Context,
 	address string,
+	clock hookClock,
+	exit hookExit,
 ) (
 	announced string,
 	err error,
@@ -42,11 +46,14 @@ func interpose(
 		return "", fmt.Errorf("interpose: resolve home: %w", err)
 	}
 	front := socket + hooksSuffix
-	listener, err := (&net.ListenConfig{}).Listen(context.Background(), unixNetwork, front)
+	if err = os.Remove(front); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("interpose: remove stale %s: %w", front, err)
+	}
+	listener, err := (&net.ListenConfig{}).Listen(ctx, unixNetwork, front)
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
 	}
-	server := &http.Server{Handler: new(faults).wrap(readsSegid(readsToken(forwardTo(socket), resolved.Root()))), ReadHeaderTimeout: headerTimeout}
+	server := &http.Server{Handler: new(faults).wrap(readsSegid(readsToken(advancesClock(armsExit(forwardTo(socket), exit), clock), resolved.Root()))), ReadHeaderTimeout: headerTimeout}
 	go serveHooks(server, listener)
 	return unixScheme + front, nil
 }

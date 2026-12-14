@@ -157,9 +157,7 @@ impl Entities {
             version,
             gone,
         } = stamp;
-        if let Some(fresh) = self.fresh.as_mut() {
-            fresh.insert(format!("{kind}:{id}"));
-        }
+        self.mark_fresh(kind, id);
         if gone {
             return self.forget(kind, id);
         }
@@ -223,8 +221,16 @@ impl Entities {
         self.workspaces.retain(|id, row| {
             held(WORKSPACE, id) || unreadable(&row.repo_id) || unreadable(&row.project_id)
         });
+        let placed: HashSet<String> = self
+            .threads
+            .values()
+            .map(|row| row.thread.clone())
+            .collect();
         self.prune_chats(|id, row| {
-            held(CHAT, id) || unreadable(&row.repo_id) || unreadable(&row.project_id)
+            held(CHAT, id)
+                || placed.contains(id)
+                || unreadable(&row.repo_id)
+                || unreadable(&row.project_id)
         });
         self.folders.retain(|id, row| {
             held(FOLDER, id) || unreadable(&row.repo_id) || unreadable(&row.project_id)

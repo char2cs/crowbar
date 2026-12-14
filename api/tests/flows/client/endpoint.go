@@ -42,6 +42,16 @@ func NewEndpoint(
 	return Endpoint{}, fmt.Errorf("new endpoint: %q: %w", address, ErrUnsupportedAddress)
 }
 
+func IsUnixAddress(
+	address string,
+) bool {
+	return strings.HasPrefix(address, unixScheme)
+}
+
+func (e Endpoint) IsUnix() bool {
+	return e.socket != ""
+}
+
 func (e Endpoint) HTTPClient() *http.Client {
 	return &http.Client{Transport: &http.Transport{DialContext: e.dial}}
 }

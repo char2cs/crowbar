@@ -11,7 +11,6 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -118,7 +117,7 @@ func writeWorkspaceStreams(
 	storeDir string,
 	world corpusWorld,
 ) error {
-	read, err := jsonRows(world.workspaces, func(ws domain.Workspace) []any { return []any{ws.ID} })
+	read, err := jsonRows(world.workspaces, func(ws legacyWorkspace) []any { return []any{ws.ID} })
 	if err != nil {
 		return err
 	}
@@ -134,17 +133,17 @@ func writeWorkspaceStreams(
 }
 
 func workspaceEvents(
-	ws domain.Workspace,
+	ws legacyWorkspace,
 ) (
 	rows [][]any,
 	err error,
 ) {
 	created := ws
-	if ws.Status == domain.WorkspaceStatusDeleted {
+	if ws.Status == legacyStatusDeleted {
 		created.Status = ""
 	}
 	first, err := createdRow(ws.ID, "workspace.created."+ws.ID, workspaceSchema, ws.CreatedAt, created)
-	if err != nil || ws.Status != domain.WorkspaceStatusDeleted {
+	if err != nil || ws.Status != legacyStatusDeleted {
 		return [][]any{first}, err
 	}
 	ops := []map[string]any{{"op": "add", "path": "/status", "value": ws.Status}}
@@ -173,7 +172,7 @@ func treeEvents(
 }
 
 func reviewEvents(
-	review domain.ReviewThread,
+	review legacyReviewThread,
 ) (
 	rows [][]any,
 	err error,
@@ -230,7 +229,7 @@ func writeReviewStreams(
 	storeDir string,
 	world corpusWorld,
 ) error {
-	read, err := jsonRows(world.reviews, func(review domain.ReviewThread) []any { return []any{review.ID} })
+	read, err := jsonRows(world.reviews, func(review legacyReviewThread) []any { return []any{review.ID} })
 	if err != nil {
 		return err
 	}

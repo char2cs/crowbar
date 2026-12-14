@@ -2,7 +2,9 @@ package ext
 
 import (
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -29,6 +31,7 @@ func action(
 			response.Fail(c, err)
 			return
 		}
+		req.OperationID = operationID(c)
 		result, err := actions.Action(c.Request.Context(), req)
 		if err != nil {
 			response.Fail(c, err)
@@ -36,4 +39,13 @@ func action(
 		}
 		response.WriteQueryOK(c, actionView{Value: result.Value})
 	}
+}
+
+func operationID(
+	c *gin.Context,
+) string {
+	if key := c.GetHeader(idempotency.Header); key != "" {
+		return key
+	}
+	return uuid.NewString()
 }

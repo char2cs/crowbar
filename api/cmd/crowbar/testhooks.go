@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -16,16 +17,19 @@ const (
 	readyLineFormat = "crowbar: ready address=%s\n"
 	segidPath       = "/testhooks/segid"
 	chatQuery       = "chat"
-	versionPrefix   = "/v0/"
-	chatsSegment    = "/chats/"
+	versionPrefix   = "/v1/"
+	chatsSegment    = "/threads/"
 	segidField      = "segid"
 )
 
 func announceReady(
+	ctx context.Context,
 	w io.Writer,
 	address string,
+	clock hookClock,
+	exit hookExit,
 ) error {
-	announced, err := interpose(address)
+	announced, err := interpose(ctx, address, clock, exit)
 	if err != nil {
 		return fmt.Errorf("announce ready: %w", err)
 	}

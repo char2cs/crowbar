@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 )
 
@@ -44,7 +44,7 @@ func bindBody[Body any](c *gin.Context) (
 	ok bool,
 ) {
 	if err := c.ShouldBindJSON(&body); err != nil {
-		libs.WriteErr(c, http.StatusBadRequest, err.Error())
+		response.WriteErr(c, http.StatusBadRequest, err.Error())
 		return body, false
 	}
 	return body, true

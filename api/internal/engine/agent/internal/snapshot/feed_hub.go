@@ -112,6 +112,15 @@ func (h *feedHub) delta(
 	}
 }
 
+func (h *feedHub) live(
+	threadID string,
+	live Thread,
+) {
+	for _, sub := range h.subs(threadID) {
+		sub.offer(Frame{Type: FrameLive, Live: &live}, h.capacity)
+	}
+}
+
 func (h *feedHub) deleted(
 	threadID string,
 ) {

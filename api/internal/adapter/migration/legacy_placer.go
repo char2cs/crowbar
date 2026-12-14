@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
@@ -48,7 +47,7 @@ func (pl *legacyPlacer) indexRecords(
 	for _, w := range h.Workspaces {
 		pl.wsProject[w.ID] = w.ProjectID
 		pl.known[w.ID] = true
-		if w.Kind == domain.WorkspaceKindHome {
+		if w.Kind == legacyKindHome {
 			pl.homeOf[w.ProjectID] = w.ID
 		}
 	}
@@ -242,10 +241,10 @@ func oldestProject(
 ) (
 	project string,
 ) {
-	var oldest *domain.Workspace
+	var oldest *legacyWorkspace
 	for i := range h.Workspaces {
 		w := &h.Workspaces[i]
-		if w.Kind == domain.WorkspaceKindHome && olderHome(w, oldest) {
+		if w.Kind == legacyKindHome && olderHome(w, oldest) {
 			oldest = w
 		}
 	}
@@ -256,8 +255,8 @@ func oldestProject(
 }
 
 func olderHome(
-	candidate *domain.Workspace,
-	current *domain.Workspace,
+	candidate *legacyWorkspace,
+	current *legacyWorkspace,
 ) (
 	older bool,
 ) {

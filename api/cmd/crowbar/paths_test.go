@@ -15,7 +15,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func runPaths(t *testing.T) (string, error) {
+func runPaths(
+	t *testing.T,
+) (
+	string,
+	error,
+) {
 	t.Helper()
 	root := newRootCmd()
 	var out bytes.Buffer
@@ -26,7 +31,21 @@ func runPaths(t *testing.T) (string, error) {
 	return out.String(), err
 }
 
-func TestPathsCmd_PrintsHomeSocketAndLog(t *testing.T) {
+func TestPathsCmd(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T)
+	}{
+		{name: "prints home, socket and log as JSON", run: printsPaths},
+		{name: "fails on a relative home", run: failsOnRelativeHome},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func printsPaths(t *testing.T) {
+	t.Helper()
 	h := testutil.FixtureHome(t)
 	t.Setenv(home.EnvVar, h.Root())
 
@@ -42,7 +61,8 @@ func TestPathsCmd_PrintsHomeSocketAndLog(t *testing.T) {
 	require.ErrorIs(t, dec.Decode(new(any)), io.EOF)
 }
 
-func TestPathsCmd_FailsOnARelativeHome(t *testing.T) {
+func failsOnRelativeHome(t *testing.T) {
+	t.Helper()
 	t.Setenv(home.EnvVar, "rel")
 
 	out, err := runPaths(t)

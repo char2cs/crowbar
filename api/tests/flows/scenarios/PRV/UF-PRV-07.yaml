@@ -18,6 +18,7 @@ when:
         clientRequestId: 7a120000-0000-4000-8000-a00000000007
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: workspace_trust}}
+    versions: {v1: {wait-for: {event: entity, scope: "chat:7a120000-0000-4000-8000-000000000007", deadline: 30s, match: {/kind: chat, /id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: workspace_trust}}}}
   - capture: {waitKind: /terminalWait/kind, answer: /terminalWait/answers/0/id}
     get:
       action: home.thread.get
@@ -33,6 +34,7 @@ when:
       args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: null}}
+    versions: {v1: {wait-for: {event: entity, scope: "chat:7a120000-0000-4000-8000-000000000007", deadline: 30s, match: {/kind: chat, /id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: null}}}}
   - post:
       action: home.thread.terminal-wait-answer
       args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}

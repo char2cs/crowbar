@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -21,6 +23,9 @@ type Agent struct {
 	chats       *ChatReader
 	retries     *CreateRetries
 	moves       *DueMoves
+	importer    *Importer
+	background  context.Context
+	warm        sync.WaitGroup
 	stop        context.CancelFunc
 }
 
@@ -31,14 +36,16 @@ func New(
 	agent *Agent,
 	err error,
 ) {
-	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter)
+	parked := NewParkedReports(ports.ParkedOperations)
+	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
 	stage := newStages(ctx, ports, records)
+	records.Subscribe(stage.snapshot.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)
-	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage).Changed)
+	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)
 	threads := newThreads(ports, stage)
 	runs := newRuns(stage)
 	return &Agent{
@@ -49,11 +56,13 @@ func New(
 		runners:     newRunners(ports, stage),
 		providers:   newProviders(stage),
 		feed:        newFeed(stage),
-		recovery:    newRecover(stage),
+		recovery:    newRecover(stage, parked),
 		extension:   newExtensionThreads(ports, threads, runs),
 		chats:       newChatReader(stage),
 		retries:     newCreateRetries(threads),
 		moves:       newDueMoves(ports, stage),
+		importer:    newImporter(stage),
+		background:  background,
 		stop:        stop,
 	}, nil
 }
@@ -102,10 +111,23 @@ func (a *Agent) DueMoves() *DueMoves {
 	return a.moves
 }
 
+func (a *Agent) Importer() *Importer {
+	return a.importer
+}
+
+func (a *Agent) WarmCatalog() {
+	a.warm.Go(func() {
+		if _, err := a.providers.List(a.background); err != nil && a.background.Err() == nil {
+			slog.WarnContext(a.background, "agent: model discovery warmup", "err", err)
+		}
+	})
+}
+
 func (a *Agent) Shutdown(
 	ctx context.Context,
 ) error {
 	a.stop()
+	a.warm.Wait()
 	a.stages.live.table.ExitAll(model.AgentExitDaemonRestart)
 	a.stages.live.background.Stop()
 	a.stages.live.conns.CloseAll()

@@ -1,14 +1,13 @@
 package migration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func (b *corpusBuilder) addCheckoutThreads(
-	project domain.Project,
-	repo domain.Repository,
-	checkout domain.Workspace,
+	project legacyProject,
+	repo legacyRepository,
+	checkout legacyWorkspace,
 ) {
 	first := b.addChat(corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
 	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: first.ID})
@@ -34,9 +33,9 @@ func (b *corpusBuilder) addCheckoutThreads(
 }
 
 func (b *corpusBuilder) addOrphans(
-	project domain.Project,
-	repo domain.Repository,
-	checkout domain.Workspace,
+	project legacyProject,
+	repo legacyRepository,
+	checkout legacyWorkspace,
 ) {
 	missingNode := b.id("missing")
 	spec := b.addProvisioned(project, repo, "feature/orphan")

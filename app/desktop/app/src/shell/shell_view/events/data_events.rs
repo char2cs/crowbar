@@ -67,9 +67,6 @@ impl ShellView {
             self.refresh(cx);
         }
         self.show_active_space(cx);
-        if let Some(dialog) = &self.branch_import {
-            dialog.update(cx, |_, cx| cx.notify());
-        }
         if let Some(dialog) = &self.remote_folders {
             dialog.update(cx, |_, cx| cx.notify());
         }

@@ -2,6 +2,10 @@ package variant_test
 
 import (
 	"context"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -96,4 +100,22 @@ func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {
 	for _, route := range rig.seen() {
 		require.NotContains(t, route, "stream:")
 	}
+}
+
+func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
+	rig := newLiveRig(t)
+	socket := filepath.Join(t.TempDir(), "engine.sock")
+	listener, err := net.Listen("unix", socket)
+	require.NoError(t, err)
+	server := &http.Server{Handler: rig.serve(), ReadHeaderTimeout: time.Minute}
+	go server.Serve(listener)
+	t.Cleanup(func() { server.Close() })
+	rig.address = "unix://" + socket
+	config := rig.config()
+	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\necho 'device connections are off' >&2\nexit 1\n"), 0o700))
+	ctx := context.Background()
+	session, err := variant.NewLive(config).Open(ctx, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, err)
+	require.Empty(t, rig.pairings())
+	require.NoError(t, session.Close(ctx))
 }

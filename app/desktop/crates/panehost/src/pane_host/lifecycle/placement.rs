@@ -68,6 +68,7 @@ impl PaneHost {
         visible: &VisiblePane,
         (layout, overlays): (&Layout, &Overlays),
     ) -> Result<()> {
+        let stamp = self.stamp_shown();
         let Some(runtime) = self.panes.get(&visible.pane) else {
             return Ok(());
         };
@@ -88,6 +89,7 @@ impl PaneHost {
             return Ok(());
         };
         runtime.reveal();
+        runtime.last_shown = stamp;
         let spared = overlays.spares(Some(&visible.pane));
         let cut = overlays.cut_for(&visible.bounds).filter(|_| !spared);
         runtime.shown_at = Some(visible.clone());
@@ -153,6 +155,7 @@ impl PaneHost {
             runtime.slot = Some(slot_id);
             runtime.phase = PanePhase::Loading;
             runtime.stage = Stage::Hidden;
+            runtime.surface = pane_type.surface;
         }
         let Some(slot) = self.pool.get(slot_id) else {
             return Ok(());

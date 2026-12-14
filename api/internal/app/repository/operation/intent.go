@@ -17,7 +17,7 @@ func NewIntents(
 	db *gorm.DB,
 	clock Clock,
 ) (
-	intents *command.IntentKeeper,
+	intents *IntentKeeper,
 	err error,
 ) {
 	rows, err := store.New(ctx, db)

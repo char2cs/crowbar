@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"os"
@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -17,7 +16,7 @@ func TestThreadDataImpl_NeverOverwritesAFileInTheThreadDirectory(t *testing.T) {
 	seedThreadData(t, h)
 	testutil.WriteFile(t, h, "threads/c1/relay/r1.json", "newer")
 
-	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
+	require.NoError(t, runThreadData(t, h, ThreadDataImpl()))
 
 	got, err := os.ReadFile(filepath.Join(h.Root(), "threads/c1/relay/r1.json"))
 	require.NoError(t, err)

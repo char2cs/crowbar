@@ -3,7 +3,7 @@ package decoration
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/libs"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 )
 
 const (
@@ -22,9 +22,9 @@ func snapshotHandler(access Snapshotter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		view, err := access.Snapshot(c.Request.Context(), c.Param(spaceParam))
 		if err != nil {
-			libs.Fail(c, err)
+			response.Fail(c, err)
 			return
 		}
-		libs.WriteQueryOK(c, view)
+		response.WriteQueryOK(c, view)
 	}
 }

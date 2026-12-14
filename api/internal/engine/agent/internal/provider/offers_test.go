@@ -49,6 +49,8 @@ func (i inventoryStub) Efforts(
 	return i.efforts[model]
 }
 
+func (i inventoryStub) Refresh(context.Context, *descriptor.Descriptor) {}
+
 func (i inventoryStub) DefaultModel(*descriptor.Descriptor) string {
 	return i.defaultModel
 }

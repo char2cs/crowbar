@@ -29,11 +29,11 @@ func TestReadsToken(
 		r *http.Request,
 	) {
 		switch r.URL.Path {
-		case "/v0/projects/p/repos/r/chats/live":
+		case "/v1/spaces/p/threads/live":
 			_, _ = w.Write([]byte(`{"id":"live","liveRunnerId":"seg-1"}`))
-		case "/v0/projects/p/repos/r/chats/idle":
+		case "/v1/spaces/p/threads/idle":
 			_, _ = w.Write([]byte(`{"id":"idle","liveRunnerId":""}`))
-		case "/v0/projects/p/repos/r/chats/orphan":
+		case "/v1/spaces/p/threads/orphan":
 			_, _ = w.Write([]byte(`{"id":"orphan","liveRunnerId":"seg-2"}`))
 		default:
 			w.WriteHeader(http.StatusTeapot)
@@ -46,12 +46,12 @@ func TestReadsToken(
 		status int
 		body   string
 	}{
-		{name: "live runner", method: http.MethodGet, target: "/testhooks/token?chat=/v0/projects/p/repos/r/chats/live", status: http.StatusOK, body: `{"token":"tok-1"}`},
-		{name: "idle chat", method: http.MethodGet, target: "/testhooks/token?chat=/v0/projects/p/repos/r/chats/idle", status: http.StatusNotFound, body: "Not Found"},
-		{name: "runner without a token file", method: http.MethodGet, target: "/testhooks/token?chat=/v0/projects/p/repos/r/chats/orphan", status: http.StatusNotFound, body: "Not Found"},
-		{name: "not a chat path", method: http.MethodGet, target: "/testhooks/token?chat=/v0/projects", status: http.StatusBadRequest, body: "Bad Request"},
-		{name: "needs get", method: http.MethodPost, target: "/testhooks/token?chat=/v0/projects/p/repos/r/chats/live", status: http.StatusBadRequest, body: "Bad Request"},
-		{name: "other routes pass through", method: http.MethodGet, target: "/v0/projects", status: http.StatusTeapot},
+		{name: "live runner", method: http.MethodGet, target: "/testhooks/token?chat=/v1/spaces/p/threads/live", status: http.StatusOK, body: `{"token":"tok-1"}`},
+		{name: "idle chat", method: http.MethodGet, target: "/testhooks/token?chat=/v1/spaces/p/threads/idle", status: http.StatusNotFound, body: "Not Found"},
+		{name: "runner without a token file", method: http.MethodGet, target: "/testhooks/token?chat=/v1/spaces/p/threads/orphan", status: http.StatusNotFound, body: "Not Found"},
+		{name: "not a chat path", method: http.MethodGet, target: "/testhooks/token?chat=/v1/spaces", status: http.StatusBadRequest, body: "Bad Request"},
+		{name: "needs get", method: http.MethodPost, target: "/testhooks/token?chat=/v1/spaces/p/threads/live", status: http.StatusBadRequest, body: "Bad Request"},
+		{name: "other routes pass through", method: http.MethodGet, target: "/v1/spaces", status: http.StatusTeapot},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

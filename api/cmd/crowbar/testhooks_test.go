@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -30,7 +31,7 @@ func TestAnnounceReady(
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
-			require.NoError(t, announceReady(&out, tt.address))
+			require.NoError(t, announceReady(t.Context(), &out, tt.address, newHookClock(), newHookExit()))
 			assert.Equal(t, tt.want, out.String())
 		})
 	}
@@ -41,11 +42,11 @@ func chatUpstream(
 	r *http.Request,
 ) {
 	switch r.URL.Path {
-	case "/v0/projects/p/repos/r/chats/live":
+	case "/v1/spaces/p/threads/live":
 		_, _ = w.Write([]byte(`{"id":"live","liveRunnerId":"seg-1"}`))
-	case "/v0/projects/p/repos/r/chats/gone":
+	case "/v1/spaces/p/threads/gone":
 		http.NotFound(w, r)
-	case "/v0/projects/p/repos/r/chats/garbled":
+	case "/v1/spaces/p/threads/garbled":
 		_, _ = w.Write([]byte(`nope`))
 	default:
 		w.WriteHeader(http.StatusTeapot)
@@ -63,13 +64,13 @@ func TestReadsSegid(
 		status int
 		body   string
 	}{
-		{name: "live chat", method: http.MethodGet, target: "/testhooks/segid?chat=/v0/projects/p/repos/r/chats/live", status: http.StatusOK, body: `{"segid":"seg-1"}`},
-		{name: "unknown chat", method: http.MethodGet, target: "/testhooks/segid?chat=/v0/projects/p/repos/r/chats/gone", status: http.StatusBadGateway, body: "Bad Gateway"},
-		{name: "unreadable chat", method: http.MethodGet, target: "/testhooks/segid?chat=/v0/projects/p/repos/r/chats/garbled", status: http.StatusBadGateway, body: "Bad Gateway"},
-		{name: "not a chat path", method: http.MethodGet, target: "/testhooks/segid?chat=/v0/projects", status: http.StatusBadRequest, body: "Bad Request"},
+		{name: "live chat", method: http.MethodGet, target: "/testhooks/segid?chat=/v1/spaces/p/threads/live", status: http.StatusOK, body: `{"segid":"seg-1"}`},
+		{name: "unknown chat", method: http.MethodGet, target: "/testhooks/segid?chat=/v1/spaces/p/threads/gone", status: http.StatusBadGateway, body: "Bad Gateway"},
+		{name: "unreadable chat", method: http.MethodGet, target: "/testhooks/segid?chat=/v1/spaces/p/threads/garbled", status: http.StatusBadGateway, body: "Bad Gateway"},
+		{name: "not a chat path", method: http.MethodGet, target: "/testhooks/segid?chat=/v1/spaces", status: http.StatusBadRequest, body: "Bad Request"},
 		{name: "outside the api", method: http.MethodGet, target: "/testhooks/segid?chat=/other/chats/x", status: http.StatusBadRequest, body: "Bad Request"},
-		{name: "needs get", method: http.MethodPost, target: "/testhooks/segid?chat=/v0/projects/p/repos/r/chats/live", status: http.StatusBadRequest, body: "Bad Request"},
-		{name: "other routes pass through", method: http.MethodGet, target: "/v0/projects", status: http.StatusTeapot},
+		{name: "needs get", method: http.MethodPost, target: "/testhooks/segid?chat=/v1/spaces/p/threads/live", status: http.StatusBadRequest, body: "Bad Request"},
+		{name: "other routes pass through", method: http.MethodGet, target: "/v1/spaces", status: http.StatusTeapot},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -86,6 +87,20 @@ func TestAnnounceReady_UnbindableSocket(
 ) {
 	t.Setenv("CROWBAR_HOME", t.TempDir())
 	var out bytes.Buffer
-	require.Error(t, announceReady(&out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock")))
+	require.Error(t, announceReady(t.Context(), &out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock"), newHookClock(), newHookExit()))
 	assert.Empty(t, out.String())
+}
+
+func TestAnnounceReady_AfterKilledEngine(
+	t *testing.T,
+) {
+	t.Setenv("CROWBAR_HOME", t.TempDir())
+	socket := filepath.Join(t.TempDir(), "e.sock")
+	leftover, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket+".hooks")
+	require.NoError(t, err)
+	leftover.(*net.UnixListener).SetUnlinkOnClose(false)
+	require.NoError(t, leftover.Close())
+	var out bytes.Buffer
+	require.NoError(t, announceReady(t.Context(), &out, "unix://"+socket, newHookClock(), newHookExit()))
+	assert.Equal(t, "crowbar: ready address=unix://"+socket+".hooks\n", out.String())
 }

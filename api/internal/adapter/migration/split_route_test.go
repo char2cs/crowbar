@@ -17,9 +17,9 @@ func TestViewTargets(t *testing.T) {
 	}{
 		{"projects", spaceFile},
 		{"clients", clientFile},
-		{"operations", operationFile},
+		{"operations", ""},
 		{"terminal_profiles", terminalFile},
-		{"terminal_sessions", terminalFile},
+		{"terminal_sessions", ""},
 		{"agent_provider_preferences", agentsFile},
 		{"agent_chat_telemetry", agentsFile},
 		{"repositories", ""},

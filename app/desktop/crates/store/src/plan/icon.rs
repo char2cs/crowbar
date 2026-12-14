@@ -1,20 +1,20 @@
 use std::path::Path;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use daemonapi::Call;
-use serde_json::json;
-use sidebar::{IconTarget, ProjectId, RowId, SpaceIcon};
+use serde_json::{Value, json};
+use sidebar::{IconChoice, IconTarget, ProjectId, SpaceIcon};
 
 use crate::live::Files;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
-use crate::plan::edit::locate;
 
+const ICON: &str = "icon";
 const PNG: &str = "image/png";
 const JPEG: &str = "image/jpeg";
 const WEBP: &str = "image/webp";
-pub(crate) const GITHUB_HELP: &str =
-    "Check that the repo has a GitHub origin remote and the gh CLI is installed and authenticated.";
 
 fn mime_of(path: &str) -> Result<&'static str, PlanError> {
     let extension = Path::new(path)
@@ -41,8 +41,8 @@ fn upload(
     let name = Path::new(path)
         .file_name()
         .and_then(std::ffi::OsStr::to_str)
-        .unwrap_or("icon");
-    Ok(Call::put(base.to_owned()).file("icon", (name, mime), &bytes))
+        .unwrap_or(ICON);
+    Ok(Call::put(base.to_owned()).file(ICON, (name, mime), &bytes))
 }
 
 pub(crate) fn calls(
@@ -73,34 +73,22 @@ pub(crate) fn space(
     Ok(Plan::of(&slot.spec.id, calls).marking(IconTarget::Space(project.clone())))
 }
 
-fn repo_route(
-    state: &State,
-    row: &str,
-) -> Result<(String, String), PlanError> {
-    let (target, host) = locate(state, row)?;
-    let route = format!("/v0/projects/{}/repos/{}", target.project, target.repo);
-    Ok((route, host))
-}
-
-pub(crate) fn repo(
-    (state, files): (&State, &dyn Files),
-    (row, icon): (&str, &SpaceIcon),
-) -> Result<Plan, PlanError> {
-    let (route, host) = repo_route(state, row)?;
-    let target = IconTarget::Repo(RowId::from(row));
-    Ok(Plan::of(&host, calls(files, &route, icon)?).marking(target))
-}
-
-pub(crate) fn github(
-    state: &State,
-    row: &str,
-) -> Result<Plan, PlanError> {
-    let (route, host) = repo_route(state, row)?;
-    let call = Call::put(format!("{route}/icon/github"));
-    let target = IconTarget::Repo(RowId::from(row));
-    Ok(Plan::of(&host, vec![call])
-        .explaining(GITHUB_HELP)
-        .marking(target))
+pub(crate) fn values(
+    files: &dyn Files,
+    choice: &IconChoice,
+) -> Result<Value, PlanError> {
+    match choice {
+        IconChoice::Source(id) => Ok(json!({"source": id})),
+        IconChoice::Set(SpaceIcon::Default) => Ok(json!({ICON: ""})),
+        IconChoice::Set(SpaceIcon::Emoji(emoji)) => Ok(json!({ICON: emoji})),
+        IconChoice::Set(SpaceIcon::Image(path)) => {
+            mime_of(path)?;
+            let bytes = files
+                .read(Path::new(path))
+                .map_err(PlanError::IconUnreadable)?;
+            Ok(json!({"image": STANDARD.encode(bytes)}))
+        },
+    }
 }
 
 #[cfg(test)]
@@ -150,49 +138,37 @@ mod tests {
         );
     }
 
-    type Summary = (&'static str, String, Option<String>, Option<IconTarget>);
-
-    fn summary(plan: Plan) -> Summary {
-        let call = &plan.calls[0];
-        (call.method, call.path.clone(), plan.failure, plan.marking)
+    #[test]
+    fn each_choice_becomes_the_value_its_owners_icon_action_takes() {
+        let files = FakeFiles::default();
+        files.put("/icons/mark.png", b"img");
+        let cases = [
+            (IconChoice::Set(SpaceIcon::Default), json!({ICON: ""})),
+            (
+                IconChoice::Set(SpaceIcon::Emoji("⭐".into())),
+                json!({ICON: "⭐"}),
+            ),
+            (
+                IconChoice::Set(SpaceIcon::Image("/icons/mark.png".into())),
+                json!({"image": "aW1n"}),
+            ),
+            (
+                IconChoice::Source("forge".into()),
+                json!({"source": "forge"}),
+            ),
+        ];
+        for (choice, want) in cases {
+            assert_eq!(values(&files, &choice).ok(), Some(want), "{choice:?}");
+        }
     }
 
     #[test]
-    fn a_repo_header_sets_its_repos_icon_on_the_repo_routes_under_develops_titles() {
-        let (state, _) = crate::test_support::state();
+    fn an_unreadable_or_unsupported_image_is_refused_before_any_call() {
         let files = FakeFiles::default();
-        let plan_of =
-            |command: Command| crate::plan::planner::plan((&state, &files), &command).ok();
-        let set = |icon: SpaceIcon| Command::SetRepoIcon {
-            row: RowId::from("rdo"),
-            icon,
-        };
-        let cases = [
-            (
-                set(SpaceIcon::Emoji("⭐".into())),
-                ("PUT", "/v0/projects/p/repos/r/icon/emoji"),
-                "Failed to set emoji",
-            ),
-            (
-                set(SpaceIcon::Default),
-                ("DELETE", "/v0/projects/p/repos/r/icon"),
-                "Failed to reset icon",
-            ),
-            (
-                Command::UseGithubAvatar(RowId::from("rdo")),
-                ("PUT", "/v0/projects/p/repos/r/icon/github"),
-                "Could not fetch the GitHub avatar",
-            ),
-        ];
-        let repo = Some(IconTarget::Repo(RowId::from("rdo")));
-        for (command, (method, path), title) in cases {
-            let got = plan_of(command.clone()).map(summary);
-            let want = (method, path.into(), Some(title.into()), repo.clone());
-            assert_eq!(got, Some(want), "{command:?}");
+        for path in ["/gone.png", "a.gif"] {
+            let choice = IconChoice::Set(SpaceIcon::Image(path.into()));
+            assert!(values(&files, &choice).is_err(), "{path}");
         }
-        let github = plan_of(Command::UseGithubAvatar(RowId::from("rdo")));
-        let explained = github.and_then(|plan| plan.explained);
-        assert_eq!(explained.as_deref(), Some(GITHUB_HELP));
     }
 
     #[test]

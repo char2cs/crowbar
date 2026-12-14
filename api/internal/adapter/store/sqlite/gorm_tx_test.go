@@ -3,6 +3,9 @@ package sqlite_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -124,4 +127,37 @@ func TestAtomically_TxReadsItsOwnWrites(t *testing.T) {
 	all, err := s.FindAll(ctx)
 	require.NoError(t, err)
 	assert.Empty(t, all)
+}
+
+func TestAtomically_ConcurrentReadThenWriteAllCommitOnPool(t *testing.T) {
+	const writers = 16
+	db, err := sqlite.OpenReadPoolDB(filepath.Join(t.TempDir(), "pool.db"))
+	require.NoError(t, err)
+	s, err := sqlite.NewFromDB[project, string](db)
+	require.NoError(t, err)
+	ctx := context.Background()
+	require.NoError(t, s.Save(ctx, project{ID: "seed", Name: "0"}))
+
+	errs := make([]error, writers)
+	var wg sync.WaitGroup
+	for i := range writers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = s.Atomically(ctx, func(tx store.Tx[project, string]) error {
+				if _, err := tx.FindByKey(ctx, "seed"); err != nil {
+					return err
+				}
+				return tx.Save(ctx, project{ID: fmt.Sprintf("p%d", i), Name: "n"})
+			})
+		}()
+	}
+	wg.Wait()
+
+	for i, err := range errs {
+		require.NoError(t, err, "writer %d", i)
+	}
+	all, err := s.FindAll(ctx)
+	require.NoError(t, err)
+	assert.Len(t, all, writers+1)
 }

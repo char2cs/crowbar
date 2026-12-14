@@ -3,27 +3,34 @@ surfaces: [api]
 variants: [steady, engine-kill9-second, disk-full, slow-fs]
 given:
   - space: main
+  - provider: claude-echo
 when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f05, provider: claude}
+      expect: {status: 201}
+    versions: {v1: {capture: {home: /id}}}
   - capture: {home: /id}
     get:
       action: home.get
       args: {projectId: "${space.main.id}"}
+    versions: {v1: {capture: {space: /id}}}
   - post:
       action: home.file.create
-      args: {projectId: "${space.main.id}", path: README.md, type: file}
+      args: {projectId: "${space.main.id}", path: NOTES.md, type: file}
       expect: {status: 201}
   - post:
       action: document.put
-      args: {workspaceId: "${home}", path: README.md, content: "# first\n"}
+      args: {workspaceId: "${home}", path: NOTES.md, content: "# first\n"}
       expect: {status: 200}
   - id: second
     post:
       action: document.put
-      args: {workspaceId: "${home}", path: README.md, content: "# second\n"}
+      args: {workspaceId: "${home}", path: NOTES.md, content: "# second\n"}
       expect: {status: 200}
 then:
   - get:
       action: document.get
-      args: {workspace: "${home}", path: README.md}
+      args: {workspace: "${home}", path: NOTES.md}
       expect: {status: 200, content: "# second\n"}
-  - file: {path: "${space.main.path}/README.md", contains: second}
+  - file: {path: "${space.main.path}/NOTES.md", contains: second}

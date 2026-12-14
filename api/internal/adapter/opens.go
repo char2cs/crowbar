@@ -19,6 +19,7 @@ import (
 
 type opens struct {
 	err      error
+	store    []storesqlite.Option
 	rollback []func() error
 }
 
@@ -93,7 +94,7 @@ func (o *opens) eventStore(
 		asynxModels.Store,
 		error,
 	) {
-		return eventsqlite.NewEventStore(filepath.Join(dir, name))
+		return eventsqlite.NewEventStore(filepath.Join(dir, name), o.store...)
 	}, closeEventStore)
 }
 
@@ -123,7 +124,7 @@ func (o *opens) viewDB(
 		*gormdb.DB,
 		error,
 	) {
-		return storesqlite.OpenReadPoolDB(filepath.Join(dir, name))
+		return storesqlite.OpenReadPoolDB(filepath.Join(dir, name), o.store...)
 	}, closeViewDB)
 }
 

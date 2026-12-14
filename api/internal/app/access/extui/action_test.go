@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -132,9 +133,29 @@ func TestActionResolvesTheSpace(t *testing.T) {
 	assert.Equal(t, domain.ThreadID("t1"), call.ThreadID)
 }
 
+func TestActionHandsTheConsentToTheCall(t *testing.T) {
+	discard := operation.DiscardWorkAtRisk
+	tests := []struct {
+		name    string
+		consent *operation.DeleteConsent
+	}{
+		{name: "absent means none"},
+		{name: "discard reaches ctx.consent", consent: &discard},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			req := extui.ActionRequest{Extension: gitID, Action: "git.discard-done", Caller: extui.Caller{Kind: extui.CallerDirect}, Consent: tt.consent}
+			_, err := r.access.Action(t.Context(), req)
+			require.NoError(t, err)
+			assert.Equal(t, tt.consent, r.actions.calls[0].call.Consent)
+		})
+	}
+}
+
 func TestActionSpaceFailure(t *testing.T) {
 	r := newRig(t)
-	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{err: errBoom})
+	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{err: errBoom}, r.holds)
 	req := extui.ActionRequest{
 		Extension: gitID,
 		Action:    "git.status",
@@ -155,4 +176,75 @@ func mustOrigin(
 	origin, err := domain.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return origin
+}
+
+func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
+	keep, discard := operation.KeepWorkAtRisk, operation.DiscardWorkAtRisk
+	direct := extui.Caller{Kind: extui.CallerDirect}
+	base := extui.ActionRequest{Extension: gitID, Action: "git.discard", Values: `{"a":1}`, Caller: direct, SpaceID: "s1", FolderID: "f1", OperationID: "op-1"}
+	tests := []heldCase{
+		{
+			name: "consent absent means keep and resume follows it",
+			want: []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
+		},
+		{
+			name: "resume consent is stored apart",
+			edit: func(req *extui.ActionRequest) { req.Consent, req.ResumeConsent = &discard, &keep },
+			want: []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: discard, ResumeConsent: keep}},
+		},
+		{
+			name: "a page caller runs it as an ordinary action", edit: func(req *extui.ActionRequest) { req.Caller = extui.Caller{Kind: extui.CallerPage, Page: gitID} },
+			wantRuns: 1,
+		},
+		{name: "an undeclared action runs as an ordinary action", edit: func(req *extui.ActionRequest) { req.Action = "git.status" }, wantRuns: 1},
+		{
+			name: "no folder", edit: func(req *extui.ActionRequest) { req.FolderID = "" },
+			wantErr: "folderId and spaceId are required", wantCode: problem.InvalidArgument,
+		},
+		{
+			name: "no space", edit: func(req *extui.ActionRequest) { req.SpaceID = "" },
+			wantErr: "folderId and spaceId are required", wantCode: problem.InvalidArgument,
+		},
+		{
+			name: "a refusal reaches the caller", holdErr: problem.New(problem.WorkAtRisk, "work at risk"),
+			want:    []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
+			wantErr: "work at risk", wantCode: problem.WorkAtRisk,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { tt.check(t, base) })
+	}
+}
+
+type heldCase struct {
+	name     string
+	edit     func(req *extui.ActionRequest)
+	holdErr  error
+	wantErr  string
+	wantCode problem.Code
+	want     []operation.HoldRequest
+	wantRuns int
+}
+
+func (c heldCase) check(
+	t *testing.T,
+	base extui.ActionRequest,
+) {
+	t.Helper()
+	r := newRig(t)
+	r.holds.err = c.holdErr
+	req := base
+	if c.edit != nil {
+		c.edit(&req)
+	}
+
+	_, err := r.access.Action(t.Context(), req)
+
+	assert.Equal(t, c.want, r.holds.reqs)
+	assert.Len(t, r.actions.calls, c.wantRuns)
+	if c.wantErr != "" {
+		requireProblem(t, err, c.wantErr, c.wantCode)
+		return
+	}
+	require.NoError(t, err)
 }

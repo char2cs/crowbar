@@ -1,4 +1,4 @@
-package migration_test
+package migration
 
 import (
 	"context"
@@ -10,10 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -41,7 +39,7 @@ func (r *recordedPending) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.PendingSession,
+	PendingSession,
 	error,
 ) {
 	return r, nil
@@ -62,22 +60,22 @@ func (r *recordedPending) PutOperation(
 
 func pendingLegacyHome(
 	live string,
-) migration.LegacyHome {
-	return migration.LegacyHome{
-		Projects: []domain.Project{
+) LegacyHome {
+	return LegacyHome{
+		Projects: []legacyProject{
 			{ID: "p1", Name: "Alpha", Path: "/code/p1", Deleting: true},
 			{ID: "p2", Name: "Beta", Path: "/code/p2"},
 		},
-		Repos: []domain.Repository{
+		Repos: []legacyRepository{
 			{ID: "r1", ProjectID: "p2", Name: "app", Path: "/code/p2/app", Deleting: true},
 			{ID: "r2", ProjectID: "p2", Name: "lib", Path: "/code/p2/lib"},
 		},
-		Workspaces: []domain.Workspace{
-			{ID: "t1", RepoID: "r2", ProjectID: "p2", Branch: "gone", Status: domain.WorkspaceStatusDeleted, WorktreePath: filepath.Join(live, "t1"), Provisioning: domain.WorkspaceProvisioned},
-			{ID: "t2", RepoID: "r2", ProjectID: "p2", Branch: "shared", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspacePlaceholder},
-			{ID: "t3", RepoID: "r2", ProjectID: "p2", Branch: "bare", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspaceProvisioned},
-			{ID: "t4", RepoID: "r2", ProjectID: "p2", Branch: "stray", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspaceProvisioned},
-			{ID: "w1", RepoID: "r2", ProjectID: "p2", Branch: "feat", WorktreePath: filepath.Join(live, "w1"), Provisioning: domain.WorkspaceProvisioned},
+		Workspaces: []legacyWorkspace{
+			{ID: "t1", RepositoryID: "r2", ProjectID: "p2", RefName: "gone", Status: legacyStatusDeleted, CheckoutPath: filepath.Join(live, "t1"), Provisioning: legacyProvisioned},
+			{ID: "t2", RepositoryID: "r2", ProjectID: "p2", RefName: "shared", Status: legacyStatusDeleted, Provisioning: legacyPlaceholder},
+			{ID: "t3", RepositoryID: "r2", ProjectID: "p2", RefName: "bare", Status: legacyStatusDeleted, Provisioning: legacyProvisioned},
+			{ID: "t4", RepositoryID: "r2", ProjectID: "p2", RefName: "stray", Status: legacyStatusDeleted, Provisioning: legacyProvisioned},
+			{ID: "w1", RepositoryID: "r2", ProjectID: "p2", RefName: "feat", CheckoutPath: filepath.Join(live, "w1"), Provisioning: legacyProvisioned},
 		},
 		Nodes: []tree.Node{
 			{ID: "r1", Kind: tree.KindRepo, Order: 0},
@@ -94,25 +92,25 @@ func pendingLegacyHome(
 func runPending(
 	t *testing.T,
 	h home.Home,
-	legacy migration.LegacyHome,
-	destination migration.PendingDestination,
+	legacy LegacyHome,
+	destination PendingDestination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	impls := migration.Impls()
+	impls := Impls(ImplArgs{})
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
-	impls[migration.StepFolders] = migration.PendingImpl(
+	impls[StepFolders] = PendingImpl(
 		snapshotSource{home: legacy},
 		recordedChats{},
 		destination,
 		fixedClock{},
 	)
-	return sess.RunPreOpen(context.Background(), impls)
+	return RunAll(context.Background(), sess, impls)
 }
 
 func writePending(
@@ -145,9 +143,9 @@ func TestPendingImpl_CountsWhatItCarried(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	writePending(t, h)
 
-	cat, err := migration.Catalog()
+	cat, err := Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(1), report.Last.Counts["deleting_projects"])
@@ -185,7 +183,7 @@ func TestPendingImpl_ReportsWhatCannotBeRead(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/view.db", "rows")
 	written := newRecordedPending()
-	impl := migration.PendingImpl(
+	impl := PendingImpl(
 		snapshotSource{home: pendingLegacyHome(t.TempDir())},
 		recordedChats{err: errChats},
 		written,
@@ -201,7 +199,7 @@ func TestPendingImpl_ReportsWhatCannotBeRead(t *testing.T) {
 func TestPendingImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := newRecordedPending()
-	impl := migration.PendingImpl(
+	impl := PendingImpl(
 		snapshotSource{home: pendingLegacyHome(t.TempDir())},
 		recordedChats{},
 		written,

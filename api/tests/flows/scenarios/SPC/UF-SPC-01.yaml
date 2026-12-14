@@ -11,11 +11,13 @@ when:
       args: {name: picked, path: "${repo.picked.path}"}
       expect: {status: 202}
     capture: {picked: /operation/items/0/ref/id}
+    versions: {v1: {expect: {status: 201}, capture: {picked: /id}}}
   - id: created
     wait-for:
       event: entity
       deadline: 30s
       match: {/kind: project, /id: "${picked}"}
+    versions: {v1: {wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${picked}"}}}}
   - post:
       action: space.icon.emoji
       args: {projectId: "${picked}", emoji: "🚀"}

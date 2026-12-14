@@ -97,7 +97,20 @@ func addCaptures(
 	step *yaml.Node,
 	known map[string]struct{},
 ) {
-	captured := section(step, keyCapture)
+	addCaptureKeys(section(step, keyCapture), known)
+	versions := section(step, keyVersions)
+	if versions == nil {
+		return
+	}
+	for index := 1; index < len(versions.Content); index += pairWidth {
+		addCaptureKeys(section(versions.Content[index], keyCapture), known)
+	}
+}
+
+func addCaptureKeys(
+	captured *yaml.Node,
+	known map[string]struct{},
+) {
 	if captured == nil {
 		return
 	}

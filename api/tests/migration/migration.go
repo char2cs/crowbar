@@ -49,7 +49,11 @@ func (u Migration) Run(
 	sess, err := legacy.Begin(ctx, u.Home, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
-	return sess.RunPreOpen(ctx, u.world.impls(u.Recorder))
+	impls := u.world.impls(u.Recorder)
+	if err := sess.RunPreOpen(ctx, impls); err != nil {
+		return err
+	}
+	return sess.RunPostOpen(ctx, impls)
 }
 
 func (u Migration) Reported(

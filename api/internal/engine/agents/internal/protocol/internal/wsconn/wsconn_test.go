@@ -13,18 +13,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/connect"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/jsonrpc"
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/protocol/internal/wsconn"
-	"github.com/char2cs/crowbar/api/tests/kit"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 const wait = 5 * time.Second
 
-func freshTickets(f *kit.FakeWS) func(context.Context) (connect.Endpoint, error) {
+func freshTickets(f *testutil.FakeWS) func(context.Context) (connect.Endpoint, error) {
 	return func(context.Context) (connect.Endpoint, error) {
 		return connect.Endpoint{URL: f.URL(f.NewTicket())}, nil
 	}
 }
 
-func recvFrame(t *testing.T, f *kit.FakeWS) []byte {
+func recvFrame(t *testing.T, f *testutil.FakeWS) []byte {
 	t.Helper()
 	select {
 	case b := <-f.Frames:
@@ -36,7 +36,7 @@ func recvFrame(t *testing.T, f *kit.FakeWS) []byte {
 }
 
 func TestRoundTripThroughJSONRPC(t *testing.T) {
-	f := kit.NewFakeWS(t, "proto")
+	f := testutil.NewFakeWS(t, "proto")
 	tr, err := wsconn.Dial(context.Background(), freshTickets(f))
 	require.NoError(t, err)
 	conn := jsonrpc.NewTransport(tr)
@@ -78,7 +78,7 @@ func TestRoundTripThroughJSONRPC(t *testing.T) {
 }
 
 func TestFrameWithEmbeddedNewlineIsOneMessage(t *testing.T) {
-	f := kit.NewFakeWS(t)
+	f := testutil.NewFakeWS(t)
 	tr, err := wsconn.Dial(context.Background(), freshTickets(f))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = tr.Close() })
@@ -94,7 +94,7 @@ func TestFrameWithEmbeddedNewlineIsOneMessage(t *testing.T) {
 }
 
 func TestDialReResolvesOnceAfterRejectedTicket(t *testing.T) {
-	f := kit.NewFakeWS(t)
+	f := testutil.NewFakeWS(t)
 	stale := f.NewTicket()
 	first, err := wsconn.Dial(context.Background(), func(context.Context) (connect.Endpoint, error) {
 		return connect.Endpoint{URL: f.URL(stale)}, nil
@@ -132,7 +132,7 @@ func TestDialSurfacesResolveError(t *testing.T) {
 }
 
 func TestDropFailsRecv(t *testing.T) {
-	f := kit.NewFakeWS(t)
+	f := testutil.NewFakeWS(t)
 	tr, err := wsconn.Dial(context.Background(), freshTickets(f))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = tr.Close() })
@@ -150,7 +150,7 @@ func TestDropFailsRecv(t *testing.T) {
 }
 
 func TestCloseIsIdempotentAndEndsRecv(t *testing.T) {
-	f := kit.NewFakeWS(t)
+	f := testutil.NewFakeWS(t)
 	tr, err := wsconn.Dial(context.Background(), freshTickets(f))
 	require.NoError(t, err)
 

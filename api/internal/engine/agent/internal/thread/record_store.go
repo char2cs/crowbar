@@ -20,8 +20,9 @@ const (
 )
 
 type RecordStore struct {
-	ax   asynx.Asynx[Record]
-	rows recordRows
+	ax      asynx.Asynx[Record]
+	rows    recordRows
+	changes recordChanges
 }
 
 func NewRecordStore(
@@ -30,6 +31,7 @@ func NewRecordStore(
 	events asynxModels.Store,
 	snapshots asynxModels.SnapshotStore,
 	emitter port.Emitter,
+	parked Parked,
 ) (
 	records *RecordStore,
 	err error,
@@ -42,7 +44,8 @@ func NewRecordStore(
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
-		WithSyncProjection(allEvents, recordProjection{rows: held, emitter: emitter}.project)
+		WithSyncProjection(allEvents, recordProjection{rows: held, emitter: emitter}.project).
+		WithDeliveryErrorHandler(ParkedHandler(parked))
 	RetiredFields(builder)
 	ax, err := builder.Build()
 	if err != nil {
@@ -66,16 +69,26 @@ func (r *RecordStore) Apply(
 	if err != nil {
 		return Record{}, fmt.Errorf("thread: records: %s: %w", command.EventName(), err)
 	}
+	r.changes.notify(ctx, Change{ThreadID: evt.AggregateID, Record: evt.Aggregate, Version: evt.Version})
 	return evt.Aggregate, nil
+}
+
+func (r *RecordStore) Subscribe(observer func(context.Context, Change)) {
+	r.changes.subscribe(observer)
 }
 
 func (r *RecordStore) Forget(
 	ctx context.Context,
 	id string,
 ) error {
+	gone, err := r.rows.find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("thread: records: forget %s: %w", id, err)
+	}
 	if err := r.ax.Forget(ctx, id); err != nil {
 		return fmt.Errorf("thread: records: forget %s: %w", id, notFound(err))
 	}
+	r.changes.notify(ctx, Change{ThreadID: id, Record: gone, Forgotten: true})
 	return nil
 }
 

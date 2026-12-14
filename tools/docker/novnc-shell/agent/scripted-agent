@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""scripted-agent: the rig's deterministic stand-in for an agent CLI. See README.md, "Scripted provider".
-
-The daemon spawns it in a PTY with the prompt as argv (descriptor agent/scripted.yaml). Each
-prompt plays one scenario, a JSON file of steps; every step posts canonical hook payloads to
-$SCRIPTED_HOOK_URL/<event>. A prompt "#<name> rest" picks scenarios/<name>.json, any other
-prompt plays "reply". After the turn it stays up as a line-mode TUI: each line typed into the
-terminal is another prompt. Stdlib only.
-"""
 import json
 import os
 import re
@@ -21,7 +13,7 @@ import uuid
 
 SCENARIOS = os.environ.get("SCRIPTED_SCENARIOS", "/opt/rig/agent/scenarios")
 STATE = os.environ.get("SCRIPTED_AGENT_HOME", os.path.expanduser("~/.scripted-agent"))
-SPEED = float(os.environ.get("SCRIPTED_SPEED", "1"))  # 0 plays every delay instantly
+SPEED = float(os.environ.get("SCRIPTED_SPEED", "1"))
 
 MODELS = {
     "models": [
@@ -58,7 +50,6 @@ class Hooks:
         self.token = open(token_file).read().strip() if token_file and os.path.exists(token_file) else ""
 
     def post(self, event, body):
-        """Posts one hook and returns the daemon's JSON answer ({} for an empty one)."""
         if not self.url:
             return {}
         req = urllib.request.Request(
@@ -80,7 +71,6 @@ class Hooks:
 
 
 def fill(value, ctx):
-    """Replaces {turn}, {session}, {cwd}, {message}, {n} in every string of value."""
     if isinstance(value, str):
         return re.sub(r"\{(turn|session|cwd|message|n|args)\}", lambda m: str(ctx.get(m.group(1), "")), value)
     if isinstance(value, list):
@@ -91,7 +81,6 @@ def fill(value, ctx):
 
 
 def generated(step):
-    """Expands the size-driven fields a scenario cannot spell out: patch_lines, output_lines."""
     step = dict(step)
     if "patch_lines" in step:
         n, path = int(step["patch_lines"]), step.get("target", "generated.txt")
@@ -156,7 +145,6 @@ class Turn:
                 return
             getattr(self, "do_" + step["do"].replace("-", "_"))(fill(step, self.ctx), scope)
 
-    # --- steps -------------------------------------------------------------------------------
 
     def stream(self, event, text, step, scope, message_id=None):
         chunk = int(step.get("chunk", 24))
@@ -165,7 +153,6 @@ class Turn:
         mid = message_id or step.get("message_id") or f"{self.id}-{event[:4]}-{self.n}"
         pieces = [text[i:i + chunk] for i in range(0, len(text), chunk)] or [""]
         for i, piece in enumerate(pieces):
-            # An answer's deltas are numbered; a reasoning or output index names a part, so all share one.
             body = self.base(message_id=mid, text=piece)
             if event == "message_delta":
                 body.update(index=i, final=i == len(pieces) - 1)
@@ -179,8 +166,6 @@ class Turn:
         return mid
 
     def do_text(self, step, scope):
-        """One assistant message: streamed (unless "stream": false), then recorded whole (unless
-        "complete": false, which leaves it as a live stream only)."""
         text = step["text"]
         if step.get("stream", True):
             mid = self.stream("message_delta", text, step, scope)
@@ -338,9 +323,6 @@ class Turn:
         self.ended = True
 
     def do_screen(self, step, scope):
-        """Paints text on the PTY only (a modal or a banner no hook reports); with "wait", holds
-        until a line arrives on the terminal (Enter), clears the screen as a closing modal does,
-        then paints "after"."""
         out(step["text"])
         if step.get("wait"):
             sys.stdin.readline()
@@ -353,7 +335,6 @@ class Turn:
         os._exit(int(step.get("code", 1)))
 
     def do_mcp(self, step, scope):
-        """Calls one tool of Crowbar's own MCP server, as an agent would (browser_*, review)."""
         result = self.agent.mcp_call(step["tool"], step.get("args", {}))
         if step.get("show", True):
             self.do_text({"text": f"`{step['tool']}` answered:\n\n```json\n{json.dumps(result, indent=2)[:2000]}\n```"}, scope)
@@ -363,7 +344,6 @@ class Turn:
         answer = self.post("turn_stop", self.base(message=text, turn_status=status, effort=self.agent.effort))
         self.ended = True
         if answer.get("decision") == "block" and answer.get("reason"):
-            # A message typed mid-turn rides the stop hook's answer: it is the next turn.
             self.agent.pending.append(answer["reason"])
 
 

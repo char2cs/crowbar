@@ -8,4 +8,5 @@ type Frame struct {
 	Seq   int64                            `json:"seq,omitempty"`
 	From  int64                            `json:"from,omitempty"`
 	Delta *transcript.AliasLedgerFeedDelta `json:"delta,omitempty"`
+	Live  *Thread                          `json:"live,omitempty"`
 }
