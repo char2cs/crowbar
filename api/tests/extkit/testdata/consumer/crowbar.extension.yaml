@@ -12,4 +12,4 @@ uses:
 events:
   subscribe: [forge.pr-changed]
 contributes:
-  handlers: [consumer.pull-request, consumer.available, consumer.last-event]
+  handlers: [consumer.pull-request, consumer.available, consumer.catalogue, consumer.last-event]

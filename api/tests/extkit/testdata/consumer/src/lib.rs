@@ -12,6 +12,7 @@ const INTERFACE: &str = "crowbar:forge/hosting";
 const PULL_REQUEST_FOR: &str = "pull-request-for";
 const PULL_REQUEST_ACTION: &str = "consumer.pull-request";
 const AVAILABLE_ACTION: &str = "consumer.available";
+const CATALOGUE_ACTION: &str = "consumer.catalogue";
 const LAST_EVENT_ACTION: &str = "consumer.last-event";
 const LAST_EVENT_KEY: &str = "last-event";
 const NO_PAYLOAD: &str = "null";
@@ -22,6 +23,14 @@ fn last_event() -> Result<String, Error> {
     let stored = storage::get(LAST_EVENT_KEY)?;
     let payload = stored.map(|entry| String::from_utf8_lossy(&entry.value).into_owned());
     Ok(payload.unwrap_or_else(|| NO_PAYLOAD.to_string()))
+}
+
+fn catalogue() -> String {
+    let interfaces: Vec<String> = interop::catalogue()
+        .iter()
+        .map(|entry| format!("\"{}\"", entry.iface))
+        .collect();
+    format!("[{}]", interfaces.join(","))
 }
 
 fn record_event(id: &str, name: &str, payload: &str) -> Result<(), Error> {
@@ -53,6 +62,7 @@ impl Guest for Component {
         let value = match id.as_str() {
             PULL_REQUEST_ACTION => interop::call(INTERFACE, PULL_REQUEST_FOR, &values)?,
             AVAILABLE_ACTION => interop::available(INTERFACE).to_string(),
+            CATALOGUE_ACTION => catalogue(),
             LAST_EVENT_ACTION => last_event()?,
             _ => NO_PAYLOAD.to_string(),
         };

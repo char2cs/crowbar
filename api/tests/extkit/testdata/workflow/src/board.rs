@@ -1,4 +1,5 @@
 use crate::crowbar::extension::folders;
+use crate::crowbar::extension::log::{self, Level};
 use crate::crowbar::extension::operations::{self, Outcome};
 use crate::crowbar::extension::types::{
     Context, Error, Folder, FolderSpec, FolderState, Font, Style, TitleFrom,
@@ -9,9 +10,18 @@ use crate::{constrain, decorate, tasks};
 
 const OPERATION_KIND: &str = "create-board";
 const PATH_HINT: &str = "board";
+const PROGRESS_HALF: u8 = 50;
+const PROGRESS_TEXT: &str = "Allocating the board";
+const CANCELLED_TEXT: &str = "cancelled";
 
 pub fn create(ctx: &Context) -> Result<Folder, Error> {
     let operation = operations::start(OPERATION_KIND, OPERATION_KIND, None, None)?;
+    log::write(Level::Info, &format!("{OPERATION_KIND} {}", operation.id()));
+    operation.progress(Some(PROGRESS_HALF), PROGRESS_TEXT);
+    if operation.cancelled() {
+        operation.finish(&Outcome::Failed(CANCELLED_TEXT.to_string()))?;
+        return Err(Error::Cancelled);
+    }
     match build(ctx) {
         Ok(folder) => {
             operation.finish(&Outcome::Succeeded(Some(folder.id.clone())))?;

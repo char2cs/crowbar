@@ -12,7 +12,9 @@ grants: []
 contributes:
   actions:
     - { id: panel.ping, surface: space, placement: menu, label: Ping, on: always }
-  handlers: [panel.ping]
+  handlers: [panel.ping, panel.focus]
+  commands:
+    - { id: panel.focus, title: Focus notes, when: space, keybinding: "mod+shift+n" }
   sidebars:
     - { id: notes, title: Notes, icon: note, entry: ui/index.html#notes }
   ide-tabs:

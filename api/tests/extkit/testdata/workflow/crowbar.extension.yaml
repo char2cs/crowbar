@@ -10,6 +10,7 @@ ui: ui/
 storage-version: 1
 grants:
   - mcp
+  - secret
   - agents: start
 contributes:
   folders: { owner: true, rename: workflow.rename, remove: workflow.remove }
@@ -21,7 +22,8 @@ contributes:
     - { id: workflow.archive, surface: row, placement: menu, label: Archive, on: owned,
         opens: { modal: archive, on-close: workflow.archive-done } }
     - { id: workflow.attach-note, surface: composer, placement: menu, label: Attach note, icon: note, on: always }
-  handlers: [workflow.rename, workflow.remove, workflow.reparent, workflow.archive-done, workflow.submit, workflow.open-note, workflow.complete]
+  handlers: [workflow.rename, workflow.remove, workflow.reparent, workflow.archive-done, workflow.submit, workflow.open-note, workflow.complete,
+             workflow.cas, workflow.revision, workflow.secret, workflow.stamp]
   slots: [new-thread.footer]
   constraints: [move, file-write]
   ide-tabs: [{ id: board, title: Board, icon: kanban, entry: ui/index.html#board, when: folder }]
