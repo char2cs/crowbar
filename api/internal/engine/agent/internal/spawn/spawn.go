@@ -20,6 +20,7 @@ func Plan(
 	d *descriptor.Descriptor,
 	ctx model.TemplateCtx,
 	baseEnv []string,
+	injected []string,
 	extra []Step,
 ) (
 	plan *model.SpawnPlan,
@@ -34,7 +35,7 @@ func Plan(
 	}
 	PrependArgs(d, ctx, plan)
 
-	if err := Inject(d, ctx, plan, extra); err != nil {
+	if err := injectWith(d, ctx, plan, injected, extra); err != nil {
 		plan.Cleanup()
 		return nil, err
 	}

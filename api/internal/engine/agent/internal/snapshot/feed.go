@@ -70,6 +70,15 @@ func (f *Feed) Delta(
 	f.hub.delta(threadID, delta)
 }
 
+func (f *Feed) Announce(
+	announcement Announcement,
+) {
+	if announcement.Deleted {
+		return
+	}
+	f.hub.live(announcement.Thread.Record.ID, announcement.Thread)
+}
+
 func (f *Feed) Gone(
 	threadID string,
 ) {

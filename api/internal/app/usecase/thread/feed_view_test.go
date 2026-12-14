@@ -37,6 +37,22 @@ func TestFeedsSubscribeMapsEveryFrame(t *testing.T) {
 	}, got)
 }
 
+func TestFeedsSubscribeCarriesTheLiveStateOfTheThread(t *testing.T) {
+	t.Parallel()
+
+	live := agent.ThreadSnapshot{Record: agent.Thread{ID: "t1", SpaceID: "s1"}, Phase: "live", Version: 5}
+	usecase := newUsecase(&fakeAgent{frames: []agent.Frame{{Type: "live", Live: &live}}}, &fakeFiles{})
+
+	frames, err := usecase.Feeds.Subscribe(t.Context(), "t1", 0, 64)
+
+	require.NoError(t, err)
+	got := <-frames
+	require.NotNil(t, got.Live)
+	assert.Equal(t, "live", got.Type)
+	assert.Equal(t, "live", got.Live.Phase)
+	assert.Equal(t, int64(5), got.Live.Version)
+}
+
 func TestFeedsSubscribeStopsWhenTheContextEnds(t *testing.T) {
 	t.Parallel()
 

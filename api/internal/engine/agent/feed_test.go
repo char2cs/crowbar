@@ -113,6 +113,9 @@ func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
 
 	require.NoError(t, err)
 	frame := <-frames
+	for frame.Type == snapshot.FrameLive {
+		frame = <-frames
+	}
 	assert.Equal(t, snapshot.FrameRow, frame.Type)
 	require.NotNil(t, frame.Row)
 	assert.Equal(t, ledger.KindMove, frame.Row.Kind)

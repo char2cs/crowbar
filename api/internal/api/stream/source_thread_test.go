@@ -73,6 +73,25 @@ func observedTelemetry(
 	return report
 }
 
+type fakeThreadReads struct {
+	thread.Reads
+	held map[string]model.ThreadView
+}
+
+func (f fakeThreadReads) Snapshot(
+	_ context.Context,
+	id string,
+) (
+	view model.ThreadView,
+	err error,
+) {
+	view, found := f.held[id]
+	if !found {
+		return model.ThreadView{}, problem.New(problem.NotFound, "no snapshot")
+	}
+	return view, nil
+}
+
 func attachThread(
 	t *testing.T,
 	feeds *fakeThreadFeeds,
@@ -82,7 +101,7 @@ func attachThread(
 	err error,
 ) {
 	t.Helper()
-	err = stream.NewSourceThread(feeds, artifacts).Attach(t.Context(), "t1", 0, func(f event.Frame) { got = append(got, f) })
+	err = stream.NewSourceThread(feeds, artifacts, fakeThreadReads{}).Attach(t.Context(), "t1", 0, func(f event.Frame) { got = append(got, f) })
 	return got, err
 }
 
@@ -98,6 +117,7 @@ func TestSourceThread_AttachMapsEveryFeedFrame(t *testing.T) {
 		{"delta", model.FeedFrameView{Type: "delta", Delta: &delta}, event.Frame{T: event.FrameDelta, Delta: &delta}},
 		{"ready", model.FeedFrameView{Type: "ready", Seq: 4}, event.Frame{T: event.FrameSynced, Seq: 4}},
 		{"deleted", model.FeedFrameView{Type: "deleted"}, event.Closed("", event.ReasonDeleted, nil)},
+		{"live", model.FeedFrameView{Type: "live", Live: &model.ThreadView{ID: "t1", Phase: "live", Version: 7}}, liveEntity(t, model.ThreadView{ID: "t1", Phase: "live", Version: 7})},
 		{"resync", model.FeedFrameView{Type: "resync", Seq: 3}, event.Frame{T: event.FrameClosed, Reason: event.ReasonResync, Seq: 3}},
 	}
 	for _, tt := range tests {
@@ -110,11 +130,36 @@ func TestSourceThread_AttachMapsEveryFeedFrame(t *testing.T) {
 	}
 }
 
+func liveEntity(
+	t *testing.T,
+	view model.ThreadView,
+) event.Frame {
+	t.Helper()
+	data, err := json.Marshal(view)
+	require.NoError(t, err)
+	return event.Frame{T: event.FrameEntity, Kind: string(event.KindChatEntity), ID: view.ID, V: uint64(view.Version), Data: data}
+}
+
+func TestSourceThread_AttachEmitsTheLiveStateBeforeTheRows(t *testing.T) {
+	view := model.ThreadView{ID: "t1", Phase: "live", Version: 3, TerminalWait: &model.ThreadTerminalWaitView{Kind: "workspace_trust"}}
+	row := ledger.Row{ChatID: "t1", Seq: 1}
+	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}}}
+	var got []event.Frame
+
+	err := stream.NewSourceThread(feeds, fakeThreadArtifacts{}, fakeThreadReads{held: map[string]model.ThreadView{"t1": view}}).
+		Attach(t.Context(), "t1", 0, func(f event.Frame) { got = append(got, f) })
+
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.Equal(t, liveEntity(t, view), got[0])
+	assert.Equal(t, event.FrameRow, got[1].T)
+}
+
 func TestSourceThread_AttachOpensTheFeedFromTheCursorWithTheWindow(t *testing.T) {
 	feeds := &fakeThreadFeeds{}
 	ctx := event.WithWindowBytes(t.Context(), 512)
 
-	err := stream.NewSourceThread(feeds, fakeThreadArtifacts{}).Attach(ctx, "t1", 9, func(event.Frame) {})
+	err := stream.NewSourceThread(feeds, fakeThreadArtifacts{}, fakeThreadReads{}).Attach(ctx, "t1", 9, func(event.Frame) {})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t1 since 9 bytes 512"}, feeds.opened)

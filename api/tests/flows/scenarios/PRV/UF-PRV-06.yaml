@@ -25,6 +25,13 @@ when:
       event: chat
       deadline: 30s
       match: {/data/id: 7a120000-0000-4000-8000-000000000006, /data/phase: live}
+    versions:
+      v1:
+        wait-for:
+          event: entity
+          scope: "chat:7a120000-0000-4000-8000-000000000006"
+          deadline: 30s
+          match: {/kind: chat, /id: 7a120000-0000-4000-8000-000000000006, /data/phase: live}
 then:
   - get:
       action: home.thread.get

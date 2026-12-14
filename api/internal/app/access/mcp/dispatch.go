@@ -125,7 +125,7 @@ func (d *Dispatch) locate(
 		return found, fmt.Errorf("mcp: thread %s: %w", verified.ThreadID, problem.ErrNotFound)
 	}
 	held, exists := snapshot.Tree.Folder(placement.Folder)
-	if !exists {
+	if !exists && placement.Folder != "" {
 		return found, fmt.Errorf("mcp: folder %s: %w", placement.Folder, problem.ErrNotFound)
 	}
 	root, err := d.spaces.Get(ctx, verified.SpaceID)

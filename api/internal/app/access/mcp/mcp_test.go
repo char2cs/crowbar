@@ -173,12 +173,18 @@ type rig struct {
 	servers    *fakeServers
 }
 
-func newRig() (
+func newRig() *rig {
+	return newRigPlaced(folder.Placement{Folder: "wt"})
+}
+
+func newRigPlaced(
+	placement folder.Placement,
+) (
 	r *rig,
 ) {
 	owned := folder.Restore(folder.Folder{ID: "wt", Space: spaceID, Parent: "root", OwnerKey: "wt-key", Path: "/spaces/one/wt"}, folder.ExtensionOwner("git"), "")
 	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID, OwnerKey: "root-key", Path: "/spaces/one"}, folder.UserOwner(), "")
-	tree := folder.Load(spaceID, []folder.Folder{root, owned}, map[domain.ThreadID]folder.Placement{threadID: {Folder: "wt"}})
+	tree := folder.Load(spaceID, []folder.Folder{root, owned}, map[domain.ThreadID]folder.Placement{threadID: placement})
 	r = &rig{
 		runners:    &fakeRunners{caller: mcp.DispatchVerified{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
 		core:       &fakeCore{},

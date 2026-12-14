@@ -10,13 +10,18 @@ import (
 func feedFrameView(
 	frame agent.Frame,
 ) model.FeedFrameView {
-	return model.FeedFrameView{
+	view := model.FeedFrameView{
 		Type:  string(frame.Type),
 		Row:   frame.Row,
 		Seq:   frame.Seq,
 		From:  frame.From,
 		Delta: frame.Delta,
 	}
+	if frame.Live != nil {
+		live := snapshotView(*frame.Live)
+		view.Live = &live
+	}
+	return view
 }
 
 func feedRowsPageView(

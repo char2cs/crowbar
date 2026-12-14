@@ -42,7 +42,7 @@ func openHub(
 		stream.ScopeOperations: stream.NewOperationDeltas(operations, in.repos.OperationReader),
 	}
 	in.hub, err = stream.NewHub(ctx, in.bus, in.bus, stream.NewScopeAdmission(gates), presence, sessions, reads, deltas,
-		stream.NewSourceThread(threads.Feeds, threads.Artifacts))
+		stream.NewSourceThread(threads.Feeds, threads.Artifacts, threads.Reads))
 	if err != nil {
 		return layers{}, nil, err
 	}

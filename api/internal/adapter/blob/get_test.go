@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestGet_MissingOrMalformedRefIsNotFound(t *testing.T) {
@@ -25,6 +26,14 @@ func TestGet_MissingOrMalformedRefIsNotFound(t *testing.T) {
 		_, err := s.Get(ref)
 		assert.ErrorIs(t, err, blob.ErrNotFound, "ref %q", ref)
 	}
+}
+
+func TestGet_MissingRefIsANotFoundProblem(t *testing.T) {
+	s := newStore(t)
+
+	_, err := s.Get(blob.RefPrefix + strings.Repeat("0", 64))
+
+	assert.ErrorIs(t, err, problem.ErrNotFound)
 }
 
 func TestGet_RefusesATraversalDisguisedAsARef(t *testing.T) {

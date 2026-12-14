@@ -22,8 +22,8 @@ func TestSpaceDeltas_ATurnReachesTheSpaceAsThreadInfo(t *testing.T) {
 		info folder.ThreadInfo
 		want string
 	}{
-		{"the turn starts", folder.ThreadInfo{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: folder.ThreadRunning, LastTurn: &folder.TurnInfo{ID: "T-1", Status: folder.TurnRunning}}, `{"thread":"t1","folderId":"f1","order":0,"title":"count to ten","state":"running","lastTurn":{"id":"T-1","status":"running"}}`},
-		{"the turn ends", folder.ThreadInfo{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: folder.ThreadReady, LastTurn: &folder.TurnInfo{ID: "T-1", Status: folder.TurnDone, Text: "done"}}, `{"thread":"t1","folderId":"f1","order":0,"title":"count to ten","state":"ready","lastTurn":{"id":"T-1","status":"done","text":"done"}}`},
+		{"the turn starts", folder.ThreadInfo{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: folder.ThreadRunning, LastTurn: &folder.TurnInfo{ID: "T-1", Status: folder.TurnRunning}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","lastTurn":{"id":"T-1","status":"running"}}`},
+		{"the turn ends", folder.ThreadInfo{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: folder.ThreadReady, LastTurn: &folder.TurnInfo{ID: "T-1", Status: folder.TurnDone, Text: "done"}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"ready","lastTurn":{"id":"T-1","status":"done","text":"done"}}`},
 	}
 	for _, step := range turn {
 		t.Run(step.name, func(t *testing.T) {
