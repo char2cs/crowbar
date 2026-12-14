@@ -104,6 +104,7 @@ pub enum HostEvent {
     },
     ModalClosed {
         pane: PaneId,
+        result: Option<protocol::ModalResult>,
     },
     ModalBusy {
         pane: PaneId,

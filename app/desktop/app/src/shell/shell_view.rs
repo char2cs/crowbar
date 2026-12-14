@@ -34,6 +34,7 @@ pub(crate) mod test_support;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
 use crate::shell::dialogs::file_prompt;
+use crate::shell::dialogs::modal_runner::ModalRunner;
 use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::pane_modal::PaneModal;
@@ -66,6 +67,7 @@ pub(crate) struct ShellView {
     name_prompt: Option<(protocol::PaneId, Entity<name_prompt::NamePrompt>)>,
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pane_modal: Option<(Entity<PaneModal>, Subscription)>,
+    modal_runner: ModalRunner,
     pairing: Option<Entity<pairing::View>>,
     device_offer: Option<Entity<pairing::OfferView>>,
     first_run: FirstRunState,

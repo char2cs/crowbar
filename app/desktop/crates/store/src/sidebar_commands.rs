@@ -121,6 +121,14 @@ impl SidebarCommands {
         });
     }
 
+    pub fn modal_opening(
+        &self,
+        (row, extension, action): (&sidebar::RowId, &str, &str),
+    ) -> Result<Option<crate::extensions::ModalOpening>, String> {
+        self.hub
+            .read(|state| crate::plan::row_action::opening(state, (row, extension, action)))
+    }
+
     fn plan_and_run(
         &self,
         command: &Command,

@@ -111,9 +111,9 @@ impl ShellView {
             disk @ (DataOutcome::FileChanged { .. } | DataOutcome::FilesSynced { .. }) => {
                 self.disk_changed(disk, cx);
             },
-            DataOutcome::RemovalRefused { row, reason } => self
-                .sidebar
-                .update(cx, |sidebar, cx| sidebar.removal_refused(&row, reason, cx)),
+            DataOutcome::RemovalRefused { row, reason } => {
+                self.removal_refused(&row, reason, (window, cx));
+            },
             DataOutcome::AlsoRemoved { titles } => self
                 .sidebar
                 .update(cx, |sidebar, cx| sidebar.also_removed(&titles, cx)),
