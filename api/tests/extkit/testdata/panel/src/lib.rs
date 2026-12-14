@@ -8,6 +8,8 @@ use crowbar::extension::types::{ActionResult, Context, Error, ToolOutcome};
 use exports::crowbar::extension::guest::{Guest, SlotItem};
 
 const ACTION_PING: &str = "panel.ping";
+const ACTION_FOCUS: &str = "panel.focus";
+const FOCUSED: &str = "\"focused\"";
 const PONG: &str = "\"pong\"";
 
 struct Component;
@@ -35,6 +37,10 @@ impl Guest for Component {
         match id.as_str() {
             ACTION_PING => Ok(ActionResult {
                 value: PONG.to_string(),
+                then: None,
+            }),
+            ACTION_FOCUS => Ok(ActionResult {
+                value: FOCUSED.to_string(),
                 then: None,
             }),
             _ => Err(Error::NotFound(id)),

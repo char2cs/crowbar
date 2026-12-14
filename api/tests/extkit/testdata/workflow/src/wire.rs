@@ -24,6 +24,11 @@ pub fn string_field(json: &str, key: &str) -> Option<String> {
     value.get(key)?.as_str().map(str::to_string)
 }
 
+pub fn number_field(json: &str, key: &str) -> Option<u64> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    value.get(key)?.as_u64()
+}
+
 pub fn quoted(value: &str) -> String {
     serde_json::to_string(value).unwrap_or_default()
 }

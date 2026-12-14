@@ -2,7 +2,7 @@ use crate::crowbar::extension::threads;
 use crate::crowbar::extension::types::{ActionResult, Context, Error, FollowUp, NewThreadOpen};
 use crate::keys::{MODE_TASK, PARAM_NAME, PARAM_TITLE};
 use crate::wire::{done, param, quoted, require};
-use crate::{attach, board, constrain, decorate, tasks};
+use crate::{attach, board, constrain, decorate, revision, secrets, stamp, tasks};
 
 const DEFAULT_TASK: &str = "Task";
 
@@ -18,6 +18,10 @@ pub fn run(id: &str, ctx: &Context, values: &str) -> Result<ActionResult, Error>
         "workflow.attach-note" => attach::note(ctx, values),
         "workflow.open-note" => attach::open(),
         "workflow.complete" => complete(ctx),
+        "workflow.cas" => revision::write(values),
+        "workflow.revision" => revision::current(),
+        "workflow.secret" => secrets::round_trip(values),
+        "workflow.stamp" => stamp::take(),
         other => Err(Error::NotFound(other.to_string())),
     }
 }
