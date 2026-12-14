@@ -79,3 +79,16 @@ func (r *Registry) Installed() []domain.ExtensionID {
 	defer r.mu.RUnlock()
 	return slices.Sorted(maps.Keys(r.declared))
 }
+
+func (r *Registry) Entry(
+	id domain.ExtensionID,
+) (
+	entry Entry,
+	declared bool,
+) {
+	held, declared := r.lookup(id)
+	if !declared {
+		return Entry{}, false
+	}
+	return held.offer.Entry, true
+}

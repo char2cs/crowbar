@@ -107,3 +107,28 @@ func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
 	require.NoError(t, reg.Remove(ctx, "alpha"))
 	assert.Equal(t, []domain.ExtensionID{"beta"}, reg.Installed())
 }
+
+func TestEntry(t *testing.T) {
+	ctx := context.Background()
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	given := offer("alpha")
+	given.Entry.Author = "Crowbar"
+	installed(ctx, t, reg, given)
+	tests := []struct {
+		name     string
+		id       domain.ExtensionID
+		declared bool
+		author   string
+	}{
+		{name: "declared and never enabled", id: "alpha", declared: true, author: "Crowbar"},
+		{name: "unknown extension", id: "other"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entry, declared := reg.Entry(tt.id)
+
+			assert.Equal(t, tt.declared, declared)
+			assert.Equal(t, tt.author, entry.Author)
+		})
+	}
+}

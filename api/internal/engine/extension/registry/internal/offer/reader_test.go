@@ -93,6 +93,7 @@ func TestRead(t *testing.T) {
 	assert.Equal(t, gitID, got.ID)
 	assert.Equal(t, "git", got.Entry.ID)
 	assert.Equal(t, "Git", got.Entry.Name)
+	assert.Equal(t, "Crowbar", got.Entry.Author)
 	assert.Equal(t, 1, storage)
 	assert.Empty(t, got.Provides)
 	assert.Empty(t, got.Uses)

@@ -42,3 +42,17 @@ func TestListWithoutStagedLeavesItEmpty(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, views[0].StagedVersion)
 }
+
+func TestListWithoutADeclaredEntryHasEmptyAuthorAddsAndTools(t *testing.T) {
+	t.Parallel()
+	manager := newRig(&fakeLife{record: &registry.Record{ID: "demo"}})
+
+	views, err := manager.installs.List(context.Background())
+
+	require.NoError(t, err)
+	assert.Empty(t, views[0].Author)
+	assert.NotNil(t, views[0].Adds)
+	assert.Empty(t, views[0].Adds)
+	assert.NotNil(t, views[0].Tools)
+	assert.Empty(t, views[0].Tools)
+}
