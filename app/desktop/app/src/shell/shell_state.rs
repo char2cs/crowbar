@@ -32,6 +32,7 @@ mod placing;
 mod renaming;
 pub(crate) mod reopening;
 mod separating;
+pub(crate) mod view_source;
 
 pub(crate) struct ShellState {
     history: LayoutHistory,

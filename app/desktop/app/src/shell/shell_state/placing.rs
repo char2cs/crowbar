@@ -3,6 +3,7 @@ mod composing;
 mod departing;
 mod document_routing;
 mod extension_tabs;
+mod extension_views;
 mod file_panes;
 pub(crate) mod navigation_target;
 mod open_requested;

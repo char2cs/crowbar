@@ -1,8 +1,12 @@
 use std::rc::Rc;
 
+use store::extensions::ViewTarget;
+
+use crate::shell::shell_state::view_source::ViewSource;
+
 use crate::panes::ide::known_chats::KnownChats;
 
-pub(crate) trait ActiveSpace: KnownChats {
+pub(crate) trait ActiveSpace: KnownChats + ViewSource {
     fn active(&self) -> String;
 
     fn of_chat(
@@ -33,6 +37,22 @@ impl ActiveSpace for store::Store {
         chat: &str,
     ) -> Option<String> {
         self.chat_workspace(chat)
+    }
+}
+
+impl ViewSource for store::Store {
+    fn thread_view(
+        &self,
+        chat: &str,
+    ) -> Option<ViewTarget> {
+        store::Store::thread_view(self, chat)
+    }
+
+    fn folder_view(
+        &self,
+        folder: &str,
+    ) -> Option<ViewTarget> {
+        store::Store::folder_view(self, folder)
     }
 }
 

@@ -51,7 +51,7 @@ mod tests {
 
     use super::*;
     use crate::catalog::PaneBundles;
-    use crate::scheme::{Assignment, OriginTable, PaneMenus, PaneProtocol, PaneTables};
+    use crate::scheme::{Assignment, OriginTable, PaneProtocol, PaneTables};
     use crate::test_support::{MemoryDisk, Revocations, blank_config};
 
     const URI: &str = "crowbar://local/__crowbar/dropped-file";
@@ -91,10 +91,8 @@ mod tests {
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;
         let tables = PaneTables {
             origins,
-            menus: PaneMenus::default(),
-            installs: crate::catalog::Installs::default(),
-            ide_tabs: crate::catalog::IdeTabs::default(),
             dropped: files.clone(),
+            ..PaneTables::default()
         };
         let protocol = PaneProtocol::new("crowbar", transport, bundles, tables);
         Fixture {

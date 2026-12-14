@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
-use panehost::{Found, IdeTab, IdeTabs, Installs, Offer, PaneMenus, PaneTables, UiDigests};
+use panehost::{
+    ExtensionView, ExtensionViews, Found, IdeTab, IdeTabs, Installs, Offer, PaneMenus, PaneTables,
+    UiDigests, ViewScope,
+};
 use protocol::{ExtensionId, HostId};
 use store::extensions::{EntryView, HostExtensionSet};
 use tokio::runtime::Handle;
@@ -16,15 +19,17 @@ impl ExtensionDigests {
         runtime: Handle,
         tables: &PaneTables,
     ) -> Self {
-        let (menus, installs, ide_tabs) = (
+        let (menus, installs, ide_tabs, views) = (
             tables.menus.clone(),
             tables.installs.clone(),
             tables.ide_tabs.clone(),
+            tables.views.clone(),
         );
         set.on_contributions(move |host, entries| {
             declare_menus(&menus, host, entries);
             declare_installs(&installs, host, entries);
             declare_ide_tabs(&ide_tabs, host, entries);
+            declare_views(&views, host, entries);
         });
         Self { set, runtime }
     }
@@ -78,6 +83,38 @@ fn declare_ide_tabs(
         .flat_map(tabs_of)
         .filter(|tab| tab.type_id().is_ok());
     ide_tabs.declare(host, tabs);
+}
+
+fn declare_views(
+    views: &ExtensionViews,
+    host: &HostId,
+    entries: &[EntryView],
+) {
+    let declared = entries
+        .iter()
+        .flat_map(views_of)
+        .filter(|view| view.type_id().is_ok());
+    views.declare(host, declared);
+}
+
+fn views_of(entry: &EntryView) -> Vec<ExtensionView> {
+    let Ok(extension) = ExtensionId::new(&entry.id) else {
+        return Vec::new();
+    };
+    let declared = |view: &store::extensions::ViewDecl| declared_view(&extension, view);
+    entry.views.iter().filter_map(declared).collect()
+}
+
+fn declared_view(
+    extension: &ExtensionId,
+    view: &store::extensions::ViewDecl,
+) -> Option<ExtensionView> {
+    Some(ExtensionView {
+        extension: extension.clone(),
+        id: view.id.clone(),
+        entry: view.entry.clone(),
+        scope: ViewScope::parse(&view.applies_to)?,
+    })
 }
 
 fn tabs_of(entry: &EntryView) -> Vec<IdeTab> {
@@ -136,6 +173,7 @@ mod tests {
         r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-9","actions":["#,
         r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}],"#,
         r#""ideTabs":[{"id":"review","title":"Review","entry":"ui/index.html#review","when":"thread"}],"#,
+        r#""views":[{"id":"board","entry":"ui/index.html#board","for":"folder"},{"id":"odd","for":"nowhere"}],"#,
         r#""commands":[{"id":"git.openReview","opens":{"ideTab":"review"}},{"id":"git.other"}]}]}"#,
     );
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
@@ -278,6 +316,7 @@ mod tests {
             menus,
             installs,
             ide_tabs,
+            views,
             ..
         } = tables;
         assert_eq!(digest.unwrap().as_deref(), Some("sha256:ab"));
@@ -297,6 +336,13 @@ mod tests {
         assert_eq!(review.opened_by, ["git.openReview"]);
         assert!(ide_tabs.opened_by(&host, "git.other").is_none());
         assert!(!ide_tabs.declared(&HostId::new("local").unwrap()));
+        let declared: Vec<(String, ViewScope)> = views
+            .of(&host)
+            .into_iter()
+            .map(|view| (view.id, view.scope))
+            .collect();
+        assert_eq!(declared, [("board".to_owned(), ViewScope::Folder)]);
+        assert_eq!(views.of(&HostId::new("local").unwrap()), []);
     }
 
     #[tokio::test]

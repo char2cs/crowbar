@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use panehost::{IdeTab, Offer, PaneHost, PaneTables};
+use panehost::{ExtensionView, IdeTab, Offer, PaneHost, PaneTables, ViewScope};
 use protocol::{ExtensionId, HostId};
 use webview::MockPlatform;
 
@@ -21,6 +21,17 @@ pub(crate) fn git_review() -> IdeTab {
     }
 }
 
+pub(crate) const DW_BOARD: &str = "ext.dw.board";
+
+pub(crate) fn dw_board() -> ExtensionView {
+    ExtensionView {
+        extension: ExtensionId::new("dw").unwrap(),
+        id: "board".to_owned(),
+        entry: "ui/index.html#board".to_owned(),
+        scope: ViewScope::Folder,
+    }
+}
+
 pub(crate) fn local() -> HostId {
     HostId::new("local").unwrap()
 }
@@ -28,6 +39,7 @@ pub(crate) fn local() -> HostId {
 pub(crate) fn git_tables() -> PaneTables {
     let tables = PaneTables::default();
     tables.ide_tabs.declare(&local(), [git_review()]);
+    tables.views.declare(&local(), [dw_board()]);
     tables
 }
 
