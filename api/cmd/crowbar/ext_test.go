@@ -66,7 +66,7 @@ func newRig(
 	out := &bytes.Buffer{}
 	local := extension.NewLocal(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	return rig{
-		deps: ext{socket: socket, timeout: timeout, local: local, out: out, emit: textEmitter{local: local}},
+		deps: ext{socket: socket, timeout: timeout, local: local, out: out, emit: textEmitter(local)},
 		out:  out,
 		home: home,
 	}

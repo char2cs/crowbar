@@ -78,7 +78,7 @@ func (c listCase) check(t *testing.T) {
 	r, held := withEngine(t, reply(engineList))
 	installedOnDisk(t, r.home, "quill", "1.2.0", "author: Ada\n")
 	if c.asJSON {
-		r.deps.emit = jsonEmitter{}
+		r.deps.emit = jsonEmitter()
 	}
 
 	err := runList(t.Context(), r.deps)
@@ -126,7 +126,7 @@ func TestListWithNoEngineReadsTheDatabase(t *testing.T) {
 
 func (c offlineListCase) check(t *testing.T) {
 	r := noEngine(t)
-	r.deps.emit = jsonEmitter{}
+	r.deps.emit = jsonEmitter()
 	if c.seed != nil {
 		seedRecords(t, r.home, c.seed...)
 	}
@@ -162,7 +162,7 @@ func (c listCase) checkCorrupt(t *testing.T) {
 	r, _ := withEngine(t, reply(engineList))
 	installedOnDisk(t, r.home, "quill", "1.2.0", "author: [unterminated\n")
 	if c.asJSON {
-		r.deps.emit = jsonEmitter{}
+		r.deps.emit = jsonEmitter()
 	}
 
 	err := runList(t.Context(), r.deps)

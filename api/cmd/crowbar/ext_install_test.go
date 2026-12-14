@@ -97,7 +97,7 @@ func TestInstallThroughARunningEngine(t *testing.T) {
 
 func TestInstallThroughARunningEngineAsJSON(t *testing.T) {
 	r, _ := withEngine(t, reply(installedReply))
-	r.deps.emit = jsonEmitter{}
+	r.deps.emit = jsonEmitter()
 
 	err := runInstall(t.Context(), r.deps, writePackage(t, "quill.crowbar-ext", []byte("x")))
 
@@ -196,7 +196,7 @@ func (c queueCase) check(t *testing.T) {
 
 func TestInstallWithNoEngineAsJSON(t *testing.T) {
 	r := noEngine(t)
-	r.deps.emit = jsonEmitter{}
+	r.deps.emit = jsonEmitter()
 
 	err := runInstall(t.Context(), r.deps, demoPackage(t))
 

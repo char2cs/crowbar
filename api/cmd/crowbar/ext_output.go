@@ -22,32 +22,39 @@ const (
 	keyState        = "state"
 )
 
-type emitter interface {
-	record(out io.Writer, row map[string]string) error
-	table(out io.Writer, rows []map[string]string) error
+func jsonEmitter() emitter {
+	return emitter{record: jsonRecord, table: jsonTable}
 }
 
-type jsonEmitter struct{}
-
-type textEmitter struct {
-	local *extension.Local
+func textEmitter(
+	local *extension.Local,
+) emitter {
+	return emitter{
+		record: textRecord,
+		table: func(
+			out io.Writer,
+			rows []map[string]string,
+		) error {
+			return textTable(local, out, rows)
+		},
+	}
 }
 
-func (jsonEmitter) record(
+func jsonRecord(
 	out io.Writer,
 	row map[string]string,
 ) error {
 	return json.NewEncoder(out).Encode(row)
 }
 
-func (jsonEmitter) table(
+func jsonTable(
 	out io.Writer,
 	rows []map[string]string,
 ) error {
 	return json.NewEncoder(out).Encode(rows)
 }
 
-func (textEmitter) record(
+func textRecord(
 	out io.Writer,
 	row map[string]string,
 ) error {
@@ -55,19 +62,21 @@ func (textEmitter) record(
 	return err
 }
 
-func (e textEmitter) author(
+func authorOf(
+	local *extension.Local,
 	id domain.ExtensionID,
 ) (
 	author string,
 ) {
-	author, err := e.local.Author(id)
+	author, err := local.Author(id)
 	if err != nil {
 		return ""
 	}
 	return author
 }
 
-func (e textEmitter) table(
+func textTable(
+	local *extension.Local,
 	out io.Writer,
 	rows []map[string]string,
 ) error {
@@ -77,7 +86,7 @@ func (e textEmitter) table(
 		return err
 	}
 	for _, row := range rows {
-		author := e.author(domain.ExtensionID(row[keyID]))
+		author := authorOf(local, domain.ExtensionID(row[keyID]))
 		if _, err := fmt.Fprintf(grid, "%s\t%s\t%s\t%s\n", row[keyID], row[keyVersion], author, row[keyState]); err != nil {
 			return err
 		}
