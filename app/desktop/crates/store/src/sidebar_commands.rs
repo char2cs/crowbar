@@ -121,22 +121,6 @@ impl SidebarCommands {
         });
     }
 
-    pub fn row_opening(
-        &self,
-        (row, extension, action): (&sidebar::RowId, &str, &str),
-    ) -> Result<crate::extensions::RowOpening, Error> {
-        self.hub
-            .read(|state| crate::plan::row_action::opening(state, (row, extension, action)))
-    }
-
-    pub fn modal_gone(
-        &self,
-        (host, extension): (&str, &str),
-    ) -> Option<String> {
-        self.hub
-            .read(|state| crate::extensions::modal_gone::reason(state, (host, extension)))
-    }
-
     fn plan_and_run(
         &self,
         command: &Command,

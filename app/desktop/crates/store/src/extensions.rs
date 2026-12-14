@@ -61,6 +61,7 @@ mod setting_decl;
 mod setting_view;
 pub(crate) mod settings_lists;
 mod sidebar_decl;
+mod sidebar_opening;
 mod sidebar_panel_view;
 mod snapshot;
 mod stage;
