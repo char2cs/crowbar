@@ -3,6 +3,8 @@ use protocol::ThemeTokens;
 use ui::{Appearance, Surface, Theme};
 
 const THEME_TYPE: &str = "theme-type";
+const RADIUS: &str = "radius";
+const FONT: &str = "font";
 const HALF_STEP: f32 = 0.5 / 255.0;
 
 fn type_name(appearance: Appearance) -> &'static str {
@@ -35,12 +37,20 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         ("primary-foreground", window.primary_foreground()),
         ("secondary-foreground", window.secondary_foreground()),
         ("pane-background", window.pane_chrome_bg()),
-        ("sidebar-count-added", window.sidebar_count_added()),
-        ("sidebar-count-deleted", window.sidebar_count_deleted()),
+        ("surface", window.pane_background()),
+        ("border", window.border()),
+        ("positive", window.success()),
+        ("negative", window.destructive()),
+        ("warning", window.warning()),
+        ("muted", window.muted_foreground()),
+        ("accent", window.pane_accent()),
         ("editor-selection", window.editor_selection()),
         ("brand", window.pane_accent()),
     ];
-    let named = ThemeTokens::default().with(THEME_TYPE, type_name(theme.appearance()))?;
+    let named = ThemeTokens::default()
+        .with(THEME_TYPE, type_name(theme.appearance()))?
+        .with(RADIUS, format!("{}px", f32::from(ui::radius::LG)))?
+        .with(FONT, format!("\"{}\", sans-serif", theme.ui_family()))?;
     colours
         .into_iter()
         .try_fold(named, |tokens, (name, color)| {
@@ -93,8 +103,15 @@ mod tests {
             ("primary-foreground", "#ffffff"),
             ("secondary-foreground", "#ffffff"),
             ("pane-background", "#fcfcfa"),
-            ("sidebar-count-added", "#3f8231"),
-            ("sidebar-count-deleted", "#c0432b"),
+            ("surface", "#fcfcfa"),
+            ("border", "#0000001a"),
+            ("positive", "#4e7a36"),
+            ("negative", "#b8422c"),
+            ("warning", "#d9a441"),
+            ("muted", "#6a6a65"),
+            ("accent", "#606c38"),
+            ("radius", "10px"),
+            ("font", "\"Cal Sans UI\", sans-serif"),
             ("editor-selection", "#606c3833"),
             ("brand", "#606c38"),
         ];

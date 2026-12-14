@@ -5,7 +5,7 @@ use crate::foundation::theme::color_mix::mix;
 use crate::foundation::theme::palette::Palette;
 
 const WHOLE: f32 = 255.0;
-const SIGNAL_COUNT: usize = 12;
+const SIGNAL_COUNT: usize = 4;
 
 macro_rules! signals {
     ($count:ident; $($field:ident),* $(,)?) => {
@@ -45,14 +45,6 @@ signals!(
     success,
     warning,
     info,
-    sidebar_count_added,
-    sidebar_count_deleted,
-    git_added,
-    git_deleted,
-    git_modified,
-    git_modified_staged,
-    git_untracked,
-    git_renamed,
 );
 
 pub(crate) fn in_255ths(share: f32) -> u8 {
@@ -92,9 +84,9 @@ mod tests {
             let base = Palette::base(appearance);
             let moved = Signals::of(&base, |_| 1.0).on(base, appearance);
             assert_eq!(moved.foreground, base.foreground);
-            assert!((moved.git_added.r - end).abs() < 0.01, "{appearance:?}");
+            assert!((moved.success.r - end).abs() < 0.01, "{appearance:?}");
             let kept = Signals::of(&base, |_| 0.0).on(base, appearance);
-            assert!((kept.git_added.r - base.git_added.r).abs() < 0.01);
+            assert!((kept.success.r - base.success.r).abs() < 0.01);
         }
     }
 }

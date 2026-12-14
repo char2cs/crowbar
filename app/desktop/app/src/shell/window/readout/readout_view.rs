@@ -51,7 +51,7 @@ impl Render for ReadoutView {
         let palette = theme.palette(Surface::Chrome);
         let mut color = palette.muted_foreground();
         if self.lines.warns {
-            color = palette.git_deleted();
+            color = palette.destructive();
         }
         let text = div()
             .debug_selector(|| "build-readout".into())

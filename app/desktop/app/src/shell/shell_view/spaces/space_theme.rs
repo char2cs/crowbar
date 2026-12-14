@@ -310,12 +310,8 @@ mod tests {
 
     type Token = fn(&ui::Palette) -> Hsla;
 
-    const SIGNALS: [Token; 7] = [
+    const SIGNALS: [Token; 3] = [
         ui::Palette::pane_accent,
-        ui::Palette::sidebar_count_added,
-        ui::Palette::sidebar_count_deleted,
-        ui::Palette::git_modified,
-        ui::Palette::git_untracked,
         ui::Palette::destructive,
         ui::Palette::warning,
     ];
