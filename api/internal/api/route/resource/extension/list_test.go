@@ -32,6 +32,28 @@ func TestListAnswers(t *testing.T) {
 			wantBody:   `"installId":"install-1"`,
 		},
 		{
+			name: "rows carry author, adds and tools",
+			views: []model.ExtensionView{{
+				ID:     "git",
+				Author: "Crowbar",
+				Adds: []model.ExtensionAdd{
+					{Kind: "ide-tab", Title: "Review"},
+					{Kind: "view", Title: "graph"},
+					{Kind: "command", Title: "Commit"},
+					{Kind: "modal", Title: "Discard"},
+					{Kind: "setting-page", Title: "ui/index.html#settings"},
+					{Kind: "folder", Title: "owner"},
+					{Kind: "decoration", Title: "badge"},
+				},
+				Tools: []model.ExtensionTool{{Name: "crw_git/status", Description: "Shows status"}},
+			}},
+			wantStatus: http.StatusOK,
+			wantBody: `"author":"Crowbar","adds":[{"kind":"ide-tab","title":"Review"},{"kind":"view","title":"graph"},` +
+				`{"kind":"command","title":"Commit"},{"kind":"modal","title":"Discard"},` +
+				`{"kind":"setting-page","title":"ui/index.html#settings"},{"kind":"folder","title":"owner"},` +
+				`{"kind":"decoration","title":"badge"}],"tools":[{"name":"crw_git/status","description":"Shows status"}]`,
+		},
+		{
 			name:       "safe mode names the blamed ids beside the list",
 			views:      []model.ExtensionView{},
 			safeMode:   model.SafeModeView{Active: true, Blamed: []string{"git"}},

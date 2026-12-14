@@ -27,7 +27,7 @@ func (u *usecase) List(
 	}
 	views = make([]model.ExtensionView, 0, len(held))
 	for _, record := range held {
-		views = append(views, viewOf(record))
+		views = append(views, u.viewOf(record))
 	}
 	return views, nil
 }
@@ -46,7 +46,7 @@ func (u *usecase) Install(
 	if err != nil {
 		return view, err
 	}
-	return viewOf(installed), nil
+	return u.viewOf(installed), nil
 }
 
 func (u *usecase) Uninstall(

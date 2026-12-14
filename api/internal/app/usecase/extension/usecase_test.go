@@ -20,6 +20,7 @@ var errBoom = errors.New("boom")
 type fakeLife struct {
 	steps  []string
 	record *registry.Record
+	entry  *registry.Entry
 	fail   error
 }
 
@@ -71,6 +72,18 @@ func (f *fakeLife) List(
 	error,
 ) {
 	return []*registry.Record{f.record}, f.fail
+}
+
+func (f *fakeLife) Entry(
+	domain.ExtensionID,
+) (
+	registry.Entry,
+	bool,
+) {
+	if f.entry == nil {
+		return registry.Entry{}, false
+	}
+	return *f.entry, true
 }
 
 type fakeReads struct {
