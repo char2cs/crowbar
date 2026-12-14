@@ -18,6 +18,7 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-a00000000018
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000018, /data/working: false, /data/title: write a README}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000018, /data/state: ready, /data/title: write a README}}}}
   - capture: {blob: /rows/5/body/resultRef}
     get:
       action: thread.row.list

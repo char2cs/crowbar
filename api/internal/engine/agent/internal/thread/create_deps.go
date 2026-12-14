@@ -15,6 +15,7 @@ type CreateDeps struct {
 	Footers     CreateFooters
 	Roots       CreateRoots
 	Permissions SettingsPermissions
+	Providers   CreateProviders
 	Prompts     StartPrompts
 	Subtree     DeleteSubtree
 	Stopper     DeleteStopper

@@ -20,8 +20,9 @@ const (
 )
 
 type RecordStore struct {
-	ax   asynx.Asynx[Record]
-	rows recordRows
+	ax      asynx.Asynx[Record]
+	rows    recordRows
+	changes recordChanges
 }
 
 func NewRecordStore(
@@ -68,16 +69,26 @@ func (r *RecordStore) Apply(
 	if err != nil {
 		return Record{}, fmt.Errorf("thread: records: %s: %w", command.EventName(), err)
 	}
+	r.changes.notify(ctx, Change{ThreadID: evt.AggregateID, Record: evt.Aggregate, Version: evt.Version})
 	return evt.Aggregate, nil
+}
+
+func (r *RecordStore) Subscribe(observer func(context.Context, Change)) {
+	r.changes.subscribe(observer)
 }
 
 func (r *RecordStore) Forget(
 	ctx context.Context,
 	id string,
 ) error {
+	gone, err := r.rows.find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("thread: records: forget %s: %w", id, err)
+	}
 	if err := r.ax.Forget(ctx, id); err != nil {
 		return fmt.Errorf("thread: records: forget %s: %w", id, notFound(err))
 	}
+	r.changes.notify(ctx, Change{ThreadID: id, Record: gone, Forgotten: true})
 	return nil
 }
 

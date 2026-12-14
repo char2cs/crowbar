@@ -1,0 +1,23 @@
+[
+  "{\"kind\":\"shell.openExternal\",\"url\":\"https://example.com/\"}",
+  "{\"kind\":\"shell.reveal\",\"path\":\"/tmp/a b\"}",
+  "{\"kind\":\"review.setViewed\",\"files\":[{\"path\":\"src/a.ts\",\"signature\":\"M||1|0\"}],\"viewed\":true}",
+  "{\"kind\":\"shell.toast\",\"key\":\"t1\",\"tone\":\"error\",\"title\":\"Save the file\",\"description\":\"disk full\",\"pinned\":false}",
+  "{\"kind\":\"shell.toast\",\"key\":\"t2\",\"tone\":\"loading\",\"title\":\"Taking the prompt back\u2026\",\"pinned\":true}",
+  "{\"kind\":\"shell.toastClose\",\"key\":\"t2\"}",
+  "{\"kind\":\"pane.openRefused\",\"title\":\"File not found\",\"message\":\"src/a.ts\"}",
+  "{\"kind\":\"pane.openRefused\",\"message\":\"This project is no longer in your list\"}",
+  "{\"kind\":\"document.edit\",\"text\":\"Title\\n\"}",
+  "{\"kind\":\"document.showSource\"}",
+  "{\"kind\":\"document.save\"}",
+  "{\"kind\":\"pane.setParams\",\"params\":{\"threadId\":\"c1\"}}",
+  "{\"kind\":\"pane.setHeight\",\"height\":420}",
+  "{\"kind\":\"modal.close\"}",
+  "{\"kind\":\"modal.close\",\"result\":{\"consent\":\"discard-work-at-risk\"}}",
+  "{\"kind\":\"modal.setBusy\",\"busy\":true}",
+  "{\"kind\":\"modal.setTitle\",\"title\":\"Delete repository\"}",
+  "{\"kind\":\"modal.onDismissRequest\"}",
+  "{\"kind\":\"modal.dismissAnswer\",\"close\":false}",
+  "{\"kind\":\"panel.context\"}",
+  "{\"kind\":\"slot.action\",\"extensionId\":\"git\",\"action\":\"git.retry\",\"params\":{\"branch\":\"feat/x\"}}"
+]

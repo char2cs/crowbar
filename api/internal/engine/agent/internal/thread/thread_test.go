@@ -317,6 +317,7 @@ func newWorld(
 		Footers:     w.footers,
 		Roots:       fakeRoots{},
 		Permissions: fakePermissions{fallback: "default", levels: []string{"default", "plan"}},
+		Providers:   fakeProviders{},
 		Prompts:     w.prompts,
 		Subtree:     w.subtree,
 		Stopper:     w.stopper,
@@ -369,4 +370,13 @@ func TestThreads_GetAndStateOfAMissingThread(t *testing.T) {
 
 	require.ErrorIs(t, getErr, thread.ErrNotFound)
 	require.ErrorIs(t, stateErr, thread.ErrNotFound)
+}
+
+type fakeProviders struct{}
+
+func (fakeProviders) RequireEnabled(
+	context.Context,
+	string,
+) error {
+	return nil
 }

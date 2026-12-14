@@ -50,26 +50,26 @@ func spaceTree() folder.Snapshot {
 func TestSourceSpace_ReadSnapshotsTheTreeWithItsCursor(t *testing.T) {
 	tree := &fakeSpaceTree{snapshot: spaceTree()}
 
-	snap, err := stream.NewSourceSpace(tree).Read(t.Context(), "s1")
+	snap, err := stream.NewSourceSpace(tree, &fakeThreadInfos{}).Read(t.Context(), "s1")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"s1"}, tree.asked)
 	assert.Equal(t, stream.ReadCursor{"folder": 5, "agents": 8}, snap.Cursor)
 	assert.Equal(t, []string{"entity:f1", "entity:f2", "entity:t1"}, wantedIDs(snap.Frames))
 	assert.Equal(t, []string{"folder", "folder", "thread"}, wantedKinds(snap.Frames))
-	assert.JSONEq(t, `{"thread":"t1","folderId":"f1","order":0}`, string(snap.Frames[2].Data))
+	assert.JSONEq(t, `{"thread":"t1","folderId":"f1","order":0,"title":"","state":""}`, string(snap.Frames[2].Data))
 }
 
 func TestSourceSpace_ReadFailure(t *testing.T) {
 	boom := errors.New("boom")
 
-	_, err := stream.NewSourceSpace(&fakeSpaceTree{err: boom}).Read(t.Context(), "s1")
+	_, err := stream.NewSourceSpace(&fakeSpaceTree{err: boom}, &fakeThreadInfos{}).Read(t.Context(), "s1")
 
 	require.ErrorIs(t, err, boom)
 }
 
 func TestSourceSpace_FramesCarryNoGitVocabulary(t *testing.T) {
-	snap, err := stream.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()}).Read(t.Context(), "s1")
+	snap, err := stream.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{}).Read(t.Context(), "s1")
 	require.NoError(t, err)
 
 	for _, frame := range snap.Frames {
@@ -83,7 +83,7 @@ func TestSourceSpace_FramesCarryNoGitVocabulary(t *testing.T) {
 }
 
 func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
-	src := stream.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()})
+	src := stream.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{})
 	out := &recordingPusher{}
 	join := stream.NewReadJoin(stream.Scope{Kind: stream.ScopeSpace, Key: "s1"}, out)
 	snap, err := src.Read(t.Context(), "s1")
@@ -94,9 +94,9 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	require.NoError(t, err)
 	changed, err := src.FolderUpserted(6, model.FolderView{ID: "f1", Owner: "user", Order: 2})
 	require.NoError(t, err)
-	placed, err := src.ThreadPlaced(9, model.TreeThreadView{Thread: "t2", Folder: "f2"})
+	placed, err := src.ThreadPlaced(t.Context(), 9, model.TreeThreadView{Thread: "t2", Folder: "f2"})
 	require.NoError(t, err)
-	coveredThread, err := src.ThreadPlaced(8, model.TreeThreadView{Thread: "t1"})
+	coveredThread, err := src.ThreadPlaced(t.Context(), 8, model.TreeThreadView{Thread: "t1"})
 	require.NoError(t, err)
 	decorated := src.Signalled(event.Fact{Name: event.DecorationsChanged, Target: "s1", Payload: json.RawMessage(`{"revision":3}`)})
 	for _, d := range []stream.ReadDelta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(10, "t2"), decorated} {
@@ -118,7 +118,7 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 }
 
 func TestSourceSpace_SignalledNamesTheFact(t *testing.T) {
-	src := stream.NewSourceSpace(&fakeSpaceTree{})
+	src := stream.NewSourceSpace(&fakeSpaceTree{}, &fakeThreadInfos{})
 	tests := []event.Name{event.DecorationsChanged, event.SlotChanged, event.ExtensionChanged}
 	for _, name := range tests {
 		t.Run(string(name), func(t *testing.T) {

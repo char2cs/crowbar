@@ -50,3 +50,19 @@ func TestProviderStages_OffersListTheProvidersOfTheHome(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, offered)
 }
+
+func TestProviderStages_OffersListTheModelsAndEffortsOfAManifestProvider(t *testing.T) {
+	w := newWorld(t)
+
+	offered, err := agent.StagesOf(w.agent).Offers.Providers(t.Context())
+
+	require.NoError(t, err)
+	var got domain.AgentProvider
+	for _, p := range offered {
+		if p.ID == claude {
+			got = p
+		}
+	}
+	assert.Contains(t, got.Models, "sonnet")
+	assert.NotEmpty(t, got.Efforts["sonnet"])
+}

@@ -102,4 +102,18 @@ pub enum HostEvent {
         pane: PaneId,
         paths: Vec<PathBuf>,
     },
+    ModalClosed {
+        pane: PaneId,
+    },
+    ModalBusy {
+        pane: PaneId,
+        busy: bool,
+    },
+    ModalHandlesDismiss {
+        pane: PaneId,
+    },
+    ModalDismissAnswered {
+        pane: PaneId,
+        close: bool,
+    },
 }

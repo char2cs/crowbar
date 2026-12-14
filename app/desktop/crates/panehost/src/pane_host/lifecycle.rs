@@ -1,6 +1,7 @@
 mod activation;
 mod departure;
 mod frames;
+mod modal_frames;
 mod mounted;
 pub(crate) mod pane_phase;
 pub(crate) mod pane_runtime;

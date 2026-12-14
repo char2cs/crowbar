@@ -1,0 +1,16 @@
+[
+  "{\"kind\":\"review.viewed\",\"workspace\":\"w1\",\"viewed\":{\"src/a.ts\":\"M||1|0\"}}",
+  "{\"kind\":\"review.reveal\",\"path\":\"src/a.ts\"}",
+  "{\"kind\":\"breakpoints\",\"cleared\":[\"sm\",\"md\"]}",
+  "{\"kind\":\"chat.zoom\",\"percent\":120}",
+  "{\"kind\":\"agents.changed\"}",
+  "{\"kind\":\"hosts\",\"hosts\":[{\"id\":\"h1\",\"name\":\"rigremote\",\"endpoint\":\"127.0.0.1:4747\"}]}",
+  "{\"kind\":\"document.text\",\"text\":\"Title\\n\"}",
+  "{\"kind\":\"files.dropped\",\"paths\":[\"/tmp/a b.rs\"],\"x\":12.5,\"y\":40.5}",
+  "{\"kind\":\"modal.dismissRequest\"}",
+  "{\"kind\":\"panel.context\",\"threadId\":\"t1\",\"folderId\":\"f1\"}",
+  "{\"kind\":\"panel.contextChange\"}",
+  "{\"kind\":\"slot.thread-header.chips\",\"items\":[{\"extensionId\":\"git\",\"icon\":\"git-pull-request\",\"segments\":[{\"text\":\"+4\",\"tone\":\"positive\",\"mono\":true}],\"action\":\"git.openReview\"}]}",
+  "{\"kind\":\"slot.thread.notices\",\"items\":[{\"extensionId\":\"git\",\"text\":\"Needs approval\",\"tone\":\"warning\",\"params\":{\"branch\":\"feat/x\"}}]}",
+  "{\"kind\":\"slot.new-thread.footer\",\"items\":[{\"extensionId\":\"git\",\"fields\":[{\"id\":\"mode\",\"label\":\"Mode\",\"kind\":{\"kind\":\"toggle\",\"value\":false},\"required\":false}],\"submit\":\"git.create\"}]}"
+]
