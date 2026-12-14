@@ -1,9 +1,10 @@
+mod closing;
+
 use gpui::{Context, Window};
-use protocol::{ModalResult, PaneId};
 use sidebar::{Command, RowId, Sink as _};
 use store::extensions::{ModalOpening, RowOpening};
 
-use crate::shell::dialogs::modal_runner::{Closing, ModalRun, Waiting, attribution_of, page_of};
+use crate::shell::dialogs::modal_runner::{ModalRun, Waiting, attribution_of, page_of};
 use crate::shell::dialogs::modal_size::ModalSize;
 use crate::shell::dialogs::pane_modal::PaneModal;
 use crate::shell::shell_view::ShellView;
@@ -53,15 +54,12 @@ impl ShellView {
             self.show_modal_run(row, opening, (window, cx));
             return;
         }
-        let held = Command::RunHeldRowAction {
-            row: row.clone(),
-            extension: opening.extension.clone(),
-            action: opening.action.clone(),
-        };
-        self.modal_runner.wait(Waiting {
+        let waiting = Waiting {
             row: row.clone(),
             opening: opening.clone(),
-        });
+        };
+        let held = waiting.held_command();
+        self.modal_runner.wait(waiting);
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.hold_then(row, &held, cx));
     }
@@ -72,10 +70,11 @@ impl ShellView {
         reason: String,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
-        let opens = self
-            .modal_runner
-            .take(row)
-            .filter(|waiting| waiting.refused_for_its_reason(&reason));
+        let held = self.sidebar.read(cx).held_run(row);
+        let opens = self.modal_runner.take(row).filter(|waiting| {
+            held.as_ref() == Some(&waiting.held_command())
+                && waiting.refused_for_its_reason(&reason)
+        });
         match opens {
             Some(waiting) => self.show_modal_run(row, &waiting.opening, (window, cx)),
             None => self
@@ -106,7 +105,7 @@ impl ShellView {
         }
     }
 
-    fn restore_held_row(
+    pub(crate) fn restore_held_row(
         &mut self,
         row: &RowId,
         cx: &mut Context<'_, Self>,
@@ -114,97 +113,21 @@ impl ShellView {
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.restore_held(row, cx));
     }
-
-    pub(crate) fn close_pane_modal(
-        &mut self,
-        (pane, result): (&PaneId, Option<ModalResult>),
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some((modal, _)) = &self.pane_modal else {
-            return;
-        };
-        let modal = modal.clone();
-        if modal.read(cx).pane() != pane {
-            return;
-        }
-        let run = modal.update(cx, |modal, _| modal.take_run());
-        self.dismiss_pane_modal(window, cx);
-        let Some(run) = run else {
-            return;
-        };
-        match run.closing(result, daemonapi::Uuid::random().to_string()) {
-            Closing::Restore(row) => self.restore_held_row(&row, cx),
-            Closing::Post(command) => self.post_close(command, cx),
-        }
-    }
-
-    fn post_close(
-        &mut self,
-        command: Command,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Command::CloseModal(close) = &command else {
-            return;
-        };
-        let row = close.row.clone();
-        self.sidebar
-            .update(cx, |sidebar, cx| sidebar.hide_held(&row, cx));
-        let Err(error) = self.data.commands().dispatch(command) else {
-            return;
-        };
-        self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.removal_refused(&row, error.to_string(), cx);
-        });
-    }
-
-    pub(crate) fn close_gone_modal(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some((modal, _)) = &self.pane_modal else {
-            return;
-        };
-        let Some(run) = modal.read(cx).run().cloned() else {
-            return;
-        };
-        let gone = self
-            .data
-            .commands()
-            .modal_gone((&run.host_id, &run.extension));
-        let Some(reason) = gone else {
-            return;
-        };
-        self.dismiss_pane_modal(window, cx);
-        self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.removal_refused(&run.row, reason, cx);
-        });
-    }
-
-    pub(crate) fn cancel_modal_run(
-        &mut self,
-        run: Option<ModalRun>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if let Some(run) = run {
-            self.restore_held_row(&run.row, cx);
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use keymap::ShellCommand;
     use panehost::HostEvent;
-    use protocol::{ModalConsent, ModalResult, PaneId};
+    use protocol::{ModalResult, PaneFrame, PaneId, PaneTitle};
     use store::extensions::ModalOpening;
 
     use super::*;
     use crate::shell::dialogs::modal_runner::test_support::opening;
-    use crate::shell::shell_view::test_support::{Opened, SPACE, listed};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, run, tell_shell};
 
-    fn open(
+    pub(super) fn open(
         opened: &mut Opened,
         opening: &ModalOpening,
     ) {
@@ -216,17 +139,17 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    fn open_pane(opened: &Opened) -> Option<PaneId> {
+    pub(super) fn open_pane(opened: &Opened) -> Option<PaneId> {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.pane_modal_pane(cx).cloned()
         })
     }
 
-    fn page() -> PaneId {
+    pub(super) fn page() -> PaneId {
         PaneId::new("modal:git.discard").unwrap()
     }
 
-    fn page_says(
+    pub(super) fn page_says(
         opened: &mut Opened,
         (pane, result): (&PaneId, Option<ModalResult>),
     ) {
@@ -250,42 +173,19 @@ mod tests {
         assert_eq!(open_pane(&opened), Some(page()), "one modal per window");
     }
 
-    #[gpui::test]
-    fn a_cancel_and_a_result_close_the_modal_only_for_its_own_page(cx: &mut TestAppContext) {
-        let cases = [
-            (None, Some(ModalResult::default())),
-            (Some("git.discard-done"), None),
-            (
-                Some("git.discard-done"),
-                Some(ModalResult {
-                    consent: Some(ModalConsent::DiscardWorkAtRisk),
-                    ..ModalResult::default()
-                }),
-            ),
-        ];
-        for (on_close, result) in cases {
-            let mut opened = listed(cx);
-            open(&mut opened, &opening(on_close, None));
-            let stranger = PaneId::new("other").unwrap();
-            page_says(&mut opened, (&stranger, result.clone()));
-            assert_eq!(open_pane(&opened), Some(page()), "not its own");
-            page_says(&mut opened, (&page(), result));
-            assert_eq!(open_pane(&opened), None, "{on_close:?}");
-        }
-    }
-
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":[{"id":"git","name":"Git","modals":["#,
         r#"{"id":"discard","title":"Discard","entry":"ui/discard.html","size":"small","params":["folder"]}],"#,
         r#""actions":["#,
         r#"{"id":"git.discard","surface":"row","placement":"hover","opens":{"modal":"discard","onClose":"git.discard-done"}},"#,
+        r#"{"id":"git.risky","surface":"row","placement":"hover","opens":{"modal":"discard","onClose":"git.discard-done","when":"work-at-risk"}},"#,
         r#"{"id":"git.import","surface":"row","placement":"hover","opens":{"newThread":{"mode":"import"}}},"#,
         r#"{"id":"git.clone","surface":"row","placement":"hover","opens":{"newThread":{"mode":"clone"}}},"#,
         r#"{"id":"git.plain","surface":"row","placement":"hover"}"#,
         r#"]}]}"#,
     );
 
-    fn records(
+    pub(super) fn records(
         desired: &str,
         state: &str,
     ) -> String {
@@ -294,7 +194,7 @@ mod tests {
         )
     }
 
-    fn seeded(
+    pub(super) fn seeded(
         opened: &mut Opened,
         records: &str,
     ) {
@@ -306,7 +206,7 @@ mod tests {
         });
     }
 
-    fn click_item(
+    pub(super) fn click_item(
         opened: &mut Opened,
         action: &str,
     ) {
@@ -322,33 +222,6 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    fn data_changed(opened: &mut Opened) {
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.on_data_changed(cx);
-            shell.close_gone_modal(window, cx);
-        });
-        opened.window.run_until_parked();
-    }
-
-    #[gpui::test]
-    fn a_click_on_a_declared_item_opens_its_modal_and_a_result_or_escape_closes_it(
-        cx: &mut TestAppContext
-    ) {
-        let result = Some(ModalResult {
-            consent: Some(ModalConsent::DiscardWorkAtRisk),
-            ..ModalResult::default()
-        });
-        for closing in [result, None] {
-            let mut opened = listed(cx);
-            seeded(&mut opened, &records("enabled", "running"));
-            click_item(&mut opened, "git.discard");
-            assert_eq!(open_pane(&opened), Some(page()), "{closing:?}");
-            page_says(&mut opened, (&page(), closing));
-            assert_eq!(open_pane(&opened), None);
-        }
-    }
-
     #[gpui::test]
     fn an_item_that_declares_no_modal_and_a_refused_new_thread_open_none(cx: &mut TestAppContext) {
         for action in ["git.plain", "git.clone", "git.unknown"] {
@@ -359,24 +232,171 @@ mod tests {
         }
     }
 
-    #[gpui::test]
-    fn a_modal_closes_when_its_extension_stops_crashes_or_is_uninstalled(cx: &mut TestAppContext) {
-        let stopped = records("disabled", "off");
-        let crashed = records("enabled", "crashed");
-        let uninstalled = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#.to_owned();
-        for (name, after) in [
-            ("off", stopped),
-            ("crashed", crashed),
-            ("uninstalled", uninstalled),
-        ] {
-            let mut opened = listed(cx);
-            seeded(&mut opened, &records("enabled", "running"));
-            click_item(&mut opened, "git.discard");
-            data_changed(&mut opened);
-            assert_eq!(open_pane(&opened), Some(page()), "{name}: still running");
-            seeded(&mut opened, &after);
-            data_changed(&mut opened);
-            assert_eq!(open_pane(&opened), None, "{name}");
+    fn refuse(
+        opened: &mut Opened,
+        reason: &str,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.removal_refused(&RowId::from("f"), reason.to_owned(), (window, cx));
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn held_run(opened: &Opened) -> Option<Command> {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).held_run(&RowId::from("f"))
+        })
+    }
+
+    fn toasts(opened: &Opened) -> usize {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).toast_queue().read(cx).len()
+        })
+    }
+
+    fn keep(opened: &mut Opened) {
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.restore_held_row(&RowId::from("f"), cx);
+        });
+    }
+
+    fn hold_other_item(opened: &mut Opened) {
+        let other = Command::RunHeldRowAction {
+            row: RowId::from("f"),
+            extension: "git".into(),
+            action: "git.plain".into(),
+        };
+        let sidebar = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.sidebar.clone());
+        sidebar.update(&mut opened.window, |sidebar, cx| {
+            sidebar.hold_then(&RowId::from("f"), &other, cx);
+        });
+    }
+
+    enum Step {
+        Keep,
+        HoldOther,
+    }
+
+    impl Step {
+        fn run(
+            &self,
+            opened: &mut Opened,
+        ) {
+            match self {
+                Self::Keep => keep(opened),
+                Self::HoldOther => hold_other_item(opened),
+            }
         }
+    }
+
+    fn hold_risky_item(
+        opened: &mut Opened,
+        (name, steps): (&str, &[Step]),
+    ) -> usize {
+        seeded(opened, &records("enabled", "running"));
+        let before = toasts(opened);
+        click_item(opened, "git.risky");
+        assert_eq!(open_pane(opened), None, "{name}: held first");
+        assert!(held_run(opened).is_some(), "{name}: held");
+        for step in steps {
+            step.run(opened);
+        }
+        assert_eq!(toasts(opened), before, "{name}: nothing said yet");
+        before
+    }
+
+    #[gpui::test]
+    fn a_work_at_risk_item_holds_first_and_opens_its_modal_only_for_a_refusal_of_that_reason(
+        cx: &mut TestAppContext
+    ) {
+        let risk = "work-at-risk: 2 files";
+        let cases = [
+            ("its reason", &[][..], risk, true, 0),
+            ("another reason", &[][..], "the host is busy", false, 1),
+            (
+                "kept, then a stale refusal",
+                &[Step::Keep][..],
+                risk,
+                false,
+                1,
+            ),
+            (
+                "kept, then another item held",
+                &[Step::Keep, Step::HoldOther][..],
+                risk,
+                false,
+                1,
+            ),
+        ];
+        for (name, steps, reason, opens, shown) in cases {
+            let mut opened = listed(cx);
+            let before = hold_risky_item(&mut opened, (name, steps));
+            refuse(&mut opened, reason);
+            assert_eq!(open_pane(&opened).is_some(), opens, "{name}");
+            assert_eq!(toasts(&opened) - before, shown, "{name}: toasts");
+        }
+    }
+
+    fn sidebar_command(
+        opened: &mut Opened,
+        command: &Command,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_sidebar_command(command, window, cx);
+        });
+    }
+
+    fn never_opens(
+        opened: &mut Opened,
+        what: &str,
+    ) {
+        opened.window.run_until_parked();
+        assert_eq!(open_pane(opened), None, "{what}");
+    }
+
+    #[gpui::test]
+    fn no_command_opens_a_modal_except_a_declared_row_item(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        seeded(&mut opened, &records("enabled", "running"));
+        let held = Command::RunHeldRowAction {
+            row: RowId::from("f"),
+            extension: "git".into(),
+            action: "git.discard".into(),
+        };
+        for command in [Command::OpenSettings, Command::EditTheme, held] {
+            sidebar_command(&mut opened, &command);
+            never_opens(&mut opened, &format!("{command:?}"));
+        }
+        for command in [
+            ShellCommand::NewTab,
+            ShellCommand::NewChat,
+            ShellCommand::NewTerminal,
+            ShellCommand::ToggleConsole,
+        ] {
+            run(&mut opened, command);
+            never_opens(&mut opened, &format!("{command:?}"));
+        }
+    }
+
+    #[gpui::test]
+    fn neither_a_page_frame_nor_a_host_event_opens_a_modal(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        seeded(&mut opened, &records("enabled", "running"));
+        let chat = opened.pane.clone();
+        let title = PaneTitle::new("discard").unwrap();
+        for frame in [
+            PaneFrame::SetHeight { height: 420 },
+            PaneFrame::SetTitle { title },
+        ] {
+            tell_shell(&mut opened, (&chat, frame));
+            never_opens(&mut opened, "a page frame");
+        }
+        page_says(&mut opened, (&page(), None));
+        never_opens(&mut opened, "a host event");
     }
 }

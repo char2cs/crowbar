@@ -1,4 +1,4 @@
-use sidebar::RowId;
+use sidebar::{Command, RowId};
 use store::extensions::ModalOpening;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -8,6 +8,14 @@ pub(crate) struct Waiting {
 }
 
 impl Waiting {
+    pub(crate) fn held_command(&self) -> Command {
+        Command::RunHeldRowAction {
+            row: self.row.clone(),
+            extension: self.opening.extension.clone(),
+            action: self.opening.action.clone(),
+        }
+    }
+
     pub(crate) fn refused_for_its_reason(
         &self,
         reason: &str,

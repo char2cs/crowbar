@@ -31,6 +31,14 @@ impl Sidebar {
         cx.notify();
     }
 
+    #[must_use]
+    pub fn held_run(
+        &self,
+        id: &RowId,
+    ) -> Option<Command> {
+        self.tree.removals().tray().get(id)?.run.clone()
+    }
+
     pub fn hide_held(
         &mut self,
         id: &RowId,
@@ -66,7 +74,7 @@ mod tests {
     use std::rc::Rc;
     use std::time::Instant;
 
-    use sidebar::{Deadline, RemovalTray};
+    use sidebar::{Deadline, Intent, RemovalTray};
 
     use super::*;
     use crate::test_support::prelude::*;
@@ -103,6 +111,26 @@ mod tests {
         cx.executor().advance_clock(RemovalTray::DRAIN);
         cx.run_until_parked();
         assert_eq!(recorder.sent(), vec![run_item()], "its item, not a delete");
+    }
+
+    #[gpui::test]
+    fn only_a_row_held_for_an_item_reports_that_item_as_its_run(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        let chat = RowId::from("chat");
+        assert_eq!(sidebar.read_with(cx, |this, _| this.held_run(&chat)), None);
+        sidebar.update(cx, |this, cx| this.hold_then(&chat, &run_item(), cx));
+        let held = sidebar.read_with(cx, |this, _| this.held_run(&chat));
+        assert_eq!(held, Some(run_item()));
+        sidebar.update(cx, |this, cx| this.restore_held(&chat, cx));
+        assert_eq!(sidebar.read_with(cx, |this, _| this.held_run(&chat)), None);
+        sidebar.update_in(cx, |this, window, cx| {
+            this.apply(Intent::RequestRemoval(chat.clone()), window, cx);
+        });
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.held_run(&chat)),
+            None,
+            "a plain delete runs no item"
+        );
     }
 
     #[gpui::test]
