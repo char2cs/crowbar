@@ -62,7 +62,8 @@ func requireVerdict(
 }
 
 func TestVerifyProviders(t *testing.T) {
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
 	fakes, host := filepath.Join(root, "fakes"), filepath.Join(root, "host")
 	fake := copyExecutable(t, "claude", fakes)
 	escapedPath := copyExecutable(t, "claude", host)
