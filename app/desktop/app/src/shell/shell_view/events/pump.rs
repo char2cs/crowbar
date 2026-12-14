@@ -152,8 +152,7 @@ impl ShellView {
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
             ShellRequest::PaneSettingsChanged => self.push_pane_settings(),
             ShellRequest::ExtensionSettings(extension) => {
-                let page = settings_page(&extension);
-                self.show_settings_page(Some(page), window, cx);
+                self.show_extension_settings(&extension, window, cx);
             },
             ShellRequest::IdeMenuChoice { chat, action } => {
                 self.choose_in_ide_menu((&chat, action), window, cx);
@@ -170,6 +169,16 @@ impl ShellView {
             ShellRequest::Document(request) => self.on_document(request, window, cx),
             ShellRequest::FirstRun(event) => self.on_oobe(event, window, cx),
         }
+    }
+
+    fn show_extension_settings(
+        &mut self,
+        extension: &str,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let page = settings_page(extension);
+        self.show_settings_page(Some(page), window, cx);
     }
 
     pub(crate) fn on_sidebar_command(
