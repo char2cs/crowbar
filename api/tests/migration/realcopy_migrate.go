@@ -1,31 +1,21 @@
 package migration
 
 import (
-	"context"
-	"errors"
-	"fmt"
+	"testing"
 
-	importer "github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 )
 
 func (c RealcopyStore) Migrate(
-	ctx context.Context,
-	version string,
+	t *testing.T,
 ) (
+	reported legacy.ReportCounts,
 	err error,
 ) {
-	session, err := importer.Begin(ctx, c.Home, migrate.Options{Version: version})
-	if err != nil {
-		return fmt.Errorf("realcopy: begin: %w", err)
+	t.Helper()
+	run := Migration{Home: c.Home, Recorder: NewRecorder(), world: readWorld(t, c.Home)}
+	if err = run.Run(t.Context(), t); err != nil {
+		return legacy.ReportCounts{}, err
 	}
-	defer func() { err = errors.Join(err, session.Close()) }()
-	impls := importer.Impls()
-	if err = session.RunPreOpen(ctx, impls); err != nil {
-		return fmt.Errorf("realcopy: pre-open: %w", err)
-	}
-	if err = session.RunPostOpen(ctx, impls); err != nil {
-		return fmt.Errorf("realcopy: post-open: %w", err)
-	}
-	return nil
+	return run.Reported(t), nil
 }
