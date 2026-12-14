@@ -11,12 +11,15 @@ pub(crate) use fields::Fields;
 pub(crate) use icon_stem::{icon_named, rail_icon};
 pub(crate) use pane_width::PaneWidth;
 
+use std::rc::Rc;
+
 use gpui::{Entity, FocusHandle, ScrollHandle};
 use settings::RecordBackend;
 use ui::TextInput;
 
 use crate::intent::Sink;
 use crate::lift::Lift;
+use crate::settings_view::WebviewHost;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Frame<'a> {
@@ -29,4 +32,5 @@ pub(crate) struct Frame<'a> {
     pub(crate) lift: Option<&'a Lift>,
     pub(crate) width: PaneWidth,
     pub(crate) search: &'a Entity<TextInput>,
+    pub(crate) webviews: Option<&'a Rc<dyn WebviewHost>>,
 }

@@ -9,6 +9,7 @@ use settings::PageId;
 use settingsview::SettingsView;
 
 use crate::error::Result;
+use crate::shell::shell_view::settings::settings_webviews::SettingsWebviews;
 
 pub(crate) const SETTINGS: &str = PaneTypeId::SETTINGS;
 
@@ -39,6 +40,7 @@ pub(crate) fn is_settings(
 
 pub(crate) struct SettingsPanes {
     build: BuildSettings,
+    pub(crate) webviews: Rc<SettingsWebviews>,
     views: RefCell<Views>,
     asked: RefCell<BTreeMap<PaneId, PageId>>,
     focused: RefCell<Option<PaneId>>,
@@ -46,9 +48,13 @@ pub(crate) struct SettingsPanes {
 }
 
 impl SettingsPanes {
-    pub(crate) fn new(build: BuildSettings) -> Self {
+    pub(crate) fn new(
+        build: BuildSettings,
+        webviews: Rc<SettingsWebviews>,
+    ) -> Self {
         Self {
             build,
+            webviews,
             views: RefCell::default(),
             asked: RefCell::default(),
             focused: RefCell::default(),
@@ -220,7 +226,10 @@ mod tests {
         cx.update(|cx| ui::init(cx).unwrap());
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let built = Rc::new(Cell::new(0));
-        let panes = SettingsPanes::new(counting(&built));
+        let panes = SettingsPanes::new(
+            counting(&built),
+            Rc::new(SettingsWebviews::new(async_channel::unbounded().0)),
+        );
         let pane = PaneId::new("s1").unwrap();
         panes.follow(&holding_settings(&pane), "");
         assert_eq!((panes.contains(&pane), built.get()), (true, 0));

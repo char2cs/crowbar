@@ -1,6 +1,7 @@
 mod agents;
 mod devices;
 mod engine_target;
+mod extension_sources;
 pub(crate) mod json_file;
 mod lists;
 mod live_records;
@@ -24,6 +25,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use settings::{Change, Error, Key, Snapshot, Value, Values};
 use tokio::runtime::Handle;
 
+use crate::extensions::HostExtensionSet;
 use crate::live::ChangeSignal;
 use crate::live::Hub;
 use crate::live::Provider;
@@ -66,6 +68,7 @@ pub(crate) struct SettingsCore {
     fonts: SystemFonts,
     pub(crate) outcome: OutcomeSink,
     pub(crate) roster: Arc<Roster>,
+    pub(crate) extensions: Arc<HostExtensionSet>,
 }
 
 impl std::fmt::Debug for SettingsCore {
@@ -88,6 +91,7 @@ impl SettingsCore {
         let values = wiring.file.load()?;
         let writer = SettingsWriter::start(wiring.file, Arc::clone(&wiring.outcome))
             .map_err(crate::error::Error::Writer)?;
+        let extensions = Arc::clone(&wiring.desk.extensions);
         let roster = Roster::new(
             (wiring.fleet, wiring.desk),
             (Arc::clone(&wiring.outcome), Arc::clone(&wiring.signal)),
@@ -106,8 +110,10 @@ impl SettingsCore {
             fonts: wiring.fonts,
             outcome: wiring.outcome,
             roster,
+            extensions,
         });
         core.follow_engine_hosts();
+        core.follow_extensions();
         core.refresh();
         Ok(core)
     }
@@ -144,6 +150,9 @@ impl SettingsCore {
         for (key, value) in locked(&self.values).iter() {
             values.set(Key::new(key.as_str()), value.clone());
         }
+        for (key, value) in self.extension_values() {
+            values.set(Key::new(key), value);
+        }
         let offered = CLEARS_BROWSING_DATA.then_some(CLEAR_BROWSING_DATA);
         let (hosts, chosen) = self
             .hub
@@ -161,7 +170,14 @@ impl SettingsCore {
         &self,
         key: &Key,
     ) -> Option<Value> {
-        locked(&self.values).get(key.as_str()).cloned()
+        let held = locked(&self.values).get(key.as_str()).cloned();
+        held.or_else(|| {
+            let (_, value) = self
+                .extension_values()
+                .into_iter()
+                .find(|(held, _)| held == key.as_str())?;
+            Some(value)
+        })
     }
 
     pub(crate) fn set(
@@ -169,6 +185,9 @@ impl SettingsCore {
         key: &Key,
         value: Value,
     ) {
+        if self.put_extension_setting(key, &value) {
+            return;
+        }
         let level = value.as_text().unwrap_or_default().to_owned();
         let announced = value.clone();
         let target = self.engine_target();

@@ -3,7 +3,7 @@ mod dialogs;
 mod draft_reads;
 mod folder_browse;
 mod local_link;
-mod pairing;
+pub(crate) mod pairing;
 mod ports;
 mod projects;
 pub(crate) mod settings_core;

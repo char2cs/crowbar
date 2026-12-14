@@ -144,6 +144,7 @@ impl ShellView {
             ShellRequest::NameNextUntitled => self.name_next_untitled(window, cx),
             ShellRequest::SaveAbandoned(pane) => self.on_save_abandoned(&pane, window, cx),
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
+            ShellRequest::SettingsWebviewMoved => self.sync(cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
             ShellRequest::PaneSettingsChanged => self.push_pane_settings(),
             ShellRequest::IdeMenuChoice { chat, action } => {

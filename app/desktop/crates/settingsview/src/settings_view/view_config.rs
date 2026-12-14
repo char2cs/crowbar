@@ -2,12 +2,18 @@ use std::rc::Rc;
 
 use settings::{PageId, RecordBackend, Schema};
 
+use crate::settings_view::webview_host::WebviewHost;
+
 pub struct ViewConfig {
     pub(crate) schema: Schema,
     pub(crate) settings: Rc<dyn settings::Backend>,
     pub(crate) records: Rc<dyn RecordBackend>,
     pub(crate) page: Option<PageId>,
+    pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
+    pub(crate) schemas: Option<SchemaSource>,
 }
+
+pub(crate) type SchemaSource = Rc<dyn Fn() -> Option<Schema>>;
 
 impl ViewConfig {
     pub fn new(
@@ -20,6 +26,8 @@ impl ViewConfig {
             settings,
             records,
             page: None,
+            webviews: None,
+            schemas: None,
         }
     }
 
@@ -29,6 +37,24 @@ impl ViewConfig {
         page: PageId,
     ) -> Self {
         self.page = Some(page);
+        self
+    }
+
+    #[must_use]
+    pub fn schemas(
+        mut self,
+        source: SchemaSource,
+    ) -> Self {
+        self.schemas = Some(source);
+        self
+    }
+
+    #[must_use]
+    pub fn webviews(
+        mut self,
+        host: Rc<dyn WebviewHost>,
+    ) -> Self {
+        self.webviews = Some(host);
         self
     }
 }

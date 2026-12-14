@@ -22,7 +22,7 @@ mod layers;
 mod lifecycle;
 mod native_alert;
 mod render;
-mod settings;
+pub(crate) mod settings;
 mod sidebar;
 mod spaces;
 mod swipe;

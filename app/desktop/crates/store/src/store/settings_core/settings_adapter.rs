@@ -50,6 +50,11 @@ impl SettingsAdapter {
         self.core.agents_revision()
     }
 
+    #[must_use]
+    pub fn extension_specs(&self) -> Vec<settings::ExtensionSpec> {
+        self.core.extension_specs()
+    }
+
     pub fn flush(&self) {
         self.core.flush();
     }

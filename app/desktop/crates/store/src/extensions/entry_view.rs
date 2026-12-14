@@ -6,6 +6,7 @@ use crate::extensions::command_decl::CommandDecl;
 use crate::extensions::folders_decl::FoldersDecl;
 use crate::extensions::ide_tab::IdeTab;
 use crate::extensions::modal_decl::ModalDecl;
+use crate::extensions::setting_decl::SettingDecl;
 use crate::extensions::sidebar_decl::SidebarDecl;
 use crate::extensions::view_decl::ViewDecl;
 
@@ -35,6 +36,10 @@ pub struct EntryView {
     pub folders: FoldersDecl,
     #[serde(default)]
     pub sidebars: Vec<SidebarDecl>,
+    #[serde(default)]
+    pub settings: Vec<SettingDecl>,
+    #[serde(default)]
+    pub settings_page: String,
 }
 
 impl EntryView {
@@ -71,7 +76,9 @@ mod tests {
         "actions":[{"id":"a","surface":"row","hold":true,"input":{"directory":{"title":"T","submit":"Go"}},"confirm":{"title":"Sure?","destructive":true}}],
         "slots":["row.subtitle"],
         "folders":{"owner":true,"rename":"git.rename","icon":"git.change-icon","iconSources":[{"id":"forge","label":"GitHub","icon":"star"}],"remove":"git.remove"},
-        "sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]
+        "sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}],
+        "settings":[{"key":"git.compact","section":"Git View","title":"Compact","description":"d","type":"boolean","default":false,"scope":"global"}],
+        "settingsPage":"ui/index.html#settings"
     }"#;
 
     #[test]
@@ -122,6 +129,21 @@ mod tests {
             Some(true)
         );
         assert_eq!(entry.slots, ["row.subtitle"]);
+    }
+
+    #[test]
+    fn an_entry_decodes_its_settings_and_settings_page() {
+        let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
+        assert_eq!(entry.settings_page, "ui/index.html#settings");
+        let setting = entry.settings.first().unwrap();
+        assert_eq!(
+            (
+                setting.key.as_str(),
+                setting.section.as_str(),
+                setting.kind.as_str()
+            ),
+            ("git.compact", "Git View", "boolean")
+        );
     }
 
     #[test]

@@ -5,6 +5,7 @@ use ptysession::TerminalSessions;
 use crate::panes::editor::document_source::SharedSource;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_state::ShellState;
+use crate::shell::shell_view::settings::settings_webviews::SettingsWebviews;
 
 pub(crate) struct PaneWiring<'a> {
     pub(crate) state: &'a ShellState,
@@ -14,4 +15,5 @@ pub(crate) struct PaneWiring<'a> {
     pub(crate) documents: SharedSource,
     pub(crate) terminals: TerminalSessions,
     pub(crate) settings: Option<store::SettingsAdapter>,
+    pub(crate) webviews: Rc<SettingsWebviews>,
 }

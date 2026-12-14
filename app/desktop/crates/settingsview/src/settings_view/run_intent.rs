@@ -6,6 +6,7 @@ use crate::intent::Intent;
 use crate::intent::Runner;
 use crate::lift::Lift;
 use crate::settings_view::SettingsView;
+use crate::settings_view::review_requested::ReviewRequested;
 
 impl Runner for SettingsView {
     fn run(
@@ -17,16 +18,29 @@ impl Runner for SettingsView {
         self.notice = None;
         let asking = self.state.prompt().is_some();
         let effect = self.apply(intent, window, cx);
+        let effect = Self::announce_review(effect, cx);
         self.perform(effect);
         if !asking {
             self.ask_natively(window, cx);
         }
         self.fields.sync(&self.state, cx);
+        self.sync_webview();
         cx.notify();
     }
 }
 
 impl SettingsView {
+    fn announce_review(
+        effect: Option<Effect>,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<Effect> {
+        let Some(request) = effect.as_ref().and_then(ReviewRequested::of) else {
+            return effect;
+        };
+        cx.emit(request);
+        None
+    }
+
     fn perform(
         &mut self,
         effect: Option<Effect>,

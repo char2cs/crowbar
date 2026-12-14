@@ -1,3 +1,4 @@
+use crate::records::line::Line;
 use crate::records::record::Record;
 use crate::records::record_action::RecordAction;
 use crate::records::record_flag::RecordFlag;
@@ -17,8 +18,22 @@ impl Record {
         mut self,
         action: RecordAction,
     ) -> Self {
-        self.action = Some(action);
+        self.actions.push(action);
         self
+    }
+
+    #[must_use]
+    pub fn update_waiting(
+        mut self,
+        line: Line,
+    ) -> Self {
+        self.update_waiting = Some(line);
+        self
+    }
+
+    #[must_use]
+    pub fn update_waiting_line(&self) -> Option<&Line> {
+        self.update_waiting.as_ref()
     }
 
     #[must_use]
@@ -34,7 +49,12 @@ impl Record {
 
     #[must_use]
     pub fn offered_action(&self) -> Option<&RecordAction> {
-        self.action.as_ref()
+        self.actions.first()
+    }
+
+    #[must_use]
+    pub fn offered_actions(&self) -> &[RecordAction] {
+        &self.actions
     }
 
     #[must_use]
@@ -63,5 +83,11 @@ mod tests {
             .collect();
         assert_eq!(columns, [("enabled", true), ("default", false)]);
         assert!(record.offered_action().is_some() && record.is_movable());
+        assert!(record.update_waiting_line().is_none());
+        let waiting = record.update_waiting(Line::plain("0.9.1 waits for review"));
+        assert_eq!(
+            waiting.update_waiting_line().map(Line::text),
+            Some("0.9.1 waits for review")
+        );
     }
 }

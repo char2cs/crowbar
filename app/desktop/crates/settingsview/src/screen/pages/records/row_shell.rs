@@ -12,7 +12,7 @@ pub(crate) fn row_shell(
     source: &str,
     record: &Record,
 ) -> gpui::Stateful<gpui::Div> {
-    let controlled = !record.flags().is_empty() || record.offered_action().is_some();
+    let controlled = !record.flags().is_empty() || !record.offered_actions().is_empty();
     let selector = format!("record-{source}-{}", record.id());
     div()
         .id(element_id("record", &format!("{source}-{}", record.id())))

@@ -73,12 +73,14 @@ impl HostExtensions {
         command: Command,
     ) -> Result<()> {
         let undo = self.held().flip(&command);
+        self.changed.hear(&self.entries());
         let call = command.call(&Uuid::random().to_string());
         let Err(refusal) = self.client.send(call).await else {
             return Ok(());
         };
         let error = Error::from(refusal);
         self.held().fail(&command, (undo, error.reason()));
+        self.changed.hear(&self.entries());
         Err(error)
     }
 
@@ -114,6 +116,7 @@ impl HostExtensions {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use daemonapi::FakeDaemon;
     use protocol::{DaemonTransport, HostId};
@@ -308,6 +311,43 @@ mod tests {
             .into_iter()
             .find(is_operation_id);
         assert!(key.is_some_and(|(_, value)| !value.is_empty()));
+    }
+
+    fn counting(heard: &Arc<AtomicUsize>) -> Changed {
+        let counter = Arc::clone(heard);
+        Changed::new(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        })
+    }
+
+    #[tokio::test]
+    async fn a_switch_announces_its_flip_and_a_refusal_announces_the_return() {
+        let (extensions, daemon) = rig();
+        let heard = Arc::new(AtomicUsize::new(0));
+        let extensions = HostExtensions {
+            changed: counting(&heard),
+            ..extensions
+        };
+        extensions.connect().await.unwrap();
+        let after_connect = heard.load(Ordering::SeqCst);
+        daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
+        extensions
+            .run(Command::Enable("dw".to_owned()))
+            .await
+            .unwrap();
+        assert_eq!(heard.load(Ordering::SeqCst), after_connect + 1);
+        daemon.answer(
+            ("POST", "/v1/extensions/dw/disable"),
+            409,
+            r#"{"success":false,"error":"busy"}"#,
+        );
+        assert!(
+            extensions
+                .run(Command::Disable("dw".to_owned()))
+                .await
+                .is_err()
+        );
+        assert_eq!(heard.load(Ordering::SeqCst), after_connect + 3);
     }
 
     #[tokio::test]

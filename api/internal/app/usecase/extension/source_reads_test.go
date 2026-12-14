@@ -31,7 +31,7 @@ func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 	require.NoError(t, err)
 	for _, want := range []string{
 		`"id":"bare"`, `"uiDigest":"d"`, `"ideTabs":[]`, `"views":[]`,
-		`"modals":[]`, `"commands":[]`, `"actions":[]`, `"slots":[]`,
+		`"modals":[]`, `"commands":[]`, `"actions":[]`, `"slots":[]`, `"settings":[]`, `"settingsPage":""`,
 		`"folders":{"owner":false,"rename":"","icon":"","iconSources":[],"remove":""}`,
 	} {
 		assert.Contains(t, string(body), want)
@@ -85,6 +85,10 @@ func richEntry() (
 	set.Actions[0].Opens = &registry.Opens{NewThread: &registry.NewThreadOpen{Mode: "fresh"}}
 	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir"}
 	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
+	set.Settings = []registry.Setting{{
+		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",
+	}}
+	set.SettingsPage = "ui/index.html#settings"
 	set.Folders.Owner, set.Folders.Rename, set.Folders.Icon, set.Folders.Remove = true, "git.rename", "git.change-icon", "git.remove"
 	set.Folders.IconSources = []registry.IconSource{{ID: "forge", Label: "GitHub", Icon: "star"}}
 	return entry
