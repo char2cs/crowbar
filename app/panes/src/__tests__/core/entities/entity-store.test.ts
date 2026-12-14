@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  applyEntityFrame,
   entityOf,
   entityStore,
   forgetEntities,
@@ -108,6 +109,23 @@ describe('entity store', () => {
     const before = held('op1')
     entity('op1', 3)
     expect(held('op1')).toBe(before)
+  })
+
+  it('files a /v1 thread frame under the ids the panes read: the thread runs in itself, in its Space', () => {
+    applyEntityFrame('local', {
+      t: 'entity',
+      scope: 'chat:t1',
+      kind: 'chat',
+      id: 't1',
+      v: 1,
+      data: { id: 't1', spaceId: 's1', title: 'Hello', phase: 'live' },
+    })
+    expect(entityOf(entityStore.getState(), 'chat', 'local', 't1')).toMatchObject({
+      id: 't1',
+      workspaceId: 't1',
+      projectId: 's1',
+      repoId: '',
+    })
   })
 
   it('a gone frame removes the entity', () => {

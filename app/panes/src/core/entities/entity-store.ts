@@ -6,7 +6,7 @@ import { forgetLocalOperation, forgetUnstreamedReplies } from '@/lib/store/local
 import type { EntityRef, Operation } from '@/core/entities/operations'
 import type { FolderDTO, Project, RepoDTO, ThreadDTO, WorkspaceDTO } from '@/lib/types'
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
-import type { ChatEntity } from '@/core/entities/chat-entity'
+import { chatEntityOf, type ChatEntity, type ChatFrameData } from '@/core/entities/chat-entity'
 
 interface Versioned<T> {
   v: number
@@ -95,6 +95,7 @@ function unmarkEverywhere(members: EntityState['members'], key: string): EntityS
 
 function payload(hostId: string, f: EntityFrame, snapshot: boolean): unknown {
   if (f.kind === 'project') return { ...(f.data as object), hostId }
+  if (f.kind === 'chat') return chatEntityOf(f.data as ChatFrameData)
   return f.kind === 'operation' && snapshot ? { ...(f.data as Operation), snapshot: true } : f.data
 }
 

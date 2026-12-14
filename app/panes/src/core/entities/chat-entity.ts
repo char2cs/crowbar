@@ -6,3 +6,15 @@ export interface ChatEntity extends AgentChat {
   repoId: string
   type?: ChatType
 }
+
+export type ChatFrameData = Omit<ChatEntity, 'workspaceId' | 'projectId' | 'repoId'> &
+  Partial<Pick<ChatEntity, 'workspaceId' | 'projectId' | 'repoId'>> & { spaceId?: string }
+
+export function chatEntityOf(data: ChatFrameData): ChatEntity {
+  return {
+    ...data,
+    workspaceId: data.workspaceId ?? data.id,
+    projectId: data.projectId ?? data.spaceId ?? '',
+    repoId: data.repoId ?? '',
+  }
+}
