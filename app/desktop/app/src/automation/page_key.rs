@@ -72,10 +72,6 @@ fn receiving_pane(
     if let Some(composing) = shell.new_thread_pane(cx) {
         return Some(composing.clone());
     }
-    let sources = shell.automation_sources(cx);
-    if let Some(stage) = sources.state.stage_composer() {
-        return Some(stage.pane_id.clone());
-    }
     focused_pane(shell, cx)
 }
 

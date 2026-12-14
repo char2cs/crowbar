@@ -1,7 +1,6 @@
 use layout::Rect;
-use layoutview::{ChromeContext, PaneFrame, PaneHole};
+use layoutview::PaneHole;
 use panehost::{Covered, Overlays, VisiblePane};
-use protocol::PaneId;
 use webview::Bounds;
 
 use crate::panes::content::single_precision::single_precision;
@@ -22,16 +21,6 @@ pub(crate) fn visible_panes(
             panel: None,
         })
         .collect()
-}
-
-pub(crate) fn visible_composer(
-    pane: PaneId,
-    area: Bounds,
-    chrome: ChromeContext,
-) -> VisiblePane {
-    let local = local_of(area);
-    let frame = PaneFrame::new(local, local, chrome);
-    VisiblePane::whole(pane, placed(area, frame.hole), rounded(frame.radius))
 }
 
 pub(crate) fn local_of(area: Bounds) -> Rect {
@@ -90,7 +79,8 @@ fn placed(
 
 #[cfg(test)]
 mod tests {
-    use layoutview::{Corners, SidebarEdge};
+    use layoutview::Corners;
+    use protocol::PaneId;
 
     use super::*;
 
@@ -99,11 +89,6 @@ mod tests {
         y: 42.0,
         width: 800.0,
         height: 600.0,
-    };
-
-    const CHROME: ChromeContext = ChromeContext {
-        sidebar: SidebarEdge::Left,
-        side: layout::SidebarSide::Left,
     };
 
     fn rect(
@@ -149,19 +134,5 @@ mod tests {
             let expected = (x, f64::from(page.width), f64::from(clip.width), opacity);
             assert_eq!(seen, [expected], "{page:?}");
         }
-    }
-
-    #[test]
-    fn a_composer_fills_the_empty_pane_inside_its_frame() {
-        let shown = visible_composer(PaneId::new("n").unwrap(), AREA, CHROME);
-        let local = local_of(AREA);
-        let frame = PaneFrame::new(local, local, CHROME);
-        assert_eq!(shown.pane, PaneId::new("n").unwrap());
-        assert_eq!(
-            (shown.bounds, shown.corners),
-            (placed(AREA, frame.hole), rounded(frame.radius)),
-            "where a lone pane would sit"
-        );
-        assert!(visible_panes(Vec::new(), AREA).is_empty(), "none");
     }
 }

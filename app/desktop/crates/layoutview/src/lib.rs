@@ -1,4 +1,3 @@
-mod empty_stage;
 mod geometry;
 mod host;
 mod layout_event;
@@ -6,7 +5,6 @@ mod layout_view;
 mod layoutview;
 mod test_support;
 
-pub use empty_stage::EmptyStage;
 pub use geometry::chrome_context::ChromeContext;
 pub use geometry::corners::Corners;
 pub use geometry::insets::Insets;

@@ -4,7 +4,7 @@ use sidebar::Command;
 use crate::live::State;
 use crate::live::Surface;
 
-const CHAT_BY_DEFAULT: &str = "chatIsDefaultPresentation";
+pub(crate) const CHAT_BY_DEFAULT: &str = "chatIsDefaultPresentation";
 
 pub(crate) fn of(
     state: &State,
@@ -13,11 +13,7 @@ pub(crate) fn of(
     surface_for(state.settings.get(CHAT_BY_DEFAULT), command)
 }
 
-pub(crate) fn drafts_new_threads(state: &State) -> bool {
-    chat_first(state.settings.get(CHAT_BY_DEFAULT))
-}
-
-fn chat_first(stored: Option<Value>) -> bool {
+pub(crate) fn chat_first(stored: Option<Value>) -> bool {
     stored.and_then(|value| value.as_bool()).unwrap_or(true)
 }
 

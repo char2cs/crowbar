@@ -3,7 +3,6 @@ use keymap::ShellCommand;
 use protocol::{CommandId, PaneId};
 use store::DraftThread;
 
-use crate::panes::kinds::composer_surface::ComposerSurface;
 use crate::shell::dialogs::new_thread_event::NewThreadEvent;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::shell_view::ShellView;
@@ -15,7 +14,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(pane) = self.state.compose(draft, Some(ComposerSurface::Modal)) else {
+        let Some(pane) = self.state.compose(draft) else {
             return;
         };
         let back = self.keyboard_before_modal(window, cx);
@@ -117,7 +116,7 @@ impl ShellView {
         let space = self.state.space();
         let mut composers = self.state.layout().composers();
         let own = composers.any(|(at, held)| at.as_str() == space && held.pane_id == *pane);
-        if !own || self.state.showing().is_none() {
+        if !own {
             self.new_thread = None;
         }
     }
@@ -392,20 +391,12 @@ mod tests {
     }
 
     #[gpui::test]
-    fn command_t_with_no_tabs_focuses_the_composer_in_the_pane(cx: &mut TestAppContext) {
+    fn command_t_with_no_tabs_opens_the_modal_and_keeps_the_stage_empty(cx: &mut TestAppContext) {
         let mut opened = empty_space(cx);
-        let (pane, _) = composer(&opened, OTHER).unwrap();
-        register(&mut opened, &pane);
-        let shell = opened.shell.clone();
-        shell.update(&mut opened.window, |shell, cx| {
-            shell.state.keyboard.press();
-            shell.state.keyboard.release();
-            shell.refresh(cx);
-        });
         run(&mut opened, ShellCommand::NewTab);
-        assert_eq!(in_modal(&opened), None);
+        let (pane, _) = composer(&opened, OTHER).unwrap();
+        assert_eq!(in_modal(&opened), Some(pane));
         assert_eq!(tabs_of(&opened, OTHER), 0);
-        assert_eq!(shown_and_focused(&mut opened, &pane), (true, true));
     }
 
     #[gpui::test]
@@ -473,12 +464,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_new_chat_command_leaves_the_modal_first(cx: &mut TestAppContext) {
-        for command in [ShellCommand::NewChat, ShellCommand::NewChatTerminal] {
-            let (mut opened, _) = with_modal(cx);
-            run(&mut opened, command);
-            assert_eq!(in_modal(&opened), None, "{command:?}");
-        }
+    fn command_n_with_the_modal_up_shows_the_same_modal_again(cx: &mut TestAppContext) {
+        let (mut opened, composing) = with_modal(cx);
+        run(&mut opened, ShellCommand::NewChat);
+        assert_eq!(in_modal(&opened), Some(composing));
+        assert_eq!(tabs_of(&opened, SPACE), 1);
     }
 
     fn modal_borrows_the_keys_of(

@@ -18,8 +18,17 @@ impl Store {
     }
 
     #[must_use]
+    pub fn settled_draft(
+        &self,
+        draft: DraftThread,
+    ) -> DraftThread {
+        self.hub
+            .read(|state| crate::reads::owner_of::settled(state, draft))
+    }
+
+    #[must_use]
     pub fn drafts_new_threads(&self) -> bool {
-        self.hub.read(landing::drafts_new_threads)
+        landing::chat_first(self.settings.get(landing::CHAT_BY_DEFAULT))
     }
 }
 
@@ -44,8 +53,9 @@ mod tests {
 
     fn prefers(stored: Option<Value>) -> Store {
         let data = local_store(1);
-        let reader = move |_: &settings::Key| stored.clone();
-        data.hub.read(|state| state.settings.install(reader));
+        let hub = std::sync::Arc::clone(&data.hub);
+        let reader = move |_: &settings::Key| hub.read(|_| stored.clone());
+        data.settings.install(reader);
         data
     }
 
