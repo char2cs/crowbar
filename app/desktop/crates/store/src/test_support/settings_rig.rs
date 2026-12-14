@@ -5,6 +5,7 @@ use tokio::runtime::Handle;
 use tokio::sync::Notify;
 
 use super::{FakeDaemon, FakeFiles, state, store_of};
+use crate::extensions::HostExtensionSet;
 use crate::live::ChangeSignal;
 use crate::live::Fleet;
 use crate::live::HostSlot;
@@ -90,6 +91,7 @@ const BOX_ROWS: [(&str, &str, &str); 2] = [
 pub(crate) struct SettingsRig {
     pub(crate) core: Arc<SettingsCore>,
     pub(crate) daemon: Arc<FakeDaemon>,
+    pub(crate) extensions: Arc<FakeDaemon>,
     pub(crate) files: Arc<FakeFiles>,
     pub(crate) told: Told,
     changed: Arc<Notify>,
@@ -114,10 +116,13 @@ impl SettingsRig {
         let hub = Hub::new(state, Arc::clone(&signal));
         hub.edit(|state| state.link("local", link));
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
+        let extensions = FakeDaemon::shared();
+        let mut desk = super::desk();
+        desk.extensions = Arc::new(HostExtensionSet::new(Arc::<FakeDaemon>::clone(&extensions)));
         let wiring = Parts {
             file: JsonFile::new(SETTINGS_PATH.into(), Arc::<FakeFiles>::clone(&files)),
             fleet: Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
-            desk: super::desk(),
+            desk,
             hub,
             handle: Handle::current(),
             signal,
@@ -128,6 +133,7 @@ impl SettingsRig {
         Self {
             core,
             daemon,
+            extensions,
             files,
             told,
             changed,
@@ -150,7 +156,8 @@ impl SettingsRig {
         &self,
         path: &str,
     ) {
-        while !self.daemon.seen().iter().any(|call| call.path == path) {
+        let heard = |daemon: &FakeDaemon| daemon.seen().iter().any(|call| call.path == path);
+        while !(heard(&self.daemon) || heard(&self.extensions)) {
             tokio::task::yield_now().await;
         }
     }

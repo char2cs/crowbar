@@ -2,6 +2,8 @@ use serde::Deserialize;
 use serde_json::Value;
 use settings::{SettingKind, SettingSpec, Value as Held};
 
+const SPACE_SCOPE: &str = "space";
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct SettingDecl {
     pub key: String,
@@ -35,10 +37,21 @@ impl SettingDecl {
         let spec = SettingSpec::new(self.key.as_str(), title.unwrap_or(&self.key), kind, default)
             .in_section(self.section.as_str())
             .described(self.description.as_str());
-        if self.scope != "space" {
+        if !self.space_scoped() {
             return Some(spec);
         }
         Some(spec.per_space())
+    }
+
+    pub(crate) fn space_scoped(&self) -> bool {
+        self.scope == SPACE_SCOPE
+    }
+
+    pub(crate) fn space_of(
+        &self,
+        active: Option<&str>,
+    ) -> Option<String> {
+        active.filter(|_| self.space_scoped()).map(str::to_owned)
     }
 }
 
@@ -66,5 +79,14 @@ mod tests {
         for (json, kept) in cases {
             assert_eq!(decl(json).spec().is_some(), kept, "{json}");
         }
+    }
+
+    #[test]
+    fn only_a_space_scoped_setting_takes_the_active_space() {
+        let global = decl(r#"{"key":"a.on","type":"boolean","default":true}"#);
+        let scoped = decl(r#"{"key":"a.on","type":"boolean","default":true,"scope":"space"}"#);
+        assert_eq!(global.space_of(Some("s1")), None);
+        assert_eq!(scoped.space_of(Some("s1")).as_deref(), Some("s1"));
+        assert_eq!(scoped.space_of(None), None);
     }
 }
