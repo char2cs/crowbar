@@ -21,6 +21,8 @@ const (
 
 var ErrNoUpdate = errors.New("extkit: subject names no update package to kill during")
 
+var ErrNoMigrate = errors.New("extkit: subject names no migrating update package to kill during")
+
 var ErrNoWrite = errors.New("extkit: the engine was never killed at a durable write")
 
 func writeFacts() []string {

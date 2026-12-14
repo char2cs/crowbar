@@ -21,6 +21,7 @@ type RerunSubject struct {
 	Seed    []HarnessAction
 	Inputs  map[string]json.RawMessage
 	Update  string
+	Migrate string
 }
 
 func LoadSubject(

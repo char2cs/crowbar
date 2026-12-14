@@ -18,6 +18,9 @@ func transitions(
 	if subject.Update == "" {
 		return nil, ErrNoUpdate
 	}
+	if subject.Migrate == "" {
+		return nil, ErrNoMigrate
+	}
 	return []killwriteTransition{
 		{name: "install", facts: []string{factExtensionChanged}, ready: removed, fire: installed},
 		{name: "disable", facts: []string{factExtensionChanged, factDecorations}, ready: ensured, fire: disabled},
@@ -28,6 +31,7 @@ func transitions(
 			fire:  uninstalled,
 		},
 		{name: "update", facts: []string{factExtensionChanged}, ready: ensured, fire: updated},
+		{name: "migrate", facts: []string{factExtensionChanged}, ready: ensured, fire: migrated},
 	}, nil
 }
 
@@ -83,5 +87,14 @@ func updated(
 	subject RerunSubject,
 ) error {
 	_, err := s.Install(ctx, subject.Update)
+	return err
+}
+
+func migrated(
+	ctx context.Context,
+	s *HarnessSession,
+	subject RerunSubject,
+) error {
+	_, err := s.Install(ctx, subject.Migrate)
 	return err
 }
