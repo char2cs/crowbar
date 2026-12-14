@@ -21,6 +21,7 @@ when:
       event: entity
       deadline: 30s
       match: {/data/id: 7a130000-0000-4000-8000-000000000002, /data/title: hello, /data/working: false}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000002, /data/state: running, /data/title: hello}}}}
 then:
   - stream: entity
   - shell: {id: "tree-activity:7a130000-0000-4000-8000-000000000002", text: idle}
