@@ -50,12 +50,12 @@ func TestHomeEnv(t *testing.T) {
 	}{
 		{
 			name: "fresh home only",
-			want: []string{"CROWBAR_HOME=/h", "HOME=/h", "PATH=/bin"},
+			want: []string{"HOME=/h", "PATH=/bin"},
 		},
 		{
 			name:  "extra overrides and sorts",
 			extra: map[string]string{"PATH": "/x:/bin", "A": "1"},
-			want:  []string{"A=1", "CROWBAR_HOME=/h", "HOME=/h", "PATH=/x:/bin"},
+			want:  []string{"A=1", "HOME=/h", "PATH=/x:/bin"},
 		},
 	}
 	for _, tc := range tests {
