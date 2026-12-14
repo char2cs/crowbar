@@ -2,9 +2,9 @@ package wacogo
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/wasmparser"
 )
 
 func checkImports(imports []wacogo.ImportDesc) (err error) {
@@ -17,11 +17,11 @@ func checkImports(imports []wacogo.ImportDesc) (err error) {
 }
 
 func importAllowed(name string) (allowed bool) {
-	if slices.Contains(worldImports(), name) {
-		return true
-	}
-	unversioned, _, _ := strings.Cut(name, versionSeparator)
-	return slices.Contains(AllowedWASIImports(), unversioned)
+	canonical := wasmparser.CanonicalizeImportName(name)
+	return slices.ContainsFunc(
+		append(worldImports(), versionedWASIImports()...),
+		func(known string) bool { return wasmparser.CanonicalizeImportName(known) == canonical },
+	)
 }
 
 func worldImports() (names []string) {
