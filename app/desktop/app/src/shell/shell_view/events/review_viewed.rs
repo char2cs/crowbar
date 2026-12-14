@@ -1,10 +1,8 @@
 use std::collections::BTreeMap;
 
-use gpui::Context;
 use protocol::{PaneId, ShellFrame};
 
 use crate::panes::content::review_panes::{ViewedChanges, review_chat, review_panes};
-use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::shell::shell_view::ShellView;
 
 fn panes_of_workspace(
@@ -64,25 +62,6 @@ impl ShellView {
         for pane in panes_of_workspace(panes, workspace, workspace_of) {
             self.send_review_frame(&pane, &frame);
         }
-    }
-
-    pub(crate) fn open_review_at(
-        &mut self,
-        path: &str,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(chat) = self.chat_for("a review") else {
-            return;
-        };
-        let open = review_panes(self.state.layout())
-            .into_iter()
-            .find(|(_, of)| *of == chat);
-        let Some((pane, _)) = open else {
-            self.open_spec(PaneSpec::review(&chat, Some(path)), cx);
-            return;
-        };
-        self.open_spec(PaneSpec::review(&chat, None), cx);
-        self.state.reveal_in_review(&pane, path);
     }
 
     fn send_review_frame(

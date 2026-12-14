@@ -23,14 +23,26 @@ fn owner_segment(id: &PaneTypeId) -> Option<String> {
 
 const GENERATION_PARAM: &str = "g";
 
+fn with_generation(
+    page: &str,
+    generation: u64,
+) -> String {
+    if page.contains('?') {
+        return format!("{page}&{GENERATION_PARAM}={generation}");
+    }
+    format!("{page}?{GENERATION_PARAM}={generation}")
+}
+
 pub(crate) fn tagged(
     url: &str,
     generation: u64,
 ) -> String {
-    if url.contains('?') {
-        return format!("{url}&{GENERATION_PARAM}={generation}");
+    let (page, fragment) = url.split_once('#').unwrap_or((url, ""));
+    let tagged = with_generation(page, generation);
+    if fragment.is_empty() {
+        return tagged;
     }
-    format!("{url}?{GENERATION_PARAM}={generation}")
+    format!("{tagged}#{fragment}")
 }
 
 #[cfg(test)]
@@ -84,6 +96,11 @@ mod tests {
             tagged("crowbar://local/x.html?a=1", 4),
             "crowbar://local/x.html?a=1&g=4",
             "with a query"
+        );
+        assert_eq!(
+            tagged("crowbar://local/panes/ext/git/ui/index.html#review", 4),
+            "crowbar://local/panes/ext/git/ui/index.html?g=4#review",
+            "with a fragment"
         );
     }
 }

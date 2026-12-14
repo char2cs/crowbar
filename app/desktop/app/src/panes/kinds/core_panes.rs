@@ -11,6 +11,7 @@ pub(crate) const EDITOR: &str = "core.editor";
 pub(crate) const REVIEW: &str = "core.review";
 pub(crate) const CONSOLE: &str = "core.console";
 pub(crate) const TERMINAL: &str = "core.terminal";
+pub(crate) const OPEN_REVIEW: &str = "git.openReview";
 pub(crate) const THREAD_ID: &str = "threadId";
 pub(crate) const AWAITING: &str = "awaiting";
 const FOLDER_ID: &str = "folderId";

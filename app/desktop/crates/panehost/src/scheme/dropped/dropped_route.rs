@@ -93,6 +93,7 @@ mod tests {
             origins,
             menus: PaneMenus::default(),
             installs: crate::catalog::Installs::default(),
+            ide_tabs: crate::catalog::IdeTabs::default(),
             dropped: files.clone(),
         };
         let protocol = PaneProtocol::new("crowbar", transport, bundles, tables);

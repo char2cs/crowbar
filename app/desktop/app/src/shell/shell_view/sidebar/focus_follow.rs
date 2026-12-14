@@ -139,12 +139,13 @@ mod tests {
     use sidebar::Mode;
 
     use super::*;
-    use crate::panes::kinds::core_panes::{CHAT, EDITOR, REVIEW, TERMINAL};
+    use crate::panes::kinds::core_panes::{CHAT, EDITOR, TERMINAL};
     use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::inbox::shell_request::ShellRequest;
     use crate::shell::shell_view::test_support::{OTHER, listed, panes_of, run, switch_to};
     use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell_over};
     use crate::test_support::FakeDocuments;
+    use crate::test_support::GIT_REVIEW;
 
     const A: &str = "src/a.ts";
     const B: &str = "src/b.ts";
@@ -374,10 +375,10 @@ mod tests {
         let steps = [
             (Step::Run(ShellCommand::OpenReview), Chats),
             (Step::Pick(SidebarFiles), Files),
-            (Step::PageSays(REVIEW, "shell.focus"), Files),
+            (Step::PageSays(GIT_REVIEW, "shell.focus"), Files),
             (Step::PageSays(CHAT, "shell.focus"), Chats),
             (Step::Pick(SidebarFiles), Files),
-            (Step::PageSays(REVIEW, "shell.focus"), Files),
+            (Step::PageSays(GIT_REVIEW, "shell.focus"), Files),
         ];
         walk(&mut open(cx), &steps);
     }

@@ -32,6 +32,9 @@ impl ShellState {
         open: PaneOpen,
     ) -> Result<Vec<Command>> {
         let layout = self.history.layout();
+        if open.type_id.extension().is_some() {
+            return self.extension_open(from, open);
+        }
         if open.type_id.is_chat() {
             let space = self.space_of(&open.params);
             let view = (open.type_id, open.params);
@@ -53,6 +56,18 @@ impl ShellState {
             params: open.params.with(THREAD_ID, chat)?,
             state: PaneState::default(),
         })
+    }
+
+    fn extension_open(
+        &self,
+        from: &PaneId,
+        open: PaneOpen,
+    ) -> Result<Vec<Command>> {
+        let Some(tab) = self.offered_tab_of(from, &open.type_id) else {
+            tracing::warn!(%from, type_id = %open.type_id, "a page may open only its own extension's tabs");
+            return Ok(Vec::new());
+        };
+        self.extension_tab_commands(from, (&tab, open.params))
     }
 
     fn page_commands(

@@ -200,11 +200,7 @@ fn main() -> anyhow::Result<()> {
     let reports = DesktopReports { caret, motion };
     let clock = Arc::new(RunClock::default());
     let tables = PaneTables::default();
-    let digests = ExtensionDigests::new(
-        link.desk().extensions,
-        link.handle(),
-        (tables.menus.clone(), tables.installs.clone()),
-    );
+    let digests = ExtensionDigests::new(link.desk().extensions, link.handle(), &tables);
     let inputs = HostInputs {
         transport: link.transport(),
         reports,

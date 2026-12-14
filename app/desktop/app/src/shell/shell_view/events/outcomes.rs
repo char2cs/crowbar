@@ -4,7 +4,7 @@ use gpui::Context;
 use keymap::ShellCommand;
 use layout::Command;
 use layoutview::LayoutView;
-use protocol::{CommandId, PaneId};
+use protocol::{CommandId, PaneId, Params};
 
 use crate::shell::shell_view::ShellView;
 
@@ -166,8 +166,12 @@ impl ShellView {
             .filter(|asked| self.may_ask(asked, cx))
             .collect();
         for (sender, command) in heard {
-            self.focus_pages(vec![sender], cx);
-            self.serve(&command);
+            self.focus_pages(vec![sender.clone()], cx);
+            let opens = self.state.host().ide_tab_opened_by(command.as_str());
+            match opens {
+                Some(tab) => self.open_tab_from(&sender, (&tab, Params::default()), cx),
+                None => self.serve(&command),
+            }
         }
     }
 
@@ -200,12 +204,13 @@ mod tests {
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params, encode};
 
     use super::*;
-    use crate::panes::kinds::core_panes::{EDITOR, REVIEW};
+    use crate::panes::kinds::core_panes::EDITOR;
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, open_started_shell, own_keyboard_by_page,
     };
     use crate::shell::shell_view::test_support::{keys_after, panes_of};
+    use crate::test_support::GIT_REVIEW;
     use crate::test_support::{open_chat_beside, sync_shown};
 
     fn shows(call: &webview::Call) -> bool {
@@ -408,7 +413,7 @@ mod tests {
             });
         opened.window.run_until_parked();
         let chat = opened.shell.read_with(&opened.window, |shell, _| {
-            let review = panes_of(shell, REVIEW).remove(0);
+            let review = panes_of(shell, GIT_REVIEW).remove(0);
             let group = shell.state.showing()?.group_of(&review)?;
             group.chat().cloned()
         });

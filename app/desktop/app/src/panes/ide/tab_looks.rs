@@ -75,8 +75,19 @@ fn by_type(instance: &PaneInstance) -> (String, IconName) {
         CONSOLE => ("Console".into(), IconName::TerminalWindow),
         SETTINGS => ("Settings".into(), IconName::Gear),
         EDITOR => (file_name(instance), IconName::FileText),
-        other => (other.to_owned(), IconName::FileText),
+        other => (
+            extension_tab_label(instance).unwrap_or_else(|| other.to_owned()),
+            IconName::FileText,
+        ),
     }
+}
+
+fn extension_tab_label(instance: &PaneInstance) -> Option<String> {
+    instance.type_id.extension()?;
+    let tab = instance.type_id.as_str().rsplit('.').next()?;
+    let mut letters = tab.chars();
+    let first = letters.next()?;
+    Some(first.to_uppercase().chain(letters).collect())
 }
 
 fn file_name(instance: &PaneInstance) -> String {
@@ -121,7 +132,7 @@ mod tests {
 
     const FILE_ICON: IconName = IconName::FileText;
 
-    const CASES: [Case; 10] = [
+    const CASES: [Case; 11] = [
         Case {
             name: "an untitled chat",
             kind: CHAT,
@@ -193,6 +204,14 @@ mod tests {
             title: None,
             label: "Branch Review",
             icon: IconName::GitPullRequest,
+        },
+        Case {
+            name: "an extension tab",
+            kind: "ext.git.review",
+            state: "null",
+            title: None,
+            label: "Review",
+            icon: FILE_ICON,
         },
         Case {
             name: "settings",
