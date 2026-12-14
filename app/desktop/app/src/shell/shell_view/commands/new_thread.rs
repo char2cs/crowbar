@@ -167,7 +167,7 @@ mod tests {
         let (pane, params) = composer(&opened, OTHER).expect("a composer");
         let thread = params.get("threadId").unwrap();
         assert!(thread.starts_with("draft-"), "{thread}");
-        assert_eq!(params.get("workspaceId"), Some("p2-home"));
+        assert_eq!(params.get("folderId"), None);
         assert_eq!(surface(&params), None);
         register(&mut opened, &pane);
         assert_eq!(shown_and_focused(&mut opened, &pane), (true, true));
@@ -367,7 +367,7 @@ mod tests {
             awaiting(&params),
             [Some("c9"), Some("first-message"), Some("modal")]
         );
-        assert_eq!(params.get("workspaceId"), Some("p1-home"));
+        assert_eq!(params.get("folderId"), None);
         assert_eq!(in_modal(&opened), Some(pane));
         let card = opened.window.debug_bounds("new-thread-card").unwrap();
         assert_eq!(card.size.height, gpui::px(480.0), "room for a terminal");

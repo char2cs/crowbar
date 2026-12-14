@@ -250,7 +250,7 @@ mod tests {
         let (mut opened, composing) = with_modal(cx);
         let (pane, params) = composer(&opened, SPACE).unwrap();
         assert_eq!((&pane, params.get("surface")), (&composing, Some("modal")));
-        assert_eq!(params.get("workspaceId"), Some("p1-home"));
+        assert_eq!(params.get("folderId"), None);
         assert_eq!(shown_and_focused(&mut opened, &composing), (true, true));
         let chat = opened.pane.clone();
         pictured(&mut opened);

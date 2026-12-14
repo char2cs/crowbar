@@ -17,4 +17,3 @@ pub(crate) mod target;
 pub(crate) mod workspace_view;
 
 pub(crate) use look::title_of;
-pub(crate) use scope_items::default_workspace;

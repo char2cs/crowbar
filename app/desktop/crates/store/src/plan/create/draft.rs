@@ -1,11 +1,11 @@
 use sidebar::ProjectId;
 
+use crate::footer::Mode;
 use crate::live::DraftThread;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::footer::Mode;
 use crate::plan::create::{folder_of, host_id, parent_thread};
 use crate::reads::host_of;
 use crate::rows::target::resolve;

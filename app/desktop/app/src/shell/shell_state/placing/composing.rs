@@ -98,9 +98,8 @@ impl ShellState {
         let own_space = composers.filter(|(space, _)| space.as_str() == place.space);
         own_space.filter_map(|(space, held)| {
             let own = draft_of(space.as_str(), &held.params)?;
-            let same = own.folder == place.folder
-                && own.parent == place.parent
-                && own.mode == place.mode;
+            let same =
+                own.folder == place.folder && own.parent == place.parent && own.mode == place.mode;
             same.then_some((held, own))
         })
     }

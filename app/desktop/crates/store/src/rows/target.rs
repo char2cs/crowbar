@@ -26,15 +26,6 @@ impl Target {
             _ => Ok(&self.id),
         }
     }
-
-    pub(crate) fn workspace(&self) -> Option<&str> {
-        match &self.kind {
-            Kind::RepoHeader { workspace }
-            | Kind::Branch { workspace, .. }
-            | Kind::Chat { workspace } => Some(workspace),
-            Kind::Folder => None,
-        }
-    }
 }
 
 pub(crate) fn resolve(
@@ -168,6 +159,5 @@ mod tests {
         let (state, _) = state();
         assert_eq!(resolve(&state, "bo").unwrap().chat().unwrap(), "bo");
         assert!(resolve(&state, "f").unwrap().chat().is_err());
-        assert_eq!(resolve(&state, "t").unwrap().workspace(), Some("b"));
     }
 }
