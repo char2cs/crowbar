@@ -198,21 +198,7 @@ fn note_report(
         outcome.documents.push(request);
         return;
     }
-    if !matches!(event, HostEvent::ReviewViewedSet { .. }) {
-        return outcome.toasts.extend(PaneToastChange::of(event));
-    }
-    let HostEvent::ReviewViewedSet {
-        pane,
-        files,
-        viewed,
-    } = event
-    else {
-        return;
-    };
-    let marks = files
-        .into_iter()
-        .map(|f| (f.path, viewed.then_some(f.signature)));
-    outcome.viewed.push((pane, marks.collect()));
+    outcome.toasts.extend(PaneToastChange::of(event));
 }
 
 fn log_failure<E: std::fmt::Display>(served: Result<(), E>) {
@@ -373,7 +359,7 @@ mod tests {
     }
 
     #[test]
-    fn a_mounted_page_and_a_viewed_mark_reach_the_outcome_with_their_pane() {
+    fn a_mounted_page_reaches_the_outcome_with_its_pane() {
         let mut rig = shell_rig();
         let pane = synced_chat(&mut rig);
         let register = PaneFrame::Register {
@@ -385,13 +371,6 @@ mod tests {
             pane: pane.clone(),
             text,
         });
-        let text = r#"{"sdk":1,"kind":"review.setViewed","files":[{"path":"a.ts","signature":"M||1|0"},{"path":"b.ts","signature":"A||2|0"}],"viewed":false}"#;
-        let marked = rig.shell.handle_ipc(IpcMessage {
-            pane: pane.clone(),
-            text: text.to_owned(),
-        });
-        assert_eq!(mounted.mounted, std::slice::from_ref(&pane));
-        let cleared = vec![("a.ts".to_owned(), None), ("b.ts".to_owned(), None)];
-        assert_eq!(marked.viewed, [(pane, cleared)]);
+        assert_eq!(mounted.mounted, [pane]);
     }
 }

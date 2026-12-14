@@ -3,13 +3,11 @@ use std::sync::Arc;
 
 use daemonapi::Frame;
 use serde_json::Value;
-use tokio::sync::{Notify, mpsc};
-use tokio::task::JoinHandle;
+use tokio::sync::mpsc;
 
 use crate::live::fleet::host_stream::file_change::FileChange;
 use crate::live::fleet::host_stream::scope_wire::{
-    followed_scope, is_files, listed_of, load_all, reload_git_when_told, resubscribe, send,
-    wanted_scopes,
+    followed_scope, is_files, listed_of, load_all, resubscribe, send, wanted_scopes,
 };
 use crate::live::state::Hub;
 use crate::live::{Outcome, OutcomeSink};
@@ -22,8 +20,6 @@ pub(crate) struct ScopeHold {
     hub: Arc<Hub>,
     host: String,
     held: BTreeSet<String>,
-    git: Arc<Notify>,
-    reloader: JoinHandle<()>,
     outcome: OutcomeSink,
 }
 
@@ -33,14 +29,10 @@ impl ScopeHold {
         host: &str,
         outcome: OutcomeSink,
     ) -> Self {
-        let git = Arc::new(Notify::new());
-        let reloader = tokio::spawn(reload_git_when_told(Arc::clone(hub), Arc::clone(&git)));
         Self {
             hub: Arc::clone(hub),
             host: host.to_owned(),
             held: BTreeSet::new(),
-            git,
-            reloader,
             outcome,
         }
     }
@@ -145,7 +137,6 @@ impl ScopeHold {
             return;
         }
         self.relist(change.folders());
-        self.git.notify_one();
     }
 
     fn relist(
@@ -161,12 +152,6 @@ impl ScopeHold {
 fn thread_of(scope: &str) -> String {
     let thread = scope.split_once(':').map(|(_, thread)| thread);
     thread.unwrap_or(scope).to_owned()
-}
-
-impl Drop for ScopeHold {
-    fn drop(&mut self) {
-        self.reloader.abort();
-    }
 }
 
 #[cfg(test)]

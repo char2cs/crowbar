@@ -1,11 +1,10 @@
 use std::collections::BTreeSet;
-use std::sync::Arc;
 
 use daemonapi::Frame;
 use serde_json::json;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::mpsc;
 
-use crate::live::panel_loader::{ReloadTarget, changes_reload};
+use crate::live::panel_loader::ReloadTarget;
 use crate::live::state::{Hub, State};
 
 const FILES_KIND: &str = "files";
@@ -113,16 +112,6 @@ pub(crate) fn send(
     let request = json!({"op": op, "scope": scope}).to_string();
     if outgoing.send(request).is_err() {
         tracing::debug!(scope, "the stream closed before the request went out");
-    }
-}
-
-pub(crate) async fn reload_git_when_told(
-    hub: Arc<Hub>,
-    told: Arc<Notify>,
-) {
-    loop {
-        told.notified().await;
-        changes_reload::reload(&hub).await;
     }
 }
 

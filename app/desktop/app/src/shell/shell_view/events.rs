@@ -9,5 +9,4 @@ mod notices;
 mod outcomes;
 mod pane_toasts;
 pub(super) mod pump;
-mod review_viewed;
 mod window_keyboard;

@@ -1,11 +1,11 @@
 use std::cell::{Cell, RefCell};
 
 use sidebar::{
-    ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, ExtensionPanels,
-    FileAccess, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase,
-    FolderSource, Host, HostChoice, HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice,
-    PaneFocus, PanelContext, PanelEntry, Project, ProjectId, ProjectTree, ReviewWait, Row,
-    RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceActions, SpaceList,
+    ActiveSpace, Command, CurrentChat, DemoShell, Error, ExtensionPanels, FileAccess, FileRow,
+    FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase, FolderSource, Host,
+    HostChoice, HostId, HostSpaces, Mark, MoveTarget, Notice, PaneFocus, PanelContext, PanelEntry,
+    Project, ProjectId, ProjectTree, ReviewWait, Row, RowActions, RowId, RunningAgent, ScopeSync,
+    SearchSource, SearchSpace, SpaceActions, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -23,9 +23,7 @@ pub(crate) struct Recorder {
     searches: Cell<usize>,
     trees: Cell<usize>,
     files_listed: Cell<usize>,
-    changes_listed: Cell<usize>,
     files_stamp: Cell<Option<u64>>,
-    changes_stamp: Cell<Option<u64>>,
     lists: Cell<usize>,
     revision: Cell<Option<u64>>,
     host: RefCell<Option<HostId>>,
@@ -45,9 +43,7 @@ impl Recorder {
             searches: Cell::new(0),
             trees: Cell::new(0),
             files_listed: Cell::new(0),
-            changes_listed: Cell::new(0),
             files_stamp: Cell::new(None),
-            changes_stamp: Cell::new(None),
             lists: Cell::new(0),
             revision: Cell::new(None),
             host: RefCell::new(None),
@@ -75,22 +71,11 @@ impl Recorder {
         self.files_listed.get()
     }
 
-    pub(crate) fn changes_read(&self) -> usize {
-        self.changes_listed.get()
-    }
-
     pub(crate) fn at_files_stamp(
         &self,
         stamp: u64,
     ) {
         self.files_stamp.set(Some(stamp));
-    }
-
-    pub(crate) fn at_changes_stamp(
-        &self,
-        stamp: u64,
-    ) {
-        self.changes_stamp.set(Some(stamp));
     }
 
     pub(crate) fn projects_listed(&self) -> usize {
@@ -368,21 +353,6 @@ impl FilesSource for Recorder {
 
 impl FileTreeViewSource for Recorder {}
 
-impl ChangesSource for Recorder {
-    fn changes(&self) -> Changes {
-        self.changes_listed.set(self.changes_listed.get() + 1);
-        self.data.changes()
-    }
-
-    fn changes_stamp(&self) -> Option<u64> {
-        self.changes_stamp.get()
-    }
-
-    fn merge_box(&self) -> Option<MergeBox> {
-        self.data.merge_box()
-    }
-}
-
 impl FileAccess for Recorder {}
 
 impl FolderSource for Recorder {
@@ -404,21 +374,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_files_and_the_changes_are_counted_per_read_and_stamped_as_told() {
+    fn the_files_are_counted_per_read_and_stamped_as_told() {
         let recorder = Recorder::new(DemoShell::reference());
-        assert_eq!(
-            (recorder.files_stamp(), recorder.changes_stamp()),
-            (None, None)
-        );
+        assert_eq!(recorder.files_stamp(), None);
         recorder.files();
         recorder.files();
-        recorder.changes();
-        assert_eq!((recorder.files_read(), recorder.changes_read()), (2, 1));
+        assert_eq!(recorder.files_read(), 2);
         recorder.at_files_stamp(7);
-        recorder.at_changes_stamp(9);
-        assert_eq!(
-            (recorder.files_stamp(), recorder.changes_stamp()),
-            (Some(7), Some(9))
-        );
+        assert_eq!(recorder.files_stamp(), Some(7));
     }
 }

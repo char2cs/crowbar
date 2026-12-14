@@ -13,13 +13,12 @@ pub(crate) fn surface_of(type_id: &str) -> Option<Mode> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, REVIEW, TERMINAL};
+    use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, TERMINAL};
 
     #[test]
     fn each_pane_type_names_the_surface_it_belongs_to() {
-        const CASES: [(&str, Option<Mode>); 7] = [
+        const CASES: [(&str, Option<Mode>); 6] = [
             (EDITOR, Some(Mode::Files)),
-            (REVIEW, None),
             (CHAT, Some(Mode::Chats)),
             (TERMINAL, None),
             (BROWSER, None),

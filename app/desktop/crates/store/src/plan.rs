@@ -5,7 +5,6 @@ mod edit;
 mod failing;
 mod failure_title;
 mod icon;
-mod merge;
 mod owner_action;
 mod owner_rename;
 pub(crate) mod planner;
@@ -33,7 +32,6 @@ pub(crate) struct Plan {
     pub(crate) dropping: Option<String>,
     pub(crate) needs_provider: bool,
     pub(crate) landing: Surface,
-    pub(crate) committing: bool,
     pub(crate) marking: Option<sidebar::IconTarget>,
     pub(crate) adding: Option<String>,
     pub(crate) removal: Option<RowId>,
@@ -54,7 +52,6 @@ impl Plan {
             dropping: None,
             needs_provider: false,
             landing: Surface::Default,
-            committing: false,
             marking: None,
             adding: None,
             removal: None,
@@ -87,12 +84,6 @@ impl Plan {
         removal: RowId,
     ) -> Self {
         self.removal = Some(removal);
-        self
-    }
-
-    #[must_use]
-    pub(crate) fn committing(mut self) -> Self {
-        self.committing = true;
         self
     }
 

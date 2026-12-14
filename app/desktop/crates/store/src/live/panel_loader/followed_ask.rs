@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tokio::runtime::Handle;
 
 use crate::live::OutcomeSink;
-use crate::live::panel_loader::{load_changes, load_reported};
+use crate::live::panel_loader::load_reported;
 use crate::live::state::{Hub, State};
 
 type Asked = (String, daemonapi::Client, Vec<String>);
@@ -40,7 +40,6 @@ async fn load_all(
     for directory in &open {
         load_reported(hub, (&client, outcome), (&chat, directory)).await;
     }
-    load_changes(hub, &client, &chat).await;
 }
 
 #[cfg(test)]

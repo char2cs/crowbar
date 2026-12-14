@@ -14,8 +14,6 @@ pub(crate) enum PlanError {
     WorkspaceNotLoaded,
     #[error("no space is open")]
     NoSpaceOpen,
-    #[error("no workspace is open")]
-    NoWorkspaceOpen,
     #[error("no workspace is open to change files in")]
     NoWorkspaceToChange,
     #[error("this row cannot go there")]

@@ -3,8 +3,6 @@ mod chat_mark;
 mod file_rows;
 pub(crate) mod files;
 mod listing;
-mod merge;
-mod merge_inputs;
 pub(crate) mod owner_of;
 mod panels;
 pub(crate) mod read_only;
@@ -14,15 +12,13 @@ pub(crate) mod space_icons;
 
 pub(crate) use selection::{active_project, chosen_project, host_of, shown, visited};
 
-pub(crate) use files::followed_workspace;
 pub(crate) use listing::{
     host_of_slot, project_of, projects, projects_among, projects_on, sorted_projects,
 };
-pub(crate) use merge::{merge_box, strategy_wire};
 pub(crate) use panels::{panel_context, panels};
 
 use sidebar::{
-    Changes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,
+    FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,
 };
 
 use crate::live::{HostSlot, LinkState, State};
@@ -134,21 +130,6 @@ pub(crate) fn files(state: &State) -> Vec<FileRow> {
     )
 }
 
-pub(crate) fn changes(state: &State) -> Changes {
-    let mut changes = state.panels.changes.clone();
-    changes.threads = state.panels.open_threads.by_file();
-    let workspace = followed_workspace(state);
-    let chat = state.panels.chat.as_deref();
-    let viewed_in = chat.and_then(|chat| files::workspace_of_chat(state, chat));
-    changes.viewed = viewed_in.map_or_default(|workspace| state.viewed.of(&workspace));
-    changes.parent = workspace.and_then(|workspace| merge::parent_branch(state, workspace));
-    let named = workspace.map(|workspace| workspace.branch.clone());
-    changes.branch = named
-        .filter(|branch| !branch.is_empty())
-        .unwrap_or(changes.branch);
-    changes
-}
-
 #[cfg(test)]
 mod tests {
     use sidebar::{Focus, ProjectId, Reach, RowId, ScopeSync};
@@ -193,28 +174,6 @@ mod tests {
         assert_eq!(projects(state).len(), 0);
     }
 
-    fn the_pill_names_the_workspace_branch_before_git_answers(state: &mut State) {
-        state.panels.follow(Some("rdo".into()));
-        assert_eq!(changes(state).branch, "main");
-    }
-
-    fn a_branch_with_summary_files_is_not_empty_though_its_record_counts_none(state: &mut State) {
-        state.panels.follow(Some("bo".into()));
-        state.panels.changes.files = vec![sidebar::ChangedFile {
-            path: "src/pricing.ts".into(),
-            status: sidebar::GitStatus::Modified,
-            added: 16,
-            deleted: 2,
-            ..sidebar::ChangedFile::default()
-        }];
-        let reason = merge_box(state).and_then(|card| card.blocked);
-        assert_eq!(
-            reason.as_deref(),
-            Some("This branch has no parent to merge into."),
-            "the summary's files make the branch non-empty"
-        );
-    }
-
     fn a_home_thread_being_made_shows_only_in_its_own_space(state: &mut State) {
         let other = r#"{"t":"entity","scope":"spaces","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
         state.apply("local", daemonapi::Frame::decode(other).unwrap());
@@ -229,15 +188,13 @@ mod tests {
         assert_eq!(listed, [true, false]);
     }
 
-    const CASES: [Check; 8] = [
+    const CASES: [Check; 6] = [
         a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,
         tree_reach_follows_the_stream,
         a_chat_decides_focus,
         move_targets_are_the_other_rows,
         an_unsynced_store_is_pending,
-        the_pill_names_the_workspace_branch_before_git_answers,
-        a_branch_with_summary_files_is_not_empty_though_its_record_counts_none,
     ];
 
     #[test]

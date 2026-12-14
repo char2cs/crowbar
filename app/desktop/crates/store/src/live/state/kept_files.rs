@@ -1,6 +1,6 @@
 use crate::live::State;
 use crate::live::fleet::HostNotes;
-use crate::live::held::{IconCache, SpaceChoices, ViewedFiles};
+use crate::live::held::{IconCache, SpaceChoices};
 
 impl State {
     pub(crate) fn keep_files_beside(
@@ -9,7 +9,6 @@ impl State {
     ) {
         let directory = notes.directory();
         self.icons = IconCache::in_dir(directory.join("space-icons"));
-        self.viewed = ViewedFiles::in_dir(&directory);
         self.spaces = SpaceChoices::beside(notes);
     }
 }

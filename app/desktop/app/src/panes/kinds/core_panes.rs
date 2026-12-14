@@ -8,7 +8,6 @@ use crate::panes::kinds::core_type::CoreType;
 
 pub(crate) const CHAT: &str = PaneTypeId::CHAT;
 pub(crate) const EDITOR: &str = "core.editor";
-pub(crate) const REVIEW: &str = "core.review";
 pub(crate) const CONSOLE: &str = "core.console";
 pub(crate) const TERMINAL: &str = "core.terminal";
 pub(crate) const OPEN_REVIEW: &str = "git.openReview";
@@ -66,20 +65,12 @@ fn with_set(
     Ok(params.with(key, value)?)
 }
 
-const TYPES: [CoreType; 6] = [
+const TYPES: [CoreType; 5] = [
     CoreType {
         id: EDITOR,
         title: "File",
         entry: "editor/index.html",
         kind: PaneKind::Native,
-        lifecycle: PaneLifecycle::Parkable,
-        multiplicity: Multiplicity::PerParams,
-    },
-    CoreType {
-        id: REVIEW,
-        title: "Review",
-        entry: "review/index.html",
-        kind: PaneKind::Web,
         lifecycle: PaneLifecycle::Parkable,
         multiplicity: Multiplicity::PerParams,
     },
@@ -178,10 +169,9 @@ mod tests {
         registry
     }
 
-    const CASES: [(&str, bool); 7] = [
+    const CASES: [(&str, bool); 6] = [
         (CHAT, true),
         (EDITOR, true),
-        (REVIEW, true),
         (CONSOLE, true),
         (TERMINAL, false),
         (BROWSER, false),

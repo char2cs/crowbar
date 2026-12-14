@@ -106,9 +106,6 @@ impl ShellView {
             DataOutcome::Failed(reason) => self.report_failed_command(reason, cx),
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
-            DataOutcome::ReviewViewed { workspace, viewed } => {
-                self.push_review_viewed(&workspace, &viewed);
-            },
             disk @ (DataOutcome::FileChanged { .. } | DataOutcome::FilesSynced { .. }) => {
                 self.disk_changed(disk, cx);
             },

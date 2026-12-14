@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use sidebar::RowId;
@@ -28,10 +27,6 @@ pub enum Outcome {
     Alert {
         title: String,
         message: String,
-    },
-    ReviewViewed {
-        workspace: String,
-        viewed: BTreeMap<String, String>,
     },
     FileChanged {
         thread: String,

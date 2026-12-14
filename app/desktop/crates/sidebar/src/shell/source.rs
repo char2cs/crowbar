@@ -3,7 +3,6 @@ use crate::shell::command::RowActions;
 use crate::shell::command::SpaceActions;
 use crate::shell::daemons::HostChoice;
 use crate::shell::daemons::ReviewWait;
-use crate::shell::git::ChangesSource;
 use crate::shell::listing::FileAccess;
 use crate::shell::listing::FileTreeViewSource;
 use crate::shell::listing::FilesSource;
@@ -34,7 +33,6 @@ pub trait Source:
     + FileTreeViewSource
     + FolderSource
     + FileAccess
-    + ChangesSource
     + SearchSource
 {
 }
@@ -56,7 +54,6 @@ impl<T> Source for T where
         + FileTreeViewSource
         + FolderSource
         + FileAccess
-        + ChangesSource
         + SearchSource
 {
 }

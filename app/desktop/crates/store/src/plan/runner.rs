@@ -7,8 +7,8 @@ use crate::live::PlanError;
 use crate::live::Provider;
 use crate::live::State;
 use crate::live::Surface;
+use crate::live::fleet::catalog as providers;
 use crate::live::{Outcome, OutcomeSink};
-use crate::live::{fleet::catalog as providers, panel_loader::changes_reload};
 use crate::plan::Plan;
 use crate::plan::after::After;
 
@@ -33,7 +33,7 @@ pub(crate) async fn run(
     }
     match (carry_out(hub, &plan).await, &plan.removal) {
         (Ok(answer), _) => {
-            finish(hub, (&plan, &answer), outcome).await;
+            finish(hub, (&plan, &answer), outcome);
             hold::announce(&plan, outcome);
         },
         (Err(PlanError::HostUnanswered(notice)), _) => {
@@ -117,7 +117,7 @@ async fn pick_provider(
         .ok_or(PlanError::NoAgentEnabled)
 }
 
-async fn finish(
+fn finish(
     hub: &Hub,
     (plan, answer): (&Plan, &Value),
     outcome: &OutcomeSink,
@@ -128,7 +128,6 @@ async fn finish(
         After::OpenDraft(draft) => outcome(Outcome::OpenDraft(draft)),
         After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
         After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
-        After::ReloadChanges => changes_reload::reload(hub).await,
         After::NameFolder { id, name } => outcome(Outcome::NameRow {
             row: RowId::from(id.as_str()),
             name,
@@ -318,22 +317,6 @@ mod tests {
         );
     }
 
-    async fn a_commit_is_marked_while_it_runs_and_unmarked_when_it_ends_either_way() {
-        let (state, daemon) = state();
-        daemon.ok("POST", "/v1/spaces/p/threads/hc/commit", "{}");
-        daemon.answer(
-            ("POST", "/v1/spaces/p/threads/hc/refused"),
-            409,
-            r#"{"success":false,"error":"nothing to commit"}"#,
-        );
-        let hub = Hub::new(state, Arc::new(|| {}));
-        for path in ["commit", "refused"] {
-            let call = Call::post(format!("/v1/spaces/p/threads/hc/{path}"));
-            run(&hub, Plan::of("local", vec![call]).committing(), &sink().0).await;
-            assert!(!hub.read(|state| state.panels.committing), "{path}");
-        }
-    }
-
     async fn an_icon_target_is_busy_while_its_request_runs_and_free_when_it_ends_either_way() {
         let (state, daemon) = state();
         daemon.ok("PUT", "/v1/spaces/p/icon/emoji", "{}");
@@ -402,7 +385,7 @@ mod tests {
 
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 10] = [
+    const CASES: [Case; 9] = [
         || {
             Box::pin(
                 compose_thread_creates_a_home_thread_on_its_terminal_and_answers_compose_chat(),
@@ -418,7 +401,6 @@ mod tests {
         || Box::pin(a_titled_command_fails_under_its_title_over_the_daemons_reason()),
         || Box::pin(no_enabled_agent_stops_before_any_create_and_a_drop_plan_only_forgets()),
         || Box::pin(selecting_a_created_space_makes_it_active()),
-        || Box::pin(a_commit_is_marked_while_it_runs_and_unmarked_when_it_ends_either_way()),
         || Box::pin(a_created_folder_opens_its_name_for_editing()),
         || {
             Box::pin(
