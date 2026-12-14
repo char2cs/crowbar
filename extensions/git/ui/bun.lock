@@ -76,7 +76,7 @@
 
     "@cacheable/utils": ["@cacheable/utils@2.5.0", "", { "dependencies": { "hashery": "^1.5.1", "keyv": "^5.6.0" } }, "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA=="],
 
-    "@crowbar/pane-sdk": ["@crowbar/pane-sdk@.deps/crowbar-pane-sdk-1.0.0.tgz", {}, "sha512-KWhKUdf+1HJSdYlCqqSlKnu+AMAx1QnxF2h5NnAmfqn7/MVpRHvkDlrvscFGFGkguk/A2y1Kw9lUtY4WG200Eg=="],
+    "@crowbar/pane-sdk": ["@crowbar/pane-sdk@.deps/crowbar-pane-sdk-1.0.0.tgz", {}, "sha512-4B39I9KCiyyBndWqpWVCtbk6ysivUNBrwxeskUxG3BiPY48xHyL+F6Vk67n6Gx4mn2C/Ft7cETZrpf5RyYFLtw=="],
 
     "@csstools/color-helpers": ["@csstools/color-helpers@6.1.3", "", {}, "sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg=="],
 

@@ -4,6 +4,7 @@ import type { PaneChannel } from './pane-channel'
 import type { PaneFrame } from './pane-frame'
 import type { PaneParams } from './pane-params'
 import type { OpenTarget } from './open-target'
+import type { PanelContext } from './panel-context'
 import type { ReviewViewedFrame } from './review-viewed-frame'
 import type { ViewedChange } from './viewed-change'
 import type { PaneToast } from './pane-toast'
@@ -69,6 +70,8 @@ export class PaneClient {
   private readonly reviewReveals = new Set<Listener<string>>()
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
+  private readonly panelContexts = new Set<Listener<PanelContext>>()
+  private currentPanelContext: PanelContext = {}
 
   constructor(
     private readonly channel: PaneChannel,
@@ -127,6 +130,18 @@ export class PaneClient {
 
   onDocumentText(listener: Listener<string>): () => void {
     return this.listen(this.documentTexts, listener)
+  }
+
+  panelContext(): PanelContext {
+    return this.currentPanelContext
+  }
+
+  askPanelContext(): void {
+    this.send({ kind: 'panel.context' })
+  }
+
+  onPanelContext(listener: Listener<PanelContext>): () => void {
+    return this.listen(this.panelContexts, listener)
   }
 
   onFilesDropped(listener: Listener<FileDrop>): () => void {
@@ -288,6 +303,11 @@ export class PaneClient {
     if (frame.kind === 'files.dropped') {
       const { paths, x, y } = frame
       this.fileDrops.forEach((listener) => listener({ paths, x, y }))
+    }
+    if (frame.kind === 'panel.context' || frame.kind === 'panel.contextChange') {
+      const { threadId, folderId } = frame
+      this.currentPanelContext = { threadId, folderId }
+      this.panelContexts.forEach((listener) => listener(this.currentPanelContext))
     }
     if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
     if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
