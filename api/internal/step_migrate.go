@@ -66,19 +66,16 @@ func importArgs(
 	if err != nil {
 		return args, fmt.Errorf("operation importer: %w", err)
 	}
-	stores, err := extensionStores(in)
-	if err != nil {
-		return args, err
-	}
 	folders := migrateFolders{folders: folder.NewImporter(in.repos.Folder), owners: in.agent.Importer()}
 	return migration.ImplArgs{
-		Spaces:  migrateSpaces{spaces: spaces, folders: folder.NewImporter(in.repos.Folder)},
-		Folders: folders,
-		Threads: migrateThreads{threads: in.agent.Importer()},
-		Pending: migratePending{migrateFolders: folders, operations: operations},
-		Drop:    migrateDrop{operations: operations},
-		Handoff: extension.NewHandoff(stores, handoffOwner),
-		Moves:   migrateMoves{threads: in.agent.Threads()},
-		Clock:   e.clock,
+		Spaces:    migrateSpaces{spaces: spaces, folders: folder.NewImporter(in.repos.Folder)},
+		Folders:   folders,
+		Threads:   migrateThreads{threads: in.agent.Importer()},
+		Pending:   migratePending{migrateFolders: folders, operations: operations},
+		Drop:      migrateDrop{operations: operations},
+		Handoff:   extension.NewHandoff(in.stores, handoffOwner),
+		Terminals: migrateTerminals{sessions: in.sessions},
+		Moves:     migrateMoves{threads: in.agent.Threads()},
+		Clock:     e.clock,
 	}, nil
 }

@@ -26,7 +26,6 @@ func viewRoutes() (
 		{legacyProject{}, spaceFile},
 		{legacyClient{}, clientFile},
 		{legacyTerminalProfile{}, terminalFile},
-		{legacyTerminalSession{}, terminalFile},
 		{legacyAgentProviderPreference{}, agentsFile},
 		{legacyAgentPermissionDefault{}, agentsFile},
 		{legacyAgentModelManifestFetch{}, agentsFile},
@@ -53,5 +52,5 @@ func viewTargets() (
 func ownerWrittenTables() (
 	tables []string,
 ) {
-	return []string{"outbox", "events", "deliveries"}
+	return []string{"outbox", "events", "deliveries", "receipts"}
 }

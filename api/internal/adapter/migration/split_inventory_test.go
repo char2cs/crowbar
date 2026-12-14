@@ -25,7 +25,6 @@ func TestInventory(t *testing.T) {
 		"state/view.db#projects>space.db",
 		"state/view.db#clients>client.db",
 		"state/view.db#terminal_profiles>terminal.db",
-		"state/view.db#terminal_sessions>terminal.db",
 		"state/view.db#agent_provider_preferences>agents.db",
 		"state/store/chat_ledger.db#chat_ledger>agents.db",
 	}, keys)
