@@ -58,10 +58,10 @@ func newExtDeps(
 		timeout: clientTimeout,
 		local:   local,
 		out:     cmd.OutOrStdout(),
-		emit:    textEmitter{local: local},
+		emit:    textEmitter(local),
 	}
 	if asJSON {
-		deps.emit = jsonEmitter{}
+		deps.emit = jsonEmitter()
 	}
 	return deps, nil
 }

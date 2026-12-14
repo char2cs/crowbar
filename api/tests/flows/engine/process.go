@@ -20,9 +20,7 @@ const (
 	slowStopLine = "harness: engine outlived SIGTERM for %s and was killed\n"
 )
 
-var (
-	ErrExitedEarly = errors.New("engine: exited before it was ready")
-)
+var ErrExitedEarly = errors.New("engine: exited before it was ready")
 
 type Process struct {
 	spec    Spec
