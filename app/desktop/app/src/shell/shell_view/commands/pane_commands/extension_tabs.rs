@@ -28,25 +28,17 @@ impl ShellView {
         self.open_tab_from(&from, (&tab, extra), cx);
     }
 
-    pub(crate) fn open_followed(
+    pub(crate) fn show_followed_panel(
         &mut self,
-        outcome: store::Outcome,
+        panel: sidebar::ExtensionPanel,
         cx: &mut Context<'_, Self>,
     ) {
-        match outcome {
-            store::Outcome::OpenIdeTab {
-                extension,
-                tab,
-                params,
-            } => self.open_followed_tab((&extension, &tab), params, cx),
-            store::Outcome::ShowPanel(panel) => self.sidebar.update(cx, |sidebar, cx| {
-                sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
-            }),
-            other => tracing::warn!(?other, "not a follow-up that opens a tab or a panel"),
-        }
+        self.sidebar.update(cx, |sidebar, cx| {
+            sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+        });
     }
 
-    fn open_followed_tab(
+    pub(crate) fn open_followed_tab(
         &mut self,
         (extension, tab): (&str, &str),
         params: Vec<(String, String)>,
@@ -94,8 +86,14 @@ mod tests {
     use keymap::ShellCommand;
 
     use crate::shell::shell_view::ShellView;
-    use crate::shell::shell_view::test_support::{Opened, open_shell, panes_of};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, open_shell, panes_of};
     use crate::test_support::GIT_REVIEW;
+
+    const PANELS: &str = concat!(
+        r#"{"extensions":[{"id":"git","name":"Git","sidebars":["#,
+        r#"{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
+    );
+    const RECORDS: &str = r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
 
     fn run_open_review(opened: &mut Opened) {
         let shell = opened.shell.clone();
@@ -159,22 +157,49 @@ mod tests {
         });
     }
 
+    fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
+        let read = |shell: &ShellView, cx: &gpui::App| shell.sidebar.read(cx).preferences().mode;
+        opened.shell.read_with(&opened.window, read)
+    }
+
+    fn show_panel(
+        opened: &mut Opened,
+        panel: &sidebar::ExtensionPanel,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let outcome = store::Outcome::ShowPanel(panel.clone());
+            shell.on_data_outcome(outcome, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_follow_up_naming_a_listed_panel_switches_the_sidebar_to_it(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_chat((SPACE, "t1"), "t1");
+            shell.data.sync_projects();
+            crate::test_support::open_chat(&mut shell.state, "t1");
+            shell.refresh(cx);
+            shell
+                .data
+                .list_extension_folder((SPACE, "f"), (PANELS, RECORDS));
+        });
+        opened.window.run_until_parked();
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        show_panel(&mut opened, &panel);
+        assert_eq!(sidebar_mode(&opened), sidebar::Mode::Extension(panel));
+    }
+
     #[gpui::test]
     fn a_follow_up_naming_a_panel_the_sidebar_does_not_list_leaves_its_mode(
         cx: &mut TestAppContext
     ) {
         let mut opened = open_shell(cx);
-        let mode = |opened: &Opened| {
-            let read =
-                |shell: &ShellView, cx: &gpui::App| shell.sidebar.read(cx).preferences().mode;
-            opened.shell.read_with(&opened.window, read)
-        };
-        let before = mode(&opened);
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            let panel = sidebar::ExtensionPanel::new("git", "changes");
-            shell.on_data_outcome(store::Outcome::ShowPanel(panel), window, cx);
-        });
-        assert_eq!(mode(&opened), before);
+        let before = sidebar_mode(&opened);
+        show_panel(&mut opened, &sidebar::ExtensionPanel::new("git", "changes"));
+        assert_eq!(sidebar_mode(&opened), before);
     }
 }
