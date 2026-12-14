@@ -15,7 +15,7 @@ pub(crate) fn page_of(opening: &ModalOpening) -> ModalPage {
 pub(crate) fn attribution_of(opening: &ModalOpening) -> ModalAttribution {
     ModalAttribution {
         extension: opening.extension_name.clone(),
-        host: None,
+        host: opening.host.clone(),
     }
 }
 
@@ -32,5 +32,10 @@ mod tests {
         assert_eq!(page.entry, "ui/discard.html");
         assert_eq!(page.params, [("folderId".to_owned(), "f".to_owned())]);
         assert_eq!(attribution_of(&opening(None, None)).label(), "Git");
+        let remote = ModalOpening {
+            host: Some("devbox".into()),
+            ..opening(None, None)
+        };
+        assert_eq!(attribution_of(&remote).label(), "Git · devbox");
     }
 }

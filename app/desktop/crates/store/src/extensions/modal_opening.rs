@@ -3,9 +3,12 @@ use crate::extensions::entry_view::EntryView;
 use crate::extensions::modal_decl::ModalDecl;
 use crate::extensions::modal_params::{ModalParams, resolve};
 use crate::extensions::modal_params_refused::ModalParamsRefused;
+use crate::live::HostSpec;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModalOpening {
+    pub host_id: String,
+    pub host: Option<String>,
     pub extension: String,
     pub extension_name: String,
     pub action: String,
@@ -16,6 +19,17 @@ pub struct ModalOpening {
 }
 
 impl ModalOpening {
+    pub(crate) fn on(
+        self,
+        host: &HostSpec,
+    ) -> Self {
+        Self {
+            host_id: host.id.clone(),
+            host: host.endpoint.as_ref().map(|_| host.name.clone()),
+            ..self
+        }
+    }
+
     pub(crate) fn declared(
         entries: &[EntryView],
         (extension, action): (&str, &str),
@@ -37,6 +51,8 @@ impl ModalOpening {
             return Ok(None);
         };
         Ok(Some(Self {
+            host_id: String::new(),
+            host: None,
             extension: entry.id.clone(),
             extension_name: Some(entry.name.clone())
                 .filter(|name| !name.is_empty())
@@ -78,12 +94,27 @@ mod tests {
         extension: &str,
         action: &str,
     ) -> Option<ModalOpening> {
+        found_on(extension, action, None)
+    }
+
+    fn found_on(
+        extension: &str,
+        action: &str,
+        endpoint: Option<&str>,
+    ) -> Option<ModalOpening> {
         let entries: Vec<EntryView> = serde_json::from_str(ENTRIES).unwrap();
         let target = ActionTarget {
             folder: Some("f".into()),
             ..ActionTarget::default()
         };
-        ModalOpening::declared(&entries, (extension, action), &target).unwrap()
+        let host = HostSpec {
+            id: "local".into(),
+            name: "L".into(),
+            endpoint: endpoint.map(str::to_owned),
+        };
+        ModalOpening::declared(&entries, (extension, action), &target)
+            .unwrap()
+            .map(|opening| opening.on(&host))
     }
 
     #[test]
@@ -109,5 +140,15 @@ mod tests {
         assert_eq!(opening.on_close.as_deref(), Some("git.discard-done"));
         assert_eq!(opening.when.as_deref(), Some("work-at-risk"));
         assert_eq!(opening.params, [("folderId".to_owned(), "f".to_owned())]);
+    }
+
+    #[test]
+    fn only_a_remote_engine_names_its_host() {
+        let cases = [(None, None), (Some("https://devbox"), Some("L"))];
+        for (endpoint, named) in cases {
+            let opening = found_on(GIT, DISCARD, endpoint).unwrap();
+            assert_eq!(opening.host.as_deref(), named, "{endpoint:?}");
+            assert_eq!(opening.host_id, "local");
+        }
     }
 }

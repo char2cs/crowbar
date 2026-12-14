@@ -1,11 +1,12 @@
 use sidebar::{Command, ModalClose, RowId};
 
-use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening};
-use crate::live::PlanError;
-use crate::live::State;
+use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, RowOpening};
+use crate::footer::Mode;
+use crate::live::{DraftThread, PlanError, State};
 use crate::plan::Plan;
+use crate::plan::create::folder_of;
 use crate::plan::edit::locate;
-use crate::rows::target::Kind;
+use crate::rows::target::{Kind, Target};
 
 const KEEP: &str = "keep-work-at-risk";
 
@@ -23,36 +24,43 @@ pub(crate) fn run(
             row,
             extension,
             action,
-        } => {
-            let held = ActionCall {
-                operation: Some(daemonapi::Uuid::random().to_string()),
-                consent: Some(KEEP.to_owned()),
-                resume_consent: Some(KEEP.to_owned()),
-                ..call_of((extension, action), None)
-            };
-            Ok(planned(state, row, held)?.removing(row.clone()))
-        },
-        Command::CloseModal(close) => {
-            let ModalClose {
-                row,
-                extension,
-                action,
-                operation,
-                values,
-                consent,
-                resume_consent,
-            } = &**close;
-            let consent = consent.clone().unwrap_or_else(|| KEEP.to_owned());
-            let closed = ActionCall {
-                operation: Some(operation.clone()),
-                resume_consent: Some(resume_consent.clone().unwrap_or_else(|| consent.clone())),
-                consent: Some(consent),
-                ..call_of((extension, action), values.clone())
-            };
-            Ok(planned(state, row, closed)?.removing(row.clone()))
-        },
+        } => held(state, row, (extension, action)),
+        Command::CloseModal(close) => closed(state, close),
         other => Err(PlanError::NotADataCommand(format!("{other:?}"))),
     }
+}
+
+fn held(
+    state: &State,
+    row: &RowId,
+    (extension, action): (&str, &str),
+) -> Result<Plan, PlanError> {
+    let call = ActionCall {
+        operation: Some(daemonapi::Uuid::random().to_string()),
+        consent: Some(KEEP.to_owned()),
+        resume_consent: Some(KEEP.to_owned()),
+        ..call_of((extension, action), None)
+    };
+    Ok(planned(state, row, call)?.removing(row.clone()))
+}
+
+fn closed(
+    state: &State,
+    close: &ModalClose,
+) -> Result<Plan, PlanError> {
+    let consent = close.consent.clone().unwrap_or_else(|| KEEP.to_owned());
+    let call = ActionCall {
+        operation: Some(close.operation.clone()),
+        resume_consent: Some(
+            close
+                .resume_consent
+                .clone()
+                .unwrap_or_else(|| consent.clone()),
+        ),
+        consent: Some(consent),
+        ..call_of((&close.extension, &close.action), close.values.clone())
+    };
+    Ok(planned(state, &close.row, call)?.removing(close.row.clone()))
 }
 
 fn call_of(
@@ -84,14 +92,35 @@ fn planned(
 pub(crate) fn opening(
     state: &State,
     (row, extension, action): (&RowId, &str, &str),
-) -> Result<Option<ModalOpening>, String> {
-    let (target, host) = target_of(state, row).map_err(|error| error.to_string())?;
+) -> Result<RowOpening, sidebar::Error> {
+    let (target, host) = locate(state, row.as_str()).map_err(sidebar::Error::from)?;
     let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) else {
-        return Ok(None);
+        return Ok(RowOpening::Call);
     };
     let entries = slot.extensions.entries();
-    ModalOpening::declared(&entries, (extension, action), &target)
-        .map_err(|error| error.to_string())
+    if let Some(mode) = RowOpening::new_thread_mode(&entries, (extension, action)) {
+        return draft(&target, mode);
+    }
+    let opening = ModalOpening::declared(&entries, (extension, action), &ids_of(&target))?;
+    Ok(opening.map_or(RowOpening::Call, |opening| {
+        RowOpening::Modal(Box::new(opening.on(&slot.spec)))
+    }))
+}
+
+fn draft(
+    target: &Target,
+    mode: &str,
+) -> Result<RowOpening, sidebar::Error> {
+    let mode = Mode::of(mode).ok_or_else(|| sidebar::Error::Refused {
+        reason: format!("the new-thread mode {mode:?} is not known"),
+    })?;
+    Ok(RowOpening::NewThread(DraftThread {
+        id: DraftThread::minted(&daemonapi::Uuid::random().to_string()),
+        space: target.project.clone(),
+        folder: folder_of(target),
+        parent: String::new(),
+        mode,
+    }))
 }
 
 pub(crate) fn target_of(
@@ -99,16 +128,19 @@ pub(crate) fn target_of(
     row: &RowId,
 ) -> Result<(ActionTarget, String), PlanError> {
     let (target, host) = locate(state, row.as_str())?;
+    Ok((ids_of(&target), host))
+}
+
+fn ids_of(target: &Target) -> ActionTarget {
     let (folder, thread) = match &target.kind {
         Kind::Folder => (Some(target.id.clone()), None),
         _ => (None, target.chat().ok().map(str::to_owned)),
     };
-    let ids = ActionTarget {
+    ActionTarget {
         space: Some(target.project.clone()),
         folder,
         thread,
-    };
-    Ok((ids, host))
+    }
 }
 
 #[cfg(test)]
@@ -193,14 +225,20 @@ mod tests {
             let call = &plan.calls[0];
             let key = ("idempotency-key".to_owned(), "op-1".to_owned());
             assert!(call.headers.contains(&key));
-            let wanted = json!({
-                "id": "git.discard-done", "origin": "user", "values": {"alsoBranch": true},
-                "consent": wanted, "resumeConsent": resumed,
-                "spaceId": "p", "folderId": "f"
-            });
-            assert_eq!(call.body, Some(wanted));
+            assert_eq!(call.body, Some(closed_body(wanted, resumed)));
             assert_eq!(plan.removal, Some(RowId::from("f")));
         }
+    }
+
+    fn closed_body(
+        consent: &str,
+        resumed: &str,
+    ) -> serde_json::Value {
+        json!({
+            "id": "git.discard-done", "origin": "user", "values": {"alsoBranch": true},
+            "consent": consent, "resumeConsent": resumed,
+            "spaceId": "p", "folderId": "f"
+        })
     }
 
     #[test]
@@ -224,5 +262,77 @@ mod tests {
         assert_eq!(plan.removal, Some(RowId::from("f")));
         let plain = run_on("f").unwrap();
         assert_eq!(plain.removal, None);
+    }
+
+    async fn opened(
+        row: &str,
+        action: &str,
+        endpoint: Option<&str>,
+    ) -> Result<RowOpening, sidebar::Error> {
+        let (state, _) = crate::extensions::modal_rig::rig("enabled:running", endpoint)
+            .await
+            .unwrap();
+        opening(&state, (&RowId::from(row), "git", action))
+    }
+
+    fn modal_of(opening: RowOpening) -> Option<Box<ModalOpening>> {
+        match opening {
+            RowOpening::Modal(modal) => Some(modal),
+            _ => None,
+        }
+    }
+
+    fn draft_of(opening: RowOpening) -> Option<DraftThread> {
+        match opening {
+            RowOpening::NewThread(draft) => Some(draft),
+            _ => None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_declared_modal_item_opens_a_modal_with_the_ids_of_its_row() {
+        let modal = opened("f", "git.discard", None).await.unwrap();
+        let modal = modal_of(modal).unwrap();
+        assert_eq!(modal.params, [("folderId".to_owned(), "f".to_owned())]);
+        assert_eq!(modal.on_close.as_deref(), Some("git.discard-done"));
+        assert_eq!(modal.when.as_deref(), Some("work-at-risk"));
+    }
+
+    #[tokio::test]
+    async fn an_item_that_opens_nothing_or_sits_on_an_unknown_row_calls_the_extension() {
+        assert_eq!(
+            opened("f", "git.plain", None).await.unwrap(),
+            RowOpening::Call
+        );
+        assert_eq!(
+            opened("f", "git.nothing", None).await.unwrap(),
+            RowOpening::Call
+        );
+        assert!(opened("ghost", "git.discard", None).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn a_new_thread_item_drafts_a_thread_in_the_rows_folder_with_its_mode() {
+        let draft = opened("f", "git.import", None).await.unwrap();
+        let draft = draft_of(draft).unwrap();
+        let shape = (
+            draft.space.as_str(),
+            draft.folder.as_str(),
+            draft.parent.as_str(),
+        );
+        assert_eq!(shape, ("p", "f", ""));
+        assert_eq!(draft.mode, Mode::Import);
+        assert!(DraftThread::is_draft(&draft.id));
+    }
+
+    #[tokio::test]
+    async fn an_unknown_new_thread_mode_is_refused_with_its_reason_and_calls_nothing() {
+        let (state, daemon) = crate::extensions::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        let seen = daemon.seen().len();
+        let refused = opening(&state, (&RowId::from("f"), "git", "git.clone")).unwrap_err();
+        assert!(refused.to_string().contains("clone"), "{refused}");
+        assert_eq!(daemon.seen().len(), seen);
     }
 }

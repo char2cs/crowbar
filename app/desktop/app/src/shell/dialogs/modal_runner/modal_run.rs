@@ -7,6 +7,7 @@ use crate::shell::dialogs::modal_runner::closing::Closing;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ModalRun {
     pub(crate) row: RowId,
+    pub(crate) host_id: String,
     pub(crate) extension: String,
     pub(crate) on_close: Option<String>,
 }
@@ -18,6 +19,7 @@ impl ModalRun {
     ) -> Self {
         Self {
             row: row.clone(),
+            host_id: opening.host_id.clone(),
             extension: opening.extension.clone(),
             on_close: opening.on_close.clone(),
         }
@@ -61,6 +63,7 @@ mod tests {
     fn run(on_close: Option<&str>) -> ModalRun {
         ModalRun {
             row: RowId::from("f"),
+            host_id: "local".into(),
             extension: "git".into(),
             on_close: on_close.map(str::to_owned),
         }

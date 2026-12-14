@@ -20,6 +20,10 @@ impl PaneModal {
         self
     }
 
+    pub(crate) fn run(&self) -> Option<&ModalRun> {
+        self.run.as_ref()
+    }
+
     pub(crate) fn take_run(&mut self) -> Option<ModalRun> {
         self.run.take()
     }

@@ -133,7 +133,10 @@ impl ShellView {
         match request {
             ShellRequest::Sidebar(command) => self.on_sidebar_command(&command, window, cx),
             ShellRequest::Startup(command) => self.on_startup_command(command, cx),
-            ShellRequest::DataChanged => self.on_data_changed(cx),
+            ShellRequest::DataChanged => {
+                self.on_data_changed(cx);
+                self.close_gone_modal(window, cx);
+            },
             ShellRequest::Outcome(outcome) => self.on_data_outcome(outcome, window, cx),
             ShellRequest::Closing(choice) => self.choose_closing(choice, window, cx),
             ShellRequest::ReloadDiscarding(pane) => {

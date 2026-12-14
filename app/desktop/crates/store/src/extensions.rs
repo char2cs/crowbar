@@ -29,9 +29,12 @@ mod icon_source_decl;
 mod ide_tab;
 mod list_view;
 mod modal_decl;
+pub(crate) mod modal_gone;
 mod modal_opening;
 mod modal_params;
 mod modal_params_refused;
+#[cfg(test)]
+pub(crate) mod modal_rig;
 mod new_thread_decl;
 mod next;
 mod opens_decl;
@@ -43,10 +46,13 @@ mod record_view;
 mod registry;
 mod row;
 mod row_actions;
+mod row_opening;
 mod run_state;
 mod safe_mode_view;
 #[cfg(test)]
 pub(crate) mod scripted_dial;
+#[cfg(feature = "fake")]
+mod seeding;
 mod setting_decl;
 mod setting_view;
 pub(crate) mod settings_lists;
@@ -56,6 +62,7 @@ mod snapshot;
 mod stage;
 mod undo;
 mod view_decl;
+mod wake;
 
 pub use action_call::ActionCall;
 pub use action_decl::ActionDecl;
@@ -85,6 +92,7 @@ pub use new_thread_decl::NewThreadDecl;
 pub use opens_decl::OpensDecl;
 pub use row::Row;
 pub(crate) use row_actions::declared as declared_row_actions;
+pub use row_opening::RowOpening;
 pub use run_state::RunState;
 pub use setting_decl::SettingDecl;
 pub use sidebar_decl::SidebarDecl;

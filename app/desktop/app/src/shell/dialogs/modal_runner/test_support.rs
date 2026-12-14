@@ -5,6 +5,8 @@ pub(crate) fn opening(
     when: Option<&str>,
 ) -> ModalOpening {
     ModalOpening {
+        host_id: "local".into(),
+        host: None,
         extension: "git".into(),
         extension_name: "Git".into(),
         action: "git.discard".into(),
