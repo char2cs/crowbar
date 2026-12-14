@@ -16,6 +16,7 @@ use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
 use tokio::sync::{Notify, mpsc};
 
+use crate::footer::Footers;
 use crate::journal_sink::emit;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::backoff::Backoff;
@@ -38,6 +39,7 @@ pub(crate) struct HostStream {
     pub(crate) dial: Arc<dyn Dial>,
     pub(crate) client: daemonapi::Client,
     pub(crate) outcome: OutcomeSink,
+    pub(crate) footers: Arc<Footers>,
     pub(crate) redial: Arc<Notify>,
 }
 
@@ -116,6 +118,7 @@ impl HostStream {
         frame: Frame,
         (outgoing, files): Wire<'_>,
     ) {
+        self.footers.hear(&self.host, &frame);
         if files.iter().any(|held| held.hear(&frame, outgoing)) {
             return;
         }

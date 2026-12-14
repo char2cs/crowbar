@@ -135,7 +135,16 @@ impl ShellView {
         true
     }
 
-    pub(crate) fn fit_pane_modal(
+    pub(crate) fn fit_modals(
+        &mut self,
+        wanted: &[(PaneId, u32)],
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.fit_new_thread(wanted, cx);
+        self.fit_pane_modal(wanted, cx);
+    }
+
+    fn fit_pane_modal(
         &mut self,
         wanted: &[(PaneId, u32)],
         cx: &mut Context<'_, Self>,

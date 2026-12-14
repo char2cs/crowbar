@@ -2,6 +2,7 @@ mod chat_reads;
 mod dialogs;
 mod draft_reads;
 mod folder_browse;
+mod footer_follow;
 mod local_link;
 pub(crate) mod pairing;
 mod ports;

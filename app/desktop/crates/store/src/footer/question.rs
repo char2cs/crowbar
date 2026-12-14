@@ -1,9 +1,13 @@
+use daemonapi::Frame;
+
 use crate::footer::mode::Mode;
+use crate::space_scope::scope_of;
 
 const SLOT: &str = "new-thread.footer";
+const SLOT_CHANGED: &str = "slot.changed";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Question {
+pub(crate) struct Question {
     space: String,
     folder: String,
     mode: Mode,
@@ -22,7 +26,7 @@ fn escaped(value: &str) -> String {
 }
 
 impl Question {
-    pub fn new(
+    pub(crate) fn new(
         space: &str,
         folder: &str,
         mode: Mode,
@@ -34,11 +38,22 @@ impl Question {
         }
     }
 
-    pub fn space(&self) -> &str {
+    pub(crate) fn space(&self) -> &str {
         &self.space
     }
 
-    pub fn path(&self) -> String {
+    pub(crate) fn hears(
+        &self,
+        frame: &Frame,
+    ) -> bool {
+        matches!(
+            frame,
+            Frame::Signal { scope, kind, .. }
+                if *scope == scope_of(&self.space) && kind == SLOT_CHANGED
+        )
+    }
+
+    pub(crate) fn path(&self) -> String {
         format!(
             "/v1/slots/{SLOT}?space={}&folder={}&mode={}",
             escaped(&self.space),
@@ -66,6 +81,30 @@ mod tests {
         ];
         for (question, path) in cases {
             assert_eq!(question.path(), path);
+        }
+    }
+
+    #[test]
+    fn only_a_slot_change_in_its_own_space_is_heard() {
+        let cases = [
+            (
+                r#"{"t":"signal","scope":"space:s1","kind":"slot.changed"}"#,
+                true,
+            ),
+            (
+                r#"{"t":"signal","scope":"space:s2","kind":"slot.changed"}"#,
+                false,
+            ),
+            (
+                r#"{"t":"signal","scope":"space:s1","kind":"decorations.changed"}"#,
+                false,
+            ),
+            (r#"{"t":"synced","scope":"space:s1"}"#, false),
+        ];
+        let question = Question::new("s1", "f1", Mode::New);
+        for (text, expected) in cases {
+            let frame = Frame::decode(text).unwrap();
+            assert_eq!(question.hears(&frame), expected, "{text}");
         }
     }
 }

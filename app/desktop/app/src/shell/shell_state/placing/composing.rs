@@ -24,7 +24,7 @@ impl ShellState {
             },
         };
         let pane = instance.pane_id.clone();
-        let space = SpaceId::new(&draft.project);
+        let space = SpaceId::new(&draft.space);
         self.apply(vec![Command::Compose { space, instance }]);
         Some(pane)
     }
@@ -95,10 +95,11 @@ impl ShellState {
         place: &'a DraftThread,
     ) -> impl Iterator<Item = (&'a PaneInstance, DraftThread)> {
         let composers = self.history.layout().composers();
-        let own_space = composers.filter(|(space, _)| space.as_str() == place.project);
-        own_space.filter_map(|(_, held)| {
-            let own = draft_of(&held.params)?;
-            let same = own.workspace == place.workspace && own.parent == place.parent;
+        let own_space = composers.filter(|(space, _)| space.as_str() == place.space);
+        own_space.filter_map(|(space, held)| {
+            let own = draft_of(space.as_str(), &held.params)?;
+            let same =
+                own.folder == place.folder && own.parent == place.parent && own.mode == place.mode;
             same.then_some((held, own))
         })
     }
@@ -125,7 +126,8 @@ impl ShellState {
 }
 
 fn unsent_draft(composer: &PaneInstance) -> bool {
-    draft_of(&composer.params).is_some_and(|own| DraftThread::is_draft(&own.id))
+    let thread = composer.params.get(THREAD_ID);
+    thread.is_some_and(DraftThread::is_draft)
 }
 
 fn awaits(composer: &PaneInstance) -> bool {

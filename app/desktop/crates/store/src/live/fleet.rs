@@ -23,6 +23,7 @@ use tokio::sync::{Notify, mpsc};
 
 use crate::error::{Error, Result};
 use crate::extensions::HostExtensionSet;
+use crate::footer::Footers;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::HostStream;
 use crate::live::fleet::member::Member;
@@ -35,6 +36,7 @@ pub(crate) struct Fleet {
     transport: Arc<dyn DaemonTransport>,
     members: Mutex<BTreeMap<String, Member>>,
     outcome: OutcomeSink,
+    footers: Arc<Footers>,
 }
 
 impl std::fmt::Debug for Fleet {
@@ -60,12 +62,17 @@ impl Fleet {
             hub: Arc::clone(hub),
             transport: Arc::clone(transport),
             members: Mutex::default(),
+            footers: Arc::new(Footers::new(handle, Arc::clone(&outcome))),
             outcome,
         })
     }
 
     pub(crate) fn hub(&self) -> &Arc<Hub> {
         &self.hub
+    }
+
+    pub(crate) fn footers(&self) -> &Arc<Footers> {
+        &self.footers
     }
 
     pub(crate) fn handle(&self) -> &Handle {
@@ -93,6 +100,7 @@ impl Fleet {
             dial,
             client,
             outcome: Arc::clone(&self.outcome),
+            footers: Arc::clone(&self.footers),
             redial: Arc::clone(&redial),
         };
         let member = Member {
