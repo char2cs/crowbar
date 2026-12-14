@@ -14,6 +14,7 @@ when:
         provider: claude
       expect: {status: 201}
   - wait-for: {event: chat, deadline: 30s}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread}}}}
 then:
   - get:
       action: home.thread.list
