@@ -15,7 +15,7 @@ mod surface;
 mod view_scope;
 
 pub(crate) use entry_url::{entry_url, tagged};
-pub use extension_view::ExtensionView;
+pub use extension_view::{EXTENSION_PARAM, ExtensionView, VIEW_PARAM};
 pub use extension_views::ExtensionViews;
 pub use ide_tab::IdeTab;
 pub use ide_tabs::IdeTabs;

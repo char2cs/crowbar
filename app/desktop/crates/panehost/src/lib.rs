@@ -7,9 +7,9 @@ mod slot;
 mod test_support;
 
 pub use catalog::{
-    BundleAsset, BundleSource, DirBundle, ExtensionBundles, ExtensionView, ExtensionViews, Found,
-    IdeTab, IdeTabs, Installs, Multiplicity, Offer, PaneBundles, PaneKind, PaneLifecycle,
-    PaneRegistry, PaneType, Surface, UiDigests, ViewScope,
+    BundleAsset, BundleSource, DirBundle, EXTENSION_PARAM, ExtensionBundles, ExtensionView,
+    ExtensionViews, Found, IdeTab, IdeTabs, Installs, Multiplicity, Offer, PaneBundles, PaneKind,
+    PaneLifecycle, PaneRegistry, PaneType, Surface, UiDigests, VIEW_PARAM, ViewScope,
 };
 pub use error::{Error, Result};
 pub use pane_host::{

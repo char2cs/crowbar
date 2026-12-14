@@ -3,6 +3,7 @@ use protocol::{PaneTypeId, Params};
 use store::extensions::ViewTarget;
 
 use crate::error::Result;
+use crate::panes::kinds::core_panes::{chat_type, folder_type};
 use crate::panes::kinds::extension_view::params;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -26,8 +27,8 @@ pub(crate) fn of_thread(
     let Some(view) = declared(&target) else {
         return Ok(Route::Keep);
     };
-    let params = params::thread_view(thread, &target.view)?;
-    Ok(Route::View(view.type_id()?, params))
+    let params = params::thread_view(thread, &view)?;
+    Ok(Route::View(chat_type()?, params))
 }
 
 pub(crate) fn of_folder(
@@ -41,8 +42,8 @@ pub(crate) fn of_folder(
     let Some(view) = declared(&target).filter(|_| target.on) else {
         return Ok(Route::Refuse);
     };
-    let params = params::folder_view(folder, &target.view)?;
-    Ok(Route::View(view.type_id()?, params))
+    let params = params::folder_view(folder, &view)?;
+    Ok(Route::View(folder_type()?, params))
 }
 
 #[cfg(test)]
@@ -92,7 +93,7 @@ mod tests {
 
     #[test]
     fn a_thread_opens_its_owners_view_unless_it_has_none_and_is_refused_while_the_owner_is_off() {
-        let view = Some(("ext.dw.board".to_owned(), None, Some("t1".to_owned())));
+        let view = Some(("core.chat".to_owned(), None, Some("t1".to_owned())));
         assert_eq!(opened(of_thread(Some(on()), "t1", declared).unwrap()), view);
         let keep = of_thread(None, "t1", declared).unwrap();
         assert_eq!(keep, Route::Keep, "a thread of no owner is a chat");
@@ -108,7 +109,7 @@ mod tests {
 
     #[test]
     fn a_folder_opens_its_view_only_while_its_owner_is_on_and_offers_it() {
-        let view = Some(("ext.dw.board".to_owned(), Some("f1".to_owned()), None));
+        let view = Some(("core.folder".to_owned(), Some("f1".to_owned()), None));
         assert_eq!(opened(of_folder(Some(on()), "f1", declared).unwrap()), view);
         let refused = [
             of_folder(None, "f1", declared).unwrap(),

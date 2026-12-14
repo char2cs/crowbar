@@ -88,9 +88,20 @@ mod tests {
     use panehost::Offer;
 
     use super::*;
+    use crate::panes::kinds::core_panes::folder_type;
     use crate::test_support::{
         GIT_REVIEW, git_review, git_tables, local, mock_host_over, open_chat, shell_rig,
     };
+
+    fn board_of(folder: &str) -> Params {
+        let board = panehost::ExtensionView {
+            extension: protocol::ExtensionId::new("dw").unwrap(),
+            id: "board".to_owned(),
+            entry: "ui/index.html#board".to_owned(),
+            scope: panehost::ViewScope::Folder,
+        };
+        crate::panes::kinds::extension_view::params::folder_view(folder, &board).unwrap()
+    }
 
     fn chat_pane(rig: &crate::test_support::ShellRig) -> PaneId {
         rig.shell.showing().unwrap().pane_ids()[0].clone()
@@ -159,11 +170,8 @@ mod tests {
 
     #[test]
     fn a_folder_tab_opens_beside_the_folder_view_it_came_from_with_that_folder() {
-        use crate::panes::kinds::extension_view::params::folder_view;
         let mut rig = shell_rig();
-        let view = PaneTypeId::new("ext.dw.board").unwrap();
-        rig.shell
-            .open_view(view, folder_view("f1", "board").unwrap());
+        rig.shell.open_view(folder_type().unwrap(), board_of("f1"));
         let board = rig.shell.showing().unwrap().pane_ids()[0].clone();
         let notes = IdeTab {
             id: "notes".to_owned(),
@@ -188,17 +196,14 @@ mod tests {
         assert_eq!(tabs[0].type_id.as_str(), "ext.git.notes");
         assert_eq!(tabs[0].params.get("folderId"), Some("f1"));
         let group = rig.shell.showing().unwrap().group_of(&tabs[0].pane_id);
-        let beside = group.is_some_and(|group| group.tabs().contains(&board));
+        let beside = group.is_some_and(|group| group.chat() == Some(&board));
         assert!(beside, "in the view's own pane");
     }
 
     #[test]
     fn the_tabs_of_a_view_stay_open_when_its_extension_is_off() {
-        use crate::panes::kinds::extension_view::params::folder_view;
         let mut rig = shell_rig();
-        let view = PaneTypeId::new("ext.dw.board").unwrap();
-        rig.shell
-            .open_view(view, folder_view("f1", "board").unwrap());
+        rig.shell.open_view(folder_type().unwrap(), board_of("f1"));
         assert_eq!(rig.shell.withdrawn_extension_tabs(), []);
     }
 

@@ -9,7 +9,7 @@ use settings::PageId;
 use store::extensions::Standing;
 use ui::{Button, ButtonSize, ButtonVariant, Surface, Theme, spacing, text_size};
 
-use crate::panes::kinds::extension_view::params::marks_view;
+use crate::panes::kinds::extension_view::params::{marks_view, owner_of};
 use crate::shell::inbox::shell_request::ShellRequest;
 
 const PAGE_PREFIX: &str = "extension-";
@@ -124,8 +124,8 @@ fn view_owner(
     let instance = layout
         .pane(pane)
         .filter(|found| marks_view(&found.params))?;
-    let extension = instance.type_id.extension()?;
-    Some((tab.space().to_owned(), extension.to_string()))
+    let extension = owner_of(&instance.params)?;
+    Some((tab.space().to_owned(), extension.to_owned()))
 }
 
 fn ask_settings(
@@ -148,9 +148,11 @@ mod tests {
 
     use super::*;
 
-    fn marked() -> Params {
+    fn marked(extension: &str) -> Params {
         Params::default()
             .with("folderId", "f1")
+            .unwrap()
+            .with("extension", extension)
             .unwrap()
             .with("view", "board")
             .unwrap()
@@ -172,10 +174,10 @@ mod tests {
     fn panes() -> Layout {
         let plain = Params::default().with("threadId", "t1").unwrap();
         let held = [
-            instance("a", "ext.dw.board", marked()),
-            instance("b", "ext.dw.review", plain),
-            instance("c", "ext.other.board", marked()),
-            instance("d", "core.chat", marked()),
+            instance("a", "core.folder", marked("dw")),
+            instance("b", "core.chat", plain),
+            instance("c", "core.folder", marked("other")),
+            instance("d", "core.chat", marked("dw")),
         ];
         let space = SpaceId::new("s");
         let mut layout = Layout::default();
@@ -240,7 +242,7 @@ mod tests {
     #[test]
     fn only_a_view_of_an_extension_that_is_off_is_drawn_as_disabled() {
         let cases = [
-            ("owner off", Some(off()), vec![true, false, false, false]),
+            ("owner off", Some(off()), vec![true, false, false, true]),
             ("owner on", Some(on()), vec![false; 4]),
             ("owner unknown", None, vec![false; 4]),
         ];

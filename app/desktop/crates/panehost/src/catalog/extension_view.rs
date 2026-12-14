@@ -1,4 +1,4 @@
-use protocol::{ExtensionId, PaneTypeId};
+use protocol::{ExtensionId, PaneTypeId, Params};
 
 use crate::catalog::multiplicity::Multiplicity;
 use crate::catalog::pane_kind::PaneKind;
@@ -7,6 +7,9 @@ use crate::catalog::pane_type::PaneType;
 use crate::catalog::surface::Surface;
 use crate::catalog::view_scope::ViewScope;
 use crate::error::Result;
+
+pub const VIEW_PARAM: &str = "view";
+pub const EXTENSION_PARAM: &str = "extension";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExtensionView {
@@ -22,6 +25,19 @@ impl ExtensionView {
             "ext.{}.{}",
             self.extension, self.id
         ))?)
+    }
+
+    #[must_use]
+    pub fn content_of(
+        type_id: &PaneTypeId,
+        params: &Params,
+    ) -> Option<PaneTypeId> {
+        if !type_id.is_chat() && !type_id.is_folder() {
+            return None;
+        }
+        let extension = params.get(EXTENSION_PARAM)?;
+        let view = params.get(VIEW_PARAM)?;
+        PaneTypeId::new(format!("ext.{extension}.{view}")).ok()
     }
 
     pub(crate) fn pane_type(&self) -> Result<PaneType> {
@@ -40,6 +56,25 @@ impl ExtensionView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chat_or_folder_marked_with_a_view_takes_that_views_type_as_its_content() {
+        let marked = Params::default()
+            .with(EXTENSION_PARAM, "dw")
+            .unwrap()
+            .with(VIEW_PARAM, "board")
+            .unwrap();
+        let cases = [
+            ("core.folder", &marked, Some("ext.dw.board")),
+            ("core.chat", &marked, Some("ext.dw.board")),
+            ("core.terminal", &marked, None),
+            ("core.folder", &Params::default(), None),
+        ];
+        for (text, params, expected) in cases {
+            let found = ExtensionView::content_of(&PaneTypeId::new(text).unwrap(), params);
+            assert_eq!(found.as_ref().map(PaneTypeId::as_str), expected, "{text}");
+        }
+    }
 
     #[test]
     fn a_view_becomes_a_view_surface_pane_type_under_its_extension() {

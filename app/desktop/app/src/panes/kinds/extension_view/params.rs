@@ -1,30 +1,38 @@
+use panehost::{EXTENSION_PARAM, ExtensionView, VIEW_PARAM};
 use protocol::Params;
 
 use crate::error::Result;
 use crate::panes::kinds::core_panes::{FOLDER_ID, THREAD_ID};
 
-const VIEW: &str = "view";
-
 pub(crate) fn folder_view(
     folder: &str,
-    view: &str,
+    view: &ExtensionView,
 ) -> Result<Params> {
-    Ok(Params::default()
-        .with(FOLDER_ID, folder)?
-        .with(VIEW, view)?)
+    marked(Params::default().with(FOLDER_ID, folder)?, view)
 }
 
 pub(crate) fn thread_view(
     thread: &str,
-    view: &str,
+    view: &ExtensionView,
 ) -> Result<Params> {
-    Ok(Params::default()
-        .with(THREAD_ID, thread)?
-        .with(VIEW, view)?)
+    marked(Params::default().with(THREAD_ID, thread)?, view)
+}
+
+fn marked(
+    params: Params,
+    view: &ExtensionView,
+) -> Result<Params> {
+    Ok(params
+        .with(EXTENSION_PARAM, view.extension.as_str())?
+        .with(VIEW_PARAM, &view.id)?)
 }
 
 pub(crate) fn marks_view(params: &Params) -> bool {
-    params.get(VIEW).is_some()
+    params.get(VIEW_PARAM).is_some()
+}
+
+pub(crate) fn owner_of(params: &Params) -> Option<&str> {
+    params.get(EXTENSION_PARAM)
 }
 
 #[cfg(test)]
@@ -33,8 +41,16 @@ mod tests {
 
     #[test]
     fn a_view_names_the_folder_or_thread_it_shows_and_is_marked_as_a_view() {
-        let folder = folder_view("f1", "board").unwrap();
-        let thread = thread_view("t1", "run").unwrap();
+        let view = |id: &str| ExtensionView {
+            extension: protocol::ExtensionId::new("dw").unwrap(),
+            id: id.to_owned(),
+            entry: String::new(),
+            scope: panehost::ViewScope::Folder,
+        };
+        let folder = folder_view("f1", &view("board")).unwrap();
+        let thread = thread_view("t1", &view("run")).unwrap();
+        assert_eq!(owner_of(&folder), Some("dw"));
+        assert_eq!(folder.get("view"), Some("board"));
         assert_eq!(folder.get("folderId"), Some("f1"));
         assert_eq!(folder.get("threadId"), None);
         assert_eq!(thread.get("threadId"), Some("t1"));

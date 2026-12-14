@@ -23,6 +23,10 @@ pub(crate) fn chat_type() -> Result<PaneTypeId> {
     Ok(PaneTypeId::new(CHAT)?)
 }
 
+pub(crate) fn folder_type() -> Result<PaneTypeId> {
+    Ok(PaneTypeId::new(PaneTypeId::FOLDER)?)
+}
+
 pub(crate) fn chat_params(thread: &str) -> Result<Params> {
     Ok(Params::default().with(THREAD_ID, thread)?)
 }

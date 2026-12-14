@@ -130,7 +130,9 @@ mod tests {
         };
         let named = |held: &layout::PaneInstance| {
             let (thread, folder) = (read(held, "threadId"), read(held, "folderId"));
-            (held.type_id.to_string(), thread, folder)
+            let content = ExtensionView::content_of(&held.type_id, &held.params);
+            let shown = content.unwrap_or_else(|| held.type_id.clone());
+            (shown.to_string(), thread, folder)
         };
         found.map(named).collect()
     }

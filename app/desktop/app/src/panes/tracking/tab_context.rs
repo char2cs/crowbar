@@ -83,7 +83,11 @@ mod tests {
         let Some(view) = view else {
             return params;
         };
-        params.with("view", view).unwrap()
+        params
+            .with("extension", "dw")
+            .unwrap()
+            .with("view", view)
+            .unwrap()
     }
 
     fn open(
@@ -121,8 +125,8 @@ mod tests {
     #[test]
     fn a_tab_is_opened_for_what_the_pane_it_came_from_shows() {
         const CHAT: Opened = ("core.chat", "threadId", "t1", None);
-        const FOLDER_VIEW: Opened = ("ext.dw.board", "folderId", "f1", Some("board"));
-        const THREAD_VIEW: Opened = ("ext.dw.run", "threadId", "t2", Some("run"));
+        const FOLDER_VIEW: Opened = ("core.folder", "folderId", "f1", Some("board"));
+        const THREAD_VIEW: Opened = ("core.chat", "threadId", "t2", Some("run"));
         let cases: [Case<'_>; 4] = [
             (
                 "a chat's thread",

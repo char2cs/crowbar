@@ -71,4 +71,22 @@ mod tests {
         assert_eq!(order(&tab), ["a", "t1"], "dropped");
         tab.validate().unwrap();
     }
+
+    #[test]
+    fn a_folder_pane_stands_top_level_with_its_own_ide_and_an_extension_view_does_not() {
+        let folder = |name: &str, type_id: &str| crate::layout::tab::pane_instance::PaneInstance {
+            type_id: protocol::PaneTypeId::new(type_id).unwrap(),
+            ..crate::test_support::tab_fixtures::pane(name)
+        };
+        let mut tab = tab_with(&["a"]);
+        tab.open(folder("f", "core.folder"), None).unwrap();
+        tab.open(editor("t1"), None).unwrap();
+        assert!(tab.out_of_standing().is_empty(), "folder with its IDE tab");
+        let beside = crate::tree::placement::Placement {
+            target: id("f"),
+            edge: crate::tree::edge::Edge::Right,
+        };
+        tab.open(folder("v", "ext.dw.board"), Some(beside)).unwrap();
+        assert_eq!(tab.out_of_standing(), [id("v")], "a view alone");
+    }
 }
