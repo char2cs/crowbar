@@ -1,46 +1,33 @@
 use std::sync::{Arc, Weak};
 
 use protocol::HostId;
-use settings::{
-    Change, EXTENSION_RECORDS, EXTENSION_SAFE_MODE, Error, ExtensionSection, ExtensionSpec,
-    RecordCommand, Records,
-};
+use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records};
 
-use crate::extensions::settings_lists::{self, APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL};
-use crate::extensions::{Command, EntryView, HostExtensions, Row, SettingDecl};
+use self::commands::extension_command;
+use self::source::{Source, section_records};
+use self::spec::spec_of;
+use self::values::{held_value, json_value};
+use crate::extensions::settings_lists;
+use crate::extensions::{Command, HostExtensions};
 use crate::live::{Outcome, State};
+use crate::reads::active_project;
 use crate::store::settings_core::SettingsCore;
 
-enum Source<'a> {
-    Overview,
-    SafeMode,
-    Section(ExtensionSection, &'a str),
-}
-
-impl<'a> Source<'a> {
-    fn of(source: &'a str) -> Option<Self> {
-        match source {
-            EXTENSION_RECORDS => return Some(Self::Overview),
-            EXTENSION_SAFE_MODE => return Some(Self::SafeMode),
-            _ => {},
-        }
-        let (name, extension) = source.split_once(':')?;
-        [
-            ExtensionSection::Header,
-            ExtensionSection::Permissions,
-            ExtensionSection::Activity,
-        ]
-        .into_iter()
-        .find(|section| section.source("").strip_suffix(':') == Some(name))
-        .map(|section| Self::Section(section, extension))
-    }
-}
+mod commands;
+mod source;
+mod space;
+mod spec;
+mod values;
 
 impl SettingsCore {
     pub(crate) fn follow_extensions(self: &Arc<Self>) {
         let core = Arc::downgrade(self);
         self.extensions
             .on_contributions(move |_, _| Self::announce_extensions(&core));
+        let hub = Arc::clone(&self.hub);
+        let core = Arc::downgrade(self);
+        let active = self.active_space();
+        self.handle.spawn(space::watch(hub, core, active));
     }
 
     fn announce_extensions(core: &Weak<Self>) {
@@ -66,12 +53,14 @@ impl SettingsCore {
         let Some(extensions) = self.host_extensions() else {
             return Vec::new();
         };
+        let active = self.active_space();
         extensions
             .entries()
             .iter()
             .flat_map(|entry| entry.settings.iter())
             .filter_map(|decl| {
-                let held = extensions.setting(&decl.key, None)?;
+                let space = decl.space_of(active.as_deref());
+                let held = extensions.setting(&decl.key, space.as_deref())?;
                 Some((decl.key.clone(), held_value(&held)?))
             })
             .collect()
@@ -85,18 +74,18 @@ impl SettingsCore {
         let Some(extensions) = self.host_extensions() else {
             return false;
         };
-        let declared = extensions
-            .entries()
+        let entries = extensions.entries();
+        let declared = entries
             .iter()
             .flat_map(|entry| entry.settings.iter())
-            .any(|decl| decl.key == key.as_str());
-        let Some(json) = json_value(value).filter(|_| declared) else {
+            .find(|decl| decl.key == key.as_str());
+        let Some((json, decl)) = json_value(value).zip(declared) else {
             return false;
         };
         let command = Command::PutSetting {
             key: key.as_str().to_owned(),
             value: json,
-            space: None,
+            space: decl.space_of(self.active_space().as_deref()),
         };
         self.run_extension_command(extensions, command);
         true
@@ -139,6 +128,12 @@ impl SettingsCore {
         Some(Ok(()))
     }
 
+    fn active_space(&self) -> Option<String> {
+        self.hub
+            .read(active_project)
+            .map(|project| project.as_str().to_owned())
+    }
+
     fn host_extensions(&self) -> Option<Arc<HostExtensions>> {
         let host = HostId::new(self.hub.read(State::engine_id)).ok()?;
         Some(self.extensions.on(&host))
@@ -165,32 +160,21 @@ impl SettingsCore {
     }
 }
 
-fn spec_of(entry: &EntryView) -> ExtensionSpec {
-    let spec = entry.settings.iter().filter_map(SettingDecl::spec).fold(
-        ExtensionSpec::new(&entry.id, &entry.name),
-        ExtensionSpec::setting,
-    );
-    Some(entry.settings_page.as_str())
-        .filter(|page| !page.is_empty())
-        .into_iter()
-        .fold(spec, ExtensionSpec::settings_page)
-}
-
 async fn run_and_report(
     core: Arc<SettingsCore>,
     extensions: Arc<HostExtensions>,
     command: Command,
 ) {
     let put = match &command {
-        Command::PutSetting { key, .. } => Some(key.clone()),
+        Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
         _ => None,
     };
     if let Err(error) = extensions.run(command).await {
         core.refuse(&error);
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
-    let held = put.and_then(|key| {
-        let value = held_value(&extensions.setting(&key, None)?)?;
+    let held = put.and_then(|(key, space)| {
+        let value = held_value(&extensions.setting(&key, space.as_deref())?)?;
         Some((key, value))
     });
     if let Some((key, value)) = held {
@@ -198,238 +182,85 @@ async fn run_and_report(
     }
 }
 
-fn held_value(json: &serde_json::Value) -> Option<settings::Value> {
-    match json {
-        serde_json::Value::Bool(flag) => Some(settings::Value::Bool(*flag)),
-        serde_json::Value::Number(number) => number.as_f64().map(settings::Value::Number),
-        serde_json::Value::String(text) => Some(settings::Value::Text(text.clone())),
-        _ => None,
-    }
-}
-
-fn json_value(value: &settings::Value) -> Option<serde_json::Value> {
-    match value {
-        settings::Value::Bool(flag) => Some(serde_json::Value::Bool(*flag)),
-        settings::Value::Number(number) => serde_json::Number::from_f64(*number).map(Into::into),
-        settings::Value::Text(text) => Some(serde_json::Value::String(text.clone())),
-        _ => None,
-    }
-}
-
-fn section_records(
-    section: ExtensionSection,
-    rows: &[Row],
-    id: &str,
-) -> Vec<settings::Record> {
-    let Some(row) = rows.iter().find(|row| row.id == id) else {
-        return Vec::new();
-    };
-    match section {
-        ExtensionSection::Header => settings_lists::header(row),
-        ExtensionSection::Permissions => settings_lists::permissions(row),
-        ExtensionSection::Activity => settings_lists::activity(row),
-    }
-}
-
-fn extension_command(
-    source: &Source<'_>,
-    record: &str,
-    command: &RecordCommand,
-) -> Option<Command> {
-    match (source, command) {
-        (Source::Overview, command) => switched(record, command),
-        (Source::Section(section, id), command) => section_command(*section, id, record, command),
-        _ => None,
-    }
-}
-
-fn switched(
-    extension: &str,
-    command: &RecordCommand,
-) -> Option<Command> {
-    let extension = extension.to_owned();
-    match command {
-        RecordCommand::SetFlag { flag, on: true } if flag == ENABLED => {
-            Some(Command::Enable(extension))
-        },
-        RecordCommand::SetFlag { flag, on: false } if flag == ENABLED => {
-            Some(Command::Disable(extension))
-        },
-        _ => None,
-    }
-}
-
-fn section_command(
-    section: ExtensionSection,
-    id: &str,
-    record: &str,
-    command: &RecordCommand,
-) -> Option<Command> {
-    let extension = id.to_owned();
-    let capability = record.to_owned();
-    if section == ExtensionSection::Header
-        && let Some(switch) = switched(id, command)
-    {
-        return Some(switch);
-    }
-    match (section, command) {
-        (ExtensionSection::Header, RecordCommand::Run { action }) if action == UNINSTALL => {
-            Some(Command::Uninstall(extension))
-        },
-        (ExtensionSection::Activity, RecordCommand::Run { action }) if action == RESTART => {
-            Some(Command::Restart(extension))
-        },
-        (ExtensionSection::Permissions, RecordCommand::Run { action }) if action == APPROVE => {
-            Some(Command::Approve {
-                extension,
-                capability,
-            })
-        },
-        (ExtensionSection::Permissions, RecordCommand::Run { action }) if action == REVOKE => {
-            Some(Command::Revoke {
-                extension,
-                capability,
-            })
-        },
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use serde_json::json;
+    use settings::{Key, Value};
 
-    fn run(action: &str) -> RecordCommand {
-        RecordCommand::Run {
-            action: action.to_owned(),
-        }
-    }
+    use crate::test_support::SettingsRig;
 
-    fn enable() -> RecordCommand {
-        RecordCommand::SetFlag {
-            flag: "enabled".to_owned(),
-            on: true,
-        }
-    }
+    pub(super) const DENSE: &str = "git.dense";
+    pub(super) const WIDE: &str = "git.wide";
+    const DENSE_PATH: &str = "/v1/settings/git.dense";
+    const WIDE_PATH: &str = "/v1/settings/git.wide";
+    const CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]}]}"#;
+    const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
+    const HELD: &str =
+        r#"[{"key":"git.dense","space":"p","value":"true"},{"key":"git.wide","value":"true"}]"#;
+    const CREATED_AT: u64 = 9;
 
-    fn disable() -> RecordCommand {
-        RecordCommand::SetFlag {
-            flag: "enabled".to_owned(),
-            on: false,
-        }
-    }
-
-    fn id(text: &str) -> String {
-        text.to_owned()
-    }
-
-    #[test]
-    fn each_extension_list_is_recognised_by_its_source_name() {
-        let header = ExtensionSection::Header.source("dw");
-        assert!(matches!(
-            Source::of(EXTENSION_RECORDS),
-            Some(Source::Overview)
-        ));
-        assert!(matches!(
-            Source::of(EXTENSION_SAFE_MODE),
-            Some(Source::SafeMode)
-        ));
-        assert!(matches!(
-            Source::of(&header),
-            Some(Source::Section(ExtensionSection::Header, "dw"))
-        ));
-        assert!(Source::of("hosts").is_none());
-        assert!(Source::of("other:dw").is_none());
-    }
-
-    #[test]
-    fn the_switch_and_the_header_commands_reach_the_extension() {
-        let header = Source::Section(ExtensionSection::Header, "dw");
-        let cases = [
-            (&Source::Overview, enable(), Some(Command::Enable(id("dw")))),
-            (&header, disable(), Some(Command::Disable(id("dw")))),
-            (
-                &header,
-                run("uninstall"),
-                Some(Command::Uninstall(id("dw"))),
-            ),
-            (&Source::Overview, run("review"), None),
-            (&Source::SafeMode, run("revoke"), None),
+    pub(super) async fn rig_with_settings() -> SettingsRig {
+        let rig = SettingsRig::open(&[]);
+        let reads = [
+            ("/v1/extensions/contributions", CONTRIBUTIONS),
+            ("/v1/extensions", RECORDS),
+            ("/v1/permissions", "[]"),
+            ("/v1/settings", HELD),
         ];
-        for (source, command, expected) in cases {
-            assert_eq!(extension_command(source, "dw", &command), expected);
+        for (path, body) in reads {
+            rig.extensions.ok("GET", path, body);
         }
+        for path in [DENSE_PATH, WIDE_PATH] {
+            rig.extensions.ok("PUT", path, "{}");
+        }
+        let extensions = rig.core.host_extensions().unwrap();
+        extensions.connect().await.unwrap();
+        rig
     }
 
-    #[test]
-    fn the_activity_and_permission_commands_reach_the_extension() {
-        let activity = Source::Section(ExtensionSection::Activity, "dw");
-        let permissions = Source::Section(ExtensionSection::Permissions, "dw");
-        let (extension, capability) = (id("dw"), id("mcp"));
-        let approve = Command::Approve {
-            extension: extension.clone(),
-            capability: capability.clone(),
-        };
-        let revoke = Command::Revoke {
-            extension,
-            capability,
-        };
-        assert_eq!(
-            extension_command(&activity, "dw", &run("restart")),
-            Some(Command::Restart(id("dw")))
-        );
-        assert_eq!(
-            extension_command(&permissions, "mcp", &run("approve")),
-            Some(approve)
-        );
-        assert_eq!(
-            extension_command(&permissions, "mcp", &run("revoke")),
-            Some(revoke)
-        );
-    }
-
-    #[test]
-    fn an_entrys_settings_and_page_become_native_rows_and_a_webview_section() {
-        let entry: EntryView = serde_json::from_str(
-            r#"{"id":"dw","name":"Workflows","settings":[
-                {"key":"dw.fast","title":"Fast","type":"boolean","default":true},
-                {"key":"dw.odd","type":"object","default":{}}],
-               "settingsPage":"ui/index.html#settings"}"#,
-        )
-        .unwrap();
-        let schema = settings::schema_with_extensions(&[spec_of(&entry)]).unwrap();
-        let page = schema
-            .pages()
-            .iter()
-            .find(|page| page.id().as_str() == "extension-dw")
-            .unwrap();
-        let webview = page.blocks().iter().find_map(|block| match block {
-            settings::Block::Webview(section) => Some(section.entry().to_owned()),
-            _ => None,
+    pub(super) fn choose(
+        rig: &SettingsRig,
+        space: &str,
+    ) {
+        let created = json!({
+            "t": "entity", "scope": "spaces", "kind": "project", "id": space, "v": CREATED_AT,
+            "data": {"id": space, "name": "N", "order": -1}
+        })
+        .to_string();
+        rig.core.hub.edit(|state| {
+            state.apply("local", daemonapi::Frame::decode(&created).unwrap());
+            state.spaces.choose("local", space);
         });
-        assert_eq!(webview.as_deref(), Some("ui/index.html#settings"));
-        let rows = page
-            .blocks()
-            .iter()
-            .filter(|block| matches!(block, settings::Block::Section(_)))
-            .count();
-        assert_eq!(rows, 1);
     }
 
-    #[test]
-    fn setting_values_cross_between_the_registry_and_the_rows() {
-        let cases = [
-            (serde_json::json!(true), settings::Value::Bool(true)),
-            (serde_json::json!(2.5), settings::Value::Number(2.5)),
-            (
-                serde_json::json!("x"),
-                settings::Value::Text("x".to_owned()),
-            ),
-        ];
-        for (json, held) in cases {
-            assert_eq!(held_value(&json), Some(held.clone()));
-            assert_eq!(json_value(&held), Some(json));
-        }
-        assert_eq!(held_value(&serde_json::json!({})), None);
+    fn written(rig: &SettingsRig) -> Vec<(String, Option<serde_json::Value>)> {
+        rig.extensions
+            .seen()
+            .into_iter()
+            .filter(|call| call.method == "PUT")
+            .map(|call| (call.path, call.body))
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn a_space_scoped_setting_reads_and_writes_the_active_space_and_a_global_one_ignores_it()
+    {
+        let rig = rig_with_settings().await;
+        let (dense, wide) = (Key::new(DENSE), Key::new(WIDE));
+        let on = Some(Value::Bool(true));
+        assert_eq!(rig.core.get(&dense), on);
+        assert_eq!(rig.core.get(&wide), on);
+        choose(&rig, "q");
+        assert_eq!(rig.core.get(&dense), None);
+        assert_eq!(rig.core.get(&wide), on);
+        rig.core.set(&dense, Value::Bool(false));
+        rig.core.set(&wide, Value::Bool(false));
+        rig.called(DENSE_PATH).await;
+        rig.called(WIDE_PATH).await;
+        let sent = written(&rig);
+        let dense_body = json!({"value": false, "space": "q"});
+        let wide_body = json!({"value": false});
+        assert!(sent.contains(&(DENSE_PATH.to_owned(), Some(dense_body))));
+        assert!(sent.contains(&(WIDE_PATH.to_owned(), Some(wide_body))));
     }
 }
