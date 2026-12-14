@@ -54,7 +54,7 @@ func (p *SpawnPlanner) Build(
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: spawn runner: build spawn plan: %w", err)
 	}
-	plan.Argv = append(plan.Argv, injection.Args...)
+	plan.Argv = spawn.InsertOptions(plan.Argv, injection.Args)
 	plan.Env = withPWD(append(plan.Env, injection.Env...), tctx.Cwd)
 	p.pointAtAttach(plan, attachArgv)
 	return plan, nil

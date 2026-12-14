@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -64,6 +65,18 @@ func TestRunner_ToolsCallOnCore(t *testing.T) {
 	require.Equal(t, "core ok", decode(t, resp).Result.Content[0].Text)
 	require.Equal(t, []string{"set_chat_title@wt"}, r.core.called)
 	require.Empty(t, r.extensions.calls)
+}
+
+func TestRunner_ToolsCallOnCoreForAThreadPlacedInNoFolder(t *testing.T) {
+	r := newRigPlaced(folder.Placement{})
+	req := gitRequest(callBody(3, "set_chat_title"))
+	req.Server = toolset.CoreServer
+
+	resp, err := r.access.Runner(context.Background(), req)
+
+	require.NoError(t, err)
+	require.Equal(t, "core ok", decode(t, resp).Result.Content[0].Text)
+	require.Equal(t, []string{"set_chat_title@"}, r.core.called)
 }
 
 func TestRelay_SharesDispatch(t *testing.T) {

@@ -17,7 +17,7 @@ func newMoveStages(
 ) moveStages {
 	live := root.live
 	touch := snapshotTouch{root: root}
-	due := lifecycle.NewDueEmit(root.records, lifecycle.NewDueFacts(ports.Emitter))
+	due := lifecycle.NewDueEmit(root.records, lifecycle.NewDueFacts(ports.Emitter, ports.DB))
 	execute := lifecycle.NewMoveExecute(
 		live.holds,
 		ports.Ledger,

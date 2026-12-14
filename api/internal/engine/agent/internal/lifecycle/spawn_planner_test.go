@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type fakeInjector struct {
@@ -55,6 +56,18 @@ func TestSpawnPlannerBuild(t *testing.T) {
 			require.Contains(t, envOf(plan), tc.wantEnv)
 		})
 	}
+}
+
+func TestSpawnPlannerBuild_InjectedFlagsPrecedeTheOptionsEnd(t *testing.T) {
+	d := shippedDescriptor(t, "claude")
+	tctx := model.TemplateCtx{Segid: "r1", Provider: "claude", Cwd: t.TempDir(), Tmp: t.TempDir()}
+	injector := &fakeInjector{injection: mcpinject.Injection{Args: []string{"--mcp-config", "mcp.json"}}}
+	steps := []spawn.Step{positional("--"), positional("hello")}
+
+	plan, err := lifecycle.NewSpawnPlanner(injector, fakeBinPath{}).Build(context.Background(), d, tctx, steps, nil)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"--mcp-config", "mcp.json", "--", "hello"}, plan.Argv[len(plan.Argv)-4:])
 }
 
 func argvOf(

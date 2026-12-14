@@ -2,7 +2,9 @@ package lifecycle
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -11,12 +13,14 @@ import (
 
 type DueFacts struct {
 	emitter port.Emitter
+	db      *sql.DB
 }
 
 func NewDueFacts(
 	emitter port.Emitter,
+	db *sql.DB,
 ) *DueFacts {
-	return &DueFacts{emitter: emitter}
+	return &DueFacts{emitter: emitter, db: db}
 }
 
 func (f *DueFacts) MoveDue(
@@ -29,8 +33,15 @@ func (f *DueFacts) MoveDue(
 		return fmt.Errorf("lifecycle: move due: encode: %w", err)
 	}
 	fact := model.EventFact{Name: model.EventThreadMoveDue, Target: payload.Thread, Space: spaceID, Payload: body}
-	if err = f.emitter.Emit(ctx, nil, fact); err != nil {
-		return fmt.Errorf("lifecycle: move due: emit: %w", err)
+	tx, err := f.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("lifecycle: move due: begin: %w", err)
+	}
+	if err = f.emitter.Emit(ctx, tx, fact); err != nil {
+		return errors.Join(fmt.Errorf("lifecycle: move due: emit: %w", err), tx.Rollback())
+	}
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("lifecycle: move due: commit: %w", err)
 	}
 	return nil
 }
