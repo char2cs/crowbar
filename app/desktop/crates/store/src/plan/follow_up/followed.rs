@@ -1,0 +1,180 @@
+use serde_json::Value;
+
+use super::param::Param;
+use super::then::Then;
+use crate::footer::Mode;
+use crate::live::{DraftThread, Outcome, State, chat_project};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Followed {
+    extension: String,
+    space: Option<String>,
+}
+
+impl Followed {
+    pub(crate) fn new(
+        extension: &str,
+        space: Option<&str>,
+    ) -> Self {
+        Self {
+            extension: extension.to_owned(),
+            space: space.map(str::to_owned),
+        }
+    }
+
+    pub(crate) fn outcome(
+        &self,
+        state: &State,
+        answer: &Value,
+    ) -> Option<Outcome> {
+        let then = serde_json::from_value(answer.get("then")?.clone()).ok()?;
+        match then {
+            Then::OpenIdeTab { tab, params } => Some(self.tab(tab, params)),
+            Then::OpenThread { thread } => self.thread(state, thread),
+            Then::ShowPanel { panel } => Some(self.panel(panel)),
+            Then::OpenNewThread { parent, mode } => self.draft(parent, &mode),
+            Then::Ignored => None,
+        }
+    }
+
+    fn tab(
+        &self,
+        tab: String,
+        params: Vec<Param>,
+    ) -> Outcome {
+        Outcome::OpenIdeTab {
+            extension: self.extension.clone(),
+            tab,
+            params: params.into_iter().map(Param::pair).collect(),
+        }
+    }
+
+    fn thread(
+        &self,
+        state: &State,
+        thread: String,
+    ) -> Option<Outcome> {
+        let project = chat_project::of(state, &thread).or_else(|| self.space.clone())?;
+        Some(Outcome::OpenChat {
+            chat: thread,
+            project,
+        })
+    }
+
+    fn panel(
+        &self,
+        panel: String,
+    ) -> Outcome {
+        Outcome::ShowPanel(sidebar::ExtensionPanel::new(self.extension.clone(), panel))
+    }
+
+    fn draft(
+        &self,
+        parent: String,
+        mode: &str,
+    ) -> Option<Outcome> {
+        Some(Outcome::OpenDraft(DraftThread {
+            id: DraftThread::minted(&daemonapi::Uuid::random().to_string()),
+            space: self.space.clone()?,
+            folder: parent,
+            parent: String::new(),
+            mode: Mode::of(mode)?,
+        }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::test_support::state;
+
+    fn outcome_of(then: &Value) -> Option<Outcome> {
+        let (state, _) = state();
+        Followed::new("git", Some("p")).outcome(&state, &json!({"value": "{}", "then": then}))
+    }
+
+    #[test]
+    fn each_follow_up_a_shell_opener_exists_for_becomes_the_outcome_that_opens_it() {
+        let cases = [
+            (
+                json!({"kind": "open-ide-tab", "tab": "review", "params": [{"id": "file", "value": "a.rs"}]}),
+                Outcome::OpenIdeTab {
+                    extension: "git".into(),
+                    tab: "review".into(),
+                    params: vec![("file".into(), "a.rs".into())],
+                },
+            ),
+            (
+                json!({"kind": "open-ide-tab", "tab": "review"}),
+                Outcome::OpenIdeTab {
+                    extension: "git".into(),
+                    tab: "review".into(),
+                    params: Vec::new(),
+                },
+            ),
+            (
+                json!({"kind": "open-thread", "thread": "t9"}),
+                Outcome::OpenChat {
+                    chat: "t9".into(),
+                    project: "p".into(),
+                },
+            ),
+            (
+                json!({"kind": "show-panel", "panel": "changes"}),
+                Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes")),
+            ),
+        ];
+        for (then, wanted) in cases {
+            assert_eq!(outcome_of(&then), Some(wanted), "{then}");
+        }
+    }
+
+    #[test]
+    fn a_new_thread_follow_up_drafts_a_thread_in_the_named_folder_with_its_mode() {
+        let then = json!({"kind": "open-new-thread", "parent": "f", "mode": "import"});
+        let Some(Outcome::OpenDraft(draft)) = outcome_of(&then) else {
+            panic!("no draft");
+        };
+        let shape = (draft.space.as_str(), draft.folder.as_str(), draft.mode);
+        assert_eq!(shape, ("p", "f", Mode::Import));
+        assert!(DraftThread::is_draft(&draft.id));
+    }
+
+    #[test]
+    fn an_answer_with_no_usable_follow_up_opens_nothing() {
+        let cases = [
+            json!({"kind": "enter-folder", "folder": "f"}),
+            json!({"kind": "reveal-folder", "folder": "f"}),
+            json!({"kind": "attach", "attachmentType": "text", "blob": "b"}),
+            json!({"kind": "open-new-thread", "parent": "f", "mode": "clone"}),
+            json!({"kind": "open-thread"}),
+            json!({"kind": "unheard-of"}),
+            json!("open-thread"),
+        ];
+        for then in cases {
+            assert_eq!(outcome_of(&then), None, "{then}");
+        }
+        let (state, _) = state();
+        let bare = json!({"value": "{}"});
+        assert_eq!(Followed::new("git", Some("p")).outcome(&state, &bare), None);
+    }
+
+    #[test]
+    fn a_thread_follow_up_names_the_project_the_thread_belongs_to_else_the_actions_space() {
+        let (state, _) = state();
+        let answer = json!({"then": {"kind": "open-thread", "thread": "t"}});
+        let asked = Followed::new("git", Some("other")).outcome(&state, &answer);
+        let wanted = Outcome::OpenChat {
+            chat: "t".into(),
+            project: "p".into(),
+        };
+        assert_eq!(asked, Some(wanted));
+        let spaceless = Followed::new("git", None).outcome(
+            &state,
+            &json!({"then": {"kind": "open-thread", "thread": "ghost"}}),
+        );
+        assert_eq!(spaceless, None);
+    }
+}

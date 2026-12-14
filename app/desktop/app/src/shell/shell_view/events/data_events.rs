@@ -115,6 +115,9 @@ impl ShellView {
             DataOutcome::AlsoRemoved { titles } => self
                 .sidebar
                 .update(cx, |sidebar, cx| sidebar.also_removed(&titles, cx)),
+            opened @ (DataOutcome::OpenIdeTab { .. } | DataOutcome::ShowPanel(_)) => {
+                self.open_followed(opened, cx);
+            },
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
             DataOutcome::Footer {
                 pane,

@@ -1,6 +1,6 @@
 use gpui::Context;
 use panehost::IdeTab;
-use protocol::{PaneId, Params};
+use protocol::{ExtensionId, PaneId, Params};
 
 use super::ShellView;
 use crate::panes::kinds::core_panes::OPEN_REVIEW;
@@ -26,6 +26,44 @@ impl ShellView {
             return;
         };
         self.open_tab_from(&from, (&tab, extra), cx);
+    }
+
+    pub(crate) fn open_followed(
+        &mut self,
+        outcome: store::Outcome,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match outcome {
+            store::Outcome::OpenIdeTab {
+                extension,
+                tab,
+                params,
+            } => self.open_followed_tab((&extension, &tab), params, cx),
+            store::Outcome::ShowPanel(panel) => self.sidebar.update(cx, |sidebar, cx| {
+                sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+            }),
+            other => tracing::warn!(?other, "not a follow-up that opens a tab or a panel"),
+        }
+    }
+
+    fn open_followed_tab(
+        &mut self,
+        (extension, tab): (&str, &str),
+        params: Vec<(String, String)>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let found = ExtensionId::new(extension)
+            .ok()
+            .and_then(|id| self.state.host().ide_tab(&id, tab));
+        let extra = params
+            .into_iter()
+            .try_fold(Params::default(), |all, (key, value)| all.with(key, value));
+        let from = self.state.showing().and_then(|tab| tab.focused().cloned());
+        let (Some(from), Some(found), Ok(extra)) = (from, found, extra) else {
+            tracing::info!(extension, tab, "the follow-up tab cannot be opened");
+            return;
+        };
+        self.open_tab_from(&from, (&found, extra), cx);
     }
 
     pub(crate) fn close_withdrawn_extension_tabs(
@@ -55,6 +93,7 @@ mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
 
+    use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{Opened, open_shell, panes_of};
     use crate::test_support::GIT_REVIEW;
 
@@ -80,5 +119,62 @@ mod tests {
             assert_eq!(group.chat(), Some(&opened.pane), "in the chat's IDE shell");
             assert_eq!(tab.focused(), Some(&reviews[0]), "focused");
         });
+    }
+
+    fn opening(tab: &str) -> store::Outcome {
+        store::Outcome::OpenIdeTab {
+            extension: "git".into(),
+            tab: tab.into(),
+            params: vec![("file".into(), "a.rs".into())],
+        }
+    }
+
+    fn followed(
+        opened: &mut Opened,
+        tab: &str,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_data_outcome(opening(tab), window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_follow_up_opens_the_declared_tab_with_its_params_and_ignores_an_undeclared_one(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_shell(cx);
+        followed(&mut opened, "nothing");
+        let shell = opened.shell.clone();
+        shell.read_with(&opened.window, |shell, _| {
+            assert!(panes_of(shell, GIT_REVIEW).is_empty(), "undeclared tab");
+        });
+        followed(&mut opened, "review");
+        shell.read_with(&opened.window, |shell, _| {
+            let reviews = panes_of(shell, GIT_REVIEW);
+            assert_eq!(reviews.len(), 1, "the declared tab");
+            let params = &shell.state.layout().pane(&reviews[0]).unwrap().params;
+            assert_eq!(params.get("file"), Some("a.rs"), "its params");
+        });
+    }
+
+    #[gpui::test]
+    fn a_follow_up_naming_a_panel_the_sidebar_does_not_list_leaves_its_mode(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_shell(cx);
+        let mode = |opened: &Opened| {
+            let read =
+                |shell: &ShellView, cx: &gpui::App| shell.sidebar.read(cx).preferences().mode;
+            opened.shell.read_with(&opened.window, read)
+        };
+        let before = mode(&opened);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let panel = sidebar::ExtensionPanel::new("git", "changes");
+            shell.on_data_outcome(store::Outcome::ShowPanel(panel), window, cx);
+        });
+        assert_eq!(mode(&opened), before);
     }
 }

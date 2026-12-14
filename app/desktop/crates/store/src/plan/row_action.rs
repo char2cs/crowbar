@@ -4,8 +4,10 @@ use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, Ro
 use crate::footer::Mode;
 use crate::live::{DraftThread, PlanError, State};
 use crate::plan::Plan;
+use crate::plan::after::After;
 use crate::plan::create::folder_of;
 use crate::plan::edit::locate;
+use crate::plan::follow_up::Followed;
 use crate::rows::target::{Kind, Target};
 
 const KEEP: &str = "keep-work-at-risk";
@@ -85,8 +87,9 @@ fn planned(
     call: ActionCall,
 ) -> Result<Plan, PlanError> {
     let (target, host) = target_of(state, row)?;
+    let followed = Followed::new(&call.extension, target.space.as_deref());
     let call = ActionCall { target, ..call };
-    Ok(Plan::of(&host, vec![call.call()]))
+    Ok(Plan::of(&host, vec![call.call()]).then(After::FollowUp(followed)))
 }
 
 pub(crate) fn opening(
@@ -184,6 +187,8 @@ mod tests {
                 .extend(target.as_object().unwrap().clone());
             assert_eq!(call.body, Some(wanted), "{row}");
         }
+        let after = After::FollowUp(Followed::new("git", Some("p")));
+        assert_eq!(run_on("f").unwrap().after, after);
         assert!(run_on("ghost").is_err());
     }
 

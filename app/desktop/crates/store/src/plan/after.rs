@@ -1,3 +1,4 @@
+use crate::plan::follow_up::Followed;
 use crate::plan::removal::Taken;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,6 +10,7 @@ pub(crate) enum After {
     SelectProject(String),
     NameFolder { id: String, name: String },
     AnnounceTaken(Taken),
+    FollowUp(Followed),
 }
 
 impl After {

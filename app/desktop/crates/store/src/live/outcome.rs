@@ -45,6 +45,12 @@ pub enum Outcome {
         space: String,
         contributors: Vec<crate::footer::Contributor>,
     },
+    OpenIdeTab {
+        extension: String,
+        tab: String,
+        params: Vec<(String, String)>,
+    },
+    ShowPanel(sidebar::ExtensionPanel),
     AlsoRemoved {
         titles: Vec<String>,
     },
