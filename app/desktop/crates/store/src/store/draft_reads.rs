@@ -18,6 +18,15 @@ impl Store {
     }
 
     #[must_use]
+    pub fn settled_draft(
+        &self,
+        draft: DraftThread,
+    ) -> DraftThread {
+        self.hub
+            .read(|state| crate::reads::owner_of::settled(state, draft))
+    }
+
+    #[must_use]
     pub fn drafts_new_threads(&self) -> bool {
         self.hub.read(landing::drafts_new_threads)
     }

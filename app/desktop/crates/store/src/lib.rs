@@ -23,6 +23,7 @@ pub use live::{
     BookError, BookFuture, ChangeSignal, DraftThread, HostBook, HostDesk, HostNotes, HostSpec,
     Note, Outcome, OutcomeSink, PairingRequest,
 };
+pub use reads::owner_of::OwnerOf;
 pub use sidebar_commands::{
     FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome, ViewedMarks,
 };

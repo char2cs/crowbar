@@ -25,7 +25,6 @@ impl ShellView {
         self.drop_stale_new_thread(cx);
         self.follow_footer(cx);
         self.follow_pane_modal_title(cx);
-        self.pane_area.composer = self.seat_composer();
         self.follow_focused_space(cx);
         let layout = self.state.layout();
         let space = self.state.space();
@@ -40,11 +39,9 @@ impl ShellView {
         });
         self.push_tabs(cx);
         let (chrome, sidebar_state) = self.chrome(cx);
-        let empty = self.empty_stage();
         self.tabs
             .update(cx, |bar, cx| bar.set_sidebar(sidebar_state, cx));
         self.layout.update(cx, |view, cx| {
-            view.set_empty_stage(empty, cx);
             view.set_chrome(chrome, cx);
             view.set_tab(tab, cx);
         });

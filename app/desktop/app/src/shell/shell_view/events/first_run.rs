@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::{AppContext as _, Context, Entity, Window};
 use gradient::SpaceTheme;
-use sidebar::Requests as _;
+use sidebar::{ProjectId, Requests as _};
 use store::Landing;
 use themepicker::{PickerEvent, ThemePicker};
 use ui::Motion;
@@ -115,15 +115,29 @@ impl ShellView {
 
     fn enter_shell(
         &mut self,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let now = cx.background_executor().now();
         if self.first_run.close((now, Motion::of(cx))).is_none() {
             return;
         }
-        self.welcome_composer(cx);
+        self.open_first_thread(window, cx);
         self.apply_space_theme(cx);
         cx.notify();
+    }
+
+    fn open_first_thread(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let space = ProjectId::from(self.state.space().as_str());
+        let composes = self.data.drafts_new_threads();
+        let Some(draft) = self.data.home_draft(&space).filter(|_| composes) else {
+            return;
+        };
+        self.open_new_thread(&draft, window, cx);
     }
 
     pub(crate) fn tell_first_run(
@@ -146,7 +160,7 @@ impl ShellView {
             oobe::Event::ChooseFolder => Self::choose_first_folder(window, cx),
             oobe::Event::CreateSpace => self.create_first_space(cx),
             oobe::Event::MoveWindow => window.start_window_move(),
-            oobe::Event::Left => self.enter_shell(cx),
+            oobe::Event::Left => self.enter_shell(window, cx),
             _ => {},
         }
     }
@@ -167,8 +181,7 @@ mod tests {
     use gradient::SpaceTheme;
 
     use super::*;
-    use crate::panes::kinds::composer_surface::ComposerSurface;
-    use crate::shell::shell_view::test_support::{OTHER, composer};
+    use crate::shell::shell_view::test_support::{OTHER, composer, in_modal};
     use crate::shell::shell_view::test_support::{Opened, SPACE, open_started_shell};
 
     const SETTLED: Duration = Duration::from_secs(5);
@@ -367,13 +380,14 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_composer_after_first_run_is_the_welcome_one(cx: &mut TestAppContext) {
+    fn leaving_first_run_opens_the_new_thread_modal_at_the_space_level(cx: &mut TestAppContext) {
         let mut opened = on_the_colour_step(cx);
-        assert!(composer(&opened, OTHER).is_none(), "none while it is up");
+        assert!(in_modal(&opened).is_none(), "none while it is up");
         land(&mut opened);
-        assert!(composer(&opened, OTHER).is_none(), "none while it fades");
+        assert!(in_modal(&opened).is_none(), "none while it fades");
         wait(&mut opened, FADED);
-        let (_, params) = composer(&opened, OTHER).expect("first run left");
-        assert_eq!(ComposerSurface::of(&params), Some(ComposerSurface::Welcome));
+        let (pane, params) = composer(&opened, OTHER).expect("first run left");
+        assert_eq!(in_modal(&opened), Some(pane));
+        assert_eq!(params.get("folderId"), None);
     }
 }

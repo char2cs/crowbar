@@ -1,6 +1,7 @@
 mod departed;
 
 use crate::Store;
+use crate::reads::owner_of::OwnerOf;
 
 impl Store {
     pub fn chat_glyph(
@@ -17,6 +18,14 @@ impl Store {
     ) -> Option<String> {
         self.hub
             .read(|state| crate::reads::read_only::of(state, chat))
+    }
+
+    pub fn chat_owned_folder(
+        &self,
+        chat: &str,
+    ) -> Option<OwnerOf> {
+        self.hub
+            .read(|state| crate::reads::owner_of::of_thread(state, chat))
     }
 
     pub fn chat_project(

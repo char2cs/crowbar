@@ -1,5 +1,4 @@
 use gpui::{App, Entity, Pixels, Size, Window};
-use protocol::PaneId;
 
 use crate::panes::frozen::frozen_layer::FrozenLayer;
 use crate::shell::shell_view::swipe::ide_swipe_driver::IdeSwipeDriver;
@@ -8,7 +7,6 @@ pub(crate) struct PaneArea {
     pub(crate) placement: Option<(webview::ParentWindow, webview::Bounds)>,
     pub(crate) cover: Entity<ui::Cover>,
     pub(crate) frozen: Entity<FrozenLayer>,
-    pub(crate) composer: Option<PaneId>,
     pub(crate) viewport: Size<Pixels>,
     pub(crate) swipes: IdeSwipeDriver,
 }
@@ -23,7 +21,6 @@ impl PaneArea {
             placement: None,
             cover: ui::Cover::of(window, cx),
             frozen,
-            composer: None,
             viewport: window.viewport_size(),
             swipes: IdeSwipeDriver::default(),
         }

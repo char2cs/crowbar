@@ -1,0 +1,170 @@
+use crate::live::{DraftThread, Entities, FolderRecord, HostSlot, State};
+use crate::rows::decor::Decor;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerOf {
+    pub space: String,
+    pub folder: String,
+}
+
+impl OwnerOf {
+    pub(crate) fn new(
+        space: &str,
+        folder: &str,
+    ) -> Self {
+        Self {
+            space: space.to_owned(),
+            folder: folder.to_owned(),
+        }
+    }
+}
+
+const MAX_DEPTH: usize = 64;
+const USER_OWNER: &str = "user";
+
+pub(crate) fn of_thread(
+    state: &State,
+    chat: &str,
+) -> Option<OwnerOf> {
+    state.hosts.iter().find_map(|slot| in_slot(slot, chat))
+}
+
+fn in_slot(
+    slot: &HostSlot,
+    chat: &str,
+) -> Option<OwnerOf> {
+    let thread = slot.store.threads.get(chat)?;
+    let owned = nearest(&slot.store, &thread.folder_id)?;
+    Some(OwnerOf::new(&thread.space_id, &owned.id))
+}
+
+pub(crate) fn settled(
+    state: &State,
+    draft: DraftThread,
+) -> DraftThread {
+    let Some(slot) = crate::reads::host_of(state, &draft.space) else {
+        return draft;
+    };
+    let decor = Decor::of(slot, &draft.space, &state.icons);
+    if !owner_is_off(slot, &|owner| decor.is_off(owner), &draft.folder) {
+        return draft;
+    }
+    DraftThread {
+        folder: String::new(),
+        parent: String::new(),
+        ..draft
+    }
+}
+
+fn owner_is_off(
+    slot: &HostSlot,
+    is_off: &dyn Fn(&str) -> bool,
+    folder: &str,
+) -> bool {
+    nearest(&slot.store, folder).is_some_and(|owned| is_off(&owned.owner))
+}
+
+fn nearest<'a>(
+    store: &'a Entities,
+    folder: &str,
+) -> Option<&'a FolderRecord> {
+    let first = store.folders.get(folder);
+    let above = std::iter::successors(first, |at| store.folders.get(&at.parent_id));
+    above
+        .take(MAX_DEPTH)
+        .find(|at| !at.owner.is_empty() && at.owner != USER_OWNER)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::footer::Mode;
+    use crate::test_support::state;
+
+    fn folders(state: &mut State) {
+        let store = &mut state.hosts[0].store;
+        let rows = [
+            json!({"id": "w", "owner": "ext"}),
+            json!({"id": "u", "parentId": "w"}),
+            json!({"id": "mine", "owner": "user"}),
+            json!({"id": "plain"}),
+        ];
+        for row in rows {
+            let id = row["id"].as_str().unwrap().to_owned();
+            store
+                .folders
+                .put(&id, 1, serde_json::from_value(row).unwrap());
+        }
+        for (chat, at) in [
+            ("a", "w"),
+            ("b", "u"),
+            ("c", "mine"),
+            ("d", "plain"),
+            ("e", ""),
+        ] {
+            let row = json!({"thread": chat, "spaceId": "p", "folderId": at});
+            store
+                .threads
+                .put(chat, 1, serde_json::from_value(row).unwrap());
+        }
+    }
+
+    fn draft_at(folder: &str) -> DraftThread {
+        DraftThread {
+            id: "draft-1".into(),
+            space: "p".into(),
+            folder: folder.into(),
+            parent: "t".into(),
+            mode: Mode::New,
+        }
+    }
+
+    #[test]
+    fn a_thread_reads_the_nearest_owned_folder_at_or_above_it() {
+        let (mut state, _) = state();
+        folders(&mut state);
+        let owned = Some(OwnerOf::new("p", "w"));
+        let cases = [
+            ("on the owned folder", "a", owned.clone()),
+            ("in a user folder inside it", "b", owned.clone()),
+            ("in a folder the user owns", "c", None),
+            ("in an unowned folder", "d", None),
+            ("at the space level", "e", None),
+            ("an unknown thread", "nope", None),
+        ];
+        for (name, chat, expected) in cases {
+            assert_eq!(of_thread(&state, chat), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn an_owner_that_is_off_is_found_from_its_folder_and_the_folders_inside_it() {
+        let (mut state, _) = state();
+        folders(&mut state);
+        let slot = &state.hosts[0];
+        let cases = [
+            ("owner off", "ext", "w", true),
+            ("folder inside it", "ext", "u", true),
+            ("owner on", "other", "w", false),
+            ("a user folder", "ext", "plain", false),
+            ("the space level", "ext", "", false),
+            ("an unknown folder", "ext", "gone", false),
+        ];
+        for (name, off, folder, expected) in cases {
+            let is_off = |owner: &str| owner == off;
+            assert_eq!(owner_is_off(slot, &is_off, folder), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn settling_a_draft_in_an_unknown_space_leaves_it_alone() {
+        let (state, _) = state();
+        let lost = DraftThread {
+            space: "gone".into(),
+            ..draft_at("w")
+        };
+        assert_eq!(settled(&state, lost.clone()), lost);
+    }
+}

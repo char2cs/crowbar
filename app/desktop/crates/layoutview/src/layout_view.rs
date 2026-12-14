@@ -18,7 +18,6 @@ use layout::{Rect, Tab, TabId};
 use protocol::PaneId;
 use ui::Motion;
 
-use crate::empty_stage::EmptyStage;
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::host::pane_source::PaneSource;
@@ -35,7 +34,6 @@ use crate::layout_view::swipe::ide_stages::IdeStages;
 
 pub struct LayoutView {
     pub(crate) tab: Option<Tab>,
-    pub(crate) empty: EmptyStage,
     pub(crate) chrome: ChromeContext,
     pub(crate) source: Rc<dyn PaneSource>,
     pub(crate) bounds: Bounds<Pixels>,
@@ -77,7 +75,6 @@ impl LayoutView {
     ) -> Self {
         Self {
             tab: None,
-            empty: EmptyStage::default(),
             chrome: ChromeContext::default(),
             source,
             bounds: Bounds::default(),
