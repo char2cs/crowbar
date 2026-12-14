@@ -60,6 +60,7 @@ impl ShellView {
         }
         let pointer = outcome.pointer.take();
         self.show_pane_toasts(std::mem::take(&mut outcome.toasts), cx);
+        self.serve_pane_modal(std::mem::take(&mut outcome.modal), window, cx);
         self.apply_outcome(outcome, cx);
         self.replay_pointer(pointer, window, cx);
         if page_took_focus {

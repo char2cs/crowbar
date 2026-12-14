@@ -99,13 +99,6 @@ impl PaneModal {
         cx.notify();
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the modal.setBusy frame that calls it lands with the page SDK frames"
-        )
-    )]
     pub(crate) fn work_started(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -114,13 +107,6 @@ impl PaneModal {
         cx.notify();
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the modal.setBusy frame that calls it lands with the page SDK frames"
-        )
-    )]
     pub(crate) fn work_finished(
         &mut self,
         cx: &mut Context<'_, Self>,

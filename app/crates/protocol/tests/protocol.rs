@@ -246,3 +246,36 @@ fn a_pane_open_names_a_document_and_whether_it_previews_and_old_pages_still_open
         "no way out of the workspace"
     );
 }
+
+#[test]
+fn modal_panel_and_slot_frames_decode_from_their_wire_text() {
+    let pane = [
+        r#"{"sdk":1,"kind":"modal.close","result":{"value":{"ok":1},"resume-consent":"keep-work-at-risk"}}"#,
+        r#"{"sdk":1,"kind":"modal.dismissAnswer","close":true}"#,
+        r#"{"sdk":1,"kind":"slot.action","extensionId":"git","action":"git.retry","params":{}}"#,
+    ];
+    for text in pane {
+        let frame = decode_pane_frame(text).unwrap();
+        assert_eq!(encode(&frame).unwrap(), text);
+    }
+    let shell = [
+        r#"{"sdk":1,"kind":"modal.dismissRequest"}"#,
+        r#"{"sdk":1,"kind":"panel.context","threadId":"t1"}"#,
+        r#"{"sdk":1,"kind":"slot.thread.notices","items":[{"extensionId":"git","text":"Moved","tone":"muted"}]}"#,
+    ];
+    for text in shell {
+        let frame = decode_shell_frame(text).unwrap();
+        assert_eq!(encode(&frame).unwrap(), text);
+    }
+}
+
+#[test]
+fn a_slot_frame_drops_the_items_it_cannot_read_and_a_new_frame_kind_is_refused() {
+    let text = r#"{"sdk":1,"kind":"slot.thread-header.chips","items":[{"extensionId":"git","segments":[{"text":"+1","tone":"positive"}]},{"extensionId":"git","segments":[{"text":"x","tone":"sparkly"}]}]}"#;
+    let ShellFrame::ThreadHeaderChips { items } = decode_shell_frame(text).unwrap() else {
+        panic!("not a chips frame");
+    };
+    assert_eq!(items.0.len(), 1, "the unknown tone is skipped");
+    let future = r#"{"sdk":1,"kind":"slot.from-the-future","items":[]}"#;
+    assert!(decode_shell_frame(future).is_err(), "readers drop it");
+}
