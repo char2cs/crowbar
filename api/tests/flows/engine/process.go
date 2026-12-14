@@ -118,7 +118,7 @@ func (p *Process) Stop(
 		return errors.Join(stopErr, err, reapErr)
 	}
 	killErr := KillGroup(p.PID())
-	awaitErr := AwaitExit(context.WithoutCancel(ctx), members)
+	awaitErr := AwaitExit(p.spec.Timeouts.Stop, members)
 	return errors.Join(stopErr, &LeftoverError{Members: members}, killErr, awaitErr, reapErr)
 }
 

@@ -1,51 +1,61 @@
 package engine
 
 import (
-	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
 
 func AwaitExit(
-	ctx context.Context,
+	timeout time.Duration,
 	members []Member,
-) error {
-	var errs []error
-	for _, member := range members {
-		if err := awaitPID(ctx, member.PID); err != nil {
-			errs = append(errs, err)
-		}
-	}
-	return errors.Join(errs...)
-}
-
-func awaitPID(
-	ctx context.Context,
-	pid int,
 ) error {
 	queue, err := unix.Kqueue()
 	if err != nil {
-		return fmt.Errorf("await exit %d: kqueue: %w", pid, err)
+		return fmt.Errorf("await exit: kqueue: %w", err)
 	}
 	defer func() { _ = unix.Close(queue) }()
-	var watch unix.Kevent_t
-	unix.SetKevent(&watch, pid, unix.EVFILT_PROC, unix.EV_ADD|unix.EV_ONESHOT)
-	watch.Fflags = unix.NOTE_EXIT
-	slice := unix.NsecToTimespec(int64(pollSlice) * 1e6)
-	events := make([]unix.Kevent_t, 1)
-	for ctx.Err() == nil {
-		ready, err := unix.Kevent(queue, []unix.Kevent_t{watch}, events, &slice)
+	pending := map[int]Member{}
+	for _, member := range members {
+		var watch unix.Kevent_t
+		unix.SetKevent(&watch, member.PID, unix.EVFILT_PROC, unix.EV_ADD|unix.EV_ONESHOT)
+		watch.Fflags = unix.NOTE_EXIT
+		_, err := unix.Kevent(queue, []unix.Kevent_t{watch}, nil, nil)
 		if errors.Is(err, unix.ESRCH) {
-			return nil
+			continue
 		}
+		if err != nil {
+			return fmt.Errorf("await exit %d: kevent: %w", member.PID, err)
+		}
+		pending[member.PID] = member
+	}
+	deadline := time.Now().Add(timeout)
+	events := make([]unix.Kevent_t, len(members)+1)
+	for len(pending) > 0 {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return leftover(pending)
+		}
+		limit := unix.NsecToTimespec(remaining.Nanoseconds())
+		ready, err := unix.Kevent(queue, nil, events, &limit)
 		if err != nil && !errors.Is(err, unix.EINTR) {
-			return fmt.Errorf("await exit %d: kevent: %w", pid, err)
+			return fmt.Errorf("await exit: kevent: %w", err)
 		}
-		if ready > 0 {
-			return nil
+		for _, event := range events[:max(ready, 0)] {
+			delete(pending, int(event.Ident))
 		}
 	}
-	return fmt.Errorf("await exit %d: %w", pid, ctx.Err())
+	return nil
+}
+
+func leftover(
+	pending map[int]Member,
+) error {
+	members := make([]Member, 0, len(pending))
+	for _, member := range pending {
+		members = append(members, member)
+	}
+	return &LeftoverError{Members: members}
 }

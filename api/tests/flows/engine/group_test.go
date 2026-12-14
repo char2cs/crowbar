@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -50,7 +51,7 @@ func TestGroupMembersSkipsUnreapedZombies(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, engine.KillGroup(pgid))
 
-	require.NoError(t, engine.AwaitExit(context.Background(), members))
+	require.NoError(t, engine.AwaitExit(time.Minute, members))
 
 	members, err = engine.GroupMembers(context.Background(), pgid)
 	require.NoError(t, err)
