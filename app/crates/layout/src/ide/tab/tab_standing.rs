@@ -54,7 +54,7 @@ impl Tab {
 
 #[cfg(test)]
 mod tests {
-    use protocol::PaneTypeId;
+    use protocol::{PaneId, PaneTypeId};
 
     use crate::layout::tab::pane_instance::PaneInstance;
     use crate::test_support::tab_fixtures::{editor, id, order, pane, tab_with};
@@ -87,24 +87,31 @@ mod tests {
         tab.validate().unwrap();
     }
 
+    fn left_out(
+        type_id: &str,
+        name: &str,
+        ide: Option<PaneInstance>,
+    ) -> Vec<PaneId> {
+        let mut tab = tab_with(&["a"]);
+        let beside = Placement {
+            target: id("a"),
+            edge: Edge::Right,
+        };
+        tab.open(pane_of_type(name, type_id), Some(beside)).unwrap();
+        if let Some(ide) = ide {
+            tab.open(ide, None).unwrap();
+        }
+        tab.out_of_standing()
+    }
+
     #[test]
     fn a_folder_pane_stands_with_its_own_ide_tab_and_an_extension_view_alone_does_not() {
         let cases = [
-            ("core.folder", "f", true, Vec::new()),
-            ("ext.dw.board", "v", false, vec![id("v")]),
+            ("core.folder", "f", Some(editor("t1")), Vec::new()),
+            ("ext.dw.board", "v", None, vec![id("v")]),
         ];
-        for (type_id, name, with_ide, expected) in cases {
-            let mut tab = tab_with(&["a"]);
-            let beside = Placement {
-                target: id("a"),
-                edge: Edge::Right,
-            };
-            tab.open(pane_of_type(name, type_id), Some(beside)).unwrap();
-            if with_ide {
-                tab.open(editor("t1"), None).unwrap();
-            }
-            let left: Vec<_> = tab.out_of_standing();
-            assert_eq!(left, expected, "{type_id}");
+        for (type_id, name, ide, expected) in cases {
+            assert_eq!(left_out(type_id, name, ide), expected, "{type_id}");
         }
     }
 }
