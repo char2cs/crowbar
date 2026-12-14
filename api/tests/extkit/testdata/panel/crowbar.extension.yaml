@@ -1,0 +1,26 @@
+manifest: 1
+id: panel
+name: Panel
+version: 1.0.0
+author: Crowbar
+description: Sample sidebar panel, IDE tab and modal over a static UI bundle.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+ui: ui/
+storage-version: 1
+grants: []
+contributes:
+  actions:
+    - { id: panel.ping, surface: space, placement: menu, label: Ping, on: always }
+  handlers: [panel.ping]
+  sidebars:
+    - { id: notes, title: Notes, icon: note, entry: ui/index.html#notes }
+  ide-tabs:
+    - { id: tab, title: Panel tab, icon: square, entry: ui/index.html#tab, when: thread }
+  modals:
+    - { id: confirm, title: Confirm, entry: ui/index.html#confirm, size: small, params: [folder] }
+events:
+  subscribe: []
+  emit: []
+provides: []
+uses: []
