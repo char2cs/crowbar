@@ -1,5 +1,14 @@
-import type { ViewedChange } from '@/sdk/viewed-change'
 import type { ViewedListener } from './viewed-listener'
+
+export interface ViewedFile {
+  path: string
+  signature: string
+}
+
+export interface ViewedChange {
+  files: readonly ViewedFile[]
+  viewed: boolean
+}
 
 export interface ViewedOwner {
   follow(wsId: string, listener: ViewedListener): () => void

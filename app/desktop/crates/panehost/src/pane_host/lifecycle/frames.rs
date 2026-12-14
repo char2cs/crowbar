@@ -1,76 +1,13 @@
 use layout::Layout;
-use protocol::{
-    ExtensionStatus, Lifecycle, PaneFrame, PaneId, PaneTypeId, Params, ShellFrame, StatusKind,
-};
+use protocol::{PaneFrame, PaneId};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
-use crate::pane_host::lifecycle::activation::{lifecycle_for, wanted_stage};
 use crate::pane_host::lifecycle::modal_frames::modal_events;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
-use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::lifecycle::stage::Stage;
-use crate::pane_host::reconcile::Keyboard;
-use crate::pane_host::sidebar_panel::instance_of;
 use crate::slot::HostEvent;
 
 impl PaneHost {
-    pub(crate) fn route_activation(
-        &mut self,
-        layout: &Layout,
-    ) -> Result<()> {
-        let focused = self.focused.as_ref();
-        let changes: Vec<(PaneId, Stage)> = self
-            .panes
-            .iter()
-            .filter(|(_, runtime)| runtime.is_visible())
-            .map(|(id, runtime)| (id.clone(), wanted_stage(runtime, id, focused)))
-            .filter(|(id, wanted)| self.needs_telling(id, *wanted, layout))
-            .collect();
-        changes
-            .into_iter()
-            .try_for_each(|(pane, stage)| self.set_activation(&pane, stage, layout))
-    }
-
-    fn needs_telling(
-        &self,
-        pane: &PaneId,
-        wanted: Stage,
-        layout: &Layout,
-    ) -> bool {
-        let behind =
-            |runtime: &PaneRuntime| runtime.is_behind(instance_of(&self.panels, layout, pane));
-        self.panes
-            .get(pane)
-            .is_some_and(|runtime| runtime.stage != wanted || behind(runtime))
-    }
-
-    pub(crate) fn set_activation(
-        &mut self,
-        pane: &PaneId,
-        stage: Stage,
-        layout: &Layout,
-    ) -> Result<()> {
-        let Some(runtime) = self.panes.get_mut(pane) else {
-            return Ok(());
-        };
-        runtime.stage = stage;
-        let frame = runtime.lifecycle_frame(
-            pane,
-            lifecycle_for(stage),
-            instance_of(&self.panels, layout, pane),
-        );
-        let slot = runtime.slot;
-        self.send(pane, &frame)?;
-        match (stage, slot.and_then(|id| self.pool.get(id))) {
-            (Stage::Active, Some(slot)) if self.keyboard == Keyboard::Pane => {
-                Ok(slot.handle.focus()?)
-            },
-            _ => Ok(()),
-        }
-    }
-
     pub(crate) fn on_frame(
         &mut self,
         pane: PaneId,
@@ -97,11 +34,6 @@ impl PaneHost {
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
             PaneFrame::OpenExternal { url } => HostEvent::OpenExternal { url },
             PaneFrame::Reveal { path } => HostEvent::Reveal { path },
-            PaneFrame::ReviewSetViewed { files, viewed } => HostEvent::ReviewViewedSet {
-                pane,
-                files,
-                viewed,
-            },
             PaneFrame::DocumentEdit { text } => HostEvent::DocumentEdited { pane, text },
             PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
             PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
@@ -116,226 +48,17 @@ impl PaneHost {
         };
         Ok(vec![event])
     }
-
-    fn registered(
-        &mut self,
-        pane: PaneId,
-        type_id: &PaneTypeId,
-        layout: &Layout,
-    ) -> Result<Vec<HostEvent>> {
-        self.on_register(&pane, type_id, layout)?;
-        let mounted = self.panes.get(&pane).is_some_and(PaneRuntime::is_mounted);
-        Ok(mounted
-            .then_some(HostEvent::Mounted { pane })
-            .into_iter()
-            .collect())
-    }
-
-    fn page_keyed(
-        &mut self,
-        pane: PaneId,
-        params: Params,
-    ) -> HostEvent {
-        if let Some(runtime) = self.panes.get_mut(&pane) {
-            runtime.page_params = Some(params.clone());
-        }
-        HostEvent::ParamsChanged { pane, params }
-    }
-
-    fn on_register(
-        &mut self,
-        pane: &PaneId,
-        type_id: &PaneTypeId,
-        layout: &Layout,
-    ) -> Result<()> {
-        let Some(runtime) = self.panes.get_mut(pane) else {
-            return Ok(());
-        };
-        if &runtime.type_id != type_id {
-            let message = format!(
-                "page registered as {type_id} but was opened as {}",
-                runtime.type_id
-            );
-            return self.fail(pane, message);
-        }
-        runtime.phase = PanePhase::Mounted;
-        let mount = runtime.lifecycle_frame(
-            pane,
-            Lifecycle::Mount,
-            instance_of(&self.panels, layout, pane),
-        );
-        runtime.discard_state = false;
-        self.send(pane, &mount)?;
-        self.send_context(pane)?;
-        self.route_activation(layout)
-    }
-
-    fn send_context(
-        &self,
-        pane: &PaneId,
-    ) -> Result<()> {
-        if !self.keybindings.is_empty() {
-            let bindings = self.keybindings.clone();
-            self.send(pane, &ShellFrame::Keybindings { bindings })?;
-        }
-        if let Some(tokens) = self.theme.clone() {
-            self.send(pane, &ShellFrame::Theme { tokens })?;
-        }
-        [
-            self.breakpoints_context(),
-            self.chat_zoom_context(),
-            self.settings_context(),
-            self.paired_hosts_context(),
-        ]
-        .into_iter()
-        .flatten()
-        .try_for_each(|frame| self.send(pane, &frame))
-    }
-
-    pub(crate) fn fail(
-        &mut self,
-        pane: &PaneId,
-        message: String,
-    ) -> Result<()> {
-        self.halt(pane, PanePhase::Failed(message))
-    }
-
-    fn halt(
-        &mut self,
-        pane: &PaneId,
-        phase: PanePhase,
-    ) -> Result<()> {
-        let Some(runtime) = self.panes.get_mut(pane) else {
-            return Ok(());
-        };
-        runtime.phase = phase;
-        runtime.stage = Stage::Shown;
-        self.refresh_native_visibility(pane)
-    }
-
-    pub(crate) fn apply_status(
-        &mut self,
-        pane: &PaneId,
-        status: &ExtensionStatus,
-        layout: &Layout,
-    ) -> Result<()> {
-        if self.panes.get(pane).is_some_and(PaneRuntime::is_mounted) {
-            self.send(pane, &ShellFrame::ExtensionStatus(status.clone()))?;
-        }
-        match status.status() {
-            StatusKind::Unavailable | StatusKind::Disabled => {
-                let reason = status.reason().map_or_else(
-                    || format!("extension {:?}", status.status()),
-                    ToString::to_string,
-                );
-                self.fail(pane, reason)
-            },
-            StatusKind::NeedsApproval => {
-                let reason = status.reason().map_or_else(
-                    || "this extension needs approval in Settings".to_owned(),
-                    ToString::to_string,
-                );
-                self.halt(pane, PanePhase::NeedsApproval(reason))
-            },
-            StatusKind::Running | StatusKind::Back => self.recover(pane, layout),
-        }
-    }
-
-    fn recover(
-        &mut self,
-        pane: &PaneId,
-        layout: &Layout,
-    ) -> Result<()> {
-        let Some(runtime) = self.panes.get_mut(pane) else {
-            return Ok(());
-        };
-        if !matches!(
-            runtime.phase,
-            PanePhase::Failed(_) | PanePhase::NeedsApproval(_)
-        ) || runtime.slot.is_none()
-        {
-            return Ok(());
-        }
-        runtime.phase = PanePhase::Mounted;
-        let mount = runtime.lifecycle_frame(pane, Lifecycle::Mount, layout.pane(pane));
-        self.send(pane, &mount)?;
-        self.refresh_native_visibility(pane)
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use protocol::{CommandId, DisplayText, ExtensionId, PaneFrame, PaneState, PaneTitle, encode};
+    use protocol::{CommandId, DisplayText, PaneState, PaneTitle, Params, encode};
     use serde_json::json;
-    use webview::{Call, Visibility};
 
     use super::*;
     use crate::pane_host::reconcile::PaneDisplay;
     use crate::slot::IpcMessage;
-    use crate::test_support::{
-        Fixture, fixture, instance, last_lifecycle, lifecycle_events, register,
-    };
-
-    fn about(thread: &str) -> Params {
-        Params::default().with("threadId", thread).unwrap()
-    }
-
-    #[test]
-    fn a_pane_is_told_again_when_its_params_change_while_it_stays_active() {
-        let mut f = fixture();
-        let mut chat = instance("p1", "core.chat");
-        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
-        register(&mut f, "p1", "core.chat");
-        chat.params = about("t2");
-        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
-        assert_eq!(
-            last_lifecycle(&f.mock),
-            Some((Lifecycle::Activate, about("t2")))
-        );
-        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
-        let own = encode(&PaneFrame::SetParams {
-            params: about("t3"),
-        });
-        f.ipc(IpcMessage {
-            pane: PaneId::new("p1").unwrap(),
-            text: own.unwrap(),
-        });
-        chat.params = about("t3");
-        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
-        assert_eq!(
-            lifecycle_events(&f.mock),
-            [Lifecycle::Mount, Lifecycle::Activate, Lifecycle::Activate],
-            "once for the shell's change, never for the page's own"
-        );
-    }
-
-    #[test]
-    fn a_page_takes_native_focus_on_activation_only_while_the_keyboard_is_the_pages() {
-        let cases = [
-            ("the pane holds the keyboard", Keyboard::Pane, true, false),
-            ("the shell holds the keyboard", Keyboard::Shell, false, true),
-        ];
-        for (name, keyboard, focuses_page, returns_to_shell) in cases {
-            let mut f = fixture();
-            let panes = [instance("p1", "core.chat"), instance("p2", "core.chat")];
-            f.sync(&panes, &["p1", "p2"], Some("p1"));
-            register(&mut f, "p1", "core.chat");
-            register(&mut f, "p2", "core.chat");
-            let before = f.mock.calls().len();
-            f.sync_with(&panes, &["p1", "p2"], (Some("p2"), keyboard));
-            let calls = f.mock.calls();
-            let after = calls.iter().skip(before);
-            let focused = after.clone().any(|call| matches!(call, Call::Focus { .. }));
-            let returned = after
-                .clone()
-                .any(|call| matches!(call, Call::FocusParent { .. }));
-            assert_eq!(
-                (focused, returned),
-                (focuses_page, returns_to_shell),
-                "{name}"
-            );
-        }
-    }
+    use crate::test_support::{Fixture, fixture, instance};
 
     pub(crate) fn started() -> Fixture {
         let mut f = fixture();
@@ -423,18 +146,6 @@ mod tests {
                     command,
                 },
             ),
-            (
-                "a viewed mark",
-                PaneFrame::ReviewSetViewed {
-                    files: vec![viewed_file()],
-                    viewed: true,
-                },
-                HostEvent::ReviewViewedSet {
-                    pane,
-                    files: vec![viewed_file()],
-                    viewed: true,
-                },
-            ),
         ];
         assert_events(cases);
     }
@@ -481,28 +192,6 @@ mod tests {
             ),
         ];
         assert_events(cases);
-    }
-
-    fn viewed_file() -> protocol::ViewedFile {
-        protocol::ViewedFile {
-            path: "src/a.ts".into(),
-            signature: "M||1|0".into(),
-        }
-    }
-
-    #[test]
-    fn a_page_that_registers_is_reported_mounted_and_one_of_the_wrong_type_is_not() {
-        let mut f = fixture();
-        f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
-        let wrong = register(&mut f, "p1", "core.term");
-        assert!(wrong.is_empty(), "{wrong:?}");
-        let mut f = fixture();
-        f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
-        let pane = PaneId::new("p1").unwrap();
-        assert_eq!(
-            register(&mut f, "p1", "core.chat"),
-            [HostEvent::Mounted { pane }]
-        );
     }
 
     #[test]
@@ -589,92 +278,6 @@ mod tests {
             PaneDisplay::Empty,
             "p2 untouched"
         );
-    }
-
-    #[test]
-    fn a_page_that_registers_the_wrong_type_fails_inside_its_own_frame() {
-        let mut f = fixture();
-        f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
-        register(&mut f, "p1", "core.term");
-        assert!(
-            matches!(
-                f.host.display(&PaneId::new("p1").unwrap()),
-                PaneDisplay::Error { .. }
-            ),
-            "error display"
-        );
-        assert!(
-            matches!(
-                f.mock.calls().last(),
-                Some(Call::SetVisibility {
-                    visibility: Visibility::Hidden,
-                    ..
-                })
-            ),
-            "web view hidden"
-        );
-        assert!(lifecycle_events(&f.mock).is_empty(), "never mounted");
-    }
-
-    #[test]
-    fn extension_panes_get_their_own_web_view_kind_and_react_to_status() {
-        let mut f = fixture();
-        let review = instance("r", "ext.git.review");
-        f.sync(&[review], &["r"], Some("r"));
-        let git = ExtensionId::new("git").unwrap();
-        register(&mut f, "r", "ext.git.review");
-        let down = ExtensionStatus::new(
-            git.clone(),
-            StatusKind::Unavailable,
-            Some(DisplayText::new("crashed").unwrap()),
-        );
-        f.host.extension_status(&down, &f.layout).unwrap();
-        assert_eq!(
-            f.host.display(&PaneId::new("r").unwrap()),
-            PaneDisplay::Error {
-                message: "crashed".into()
-            },
-            "error in frame"
-        );
-        let back = ExtensionStatus::new(git, StatusKind::Back, None);
-        f.host.extension_status(&back, &f.layout).unwrap();
-        assert_eq!(
-            f.host.display(&PaneId::new("r").unwrap()),
-            PaneDisplay::Web,
-            "recovered"
-        );
-        let mounts = lifecycle_events(&f.mock)
-            .iter()
-            .filter(|e| **e == Lifecycle::Mount)
-            .count();
-        assert_eq!(mounts, 2, "mount re-sent with the saved state");
-    }
-
-    fn created_kinds(f: &Fixture) -> Vec<webview::Kind> {
-        let calls = f.mock.calls().into_iter();
-        calls
-            .filter_map(|call| match call {
-                Call::Create { kind, .. } => Some(kind),
-                _ => None,
-            })
-            .collect()
-    }
-
-    #[test]
-    fn an_extension_view_is_partitioned_by_its_host_extension_and_install() {
-        let mut f = fixture();
-        let git = ExtensionId::new("git").unwrap();
-        let local = protocol::HostId::new("local").unwrap();
-        f.host
-            .installs
-            .declare(&local, [(git.clone(), "i1".to_owned())]);
-        f.sync(&[instance("r", "ext.git.review")], &["r"], Some("r"));
-        let want = webview::Kind::Extension {
-            host: local,
-            extension: git,
-            install: "i1".into(),
-        };
-        assert_eq!(created_kinds(&f), [want]);
     }
 
     #[test]

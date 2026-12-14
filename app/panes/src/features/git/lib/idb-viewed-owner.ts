@@ -2,9 +2,8 @@ import {
   loadBranchReviewViewed,
   saveBranchReviewViewed,
 } from '@/lib/persistence/branch-review-viewed'
-import type { ViewedChange } from '@/sdk/viewed-change'
 import type { ViewedListener } from './viewed-listener'
-import type { ViewedOwner } from './viewed-owner'
+import type { ViewedChange, ViewedOwner } from './viewed-owner'
 
 export class IdbViewedOwner implements ViewedOwner {
   private readonly listeners = new Map<string, Set<ViewedListener>>()

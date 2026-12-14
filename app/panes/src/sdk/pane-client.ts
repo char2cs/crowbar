@@ -5,8 +5,6 @@ import type { PaneFrame } from './pane-frame'
 import type { PaneParams } from './pane-params'
 import type { OpenTarget } from './open-target'
 import type { PanelContext } from './panel-context'
-import type { ReviewViewedFrame } from './review-viewed-frame'
-import type { ViewedChange } from './viewed-change'
 import type { PaneToast } from './pane-toast'
 import type { SettingValues } from './setting-values'
 import type { ShellFrame } from './shell-frame'
@@ -66,8 +64,6 @@ export class PaneClient {
   private readonly pairedHosts = new Set<Listener<PairedHost[]>>()
   private readonly agentChanges = new Set<() => void>()
   private readonly events = new Map<string, EventSubscription>()
-  private readonly reviewViewed = new Set<Listener<ReviewViewedFrame>>()
-  private readonly reviewReveals = new Set<Listener<string>>()
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
   private readonly panelContexts = new Set<Listener<PanelContext>>()
@@ -114,18 +110,6 @@ export class PaneClient {
 
   onSave(listener: () => void): () => void {
     return this.listen(this.saves, listener)
-  }
-
-  onReviewViewed(listener: Listener<ReviewViewedFrame>): () => void {
-    return this.listen(this.reviewViewed, listener)
-  }
-
-  onReviewReveal(listener: Listener<string>): () => void {
-    return this.listen(this.reviewReveals, listener)
-  }
-
-  setReviewViewed(change: ViewedChange): void {
-    this.send({ kind: 'review.setViewed', files: [...change.files], viewed: change.viewed })
   }
 
   onDocumentText(listener: Listener<string>): () => void {
@@ -292,12 +276,6 @@ export class PaneClient {
     if (frame.kind === 'breakpoints')
       this.breakpoints.forEach((listener) => listener(frame.cleared))
     if (frame.kind === 'chat.zoom') this.chatZooms.forEach((listener) => listener(frame.percent))
-    if (frame.kind === 'review.viewed') {
-      const { workspace, viewed } = frame
-      this.reviewViewed.forEach((listener) => listener({ workspace, viewed }))
-    }
-    if (frame.kind === 'review.reveal')
-      this.reviewReveals.forEach((listener) => listener(frame.path))
     if (frame.kind === 'document.text')
       this.documentTexts.forEach((listener) => listener(frame.text))
     if (frame.kind === 'files.dropped') {

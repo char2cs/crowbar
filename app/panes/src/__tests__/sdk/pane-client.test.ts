@@ -79,19 +79,6 @@ describe('PaneClient', () => {
       { kind: 'settings.set', version: 1, key: 'wordWrap', value: true },
     ],
     [
-      'marks review files viewed',
-      (client: PaneClient) =>
-        client.setReviewViewed({
-          files: [{ path: 'src/a.ts', signature: 'M||1|0' }],
-          viewed: true,
-        }),
-      {
-        kind: 'review.setViewed',
-        files: [{ path: 'src/a.ts', signature: 'M||1|0' }],
-        viewed: true,
-      },
-    ],
-    [
       'hands the shell the text its document view holds',
       (client: PaneClient) => client.editDocument('# Title\n'),
       { kind: 'document.edit', text: '# Title\n' },
@@ -257,18 +244,6 @@ describe('PaneClient', () => {
     const hosts = [{ id: 'h1', name: 'rigremote', endpoint: '127.0.0.1:4747' }]
     pane.deliver({ sdk: 1, kind: 'hosts', hosts })
     expect(heard.mock.calls).toEqual([[hosts]])
-  })
-
-  it('hears the viewed map and the files to reveal the shell sends', () => {
-    const client = new PaneClient(pane.channel, 'core.review')
-    const viewed = vi.fn()
-    const reveal = vi.fn()
-    client.onReviewViewed(viewed)
-    client.onReviewReveal(reveal)
-    pane.deliver({ sdk: 1, kind: 'review.viewed', workspace: 'w1', viewed: { 'a.ts': 's' } })
-    pane.deliver({ sdk: 1, kind: 'review.reveal', path: 'src/a.ts' })
-    expect(viewed.mock.calls).toEqual([[{ workspace: 'w1', viewed: { 'a.ts': 's' } }]])
-    expect(reveal.mock.calls).toEqual([['src/a.ts']])
   })
 
   it('hears the text of the document the shell owns', () => {

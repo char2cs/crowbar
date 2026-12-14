@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { makePane } from '@/features/panes/lib/view-state'
-import { openReviewBuffer, revealInActiveWorkspace } from '@/entries/open-review-buffer'
+import { openReviewBuffer } from '@/entries/open-review-buffer'
 import {
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
@@ -32,25 +32,6 @@ const cases: Case[] = [
     saved: { reveal: 'src/a.ts' },
     reveal: () => undefined,
     expected: { revealFilePath: 'src/a.ts', view: 'files' },
-  },
-  {
-    name: 'reveals a file in a review already open, again for the same file',
-    saved: null,
-    reveal: (wsId) => {
-      setActiveWorkspaceId(wsId)
-      revealInActiveWorkspace('b.ts')
-      revealInActiveWorkspace('b.ts')
-    },
-    expected: { revealFilePath: 'b.ts', revealFileNonce: 2, view: 'files' },
-  },
-  {
-    name: "reveals the shell's review.reveal in the workspace the pane shows",
-    saved: null,
-    reveal: (wsId) => {
-      setActiveWorkspaceId(wsId)
-      revealInActiveWorkspace('c.ts')
-    },
-    expected: { revealFilePath: 'c.ts', view: 'files' },
   },
 ]
 

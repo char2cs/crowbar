@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use browser::PageUpdate;
 use protocol::{
     CommandId, DisplayText, ExternalUrl, FsPath, PaneId, PaneOpen, PaneState, PaneTitle, PaneToast,
-    Params, SettingKey, ViewedFile,
+    Params, SettingKey,
 };
 use serde_json::Value;
 
@@ -48,11 +48,6 @@ pub enum HostEvent {
     },
     Mounted {
         pane: PaneId,
-    },
-    ReviewViewedSet {
-        pane: PaneId,
-        files: Vec<ViewedFile>,
-        viewed: bool,
     },
     DocumentEdited {
         pane: PaneId,

@@ -19,7 +19,7 @@ pub use payload::{
     Breakpoint, Chip, Choice, Contribution, DisplayText, DocumentPath, ExtensionStatus,
     ExternalUrl, Field, FieldKind, Footer, FooterState, FsPath, ModalConsent, ModalResult, Notice,
     OpenMode, OptionsSource, PairedHost, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext,
-    Params, Segment, SlotItems, SlotTone, StatusKind, ToastTone, Unanswered, ViewedFile,
+    Params, Segment, SlotItems, SlotTone, StatusKind, ToastTone, Unanswered,
 };
 pub use sdk_version::{SDK_VERSION, SdkVersion};
 pub use shell_frame::ShellFrame;

@@ -13,7 +13,7 @@ import { PaneClient } from '@/sdk/pane-client'
 import { followTheme } from '@/sdk/theme'
 import { followBreakpoints } from '@/sdk/window-breakpoints'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
-import { ShellViewedOwner } from '@/features/git/lib/shell-viewed-owner'
+import { IdbViewedOwner } from '@/features/git/lib/idb-viewed-owner'
 import { installViewedOwner } from '@/features/git/lib/viewed-owner'
 import type { BootedPane } from './booted-pane'
 import { followChatZoom } from './follow-chat-zoom'
@@ -40,7 +40,7 @@ export function bootPane(typeId: string): BootedPane {
   initializeIconThemes()
 
   const client = new PaneClient(channel, typeId)
-  installViewedOwner(new ShellViewedOwner(client))
+  installViewedOwner(new IdbViewedOwner())
   followTheme(client)
   followBreakpoints(client)
   followChatZoom(client)
