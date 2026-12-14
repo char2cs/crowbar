@@ -16,6 +16,7 @@ type discoveryStages struct {
 func newDiscoveryStages(
 	ports Ports,
 	probes *spawn.ProbeExecutor,
+	manifestDoc []byte,
 ) discoveryStages {
 	paths := discovery.ModelPaths{Select: mapping.Select, Field: mapping.Field}
 	manifest := discovery.NewManifestFetch(ports.ManifestFetch)
@@ -26,7 +27,7 @@ func newDiscoveryStages(
 	return discoveryStages{
 		live:      live,
 		manifest:  manifest,
-		inventory: discovery.NewInventory(live),
+		inventory: discovery.NewInventory(live, ports.Home, manifestDoc),
 		slash:     discovery.NewSlashProber(probes, paths),
 	}
 }

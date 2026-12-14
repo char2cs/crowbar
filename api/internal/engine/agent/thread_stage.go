@@ -21,6 +21,7 @@ func newThread(
 			descriptors: root.descriptors,
 			levels:      root.levels,
 		},
+		Providers:  root.provider.choices,
 		Prompts:    promptSubmitter{root: root},
 		Subtree:    ports.PlacementTree,
 		Stopper:    threadStopper{root: root},

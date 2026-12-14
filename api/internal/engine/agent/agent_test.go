@@ -7,9 +7,11 @@ import (
 	"go/build"
 	"io/fs"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const (
@@ -354,6 +357,14 @@ type world struct {
 
 func newWorld(
 	t *testing.T,
+) world {
+	t.Helper()
+	return newWorldWith(t, fakeBin{})
+}
+
+func newWorldWith(
+	t *testing.T,
+	bin port.BinPath,
 ) (
 	w world,
 ) {
@@ -414,7 +425,7 @@ func newWorld(
 		PlacementTree:       w.subtrees,
 		TerminalScreen:      fakeScreen{state: model.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
 		Paths:               fakePaths{},
-		BinPath:             fakeBin{},
+		BinPath:             bin,
 		HookURL:             fakeHookURL{},
 		Servers:             fakeServers{},
 		Blobs:               w.blobs,
@@ -532,4 +543,35 @@ func (w world) announced(
 	}
 	require.NoError(t, rows.Err())
 	return names
+}
+
+type gatedBin struct {
+	entered  chan struct{}
+	release  chan struct{}
+	finished *atomic.Bool
+	once     *sync.Once
+}
+
+func (g gatedBin) Resolve(
+	string,
+) string {
+	g.once.Do(func() { close(g.entered) })
+	<-g.release
+	g.finished.Store(true)
+	return os.Args[0]
+}
+
+func TestAgentWarmCatalog_ReturnsAtOnceAndShutdownWaitsForIt(t *testing.T) {
+	gate := gatedBin{entered: make(chan struct{}), release: make(chan struct{}), finished: &atomic.Bool{}, once: &sync.Once{}}
+	w := newWorldWith(t, gate)
+
+	w.agent.WarmCatalog()
+	<-gate.entered
+	assert.False(t, gate.finished.Load())
+	done := make(chan error, 1)
+	go func() { done <- w.agent.Shutdown(context.WithoutCancel(t.Context())) }()
+	close(gate.release)
+
+	require.NoError(t, <-done)
+	assert.True(t, gate.finished.Load())
 }

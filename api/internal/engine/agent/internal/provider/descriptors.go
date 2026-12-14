@@ -96,14 +96,16 @@ func (d *Descriptors) accept(
 	id string,
 	err error,
 ) {
-	parsed, failures := d.registry.Validate(raw)
-	if len(failures) > 0 {
-		return "", fmt.Errorf("agent: descriptor %s: %w: %w", failures[0].Rule, failures[0].Err, problem.ErrUnprocessable)
+	report := d.registry.Report(raw)
+	for _, finding := range report.Findings {
+		if string(finding.Severity) == severityError {
+			return "", fmt.Errorf("agent: descriptor line %d: %s: %w", finding.Line, finding.Message, problem.ErrUnprocessable)
+		}
 	}
-	if !validID(parsed.ID) {
+	if !validID(report.ID) {
 		return "", fmt.Errorf("agent: descriptor id must start with a lowercase letter and contain only lowercase letters, digits, underscores or hyphens: %w", problem.ErrUnprocessable)
 	}
-	return parsed.ID, nil
+	return report.ID, nil
 }
 
 func (d *Descriptors) requireNew(
