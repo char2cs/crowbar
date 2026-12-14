@@ -26,10 +26,12 @@ when:
       event: chat
       deadline: 60s
       match: {/data/id: 7a130000-0000-4000-8000-000000000001, /data/working: true}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000001, /data/state: running}}}}
   - wait-for:
       event: chat
       deadline: 60s
       match: {/data/id: 7a130000-0000-4000-8000-000000000001, /data/working: false}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000001, /data/state: ready}}}}
   - id: turn
     get:
       action: home.thread.get

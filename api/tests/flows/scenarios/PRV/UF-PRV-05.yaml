@@ -26,6 +26,7 @@ when:
       event: chat
       deadline: 30s
       match: {/data/id: 7a120000-0000-4000-8000-000000000005, /data/title: edit the readme}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000005, /data/title: edit the readme}}}}
   - capture: {choice: "/rows/[kind=ask]/body/askId"}
     get-until:
       action: thread.row.list

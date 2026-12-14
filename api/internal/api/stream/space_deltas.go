@@ -84,7 +84,7 @@ func (s *SpaceDeltas) thread(
 		if view.Thread != fact.Target {
 			continue
 		}
-		delta, err := s.source.ThreadPlaced(fact.Seq, view)
+		delta, err := s.source.ThreadPlaced(ctx, fact.Seq, view)
 		if err != nil {
 			return nil, err
 		}

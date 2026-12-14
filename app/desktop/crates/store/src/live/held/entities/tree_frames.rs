@@ -1,6 +1,7 @@
 use daemonapi::Frame;
+use serde_json::Value;
 
-use crate::live::held::entities::{Entities, FOLDER, THREAD, put};
+use crate::live::held::entities::{CHAT, Entities, FOLDER, THREAD, ThreadRecord, put};
 
 const TREE_SCOPE_PREFIX: &str = "space:";
 
@@ -37,8 +38,44 @@ impl Entities {
         };
         match kind.as_str() {
             FOLDER => put(&mut self.folders, (&id, v), data),
-            _ => put(&mut self.threads, (&id, v), data),
+            _ => self.put_thread(&id, v, data),
         }
+    }
+
+    fn put_thread(
+        &mut self,
+        id: &str,
+        version: u64,
+        data: Value,
+    ) {
+        let Ok(thread) = serde_json::from_value::<ThreadRecord>(data) else {
+            tracing::warn!(id, "a thread frame did not parse and was skipped");
+            return;
+        };
+        if !thread.state.is_empty() {
+            self.draw_chat(id, version, &thread);
+        }
+        self.threads.put(id, version, thread);
+    }
+
+    pub(super) fn mark_fresh(
+        &mut self,
+        kind: &str,
+        id: &str,
+    ) {
+        if let Some(fresh) = self.fresh.as_mut() {
+            fresh.insert(format!("{kind}:{id}"));
+        }
+    }
+
+    fn draw_chat(
+        &mut self,
+        id: &str,
+        version: u64,
+        thread: &ThreadRecord,
+    ) {
+        self.mark_fresh(CHAT, id);
+        self.chats.put(id, version, thread.chat());
     }
 
     pub(super) fn tree_synced(
@@ -62,9 +99,16 @@ impl Entities {
         kind: &str,
         id: &str,
     ) {
-        match kind {
-            FOLDER => self.folders.remove(id),
-            _ => self.threads.remove(id),
+        if kind == FOLDER {
+            return self.folders.remove(id);
+        }
+        let drawn = self
+            .threads
+            .get(id)
+            .is_some_and(|row| !row.state.is_empty());
+        self.threads.remove(id);
+        if drawn {
+            self.forget_chat(id);
         }
     }
 }
@@ -161,6 +205,36 @@ mod tests {
             unread: Vec::new(),
         });
         store.apply(tree_synced());
+    }
+
+    #[test]
+    fn a_thread_frame_carries_the_title_and_working_state_the_sidebar_draws() {
+        let mut store = Entities::default();
+        let frame = |state: &str| json!({"thread": "t", "spaceId": "s", "folderId": "f", "title": "count to ten", "state": state});
+        let drawn = |store: &Entities| {
+            let chat = store.chats.get("t").unwrap();
+            (
+                chat.title.clone(),
+                chat.working.is_on(),
+                chat.project_id.clone(),
+            )
+        };
+        store.apply(tree_row("thread", "t", frame("running")));
+        let running = drawn(&store);
+        store.apply(tree_row("thread", "t", frame("ready")));
+        let ready = drawn(&store);
+        store.apply(Frame::Entity {
+            scope: "space:s".into(),
+            kind: "thread".into(),
+            id: "t".into(),
+            v: 0,
+            data: None,
+            gone: true,
+        });
+
+        assert_eq!(running, ("count to ten".to_owned(), true, "s".to_owned()));
+        assert_eq!(ready, ("count to ten".to_owned(), false, "s".to_owned()));
+        assert!(store.chats.get("t").is_none());
     }
 
     #[test]
