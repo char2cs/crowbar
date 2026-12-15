@@ -2,7 +2,7 @@ package decoration
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -34,7 +34,7 @@ func (c client) clear(
 
 func settle(settled outcome) error {
 	if failure := settled.Err(); failure != nil {
-		return guest.ErrorOf(*failure)
+		return wit.Error(*failure)
 	}
 	return nil
 }
