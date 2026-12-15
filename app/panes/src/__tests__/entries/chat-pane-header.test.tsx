@@ -1,14 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
-import { WorkspaceBranchIcon } from '@/components/layout/workspace-branch-icon'
-import type { Repo, WorkspaceStatus } from '@/core/entities/repo-types'
 import {
   ChatHeaderSlotProvider,
   useChatHeaderSlotElement,
 } from '@/features/agent/hooks/chat-header-slot'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
+import type { SlotChip } from '@/sdk/slot-chip'
 
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())
@@ -20,15 +18,35 @@ vi.mock('@/features/tabs/hooks/use-chat-branch-header-model', async (importOrigi
 
 vi.mock('@/components/sidebar/lib/row-actions', () => ({ performRenameChat: rename }))
 
-const { ChatPaneHeader } = await import('@/entries/chat-pane-header')
+const { ChatPaneHeader, useThreadChips } = await import('@/entries/chat-pane-header')
 
-function branchModel(added: number, deleted: number): ChatHeaderModel {
+const ROUTE: SlotChip = {
+  extensionId: 'git',
+  segments: [
+    { text: 'shop', tone: 'neutral', mono: true },
+    { text: '/', tone: 'muted', mono: true },
+    { text: 'main', tone: 'accent', mono: true },
+  ],
+}
+
+const REVIEW: SlotChip = {
+  extensionId: 'git',
+  icon: 'git-pull-request',
+  segments: [
+    { text: '+1k', tone: 'positive', mono: false },
+    { text: '-2', tone: 'negative', mono: false },
+  ],
+  tooltip: 'Review changes',
+  action: 'git.openReview',
+}
+
+function projectModel(): ChatHeaderModel {
   return {
     title: 'Fix pricing rounding',
     working: false,
     isThread: false,
-    lead: { kind: 'repo', repo: { name: 'shop', avatarLabel: 'S', avatarColor: 'blue' } },
-    route: { kind: 'branch', repoName: 'shop', branch: 'main', added, deleted },
+    lead: null,
+    route: { kind: 'project', name: 'Rabbyte' },
   }
 }
 
@@ -37,13 +55,21 @@ function SlotProbe() {
   return <div data-testid="slot">{slot ? 'mounted' : 'none'}</div>
 }
 
-function renderHeader(onOpenReview = vi.fn(), onToggleIde = vi.fn(), wsId: string | null = 'ws-1') {
+interface Wiring {
+  chips?: SlotChip[]
+  onChip?: (action: string) => void
+  onToggleIde?: () => void
+  wsId?: string | null
+}
+
+function renderHeader({ chips, onChip, onToggleIde, wsId = 'ws-1' }: Wiring = {}) {
   return render(
     <ChatHeaderSlotProvider>
       <ChatPaneHeader
         chatId="chat-1"
         wsId={wsId}
-        onOpenReview={onOpenReview}
+        chips={chips}
+        onChip={onChip}
         onToggleIde={onToggleIde}
       />
       <SlotProbe />
@@ -51,83 +77,71 @@ function renderHeader(onOpenReview = vi.fn(), onToggleIde = vi.fn(), wsId: strin
   )
 }
 
-function seedStatus(status: WorkspaceStatus) {
-  const workspaces = [{ id: 'ws-1', branch: 'main', status, age: '' }]
-  seedRepos([{ id: 'repo-1', name: 'shop', workspaces } as unknown as Repo])
-}
-
 beforeEach(() => {
-  seedStatus('new')
-  header.model = branchModel(34, 2)
+  header.model = projectModel()
   rename.mockReset()
 })
 
 describe('ChatPaneHeader', () => {
-  it('names the chat and its route, with no logo', () => {
+  it('names the chat and the project when no extension pushed chips', () => {
     renderHeader()
     expect(screen.getByText('Fix pricing rounding')).toBeInTheDocument()
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent('shop/main')
-    expect(screen.queryByTestId('chat-branch-header-repo-icon')).not.toBeInTheDocument()
-  })
-
-  it('names the project as the route of a project chat', () => {
-    header.model = { ...branchModel(0, 0), route: { kind: 'project', name: 'Rabbyte' } }
-    renderHeader()
     expect(screen.getByText('Rabbyte')).toBeInTheDocument()
   })
 
-  it('opens the review from the change counts and toggles the IDE shell', async () => {
-    const onOpenReview = vi.fn()
-    const onToggleIde = vi.fn()
-    header.model = branchModel(1234, 2)
-    renderHeader(onOpenReview, onToggleIde)
+  it('draws the pushed route in place of the project, one segment after another', () => {
+    renderHeader({ chips: [ROUTE, REVIEW], onChip: vi.fn() })
+    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent('shop/main')
+    expect(screen.queryByText('Rabbyte')).not.toBeInTheDocument()
+  })
+
+  it('draws an action chip with its icon and tones, and runs its action', async () => {
+    const onChip = vi.fn()
+    renderHeader({ chips: [REVIEW], onChip })
     const review = screen.getByRole('button', { name: 'Review changes' })
     expect(review).toHaveTextContent('+1k-2')
-    await userEvent.click(review)
-    await userEvent.click(screen.getByRole('button', { name: 'Open IDE shell' }))
-    expect(onOpenReview).toHaveBeenCalledOnce()
-    expect(onToggleIde).toHaveBeenCalledOnce()
-  })
-
-  it.each(['pr-open', 'pr-merged', 'pr-closed', 'pr-conflicts'] as const)(
-    'carries the %s state on the review chip, even with no line counts',
-    (status) => {
-      seedStatus(status)
-      header.model = branchModel(0, 0)
-      renderHeader()
-      const glyph = render(<WorkspaceBranchIcon status={status} size="size-3" />).container
-      const review = screen.getByRole('button', { name: 'Review changes' })
-      expect(review.innerHTML).toBe(glyph.innerHTML)
-    },
-  )
-
-  it('keeps one glyph for changes that have no pull request', () => {
-    renderHeader()
-    const branch = render(<WorkspaceBranchIcon status="new" size="size-3" />).container
-    const review = screen.getByRole('button', { name: 'Review changes' })
     expect(review.querySelector('svg')).not.toBeNull()
-    expect(review.innerHTML).not.toContain(branch.innerHTML)
+    await userEvent.click(review)
+    expect(onChip).toHaveBeenCalledExactlyOnceWith('git.openReview')
   })
 
-  it.each([
-    ['offers no review chip when nothing changed', branchModel(0, 0), 'ws-1', 'Review changes'],
-    [
-      'offers no review chip to a project chat',
-      { ...branchModel(0, 0), route: { kind: 'project' as const, name: 'Rabbyte' } },
-      'ws-1',
-      'Review changes',
-    ],
-    ['offers no IDE shell without a workspace', branchModel(34, 2), null, 'Open IDE shell'],
-  ])('%s', (_name, model, wsId, button) => {
-    header.model = model
-    renderHeader(vi.fn(), vi.fn(), wsId)
-    expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
+  it('draws an action chip without an icon it does not know', () => {
+    renderHeader({ chips: [{ ...REVIEW, icon: 'sparkle' }], onChip: vi.fn() })
+    expect(screen.getByRole('button', { name: 'Review changes' }).querySelector('svg')).toBeNull()
   })
 
-  it('offers neither the review nor the IDE shell without the way to open them', () => {
-    render(<ChatPaneHeader chatId="chat-1" wsId="ws-1" />)
-    expect(screen.getByText('Fix pricing rounding')).toBeInTheDocument()
+  it('labels an action chip by its text when it has no tooltip', () => {
+    renderHeader({ chips: [{ ...REVIEW, tooltip: undefined }], onChip: vi.fn() })
+    expect(screen.getByRole('button', { name: '+1k-2' })).toBeInTheDocument()
+  })
+
+  it('leaves only the title and the project when the extension is off', () => {
+    renderHeader({ chips: [], onChip: vi.fn() })
+    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Review changes' })).not.toBeInTheDocument()
+    expect(screen.getByText('Rabbyte')).toBeInTheDocument()
+  })
+
+  it('leaves only the title when the chat has no project either', () => {
+    header.model = { ...projectModel(), route: null }
+    renderHeader()
+    expect(screen.getByText('Fix pricing rounding')).toBeInTheDocument()
+    expect(screen.queryByText('Rabbyte')).not.toBeInTheDocument()
+  })
+
+  it('offers no action chip without the way to run it', () => {
+    renderHeader({ chips: [ROUTE, REVIEW] })
+    expect(screen.getByTestId('chat-branch-header-route')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Review changes' })).not.toBeInTheDocument()
+  })
+
+  it('toggles the IDE shell only with a workspace and the way to open it', async () => {
+    const onToggleIde = vi.fn()
+    const { unmount } = renderHeader({ onToggleIde })
+    await userEvent.click(screen.getByRole('button', { name: 'Open IDE shell' }))
+    expect(onToggleIde).toHaveBeenCalledOnce()
+    unmount()
+    renderHeader({ onToggleIde, wsId: null })
     expect(screen.queryByRole('button', { name: 'Open IDE shell' })).not.toBeInTheDocument()
   })
 
@@ -148,5 +162,28 @@ describe('ChatPaneHeader', () => {
   it('hosts the slot the chat surface draws its switch into', () => {
     renderHeader()
     expect(screen.getByTestId('slot').textContent).toBe('mounted')
+  })
+})
+
+describe('useThreadChips', () => {
+  it('follows the chips the shell pushes', () => {
+    let pushed = [ROUTE]
+    const listeners = new Set<(chips: SlotChip[]) => void>()
+    const client = {
+      threadChips: () => pushed,
+      onThreadChips: (listener: (chips: SlotChip[]) => void) => {
+        listeners.add(listener)
+        return () => void listeners.delete(listener)
+      },
+    }
+    function Probe() {
+      return <p>{useThreadChips(client).length}</p>
+    }
+    const { rerender } = render(<Probe />)
+    expect(screen.getByText('1')).toBeInTheDocument()
+    pushed = []
+    listeners.forEach((listener) => listener(pushed))
+    rerender(<Probe />)
+    expect(screen.getByText('0')).toBeInTheDocument()
   })
 })

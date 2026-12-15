@@ -3,16 +3,8 @@ import { ChatsCircle, GitBranch } from '@phosphor-icons/react'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { ProjectIconMark } from '@/components/layout/project-icon-mark'
-import { RepoIconMark } from '@/components/layout/repo-icon-mark'
-import { formatChangeCount } from '@/components/layout/format-change-count'
-import {
-  ROW_GLYPH_BOX,
-  ROW_SUBLABEL,
-  ROW_SUBLABEL_ADD,
-  ROW_SUBLABEL_DEL,
-} from '@/components/layout/workspace-row-base'
-import { WorkspaceRoute } from '@/features/tabs/components/workspace-route'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { ROW_GLYPH_BOX, ROW_SUBLABEL } from '@/components/layout/workspace-row-base'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import { cn } from '@/lib/utils'
 
 interface ChatBranchHeaderViewProps {
@@ -44,11 +36,7 @@ export function ChatBranchHeaderView({
       className={cn('flex items-center gap-2 text-[13px]', className)}
       onDoubleClick={onDoubleClick}
     >
-      {lead?.kind === 'repo' ? (
-        <span data-testid="chat-branch-header-repo-icon" className="flex shrink-0 items-center">
-          <RepoIconMark repo={lead.repo} size="xl" />
-        </span>
-      ) : lead?.kind === 'project' ? (
+      {lead ? (
         <span data-testid="chat-branch-header-project-icon" className="flex shrink-0 items-center">
           <ProjectIconMark project={lead.project} size="xl" />
         </span>
@@ -58,34 +46,12 @@ export function ChatBranchHeaderView({
 
       <span className="flex min-w-0 flex-1 flex-col justify-center">
         {titleSlot ?? <ChatTitle title={title} className="truncate" />}
-        {route?.kind === 'project' && (
+        {route && (
           <span className={cn(ROW_SUBLABEL, 'flex items-center gap-1')}>
             {glyph('sm')}
             <span data-testid="chat-branch-header-route" className="min-w-0 truncate">
               {route.name}
             </span>
-          </span>
-        )}
-        {route?.kind === 'branch' && (
-          <span className={cn(ROW_SUBLABEL, 'flex items-center gap-1')}>
-            {glyph('sm')}
-            <WorkspaceRoute
-              repoName={route.repoName}
-              parentBranch={route.parentBranch}
-              branch={route.branch}
-            />
-            {(route.added > 0 || route.deleted > 0) && (
-              <span className="shrink-0 whitespace-pre">
-                {' '}
-                {route.added > 0 && (
-                  <span className={ROW_SUBLABEL_ADD}>+{formatChangeCount(route.added)}</span>
-                )}
-                {route.added > 0 && route.deleted > 0 && ' '}
-                {route.deleted > 0 && (
-                  <span className={ROW_SUBLABEL_DEL}>-{formatChangeCount(route.deleted)}</span>
-                )}
-              </span>
-            )}
           </span>
         )}
       </span>

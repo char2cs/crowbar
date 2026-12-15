@@ -56,25 +56,17 @@ function toEntries(
   )
 }
 
-function useDrawerHeader(chatId: string, wsId: string): NativeFiles['header'] {
-  const model = useChatBranchHeaderModel(chatId, wsId)
+function useDrawerHeader(chatId: string): NativeFiles['header'] {
+  const model = useChatBranchHeaderModel(chatId)
   const { lead } = model
-  const url =
-    lead?.kind === 'repo'
-      ? lead.repo.avatarURL
-      : lead?.kind === 'project'
-        ? projectIconUrl(lead.project)
-        : undefined
+  const url = lead ? projectIconUrl(lead.project) : undefined
   const icons = useIconDataUris(isImageUrl(url) ? [url] : [])
   return useMemo(() => {
     if (!lead || !isImageUrl(url)) return model
     const data = icons.get(url) ?? undefined
     return {
       ...model,
-      lead:
-        lead.kind === 'repo'
-          ? { ...lead, repo: { ...lead.repo, avatarURL: data } }
-          : { ...lead, project: { ...lead.project, avatarUrl: data } },
+      lead: { ...lead, project: { ...lead.project, avatarUrl: data } },
     }
   }, [model, lead, url, icons])
 }
@@ -88,7 +80,7 @@ function useActiveFilePath(): string | null {
 }
 
 export function useNativeFiles(wsId: string, chatId: string) {
-  const header = useDrawerHeader(chatId, wsId)
+  const header = useDrawerHeader(chatId)
   const rootPath = useFocusedWorkspaceContextStore((s) => s.rootPath)
   const files = useWorkspaceStoreById(wsId, (s) => s.files)
   const loading = useWorkspaceStoreById(wsId, isFileTreeLoading)

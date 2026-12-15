@@ -1,0 +1,151 @@
+use protocol::{Chip, Notice, SlotItems};
+
+use crate::extensions::pushed::Pushed;
+use crate::live::State;
+use crate::slots::DecorationKind;
+use crate::store::Store;
+
+const CHIPS_SURFACE: &str = "thread-header.chips";
+const NOTICES_SURFACE: &str = "thread.notices";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreadSlots {
+    pub chips: SlotItems<Chip>,
+    pub notices: SlotItems<Notice>,
+}
+
+impl Store {
+    pub fn thread_slots(
+        &self,
+        thread: &str,
+    ) -> Option<ThreadSlots> {
+        self.hub.read(|state| of(state, thread))
+    }
+}
+
+fn of(
+    state: &State,
+    thread: &str,
+) -> Option<ThreadSlots> {
+    let space = crate::live::chat_project::of(state, thread)?;
+    let slot = crate::reads::host_of(state, &space)?;
+    let pushed = Pushed::new(slot, &space, thread);
+    Some(ThreadSlots {
+        chips: pushed.on(CHIPS_SURFACE, DecorationKind::Chip),
+        notices: pushed.on(NOTICES_SURFACE, DecorationKind::Notice),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::slots::SnapshotView;
+    use crate::test_support::state;
+
+    fn chip() -> Value {
+        json!({
+            "icon": "git-pull-request",
+            "segments": [
+                {"text": "+4", "tone": "positive", "mono": true},
+                {"text": "-1", "tone": "negative"}
+            ],
+            "tooltip": "Review changes",
+            "action": "git.openReview"
+        })
+    }
+
+    fn entry(
+        owner: &str,
+        surface: &str,
+        items: &[(&str, Value)],
+    ) -> Value {
+        let items: Vec<Value> = items
+            .iter()
+            .map(|(kind, data)| json!({"kind": kind, "data": data}))
+            .collect();
+        json!({"owner": owner, "targetKind": "thread", "targetId": "hc",
+            "surface": surface, "items": items})
+    }
+
+    fn snapshot() -> SnapshotView {
+        let notice = json!({"text": "Becoming a branch", "tone": "muted", "turnId": "u1"});
+        let broken = json!({"segments": "broken"});
+        let entries = [
+            entry("git", CHIPS_SURFACE, &[("chip", chip()), ("chip", broken)]),
+            entry("dw", NOTICES_SURFACE, &[("notice", notice)]),
+            entry("dw", CHIPS_SURFACE, &[("badge", chip())]),
+        ];
+        serde_json::from_value(json!({"revision": 1, "entries": entries})).unwrap()
+    }
+
+    async fn pushed_state(git: &str) -> State {
+        let (state, daemon) = state();
+        let records = json!({
+            "extensions": [{"id": "git", "desired": git, "state": "running", "version": "1"}],
+            "safeMode": {"active": false, "blamed": []},
+        });
+        let contributions = json!({"extensions": [{"id": "git", "name": "Git"}]});
+        let answers = [
+            ("/v1/extensions/contributions", contributions),
+            ("/v1/extensions", records),
+            ("/v1/permissions", json!([])),
+            ("/v1/settings", json!([])),
+        ];
+        for (path, body) in answers {
+            daemon.ok("GET", path, &body.to_string());
+        }
+        state.hosts[0]
+            .extensions
+            .connect()
+            .await
+            .expect("connected");
+        state.hosts[0].slots.open_space("p");
+        state.hosts[0].slots.load("p", snapshot());
+        state
+    }
+
+    fn git_chip() -> Value {
+        let mut chip = chip();
+        chip["extensionId"] = json!("git");
+        chip["segments"][1]["mono"] = json!(false);
+        json!([chip])
+    }
+
+    fn dw_notice() -> Value {
+        json!([{
+            "extensionId": "dw", "text": "Becoming a branch", "tone": "muted", "turnId": "u1"
+        }])
+    }
+
+    async fn seen(
+        git: &str,
+        thread: &str,
+    ) -> Option<(Value, Value)> {
+        let state = pushed_state(git).await;
+        let slots = of(&state, thread)?;
+        let chips = serde_json::to_value(&slots.chips).unwrap();
+        Some((chips, serde_json::to_value(&slots.notices).unwrap()))
+    }
+
+    macro_rules! seen_cases {
+        ($($name:ident: ($git:literal, $thread:literal) => $expected:expr;)*) => {$(
+            #[tokio::test]
+            async fn $name() {
+                assert_eq!(seen($git, $thread).await, $expected);
+            }
+        )*};
+    }
+
+    seen_cases! {
+        a_thread_gets_what_was_pushed_to_it_and_a_broken_item_is_skipped:
+            ("enabled", "hc") => Some((git_chip(), dw_notice()));
+        an_extension_that_is_off_shows_nothing_of_what_it_pushed:
+            ("disabled", "hc") => Some((json!([]), dw_notice()));
+        a_thread_nothing_was_pushed_to_gets_no_items:
+            ("enabled", "t") => Some((json!([]), json!([])));
+        an_unknown_thread_has_no_slots:
+            ("enabled", "gone") => None;
+    }
+}

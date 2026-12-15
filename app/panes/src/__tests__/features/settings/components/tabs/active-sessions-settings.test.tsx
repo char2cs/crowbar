@@ -10,8 +10,8 @@ import { runChat } from '@/__tests__/__fixtures__/running-chats'
 import {
   projectDTO,
   resetEntities,
+  seedHomeTree,
   seedProjects,
-  seedRepos,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
 beforeEach(() => {
@@ -50,34 +50,14 @@ describe('ActiveSessionsSettings', () => {
     )
   })
 
-  it('names where each agent runs, as the chat header does', () => {
-    seedProjects([projectDTO({ id: 'p1' })])
-    seedRepos([
-      {
-        id: 'repo-1',
-        projectId: 'p1',
-        name: 'crowbar',
-        avatarLabel: 'C',
-        avatarColor: '',
-        workspaces: [
-          {
-            id: 'ws-1',
-            branch: 'enhancement/new-additions',
-            parentBranch: 'feature/mobile-app',
-            age: '',
-          },
-        ],
-      },
-    ])
+  it('names the project each agent runs in, as the chat header does', () => {
+    seedProjects([projectDTO({ id: 'p1', name: 'Rabbyte' })])
+    seedHomeTree('p1', { chats: [{ id: 'c1', repoId: '', title: 'Fix login', order: 0 }] })
     runChat('c1', { title: 'Fix login' })
 
     render(<ActiveSessionsSettings />)
 
-    expect(
-      within(screen.getByTestId('active-session-row')).getByText(
-        'crowbar/feature/mobile-app/enhancement/new-additions',
-      ),
-    ).toBeTruthy()
+    expect(within(screen.getByTestId('active-session-row')).getByText('Rabbyte')).toBeTruthy()
   })
 
   it('shows an untitled chat as untitled, never as an empty row', () => {

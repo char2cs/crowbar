@@ -94,10 +94,10 @@ impl ShellView {
             documents,
             heights,
             dropped,
-            footer_retries,
+            slots,
             ..
         } = outcome;
-        self.serve_footer(&mounted, &footer_retries);
+        self.serve_slots(&mounted, slots);
         self.serve_mounted(&mounted, documents, cx);
         self.store_pane_settings(settings);
         self.finish_picks(picks, cx);

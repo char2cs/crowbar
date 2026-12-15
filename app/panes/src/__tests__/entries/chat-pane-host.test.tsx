@@ -32,15 +32,38 @@ vi.mock('@/features/agent/components/agent-chat-pane-gate', () => ({
 }))
 
 vi.mock('@/entries/chat-pane-header', () => ({
-  ChatPaneHeader: (props: { onOpenReview?: () => void; onToggleIde?: () => void }) => (
+  useThreadChips: (client: { threadChips: () => unknown[] }) => client.threadChips(),
+  ChatPaneHeader: (props: {
+    chips?: { action?: string }[]
+    onChip?: (action: string) => void
+    onToggleIde?: () => void
+  }) => (
     <div data-testid="header">
-      {props.onOpenReview && <button onClick={props.onOpenReview}>Review changes</button>}
+      {props.onChip &&
+        props.chips?.map((chip) => (
+          <button key={chip.action} onClick={() => props.onChip?.(chip.action ?? '')}>
+            Review changes
+          </button>
+        ))}
       {props.onToggleIde && <button onClick={props.onToggleIde}>Open IDE shell</button>}
     </div>
   ),
 }))
 
 const { ChatPaneHost } = await import('@/entries/chat-pane-host')
+
+const REVIEW = { extensionId: 'git', segments: [], action: 'git.openReview' }
+
+function clientOf(over: Partial<Parameters<typeof ChatPaneHost>[0]['client']> = {}) {
+  return {
+    setTitle: vi.fn(),
+    runCommand: vi.fn(),
+    setHeight: vi.fn(),
+    threadChips: () => [REVIEW],
+    onThreadChips: () => () => {},
+    ...over,
+  }
+}
 
 afterEach(() => {
   chat.title = ''
@@ -55,14 +78,14 @@ describe('ChatPaneHost', () => {
   ])('%s', (_name, title, sent) => {
     chat.title = title
     const setTitle = vi.fn()
-    render(<ChatPaneHost client={{ setTitle, runCommand: vi.fn(), setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf({ setTitle })} />)
     expect(setTitle).toHaveBeenCalledTimes(sent)
   })
 
   it('draws the chat surface under the identity row, not behind it', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf()} />)
     expect(screen.getByTestId('header')).toBeTruthy()
     expect(screen.getByTestId('gate').dataset.below).toBe('undefined')
     const room = screen.getByTestId('gate').parentElement
@@ -73,7 +96,7 @@ describe('ChatPaneHost', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })
     const runCommand = vi.fn()
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand, setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf({ runCommand })} />)
     screen.getByRole('button', { name: 'Review changes' }).click()
     screen.getByRole('button', { name: 'Open IDE shell' }).click()
     expect(runCommand.mock.calls).toEqual([['git.openReview'], ['panes.toggleEditor']])
@@ -81,7 +104,7 @@ describe('ChatPaneHost', () => {
 
   it('draws the identity row and the waiting chat while its host has not named the workspace', () => {
     chatSession.setState({ chatId: 'chat-1', active: true })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf()} />)
     expect(screen.queryByTestId('header')).not.toBeNull()
     expect(screen.queryByTestId('gate')).not.toBeNull()
   })
@@ -94,7 +117,7 @@ describe('ChatPaneHost', () => {
     })
     chatSession.setState({ chatId: 'draft-1', active: true, surface: 'modal' })
     const runCommand = vi.fn()
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand, setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf({ runCommand })} />)
     expect(screen.queryByTestId('header')).toBeNull()
     expect(screen.getByTestId('gate').dataset.surface).toBe('modal')
     screen.getByRole('button', { name: 'Dismiss' }).click()
@@ -107,14 +130,14 @@ describe('ChatPaneHost', () => {
     ['keeps an unfocused chat visible', 'chat-1', false, 'true'],
   ])('%s', (_name, chatId, active, visible) => {
     chatSession.setState({ chatId, active })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf()} />)
     expect(screen.getByTestId('gate').dataset.visible).toBe(visible)
   })
 
   it('offers no IDE button or review chip while the chat awaits its first message', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true, awaiting: true })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
+    render(<ChatPaneHost client={clientOf()} />)
     expect(screen.getByTestId('header')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Open IDE shell' })).toBeNull()

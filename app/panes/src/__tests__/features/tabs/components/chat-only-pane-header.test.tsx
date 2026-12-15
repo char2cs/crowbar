@@ -122,7 +122,7 @@ describe('ChatOnlyPaneHeader', () => {
     expect(screen.getByTestId('chat-branch-header')).toHaveTextContent('My Chat')
   })
 
-  it('shows the workspace route under the title', () => {
+  it('draws no branch route of its own, the extension pushes it', () => {
     seedRepos([
       {
         id: 'repo-1',
@@ -133,9 +133,7 @@ describe('ChatOnlyPaneHeader', () => {
       } as Repo,
     ])
     renderHeader(makePane())
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent(
-      /^crowbar\/develop\/fix\/refactor-chats$/,
-    )
+    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
   })
 
   it('offers no branch review, even for a chat that owns its worktree', () => {
