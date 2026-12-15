@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { CodeViewOptions } from '@pierre/diffs'
 import { MAX_TURN_DIFF_PREVIEW_CHARS, parseTurnDiff } from '@/features/agent/lib/turn-diff'
 import { formatAttachmentSize } from '@/features/agent/composer/plate/attachments/chat-attachment-file-card'
-import { DiffCodeView } from '@/features/git/components/diff/diff-code-view'
+import { DiffCodeView } from '@/features/agent/activity/diff-code-view'
 
 interface TurnDiffPreviewProps {
   diff: string
@@ -11,21 +11,18 @@ interface TurnDiffPreviewProps {
   wsId?: string
 }
 
+const TURN_DIFF_OPTIONS: CodeViewOptions<undefined, undefined> = {
+  diffStyle: 'unified',
+  hunkSeparators: 'simple',
+  layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
+  itemMetrics: { paddingBottom: 0 },
+  stickyHeaders: true,
+  tokenizeMaxLineLength: 2_000,
+  tokenizeMaxLength: 20_000,
+}
+
 export function TurnDiffPreview({ diff, turnId, target }: TurnDiffPreviewProps) {
   const items = useMemo(() => parseTurnDiff(diff, turnId, target), [diff, turnId, target])
-  const options = useMemo<CodeViewOptions<undefined, undefined>>(
-    () => ({
-      diffStyle: 'unified',
-      hunkSeparators: 'simple',
-      layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
-      itemMetrics: { paddingBottom: 0 },
-      stickyHeaders: true,
-      tokenizeMaxLineLength: 2_000,
-      tokenizeMaxLength: 20_000,
-    }),
-    [],
-  )
-
   if (diff.length > MAX_TURN_DIFF_PREVIEW_CHARS) {
     return (
       <p className="turn-diff-unavailable">
@@ -46,7 +43,7 @@ export function TurnDiffPreview({ diff, turnId, target }: TurnDiffPreviewProps) 
       <DiffCodeView
         viewKey={turnId}
         items={items}
-        options={options}
+        options={TURN_DIFF_OPTIONS}
         className="turn-diff-code-view"
       />
     </div>

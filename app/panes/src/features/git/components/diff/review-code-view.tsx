@@ -25,7 +25,7 @@ import { FileThreadCount, PatchStateNotice, ViewedToggle } from './review-patch-
 import { useReviewAnnotations } from './use-review-annotations'
 import type { ReviewAnnotation } from './use-review-annotations'
 import { useReviewPatchWindow } from './use-review-patch-window'
-import { DiffCodeView } from './diff-code-view'
+import { DiffCodeView } from '@/features/agent/activity/diff-code-view'
 
 export const REVIEW_TOKENIZE_MAX_LINE_LENGTH = 2_000
 
