@@ -2,7 +2,7 @@ use serde_json::Value;
 use sidebar::{Command, ModalClose, RowId};
 use store::extensions::ModalOpening;
 
-use crate::shell::dialogs::modal_runner::closing::Closing;
+use crate::shell::dialogs::modal_runner::{Closing, FollowUp};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ModalRun {
@@ -33,7 +33,8 @@ impl ModalRun {
         let (Some(action), Some(result)) = (self.on_close, result) else {
             return Closing::Restore(self.row);
         };
-        Closing::Post(Command::CloseModal(Box::new(ModalClose {
+        let then = result.then.as_ref().map(FollowUp::of);
+        let command = Command::CloseModal(Box::new(ModalClose {
             row: self.row,
             extension: self.extension,
             action,
@@ -41,7 +42,8 @@ impl ModalRun {
             values: result.value.filter(|value| !Value::is_null(value)),
             consent: result.consent.map(wire),
             resume_consent: result.resume_consent.map(wire),
-        })))
+        }));
+        Closing::Post { command, then }
     }
 }
 
@@ -59,6 +61,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::shell::dialogs::modal_runner::{Refusal, Then};
 
     fn run(on_close: Option<&str>) -> ModalRun {
         ModalRun {
@@ -99,13 +102,21 @@ mod tests {
             consent: Some("discard-work-at-risk".into()),
             resume_consent: Some("keep-work-at-risk".into()),
         }));
-        assert_eq!(closing, Closing::Post(expected));
+        let post = Closing::Post {
+            command: expected,
+            then: None,
+        };
+        assert_eq!(closing, post);
     }
 
     #[test]
     fn an_absent_consent_stays_absent_so_the_store_keeps_work_at_risk() {
         let closing = run(Some("a")).closing(Some(ModalResult::default()), "op".into());
-        let Closing::Post(Command::CloseModal(close)) = closing else {
+        let Closing::Post {
+            command: Command::CloseModal(close),
+            ..
+        } = closing
+        else {
             panic!("posted");
         };
         let ModalClose {
@@ -115,5 +126,40 @@ mod tests {
             ..
         } = *close;
         assert_eq!((consent, resume_consent, values), (None, None, None));
+    }
+
+    fn following(then: Value) -> ModalResult {
+        ModalResult {
+            then: Some(then),
+            ..ModalResult::default()
+        }
+    }
+
+    fn then_of(closing: Closing) -> Option<Then> {
+        match closing {
+            Closing::Post { then, .. } => then,
+            Closing::Restore(_) => None,
+        }
+    }
+
+    #[test]
+    fn a_result_carries_its_follow_up_parsed_or_refused_beside_the_post() {
+        let cases = [
+            (
+                json!({"kind": "open-ide-tab", "tab": "review"}),
+                Ok(FollowUp::IdeTab {
+                    tab: "review".into(),
+                    params: Vec::new(),
+                }),
+            ),
+            (
+                json!({"kind": "open-thread", "thread": "t"}),
+                Err(Refusal::Unfollowable("open-thread".to_owned())),
+            ),
+        ];
+        for (then, wanted) in cases {
+            let closing = run(Some("a")).closing(Some(following(then)), "op".into());
+            assert_eq!(then_of(closing), Some(wanted));
+        }
     }
 }

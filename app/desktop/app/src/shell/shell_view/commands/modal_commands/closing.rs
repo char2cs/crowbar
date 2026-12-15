@@ -2,7 +2,7 @@ use gpui::{Context, Window};
 use protocol::{ModalResult, PaneId};
 use sidebar::{Command, Sink as _};
 
-use crate::shell::dialogs::modal_runner::{Closing, ModalRun};
+use crate::shell::dialogs::modal_runner::{Closing, ModalRun, Then};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -26,27 +26,36 @@ impl ShellView {
         };
         match run.closing(result, daemonapi::Uuid::random().to_string()) {
             Closing::Restore(row) => self.restore_held_row(&row, cx),
-            Closing::Post(command) => self.post_close(command, cx),
+            Closing::Post { command, then } => self.post_close((command, then), window, cx),
         }
     }
 
     fn post_close(
         &mut self,
-        command: Command,
+        (command, then): (Command, Option<Then>),
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let Command::CloseModal(close) = &command else {
             return;
         };
-        let row = close.row.clone();
+        let (row, extension) = (close.row.clone(), close.extension.clone());
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.hide_held(&row, cx));
-        let Err(error) = self.data.commands().dispatch(command) else {
-            return;
-        };
-        self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.removal_refused(&row, error.to_string(), cx);
-        });
+        match self.data.commands().dispatch(command) {
+            Err(error) => self.post_refused(&row, error.to_string(), cx),
+            Ok(()) => self.run_modal_then((&extension, then), window, cx),
+        }
+    }
+
+    fn post_refused(
+        &mut self,
+        row: &sidebar::RowId,
+        reason: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.removal_refused(row, reason, cx));
     }
 
     pub(crate) fn close_gone_modal(
