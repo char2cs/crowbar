@@ -4,7 +4,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 vi.mock('@/lib/workspace-scope-url', () => ({
-  filesBaseForWorkspace: (wsId: string) => `/v0/chats/chat-for-${wsId}/files`,
+  filesBaseForWorkspace: (wsId: string) => `/v1/threads/chat-for-${wsId}/files`,
 }))
 
 import {
@@ -22,7 +22,7 @@ beforeEach(() => {
 describe('file-tree-api mutations', () => {
   it('createFileNode POSTs {path, type:"file"}', async () => {
     await createFileNode('ws1', 'src/new.ts', 'file')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-for-ws1/files', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-for-ws1/files', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ path: 'src/new.ts', type: 'file' }),
@@ -36,7 +36,7 @@ describe('file-tree-api mutations', () => {
 
   it('renameFileNode PATCHes {path, newPath}', async () => {
     await renameFileNode('ws1', 'a.ts', 'b.ts')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-for-ws1/files', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-for-ws1/files', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ path: 'a.ts', newPath: 'b.ts' }),
@@ -45,7 +45,7 @@ describe('file-tree-api mutations', () => {
 
   it('deleteFileNode DELETEs {path}', async () => {
     await deleteFileNode('ws1', 'gone.ts')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-for-ws1/files', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-for-ws1/files', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ path: 'gone.ts' }),
@@ -58,7 +58,7 @@ describe('copyFileNode', () => {
     await copyFileNode('ws1', 'img.png', 'img copy.png')
 
     expect(apiFetch).toHaveBeenCalledTimes(1)
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-for-ws1/files/copy', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-for-ws1/files/copy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourcePath: 'img.png', destPath: 'img copy.png' }),

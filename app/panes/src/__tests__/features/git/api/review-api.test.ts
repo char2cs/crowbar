@@ -184,7 +184,7 @@ describe('review-api request shapes', () => {
 
     const review = await getReview('ws-1')
 
-    expect(fetchMock.mock.calls[0][0]).toContain('/v0/chats/chat-of-ws-1/review')
+    expect(fetchMock.mock.calls[0][0]).toContain('/v1/threads/chat-of-ws-1/review')
     expect(review.mergeStrategy).toBe('squash')
     expect(review).not.toHaveProperty('threads')
     expect(review.conversations).toEqual([])

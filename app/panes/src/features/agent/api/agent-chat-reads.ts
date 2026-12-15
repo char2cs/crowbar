@@ -2,10 +2,10 @@ import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
-import { chatBaseOn, repoChatsBaseForWorkspace } from '@/lib/workspace-scope-url'
+import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace-scope-url'
 
 export function chatBase(wsId: string): string {
-  return repoChatsBaseForWorkspace(wsId)
+  return threadsBaseForWorkspace(wsId)
 }
 
 export interface AgentChat {

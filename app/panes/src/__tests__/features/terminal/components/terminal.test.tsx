@@ -77,7 +77,7 @@ describe('XtermTerminal', () => {
     await act(async () => {
       recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'ws-2', owningChatId: 'chat-2' })
     })
-    expect(bridge.opened).toEqual([{ sessionId: 'fresh', base: '/v0/chats/chat-2/terminals' }])
+    expect(bridge.opened).toEqual([{ sessionId: 'fresh', base: '/v1/threads/chat-2/terminals' }])
   })
 
   it('a never-shown tab attaches nothing until it is first shown', async () => {
@@ -166,7 +166,7 @@ describe('XtermTerminal', () => {
       bridge.live = ['pty-1']
       await act(async () => getOrCreateHostRuntime('h1').getState().setStatus('up'))
       expect(bridge.opened).toEqual([
-        { sessionId: 'pty-1', base: 'crowbar://h1/v0/chats/chat-r/terminals' },
+        { sessionId: 'pty-1', base: 'crowbar://h1/v1/threads/chat-r/terminals' },
       ])
       expect(screen.queryByRole('status')).toBeNull()
     })

@@ -6,6 +6,7 @@ import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
 import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
+import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 
 function seed(rows: LedgerRow[]) {
   openFeed('chat-1')
@@ -16,7 +17,11 @@ function seed(rows: LedgerRow[]) {
 const draw = (id: string) =>
   render(<TranscriptRow actions={noRowActions} chatId="chat-1" id={id} providers={[]} />)
 
-beforeEach(() => chatStore.setState({ feeds: {}, expanded: {} }))
+beforeEach(() => {
+  chatStore.setState({ feeds: {}, expanded: {} })
+  resetEntities()
+  putEntities('chat', [chatEntity({ id: 'chat-1', projectId: 'p1' })])
+})
 afterEach(() => vi.restoreAllMocks())
 
 describe('ToolPayload', () => {
@@ -57,7 +62,7 @@ describe('ToolPayload', () => {
 
     await vi.waitFor(() =>
       expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
-        '/v0/chats/chat-1/blobs/sha256%3Ain-lazy',
+        '/v1/spaces/p1/threads/chat-1/blobs/sha256%3Ain-lazy',
       ),
     )
   })

@@ -28,7 +28,7 @@ describe('agent-chat-creates', () => {
     const id = await api.createChat('c9', 'op1', 'w1', 'codex')
     expect(id).toBe('c9')
     const [url, init] = apiFetch.mock.calls[0]
-    expect(url).toBe('/v0/projects/p1/repos/r1/chats')
+    expect(url).toBe('/v1/spaces/p1/threads')
     expect(init).toMatchObject({
       method: 'POST',
       body: JSON.stringify({ id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1' }),

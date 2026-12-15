@@ -129,8 +129,8 @@ mod tests {
                 }),
             ),
             (
-                "crowbar://paired-1/v0/threads?limit=5",
-                Some(daemon("paired-1", "/v0/threads?limit=5")),
+                "crowbar://paired-1/v1/threads?limit=5",
+                Some(daemon("paired-1", "/v1/threads?limit=5")),
             ),
             ("crowbar://local", Some(daemon("local", "/"))),
             (
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn malformed_uris_have_no_route() {
         let cases = vec![
-            "http://local/v0/x",
+            "http://local/v1/x",
             "crowbar:/local/x",
             "crowbar://BAD HOST/x",
             "crowbar://local/panes/ext/Bad/x",

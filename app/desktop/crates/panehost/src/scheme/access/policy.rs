@@ -146,7 +146,7 @@ mod tests {
             (
                 "core reaches the whole daemon",
                 core(),
-                daemon("/v0/threads"),
+                daemon("/v1/threads"),
                 true,
             ),
             (
@@ -238,9 +238,9 @@ mod tests {
     fn extension_refused_cases() -> Vec<Case> {
         vec![
             (
-                "extension cannot use the old v0 prefix",
+                "extension cannot reach a thread route",
                 extension("git"),
-                daemon("/v0/ext/git/review.diff"),
+                daemon("/v1/threads/t1/files"),
                 false,
             ),
             (
@@ -258,7 +258,7 @@ mod tests {
             (
                 "extension cannot reach the general api",
                 extension("git"),
-                daemon("/v0/threads"),
+                daemon("/v1/threads"),
                 false,
             ),
             (

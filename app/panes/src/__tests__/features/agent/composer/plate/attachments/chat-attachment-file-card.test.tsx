@@ -65,10 +65,7 @@ describe('chat attachment file card', () => {
     expect(screen.queryByRole('button', { name: /reorder this attachment/i })).toBeNull()
 
     const anchor = screen.getByText('report.pdf').closest('a')
-    expect(anchor).toHaveAttribute(
-      'href',
-      '/v0/projects/p1/repos/r1/chats/c1/attachments/report.pdf',
-    )
+    expect(anchor).toHaveAttribute('href', '/v1/spaces/p1/threads/c1/attachments/report.pdf')
     expect(() => fireEvent.click(anchor!)).not.toThrow()
     expect(() => fireEvent.mouseOver(anchor!)).not.toThrow()
 
@@ -318,7 +315,7 @@ describe('chat attachment file card on a remote host', () => {
 
     act(() => loadProjects(projectOn('host-1')))
 
-    const remote = 'crowbar://host-1/v0/projects/p1/repos/r1/chats/c1/attachments/report.pdf'
+    const remote = 'crowbar://host-1/v1/spaces/p1/threads/c1/attachments/report.pdf'
     expect(anchor()).toHaveAttribute('href', remote)
     await waitFor(() => expect(screen.getByText('2.00 KB')).toBeInTheDocument())
     expect(fetchSpy).toHaveBeenCalledWith(remote, expect.objectContaining({ method: 'HEAD' }))
@@ -341,7 +338,7 @@ describe('chat attachment file card on a remote host', () => {
     act(() => loadProjects(projectOn('local')))
     expect(screen.getByText('report.pdf').closest('a')).toHaveAttribute(
       'href',
-      '/v0/projects/p1/repos/r1/chats/c1/attachments/report.pdf',
+      '/v1/spaces/p1/threads/c1/attachments/report.pdf',
     )
   })
 })

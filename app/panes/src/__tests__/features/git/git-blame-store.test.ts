@@ -35,7 +35,7 @@ describe('git-blame-store', () => {
   it("loads a file's blame from its workspace's daemon route", async () => {
     await loadBlame('ws-1', 'src/a b.ts')
 
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-1/blame?path=src%2Fa%20b.ts', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-1/blame?path=src%2Fa%20b.ts', {
       signal: undefined,
     })
     expect(dataOf(useGitBlameStore.getState().blame[blameKey('ws-1', 'src/a b.ts')])).toEqual([

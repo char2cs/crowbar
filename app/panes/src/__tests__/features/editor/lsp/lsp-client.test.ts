@@ -69,10 +69,10 @@ describe('LspClient document sync', () => {
     await client.documentClose('w1', 'src/a.ts')
 
     expect(posts()).toEqual([
-      '/v0/chats/chat-1/lsp/didOpen',
-      '/v0/chats/chat-2/lsp/didOpen',
-      '/v0/chats/chat-2/lsp/didSave',
-      '/v0/chats/chat-1/lsp/didClose',
+      '/v1/threads/chat-1/lsp/didOpen',
+      '/v1/threads/chat-2/lsp/didOpen',
+      '/v1/threads/chat-2/lsp/didSave',
+      '/v1/threads/chat-1/lsp/didClose',
     ])
     expect(bodyOf(1)).toEqual({ path: 'src/a.ts', languageId: 'typescript', text: 'two' })
   })
@@ -110,7 +110,7 @@ describe('LspClient document sync', () => {
 
     recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3', owningChatId: 'chat-3' })
 
-    expect(posts()).toEqual(['/v0/chats/chat-3/lsp/didOpen'])
+    expect(posts()).toEqual(['/v1/threads/chat-3/lsp/didOpen'])
     expect(bodyOf(0)).toEqual({ path: 'a.ts', languageId: 'typescript', text: 'new' })
     expect(lspHeld()).toEqual(['lsp:chat-3'])
     await client.documentClose('w3', 'a.ts')
@@ -189,7 +189,7 @@ describe('LspClient didChange debounce and flush', () => {
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(changes()).toHaveLength(1)
-    expect(String(changes()[0]?.[0])).toBe('/v0/chats/chat-2/lsp/didChange')
+    expect(String(changes()[0]?.[0])).toBe('/v1/threads/chat-2/lsp/didChange')
     expect(JSON.parse(String((changes()[0]?.[1] as RequestInit).body)).text).toBe('abc')
   })
 
@@ -308,7 +308,7 @@ describe('LspClient.request', () => {
     })
 
     expect(result).toEqual([{ filePath: 'src/lib/target.ts', range }])
-    expect(posts()).toEqual(['/v0/chats/chat-2/lsp/definition'])
+    expect(posts()).toEqual(['/v1/threads/chat-2/lsp/definition'])
     expect((apiFetch.mock.calls[0]?.[1] as RequestInit).method).toBe('POST')
     expect(bodyOf(0)).toEqual({ path: 'src/app.ts', position: { line: 12, character: 4 } })
   })
@@ -339,10 +339,10 @@ describe('LspClient.request', () => {
       command: 'gopls',
       languageId: 'go',
     })
-    expect(posts()[0]).toBe('/v0/chats/chat-1/lsp/status?path=src%2Fmain%20go.go')
+    expect(posts()[0]).toBe('/v1/threads/chat-1/lsp/status?path=src%2Fmain%20go.go')
 
     await client.restart('w1', 'main.go')
-    expect(posts()[1]).toBe('/v0/chats/chat-1/lsp/restart')
+    expect(posts()[1]).toBe('/v1/threads/chat-1/lsp/restart')
     expect(bodyOf(1)).toEqual({ path: 'main.go' })
   })
 })
@@ -371,10 +371,10 @@ describe('LspClient across a stream drop', () => {
     reconnectStream()
     await synced('lsp:chat-d')
 
-    const mine = apiFetch.mock.calls.filter(([url]) => String(url).includes('/chats/chat-d/'))
+    const mine = apiFetch.mock.calls.filter(([url]) => String(url).includes('/threads/chat-d/'))
     expect(mine.map(([url]) => url)).toEqual([
-      '/v0/chats/chat-d/lsp/didOpen',
-      '/v0/chats/chat-d/lsp/didOpen',
+      '/v1/threads/chat-d/lsp/didOpen',
+      '/v1/threads/chat-d/lsp/didOpen',
     ])
     expect(mine.map(([, init]) => JSON.parse(String((init as RequestInit).body)))).toMatchObject([
       { path: 'a.ts', text: 'a2' },
@@ -397,7 +397,7 @@ describe('LspClient on a remote host', () => {
     resetHostWorld()
     n += 1
     remoteScope = { ...remoteScope, wsId: `w-remote-${n}`, owningChatId: `chat-r${n}` }
-    REMOTE_BASE = `crowbar://host-1/v0/chats/chat-r${n}/lsp`
+    REMOTE_BASE = `crowbar://host-1/v1/threads/chat-r${n}/lsp`
     REMOTE_SCOPE = `lsp:chat-r${n}`
   })
   afterEach(() => {

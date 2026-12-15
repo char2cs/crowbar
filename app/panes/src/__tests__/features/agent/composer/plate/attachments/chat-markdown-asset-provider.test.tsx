@@ -47,7 +47,7 @@ describe('ChatMarkdownAssetProvider', () => {
       expect(screen.getByTestId('probe').textContent).toMatch(/^data:image\/png;base64,/),
     )
     expect(fetchMock).toHaveBeenCalledWith(
-      '/v0/projects/p1/repos/r1/chats/c1/attachments/x.png',
+      '/v1/spaces/p1/threads/c1/attachments/x.png',
       expect.anything(),
     )
     vi.unstubAllGlobals()

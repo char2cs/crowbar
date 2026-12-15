@@ -3,7 +3,7 @@ import { uploadChatAttachment } from '@/features/agent/api/upload-chat-attachmen
 import { CHUNK_BYTES } from '@/features/agent/api/upload-chunked'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 
-const BASE = '/v0/projects/p1/repos/r1/chats/c1/attachments'
+const BASE = '/v1/spaces/p1/threads/c1/attachments'
 
 function envelope(data: unknown, status = 200) {
   return new Response(JSON.stringify({ success: true, data }), { status })

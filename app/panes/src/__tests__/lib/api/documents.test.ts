@@ -34,7 +34,7 @@ describe('readDocument', () => {
 
     const read = await readDocument(WS_REF)
 
-    expect(fetchMock).toHaveBeenCalledWith('/v0/documents/content?workspace=w1&path=src%2Fa.ts')
+    expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?workspace=w1&path=src%2Fa.ts')
     expect(read).toEqual({ ref: WS_REF, text: 'export {}\n' })
   })
 
@@ -43,7 +43,7 @@ describe('readDocument', () => {
 
     const read = await readDocument({ absolutePath: '/tmp/x.md' })
 
-    expect(fetchMock).toHaveBeenCalledWith('/v0/documents/content?path=%2Ftmp%2Fx.md')
+    expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?path=%2Ftmp%2Fx.md')
     expect(read).toEqual({ ref: { authority: 'host', path: '/private/tmp/x.md' }, text: '# x' })
   })
 
@@ -116,7 +116,7 @@ describe('writeDocument', () => {
     const written = await writeDocument(ref, 'AA==', { encoding: 'base64' })
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('/v0/documents/content')
+    expect(url).toBe('/v1/documents/content')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body as string)).toEqual({
       workspaceId: 'w1',

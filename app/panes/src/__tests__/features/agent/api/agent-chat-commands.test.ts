@@ -12,6 +12,7 @@ vi.mock('@/lib/workspace-scope', () => ({
   getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
 }))
 
+import { chatEntity, putEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import * as api from '@/features/agent/api/agent-chat-commands'
 import * as providersApi from '@/features/agent/api/agent-providers-api'
 
@@ -23,7 +24,7 @@ describe('agent-chat-commands', () => {
     const result = await api.submitAgentPrompt('w1', 'c1', 'Line one\nline two', 'request-1')
     expect(result).toEqual({ runnerId: 'r2', terminalSessionId: 'pty2' })
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/projects/p1/repos/r1/chats/c1/prompts',
+      '/v1/spaces/p1/threads/c1/prompts',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ text: 'Line one\nline two', clientRequestId: 'request-1' }),
@@ -35,7 +36,7 @@ describe('agent-chat-commands', () => {
     apiFetch.mockResolvedValue({ runnerId: 'r2', terminalSessionId: 'pty2' })
     await api.submitAgentPrompt('w1', 'c1', 'go', 'request-1', '', 'model-b', 'high')
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/projects/p1/repos/r1/chats/c1/prompts',
+      '/v1/spaces/p1/threads/c1/prompts',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -53,7 +54,7 @@ describe('agent-chat-commands', () => {
     apiFetch.mockResolvedValue({ runnerId: 'r2', terminalSessionId: 'pty2' })
     await api.submitAgentPrompt('w1', 'c1', 'go', 'request-1', 'provider-b', '', '')
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/projects/p1/repos/r1/chats/c1/prompts',
+      '/v1/spaces/p1/threads/c1/prompts',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -67,17 +68,20 @@ describe('agent-chat-commands', () => {
     )
   })
 
-  it('killChat POSTs to the flat chat route on the host it names', async () => {
+  it('killChat POSTs to the thread route on the host it names', async () => {
     apiFetch.mockResolvedValue(undefined)
+    putEntities('chat', [chatEntity({ id: 'c1', projectId: 'p1' })], 'host-1')
     await api.killChat('host-1', 'c1')
-    expect(apiFetch).toHaveBeenCalledWith('crowbar://host-1/v0/chats/c1/kill', { method: 'POST' })
+    expect(apiFetch).toHaveBeenCalledWith('crowbar://host-1/v1/spaces/p1/threads/c1/kill', {
+      method: 'POST',
+    })
   })
 
   it('switchProvider POSTs to /switch and returns the NEW RUNNER id', async () => {
     apiFetch.mockResolvedValue({ id: 'r2' })
     const runnerId = await api.switchProvider('w1', 'c1', 'provider-a')
     expect(runnerId).toBe('r2')
-    expect(apiFetch.mock.calls[0][0]).toBe('/v0/projects/p1/repos/r1/chats/c1/switch')
+    expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads/c1/switch')
     expect(apiFetch.mock.calls[0][1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({ provider: 'provider-a' }),
@@ -96,28 +100,22 @@ describe('agent-chat-commands', () => {
     apiFetch.mockResolvedValue({ id: 'r9' })
     const runnerId = await api.resumeChat('w1', 'c1')
     expect(runnerId).toBe('r9')
-    expect(apiFetch.mock.calls[0]).toEqual([
-      '/v0/projects/p1/repos/r1/chats/c1/resume',
-      { method: 'POST' },
-    ])
+    expect(apiFetch.mock.calls[0]).toEqual(['/v1/spaces/p1/threads/c1/resume', { method: 'POST' }])
   })
 
   it('renameChat POSTs the title; deleteChat DELETEs; listProviders GETs', async () => {
     apiFetch.mockResolvedValue(undefined)
     await api.renameChat('w1', 'c1', 'New')
-    expect(apiFetch.mock.calls[0][0]).toBe('/v0/projects/p1/repos/r1/chats/c1/rename')
+    expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads/c1/rename')
     expect(apiFetch.mock.calls[0][1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({ title: 'New' }),
     })
     await api.deleteChat('w1', 'c1')
-    expect(apiFetch.mock.calls[1]).toEqual([
-      '/v0/projects/p1/repos/r1/chats/c1',
-      { method: 'DELETE' },
-    ])
+    expect(apiFetch.mock.calls[1]).toEqual(['/v1/spaces/p1/threads/c1', { method: 'DELETE' }])
     apiFetch.mockResolvedValue([{ id: 'provider-a', displayName: 'Provider A', icon: '<svg/>' }])
     const p = await providersApi.listProviders('w1')
-    expect(apiFetch.mock.calls[2][0]).toBe('/v0/projects/p1/repos/r1/chats/providers')
+    expect(apiFetch.mock.calls[2][0]).toBe('/v1/spaces/p1/threads/providers')
     expect(p[0]).toMatchObject({ id: 'provider-a', displayName: 'Provider A' })
   })
 
@@ -136,7 +134,7 @@ describe('agent-chat-commands', () => {
     await api.answerChoice('w1', 'c1', 'k 1', { optionIds: ['allow'] })
 
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/projects/p1/repos/r1/chats/c1/choices/k%201/answer',
+      '/v1/spaces/p1/threads/c1/choices/k%201/answer',
       expect.objectContaining({ method: 'POST' }),
     )
     expect(JSON.parse(apiFetch.mock.calls[0]?.[1]?.body)).toEqual({ optionIds: ['allow'] })
@@ -184,7 +182,7 @@ describe('agent-chat-commands', () => {
         shifted: [{ id: 'f1', workspaceId: 'w1', title: 'F1', parentId: '', order: 3 }],
       })
       const { chat, shifted } = await api.setChatPlacement('w1', 'c1', { parentId: 'f1', order: 2 })
-      expect(apiFetch.mock.calls[0][0]).toBe('/v0/projects/p1/repos/r1/chats/c1/placement')
+      expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads/c1/placement')
       expect(apiFetch.mock.calls[0][1]).toMatchObject({
         method: 'PATCH',
         body: JSON.stringify({ parentId: 'f1', order: 2 }),

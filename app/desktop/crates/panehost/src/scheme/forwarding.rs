@@ -161,7 +161,7 @@ mod tests {
             ("GET", "/v1/ext/git/action"),
             ("POST", "/v1/ext/git/ui/index.html"),
             ("POST", "/v1/ext/git/action/extra"),
-            ("POST", "/v0/threads"),
+            ("POST", "/v1/threads"),
         ];
         for call in untouched {
             let sent = forwarded_body(call, &page, r#"{"id":"a"}"#).unwrap();

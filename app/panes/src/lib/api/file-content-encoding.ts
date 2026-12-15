@@ -1,7 +1,4 @@
-export interface FileContentPayload {
-  content: string
-  encoding?: string
-}
+import type { FileContentPayload } from '@/lib/api/file-content-payload'
 
 export function decodeFileContent(payload: FileContentPayload): string {
   if (payload.encoding === 'base64') return atob(payload.content)

@@ -6,7 +6,7 @@ import {
   applyFolderPlacements,
   applyWorkspacePlacement,
 } from '@/lib/store/applied-placement'
-import { OwningChatNotRecordedError } from '@/lib/workspace-scope-url'
+import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
 import { getOwningChatId } from '@/lib/workspace-scope'
 import { runOperation, whenSettled } from '@/core/entities/run-operation'
 import { report } from '@/lib/errors/report'
@@ -97,10 +97,10 @@ export async function performSidebarDrop(
   }
   try {
     const plan = planRowDrop(subjects, target, mode)
-    for (const call of plan) {
-      // react-doctor-disable-next-line async-await-in-loop -- accepted: sequential on purpose (see this function's own doc above) — Promise.all would race the writes.
-      await fireRowPlacementCall(call)
-    }
+    await plan.reduce(
+      (written, call) => written.then(() => fireRowPlacementCall(call)),
+      Promise.resolve(),
+    )
   } catch (err) {
     if (err instanceof OwningChatNotRecordedError) {
       const row = subjects.find((s) => s.workspaceId === err.wsId)

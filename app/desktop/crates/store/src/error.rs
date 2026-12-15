@@ -41,7 +41,7 @@ mod tests {
     #[test]
     fn a_refusal_reads_as_the_daemons_words_and_anything_else_as_its_own_text() {
         let refused = Error::Daemon(daemonapi::Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status: 409,
             code: None,
             message: "name taken".into(),

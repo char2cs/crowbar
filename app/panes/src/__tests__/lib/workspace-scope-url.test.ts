@@ -1,18 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostNotResolvedError } from '@/lib/host-path'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  chatEntity,
+  putEntities,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { getWorkspaceScope, recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace-scope'
 import {
   chatBase,
+  chatBaseOn,
   chatTerminalsBaseForWorkspace,
   filesBaseForWorkspace,
   gitBaseForWorkspace,
   isHomeWorkspace,
-  OwningChatNotRecordedError,
   workspaceBase,
   worktreeVerbBaseForWorkspace,
 } from '@/lib/workspace-scope-url'
+import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
 import * as urls from '@/lib/workspace-scope-url'
 import type { Host } from '@/features/hosts/types'
 import type { Project } from '@/lib/types'
@@ -40,44 +46,44 @@ const BUILDERS: Case[] = [
   {
     name: 'terminals',
     call: (u, w) => u.terminalsBaseForWorkspace(w),
-    repo: '/v0/chats/chat-1/terminals',
-    home: '/v0/projects/p1/home/terminals',
+    repo: '/v1/threads/chat-1/terminals',
+    home: '/v1/spaces/p1/terminals',
   },
   {
     name: 'lsp',
     call: (u, w) => u.lspBaseForWorkspace(w),
-    repo: '/v0/chats/chat-1/lsp',
+    repo: '/v1/threads/chat-1/lsp',
     home: THROWS,
   },
   {
     name: 'git',
     call: (u, w) => u.gitBaseForWorkspace(w),
-    repo: '/v0/chats/chat-1/git',
+    repo: '/v1/threads/chat-1/git',
     home: THROWS,
   },
   {
     name: 'review',
     call: (u, w) => u.reviewBaseForWorkspace(w),
-    repo: '/v0/chats/chat-1/review',
+    repo: '/v1/threads/chat-1/review',
     home: THROWS,
   },
   {
     name: 'identity',
     call: (u, w) => u.identityBaseForWorkspace(w),
-    repo: '/v0/chats/chat-1/identity',
+    repo: '/v1/threads/chat-1/identity',
     home: THROWS,
   },
   {
     name: 'files',
     call: (u, w) => u.filesBaseForWorkspace(w),
-    repo: '/v0/chats/chat-1/files',
-    home: '/v0/projects/p1/home/files',
+    repo: '/v1/threads/chat-1/files',
+    home: '/v1/spaces/p1/files',
   },
   {
-    name: 'repoChats',
-    call: (u, w) => u.repoChatsBaseForWorkspace(w),
-    repo: '/v0/projects/p1/repos/r1/chats',
-    home: '/v0/projects/p1/home/chats',
+    name: 'threads',
+    call: (u, w) => u.threadsBaseForWorkspace(w),
+    repo: '/v1/spaces/p1/threads',
+    home: '/v1/spaces/p1/threads',
   },
   {
     name: 'worktreeVerb',
@@ -98,11 +104,11 @@ const REPO_URLS: [string, (u: Urls) => string, string][] = [
     (u) => b.call(u, REPO_WS),
     b.repo,
   ]),
-  ['chatBase', (u) => u.chatBase('chat-1'), '/v0/chats/chat-1'],
+  ['chatBase', (u) => u.chatBase('chat-1'), '/v1/threads/chat-1'],
   [
     'chatTerminalsBase',
     (u) => u.chatTerminalsBaseForWorkspace(REPO_WS, 'chat-1'),
-    '/v0/chats/chat-1/terminals',
+    '/v1/threads/chat-1/terminals',
   ],
 ]
 
@@ -158,10 +164,10 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
   })
 
   it('chat-id and chat+workspace builders return the recorded bare paths, ids encoded', () => {
-    expect(chatBase('chat-1')).toBe('/v0/chats/chat-1')
-    expect(chatBase('a/b')).toBe('/v0/chats/a%2Fb')
+    expect(chatBase('chat-1')).toBe('/v1/threads/chat-1')
+    expect(chatBase('a/b')).toBe('/v1/threads/a%2Fb')
     expect(chatTerminalsBaseForWorkspace(REPO_WS, 'sibling/1')).toBe(
-      '/v0/chats/sibling%2F1/terminals',
+      '/v1/threads/sibling%2F1/terminals',
     )
   })
 
@@ -181,7 +187,7 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
 
   it('answers local from a held local row before any remote was ever paired', () => {
     loadProjects(project('p1', 'local'))
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('/v0/chats/chat-1/git')
+    expect(gitBaseForWorkspace(REPO_WS)).toBe('/v1/threads/chat-1/git')
   })
 })
 
@@ -225,16 +231,16 @@ describe('a remote project: every builder returns the crowbar://<host> form', ()
       wsId: 'ws-local',
       owningChatId: 'c9',
     })
-    expect(gitBaseForWorkspace('ws-local')).toBe('/v0/chats/c9/git')
-    expect(chatBase('c9')).toBe('/v0/chats/c9')
+    expect(gitBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/git')
+    expect(chatBase('c9')).toBe('/v1/threads/c9')
     expect(chatTerminalsBaseForWorkspace('ws-local', 'sibling-chat')).toBe(
-      '/v0/chats/sibling-chat/terminals',
+      '/v1/threads/sibling-chat/terminals',
     )
   })
 
   it('qualifies a sibling chat through the workspace it is opened in, not the chat id', () => {
     expect(chatTerminalsBaseForWorkspace(REPO_WS, 'sibling-chat')).toBe(
-      'crowbar://host-2/v0/chats/sibling-chat/terminals',
+      'crowbar://host-2/v1/threads/sibling-chat/terminals',
     )
   })
 
@@ -245,13 +251,12 @@ describe('a remote project: every builder returns the crowbar://<host> form', ()
       wsId: 'ws-local',
       owningChatId: 'c9',
     })
-    expect(gitBaseForWorkspace('ws-local')).toBe('/v0/chats/c9/git')
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-2/v0/chats/chat-1/git')
+    expect(gitBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/git')
+    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-2/v1/threads/chat-1/git')
   })
 
   it('never returns a path that is still bare once qualified', () => {
-    for (const [, call] of REPO_URLS)
-      expect(call(urls).startsWith('crowbar://host-2/v0/')).toBe(true)
+    for (const [, call] of REPO_URLS) expect(call(urls).startsWith('crowbar://host-2/v')).toBe(true)
   })
 })
 
@@ -317,7 +322,7 @@ describe('hosts paired but the host cannot be determined: HostNotResolvedError, 
     pair('host-1')
     expect(() => gitBaseForWorkspace(REPO_WS)).toThrow(HostNotResolvedError)
     loadProjects(project('p1', 'host-1'))
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v0/chats/chat-1/git')
+    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v1/threads/chat-1/git')
   })
 })
 
@@ -325,7 +330,7 @@ describe('after the last host is revoked (its ids outlive its rows)', () => {
   it('every builder keeps throwing for the stale remote scope, never answering local', () => {
     pair('host-1')
     loadProjects(project('p1', 'host-1'))
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v0/chats/chat-1/git')
+    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v1/threads/chat-1/git')
 
     useHostConfigStore.getState().removeHost('host-1')
     loadProjects(project('p-local', 'local'))
@@ -333,5 +338,25 @@ describe('after the last host is revoked (its ids outlive its rows)', () => {
     for (const [, call] of REPO_URLS)
       expect(resolution(() => call(urls)).message).toMatch(/not in the project list/)
     expect(getWorkspaceScope(REPO_WS)).not.toBeNull()
+  })
+})
+
+describe('chatBaseOn addresses a thread through its Space', () => {
+  it('reads the Space from the held chat entity', () => {
+    putEntities('chat', [chatEntity({ id: 'held', projectId: 'p-held' })])
+    expect(chatBaseOn('local', 'held')).toBe('/v1/spaces/p-held/threads/held')
+  })
+
+  it('falls back to the Space of the workspace that owns the chat, ids encoded', () => {
+    recordWorkspaceScope({ projectId: 'p/2', repoId: 'r1', wsId: 'ws-2', owningChatId: 'c/2' })
+    expect(chatBaseOn('local', 'c/2')).toBe('/v1/spaces/p%2F2/threads/c%2F2')
+  })
+
+  it('qualifies with the given host', () => {
+    expect(chatBaseOn('host-2', 'chat-1')).toBe('crowbar://host-2/v1/spaces/p1/threads/chat-1')
+  })
+
+  it('refuses a chat no entity or workspace places in a Space', () => {
+    expect(() => chatBaseOn('local', 'stray')).toThrow('no space recorded for chat stray')
   })
 })

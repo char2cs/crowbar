@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const CHAT_BASE = '/v0/chats'
+const CHAT_BASE = '/v1/threads'
 
 function mockEnvelope(data: unknown): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async () => ({

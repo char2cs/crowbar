@@ -201,7 +201,7 @@ describe('SidebarProjectSwitcher', () => {
       await user.click(await screen.findByRole('button', { name: /emoji/i }))
       await user.type(screen.getByPlaceholderText('Type an emoji…'), '🛰️')
       await user.keyboard('{Enter}')
-      expect(apiFetch).toHaveBeenCalledWith('/v0/projects/p1/icon/emoji', {
+      expect(apiFetch).toHaveBeenCalledWith('/v1/spaces/p1/icon/emoji', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ emoji: '🛰️' }),

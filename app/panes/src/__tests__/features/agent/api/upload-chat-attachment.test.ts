@@ -64,7 +64,7 @@ describe('uploadChatAttachment', () => {
       contentType: 'image/png',
     })
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('/v0/projects/p1/repos/r1/chats/c1/attachments')
+    expect(url).toBe('/v1/spaces/p1/threads/c1/attachments')
     expect(init.method).toBe('POST')
     expect(init.body).toBeInstanceOf(Uint8Array)
     const fields = parseMultipart(init.body, init.headers)
@@ -154,7 +154,7 @@ describe('uploadChatAttachment', () => {
       contentType: 'image/png',
     })
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('/v0/projects/p1/repos/r1/chats/c1/attachments')
+    expect(url).toBe('/v1/spaces/p1/threads/c1/attachments')
     expect(init.method).toBe('POST')
     expect(init.headers).toEqual({ 'Content-Type': 'application/json' })
     expect(JSON.parse(init.body as string)).toEqual({ path: '/tmp/dropped.png', id: 'x' })
@@ -233,11 +233,11 @@ describe('uploadChatAttachment', () => {
 })
 
 describe('uploadChatAttachment on a remote host', () => {
-  const remoteBase = 'crowbar://h1/v0/projects/p1/repos/r1/chats'
+  const remoteBase = 'crowbar://h1/v1/spaces/p1/threads'
 
   beforeEach(() => {
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    vi.spyOn(scopeUrl, 'repoChatsBaseForWorkspace').mockReturnValue(remoteBase)
+    vi.spyOn(scopeUrl, 'threadsBaseForWorkspace').mockReturnValue(remoteBase)
     useHostConfigStore.setState({
       hosts: [
         { id: 'h1', name: 'Box', endpoint: 'box:3737', pairedFingerprint: 'ff', clientId: 'c' },
@@ -376,7 +376,7 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     })
     expect(uploads).toHaveLength(1)
     const [url, init] = uploads[0]
-    expect(url).toBe('crowbar://host-1/v0/projects/p1/repos/r1/chats/c1/attachments')
+    expect(url).toBe('crowbar://host-1/v1/spaces/p1/threads/c1/attachments')
     const fields = parseMultipart(init.body, init.headers)
     expect(fields.get('file')).toEqual({ value: 'pixels', filename: 'pic.png' })
     expect(new TextDecoder().decode(init.body as Uint8Array)).not.toContain('/Users/me')
@@ -407,7 +407,7 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
 
     expect(reads).toEqual([])
     const [url, init] = uploads[0]
-    expect(url).toBe('crowbar://local/v0/projects/p-local/repos/r1/chats/c1/attachments')
+    expect(url).toBe('crowbar://local/v1/spaces/p-local/threads/c1/attachments')
     expect(JSON.parse(init.body as string)).toEqual({ path: '/tmp/dropped.png', id: 'x' })
   })
 })
