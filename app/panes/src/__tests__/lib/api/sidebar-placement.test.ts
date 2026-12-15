@@ -284,6 +284,30 @@ describe('home folders on the space routes', () => {
     expect(result.shiftedRows).toEqual([{ id: 'c1', parentId: '', order: 3 }])
   })
 
+  it('placeHomeFolder reports only the held chats whose placement the tree changed', async () => {
+    holdHome(
+      [{ id: 'f1', parentId: '', order: 0 }],
+      [
+        { id: 'c1', parentId: '', order: 1 },
+        { id: 'c2', parentId: '', order: 2 },
+      ],
+    )
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 'f1' })).mockResolvedValueOnce(
+      spaceTree(
+        [spaceFolder('f1', '', 0)],
+        [
+          { thread: 'c1', order: 3 },
+          { thread: 'c2', order: 2 },
+          { thread: 'c3', order: 4 },
+        ],
+      ),
+    )
+
+    const result = await placeHomeFolder('p1', 'f1', { order: 0 })
+
+    expect(result.shiftedRows).toEqual([{ id: 'c1', parentId: '', order: 3 }])
+  })
+
   it('deleteHomeFolder DELETEs the folder and returns the siblings the tree moved', async () => {
     holdHome([
       { id: 'f1', parentId: '', order: 0 },
