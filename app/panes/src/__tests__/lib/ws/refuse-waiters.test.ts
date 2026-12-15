@@ -10,12 +10,12 @@ describe('refuseWaiters', () => {
     ]
     const cause = new Error('boom')
 
-    refuseWaiters(waiters, '/v0/ws/x', 'gone', cause)
+    refuseWaiters(waiters, '/v1/ws/x', 'gone', cause)
 
     expect(waiters).toHaveLength(0)
     expect(reject).toHaveBeenCalledTimes(2)
     const reason = reject.mock.calls[0][0] as Error
-    expect(reason.message).toBe('/v0/ws/x: gone')
+    expect(reason.message).toBe('/v1/ws/x: gone')
     expect(reason.cause).toBe(cause)
   })
 })

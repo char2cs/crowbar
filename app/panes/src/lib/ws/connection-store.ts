@@ -1,15 +1,10 @@
 import { create } from 'zustand'
 import type { ApiError } from '@/lib/errors/api-error'
 import type { Problem } from '@/lib/errors/problem'
-import { LOCAL_HOST } from '@/features/hosts/types'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
-
-export type ConnectionStatus = 'idle' | 'connected' | 'disconnected' | 'migrating'
-
-export interface Migrating {
-  message: string
-  step?: { index: number; total: number; name: string }
-}
+import { LOCAL_HOST_ID } from './local-host-id'
+import { STATUS, type ConnectionStatus } from './connection-status'
+import type { Migrating } from './migrating'
+import { useDaemonHaltStore } from './daemon-halt-store'
 
 interface ConnectionState {
   status: ConnectionStatus
@@ -30,22 +25,22 @@ function deriveStatus(channels: Record<string, ChannelState>, hostId: string): C
   let seen = false
   for (const channel of Object.values(channels)) {
     if (channel.hostId !== hostId) continue
-    if (channel.open) return 'connected'
+    if (channel.open) return STATUS.connected
     seen = true
   }
-  return seen ? 'disconnected' : 'idle'
+  return seen ? STATUS.disconnected : STATUS.idle
 }
 
 function deriveDegraded(channels: Record<string, ChannelState>, status: ConnectionStatus): boolean {
-  if (status !== 'connected') return false
+  if (status !== STATUS.connected) return false
   for (const channel of Object.values(channels)) {
-    if (channel.hostId === LOCAL_HOST.id && !channel.open) return true
+    if (channel.hostId === LOCAL_HOST_ID && !channel.open) return true
   }
   return false
 }
 
 export const useConnectionStore = create<ConnectionState>(() => ({
-  status: 'idle',
+  status: STATUS.idle,
   migrating: null,
   degraded: false,
   reconnects: 0,
@@ -57,13 +52,13 @@ export const useConnectionStore = create<ConnectionState>(() => ({
 function publish(migrating: Migrating | null): void {
   const prev = useConnectionStore.getState()
   const { channels } = prev
-  const local = deriveStatus(channels, LOCAL_HOST.id)
-  const nextMigrating = local === 'connected' ? null : migrating
-  const status: ConnectionStatus = nextMigrating ? 'migrating' : local
+  const local = deriveStatus(channels, LOCAL_HOST_ID)
+  const nextMigrating = local === STATUS.connected ? null : migrating
+  const status: ConnectionStatus = nextMigrating ? STATUS.migrating : local
   const degraded = deriveDegraded(channels, status)
   const hostStreams: Record<string, ConnectionStatus> = {}
   for (const { hostId } of Object.values(channels)) {
-    if (hostId !== LOCAL_HOST.id) hostStreams[hostId] = deriveStatus(channels, hostId)
+    if (hostId !== LOCAL_HOST_ID) hostStreams[hostId] = deriveStatus(channels, hostId)
   }
   const sameHosts =
     Object.keys(hostStreams).length === Object.keys(prev.hostStreams).length &&
@@ -76,7 +71,7 @@ function publish(migrating: Migrating | null): void {
   ) {
     return
   }
-  const recovered = prev.status === 'disconnected' && status === 'connected'
+  const recovered = prev.status === STATUS.disconnected && status === STATUS.connected
   useConnectionStore.setState({
     status,
     migrating: nextMigrating,
@@ -90,16 +85,23 @@ function setFailure(endpoint: string, failure: ApiError | undefined): void {
   const { failures } = useConnectionStore.getState()
   if (failures[endpoint] === failure) return
   const next = { ...failures }
-  if (failure) next[endpoint] = failure
-  else delete next[endpoint]
-  useConnectionStore.setState({ failures: next })
+  delete next[endpoint]
+  useConnectionStore.setState({ failures: failure ? { ...next, [endpoint]: failure } : next })
 }
 
-export function reportChannelState(endpoint: string, open: boolean, hostId: string): void {
-  if (open) setFailure(endpoint, undefined)
+function reportChannel(endpoint: string, channel: ChannelState): void {
   const { channels } = useConnectionStore.getState()
-  useConnectionStore.setState({ channels: { ...channels, [endpoint]: { hostId, open } } })
+  useConnectionStore.setState({ channels: { ...channels, [endpoint]: channel } })
   publish(useConnectionStore.getState().migrating)
+}
+
+export function reportChannelOpened(endpoint: string, hostId: string): void {
+  setFailure(endpoint, undefined)
+  reportChannel(endpoint, { hostId, open: true })
+}
+
+export function reportChannelClosed(endpoint: string, hostId: string): void {
+  reportChannel(endpoint, { hostId, open: false })
 }
 
 export function reportChannelFailure(endpoint: string, failure: ApiError): void {
@@ -119,8 +121,11 @@ export function reportMigrating(migrating: Migrating): void {
 }
 
 export function reportDaemonRefusal(problem: Problem): boolean {
-  if (problem.code === 'daemon_migrating') reportMigrating({ message: problem.message })
-  else if (problem.code === 'daemon_halted') useDaemonHaltStore.getState().halt(problem.message)
-  else return false
+  if (problem.code === 'daemon_halted') {
+    useDaemonHaltStore.getState().halt(problem.message)
+    return true
+  }
+  if (problem.code !== 'daemon_migrating') return false
+  reportMigrating({ message: problem.message })
   return true
 }

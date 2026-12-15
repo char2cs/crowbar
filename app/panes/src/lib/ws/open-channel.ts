@@ -3,7 +3,7 @@ import { splitHostPath } from '@/lib/host-path'
 import { bindSocket } from './channel-handlers'
 import type { Channel } from './channel'
 import type { ChannelContext } from './channel-context'
-import { reportChannelState } from './connection-store'
+import { reportChannelClosed } from './connection-store'
 import { createTransport } from './create-transport'
 import { BASE_RECONNECT_DELAY_MS } from './reconnect-backoff'
 import type { Retry } from './retry'
@@ -30,7 +30,7 @@ function newChannel(
 function park(ctx: ChannelContext, endpoint: string, hostId: string, retry?: Retry): Channel {
   const ch = newChannel(endpoint, hostId, null, retry)
   ctx.channels.set(endpoint, ch)
-  reportChannelState(endpoint, false, hostId)
+  reportChannelClosed(endpoint, hostId)
   ctx.parked.watch(hostId)
   return ch
 }

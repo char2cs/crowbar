@@ -19,7 +19,7 @@ describe('device access API', () => {
   it('reads the connection state of the chosen host', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ enabled: false })
     await getDeviceAccess('home-lab')
-    expect(call()[0]).toBe('/v0/access')
+    expect(call()[0]).toBe('/v1/access')
     expect(call()[3]).toBe('home-lab')
   })
 
@@ -35,7 +35,7 @@ describe('device access API', () => {
   it('mints the code on the chosen host', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ code: '123456' })
     await mintPairingOffer('home-lab')
-    expect(call()[0]).toBe('/v0/pair/code')
+    expect(call()[0]).toBe('/v1/pair/code')
     expect(call()[1]?.method).toBe('POST')
     expect(call()[3]).toBe('home-lab')
   })
@@ -43,7 +43,7 @@ describe('device access API', () => {
   it('revokes one device by id', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ revoked: true })
     await revokeDevice('local', 'c1')
-    expect(call()[0]).toBe('/v0/clients/c1')
+    expect(call()[0]).toBe('/v1/clients/c1')
     expect(call()[1]?.method).toBe('DELETE')
   })
 

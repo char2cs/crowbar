@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { ConsoleEntry, NewEntry } from '@/features/console/lib/entries'
 import type { LogFrame } from '@/features/console/lib/frames'
-import type { LogStreamState } from '@/features/console/lib/log-stream'
+import type { LogStreamState } from '@/features/console/lib/log-stream-state'
 import {
   loadDockPrefs,
   nextDock,

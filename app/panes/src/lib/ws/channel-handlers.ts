@@ -3,7 +3,12 @@ import { noteDaemonChange } from '@/lib/transport/daemon-changes'
 
 import type { Channel } from './channel'
 import type { ChannelContext } from './channel-context'
-import { reportChannelState, reportChannelFailure, reportChannelGone } from './connection-store'
+import {
+  reportChannelOpened,
+  reportChannelClosed,
+  reportChannelFailure,
+  reportChannelGone,
+} from './connection-store'
 import { noteSocketOpened, probeDaemon } from './daemon-probe'
 import { notifyDrop } from './drop-listeners'
 import { BASE_RECONNECT_DELAY_MS, nextReconnectDelay } from './reconnect-backoff'
@@ -18,7 +23,7 @@ function handleOpen(ch: Channel, socket: WsLike, ctx: ChannelContext, retry?: Re
     ch.opened = true
     for (const data of ch.outbox.splice(0)) socket.send(data)
     if (ctx.ports.isLocalHost(ch.hostId)) noteSocketOpened()
-    reportChannelState(ch.endpoint, true, ch.hostId)
+    reportChannelOpened(ch.endpoint, ch.hostId)
     for (const waiter of ch.waiters.splice(0)) waiter.resolve()
     if (retry === undefined) return
     noteDaemonChange()
@@ -69,7 +74,7 @@ function handleClose(ch: Channel, ctx: ChannelContext) {
     const wasOpen = ch.opened
     ch.opened = false
     const isLive = ctx.channels.get(ch.endpoint) === ch
-    if (isLive) reportChannelState(ch.endpoint, false, ch.hostId)
+    if (isLive) reportChannelClosed(ch.endpoint, ch.hostId)
     const refusedLocally = isLive && !wasOpen && ctx.ports.isLocalHost(ch.hostId)
     if (refusedLocally) void probeDaemon()
     refuseWaiters(ch.waiters, ch.endpoint, 'closed before it opened', ch.failure)

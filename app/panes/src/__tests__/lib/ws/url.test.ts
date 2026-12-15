@@ -14,35 +14,33 @@ afterEach(() => {
 })
 
 describe('wsUrl', () => {
-  it('resolves a relative path against an http VITE_API_URL as ws://', () => {
-    vi.stubEnv('VITE_API_URL', 'http://127.0.0.1:3737')
-    expect(wsUrl('/v0/ws/git?wsId=ws-1')).toBe('ws://127.0.0.1:3737/v0/ws/git?wsId=ws-1')
-  })
-
-  it('uses wss:// when the base is https', () => {
-    vi.stubEnv('VITE_API_URL', 'https://example.test')
-    expect(wsUrl('/v0/ws/files?wsId=ws-2')).toBe('wss://example.test/v0/ws/files?wsId=ws-2')
+  it.each([
+    ['http://127.0.0.1:3737', 'ws://127.0.0.1:3737/v1/ws/git?wsId=ws-1'],
+    ['https://example.test', 'wss://example.test/v1/ws/git?wsId=ws-1'],
+  ])('resolves a relative path against the %s VITE_API_URL with a socket scheme', (api, url) => {
+    vi.stubEnv('VITE_API_URL', api)
+    expect(wsUrl('/v1/ws/git?wsId=ws-1')).toBe(url)
   })
 
   it('passes through an already-absolute ws url', () => {
-    expect(wsUrl('ws://localhost:9999/v0/ws/git')).toBe('ws://localhost:9999/v0/ws/git')
+    expect(wsUrl('ws://localhost:9999/v1/ws/git')).toBe('ws://localhost:9999/v1/ws/git')
   })
 
   it('falls back to window.location.origin when no base is set', () => {
     vi.stubEnv('VITE_API_URL', '')
-    const result = wsUrl('/v0/ws/workspaces')
+    const result = wsUrl('/v1/ws/workspaces')
     expect(result).toMatch(/^wss?:\/\//)
-    expect(result.endsWith('/v0/ws/workspaces')).toBe(true)
+    expect(result.endsWith('/v1/ws/workspaces')).toBe(true)
   })
 
   it('defaults hostId to "local", ignoring the host store and Tauri entirely', () => {
     vi.stubEnv('VITE_API_URL', 'http://127.0.0.1:3737')
-    expect(wsUrl('/v0/ws/git?wsId=ws-1', 'local')).toBe(wsUrl('/v0/ws/git?wsId=ws-1'))
+    expect(wsUrl('/v1/ws/git?wsId=ws-1', 'local')).toBe(wsUrl('/v1/ws/git?wsId=ws-1'))
     expect(isTauri).not.toHaveBeenCalled()
   })
 
   it('throws for a remote hostId outside Tauri', () => {
-    expect(() => wsUrl('/v0/ws/git', 'h1')).toThrow(/desktop app/)
+    expect(() => wsUrl('/v1/ws/git', 'h1')).toThrow(/desktop app/)
   })
 
   it('resolves a remote hostId to a crowbar://<hostId> base under Tauri', () => {
@@ -54,6 +52,6 @@ describe('wsUrl', () => {
       pairedFingerprint: 'ff',
       clientId: 'c1',
     })
-    expect(wsUrl('/v0/ws/git?wsId=x', 'h1')).toBe('crowbar://h1/v0/ws/git?wsId=x')
+    expect(wsUrl('/v1/ws/git?wsId=x', 'h1')).toBe('crowbar://h1/v1/ws/git?wsId=x')
   })
 })

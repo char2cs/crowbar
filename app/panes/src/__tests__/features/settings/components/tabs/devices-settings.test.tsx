@@ -26,8 +26,8 @@ function answerAs(instances: Record<string, Instance>) {
   vi.mocked(apiFetch).mockImplementation(async (path, init, _retry, hostId = 'local') => {
     const inst = instances[hostId]
     const method = init?.method ?? 'GET'
-    if (path === '/v0/access' && method === 'GET') return inst.access
-    if (path === '/v0/access') {
+    if (path === '/v1/access' && method === 'GET') return inst.access
+    if (path === '/v1/access') {
       const body = JSON.parse(String(init?.body)) as { enabled: boolean; address?: string }
       inst.access = {
         ...inst.access,
@@ -37,13 +37,13 @@ function answerAs(instances: Record<string, Instance>) {
       }
       return inst.access
     }
-    if (path === '/v0/clients' && method === 'GET') return inst.clients
-    if (path.startsWith('/v0/clients/') && method === 'DELETE') {
-      const id = path.slice('/v0/clients/'.length)
+    if (path === '/v1/clients' && method === 'GET') return inst.clients
+    if (path.startsWith('/v1/clients/') && method === 'DELETE') {
+      const id = path.slice('/v1/clients/'.length)
       inst.clients = inst.clients.map((c) => (c.id === id ? { ...c, revokedAt: 'now' } : c))
       return { revoked: true }
     }
-    if (path === '/v0/pair/code') {
+    if (path === '/v1/pair/code') {
       return {
         code: '482913',
         serverFingerprint: FINGERPRINT,
@@ -100,7 +100,7 @@ describe('DevicesSettings', () => {
     treeUiStore.setState({ hostFilter: 'lab' })
     vi.mocked(apiFetch).mockImplementation(async (path, _init, _retry, hostId = 'local') => {
       if (hostId === 'lab') throw new Error('homelab is unreachable')
-      if (path === '/v0/access') return instance().access
+      if (path === '/v1/access') return instance().access
       return []
     })
     renderTab()
@@ -147,7 +147,7 @@ describe('DevicesSettings', () => {
 
     await waitFor(() =>
       expect(vi.mocked(apiFetch)).toHaveBeenCalledWith(
-        '/v0/access',
+        '/v1/access',
         expect.objectContaining({
           body: JSON.stringify({ enabled: true, address: '0.0.0.0:4000' }),
         }),
@@ -185,7 +185,7 @@ describe('DevicesSettings', () => {
     await within(await screen.findByRole('dialog')).findByLabelText('Pairing code 482913')
 
     const mints = () =>
-      vi.mocked(apiFetch).mock.calls.filter(([path]) => path === '/v0/pair/code').length
+      vi.mocked(apiFetch).mock.calls.filter(([path]) => path === '/v1/pair/code').length
     expect(mints()).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: 'New code' }))
     await waitFor(() => expect(mints()).toBe(2))
@@ -240,7 +240,7 @@ describe('DevicesSettings', () => {
     expect(await screen.findByText('This computer')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Revoke This Mac' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Revoke iPhone' })).toBeVisible()
-    expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/v0/clients', undefined, undefined, 'lab')
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/v1/clients', undefined, undefined, 'lab')
   })
 
   it('shows a remote instance’s status read-only, because only its own computer may change it', async () => {
@@ -261,7 +261,7 @@ describe('DevicesSettings', () => {
     answerAs({ local: instance() })
     const answer = vi.mocked(apiFetch).getMockImplementation()!
     vi.mocked(apiFetch).mockImplementation(async (path, init, ...rest) => {
-      if (path === '/v0/access' && init?.method === 'PUT') {
+      if (path === '/v1/access' && init?.method === 'PUT') {
         throw new ApiError('forbidden', 403, 'forbidden')
       }
       return answer(path, init, ...rest)
@@ -278,7 +278,7 @@ describe('DevicesSettings', () => {
     answerAs({ local: instance() })
     const answer = vi.mocked(apiFetch).getMockImplementation()!
     vi.mocked(apiFetch).mockImplementation(async (path, init, ...rest) => {
-      if (path === '/v0/access' && init?.method === 'PUT') {
+      if (path === '/v1/access' && init?.method === 'PUT') {
         throw new ApiError('That port is already in use. Pick another.', 400, 'invalid_argument')
       }
       return answer(path, init, ...rest)

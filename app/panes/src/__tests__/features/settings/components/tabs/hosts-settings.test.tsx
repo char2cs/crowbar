@@ -30,7 +30,11 @@ import {
   getHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
+import {
+  reportChannelOpened,
+  reportChannelClosed,
+  useConnectionStore,
+} from '@/lib/ws/connection-store'
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
 import { proxyMarkerError } from '@/lib/api/errors'
@@ -48,9 +52,9 @@ const homelab: Host = {
   clientId: 'c1',
 }
 const hosts = () => useHostConfigStore.getState().hosts.map((h) => h.id)
-const DELETE = ['/v0/clients/c1', { method: 'DELETE' }, undefined, 'h1']
+const DELETE = ['/v1/clients/c1', { method: 'DELETE' }, undefined, 'h1']
 const deletes = () =>
-  vi.mocked(apiFetch).mock.calls.filter((call) => call[0] === '/v0/clients/c1').length
+  vi.mocked(apiFetch).mock.calls.filter((call) => call[0] === '/v1/clients/c1').length
 
 function renderSettings(extra?: React.ReactNode) {
   return render(
@@ -116,16 +120,16 @@ describe('HostsSettings', () => {
     expect(dot).toHaveAttribute('aria-label', 'Online')
     expect(row).not.toHaveTextContent('no live stream')
 
-    act(() => reportChannelState('crowbar://h1/v0/projects', false, 'h1'))
+    act(() => reportChannelClosed('crowbar://h1/v0/projects', 'h1'))
     expect(dot).toHaveAttribute('aria-label', 'Online — no live stream')
     expect(row).toHaveTextContent('10.0.0.2:3737 · Online — no live stream')
 
-    act(() => reportChannelState('crowbar://h1/v0/projects', true, 'h1'))
+    act(() => reportChannelOpened('crowbar://h1/v0/projects', 'h1'))
     expect(dot).toHaveAttribute('aria-label', 'Online')
     expect(row).not.toHaveTextContent('no live stream')
 
     act(() => {
-      reportChannelState('crowbar://h1/v0/projects', false, 'h1')
+      reportChannelClosed('crowbar://h1/v0/projects', 'h1')
       getHostRuntime('h1')!.getState().setStatus('down')
     })
     expect(dot).toHaveAttribute('aria-label', 'Offline')
@@ -253,7 +257,7 @@ describe('revoking a host the app is using', () => {
 
   it('a revoke that cannot reach the host asks first, and kept, changes nothing here', async () => {
     vi.mocked(apiFetch).mockImplementation(async (path) => {
-      if (String(path).startsWith('/v0/clients/')) {
+      if (String(path).startsWith('/v1/clients/')) {
         throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', null, 'h1')
       }
     })

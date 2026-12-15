@@ -73,7 +73,7 @@ import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { toast } from '@/features/window/stores/toast-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
+import { reportChannelOpened, useConnectionStore } from '@/lib/ws/connection-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
@@ -360,8 +360,8 @@ describe('on an install that has paired a remote host', () => {
     expect(bridge.listCalls).toEqual([REMOTE_TERMINALS])
     expect(getHostRuntime('host-1')?.getState().status).toBe('down')
 
-    act(() => reportChannelState('/v0/projects', true, 'local'))
-    act(() => reportChannelState(REMOTE_CHANNEL, true, 'host-1'))
+    act(() => reportChannelOpened('/v0/projects', 'local'))
+    act(() => reportChannelOpened(REMOTE_CHANNEL, 'host-1'))
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
@@ -380,12 +380,12 @@ describe('on an install that has paired a remote host', () => {
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
-    act(() => reportChannelState(REMOTE_CHANNEL, true, 'host-1'))
+    act(() => reportChannelOpened(REMOTE_CHANNEL, 'host-1'))
     act(() => getHostRuntime('host-1')!.getState().setStatus('up'))
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
-    act(() => reportChannelState('/v0/projects', true, 'local'))
+    act(() => reportChannelOpened('/v0/projects', 'local'))
     await settle()
     expect(bridge.opened.map((c) => c.base)).toEqual([LOCAL_TERMINALS])
   })

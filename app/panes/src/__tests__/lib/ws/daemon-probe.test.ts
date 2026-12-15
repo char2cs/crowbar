@@ -3,8 +3,8 @@ import { waitFor } from '@testing-library/react'
 import { noteSocketOpened, probeDaemon } from '@/lib/ws/daemon-probe'
 import { createWSManager } from '@/lib/ws/create-ws-manager'
 import { hostPorts } from '@/features/hosts/lib/ws-host-ports'
-import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
+import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
 
 class MockWebSocket {
   static CONNECTING = 0
@@ -19,10 +19,8 @@ class MockWebSocket {
   send = vi.fn()
   close = vi.fn()
   addEventListener = vi.fn()
-  static last: MockWebSocket | null = null
-  constructor() {
-    MockWebSocket.last = this
-  }
+  static instances: MockWebSocket[] = []
+  readonly position = MockWebSocket.instances.push(this)
   open() {
     this.readyState = MockWebSocket.OPEN
     this.onopen?.()
@@ -33,9 +31,21 @@ class MockWebSocket {
   }
 }
 
+const lastSocket = () => MockWebSocket.instances[MockWebSocket.instances.length - 1]
+
 function health(data: unknown) {
   return { ok: true, status: 200, json: async () => ({ success: true, data }) }
 }
+
+const upgrading = health({
+  status: 'migrating',
+  detail: {
+    phase: 'pre-open',
+    index: 2,
+    total: 5,
+    step: { number: 7, name: 'chat-ledger' },
+  },
+})
 
 const halted = health({
   status: 'halted',
@@ -45,7 +55,8 @@ const halted = health({
 beforeEach(() => {
   useConnectionStore.setState(useConnectionStore.getInitialState())
   useDaemonHaltStore.getState().clear()
-  reportChannelState('/v0/ws/test', false, 'local')
+  reportChannelClosed('/v1/ws/test', 'local')
+  MockWebSocket.instances = []
 })
 
 afterEach(() => {
@@ -54,20 +65,7 @@ afterEach(() => {
 
 describe('probeDaemon', () => {
   it('a migrating health read sets the step from detail', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        health({
-          status: 'migrating',
-          detail: {
-            phase: 'pre-open',
-            index: 2,
-            total: 5,
-            step: { number: 7, name: 'chat-ledger' },
-          },
-        }),
-      ),
-    )
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(upgrading))
 
     await probeDaemon()
 
@@ -143,10 +141,10 @@ describe('probeDaemon', () => {
     vi.stubGlobal('WebSocket', MockWebSocket)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(halted))
     const mgr = createWSManager(hostPorts)
-    const unsubscribe = mgr.subscribe('/v0/ws/git', vi.fn())
+    const unsubscribe = mgr.subscribe('/v1/ws/git', vi.fn())
 
-    MockWebSocket.last!.readyState = MockWebSocket.CLOSED
-    MockWebSocket.last!.onclose?.()
+    lastSocket().readyState = MockWebSocket.CLOSED
+    lastSocket().onclose?.()
 
     await waitFor(() =>
       expect(useDaemonHaltStore.getState().message).toBe(
@@ -167,11 +165,11 @@ describe('probeDaemon', () => {
       vi.fn(() => new Promise((resolve) => (answer = resolve))),
     )
     const mgr = createWSManager(hostPorts)
-    const leaveGit = mgr.subscribe('/v0/ws/git', vi.fn())
-    MockWebSocket.last!.drop()
+    const leaveGit = mgr.subscribe('/v1/ws/git', vi.fn())
+    lastSocket().drop()
     const inFlight = probeDaemon()
-    const leaveFiles = mgr.subscribe('/v0/ws/files', vi.fn())
-    const files = MockWebSocket.last!
+    const leaveFiles = mgr.subscribe('/v1/ws/files', vi.fn())
+    const files = lastSocket()
 
     files.open()
     files.drop()

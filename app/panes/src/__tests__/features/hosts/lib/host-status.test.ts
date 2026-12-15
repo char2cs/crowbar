@@ -8,7 +8,8 @@ import {
 import { proxyMarkerError } from '@/lib/api/errors'
 import {
   reportChannelFailure,
-  reportChannelState,
+  reportChannelOpened,
+  reportChannelClosed,
   useConnectionStore,
 } from '@/lib/ws/connection-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
@@ -68,7 +69,7 @@ describe('startHostStatus', () => {
 describe('hostStatusOf', () => {
   it('reads a remote host’s status from what the app last learned of it, never its channels', () => {
     expect(hostStatusOf('h1')).toBe('unknown')
-    reportChannelState('crowbar://h1/v0/projects', true, 'h1')
+    reportChannelOpened('crowbar://h1/v0/projects', 'h1')
     expect(hostStatusOf('h1')).toBe('unknown')
 
     getOrCreateHostRuntime('h1').getState().setStatus('needs-repair')
@@ -77,9 +78,9 @@ describe('hostStatusOf', () => {
 
   it('reads the local daemon’s status from its own streams', () => {
     expect(hostStatusOf('local')).toBe('unknown')
-    reportChannelState('/v0/projects', true, 'local')
+    reportChannelOpened('/v0/projects', 'local')
     expect(hostStatusOf('local')).toBe('up')
-    reportChannelState('/v0/projects', false, 'local')
+    reportChannelClosed('/v0/projects', 'local')
     expect(hostStatusOf('local')).toBe('down')
   })
 })
@@ -90,8 +91,8 @@ describe('onHostUp', () => {
     getOrCreateHostRuntime('h1').getState().setStatus('down')
     stop = onHostUp('h1', up)
 
-    reportChannelState('crowbar://h1/v0/projects', true, 'h1')
-    reportChannelState('/v0/projects', true, 'local')
+    reportChannelOpened('crowbar://h1/v0/projects', 'h1')
+    reportChannelOpened('/v0/projects', 'local')
     expect(up).not.toHaveBeenCalled()
 
     getHostRuntime('h1')!.getState().setStatus('up')
@@ -102,14 +103,14 @@ describe('onHostUp', () => {
   })
 
   it('fires for the local daemon when its streams come back, not when a remote host does', () => {
-    reportChannelState('/v0/projects', false, 'local')
+    reportChannelClosed('/v0/projects', 'local')
     const up = vi.fn()
     stop = onHostUp('local', up)
 
     getOrCreateHostRuntime('h1').getState().setStatus('up')
     expect(up).not.toHaveBeenCalled()
 
-    reportChannelState('/v0/projects', true, 'local')
+    reportChannelOpened('/v0/projects', 'local')
     expect(up).toHaveBeenCalledTimes(1)
   })
 

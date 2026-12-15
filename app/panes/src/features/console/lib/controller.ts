@@ -1,5 +1,7 @@
 import type { LogFrame } from './frames'
-import { createLogStream, type LogSocket, type LogStreamState } from './log-stream'
+import { createLogStream } from './log-stream'
+import type { LogSocket } from './log-socket'
+import type { LogStreamState } from './log-stream-state'
 
 const FLUSH_MS = 50
 

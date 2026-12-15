@@ -9,7 +9,7 @@ import { proxyMarkerError } from '@/lib/api/errors'
 import { ApiError } from '@/lib/errors/api-error'
 import {
   reportChannelFailure,
-  reportChannelState,
+  reportChannelOpened,
   useConnectionStore,
 } from '@/lib/ws/connection-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
@@ -68,8 +68,8 @@ describe('followStreamFailures', () => {
     expect(statusOf('h1')).toBe('down')
     getHostRuntime('h1')!.getState().setStatus('up')
 
-    reportChannelState(STREAM, true, 'h1')
-    reportChannelState('/v0/projects', true, 'local')
+    reportChannelOpened(STREAM, 'h1')
+    reportChannelOpened('/v0/projects', 'local')
 
     expect(statusOf('h1')).toBe('up')
   })

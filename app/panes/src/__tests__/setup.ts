@@ -210,7 +210,7 @@ vi.mock('@/core/stream/ws-manager', async (importOriginal) => {
   const real = actual.wsManager
   const daemonOf = (endpoint: string) => {
     const { hostId, path } = splitHostPath(endpoint)
-    return path === '/v0/stream' ? streamDaemonFor(hostId) : null
+    return path === '/v1/stream' ? streamDaemonFor(hostId) : null
   }
   const wsManager: typeof real = {
     subscribe: (endpoint, cb) => {

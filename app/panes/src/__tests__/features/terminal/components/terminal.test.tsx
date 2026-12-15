@@ -37,7 +37,7 @@ import { XtermTerminal, type TerminalFocusHandle } from '@/features/terminal/com
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { hostDotLabel } from '@/features/hosts/lib/host-tone'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
-import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
+import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
   loadProjects,
@@ -203,7 +203,7 @@ describe('XtermTerminal', () => {
 
     it('says a host with no live stream cannot attach this terminal', async () => {
       remoteWorkspace('up')
-      reportChannelState('crowbar://h1/v0/projects', false, 'h1')
+      reportChannelClosed('crowbar://h1/v0/projects', 'h1')
       try {
         await mount({ workspaceId: 'ws-r' })
 

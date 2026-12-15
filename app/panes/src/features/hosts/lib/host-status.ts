@@ -3,7 +3,8 @@ import { startHostProber } from '@/features/hosts/lib/host-prober'
 import type { ProbeScope } from '@/features/hosts/lib/probe-scope'
 import { getHostRuntime, subscribeHostStatus } from '@/features/hosts/stores/host-runtime-registry'
 import { LOCAL_HOST, type HostStatus } from '@/features/hosts/types'
-import { useConnectionStore, type ConnectionStatus } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection-store'
+import type { ConnectionStatus } from '@/lib/ws/connection-status'
 
 export function startHostStatus(scope?: ProbeScope): () => void {
   const stopProber = startHostProber(scope)

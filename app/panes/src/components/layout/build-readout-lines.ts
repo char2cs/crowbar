@@ -1,7 +1,7 @@
 import type { HostDotState } from '@/features/hosts/types'
 import type { BuildInfo } from '@/lib/build-info'
 import type { FrameStats } from '@/lib/frame-stats'
-import type { ConnectionStatus } from '@/lib/ws/connection-store'
+import type { ConnectionStatus } from '@/lib/ws/connection-status'
 
 export type NetState = 'ok' | 'reconnecting' | 'down' | 'idle'
 

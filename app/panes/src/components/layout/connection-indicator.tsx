@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { useConnectionStore, type Migrating } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection-store'
+import type { Migrating } from '@/lib/ws/migrating'
 import { toast } from '@/features/window/stores/toast-store'
 
 const TOAST_KEY = 'connection-indicator'

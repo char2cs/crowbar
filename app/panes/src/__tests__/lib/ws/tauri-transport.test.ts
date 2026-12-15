@@ -11,9 +11,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => path,
   Channel: class {
     onmessage: ((data: string | ArrayBuffer) => void) | null = null
-    constructor() {
-      channels.push(this)
-    }
+    readonly position = channels.push(this)
   },
   invoke,
 }))
@@ -56,6 +54,23 @@ function record(sock: InstanceType<typeof TauriWebSocket>) {
   return events
 }
 
+const hostAnswer = (host: { up: unknown }) =>
+  host.up
+    ? new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
+    : new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })
+
+function hostThatCanGoDown() {
+  const host = { up: true, goDown: () => (host.up = false), comeUp: () => (host.up = true) }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => hostAnswer(host)),
+  )
+  invoke.mockImplementation(async (command: string) => {
+    if (command === 'ws_open' && !host.up) throw 'host-unreachable: connection refused'
+  })
+  return host
+}
+
 const opened = (sock: InstanceType<typeof TauriWebSocket>) =>
   vi.waitFor(() => expect(sock.readyState).toBe(TauriWebSocket.OPEN))
 
@@ -67,7 +82,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('invokes ws_open with the conn id, path, and Channel, then fires onopen and goes OPEN', async () => {
-    const sock = new TauriWebSocket('/v0/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
     const onopen = vi.fn()
     sock.onopen = onopen
 
@@ -76,7 +91,7 @@ describe('TauriWebSocket', () => {
 
     expect(invoke).toHaveBeenCalledWith('ws_open', {
       connId: 'conn-fixed-id',
-      path: '/v0/projects/p/repos/r/workspaces',
+      path: '/v1/projects/p/repos/r/workspaces',
       onMessage: channels[0],
       idleTimeoutMs: null,
     })
@@ -85,7 +100,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('forwards a raw DTO frame from the Channel to onmessage without extracting .data', async () => {
-    const sock = new TauriWebSocket('/v0/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
     const onmessage = vi.fn()
     sock.onmessage = onmessage
 
@@ -97,7 +112,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('treats the close sentinel as a close (fires onclose, goes CLOSED) — not a message', async () => {
-    const sock = new TauriWebSocket('/v0/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
     const events = record(sock)
 
     await opened(sock)
@@ -107,39 +122,32 @@ describe('TauriWebSocket', () => {
     expect(sock.readyState).toBe(TauriWebSocket.CLOSED)
   })
 
-  it('passes a read-idle timeout through to the bridge when asked', async () => {
-    new TauriWebSocket('/v0/chats/c/terminals/s/ws', { idleTimeoutMs: 90_000 })
+  it.each([
+    ['a read-idle timeout', '/v1/chats/c/terminals/s/ws', { idleTimeoutMs: 90_000 }],
+    ['a non-local hostId', '/v1/projects/p/repos/r/workspaces', { hostId: 'h1' }],
+  ])('passes %s through to ws_open', async (_name, path, options) => {
+    new TauriWebSocket(path, options)
     await vi.waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(
-        'ws_open',
-        expect.objectContaining({ idleTimeoutMs: 90_000 }),
-      ),
+      expect(invoke).toHaveBeenCalledWith('ws_open', expect.objectContaining(options)),
     )
   })
 
   it('omits hostId from ws_open when the host is "local" (the default)', async () => {
-    new TauriWebSocket('/v0/projects/p/repos/r/workspaces', { hostId: 'local' })
+    new TauriWebSocket('/v1/projects/p/repos/r/workspaces', { hostId: 'local' })
     await vi.waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('ws_open', {
         connId: 'conn-fixed-id',
-        path: '/v0/projects/p/repos/r/workspaces',
+        path: '/v1/projects/p/repos/r/workspaces',
         onMessage: expect.anything(),
         idleTimeoutMs: null,
       }),
     )
   })
 
-  it('passes a non-local hostId through to ws_open', async () => {
-    new TauriWebSocket('/v0/projects/p/repos/r/workspaces', { hostId: 'h1' })
-    await vi.waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith('ws_open', expect.objectContaining({ hostId: 'h1' })),
-    )
-  })
-
   it('hands a refused open’s reason to onerror exactly as Rust phrased it, then closes', async () => {
     const reason = 'host-identity-changed: the certificate presented by box:3737 no longer matches'
     invoke.mockRejectedValueOnce(reason)
-    const sock = new TauriWebSocket('/v0/projects', { hostId: 'h1' })
+    const sock = new TauriWebSocket('/v1/projects', { hostId: 'h1' })
     const events: unknown[] = []
     sock.onerror = (e) => events.push(['error', e])
     sock.onclose = () => events.push(['close'])
@@ -169,18 +177,18 @@ describe('TauriWebSocket', () => {
       invoke.mockRejectedValueOnce('host-unreachable: cannot reach box2:3737: connection refused')
       const mgr = createWSManager(hostPorts)
 
-      const stopChanged = mgr.subscribe('crowbar://h1/v0/projects', vi.fn())
-      const stopDown = mgr.subscribe('crowbar://h2/v0/projects', vi.fn())
+      const stopChanged = mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
+      const stopDown = mgr.subscribe('crowbar://h2/v1/projects', vi.fn())
 
       await vi.waitFor(() =>
         expect(Object.keys(useConnectionStore.getState().failures)).toHaveLength(2),
       )
       const { failures } = useConnectionStore.getState()
-      expect(failures['crowbar://h1/v0/projects']).toMatchObject({
+      expect(failures['crowbar://h1/v1/projects']).toMatchObject({
         problem: { code: 'host_identity_changed' },
         hostId: 'h1',
       })
-      expect(failures['crowbar://h2/v0/projects']).toMatchObject({
+      expect(failures['crowbar://h2/v1/projects']).toMatchObject({
         problem: { code: 'host_unreachable' },
         hostId: 'h2',
       })
@@ -207,12 +215,12 @@ describe('TauriWebSocket', () => {
         invoke.mockRejectedValueOnce('host-identity-changed: certificate mismatch')
         const mgr = createWSManager(hostPorts)
         const frames = vi.fn()
-        mgr.subscribe('crowbar://h1/v0/projects', frames)
-        mgr.subscribe('crowbar://h1/v0/projects', vi.fn())
+        mgr.subscribe('crowbar://h1/v1/projects', frames)
+        mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
         await vi.waitFor(() => expect(getHostRuntime('h1')?.getState().status).toBe('needs-repair'))
 
         await vi.advanceTimersByTimeAsync(120_000)
-        mgr.subscribe('crowbar://h1/v0/projects/p/repos', vi.fn())
+        mgr.subscribe('crowbar://h1/v1/projects/p/repos', vi.fn())
         expect(opensOf()).toBe(1)
 
         getHostRuntime('h1')!.getState().setStatus('up')
@@ -228,36 +236,22 @@ describe('TauriWebSocket', () => {
 
     it('reopens a restarted host’s streams within seconds of it answering again', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-      let daemonUp = true
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () =>
-          daemonUp
-            ? new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
-            : new Response(null, {
-                status: 502,
-                headers: { 'x-crowbar-proxy': 'host-unreachable' },
-              }),
-        ),
-      )
-      invoke.mockImplementation(async (command: string) => {
-        if (command === 'ws_open' && !daemonUp) throw 'host-unreachable: connection refused'
-      })
+      const host = hostThatCanGoDown()
       pairRemoteHost('h1')
       const stops = [startHostStatus()]
       const status = () => getHostRuntime('h1')?.getState().status
       try {
         await vi.waitFor(() => expect(status()).toBe('up'))
         const frames = vi.fn()
-        stops.push(createWSManager(hostPorts).subscribe('crowbar://h1/v0/projects/p/repos', frames))
+        stops.push(createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects/p/repos', frames))
         await vi.waitFor(() => expect(channels).toHaveLength(1))
 
-        daemonUp = false
+        host.goDown()
         const stoppedAt = Date.now()
         channels[0].onmessage?.('\u0000crowbar-ws-close')
         await vi.advanceTimersByTimeAsync(1_500)
         expect(status()).toBe('down')
-        daemonUp = true
+        host.comeUp()
 
         await vi.advanceTimersByTimeAsync(2_000)
         expect(frames).toHaveBeenCalledWith({ reconnected: true })
@@ -275,7 +269,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('surfaces a binary frame (terminal output) as its ArrayBuffer', async () => {
-    const sock = new TauriWebSocket('/v0/chats/c/terminals/s/ws')
+    const sock = new TauriWebSocket('/v1/chats/c/terminals/s/ws')
     const onmessage = vi.fn()
     sock.onmessage = onmessage
     await opened(sock)
@@ -285,7 +279,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('send() invokes ws_send with the conn id and raw data', async () => {
-    const sock = new TauriWebSocket('/v0/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('ws_open', expect.anything()))
     invoke.mockClear()
 
@@ -295,7 +289,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('close() invokes ws_close, fires onclose, and goes CLOSED', async () => {
-    const sock = new TauriWebSocket('/v0/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
     const onclose = vi.fn()
     sock.onclose = onclose
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('ws_open', expect.anything()))
@@ -310,7 +304,7 @@ describe('TauriWebSocket', () => {
   describe('a frame that arrives before ws_open resolves', () => {
     it('is held until onopen has fired, then delivered once, while OPEN', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('{"t":"ready","epoch":"e1"}')
@@ -329,7 +323,7 @@ describe('TauriWebSocket', () => {
 
     it('keeps the order of a 5,000-frame burst, each frame once', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const seen: string[] = []
       sock.onmessage = (e) => void seen.push(String(e.data))
 
@@ -343,7 +337,7 @@ describe('TauriWebSocket', () => {
 
     it('a daemon close among them closes after the frames before it, and drops the ones after', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('a')
@@ -358,7 +352,7 @@ describe('TauriWebSocket', () => {
 
     it('is never delivered when closed while connecting, and ws_close waits for ws_open', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('a')
@@ -378,7 +372,7 @@ describe('TauriWebSocket', () => {
 
     it('is never delivered when ws_open fails', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('a')
@@ -390,7 +384,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('drops a frame that arrives after close()', async () => {
-    const sock = new TauriWebSocket('/v0/stream')
+    const sock = new TauriWebSocket('/v1/stream')
     await opened(sock)
     const events = record(sock)
 
@@ -406,6 +400,35 @@ describe('the stream over the desktop transport', () => {
     (invoke.mock.calls as unknown as [string, { data: string }][])
       .filter(([cmd]) => cmd === 'ws_send')
       .map(([, args]) => JSON.parse(args.data) as unknown)
+
+  const SUBS = [
+    { op: 'sub', scope: 'projects' },
+    { op: 'sub', scope: 'ws:w1' },
+  ]
+
+  const operationEntity = JSON.stringify({
+    t: 'entity',
+    scope: 'projects',
+    kind: 'operation',
+    id: 'op1',
+    v: 1,
+    data: { id: 'op1', kind: 'repo.add', subject: { kind: 'project', id: 'p1' }, items: [] },
+  })
+
+  function restartDaemon() {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      invoke.mockClear()
+      const second = gateOpen()
+      channels[0].onmessage?.('\u0000crowbar-ws-close')
+      vi.advanceTimersByTime(1000)
+      expect(channels).toHaveLength(2)
+      channels[1].onmessage?.('{"t":"ready","epoch":"e2"}')
+      second.resolve()
+    } finally {
+      vi.useRealTimers()
+    }
+  }
 
   beforeAll(() => {
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
@@ -434,42 +457,16 @@ describe('the stream over the desktop transport', () => {
     channels[0].onmessage?.('{"t":"ready","epoch":"e1"}')
     first.resolve()
     await vi.waitFor(() => expect(sent()).toHaveLength(2))
-    expect(sent()).toEqual([
-      { op: 'sub', scope: 'projects' },
-      { op: 'sub', scope: 'ws:w1' },
-    ])
+    expect(sent()).toEqual(SUBS)
 
-    channels[0].onmessage?.(
-      JSON.stringify({
-        t: 'entity',
-        scope: 'projects',
-        kind: 'operation',
-        id: 'op1',
-        v: 1,
-        data: { id: 'op1', kind: 'repo.add', subject: { kind: 'project', id: 'p1' }, items: [] },
-      }),
-    )
+    channels[0].onmessage?.(operationEntity)
     channels[0].onmessage?.('{"t":"synced","scope":"projects"}')
     expect(frames).toEqual(['entity', 'synced'])
     expect(synced).toHaveBeenCalledTimes(1)
 
-    vi.useFakeTimers({ toFake: ['setTimeout'] })
-    try {
-      invoke.mockClear()
-      const second = gateOpen()
-      channels[0].onmessage?.('\u0000crowbar-ws-close')
-      vi.advanceTimersByTime(1000)
-      expect(channels).toHaveLength(2)
-      channels[1].onmessage?.('{"t":"ready","epoch":"e2"}')
-      second.resolve()
-    } finally {
-      vi.useRealTimers()
-    }
+    restartDaemon()
     await vi.waitFor(() => expect(sent()).toHaveLength(2))
-    expect(sent()).toEqual([
-      { op: 'sub', scope: 'projects' },
-      { op: 'sub', scope: 'ws:w1' },
-    ])
+    expect(sent()).toEqual(SUBS)
     releases.reverse().forEach((release) => release())
   })
 })

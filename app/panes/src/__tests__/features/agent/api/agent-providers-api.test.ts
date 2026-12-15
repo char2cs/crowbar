@@ -117,7 +117,7 @@ describe('agent-providers-api', () => {
       { id: 'claude', disabled: true, mcpDisabled: false },
     ])
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/settings/chat/providers',
+      '/v1/providers',
       expect.objectContaining({
         method: 'PUT',
         body: JSON.stringify({
@@ -140,18 +140,8 @@ describe('agent-providers-api', () => {
     await api.listGlobalProviders()
     await api.listGlobalProviders('host-1')
 
-    expect(apiFetch.mock.calls[0]).toEqual([
-      '/v0/settings/chat/providers',
-      undefined,
-      undefined,
-      undefined,
-    ])
-    expect(apiFetch.mock.calls[1]).toEqual([
-      '/v0/settings/chat/providers',
-      undefined,
-      undefined,
-      'host-1',
-    ])
+    expect(apiFetch.mock.calls[0]).toEqual(['/v1/providers', undefined, undefined, undefined])
+    expect(apiFetch.mock.calls[1]).toEqual(['/v1/providers', undefined, undefined, 'host-1'])
   })
 
   it('updateProviderPreferences returns [] when the backend responds with no body', async () => {
@@ -172,7 +162,7 @@ describe('agent-providers-api', () => {
 
     expect(report.id).toBe('claude-custom')
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/settings/chat/descriptors',
+      '/v1/providers/descriptors',
       expect.objectContaining({
         method: 'POST',
         headers: { 'Content-Type': 'application/yaml' },

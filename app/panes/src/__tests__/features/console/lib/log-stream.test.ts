@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LogFrame } from '@/features/console/lib/frames'
-import {
-  createLogStream,
-  type LogSocket,
-  type LogStreamState,
-} from '@/features/console/lib/log-stream'
+import { createLogStream } from '@/features/console/lib/log-stream'
+import type { LogSocket } from '@/features/console/lib/log-socket'
+import type { LogStreamState } from '@/features/console/lib/log-stream-state'
 
 function socket(): LogSocket & { closed: boolean } {
   return {

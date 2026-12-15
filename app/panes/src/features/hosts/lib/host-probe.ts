@@ -10,7 +10,7 @@ type HostProbe = { status: 'up' | 'down' | 'needs-repair' }
 export async function probeHost(hostId: string): Promise<HostProbe> {
   try {
     await apiFetch<void>(
-      '/v0/health',
+      '/v1/health',
       { signal: AbortSignal.timeout(HOST_PROBE_TIMEOUT_MS) },
       ONCE,
       hostId,

@@ -15,14 +15,14 @@ const { fakeChannel, fakeContext, fakePorts } = await import('@/__tests__/__fixt
 describe('openChannel', () => {
   it('dials a dialable endpoint and registers the channel', () => {
     const ctx = fakeContext()
-    const ch = openChannel(ctx, '/v0/ws/x')
+    const ch = openChannel(ctx, '/v1/ws/x')
     expect(ch.socket).not.toBeNull()
-    expect(ctx.channels.get('/v0/ws/x')).toBe(ch)
+    expect(ctx.channels.get('/v1/ws/x')).toBe(ch)
   })
 
   it.each([
-    ['crowbar://box/v0/ws/x', 'box'],
-    ['crowbar://other/v0/ws/y', 'other'],
+    ['crowbar://box/v1/ws/x', 'box'],
+    ['crowbar://other/v1/ws/y', 'other'],
   ])('parks %s while its host may not be dialled and watches the host', (endpoint, hostId) => {
     const ctx = fakeContext({ ports: fakePorts({ mayDial: () => false }) })
     const ch = openChannel(ctx, endpoint)
