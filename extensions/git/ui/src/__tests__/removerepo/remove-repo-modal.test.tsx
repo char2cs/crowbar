@@ -1,0 +1,103 @@
+import { modal, request } from '@crowbar/pane-sdk'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
+import type { RepoRisk } from '@/removerepo/repo-risk'
+
+vi.mock('@crowbar/pane-sdk', () => ({
+  request: vi.fn(),
+  modal: { params: vi.fn(), close: vi.fn(), setTitle: vi.fn() },
+}))
+
+const requestMock = vi.mocked(request)
+const closeMock = vi.mocked(modal.close)
+const setTitleMock = vi.mocked(modal.setTitle)
+
+function risk(overrides: Partial<RepoRisk> = {}): RepoRisk {
+  return { label: 'billing', uncommittedFiles: 0, unmergedCommits: 0, ...overrides }
+}
+
+beforeEach(() => {
+  requestMock.mockReset()
+  closeMock.mockReset()
+  setTitleMock.mockReset()
+  vi.mocked(modal.params).mockReturnValue({ folder: 'f-9' })
+})
+
+describe('RemoveRepoModal', () => {
+  it('opens on develop text without the word folder and titles it with the repository', async () => {
+    requestMock.mockResolvedValue(risk())
+
+    const { container } = render(<RemoveRepoModal />)
+
+    await waitFor(() => expect(setTitleMock).toHaveBeenCalledWith('Delete repository “billing”?'))
+    expect(screen.getByText('All workspaces in this repository will be deleted.')).toBeTruthy()
+    expect(screen.getByText('Delete repository')).toBeTruthy()
+    expect(container.textContent?.toLowerCase()).not.toContain('folder')
+  })
+
+  it('closes with a result and no consent when nothing is at risk', async () => {
+    requestMock.mockResolvedValue(risk())
+    render(<RemoveRepoModal />)
+
+    fireEvent.click(screen.getByText('Delete repository'))
+
+    await waitFor(() => expect(closeMock).toHaveBeenCalledWith({ value: {} }))
+    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', { folder: 'f-9' })
+  })
+
+  it.each([[{ uncommittedFiles: 2 }], [{ unmergedCommits: 1 }]])(
+    'swaps to the lose-work confirm when work is at risk %j',
+    async (counts) => {
+      requestMock.mockResolvedValue(risk(counts))
+      render(<RemoveRepoModal />)
+
+      fireEvent.click(screen.getByText('Delete repository'))
+
+      await screen.findByText('Delete anyway')
+      await waitFor(() =>
+        expect(setTitleMock).toHaveBeenLastCalledWith('Delete repository “billing” and lose work?'),
+      )
+      expect(closeMock).not.toHaveBeenCalled()
+      expect(
+        screen.getByText(
+          'This work exists nowhere else — not on another branch, a remote or a tag.',
+        ),
+      ).toBeTruthy()
+    },
+  )
+
+  it('closes Delete anyway with discard consent and keep resume-consent', async () => {
+    requestMock.mockResolvedValue(risk({ uncommittedFiles: 2 }))
+    render(<RemoveRepoModal />)
+    fireEvent.click(screen.getByText('Delete repository'))
+
+    fireEvent.click(await screen.findByText('Delete anyway'))
+
+    expect(closeMock).toHaveBeenCalledWith({
+      value: {},
+      consent: 'discard-work-at-risk',
+      'resume-consent': 'keep-work-at-risk',
+    })
+  })
+
+  it('closes Cancel with no result', () => {
+    requestMock.mockResolvedValue(risk())
+    render(<RemoveRepoModal />)
+
+    fireEvent.click(screen.getByText('Cancel'))
+
+    expect(closeMock).toHaveBeenCalledWith()
+  })
+
+  it('reports a failed count and keeps the modal open', async () => {
+    requestMock.mockResolvedValueOnce(risk())
+    requestMock.mockRejectedValueOnce(new Error('denied'))
+    render(<RemoveRepoModal />)
+
+    fireEvent.click(screen.getByText('Delete repository'))
+
+    await screen.findByRole('alert')
+    expect(closeMock).not.toHaveBeenCalled()
+  })
+})
