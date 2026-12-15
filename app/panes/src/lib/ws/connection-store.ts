@@ -4,7 +4,7 @@ import type { Problem } from '@/lib/errors/problem'
 import { LOCAL_HOST_ID } from './local-host-id'
 import { STATUS, type ConnectionStatus } from './connection-status'
 import type { Migrating } from './migrating'
-import { useDaemonHaltStore } from './daemon-halt-store'
+import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 
 interface ConnectionState {
   status: ConnectionStatus

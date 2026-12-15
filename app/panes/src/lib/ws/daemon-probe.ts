@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/fetch'
-import { useDaemonHaltStore } from './daemon-halt-store'
+import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 import { reportMigrating } from './connection-store'
 import type { Migrating } from './migrating'
 

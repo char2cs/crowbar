@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/errors/api-error'
 import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'
 import { useConnectionStore } from '@/lib/ws/connection-store'
-import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
+import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 
 const fastRetry = (attempts: number) => ({
   attempts,

@@ -45,7 +45,7 @@ const {
   reportChannelGone,
   reportDaemonRefusal,
 } = await import('@/lib/ws/connection-store')
-const { useDaemonHaltStore } = await import('@/lib/ws/daemon-halt-store')
+const { useDaemonHaltStore } = await import('@/features/window/stores/daemon-halt-store')
 const { destroyHostRuntime, getOrCreateHostRuntime } =
   await import('@/features/hosts/stores/host-runtime-registry')
 const { pairRemoteHost, resetHostWorld } = await import('@/__tests__/__fixtures__/remote-host')
