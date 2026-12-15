@@ -1,10 +1,11 @@
 package fs_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 func TestFolderViewListsAndReads(t *testing.T) {

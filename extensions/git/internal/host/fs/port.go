@@ -2,11 +2,11 @@ package fs
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
 	"slices"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
 )
 
 const readChunkBytes = 1 << 20

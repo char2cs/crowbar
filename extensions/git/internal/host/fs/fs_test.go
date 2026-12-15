@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -152,4 +154,15 @@ func TestNewServesTheCliFiles(t *testing.T) {
 	}
 	_, err = port.Stat("/repo/.git/index.lock")
 	requireKind(t, err, guest.KindNotFound)
+}
+
+func TestNewSatisfiesEveryConsumerPort(t *testing.T) {
+	files, _, _ := newFiles(t)
+	var (
+		forSide  side.Files  = files
+		forMerge merge.Files = files
+	)
+	if forSide == nil || forMerge == nil {
+		t.Fatal("port not satisfied")
+	}
 }

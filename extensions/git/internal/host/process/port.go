@@ -2,10 +2,10 @@ package process
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
 	"go.bytecodealliance.org/cm"
 )
 

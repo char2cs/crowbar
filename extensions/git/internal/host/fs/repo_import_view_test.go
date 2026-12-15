@@ -1,8 +1,9 @@
 package fs_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 func TestRepoImportViewStatsAndReads(t *testing.T) {

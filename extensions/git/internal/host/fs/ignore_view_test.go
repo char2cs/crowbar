@@ -1,10 +1,11 @@
 package fs_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 func TestIgnoreViewListsAndReads(t *testing.T) {
