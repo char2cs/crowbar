@@ -10,8 +10,8 @@ const (
 	lockIcon       = "lock-fill"
 	lockedReason   = "Read-only: this branch is locked"
 	reparentAction = "git.reparent"
-	lockAction     = "git.lock"
-	unlockAction   = "git.unlock"
+	ActionLock     = "git.lock"
+	ActionUnlock   = "git.unlock"
 )
 
 func reparentRule() Rule {
@@ -41,7 +41,7 @@ func (s *Service) presentLocked(folder Folder) error {
 	if err != nil {
 		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
 	}
-	return s.offer(folder, unlockAction)
+	return s.offer(folder, ActionUnlock)
 }
 
 func (s *Service) presentUnlocked(folder Folder) error {
@@ -52,7 +52,7 @@ func (s *Service) presentUnlocked(folder Folder) error {
 	if err != nil {
 		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
 	}
-	return s.offer(folder, lockAction)
+	return s.offer(folder, ActionLock)
 }
 
 func (s *Service) constrain(
@@ -83,5 +83,5 @@ func (s *Service) offer(
 }
 
 func isLockAction(state ActionState) bool {
-	return state.ID == lockAction || state.ID == unlockAction
+	return state.ID == ActionLock || state.ID == ActionUnlock
 }
