@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 )
@@ -15,14 +14,51 @@ func (s *Session) Enter(call guest.Call) {
 	s.enter(call)
 }
 
-var (
-	NewRetryRoutes = newRetryRoutes
-	UnionActions   = union[guest.ActionFunc]
-	EnteringAction = enteringAction
-	EnteringTool   = enteringTool
-	EnteringEvent  = enteringEvent
-	EnteringSlot   = enteringSlot
-)
+func NewRetryRoutes(
+	provisionRetry guest.ActionFunc,
+	integrateRetry guest.ActionFunc,
+	discardRetry guest.ActionFunc,
+) retryRoutes {
+	return newRetryRoutes(provisionRetry, integrateRetry, discardRetry)
+}
+
+func UnionActions(
+	kind string,
+	parts ...map[string]guest.ActionFunc,
+) (
+	merged map[string]guest.ActionFunc,
+	err error,
+) {
+	return union(kind, parts...)
+}
+
+func EnteringAction(
+	handler guest.ActionFunc,
+	calls *Session,
+) guest.ActionFunc {
+	return enteringAction(handler, calls.enter)
+}
+
+func EnteringTool(
+	handler guest.ToolFunc,
+	calls *Session,
+) guest.ToolFunc {
+	return enteringTool(handler, calls.enter)
+}
+
+func EnteringEvent(
+	handler guest.EventFunc,
+	calls *Session,
+) guest.EventFunc {
+	return enteringEvent(handler, calls.enter)
+}
+
+func EnteringSlot(
+	handler guest.SlotFunc,
+	calls *Session,
+) guest.SlotFunc {
+	return enteringSlot(handler, calls.enter)
+}
 
 func EnterThrough(
 	calls *Session,

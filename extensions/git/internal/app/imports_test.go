@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
@@ -1365,4 +1366,9 @@ func (w *testWorld) seedWorktree(
 	repoKey := w.repoKey()
 	key = repoKey + "/wt:" + path
 	return key, w.seedFolder(t, key, path, &repoKey)
+}
+
+func worktreePath(key string) string {
+	_, path, _ := strings.Cut(key, "/wt:")
+	return path
 }

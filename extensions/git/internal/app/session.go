@@ -18,8 +18,8 @@ func entering[F any](
 	calls *session,
 	routes map[string]F,
 	wrap func(handler F, enter func(guest.Call)) F,
-) map[string]F {
-	entered := make(map[string]F, len(routes))
+) (entered map[string]F) {
+	entered = make(map[string]F, len(routes))
 	for id, handler := range routes {
 		entered[id] = wrap(handler, calls.enter)
 	}
@@ -33,7 +33,10 @@ func enteringAction(
 	return func(
 		call guest.Call,
 		values string,
-	) (guest.ActionResult, error) {
+	) (
+		result guest.ActionResult,
+		err error,
+	) {
 		enter(call)
 		return handler(call, values)
 	}
@@ -46,7 +49,10 @@ func enteringTool(
 	return func(
 		call guest.Call,
 		args string,
-	) (guest.ToolOutcome, error) {
+	) (
+		outcome guest.ToolOutcome,
+		err error,
+	) {
 		enter(call)
 		return handler(call, args)
 	}
@@ -69,7 +75,10 @@ func enteringSlot(
 	handler guest.SlotFunc,
 	enter func(guest.Call),
 ) guest.SlotFunc {
-	return func(call guest.Call) ([]guest.SlotItem, error) {
+	return func(call guest.Call) (
+		items []guest.SlotItem,
+		err error,
+	) {
 		enter(call)
 		return handler(call)
 	}

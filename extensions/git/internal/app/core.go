@@ -43,6 +43,6 @@ func newCore(
 		status:    status.New(git),
 		diff:      diff.New(git),
 		search:    search.New(git),
-		sides:     side.New(git, side.NewFileWorking(git, files)),
+		sides:     side.New(git, workingSide{files: side.NewFileWorking(git, files), git: side.NewGitWorking(git)}),
 	}
 }

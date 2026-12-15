@@ -15,10 +15,6 @@ const (
 	unreadableKind = "retry state is not readable: "
 )
 
-type retryKind struct {
-	Kind string `json:"kind"`
-}
-
 type retryRoutes struct {
 	byKind map[string]guest.ActionFunc
 }

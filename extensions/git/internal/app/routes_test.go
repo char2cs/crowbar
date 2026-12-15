@@ -18,8 +18,6 @@ const (
 	unroutedReviewScope = "git.review-scope"
 )
 
-var engineEvents = []string{"extension.activated", "permission.granted"}
-
 type manifestAction struct {
 	ID    string         `yaml:"id"`
 	Opens map[string]any `yaml:"opens"`
@@ -59,8 +57,8 @@ func loadManifest(t *testing.T) manifest {
 	return declared
 }
 
-func (m manifest) callableActions() []string {
-	ids := slices.Clone(m.Contributes.Handlers)
+func (m manifest) callableActions() (ids []string) {
+	ids = slices.Clone(m.Contributes.Handlers)
 	for _, action := range m.Contributes.Actions {
 		if _, coreOpens := action.Opens[newThreadOpens]; !coreOpens {
 			ids = append(ids, action.ID)
@@ -69,16 +67,16 @@ func (m manifest) callableActions() []string {
 	return ids
 }
 
-func (m manifest) subscribedEvents() []string {
-	events := append(slices.Clone(m.Events.Subscribe), engineEvents...)
+func (m manifest) subscribedEvents() (events []string) {
+	events = append(slices.Clone(m.Events.Subscribe), "extension.activated", "permission.granted")
 	for _, timer := range m.Schedule {
 		events = append(events, timerPrefix+timer.ID)
 	}
 	return events
 }
 
-func (m manifest) toolNames() []string {
-	names := make([]string, 0, len(m.Contributes.Tools))
+func (m manifest) toolNames() (names []string) {
+	names = make([]string, 0, len(m.Contributes.Tools))
 	for _, tool := range m.Contributes.Tools {
 		names = append(names, tool.Name)
 	}
@@ -101,34 +99,40 @@ func missingFrom(
 	return missing
 }
 
+type coverageCase struct {
+	name    string
+	wanted  []string
+	routed  []string
+	allowed []string
+}
+
+func (tc coverageCase) run(t *testing.T) {
+	missing := missingFrom(tc.wanted, tc.routed)
+	if !slices.Equal(missing, tc.allowed) {
+		t.Fatalf("manifest ids without a handler = %v, allowed %v", missing, tc.allowed)
+	}
+	if undeclared := missingFrom(tc.routed, tc.wanted); len(undeclared) != 0 {
+		t.Fatalf("handlers the manifest does not declare: %v", undeclared)
+	}
+}
+
 func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 	declared := loadManifest(t)
 	routes, err := app.Build(app.Imports{})
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
-	cases := []struct {
-		name    string
-		wanted  []string
-		routed  []string
-		allowed []string
-	}{
+	cases := []coverageCase{
 		{"actions", declared.callableActions(), routedIDs(routes.Actions), []string{unroutedReviewScope}},
 		{"tools", declared.toolNames(), routedIDs(routes.Tools), nil},
 		{"events", declared.subscribedEvents(), routedIDs(routes.Events), nil},
 		{"slots", declared.Contributes.Slots, routedIDs(routes.Slots), nil},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if missing := missingFrom(tc.wanted, tc.routed); !slices.Equal(missing, tc.allowed) {
-				t.Fatalf("manifest ids without a handler = %v, allowed %v", missing, tc.allowed)
-			}
-			if undeclared := missingFrom(tc.routed, tc.wanted); len(undeclared) != 0 {
-				t.Fatalf("handlers the manifest does not declare: %v", undeclared)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
-	if _, found := routes.Migrations[0]; !found || len(routes.Migrations) != 1 {
+	_, found := routes.Migrations[0]
+	if !found || len(routes.Migrations) != 1 {
 		t.Fatalf("migrations = %v, want exactly migration 0", slices.Collect(maps.Keys(routes.Migrations)))
 	}
 	if len(routes.Serves) != 0 {
