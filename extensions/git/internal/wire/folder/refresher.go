@@ -1,0 +1,174 @@
+package folder
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+)
+
+type Refresher struct {
+	refreshing Refreshing
+}
+
+func NewRefresher(refreshing Refreshing) Refresher {
+	return Refresher{refreshing: refreshing}
+}
+
+func (r Refresher) Refresh(
+	space string,
+	stored folder.Stored,
+) error {
+	owner, owned := folder.ParseKey(stored.Spec.Key)
+	placed := stored.Spec.Path != nil && *stored.Spec.Path != ""
+	if !owned || !placed {
+		return nil
+	}
+	at := target{space: space, stored: stored, owner: owner, path: *stored.Spec.Path}
+	return errors.Join(r.decorate(at), r.sync(at), r.present(at))
+}
+
+func (r Refresher) decorate(at target) error {
+	listed, err := r.refreshing.Index.List(at.space)
+	if err != nil {
+		return fmt.Errorf("folder: list %s: %w", at.space, err)
+	}
+	place := r.placeOf(at, listed)
+	snap, err := r.refreshing.Statuses.Read(at.path, place.Parent)
+	if err != nil {
+		return fmt.Errorf("folder: status %s: %w", at.path, err)
+	}
+	place.Branch = snap.Branch
+	threads, err := r.threadsOf(at)
+	if err != nil {
+		return err
+	}
+	checkout := decorate.Checkout{
+		Space:   at.space,
+		Folder:  at.stored.ID,
+		Path:    at.path,
+		Place:   place,
+		Added:   snap.Added,
+		Deleted: snap.Deleted,
+		Entries: entriesOf(snap),
+	}
+	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
+		return fmt.Errorf("folder: decorate %s: %w", at.stored.Spec.Key, err)
+	}
+	return nil
+}
+
+func (r Refresher) sync(at target) error {
+	if at.owner.Kind == folder.KindPlaceholder {
+		return nil
+	}
+	checkout := ignore.Checkout{
+		Key:      at.stored.Spec.Key,
+		Root:     at.path,
+		Kind:     ignore.KindWorktree,
+		BadgeKey: folder.RepoKey(at.owner.Root),
+	}
+	if at.owner.Kind == folder.KindRepo {
+		checkout.Kind = ignore.KindRepo
+	}
+	if err := r.refreshing.Ignores.Sync(at.space, checkout); err != nil {
+		return fmt.Errorf("folder: sync ignores %s: %w", at.stored.Spec.Key, err)
+	}
+	return nil
+}
+
+func (r Refresher) present(at target) error {
+	presented := lock.Folder{ID: at.stored.ID, Owner: at.stored.Spec.Key, Kind: lock.Kind(at.owner.Kind)}
+	if err := r.refreshing.Locks.SyncUnprotected(presented); err != nil {
+		return fmt.Errorf("folder: sync lock %s: %w", at.stored.Spec.Key, err)
+	}
+	return nil
+}
+
+func (r Refresher) threadsOf(at target) (
+	ids []string,
+	err error,
+) {
+	listed, err := r.refreshing.Threads.List(at.stored.Spec.Key)
+	if err != nil {
+		return nil, fmt.Errorf("folder: threads %s: %w", at.stored.Spec.Key, err)
+	}
+	for _, thread := range listed {
+		ids = append(ids, thread.ID)
+	}
+	return ids, nil
+}
+
+func (r Refresher) placeOf(
+	at target,
+	listed []hostfolder.Folder,
+) (place decorate.Place) {
+	if repo, found := find(listed, folder.RepoKey(at.owner.Root)); found {
+		place.Repo = repo.Spec.Style.Label
+		place.RepoIcon = repo.Spec.Style.Icon
+	}
+	if at.stored.Spec.Parent != nil {
+		place.Parent = r.branchOf(listed, *at.stored.Spec.Parent)
+	}
+	return place
+}
+
+func (r Refresher) branchOf(
+	listed []hostfolder.Folder,
+	key string,
+) string {
+	parent, found := find(listed, key)
+	owner, owned := folder.ParseKey(key)
+	if !found || !owned {
+		return ""
+	}
+	if owner.Kind == folder.KindPlaceholder {
+		return owner.Branch
+	}
+	if parent.Spec.Path == nil {
+		return ""
+	}
+	entries, err := r.refreshing.Lister.List(owner.Root)
+	if err != nil {
+		return ""
+	}
+	for _, entry := range entries {
+		if entry.Path == *parent.Spec.Path {
+			return entry.Branch
+		}
+	}
+	return ""
+}
+
+func find(
+	listed []hostfolder.Folder,
+	key string,
+) (
+	found hostfolder.Folder,
+	ok bool,
+) {
+	for _, candidate := range listed {
+		if candidate.Spec.Key == key {
+			return candidate, true
+		}
+	}
+	return hostfolder.Folder{}, false
+}
+
+func entriesOf(snap status.Snapshot) (entries []decorate.Entry) {
+	entries = make([]decorate.Entry, 0, len(snap.Entries))
+	for _, entry := range snap.Entries {
+		entries = append(entries, decorate.Entry{
+			Path:       entry.Path,
+			Kind:       decorate.Kind(entry.Kind),
+			Conflicted: slices.Contains(snap.Conflicts, entry.Path),
+		})
+	}
+	return entries
+}

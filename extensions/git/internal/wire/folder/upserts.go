@@ -1,0 +1,51 @@
+package folder
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+)
+
+type Upserts struct {
+	upserter Upserter
+}
+
+func NewUpserts(upserter Upserter) Upserts {
+	return Upserts{upserter: upserter}
+}
+
+func (u Upserts) Upsert(
+	space string,
+	spec folder.Spec,
+	rev uint64,
+) (
+	stored folder.Stored,
+	err error,
+) {
+	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), &rev)
+	if err != nil {
+		return folder.Stored{}, err
+	}
+	return storedOf(upserted), nil
+}
+
+func hostSpecOf(
+	space string,
+	spec folder.Spec,
+) hostfolder.Spec {
+	return hostfolder.Spec{
+		SpaceID: space,
+		Key:     spec.Key,
+		Parent:  spec.Parent,
+		Path:    spec.Path,
+		Style: hostfolder.Style{
+			Icon:      spec.Style.Icon,
+			Font:      hostfolder.Font(spec.Style.Font),
+			Label:     spec.Style.Label,
+			Subtext:   spec.Style.Subtext,
+			TitleFrom: hostfolder.TitleFrom(spec.Style.TitleFrom),
+			View:      spec.Style.View,
+		},
+		State:     hostfolder.State{Phase: hostfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		ForThread: spec.ForThread,
+	}
+}
