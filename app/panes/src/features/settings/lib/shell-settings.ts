@@ -45,8 +45,6 @@ const SHELL_KEYS: readonly string[] = [
   'showGitignoredFilesInFileTree',
   'hiddenFilePatterns',
   'hiddenDirectoryPatterns',
-  'showGitStatusInFileTree',
-  'compactGitStatusBadges',
   'diffViewMode',
 ]
 

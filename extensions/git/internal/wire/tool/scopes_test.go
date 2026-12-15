@@ -1,0 +1,109 @@
+package tool_test
+
+import (
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
+)
+
+var errDown = errors.New("down")
+
+type checkoutCase struct {
+	name    string
+	owner   string
+	wantDir string
+	invalid bool
+}
+
+func (tc checkoutCase) run(t *testing.T) {
+	source, refs := &scriptedDiff{}, &fixedRefs{}
+	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: refs}).Scopes.Scope(tc.owner)
+	if tc.invalid {
+		if guest.AsError(err).Kind != guest.KindInvalid {
+			t.Fatalf("err = %v, want invalid", err)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatalf("scope: %v", err)
+	}
+	if scope.Base != baseCommit {
+		t.Fatalf("base = %q", scope.Base)
+	}
+	if source.dirs[0] != tc.wantDir {
+		t.Fatalf("diff dir = %q, want %q", source.dirs[0], tc.wantDir)
+	}
+	want := guest.Call{FolderKey: tc.owner, OwnedFolder: tc.owner, CWD: tc.wantDir}
+	if !reflect.DeepEqual(refs.calls[0], want) {
+		t.Fatalf("base asked with %+v, want %+v", refs.calls[0], want)
+	}
+}
+
+func TestScopeResolvesTheCheckoutOfTheOwner(t *testing.T) {
+	cases := []checkoutCase{
+		{name: "worktree", owner: "repo:/work/app/wt:/work/wt/feat", wantDir: "/work/wt/feat"},
+		{name: "repo", owner: "repo:/work/app", wantDir: "/work/app"},
+		{name: "placeholder", owner: "repo:/work/app/branch:feat", invalid: true},
+		{name: "not a git owner", owner: "folder-1", invalid: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestScopeMapsFilesAndOutline(t *testing.T) {
+	source := &scriptedDiff{
+		files: []diff.Summary{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
+		outline: []diff.FileOutline{{
+			Path: "b.go", OldPath: "a.go", IsPartial: true,
+			Hunks: []diff.HunkShape{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
+		}},
+	}
+	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: &fixedRefs{}}).Scopes.Scope(worktreeOwner)
+	want := tool.Scope{
+		Base:  baseCommit,
+		Files: []tool.ScopeFile{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
+		Outline: []tool.FileOutline{{
+			Path: "b.go", OldPath: "a.go", IsPartial: true,
+			Hunks: []tool.Hunk{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
+		}},
+	}
+	if err != nil {
+		t.Fatalf("scope: %v", err)
+	}
+	if !reflect.DeepEqual(scope, want) {
+		t.Fatalf("scope = %+v, want %+v", scope, want)
+	}
+}
+
+type failureCase struct {
+	name string
+	deps wire.Ports
+	want string
+}
+
+func (tc failureCase) run(t *testing.T) {
+	_, err := wire.NewDeps(tc.deps).Scopes.Scope(worktreeOwner)
+	if !errors.Is(err, errDown) {
+		t.Fatalf("err = %v, want it to wrap the cause", err)
+	}
+	if !strings.HasPrefix(err.Error(), tc.want) {
+		t.Fatalf("err = %v, want prefix %q", err, tc.want)
+	}
+}
+
+func TestScopeWrapsEachFailure(t *testing.T) {
+	cases := []failureCase{
+		{"base", wire.Ports{Diff: &scriptedDiff{}, Refs: &fixedRefs{err: errDown}}, "review scope: base"},
+		{"diff", wire.Ports{Diff: &scriptedDiff{err: errDown}, Refs: &fixedRefs{}}, "review scope: files"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

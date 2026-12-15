@@ -121,6 +121,13 @@ function moved(held: { parentId?: string; order: number } | undefined, row: Plac
   return held !== undefined && ((held.parentId ?? '') !== row.parentId || held.order !== row.order)
 }
 
+function movedRows(
+  held: Map<string, { parentId?: string; order: number }>,
+  row: PlacedRow,
+): PlacedRow[] {
+  return moved(held.get(row.id), row) ? [row] : []
+}
+
 async function settledHome(
   projectId: string,
   held: ReturnType<typeof getHomeTree>,
@@ -132,9 +139,9 @@ async function settledHome(
   return {
     all,
     folders: all.filter((f) => moved(heldFolders.get(f.id), placedFolder(f))),
-    rows: tree.threads
-      .map((t) => toPlacedRow({ id: t.thread, parentId: t.folderId, order: t.order }))
-      .filter((r) => moved(heldChats.get(r.id), r)),
+    rows: tree.threads.flatMap((t) =>
+      movedRows(heldChats, toPlacedRow({ id: t.thread, parentId: t.folderId, order: t.order })),
+    ),
   }
 }
 
