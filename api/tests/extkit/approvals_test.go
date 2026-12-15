@@ -401,7 +401,7 @@ func casesSession(
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "home", casesModeFile), []byte(mode), 0o600))
 	ctx, cancel := context.WithTimeout(context.Background(), testWindow)
 	t.Cleanup(cancel)
-	session, err := extkit.Open(ctx, extkit.HarnessConfig{Binary: os.Getenv(casesScriptEnv)}, dir)
+	session, err := extkit.Open(ctx, extkit.HarnessConfig{Binary: os.Getenv(casesScriptEnv), HomeEnv: homeEnvName}, dir)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
 	return ctx, session

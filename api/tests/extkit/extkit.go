@@ -16,20 +16,26 @@ const (
 
 var (
 	ErrNoBinary  = errors.New("extkit: no crowbar binary: pass -crowbar or set " + envBinary)
+	ErrNoHomeEnv = errors.New("extkit: no home environment variable name supplied")
 	ErrNoPackage = errors.New("extkit: no extension package: pass -extension=<file.crowbar-ext>")
 )
 
 func LoadConfig(
 	args []string,
 	lookup func(string) string,
+	homeEnv string,
 ) (
 	config HarnessConfig,
 	err error,
 ) {
+	config.HomeEnv = homeEnv
 	config.Package = flagValue(args, flagExtension)
 	config.Binary = flagValue(args, flagCrowbar)
 	if config.Binary == "" {
 		config.Binary = strings.TrimSpace(lookup(envBinary))
+	}
+	if config.HomeEnv == "" {
+		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoHomeEnv)
 	}
 	if config.Binary == "" {
 		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoBinary)

@@ -10,7 +10,7 @@ import (
 )
 
 func TestEngineStop(t *testing.T) {
-	home, err := extkit.NewHome(shortDir(t))
+	home, err := extkit.NewHome(shortDir(t), homeEnvName)
 	require.NoError(t, err)
 	binary := fakeConfig(t).Binary
 	engine, err := extkit.Start(context.Background(), binary, home)
@@ -22,7 +22,7 @@ func TestEngineStop(t *testing.T) {
 }
 
 func TestStartRefusesMissingBinary(t *testing.T) {
-	home, err := extkit.NewHome(shortDir(t))
+	home, err := extkit.NewHome(shortDir(t), homeEnvName)
 	require.NoError(t, err)
 	_, err = extkit.Start(context.Background(), "/nonexistent/crowbar", home)
 	require.Error(t, err)
