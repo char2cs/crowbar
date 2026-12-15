@@ -1,4 +1,5 @@
-import type { NativeChromeIntent, NativeRowAction } from '@/lib/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeRowAction } from '@/features/window/native-chrome/types/native-row-action'
 
 type PageIntent = Extract<
   NativeChromeIntent,

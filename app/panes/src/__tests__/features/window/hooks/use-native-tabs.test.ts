@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent, NativeTabs } from '@/lib/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
 import { workspaceRef } from '@/lib/api/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
@@ -11,7 +12,7 @@ const chrome = vi.hoisted(() => ({
   pushed: [] as NativeTabs[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeTabs: (tabs: NativeTabs) => chrome.pushed.push(tabs),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)

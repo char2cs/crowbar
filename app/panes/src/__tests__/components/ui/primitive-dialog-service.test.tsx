@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 
 const native = vi.hoisted(() => ({ on: false, confirm: vi.fn(async (): Promise<boolean> => true) }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   hasNativeChrome: () => native.on,
   nativeConfirm: native.confirm,
 }))

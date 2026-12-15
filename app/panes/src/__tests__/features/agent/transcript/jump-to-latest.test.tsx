@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import type { NativeChromeIntent } from '@/lib/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 const chrome = vi.hoisted(() => ({
   native: false,
@@ -9,7 +9,7 @@ const chrome = vi.hoisted(() => ({
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
   intent: (intent: NativeChromeIntent) => chrome.listeners.forEach((listener) => listener(intent)),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   hasNativeChrome: () => chrome.native,
   setNativeJumpToLatest: chrome.push,
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {

@@ -3,7 +3,7 @@ import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
 import { Dropdown } from '@/components/ui/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu'
-import { hasNativeChrome } from '@/lib/native-chrome'
+import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/utils/platform'
 
 const WARN_AT = 85

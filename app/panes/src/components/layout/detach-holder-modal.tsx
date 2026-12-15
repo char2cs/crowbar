@@ -10,7 +10,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { useDetachModalStore } from '@/features/window/stores/detach-modal-store'
 import { detachHolder } from '@/lib/api/workspace'
-import { hasNativeChrome, nativeConfirm } from '@/lib/native-chrome'
+import {
+  hasNativeChrome,
+  nativeConfirm,
+} from '@/features/window/native-chrome/native-chrome-bridge'
 import { runOperation } from '@/core/entities/run-operation'
 
 type Target = NonNullable<ReturnType<typeof useDetachModalStore.getState>['target']>

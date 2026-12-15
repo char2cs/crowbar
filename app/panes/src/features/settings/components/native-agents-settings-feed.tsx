@@ -4,8 +4,8 @@ import { useProvidersSettings } from '@/features/settings/hooks/use-providers-se
 import {
   onNativeChromeIntent,
   setNativeAgentsSettings,
-  type NativeChromeIntent,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 export function NativeAgentsSettingsFeed({
   hostId,

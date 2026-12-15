@@ -2,7 +2,11 @@ import { useEffect, useEffectEvent, useId } from 'react'
 import { ArrowDownIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import { hasNativeChrome, onNativeChromeIntent, setNativeJumpToLatest } from '@/lib/native-chrome'
+import {
+  hasNativeChrome,
+  onNativeChromeIntent,
+  setNativeJumpToLatest,
+} from '@/features/window/native-chrome/native-chrome-bridge'
 
 const LABEL = 'Jump to latest'
 

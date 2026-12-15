@@ -24,8 +24,10 @@ const chrome = vi.hoisted(() => ({
   show: vi.fn(),
   listener: null as null | ((intent: Record<string, unknown>) => void),
 }))
-vi.mock('@/lib/native-chrome', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/native-chrome')>()),
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/window/native-chrome/native-chrome-bridge')
+  >()),
   hasNativeChrome: () => chrome.native,
   setNativeAttachSheet: chrome.show,
   onNativeChromeIntent: (cb: typeof chrome.listener) => {

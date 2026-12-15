@@ -32,7 +32,7 @@ import {
 import { report, UNREACHED } from '@/lib/errors/report'
 import { toast } from '@/features/window/stores/toast-store'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu'
-import { hasNativeChrome } from '@/lib/native-chrome'
+import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/utils/platform'
 
 interface ComposerPlusButtonProps {

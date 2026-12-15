@@ -4,8 +4,8 @@ import { useUIState } from '@/features/window/stores/ui-state-store'
 import {
   onNativeChromeIntent,
   setNativeHostPicker,
-  type NativeChromeIntent,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 const close = () => useUIState.getState().setIsHostPickerOpen(false)
 

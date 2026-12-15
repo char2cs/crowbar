@@ -20,7 +20,7 @@ import {
 } from '@dnd-kit/core'
 import { ROW_NEST_TARGET } from '@/components/layout/workspace-row-base'
 import { dropModeAt, type DropMode } from '@/components/tree-dnd/drop-core'
-import type { NativeRowDrop } from '@/lib/native-chrome'
+import type { NativeRowDrop } from '@/features/window/native-chrome/types/native-row-drop'
 import { MENU_DWELL_MS, rowTouch, type RowTouch } from '@/features/window/lib/row-touch'
 import { postToShell } from '@/lib/shell-page-bridge'
 import { cn } from '@/lib/utils'

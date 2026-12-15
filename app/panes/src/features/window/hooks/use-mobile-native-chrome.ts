@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import {
   onNativeChromeIntent,
   setNativeChrome,
-  type ChromeButton,
-  type ChromeHeaders,
-  type ChromeReveal,
-  type NativeChromeIntent,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { ChromeButton } from '@/features/window/native-chrome/types/chrome-button'
+import type { ChromeHeaders } from '@/features/window/native-chrome/types/chrome-headers'
+import type { ChromeReveal } from '@/features/window/native-chrome/types/chrome-reveal'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'

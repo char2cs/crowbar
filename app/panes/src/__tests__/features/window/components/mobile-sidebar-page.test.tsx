@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileSidebarPage } from '@/features/window/components/mobile-sidebar-page'
 import { ROW_HAS_VIEW_IDLE } from '@/components/layout/workspace-row-base'
-import type { NativeSidebar } from '@/lib/native-chrome'
+import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import type { Project } from '@/lib/types'
 

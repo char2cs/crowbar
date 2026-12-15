@@ -1,72 +1,55 @@
-import ignore from 'ignore'
 import { useCallback, useMemo } from 'react'
-import {
-  createFileTreeGitStatusLookup,
-  getFileTreeEntryGitStatusDecoration,
-  type FileTreeGitStatusDecoration,
-} from '@/features/file-explorer/lib/file-tree-git-status'
 import { collectGitIgnoreFileReferences } from '@/features/file-explorer/lib/file-tree-gitignore'
 import type { FileEntry } from '@/features/file-system/types/app'
-import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { useSettingsStore } from '@/features/settings/store'
-import { frontendTrace } from '@/utils/frontend-trace'
-import { getRelativePath, pathStartsWithRoot } from '@/utils/path-helpers'
-import { isAlwaysHiddenFileName, isHiddenFileTreeName } from '../lib/open-all'
+import { pathStartsWithRoot } from '@/utils/path-helpers'
+import {
+  buildUserIgnore,
+  collectWorkspaceRoots,
+  filterFileTree,
+  isUserHiddenPath,
+} from '../lib/file-tree-filters'
+import { isHiddenFileTreeName } from '../lib/open-all'
 import { useFileExplorerGitignore } from './use-file-explorer-gitignore'
 
-const elapsedMs = (startedAt: number) => Math.round((performance.now() - startedAt) * 100) / 100
-
-export function useFilteredFileTree({
-  workspaceId,
-  files,
-  rootFolderPath,
-}: {
+interface FilteredFileTreeInput {
   workspaceId: string | null
   files: FileEntry[]
   rootFolderPath?: string
-}) {
+}
+
+function useUserIgnore() {
   const hiddenFilePatterns = useSettingsStore((s) => s.settings.hiddenFilePatterns)
   const hiddenDirectoryPatterns = useSettingsStore((s) => s.settings.hiddenDirectoryPatterns)
-  const showHidden = useSettingsStore((s) => s.settings.showHiddenFilesInFileTree)
-  const showGitignored = useSettingsStore((s) => s.settings.showGitignoredFilesInFileTree)
-  const showGitStatus = useSettingsStore((s) => s.settings.showGitStatusInFileTree)
-  const gitStatus = useWorkspaceStoreById(workspaceId ?? '', (s) => s.workspaceGitStatus)
+  return useMemo(
+    () => buildUserIgnore(hiddenFilePatterns, hiddenDirectoryPatterns),
+    [hiddenFilePatterns, hiddenDirectoryPatterns],
+  )
+}
 
-  const userIgnore = useMemo(() => {
-    const ig = ignore()
-    if (hiddenFilePatterns.length > 0) ig.add(hiddenFilePatterns)
-    if (hiddenDirectoryPatterns.length > 0) {
-      ig.add(hiddenDirectoryPatterns.map((p) => (p.endsWith('/') ? p : `${p}/`)))
-    }
-    return ig
-  }, [hiddenFilePatterns, hiddenDirectoryPatterns])
-
-  const workspaceRootPaths = useMemo(() => {
-    const roots: string[] = []
-    for (const file of files) {
-      if (file.isDir) roots.push(file.path)
-    }
-    if (rootFolderPath && !roots.includes(rootFolderPath)) roots.unshift(rootFolderPath)
-    return roots
-  }, [files, rootFolderPath])
-
+function useWorkspaceRoots(files: FileEntry[], rootFolderPath?: string) {
+  const workspaceRootPaths = useMemo(
+    () => collectWorkspaceRoots(files, rootFolderPath),
+    [files, rootFolderPath],
+  )
   const getWorkspaceRootForPath = useCallback(
-    (path: string) => workspaceRootPaths.find((rootPath) => pathStartsWithRoot(path, rootPath)),
+    (path: string) => workspaceRootPaths.find((root) => pathStartsWithRoot(path, root)),
     [workspaceRootPaths],
   )
+  return { workspaceRootPaths, getWorkspaceRootForPath }
+}
 
+export function useFilteredFileTree({ workspaceId, files, rootFolderPath }: FilteredFileTreeInput) {
+  const showHidden = useSettingsStore((s) => s.settings.showHiddenFilesInFileTree)
+  const showGitignored = useSettingsStore((s) => s.settings.showGitignoredFilesInFileTree)
+
+  const userIgnore = useUserIgnore()
+  const { workspaceRootPaths, getWorkspaceRootForPath } = useWorkspaceRoots(files, rootFolderPath)
   const isUserHidden = useCallback(
-    (fullPath: string, isDir: boolean): boolean => {
-      const matchedRootPath = getWorkspaceRootForPath(fullPath)
-      if (!matchedRootPath) return false
-      let relative = getRelativePath(fullPath, matchedRootPath)
-      if (!relative || relative.trim() === '') return false
-      if (isDir && !relative.endsWith('/')) relative += '/'
-      return userIgnore.ignores(relative)
-    },
+    (path: string, isDir: boolean) =>
+      isUserHiddenPath({ userIgnore, root: getWorkspaceRootForPath(path), path, isDir }),
     [getWorkspaceRootForPath, userIgnore],
   )
-
   const gitIgnoreFileReferences = useMemo(
     () => collectGitIgnoreFileReferences(files, rootFolderPath),
     [files, rootFolderPath],
@@ -77,7 +60,6 @@ export function useFilteredFileTree({
     gitIgnoreFileReferences,
     getWorkspaceRootForPath,
   )
-
   const isVisible = useCallback(
     (path: string, name: string, isDir: boolean): boolean =>
       !isUserHidden(path, isDir) &&
@@ -85,46 +67,10 @@ export function useFilteredFileTree({
       (showGitignored || !isGitIgnored(path, isDir)),
     [isUserHidden, isGitIgnored, showHidden, showGitignored],
   )
-
-  const filteredFiles = useMemo(() => {
-    const startedAt = performance.now()
-    const process = (items: FileEntry[]): FileEntry[] =>
-      items.flatMap((item) => {
-        const isDir = item.isDir ?? false
-        const ignored = isGitIgnored(item.path, isDir)
-        if (isAlwaysHiddenFileName(item.name) || isUserHidden(item.path, isDir)) return []
-        if (!showHidden && isHiddenFileTreeName(item.name)) return []
-        if (!showGitignored && ignored) return []
-        return [{ ...item, ignored, children: item.children ? process(item.children) : undefined }]
-      })
-
-    const result = process(files)
-    frontendTrace('info', 'file-tree', 'filteredFiles:computed', {
-      rootItems: files.length,
-      filteredRootItems: result.length,
-      durationMs: elapsedMs(startedAt),
-    })
-    return result
-  }, [files, isGitIgnored, isUserHidden, showGitignored, showHidden])
-
-  const gitStatusDecorationLookup = useMemo(() => {
-    if (!gitStatus || !showGitStatus) return null
-    const startedAt = performance.now()
-    const lookup = createFileTreeGitStatusLookup(gitStatus)
-    frontendTrace('info', 'file-tree', 'gitStatusDecorationLookup:computed', {
-      gitFiles: gitStatus.files.length,
-      filesMapSize: lookup.files.size,
-      directoriesMapSize: lookup.directories.size,
-      durationMs: elapsedMs(startedAt),
-    })
-    return lookup
-  }, [gitStatus, showGitStatus])
-
-  const getGitStatusDecoration = useCallback(
-    (file: FileEntry): FileTreeGitStatusDecoration | null =>
-      getFileTreeEntryGitStatusDecoration(file, rootFolderPath, gitStatusDecorationLookup),
-    [gitStatusDecorationLookup, rootFolderPath],
+  const filteredFiles = useMemo(
+    () => filterFileTree(files, { isGitIgnored, isUserHidden, showHidden, showGitignored }),
+    [files, isGitIgnored, isUserHidden, showGitignored, showHidden],
   )
 
-  return { filteredFiles, workspaceRootPaths, isVisible, getGitStatusDecoration }
+  return { filteredFiles, workspaceRootPaths, isVisible }
 }

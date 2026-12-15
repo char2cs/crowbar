@@ -1,0 +1,11 @@
+import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
+
+export type NativeFiles = {
+  header: ChatHeaderModel | null
+  loading: boolean
+  files: NativeFilesEntry[]
+  expanded: string[]
+  activePath: string | null
+  compactFolders: boolean
+}

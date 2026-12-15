@@ -8,7 +8,7 @@ import { useRegisteredWorkspaceStore } from '@/features/workspace/stores/hooks/u
 import { CaretLeftIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import { hasNativeChrome } from '@/lib/native-chrome'
+import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { MobileFilesScreen } from './mobile-files-screen'
 import { useNativeFiles } from '@/features/window/hooks/use-native-files'
 import { useNativeTabs } from '@/features/window/hooks/use-native-tabs'

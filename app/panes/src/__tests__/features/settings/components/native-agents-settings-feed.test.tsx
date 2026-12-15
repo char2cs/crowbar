@@ -1,7 +1,8 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { NativeAgentsSettings, NativeChromeIntent } from '@/lib/native-chrome'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/native-agents-settings'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
@@ -9,7 +10,7 @@ const chrome = vi.hoisted(() => ({
   pushed: [] as NativeAgentsSettings[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeAgentsSettings: (s: NativeAgentsSettings) => chrome.pushed.push(s),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)

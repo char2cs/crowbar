@@ -8,7 +8,10 @@ import {
 } from '@/components/ui/alert-dialog'
 import { useEffect, useEffectEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { hasNativeChrome, nativeConfirm } from '@/lib/native-chrome'
+import {
+  hasNativeChrome,
+  nativeConfirm,
+} from '@/features/window/native-chrome/native-chrome-bridge'
 import type { WorkAtRisk } from '@/lib/errors/api-error'
 import type { RemovalEntry } from '@/features/workspace/tree/tree-ui-store'
 

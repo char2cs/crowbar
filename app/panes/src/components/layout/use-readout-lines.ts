@@ -9,7 +9,7 @@ import {
   useOpenWorkspaceCount,
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
-import type { NativeReadout } from '@/lib/native-chrome'
+import type { NativeReadout } from '@/features/window/native-chrome/types/native-readout'
 import {
   formatReadout,
   netStateOf,

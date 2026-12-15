@@ -5,7 +5,11 @@ import {
   usePairingFlow,
   type PairingPending,
 } from '@/features/hosts/hooks/use-pairing-flow'
-import { onNativeChromeIntent, setNativeChrome, type NativeChromeIntent } from '@/lib/native-chrome'
+import {
+  onNativeChromeIntent,
+  setNativeChrome,
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
 import { useSettingsStore } from '@/features/settings/store'
 import { readNativePalette } from '@/lib/native-palette'

@@ -1,4 +1,4 @@
-import type { NativeAttachSheet } from '@/lib/native-chrome'
+import type { NativeAttachSheet } from '@/features/window/native-chrome/types/native-attach-sheet'
 
 export const LIMIT_MB = 25
 

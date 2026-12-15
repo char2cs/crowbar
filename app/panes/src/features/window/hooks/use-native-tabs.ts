@@ -5,7 +5,11 @@ import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-c
 import { usePaneNewTabActions } from '@/features/tabs/hooks/use-pane-new-tab-actions'
 import { usePaneCanReviewBranch } from '@/features/panes/hooks/use-pane-can-review-branch'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'
-import { onNativeChromeIntent, setNativeTabs, type NativeTabs } from '@/lib/native-chrome'
+import {
+  onNativeChromeIntent,
+  setNativeTabs,
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
 
 type NativeTab = NativeTabs['tabs'][number]
 
