@@ -1,0 +1,46 @@
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import { useTranscriptRows } from '@/features/agent/transcript/hooks/use-transcript-rows'
+
+const sending = (requestId: string): OutboxItem => ({
+  requestId,
+  wsId: 'ws-1',
+  text: `prompt ${requestId}`,
+  state: 'sending',
+  acceptsDuring: [],
+})
+
+beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
+
+describe('useTranscriptRows', () => {
+  it('lists the rows of the feed with the place of each', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.text('turn-1', 'm1', 0, 'Done.', true),
+      l.end('turn-1'),
+    ])
+    const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: false }))
+    expect(result.current.rows).toHaveLength(2)
+    const [user, reply] = result.current.rows
+    expect(result.current.places.get(user!)).toEqual({ firstTurn: true })
+    expect(result.current.places.get(reply!)).toEqual({ firstReply: true, turnbar: true })
+    expect(result.current.itemOf(user!)?.kind).toBe('user')
+    const nobody = renderHook(() => useTranscriptRows({ chatId: 'nobody', working: false }))
+    expect(nobody.result.current.rows).toEqual([])
+    expect(nobody.result.current.items).toBeUndefined()
+  })
+
+  it('appends a prompt on its way that the feed does not hold yet', () => {
+    const l = ledger()
+    seedFeed('chat-1', [l.prompt('r1', 'look'), l.start('turn-1', 'r1'), l.end('turn-1')])
+    const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: false }))
+    act(() => chatStore.setState({ outbox: { 'chat-1': [sending('r2')] } }))
+    expect(result.current.rows.at(-1)).toBe('p:r2')
+    expect(result.current.itemOf('p:r2')).toMatchObject({ kind: 'user', text: 'prompt r2' })
+  })
+})

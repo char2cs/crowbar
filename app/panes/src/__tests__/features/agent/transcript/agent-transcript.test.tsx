@@ -11,6 +11,8 @@ import {
   observeResizes,
   rect,
 } from '@/__tests__/__fixtures__/transcript-layout'
+import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
+import type { SlotNotice } from '@/sdk/slot-notice'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
 
 const { toolRenders } = vi.hoisted(() => ({ toolRenders: new Map<string, number>() }))
@@ -546,5 +548,47 @@ describe('AgentTranscript', () => {
     box.scrollHeight = 2086
     redraw({ dockHeight: 86 })
     expect(list.scrollTop).toBe(1286)
+  })
+
+  it.each([
+    { name: 'under the turn it names', turnId: 'turn-1', after: 'Done.' },
+    { name: 'at the end when it names no turn', turnId: undefined, after: 'Done.' },
+  ])('draws a thread notice $name and runs its action', ({ turnId, after }) => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.text('turn-1', 'm1', 0, 'Done.', true),
+      l.end('turn-1'),
+    ])
+    const notice: SlotNotice = {
+      extensionId: 'git',
+      text: 'Making a branch failed',
+      tone: 'negative',
+      action: 'git.branch-out-retry',
+      params: { branch: 'heron' },
+      ...(turnId && { turnId }),
+    }
+    const slotAction = vi.fn()
+    const notices = [notice]
+    const client = {
+      threadNotices: () => notices,
+      onThreadNotices: () => () => {},
+      slotAction,
+    }
+    draw(
+      {},
+      {
+        wrapper: ({ children }) => (
+          <ThreadNoticesProvider client={client}>{children}</ThreadNoticesProvider>
+        ),
+      },
+    )
+    const drawn = screen.getByTestId('agent-thread-notice')
+    expect(drawn).toHaveTextContent('Making a branch failed')
+    const reply = screen.getByText(after)
+    expect(reply.compareDocumentPosition(drawn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(slotAction).toHaveBeenCalledWith('git', 'git.branch-out-retry', { branch: 'heron' })
   })
 })

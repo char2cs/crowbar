@@ -171,8 +171,7 @@ export interface MoveBody {
   parentId?: string
   order?: number
   label?: string
-  branchOut?: boolean
-  branch?: string
+  prepare?: string
   by?: 'user' | 'agent'
   from?: string
   fromDir?: string

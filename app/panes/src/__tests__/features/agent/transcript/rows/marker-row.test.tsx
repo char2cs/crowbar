@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow, MarkerKind } from '@/features/agent/api/chat-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
+import ledgerKinds from '@/__tests__/__fixtures__/ledger-kinds.json'
 import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
@@ -44,73 +43,75 @@ describe('MarkerRow', () => {
     expect(screen.getByTestId('slash-command')).toBeInTheDocument()
   })
 
-  it('keeps a failed turn as one divider in the board’s words, with no notice of its own', () => {
-    const l = ledger()
-    const feed = seed([
-      l.prompt('r1', 'hi'),
-      l.start('turn-1', 'r1'),
-      l.row(
-        'turn_failed',
-        { reason: 'provider words', detail: 'provider detail 429', kind: 'limit' },
-        { turnId: 'turn-1' },
-      ),
-    ])
-    draw(markerOf(feed)!)
-
-    expect(screen.getByTestId('agent-failed-divider')).toHaveTextContent(
-      'Stopped · usage limit reached',
-    )
-    expect(screen.queryByTestId('agent-failure-notice')).toBeNull()
-    expect(screen.queryByText(/429|provider words/)).toBeNull()
-    expect(screen.queryByRole('button')).toBeNull()
-  })
-
   const markers = (feed: ReturnType<typeof seed>) =>
     feed.order.filter((id) => feed.items.get(id)?.kind === 'marker')
 
-  it('draws a turn its CLI’s exit interrupted as a divider below the reply it had begun', () => {
-    const l = ledger()
-    const feed = seed([
-      l.row(
-        'user_message',
-        { requestId: 'r1', text: 'write a story', origin: 'crowbar' },
-        { turnId: 'turn-1' },
-      ),
-      l.start('turn-1', 'r1'),
-      l.text('turn-1', 'm1', 0, 'Once upon a', false),
-      l.row('turn_ended', { status: 'interrupted', reason: 'runner_exited' }, { turnId: 'turn-1' }),
-      l.row('runner_exited', { runnerId: 'run-1', reason: 'exited', exitCode: 137 }),
-    ])
-    const [interrupted] = markers(feed)
-    draw(interrupted!)
+  type Rows = (l: ReturnType<typeof ledger>) => LedgerRow[]
+  const dividers: { name: string; rows: Rows; divider: string; text: string; absent: RegExp }[] = [
+    {
+      name: 'a failed turn as one divider in the board’s words',
+      rows: (l) => [
+        l.prompt('r1', 'hi'),
+        l.start('turn-1', 'r1'),
+        l.row(
+          'turn_failed',
+          { reason: 'provider words', detail: 'provider detail 429', kind: 'limit' },
+          { turnId: 'turn-1' },
+        ),
+      ],
+      divider: 'agent-failed-divider',
+      text: 'Stopped · usage limit reached',
+      absent: /429|provider words/,
+    },
+    {
+      name: 'a turn its CLI’s exit interrupted below the reply it had begun',
+      rows: (l) => [
+        l.row(
+          'user_message',
+          { requestId: 'r1', text: 'write a story', origin: 'crowbar' },
+          { turnId: 'turn-1' },
+        ),
+        l.start('turn-1', 'r1'),
+        l.text('turn-1', 'm1', 0, 'Once upon a', false),
+        l.row(
+          'turn_ended',
+          { status: 'interrupted', reason: 'runner_exited' },
+          { turnId: 'turn-1' },
+        ),
+        l.row('runner_exited', { runnerId: 'run-1', reason: 'exited', exitCode: 137 }),
+      ],
+      divider: 'agent-interrupted-divider',
+      text: 'Interrupted',
+      absent: /(?!)/,
+    },
+    {
+      name: 'a turn the reader stopped as Interrupted · you stopped this turn',
+      rows: (l) => [
+        l.start('turn-1'),
+        l.row('turn_ended', { status: 'interrupted', reason: 'stopped' }, { turnId: 'turn-1' }),
+      ],
+      divider: 'agent-interrupted-divider',
+      text: 'Interrupted · you stopped this turn',
+      absent: /(?!)/,
+    },
+    {
+      name: 'a lost session as one divider',
+      rows: (l) => [
+        l.row('session_lost', { provider: 'acme', sessionId: 'S1', reason: 'resume_refused' }),
+      ],
+      divider: 'agent-session-lost-divider',
+      text: 'Stopped · session lost',
+      absent: /(?!)/,
+    },
+  ]
 
-    expect(feed.order.some((id) => feed.items.get(id)?.kind === 'text')).toBe(true)
-    expect(screen.getByTestId('agent-interrupted-divider')).toHaveTextContent('Interrupted')
-    expect(screen.queryByRole('button')).toBeNull()
-  })
+  it.each(dividers)('draws $name, with no notice or button of its own', (shown) => {
+    const feed = seed(shown.rows(ledger()))
+    draw(markers(feed)[0]!)
 
-  it('reads Interrupted · you stopped this turn after Stop', () => {
-    const l = ledger()
-    const feed = seed([
-      l.start('turn-1'),
-      l.row('turn_ended', { status: 'interrupted', reason: 'stopped' }, { turnId: 'turn-1' }),
-    ])
-    draw(markerOf(feed)!)
-    expect(screen.getByTestId('agent-interrupted-divider')).toHaveTextContent(
-      'Interrupted · you stopped this turn',
-    )
-  })
-
-  it('draws a lost session as one divider, with no sentence or button', () => {
-    const l = ledger()
-    const feed = seed([
-      l.row('session_lost', { provider: 'acme', sessionId: 'S1', reason: 'resume_refused' }),
-    ])
-    draw(markerOf(feed)!)
-
-    expect(screen.getByTestId('agent-session-lost-divider')).toHaveTextContent(
-      'Stopped · session lost',
-    )
+    expect(screen.getByTestId(shown.divider)).toHaveTextContent(shown.text)
+    expect(screen.queryByTestId('agent-failure-notice')).toBeNull()
+    expect(screen.queryByText(shown.absent)).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -292,23 +293,11 @@ describe('MarkerRow', () => {
       expect(moveLine(feed)).toHaveTextContent('Moved to feature-b — now working in /src/b')
     })
 
-    it('says a thread made a branch by the branch it became', () => {
-      const l = ledger()
-      const cut = { phase: 'requested' as const, requestId: 'm1', branchOut: true }
-      const done = { phase: 'done' as const, requestId: 'm1', branch: 'heron', toDir: '/src/heron' }
-      const feed = seed([l.row('move', cut), l.row('move', done)])
-      expect(moveLine(feed)).toHaveTextContent('Now on branch heron — working in /src/heron')
-    })
-
-    it('asks again for a branch that could not be made, under the name it asked for', () => {
-      const cut = vi.spyOn(chatCommands, 'branchOutChat').mockResolvedValue(undefined)
-      writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
-      const l = ledger()
-      const failed = { phase: 'failed' as const, requestId: 'm1', branchOut: true, branch: 'heron' }
-      const feed = seed([l.row('move', { ...failed, reason: 'branch exists' })])
-      expect(moveLine(feed)).toHaveTextContent('Making a branch failed: branch exists')
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-      expect(cut).toHaveBeenCalledWith('ws-a', 'chat-1', 'heron')
+    it('draws no marker for a move that names a prepare action', () => {
+      const prepared = { ...asked, prepare: 'git.branch-out-cut' }
+      const feed = seed([ledger().row('move', prepared)])
+      draw(markerOf(feed)!)
+      expect(screen.queryByTestId('agent-move-divider')).toBeNull()
     })
 
     it('says a withdrawn move was cancelled', () => {
@@ -368,8 +357,7 @@ describe('MarkerRow', () => {
   }
 
   it('draws exactly the marker kinds it decided to, of every kind the daemon writes', () => {
-    const fixture = resolve(import.meta.dirname, '../../../../__fixtures__/ledger-kinds.json')
-    const { markerKinds } = JSON.parse(readFileSync(fixture, 'utf-8')) as { markerKinds: string[] }
+    const { markerKinds } = ledgerKinds
     expect(Object.keys(drawn).sort()).toEqual(markerKinds)
     for (const kind of markerKinds) {
       chatStore.setState({ feeds: {}, outbox: {} })

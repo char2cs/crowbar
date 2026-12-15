@@ -1,0 +1,50 @@
+import { useCallback, useLayoutEffect } from 'react'
+import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
+import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
+import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/row-reach'
+import { keepsRowsStill, measureRow } from '@/features/agent/transcript/lib/scroll-observers'
+
+const OVERSCAN = 12
+
+const scrollThen =
+  (afterWrite: () => void): typeof elementScroll =>
+  (offset, options, instance) => {
+    elementScroll(offset, options, instance)
+    afterWrite()
+  }
+
+interface VirtualizerQuery {
+  rows: string[]
+  itemOf: (id: string) => TranscriptItem | undefined
+  scroll: ReturnType<typeof useTranscriptScroll>
+}
+
+export function useTranscriptVirtualizer({ rows, itemOf, scroll }: VirtualizerQuery) {
+  const { anchor, observeElementRect, observeOffset } = scroll
+  const getItemKey = useCallback((index: number) => rows[index] ?? index, [rows])
+  const sizeOf = (index: number): number => {
+    const id = rows[index] ?? ''
+    const known = virtualizer.itemSizeCache.get(id)
+    return known ?? estimateRowHeight(id, itemOf(id), virtualizer.scrollRect?.width)
+  }
+  const virtualizer: RowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
+    count: rows.length,
+    getScrollElement: () => anchor.scrollRef.current,
+    estimateSize: sizeOf,
+    overscan: OVERSCAN,
+    rangeExtractor: reachRange(sizeOf, OVERSCAN),
+    measureElement: measureRow,
+    getItemKey,
+    observeElementRect,
+    observeElementOffset: observeOffset,
+    scrollToFn: scrollThen(anchor.noteScrollWrite),
+    useFlushSync: false,
+  })
+  const { holdsBottom } = anchor
+  useLayoutEffect(() => {
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange = keepsRowsStill(holdsBottom)
+  }, [virtualizer, holdsBottom])
+  return virtualizer
+}

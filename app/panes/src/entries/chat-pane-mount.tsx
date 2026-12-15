@@ -1,8 +1,7 @@
-import { StrictMode } from 'react'
-// react-doctor-disable-next-line react-doctor/no-flush-sync -- the shell moves this view on setParams, so the chat must be committed first
-import { flushSync } from 'react-dom'
+import { StrictMode, useLayoutEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
+import { useStore } from 'zustand'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
@@ -14,6 +13,7 @@ import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane-client'
 import type { PaneParams } from '@/sdk/pane-params'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
 import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
@@ -35,8 +35,7 @@ export class ChatPaneMount {
     const shown = chatSession.getState().chatId
     const repointed = !!chatId && !!shown && chatId !== shown
     if (!repointed) return
-    flushSync(() => chatSession.setState({ chatId }))
-    this.client.setParams({ threadId: chatId })
+    chatSession.setState({ chatId })
   }
 
   private handle({ event, params }: LifecycleMessage): void {
@@ -64,7 +63,10 @@ export class ChatPaneMount {
           <TooltipProvider>
             <PrimitiveDialogProvider>
               <ErrorBoundary>
-                <ChatPaneHost client={this.client} />
+                <ThreadNoticesProvider client={this.client}>
+                  <ChatAnnouncer client={this.client} known={chatId} />
+                  <ChatPaneHost client={this.client} />
+                </ThreadNoticesProvider>
               </ErrorBoundary>
             </PrimitiveDialogProvider>
           </TooltipProvider>
@@ -78,6 +80,14 @@ export class ChatPaneMount {
     this.root = null
     chatSession.setState(chatSession.getInitialState())
   }
+}
+
+function ChatAnnouncer({ client, known }: { client: PaneClient; known: string }) {
+  const chatId = useStore(chatSession, (s) => s.chatId)
+  useLayoutEffect(() => {
+    if (chatId && chatId !== known) client.setParams({ threadId: chatId })
+  }, [client, chatId, known])
+  return null
 }
 
 function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surface' | 'awaiting'> {

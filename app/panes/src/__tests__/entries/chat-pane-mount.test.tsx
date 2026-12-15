@@ -23,6 +23,7 @@ vi.mock('@/entries/chat-pane-host', async () => {
 const { ChatPaneMount } = await import('@/entries/chat-pane-mount')
 
 const setParams = vi.fn()
+const noNotices: never[] = []
 const mounted: Array<() => void> = []
 let container = document.createElement('div')
 
@@ -32,7 +33,12 @@ function startedMount() {
     deliver = listener
     return () => {}
   }
-  const client = { onLifecycle, setParams } as unknown as PaneClient
+  const client = {
+    onLifecycle,
+    setParams,
+    threadNotices: () => noNotices,
+    onThreadNotices: () => () => {},
+  } as unknown as PaneClient
   container = document.createElement('div')
   new ChatPaneMount(container, client).start()
   const send = (event: LifecycleMessage['event'], params: Record<string, string> = {}) =>
@@ -114,10 +120,10 @@ describe('ChatPaneMount', () => {
 
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c4', null)
 
-    expect(onScreen).toEqual(['c4'])
+    await vi.waitFor(() => expect(onScreen).toEqual(['c4']))
   })
 
-  it('mounts a draft where its chat will be made and re-points the shell at the chat it becomes', () => {
+  it('mounts a draft where its chat will be made and re-points the shell at the chat it becomes', async () => {
     const send = startedMount()
     send('mount', { threadId: 'draft-1', workspaceId: 'ws-1', projectId: 'p1', parentId: 'bo' })
     expect(draftOfPane(ROOT_PANE_ID)).toEqual({
@@ -127,10 +133,11 @@ describe('ChatPaneMount', () => {
       workspaceId: 'ws-1',
       parentId: 'bo',
     })
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-1'))
     expect(setParams).not.toHaveBeenCalled()
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c9', null)
     expect(chatSession.getState().chatId).toBe('c9')
-    expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]])
+    await vi.waitFor(() => expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]]))
   })
 
   it('a chat whose view throws shows its own fallback and comes back on retry', async () => {

@@ -1,0 +1,119 @@
+import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
+import { compact } from '@/features/agent/transcript/lib/row-places'
+import { ROW_GAP } from '@/features/agent/transcript/lib/row-reach'
+import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
+import { isNotice } from '@/features/agent/transcript/rows/marker-notice-words'
+import { NoticeRow } from '@/features/agent/transcript/rows/notice-row'
+import {
+  TranscriptRow,
+  type RowActions,
+  type RowPlace,
+} from '@/features/agent/transcript/rows/transcript-row'
+import type { SlotNotice } from '@/sdk/slot-notice'
+
+const NOTICE_GAP = 10
+
+interface RowModel {
+  rows: string[]
+  itemOf: (id: string) => TranscriptItem | undefined
+  places: Map<string, RowPlace>
+  groups: Map<string, DisplayRow>
+}
+
+interface RowNotices {
+  byRow: Map<string, SlotNotice[]>
+  onAction: (notice: SlotNotice) => void
+}
+
+interface TranscriptRowsProps {
+  chatId: string
+  model: RowModel
+  virtualizer: RowVirtualizer
+  providers: AgentProvider[]
+  actions: RowActions
+  handover: { id: string | undefined; settle: () => void }
+  notices: RowNotices
+}
+
+interface RowGapQuery {
+  id: string
+  next: string | undefined
+  itemOf: (id: string) => TranscriptItem | undefined
+  firstTurn: boolean
+}
+
+function gapBelow({ id, next, itemOf, firstTurn }: RowGapQuery): number {
+  const flush = !next || (compact(id, itemOf(id)) && compact(next, itemOf(next)))
+  if (flush || firstTurn) return 0
+  const noticeRun = !!next && isNotice(itemOf(id)) && isNotice(itemOf(next))
+  return noticeRun ? NOTICE_GAP : ROW_GAP
+}
+
+const framed = (start: number, gap: number) =>
+  ({
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    transform: `translateY(${start}px)`,
+    paddingBottom: gap,
+  }) as const
+
+function RowNoticeList({
+  list,
+  onAction,
+}: {
+  list: SlotNotice[]
+  onAction: RowNotices['onAction']
+}) {
+  return list.map((notice, order) => (
+    <NoticeRow key={`${notice.extensionId}:${order}`} notice={notice} onAction={onAction} />
+  ))
+}
+
+function VirtualRow(props: TranscriptRowsProps & { index: number; start: number }) {
+  const { rows, itemOf, places, groups } = props.model
+  const id = rows[props.index]
+  if (!id) return null
+  const place = places.get(id)
+  const firstTurn = place?.firstTurn === true
+  const gap = gapBelow({ id, next: rows[props.index + 1], itemOf, firstTurn })
+  return (
+    <div
+      ref={props.virtualizer.measureElement}
+      data-index={props.index}
+      style={framed(props.start, gap)}
+    >
+      <TranscriptRow
+        chatId={props.chatId}
+        id={id}
+        providers={props.providers}
+        place={place}
+        actions={props.actions}
+        group={groups.get(id)}
+        onHandedOver={id === props.handover.id ? props.handover.settle : undefined}
+      />
+      {firstTurn && <FirstTurnDivider />}
+      <RowNoticeList list={props.notices.byRow.get(id) ?? []} onAction={props.notices.onAction} />
+    </div>
+  )
+}
+
+export function TranscriptRows(props: TranscriptRowsProps) {
+  const { virtualizer, model } = props
+  return (
+    <div className="virtual-rows" style={{ height: `${virtualizer.getTotalSize()}px` }}>
+      {virtualizer.getVirtualItems().map((item) => (
+        <VirtualRow
+          key={model.rows[item.index] ?? item.index}
+          {...props}
+          index={item.index}
+          start={item.start}
+        />
+      ))}
+    </div>
+  )
+}
