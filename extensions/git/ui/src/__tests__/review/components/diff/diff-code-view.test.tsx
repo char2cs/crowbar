@@ -2,22 +2,24 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DiffCodeView } from '@/review/components/diff/diff-code-view'
 
+interface CodeViewProps {
+  options: { themeType: string; diffStyle: string }
+}
+
 const mounts = vi.hoisted(() => ({ count: 0 }))
 
 vi.mock('@pierre/diffs/react', async () => {
-  const { createElement, useEffect } = await import('react')
-  return {
-    CodeView: (props: { options: { themeType: string; diffStyle: string } }) => {
-      useEffect(() => {
-        mounts.count++
-      }, [])
-      return createElement(
-        'div',
-        { 'data-testid': 'code-view' },
-        `${props.options.themeType} ${props.options.diffStyle}`,
-      )
-    },
+  const { createElement } = await import('react')
+  const countMount = (node: HTMLElement | null) => {
+    if (node) mounts.count++
   }
+  const CodeView = (props: CodeViewProps) =>
+    createElement(
+      'div',
+      { 'data-testid': 'code-view', ref: countMount },
+      `${props.options.themeType} ${props.options.diffStyle}`,
+    )
+  return { CodeView }
 })
 
 afterEach(() => {

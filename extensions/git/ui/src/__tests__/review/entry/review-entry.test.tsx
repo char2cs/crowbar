@@ -23,11 +23,12 @@ vi.mock('@/review/components/branch-review-pane', () => ({
 
 function fakeClient() {
   let listener: (message: LifecycleMessage) => void = () => undefined
+  function subscribe(next: (message: LifecycleMessage) => void) {
+    listener = next
+    return vi.fn()
+  }
   const client: ReviewClient = {
-    onLifecycle: vi.fn((next) => {
-      listener = next
-      return vi.fn()
-    }),
+    onLifecycle: vi.fn(subscribe),
     onTheme: vi.fn(() => vi.fn()),
     setState: vi.fn(),
   }
@@ -50,25 +51,33 @@ describe('ReviewEntry', () => {
     expect(followTheme).toHaveBeenCalledWith(client)
   })
 
-  it('opens the review of the page params, on the saved view, at the requested path', () => {
+  it.each([
+    {
+      name: 'opens the review of the page params, on the saved view, at the requested path',
+      messages: [{ params: { thread: 'ws-1', path: 'src/a.ts' }, state: { diffStyle: 'unified' } }],
+      shown: 'ws-1 files unified true src/a.ts',
+    },
+    {
+      name: 'reveals another path when the open pane is activated again',
+      messages: [{ params: { thread: 'ws-1' } }, { event: 'activate', params: { path: 'b.ts' } }],
+      shown: 'ws-1 files split true b.ts',
+    },
+    {
+      name: 'goes inactive when parked',
+      messages: [
+        { params: { thread: 'ws-1' } },
+        { event: 'activate', params: { path: 'b.ts' } },
+        { event: 'park' },
+      ],
+      shown: 'ws-1 files split false b.ts',
+    },
+  ] as const)('$name', ({ messages, shown }) => {
     const { client, send } = fakeClient()
     render(<ReviewEntry client={client} />)
 
-    send({ params: { thread: 'ws-1', path: 'src/a.ts' }, state: { diffStyle: 'unified' } })
+    messages.forEach((message) => send(message))
 
-    expect(screen.getByRole('button').textContent).toBe('ws-1 files unified true src/a.ts')
-  })
-
-  it('reveals another path when the open pane is activated again and goes inactive when parked', () => {
-    const { client, send } = fakeClient()
-    render(<ReviewEntry client={client} />)
-    send({ params: { thread: 'ws-1' } })
-
-    send({ event: 'activate', params: { path: 'b.ts' } })
-    expect(screen.getByRole('button').textContent).toBe('ws-1 files split true b.ts')
-    send({ event: 'park' })
-
-    expect(screen.getByRole('button').textContent).toBe('ws-1 files split false b.ts')
+    expect(screen.getByRole('button').textContent).toBe(shown)
   })
 
   it('lets the review change its own view', () => {

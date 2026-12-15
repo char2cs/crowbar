@@ -23,6 +23,12 @@ const PATCH = [
   '',
 ].join('\n')
 
+const FAKE_ITEM = {
+  id: 'a.ts',
+  type: 'diff',
+  fileDiff: { unifiedLineCount: 5, splitLineCount: 5 },
+}
+
 function fakeHandle() {
   const viewer = {
     getScrollTop: () => 0,
@@ -32,11 +38,7 @@ function fakeHandle() {
   }
   return {
     getInstance: () => viewer,
-    getItem: () => ({
-      id: 'a.ts',
-      type: 'diff',
-      fileDiff: { unifiedLineCount: 5, splitLineCount: 5 },
-    }),
+    getItem: () => FAKE_ITEM,
     updateItem: vi.fn(),
     scrollTo: vi.fn(),
   }
@@ -96,18 +98,29 @@ describe('useReviewPatchWindow', () => {
     expect(onMock).not.toHaveBeenCalled()
   })
 
-  it('lets the parent reveal a file and a thread line through the surface handle', async () => {
+  it.each([
+    {
+      name: 'file',
+      reveal: (surface: ReviewCodeViewHandle) => surface.revealFile('a.ts'),
+      target: { type: 'item', id: 'a.ts' },
+    },
+    {
+      name: 'thread line',
+      reveal: (surface: ReviewCodeViewHandle) => surface.revealLine('a.ts', 2, 'new'),
+      target: { type: 'line', lineNumber: 2 },
+    },
+  ])('lets the parent reveal a $name through the surface handle', async ({ reveal, target }) => {
     const handle = fakeHandle()
     const surfaceRef = createRef<ReviewCodeViewHandle>()
     const { result } = renderHook(() => useReviewPatchWindow(options(undefined, surfaceRef)))
     act(() => result.current.handleRef(handle as never))
 
-    await act(async () => surfaceRef.current?.revealFile('a.ts'))
-    await act(async () => surfaceRef.current?.revealLine('a.ts', 2, 'new'))
+    const surface = surfaceRef.current
+    expect(surface).not.toBeNull()
+    await act(async () => reveal(surface!))
 
-    await vi.waitFor(() => expect(handle.scrollTo).toHaveBeenCalledTimes(2))
-    expect(handle.scrollTo.mock.calls[0][0]).toMatchObject({ type: 'item', id: 'a.ts' })
-    expect(handle.scrollTo.mock.calls[1][0]).toMatchObject({ type: 'line', lineNumber: 2 })
+    await vi.waitFor(() => expect(handle.scrollTo).toHaveBeenCalledTimes(1))
+    expect(handle.scrollTo.mock.calls[0][0]).toMatchObject(target)
   })
 
   it('reports files whose patch cannot be loaded', async () => {

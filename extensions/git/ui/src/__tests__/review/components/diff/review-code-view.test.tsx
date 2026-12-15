@@ -22,14 +22,18 @@ vi.mock('@/review/components/diff/diff-code-view', () => ({
   },
 }))
 
+function annotationHandlers() {
+  return {
+    onSelectedLinesChange: vi.fn(),
+    renderAnnotation: vi.fn(),
+    renderGutterUtility: vi.fn(),
+  }
+}
+
 function wire(binaries: unknown[]) {
   surface.value = {
     model: { binaries },
-    annotations: {
-      onSelectedLinesChange: vi.fn(),
-      renderAnnotation: vi.fn(),
-      renderGutterUtility: vi.fn(),
-    },
+    annotations: annotationHandlers(),
     patchWindow: { handleRef: vi.fn(), runWindow: vi.fn() },
     items: [{ id: 'a.ts' }],
     options: { diffStyle: 'split' },

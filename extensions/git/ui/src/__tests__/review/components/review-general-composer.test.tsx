@@ -2,7 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ReviewGeneralComposer } from '@/review/components/review-general-composer'
 
-function renderComposer(posted: boolean, error: string | null = null) {
+interface ComposerSetup {
+  posted: boolean
+  error?: string | null
+}
+
+function renderComposer({ posted, error = null }: ComposerSetup) {
   const postThread = vi.fn().mockResolvedValue(posted)
   render(<ReviewGeneralComposer postThread={postThread} error={error} />)
   return { postThread, box: screen.getByRole('textbox') as HTMLTextAreaElement }
@@ -10,7 +15,7 @@ function renderComposer(posted: boolean, error: string | null = null) {
 
 describe('ReviewGeneralComposer', () => {
   it('cannot comment before something is typed', () => {
-    renderComposer(true)
+    renderComposer({ posted: true })
 
     expect((screen.getByRole('button', { name: 'Comment' }) as HTMLButtonElement).disabled).toBe(
       true,
@@ -23,7 +28,7 @@ describe('ReviewGeneralComposer', () => {
   ])(
     'posts a general comment and keeps the text only when posting failed',
     async ({ posted, kept }) => {
-      const { postThread, box } = renderComposer(posted)
+      const { postThread, box } = renderComposer({ posted })
       fireEvent.change(box, { target: { value: '  looks good ' } })
 
       fireEvent.click(screen.getByRole('button', { name: 'Comment' }))
@@ -41,7 +46,7 @@ describe('ReviewGeneralComposer', () => {
   )
 
   it('posts with the keyboard and shows the error of the last attempt', async () => {
-    const { postThread, box } = renderComposer(true, 'Failed to post comment')
+    const { postThread, box } = renderComposer({ posted: true, error: 'Failed to post comment' })
     fireEvent.change(box, { target: { value: 'hi' } })
 
     fireEvent.keyDown(box, { key: 'Enter', metaKey: true })

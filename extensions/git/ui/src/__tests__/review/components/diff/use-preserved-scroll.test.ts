@@ -12,21 +12,24 @@ class FakeResizeObserver {
   }
 }
 
+class ScrollBox {
+  top = 0
+  constructor(public max: number) {}
+  read = () => this.top
+  write = (value: number) => {
+    this.top = Math.min(value, this.max)
+  }
+}
+
 function scrollable(initialMax: number) {
   const container = document.body.appendChild(document.createElement('div'))
-  const limit = { max: initialMax }
-  let top = 0
-  Object.defineProperty(container, 'scrollTop', {
-    get: () => top,
-    set: (value: number) => {
-      top = Math.min(value, limit.max)
-    },
-  })
+  const limit = new ScrollBox(initialMax)
+  Object.defineProperty(container, 'scrollTop', { get: limit.read, set: limit.write })
   return { container, limit, ref: { current: container } }
 }
 
-function mount(memory: ScrollMemory, ref: { current: HTMLElement }) {
-  return renderHook(({ size }) => usePreservedScroll(ref, 'k', size, memory), {
+function mount(memory: ScrollMemory, ref: { current: HTMLElement }, key: string | null = 'k') {
+  return renderHook(({ size }) => usePreservedScroll(ref, key, size, memory), {
     initialProps: { size: 0 },
   })
 }
@@ -52,15 +55,18 @@ describe('usePreservedScroll', () => {
     expect(memory.recall('k')).toBe(200)
   })
 
-  it('shows the remembered offset on the first content', () => {
+  it.each([
+    { key: 'k', shown: 120 },
+    { key: null, shown: 0 },
+  ])('shows offset $shown on the first content for key $key', ({ key, shown }) => {
     const memory = new ScrollMemory()
     memory.remember('k', 120)
     const { container, ref } = scrollable(500)
-    const hook = mount(memory, ref)
+    const hook = mount(memory, ref, key)
 
     hook.rerender({ size: 3 })
 
-    expect(container.scrollTop).toBe(120)
+    expect(container.scrollTop).toBe(shown)
   })
 
   it('keeps chasing the offset while the content grows and does not forget it meanwhile', () => {
@@ -79,15 +85,5 @@ describe('usePreservedScroll', () => {
 
     expect(container.scrollTop).toBe(300)
     expect(observer.disconnect).toHaveBeenCalled()
-  })
-
-  it('does nothing without a key', () => {
-    const memory = new ScrollMemory()
-    memory.remember('k', 120)
-    const { container, ref } = scrollable(500)
-
-    renderHook(() => usePreservedScroll(ref, null, 3, memory))
-
-    expect(container.scrollTop).toBe(0)
   })
 })

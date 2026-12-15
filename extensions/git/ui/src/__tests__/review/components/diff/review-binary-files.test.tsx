@@ -3,19 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { ReviewBinaryFiles } from '@/review/components/diff/review-binary-files'
 import type { ReviewFileEntry } from '@/review/types/review-file-entry'
 
-function entry(path: string, kind: ReviewFileEntry['kind']): ReviewFileEntry {
+function binaryFile(path: string) {
   return {
-    path,
-    kind,
-    file: {
-      file_path: path,
-      is_new: true,
-      is_deleted: false,
-      is_renamed: false,
-      lines: [],
-      new_blob_base64: 'TkVX',
-    },
+    file_path: path,
+    is_new: true,
+    is_deleted: false,
+    is_renamed: false,
+    lines: [],
+    new_blob_base64: 'TkVX',
   }
+}
+
+function entry(path: string, kind: ReviewFileEntry['kind']): ReviewFileEntry {
+  return { path, kind, file: binaryFile(path) }
 }
 
 describe('ReviewBinaryFiles', () => {

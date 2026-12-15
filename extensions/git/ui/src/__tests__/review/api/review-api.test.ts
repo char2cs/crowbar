@@ -16,6 +16,26 @@ vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } 
 
 const requestMock = vi.mocked(request)
 
+const rootMessage = {
+  id: 'm0',
+  author: 'char2cs',
+  isAgent: false,
+  body: 'root',
+  createdAt: '2026-01-01T00:00:00Z',
+}
+
+const attributedMessages = [
+  {
+    id: 'm0',
+    isAgent: true,
+    body: 'x',
+    createdAt: 'c0',
+    providerId: 'zeta-cli',
+    chatId: 'chat-1',
+    avatarUrl: 'data:image/png;base64,AA',
+  },
+]
+
 function wireThread(overrides: Record<string, unknown> = {}) {
   return {
     id: 't1',
@@ -26,15 +46,7 @@ function wireThread(overrides: Record<string, unknown> = {}) {
     side: 'right',
     status: 'open',
     createdAt: '2026-01-01T00:00:00Z',
-    messages: [
-      {
-        id: 'm0',
-        author: 'char2cs',
-        isAgent: false,
-        body: 'root',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-    ],
+    messages: [rootMessage],
     ...overrides,
   }
 }
@@ -97,19 +109,7 @@ describe('listThreads mapping', () => {
   })
 
   it('carries attribution and the avatar, and leaves them undefined when empty', async () => {
-    const attributed = await mapped({
-      messages: [
-        {
-          id: 'm0',
-          isAgent: true,
-          body: 'x',
-          createdAt: 'c0',
-          providerId: 'zeta-cli',
-          chatId: 'chat-1',
-          avatarUrl: 'data:image/png;base64,AA',
-        },
-      ],
-    })
+    const attributed = await mapped({ messages: attributedMessages })
     expect(attributed.messages[0]).toMatchObject({
       author: null,
       providerId: 'zeta-cli',
