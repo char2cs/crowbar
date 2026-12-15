@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraints"
+	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
 )

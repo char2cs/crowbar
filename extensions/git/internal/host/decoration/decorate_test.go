@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decorations"
+	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"go.bytecodealliance.org/cm"
 )
 

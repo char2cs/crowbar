@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decorations"
+	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
 func TestDecorateOtherFailuresStayGuestErrors(t *testing.T) {
