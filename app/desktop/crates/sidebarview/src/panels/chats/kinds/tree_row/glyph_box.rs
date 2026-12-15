@@ -8,6 +8,7 @@ use crate::column::{SPACE_TILE, repo_mark_view};
 use crate::panels::chats::kinds::tree_row::editable_mark;
 use crate::panels::chats::parts::RowGlyph;
 use crate::sidebar::Sidebar;
+use crate::slot_look::tone_color;
 
 const GLYPH: f32 = 16.0;
 
@@ -31,7 +32,9 @@ pub(super) fn glyph_box(
         },
         RowGlyph::Icon(name) => frame.size(px(GLYPH)).child(Icon::new(name).size(px(GLYPH))),
         RowGlyph::Lead(name, tone) => {
-            let icon = Icon::new(name).size(px(GLYPH)).color(tone.color(palette));
+            let icon = Icon::new(name)
+                .size(px(GLYPH))
+                .color(tone_color(tone, palette));
             frame.size(px(GLYPH)).child(icon)
         },
     };

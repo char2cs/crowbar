@@ -6,16 +6,16 @@ const SWAP_EVERY: Duration = Duration::from_secs(4);
 const SLIDE_FOR: Duration = Duration::from_millis(180);
 
 #[derive(Clone, Copy, Debug)]
-pub struct Rotation {
+pub(crate) struct Rotation {
     epoch: Instant,
 }
 
 impl Rotation {
-    pub fn new(epoch: Instant) -> Self {
+    pub(crate) fn new(epoch: Instant) -> Self {
         Self { epoch }
     }
 
-    pub fn index(
+    pub(crate) fn index(
         &self,
         now: Instant,
         count: usize,
@@ -26,7 +26,7 @@ impl Rotation {
         self.cycle(now) % count
     }
 
-    pub fn previous(
+    pub(crate) fn previous(
         &self,
         now: Instant,
         count: usize,
@@ -38,7 +38,7 @@ impl Rotation {
         Some((self.index(now, count) + count - 1) % count)
     }
 
-    pub fn progress(
+    pub(crate) fn progress(
         &self,
         now: Instant,
         count: usize,

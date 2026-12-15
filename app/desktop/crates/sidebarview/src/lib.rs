@@ -2,6 +2,7 @@ mod column;
 mod overlays;
 mod panels;
 mod sidebar;
+mod slot_look;
 #[cfg(test)]
 mod test_support;
 

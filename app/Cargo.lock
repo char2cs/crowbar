@@ -7786,10 +7786,8 @@ dependencies = [
 name = "slotview"
 version = "0.1.0"
 dependencies = [
- "gpui-pre",
  "serde",
  "serde_json",
- "ui",
 ]
 
 [[package]]
