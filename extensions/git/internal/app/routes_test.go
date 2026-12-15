@@ -44,13 +44,12 @@ type manifest struct {
 	Schedule []manifestTimer `yaml:"schedule"`
 }
 
-func loadManifest(t *testing.T) manifest {
+func loadManifest(t *testing.T) (declared manifest) {
 	t.Helper()
 	raw, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
-	var declared manifest
 	if err = yaml.Unmarshal(raw, &declared); err != nil {
 		t.Fatalf("parse manifest: %v", err)
 	}

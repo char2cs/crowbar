@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
@@ -19,12 +20,13 @@ func (tc retryCase) run(t *testing.T) {
 	retry := app.NewRetryRoutes(recording("provision", &ran), recording("integrate", &ran), recording("discard", &ran))
 	result, err := retry.Retry(guest.Call{RetryState: tc.state}, "")
 	if tc.wantKind != "" {
-		if guest.AsError(err).Kind != tc.wantKind || len(ran) != 0 {
+		if guest.AsError(err).Kind != tc.wantKind || len(ran) > 0 {
 			t.Fatalf("err = %v, ran = %v", err, ran)
 		}
 		return
 	}
-	if err != nil || result.Value != tc.want || len(ran) != 1 {
+	served := slices.Equal(ran, []string{tc.want}) && result.Value == tc.want
+	if err != nil || !served {
 		t.Fatalf("result = %+v, err = %v, ran = %v", result, err, ran)
 	}
 }

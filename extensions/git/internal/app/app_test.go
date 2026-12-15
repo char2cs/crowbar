@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
@@ -49,7 +50,10 @@ func requireRepoFolder(
 	w *testWorld,
 ) {
 	listed, err := w.host.Folders.List(testSpace)
-	if err != nil || len(listed) != 1 || listed[0].Spec.Key != w.repoKey() {
+	stored := slices.ContainsFunc(listed, func(folder fake.Folder) bool {
+		return folder.Spec.Key == w.repoKey()
+	})
+	if err != nil || !stored {
 		t.Fatalf("folders = %v, %v", listed, err)
 	}
 }

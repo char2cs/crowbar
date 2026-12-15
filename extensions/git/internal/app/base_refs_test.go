@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -37,7 +38,7 @@ func (tc baseCase) run(t *testing.T) {
 		t.Fatalf("diff: %v", err)
 	}
 	got := changedPaths(t, result.Value)
-	if len(got) != len(tc.want) || (len(got) > 0 && got[0] != tc.want[0]) {
+	if !slices.Equal(got, tc.want) {
 		t.Fatalf("files = %v, want %v", got, tc.want)
 	}
 }
