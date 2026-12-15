@@ -142,7 +142,6 @@ impl ShellView {
             | ShellCommand::NewBrowser
             | ShellCommand::NewFile
             | ShellCommand::OpenFile
-            | ShellCommand::OpenReview
             | ShellCommand::ToggleConsole
             | ShellCommand::ToggleEditor
             | ShellCommand::FocusPaneLeft

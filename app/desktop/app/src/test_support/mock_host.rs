@@ -6,7 +6,7 @@ use protocol::{ExtensionId, HostId};
 use webview::MockPlatform;
 
 use super::NoDaemon;
-use crate::panes::kinds::core_panes::{OPEN_REVIEW, register_core_panes};
+use crate::panes::kinds::core_panes::register_core_panes;
 
 pub(crate) const GIT_REVIEW: &str = "ext.git.review";
 
@@ -17,7 +17,7 @@ pub(crate) fn git_review() -> IdeTab {
         title: "Review".to_owned(),
         entry: "ui/index.html#review".to_owned(),
         offer: Offer::Thread,
-        opened_by: vec![OPEN_REVIEW.to_owned()],
+        opened_by: vec!["git.openReview".to_owned()],
     }
 }
 

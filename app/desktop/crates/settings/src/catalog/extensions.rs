@@ -1,3 +1,4 @@
+mod command_spec;
 mod extension_page;
 mod extension_section;
 mod extension_spec;

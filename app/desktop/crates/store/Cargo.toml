@@ -14,6 +14,7 @@ fake = []
 [dependencies]
 atomicfile.workspace = true
 journal.workspace = true
+keymap.workspace = true
 daemonapi.workspace = true
 base64 = "0.22"
 chrono.workspace = true

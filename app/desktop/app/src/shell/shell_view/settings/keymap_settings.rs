@@ -1,6 +1,6 @@
 use chord::Keystroke;
 use gpui::{App, Context, Window};
-use keymap::{ContextualCommand, Keymap};
+use keymap::{ContextualCommand, ExtensionCommand, Keymap};
 use settings::{
     Change, Follow as _, KEYBINDING_OVERRIDES, KEYBINDING_PRESET, Key, Read as _, Value,
     preset_overrides,
@@ -11,14 +11,14 @@ use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 
 pub(crate) fn keymap_for(
-    stored: Option<&Value>,
-    preset: Option<&Value>,
+    (stored, preset): (Option<&Value>, Option<&Value>),
+    commands: &[ExtensionCommand],
 ) -> Keymap {
     let mut bound = preset_overrides(preset.and_then(Value::as_text).unwrap_or_default());
     if let Some(Value::Map(overrides)) = stored {
         bound.extend(overrides.clone());
     }
-    Keymap::with_overrides(bound.iter())
+    Keymap::with_extensions(bound.iter(), commands)
 }
 
 fn notify_when_overrides_move(
@@ -47,13 +47,30 @@ impl ShellView {
     }
 
     pub(crate) fn reload_keymap(&mut self) {
-        let Some(backend) = self.settings_backend() else {
+        self.keymap = self.built_keymap();
+    }
+
+    pub(crate) fn request_keymap_when_extension_commands_moved(&self) {
+        if self.built_keymap() == self.keymap {
             return;
-        };
-        self.keymap = keymap_for(
-            backend.get(&Key::new(KEYBINDING_OVERRIDES)).as_ref(),
-            backend.get(&Key::new(KEYBINDING_PRESET)).as_ref(),
-        );
+        }
+        if self.requests.try_send(ShellRequest::KeymapChanged).is_err() {
+            logged::emit(&super::change_unseen_event::ChangeUnseenEvent::Keybinding);
+        }
+    }
+
+    fn built_keymap(&self) -> Keymap {
+        let backend = self.settings_backend();
+        let stored = backend
+            .as_ref()
+            .and_then(|backend| backend.get(&Key::new(KEYBINDING_OVERRIDES)));
+        let preset = backend
+            .as_ref()
+            .and_then(|backend| backend.get(&Key::new(KEYBINDING_PRESET)));
+        keymap_for(
+            (stored.as_ref(), preset.as_ref()),
+            &self.data.extension_commands(),
+        )
     }
 
     fn live_contextual(
@@ -154,7 +171,7 @@ mod tests {
             "tabs.new".to_owned(),
             "mod+k".to_owned(),
         )]));
-        let keymap = keymap_for(Some(&stored), None);
+        let keymap = keymap_for((Some(&stored), None), &[]);
         assert_eq!(keymap.resolve(&press("k")), Some(ShellCommand::NewTab));
         assert_eq!(keymap.resolve(&press("t")), None);
     }
@@ -175,7 +192,7 @@ mod tests {
             let mut stroke = press(key);
             stroke.modifiers = [Modifier::Primary, Modifier::Shift].into_iter().collect();
             assert_eq!(
-                keymap_for(stored, Some(&compact)).resolve(&stroke),
+                keymap_for((stored, Some(&compact)), &[]).resolve(&stroke),
                 expected,
                 "{key}"
             );
@@ -239,13 +256,13 @@ mod tests {
             "agent.toggleViewMode".to_owned(),
             "mod+/".to_owned(),
         )]));
-        assert_eq!(keymap_for(Some(&stored), None), Keymap::defaults());
+        assert_eq!(keymap_for((Some(&stored), None), &[]), Keymap::defaults());
     }
 
     #[test]
     fn nothing_stored_or_a_wrong_shape_means_the_defaults() {
         for stored in [None, Some(Value::Text("x".to_owned()))] {
-            assert_eq!(keymap_for(stored.as_ref(), None), Keymap::defaults());
+            assert_eq!(keymap_for((stored.as_ref(), None), &[]), Keymap::defaults());
         }
     }
 }

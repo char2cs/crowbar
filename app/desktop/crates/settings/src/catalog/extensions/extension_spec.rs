@@ -1,3 +1,4 @@
+use crate::catalog::extensions::command_spec::CommandSpec;
 use crate::catalog::extensions::setting_spec::SettingSpec;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -5,6 +6,7 @@ pub struct ExtensionSpec {
     pub(super) id: String,
     pub(super) name: String,
     pub(super) settings: Vec<SettingSpec>,
+    pub(super) commands: Vec<CommandSpec>,
     pub(super) reset: Vec<String>,
     pub(super) settings_page: Option<String>,
 }
@@ -18,6 +20,7 @@ impl ExtensionSpec {
             id: id.into(),
             name: name.into(),
             settings: Vec::new(),
+            commands: Vec::new(),
             reset: Vec::new(),
             settings_page: None,
         }
@@ -30,6 +33,29 @@ impl ExtensionSpec {
     ) -> Self {
         self.settings.push(setting);
         self
+    }
+
+    #[must_use]
+    pub fn command(
+        mut self,
+        id: impl Into<String>,
+        title: impl Into<String>,
+        chord: impl Into<String>,
+    ) -> Self {
+        self.commands.push(CommandSpec {
+            id: id.into(),
+            title: title.into(),
+            chord: chord.into(),
+        });
+        self
+    }
+
+    pub(in crate::catalog) fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub(in crate::catalog) fn commands(&self) -> &[CommandSpec] {
+        &self.commands
     }
 
     #[must_use]
@@ -59,6 +85,32 @@ mod tests {
 
     fn flag(key: &str) -> SettingSpec {
         SettingSpec::new(key, key, SettingKind::Boolean, Value::Bool(false))
+    }
+
+    #[test]
+    fn commands_append_in_order_with_their_title_and_chord() {
+        let spec = ExtensionSpec::new("git", "Git")
+            .command("git.openReview", "Open branch review", "")
+            .command("git.showChanges", "Show changes", "mod+3");
+        let listed: Vec<(&str, &str, &str)> = spec
+            .commands()
+            .iter()
+            .map(|command| {
+                (
+                    command.id.as_str(),
+                    command.title.as_str(),
+                    command.chord.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("git.openReview", "Open branch review", ""),
+                ("git.showChanges", "Show changes", "mod+3"),
+            ]
+        );
+        assert_eq!(spec.name(), "Git");
     }
 
     #[test]

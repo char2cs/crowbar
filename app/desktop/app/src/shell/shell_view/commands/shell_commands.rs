@@ -3,7 +3,6 @@ use gpui::{App, Context, KeyDownEvent, Window};
 use keymap::ShellCommand;
 use layout::Command;
 use sidebar::{Mode, Sink as _, SpaceList as _};
-use sidebarview::Sidebar;
 
 use crate::shell::shell_view::ShellView;
 
@@ -34,11 +33,15 @@ impl ShellView {
             return cx.stop_propagation();
         }
         let stroke = heard(&event.keystroke, cx);
-        let Some(command) = self.keymap.resolve(&stroke) else {
-            return self.on_unbound_key(&stroke, window, cx);
-        };
-        cx.stop_propagation();
-        self.run_shell_command(command, window, cx);
+        if let Some(command) = self.keymap.resolve(&stroke) {
+            cx.stop_propagation();
+            return self.run_shell_command(command, window, cx);
+        }
+        if let Some(command) = self.keymap.resolve_extension(&stroke).cloned() {
+            cx.stop_propagation();
+            return self.run_extension_command(&command, cx);
+        }
+        self.on_unbound_key(&stroke, window, cx);
     }
 
     pub(crate) fn perform_command(
@@ -58,16 +61,12 @@ impl ShellView {
             },
             ShellCommand::SidebarChats => self.set_sidebar_mode(Mode::Chats, cx),
             ShellCommand::SidebarFiles => self.set_sidebar_mode(Mode::Files, cx),
-            ShellCommand::SidebarGit => {
-                self.sidebar.update(cx, Sidebar::choose_first_panel);
-            },
             ShellCommand::CloseTab => self.close_focused(cx),
             ShellCommand::ReopenClosedTab => self.reopen_closed_tab(cx),
             ShellCommand::NewTerminal => self.new_terminal(window, cx),
             ShellCommand::NewBrowser => self.new_browser(cx),
             ShellCommand::NewFile => self.new_file(cx),
             ShellCommand::OpenFile => self.open_file_from_disk(window, cx),
-            ShellCommand::OpenReview => self.open_review(cx),
             ShellCommand::ToggleConsole => self.toggle_console(cx),
             ShellCommand::OpenLog => self.open_log(),
             ShellCommand::ExportDiagnostics => self.export_diagnostics(),
@@ -218,13 +217,14 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::core_panes::EDITOR;
+    use crate::shell::shell_view::test_support::review_command;
     use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
     use crate::shell::shell_view::test_support::{keys_of, panes_of, run, with_terminal};
+    use crate::test_support::GIT_REVIEW;
 
-    const MODE_CASES: [(ShellCommand, bool); 3] = [
+    const MODE_CASES: [(ShellCommand, bool); 2] = [
         (ShellCommand::SidebarChats, false),
         (ShellCommand::SidebarFiles, true),
-        (ShellCommand::SidebarGit, true),
     ];
 
     fn press_mode_with_the_overview_open(
@@ -277,6 +277,23 @@ mod tests {
         assert_eq!(after.size, before.size, "never resized");
         assert_eq!(after.origin.x - before.origin.x, gpui::px(110.0));
         assert_eq!(after.origin.y, before.origin.y);
+    }
+
+    #[gpui::test]
+    fn an_extension_commands_chord_runs_it_where_the_shell_hears_the_key(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let command = keymap::ExtensionCommand {
+            chord: "mod+shift+g".to_owned(),
+            ..review_command()
+        };
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, _| {
+            shell.keymap = keymap::Keymap::with_extensions([("x", "y")], &[command]);
+        });
+        opened.window.simulate_keystrokes("secondary-shift-g");
+        opened.window.run_until_parked();
+        let reviews = shell.read_with(&opened.window, |shell, _| panes_of(shell, GIT_REVIEW));
+        assert_eq!(reviews.len(), 1, "the review opened by its chord");
     }
 
     fn startup_of(
