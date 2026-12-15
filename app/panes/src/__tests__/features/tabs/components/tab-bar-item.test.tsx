@@ -32,45 +32,34 @@ const shared = {
   handleTabPin: () => {},
 }
 
+const lockedRepo: Parameters<typeof seedRepos>[0][number] = {
+  id: 'r1',
+  projectId: 'p1',
+  name: 'repo',
+  avatarLabel: 'R',
+  avatarColor: 'r',
+  workspaces: [],
+  defaultWorkspaceId: 'w1',
+  defaultWorkspaceStatus: 'locked',
+}
+
 describe('TabBarItem', () => {
-  it('renders an uncloseable tab with its label and no close button', () => {
-    const buffer: EditorContent = { ...editorBuffer, isUncloseable: true }
-    render(<TabBarItem buffer={buffer} isActive {...shared} />)
-    expect(screen.getByText('bar.ts')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/close/i)).not.toBeInTheDocument()
+  it.each([
+    ['an uncloseable tab', { ...editorBuffer, isUncloseable: true }, true, false, 'bar.ts'],
+    ['an inactive dirty tab', { ...editorBuffer, isDirty: true }, false, true, 'bar.ts (unsaved)'],
+    ['an unlocked workspace tab', editorBuffer, true, true, 'bar.ts'],
+  ])('renders %s', (_name, buffer, isActive, hasClose, label) => {
+    render(<TabBarItem buffer={buffer} isActive={isActive} {...shared} />)
+    expect(screen.getByRole('tab', { name: label })).toBeInTheDocument()
+    expect(screen.queryAllByRole('button').length > 0).toBe(hasClose)
   })
 
-  it('an inactive dirty tab shows the unsaved dot', () => {
-    const buffer: EditorContent = { ...editorBuffer, isDirty: true }
-    render(<TabBarItem buffer={buffer} isActive={false} {...shared} />)
-    expect(screen.getByLabelText('Unsaved changes')).toBeInTheDocument()
-  })
-})
-
-describe('TabBarItem on a locked workspace', () => {
-  it('marks the tab read-only', () => {
-    seedRepos([
-      {
-        id: 'r1',
-        projectId: 'p1',
-        name: 'repo',
-        avatarLabel: 'R',
-        avatarColor: 'r',
-        workspaces: [],
-        defaultWorkspaceId: 'w1',
-        defaultWorkspaceStatus: 'locked',
-      },
-    ])
+  it('marks the tab of a locked workspace read-only', () => {
+    seedRepos([lockedRepo])
     render(<TabBarItem buffer={editorBuffer} isActive {...shared} />)
 
     expect(screen.getByRole('tab', { name: 'bar.ts (read-only)' })).toBeInTheDocument()
     resetEntities()
-  })
-
-  it('leaves an unlocked workspace’s tab alone', () => {
-    render(<TabBarItem buffer={editorBuffer} isActive {...shared} />)
-
-    expect(screen.getByRole('tab', { name: 'bar.ts' })).toBeInTheDocument()
   })
 })
 

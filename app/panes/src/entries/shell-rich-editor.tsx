@@ -4,10 +4,8 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { useWorkspaceReadOnly } from '@/features/editor/hooks/use-workspace-read-only'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset'
-import {
-  FallbackToSource,
-  RichMarkdownEditor,
-} from '@/features/editor/markdown/plate/markdown-editor-pane'
+import { FallbackToSource } from '@/features/editor/markdown/plate/fallback-to-source'
+import { RichMarkdownEditor } from '@/features/editor/markdown/plate/rich-markdown-editor'
 import { MarkdownViewButton } from '@/features/editor/markdown/plate/markdown-view-toggle'
 import { toast } from '@/features/window/stores/toast-store'
 import type { DocumentRef } from '@/lib/api/documents'

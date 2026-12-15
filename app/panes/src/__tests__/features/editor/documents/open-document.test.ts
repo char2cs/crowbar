@@ -35,7 +35,7 @@ import {
   retryLoad,
   setDocumentUnavailable,
 } from '@/features/editor/documents/open-document'
-import { setDocumentDirty } from '@/features/editor/lib/buffer-save'
+import { markDocumentDirty } from '@/features/editor/lib/buffer-save'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -338,7 +338,7 @@ describe('retryLoad', () => {
   it('a dirty open document meeting changed disk keeps its text, is flagged, and warns once', async () => {
     const id = openContent(A)
     ;(await documentModelOpener())(A, 'mine', 'disk')
-    setDocumentDirty(documentUri(A), true)
+    markDocumentDirty(documentUri(A))
     readDocument.mockResolvedValue({ ref: A, text: 'theirs' })
 
     await retryLoad(bufferOf(id))

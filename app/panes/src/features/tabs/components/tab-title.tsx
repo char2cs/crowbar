@@ -1,0 +1,21 @@
+import { cn } from '@/utils/cn'
+
+interface TabTitleProps {
+  displayName: string
+  isActive: boolean
+  isPreview: boolean | undefined
+}
+
+export function TabTitle({ displayName, isActive, isPreview }: TabTitleProps) {
+  return (
+    <span
+      className={cn(
+        'ui-font text-[13px] min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap',
+        !isActive && 'text-muted-foreground',
+        isPreview && 'italic',
+      )}
+    >
+      {displayName}
+    </span>
+  )
+}

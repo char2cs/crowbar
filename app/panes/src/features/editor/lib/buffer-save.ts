@@ -24,16 +24,30 @@ import { isEditorContent, type EditorContent } from '@/features/panes/types/pane
 import { useSettingsStore } from '@/features/settings/store'
 import { flagExternalChange } from '@/features/workspace/lib/external-buffer-sync'
 import { toast } from '@/features/window/stores/toast-store'
+import type { PathedBuffer } from './pathed-buffer'
 import { report } from '@/lib/errors/report'
 import { problemOf } from '@/lib/errors/problem'
 
-/** @internal */
 export const QUIET_PERIOD_MS = 1000
 
 const quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
 const saveChains = new Map<string, Promise<boolean>>()
 
-export type PathedBuffer = EditorContent & { path: string }
+const SAVE_REASON = { manual: 'manual', auto: 'auto' } as const
+
+type SaveReason = (typeof SAVE_REASON)[keyof typeof SAVE_REASON]
+
+const WORKSPACE_AUTHORITY = 'workspace'
+
+interface SaveOptions {
+  reason: SaveReason
+}
+
+interface WritePlan {
+  buffer: PathedBuffer
+  ref: DocumentRef
+  text: string
+}
 
 export function findEditorBuffer(bufferId: string): PathedBuffer | null {
   const buffer = windowPaneStore.getState().buffers.find((b) => b.id === bufferId)
@@ -61,6 +75,8 @@ function reportSaveError(error: unknown): void {
   report(error, { action: 'Failed to save file' })
 }
 
+const isWorkspaceRef = (ref: DocumentRef) => ref.authority === WORKSPACE_AUTHORITY
+
 const isUntitled = (buffer: PathedBuffer) => buffer.isVirtual || isUntitledRef(buffer)
 
 export function cancelPendingWrites(uri: string): void {
@@ -70,28 +86,37 @@ export function cancelPendingWrites(uri: string): void {
   quietTimers.delete(uri)
 }
 
+function shouldAutoSave(buffer: PathedBuffer): boolean {
+  return !isUntitled(buffer) && useSettingsStore.getState().settings.autoSave
+}
+
+function flushQuietDocument(uri: string): void {
+  quietTimers.delete(uri)
+  writeDraft(uri)
+  const buffer = bufferOfDocument(uri)
+  if (buffer && shouldAutoSave(buffer)) void saveBuffer(buffer.id, { reason: SAVE_REASON.auto })
+}
+
 function whenQuiet(uri: string): void {
   cancelPendingWrites(uri)
   quietTimers.set(
     uri,
-    setTimeout(() => {
-      quietTimers.delete(uri)
-      writeDraft(uri)
-      const buffer = bufferOfDocument(uri)
-      if (buffer && !isUntitled(buffer) && useSettingsStore.getState().settings.autoSave) {
-        void saveBuffer(buffer.id, { reason: 'auto' })
-      }
-    }, QUIET_PERIOD_MS),
+    setTimeout(() => flushQuietDocument(uri), QUIET_PERIOD_MS),
   )
 }
 
-export function setDocumentDirty(uri: string, dirty: boolean): void {
+export function markDocumentDirty(uri: string): void {
   const buffer = bufferOfDocument(uri)
-  if (buffer && buffer.isDirty !== dirty)
-    patchEditorBuffer(buffer.id, (b) => ({ ...b, isDirty: dirty }))
-  if (buffer && dirty && buffer.isPreview)
-    windowPaneStore.getState().bufferActions.promotePreview(buffer.id)
-  if (dirty) return
+  if (!buffer) return
+  if (buffer.isDirty !== true) patchEditorBuffer(buffer.id, (b) => ({ ...b, isDirty: true }))
+  if (buffer.isPreview) windowPaneStore.getState().bufferActions.promotePreview(buffer.id)
+}
+
+export function markDocumentClean(uri: string): void {
+  const buffer = bufferOfDocument(uri)
+  if (buffer && buffer.isDirty !== false) {
+    patchEditorBuffer(buffer.id, (b) => ({ ...b, isDirty: false }))
+  }
   cancelPendingWrites(uri)
   clearDraft(uri)
 }
@@ -111,21 +136,38 @@ async function formatBeforeSave(ref: DocumentRef, text: string): Promise<string 
   return documentText(ref)
 }
 
+function settleHolderText(ref: DocumentRef, written: string, late: string | null): boolean {
+  const text = documentText(ref)
+  const untouched = text === written || text === savedDocumentText(ref)
+  if (!untouched) {
+    flagExternalChange(ref)
+    return late === null
+  }
+  applyExternalText(ref, written, { saved: true })
+  if (late !== null) replaceDocumentText(ref, late)
+  return true
+}
+
 function adoptSavedAs(untitled: PathedBuffer, holder: EditorContent, written: string): boolean {
-  const ref = documentRefOf(holder)
   const typed = documentText(documentRefOf(untitled))
   const late = typed !== null && typed !== written ? typed : null
-  const text = documentText(ref)
-  if (text === written || text === savedDocumentText(ref)) {
-    applyExternalText(ref, written, { saved: true })
-    if (late !== null) replaceDocumentText(ref, late)
-  } else {
-    flagExternalChange(ref)
-    if (late !== null) return false
-  }
+  if (!settleHolderText(documentRefOf(holder), written, late)) return false
   patchEditorBuffer(holder.id, (b) => ({ ...b, isPreview: false }))
   windowPaneStore.getState().paneActions.replaceEditorTab(untitled.id, holder.id)
   return true
+}
+
+function syncDocumentDirty(uri: string): void {
+  if (getEditorHost()?.documents.isDirty(uri)) {
+    markDocumentDirty(uri)
+    return
+  }
+  markDocumentClean(uri)
+}
+
+function reportFailedSave(error: unknown): void {
+  console.error('Error saving file:', error)
+  reportSaveError(error)
 }
 
 async function saveAsUntitled(buffer: PathedBuffer, content: string): Promise<boolean> {
@@ -142,11 +184,10 @@ async function saveAsUntitled(buffer: PathedBuffer, content: string): Promise<bo
   try {
     ref = await writeDocument(asked, content)
   } catch (error) {
-    console.error('Error saving file:', error)
-    reportSaveError(error)
+    reportFailedSave(error)
     return false
   }
-  if (ref.authority === 'workspace') clearBlame(ref.workspaceId, ref.path)
+  if (isWorkspaceRef(ref)) clearBlame(ref.workspaceId, ref.path)
   const holder = findDocumentBuffer(ref)
   if (holder) return adoptSavedAs(buffer, holder, content)
   const untitled = documentUri(documentRefOf(buffer))
@@ -155,59 +196,67 @@ async function saveAsUntitled(buffer: PathedBuffer, content: string): Promise<bo
   getEditorHost()?.documents.release(untitled)
   clearDraft(untitled)
   const uri = documentUri(ref)
-  setDocumentDirty(uri, getEditorHost()?.documents.isDirty(uri) ?? false)
+  syncDocumentDirty(uri)
   noteDocumentEdited(uri)
   return true
 }
 
-async function writeToDisk(
-  bufferId: string,
-  { reason }: { reason: 'manual' | 'auto' },
-): Promise<boolean> {
+async function planWrite(bufferId: string): Promise<WritePlan | null> {
   const opened = findEditorBuffer(bufferId)
-  if (!opened) return false
+  if (!opened) return null
   if (opened.unavailable) {
     toast.error(opened.unavailable.title, opened.unavailable.message)
-    return false
+    return null
   }
   const ref = documentRefOf(opened)
-  if (!getEditorHost()?.documents.has(documentUri(ref))) return false
+  if (!getEditorHost()?.documents.has(documentUri(ref))) return null
   const text = await readDocumentText(ref)
   const buffer = findEditorBuffer(bufferId)
-  if (!buffer) return false
-  if (isUntitled(buffer)) return reason === 'manual' && saveAsUntitled(buffer, text)
-  if (reason === 'auto' && !buffer.isDirty) return true
+  return buffer ? { buffer, ref, text } : null
+}
 
-  const inWorkspace = ref.authority === 'workspace'
-  const formats =
-    inWorkspace && reason === 'manual' && useSettingsStore.getState().settings.formatOnSave
-  const written = formats ? await formatBeforeSave(ref, text) : text
-  if (written === null) return false
+function textToWrite(plan: WritePlan, reason: SaveReason): Promise<string | null> | string {
+  const { ref, text } = plan
+  const manual = reason === SAVE_REASON.manual
+  const formats = isWorkspaceRef(ref) && manual && useSettingsStore.getState().settings.formatOnSave
+  return formats ? formatBeforeSave(ref, text) : text
+}
 
+async function afterWorkspaceWrite(workspaceId: string, path: string): Promise<void> {
+  const { LspClient } = await import('@/features/editor/lsp/lsp-client')
+  void LspClient.getInstance().documentSave(workspaceId, path)
+  requestGitRefresh(workspaceId)
+  clearBlame(workspaceId, path)
+}
+
+async function persist(buffer: PathedBuffer, ref: DocumentRef, written: string): Promise<boolean> {
   const { path, workspaceId } = buffer
   try {
-    if (inWorkspace) useFileWatcherStore.getState().markPendingSave(path)
+    if (isWorkspaceRef(ref)) useFileWatcherStore.getState().markPendingSave(path)
     await writeDocument(ref, written)
   } catch (error) {
-    console.error('Error saving file:', error)
-    reportSaveError(error)
+    reportFailedSave(error)
     return false
   }
   markDocumentSaved(ref, written)
-  if (inWorkspace) {
-    const { LspClient } = await import('@/features/editor/lsp/lsp-client')
-    void LspClient.getInstance().documentSave(workspaceId, path)
-    requestGitRefresh(workspaceId)
-    clearBlame(workspaceId, path)
-  }
-
+  if (isWorkspaceRef(ref)) await afterWorkspaceWrite(workspaceId, path)
   noteDocumentEdited(documentUri(ref))
   return true
 }
 
+async function writeToDisk(bufferId: string, { reason }: SaveOptions): Promise<boolean> {
+  const plan = await planWrite(bufferId)
+  if (!plan) return false
+  const { buffer, ref, text } = plan
+  if (isUntitled(buffer)) return reason === SAVE_REASON.manual && saveAsUntitled(buffer, text)
+  if (reason === SAVE_REASON.auto && !buffer.isDirty) return true
+  const written = await textToWrite(plan, reason)
+  return written === null ? false : persist(buffer, ref, written)
+}
+
 export function saveBuffer(
   bufferId: string,
-  options: { reason: 'manual' | 'auto' } = { reason: 'manual' },
+  options: SaveOptions = { reason: SAVE_REASON.manual },
 ): Promise<boolean> {
   const previous = saveChains.get(bufferId) ?? Promise.resolve(true)
   const next = previous.then(
@@ -228,15 +277,17 @@ export async function saveActiveBuffer(): Promise<boolean> {
   return saveBuffer(bufferId)
 }
 
-export async function saveAllDirtyBuffers(): Promise<number> {
+async function saveInOrder(bufferIds: string[]): Promise<number> {
+  const [first, ...rest] = bufferIds
+  if (first === undefined) return 0
+  const saved = (await saveBuffer(first)) ? 1 : 0
+  return saved + (await saveInOrder(rest))
+}
+
+export function saveAllDirtyBuffers(): Promise<number> {
   const dirtyIds = windowPaneStore
     .getState()
     .buffers.filter((b): b is EditorContent => isEditorContent(b) && b.isDirty)
     .map((b) => b.id)
-  let saved = 0
-  for (const bufferId of dirtyIds) {
-    // react-doctor-disable-next-line async-await-in-loop -- sequential: an untitled buffer blocks on a Save-As prompt.
-    if (await saveBuffer(bufferId)) saved += 1
-  }
-  return saved
+  return saveInOrder(dirtyIds)
 }
