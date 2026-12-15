@@ -16,10 +16,11 @@ pub(crate) use envelope::Envelope;
 pub use lifecycle::Lifecycle;
 pub use pane_frame::PaneFrame;
 pub use payload::{
-    Breakpoint, Chip, Choice, Contribution, DisplayText, DocumentPath, ExtensionStatus,
-    ExternalUrl, Field, FieldKind, Footer, FooterState, FsPath, ModalConsent, ModalResult, Notice,
-    OpenMode, OptionsSource, PairedHost, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext,
-    Params, Segment, SlotItems, SlotTone, StatusKind, ToastTone, Unanswered,
+    AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,
+    DisplayText, DocumentPath, ExtensionStatus, ExternalUrl, Field, FieldKind, Footer, FooterState,
+    FsPath, ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PairedHost, PaneOpen,
+    PaneState, PaneTitle, PaneToast, PanelContext, Params, Segment, SlotItems, SlotTone,
+    StatusKind, ToastTone, Unanswered,
 };
 pub use sdk_version::{SDK_VERSION, SdkVersion};
 pub use shell_frame::ShellFrame;

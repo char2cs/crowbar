@@ -7,8 +7,11 @@ use crate::control::config::KeyBinding;
 use crate::control::config::SettingValues;
 use crate::control::config::ThemeTokens;
 use crate::control::lifecycle::Lifecycle;
+use crate::control::payload::AttachmentType;
+use crate::control::payload::BlockRenderer;
 use crate::control::payload::Breakpoint;
 use crate::control::payload::Chip;
+use crate::control::payload::ComposerAction;
 use crate::control::payload::DisplayText;
 use crate::control::payload::ExtensionStatus;
 use crate::control::payload::Footer;
@@ -105,6 +108,18 @@ pub enum ShellFrame {
     },
     #[serde(rename = "slot.new-thread.footer.state")]
     NewThreadFooterState(FooterState),
+    #[serde(rename = "slot.composer.actions")]
+    ComposerActions {
+        items: SlotItems<ComposerAction>,
+    },
+    #[serde(rename = "slot.attachment-types")]
+    AttachmentTypes {
+        items: SlotItems<AttachmentType>,
+    },
+    #[serde(rename = "slot.block-renderers")]
+    BlockRenderers {
+        items: SlotItems<BlockRenderer>,
+    },
 }
 
 #[cfg(test)]

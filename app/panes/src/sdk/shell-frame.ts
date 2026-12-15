@@ -5,7 +5,10 @@ import type { PairedHost } from './paired-host'
 import type { PanelContext } from './panel-context'
 import type { RpcFailure } from './rpc-failure'
 import type { SettingValues } from './setting-values'
+import type { SlotAttachmentType } from './slot-attachment-type'
+import type { SlotBlockRenderer } from './slot-block-renderer'
 import type { SlotChip } from './slot-chip'
+import type { SlotComposerAction } from './slot-composer-action'
 import type { SlotFooter } from './slot-footer'
 import type { SlotFooterState } from './slot-footer-state'
 import type { SlotNotice } from './slot-notice'
@@ -38,3 +41,6 @@ export type ShellFrame =
   | { kind: 'slot.thread.notices'; items: SlotNotice[] }
   | { kind: 'slot.new-thread.footer'; items: SlotFooter[] }
   | ({ kind: 'slot.new-thread.footer.state' } & SlotFooterState)
+  | { kind: 'slot.composer.actions'; items: SlotComposerAction[] }
+  | { kind: 'slot.attachment-types'; items: SlotAttachmentType[] }
+  | { kind: 'slot.block-renderers'; items: SlotBlockRenderer[] }
