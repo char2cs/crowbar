@@ -14,9 +14,6 @@ func (n MigrateNotices) Set(
 	thread string,
 	value migrate.Notice,
 ) error {
-	params := make([][2]string, 0, len(value.Params))
-	for _, param := range value.Params {
-		params = append(params, [2]string{param.Key, param.Value})
-	}
+	params := paramPairs(value.Params, func(param migrate.Param) [2]string { return [2]string{param.Key, param.Value} })
 	return notice{text: value.Text, tone: string(value.Tone), turnID: value.TurnID, params: params}.set(n.store, thread)
 }

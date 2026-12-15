@@ -37,7 +37,7 @@ func (c Rules) settle(outcome outcome) error {
 	if failure == nil {
 		return nil
 	}
-	decoded := decodeError(*failure)
+	decoded := guest.ErrorOf(*failure)
 	var refused guest.Error
 	if errors.As(decoded, &refused) && refused.Kind == guest.KindRefused {
 		return lock.ConstraintRefusedError{Reason: refused.Message}

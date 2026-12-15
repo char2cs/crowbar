@@ -41,3 +41,14 @@ func noticeOf(wire types.Notice) notice {
 		params: wire.Params.Slice(),
 	}
 }
+
+func paramPairs[T any](
+	params []T,
+	pair func(T) [2]string,
+) (pairs [][2]string) {
+	pairs = make([][2]string, 0, len(params))
+	for _, param := range params {
+		pairs = append(pairs, pair(param))
+	}
+	return pairs
+}
