@@ -115,13 +115,6 @@ impl PaneModal {
         cx.notify();
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the needs-approval page answer that calls it lands with the page SDK frames"
-        )
-    )]
     pub(crate) fn needs_approval(
         &mut self,
         cx: &mut Context<'_, Self>,

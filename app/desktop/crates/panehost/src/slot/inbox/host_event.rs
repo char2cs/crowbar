@@ -108,6 +108,9 @@ pub enum HostEvent {
         pane: PaneId,
         busy: bool,
     },
+    ModalNeedsApproval {
+        pane: PaneId,
+    },
     ModalHandlesDismiss {
         pane: PaneId,
     },

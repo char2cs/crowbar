@@ -103,10 +103,6 @@ impl ShellState {
             HostEvent::BrowserPage { pane, update } => self.note_page(pane, update, outcome),
             HostEvent::PointerMoved { pane, x, y } => outcome.pointer = Some((pane, x, y)),
             HostEvent::FilesDropped { pane, paths } => outcome.dropped.push((pane, paths)),
-            modal @ (HostEvent::ModalClosed { .. }
-            | HostEvent::ModalBusy { .. }
-            | HostEvent::ModalHandlesDismiss { .. }
-            | HostEvent::ModalDismissAnswered { .. }) => outcome.modal.push(modal),
             report => note_report(report, outcome),
         }
     }
@@ -186,6 +182,17 @@ fn note_report(
     event: HostEvent,
     outcome: &mut Outcome,
 ) {
+    if matches!(
+        event,
+        HostEvent::ModalClosed { .. }
+            | HostEvent::ModalBusy { .. }
+            | HostEvent::ModalNeedsApproval { .. }
+            | HostEvent::ModalHandlesDismiss { .. }
+            | HostEvent::ModalDismissAnswered { .. }
+    ) {
+        outcome.modal.push(event);
+        return;
+    }
     if let HostEvent::Mounted { pane } = event {
         outcome.mounted.push(pane);
         return;

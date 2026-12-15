@@ -9,8 +9,9 @@ describe('PaneRequestError', () => {
   })
 
   it.each([
-    ['needs-approval', true],
-    ['denied', false],
+    ['NeedsApproval', true],
+    ['PermissionDenied', false],
+    ['Unavailable', false],
   ])('marks %s as needing approval: %s', (code, needsApproval) => {
     expect(new PaneRequestError({ code, message: 'm' }).needsApproval).toBe(needsApproval)
   })

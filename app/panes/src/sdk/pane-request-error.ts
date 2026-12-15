@@ -1,6 +1,6 @@
 import type { RpcFailure } from './rpc-failure'
 
-const NEEDS_APPROVAL = 'needs-approval'
+const NEEDS_APPROVAL = 'NeedsApproval'
 
 export class PaneRequestError extends Error {
   readonly code: string
