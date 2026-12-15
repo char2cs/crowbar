@@ -2,7 +2,6 @@ import { CaretRight } from '@phosphor-icons/react'
 import type { ReactElement } from 'react'
 import type React from 'react'
 import { memo, useEffect, useRef } from 'react'
-import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import type { FileEntry } from '@/features/file-system/types/app'
 import { Input } from '@/components/ui/input'
@@ -16,7 +15,6 @@ import {
 } from '@/components/sidebar/sidebar-file-row'
 import { cn } from '@/utils/cn'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-import { GitStatusLetter } from './git-status-letter'
 
 function areGuideTargetsEqual(
   previous: Array<TreeGuideTarget | null>,
@@ -55,7 +53,6 @@ interface FileExplorerTreeItemProps {
   onEditingValueChange: (value: string) => void
   onKeyDown: (e: React.KeyboardEvent, file: FileEntry) => void
   onBlur: (file: FileEntry) => void
-  getGitStatusDecoration: (file: FileEntry) => FileTreeGitStatusDecoration | null
   searchQuery?: string
   isSearchMatch?: boolean
   rowId?: string
@@ -121,7 +118,6 @@ function FileExplorerTreeItemComponent({
   onEditingValueChange,
   onKeyDown,
   onBlur,
-  getGitStatusDecoration,
   searchQuery,
   isSearchMatch = false,
   rowId,
@@ -131,7 +127,6 @@ function FileExplorerTreeItemComponent({
     (s) =>
       s.clipboard?.operation === 'cut' && s.clipboard.entries.some((e) => e.path === file.path),
   )
-  const gitStatusDecoration = getGitStatusDecoration(file)
   const guides = (
     <TreeGuides
       depth={depth}
@@ -227,8 +222,6 @@ function FileExplorerTreeItemComponent({
         />,
       )}
       label={renderHighlightedLabel(displayName ?? file.name, searchQuery)}
-      labelClassName={gitStatusDecoration?.colorClassName}
-      badge={gitStatusDecoration && <GitStatusLetter decoration={gitStatusDecoration} />}
       trailing={feedback && <FileFeedback feedback={feedback} />}
     />
   )
@@ -278,7 +271,6 @@ export const FileExplorerTreeItem = memo(
     prev.onEditingValueChange === next.onEditingValueChange &&
     prev.onKeyDown === next.onKeyDown &&
     prev.onBlur === next.onBlur &&
-    prev.getGitStatusDecoration === next.getGitStatusDecoration &&
     prev.searchQuery === next.searchQuery &&
     prev.isSearchMatch === next.isSearchMatch &&
     prev.rowId === next.rowId &&
