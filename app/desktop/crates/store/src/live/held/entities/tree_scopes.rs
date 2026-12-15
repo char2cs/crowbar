@@ -1,6 +1,12 @@
 use std::collections::{HashMap, HashSet};
 
+const TREE_SCOPE_PREFIX: &str = "space:";
+
 pub(super) type RowKey = (String, String);
+
+pub(super) fn is_tree_scope(scope: &str) -> bool {
+    scope.starts_with(TREE_SCOPE_PREFIX)
+}
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct TreeScopes {
@@ -131,6 +137,19 @@ mod tests {
     fn a_sync_reports_what_the_snapshot_left_out() {
         for (name, steps, expected) in cases() {
             assert_eq!(last_stale(&steps), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_spaces_scope_carries_a_tree() {
+        let cases = [
+            ("space:s", true),
+            ("spaces", false),
+            ("files:w", false),
+            ("", false),
+        ];
+        for (scope, expected) in cases {
+            assert_eq!(is_tree_scope(scope), expected, "{scope}");
         }
     }
 }

@@ -2,18 +2,21 @@ use crate::store::Store;
 
 impl Store {
     pub fn active_project(&self) -> Option<String> {
-        self.hub
-            .read(|state| crate::reads::active_project(state).map(|id| id.as_str().to_owned()))
+        self.hub.read(|state| {
+            crate::sidebar_model::reads::active_project(state).map(|id| id.as_str().to_owned())
+        })
     }
 
     pub fn chosen_project(&self) -> Option<String> {
-        self.hub
-            .read(|state| crate::reads::chosen_project(state).map(|id| id.as_str().to_owned()))
+        self.hub.read(|state| {
+            crate::sidebar_model::reads::chosen_project(state).map(|id| id.as_str().to_owned())
+        })
     }
 
     pub fn visited_project(&self) -> Option<String> {
-        self.hub
-            .read(|state| crate::reads::visited(state).map(|id| id.as_str().to_owned()))
+        self.hub.read(|state| {
+            crate::sidebar_model::reads::visited(state).map(|id| id.as_str().to_owned())
+        })
     }
 
     pub fn visit(

@@ -4,6 +4,7 @@ mod host_dialling;
 pub(crate) mod host_stream;
 mod member;
 mod slot_wiring;
+mod steering;
 mod stream_control;
 
 pub(crate) use catalog::{Provider, Surface};
@@ -147,30 +148,6 @@ impl Fleet {
         }
         self.hub.edit(|state| state.remove_host(host));
     }
-
-    pub(crate) fn steer(
-        &self,
-        host: Option<&str>,
-        control: StreamControl,
-    ) {
-        self.held()
-            .iter()
-            .filter(|(id, _)| host.is_none_or(|wanted| wanted == id.as_str()))
-            .for_each(|(id, member)| member.tell(id, control));
-    }
-
-    pub(crate) fn redial(
-        &self,
-        host: &str,
-    ) {
-        if let Some(member) = self.held().get(host) {
-            member.redial.notify_waiters();
-        }
-    }
-
-    pub(crate) fn stop_all(&self) {
-        self.held().values().for_each(|member| member.task.abort());
-    }
 }
 
 #[cfg(test)]
@@ -178,7 +155,7 @@ mod tests {
     use super::*;
     use crate::test_support::{FakeDaemon, state};
 
-    fn fleet() -> (Arc<Fleet>, Arc<Hub>) {
+    pub(super) fn fleet() -> (Arc<Fleet>, Arc<Hub>) {
         let (state, daemon) = state();
         let transport: Arc<dyn DaemonTransport> = daemon;
         let hub = Hub::new(state, Arc::new(|| {}));

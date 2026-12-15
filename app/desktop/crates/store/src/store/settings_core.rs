@@ -2,17 +2,16 @@ mod agents;
 mod devices;
 mod engine_target;
 mod extension_sources;
-pub(crate) mod json_file;
-mod lists;
-mod live_records;
+pub(crate) mod file_store;
+mod invoke;
 mod loadable;
 pub(crate) mod parts;
 mod reads;
+pub(crate) mod records;
 mod settings_adapter;
-mod settings_writer;
 mod system_fonts;
 
-pub(crate) use json_file::JsonFile;
+pub(crate) use file_store::json_file::JsonFile;
 pub(crate) use loadable::Loadable;
 pub(crate) use parts::Parts;
 pub use settings_adapter::SettingsAdapter;
@@ -22,39 +21,33 @@ use std::collections::BTreeMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use settings::{Change, Error, Key, Snapshot, Value, Values};
+use settings::{Change, Key, Snapshot, Value, Values};
 use tokio::runtime::Handle;
 
 use crate::extensions::HostExtensionSet;
 use crate::live::ChangeSignal;
 use crate::live::Hub;
+use crate::live::OutcomeSink;
 use crate::live::Provider;
 use crate::live::Roster;
 use crate::live::SettingScope;
 use crate::live::State;
-use crate::live::{Outcome, OutcomeSink};
 use crate::store::settings_core::agents::descriptor_report::DescriptorReport;
 use crate::store::settings_core::agents::permission_key::PERMISSION;
 use crate::store::settings_core::devices::device::Device;
-use crate::store::settings_core::settings_writer::SettingsWriter;
+use crate::store::settings_core::file_store::settings_writer::SettingsWriter;
 use crate::store::settings_core::system_fonts::choices as font_choices;
 
 pub(crate) const AGENTS: &str = "agents";
 pub(crate) const SESSIONS: &str = "sessions";
 pub(crate) const HOSTS: &str = "hosts";
 pub(crate) const DESCRIPTORS: &str = "descriptors";
-const UPLOAD_DESCRIPTOR: &str = "agents.uploadDescriptor";
-const ADD_HOST: &str = "hosts.add";
-const ADD_DEVICE: &str = "devices.add";
 const DAEMON_HELD: [&str; 4] = [
     PERMISSION,
     settings::DEVICE_CONNECTIONS,
     settings::DEVICE_ADDRESS,
     settings::DEVICE_LISTENING,
 ];
-const CLEAR_BROWSING_DATA: &str = "browser.clearData";
-// PLATFORM: linux: browser tabs share the app's own storage, so only macOS clears browsing data.
-const CLEARS_BROWSING_DATA: bool = cfg!(target_os = "macos");
 
 pub(crate) struct SettingsCore {
     writer: SettingsWriter,
@@ -155,7 +148,7 @@ impl SettingsCore {
         for (key, value) in self.extension_values() {
             values.set(Key::new(key), value);
         }
-        let offered = CLEARS_BROWSING_DATA.then_some(CLEAR_BROWSING_DATA);
+        let offered = invoke::CLEARS_BROWSING_DATA.then_some(invoke::CLEAR_BROWSING_DATA);
         let (hosts, chosen) = self
             .hub
             .read(|state| (state.engine_hosts(), state.engine_id()));
@@ -229,21 +222,6 @@ impl SettingsCore {
     pub(crate) fn flush(&self) {
         self.writer.flush();
     }
-
-    pub(crate) fn invoke(
-        &self,
-        id: &str,
-    ) -> Result<(), Error> {
-        let asked = match id {
-            UPLOAD_DESCRIPTOR => Outcome::PickDescriptor,
-            ADD_HOST => Outcome::PairHost,
-            ADD_DEVICE => Outcome::AddDevice,
-            CLEAR_BROWSING_DATA => Outcome::ClearBrowsingData,
-            other => return Err(Error::Unavailable(format!("{other} is not available here"))),
-        };
-        (self.outcome)(asked);
-        Ok(())
-    }
 }
 
 #[cfg(test)]
@@ -306,23 +284,5 @@ mod tests {
         let rig = SettingsRig::open(&[]);
         let read = read_inside_the_hub_on_a_thread(&rig.core).recv_timeout(DEADLINE);
         assert_eq!(read, Ok(None));
-    }
-
-    #[tokio::test]
-    async fn the_backend_actions_ask_the_shell_and_an_unknown_one_is_unavailable() {
-        let rig = SettingsRig::open(&[]);
-        assert!(rig.core.invoke("hosts.add").is_ok());
-        assert!(rig.core.invoke("browser.clearData").is_ok());
-        assert!(rig.core.invoke("hosts.bogus").is_err());
-        assert_eq!(
-            *locked(&rig.told),
-            [Outcome::PairHost, Outcome::ClearBrowsingData]
-        );
-        let snapshot = rig.core.snapshot();
-        let offered = snapshot.clone().with_capability(CLEAR_BROWSING_DATA) == snapshot;
-        assert_eq!(
-            offered, CLEARS_BROWSING_DATA,
-            "develop clears browsing data on macOS only"
-        );
     }
 }

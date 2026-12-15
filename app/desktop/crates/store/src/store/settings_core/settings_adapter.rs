@@ -3,11 +3,12 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use settings::{Error, Follow, Key, Listener, Read, Snapshot, Subscription, Value, Write};
+use settings::{Follow, Key, Listener, Read, Snapshot, Subscription, Value};
 
 use crate::store::settings_core::SettingsCore;
 
 mod record_backend;
+mod write_backend;
 
 type Listeners = Rc<RefCell<BTreeMap<u64, Listener>>>;
 
@@ -84,31 +85,6 @@ impl Read for SettingsAdapter {
     }
 }
 
-impl Write for SettingsAdapter {
-    fn set(
-        &self,
-        key: &Key,
-        value: Value,
-    ) -> Result<(), Error> {
-        self.core.set(key, value);
-        Ok(())
-    }
-
-    fn invoke(
-        &self,
-        id: &str,
-    ) -> Result<(), Error> {
-        self.core.invoke(id)
-    }
-
-    fn choose_engine_host(
-        &self,
-        id: &str,
-    ) -> Result<(), Error> {
-        self.core.choose_engine_host(id)
-    }
-}
-
 impl Follow for SettingsAdapter {
     fn subscribe(
         &self,
@@ -157,7 +133,7 @@ mod tests {
     async fn changes_the_core_made_reach_a_listener_until_it_is_dropped() {
         let (state, _) = state();
         let hub = crate::live::Hub::new(state, quiet_signal());
-        let file = crate::store::settings_core::json_file::JsonFile::new(
+        let file = crate::store::settings_core::file_store::json_file::JsonFile::new(
             "/s.json".into(),
             Arc::new(FakeFiles::default()),
         );
@@ -184,10 +160,5 @@ mod tests {
         lists_changed(&core);
         adapter.deliver_pending();
         assert_eq!(heard.get(), 2);
-        adapter
-            .set(&Key::new("tabSize"), Value::Number(4.0))
-            .unwrap();
-        assert_eq!(adapter.get(&Key::new("tabSize")), Some(Value::Number(4.0)));
-        assert!(adapter.invoke("hosts.add").is_ok());
     }
 }

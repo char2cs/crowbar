@@ -3,11 +3,11 @@ use protocol::{
     FooterState, OptionsSource, SlotItems, Unanswered,
 };
 
-use crate::footer::choice_view::ChoiceView;
-use crate::footer::contributor::Contributor;
-use crate::footer::contributor_state::ContributorState;
-use crate::footer::field_view::FieldView;
-use crate::footer::footer_view::FooterView;
+use crate::footer::contribution::contributor::Contributor;
+use crate::footer::contribution::contributor_state::ContributorState;
+use crate::footer::views::choice_view::ChoiceView;
+use crate::footer::views::field_view::FieldView;
+use crate::footer::views::footer_view::FooterView;
 
 const TEXT: &str = "text";
 const TOGGLE: &str = "toggle";

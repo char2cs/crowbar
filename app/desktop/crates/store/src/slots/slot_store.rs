@@ -4,9 +4,9 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use crate::slots::change::Change;
 use crate::slots::decoration::Decoration;
 use crate::slots::reception::Reception;
-use crate::slots::snapshot_view::SnapshotView;
 use crate::slots::space_slots::SpaceSlots;
 use crate::slots::target::Target;
+use crate::slots::views::snapshot_view::SnapshotView;
 
 #[derive(Debug, Default)]
 pub struct SlotStore {

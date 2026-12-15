@@ -158,7 +158,7 @@ mod tests {
             let said = (title.to_owned(), "rig fault: injected 500".to_owned());
             assert_eq!(heard, [said], "{directory:?}");
         }
-        let phase = hub.read(crate::reads::files::phase);
+        let phase = hub.read(crate::sidebar_model::reads::files::phase);
         assert_eq!(phase, sidebar::FolderPhase::Listed);
     }
 

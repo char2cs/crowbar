@@ -3,12 +3,6 @@ use serde_json::Value;
 
 use crate::live::held::entities::{CHAT, Entities, FOLDER, THREAD, ThreadRecord, put};
 
-const TREE_SCOPE_PREFIX: &str = "space:";
-
-pub(super) fn is_tree_scope(scope: &str) -> bool {
-    scope.starts_with(TREE_SCOPE_PREFIX)
-}
-
 impl Entities {
     pub(super) fn tree_entity(
         &mut self,
@@ -286,19 +280,6 @@ mod tests {
             let mut store = Entities::default();
             play(&mut store);
             assert_eq!(tree_seen(&store), expected, "{name}");
-        }
-    }
-
-    #[test]
-    fn only_a_spaces_scope_carries_a_tree() {
-        let cases = [
-            ("space:s", true),
-            ("spaces", false),
-            ("files:w", false),
-            ("", false),
-        ];
-        for (scope, expected) in cases {
-            assert_eq!(is_tree_scope(scope), expected, "{scope}");
         }
     }
 }

@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use crate::extensions::desired::Desired;
-use crate::extensions::grant_state::GrantState;
-use crate::extensions::grant_view::GrantView;
-use crate::extensions::row::Row;
-use crate::extensions::run_state::RunState;
+use crate::extensions::lifecycle::desired::Desired;
+use crate::extensions::lifecycle::run_state::RunState;
+use crate::extensions::permissions::grant_state::GrantState;
+use crate::extensions::permissions::grant_view::GrantView;
+use crate::extensions::views::row::Row;
 
 pub(super) fn row(
     id: &str,

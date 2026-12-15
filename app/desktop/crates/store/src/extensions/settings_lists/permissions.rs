@@ -1,10 +1,10 @@
 use settings::{Line, Record, RecordAction, Tone};
 
-use crate::extensions::grant_state::GrantState;
-use crate::extensions::grant_view::GrantView;
-use crate::extensions::permission_label::permission_label;
-use crate::extensions::row::Row;
+use crate::extensions::permissions::grant_state::GrantState;
+use crate::extensions::permissions::grant_view::GrantView;
+use crate::extensions::permissions::permission_label::permission_label;
 use crate::extensions::settings_lists::{APPROVE, REVOKE};
+use crate::extensions::views::row::Row;
 use crate::store::pairing::local_dates::day;
 
 pub(crate) fn permissions(row: &Row) -> Vec<Record> {
@@ -40,7 +40,7 @@ fn approved_when(grant: &GrantView) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::run_state::RunState;
+    use crate::extensions::lifecycle::run_state::RunState;
     use crate::extensions::settings_lists::test_support::{grant, row};
 
     #[test]

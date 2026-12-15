@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 use crate::slots::changed_entry::ChangedEntry;
-use crate::slots::key_view::KeyView;
+use crate::slots::views::key_view::KeyView;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Change {

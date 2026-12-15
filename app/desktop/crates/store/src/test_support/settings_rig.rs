@@ -15,7 +15,7 @@ use crate::live::LinkState;
 use crate::live::{Outcome, OutcomeSink};
 use crate::store::SystemFonts;
 use crate::store::settings_core::SettingsCore;
-use crate::store::settings_core::json_file::JsonFile;
+use crate::store::settings_core::file_store::json_file::JsonFile;
 use crate::store::settings_core::parts::Parts;
 
 pub(crate) const SETTINGS_PATH: &str = "/state/settings.json";

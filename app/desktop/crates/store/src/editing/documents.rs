@@ -13,7 +13,7 @@ use crate::error::Error;
 use crate::live::DocumentBody;
 use crate::live::Hub;
 use crate::live::State;
-use crate::sidebar_commands::{FileDone, FileError};
+use crate::sidebar_model::sidebar_commands::{FileDone, FileError};
 
 #[derive(Clone)]
 pub struct Documents {

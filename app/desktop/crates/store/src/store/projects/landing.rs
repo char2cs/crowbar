@@ -1,5 +1,5 @@
 use crate::live::{HostSlot, State};
-use crate::reads::shown;
+use crate::sidebar_model::reads::shown;
 use crate::store::Store;
 use crate::store::projects::projects_load::{ProjectsLoad, load_of};
 

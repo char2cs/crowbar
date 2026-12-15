@@ -1,12 +1,6 @@
-mod answer_view;
-mod choice_view;
 mod command;
-mod contributor;
-mod contributor_state;
-mod contributors;
+pub(crate) mod contribution;
 mod deadline;
-mod field_view;
-mod footer_view;
 mod footers;
 mod hard_stop;
 mod mode;
@@ -15,16 +9,16 @@ mod question;
 mod relay;
 mod runner;
 mod session;
-mod show_if_view;
+pub(crate) mod views;
 
-pub use choice_view::ChoiceView;
-pub use contributor::Contributor;
-pub use contributor_state::ContributorState;
-pub use field_view::FieldView;
-pub use footer_view::FooterView;
+pub use contribution::contributor::Contributor;
+pub use contribution::contributor_state::ContributorState;
 pub use mode::Mode;
 pub use relay::relay;
-pub use show_if_view::ShowIfView;
+pub use views::choice_view::ChoiceView;
+pub use views::field_view::FieldView;
+pub use views::footer_view::FooterView;
+pub use views::show_if_view::ShowIfView;
 
 pub(crate) use footers::Footers;
 pub(crate) use opened::Opened;

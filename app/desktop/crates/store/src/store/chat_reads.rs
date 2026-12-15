@@ -1,7 +1,8 @@
 mod departed;
 
 use crate::Store;
-use crate::reads::owner_of::OwnerOf;
+use crate::sidebar_model::reads::owner_of::OwnerOf;
+use crate::sidebar_model::rows::emission::chat_member;
 
 impl Store {
     pub fn chat_glyph(
@@ -9,7 +10,7 @@ impl Store {
         chat: &str,
     ) -> Option<String> {
         self.hub
-            .read(|state| crate::reads::chat_glyph::of(state, chat))
+            .read(|state| crate::sidebar_model::reads::chat_glyph::of(state, chat))
     }
 
     pub fn chat_read_only(
@@ -17,7 +18,7 @@ impl Store {
         chat: &str,
     ) -> Option<String> {
         self.hub
-            .read(|state| crate::reads::read_only::of(state, chat))
+            .read(|state| crate::sidebar_model::reads::read_only::of(state, chat))
     }
 
     pub fn chat_owned_folder(
@@ -25,7 +26,7 @@ impl Store {
         chat: &str,
     ) -> Option<OwnerOf> {
         self.hub
-            .read(|state| crate::reads::owner_of::of_thread(state, chat))
+            .read(|state| crate::sidebar_model::reads::owner_of::of_thread(state, chat))
     }
 
     pub fn chat_project(
@@ -99,7 +100,7 @@ impl Store {
             state
                 .hosts
                 .iter()
-                .find_map(|slot| crate::rows::chat_member::of(&slot.store, chat))
+                .find_map(|slot| chat_member::of(&slot.store, chat))
         })
     }
 }

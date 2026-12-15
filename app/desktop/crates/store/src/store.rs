@@ -38,8 +38,8 @@ use crate::live::SettingsSlot;
 use crate::live::State;
 use crate::live::panel_loader;
 use crate::live::{Dialled, SlotWiring, relay_for, slot_for};
-use crate::sidebar_commands::SidebarCommands;
-use crate::sidebar_view::SidebarView;
+use crate::sidebar_model::sidebar_commands::SidebarCommands;
+use crate::sidebar_model::sidebar_view::SidebarView;
 
 pub struct Store {
     pub(crate) hub: Arc<Hub>,

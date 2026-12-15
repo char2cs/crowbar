@@ -1,0 +1,181 @@
+pub(crate) mod draft;
+pub(crate) mod folder;
+pub(crate) mod landing;
+pub(crate) mod new_chat;
+
+use daemonapi::Call;
+use serde_json::json;
+use sidebar::{HostId, ProjectId};
+
+use crate::live::PendingRow;
+use crate::live::PlanError;
+use crate::live::State;
+use crate::live::Surface;
+use crate::sidebar_model::plan::Plan;
+use crate::sidebar_model::plan::outcome::after::After;
+use crate::sidebar_model::reads::host_of;
+use crate::sidebar_model::rows::target::Kind;
+use crate::sidebar_model::rows::target::{Target, resolve};
+
+const NEW_THREAD: &str = "New thread";
+pub(crate) const PARENT_ID: &str = "parentId";
+const NAME: &str = "name";
+
+pub(crate) fn home_thread(
+    state: &State,
+    project: &ProjectId,
+    id: &str,
+    surface: Surface,
+) -> Result<Plan, PlanError> {
+    let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
+    let body = thread_body(id, ("", ""), surface);
+    let path = daemonapi::Route::threads(project.as_str());
+    let row = pending(id, (project.as_str(), ""));
+    Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
+        .showing(row)
+        .then(After::open_chat(id, project.as_str()))
+        .with_provider())
+}
+
+pub(crate) fn thread(
+    state: &State,
+    row: &str,
+    id: &str,
+) -> Result<Plan, PlanError> {
+    let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
+    let parent = target.id.clone();
+    let under = parent_thread(&target);
+    let body = thread_body(id, (&target.folder, &under), Surface::Default);
+    let path = daemonapi::Route::threads(&target.project);
+    let host = host_id(state, &target)?;
+    let pending = pending(id, (&target.project, &parent));
+    Ok(Plan::of(&host, vec![Call::post(path).json(body)])
+        .showing(pending)
+        .then(After::open_chat(id, &target.project))
+        .with_provider())
+}
+
+pub(crate) fn parent_thread(target: &Target) -> String {
+    if target.kind == Kind::Folder {
+        return String::new();
+    }
+    target.id.clone()
+}
+
+pub(crate) fn space(
+    (name, folder): (&str, &str),
+    host: &HostId,
+    id: &str,
+) -> Plan {
+    let call = Call::post(daemonapi::Route::spaces())
+        .json(json!({NAME: name, "path": folder}))
+        .idempotent(id);
+    Plan::of(host.as_str(), vec![call])
+        .then(After::SelectProject(id.to_owned()))
+        .adding(folder)
+}
+
+pub(crate) fn host_id(
+    state: &State,
+    target: &Target,
+) -> Result<String, PlanError> {
+    host_of(state, &target.project)
+        .map(|slot| slot.spec.id.clone())
+        .ok_or(PlanError::SpaceNotLoaded)
+}
+
+pub(crate) fn thread_body(
+    id: &str,
+    (folder, parent): (&str, &str),
+    surface: Surface,
+) -> serde_json::Value {
+    let body = json!({"id": id, "provider": null, "folder": folder, "parentThreadId": parent});
+    if surface == Surface::Terminal {
+        return with_field(body, "surface", json!("terminal"));
+    }
+    body
+}
+
+fn with_field(
+    mut body: serde_json::Value,
+    key: &str,
+    value: serde_json::Value,
+) -> serde_json::Value {
+    if let serde_json::Value::Object(map) = &mut body {
+        map.insert(key.to_owned(), value);
+    }
+    body
+}
+
+fn pending(
+    id: &str,
+    (project, parent): (&str, &str),
+) -> PendingRow {
+    PendingRow {
+        id: id.to_owned(),
+        label: NEW_THREAD.to_owned(),
+        project: project.to_owned(),
+        parent: parent.to_owned(),
+        failure: None,
+        operation: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use sidebar::ProjectId;
+
+    use super::*;
+    use crate::live::Surface;
+    use crate::test_support::state;
+
+    fn body_of(plan: &Plan) -> serde_json::Value {
+        plan.calls[0].body.clone().unwrap()
+    }
+
+    #[test]
+    fn a_thread_is_made_in_its_space_under_the_folder_and_thread_it_was_made_from() {
+        let (state, _) = state();
+        let cases = [("t", "b", "t"), ("bo", "b", "bo"), ("f", "f", "")];
+        for (row, folder, parent) in cases {
+            let plan = thread(&state, row, "n").unwrap();
+            let body = body_of(&plan);
+            assert_eq!(plan.calls[0].path, "/v1/spaces/p/threads", "{row}");
+            assert_eq!(
+                (body["folder"].as_str(), body["parentThreadId"].as_str()),
+                (Some(folder), Some(parent)),
+                "{row}"
+            );
+            assert!(body.get("workspaceId").is_none(), "{row}");
+        }
+    }
+
+    #[test]
+    fn a_home_thread_sits_at_the_space_level_and_a_terminal_one_asks_for_the_terminal() {
+        let (state, _) = state();
+        let project = ProjectId::from("p");
+        let home = home_thread(&state, &project, "n", Surface::Default).unwrap();
+        let body = body_of(&home);
+        assert_eq!(home.host, "local");
+        assert_eq!(home.calls[0].path, "/v1/spaces/p/threads");
+        assert_eq!(
+            (body["folder"].as_str(), body["parentThreadId"].as_str()),
+            (Some(""), Some(""))
+        );
+        let terminal = home_thread(&state, &project, "n", Surface::Terminal).unwrap();
+        assert_eq!(body_of(&terminal)["surface"].as_str(), Some("terminal"));
+        assert!(home_thread(&state, &ProjectId::from("gone"), "n", Surface::Default).is_err());
+    }
+
+    #[test]
+    fn a_space_is_created_under_the_id_the_shell_minted() {
+        let plan = space(("Web", "/srv/app"), &HostId::from("local"), "s1");
+        let call = &plan.calls[0];
+        assert_eq!(call.path, "/v1/spaces");
+        assert_eq!(call.body.clone().unwrap()["name"], "Web");
+        let key = ("idempotency-key".to_owned(), "s1".to_owned());
+        assert!(call.headers.contains(&key));
+        assert_eq!(plan.after, After::SelectProject("s1".into()));
+        assert_eq!(plan.adding.as_deref(), Some("/srv/app"));
+    }
+}
