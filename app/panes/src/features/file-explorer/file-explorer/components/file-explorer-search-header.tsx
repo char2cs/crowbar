@@ -12,7 +12,7 @@ import type { TreeSearch } from '../hooks/use-tree-search'
 
 type FilterSetting = keyof Pick<
   Settings,
-  'showHiddenFilesInFileTree' | 'showGitignoredFilesInFileTree' | 'showGitStatusInFileTree'
+  'showHiddenFilesInFileTree' | 'showGitignoredFilesInFileTree'
 >
 
 const checkMark = (on: boolean) => (on ? <Check className="size-3.5 text-primary" /> : null)
@@ -28,11 +28,10 @@ export function FileExplorerSearchHeader({
 }) {
   const showHidden = useSettingsStore((s) => s.settings.showHiddenFilesInFileTree)
   const showGitignored = useSettingsStore((s) => s.settings.showGitignoredFilesInFileTree)
-  const showGitStatus = useSettingsStore((s) => s.settings.showGitStatusInFileTree)
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const [isMenuOpen, setMenuOpen] = useState(false)
   const filterButtonRef = useRef<HTMLButtonElement>(null)
-  const hasActiveFilters = !showHidden || !showGitignored || !showGitStatus
+  const hasActiveFilters = !showHidden || !showGitignored
 
   const menuItems = useMemo<MenuItem[]>(() => {
     const toggle = (key: FilterSetting, value: boolean) => () => void updateSetting(key, !value)
@@ -51,16 +50,8 @@ export function FileExplorerSearchHeader({
         keybinding: checkMark(showGitignored),
         onClick: toggle('showGitignoredFilesInFileTree', showGitignored),
       },
-      { id: 'sep-status', label: '', separator: true, onClick: () => {} },
-      {
-        id: 'git-status',
-        label: 'Git Status',
-        icon: <GitBranch />,
-        keybinding: checkMark(showGitStatus),
-        onClick: toggle('showGitStatusInFileTree', showGitStatus),
-      },
     ]
-  }, [showGitStatus, showGitignored, showHidden, updateSetting])
+  }, [showGitignored, showHidden, updateSetting])
 
   return (
     <SidebarHeader onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>

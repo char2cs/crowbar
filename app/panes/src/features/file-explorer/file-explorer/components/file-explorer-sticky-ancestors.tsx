@@ -1,7 +1,5 @@
 import type React from 'react'
-import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-rows'
-import type { FileEntry } from '@/features/file-system/types/app'
 import {
   SIDEBAR_FILE_ROW_BASE_INDENT,
   SIDEBAR_FILE_ROW_ICON_SIZE,
@@ -16,14 +14,12 @@ export function FileExplorerStickyAncestors({
   containerInset,
   indentSize,
   rowHeight,
-  getGitStatusDecoration,
 }: {
   ancestors: VisibleFileTreeRow[]
   style: React.CSSProperties
   containerInset: number
   indentSize: number
   rowHeight: number
-  getGitStatusDecoration: (file: FileEntry) => FileTreeGitStatusDecoration | null
 }) {
   return (
     <div className="file-tree-sticky-ancestors" style={style}>
@@ -51,7 +47,6 @@ export function FileExplorerStickyAncestors({
               />
             }
             label={ancestor.displayName ?? ancestor.file.name}
-            labelClassName={getGitStatusDecoration(ancestor.file)?.colorClassName}
           />
         ))}
       </div>

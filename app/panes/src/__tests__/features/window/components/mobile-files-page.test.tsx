@@ -8,7 +8,6 @@ type Shell = { webkit?: { messageHandlers: { files: { postMessage: (m: unknown) 
 type Receiver = { __crowbarFiles?: (snapshot: NativeFiles) => void }
 
 const posted = vi.fn()
-const modified = { colorClassName: 'text-git-modified', label: 'Modified', statusLetter: 'M' }
 const snapshot: NativeFiles = {
   header: {
     title: 'Quiver nightly resolution bug',
@@ -26,11 +25,10 @@ const snapshot: NativeFiles = {
       name: 'src',
       path: '/r/src',
       isDir: true,
-      git: modified,
-      children: [{ name: 'pricing.ts', path: '/r/src/pricing.ts', isDir: false, git: modified }],
+      children: [{ name: 'pricing.ts', path: '/r/src/pricing.ts', isDir: false }],
     },
-    { name: 'docs', path: '/r/docs', isDir: true, git: null, children: [] },
-    { name: 'README.md', path: '/r/README.md', isDir: false, git: null },
+    { name: 'docs', path: '/r/docs', isDir: true, children: [] },
+    { name: 'README.md', path: '/r/README.md', isDir: false },
   ],
 }
 const push = (next: NativeFiles) => act(() => (window as Receiver).__crowbarFiles!(next))
@@ -53,18 +51,17 @@ describe('MobileFilesPage', () => {
     expect(posted).toHaveBeenCalledWith({ type: 'filesReady' })
   })
 
-  it('draws the expanded tree with its git marks and the open file selected', () => {
+  it('draws the expanded tree and the open file selected', () => {
     render(<MobileFilesPage />)
     push(snapshot)
     expect(screen.getByTestId('chat-branch-header-title')).toHaveTextContent(
       'Quiver nightly resolution bug',
     )
-    expect(names()).toEqual(['srcM', 'pricing.tsM', 'docs', 'README.md'])
+    expect(names()).toEqual(['src', 'pricing.ts', 'docs', 'README.md'])
     expect(screen.getByRole('treeitem', { name: 'README.md' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getAllByLabelText('Modified')).toHaveLength(2)
   })
 
   it('heads the tree with the desktop chat header: project mark, title, chat mark and project', () => {
@@ -105,11 +102,11 @@ describe('MobileFilesPage', () => {
     push({ ...snapshot, expanded: [] })
     const search = screen.getByRole('searchbox', { name: 'Search files' })
     fireEvent.change(search, { target: { value: 'pric' } })
-    expect(names()).toEqual(['srcM', 'pricing.tsM'])
+    expect(names()).toEqual(['src', 'pricing.ts'])
     fireEvent.change(search, { target: { value: 'zzz' } })
     expect(screen.getByText('No files match “zzz”')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
-    expect(names()).toEqual(['srcM', 'docs', 'README.md'])
+    expect(names()).toEqual(['src', 'docs', 'README.md'])
   })
 
   it('says it is loading before the first listing lands', () => {
@@ -125,7 +122,6 @@ describe('MobileFilesPage over a long tree', () => {
       name: `f${i}.ts`,
       path: `/r/f${i}.ts`,
       isDir: false,
-      git: null,
     }))
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
       files.length * TOUCH_ROW_METRICS.height,

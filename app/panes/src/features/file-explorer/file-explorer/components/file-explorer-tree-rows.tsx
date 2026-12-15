@@ -37,7 +37,6 @@ interface FileExplorerTreeRowsProps {
     | 'onEditingValueChange'
     | 'onKeyDown'
     | 'onBlur'
-    | 'getGitStatusDecoration'
     | 'fileFeedback'
   >
 }
@@ -104,7 +103,6 @@ export function FileExplorerTreeRows({
           containerInset={FILE_TREE_CONTAINER_INSET}
           indentSize={indentSize}
           rowHeight={densityConfig.rowHeight}
-          getGitStatusDecoration={item.getGitStatusDecoration}
         />
       ) : null}
       <div style={{ height: paddingTop }} />

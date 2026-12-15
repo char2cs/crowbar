@@ -7,7 +7,6 @@ import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import { ChatBranchHeaderView } from '@/features/tabs/components/chat-branch-header-view'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from '@/features/file-explorer/file-explorer/components/file-explorer-tree-item'
-import { GitStatusLetter } from '@/features/file-explorer/file-explorer/components/git-status-letter'
 import {
   buildVisibleFileTreeRows,
   computeFileTreeSearchHits,
@@ -165,8 +164,6 @@ function FilesList({ snapshot, query }: { snapshot: NativeFiles; query: string }
                   />
                 }
                 label={row.displayName ?? file.name}
-                labelClassName={file.git?.colorClassName}
-                badge={file.git && <GitStatusLetter decoration={file.git} />}
                 onClick={() =>
                   postToShell('files', {
                     type: file.isDir ? 'toggleDir' : 'openFile',

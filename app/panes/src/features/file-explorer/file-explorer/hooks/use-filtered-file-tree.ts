@@ -1,13 +1,7 @@
 import ignore from 'ignore'
 import { useCallback, useMemo } from 'react'
-import {
-  createFileTreeGitStatusLookup,
-  getFileTreeEntryGitStatusDecoration,
-  type FileTreeGitStatusDecoration,
-} from '@/features/file-explorer/lib/file-tree-git-status'
 import { collectGitIgnoreFileReferences } from '@/features/file-explorer/lib/file-tree-gitignore'
 import type { FileEntry } from '@/features/file-system/types/app'
-import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { useSettingsStore } from '@/features/settings/store'
 import { frontendTrace } from '@/utils/frontend-trace'
 import { getRelativePath, pathStartsWithRoot } from '@/utils/path-helpers'
@@ -29,8 +23,6 @@ export function useFilteredFileTree({
   const hiddenDirectoryPatterns = useSettingsStore((s) => s.settings.hiddenDirectoryPatterns)
   const showHidden = useSettingsStore((s) => s.settings.showHiddenFilesInFileTree)
   const showGitignored = useSettingsStore((s) => s.settings.showGitignoredFilesInFileTree)
-  const showGitStatus = useSettingsStore((s) => s.settings.showGitStatusInFileTree)
-  const gitStatus = useWorkspaceStoreById(workspaceId ?? '', (s) => s.workspaceGitStatus)
 
   const userIgnore = useMemo(() => {
     const ig = ignore()
@@ -107,24 +99,5 @@ export function useFilteredFileTree({
     return result
   }, [files, isGitIgnored, isUserHidden, showGitignored, showHidden])
 
-  const gitStatusDecorationLookup = useMemo(() => {
-    if (!gitStatus || !showGitStatus) return null
-    const startedAt = performance.now()
-    const lookup = createFileTreeGitStatusLookup(gitStatus)
-    frontendTrace('info', 'file-tree', 'gitStatusDecorationLookup:computed', {
-      gitFiles: gitStatus.files.length,
-      filesMapSize: lookup.files.size,
-      directoriesMapSize: lookup.directories.size,
-      durationMs: elapsedMs(startedAt),
-    })
-    return lookup
-  }, [gitStatus, showGitStatus])
-
-  const getGitStatusDecoration = useCallback(
-    (file: FileEntry): FileTreeGitStatusDecoration | null =>
-      getFileTreeEntryGitStatusDecoration(file, rootFolderPath, gitStatusDecorationLookup),
-    [gitStatusDecorationLookup, rootFolderPath],
-  )
-
-  return { filteredFiles, workspaceRootPaths, isVisible, getGitStatusDecoration }
+  return { filteredFiles, workspaceRootPaths, isVisible }
 }

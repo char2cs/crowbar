@@ -1,4 +1,4 @@
-export interface GitFile {
+interface GitFile {
   path: string
   status: 'modified' | 'added' | 'deleted' | 'untracked' | 'renamed'
   staged: boolean

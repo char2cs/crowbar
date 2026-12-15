@@ -10,7 +10,6 @@ import type { ThemeMode } from '@/features/settings/types/settings'
 import type { AgentProvider, PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import type { AgentProvidersStatus } from '@/features/settings/stores/agent-providers-store'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
-import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
 
 const PLUGIN = 'crowbar-chrome'
 
@@ -129,7 +128,6 @@ export type NativeFilesEntry = {
   isDir: boolean
   isSymlink?: boolean
   ignored?: boolean
-  git: FileTreeGitStatusDecoration | null
   children?: NativeFilesEntry[]
 }
 

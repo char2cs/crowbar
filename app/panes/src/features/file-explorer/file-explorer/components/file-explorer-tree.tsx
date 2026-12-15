@@ -1,5 +1,5 @@
 import type React from 'react'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useEventListener } from '@/hooks/use-event-listener'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { fileOpenBenchmark } from '@/features/editor/utils/file-open-benchmark'
@@ -45,24 +45,11 @@ interface FileExplorerTreeProps {
   onRevealInFinder?: (path: string) => void
   onUploadFile?: (directoryPath: string) => void
   onFileMove?: (oldPath: string, newPath: string) => void
-  filter?: 'all' | 'changed'
 }
 
 const handleRootDrop = (e: React.DragEvent) => {
   e.preventDefault()
   e.stopPropagation()
-}
-
-function pruneToChanged(
-  items: FileEntry[],
-  decorationOf: (file: FileEntry) => unknown,
-): FileEntry[] {
-  return items.flatMap((item) => {
-    if (!item.isDir) return decorationOf(item) !== null ? [item] : []
-    const children = pruneToChanged(item.children ?? [], decorationOf)
-    if (children.length === 0 && decorationOf(item) === null) return []
-    return [{ ...item, children }]
-  })
 }
 
 function FileExplorerTreeComponent({
@@ -85,7 +72,6 @@ function FileExplorerTreeComponent({
   onRevealInFinder,
   onUploadFile,
   onFileMove,
-  filter = 'all' as const,
 }: FileExplorerTreeProps) {
   const [focusedPath, setFocusedPath] = useState<string | undefined>(activePath)
   const [hasTreeFocus, setHasTreeFocus] = useState(false)
@@ -104,8 +90,11 @@ function FileExplorerTreeComponent({
     [onFileSelect, workspaceId],
   )
 
-  const { filteredFiles, workspaceRootPaths, isVisible, getGitStatusDecoration } =
-    useFilteredFileTree({ workspaceId, files, rootFolderPath })
+  const { filteredFiles, workspaceRootPaths, isVisible } = useFilteredFileTree({
+    workspaceId,
+    files,
+    rootFolderPath,
+  })
 
   const { showAlertDialog, requestDelete, openAllFilesInDirectory, dialogProps } =
     useFileExplorerDialogs({
@@ -135,17 +124,9 @@ function FileExplorerTreeComponent({
   const search = useTreeSearch({ workspaceId, filteredFiles, containerRef })
   const { displayedFiles, setOpen: setSearchOpen } = search
 
-  const treeFiles = useMemo(
-    () =>
-      filter === 'changed'
-        ? pruneToChanged(displayedFiles, getGitStatusDecoration)
-        : displayedFiles,
-    [filter, displayedFiles, getGitStatusDecoration],
-  )
-
   const { visibleRows, rowVirtualizer } = useFileExplorerVisibleRows({
     wsId: workspaceId ?? '',
-    files: treeFiles,
+    files: displayedFiles,
     activePath,
     containerRef,
     expandedPathsOverride: search.displayedExpandedPaths,
@@ -163,7 +144,6 @@ function FileExplorerTreeComponent({
 
   useEffect(() => {
     if (!hasTreeFocus) {
-      // react-doctor-disable-next-line no-chain-state-updates -- FP: this is a one-way sync of the keyboard cursor to `activePath` while the tree is unfocused (so re-focus resumes at the active file). Nothing chains off `focusedPath` via another effect — it's only read at render (`keyboardPath = focusedPath || activePath`) and written by keyboard handlers — so there is no multi-step render cascade.
       setFocusedPath(activePath)
     }
   }, [activePath, hasTreeFocus])
@@ -312,7 +292,6 @@ function FileExplorerTreeComponent({
               onEditingValueChange: setEditingValue,
               onKeyDown: handleKeyDown,
               onBlur: handleBlur,
-              getGitStatusDecoration,
               fileFeedback,
             }}
           />

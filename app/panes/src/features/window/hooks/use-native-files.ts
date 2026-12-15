@@ -3,7 +3,6 @@ import { useStore } from 'zustand'
 import { openDocument } from '@/features/editor/documents/open-document'
 import { workspaceRef } from '@/lib/api/documents'
 import { useFilteredFileTree } from '@/features/file-explorer/file-explorer/hooks/use-filtered-file-tree'
-import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { getExplorerTargetPath } from '@/features/file-explorer/utils/file-explorer-tree-utils'
 import type { FileEntry } from '@/features/file-system/types/app'
@@ -35,10 +34,7 @@ const EMPTY: NativeFiles = {
   compactFolders: false,
 }
 
-function toEntries(
-  files: FileEntry[],
-  decorate: (file: FileEntry) => FileTreeGitStatusDecoration | null,
-): NativeFilesEntry[] {
+function toEntries(files: FileEntry[]): NativeFilesEntry[] {
   return files.flatMap((file) =>
     file.isNewItem || file.isEditing
       ? []
@@ -49,8 +45,7 @@ function toEntries(
             isDir: file.isDir ?? false,
             isSymlink: file.isSymlink,
             ignored: file.ignored,
-            git: decorate(file),
-            children: file.children && toEntries(file.children, decorate),
+            children: file.children && toEntries(file.children),
           },
         ],
   )
@@ -87,7 +82,7 @@ export function useNativeFiles(wsId: string, chatId: string) {
   const expanded = useFileTreeStore((s) => s.getExpandedPaths(wsId))
   const compactFolders = useSettingsStore((s) => s.settings.compactFoldersInFileTree)
   const activePath = useActiveFilePath()
-  const { filteredFiles, getGitStatusDecoration } = useFilteredFileTree({
+  const { filteredFiles } = useFilteredFileTree({
     workspaceId: wsId,
     files,
     rootFolderPath: rootPath,
@@ -97,12 +92,12 @@ export function useNativeFiles(wsId: string, chatId: string) {
     () => ({
       header,
       loading,
-      files: toEntries(filteredFiles, getGitStatusDecoration),
+      files: toEntries(filteredFiles),
       expanded: [...expanded],
       activePath,
       compactFolders,
     }),
-    [header, loading, filteredFiles, getGitStatusDecoration, expanded, activePath, compactFolders],
+    [header, loading, filteredFiles, expanded, activePath, compactFolders],
   )
   useEffect(() => {
     setNativeFiles(snapshot)
