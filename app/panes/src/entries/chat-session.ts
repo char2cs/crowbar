@@ -1,11 +1,13 @@
 import { createStore } from 'zustand'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
+import { NO_DRAFT, type DraftTarget } from './draft-target'
 
 export interface ChatSession {
   chatId: string | null
   active: boolean
   surface: ComposerSurface
   awaiting: boolean
+  draft: DraftTarget
 }
 
 export const chatSession = createStore<ChatSession>()(() => ({
@@ -13,4 +15,5 @@ export const chatSession = createStore<ChatSession>()(() => ({
   active: false,
   surface: 'pane',
   awaiting: false,
+  draft: NO_DRAFT,
 }))

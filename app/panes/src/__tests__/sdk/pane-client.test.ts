@@ -205,6 +205,11 @@ describe('PaneClient', () => {
     ])
   })
 
+  it('asks the shell to pull the new-thread footer again', () => {
+    new PaneClient(pane.channel, 'core.chat').retryNewThreadFooter()
+    expect(pane.posted).toEqual([{ sdk: 1, kind: 'slot.new-thread.footer.retry' }])
+  })
+
   it('ignores a frame kind it does not know', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

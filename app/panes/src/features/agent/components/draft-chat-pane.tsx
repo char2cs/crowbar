@@ -18,6 +18,7 @@ import { isSendKey } from '@/features/agent/chat/lib/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
+import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer'
 import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
 import {
   holdDraftFiles,
@@ -271,7 +272,7 @@ function DraftBar({
           sending={draft.sending}
           onOpenTerminal={draft.openTerminal}
         />
-        <span className="grow" />
+        <NewThreadFooter />
         <AttachButton disabled={draft.sending} onChoose={draft.attach} />
         <ComposerActionButton
           idleLabel="Start thread"

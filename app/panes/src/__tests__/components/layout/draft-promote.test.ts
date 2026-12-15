@@ -1,24 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
-import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
-import * as threads from '@/components/layout/thread-create'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
+import * as starts from '@/components/layout/draft-start'
+import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/footer-values'
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
 import * as reports from '@/__tests__/__fixtures__/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
-const promote = () => promoteDraftThread('p1', prompt, () => '')
+const promote = (sent = prompt) => promoteDraftThread('p1', sent, () => '')
+const draft = {
+  paneId: 'p1',
+  draftId: 'd1',
+  spaceId: 's1',
+  folderId: 'f1',
+  parentThreadId: 't1',
+  mode: 'new',
+} as const
 
 beforeEach(() => {
   useDraftSendingStore.setState({}, true)
+  useFooterFeed.setState({ footers: [], state: { waiting: [], didNotAnswer: [] } })
+  forgetFooterValues('d1')
   vi.restoreAllMocks()
-  vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ draftId: 'd1' } as never)
+  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft)
 })
 
 describe('promoteDraftThread', () => {
   it('promotes a draft once at a time and reports it sending until it settles', async () => {
     let fail = () => {}
     const created = vi
-      .spyOn(threads, 'startThread')
+      .spyOn(starts, 'startDraftThread')
       .mockImplementationOnce(
         () => new Promise<void>((_, reject) => (fail = () => reject(new Error('refused')))),
       )
@@ -41,13 +53,50 @@ describe('promoteDraftThread', () => {
     const reported = reports.watchToasts()
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(drafts, 'finishDraftThread').mockRejectedValue(reports.refusal('storage is full'))
-    vi.spyOn(threads, 'startThread').mockImplementation(async (spec) => {
-      await spec.onCreated?.('c1')
+    vi.spyOn(starts, 'startDraftThread').mockImplementation(async (start) => {
+      await start.onCreated('c1')
     })
 
     await expect(promote()).resolves.toBe(true)
 
     reports.expectReported(reported, 'Could not send that prompt', 'storage is full')
     expect(useDraftSendingStore.getState().d1).toBe(false)
+  })
+
+  it.each([
+    ['a plain prompt rides with the create', prompt, 'hello', ''],
+    [
+      'a prompt with files is sent after the upload',
+      { ...prompt, files: [new File([], 'a')] },
+      '',
+      'hello',
+    ],
+    [
+      'a terminal start sends no text',
+      { ...prompt, presentation: 'terminal' as const },
+      '',
+      'hello',
+    ],
+  ])('%s', async (_name, sent, carried, handed) => {
+    const finish = vi.spyOn(drafts, 'finishDraftThread').mockResolvedValue()
+    const start = vi.spyOn(starts, 'startDraftThread').mockImplementation(async (asked) => {
+      await asked.onCreated('c1')
+    })
+
+    await promote(sent)
+
+    expect(start.mock.calls[0]?.[0]).toMatchObject({ draft, prompt: carried, providerId: 'claude' })
+    expect(finish.mock.calls[0]?.[2].text).toBe(carried ? '' : handed)
+  })
+
+  it('hands the footer values of the draft to the create', async () => {
+    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [], submit: 'git.create' }] })
+    const start = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
+
+    await promote()
+
+    expect(start.mock.calls[0]?.[0].footers).toEqual([
+      { ext: 'git', submit: 'git.create', values: {} },
+    ])
   })
 })

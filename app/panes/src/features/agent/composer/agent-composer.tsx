@@ -1,5 +1,5 @@
 import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AgentTerminalWait } from '@/features/agent/api/agent-chat-reads'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
@@ -9,12 +9,6 @@ import { ComposerField } from '@/features/agent/composer/composer-field'
 import { CompactionRain } from '@/features/agent/composer/compaction-rain'
 import { ComposerHandle } from '@/features/agent/composer/composer-handle'
 import { ComposerSignpost } from '@/features/agent/composer/composer-signpost'
-import { ExcalidrawTakeover } from '@/features/agent/composer/excalidraw-takeover'
-import { loadExcalidrawDesign } from '@/features/agent/composer/lib/excalidraw-design-persistence'
-import {
-  parseExcalidrawScene,
-  type ParsedExcalidrawScene,
-} from '@/features/agent/composer/plate/attachments/excalidraw-scene'
 import type {
   CaretEdges,
   ChatMarkdownEditorHandle,
@@ -40,10 +34,6 @@ import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
-import {
-  clearExcalidrawEditRequest,
-  useExcalidrawEditRequests,
-} from '@/features/agent/composer/lib/excalidraw-edit-requests'
 import { cn } from '@/lib/utils'
 
 interface AgentComposerProps {
@@ -62,7 +52,7 @@ interface AgentComposerProps {
   feedError?: string
   canStop: boolean
 
-  placement: 'document' | 'dock'
+  placement: typeof DOCUMENT | 'dock'
   focused: boolean
   greeting: string
   editorRef: RefObject<ChatMarkdownEditorHandle | null>
@@ -84,9 +74,7 @@ interface AgentComposerProps {
   surface?: HTMLElement | null
 }
 
-const EXCALIDRAW = 'excalidraw'
-const ATTACH_FILE = 'attach-file'
-type ComposerModal = typeof EXCALIDRAW | typeof ATTACH_FILE
+const DOCUMENT = 'document'
 const SINGLE_LINE_FIELD_PX = 20
 const RAIN_WIDTH_PX = IS_MOBILE ? 330 : 720
 
@@ -96,16 +84,9 @@ function refuseLockedDrop() {
   report(new UserFacingError(LOCKED_DROP), { action: 'Could not attach that file' })
 }
 
-export function AgentComposer(props: AgentComposerProps) {
-  const [modal, setModal] = useState<ComposerModal | null>(null)
-  const [excalidrawInitialScene, setExcalidrawInitialScene] = useState<
-    ParsedExcalidrawScene | undefined
-  >(undefined)
-  const { editorRef, focused, locked = false } = props
-  const docRef = useRef<HTMLDivElement>(null)
+function useComposerShape(onShapeChange: AgentComposerProps['onShapeChange']) {
   const [fieldHeight, setFieldHeight] = useState(SINGLE_LINE_FIELD_PX)
   const [empty, setEmpty] = useState(true)
-  const { onShapeChange } = props
   const handleShape = useCallback(
     (shape: ComposerShape, edited: boolean) => {
       setEmpty(shape.empty)
@@ -113,7 +94,10 @@ export function AgentComposer(props: AgentComposerProps) {
     },
     [onShapeChange],
   )
+  return { fieldHeight, setFieldHeight, empty, handleShape }
+}
 
+function useEditorInserts(editorRef: AgentComposerProps['editorRef']) {
   const insertAttachmentMarkdown = useCallback(
     (md: string) => editorRef.current?.insertAttachmentMarkdown(md),
     [editorRef],
@@ -127,24 +111,23 @@ export function AgentComposer(props: AgentComposerProps) {
       editorRef.current?.settlePendingImage(objectUrl, finalMarkdown),
     [editorRef],
   )
+  return { insertAttachmentMarkdown, insertPendingImage, settlePendingImage }
+}
 
-  const pendingExcalidrawEdit = useExcalidrawEditRequests((s) => s.requests[props.chatId])
-  useEffect(() => {
-    if (!pendingExcalidrawEdit) return
-    setExcalidrawInitialScene(pendingExcalidrawEdit)
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: not a derived copy of pendingExcalidrawEdit, an external-store event handler. Both setState calls run in the same batched effect invocation, so the modal never paints with a stale/absent scene; clearExcalidrawEditRequest is itself a side effect that can't happen during render.
-    setModal(EXCALIDRAW)
-    clearExcalidrawEditRequest(props.chatId)
-  }, [pendingExcalidrawEdit, props.chatId])
+function preventFileDragOver(e: DragEvent) {
+  if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+}
 
+function useFileDrops(props: AgentComposerProps) {
+  const { locked = false } = props
+  const inserts = useEditorInserts(props.editorRef)
   const { uploadAndInsert } = useAttachmentUpload(
     props.wsId,
     props.chatId,
-    insertAttachmentMarkdown,
-    insertPendingImage,
-    settlePendingImage,
+    inserts.insertAttachmentMarkdown,
+    inserts.insertPendingImage,
+    inserts.settlePendingImage,
   )
-
   const handleTauriDrop = useCallback(
     (paths: string[]) => {
       if (locked) return refuseLockedDrop()
@@ -152,41 +135,141 @@ export function AgentComposer(props: AgentComposerProps) {
     },
     [locked, uploadAndInsert],
   )
-
-  const surface = props.surface ?? null
-  const dropTarget = useTauriFileDrop({ current: surface }, handleTauriDrop) && !locked
-
-  const handlePillDragOver = useCallback((e: DragEvent) => {
-    if (e.dataTransfer.types.includes('Files')) e.preventDefault()
-  }, [])
-
-  const handlePillDrop = useCallback(
-    (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes('Files')) return
-      e.preventDefault()
-      if (locked) return refuseLockedDrop()
-      for (const file of Array.from(e.dataTransfer.files)) void uploadAndInsert({ file })
-    },
-    [locked, uploadAndInsert],
-  )
-
+  const dropTarget =
+    useTauriFileDrop({ current: props.surface ?? null }, handleTauriDrop) && !locked
   const attachFiles = (files: File[]) => {
     for (const file of files) void uploadAndInsert({ file })
   }
-
-  const handlePillKeyDown = (e: KeyboardEvent) => {
-    if (!isAttachShortcut(e)) return
+  const onDrop = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
     e.preventDefault()
-    setModal(ATTACH_FILE)
+    if (locked) return refuseLockedDrop()
+    attachFiles(Array.from(e.dataTransfer.files))
   }
+  return { ...inserts, attachFiles, dropTarget, onDragOver: preventFileDragOver, onDrop }
+}
 
-  const openExcalidraw = () => {
-    const saved = loadExcalidrawDesign(props.wsId, props.chatId)
-    setExcalidrawInitialScene((saved ? parseExcalidrawScene(saved) : null) ?? undefined)
-    setModal(EXCALIDRAW)
+function isDocument(props: Pick<AgentComposerProps, 'placement'>): boolean {
+  return props.placement === DOCUMENT
+}
+
+function placeholderOf(props: AgentComposerProps): string {
+  if (isDocument(props)) return props.greeting
+  if (props.working || props.sending) return 'Queue a follow-up…'
+  return IS_MOBILE ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
+}
+
+type Drops = ReturnType<typeof useFileDrops>
+type Shape = ReturnType<typeof useComposerShape>
+
+interface ComposerBodyProps {
+  props: AgentComposerProps
+  shape: Shape
+  plusButton: ReactNode
+  sendBlockedReason: string | undefined
+  docRef: RefObject<HTMLDivElement | null>
+}
+
+function ComposerFooter({
+  props,
+  shape,
+  plusButton,
+  sendBlockedReason,
+  docRef,
+}: ComposerBodyProps) {
+  const { locked = false } = props
+  if (isDocument(props)) {
+    return (
+      <AgentEmptyDocument
+        ref={props.documentRef}
+        docRef={docRef}
+        hasText={!shape.empty}
+        controls={props.controls}
+        attach={plusButton}
+        working={props.working}
+        canStop={props.canStop}
+        sending={props.sending}
+        locked={locked}
+        sendBlockedReason={sendBlockedReason}
+        onSubmit={props.onSend}
+        onStop={props.onStop}
+        headerClearancePx={props.headerClearancePx}
+        banner={props.banner}
+      />
+    )
   }
+  return (
+    <ComposerHandle
+      fieldHeight={shape.fieldHeight}
+      hasText={!shape.empty && !locked}
+      working={props.working}
+      canStop={props.canStop}
+      sending={props.sending || locked}
+      sendBlockedReason={sendBlockedReason}
+      onSend={props.onSend}
+      onStop={props.onStop}
+      attach={plusButton}
+    />
+  )
+}
 
-  const state = resolveComposerState({
+function ComposerEditor({
+  props,
+  shape,
+  docRef,
+}: Pick<ComposerBodyProps, 'props' | 'shape' | 'docRef'>) {
+  return (
+    <div ref={docRef} className={isDocument(props) ? 'doc' : undefined}>
+      <ComposerField
+        ref={props.editorRef}
+        wsId={props.wsId}
+        chatId={props.chatId}
+        placement={props.placement}
+        placeholder={placeholderOf(props)}
+        locked={props.locked ?? false}
+        expanded={props.slashOpen}
+        controls={props.slashOpen ? 'agent-skill-picker' : undefined}
+        onShapeChange={shape.handleShape}
+        onKeyDown={props.onKeyDown}
+        onHeightChange={shape.setFieldHeight}
+      />
+    </div>
+  )
+}
+
+interface ComposerPillProps extends ComposerBodyProps {
+  drops: Drops
+  input: boolean
+  onAttachShortcut: (e: KeyboardEvent) => void
+}
+
+function ComposerPill(pill: ComposerPillProps) {
+  const { props, shape, drops } = pill
+  const document = isDocument(props)
+  return (
+    <div
+      hidden={!pill.input}
+      data-testid={document ? 'agent-empty-document' : undefined}
+      className={cn(
+        document ? 'docwrap' : 'pill',
+        !document && isMultiline(shape.fieldHeight) && 'multi',
+      )}
+      data-touch={IS_MOBILE || undefined}
+      onKeyDown={pill.onAttachShortcut}
+      onDragOver={drops.onDragOver}
+      onDrop={drops.onDrop}
+    >
+      <div className="contents" inert={props.locked ?? false}>
+        {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
+        <ComposerEditor props={props} shape={shape} docRef={pill.docRef} />
+        <ComposerFooter {...pill} />
+      </div>
+    </div>
+  )
+}
+
+function composerStateOf(props: AgentComposerProps): ComposerState {
+  return resolveComposerState({
     live: props.live,
     offline: props.offline,
     submitUnavailable: props.submitUnavailable,
@@ -195,130 +278,94 @@ export function AgentComposer(props: AgentComposerProps) {
     asks: props.asks,
     feedError: props.feedError,
   })
-  const document = props.placement === 'document'
-  const input = document || acceptsTyping(state)
-  const sendBlockedReason = state.kind === 'offline' ? OFFLINE_SEND_REASON : undefined
+}
 
-  useKeyboardTarget(focused && input ? editorRef : null)
-
-  const placeholder = document
-    ? props.greeting
-    : props.working || props.sending
-      ? 'Queue a follow-up…'
-      : IS_MOBILE
-        ? 'Ask for a change…'
-        : 'Ask for a change, or type / for commands'
-
-  const plusButton = (
+function PlusButton({ props, drops, onAttach }: PlusButtonProps) {
+  const { editorRef } = props
+  return (
     <ComposerPlusButton
-      onOpenExcalidraw={openExcalidraw}
-      onOpenAttachFile={() => setModal(ATTACH_FILE)}
-      onFiles={attachFiles}
+      onOpenAttachFile={onAttach}
+      onFiles={drops.attachFiles}
       onMentionFile={() => editorRef.current?.insertTrigger('@')}
       onStartCommand={() => editorRef.current?.startCommand()}
     />
   )
+}
 
-  const takeover = modal === EXCALIDRAW && (
-    <ExcalidrawTakeover
+interface PlusButtonProps {
+  props: AgentComposerProps
+  drops: Drops
+  onAttach: () => void
+}
+
+function AttachDialog({
+  props,
+  drops,
+  onClose,
+}: Omit<PlusButtonProps, 'onAttach'> & { onClose: () => void }) {
+  return (
+    <AttachFileModal
       wsId={props.wsId}
       chatId={props.chatId}
       open
-      onClose={() => setModal(null)}
-      onInsertMarkdown={insertAttachmentMarkdown}
-      initialScene={excalidrawInitialScene}
+      onClose={onClose}
+      onInsertMarkdown={drops.insertAttachmentMarkdown}
     />
   )
+}
 
+export function AgentComposer(props: AgentComposerProps) {
+  const [attachOpen, setAttachOpen] = useState(false)
+  const docRef = useRef<HTMLDivElement>(null)
+  const shape = useComposerShape(props.onShapeChange)
+  const drops = useFileDrops(props)
+  const state = composerStateOf(props)
+  const input = isDocument(props) || acceptsTyping(state)
+  useKeyboardTarget(props.focused && input ? props.editorRef : null)
+  const openAttach = () => setAttachOpen(true)
+  const plusButton = <PlusButton props={props} drops={drops} onAttach={openAttach} />
+  const onAttachShortcut = (e: KeyboardEvent) => {
+    if (!isAttachShortcut(e)) return
+    e.preventDefault()
+    openAttach()
+  }
+  const sendBlockedReason = state.kind === 'offline' ? OFFLINE_SEND_REASON : undefined
+  const pill = {
+    props,
+    shape,
+    plusButton,
+    sendBlockedReason,
+    docRef,
+    drops,
+    input,
+    onAttachShortcut,
+  }
   return (
     <>
-      {!input && (
-        <ComposerOccupant
-          state={state}
-          wsId={props.wsId}
-          chatId={props.chatId}
-          providerLabel={props.providerLabel}
-          terminalWait={props.terminalWait}
-          onOpenTerminal={props.onOpenTerminal}
-          onStop={(props.working || props.sending) && props.canStop ? props.onStop : undefined}
-        />
+      {!input && <ComposerOccupant state={state} {...occupantOf(props)} />}
+      <ComposerPill {...pill} />
+      {attachOpen && (
+        <AttachDialog props={props} drops={drops} onClose={() => setAttachOpen(false)} />
       )}
-      <div
-        hidden={!input}
-        data-testid={document ? 'agent-empty-document' : undefined}
-        className={cn(
-          document ? 'docwrap' : 'pill',
-          !document && isMultiline(fieldHeight) && 'multi',
-        )}
-        data-touch={IS_MOBILE || undefined}
-        onKeyDown={handlePillKeyDown}
-        onDragOver={handlePillDragOver}
-        onDrop={handlePillDrop}
-      >
-        <div className="contents" inert={locked}>
-          {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
-          <div ref={docRef} className={document ? 'doc' : undefined}>
-            <ComposerField
-              ref={editorRef}
-              wsId={props.wsId}
-              chatId={props.chatId}
-              placement={props.placement}
-              placeholder={placeholder}
-              locked={locked}
-              expanded={props.slashOpen}
-              controls={props.slashOpen ? 'agent-skill-picker' : undefined}
-              onShapeChange={handleShape}
-              onKeyDown={props.onKeyDown}
-              onHeightChange={setFieldHeight}
-            />
-          </div>
-          {document ? (
-            <AgentEmptyDocument
-              ref={props.documentRef}
-              docRef={docRef}
-              hasText={!empty}
-              controls={props.controls}
-              attach={plusButton}
-              working={props.working}
-              canStop={props.canStop}
-              sending={props.sending}
-              locked={locked}
-              sendBlockedReason={sendBlockedReason}
-              onSubmit={props.onSend}
-              onStop={props.onStop}
-              headerClearancePx={props.headerClearancePx}
-              banner={props.banner}
-            />
-          ) : (
-            <ComposerHandle
-              fieldHeight={fieldHeight}
-              hasText={!empty && !locked}
-              working={props.working}
-              canStop={props.canStop}
-              sending={props.sending || locked}
-              sendBlockedReason={sendBlockedReason}
-              onSend={props.onSend}
-              onStop={props.onStop}
-              attach={plusButton}
-            />
-          )}
-        </div>
-      </div>
-      {modal === ATTACH_FILE && (
-        <AttachFileModal
-          wsId={props.wsId}
-          chatId={props.chatId}
-          open
-          onClose={() => setModal(null)}
-          onInsertMarkdown={insertAttachmentMarkdown}
-        />
-      )}
-      {takeover && surface ? createPortal(takeover, surface) : takeover}
-      {dropTarget &&
-        surface &&
-        createPortal(<div className="drop-outline" data-drop-outline aria-hidden />, surface)}
+      {drops.dropTarget && props.surface && createPortal(<DropOutline />, props.surface)}
     </>
   )
+}
+
+function DropOutline() {
+  return <div className="drop-outline" data-drop-outline aria-hidden />
+}
+
+function occupantOf(props: AgentComposerProps) {
+  const stoppable = (props.working || props.sending) && props.canStop
+  return {
+    wsId: props.wsId,
+    chatId: props.chatId,
+    providerLabel: props.providerLabel,
+    terminalWait: props.terminalWait,
+    onOpenTerminal: props.onOpenTerminal,
+    onStop: stoppable ? props.onStop : undefined,
+  }
 }
 
 interface ComposerOccupantProps {

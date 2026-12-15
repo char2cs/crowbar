@@ -7,31 +7,9 @@ import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload-chat-attachment'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
-import { saveExcalidrawDesign } from '@/features/agent/composer/lib/excalidraw-design-persistence'
-import {
-  requestExcalidrawEdit,
-  useExcalidrawEditRequests,
-} from '@/features/agent/composer/lib/excalidraw-edit-requests'
-import type { ParsedExcalidrawScene } from '@/features/agent/composer/plate/attachments/excalidraw-scene'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
 import * as tauriDrop from '@/features/file-system/lib/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/reports'
-
-let latestExcalidrawOnSave: ((result: { sceneJson: string; pngFile: File }) => void) | null = null
-let latestExcalidrawInitialScene: ParsedExcalidrawScene | undefined
-vi.mock('@/features/agent/composer/excalidraw-canvas', () => ({
-  ExcalidrawCanvas: ({
-    onSave,
-    initialScene,
-  }: {
-    onSave: (result: { sceneJson: string; pngFile: File }) => void
-    initialScene?: ParsedExcalidrawScene
-  }) => {
-    latestExcalidrawOnSave = onSave
-    latestExcalidrawInitialScene = initialScene
-    return <div data-testid="excalidraw-canvas-mock" />
-  },
-}))
 
 type AgentComposerProps = Parameters<typeof AgentComposer>[0]
 
@@ -41,7 +19,6 @@ let toastError: ReturnType<typeof reports.watchToasts>
 
 beforeEach(() => {
   localStorage.clear()
-  latestExcalidrawInitialScene = undefined
   upload = vi.spyOn(uploadApi, 'uploadChatAttachment')
   tauriHook = vi.spyOn(tauriDrop, 'useTauriFileDrop').mockReturnValue(false)
   toastError = reports.watchToasts()
@@ -54,9 +31,8 @@ function uploaded(ref: string, filename: string, contentType: string): UploadedC
   return { ref, filename, size: 10, contentType }
 }
 
-function draw(overrides: Partial<AgentComposerProps> = {}, { dnd = false } = {}) {
-  const editorRef = createRef<ChatMarkdownEditorHandle>()
-  const props: AgentComposerProps = {
+function baseProps(editorRef: AgentComposerProps['editorRef']): AgentComposerProps {
+  return {
     wsId: 'w1',
     chatId: 'c1',
     asks: [],
@@ -77,8 +53,12 @@ function draw(overrides: Partial<AgentComposerProps> = {}, { dnd = false } = {})
     onSend: vi.fn(),
     onStop: vi.fn(),
     onOpenTerminal: vi.fn(),
-    ...overrides,
   }
+}
+
+function draw(overrides: Partial<AgentComposerProps> = {}, { dnd = false } = {}) {
+  const editorRef = createRef<ChatMarkdownEditorHandle>()
+  const props: AgentComposerProps = { ...baseProps(editorRef), ...overrides }
   const tree = (more: Partial<AgentComposerProps>) =>
     dnd ? (
       <DndScope>
@@ -148,68 +128,6 @@ describe('AgentComposer', () => {
     expect(screen.getByRole('button', { name: 'Send prompt' })).toBeDisabled()
   })
 
-  it('opens the real excalidraw takeover from the plus button and restores the bar on close', async () => {
-    const { load } = draw()
-    await load('hi')
-
-    const user = await openPlus(/new drawing/i)
-    expect(await screen.findByTestId('excalidraw-takeover')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-
-    await waitFor(() => expect(screen.queryByTestId('excalidraw-takeover')).toBeNull())
-    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
-  })
-
-  it('portals the takeover into the chat surface when one is given, not inline under the composer', async () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    const { container: composerRoot } = draw({ surface: container })
-
-    await openPlus(/new drawing/i)
-    await waitFor(() =>
-      expect(container.querySelector('[data-testid="excalidraw-takeover"]')).not.toBeNull(),
-    )
-    expect(composerRoot.querySelector('[data-testid="excalidraw-takeover"]')).toBeNull()
-    document.body.removeChild(container)
-  })
-
-  it('preloads the takeover with this chat’s previously saved local design', async () => {
-    saveExcalidrawDesign('w1', 'c1', '{"elements":[{"id":"saved"}],"appState":{}}')
-    draw()
-
-    await openPlus(/new drawing/i)
-    await screen.findByTestId('excalidraw-canvas-mock')
-    expect(latestExcalidrawInitialScene).toEqual({ elements: [{ id: 'saved' }], appState: {} })
-  })
-
-  it('opens blank when there is no previously saved local design', async () => {
-    draw()
-
-    await openPlus(/new drawing/i)
-    await screen.findByTestId('excalidraw-canvas-mock')
-    expect(latestExcalidrawInitialScene).toBeUndefined()
-  })
-
-  it('opens the takeover preloaded when the store requests an excalidraw edit for this chat, and clears the request', async () => {
-    const scene: ParsedExcalidrawScene = { elements: [{ id: 'from-agent' }], appState: {} }
-    draw()
-
-    act(() => requestExcalidrawEdit('c1', scene))
-
-    await screen.findByTestId('excalidraw-takeover')
-    expect(latestExcalidrawInitialScene).toEqual(scene)
-    expect(useExcalidrawEditRequests.getState().requests['c1']).toBeUndefined()
-  })
-
-  it('ignores an edit request queued for a different chat', () => {
-    draw()
-
-    act(() => requestExcalidrawEdit('c2', { elements: [], appState: {} }))
-
-    expect(screen.queryByTestId('excalidraw-takeover')).not.toBeInTheDocument()
-    expect(useExcalidrawEditRequests.getState().requests['c2']).toBeDefined()
-  })
-
   it('uploads via the attach-file modal and inserts the markdown into the field', async () => {
     upload.mockResolvedValueOnce(
       uploaded('chats/c1/attachments/x-notes.txt', 'notes.txt', 'text/plain'),
@@ -227,24 +145,6 @@ describe('AgentComposer', () => {
     await waitFor(() =>
       expect(markdown()).toContain('[notes.txt](chats/c1/attachments/x-notes.txt)'),
     )
-  })
-
-  it('uploads via the excalidraw takeover and inserts both markdown blocks into the field', async () => {
-    upload.mockResolvedValueOnce(
-      uploaded('chats/c1/attachments/x-diagram.png', 'x-diagram.png', 'image/png'),
-    )
-    const { markdown } = draw({}, { dnd: true })
-
-    await openPlus(/new drawing/i)
-    await screen.findByTestId('excalidraw-canvas-mock')
-    const pngFile = new File(['x'], 'diagram.png', { type: 'image/png' })
-    await act(async () => {
-      await latestExcalidrawOnSave?.({ sceneJson: '{"elements":[]}', pngFile })
-    })
-
-    await waitFor(() => expect(screen.queryByTestId('excalidraw-takeover')).toBeNull())
-    expect(markdown()).toContain('excalidraw:')
-    expect(markdown()).toContain('![diagram](chats/c1/attachments/x-diagram.png)')
   })
 
   it('renders every pending choice instead of the field', () => {
@@ -272,13 +172,13 @@ describe('AgentComposer', () => {
     const { load, rerenderWith } = draw()
     await load('half a thought')
     rerenderWith({ asks: [askItem({ turnId: 't1' })] })
-    const elsewhere = document.body.appendChild(document.createElement('input'))
-    act(() => elsewhere.focus())
+    const outside = document.body.appendChild(document.createElement('input'))
+    act(() => outside.focus())
 
     rerenderWith({ asks: [] })
 
-    expect(elsewhere).toHaveFocus()
-    elsewhere.remove()
+    expect(outside).toHaveFocus()
+    outside.remove()
   })
 
   it('keeps the field mounted while compacting, queuing behind the busy provider', () => {
@@ -294,7 +194,7 @@ describe('AgentComposer', () => {
     } as DOMRect)
     const { pill } = draw()
 
-    expect(pill()).toHaveClass('multi')
+    expect(pill().classList.contains('multi')).toBe(true)
   })
 
   it('places the same editor in the document with its own controls and banner', () => {

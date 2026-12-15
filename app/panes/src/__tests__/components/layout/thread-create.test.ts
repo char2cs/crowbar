@@ -22,8 +22,7 @@ const presetChatLandingPresentation = vi
 import { handleCreate, confirmCreateDraft } from '@/components/layout/create-actions'
 import type { Repo } from '@/core/entities/repo-types'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
-import { createThread, draftPaneId, FIRST_PROMPT } from '@/__tests__/__fixtures__/draft-thread'
-import { promoteDraftThread } from '@/components/layout/draft-promote'
+import { createThread } from '@/__tests__/__fixtures__/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
 import { resetOperations } from '@/__tests__/__fixtures__/operations'
@@ -197,22 +196,6 @@ describe('starting a thread on a real workspace', () => {
     await vi.waitFor(() =>
       expect(presetChatLandingPresentation).toHaveBeenCalledExactlyOnceWith(mintedChatId(), 'chat'),
     )
-  })
-
-  it('starts a draft on the agent its first prompt was written for', async () => {
-    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [
-        { id: 'claude', enabled: true },
-        { id: 'codex', enabled: true },
-      ] as never,
-    })
-
-    await handleCreate('ws-a', 'thread', vi.fn())
-    await promoteDraftThread(draftPaneId() ?? '', { ...FIRST_PROMPT, provider: 'codex' }, () => '')
-
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'codex', 'ws-a', 'chat')
   })
 
   it('a thread create draws its row from the operation and opens at once', async () => {

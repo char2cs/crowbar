@@ -16,15 +16,17 @@ const chrome = vi.hoisted(() => ({
   show: vi.fn(),
   listener: null as null | ((intent: { type: string; id?: string }) => void),
 }))
+function listenToChrome(cb: typeof chrome.listener) {
+  chrome.listener = cb
+  return () => {
+    chrome.listener = null
+  }
+}
+
 vi.mock('@/lib/native-chrome', () => ({
   hasNativeChrome: () => chrome.native,
   setNativePlusMenu: chrome.show,
-  onNativeChromeIntent: (cb: typeof chrome.listener) => {
-    chrome.listener = cb
-    return () => {
-      chrome.listener = null
-    }
-  },
+  onNativeChromeIntent: listenToChrome,
 }))
 
 afterEach(() => {
@@ -36,7 +38,6 @@ afterEach(() => {
 
 function draw(overrides: Partial<Parameters<typeof ComposerPlusButton>[0]> = {}) {
   const props = {
-    onOpenExcalidraw: vi.fn(),
     onOpenAttachFile: vi.fn(),
     onFiles: vi.fn(),
     onMentionFile: vi.fn(),
@@ -46,25 +47,31 @@ function draw(overrides: Partial<Parameters<typeof ComposerPlusButton>[0]> = {})
   return { ...render(<ComposerPlusButton {...props} />), props }
 }
 
+const NATIVE_ROWS = [
+  { id: 'photos', title: 'Photo library', icon: 'Images', hint: null, divider: false },
+  { id: 'camera', title: 'Take a photo', icon: 'Camera', hint: null, divider: false },
+  { id: 'attach', title: 'Attach files', icon: 'Paperclip', hint: null, divider: false },
+  { id: 'mention', title: 'Mention a file', icon: 'At', hint: '@', divider: true },
+  { id: 'command', title: 'Run a command', icon: 'TerminalWindow', hint: '/', divider: false },
+]
+
 const names = (items: HTMLElement[]) =>
   items.map((el) => el.querySelector('span')?.textContent ?? '')
 
 describe('ComposerPlusButton on a desktop', () => {
-  it('opens the board menu: attach, paste, drawing, then mention and command', async () => {
+  it('opens the board menu: attach, paste, then mention and command', async () => {
     const user = userEvent.setup()
     draw()
     await user.click(screen.getByRole('button', { name: /add to this message/i }))
     expect(names(await screen.findAllByRole('menuitem'))).toEqual([
       'Attach files…',
       'Paste image',
-      'New drawing',
       'Mention a file',
       'Run a command',
     ])
   })
 
   it.each([
-    ['new drawing', 'onOpenExcalidraw', undefined],
     ['attach files', 'onOpenAttachFile', undefined],
     ['mention a file', 'onMentionFile', undefined],
     ['run a command', 'onStartCommand', undefined],
@@ -107,7 +114,7 @@ describe('ComposerPlusButton on a desktop', () => {
     const trigger = screen.getByRole('button', { name: /add to this message/i })
     expect(trigger).not.toHaveAttribute('data-open')
     await user.click(trigger)
-    await screen.findByRole('menuitem', { name: /new drawing/i })
+    await screen.findByRole('menuitem', { name: /paste image/i })
     expect(trigger).toHaveAttribute('data-open')
   })
 })
@@ -121,37 +128,17 @@ describe('ComposerPlusButton on the phone', () => {
     return view
   }
 
-  it('hands the native sheet the board rows: photo library, camera, attach, drawing, then the pickers', async () => {
+  it('hands the native sheet the board rows: photo library, camera, attach, then the pickers', async () => {
     await openSheet()
     expect(screen.queryByRole('menuitem')).toBeNull()
     expect(chrome.show).toHaveBeenLastCalledWith({
       open: true,
       title: 'Add to this message',
-      items: [
-        { id: 'photos', title: 'Photo library', icon: 'Images', hint: null, divider: false },
-        { id: 'camera', title: 'Take a photo', icon: 'Camera', hint: null, divider: false },
-        { id: 'attach', title: 'Attach files', icon: 'Paperclip', hint: null, divider: false },
-        {
-          id: 'drawing',
-          title: 'New drawing',
-          icon: 'PencilSimpleLine',
-          hint: null,
-          divider: false,
-        },
-        { id: 'mention', title: 'Mention a file', icon: 'At', hint: '@', divider: true },
-        {
-          id: 'command',
-          title: 'Run a command',
-          icon: 'TerminalWindow',
-          hint: '/',
-          divider: false,
-        },
-      ],
+      items: NATIVE_ROWS,
     })
   })
 
   it.each([
-    ['drawing', 'onOpenExcalidraw'],
     ['attach', 'onOpenAttachFile'],
     ['mention', 'onMentionFile'],
     ['command', 'onStartCommand'],
@@ -188,7 +175,6 @@ describe('ComposerPlusButton on the phone', () => {
       'Photo library',
       'Take a photo',
       'Attach files',
-      'New drawing',
       'Mention a file',
       'Run a command',
     ])
