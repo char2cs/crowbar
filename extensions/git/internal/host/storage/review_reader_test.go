@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
@@ -36,12 +37,26 @@ func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
 }
 
 func TestReviewReaderPropagatesFaults(t *testing.T) {
-	faults := fake.NewFaults()
-	faults.Inject(fake.CallStorageGet, fake.NewError(fake.KindUnavailable, "down"), 1)
-	faults.Inject(fake.CallStorageList, fake.NewError(fake.KindUnavailable, "down"), 1)
-	reader := storage.NewReviewReader(tableOf(fake.NewStorage(faults)))
-	_, _, err := reader.Get("review/a/1")
-	requireError(t, err)
-	_, err = reader.List("review/")
-	requireError(t, err)
+	cases := []struct {
+		name string
+		call fake.CallName
+		run  func(storage.ReviewReader) error
+	}{
+		{"get", fake.CallStorageGet, func(r storage.ReviewReader) error {
+			_, _, err := r.Get("review/a/1")
+			return err
+		}},
+		{"list", fake.CallStorageList, func(r storage.ReviewReader) error {
+			_, err := r.List("review/")
+			return err
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			faults := fake.NewFaults()
+			faults.Inject(tc.call, fake.NewError(fake.KindUnavailable, "down"), 1)
+			reader := storage.NewReviewReader(tableOf(fake.NewStorage(faults)))
+			requireKind(t, tc.run(reader), guest.KindUnavailable)
+		})
+	}
 }

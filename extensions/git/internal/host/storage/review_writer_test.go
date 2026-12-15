@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
@@ -71,7 +72,7 @@ func TestReviewWriterLeavesOtherFailuresUntouched(t *testing.T) {
 	faults := fake.NewFaults()
 	faults.Inject(fake.CallStorageSet, fake.NewError(fake.KindFull, "quota"), 1)
 	err := storage.NewReviewWriter(tableOf(fake.NewStorage(faults))).Set("review/a/1", nil, 0)
-	requireError(t, err)
+	requireKind(t, err, guest.KindFull)
 	_, conflicted := conflictOf(err)
 	requireEqual(t, conflicted, false)
 }

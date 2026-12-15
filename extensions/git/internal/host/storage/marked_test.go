@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
@@ -38,13 +39,30 @@ func TestMarkedReportsCorruptRecords(t *testing.T) {
 }
 
 func TestMarkedPropagatesFaults(t *testing.T) {
-	faults := fake.NewFaults()
-	faults.Inject(fake.CallStorageSet, fake.NewError(fake.KindFull, "quota"), 1)
-	faults.Inject(fake.CallStorageGet, fake.NewError(fake.KindUnavailable, "down"), 1)
-	faults.Inject(fake.CallStorageDelete, fake.NewError(fake.KindUnavailable, "down"), 1)
-	marked := storage.NewMarked(tableOf(fake.NewStorage(faults)))
-	requireError(t, marked.Record("folder-2", []string{"/a"}))
-	_, err := marked.Badged("folder-2")
-	requireError(t, err)
-	requireError(t, marked.Record("folder-2", nil))
+	cases := []struct {
+		name string
+		call fake.CallName
+		kind fake.ErrorKind
+		want guest.ErrorKind
+		run  func(storage.Marked) error
+	}{
+		{"record full", fake.CallStorageSet, fake.KindFull, guest.KindFull, func(m storage.Marked) error {
+			return m.Record("folder-2", []string{"/a"})
+		}},
+		{"badged unavailable", fake.CallStorageGet, fake.KindUnavailable, guest.KindUnavailable, func(m storage.Marked) error {
+			_, err := m.Badged("folder-2")
+			return err
+		}},
+		{"clear unavailable", fake.CallStorageDelete, fake.KindUnavailable, guest.KindUnavailable, func(m storage.Marked) error {
+			return m.Record("folder-2", nil)
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			faults := fake.NewFaults()
+			faults.Inject(tc.call, fake.NewError(tc.kind, "fault"), 1)
+			marked := storage.NewMarked(tableOf(fake.NewStorage(faults)))
+			requireKind(t, tc.run(marked), tc.want)
+		})
+	}
 }

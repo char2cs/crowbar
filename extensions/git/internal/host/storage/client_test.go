@@ -9,6 +9,7 @@ import (
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"go.bytecodealliance.org/cm"
 )
@@ -112,6 +113,19 @@ func requireError(
 	if err == nil {
 		t.Fatal("expected an error")
 	}
+}
+
+func requireKind(
+	t *testing.T,
+	err error,
+	want guest.ErrorKind,
+) {
+	t.Helper()
+	var failure guest.Error
+	if !errors.As(err, &failure) {
+		t.Fatalf("got %v, want a guest error of kind %q", err, want)
+	}
+	requireEqual(t, failure.Kind, want)
 }
 
 func requireEqual[T any](

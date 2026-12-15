@@ -27,10 +27,16 @@ func decodeResult(value witcalls.ToolResult) (decoded fake.ToolResult) {
 
 func encodeFault(err error) types.Error {
 	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindNotFound {
-		return types.ErrorNotFound(fault.Message)
+	if !errors.As(err, &fault) {
+		return types.ErrorFailed(err.Error())
 	}
-	return types.ErrorFailed(err.Error())
+	switch fault.Kind {
+	case fake.KindNotFound:
+		return types.ErrorNotFound(fault.Message)
+	case fake.KindUnavailable:
+		return types.ErrorUnavailable(fault.Message)
+	}
+	return types.ErrorFailed(fault.Message)
 }
 
 func tableOf(source *fake.Calls) call.Imports {
@@ -137,4 +143,29 @@ func TestCompleteSettlesTheWaitOnce(t *testing.T) {
 	err = waits.Complete(waitID, review.ToolResult{})
 	requireEqual(t, errors.As(err, &failure), true)
 	requireEqual(t, failure.Kind, guest.KindNotFound)
+}
+
+func TestCompletePropagatesFaults(t *testing.T) {
+	cases := []struct {
+		name string
+		kind fake.ErrorKind
+		want guest.ErrorKind
+	}{
+		{"unavailable", fake.KindUnavailable, guest.KindUnavailable},
+		{"not found", fake.KindNotFound, guest.KindNotFound},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			faults := fake.NewFaults()
+			faults.Inject(fake.CallCallsComplete, fake.NewError(tc.kind, "fault"), 1)
+			source := fake.NewCalls(faults, fake.NewClock(time.Unix(0, 0)))
+			waits := call.New(tableOf(source))
+			waitID, err := waits.Pending(1000, guest.ToolResult{}, "owner-a")
+			requireEqual(t, err, nil)
+			var failure guest.Error
+			err = waits.Complete(waitID, review.ToolResult{})
+			requireEqual(t, errors.As(err, &failure), true)
+			requireEqual(t, failure.Kind, tc.want)
+		})
+	}
 }

@@ -5,33 +5,91 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
-func TestLockStoreWritesWithRevisionGuards(t *testing.T) {
-	locks := storage.NewLockStore(tableOf(fake.NewStorage(fake.NewFaults())))
-	requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
-	entry, found, err := locks.Get("locks/a")
-	requireNoError(t, err)
-	requireEqual(t, found, true)
-	requireEqual(t, string(entry.Value), "one")
-	requireEqual(t, entry.Revision, uint64(1))
-	_, found, err = locks.Get("locks/missing")
-	requireNoError(t, err)
-	requireEqual(t, found, false)
+func TestLockStoreGet(t *testing.T) {
+	cases := []struct {
+		name      string
+		key       string
+		wantFound bool
+		wantValue string
+		wantRev   uint64
+	}{
+		{"present", "locks/a", true, "one", 1},
+		{"missing", "locks/missing", false, "", 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			locks := storage.NewLockStore(tableOf(fake.NewStorage(fake.NewFaults())))
+			requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
+			entry, found, err := locks.Get(tc.key)
+			requireNoError(t, err)
+			requireEqual(t, found, tc.wantFound)
+			requireEqual(t, string(entry.Value), tc.wantValue)
+			requireEqual(t, entry.Revision, tc.wantRev)
+		})
+	}
+}
+
+func lockConflictOf(err error) (
+	revision uint64,
+	conflicted bool,
+) {
 	var conflict lock.ConflictError
-	err = locks.Set("locks/a", []byte("two"), 0)
-	requireEqual(t, errors.As(err, &conflict), true)
-	requireEqual(t, conflict.Revision, uint64(1))
+	conflicted = errors.As(err, &conflict)
+	return conflict.Revision, conflicted
+}
+
+func TestLockStoreSetGuardsByRevision(t *testing.T) {
+	cases := []struct {
+		name         string
+		seed         []string
+		revision     uint64
+		wantConflict bool
+		wantRevision uint64
+	}{
+		{"create at revision zero", nil, 0, false, 0},
+		{"stale revision zero on existing key", []string{"locks/a"}, 0, true, 1},
+		{"matching revision", []string{"locks/a"}, 1, false, 0},
+		{"stale revision", []string{"locks/a", "locks/a"}, 1, true, 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			locks := storage.NewLockStore(tableOf(seeded(t, tc.seed...)))
+			err := locks.Set("locks/a", []byte("two"), tc.revision)
+			revision, conflicted := lockConflictOf(err)
+			requireEqual(t, conflicted, tc.wantConflict)
+			requireEqual(t, revision, tc.wantRevision)
+			requireEqual(t, err == nil, !tc.wantConflict)
+		})
+	}
 }
 
 func TestLockStorePropagatesFaults(t *testing.T) {
-	faults := fake.NewFaults()
-	faults.Inject(fake.CallStorageGet, fake.NewError(fake.KindUnavailable, "down"), 1)
-	faults.Inject(fake.CallStorageSet, fake.NewError(fake.KindFull, "quota"), 1)
-	locks := storage.NewLockStore(tableOf(fake.NewStorage(faults)))
-	_, _, err := locks.Get("locks/a")
-	requireError(t, err)
-	requireError(t, locks.Set("locks/a", nil, 0))
+	cases := []struct {
+		name string
+		call fake.CallName
+		kind fake.ErrorKind
+		want guest.ErrorKind
+		run  func(storage.LockStore) error
+	}{
+		{"get unavailable", fake.CallStorageGet, fake.KindUnavailable, guest.KindUnavailable, func(l storage.LockStore) error {
+			_, _, err := l.Get("locks/a")
+			return err
+		}},
+		{"set full", fake.CallStorageSet, fake.KindFull, guest.KindFull, func(l storage.LockStore) error {
+			return l.Set("locks/a", nil, 0)
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			faults := fake.NewFaults()
+			faults.Inject(tc.call, fake.NewError(tc.kind, "fault"), 1)
+			locks := storage.NewLockStore(tableOf(fake.NewStorage(faults)))
+			requireKind(t, tc.run(locks), tc.want)
+		})
+	}
 }
