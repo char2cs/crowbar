@@ -182,7 +182,7 @@ const CALLS: [name: string, call: Call, method: string, path: string][] = [
     'createHomeFolder',
     (m) => m.placement.createHomeFolder(P, 'n', ''),
     'POST',
-    `/v1/spaces/${P}/home/chats/folders`,
+    `/v0/projects/${P}/home/chats/folders`,
   ],
   [
     'placeFolder',
@@ -194,7 +194,7 @@ const CALLS: [name: string, call: Call, method: string, path: string][] = [
     'placeHomeFolder',
     (m) => m.placement.placeHomeFolder(P, F, { order: 1 }),
     'PATCH',
-    `/v1/spaces/${P}/home/chats/folders/${F}`,
+    `/v0/projects/${P}/home/chats/folders/${F}`,
   ],
   [
     'deleteFolder',
@@ -206,7 +206,7 @@ const CALLS: [name: string, call: Call, method: string, path: string][] = [
     'deleteHomeFolder',
     (m) => m.placement.deleteHomeFolder(P, F),
     'DELETE',
-    `/v1/spaces/${P}/home/chats/folders/${F}`,
+    `/v0/projects/${P}/home/chats/folders/${F}`,
   ],
   [
     'placeRepo',

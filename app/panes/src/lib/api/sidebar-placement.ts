@@ -1,16 +1,13 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { folderDTOFromWire, partitionShifted, type ChatsFolderWireDTO } from '@/lib/api/wire'
-import { projectBase, repoBase } from '@/lib/project-url'
+import { homeBase, repoBase } from '@/lib/project-url'
 import { workspaceBase } from '@/lib/workspace-scope-url'
 import type { FolderDTO } from '@/lib/types'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
+const PATCH = 'PATCH'
 
-function homeBase(projectId: string): string {
-  return `${projectBase(projectId)}/home`
-}
-
-export interface WorkspacePlacement {
+interface WorkspacePlacement {
   folderId?: string
   order?: number
 }
@@ -21,7 +18,7 @@ interface PlacedRow {
   order: number
 }
 
-export interface WorkspaceWriteResult {
+interface WorkspaceWriteResult {
   workspace: PlacedRow
   shifted: PlacedRow[]
 }
@@ -30,27 +27,31 @@ function toPlacedRow(raw: { id: string; parentId?: string; order?: number }): Pl
   return { id: raw.id, parentId: raw.parentId ?? '', order: raw.order ?? 0 }
 }
 
-export function placeWorkspace(
+interface RawPlacedRow {
+  id: string
+  parentId?: string
+  order?: number
+}
+
+function placementBody(placement: WorkspacePlacement): string {
+  return JSON.stringify({
+    ...(placement.folderId !== undefined && { parentId: placement.folderId }),
+    ...(placement.order !== undefined && { order: placement.order }),
+  })
+}
+
+export async function placeWorkspace(
   wsId: string,
   placement: WorkspacePlacement,
 ): Promise<WorkspaceWriteResult> {
-  return apiFetch<{
-    workspace: { id: string; parentId?: string; order?: number }
-    shifted?: { id: string; parentId?: string; order?: number }[]
-  }>(`${workspaceBase(wsId)}/placement`, {
-    method: 'PATCH',
-    headers: JSON_HEADERS,
-    body: JSON.stringify({
-      ...(placement.folderId !== undefined && { parentId: placement.folderId }),
-      ...(placement.order !== undefined && { order: placement.order }),
-    }),
-  }).then((raw) => ({
-    workspace: toPlacedRow(raw.workspace),
-    shifted: (raw.shifted ?? []).map(toPlacedRow),
-  }))
+  const raw = await apiFetch<{ workspace: RawPlacedRow; shifted?: RawPlacedRow[] }>(
+    `${workspaceBase(wsId)}/placement`,
+    { method: PATCH, headers: JSON_HEADERS, body: placementBody(placement) },
+  )
+  return { workspace: toPlacedRow(raw.workspace), shifted: (raw.shifted ?? []).map(toPlacedRow) }
 }
 
-export interface FolderPlacement {
+interface FolderPlacement {
   name?: string
   parentId?: string
   order?: number
@@ -115,7 +116,7 @@ export async function placeFolder(
   return apiFetch<{ folder: ChatsFolderWireDTO; shifted?: ChatsFolderWireDTO[] }>(
     `${repoBase(projectId, repoId)}/chats/folders/${folderId}`,
     {
-      method: 'PATCH',
+      method: PATCH,
       headers: JSON_HEADERS,
       body: JSON.stringify(placement),
     },
@@ -130,7 +131,7 @@ export async function placeHomeFolder(
   return apiFetch<{ folder: ChatsFolderWireDTO; shifted?: ChatsFolderWireDTO[] }>(
     `${homeBase(projectId)}/chats/folders/${folderId}`,
     {
-      method: 'PATCH',
+      method: PATCH,
       headers: JSON_HEADERS,
       body: JSON.stringify(placement),
     },
@@ -160,7 +161,7 @@ export async function deleteHomeFolder(
   ).then((raw) => partitionShifted(raw?.shifted ?? [], projectId, '').folders)
 }
 
-export interface RepoPlacement {
+interface RepoPlacement {
   order?: number
   folderId?: string
 }
@@ -171,7 +172,7 @@ export async function placeRepo(
   placement: RepoPlacement,
 ): Promise<void> {
   return apiFetch(repoBase(projectId, repoId), {
-    method: 'PATCH',
+    method: PATCH,
     headers: JSON_HEADERS,
     body: JSON.stringify(placement),
   })
