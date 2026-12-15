@@ -41,7 +41,7 @@ func (p *Port) Move(
 	prepare *string,
 	prepareValues *string,
 ) error {
-	result := p.imports.Move(id, types.FolderKey(folder), lift.Some(prepare), someValues(prepareValues))
+	result := p.imports.Move(id, types.FolderKey(folder), lift.Some(prepare), lift.SomeText[types.JSON](prepareValues))
 	return lift.Unit(result)
 }
 

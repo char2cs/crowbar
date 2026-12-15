@@ -36,7 +36,7 @@ func (o *Operation) Progress(
 	if o.finished {
 		return
 	}
-	o.imports.Progress(o.handle, optionalPercent(percent), text)
+	o.imports.Progress(o.handle, lift.Some(percent), text)
 }
 
 func (o *Operation) Cancelled() bool {
@@ -65,11 +65,4 @@ func (o *Operation) finish(outcome witoperations.Outcome) error {
 	result := o.imports.Finish(o.handle, outcome)
 	o.imports.Drop(o.handle)
 	return lift.Unit(result)
-}
-
-func optionalPercent(percent *uint8) cm.Option[uint8] {
-	if percent == nil {
-		return cm.None[uint8]()
-	}
-	return cm.Some(*percent)
 }

@@ -13,11 +13,11 @@ func Some[T any](value *T) cm.Option[T] {
 	return cm.Some(*value)
 }
 
-func SomeKey(key *string) cm.Option[types.FolderKey] {
-	if key == nil {
-		return cm.None[types.FolderKey]()
+func SomeText[T ~string](text *string) cm.Option[T] {
+	if text == nil {
+		return cm.None[T]()
 	}
-	return cm.Some(types.FolderKey(*key))
+	return cm.Some(T(*text))
 }
 
 func Pointer[T any](option cm.Option[T]) *T {

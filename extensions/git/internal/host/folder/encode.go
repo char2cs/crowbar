@@ -9,7 +9,7 @@ func encodeSpec(spec Spec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
-		Parent:    lift.SomeKey(spec.Parent),
+		Parent:    lift.SomeText[types.FolderKey](spec.Parent),
 		Path:      lift.Some(spec.Path),
 		Style:     encodeStyle(spec.Style),
 		State:     encodeState(spec.State),

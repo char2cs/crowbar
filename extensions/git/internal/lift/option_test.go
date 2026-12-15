@@ -19,15 +19,15 @@ func TestSomeAndPointerRoundTrip(t *testing.T) {
 	}
 }
 
-func TestSomeKeyAndKeyPointerRoundTrip(t *testing.T) {
+func TestSomeTextAndKeyPointerRoundTrip(t *testing.T) {
 	key := "repo:/a"
-	if got := lift.KeyPointer(lift.SomeKey(&key)); got == nil || *got != key {
+	if got := lift.KeyPointer(lift.SomeText[types.FolderKey](&key)); got == nil || *got != key {
 		t.Fatalf("round trip = %v", got)
 	}
 	if got := lift.KeyPointer(cm.None[types.FolderKey]()); got != nil {
 		t.Fatalf("none = %v", got)
 	}
-	if got := lift.SomeKey(nil); got.Some() != nil {
+	if got := lift.SomeText[types.JSON](nil); got.Some() != nil {
 		t.Fatalf("nil key = %v", got)
 	}
 }
