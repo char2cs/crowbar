@@ -1,5 +1,6 @@
 use gpui::{Context, Window};
 use sidebar::ActiveSpace as _;
+use store::footer::Mode;
 
 use crate::shell::dialogs::modal_runner::{FollowUp, Refusal, Then};
 use crate::shell::shell_view::ShellView;
@@ -38,17 +39,23 @@ impl ShellView {
                 tab,
                 params,
             }),
-            FollowUp::NewThread { parent, mode } => {
-                let project = self.data.view().active_project();
-                let home = project.and_then(|project| self.data.home_draft(&project));
-                let draft = home.ok_or(Refusal::NoSpace)?;
-                Ok(store::Outcome::OpenDraft(store::DraftThread {
-                    folder: parent,
-                    mode,
-                    ..draft
-                }))
-            },
+            FollowUp::NewThread { parent, mode } => self.new_thread_outcome(parent, mode),
         }
+    }
+
+    fn new_thread_outcome(
+        &self,
+        parent: String,
+        mode: Mode,
+    ) -> Result<store::Outcome, Refusal> {
+        let project = self.data.view().active_project();
+        let home = project.and_then(|project| self.data.home_draft(&project));
+        let draft = home.ok_or(Refusal::NoSpace)?;
+        Ok(store::Outcome::OpenDraft(store::DraftThread {
+            folder: parent,
+            mode,
+            ..draft
+        }))
     }
 }
 
