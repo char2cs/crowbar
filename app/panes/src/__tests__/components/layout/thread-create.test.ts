@@ -22,8 +22,12 @@ const presetChatLandingPresentation = vi
 import { handleCreate, confirmCreateDraft } from '@/components/layout/create-actions'
 import type { Repo } from '@/core/entities/repo-types'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
-import { createThread, draftPaneId, FIRST_PROMPT } from '@/__tests__/__fixtures__/draft-thread'
-import { promoteDraftThread } from '@/components/layout/draft-promote'
+import {
+  createThread,
+  draftPaneId,
+  FIRST_PROMPT,
+  promoteDraftThread,
+} from '@/__tests__/__fixtures__/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
 import { resetOperations } from '@/__tests__/__fixtures__/operations'

@@ -4,7 +4,7 @@ import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as promote from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
-import * as threads from '@/components/layout/thread-create'
+import * as starts from '@/components/layout/draft-start'
 import * as uploads from '@/features/agent/api/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
@@ -16,6 +16,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { provider } from '@/__tests__/__fixtures__/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 
@@ -103,14 +104,15 @@ function holdCreate() {
   const draft = {
     paneId: 'p1',
     draftId: 'draft-1',
-    projectId: 'p1',
-    workspaceId: 'w1',
-    parentId: '',
+    spaceId: 's1',
+    folderId: '',
+    parentThreadId: '',
+    mode: 'new',
   }
   vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
   let finish = () => {}
   const created = vi
-    .spyOn(threads, 'startThread')
+    .spyOn(starts, 'startDraftThread')
     .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
   const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
   return { created, accept, finish: () => act(async () => finish()) }
@@ -138,6 +140,25 @@ beforeEach(() => {
 })
 
 describe('DraftChatPane', () => {
+  it('draws the contributed footer between the pickers and the attach and start buttons', () => {
+    const field = {
+      id: 'name',
+      label: 'Branch name',
+      kind: { kind: 'text' as const },
+      required: false,
+    }
+    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
+    render(pane())
+
+    const chip = screen.getByRole('textbox', { name: 'Branch name' })
+    const follows = (node: HTMLElement) =>
+      Boolean(chip.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(screen.getByRole('button', { name: 'Attach' }))).toBe(true)
+    expect(follows(start())).toBe(true)
+    useFooterFeed.setState({ footers: [] })
+  })
+
   it.each([
     ['modal', 1],
     ['pane', 0],
@@ -483,26 +504,8 @@ describe('DraftChatPane', () => {
   })
 
   const draftViews = () => {
-    const { panes, viewOrder, activeViewId } = windowPaneStore.getState()
-    const holding = Object.values(panes).filter((held) => held.chatId === 'draft-1')
-    return { holding, viewOrder, activeViewId }
+    return { viewOrder: windowPaneStore.getState().viewOrder }
   }
-
-  it('gives a closed draft view back, unshown, when its prompt is refused', async () => {
-    windowPaneStore.getState().paneActions.setActiveProject('p1')
-    windowPaneStore.getState().paneActions.openChat('c-other')
-    const showing = windowPaneStore.getState().activeViewId
-    const create = await sendThenPark()
-    vi.mocked(drafts.draftOfPane).mockReturnValue(null)
-
-    await create.finish()
-
-    const { holding, activeViewId } = draftViews()
-    expect(holding).toHaveLength(1)
-    expect(holding[0]!.workspaceId).toBe('w1')
-    expect(activeViewId).toBe(showing)
-    expect(readDraft('draft-1')).toBe('# fix the bug')
-  })
 
   it('leaves a still open draft view as it is when its prompt is refused', async () => {
     seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)

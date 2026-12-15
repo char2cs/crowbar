@@ -5,45 +5,27 @@ import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/lib/draft-files'
 import { forgetDraftPick } from '@/features/agent/composer/lib/draft-pick'
+import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/footer-values'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/chat-outbox'
+import { chatSession } from '@/entries/chat-session'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
-
-export interface DraftSpec {
-  paneId: string
-  draftId: string
-  projectId: string
-  workspaceId: string
-  parentId: string
-}
-
-export interface DraftPrompt {
-  text: string
-  provider: string
-  model: string
-  effort: string
-  permissionLevel?: PermissionLevel | ''
-  presentation?: LandingChatPresentation
-  files?: DraftFile[]
-}
+import type { DraftPrompt } from './draft-prompt'
+import type { DraftSpec } from './draft-spec'
 
 type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files'>
 
 export function draftOfPane(paneId: string): DraftSpec | null {
-  const { panes, views } = windowPaneStore.getState()
-  const pane = panes[paneId]
-  if (!pane?.chatId || !pane.workspaceId || !pane.viewId) return null
-  const projectId = views[pane.viewId]?.projectId
-  if (!projectId) return null
-  return {
-    paneId,
-    draftId: pane.chatId,
-    projectId,
-    workspaceId: pane.workspaceId,
-    parentId: pane.draftParentId ?? '',
-  }
+  const draftId = windowPaneStore.getState().panes[paneId]?.chatId
+  const { draft } = chatSession.getState()
+  if (!draftId || !draft.spaceId) return null
+  return { ...draft, paneId, draftId }
+}
+
+export function draftScope(chatId: string): string {
+  return chatId
 }
 
 export function draftLanding(prompt: DraftPrompt): {
@@ -69,6 +51,7 @@ function leaveDraft(draft: DraftSpec, chatId: string): void {
   useDraftSendingStore.setState({ [chatId]: false })
   holdDraftFiles(draft.draftId, [])
   forgetDraftPick(draft.draftId)
+  forgetFooterValues(draft.draftId)
   if (stillShows(draft)) {
     windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null)
   }
@@ -83,18 +66,13 @@ async function handOverPrompt(
   const { permissionLevel, files = [], ...message } = prompt
   const before = readDraft(chatId)
   if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
-  const links = await uploadOrReport(draft.workspaceId, chatId, files)
-  if (permissionLevel) await writeLevel(draft.workspaceId, chatId, permissionLevel)
-  const unsent = sendOrKeep(draft.workspaceId, chatId, message, links)
+  const wsId = draftScope(chatId)
+  const links = await uploadOrReport(wsId, chatId, files)
+  if (permissionLevel) await writeLevel(wsId, chatId, permissionLevel)
+  const unsent = sendOrKeep(wsId, chatId, message, links)
   const typed = stillShows(draft) ? typedSince() : ''
   const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
   writeDraft(chatId, paragraphs([...parts, before]))
-}
-
-export function keepDraftView({ draftId, projectId, workspaceId, parentId }: DraftSpec): void {
-  const { adoptBackgroundChat, tagDraftThread } = windowPaneStore.getState().paneActions
-  adoptBackgroundChat(draftId, projectId, workspaceId)
-  tagDraftThread(draftId, parentId)
 }
 
 function stillShows({ paneId, draftId }: DraftSpec): boolean {
@@ -129,6 +107,7 @@ function sendOrKeep(
   links: string[] | null,
 ): string[] {
   if (links === null) return [message.text]
+  if (!message.text && links.length === 0) return []
   if (presentation === 'terminal') return links
   const text = [message.text, ...links].join('\n\n')
   const sent = sendPrompt(wsId, chatId, { ...message, text, acceptsDuring: [] })

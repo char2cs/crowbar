@@ -5,7 +5,8 @@ import { chatSession } from '@/entries/chat-session'
 import { draftOfPane } from '@/components/layout/draft-thread'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { getWorkspaceScope } from '@/lib/workspace-scope'
+import { NO_DRAFT } from '@/entries/draft-target'
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
 
 const broken = vi.hoisted(() => ({ chatId: '' }))
 
@@ -23,6 +24,7 @@ vi.mock('@/entries/chat-pane-host', async () => {
 const { ChatPaneMount } = await import('@/entries/chat-pane-mount')
 
 const setParams = vi.fn()
+const footers = [{ extensionId: 'git', fields: [], submit: 'git.create' }]
 const mounted: Array<() => void> = []
 let container = document.createElement('div')
 
@@ -32,7 +34,15 @@ function startedMount() {
     deliver = listener
     return () => {}
   }
-  const client = { onLifecycle, setParams } as unknown as PaneClient
+  const client = {
+    onLifecycle,
+    setParams,
+    newThreadFooters: () => footers,
+    onNewThreadFooters: () => () => {},
+    newThreadFooterState: () => ({ waiting: [], didNotAnswer: [] }),
+    onNewThreadFooterState: () => () => {},
+    retryNewThreadFooter: () => {},
+  } as unknown as PaneClient
   container = document.createElement('div')
   new ChatPaneMount(container, client).start()
   const send = (event: LifecycleMessage['event'], params: Record<string, string> = {}) =>
@@ -44,7 +54,7 @@ function startedMount() {
 afterEach(() => {
   mounted.splice(0).forEach((destroy) => destroy())
   setParams.mockReset()
-  chatSession.setState({ chatId: null, active: false, surface: 'pane', awaiting: false })
+  chatSession.setState(chatSession.getInitialState())
 })
 
 describe('ChatPaneMount', () => {
@@ -56,6 +66,7 @@ describe('ChatPaneMount', () => {
       active: false,
       surface: 'pane',
       awaiting: false,
+      draft: NO_DRAFT,
     })
     send('activate')
     expect(chatSession.getState().active).toBe(true)
@@ -97,17 +108,33 @@ describe('ChatPaneMount', () => {
     expect(() => send('mount')).toThrow(/threadId/)
   })
 
-  it('records the scope of the workspace a draft will run in, which no chat of the page has streamed', () => {
+  it.each([
+    [{}, NO_DRAFT],
+    [
+      { spaceId: 's1', folderId: 'f1', parentThreadId: 't1', mode: 'import' },
+      { spaceId: 's1', folderId: 'f1', parentThreadId: 't1', mode: 'import' },
+    ],
+    [
+      { spaceId: 's1', mode: 'sideways' },
+      { ...NO_DRAFT, spaceId: 's1' },
+    ],
+  ])('reads the draft target from the params %o', (params, draft) => {
     const send = startedMount()
-    send('mount', { threadId: 'draft-2', workspaceId: 'ws-2', projectId: 'p1', repoId: 'r1' })
-    expect(getWorkspaceScope('ws-2')).toMatchObject({ projectId: 'p1', repoId: 'r1', wsId: 'ws-2' })
-    send('mount', { threadId: 'draft-3', workspaceId: 'ws-3', projectId: 'p1' })
-    expect(getWorkspaceScope('ws-3')).toMatchObject({ projectId: 'p1', repoId: '', wsId: 'ws-3' })
+    send('mount', { threadId: 'draft-2', ...params })
+    expect(chatSession.getState().draft).toEqual(draft)
+  })
+
+  it('feeds the new-thread footer from the shell while mounted and drops it on destroy', () => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-5' })
+    expect(useFooterFeed.getState().footers).toEqual(footers)
+    send('destroy')
+    expect(useFooterFeed.getState().footers).toEqual([])
   })
 
   it('has the chat on screen by the time it tells the shell the draft became that chat', async () => {
     const send = startedMount()
-    send('mount', { threadId: 'draft-4', workspaceId: 'ws-1', projectId: 'p1' })
+    send('mount', { threadId: 'draft-4', spaceId: 's1' })
     await vi.waitFor(() => expect(container.textContent).toBe('draft-4'))
     const onScreen: Array<string | null> = []
     setParams.mockImplementation(() => onScreen.push(container.textContent))
@@ -119,13 +146,14 @@ describe('ChatPaneMount', () => {
 
   it('mounts a draft where its chat will be made and re-points the shell at the chat it becomes', () => {
     const send = startedMount()
-    send('mount', { threadId: 'draft-1', workspaceId: 'ws-1', projectId: 'p1', parentId: 'bo' })
+    send('mount', { threadId: 'draft-1', spaceId: 's1', folderId: 'f1', parentThreadId: 'bo' })
     expect(draftOfPane(ROOT_PANE_ID)).toEqual({
       paneId: ROOT_PANE_ID,
       draftId: 'draft-1',
-      projectId: 'p1',
-      workspaceId: 'ws-1',
-      parentId: 'bo',
+      spaceId: 's1',
+      folderId: 'f1',
+      parentThreadId: 'bo',
+      mode: 'new',
     })
     expect(setParams).not.toHaveBeenCalled()
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c9', null)

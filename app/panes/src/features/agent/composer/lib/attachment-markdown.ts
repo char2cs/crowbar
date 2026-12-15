@@ -1,17 +1,14 @@
+const MIN_FENCE_LENGTH = 3
+
 function fenceFor(content: string): string {
   const runs = content.match(/`+/g) ?? []
   const longest = runs.reduce((max, run) => Math.max(max, run.length), 0)
-  return '`'.repeat(Math.max(3, longest + 1))
+  return '`'.repeat(Math.max(MIN_FENCE_LENGTH, longest + 1))
 }
 
 export function textAttachmentMarkdown(id: string, text: string): string {
   const fence = fenceFor(text)
   return `${fence}text-attachment:${id}\n${text}\n${fence}`
-}
-
-export function excalidrawMarkdown(id: string, sceneJson: string): string {
-  const fence = fenceFor(sceneJson)
-  return `${fence}excalidraw:${id}\n${sceneJson}\n${fence}`
 }
 
 const MARKDOWN_SYNTAX = /[\\`*_~[\]<&]/g

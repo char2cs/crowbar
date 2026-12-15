@@ -1,7 +1,7 @@
 import { entityStore, type EntityState } from '@/core/entities/entity-store'
 import { splitHostKey } from '@/core/stream/host-scope'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import { clearExcalidrawEditRequest } from '@/features/agent/composer/lib/excalidraw-edit-requests'
+import { useExcalidrawEditRequests } from '@/features/agent/composer/lib/excalidraw-edit-requests'
 import { clearScrollPosition } from '@/features/agent/hooks/lib/transcript-scroll-positions'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -17,7 +17,9 @@ export function forgetWithChat(forget: (chatId: string) => void): void {
 function forget(chatId: string) {
   for (const drop of forgetters) drop(chatId)
   clearScrollPosition(chatId)
-  clearExcalidrawEditRequest(chatId)
+  useExcalidrawEditRequests.setState(({ requests }) => ({
+    requests: Object.fromEntries(Object.entries(requests).filter(([id]) => id !== chatId)),
+  }))
   windowPaneStore.getState().paneActions.forgetChat(chatId)
 }
 

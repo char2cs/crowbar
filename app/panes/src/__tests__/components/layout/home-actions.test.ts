@@ -33,9 +33,12 @@ const listGlobalProviders = vi
 
 import { handleCreate } from '@/components/layout/create-actions'
 import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/home-actions'
-import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
-import { FIRST_PROMPT, draftPaneId } from '@/__tests__/__fixtures__/draft-thread'
+import {
+  FIRST_PROMPT,
+  draftPaneId,
+  promoteDraftThread,
+} from '@/__tests__/__fixtures__/draft-thread'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

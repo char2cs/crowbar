@@ -165,6 +165,10 @@ export class PaneClient {
     return this.footerStates.subscribe(listener)
   }
 
+  retryNewThreadFooter(): void {
+    this.send({ kind: 'slot.new-thread.footer.retry' })
+  }
+
   slotAction(extensionId: string, action: string, params: Record<string, string> = {}): void {
     this.send({ kind: 'slot.action', extensionId, action, params })
   }
