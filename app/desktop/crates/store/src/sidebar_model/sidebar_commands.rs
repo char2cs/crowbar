@@ -9,6 +9,7 @@ mod file_listing;
 mod file_session;
 mod file_upload;
 mod new_entry;
+mod toggle_directory;
 
 pub use env_template_file::{Overwrite, TemplateOutcome};
 pub use file_done::FileDone;
@@ -25,7 +26,6 @@ use crate::live::Hub;
 use crate::live::OutcomeSink;
 use crate::live::PlanError;
 use crate::live::State;
-use crate::live::panel_loader;
 use crate::sidebar_model::plan::Plan;
 use crate::sidebar_model::plan::{planner, runner};
 use crate::sidebar_model::reads::{host_of, shown};
@@ -91,31 +91,6 @@ impl SidebarCommands {
             .read(|state| host_of(state, project).map(|slot| slot.spec.id.clone()));
         self.fleet
             .steer(host.as_deref(), crate::live::StreamControl::Resubscribe);
-    }
-
-    fn toggle(
-        &self,
-        path: &str,
-    ) {
-        let (open, listed, chat, client) = self.hub.edit_view(|state| {
-            let workspace =
-                crate::sidebar_model::reads::files::followed_workspace_id(state).to_owned();
-            let open = state.panels.expansions.toggle(&workspace, path);
-            let chat = state.panels.chat.clone();
-            let client = chat.as_deref().and_then(|chat| state.client_of_chat(chat));
-            (open, state.panels.listings.contains_key(path), chat, client)
-        });
-        let (Some(chat), Some(client)) = (chat, client) else {
-            return;
-        };
-        if !open || listed {
-            return;
-        }
-        let (hub, path) = (Arc::clone(&self.hub), path.to_owned());
-        let outcome = Arc::clone(&self.outcome);
-        self.handle.spawn(async move {
-            panel_loader::load_reported(&hub, (&client, &outcome), (&chat, &path)).await;
-        });
     }
 
     fn plan_and_run(
@@ -248,24 +223,6 @@ mod tests {
             Some(named),
             "only the home chat was not selected"
         );
-    }
-
-    async fn until_folder_listed(
-        commands: &SidebarCommands,
-        folder: &str,
-    ) {
-        while commands
-            .hub
-            .read(|state| !state.panels.listings.contains_key(folder))
-        {
-            tokio::task::yield_now().await;
-        }
-    }
-
-    async fn until_listed(commands: &SidebarCommands) {
-        while commands.hub.read(|state| state.panels.listings.is_empty()) {
-            tokio::task::yield_now().await;
-        }
     }
 
     fn list(
@@ -401,66 +358,6 @@ mod tests {
         let next = paired_store_on("box", &files);
         list_on(&next, "box", &["y", "z"]);
         assert_eq!(next.active_project().as_deref(), Some("z"));
-    }
-
-    #[tokio::test]
-    async fn unfolding_a_directory_lists_it_once() {
-        let (commands, daemon) = commands();
-        daemon.ok(
-            "GET",
-            "/v1/threads/hc/files/tree?path=src",
-            r#"[{"name":"m.rs","path":"src/m.rs","type":"file"}]"#,
-        );
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        until_listed(&commands).await;
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        let listed = daemon
-            .seen()
-            .iter()
-            .filter(|call| call.path.contains("path=src"))
-            .count();
-        assert_eq!(listed, 1);
-    }
-
-    #[tokio::test]
-    async fn a_folder_opened_in_a_workspace_is_open_again_when_its_chat_is_followed_back() {
-        let (commands, daemon) = commands();
-        daemon.ok(
-            "GET",
-            "/v1/threads/hc/files/tree?path=.",
-            r#"[{"name":"src","path":"src","type":"directory"}]"#,
-        );
-        daemon.ok(
-            "GET",
-            "/v1/threads/hc/files/tree?path=src",
-            r#"[{"name":"m.rs","path":"src/m.rs","type":"file"}]"#,
-        );
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        until_listed(&commands).await;
-        commands
-            .hub
-            .edit(|state| state.panels.follow(Some("bo".into())));
-        commands
-            .hub
-            .edit(|state| state.panels.follow(Some("hc".into())));
-        panel_loader::followed_ask::ask(&commands.hub, (&commands.handle, &commands.outcome));
-        until_folder_listed(&commands, "src").await;
-        let rows = commands.hub.read(crate::sidebar_model::reads::files);
-        let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            ["src", "src/m.rs"],
-            "develop keys open folders by workspace"
-        );
     }
 
     fn assert_all_refused(
