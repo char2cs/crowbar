@@ -3,6 +3,7 @@ use slotview::Badges;
 use ui::Palette;
 
 use crate::sidebar::SPACE_SM;
+use crate::slot_look::badges_view;
 
 pub(crate) fn labelled(
     name: Div,
@@ -23,11 +24,7 @@ pub(crate) fn trailing(
     (mono, palette): (&'static str, &Palette),
 ) -> Option<Div> {
     let drawn = badges.trailing().any(|badge| badge.text.is_some());
-    drawn.then(|| {
-        badges
-            .view(palette, mono)
-            .debug_selector(|| "row-badges".into())
-    })
+    drawn.then(|| badges_view(badges, palette, mono).debug_selector(|| "row-badges".into()))
 }
 
 #[cfg(test)]

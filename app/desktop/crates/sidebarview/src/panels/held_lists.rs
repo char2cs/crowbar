@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use slotview::Rotation;
+use crate::slot_look::Rotation;
 
 use crate::panels::{FileList, Folds, ShownCache};
 

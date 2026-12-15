@@ -1,9 +1,4 @@
-use std::time::Instant;
-
-use gpui::{Div, ParentElement, Pixels, Styled, div};
-use ui::{Motion, Palette};
-
-use crate::{Item, Rotation, Segment};
+use crate::{Item, Segment};
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Subtitle {
@@ -40,58 +35,6 @@ impl Subtitle {
     ) -> Option<&[Segment]> {
         self.lines.get(index).map(Vec::as_slice)
     }
-
-    pub fn view(
-        &self,
-        timing: (Rotation, Instant, Motion),
-        look: (&Palette, &'static str, Pixels),
-    ) -> Div {
-        let (rotation, now, motion) = timing;
-        let (palette, mono, height) = look;
-        let count = self.len();
-        let current = rotation.index(now, count);
-        let leaving = rotation.previous(now, count, motion);
-        let progress = rotation.progress(now, count, motion);
-        let frame = div().relative().overflow_hidden().h(height).w_full();
-        let arriving = self
-            .line(current)
-            .map(|segments| slid(segments, (palette, mono), height * (1.0 - progress)));
-        let departing = leaving
-            .and_then(|index| self.line(index))
-            .map(|segments| slid(segments, (palette, mono), -height * progress));
-        frame.children(departing).children(arriving)
-    }
-}
-
-fn slid(
-    segments: &[Segment],
-    (palette, mono): (&Palette, &'static str),
-    offset: Pixels,
-) -> Div {
-    let texts = segments
-        .iter()
-        .map(|segment| text_of(segment, palette, mono));
-    div()
-        .absolute()
-        .top(offset)
-        .left_0()
-        .flex()
-        .items_center()
-        .children(texts)
-}
-
-fn text_of(
-    segment: &Segment,
-    palette: &Palette,
-    mono: &'static str,
-) -> Div {
-    let text = div()
-        .text_color(segment.tone.color(palette))
-        .child(segment.text.clone());
-    if segment.mono {
-        return text.font_family(mono);
-    }
-    text
 }
 
 #[cfg(test)]

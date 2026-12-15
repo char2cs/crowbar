@@ -17,6 +17,7 @@ use crate::panels::chats::parts::row_shell;
 use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
 use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
+use crate::slot_look::tone_color;
 
 const BAR_INSET: f32 = 8.0;
 const BAR_BOTTOM: f32 = 3.0;
@@ -123,7 +124,7 @@ fn glyph(
             .color(palette.foreground())
             .into_any_element(),
         RowGlyph::Lead(name, tone) => Icon::new(name)
-            .color(tone.color(palette))
+            .color(tone_color(tone, palette))
             .into_any_element(),
         RowGlyph::Mark => repo_mark_view(row.mark.as_ref()?, palette),
     };

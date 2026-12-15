@@ -14,6 +14,7 @@ use crate::panels::chats::parts::row_cluster::button_state::ButtonState;
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::{VERB_ICON, button_frame};
 use crate::sidebar::RowAction;
+use crate::slot_look::confirm_request;
 
 pub(super) fn action_button(
     spec: &ClusterSpec<'_>,
@@ -53,7 +54,7 @@ fn run(
         let handler = Rc::clone(&handler);
         let then = move |window: &mut Window, cx: &mut App| handler(sent, window, cx);
         match &confirm {
-            Some(confirm) => ask_first(confirm.request(), then, (window, cx)),
+            Some(confirm) => ask_first(confirm_request(confirm), then, (window, cx)),
             None => then(window, cx),
         }
     }
