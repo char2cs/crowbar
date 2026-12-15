@@ -12,14 +12,8 @@ pub struct DropModes(u8);
 
 impl DropModes {
     pub const NONE: Self = Self(0);
-    pub(crate) const REORDER: Self = Self(BEFORE | AFTER);
     pub const INTO: Self = Self(INTO);
     pub const ALL: Self = Self(BEFORE | AFTER | INTO);
-
-    pub(crate) fn union<const N: usize>(parts: [Option<Self>; N]) -> Self {
-        let parts = parts.into_iter().flatten();
-        parts.fold(Self::NONE, |all, part| Self(all.0 | part.0))
-    }
 
     fn bit(mode: DropMode) -> u8 {
         match mode {
@@ -87,12 +81,12 @@ mod tests {
     #[test]
     fn without_nesting_the_halves_decide() {
         assert_eq!(
-            DropModes::REORDER.at(0.49, FolderTarget::No),
+            DropModes(BEFORE | AFTER).at(0.49, FolderTarget::No),
             Some(DropMode::Before),
             "upper half"
         );
         assert_eq!(
-            DropModes::REORDER.at(0.5, FolderTarget::No),
+            DropModes(BEFORE | AFTER).at(0.5, FolderTarget::No),
             Some(DropMode::After),
             "lower half"
         );

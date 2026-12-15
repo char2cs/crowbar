@@ -51,7 +51,6 @@ mod tests {
             id: id.into(),
             label: "New".into(),
             project: "p".into(),
-            scope: String::new(),
             parent: String::new(),
             failure: None,
             operation: None,

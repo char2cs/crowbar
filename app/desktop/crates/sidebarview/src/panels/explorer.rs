@@ -19,7 +19,7 @@ pub(crate) use search::FileSearch;
 use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
 };
-use sidebar::{ClipMode, Lock, MenuScope, ShellAnswers};
+use sidebar::{ClipMode, MenuScope, ShellAnswers};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::Trailing;
@@ -27,14 +27,9 @@ use crate::sidebar::Sidebar;
 
 impl Sidebar {
     pub(crate) fn menu_scope(&self) -> MenuScope {
-        let mut lock = Lock::Unlocked;
-        if self.data.files_locked() {
-            lock = Lock::Locked;
-        }
         MenuScope {
             root: self.data.workspace_root(),
             chat: self.data.files_chat(),
-            lock,
             local: self.data.files_are_local(),
             can_generate_image: self.data.can_generate_image(),
             answers: ShellAnswers::of(&self.data),

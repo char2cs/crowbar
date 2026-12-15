@@ -72,8 +72,8 @@ mod tests {
 
     #[test]
     fn only_a_toggle_carries_a_check() {
-        let intent = Intent::Send(Command::Lock(RowId::from("r")));
-        let plain = MenuEntry::action("Lock", intent.clone());
+        let intent = Intent::Send(Command::CancelMove(RowId::from("r")));
+        let plain = MenuEntry::action("Cancel move", intent.clone());
         let toggle = MenuEntry::toggle("Hidden", (Check::On, intent));
         assert!(matches!(plain, MenuEntry::Action { checked: None, .. }));
         assert!(matches!(
@@ -87,10 +87,10 @@ mod tests {
 
     #[test]
     fn a_tooltip_attaches_to_actions_and_unavailable_entries_only() {
-        let intent = Intent::Send(Command::Lock(RowId::from("r")));
-        let tip = || "Lock - Git".to_owned();
-        let action = MenuEntry::action("Lock", intent).with_tooltip(tip());
-        let off = MenuEntry::unavailable("Lock").with_tooltip(tip());
+        let intent = Intent::Send(Command::CancelMove(RowId::from("r")));
+        let tip = || "Cancel move - Git".to_owned();
+        let action = MenuEntry::action("Cancel move", intent).with_tooltip(tip());
+        let off = MenuEntry::unavailable("Cancel move").with_tooltip(tip());
         assert!(matches!(action, MenuEntry::Action { tooltip: Some(text), .. } if text == tip()));
         assert!(matches!(off, MenuEntry::Unavailable { tooltip: Some(text), .. } if text == tip()));
         assert_eq!(

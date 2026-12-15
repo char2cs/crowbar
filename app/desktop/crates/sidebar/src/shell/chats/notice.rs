@@ -1,14 +1,12 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
     Project,
-    Repo(String),
 }
 
 impl Notice {
     pub fn text(&self) -> String {
         match self {
             Self::Project => "Couldn't load this space's chats".into(),
-            Self::Repo(name) => format!("Couldn't load chats in {name}"),
         }
     }
 }
@@ -18,16 +16,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_text_names_the_repository() {
-        assert_eq!(
-            Notice::Project.text(),
-            "Couldn't load this space's chats",
-            "space"
-        );
-        assert_eq!(
-            Notice::Repo("demo".into()).text(),
-            "Couldn't load chats in demo",
-            "repo"
-        );
+    fn the_text_names_the_space() {
+        assert_eq!(Notice::Project.text(), "Couldn't load this space's chats");
     }
 }

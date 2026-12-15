@@ -3,7 +3,7 @@ use crate::live::Item;
 use crate::live::OperationRecord;
 use crate::live::PendingRow;
 
-const DRAWN_KINDS: [&str; 3] = ["chat.create", "branch.create", "branch.import"];
+const DRAWN_KIND: &str = "chat.create";
 const FAILED: &str = "failed";
 const SUCCEEDED: &str = "succeeded";
 const NOT_SAID: &str = "the daemon did not say why";
@@ -12,13 +12,13 @@ pub(crate) fn of(store: &Entities) -> Vec<PendingRow> {
     store
         .operations
         .values()
-        .filter(|op| !op.dismissed && DRAWN_KINDS.contains(&op.kind.as_str()))
+        .filter(|op| !op.dismissed && op.kind == DRAWN_KIND)
         .flat_map(|op| {
             op.items
                 .iter()
                 .filter(|item| item.target.kind == "chat")
                 .filter(|item| !arrived(store, item) && !deleted_since(op, item))
-                .map(|item| row(store, op, item))
+                .map(|item| row(op, item))
         })
         .collect()
 }
@@ -47,7 +47,6 @@ fn failure(
 }
 
 fn row(
-    store: &Entities,
     op: &OperationRecord,
     item: &Item,
 ) -> PendingRow {
@@ -56,42 +55,9 @@ fn row(
         id: item.target.id.clone(),
         label: item.label.clone(),
         project: op.project_id.clone(),
-        scope: scope_of(store, op, &parent),
         parent,
         failure: failure(op, item),
         operation: Some(op.id.clone()),
-    }
-}
-
-fn scope_of(
-    store: &Entities,
-    op: &OperationRecord,
-    parent: &str,
-) -> String {
-    let named = store
-        .chats
-        .get(parent)
-        .map(|chat| chat.repo_id.clone())
-        .or_else(|| {
-            store
-                .folders
-                .get(parent)
-                .map(|folder| folder.repo_id.clone())
-        });
-    named.unwrap_or_else(|| subject_scope(store, op))
-}
-
-fn subject_scope(
-    store: &Entities,
-    op: &OperationRecord,
-) -> String {
-    match op.subject.kind.as_str() {
-        "repo" => op.subject.id.clone(),
-        "workspace" => store
-            .workspaces
-            .get(&op.subject.id)
-            .map_or_default(|ws| ws.repo_id.clone()),
-        _ => String::new(),
     }
 }
 

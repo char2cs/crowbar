@@ -36,10 +36,6 @@ impl FolderSource for SidebarView {
 }
 
 impl FileAccess for SidebarView {
-    fn files_locked(&self) -> bool {
-        self.hub.read(files_reads::locked)
-    }
-
     fn files_are_local(&self) -> bool {
         self.hub.read(files_reads::local)
     }

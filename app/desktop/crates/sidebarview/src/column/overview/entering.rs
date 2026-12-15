@@ -77,7 +77,7 @@ mod tests {
     fn a_fold_on_a_host_survives_entering_another_host_and_coming_back(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let mut repo = Row::new("box-repo", RowKind::RepoHeader, 0, "box");
+        let mut repo = Row::new("box-repo", RowKind::Folder, 0, "box");
         repo.nesting = Nesting::Parent;
         recorder.lend("devbox", "box");
         recorder.fill(

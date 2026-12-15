@@ -8,7 +8,6 @@ mod operation_record;
 mod pending_move;
 mod presence_record;
 mod project_record;
-mod repo_record;
 mod stamp;
 mod table;
 mod thread_record;
@@ -22,7 +21,6 @@ pub(crate) use folder_record::FolderRecord;
 pub(crate) use folder_state_kind::FolderStateKind;
 pub(crate) use operation_record::{Item, OperationRecord};
 pub(crate) use project_record::ProjectRecord;
-pub(crate) use repo_record::RepoRecord;
 pub(crate) use thread_record::ThreadRecord;
 pub(crate) use workspace_record::WorkspaceRecord;
 
@@ -40,7 +38,6 @@ use crate::live::held::entities::tree_scopes::TreeScopes;
 
 pub(crate) const PROJECTS_SCOPE: &str = "spaces";
 const PROJECT: &str = "project";
-const REPO: &str = "repo";
 const WORKSPACE: &str = "workspace";
 const CHAT: &str = "chat";
 const FOLDER: &str = "folder";
@@ -51,7 +48,6 @@ const PRESENCE: &str = "presence";
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Entities {
     pub(crate) projects: Table<ProjectRecord>,
-    pub(crate) repos: Table<RepoRecord>,
     pub(crate) workspaces: Table<WorkspaceRecord>,
     pub(crate) chats: Table<ChatRecord>,
     pub(crate) folders: Table<FolderRecord>,
@@ -138,7 +134,6 @@ impl Entities {
         }
         self.epoch = Some(epoch);
         self.projects.void_versions();
-        self.repos.void_versions();
         self.workspaces.void_versions();
         self.chats.void_versions();
         self.folders.void_versions();
@@ -166,7 +161,6 @@ impl Entities {
         };
         match kind {
             PROJECT => put(&mut self.projects, (id, version), data),
-            REPO => put(&mut self.repos, (id, version), data),
             WORKSPACE => put(&mut self.workspaces, (id, version), data),
             CHAT => put(&mut self.chats, (id, version), data),
             FOLDER => put(&mut self.folders, (id, version), data),
@@ -183,7 +177,6 @@ impl Entities {
     ) {
         match kind {
             PROJECT => self.forget_project(id),
-            REPO => self.repos.remove(id),
             WORKSPACE => self.workspaces.remove(id),
             CHAT => self.forget_chat(id),
             FOLDER => self.folders.remove(id),
@@ -215,7 +208,6 @@ impl Entities {
         let held = |kind: &str, id: &str| fresh.contains(&format!("{kind}:{id}"));
         let unreadable = |owner: &str| unread.iter().any(|name| name == owner);
         self.prune_projects(|id| held(PROJECT, id));
-        self.repos.retain(|id, _| held(REPO, id));
         self.operations.retain(|id, _| held(OPERATION, id));
         self.presence.retain(|id, _| held(PRESENCE, id));
         self.workspaces.retain(|id, row| {

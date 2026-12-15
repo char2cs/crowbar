@@ -4,7 +4,6 @@ use serde::Serialize;
 #[serde(rename_all = "lowercase")]
 pub(crate) enum RowState {
     Selected,
-    Disabled,
     Expanded,
     Busy,
 }

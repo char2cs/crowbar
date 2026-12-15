@@ -133,7 +133,6 @@ fn edit(
             plan_edit::rename_project(state, (project, name))
         },
         Command::CommitRemoval(row) => plan_edit::remove(state, row),
-        Command::Retry(row) => plan_edit::retry(state, row.as_str()),
         Command::RetryOperation(operation) => plan_edit::retry_operation(state, operation),
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
         Command::KillAgent(row) => plan_agent::kill(state, row),
@@ -203,7 +202,7 @@ mod tests {
             (call.method, call.path.as_str()),
             ("POST", "/v1/spaces/p/threads")
         );
-        assert_eq!(call.body.as_ref().unwrap()["folder"], "r");
+        assert_eq!(call.body.as_ref().unwrap()["folder"], "b");
         assert!(plan.needs_provider);
     }
 
@@ -236,7 +235,6 @@ mod tests {
         match verb {
             "rename" => Command::Rename { row, name },
             "remove" => Command::CommitRemoval(row),
-            "retry" => Command::Retry(row),
             "cancel" => Command::CancelMove(row),
             "rename-space" => Command::RenameProject {
                 project: ProjectId::from(row.as_str()),
@@ -248,14 +246,13 @@ mod tests {
 
     type Route = (&'static str, &'static str, &'static str, &'static str);
 
-    const CASES: [Route; 9] = [
+    const CASES: [Route; 8] = [
         ("rename-space", "p", "PATCH", "/v1/spaces/p"),
         ("rename", "t", "POST", "THREADS/t/rename"),
         ("rename", "f", "PATCH", "/v1/spaces/p/folders/f"),
         ("rename", "rdo", "PATCH", "/v1/spaces/p/folders/r"),
         ("remove", "t", "DELETE", "THREADS/t"),
         ("remove", "bo", "DELETE", "THREADS/bo"),
-        ("retry", "b", "POST", "/v1/spaces/p/folders/b/retry"),
         ("cancel", "t", "POST", "THREADS/t/move/cancel"),
         ("delete", "p", "DELETE", "/v1/spaces/p"),
     ];
@@ -271,17 +268,6 @@ mod tests {
                 (method, path.replace("THREADS", threads)),
                 "{verb} {row}"
             );
-        }
-    }
-
-    #[test]
-    fn git_verbs_are_not_data_commands() {
-        for command in [
-            Command::Lock(RowId::from("bo")),
-            Command::Unlock(RowId::from("bo")),
-            Command::Detach(RowId::from("bo")),
-        ] {
-            assert!(plan_of(&command).is_err(), "{command:?}");
         }
     }
 
@@ -313,7 +299,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(moved.calls[0].method, "PATCH");
-        assert!(plan_of(&Command::Retry(RowId::from("ghost"))).is_err());
+        assert!(plan_of(&Command::CancelMove(RowId::from("ghost"))).is_err());
         assert!(plan_of(&Command::OpenSettings).is_err());
     }
 }

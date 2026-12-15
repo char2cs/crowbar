@@ -30,7 +30,7 @@ pub(crate) fn home_thread(
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let body = thread_body(id, ("", ""), surface);
     let path = daemonapi::Route::threads(project.as_str());
-    let row = pending(id, (project.as_str(), "", ""));
+    let row = pending(id, (project.as_str(), ""));
     Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
         .showing(row)
         .then(After::open_chat(id, project.as_str()))
@@ -43,37 +43,23 @@ pub(crate) fn thread(
     id: &str,
 ) -> Result<Plan, PlanError> {
     let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
-    let parent = parent_chat(&target)?;
-    let under = parent_thread(&target)?;
-    let body = thread_body(id, (&folder_of(&target), &under), Surface::Default);
+    let parent = target.id.clone();
+    let under = parent_thread(&target);
+    let body = thread_body(id, (&target.folder, &under), Surface::Default);
     let path = daemonapi::Route::threads(&target.project);
     let host = host_id(state, &target)?;
-    let pending = pending(id, (&target.project, &target.repo, &parent));
+    let pending = pending(id, (&target.project, &parent));
     Ok(Plan::of(&host, vec![Call::post(path).json(body)])
         .showing(pending)
         .then(After::open_chat(id, &target.project))
         .with_provider())
 }
 
-pub(crate) fn folder_of(target: &Target) -> String {
-    match target.kind {
-        Kind::Folder => target.id.clone(),
-        _ => target.repo.clone(),
-    }
-}
-
-pub(crate) fn parent_thread(target: &Target) -> Result<String, PlanError> {
+pub(crate) fn parent_thread(target: &Target) -> String {
     if target.kind == Kind::Folder {
-        return Ok(String::new());
+        return String::new();
     }
-    parent_chat(target)
-}
-
-fn parent_chat(target: &Target) -> Result<String, PlanError> {
-    if matches!(target.kind, Kind::Branch { .. }) {
-        return target.chat().map(str::to_owned);
-    }
-    Ok(target.id.clone())
+    target.id.clone()
 }
 
 pub(crate) fn space(
@@ -123,13 +109,12 @@ fn with_field(
 
 fn pending(
     id: &str,
-    (project, scope, parent): (&str, &str, &str),
+    (project, parent): (&str, &str),
 ) -> PendingRow {
     PendingRow {
         id: id.to_owned(),
         label: NEW_THREAD.to_owned(),
         project: project.to_owned(),
-        scope: scope.to_owned(),
         parent: parent.to_owned(),
         failure: None,
         operation: None,
@@ -151,7 +136,7 @@ mod tests {
     #[test]
     fn a_thread_is_made_in_its_space_under_the_folder_and_thread_it_was_made_from() {
         let (state, _) = state();
-        let cases = [("t", "r", "t"), ("bo", "r", "bo"), ("f", "f", "")];
+        let cases = [("t", "b", "t"), ("bo", "b", "bo"), ("f", "f", "")];
         for (row, folder, parent) in cases {
             let plan = thread(&state, row, "n").unwrap();
             let body = body_of(&plan);

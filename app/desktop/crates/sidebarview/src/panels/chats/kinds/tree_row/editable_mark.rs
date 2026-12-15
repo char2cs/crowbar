@@ -165,7 +165,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let mut floating =
-            crate::test_support::open_floating(cx, DemoShell::reference().with_git_owned_repo());
+            crate::test_support::open_floating(cx, DemoShell::reference().with_git_owned_folder());
         let mark = floating.window.debug_bounds("repo-mark");
         assert!(
             mark.is_some(),
@@ -209,7 +209,7 @@ mod tests {
     fn an_owners_declared_source_button_sends_its_id_to_the_owners_icon_action(
         cx: &mut TestAppContext
     ) {
-        let data = DemoShell::reference().with_git_owned_repo();
+        let data = DemoShell::reference().with_git_owned_folder();
         let mut floating = crate::test_support::open_floating(cx, data);
         let mark = floating
             .window
@@ -240,7 +240,7 @@ mod tests {
     fn a_repo_popover_takes_no_press_while_a_request_for_its_icon_runs(cx: &mut TestAppContext) {
         let busy = IconTarget::Repo(RowId::from("demo"));
         let data = DemoShell::reference()
-            .with_git_owned_repo()
+            .with_git_owned_folder()
             .with_busy_icon(busy);
         let mut floating = crate::test_support::open_floating(cx, data);
         let mark = floating
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn the_popover_previews_the_rows_icon_over_its_letter_tile() {
-        let mut row = Row::new("r", sidebar::RowKind::RepoHeader, 0, "checkout");
+        let mut row = Row::new("r", sidebar::RowKind::Folder, 0, "checkout");
         row.mark = Some(Mark::Emoji("⭐".into()));
         assert_eq!(shown_icon(row.mark.as_ref()), SpaceIcon::Emoji("⭐".into()));
         assert_eq!(

@@ -224,7 +224,7 @@ mod tests {
         child: &str,
     ) -> (Option<f32>, bool) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
-        let mut rows = vec![nested("repo", RowKind::RepoHeader, 0)];
+        let mut rows = vec![nested("repo", RowKind::Folder, 0)];
         rows.extend(folder_of("small", 3));
         rows.extend(folder_of("huge", 100));
         listed_in(&recorder, &sidebar, cx, rows);

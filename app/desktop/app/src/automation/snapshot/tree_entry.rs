@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use serde::Serialize;
-use sidebar::{ActiveSpace, Activity, Expansion, Lock, Nesting, Row, Tree};
+use sidebar::{ActiveSpace, Activity, Expansion, Nesting, Row, Tree};
 
 use crate::automation::snapshot::row_activity::RowActivity;
 use crate::automation::snapshot::row_state::RowState;
@@ -46,7 +46,6 @@ impl TreeEntry {
         let open = row.nesting == Nesting::Parent && tree.expansion_of(row) == Expansion::Expanded;
         let facts = [
             (chat == Some(row.id.as_str()), RowState::Selected),
-            (row.lock == Lock::Locked, RowState::Disabled),
             (open, RowState::Expanded),
             (row.activity == Activity::Working, RowState::Busy),
         ];
@@ -71,12 +70,10 @@ mod tests {
 
     fn row(
         activity: Activity,
-        lock: Lock,
         nesting: Nesting,
     ) -> Row {
         Row {
             activity,
-            lock,
             nesting,
             ..Row::new("c1", RowKind::Chat, 1, "Fix")
         }
@@ -85,29 +82,23 @@ mod tests {
     #[test]
     fn a_row_lists_the_states_it_holds() {
         let cases = [
-            (Activity::Idle, Lock::Unlocked, Nesting::Leaf, None, vec![]),
+            (Activity::Idle, Nesting::Leaf, None, vec![]),
             (
                 Activity::Working,
-                Lock::Locked,
                 Nesting::Leaf,
                 Some("c1"),
-                vec![RowState::Selected, RowState::Disabled, RowState::Busy],
+                vec![RowState::Selected, RowState::Busy],
             ),
             (
                 Activity::Idle,
-                Lock::Unlocked,
                 Nesting::Parent,
                 Some("c2"),
                 vec![RowState::Expanded],
             ),
         ];
-        for (activity, lock, nesting, chat, expected) in cases {
-            let entry = TreeEntry::of(
-                &row(activity, lock, nesting),
-                (&Tree::default(), chat),
-                Some(0),
-            );
-            assert_eq!(entry.state, expected, "{activity:?} {lock:?} {nesting:?}");
+        for (activity, nesting, chat, expected) in cases {
+            let entry = TreeEntry::of(&row(activity, nesting), (&Tree::default(), chat), Some(0));
+            assert_eq!(entry.state, expected, "{activity:?} {nesting:?}");
             let named = [RowActivity::Idle, RowActivity::Working]
                 [usize::from(activity == Activity::Working)];
             assert_eq!(entry.activity, named, "{activity:?}");
@@ -122,7 +113,7 @@ mod tests {
     fn the_rows_under_a_folded_parent_are_not_visible() {
         let repo = Row {
             nesting: Nesting::Parent,
-            ..Row::new("repo", RowKind::RepoHeader, 0, "demo")
+            ..Row::new("repo", RowKind::Folder, 0, "demo")
         };
         let rows = [repo, Row::new("c1", RowKind::Chat, 1, "Fix")];
         let open = TreeEntry::of_rows(&rows, (&Tree::default(), None));

@@ -10,63 +10,73 @@ use crate::live::State;
 
 use super::FakeDaemon;
 
-const ROWS: [(&str, &str, &str); 11] = [
+const ROWS: [(&str, &str, &str); 13] = [
     ("project", "p", r#"{"id":"p","name":"Demo","order":0}"#),
     (
         "workspace",
         "hw",
-        r#"{"id":"hw","projectId":"p","repoId":"","kind":"home","owningChatId":"ho"}"#,
-    ),
-    (
-        "chat",
-        "ho",
-        r#"{"id":"ho","projectId":"p","repoId":"","workspaceId":"hw"}"#,
-    ),
-    (
-        "chat",
-        "hc",
-        r#"{"id":"hc","projectId":"p","repoId":"","workspaceId":"hw","title":"Hello","createdAt":"2026-01-01T00:00:00Z"}"#,
-    ),
-    (
-        "repo",
-        "r",
-        r#"{"id":"r","projectId":"p","name":"crowbar","avatarLabel":"C","avatarColor":"avatar-rose"}"#,
-    ),
-    (
-        "workspace",
-        "rd",
-        r#"{"id":"rd","projectId":"p","repoId":"r","isDefault":true,"branch":"main","owningChatId":"rdo"}"#,
-    ),
-    (
-        "chat",
-        "rdo",
-        r#"{"id":"rdo","projectId":"p","repoId":"r","workspaceId":"rd"}"#,
+        r#"{"id":"hw","projectId":"p","repoId":"","kind":"home"}"#,
     ),
     (
         "workspace",
         "b",
-        r#"{"id":"b","projectId":"p","repoId":"r","branch":"feat","owningChatId":"bo","createdAt":"2026-01-02T00:00:00Z"}"#,
+        r#"{"id":"b","projectId":"p","repoId":"r","branch":"feat","owningChatId":"bo"}"#,
+    ),
+    (
+        "chat",
+        "hc",
+        r#"{"id":"hc","projectId":"p","workspaceId":"hw","title":"Hello","createdAt":"2026-01-01T00:00:00Z"}"#,
+    ),
+    (
+        "folder",
+        "r",
+        r#"{"id":"r","spaceId":"p","projectId":"p","name":"crowbar","owner":"git","forThread":"rdo","style":{"titleFrom":"label","label":"crowbar"}}"#,
+    ),
+    ("chat", "rdo", r#"{"id":"rdo","projectId":"p"}"#),
+    (
+        "thread",
+        "rdo",
+        r#"{"thread":"rdo","spaceId":"p","folderId":"r"}"#,
+    ),
+    (
+        "folder",
+        "b",
+        r#"{"id":"b","spaceId":"p","projectId":"p","parentId":"r","owner":"git","forThread":"bo","createdAt":"2026-01-02T00:00:00Z","style":{"titleFrom":"thread","label":"feat"}}"#,
     ),
     (
         "chat",
         "bo",
-        r#"{"id":"bo","projectId":"p","repoId":"r","workspaceId":"b","title":"Idea","liveRunnerId":"run","createdAt":"2026-01-02T00:00:00Z"}"#,
+        r#"{"id":"bo","projectId":"p","workspaceId":"b","title":"Idea","liveRunnerId":"run","createdAt":"2026-01-02T00:00:00Z"}"#,
+    ),
+    (
+        "thread",
+        "bo",
+        r#"{"thread":"bo","spaceId":"p","folderId":"b"}"#,
     ),
     (
         "chat",
         "t",
-        r#"{"id":"t","projectId":"p","repoId":"r","workspaceId":"b","parentId":"bo","title":"Thread","createdAt":"2026-01-03T00:00:00Z"}"#,
+        r#"{"id":"t","projectId":"p","workspaceId":"b","title":"Thread","createdAt":"2026-01-03T00:00:00Z"}"#,
+    ),
+    (
+        "thread",
+        "t",
+        r#"{"thread":"t","spaceId":"p","folderId":"b","parentThreadId":"bo"}"#,
     ),
     (
         "folder",
         "f",
-        r#"{"id":"f","projectId":"p","repoId":"r","name":"Stuff","createdAt":"2026-01-04T00:00:00Z"}"#,
+        r#"{"id":"f","spaceId":"p","projectId":"p","parentId":"r","name":"Stuff","createdAt":"2026-01-04T00:00:00Z"}"#,
     ),
 ];
 
 fn entity((kind, id, data): (&str, &str, &str)) -> Frame {
+    let scope = match kind {
+        "thread" => "space:p",
+        _ => "spaces",
+    };
     Frame::Entity {
-        scope: "spaces".into(),
+        scope: scope.into(),
         kind: kind.into(),
         id: id.into(),
         v: 1,

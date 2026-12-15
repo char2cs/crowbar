@@ -7,6 +7,7 @@ mod local_link;
 pub(crate) mod pairing;
 mod ports;
 mod projects;
+mod serving;
 pub(crate) mod settings_core;
 mod space_themes;
 
@@ -130,32 +131,7 @@ impl Store {
     }
 
     pub fn serves(command: &Command) -> bool {
-        let asks = matches!(
-            command,
-            Command::OwnerAction { values, .. } if values.asks()
-        );
-        !asks
-            && !matches!(
-                command,
-                Command::OpenSettings
-                    | Command::EditTheme
-                    | Command::ReopenClosedTab
-                    | Command::SetSidebarSide(_)
-                    | Command::OpenHostSettings(_)
-                    | Command::AddHost
-                    | Command::OpenRow(_)
-                    | Command::ChooseSpaceFolder(_)
-                    | Command::OpenFile(_)
-                    | Command::PreviewFile(_)
-                    | Command::RevealFile { .. }
-                    | Command::OpenAllFiles { .. }
-                    | Command::OpenTerminalAt { .. }
-                    | Command::UploadFile { .. }
-                    | Command::UploadPaths { .. }
-                    | Command::GenerateImage { .. }
-                    | Command::CreateEnvTemplate { .. }
-                    | Command::SetFileTreeFlag { .. }
-            )
+        serving::serves(command)
     }
 
     pub fn focus_chat(
@@ -401,7 +377,7 @@ mod tests {
         ));
         assert!(
             commands
-                .dispatch(Command::Lock(RowId::from("ghost")))
+                .dispatch(Command::CancelMove(RowId::from("ghost")))
                 .is_err()
         );
         let asking = Command::OwnerAction {
@@ -417,33 +393,11 @@ mod tests {
         assert!(commands.dispatch(asking).is_err());
     }
 
-    fn the_shells_own_commands_are_not_served_here() {
-        assert!(!Store::serves(&Command::OpenSettings));
-        assert!(!Store::serves(&Command::ReopenClosedTab));
-        assert!(!Store::serves(&Command::AddHost));
-        assert!(Store::serves(&Command::RetryHost("box".into())));
-        assert!(!Store::serves(&Command::SetSidebarSide(
-            sidebar::DockSide::Right
-        )));
-        assert!(!Store::serves(&Command::OpenRow(RowId::from("x"))));
-        assert!(!Store::serves(&Command::SetFileTreeFlag {
-            flag: sidebar::FileTreeFlag::Hidden,
-            on: false,
-        }));
-        assert!(Store::serves(&Command::NewThread(ProjectId::from("p"))));
-    }
-
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    fn the_shells_own_as_a_case() -> std::pin::Pin<Box<dyn Future<Output = ()>>> {
-        the_shells_own_commands_are_not_served_here();
-        Box::pin(std::future::ready(()))
-    }
-
-    const CASES: [Case; 3] = [
+    const CASES: [Case; 2] = [
         || Box::pin(entities_from_the_stream_reach_the_sidebar()),
         || Box::pin(commands_reach_the_daemon_and_the_shells_own_are_refused()),
-        the_shells_own_as_a_case,
     ];
 
     async fn run_all() {

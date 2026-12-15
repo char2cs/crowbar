@@ -23,7 +23,7 @@ impl DropHint {
         let ratio = f32::from(point.at.y - point.bounds.origin.y) / height;
         let folder = match rows.get(target)?.kind {
             RowKind::Folder => FolderTarget::Yes,
-            _ => FolderTarget::No,
+            RowKind::Chat => FolderTarget::No,
         };
         let mode = DropModes::allowed(rows, subject, target).at(ratio, folder)?;
         let hint = Self {
@@ -42,9 +42,8 @@ impl DropHint {
         (subject, parent): (usize, usize),
     ) -> Option<Self> {
         let child = rows.get(parent + 1)?;
-        let leaves_alone = rows.get(subject).is_some_and(Row::is_ownerless);
         let allowed = DropModes::allowed(rows, subject, parent + 1).contains(DropMode::Before);
-        if leaves_alone || !allowed {
+        if !allowed {
             return None;
         }
         Some(Self {

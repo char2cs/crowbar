@@ -376,9 +376,8 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_working_locked_row_keeps_its_glyph(cx: &mut TestAppContext) {
-        let mut row = working(Row::new("l", sidebar::RowKind::Branch, 0, "main"));
-        row.lock = sidebar::Lock::Locked;
+    fn a_working_folder_row_keeps_its_glyph(cx: &mut TestAppContext) {
+        let row = working(Row::new("l", sidebar::RowKind::Folder, 0, "main"));
         let cx = mounted(cx, row);
         assert!(cx.debug_bounds("row-glyph").is_some());
         assert!(drawn(cx, "row-spinner").left() > drawn(cx, "row-label").left());

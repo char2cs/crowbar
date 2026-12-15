@@ -100,7 +100,7 @@ mod tests {
     #[test]
     fn the_toast_names_the_row_it_could_not_remove() {
         let mut tree = sidebar::Tree::default();
-        let row = sidebar::Row::new("w", sidebar::RowKind::Branch, 1, "feature/one");
+        let row = sidebar::Row::new("w", sidebar::RowKind::Folder, 1, "feature/one");
         tree.request_removal(&row, Instant::now());
         let toast = refusal_toast(tree.removals().tray().get(&row.id), "busy".into());
         let titled =

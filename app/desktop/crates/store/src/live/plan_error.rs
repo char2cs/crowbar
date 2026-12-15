@@ -20,8 +20,6 @@ pub(crate) enum PlanError {
     CannotGoThere,
     #[error("there is nothing to dismiss")]
     NothingToDismiss,
-    #[error("its chat is still loading — try again in a moment")]
-    ChatLoading,
     #[error("a folder has no chat")]
     FolderHasNoChat,
     #[error("The icon must be a png, jpeg or webp image.")]

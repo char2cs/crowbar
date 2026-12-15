@@ -13,8 +13,7 @@ mod space_operation;
 
 pub use drop_mode::DropMode;
 pub use facets::{
-    Activity, Expansion, Font, Lock, Nesting, Operation, OperationPhase, Presence, Titling,
-    Workspace, WorkspaceStatus, Worktree,
+    Activity, Expansion, Font, Nesting, Operation, OperationPhase, Presence, Titling,
 };
 pub use mark::{AvatarTint, Mark};
 pub use move_target::MoveTarget;

@@ -18,7 +18,7 @@ mod tests {
     fn an_owner_offers_the_icon_editor_only_when_the_demo_declares_it() {
         let project = ProjectId::from("inv");
         let bare = DemoShell::reference();
-        let owned = DemoShell::reference().with_git_owned_repo();
+        let owned = DemoShell::reference().with_git_owned_folder();
         assert_eq!(bare.folder_icon(&project, "git"), None);
         assert_eq!(
             owned.folder_icon(&project, "git").map(|icon| icon.action),

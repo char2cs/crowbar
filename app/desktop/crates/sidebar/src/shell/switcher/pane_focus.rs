@@ -23,6 +23,6 @@ mod tests {
         let data = DemoShell::reference();
         assert!(data.can_start_terminal_thread());
         assert_eq!(data.running_agents().len(), 0);
-        assert_eq!(data.focus(), Focus::Repository);
+        assert_eq!(data.focus(), Focus::Workspace);
     }
 }

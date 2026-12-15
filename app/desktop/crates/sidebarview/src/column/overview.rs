@@ -165,7 +165,7 @@ mod tests {
         recorder.fill(
             "website",
             vec![
-                Row::new("far-repo", RowKind::RepoHeader, 0, "site"),
+                Row::new("far-repo", RowKind::Folder, 0, "site"),
                 folder,
                 Row::new("far-thread", RowKind::Chat, 2, "Landing page"),
             ],

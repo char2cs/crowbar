@@ -23,13 +23,12 @@ pub use shell::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,
     FileTreeViewSource, FilesSource, Focus, FolderIcon, FolderIcons, FolderPhase, FolderSource,
     Font, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, HostTone, IconChoice,
-    IconSource, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, ModalClose, MoveTarget,
-    Nesting, NewEntry, Notice, Operation, OperationId, OperationPhase, OverviewGesture,
-    OverviewStance, OverviewStep, OwnerValues, PaneFocus, PathText, Presence, Project, ProjectId,
-    ProjectTree, Question, Reach, Requests, ReviewWait, Row, RowActions, RowId, RowKind,
-    RunningAgent, ScopeSync, SlideDirection, Source, SpaceActions, SpaceFacts, SpaceIcon,
-    SpaceList, SpaceOperation, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+    IconSource, IconTarget, IconTheme, IndentGuides, Intent, Mark, ModalClose, MoveTarget, Nesting,
+    NewEntry, Notice, Operation, OperationId, OperationPhase, OverviewGesture, OverviewStance,
+    OverviewStep, OwnerValues, PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree,
+    Question, Reach, Requests, ReviewWait, Row, RowActions, RowId, RowKind, RunningAgent,
+    ScopeSync, SlideDirection, Source, SpaceActions, SpaceFacts, SpaceIcon, SpaceList,
+    SpaceOperation, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
 };
 pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
@@ -37,5 +36,5 @@ pub use test_support::DemoShell;
 pub use tree::{Confirmation, Deadline, RowTree};
 pub use tree::{
     DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,
-    RemovalKind, RemovalTarget, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
+    RemovalKind, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
 };

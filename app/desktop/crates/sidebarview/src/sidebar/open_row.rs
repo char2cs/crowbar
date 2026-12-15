@@ -48,8 +48,8 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_checkout_opens_as_its_chat_and_a_container_folds(cx: &mut TestAppContext) {
-        const CASES: &[(&str, bool)] = &[("chat", false), ("demo", true), ("main", true)];
+    fn a_chat_opens_and_a_container_folds(cx: &mut TestAppContext) {
+        const CASES: &[(&str, bool)] = &[("chat", false), ("demo", true), ("main", false)];
         for (row, folds) in CASES {
             let (folded, sent, events) = opened(cx, row);
             assert_eq!(folded == 1, *folds, "{row} folds");

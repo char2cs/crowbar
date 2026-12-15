@@ -1,9 +1,7 @@
-use crate::shell::Lock;
 use crate::shell::NewEntry;
 use crate::shell::ProjectId;
 use crate::shell::Row;
 use crate::shell::RowId;
-use crate::shell::RowKind;
 use crate::tree::Tree;
 use crate::tree::editing::Editing;
 
@@ -16,9 +14,6 @@ impl Tree {
         &mut self,
         row: &Row,
     ) {
-        if row.kind == RowKind::Branch && row.lock == Lock::Locked {
-            return;
-        }
         self.editing = Editing::Renaming(row.id.clone());
     }
 
@@ -59,21 +54,15 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shell::RowKind;
 
     #[test]
-    fn locked_branches_refuse_rename() {
+    fn renaming_marks_the_row_until_editing_stops() {
         let chat = Row::new("chat", RowKind::Chat, 2, "Untitled");
-        let mut locked = Row::new("main", RowKind::Branch, 1, "main");
-        locked.lock = Lock::Locked;
         let mut state = Tree::default();
         state.start_rename(&chat);
-        assert_eq!(
-            state.editing(),
-            &Editing::Renaming(RowId::from("chat")),
-            "renaming"
-        );
+        assert_eq!(state.editing(), &Editing::Renaming(RowId::from("chat")));
         state.stop_editing();
-        state.start_rename(&locked);
-        assert_eq!(state.editing(), &Editing::Nothing, "locked branch refuses");
+        assert_eq!(state.editing(), &Editing::Nothing);
     }
 }

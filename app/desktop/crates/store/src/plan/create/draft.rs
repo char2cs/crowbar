@@ -6,7 +6,7 @@ use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::plan::create::{folder_of, host_id, parent_thread};
+use crate::plan::create::{host_id, parent_thread};
 use crate::reads::host_of;
 use crate::rows::target::resolve;
 
@@ -44,8 +44,8 @@ pub(crate) fn or_thread(
     let draft = DraftThread {
         id: DraftThread::minted(id),
         space: target.project.clone(),
-        folder: folder_of(&target),
-        parent: parent_thread(&target)?,
+        folder: target.folder.clone(),
+        parent: parent_thread(&target),
         mode: Mode::New,
     };
     Ok(Plan::of(&host_id(state, &target)?, Vec::new()).then(After::OpenDraft(draft)))
@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn a_draft_from_a_row_names_its_folder_and_the_thread_it_was_pressed_on() {
         let (state, _) = state();
-        let cases = [("bo", "r", "bo"), ("t", "r", "t"), ("f", "f", "")];
+        let cases = [("bo", "b", "bo"), ("t", "b", "t"), ("f", "f", "")];
         for (row, folder, parent) in cases {
             let draft = drafted(&or_thread(&state, row, "u1").unwrap());
             assert_eq!(

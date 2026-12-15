@@ -59,8 +59,8 @@ fn at_top(
 
 fn folder_parent(target: &Target) -> String {
     match target.kind {
-        Kind::Folder | Kind::Branch { .. } => target.id.clone(),
-        _ => String::new(),
+        Kind::Folder => target.id.clone(),
+        Kind::Chat => String::new(),
     }
 }
 

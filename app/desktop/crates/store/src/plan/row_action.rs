@@ -5,7 +5,6 @@ use crate::footer::Mode;
 use crate::live::{DraftThread, PlanError, State};
 use crate::plan::Plan;
 use crate::plan::after::After;
-use crate::plan::create::folder_of;
 use crate::plan::edit::locate;
 use crate::plan::follow_up::Followed;
 use crate::rows::target::{Kind, Target};
@@ -120,7 +119,7 @@ fn draft(
     Ok(RowOpening::NewThread(DraftThread {
         id: DraftThread::minted(&daemonapi::Uuid::random().to_string()),
         space: target.project.clone(),
-        folder: folder_of(target),
+        folder: target.folder.clone(),
         parent: String::new(),
         mode,
     }))
@@ -137,7 +136,7 @@ pub(crate) fn target_of(
 fn ids_of(target: &Target) -> ActionTarget {
     let (folder, thread) = match &target.kind {
         Kind::Folder => (Some(target.id.clone()), None),
-        _ => (None, target.chat().ok().map(str::to_owned)),
+        Kind::Chat => (None, target.chat().ok().map(str::to_owned)),
     };
     ActionTarget {
         space: Some(target.project.clone()),

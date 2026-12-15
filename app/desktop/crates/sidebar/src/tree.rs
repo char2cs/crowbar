@@ -10,9 +10,7 @@ mod shown;
 mod tree_shape;
 mod visible_row;
 
-pub use deletion::{
-    Confirmation, Deadline, Hold, RemovalKind, RemovalTarget, RemovalTray, Removals,
-};
+pub use deletion::{Confirmation, Deadline, Hold, RemovalKind, RemovalTray, Removals};
 pub use editing::Editing;
 pub use files_state::FilesState;
 pub use menu_context::MenuContext;
@@ -138,14 +136,12 @@ mod tests {
 
     use super::*;
     use crate::shell::RowKind;
-    use crate::tree::deletion::Confirmation;
-    use crate::tree::deletion::RemovalTarget;
     use crate::tree::deletion::RemovalTray;
 
     fn rows() -> Vec<Row> {
-        let mut repo = Row::new("repo", RowKind::RepoHeader, 0, "demo");
+        let mut repo = Row::new("repo", RowKind::Folder, 0, "demo");
         repo.nesting = Nesting::Parent;
-        let mut main = Row::new("main", RowKind::Branch, 1, "main");
+        let mut main = Row::new("main", RowKind::Folder, 1, "main");
         main.nesting = Nesting::Parent;
         vec![
             repo,
@@ -279,41 +275,6 @@ mod tests {
         assert!(
             state.removals.tray().get(&rows[3].id).is_none(),
             "tombstone releases the hold"
-        );
-    }
-
-    #[test]
-    fn repositories_ask_and_cancelling_brings_the_row_back() {
-        let rows = rows();
-        let mut state = Tree::default();
-        state.request_removal(&rows[0], Instant::now());
-        assert_eq!(
-            state.removals.confirmation().map(Confirmation::title),
-            Some("Delete repository “demo”?".into()),
-            "asks"
-        );
-        assert_eq!(
-            indices(&state, &rows),
-            Vec::<usize>::new(),
-            "an asking repository hides whole, as develop's does"
-        );
-        state.removals.cancel();
-        assert!(
-            state.removals.confirmation().is_none()
-                && state.removals.tray().get(&rows[0].id).is_none(),
-            "cancelled"
-        );
-        state.request_removal(&rows[0], Instant::now());
-        let accepted = state.removals.accept();
-        assert_eq!(
-            accepted.map(|confirmation| confirmation.target),
-            Some(RemovalTarget::Row(RowId::from("repo"))),
-            "accepted"
-        );
-        assert_eq!(
-            indices(&state, &rows),
-            Vec::<usize>::new(),
-            "repo and children hidden after sending"
         );
     }
 }

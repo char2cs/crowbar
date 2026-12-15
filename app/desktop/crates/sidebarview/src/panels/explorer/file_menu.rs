@@ -21,13 +21,11 @@ fn directory_items(
     (entry, scope): (&FileTreeEntry, &MenuScope),
 ) {
     let path = || entry.path.clone();
-    if !scope.is_locked() {
-        let create = |entry| Intent::StartFileCreate { dir: path(), entry };
-        lines.run("New File", create(NewEntry::File));
-        lines.run("New Folder", create(NewEntry::Folder));
-        let upload = Command::UploadFile { path: path() };
-        lines.send("Upload File", upload);
-    }
+    let create = |entry| Intent::StartFileCreate { dir: path(), entry };
+    lines.run("New File", create(NewEntry::File));
+    lines.run("New Folder", create(NewEntry::Folder));
+    let upload = Command::UploadFile { path: path() };
+    lines.send("Upload File", upload);
     let refresh = Command::RefreshDirectory { path: path() };
     lines.send("Refresh", refresh);
     let open_all = Command::OpenAllFiles { path: path() };
@@ -70,13 +68,13 @@ fn env_template(
 
 fn leaf_items(
     lines: &mut MenuLines,
-    (entry, scope): (&FileTreeEntry, &MenuScope),
+    entry: &FileTreeEntry,
 ) {
     let path = || entry.path.clone();
     lines.send("Open", Command::OpenFile(path()));
     let content = Command::CopyFileContent { path: path() };
     lines.send("Copy Content", content);
-    if !scope.is_locked() && is_env_file(PathText::new(&entry.path).base()) {
+    if is_env_file(PathText::new(&entry.path).base()) {
         env_templates(lines, &entry.path);
     }
     lines.run("Properties", Intent::ShowProperties(path()));
@@ -116,9 +114,7 @@ fn staging_items(
         mode,
     };
     lines.run("Copy", stage(ClipMode::Copy));
-    if !scope.is_locked() {
-        lines.run("Cut", stage(ClipMode::Cut));
-    }
+    lines.run("Cut", stage(ClipMode::Cut));
     let remove = Command::RemoveFolderFromWorkspace {
         path: entry.path.clone(),
     };
@@ -152,10 +148,10 @@ pub(crate) fn file_items(
     let mut lines = MenuLines::default();
     match entry.kind {
         FileKind::Directory(_) => directory_items(&mut lines, (entry, scope)),
-        FileKind::File => leaf_items(&mut lines, (entry, scope)),
+        FileKind::File => leaf_items(&mut lines, entry),
     }
     shared_items(&mut lines, (entry, scope));
-    if !entry.path.is_empty() && !scope.is_locked() {
+    if !entry.path.is_empty() {
         management_items(&mut lines, entry);
     }
     lines.retain_served(&scope.answers);
@@ -194,7 +190,7 @@ fn menu_row(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Command as Cmd, DemoShell, Expansion, Lock, ShellAnswers};
+    use sidebar::{Command as Cmd, DemoShell, Expansion, ShellAnswers};
     use std::rc::Rc;
 
     fn entry(
@@ -215,7 +211,6 @@ mod tests {
         MenuScope {
             root: Some("/work".into()),
             chat: None,
-            lock: Lock::Unlocked,
             local: true,
             can_generate_image: false,
             answers: ShellAnswers::default(),
@@ -292,28 +287,6 @@ mod tests {
     }
 
     #[test]
-    fn a_locked_workspace_keeps_only_the_entries_that_read() {
-        let locked = MenuScope {
-            lock: Lock::Locked,
-            ..scope()
-        };
-        assert_eq!(
-            labels(&directory("src"), &locked),
-            [
-                "Refresh",
-                "Open All Files",
-                "Collapse All",
-                "Open in Terminal",
-                "-",
-                "Copy Path",
-                "Copy Relative Path",
-                "Reveal in Finder",
-                "Copy",
-            ]
-        );
-    }
-
-    #[test]
     fn a_remote_workspace_has_no_file_manager_and_a_handler_adds_image_generation() {
         let remote = MenuScope {
             local: false,
@@ -326,7 +299,7 @@ mod tests {
     }
 
     #[test]
-    fn an_env_file_offers_the_three_templates_unless_locked() {
+    fn an_env_file_offers_the_three_templates() {
         let env = entry(FileKind::File, "app/.env");
         let items = labels(&env, &scope());
         for label in [
@@ -336,11 +309,6 @@ mod tests {
         ] {
             assert!(items.contains(&label), "{label}");
         }
-        let locked = MenuScope {
-            lock: Lock::Locked,
-            ..scope()
-        };
-        assert!(!labels(&env, &locked).contains(&"Create .env.local"));
         assert!(!labels(&entry(FileKind::File, "a.rs"), &scope()).contains(&"Create .env.local"));
     }
 

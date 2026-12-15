@@ -44,7 +44,7 @@ mod tests {
             row("a", RowKind::Chat, 0),
             row("f", RowKind::Folder, 0),
             row("g", RowKind::Chat, 1),
-            row("r", RowKind::RepoHeader, 0),
+            row("r", RowKind::Folder, 0),
         ]
     }
 
@@ -59,7 +59,7 @@ mod tests {
     fn before_and_after_count_among_the_siblings_with_the_moved_row_lifted_out() {
         let top = |index| Some((String::new(), index));
         assert_eq!(slot(("a", "r"), DropMode::Before), top(1));
-        assert_eq!(slot(("a", "r"), DropMode::After), top(2), "a header counts");
+        assert_eq!(slot(("a", "r"), DropMode::After), top(2), "a folder counts");
         assert_eq!(slot(("r", "a"), DropMode::After), top(1));
         assert_eq!(slot(("a", "g"), DropMode::After), Some(("f".into(), 1)));
     }

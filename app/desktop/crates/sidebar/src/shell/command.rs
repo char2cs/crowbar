@@ -81,10 +81,6 @@ pub enum Command {
         action: String,
         values: Box<OwnerValues>,
     },
-    Lock(RowId),
-    Unlock(RowId),
-    Detach(RowId),
-    Retry(RowId),
     RunRowAction {
         row: RowId,
         extension: String,

@@ -256,7 +256,7 @@ mod tests {
         mode: Mode,
     ) -> Vec<String> {
         popped.borrow_mut().clear();
-        let data = with_changes_panel(DemoShell::reference().with_focus(Focus::Repository));
+        let data = with_changes_panel(DemoShell::reference().with_focus(Focus::Workspace));
         let (_, sidebar, cx) = open(cx, data);
         sidebar.update(cx, |this, cx| this.set_mode(mode, cx));
         cx.run_until_parked();

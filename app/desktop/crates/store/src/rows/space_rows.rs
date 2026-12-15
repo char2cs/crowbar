@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sidebar::{Row, Worktree};
+use sidebar::Row;
 
 use crate::live::ChatRecord;
 use crate::live::Entities;
@@ -10,14 +10,6 @@ use crate::live::ThreadRecord;
 use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
 use crate::rows::forest::{self, Item, ItemKind};
-
-pub(crate) fn drawn_from_legacy(
-    store: &Entities,
-    space: &str,
-) -> bool {
-    store.repos.values().any(|repo| repo.project_id == space)
-        || store.workspaces.values().any(|ws| ws.project_id == space)
-}
 
 pub(crate) fn of(
     store: &Entities,
@@ -32,10 +24,7 @@ pub(crate) fn of(
         store,
         pending,
         owners: &owners,
-        folders: Worktree::Shared,
-        threads: Worktree::Shared,
-        repos: &HashMap::new(),
-        decor: Some(decor),
+        decor,
     };
     emitter.rows(&trees, 0)
 }
@@ -94,7 +83,7 @@ fn kind_of(folder: &FolderRecord) -> ItemKind {
     if folder.for_thread.is_empty() {
         return ItemKind::Folder;
     }
-    ItemKind::Workspace
+    ItemKind::Owned
 }
 
 fn chat_item(
@@ -267,7 +256,6 @@ mod tests {
         assert_eq!(rows[0].nesting, Nesting::Parent);
         assert_eq!(rows[1].nesting, Nesting::Parent);
         assert_eq!(rows[1].activity, Activity::Working);
-        assert_eq!(rows[1].worktree, Worktree::Owned);
         assert_eq!(rows[4].titling, Titling::Provisional);
     }
 
@@ -324,7 +312,6 @@ mod tests {
             id: "new".into(),
             label: "New thread".into(),
             project: "p".into(),
-            scope: String::new(),
             parent: "wt".into(),
             failure: None,
             operation: Some("op".into()),
@@ -347,22 +334,6 @@ mod tests {
         }
         let rows = drawn(&held(a_pending_thread_frames()), "p", &the_pending_thread());
         assert_eq!(rows[0].titling, Titling::Provisional);
-    }
-
-    #[test]
-    fn a_legacy_space_is_left_to_the_old_path() {
-        let mut frames = worktree_and_threads();
-        frames.push(Frame::Entity {
-            scope: "spaces".into(),
-            kind: "repo".into(),
-            id: "r".into(),
-            v: 1,
-            data: Some(json!({"id": "r", "projectId": "legacy"})),
-            gone: false,
-        });
-        let store = held(frames);
-        assert!(drawn_from_legacy(&store, "legacy"));
-        assert!(!drawn_from_legacy(&store, "p"));
     }
 
     fn another_space_frames() -> Vec<Frame> {
