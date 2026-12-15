@@ -1,0 +1,22 @@
+package fs_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+)
+
+func TestIgnoreViewListsAndReads(t *testing.T) {
+	view := fs.Ignore(seeded(t))
+	got, err := view.ReadDir("/repo")
+	want := []ignore.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("got %+v, %v; want %+v", got, err, want)
+	}
+	content, err := view.ReadFile("/repo/b.txt")
+	if err != nil || string(content) != "data" {
+		t.Fatalf("got %q, %v", content, err)
+	}
+}
