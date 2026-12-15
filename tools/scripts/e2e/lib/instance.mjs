@@ -48,7 +48,6 @@ function killGroup(child, signal) {
   try {
     process.kill(-child.pid, signal)
   } catch {
-    // already gone
   }
 }
 
@@ -61,12 +60,8 @@ function onceExited(child) {
   })
 }
 
-/** One isolated dev instance of this checkout: its own CROWBAR_HOME and Vite origin, never the
- *  production ~/.crowbar. It drives the bundle in a launched Chrome over CDP, against a daemon on
- *  loopback TCP. */
 export class Instance {
   constructor() {
-    // Created under the OS temp dir, never under the source checkout.
     this.runDir = realpathSync(mkdtempSync(join(tmpdir(), 'crowbar-e2e-')))
     this.home = join(this.runDir, 'home')
     this.devPort = freePort()
@@ -113,7 +108,6 @@ export class Instance {
     if (done.status !== 0) throw new Error(`${command} ${args.join(' ')} failed:\n${done.stderr}`)
   }
 
-  /** Brings up the daemon and Vite; the browser is launched by launchApp(). */
   async start() {
     installStubProvider(this.home, this.runDir)
     this.sh(
@@ -186,7 +180,6 @@ export class Instance {
     )
   }
 
-  /** Closes the browser without touching the daemon, Vite or the home. */
   async stopApp() {
     this.driver?.close()
     this.driver = null
@@ -198,8 +191,6 @@ export class Instance {
     }
   }
 
-  /** A new tab in the same browser: the process keeps its committed storage, as a reopened
-   *  window would (a killed Chrome loses its last localStorage writes). */
   async relaunchApp() {
     await this.driver.closeTab()
     return this.openPage()
@@ -209,7 +200,6 @@ export class Instance {
     return (await this.daemon.health())?.data?.pid ?? null
   }
 
-  /** Kills the daemon and waits for a NEW one to answer. Returns the new pid. */
   async restartDaemon() {
     const old = await this.daemonPid()
     process.kill(old, 'SIGTERM')

@@ -3,10 +3,6 @@ import { liveStubProcesses } from '../lib/stub-provider.mjs'
 import { openChat } from '../lib/ui.mjs'
 import { assert, assertEqual, until } from '../lib/wait.mjs'
 
-// Closing a view ends the chat's provider process (the chat stays, dormant and
-// resumable); a chat that is still in another view, or a sibling chat of the
-// same workspace, keeps its process.
-
 const closeRow = (id) => {
   document.querySelector(`[data-testid="recents-row-${id}"] button[aria-label^="Close "]`).click()
   return true
@@ -42,7 +38,6 @@ export default {
     }
     assertEqual(liveStubProcesses(inst.runDir), baseline - 1, 'exactly one provider process ended')
 
-    // Closing ended the view, never the chat: it is still there, dormant.
     assertEqual((await getChat(daemon, fx, a.id)).id, a.id, 'the closed chat still exists')
   },
 }

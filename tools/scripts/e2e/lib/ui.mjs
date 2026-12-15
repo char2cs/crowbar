@@ -1,11 +1,3 @@
-// Page-side helpers shared by the scenarios. Every function passed to
-// driver.eval runs in the webview, so it must be self-contained.
-
-/**
- * Opens (or focuses) a chat by clicking its sidebar tree row until its Recents
- * row exists. The click is repeated because a row for a chat the sidebar has
- * not finished loading ignores it; each repeat is a no-op once the view is up.
- */
 export async function openChat(driver, chatId) {
   await driver.until(
     `Recents row of chat ${chatId}`,
@@ -33,7 +25,6 @@ export function untilShown(driver, description, needle) {
   )
 }
 
-/** Brings a chat's view forward by clicking its Recents row. */
 export function focusRecent(driver, chatId) {
   return driver.eval((id) => {
     const row = document.querySelector(`[data-testid="recents-row-${id}"] [role="treeitem"]`)
@@ -43,7 +34,6 @@ export function focusRecent(driver, chatId) {
   }, chatId)
 }
 
-/** Closes every view through Recents' own x, leaving a clean slate for the next scenario. */
 export async function closeAllViews(driver) {
   const count = () => document.querySelectorAll('[data-testid^="recents-row-"]').length
   for (;;) {
@@ -61,7 +51,6 @@ export async function closeAllViews(driver) {
   }
 }
 
-/** Reloads the page and waits for the shell to mount again. */
 export async function reload(driver) {
   await driver.eval(() => {
     window.__e2eReloading = true

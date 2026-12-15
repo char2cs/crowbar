@@ -2,10 +2,6 @@ import { createWorkspaceChat } from '../lib/fixture.mjs'
 import { focusRecent, openChat } from '../lib/ui.mjs'
 import { assert, assertEqual } from '../lib/wait.mjs'
 
-// Every chat is its own workspace, so moving focus between chats of different
-// workspaces is a workspace switch. A warm workspace keeps its file tree and
-// git state live, so switching to it must fetch nothing.
-
 const WORKSPACES = 4
 const WORKSPACE_STATE = /\/(files|git|review)(\/|\?|$)|\/threads/
 
@@ -42,8 +38,6 @@ export default {
         chat.workspaceId,
       )
     }
-    // Positive control: loading cold workspaces does fetch workspace state, so a
-    // silent counter cannot make the assertion below pass vacuously.
     const warmup = (await d.eval(fetched)).filter((url) => WORKSPACE_STATE.test(url))
     assert(warmup.length > 0, 'opening cold workspaces must be observed fetching files/git state')
 

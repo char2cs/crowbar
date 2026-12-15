@@ -2,9 +2,6 @@ import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
 import { openChat } from '../lib/ui.mjs'
 import { assert, assertEqual } from '../lib/wait.mjs'
 
-// The working line's heading is the agent's own reasoning headline when it is
-// telling us, else Crowbar's rotating verb; it wears the heading face.
-
 const heading = () => {
   const el = document.querySelector('[data-testid="agent-working-heading"]')
   if (!el) return null
@@ -28,7 +25,6 @@ export default {
     await send('session_start', {})
     await send('user_prompt', { prompt: 'think' })
 
-    // Nothing said yet: the heading is a verb with an ellipsis.
     const verb = await d.until('the working heading', heading)
     assert(verb.text.endsWith('…'), `without reasoning the heading is a verb (got "${verb.text}")`)
 
@@ -53,7 +49,6 @@ export default {
       'the body sits under the heading',
     )
 
-    // The heading wears the heading face at regular weight (the face is single-weight: no faux bold).
     const style = await d.eval(heading)
     const face = style.token.split(',')[0].replace(/["']/g, '').trim()
     assert(

@@ -1,9 +1,6 @@
 import { createChat, createWorkspaceChat, getChat } from '../lib/fixture.mjs'
 import { assertEqual, until } from '../lib/wait.mjs'
 
-// Rename from a row's context menu keeps its inline input: the closing menu must not refocus the
-// row (that blur would commit and unmount the editor).
-
 const openMenuRename = (id) => {
   const row = document.querySelector(`[role="treeitem"][data-sidebar-row-id="${id}"]`)
   if (!row) return false
@@ -29,7 +26,6 @@ const doubleClickLabel = (id) => {
   label.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
   return true
 }
-/** The row's inline editor holds focus and no menu is left open. */
 const editorFocused = (id) => {
   const row = document.querySelector(`[role="treeitem"][data-sidebar-row-id="${id}"]`)
   const active = document.activeElement
@@ -39,7 +35,6 @@ const editorFocused = (id) => {
     !!row?.contains(active)
   )
 }
-/** Types `value` into the focused editor, then ends the edit with `end`: a key or 'blur'. */
 const finishEdit = ({ value, end }) => {
   const input = document.activeElement
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
@@ -89,12 +84,10 @@ export default {
       timeout: 30_000,
     })
     const chatTitle = (id) => async () => (await getChat(daemon, fx, id)).title
-    // A folder is a chat row on the daemon: its name is its title.
     const folderName = async () =>
       (await daemon.get(`${fx.base}/chats/folders`)).find((f) => f.id === folder.id)?.title
     const repoName = async () =>
       (await daemon.get(`/v0/projects/${fx.projectId}/repos`)).find((r) => r.id === fx.repoId)?.name
-    // Each kind of row the menu renames, each ending the edit a different way.
     const rows = [
       { kind: 'thread', id: thread.id, read: chatTitle(thread.id), end: 'Enter' },
       { kind: 'workspace', id: fork.id, read: chatTitle(fork.id), end: 'Enter' },

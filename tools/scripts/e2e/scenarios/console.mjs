@@ -2,9 +2,6 @@ import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
 import { reload } from '../lib/ui.mjs'
 import { assert, assertEqual } from '../lib/wait.mjs'
 
-// The daemon log console: open/close paths, overlay vs push, the hotkey and
-// menu event, live lines, the restart note and dock preference persistence.
-
 const state = () => {
   const panel = document.getElementById('console-panel')
   const app = document.querySelector('[data-slot="console-dock"]').firstElementChild
@@ -48,7 +45,6 @@ const pressOutside = () => {
   outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0 }))
   return true
 }
-// Mod+` as a real keydown. The chord binds Cmd on macOS and Ctrl elsewhere.
 const pressHotkey = () => {
   const mac = /Mac/i.test(navigator.platform)
   window.dispatchEvent(
@@ -95,19 +91,16 @@ export default {
     await reload(d)
     assertEqual((await d.eval(state)).open, false, 'the console starts closed')
 
-    // Banner click toggles.
     await d.eval(clickBanner)
     await open(true)
     await d.eval(clickBanner)
     await open(false)
 
-    // Escape closes.
     await d.eval(clickBanner)
     await open(true)
     await d.eval(pressEscapeInPanel)
     await open(false)
 
-    // Overlay: a press outside closes it and it floats (the app keeps its height).
     await d.eval(clickBanner)
     await open(true)
     let s = await d.eval(state)
@@ -116,7 +109,6 @@ export default {
     await d.eval(pressOutside)
     await open(false)
 
-    // Push: a press outside leaves it open and the app shrinks beside it.
     await d.eval(clickBanner)
     await open(true)
     await d.eval(clickHeaderButton, 'Mode:')
@@ -133,13 +125,11 @@ export default {
     await d.eval(pressEscapeInPanel)
     await open(false)
 
-    // Hotkey.
     await d.eval(pressHotkey)
     await open(true)
     await d.eval(pressHotkey)
     await open(false)
 
-    // Live lines: a turn starting is logged once the console is open.
     const chat = await createWorkspaceChat(daemon, fx)
     await d.eval(clickBanner)
     await open(true)
@@ -150,13 +140,11 @@ export default {
     })
     await d.until('a "turn started" line for the chat', hasLog, 'turn started')
 
-    // A daemon restart is announced and the stream resumes.
     await inst.restartDaemon()
     await d.until('the "Daemon restarted" note', hasNote, 'Daemon restarted')
     await d.eval(pressEscapeInPanel)
     await open(false)
 
-    // Dock, mode and size survive a full relaunch of the app.
     await d.eval(clickBanner)
     await open(true)
     await d.eval(clickHeaderButton, 'Dock position:')

@@ -2,10 +2,6 @@ import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
 import { openChat, untilShown } from '../lib/ui.mjs'
 import { assert } from '../lib/wait.mjs'
 
-// A provider that records its message only when the turn closes streams text
-// before a tool runs, then more text after it. The text bubble must stay above
-// the tool row it preceded, not sink below it when the message grows.
-
 const order = () => {
   const rows = [...document.querySelectorAll('[data-testid="agent-message-list"] [data-index]')]
   const position = (needle) => rows.findIndex((row) => row.textContent.includes(needle))
