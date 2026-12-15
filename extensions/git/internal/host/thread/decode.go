@@ -4,19 +4,20 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/lift"
 )
 
 func decodeThread(info types.ThreadInfo) Thread {
 	return Thread{
 		ID:          info.ID,
 		SpaceID:     info.SpaceID,
-		FolderID:    pointer(info.FolderID),
+		FolderID:    lift.Pointer(info.FolderID),
 		Title:       info.Title,
 		Provider:    info.Provider,
 		State:       State(info.State.String()),
 		LastTurn:    decodeTurn(info.LastTurn),
-		PendingMove: keyPointer(info.PendingMove),
-		MoveFailed:  pointer(info.MoveFailed),
+		PendingMove: lift.KeyPointer(info.PendingMove),
+		MoveFailed:  lift.Pointer(info.MoveFailed),
 	}
 }
 
@@ -33,23 +34,5 @@ func decodeTurn(turn cm.Option[types.TurnInfo]) *Turn {
 	if held == nil {
 		return nil
 	}
-	return &Turn{ID: held.ID, Status: TurnStatus(held.Status.String()), Text: pointer(held.Text)}
-}
-
-func pointer(option cm.Option[string]) *string {
-	held := option.Some()
-	if held == nil {
-		return nil
-	}
-	copied := *held
-	return &copied
-}
-
-func keyPointer(option cm.Option[types.FolderKey]) *string {
-	held := option.Some()
-	if held == nil {
-		return nil
-	}
-	key := string(*held)
-	return &key
+	return &Turn{ID: held.ID, Status: TurnStatus(held.Status.String()), Text: lift.Pointer(held.Text)}
 }

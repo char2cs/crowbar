@@ -1,20 +1,19 @@
 package folder
 
 import (
-	"go.bytecodealliance.org/cm"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/lift"
 )
 
 func encodeSpec(spec Spec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
-		Parent:    someKey(spec.Parent),
-		Path:      some(spec.Path),
+		Parent:    lift.SomeKey(spec.Parent),
+		Path:      lift.Some(spec.Path),
 		Style:     encodeStyle(spec.Style),
 		State:     encodeState(spec.State),
-		ForThread: some(spec.ForThread),
+		ForThread: lift.Some(spec.ForThread),
 	}
 }
 
@@ -23,9 +22,9 @@ func encodeStyle(style Style) types.Style {
 		Icon:      style.Icon,
 		Font:      encodeFont(style.Font),
 		Label:     style.Label,
-		Subtext:   some(style.Subtext),
+		Subtext:   lift.Some(style.Subtext),
 		TitleFrom: encodeTitleFrom(style.TitleFrom),
-		View:      some(style.View),
+		View:      lift.Some(style.View),
 	}
 }
 
@@ -54,18 +53,4 @@ func encodeState(state State) types.FolderState {
 		return types.FolderStateFailed(state.Detail)
 	}
 	return types.FolderStateReady()
-}
-
-func some[T any](value *T) cm.Option[T] {
-	if value == nil {
-		return cm.None[T]()
-	}
-	return cm.Some(*value)
-}
-
-func someKey(key *string) cm.Option[types.FolderKey] {
-	if key == nil {
-		return cm.None[types.FolderKey]()
-	}
-	return cm.Some(types.FolderKey(*key))
 }

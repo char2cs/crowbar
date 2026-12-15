@@ -6,6 +6,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/lift"
 )
 
 const finishedMessage = "operation already finished"
@@ -63,7 +64,7 @@ func (o *Operation) finish(outcome witoperations.Outcome) error {
 	o.finished = true
 	result := o.imports.Finish(o.handle, outcome)
 	o.imports.Drop(o.handle)
-	return unitError(result)
+	return lift.Unit(result)
 }
 
 func optionalPercent(percent *uint8) cm.Option[uint8] {

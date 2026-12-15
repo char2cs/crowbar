@@ -1,10 +1,6 @@
 package operation
 
-import (
-	"go.bytecodealliance.org/cm"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-)
+import "github.com/char2cs/crowbar/extensions/git/internal/lift"
 
 type Port struct {
 	imports Imports
@@ -23,24 +19,10 @@ func (p *Port) Start(
 	operation *Operation,
 	err error,
 ) {
-	result := p.imports.Start(kind, label, someKey(folder), some(thread))
+	result := p.imports.Start(kind, label, lift.SomeKey(folder), lift.Some(thread))
 	if failure := result.Err(); failure != nil {
-		return nil, decodeError(*failure)
+		return nil, lift.Error(*failure)
 	}
 	handle := *result.OK()
 	return &Operation{imports: p.imports, handle: handle, id: p.imports.ID(handle)}, nil
-}
-
-func some(value *string) cm.Option[string] {
-	if value == nil {
-		return cm.None[string]()
-	}
-	return cm.Some(*value)
-}
-
-func someKey(key *string) cm.Option[types.FolderKey] {
-	if key == nil {
-		return cm.None[types.FolderKey]()
-	}
-	return cm.Some(types.FolderKey(*key))
 }

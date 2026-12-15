@@ -1,4 +1,4 @@
-package thread
+package lift
 
 import (
 	"go.bytecodealliance.org/cm"
@@ -7,9 +7,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
-func decodeError(failure types.Error) error {
+func Error(failure types.Error) error {
 	if denied := failure.Denied(); denied != nil {
-		return decodeDenial(*denied)
+		return denial(*denied)
 	}
 	if revision := failure.Conflict(); revision != nil {
 		return guest.Error{Kind: guest.KindConflict, Revision: *revision}
@@ -28,10 +28,17 @@ func decodeError(failure types.Error) error {
 			return guest.Error{Kind: candidate.kind, Message: *candidate.text}
 		}
 	}
-	return decodeBare(failure)
+	return bare(failure)
 }
 
-func decodeBare(failure types.Error) error {
+func Unit(result cm.Result[types.Error, struct{}, types.Error]) error {
+	if failure := result.Err(); failure != nil {
+		return Error(*failure)
+	}
+	return nil
+}
+
+func bare(failure types.Error) error {
 	flags := []struct {
 		kind guest.ErrorKind
 		set  bool
@@ -48,16 +55,9 @@ func decodeBare(failure types.Error) error {
 	return guest.Failed(failure.String())
 }
 
-func decodeDenial(denial types.Denial) error {
-	if reason := denial.Refused(); reason != nil {
+func denial(denied types.Denial) error {
+	if reason := denied.Refused(); reason != nil {
 		return guest.Error{Kind: guest.KindRefused, Message: *reason}
 	}
-	return guest.Error{Kind: guest.KindNeedsApproval, Message: *denial.NeedsApproval()}
-}
-
-func unitError(result cm.Result[types.Error, struct{}, types.Error]) error {
-	if failure := result.Err(); failure != nil {
-		return decodeError(*failure)
-	}
-	return nil
+	return guest.Error{Kind: guest.KindNeedsApproval, Message: *denied.NeedsApproval()}
 }

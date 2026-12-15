@@ -4,6 +4,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/lift"
 )
 
 func decodeFolder(folder types.Folder) Folder {
@@ -27,11 +28,11 @@ func decodeSpec(spec types.FolderSpec) Spec {
 	return Spec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
-		Parent:    keyPointer(spec.Parent),
-		Path:      pointer(spec.Path),
+		Parent:    lift.KeyPointer(spec.Parent),
+		Path:      lift.Pointer(spec.Path),
 		Style:     decodeStyle(spec.Style),
 		State:     decodeState(spec.State),
-		ForThread: pointer(spec.ForThread),
+		ForThread: lift.Pointer(spec.ForThread),
 	}
 }
 
@@ -40,9 +41,9 @@ func decodeStyle(style types.Style) Style {
 		Icon:      style.Icon,
 		Font:      Font(style.Font.String()),
 		Label:     style.Label,
-		Subtext:   pointer(style.Subtext),
+		Subtext:   lift.Pointer(style.Subtext),
 		TitleFrom: TitleFrom(style.TitleFrom.String()),
-		View:      pointer(style.View),
+		View:      lift.Pointer(style.View),
 	}
 }
 
@@ -54,22 +55,4 @@ func decodeState(state types.FolderState) State {
 		return State{Phase: PhaseFailed, Detail: *detail}
 	}
 	return State{Phase: PhaseReady}
-}
-
-func pointer[T any](option cm.Option[T]) *T {
-	held := option.Some()
-	if held == nil {
-		return nil
-	}
-	copied := *held
-	return &copied
-}
-
-func keyPointer(option cm.Option[types.FolderKey]) *string {
-	held := option.Some()
-	if held == nil {
-		return nil
-	}
-	key := string(*held)
-	return &key
 }
