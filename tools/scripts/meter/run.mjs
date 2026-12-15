@@ -1,6 +1,4 @@
 #!/usr/bin/env bun
-// Entry point: `bun tools/scripts/meter/run.mjs [--only=a,b] [--idle=310] [--tail=30] [--shims] [--keep]`
-// (see README.md; `make meter` wraps it).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -41,12 +39,10 @@ const flags = Object.fromEntries(
 const only = flags.only ? flags.only.split(',') : SCENARIOS
 for (const name of only)
   if (!SCENARIOS.includes(name)) throw new Error(`unknown scenario ${name}; known: ${SCENARIOS}`)
-// Every window is its action plus a fixed observation tail, so runs compare.
 const IDLE_SECONDS = Number(flags.idle ?? 310)
 const TAIL_SECONDS = Number(flags.tail ?? 30)
 const shims = flags.shims === 'true'
 
-/** The e2e instance, with the meter's variables in every process it starts. */
 class MeteredInstance extends Instance {
   env(extra = {}) {
     const env = super.env({ ...this.meterEnv, ...extra })
@@ -64,7 +60,6 @@ function refuseSecondDevInstance() {
     throw new Error(`another dev instance is running (one at a time):\n${dev.join('\n')}`)
 }
 
-/** Opens a chat whose row sits inside a protected branch row, unfolding it first if folded. */
 async function openNested(d, parentRowId, chatId) {
   const inRecents = (id) => !!document.querySelector(`[data-testid="recents-row-${id}"]`)
   if (!(await d.eval(inRecents, chatId))) {
@@ -107,7 +102,6 @@ async function focus(d, chat) {
   )
 }
 
-// An editor-like burst: creates, edits of tracked files, deletes, ~50 ops over ~5s.
 async function burst(worktree) {
   const dir = join(worktree, 'meter-burst')
   mkdirSync(dir, { recursive: true })
@@ -128,12 +122,10 @@ async function burst(worktree) {
       writeFileSync(file, `burst ${i}\n`)
       created.push(file)
     }
-    // Load shape, not synchronization: the burst is spread like a human or agent edit.
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
 
-/** workspace id -> worktree path, joined on branch with git's own worktree list. */
 async function worktreePaths(daemon, e2e, repoDir) {
   const byBranch = {}
   let path
@@ -168,7 +160,6 @@ try {
   const e2e = await importFixture(inst.daemon, { projectDir: fx.projectDir, repoDir: fx.repoDir })
   await waitStubProviderEnabled(inst.daemon, e2e)
   const feature = await createWorkspaceChat(inst.daemon, e2e)
-  // The protected root opens no view of its own: a chat inside it does.
   const rootWs = (await inst.daemon.get(`${e2e.base}/chats/${e2e.baseChatId}`)).workspaceId
   const base = await createChat(inst.daemon, e2e, rootWs)
   const paths = await worktreePaths(inst.daemon, e2e, fx.repoDir)
@@ -223,7 +214,6 @@ try {
   advanceOrigin(fx, `fetch ${Date.now()}`)
   await measure('fetch', async () => git(fx.sibling, 'fetch', '--quiet', 'origin'))
 
-  // Everything is read after the run, so the meter's own parsing costs no window.
   const trace = readTrace(natives.trace)
   const proc = processImages(trace, shims ? natives.shimDir : null)
   const category = categorizer({
@@ -274,7 +264,6 @@ try {
 }
 process.exit(exitCode)
 
-/** Proves each counter observed the daemon: a meter reading zero because it never loaded is the classic failure. */
 function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
   const loads = trace.filter((l) => l.call === 'load')
   const daemonLoad = loads.find((l) => l.pid === daemonPid && l.path.endsWith('/crowbar-api'))

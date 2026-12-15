@@ -1,7 +1,3 @@
-// PATH counting shim for the meter: logs its argv and parent, then execs the
-// binary the same name resolves to on PATH with the shim dir left out.
-// Installed as symlinks named git, gh, ... in METER_SHIM_DIR.
-
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +17,6 @@ int main(int argc, char **argv) {
   }
 
   const char *log = getenv("METER_SHIM_LOG");
-  // Only the metered tree is counted, not the build tools sharing its PATH.
   FILE *f = log && getenv("METER_TRACE") ? fopen(log, "a") : NULL;
   if (f) {
     struct timeval tv;
