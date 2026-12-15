@@ -2,6 +2,7 @@ package process
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
 	"slices"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
@@ -26,8 +27,8 @@ func (c *child) Read() (
 		return cli.Chunk{}, false, guest.Failed(releasedMessage)
 	}
 	result := c.imports.Read(c.handle)
-	if failure := result.Err(); failure != nil {
-		return cli.Chunk{}, false, fmt.Errorf("process: read: %w", decodeError(*failure))
+	if witErr := result.Err(); witErr != nil {
+		return cli.Chunk{}, false, fmt.Errorf("process: read: %w", failure.Decode(*witErr))
 	}
 	piece := result.OK().Some()
 	if piece == nil {
@@ -45,8 +46,8 @@ func (c *child) Wait() (
 	}
 	defer c.release()
 	result := c.imports.Wait(c.handle)
-	if failure := result.Err(); failure != nil {
-		return 0, fmt.Errorf("process: wait: %w", decodeError(*failure))
+	if witErr := result.Err(); witErr != nil {
+		return 0, fmt.Errorf("process: wait: %w", failure.Decode(*witErr))
 	}
 	return *result.OK(), nil
 }

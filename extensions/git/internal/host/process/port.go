@@ -2,6 +2,7 @@ package process
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -17,8 +18,8 @@ func (p port) Run(cmd cli.Command) (
 	err error,
 ) {
 	result := p.imports.Run(encodeCommand(cmd))
-	if failure := result.Err(); failure != nil {
-		return nil, fmt.Errorf("process: run %s: %w", cmd.Template, decodeError(*failure))
+	if witErr := result.Err(); witErr != nil {
+		return nil, fmt.Errorf("process: run %s: %w", cmd.Template, failure.Decode(*witErr))
 	}
 	return &child{imports: p.imports, handle: *result.OK()}, nil
 }

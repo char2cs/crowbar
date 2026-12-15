@@ -1,11 +1,11 @@
-package fs
+package failure
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
-func decodeError(failure types.Error) guest.Error {
+func Decode(failure types.Error) guest.Error {
 	if denied := failure.Denied(); denied != nil {
 		return decodeDenial(*denied)
 	}
