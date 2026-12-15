@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 const seen = vi.hoisted(() => ({ options: [] as unknown[] }))
-vi.mock('@/features/git/components/diff/diff-code-view', () => ({
+vi.mock('@/features/agent/activity/diff-code-view', () => ({
   DiffCodeView: ({ options }: { options: unknown }) => {
     seen.options.push(options)
     return null
