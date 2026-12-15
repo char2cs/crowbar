@@ -5,7 +5,7 @@ import (
 
 	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	setting "github.com/char2cs/crowbar/extensions/git/internal/host/settings"
+	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"go.bytecodealliance.org/cm"
 )
 

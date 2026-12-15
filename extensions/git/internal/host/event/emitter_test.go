@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	event "github.com/char2cs/crowbar/extensions/git/internal/host/events"
+	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"go.bytecodealliance.org/cm"
 )
 
