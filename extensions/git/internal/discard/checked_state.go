@@ -2,10 +2,14 @@ package discard
 
 import "encoding/json"
 
-const checkedJSON = `{"checked":true}`
+const (
+	RetryKind   = "discard"
+	checkedJSON = `{"kind":"discard","checked":true}`
+)
 
 type checkedState struct {
-	Checked bool `json:"checked"`
+	Kind    string `json:"kind"`
+	Checked bool   `json:"checked"`
 }
 
 func isChecked(raw string) bool {
@@ -13,5 +17,5 @@ func isChecked(raw string) bool {
 	if err := json.Unmarshal([]byte(raw), &state); err != nil {
 		return false
 	}
-	return state.Checked
+	return state.Kind == RetryKind && state.Checked
 }

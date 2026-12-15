@@ -1,6 +1,11 @@
 package branchimport_test
 
-import "testing"
+import (
+	"testing"
+
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+)
 
 type defaultCase struct {
 	name  string
@@ -27,6 +32,15 @@ func TestDefaultBranchFollowsTheCandidatesThenHead(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestNewDefaultsAnswersLikeTheBranchImportDeps(t *testing.T) {
+	r := newRig(t)
+	r.repo.Git("branch", "-m", "main", "trunk")
+	got := wire.NewDefaults(wiregit.NewGit(execRunner{exec: r.repo.Process()})).DefaultBranch(r.repo.Dir())
+	if want := r.deps.Defaults.DefaultBranch(r.repo.Dir()); got != want {
+		t.Fatalf("default = %q, want %q", got, want)
 	}
 }
 

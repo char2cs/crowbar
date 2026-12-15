@@ -27,7 +27,7 @@ const (
 	lostKey    = "wt:lost"
 	otherRepo  = "repo:/q"
 	otherKey   = "wt:q1"
-	saveFormat = `{"folders":[%s]}`
+	saveFormat = `{"kind":"integrate","folders":[%s]}`
 )
 
 type operationRecord struct {

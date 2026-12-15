@@ -34,6 +34,15 @@ func TestDiscardResumesWithTheCheckedStateOnly(t *testing.T) {
 			wantErr:   requireWorkAtRisk("2 uncommitted files"),
 			wantRisks: []discard.RiskQuery{bQuery()},
 		},
+		{
+			name:  "state of another kind checks again",
+			setup: atRisk,
+			request: discard.Request{
+				Space: space, Key: bKey, RetryState: `{"kind":"integrate","checked":true}`,
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []discard.RiskQuery{bQuery()},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
