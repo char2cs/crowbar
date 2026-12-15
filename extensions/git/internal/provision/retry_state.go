@@ -7,7 +7,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
+const RetryKind = "provision"
+
 type RetryState struct {
+	Kind   string `json:"kind"`
 	Branch string `json:"branch"`
 	Sha    string `json:"sha"`
 }
@@ -21,6 +24,9 @@ func decodeRetryState(raw string) (
 	}
 	if err = json.Unmarshal([]byte(raw), &state); err != nil {
 		return RetryState{}, guest.Invalid(fmt.Sprintf("retry state: %v", err))
+	}
+	if state.Kind != RetryKind {
+		return RetryState{}, guest.Invalid("retry state is not a provision state")
 	}
 	return state, nil
 }

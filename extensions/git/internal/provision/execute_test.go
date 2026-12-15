@@ -60,7 +60,7 @@ func TestNewThreadNewBranch(t *testing.T) {
 	outcome, finished := operations[0].Result()
 	requireEqual(t, finished && outcome.Succeeded, true)
 	saved, _ := operations[0].SavedState()
-	requireEqual(t, saved, `{"branch":"`+featBranch+`","sha":"`+start+`"}`)
+	requireEqual(t, saved, `{"kind":"provision","branch":"`+featBranch+`","sha":"`+start+`"}`)
 }
 
 func TestNewThreadOnAWorktreeRowForksItsBranch(t *testing.T) {
