@@ -5,6 +5,8 @@ import type { PaneFrame } from './pane-frame'
 import type { PaneParams } from './pane-params'
 import type { OpenTarget } from './open-target'
 import type { PanelContext } from './panel-context'
+import type { ModalBusy } from './modal-busy'
+import type { ModalResult } from './modal-result'
 import type { PaneToast } from './pane-toast'
 import type { SettingValues } from './setting-values'
 import type { ShellFrame } from './shell-frame'
@@ -68,6 +70,9 @@ export class PaneClient {
   private readonly fileDrops = new Set<Listener<FileDrop>>()
   private readonly panelContexts = new Set<Listener<PanelContext>>()
   private currentPanelContext: PanelContext = {}
+  private currentParams: PaneParams = {}
+  private currentSettings: SettingValues = {}
+  private dismissHandler: (() => boolean | Promise<boolean>) | null = null
 
   constructor(
     private readonly channel: PaneChannel,
@@ -130,6 +135,31 @@ export class PaneClient {
 
   onFilesDropped(listener: Listener<FileDrop>): () => void {
     return this.listen(this.fileDrops, listener)
+  }
+
+  params(): PaneParams {
+    return this.currentParams
+  }
+
+  settings(): SettingValues {
+    return this.currentSettings
+  }
+
+  closeModal(result?: ModalResult): void {
+    this.send(result === undefined ? { kind: 'modal.close' } : { kind: 'modal.close', result })
+  }
+
+  setModalBusy(busy: ModalBusy): void {
+    this.send({ kind: 'modal.setBusy', busy })
+  }
+
+  setModalTitle(title: string): void {
+    this.send({ kind: 'modal.setTitle', title: fitTitle(title) })
+  }
+
+  onDismissRequest(handler: () => boolean | Promise<boolean>): void {
+    this.dismissHandler = handler
+    this.send({ kind: 'modal.onDismissRequest' })
   }
 
   editDocument(text: string): void {
@@ -264,7 +294,11 @@ export class PaneClient {
   }
 
   private dispatch(frame: ShellFrame): void {
-    if (frame.kind === 'lifecycle') this.lifecycle.forEach((listener) => listener(frame))
+    if (frame.kind === 'lifecycle') {
+      this.currentParams = frame.params
+      this.lifecycle.forEach((listener) => listener(frame))
+    }
+    if (frame.kind === 'modal.dismissRequest') this.answerDismissal()
     if (frame.kind === 'response') this.answer(frame)
     if (frame.kind === 'extension.event') {
       this.events.get(frame.name)?.listeners.forEach((listener) => listener(frame.payload))
@@ -290,8 +324,20 @@ export class PaneClient {
     if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
     if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
     if (frame.kind === 'settings' && frame.version === SETTINGS_FRAME_VERSION) {
+      this.currentSettings = frame.values
       this.shellSettings.forEach((listener) => listener(frame.values))
     }
+  }
+
+  private answerDismissal(): void {
+    const handler = this.dismissHandler
+    if (!handler) return
+    Promise.resolve()
+      .then(handler)
+      .then(
+        (close) => this.send({ kind: 'modal.dismissAnswer', close }),
+        () => this.send({ kind: 'modal.dismissAnswer', close: true }),
+      )
   }
 
   private answer(frame: Extract<ShellFrame, { kind: 'response' }>): void {

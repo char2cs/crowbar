@@ -59,18 +59,22 @@ impl PaneHost {
         id: RequestId,
         method: &MethodName,
     ) -> Result<Vec<HostEvent>> {
-        let error = match self.panes.get(pane).map(|runtime| &runtime.phase) {
-            Some(PanePhase::NeedsApproval(message)) => {
-                RpcError::new(ErrorCode::PermissionDenied, reason(message)?)
-            },
-            _ => RpcError::new(
-                ErrorCode::Unavailable,
-                reason(&format!("no extension backend serves {method}"))?,
+        let (error, events) = match self.panes.get(pane).map(|runtime| &runtime.phase) {
+            Some(PanePhase::NeedsApproval(message)) => (
+                RpcError::new(ErrorCode::NeedsApproval, reason(message)?),
+                vec![HostEvent::ModalNeedsApproval { pane: pane.clone() }],
+            ),
+            _ => (
+                RpcError::new(
+                    ErrorCode::Unavailable,
+                    reason(&format!("no extension backend serves {method}"))?,
+                ),
+                Vec::new(),
             ),
         };
         let frame = ShellFrame::Response(RpcResponse::new(id, RpcOutcome::Err(error)));
         self.send(pane, &frame)?;
-        Ok(Vec::new())
+        Ok(events)
     }
 
     pub(crate) fn report_oversized(
@@ -237,9 +241,13 @@ mod tests {
             Some(DisplayText::new("Git needs approval in Settings").unwrap()),
         );
         f.host.extension_status(&status, &f.layout).unwrap();
-        post(
+        let events = post(
             &mut f,
             &json(r#"{"sdk":1,"kind":"request","id":7,"method":"git.status","params":null}"#),
+        );
+        assert!(
+            events.iter().any(|event| matches!(event, HostEvent::ModalNeedsApproval { pane } if pane.as_str() == "p1")),
+            "the shell is told so the modal can offer Settings"
         );
         let denied = frames_sent(&f.mock).into_iter().any(|frame| {
             matches!(
@@ -247,7 +255,7 @@ mod tests {
                 ShellFrame::Response(response)
                     if response.id() == RequestId::new(7)
                         && matches!(response.outcome(), RpcOutcome::Err(e)
-                            if e.code() == ErrorCode::PermissionDenied
+                            if e.code() == ErrorCode::NeedsApproval
                                 && e.message().to_string() == "Git needs approval in Settings")
             )
         });

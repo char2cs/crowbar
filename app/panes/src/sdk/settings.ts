@@ -1,0 +1,14 @@
+import { page } from './page-api'
+import type { SettingValues } from './setting-values'
+
+export const settings = {
+  get(): SettingValues {
+    return page().settings()
+  },
+  set(key: string, value: unknown): void {
+    page().setSetting(key, value)
+  },
+  onChange(handler: (values: SettingValues) => void): () => void {
+    return page().onSettings(handler)
+  },
+}

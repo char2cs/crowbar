@@ -88,6 +88,9 @@ impl ShellView {
             HostEvent::ModalBusy { pane, busy: false } if &pane == modal.read(cx).pane() => {
                 modal.update(cx, PaneModal::work_finished);
             },
+            HostEvent::ModalNeedsApproval { pane } if &pane == modal.read(cx).pane() => {
+                modal.update(cx, PaneModal::needs_approval);
+            },
             HostEvent::ModalHandlesDismiss { pane } if &pane == modal.read(cx).pane() => {
                 modal.update(cx, |modal, _| modal.page_handles_dismiss());
             },

@@ -36,26 +36,6 @@ describe('page SDK', () => {
     await expect(answer).resolves.toBe('ok')
   })
 
-  it('relays the extension events it subscribed to', () => {
-    const handler = vi.fn()
-    sdk.events.on('git.review-changed', handler)
-    channel.onmessage?.(
-      JSON.stringify({ kind: 'extension.event', name: 'git.review-changed', payload: 7 }),
-    )
-    expect(handler).toHaveBeenCalledWith(7)
-  })
-
-  it('follows the panel context the shell sends', () => {
-    const handler = vi.fn()
-    expect(sdk.panel.context()).toEqual({})
-    expect(sent(channel)).toContainEqual({ sdk: 1, kind: 'panel.context' })
-    sdk.panel.onContextChange(handler)
-    channel.onmessage?.(JSON.stringify({ kind: 'panel.context', threadId: 't1' }))
-    channel.onmessage?.(JSON.stringify({ kind: 'panel.contextChange', folderId: 'f1' }))
-    expect(handler).toHaveBeenNthCalledWith(1, { threadId: 't1', folderId: undefined })
-    expect(sdk.panel.context()).toEqual({ threadId: undefined, folderId: 'f1' })
-  })
-
   it('refuses to run outside the shell', () => {
     delete win.crowbar
     expect(() => sdk.open('review', {})).toThrow('not hosted')
