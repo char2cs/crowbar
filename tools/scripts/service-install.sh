@@ -1,6 +1,4 @@
 #!/bin/sh
-# Installs the Crowbar daemon as a per-user login service that serves paired
-# remote clients over TLS. Usage: service-install.sh <release-tag>
 set -eu
 
 ref=${1:?usage: service-install.sh <release-tag>}
@@ -38,7 +36,6 @@ EOF
     systemctl --user daemon-reload
     systemctl --user enable crowbar.service
     systemctl --user restart crowbar.service
-    # Without linger a user service only runs while that user is logged in.
     loginctl enable-linger "$(id -un)" 2>/dev/null || true
     ;;
   darwin)
