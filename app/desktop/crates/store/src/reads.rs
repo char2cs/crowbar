@@ -23,7 +23,7 @@ use sidebar::{
 
 use crate::live::{HostSlot, LinkState, State};
 use crate::rows::decor::Decor;
-use crate::rows::{pending as pending_rows, project as project_rows};
+use crate::rows::{pending as pending_rows, project as project_rows, space_operation};
 
 pub(crate) fn sync_on(
     state: &State,
@@ -66,6 +66,7 @@ pub(crate) fn tree(
             &Decor::of(slot, project.as_str(), &state.icons),
         ),
         notice: notice(slot, project.as_str()),
+        operation: space_operation::of(&slot.store, project.as_str()),
         reach: reach_of(slot),
     }
 }

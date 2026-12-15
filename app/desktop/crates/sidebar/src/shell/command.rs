@@ -30,6 +30,7 @@ pub use stakes::Stakes;
 
 use crate::frame::DockSide;
 use crate::shell::chats::DropMode;
+use crate::shell::chats::OperationId;
 use crate::shell::chats::RowId;
 use crate::shell::daemons::HostId;
 use crate::shell::listing::FileTreeFlag;
@@ -59,6 +60,7 @@ pub enum Command {
         name: String,
     },
     RetryChats(ProjectId),
+    RetryOperation(OperationId),
     OpenRow(RowId),
     EnterFolder(RowId),
     Rename {

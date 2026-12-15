@@ -5,7 +5,7 @@ use sidebar::{
     FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase, FolderSource, Host,
     HostChoice, HostId, HostSpaces, Mark, MoveTarget, Notice, PaneFocus, PanelContext, PanelEntry,
     Project, ProjectId, ProjectTree, ReviewWait, Row, RowActions, RowId, RunningAgent, ScopeSync,
-    SearchSource, SearchSpace, SpaceActions, SpaceList,
+    SearchSource, SearchSpace, SpaceActions, SpaceList, SpaceOperation,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -30,6 +30,7 @@ pub(crate) struct Recorder {
     elsewhere: RefCell<Vec<SearchSpace>>,
     filled: RefCell<Filled>,
     noticed: RefCell<Vec<(ProjectId, Notice)>>,
+    operated: RefCell<Vec<(ProjectId, SpaceOperation)>>,
     lent: RefCell<Vec<Project>>,
     loading: RefCell<Vec<HostId>>,
 }
@@ -50,6 +51,7 @@ impl Recorder {
             elsewhere: RefCell::new(Vec::new()),
             filled: RefCell::new(Vec::new()),
             noticed: RefCell::new(Vec::new()),
+            operated: RefCell::new(Vec::new()),
             lent: RefCell::new(Vec::new()),
             loading: RefCell::new(Vec::new()),
         }
@@ -143,6 +145,15 @@ impl Recorder {
     ) {
         let space = ProjectId::from(space);
         self.noticed.borrow_mut().push((space, notice));
+    }
+
+    pub(crate) fn operation(
+        &self,
+        space: &str,
+        operation: SpaceOperation,
+    ) {
+        let space = ProjectId::from(space);
+        self.operated.borrow_mut().push((space, operation));
     }
 
     pub(crate) fn refuse(
@@ -252,6 +263,11 @@ impl ActiveSpace for Recorder {
         let noticed = self.noticed.borrow();
         let notice = noticed.iter().find(|(space, _)| space == project);
         tree.notice = notice.map(|(_, notice)| notice.clone()).or(tree.notice);
+        let operated = self.operated.borrow();
+        let operation = operated.iter().find(|(space, _)| space == project);
+        tree.operation = operation
+            .map(|(_, operation)| operation.clone())
+            .or(tree.operation);
         tree
     }
 }

@@ -1,0 +1,116 @@
+use gpui::{
+    App, ClickEvent, InteractiveElement, IntoElement, ParentElement, RenderOnce, Styled, Window,
+    div, px,
+};
+use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
+use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme};
+
+use crate::panels::chats::parts::spinner_of;
+use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
+use crate::sidebar::{RowAction, RowHandler};
+
+#[derive(IntoElement)]
+pub(crate) struct SpaceOperationRow {
+    pub(crate) operation: SpaceOperation,
+    pub(crate) handler: RowHandler,
+}
+
+impl RenderOnce for SpaceOperationRow {
+    fn render(
+        self,
+        _window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let lead = match self.operation.operation.phase {
+            OperationPhase::Running => {
+                spinner_of(&RowId::from(self.operation.id.as_str()), &palette)
+            },
+            OperationPhase::Failed { .. } => failed_mark(&palette),
+        };
+        let retry = self
+            .operation
+            .retry()
+            .map(|operation| retry_button(operation, self.handler));
+        div()
+            .debug_selector(|| "space-operation".into())
+            .flex()
+            .gap(SPACE_MD)
+            .px(SPACE_LG)
+            .py(SPACE_SM)
+            .text_size(TEXT_SMALL)
+            .text_color(palette.muted_foreground())
+            .child(lead)
+            .child(div().flex_1().child(self.operation.text()))
+            .children(retry)
+    }
+}
+
+fn retry_button(
+    operation: OperationId,
+    handler: RowHandler,
+) -> impl IntoElement {
+    let send = move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+        let intent = Intent::Send(Command::RetryOperation(operation.clone()));
+        handler(RowAction::Intent(intent), window, cx);
+    };
+    let button = Button::new("space-operation-retry", "Retry")
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::Xs)
+        .on(Surface::Chrome)
+        .on_click(send);
+    div()
+        .debug_selector(|| "space-operation-retry".into())
+        .child(button)
+}
+
+fn failed_mark(palette: &Palette) -> gpui::Div {
+    div().mt(px(2.0)).child(
+        Icon::new(IconName::WarningCircle)
+            .size(ICON_MEDIUM)
+            .color(palette.warning()),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::*;
+    use crate::test_support::{mount, press, recording_handler};
+    use gpui::TestAppContext;
+
+    fn held(phase: OperationPhase) -> SpaceOperation {
+        SpaceOperation::new(OperationId::from("op"), "Import".into(), phase)
+    }
+
+    #[gpui::test]
+    fn a_running_operation_shows_a_spinner_and_no_retry(cx: &mut TestAppContext) {
+        let (handler, _) = recording_handler();
+        let cx = mount(cx, move |_, _| SpaceOperationRow {
+            operation: held(OperationPhase::Running),
+            handler: Rc::clone(&handler),
+        });
+        assert!(cx.debug_bounds("space-operation").is_some());
+        assert!(cx.debug_bounds("row-spinner").is_some());
+        assert!(cx.debug_bounds("space-operation-retry").is_none());
+    }
+
+    #[gpui::test]
+    fn a_failed_operation_offers_retry_for_that_operation(cx: &mut TestAppContext) {
+        let (handler, seen) = recording_handler();
+        let failed = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        let cx = mount(cx, move |_, _| SpaceOperationRow {
+            operation: held(failed.clone()),
+            handler: Rc::clone(&handler),
+        });
+        assert!(cx.debug_bounds("row-spinner").is_none());
+        press(cx, "space-operation-retry");
+        let retried = Intent::Send(Command::RetryOperation(OperationId::from("op")));
+        assert!(
+            matches!(seen.borrow().as_slice(), [RowAction::Intent(intent)] if *intent == retried)
+        );
+    }
+}
