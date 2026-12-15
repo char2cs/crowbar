@@ -2,6 +2,7 @@ package git_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -11,38 +12,50 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-func TestWorktreeRunMapsRequestAndResult(t *testing.T) {
-	cases := []struct {
-		name    string
-		runner  *scriptedRunner
-		want    worktree.Result
-		wantErr error
-	}{
+type resultCase struct {
+	name   string
+	runner *scriptedRunner
+	want   worktree.Result
+	failed bool
+}
+
+func (tc resultCase) run(t *testing.T) {
+	got, err := wire.NewWorktree(tc.runner).Run(worktree.Request{Cwd: "/repo"})
+	if (err != nil) != tc.failed {
+		t.Fatalf("err = %v, failed want %v", err, tc.failed)
+	}
+	if got != tc.want {
+		t.Fatalf("result = %+v, want %+v", got, tc.want)
+	}
+}
+
+func TestWorktreeRunMapsResult(t *testing.T) {
+	cases := []resultCase{
 		{
 			name:   "result shape",
 			runner: &scriptedRunner{result: cli.Result{Stdout: "o", Stderr: "e", ExitCode: 2}},
 			want:   worktree.Result{Stdout: "o", Stderr: "e", ExitCode: 2},
 		},
 		{
-			name:    "failure",
-			runner:  &scriptedRunner{result: cli.Result{ExitCode: 1}, failure: errors.New("boom")},
-			wantErr: errors.New("boom"),
+			name:   "failure",
+			runner: &scriptedRunner{result: cli.Result{ExitCode: 1}, failure: errors.New("boom")},
+			failed: true,
 		},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := wire.NewWorktree(tc.runner).Run(worktree.Request{Cwd: "/repo", Args: []string{"worktree", "list"}, Timeout: time.Minute})
-			if (err == nil) != (tc.wantErr == nil) {
-				t.Fatalf("err = %v, want %v", err, tc.wantErr)
-			}
-			if got != tc.want {
-				t.Fatalf("result = %+v, want %+v", got, tc.want)
-			}
-			req := tc.runner.requests[0]
-			if req.Template != cli.TemplateGit || req.Cwd != "/repo" || req.Timeout != time.Minute || len(req.Args) != 2 {
-				t.Fatalf("request = %+v", req)
-			}
-		})
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestWorktreeRunPassesRequestToTheGitTemplate(t *testing.T) {
+	runner := &scriptedRunner{}
+	req := worktree.Request{Cwd: "/repo", Args: []string{"worktree", "list"}, Timeout: time.Minute}
+	if _, err := wire.NewWorktree(runner).Run(req); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	want := cli.Request{Template: cli.TemplateGit, Cwd: "/repo", Args: req.Args, Timeout: time.Minute}
+	if !reflect.DeepEqual(runner.requests[0], want) {
+		t.Fatalf("request = %+v, want %+v", runner.requests[0], want)
 	}
 }
 

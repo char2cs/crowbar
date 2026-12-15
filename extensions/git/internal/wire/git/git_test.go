@@ -3,6 +3,7 @@ package git_test
 import (
 	"errors"
 	"maps"
+	"reflect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -108,9 +109,9 @@ func TestRunPassesDirAndArgsToTheGitTemplate(t *testing.T) {
 	if len(runner.requests) != 1 {
 		t.Fatalf("requests = %d, want 1", len(runner.requests))
 	}
-	req := runner.requests[0]
-	if req.Template != cli.TemplateGit || req.Cwd != "/repo" || len(req.Args) != 2 || req.Args[0] != "status" {
-		t.Fatalf("request = %+v", req)
+	want := cli.Request{Template: cli.TemplateGit, Cwd: "/repo", Args: []string{"status", "--short"}}
+	if !reflect.DeepEqual(runner.requests[0], want) {
+		t.Fatalf("request = %+v, want %+v", runner.requests[0], want)
 	}
 }
 
@@ -137,13 +138,19 @@ func TestServicesRunOverRealRepository(t *testing.T) {
 		kinds[entry.Path] = entry.Kind
 	}
 	want := map[string]status.Kind{"a.txt": status.KindModified, "b.txt": status.KindUntracked}
-	if !maps.Equal(kinds, want) || snap.Branch != "main" {
-		t.Fatalf("snapshot = %+v kinds = %v, want %v", snap, kinds, want)
+	if !maps.Equal(kinds, want) {
+		t.Fatalf("kinds = %v, want %v", kinds, want)
+	}
+	if snap.Branch != "main" {
+		t.Fatalf("branch = %q", snap.Branch)
 	}
 
 	text, present, err := side.NewGitWorking(git).Read(repo.Dir(), "b.txt")
-	if err != nil || !present || text != "new\n" {
-		t.Fatalf("side = %q %v %v", text, present, err)
+	if err != nil {
+		t.Fatalf("side: %v", err)
+	}
+	if !present || text != "new\n" {
+		t.Fatalf("side = %q present=%v", text, present)
 	}
 }
 
