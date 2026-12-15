@@ -5,6 +5,7 @@ use crate::live::ChatRecord;
 use crate::live::FolderRecord;
 use crate::live::FolderStateKind;
 use crate::live::PendingRow;
+use crate::reads::owner_of::{is_owned, nearest};
 use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
 use crate::rows::folder_mark;
@@ -14,7 +15,6 @@ use crate::rows::look::{activity_of, title_of, titling_of};
 use crate::slots::{Target, TargetKind};
 
 const TITLE_FROM_LABEL: &str = "label";
-const USER_OWNER: &str = "user";
 
 type TitledBy<'a> = Option<(Option<&'a ChatRecord>, Option<&'a PendingRow>)>;
 
@@ -51,9 +51,19 @@ impl Emitter<'_> {
         folder: &str,
     ) -> Option<String> {
         let decor = self.decor?;
-        let owner = &self.store.folders.get(folder)?.owner;
-        let owned = !owner.is_empty() && owner != USER_OWNER;
-        (owned && decor.is_off(owner)).then(|| decor.owner_name(owner))
+        let owner = &nearest(self.store, folder)?.owner;
+        decor.is_off(owner).then(|| decor.owner_name(owner))
+    }
+
+    pub(crate) fn inside_off_view(
+        &self,
+        folder: &str,
+    ) -> bool {
+        let Some(decor) = self.decor else {
+            return false;
+        };
+        nearest(self.store, folder)
+            .is_some_and(|owned| !owned.style.view.is_empty() && decor.is_off(&owned.owner))
     }
 
     fn dress(
@@ -65,7 +75,7 @@ impl Emitter<'_> {
         let mut targets = vec![Target::new(TargetKind::Folder, &folder.id)];
         targets.extend(thread.map(|id| Target::new(TargetKind::Thread, id)));
         let owner = folder.owner.as_str();
-        let owned = !owner.is_empty() && owner != USER_OWNER;
+        let owned = is_owned(folder);
         let parent = self.store.folders.get(&folder.parent_id);
         let level = Level::under(folder, parent);
         row.owner = owned.then(|| owner.to_owned());
@@ -74,7 +84,8 @@ impl Emitter<'_> {
         row.owned_root = owned && level == Level::Top;
         row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());
         row.mark = folder_mark::of(folder, level, decor.icons);
-        row.greyed = owned && !folder.style.view.is_empty() && decor.is_off(owner);
+        row.view = Some(folder.style.view.clone()).filter(|view| owned && !view.is_empty());
+        row.greyed = self.inside_off_view(&folder.id);
         if row.kind == RowKind::Folder {
             row.font = Font::parse(&folder.style.font);
         }

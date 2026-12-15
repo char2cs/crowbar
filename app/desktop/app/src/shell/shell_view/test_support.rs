@@ -29,6 +29,14 @@ pub(super) fn with_terminal(cx: &mut TestAppContext) -> (Opened, PaneId) {
     (opened, terminal)
 }
 
+fn shows_type(
+    instance: &layout::PaneInstance,
+    type_id: &str,
+) -> bool {
+    let content = panehost::ExtensionView::content_of(&instance.type_id, &instance.params);
+    content.as_ref().unwrap_or(&instance.type_id).as_str() == type_id
+}
+
 pub(super) fn panes_of(
     shell: &ShellView,
     type_id: &str,
@@ -37,7 +45,7 @@ pub(super) fn panes_of(
     let is_kind = |pane: &PaneId| {
         layout
             .pane(pane)
-            .is_some_and(|instance| instance.type_id.as_str() == type_id)
+            .is_some_and(|instance| shows_type(instance, type_id))
     };
     let tab = shell.state.showing().map(layout::Tab::pane_ids);
     tab.unwrap_or_default()

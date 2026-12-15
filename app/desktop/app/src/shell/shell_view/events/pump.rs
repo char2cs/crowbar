@@ -150,6 +150,9 @@ impl ShellView {
             ShellRequest::SettingsWebviewMoved => self.sync(cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
             ShellRequest::PaneSettingsChanged => self.push_pane_settings(),
+            ShellRequest::ExtensionSettings(extension) => {
+                self.show_extension_settings(&extension, window, cx);
+            },
             ShellRequest::IdeMenuChoice { chat, action } => {
                 self.choose_in_ide_menu((&chat, action), window, cx);
             },
@@ -189,6 +192,7 @@ impl ShellView {
             Ok(SidebarAction::Open(type_id, params)) => {
                 self.open_from_sidebar((type_id, params), cx);
             },
+            Ok(SidebarAction::EnterFolder(folder)) => self.enter_folder(&folder, cx),
             Ok(SidebarAction::OpenSettings) => self.show_settings(window, cx),
             Ok(SidebarAction::EditTheme) => self.toggle_theme_popover(window, cx),
             Ok(SidebarAction::ReopenClosedTab) => self.reopen_closed_tab(cx),

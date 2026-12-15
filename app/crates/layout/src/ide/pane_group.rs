@@ -10,6 +10,7 @@ use protocol::PaneId;
 use serde::{Deserialize, Serialize};
 
 use crate::ide::pane_group::ide_spread::IdeSpread;
+use crate::ide::pane_standing::PaneStanding;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::tree::edge::Edge;
 
@@ -38,7 +39,7 @@ pub struct PaneGroup {
 
 impl PaneGroup {
     pub(crate) fn holding(instance: &PaneInstance) -> Self {
-        if !instance.type_id.is_chat() {
+        if PaneStanding::of(&instance.type_id) != PaneStanding::Chat {
             return Self::single(instance.pane_id.clone());
         }
         Self {
@@ -154,6 +155,18 @@ mod tests {
         assert_eq!(group.shown(), Some(&chat.pane_id), "chat still selected");
         group.chat_selected = false;
         assert_eq!(group.shown(), group.active_tab(), "the tab once selected");
+    }
+
+    #[test]
+    fn a_folder_pane_holds_the_chat_place_of_its_group() {
+        let folder = instance("f", PaneTypeId::FOLDER);
+        let group = PaneGroup::holding(&folder);
+        assert_eq!(
+            group.chat(),
+            Some(&folder.pane_id),
+            "the folder is top level"
+        );
+        assert!(group.tabs().is_empty(), "its IDE starts empty");
     }
 
     #[test]

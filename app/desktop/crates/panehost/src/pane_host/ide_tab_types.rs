@@ -70,7 +70,7 @@ impl PaneHost {
         Ok(())
     }
 
-    fn register_current(
+    pub(super) fn register_current(
         &mut self,
         pane_type: PaneType,
     ) -> Result<()> {

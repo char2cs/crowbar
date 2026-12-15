@@ -13,7 +13,7 @@ use gpui::{
 };
 use sidebar::{Expansion, Presence, Row};
 use slotview::{Badges, Rotation};
-use ui::{Palette, Pose, Surface};
+use ui::{Palette, Pose, Surface, Tooltip};
 
 use crate::panels::chats::folds::resting_share;
 use crate::panels::chats::kinds::tree_row::clicks::{open_on_click, pick_on_click, with_menu};
@@ -27,6 +27,7 @@ use crate::panels::chats::parts::Timing;
 use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::parts::cluster;
 use crate::panels::chats::parts::label;
+use crate::panels::chats::parts::off_tooltip;
 use crate::panels::chats::parts::row_spinner;
 use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
 use crate::panels::chats::parts::{ringed, row_focus};
@@ -35,6 +36,8 @@ use crate::panels::chats::reorder::GhostBuild;
 use crate::panels::chats::reorder::draggable;
 use crate::panels::chats::reorder::{RowDrag, tracked};
 use crate::sidebar::{RowHandler, Sidebar};
+
+const GREYED_OPACITY: f32 = 0.5;
 
 #[derive(IntoElement)]
 pub(crate) struct TreeRow {
@@ -103,8 +106,8 @@ impl TreeRow {
         let handler = Rc::clone(&self.handler);
         let shell = shell.when(live, move |d| draggable(d, payload, ghost, &handler));
         let shell = with_menu(shell, &self.row.id, &self.handler);
-        let (id, handler) = (self.row.id.clone(), Rc::clone(&self.handler));
-        shell.when(live, move |d| open_on_click(d, id, handler))
+        let (row, handler) = (Rc::clone(&self.row), Rc::clone(&self.handler));
+        shell.when(live, move |d| open_on_click(d, row, handler))
     }
 }
 
@@ -118,6 +121,7 @@ impl RenderOnce for TreeRow {
         let chrome = theme.palette(Surface::Chrome);
         let palette = &theme.palette(ink_surface(self.row.presence));
         let group = SharedString::from(format!("row-{}", self.row.id.as_str()));
+        let off_id = ElementId::from(SharedString::from(format!("off-{group}")));
         let spec = ClusterSpec {
             row: &self.row,
             group: group.clone(),
@@ -148,7 +152,21 @@ impl RenderOnce for TreeRow {
             .children(spinner)
             .children(buttons);
         let shell = self.drag.style(shell, &chrome);
-        self.with_gestures(shell)
+        let shell = self.with_gestures(shell);
+        explained_when_off(shell, &self.row, off_id)
+    }
+}
+
+fn explained_when_off(
+    shell: Stateful<gpui::Div>,
+    row: &Row,
+    off_id: ElementId,
+) -> gpui::AnyElement {
+    match off_tooltip(row).filter(|_| row.greyed) {
+        Some(reason) => {
+            Tooltip::new(off_id, reason, shell.opacity(GREYED_OPACITY)).into_any_element()
+        },
+        None => shell.into_any_element(),
     }
 }
 

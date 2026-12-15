@@ -10,6 +10,7 @@ mod probe;
 mod reconcile;
 mod refusals;
 mod sidebar_panel;
+mod view_types;
 
 pub use browser::BrowseAction;
 pub use modal_page::ModalPage;
@@ -26,7 +27,7 @@ use protocol::{
     DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
-use crate::catalog::{IdeTabs, Installs, PaneKind, PaneRegistry};
+use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
@@ -44,6 +45,8 @@ pub struct PaneHost {
     pub(crate) installs: Installs,
     pub(crate) ide_tabs: IdeTabs,
     pub(crate) ide_tab_types: BTreeSet<PaneTypeId>,
+    pub(crate) views: ExtensionViews,
+    pub(crate) view_types: BTreeSet<PaneTypeId>,
     pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
@@ -83,25 +86,25 @@ impl PaneHost {
         tables: PaneTables,
         transport: Arc<dyn DaemonTransport>,
     ) -> Self {
-        let PaneTables {
-            origins,
-            menus,
-            installs,
-            ide_tabs,
-            dropped,
-        } = tables;
         let (sink, inbox) = async_channel::unbounded();
         let gate = Arc::new(Gate::new(sink));
         Self {
             registry: PaneRegistry::default(),
             pool: Pool::default(),
-            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate), dropped.clone()),
-            origins,
-            menus,
-            installs,
-            ide_tabs,
+            factory: Factory::new(
+                webviews,
+                config.clone(),
+                Arc::clone(&gate),
+                tables.dropped.clone(),
+            ),
+            origins: tables.origins,
+            menus: tables.menus,
+            installs: tables.installs,
+            ide_tabs: tables.ide_tabs,
             ide_tab_types: BTreeSet::new(),
-            dropped,
+            views: tables.views,
+            view_types: BTreeSet::new(),
+            dropped: tables.dropped,
             transport,
             panes: BTreeMap::new(),
             panels: BTreeMap::new(),
@@ -177,6 +180,7 @@ impl PaneHost {
         let mut events = Vec::new();
         let mut failures = Failures::default();
         failures.note(self.host_ide_tabs());
+        failures.note(self.host_views());
         failures.note(self.host_panels(&snapshot.visible));
         failures.note(self.host_modals(&snapshot.visible));
         self.retire_removed(snapshot, &mut failures);

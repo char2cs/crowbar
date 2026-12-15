@@ -12,7 +12,7 @@ pub(crate) const CONSOLE: &str = "core.console";
 pub(crate) const TERMINAL: &str = "core.terminal";
 pub(crate) const THREAD_ID: &str = "threadId";
 pub(crate) const AWAITING: &str = "awaiting";
-const FOLDER_ID: &str = "folderId";
+pub(crate) const FOLDER_ID: &str = "folderId";
 const PARENT_THREAD_ID: &str = "parentThreadId";
 const MODE: &str = "mode";
 const IMPORT: &str = "import";
@@ -20,6 +20,10 @@ pub(crate) const BROWSER: &str = browser::BROWSER_PANE_TYPE;
 
 pub(crate) fn chat_type() -> Result<PaneTypeId> {
     Ok(PaneTypeId::new(CHAT)?)
+}
+
+pub(crate) fn folder_type() -> Result<PaneTypeId> {
+    Ok(PaneTypeId::new(PaneTypeId::FOLDER)?)
 }
 
 pub(crate) fn chat_params(thread: &str) -> Result<Params> {
