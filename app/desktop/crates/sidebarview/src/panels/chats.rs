@@ -4,6 +4,7 @@ mod listing;
 mod parts;
 mod region;
 mod reorder;
+mod reveal;
 mod row_menu;
 mod shown_cache;
 mod tree_rows;
