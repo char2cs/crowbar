@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -30,6 +31,11 @@ const (
 	homeEnvName    = "CROWBAR_HOME"
 	fakeServeArg   = "serve"
 	fakeExtArg     = "ext"
+	flagExtension  = "extension"
+	flagCrowbar    = "crowbar"
+	flagSubject    = "subject"
+
+	packageTestPattern = "^TestPackage$"
 )
 
 func TestMain(m *testing.M) {
@@ -45,7 +51,13 @@ func TestMain(m *testing.M) {
 func runWithCasesScript(
 	m *testing.M,
 ) int {
+	flag.String(flagExtension, "", "extension package to run the delivery gate against")
+	flag.String(flagCrowbar, "", "crowbar binary to run the delivery gate with")
+	flag.String(flagSubject, "", "JSON file with the seed, inputs, update and migrate of the subject")
 	flag.Parse()
+	if flag.Lookup(flagExtension).Value.String() != "" && flag.Set("test.run", packageTestPattern) != nil {
+		return 1
+	}
 	dir, err := os.MkdirTemp("", "ek")
 	if err != nil {
 		return 1
@@ -303,4 +315,122 @@ func TestSessionRoundTrip(t *testing.T) {
 	value, err := session.Act(ctx, installed.ID, extkit.HarnessAction{ID: "ping", Origin: extkit.OriginUser})
 	require.NoError(t, err)
 	require.Equal(t, "did-ping", value)
+}
+
+func TestPackage(t *testing.T) {
+	path := flag.Lookup(flagExtension).Value.String()
+	if path == "" {
+		t.Skip("no -extension: the delivery gate runs only against a built package")
+	}
+	config, err := extkit.LoadConfig(os.Args[1:], os.Getenv, homeEnvName)
+	require.NoError(t, err)
+	subject, err := extkit.LoadSubject(config.Package)
+	require.NoError(t, err)
+	if file := flag.Lookup(flagSubject).Value.String(); file != "" {
+		subject, err = extkit.ApplySubjectFile(subject, file)
+		require.NoError(t, err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), caseWindow)
+	t.Cleanup(cancel)
+	session, err := extkit.Open(ctx, config, shortDir(t))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
+	t.Run("OffOn", func(t *testing.T) { require.NoError(t, session.OffOn(ctx, subject)) })
+	for _, id := range subject.Actions {
+		t.Run("Rerun/"+id, func(t *testing.T) {
+			require.NoError(t, session.Rerun(ctx, withActions(subject, id)))
+		})
+	}
+	for _, event := range subject.Events {
+		t.Run("Redeliver/"+event, func(t *testing.T) {
+			require.NoError(t, session.Redeliver(ctx, withEvents(subject, event)))
+		})
+	}
+	t.Run("KillWrite", func(t *testing.T) { require.NoError(t, session.KillWrite(ctx, subject)) })
+}
+
+func withActions(
+	subject extkit.RerunSubject,
+	id string,
+) extkit.RerunSubject {
+	subject.Actions = []string{id}
+	return subject
+}
+
+func withEvents(
+	subject extkit.RerunSubject,
+	event string,
+) extkit.RerunSubject {
+	subject.Events = []string{event}
+	return subject
+}
+
+func TestPackageRunsStandalone(t *testing.T) {
+	self, err := os.Executable()
+	require.NoError(t, err)
+	pack := samplePackage(t, "1.0.0")
+	subjectFile := filepath.Join(t.TempDir(), "subject.json")
+	seed := `{"seed":[{"id":"sample.make","values":{"name":"seed"},"origin":"user"}],"update":"` + samplePackage(t, "2.0.0") + `","migrate":"` + storagePackage(t, "3.0.0", 2) + `"}`
+	require.NoError(t, os.WriteFile(subjectFile, []byte(seed), 0o600))
+	tests := []struct {
+		name    string
+		args    []string
+		binary  string
+		wantOut []string
+		wantErr bool
+	}{
+		{
+			name:   "runs every action and event as a named subtest",
+			args:   []string{"-extension=" + pack, "-subject=" + subjectFile},
+			binary: fakeEngineBinary(t, ""),
+			wantOut: []string{
+				"--- PASS: TestPackage/OffOn", "--- PASS: TestPackage/Rerun/sample.make",
+				"--- PASS: TestPackage/Redeliver/space.opened", "--- PASS: TestPackage/KillWrite",
+			},
+		},
+		{
+			name:    "missing crowbar binary fails with the no-binary text",
+			args:    []string{"-extension=" + pack},
+			wantOut: []string{extkit.ErrNoBinary.Error()},
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out, err := runPackageProcess(t, self, tt.args, tt.binary)
+			require.Equal(t, tt.wantErr, err != nil, out)
+			requireContainsAll(t, out, tt.wantOut)
+		})
+	}
+}
+
+func requireContainsAll(
+	t *testing.T,
+	out string,
+	wants []string,
+) {
+	t.Helper()
+	for _, want := range wants {
+		require.Contains(t, out, want)
+	}
+}
+
+func runPackageProcess(
+	t *testing.T,
+	self string,
+	args []string,
+	binary string,
+) (
+	out string,
+	err error,
+) {
+	t.Helper()
+	args = append([]string{"-test.v"}, args...)
+	if binary != "" {
+		args = append(args, "-crowbar="+binary)
+	}
+	cmd := exec.CommandContext(t.Context(), self, args...)
+	cmd.Env = append(os.Environ(), "CROWBAR_EXTKIT_BIN=")
+	raw, err := cmd.CombinedOutput()
+	return string(raw), err
 }
