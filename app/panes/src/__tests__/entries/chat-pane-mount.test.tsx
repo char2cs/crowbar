@@ -25,6 +25,7 @@ const { ChatPaneMount } = await import('@/entries/chat-pane-mount')
 
 const setParams = vi.fn()
 const footers = [{ extensionId: 'git', fields: [], submit: 'git.create' }]
+const noNotices: never[] = []
 const mounted: Array<() => void> = []
 let container = document.createElement('div')
 
@@ -42,6 +43,8 @@ function startedMount() {
     newThreadFooterState: () => ({ waiting: [], didNotAnswer: [] }),
     onNewThreadFooterState: () => () => {},
     retryNewThreadFooter: () => {},
+    threadNotices: () => noNotices,
+    onThreadNotices: () => () => {},
   } as unknown as PaneClient
   container = document.createElement('div')
   new ChatPaneMount(container, client).start()
