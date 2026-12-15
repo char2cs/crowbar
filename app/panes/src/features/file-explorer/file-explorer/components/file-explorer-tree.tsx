@@ -144,7 +144,6 @@ function FileExplorerTreeComponent({
 
   useEffect(() => {
     if (!hasTreeFocus) {
-      // react-doctor-disable-next-line no-chain-state-updates -- FP: this is a one-way sync of the keyboard cursor to `activePath` while the tree is unfocused (so re-focus resumes at the active file). Nothing chains off `focusedPath` via another effect — it's only read at render (`keyboardPath = focusedPath || activePath`) and written by keyboard handlers — so there is no multi-step render cascade.
       setFocusedPath(activePath)
     }
   }, [activePath, hasTreeFocus])
