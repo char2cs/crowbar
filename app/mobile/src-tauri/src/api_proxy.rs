@@ -68,8 +68,6 @@ async fn route<R: Runtime>(
     .await
 }
 
-// PLATFORM: WebKit delivers task cancellation on the main thread; answering a stopped task from
-// PLATFORM: webkit answering a stopped task from a worker races it, and its NSException there aborts the app.
 fn respond_on_main<R: Runtime>(
     app: &AppHandle<R>,
     responder: UriSchemeResponder,
