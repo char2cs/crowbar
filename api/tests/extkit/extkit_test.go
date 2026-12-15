@@ -27,6 +27,7 @@ const (
 	fakeBadPackage = "bad.crowbar-ext"
 	fakeBadCode    = 10
 	testWindow     = 20 * time.Second
+	homeEnvName    = "CROWBAR_HOME"
 	fakeServeArg   = "serve"
 	fakeExtArg     = "ext"
 )
@@ -214,7 +215,7 @@ func fakeConfig(
 	binary := filepath.Join(shortDir(t), "crowbar")
 	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q exec %q \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), self)
 	require.NoError(t, os.WriteFile(binary, []byte(body), 0o700))
-	return extkit.HarnessConfig{Binary: binary, Package: "sample-1.0.0.crowbar-ext"}
+	return extkit.HarnessConfig{Binary: binary, Package: "sample-1.0.0.crowbar-ext", HomeEnv: homeEnvName}
 }
 
 func openSession(
@@ -237,34 +238,44 @@ func TestLoadConfig(t *testing.T) {
 		name    string
 		args    []string
 		env     map[string]string
+		homeEnv string
 		want    extkit.HarnessConfig
 		wantErr error
 	}{
 		{
-			name: "flags",
-			args: []string{"-test.v", "-extension=a.crowbar-ext", "--crowbar=/bin/crowbar"},
-			want: extkit.HarnessConfig{Binary: "/bin/crowbar", Package: "a.crowbar-ext"},
+			name:    "flags",
+			homeEnv: homeEnvName,
+			args:    []string{"-test.v", "-extension=a.crowbar-ext", "--crowbar=/bin/crowbar"},
+			want:    extkit.HarnessConfig{Binary: "/bin/crowbar", Package: "a.crowbar-ext", HomeEnv: homeEnvName},
 		},
 		{
-			name: "separate values and environment binary",
-			args: []string{"-extension", "a.crowbar-ext"},
-			env:  map[string]string{"CROWBAR_EXTKIT_BIN": " /env/crowbar "},
-			want: extkit.HarnessConfig{Binary: "/env/crowbar", Package: "a.crowbar-ext"},
+			name:    "separate values and environment binary",
+			homeEnv: homeEnvName,
+			args:    []string{"-extension", "a.crowbar-ext"},
+			env:     map[string]string{"CROWBAR_EXTKIT_BIN": " /env/crowbar "},
+			want:    extkit.HarnessConfig{Binary: "/env/crowbar", Package: "a.crowbar-ext", HomeEnv: homeEnvName},
 		},
 		{
 			name:    "no binary",
+			homeEnv: homeEnvName,
 			args:    []string{"-extension=a.crowbar-ext"},
 			wantErr: extkit.ErrNoBinary,
 		},
 		{
 			name:    "no package",
+			homeEnv: homeEnvName,
 			args:    []string{"-crowbar=/bin/crowbar"},
 			wantErr: extkit.ErrNoPackage,
+		},
+		{
+			name:    "no home env",
+			args:    []string{"-extension=a.crowbar-ext", "-crowbar=/bin/crowbar"},
+			wantErr: extkit.ErrNoHomeEnv,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			requireLoad(t, tt.args, tt.env, tt.want, tt.wantErr)
+			requireLoad(t, tt.args, tt.env, tt.homeEnv, tt.want, tt.wantErr)
 		})
 	}
 }
@@ -273,11 +284,12 @@ func requireLoad(
 	t *testing.T,
 	args []string,
 	env map[string]string,
+	homeEnv string,
 	want extkit.HarnessConfig,
 	wantErr error,
 ) {
 	t.Helper()
-	got, err := extkit.LoadConfig(args, func(key string) string { return env[key] })
+	got, err := extkit.LoadConfig(args, func(key string) string { return env[key] }, homeEnv)
 	require.ErrorIs(t, err, wantErr)
 	require.Equal(t, want, got)
 }

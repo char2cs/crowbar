@@ -10,7 +10,7 @@ import (
 )
 
 func TestCLIRun(t *testing.T) {
-	home, err := extkit.NewHome(shortDir(t))
+	home, err := extkit.NewHome(shortDir(t), homeEnvName)
 	require.NoError(t, err)
 	cli := extkit.NewHarnessCLI(fakeConfig(t).Binary, home)
 	tests := []struct {
@@ -35,7 +35,7 @@ func TestCLIRun(t *testing.T) {
 }
 
 func TestCLIRunFailsWhenBinaryMissing(t *testing.T) {
-	home, err := extkit.NewHome(shortDir(t))
+	home, err := extkit.NewHome(shortDir(t), homeEnvName)
 	require.NoError(t, err)
 	_, err = extkit.NewHarnessCLI("/nonexistent/crowbar", home).Run(context.Background(), "ext")
 	require.Error(t, err)

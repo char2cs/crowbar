@@ -83,7 +83,7 @@ func TestStorageRaceOnARealEngine(t *testing.T) {
 	require.NoError(t, err)
 	subject, err := extkit.LoadSubject(pack)
 	require.NoError(t, err)
-	session, err := extkit.Open(ctx, extkit.HarnessConfig{Binary: binary, Package: pack}, shortDir(t))
+	session, err := extkit.Open(ctx, extkit.HarnessConfig{Binary: binary, Package: pack, HomeEnv: homeEnvName}, shortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
 	write := extkit.HarnessAction{ID: "workflow.cas", Origin: extkit.OriginUser}

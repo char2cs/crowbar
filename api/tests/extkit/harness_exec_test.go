@@ -10,7 +10,7 @@ import (
 )
 
 func TestExecuteStopsOnCancel(t *testing.T) {
-	home, err := extkit.NewHome(shortDir(t))
+	home, err := extkit.NewHome(shortDir(t), homeEnvName)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

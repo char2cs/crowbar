@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-
-	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
@@ -22,19 +20,25 @@ const (
 )
 
 type HarnessHome struct {
-	Root string
-	Logs string
+	Root    string
+	Logs    string
+	HomeEnv string
 }
 
 func NewHome(
 	parent string,
+	homeEnv string,
 ) (
 	home HarnessHome,
 	err error,
 ) {
+	if homeEnv == "" {
+		return HarnessHome{}, fmt.Errorf("new home: %w", ErrNoHomeEnv)
+	}
 	home = HarnessHome{
-		Root: filepath.Join(parent, homeDirName),
-		Logs: filepath.Join(parent, logsDirName),
+		HomeEnv: homeEnv,
+		Root:    filepath.Join(parent, homeDirName),
+		Logs:    filepath.Join(parent, logsDirName),
 	}
 	for _, dir := range []string{home.Root, home.Logs} {
 		if err = os.MkdirAll(dir, dirMode); err != nil {
@@ -54,9 +58,9 @@ func (h HarnessHome) Env(
 	env []string,
 ) {
 	pairs := map[string]string{
-		envHome:     h.Root,
-		home.EnvVar: h.Root,
-		envPath:     os.Getenv(envPath),
+		envHome:   h.Root,
+		h.HomeEnv: h.Root,
+		envPath:   os.Getenv(envPath),
 	}
 	maps.Copy(pairs, extra)
 	for _, key := range slices.Sorted(maps.Keys(pairs)) {

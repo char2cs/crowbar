@@ -22,7 +22,7 @@ func Open(
 	session *HarnessSession,
 	err error,
 ) {
-	home, err := NewHome(dir)
+	home, err := NewHome(dir, config.HomeEnv)
 	if err != nil {
 		return nil, fmt.Errorf("open session: %w", err)
 	}

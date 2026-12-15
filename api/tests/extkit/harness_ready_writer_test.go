@@ -16,7 +16,7 @@ func TestStartReadsReadyAddress(t *testing.T) {
 }
 
 func TestStartRefusesBinaryThatExitsEarly(t *testing.T) {
-	home, err := extkit.NewHome(shortDir(t))
+	home, err := extkit.NewHome(shortDir(t), homeEnvName)
 	require.NoError(t, err)
 	_, err = extkit.Start(context.Background(), "/bin/true", home)
 	require.ErrorIs(t, err, extkit.ErrExitedEarly)

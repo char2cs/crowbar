@@ -56,7 +56,7 @@ func fakeSubject(
 	ctx, cancel := context.WithTimeout(context.Background(), caseWindow)
 	t.Cleanup(cancel)
 	current := samplePackage(t, "1.0.0")
-	config := extkit.HarnessConfig{Binary: fakeEngineBinary(t, bug), Package: current}
+	config := extkit.HarnessConfig{Binary: fakeEngineBinary(t, bug), Package: current, HomeEnv: homeEnvName}
 	session, err := extkit.Open(ctx, config, shortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
