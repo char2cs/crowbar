@@ -1,0 +1,252 @@
+package repoimport_test
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	hostfolders "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
+
+type store struct {
+	folders map[string]hostfolders.Folder
+}
+
+func (s *store) List(space string) (
+	folders []hostfolders.Folder,
+	err error,
+) {
+	for _, stored := range s.folders {
+		folders = append(folders, stored)
+	}
+	return folders, nil
+}
+
+func (s *store) Upsert(
+	spec hostfolders.Spec,
+	expectedRev *uint64,
+) (
+	folder hostfolders.Folder,
+	err error,
+) {
+	stored := s.folders[spec.Key]
+	stored.Spec = spec
+	stored.ID = "id-" + spec.Key
+	stored.Rev++
+	s.folders[spec.Key] = stored
+	return stored, nil
+}
+
+type world struct {
+	spaces  spaceSource
+	store   *store
+	threads *threadSource
+	git     *runner
+	files   noFiles
+}
+
+type noFiles struct{}
+
+func (noFiles) Stat(path string) (
+	entry cli.Entry,
+	err error,
+) {
+	return cli.Entry{}, guest.Error{Kind: guest.KindNotFound, Message: path}
+}
+
+func (noFiles) Remove(path string) error {
+	return nil
+}
+
+func (noFiles) Read(
+	path string,
+	offset uint64,
+	length uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return nil, guest.Error{Kind: guest.KindNotFound, Message: path}
+}
+
+func (noFiles) ReadFile(path string) (
+	content []byte,
+	err error,
+) {
+	return nil, guest.Error{Kind: guest.KindNotFound, Message: path}
+}
+
+func (noFiles) ReadDir(path string) (
+	entries []hostfs.Entry,
+	err error,
+) {
+	return nil, nil
+}
+
+type idle struct{}
+
+func (idle) AllocatePath(
+	space string,
+	hint string,
+) (
+	path string,
+	err error,
+) {
+	return "/alloc/" + hint, nil
+}
+
+func (idle) PutIcon(image []byte) (
+	reference string,
+	err error,
+) {
+	return "icon-1", nil
+}
+
+func (idle) HasLocalBranch(
+	repo string,
+	branch string,
+) (
+	exists bool,
+	err error,
+) {
+	return false, nil
+}
+
+func (idle) HasTrackingBranch(
+	repo string,
+	branch string,
+) (
+	exists bool,
+	err error,
+) {
+	return false, nil
+}
+
+func (idle) ResolveHolder(
+	repo string,
+	branch string,
+) (
+	holder worktree.Holder,
+	err error,
+) {
+	return worktree.Holder{Kind: worktree.Free}, nil
+}
+
+func (idle) AddExisting(
+	repo string,
+	path string,
+	branch string,
+) (
+	added worktree.Added,
+	err error,
+) {
+	return worktree.Added{}, nil
+}
+
+func (idle) ProtectedBranches(cwd string) []string {
+	return nil
+}
+
+func (idle) OwnerImage(repo string) (
+	image []byte,
+	err error,
+) {
+	return nil, nil
+}
+
+func (idle) SyncProtected(folder lock.Folder) error {
+	return nil
+}
+
+func (idle) Reconcile(space string) error {
+	return nil
+}
+
+func (idle) Warn(message string) {}
+
+func newWorld() *world {
+	return &world{
+		spaces:  spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: "/work"}}},
+		store:   &store{folders: map[string]hostfolders.Folder{}},
+		threads: &threadSource{},
+		git:     &runner{result: cli.Result{Stdout: "/work/app\n"}},
+	}
+}
+
+func (w *world) service() *repoimport.Service {
+	return repoimport.New(wire.NewDeps(wire.Ports{
+		Spaces:     w.spaces,
+		Listing:    wirefolder.NewListing(w.store),
+		Upserts:    wirefolder.NewUpserts(w.store),
+		Allocator:  idle{},
+		Icons:      idle{},
+		Threads:    w.threads,
+		Git:        w.git,
+		Worktrees:  lister{entries: []worktree.Entry{{Path: "/work/app", Branch: "main"}}},
+		Branches:   idle{},
+		Checkouts:  idle{},
+		Forge:      idle{},
+		Avatars:    idle{},
+		Files:      w.files,
+		Locks:      idle{},
+		Reconciler: idle{},
+		Logger:     idle{},
+	}))
+}
+
+type importCase struct {
+	name    string
+	path    string
+	label   string
+	wantKey string
+	wantErr string
+}
+
+func checkImport(
+	t *testing.T,
+	tc importCase,
+) {
+	w := newWorld()
+	key, err := w.service().Add(repoimport.Request{Space: "space-1", Path: tc.path, Name: tc.label})
+	var refused repoimport.RefusedError
+	if tc.wantErr != "" {
+		if !errors.As(err, &refused) || refused.Reason != tc.wantErr {
+			t.Fatalf("err = %v, want refusal %q", err, tc.wantErr)
+		}
+		return
+	}
+	if err != nil || key != tc.wantKey {
+		t.Fatalf("add = (%q, %v), want (%q, nil)", key, err, tc.wantKey)
+	}
+	stored := w.store.folders[key].Spec
+	if stored.Style.Label != tc.label {
+		t.Fatalf("label = %q, want %q", stored.Style.Label, tc.label)
+	}
+	if stored.ForThread == nil || *stored.ForThread != "thread-1" {
+		t.Fatalf("for-thread = %v, want thread-1", stored.ForThread)
+	}
+	want := []hostthread.Spec{{SpaceID: "space-1", Folder: key}}
+	if !reflect.DeepEqual(w.threads.specs, want) {
+		t.Fatalf("threads = %+v, want %+v", w.threads.specs, want)
+	}
+}
+
+func TestImportThroughTheServiceStoresTheRepoWithItsOwningThread(t *testing.T) {
+	cases := []importCase{
+		{"inside the space", "/work/app", "Shop", "repo:/work/app", ""},
+		{"outside the space", "/elsewhere/app", "", "", "Not inside this Space"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { checkImport(t, tc) })
+	}
+}
