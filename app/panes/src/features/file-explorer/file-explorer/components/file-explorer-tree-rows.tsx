@@ -1,20 +1,12 @@
-import type React from 'react'
 import { useMemo, type ComponentProps } from 'react'
-import {
-  computeStickyScrollLayout,
-  findTopVisibleItemIndex,
-  getGuideAncestorRows,
-  getStickyAncestorRows,
-  type VisibleFileTreeRow,
-} from '@/features/file-explorer/lib/visible-file-tree-rows'
+import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-rows'
 import { FILE_TREE_DENSITY_CONFIG } from '@/features/file-explorer/lib/file-tree-density'
 import { useSettingsStore } from '@/features/settings/store'
 import type { useFileExplorerVisibleRows } from '../hooks/use-file-explorer-visible-rows'
+import { computeGuideTargets } from '../lib/file-tree-guide-targets'
+import { computeStickyLayout } from '../lib/file-tree-sticky-layout'
 import { FileExplorerStickyAncestors } from './file-explorer-sticky-ancestors'
 import { FileExplorerTreeItem } from './file-explorer-tree-item'
-
-const FILE_TREE_CONTAINER_INSET = 4
-const FILE_TREE_HEADER_HEIGHT = 32
 
 export const getFileTreeRowId = (path: string) =>
   `file-tree-row-${path.replace(/[^a-zA-Z0-9_-]/g, '_')}`
@@ -41,6 +33,48 @@ interface FileExplorerTreeRowsProps {
   >
 }
 
+interface TreeRowItemProps {
+  visibleRows: VisibleFileTreeRow[]
+  index: number
+  guideTargets: ItemProps['guideTargets']
+  indentSize: number
+  rowHeight: number
+  isActive: boolean
+  isSearchMatch: boolean
+  searchQuery?: string
+  item: FileExplorerTreeRowsProps['item']
+}
+
+function TreeRowItem({
+  visibleRows,
+  index,
+  guideTargets,
+  indentSize,
+  rowHeight,
+  isActive,
+  isSearchMatch,
+  searchQuery,
+  item,
+}: TreeRowItemProps) {
+  const row = visibleRows[index]
+  return (
+    <FileExplorerTreeItem
+      {...item}
+      file={row.file}
+      depth={row.depth}
+      displayName={row.displayName}
+      guideTargets={guideTargets}
+      previousDepth={visibleRows[index - 1]?.depth ?? 0}
+      nextDepth={visibleRows[index + 1]?.depth ?? 0}
+      indentSize={indentSize}
+      rowHeight={rowHeight}
+      rowState={{ expanded: row.isExpanded, active: isActive, searchMatch: isSearchMatch }}
+      rowId={getFileTreeRowId(row.file.path)}
+      searchQuery={searchQuery}
+    />
+  )
+}
+
 export function FileExplorerTreeRows({
   visibleRows,
   rowVirtualizer,
@@ -53,82 +87,40 @@ export function FileExplorerTreeRows({
 }: FileExplorerTreeRowsProps) {
   const fileTreeDensity = useSettingsStore((s) => s.settings.fileTreeDensity)
   const indentSize = useSettingsStore((s) => s.settings.fileTreeIndentSize)
-
-  const guideTargetsByIndex = useMemo(() => {
-    return visibleRows.map((_, i) =>
-      getGuideAncestorRows(visibleRows, i).map((ancestor) =>
-        ancestor
-          ? {
-              path: ancestor.file.path,
-              name: ancestor.displayName ?? ancestor.file.name,
-              isDir: ancestor.file.isDir ?? false,
-              isActive: activePath
-                ? activePath === ancestor.file.path ||
-                  activePath.startsWith(`${ancestor.file.path}/`) ||
-                  activePath.startsWith(`${ancestor.file.path}\\`)
-                : false,
-            }
-          : null,
-      ),
-    )
-  }, [visibleRows, activePath])
-
-  const items = rowVirtualizer.getVirtualItems()
-  const paddingBottom = items.length
-    ? rowVirtualizer.getTotalSize() - items[items.length - 1].end
-    : 0
-  const densityConfig = FILE_TREE_DENSITY_CONFIG[fileTreeDensity]
-  const stickyMarkerIndex = findTopVisibleItemIndex(items, rowVirtualizer.scrollOffset ?? 0)
-  const stickyAncestors =
-    stickyMarkerIndex >= 0 ? getStickyAncestorRows(visibleRows, stickyMarkerIndex) : []
-  const { paddingTop, visibleItems } = computeStickyScrollLayout(
-    items,
-    stickyMarkerIndex,
-    stickyAncestors.length,
-    densityConfig.rowHeight,
-    FILE_TREE_CONTAINER_INSET,
+  const rowHeight = FILE_TREE_DENSITY_CONFIG[fileTreeDensity].rowHeight
+  const guideTargets = useMemo(
+    () => computeGuideTargets(visibleRows, activePath),
+    [visibleRows, activePath],
   )
-  const stickyAncestorsStyle = {
-    '--file-tree-container-inset': `${FILE_TREE_CONTAINER_INSET}px`,
-    '--file-tree-header-height': `${searchBarOpen ? FILE_TREE_HEADER_HEIGHT : 0}px`,
-    '--file-tree-sticky-stack-height': `${stickyAncestors.length * densityConfig.rowHeight}px`,
-  } as React.CSSProperties
+  const layout = computeStickyLayout({ rowVirtualizer, visibleRows, rowHeight, searchBarOpen })
 
   return (
     <>
-      {stickyAncestors.length > 0 ? (
+      {layout.stickyAncestors.length > 0 ? (
         <FileExplorerStickyAncestors
-          ancestors={stickyAncestors}
-          style={stickyAncestorsStyle}
-          containerInset={FILE_TREE_CONTAINER_INSET}
+          ancestors={layout.stickyAncestors}
+          style={layout.stickyStyle}
+          containerInset={layout.containerInset}
           indentSize={indentSize}
-          rowHeight={densityConfig.rowHeight}
+          rowHeight={rowHeight}
         />
       ) : null}
-      <div style={{ height: paddingTop }} />
-      {visibleItems.map((vi) => {
-        const row = visibleRows[vi.index]
-        return (
-          <FileExplorerTreeItem
-            key={row.file.path}
-            {...item}
-            file={row.file}
-            depth={row.depth}
-            displayName={row.displayName}
-            guideTargets={guideTargetsByIndex[vi.index] ?? []}
-            previousDepth={visibleRows[vi.index - 1]?.depth ?? 0}
-            nextDepth={visibleRows[vi.index + 1]?.depth ?? 0}
-            indentSize={indentSize}
-            rowHeight={densityConfig.rowHeight}
-            isExpanded={row.isExpanded}
-            isActive={highlightedPath === row.file.path}
-            rowId={getFileTreeRowId(row.file.path)}
-            searchQuery={searchQuery}
-            isSearchMatch={matchedPaths.has(row.file.path)}
-          />
-        )
-      })}
-      <div style={{ height: paddingBottom }} />
+      <div style={{ height: layout.paddingTop }} />
+      {layout.visibleItems.map((vi) => (
+        <TreeRowItem
+          key={visibleRows[vi.index].file.path}
+          visibleRows={visibleRows}
+          index={vi.index}
+          guideTargets={guideTargets[vi.index] ?? []}
+          indentSize={indentSize}
+          rowHeight={rowHeight}
+          isActive={highlightedPath === visibleRows[vi.index].file.path}
+          isSearchMatch={matchedPaths.has(visibleRows[vi.index].file.path)}
+          searchQuery={searchQuery}
+          item={item}
+        />
+      ))}
+      <div style={{ height: layout.paddingBottom }} />
     </>
   )
 }

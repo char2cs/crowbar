@@ -38,10 +38,10 @@ import {
   nativePrompt,
   onNativeChromeIntent,
   setNativeSidebar,
-  type NativeChromeIntent,
-  type NativeRowAction,
-  type NativeSidebar,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeRowAction } from '@/features/window/native-chrome/types/native-row-action'
+import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import {
   selectActiveSession,
   useActiveSessionList,

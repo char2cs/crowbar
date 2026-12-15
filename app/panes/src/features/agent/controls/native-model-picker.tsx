@@ -3,8 +3,8 @@ import type { AgentProvider, PermissionLevel } from '@/features/agent/api/agent-
 import {
   onNativeChromeIntent,
   setNativeModelPicker,
-  type NativeChromeIntent,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { effortLevelsFor, resolveEffort } from './agent-selection-efforts'
 
 const ICON_PX = 60

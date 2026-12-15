@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent, NativeFiles } from '@/lib/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
@@ -21,7 +22,7 @@ const chrome = vi.hoisted(() => ({
   pushed: [] as NativeFiles[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeFiles: (files: NativeFiles) => chrome.pushed.push(files),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)
@@ -93,6 +94,16 @@ describe('useNativeFiles', () => {
     send({ type: 'toggleDir', path: 'src' })
     expect(last().expanded).toEqual(['src'])
   })
+
+  it.each([{ type: 'openSettings' }, { type: 'closeFiles' }, { type: 'tap', id: 'x' }] as const)(
+    'ignores the $type intent',
+    (intent) => {
+      mount()
+      send(intent)
+      expect(open).not.toHaveBeenCalled()
+      expect(last().expanded).toEqual([])
+    },
+  )
 
   it('opens a picked file as a preview and slides the drawer away once its tab can draw', async () => {
     mount()

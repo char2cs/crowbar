@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import type { NativeChrome, NativeChromeIntent } from '@/lib/native-chrome'
+import type { NativeChrome } from '@/features/window/native-chrome/types/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 vi.mock('@/features/hosts/lib/pairing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hosts/lib/pairing')>()),
@@ -11,7 +12,7 @@ const chrome = vi.hoisted(() => ({
   models: [] as Partial<NativeChrome>[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeChrome: (model: Partial<NativeChrome>) => chrome.models.push(model),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)

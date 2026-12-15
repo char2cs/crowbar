@@ -10,7 +10,7 @@ import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-sto
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { hasNativeChrome } from '@/lib/native-chrome'
+import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { selectRepos, useSelect } from '@/core/entities/select'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { NativeAgentsSettingsFeed } from '@/features/settings/components/native-agents-settings-feed'

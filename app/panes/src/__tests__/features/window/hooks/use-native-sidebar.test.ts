@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent, NativeSidebar } from '@/lib/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import type { Repo } from '@/core/entities/repo-types'
 import type { Operation } from '@/core/entities/operations'
 import { patchEntities } from '@/core/entities/entity-store'
@@ -28,7 +29,7 @@ const chrome = vi.hoisted(() => ({
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
   prompt: vi.fn(async (): Promise<string | null> => null),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeSidebar: (sidebar: NativeSidebar) => chrome.pushed.push(sidebar),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { hasNativeChrome } from '@/lib/native-chrome'
+import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
 import { cn } from '@/lib/utils'
 import { MobileChatTitle } from './mobile-chat-title'

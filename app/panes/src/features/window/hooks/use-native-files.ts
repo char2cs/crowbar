@@ -21,9 +21,10 @@ import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-
 import {
   onNativeChromeIntent,
   setNativeFiles,
-  type NativeFiles,
-  type NativeFilesEntry,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
 
 const EMPTY: NativeFiles = {
   header: null,
@@ -51,19 +52,23 @@ function toEntries(files: FileEntry[]): NativeFilesEntry[] {
   )
 }
 
-function useDrawerHeader(chatId: string): NativeFiles['header'] {
+type FilesHeader = NonNullable<NativeFiles['header']>
+
+function withInlinedAvatar(model: FilesHeader, avatarUrl: string | undefined): FilesHeader {
+  if (!model.lead) return model
+  const project = { ...model.lead.project, avatarUrl }
+  return { ...model, lead: { ...model.lead, project } }
+}
+
+function useDrawerHeader(chatId: string): FilesHeader {
   const model = useChatBranchHeaderModel(chatId)
   const { lead } = model
   const url = lead ? projectIconUrl(lead.project) : undefined
   const icons = useIconDataUris(isImageUrl(url) ? [url] : [])
-  return useMemo(() => {
-    if (!lead || !isImageUrl(url)) return model
-    const data = icons.get(url) ?? undefined
-    return {
-      ...model,
-      lead: { ...lead, project: { ...lead.project, avatarUrl: data } },
-    }
-  }, [model, lead, url, icons])
+  return useMemo(
+    () => (isImageUrl(url) ? withInlinedAvatar(model, icons.get(url) ?? undefined) : model),
+    [model, url, icons],
+  )
 }
 
 function useActiveFilePath(): string | null {
@@ -74,7 +79,7 @@ function useActiveFilePath(): string | null {
   return getExplorerTargetPath(buffer) ?? null
 }
 
-export function useNativeFiles(wsId: string, chatId: string) {
+function useFilesSnapshot(wsId: string, chatId: string): NativeFiles {
   const header = useDrawerHeader(chatId)
   const rootPath = useFocusedWorkspaceContextStore((s) => s.rootPath)
   const files = useWorkspaceStoreById(wsId, (s) => s.files)
@@ -88,7 +93,7 @@ export function useNativeFiles(wsId: string, chatId: string) {
     rootFolderPath: rootPath,
   })
 
-  const snapshot = useMemo<NativeFiles>(
+  return useMemo<NativeFiles>(
     () => ({
       header,
       loading,
@@ -99,6 +104,23 @@ export function useNativeFiles(wsId: string, chatId: string) {
     }),
     [header, loading, filteredFiles, expanded, activePath, compactFolders],
   )
+}
+
+function openPickedFile(wsId: string, path: string): Promise<void> {
+  const paneId = resolveOnscreenPaneForWorkspace(wsId) ?? undefined
+  return Promise.all([
+    openDocument(workspaceRef(wsId, path), { preview: true, paneId }),
+    preloadEditorFor(path).catch((err: unknown) => report(err, { action: 'Load the editor' })),
+  ]).then(() => useMobileScreenStore.getState().setFilesOpen(false))
+}
+
+function routeFilesIntent(wsId: string, intent: NativeChromeIntent): void {
+  if (intent.type === 'toggleDir') useFileTreeStore.getState().toggleFolder(wsId, intent.path)
+  if (intent.type === 'openFile') void openPickedFile(wsId, intent.path)
+}
+
+export function useNativeFiles(wsId: string, chatId: string) {
+  const snapshot = useFilesSnapshot(wsId, chatId)
   useEffect(() => {
     setNativeFiles(snapshot)
   }, [snapshot])
@@ -108,20 +130,5 @@ export function useNativeFiles(wsId: string, chatId: string) {
     },
     [],
   )
-
-  useEffect(() => {
-    const close = () => useMobileScreenStore.getState().setFilesOpen(false)
-    return onNativeChromeIntent((intent) => {
-      if (intent.type === 'toggleDir') useFileTreeStore.getState().toggleFolder(wsId, intent.path)
-      else if (intent.type === 'openFile') {
-        const paneId = resolveOnscreenPaneForWorkspace(wsId) ?? undefined
-        void Promise.all([
-          openDocument(workspaceRef(wsId, intent.path), { preview: true, paneId }),
-          preloadEditorFor(intent.path).catch((err: unknown) =>
-            report(err, { action: 'Load the editor' }),
-          ),
-        ]).then(close)
-      }
-    })
-  }, [wsId])
+  useEffect(() => onNativeChromeIntent((intent) => routeFilesIntent(wsId, intent)), [wsId])
 }

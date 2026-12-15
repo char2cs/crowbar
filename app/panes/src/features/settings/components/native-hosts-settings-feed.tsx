@@ -4,8 +4,8 @@ import { useNativeHostsSnapshot } from '@/features/hosts/hooks/use-native-hosts-
 import {
   onNativeChromeIntent,
   setNativeHostsSettings,
-  type NativeChromeIntent,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 export function NativeHostsSettingsFeed({ shownHost }: { shownHost: string | null }) {
   const { snapshot, revoke } = useNativeHostsSnapshot(shownHost)

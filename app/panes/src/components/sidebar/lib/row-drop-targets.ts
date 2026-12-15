@@ -1,7 +1,7 @@
 import { NO_MODES } from '@/components/tree-dnd/drop-core'
 import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/lib/sidebar-drop-policy'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import type { NativeRowDrop } from '@/lib/native-chrome'
+import type { NativeRowDrop } from '@/features/window/native-chrome/types/native-row-drop'
 
 export function dropTargetRow(
   rows: readonly SidebarRow[],

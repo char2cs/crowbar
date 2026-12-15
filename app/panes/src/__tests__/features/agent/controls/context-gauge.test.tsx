@@ -16,7 +16,7 @@ const chrome = vi.hoisted(() => ({
   show: vi.fn(),
   listener: null as null | ((intent: { type: string; id?: string }) => void),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   hasNativeChrome: () => chrome.native,
   setNativePlusMenu: chrome.show,
   onNativeChromeIntent: (cb: typeof chrome.listener) => {

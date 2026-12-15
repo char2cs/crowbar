@@ -9,7 +9,10 @@ import {
   type ReactNode,
 } from 'react'
 import type { DialogHostProps, DialogRequest } from './primitive-dialog-host'
-import { hasNativeChrome, nativeConfirm } from '@/lib/native-chrome'
+import {
+  hasNativeChrome,
+  nativeConfirm,
+} from '@/features/window/native-chrome/native-chrome-bridge'
 
 interface DialogLabels {
   title?: string

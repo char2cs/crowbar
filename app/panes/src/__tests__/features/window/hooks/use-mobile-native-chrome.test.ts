@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { ChromeButton, NativeChrome, NativeChromeIntent } from '@/lib/native-chrome'
+import type { ChromeButton } from '@/features/window/native-chrome/types/chrome-button'
+import type { NativeChrome } from '@/features/window/native-chrome/types/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 const chrome = vi.hoisted(() => ({
   models: [] as Partial<NativeChrome>[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeChrome: (model: Partial<NativeChrome>) => chrome.models.push(model),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)

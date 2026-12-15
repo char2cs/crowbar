@@ -240,7 +240,7 @@ export default tseslint.config(
       'src/lib/native-dialog.ts',
       'src/lib/external-open.ts',
       'src/lib/browser-bridge.ts',
-      'src/lib/native-chrome.ts',
+      'src/features/window/native-chrome/native-chrome-bridge.ts',
     ],
     rules: {
       'no-restricted-imports': 'off',

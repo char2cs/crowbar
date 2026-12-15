@@ -1,6 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent, NativeHostsSettings } from '@/lib/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import type { Host } from '@/features/hosts/types'
@@ -10,7 +11,7 @@ const chrome = vi.hoisted(() => ({
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
   confirm: vi.fn(async (): Promise<boolean> => false),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   hasNativeChrome: () => true,
   nativeConfirm: chrome.confirm,
   setNativeHostsSettings: (s: NativeHostsSettings) => chrome.pushed.push(s),

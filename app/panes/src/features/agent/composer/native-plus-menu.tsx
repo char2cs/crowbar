@@ -2,9 +2,9 @@ import { useEffect, useEffectEvent } from 'react'
 import {
   onNativeChromeIntent,
   setNativePlusMenu,
-  type NativeChromeIntent,
-  type NativePlusMenu,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativePlusMenu } from '@/features/window/native-chrome/types/native-plus-menu'
 
 type NativePlusItem = NativePlusMenu['items'][number]
 

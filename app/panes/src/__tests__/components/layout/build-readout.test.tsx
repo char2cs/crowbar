@@ -15,8 +15,10 @@ import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-
 let buildBadgeOverride: string = 'auto'
 let buildReadout = true
 const chrome = vi.hoisted(() => ({ phone: false }))
-vi.mock('@/lib/native-chrome', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/native-chrome')>()),
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/window/native-chrome/native-chrome-bridge')
+  >()),
   hasNativeChrome: () => chrome.phone,
 }))
 vi.mock('@/features/settings/store', () => ({

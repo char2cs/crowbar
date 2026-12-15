@@ -1,20 +1,14 @@
-import { CaretRight } from '@phosphor-icons/react'
-import type { ReactElement } from 'react'
 import type React from 'react'
-import { memo, useEffect, useRef } from 'react'
-import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
+import { memo } from 'react'
 import type { FileEntry } from '@/features/file-system/types/app'
-import { Input } from '@/components/ui/input'
-import { WithTooltip } from '@/components/ui/tooltip'
 import {
   SIDEBAR_FILE_ROW_BASE_INDENT,
-  SIDEBAR_FILE_ROW_ICON_SIZE,
-  SidebarFileRow,
   TreeGuides,
   type TreeGuideTarget,
 } from '@/components/sidebar/sidebar-file-row'
-import { cn } from '@/utils/cn'
-import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
+import type { FileTreeRowState } from '../lib/file-tree-row-state'
+import { FileExplorerEditRow } from './file-explorer-edit-row'
+import { FileExplorerEntryRow } from './file-explorer-entry-row'
 
 function areGuideTargetsEqual(
   previous: Array<TreeGuideTarget | null>,
@@ -45,8 +39,7 @@ interface FileExplorerTreeItemProps {
   nextDepth: number
   indentSize: number
   rowHeight: number
-  isExpanded: boolean
-  isActive: boolean
+  rowState: FileTreeRowState
   dragOverPath: string | null
   isDragging: boolean
   editingValue: string
@@ -54,200 +47,53 @@ interface FileExplorerTreeItemProps {
   onKeyDown: (e: React.KeyboardEvent, file: FileEntry) => void
   onBlur: (file: FileEntry) => void
   searchQuery?: string
-  isSearchMatch?: boolean
   rowId?: string
   fileFeedback?: Map<string, 'copied-path' | 'copied-rel' | 'created' | 'err'>
 }
 
-export function DirectoryChevron({ isDir, isExpanded }: { isDir: boolean; isExpanded: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      data-testid="file-tree-chevron"
-      className="file-tree-chevron flex size-3.5 shrink-0 items-center justify-center"
-    >
-      {isDir && (
-        <CaretRight
-          weight="bold"
-          className={cn(
-            'size-2.5 text-muted-foreground transition-transform duration-150',
-            isExpanded && 'rotate-90',
-          )}
-        />
-      )}
-    </span>
-  )
-}
-
-function renderHighlightedLabel(label: string, query: string | undefined) {
-  const trimmedQuery = query?.trim()
-  if (!trimmedQuery) return label
-
-  const labelLower = label.toLowerCase()
-  const queryLower = trimmedQuery.toLowerCase()
-  const matchIndex = labelLower.indexOf(queryLower)
-
-  if (matchIndex === -1) return label
-
-  return (
-    <>
-      {label.slice(0, matchIndex)}
-      <mark className="file-tree-search-highlight">
-        {label.slice(matchIndex, matchIndex + trimmedQuery.length)}
-      </mark>
-      {label.slice(matchIndex + trimmedQuery.length)}
-    </>
-  )
-}
-
-function FileExplorerTreeItemComponent({
-  file,
-  depth,
-  displayName,
-  guideTargets,
-  previousDepth,
-  nextDepth,
-  indentSize,
-  rowHeight,
-  isExpanded,
-  isActive,
-  dragOverPath,
-  isDragging,
-  editingValue,
-  onEditingValueChange,
-  onKeyDown,
-  onBlur,
-  searchQuery,
-  isSearchMatch = false,
-  rowId,
-  fileFeedback,
-}: FileExplorerTreeItemProps) {
-  const isCut = useFileClipboardStore(
-    (s) =>
-      s.clipboard?.operation === 'cut' && s.clipboard.entries.some((e) => e.path === file.path),
-  )
+function rowGeometry(props: FileExplorerTreeItemProps) {
   const guides = (
     <TreeGuides
-      depth={depth}
+      depth={props.depth}
       baseIndent={SIDEBAR_FILE_ROW_BASE_INDENT}
-      indentSize={indentSize}
-      previousDepth={previousDepth}
-      nextDepth={nextDepth}
-      targets={guideTargets}
+      indentSize={props.indentSize}
+      previousDepth={props.previousDepth}
+      nextDepth={props.nextDepth}
+      targets={props.guideTargets}
     />
   )
-  const rowGeometry = { depth, indentSize, height: rowHeight, guides }
+  return { depth: props.depth, indentSize: props.indentSize, height: props.rowHeight, guides }
+}
 
-  const inputRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (!file.isEditing && !file.isRenaming) return
-    const el = inputRef.current
-    if (!el) return
-    el.focus()
-    el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
-  }, [file.isEditing, file.isRenaming])
+function FileExplorerTreeItemComponent(props: FileExplorerTreeItemProps) {
+  const { file } = props
+  const geometry = rowGeometry(props)
 
   if (file.isEditing || file.isRenaming) {
     return (
-      <SidebarFileRow
-        {...rowGeometry}
-        leading={<DirectoryChevron isDir={file.isDir ?? false} isExpanded={false} />}
-        icon={
-          <FileExplorerIcon
-            fileName={file.isDir ? 'folder' : 'file'}
-            isDir={file.isDir ?? false}
-            isExpanded={false}
-            className="shrink-0 text-muted-foreground"
-            size={SIDEBAR_FILE_ROW_ICON_SIZE}
-          />
-        }
-        editor={
-          <Input
-            ref={inputRef}
-            type="text"
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck="false"
-            value={editingValue}
-            onFocus={() => {
-              if (file.isRenaming) {
-                onEditingValueChange(file.name)
-              }
-            }}
-            onChange={(e) => onEditingValueChange(e.target.value)}
-            onKeyDown={(e) => onKeyDown(e, file)}
-            onBlur={() => onBlur(file)}
-            className="ui-font flex-1 border-foreground border-b px-0 focus:border-muted-foreground"
-            placeholder={file.isDir ? 'folder name' : 'file name'}
-          />
-        }
+      <FileExplorerEditRow
+        file={file}
+        geometry={geometry}
+        editingValue={props.editingValue}
+        onEditingValueChange={props.onEditingValueChange}
+        onKeyDown={props.onKeyDown}
+        onBlur={props.onBlur}
       />
     )
   }
 
-  const feedback = fileFeedback?.get(file.path)
-
   return (
-    <SidebarFileRow
-      {...rowGeometry}
-      id={rowId}
-      role="treeitem"
-      aria-level={depth + 1}
-      aria-selected={isActive}
-      aria-expanded={file.isDir ? isExpanded : undefined}
-      data-file-path={file.path}
-      data-is-dir={file.isDir}
-      data-path={file.path}
-      data-depth={depth}
-      selected={isActive}
-      dropTarget={dragOverPath === file.path}
-      className={cn(
-        isDragging && 'cursor-move',
-        file.ignored && 'opacity-50',
-        isCut && 'italic opacity-40',
-        isSearchMatch && 'file-tree-search-match',
-      )}
-      leading={<DirectoryChevron isDir={file.isDir ?? false} isExpanded={isExpanded} />}
-      icon={symlinked(
-        file,
-        <FileExplorerIcon
-          fileName={file.name}
-          isDir={file.isDir ?? false}
-          isExpanded={isExpanded}
-          isSymlink={file.isSymlink}
-          className="shrink-0 text-muted-foreground"
-          size={SIDEBAR_FILE_ROW_ICON_SIZE}
-        />,
-      )}
-      label={renderHighlightedLabel(displayName ?? file.name, searchQuery)}
-      trailing={feedback && <FileFeedback feedback={feedback} />}
+    <FileExplorerEntryRow
+      file={file}
+      geometry={geometry}
+      displayName={props.displayName}
+      rowState={props.rowState}
+      dragOverPath={props.dragOverPath}
+      isDragging={props.isDragging}
+      searchQuery={props.searchQuery}
+      rowId={props.rowId}
+      fileFeedback={props.fileFeedback}
     />
-  )
-}
-
-function symlinked(file: FileEntry, icon: ReactElement) {
-  if (!file.isSymlink || !file.symlinkTarget) return icon
-  return (
-    <WithTooltip
-      content={`Symlink to: ${file.symlinkTarget}`}
-      trigger={<span className="inline-flex">{icon}</span>}
-    />
-  )
-}
-
-const FEEDBACK_LABEL = {
-  'copied-path': '✓ path copied',
-  'copied-rel': '✓ rel copied',
-  created: '✓ created',
-  err: '✕ failed',
-} as const
-
-function FileFeedback({ feedback }: { feedback: keyof typeof FEEDBACK_LABEL }) {
-  return (
-    <span className={cn('text-xs', feedback === 'err' ? 'text-destructive' : 'text-green-500')}>
-      {FEEDBACK_LABEL[feedback]}
-    </span>
   )
 }
 
@@ -262,8 +108,9 @@ export const FileExplorerTreeItem = memo(
     prev.nextDepth === next.nextDepth &&
     prev.indentSize === next.indentSize &&
     prev.rowHeight === next.rowHeight &&
-    prev.isExpanded === next.isExpanded &&
-    prev.isActive === next.isActive &&
+    prev.rowState.expanded === next.rowState.expanded &&
+    prev.rowState.active === next.rowState.active &&
+    prev.rowState.searchMatch === next.rowState.searchMatch &&
     prev.dragOverPath === next.dragOverPath &&
     prev.isDragging === next.isDragging &&
     prev.editingValue === next.editingValue &&
@@ -271,7 +118,6 @@ export const FileExplorerTreeItem = memo(
     prev.onKeyDown === next.onKeyDown &&
     prev.onBlur === next.onBlur &&
     prev.searchQuery === next.searchQuery &&
-    prev.isSearchMatch === next.isSearchMatch &&
     prev.rowId === next.rowId &&
     prev.fileFeedback?.get(prev.file.path) === next.fileFeedback?.get(next.file.path),
 )

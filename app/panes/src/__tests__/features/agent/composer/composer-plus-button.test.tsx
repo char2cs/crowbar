@@ -23,7 +23,7 @@ function listenToChrome(cb: typeof chrome.listener) {
   }
 }
 
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   hasNativeChrome: () => chrome.native,
   setNativePlusMenu: chrome.show,
   onNativeChromeIntent: listenToChrome,

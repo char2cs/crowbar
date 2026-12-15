@@ -25,8 +25,10 @@ vi.mock('@/components/layout/ide-shell-workspace-content', () => ({
   ),
 }))
 const chrome = vi.hoisted(() => ({ native: false }))
-vi.mock('@/lib/native-chrome', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/native-chrome')>()),
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/window/native-chrome/native-chrome-bridge')
+  >()),
   hasNativeChrome: () => chrome.native,
 }))
 

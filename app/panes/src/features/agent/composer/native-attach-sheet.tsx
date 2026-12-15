@@ -2,9 +2,9 @@ import { useEffect, useEffectEvent, type RefObject } from 'react'
 import {
   onNativeChromeIntent,
   setNativeAttachSheet,
-  type NativeAttachSheet,
-  type NativeChromeIntent,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeAttachSheet } from '@/features/window/native-chrome/types/native-attach-sheet'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 
 interface NativeAttachSheetProps {
   open: boolean

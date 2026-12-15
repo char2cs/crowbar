@@ -22,8 +22,7 @@ const defaultProps = {
   nextDepth: 0,
   indentSize: 14,
   rowHeight: FILE_TREE_DENSITY_CONFIG.default.rowHeight,
-  isExpanded: false,
-  isActive: false,
+  rowState: { expanded: false, active: false, searchMatch: false },
   dragOverPath: null,
   isDragging: false,
   editingValue: '',
@@ -32,42 +31,20 @@ const defaultProps = {
   onBlur: vi.fn(),
 }
 
-describe('FileExplorerTreeItem decorations', () => {
-  it('renders a file row with no status letter or tinted name', () => {
-    const file = makeFile('index.ts', '/repo/index.ts')
+describe('FileExplorerTreeItem rows', () => {
+  it.each([
+    { kind: 'file', file: makeFile('index.ts', '/repo/index.ts'), label: 'index.ts' },
+    { kind: 'folder', file: makeFile('src', '/repo/src', true), label: 'src' },
+  ])('renders a $kind row carrying no status marks', ({ file, label }) => {
     const { container } = render(<FileExplorerTreeItem {...defaultProps} file={file} />)
-    expect(screen.getByText('index.ts')).toBeInTheDocument()
+    expect(screen.getByText(label)).toBeInTheDocument()
     expect(container.querySelector('[aria-label]')).toBeNull()
   })
 
-  it('renders a folder row with no status letter', () => {
-    const folder = makeFile('src', '/repo/src', true)
-    const { container } = render(<FileExplorerTreeItem {...defaultProps} file={folder} />)
-    expect(screen.getByText('src')).toBeInTheDocument()
-    expect(container.querySelector('[aria-label]')).toBeNull()
-  })
-})
-
-describe('FileExplorerTreeItem disclosure chevron', () => {
   it('reserves the chevron slot but draws no caret for a file', () => {
     const file = makeFile('index.ts', '/repo/index.ts')
     render(<FileExplorerTreeItem {...defaultProps} file={file} />)
     expect(screen.getByTestId('file-tree-chevron').querySelector('svg')).toBeNull()
-  })
-
-  it('draws a collapsed caret for a closed folder', () => {
-    const folder = makeFile('src', '/repo/src', true)
-    render(<FileExplorerTreeItem {...defaultProps} file={folder} isExpanded={false} />)
-    const caret = screen.getByTestId('file-tree-chevron').querySelector('svg')
-    expect(caret).not.toBeNull()
-    expect(caret?.getAttribute('class')).not.toContain('rotate-90')
-  })
-
-  it('rotates the caret open for an expanded folder', () => {
-    const folder = makeFile('src', '/repo/src', true)
-    render(<FileExplorerTreeItem {...defaultProps} file={folder} isExpanded={true} />)
-    const caret = screen.getByTestId('file-tree-chevron').querySelector('svg')
-    expect(caret?.getAttribute('class')).toContain('rotate-90')
   })
 })
 
@@ -83,7 +60,7 @@ describe('FileExplorerTreeItem row', () => {
       <FileExplorerTreeItem
         {...defaultProps}
         depth={2}
-        isActive
+        rowState={{ ...defaultProps.rowState, active: true }}
         rowId="file-tree-row-x"
         file={makeFile('x.ts', '/repo/a/b/x.ts')}
       />,

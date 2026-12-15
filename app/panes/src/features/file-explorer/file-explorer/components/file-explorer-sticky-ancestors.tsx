@@ -6,7 +6,47 @@ import {
   SidebarFileRow,
 } from '@/components/sidebar/sidebar-file-row'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-import { DirectoryChevron } from './file-explorer-tree-item'
+import { DirectoryChevron } from './directory-chevron'
+
+interface StickyAncestorRowProps {
+  ancestor: VisibleFileTreeRow
+  containerInset: number
+  indentSize: number
+  rowHeight: number
+}
+
+function StickyAncestorRow({
+  ancestor,
+  containerInset,
+  indentSize,
+  rowHeight,
+}: StickyAncestorRowProps) {
+  const { file } = ancestor
+  return (
+    <SidebarFileRow
+      data-file-path={file.path}
+      data-is-dir={file.isDir}
+      data-path={file.path}
+      data-depth={ancestor.depth}
+      depth={ancestor.depth}
+      indentSize={indentSize}
+      baseIndent={SIDEBAR_FILE_ROW_BASE_INDENT + containerInset}
+      height={rowHeight}
+      leading={<DirectoryChevron isDir isExpanded />}
+      icon={
+        <FileExplorerIcon
+          fileName={file.name}
+          isDir={file.isDir ?? false}
+          isExpanded={ancestor.isExpanded}
+          isSymlink={file.isSymlink}
+          className="shrink-0 text-muted-foreground"
+          size={SIDEBAR_FILE_ROW_ICON_SIZE}
+        />
+      }
+      label={ancestor.displayName ?? file.name}
+    />
+  )
+}
 
 export function FileExplorerStickyAncestors({
   ancestors,
@@ -25,28 +65,12 @@ export function FileExplorerStickyAncestors({
     <div className="file-tree-sticky-ancestors" style={style}>
       <div className="file-tree-sticky-ancestor-stack">
         {ancestors.map((ancestor) => (
-          <SidebarFileRow
+          <StickyAncestorRow
             key={ancestor.file.path}
-            data-file-path={ancestor.file.path}
-            data-is-dir={ancestor.file.isDir}
-            data-path={ancestor.file.path}
-            data-depth={ancestor.depth}
-            depth={ancestor.depth}
+            ancestor={ancestor}
+            containerInset={containerInset}
             indentSize={indentSize}
-            baseIndent={SIDEBAR_FILE_ROW_BASE_INDENT + containerInset}
-            height={rowHeight}
-            leading={<DirectoryChevron isDir isExpanded />}
-            icon={
-              <FileExplorerIcon
-                fileName={ancestor.file.name}
-                isDir={ancestor.file.isDir ?? false}
-                isExpanded={ancestor.isExpanded}
-                isSymlink={ancestor.file.isSymlink}
-                className="shrink-0 text-muted-foreground"
-                size={SIDEBAR_FILE_ROW_ICON_SIZE}
-              />
-            }
-            label={ancestor.displayName ?? ancestor.file.name}
+            rowHeight={rowHeight}
           />
         ))}
       </div>

@@ -7,7 +7,8 @@ import { useStagedUploads } from '@/features/agent/composer/lib/use-staged-uploa
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { NativeAttachSheetView, useOnCancel } from '@/features/agent/composer/native-attach-sheet'
 import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer/lib/attach-staged'
-import { hasNativeChrome, type NativeChromeIntent } from '@/lib/native-chrome'
+import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { IS_MOBILE } from '@/utils/platform'
 
 interface AttachFileModalProps {

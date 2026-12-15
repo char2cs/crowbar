@@ -1,5 +1,5 @@
 import { cssColorToHex } from '@/features/editor/theme/resolve-css-color'
-import type { NativePalette } from '@/lib/native-chrome'
+import type { NativePalette } from '@/features/window/native-chrome/types/native-palette'
 
 function colorOf(host: Element, name: string): string {
   const raw = getComputedStyle(host).getPropertyValue(name).trim()

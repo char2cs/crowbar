@@ -2,7 +2,7 @@ import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileFilesPage } from '@/features/window/components/mobile-files-page'
-import type { NativeFiles } from '@/lib/native-chrome'
+import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 
 type Shell = { webkit?: { messageHandlers: { files: { postMessage: (m: unknown) => void } } } }
 type Receiver = { __crowbarFiles?: (snapshot: NativeFiles) => void }
@@ -88,13 +88,14 @@ describe('MobileFilesPage', () => {
     expect(new Set(heights)).toEqual(new Set([`${TOUCH_ROW_METRICS.height}px`]))
   })
 
-  it('asks to fold a folder and to open a file', () => {
+  it.each([
+    { name: 'docs', message: { type: 'toggleDir', path: '/r/docs' } },
+    { name: /pricing\.ts/, message: { type: 'openFile', path: '/r/src/pricing.ts' } },
+  ])('asks the shell to act when $name is tapped', ({ name, message }) => {
     render(<MobileFilesPage />)
     push(snapshot)
-    fireEvent.click(screen.getByRole('treeitem', { name: 'docs' }))
-    expect(posted).toHaveBeenCalledWith({ type: 'toggleDir', path: '/r/docs' })
-    fireEvent.click(screen.getByRole('treeitem', { name: /pricing\.ts/ }))
-    expect(posted).toHaveBeenCalledWith({ type: 'openFile', path: '/r/src/pricing.ts' })
+    fireEvent.click(screen.getByRole('treeitem', { name }))
+    expect(posted).toHaveBeenCalledWith(message)
   })
 
   it('narrows the tree to what the search names, and says when nothing matches', () => {
