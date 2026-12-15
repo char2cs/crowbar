@@ -16,10 +16,10 @@ func TestHandoffReportsTheHostFailureWithItsKind(t *testing.T) {
 		{"unavailable", fake.NewError(fake.KindUnavailable, "down"), guest.Error{Kind: guest.KindUnavailable, Message: "down"}},
 		{"invalid", fake.NewError(fake.KindInvalid, "bad"), guest.Invalid("bad")},
 		{"not found", fake.NewError(fake.KindNotFound, "gone"), guest.Error{Kind: guest.KindNotFound, Message: "gone"}},
-		{"conflict", fake.Conflict(7), guest.Error{Kind: guest.KindConflict, Revision: 7}},
-		{"timeout", fake.NewError(fake.KindTimeout, ""), guest.Error{Kind: guest.KindTimeout}},
-		{"cancelled", fake.NewError(fake.KindCancelled, ""), guest.Error{Kind: guest.KindCancelled}},
-		{"full", fake.NewError(fake.KindFull, ""), guest.Error{Kind: guest.KindFull}},
+		{"conflict", fake.Conflict(7), guest.Error{Kind: guest.KindConflict, Message: "revision 7", Revision: 7}},
+		{"timeout", fake.NewError(fake.KindTimeout, ""), guest.Error{Kind: guest.KindTimeout, Message: "timeout"}},
+		{"cancelled", fake.NewError(fake.KindCancelled, ""), guest.Error{Kind: guest.KindCancelled, Message: "cancelled"}},
+		{"full", fake.NewError(fake.KindFull, ""), guest.Error{Kind: guest.KindFull, Message: "full"}},
 		{"failed", fake.NewError(fake.KindFailed, "boom"), guest.Failed("boom")},
 	}
 	for _, tc := range cases {
