@@ -37,4 +37,3 @@ export type PaneFrame =
       params: Record<string, string>
     }
   | { kind: 'slot.new-thread.footer.retry' }
-  | { kind: 'slot.attach'; extensionId: string; attachmentType: string; blob: string }

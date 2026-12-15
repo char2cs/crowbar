@@ -119,6 +119,7 @@ impl ShellView {
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
             | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
+            attached @ DataOutcome::Attach { .. } => self.attach_followed(attached),
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
             DataOutcome::Footer {
                 pane,

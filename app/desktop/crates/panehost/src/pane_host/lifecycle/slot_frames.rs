@@ -18,16 +18,6 @@ pub(crate) fn slot_events(
             params,
         }],
         PaneFrame::NewThreadFooterRetry => vec![HostEvent::NewThreadFooterRetried { pane }],
-        PaneFrame::SlotAttach {
-            extension_id,
-            attachment_type,
-            blob,
-        } => vec![HostEvent::SlotAttachRequested {
-            pane,
-            extension_id,
-            attachment_type,
-            blob,
-        }],
         _ => Vec::new(),
     }
 }
@@ -36,7 +26,7 @@ pub(crate) fn slot_events(
 mod tests {
     use std::collections::BTreeMap;
 
-    use protocol::{CommandId, DisplayText, ExtensionId};
+    use protocol::{CommandId, ExtensionId};
 
     use super::*;
 
@@ -73,25 +63,5 @@ mod tests {
                 "{frame:?}"
             );
         }
-    }
-
-    #[test]
-    fn an_attach_frame_becomes_the_attachment_its_pane_asks_for() {
-        let pane = PaneId::new("p1").unwrap();
-        let extension_id = ExtensionId::new("draw").unwrap();
-        let attachment_type = DisplayText::new("drawing").unwrap();
-        let blob = DisplayText::new("blob-1").unwrap();
-        let frame = PaneFrame::SlotAttach {
-            extension_id: extension_id.clone(),
-            attachment_type: attachment_type.clone(),
-            blob: blob.clone(),
-        };
-        let expected = vec![HostEvent::SlotAttachRequested {
-            pane: pane.clone(),
-            extension_id,
-            attachment_type,
-            blob,
-        }];
-        assert_eq!(slot_events(pane, frame), expected);
     }
 }

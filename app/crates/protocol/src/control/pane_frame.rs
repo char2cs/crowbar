@@ -135,12 +135,6 @@ pub enum PaneFrame {
     },
     #[serde(rename = "slot.new-thread.footer.retry")]
     NewThreadFooterRetry,
-    #[serde(rename = "slot.attach")]
-    SlotAttach {
-        extension_id: ExtensionId,
-        attachment_type: DisplayText,
-        blob: DisplayText,
-    },
 }
 
 #[cfg(test)]

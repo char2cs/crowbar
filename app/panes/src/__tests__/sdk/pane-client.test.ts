@@ -252,17 +252,14 @@ describe('PaneClient', () => {
     ])
   })
 
-  it('asks the shell to attach a stored blob of an attachment type', () => {
-    new PaneClient(pane.channel, 'core.chat').slotAttach('draw', 'drawing', 'blob-1')
-    expect(pane.posted).toEqual([
-      {
-        sdk: 1,
-        kind: 'slot.attach',
-        extensionId: 'draw',
-        attachmentType: 'drawing',
-        blob: 'blob-1',
-      },
-    ])
+  it('announces the blob of an attachment type the shell attaches to its composer', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    const stop = client.onComposerAttach(heard)
+    pane.deliver({ sdk: 1, kind: 'slot.composer.attach', typeId: 'drawing', blobKey: 'blob-1' })
+    stop()
+    pane.deliver({ sdk: 1, kind: 'slot.composer.attach', typeId: 'drawing', blobKey: 'blob-2' })
+    expect(heard.mock.calls).toEqual([[{ typeId: 'drawing', blobKey: 'blob-1' }]])
   })
 
   it('asks the shell to pull the new-thread footer again', () => {

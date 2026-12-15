@@ -107,12 +107,6 @@ pub enum HostEvent {
         action: CommandId,
         params: BTreeMap<String, String>,
     },
-    SlotAttachRequested {
-        pane: PaneId,
-        extension_id: ExtensionId,
-        attachment_type: DisplayText,
-        blob: DisplayText,
-    },
     ModalClosed {
         pane: PaneId,
         result: Option<protocol::ModalResult>,

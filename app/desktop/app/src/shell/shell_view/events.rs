@@ -1,5 +1,6 @@
 pub(crate) mod backend;
 mod child_events;
+pub(crate) mod clicked_panes;
 mod data_events;
 mod evictions;
 pub(crate) mod first_run;

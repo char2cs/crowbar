@@ -12,6 +12,7 @@ use gpui::Context;
 use gpui::FocusHandle;
 use gpui::Window;
 use keymap::Keymap;
+use std::cell::RefCell;
 use std::sync::Arc;
 
 impl ShellView {
@@ -72,6 +73,7 @@ impl ShellView {
             requests,
             data: built.data,
             data_queued: built.data_queued,
+            clicked: RefCell::default(),
             settings_backend: built.settings_backend,
             readout: readout_state::ReadoutState::new(Arc::clone(&parts.ports.clock)),
             ports: parts.ports,

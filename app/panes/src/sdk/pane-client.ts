@@ -23,6 +23,7 @@ import {
 } from './sdk-limits'
 import { PaneRequestError } from './pane-request-error'
 import type { SlotAttachmentType } from './slot-attachment-type'
+import type { SlotComposerAttach } from './slot-composer-attach'
 import type { SlotBlockRenderer } from './slot-block-renderer'
 import type { SlotChip } from './slot-chip'
 import type { SlotComposerAction } from './slot-composer-action'
@@ -87,6 +88,7 @@ export class PaneClient {
   private readonly composerActions = new SlotFeed<SlotComposerAction[]>([])
   private readonly attachmentTypes = new SlotFeed<SlotAttachmentType[]>([])
   private readonly blockRenderers = new SlotFeed<SlotBlockRenderer[]>([])
+  private readonly composerAttaches = new Set<Listener<SlotComposerAttach>>()
   private currentPanelContext: PanelContext = {}
   private currentParams: PaneParams = {}
   private currentSettings: SettingValues = {}
@@ -195,8 +197,8 @@ export class PaneClient {
     return this.blockRenderers.subscribe(listener)
   }
 
-  slotAttach(extensionId: string, attachmentType: string, blob: string): void {
-    this.send({ kind: 'slot.attach', extensionId, attachmentType, blob })
+  onComposerAttach(listener: Listener<SlotComposerAttach>): () => void {
+    return this.listen(this.composerAttaches, listener)
   }
 
   retryNewThreadFooter(): void {
@@ -423,6 +425,10 @@ export class PaneClient {
     if (frame.kind === 'slot.composer.actions') this.composerActions.set(frame.items)
     if (frame.kind === 'slot.attachment-types') this.attachmentTypes.set(frame.items)
     if (frame.kind === 'slot.block-renderers') this.blockRenderers.set(frame.items)
+    if (frame.kind === 'slot.composer.attach') {
+      const { typeId, blobKey } = frame
+      this.composerAttaches.forEach((listener) => listener({ typeId, blobKey }))
+    }
     if (frame.kind === 'slot.new-thread.footer.state') {
       const { waiting, didNotAnswer } = frame
       this.footerStates.set({ waiting, didNotAnswer })

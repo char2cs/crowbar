@@ -26,6 +26,10 @@ pub(super) enum Then {
         parent: String,
         mode: String,
     },
+    Attach {
+        type_id: String,
+        blob_key: String,
+    },
     #[serde(other)]
     Ignored,
 }

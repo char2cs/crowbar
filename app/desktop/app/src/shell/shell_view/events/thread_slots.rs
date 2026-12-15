@@ -1,8 +1,7 @@
-use protocol::{PaneId, ShellFrame};
+use protocol::{DisplayText, PaneId, ShellFrame};
 use store::extensions::{SlotAction, ThreadSlots};
 
 use crate::panes::tracking::open_chats::chat_panes;
-use crate::shell::shell_state::host::slot_attach::SlotAttach;
 use crate::shell::shell_state::host::slot_requests::SlotRequests;
 use crate::shell::shell_view::ShellView;
 
@@ -64,17 +63,30 @@ impl ShellView {
         self.serve_footer(mounted, &requests.footer_retries);
         self.resend_thread_slots(mounted);
         self.serve_slot_actions(requests.actions);
-        Self::serve_attaches(requests.attaches);
     }
 
-    fn serve_attaches(asked: Vec<(PaneId, SlotAttach)>) {
-        for (pane, attach) in asked {
-            tracing::debug!(
-                pane = pane.as_str(),
-                extension = attach.extension,
-                attachment_type = attach.attachment_type,
-                "an attach was asked of a chat"
-            );
+    pub(crate) fn attach_followed(
+        &self,
+        followed: store::Outcome,
+    ) {
+        let store::Outcome::Attach {
+            extension,
+            type_id,
+            blob_key,
+        } = followed
+        else {
+            return;
+        };
+        let Some(pane) = self.clicked.borrow_mut().answered(&extension) else {
+            return;
+        };
+        let (Ok(type_id), Ok(blob_key)) = (DisplayText::new(type_id), DisplayText::new(blob_key))
+        else {
+            return;
+        };
+        let frame = ShellFrame::ComposerAttach { type_id, blob_key };
+        if let Err(error) = self.state.host().send(&pane, &frame) {
+            tracing::debug!(%error, "the attachment could not be told to its composer");
         }
     }
 
@@ -101,7 +113,11 @@ impl ShellView {
         action: &SlotAction,
     ) -> bool {
         let thread = panes.iter().find(|(shown, _)| shown == pane);
-        thread.is_some_and(|(_, thread)| self.data.run_slot_action(thread, action))
+        let ran = thread.is_some_and(|(_, thread)| self.data.run_slot_action(thread, action));
+        if ran {
+            self.clicked.borrow_mut().clicked(&action.extension, pane);
+        }
+        ran
     }
 }
 
@@ -187,5 +203,40 @@ mod tests {
         for part in expected {
             assert!(told.iter().any(|script| script.contains(part)), "{part}");
         }
+    }
+
+    #[gpui::test]
+    fn an_attachment_reaches_only_the_page_whose_click_started_the_action_and_only_once(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = listed(cx);
+        let chat = opened.pane.clone();
+        register(&mut opened, &chat);
+        let attach = r#""kind":"slot.composer.attach","typeId":"drawing","blobKey":"blob-1""#;
+        let counted = |opened: &Opened| {
+            let told = told_to_the_page(opened);
+            told.iter().filter(|script| script.contains(attach)).count()
+        };
+        let attach_of = |extension: &str| {
+            let followed = store::Outcome::Attach {
+                extension: extension.to_owned(),
+                type_id: "drawing".to_owned(),
+                blob_key: "blob-1".to_owned(),
+            };
+            opened.shell.read_with(&opened.window, |shell, _| {
+                shell.attach_followed(followed);
+            });
+        };
+        attach_of("draw");
+        assert_eq!(counted(&opened), 0);
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.clicked.borrow_mut().clicked("draw", &chat);
+        });
+        attach_of("git");
+        assert_eq!(counted(&opened), 0);
+        attach_of("draw");
+        assert_eq!(counted(&opened), 1);
+        attach_of("draw");
+        assert_eq!(counted(&opened), 1);
     }
 }

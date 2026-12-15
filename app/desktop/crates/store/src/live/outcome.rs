@@ -50,6 +50,11 @@ pub enum Outcome {
         tab: String,
         params: Vec<(String, String)>,
     },
+    Attach {
+        extension: String,
+        type_id: String,
+        blob_key: String,
+    },
     ShowPanel(sidebar::ExtensionPanel),
     EnterFolder(String),
     RevealFolder(String),

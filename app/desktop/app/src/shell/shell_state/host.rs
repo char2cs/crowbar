@@ -6,5 +6,4 @@ pub(crate) mod keyboard_owner;
 pub(crate) mod outcome;
 mod page_pictures;
 mod paired_hosts;
-pub(crate) mod slot_attach;
 pub(crate) mod slot_requests;

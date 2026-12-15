@@ -35,6 +35,11 @@ impl Followed {
             Then::RevealFolder { folder } => Some(Outcome::RevealFolder(folder)),
             Then::ShowPanel { panel } => Some(self.panel(panel)),
             Then::OpenNewThread { parent, mode } => self.draft(parent, &mode),
+            Then::Attach { type_id, blob_key } => Some(Outcome::Attach {
+                extension: self.extension.clone(),
+                type_id,
+                blob_key,
+            }),
             Then::Ignored => None,
         }
     }
@@ -147,6 +152,14 @@ mod tests {
             (
                 json!({"kind": "show-panel", "panel": "changes"}),
                 Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes")),
+            ),
+            (
+                json!({"kind": "attach", "type_id": "drawing", "blob_key": "blob-1"}),
+                Outcome::Attach {
+                    extension: "git".into(),
+                    type_id: "drawing".into(),
+                    blob_key: "blob-1".into(),
+                },
             ),
         ];
         check(&cases);

@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -45,6 +46,7 @@ use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
 use crate::shell::shell_view::assembly::watches::Watches;
+use crate::shell::shell_view::events::clicked_panes::ClickedPanes;
 use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
 use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
@@ -81,6 +83,7 @@ pub(crate) struct ShellView {
     requests: async_channel::Sender<ShellRequest>,
     data: Rc<store::Store>,
     data_queued: Arc<AtomicBool>,
+    clicked: RefCell<ClickedPanes>,
     settings_backend: Option<SettingsAdapter>,
     pane_area: PaneArea,
     ports: Ports,

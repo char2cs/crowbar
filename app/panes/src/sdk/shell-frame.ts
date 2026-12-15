@@ -44,3 +44,4 @@ export type ShellFrame =
   | { kind: 'slot.composer.actions'; items: SlotComposerAction[] }
   | { kind: 'slot.attachment-types'; items: SlotAttachmentType[] }
   | { kind: 'slot.block-renderers'; items: SlotBlockRenderer[] }
+  | { kind: 'slot.composer.attach'; typeId: string; blobKey: string }

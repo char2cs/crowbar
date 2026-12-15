@@ -120,6 +120,11 @@ pub enum ShellFrame {
     BlockRenderers {
         items: SlotItems<BlockRenderer>,
     },
+    #[serde(rename = "slot.composer.attach")]
+    ComposerAttach {
+        type_id: DisplayText,
+        blob_key: DisplayText,
+    },
 }
 
 #[cfg(test)]
