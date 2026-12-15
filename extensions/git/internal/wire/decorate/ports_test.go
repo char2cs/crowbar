@@ -1,0 +1,191 @@
+package decorate_test
+
+import (
+	"reflect"
+	"slices"
+	"testing"
+
+	"go.bytecodealliance.org/cm"
+
+	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
+	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
+	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
+)
+
+type (
+	outcome      = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
+	getResult    = cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]
+	setResult    = cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]
+	deleteResult = cm.Result[witstorage.Error, struct{}, witstorage.Error]
+	listResult   = cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]
+)
+
+type screen struct {
+	shown map[string]struct{}
+}
+
+func (s *screen) key(
+	target witdecorations.Target,
+	surface string,
+) string {
+	switch {
+	case target.Folder() != nil:
+		return "folder:" + *target.Folder() + " " + surface
+	case target.Thread() != nil:
+		return "thread:" + *target.Thread() + " " + surface
+	}
+	file := target.File()
+	return "file:" + file[0] + file[1] + " " + surface
+}
+
+func (s *screen) imports() decoration.Imports {
+	return decoration.Imports{
+		Set: func(
+			target witdecorations.Target,
+			surface string,
+			_ cm.List[witdecorations.Decoration],
+		) outcome {
+			s.shown[s.key(target, surface)] = struct{}{}
+			return cm.OK[outcome](struct{}{})
+		},
+		Clear: func(
+			target witdecorations.Target,
+			surface string,
+		) outcome {
+			delete(s.shown, s.key(target, surface))
+			return cm.OK[outcome](struct{}{})
+		},
+	}
+}
+
+func storeOver(store *fake.Storage) storage.Imports {
+	return storage.Imports{
+		Get: func(key string) getResult {
+			entry, found, _ := store.Get(key)
+			if !found {
+				return cm.OK[getResult](cm.None[witstorage.Entry]())
+			}
+			return cm.OK[getResult](cm.Some(witstorage.Entry{Value: cm.ToList(entry.Value), Revision: entry.Revision}))
+		},
+		Set: func(
+			key string,
+			value cm.List[uint8],
+			ifRevision cm.Option[uint64],
+		) setResult {
+			revision, err := store.Set(key, value.Slice(), ifRevision.Some())
+			if err != nil {
+				return cm.Err[setResult](types.ErrorFailed(err.Error()))
+			}
+			return cm.OK[setResult](revision)
+		},
+		Delete: func(
+			key string,
+			ifRevision cm.Option[uint64],
+		) deleteResult {
+			if err := store.Delete(key, ifRevision.Some()); err != nil {
+				return cm.Err[deleteResult](types.ErrorFailed(err.Error()))
+			}
+			return cm.OK[deleteResult](struct{}{})
+		},
+		List: func(prefix string) listResult {
+			keys, _ := store.List(prefix)
+			return cm.OK[listResult](cm.ToList(keys))
+		},
+	}
+}
+
+func settingsOver(values map[string]string) setting.Imports {
+	return setting.Imports{
+		Get: func(key string) cm.Option[witsettings.JSON] {
+			value, found := values[key]
+			if !found {
+				return cm.None[witsettings.JSON]()
+			}
+			return cm.Some(witsettings.JSON(value))
+		},
+	}
+}
+
+func checkout() decorate.Checkout {
+	return decorate.Checkout{
+		Space:   "space",
+		Folder:  "f1",
+		Path:    "/w",
+		Place:   decorate.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
+		Added:   2,
+		Entries: []decorate.Entry{{Path: "a.go", Kind: decorate.KindModified}},
+	}
+}
+
+type refreshCase struct {
+	name     string
+	settings map[string]string
+	want     []string
+}
+
+func (s *screen) keys() (keys []string) {
+	keys = make([]string, 0, len(s.shown))
+	for key := range s.shown {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func (tc refreshCase) run(t *testing.T) {
+	display := &screen{shown: map[string]struct{}{}}
+	store := fake.NewStorage(fake.NewFaults())
+	deps := wire.NewDeps(wire.Ports{
+		Decorations: decoration.NewDecorate(display.imports()),
+		Settings:    setting.New(settingsOver(tc.settings)),
+		Marked:      storage.NewMarked(storeOver(store)),
+	})
+	if err := decorate.New(deps).Refresh(checkout(), []string{"t1"}); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if got := display.keys(); !reflect.DeepEqual(got, tc.want) {
+		t.Fatalf("shown = %v, want %v", got, tc.want)
+	}
+}
+
+func TestDepsDriveTheDecorateServiceOverHostPorts(t *testing.T) {
+	cases := []refreshCase{
+		{
+			name: "status badges shown",
+			want: []string{"file:space/w/a.go row.badges", "folder:f1 row.subtitle", "thread:t1 thread-header.chips"},
+		},
+		{
+			name:     "status badges off",
+			settings: map[string]string{"git.showGitStatusInFileTree": "false"},
+			want:     []string{"folder:f1 row.subtitle", "thread:t1 thread-header.chips"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDepsRecordBadgedFilesInStorage(t *testing.T) {
+	display := &screen{shown: map[string]struct{}{}}
+	store := fake.NewStorage(fake.NewFaults())
+	deps := wire.NewDeps(wire.Ports{
+		Decorations: decoration.NewDecorate(display.imports()),
+		Settings:    setting.New(settingsOver(nil)),
+		Marked:      storage.NewMarked(storeOver(store)),
+	})
+	if err := decorate.New(deps).Refresh(checkout(), nil); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	entry, found, err := store.Get("badged/f1")
+	recorded := found && string(entry.Value) == `["/w/a.go"]`
+	if err != nil || !recorded {
+		t.Fatalf("entry = %q found = %v err = %v", entry.Value, found, err)
+	}
+}

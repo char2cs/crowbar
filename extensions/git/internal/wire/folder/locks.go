@@ -1,0 +1,27 @@
+package folder
+
+import (
+	"errors"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+)
+
+type Locks struct {
+	checker Checker
+}
+
+func NewLocks(checker Checker) Locks {
+	return Locks{checker: checker}
+}
+
+func (l Locks) Locked(owner string) (
+	locked bool,
+	err error,
+) {
+	err = l.checker.Check(owner, lock.Rename)
+	var refused lock.RefusedError
+	if errors.As(err, &refused) {
+		return true, nil
+	}
+	return false, err
+}

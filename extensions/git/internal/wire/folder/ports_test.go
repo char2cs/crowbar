@@ -1,0 +1,352 @@
+package folder_test
+
+import (
+	"reflect"
+	"testing"
+
+	"go.bytecodealliance.org/cm"
+
+	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
+	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
+	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
+	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	ignorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
+	lockwire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
+
+var (
+	_ wire.Index    = (*hostfolder.Port)(nil)
+	_ wire.Upserter = (*hostfolder.Port)(nil)
+	_ wire.Remover  = (*hostfolder.Port)(nil)
+	_ wire.Pusher   = (*hostfolder.Port)(nil)
+)
+
+type removal struct {
+	space string
+	key   string
+}
+
+type patternPush struct {
+	space    string
+	key      string
+	patterns []string
+}
+
+type folders struct {
+	listed    []hostfolder.Folder
+	upserted  []hostfolder.Spec
+	revisions []*uint64
+	removed   []removal
+	pushed    []patternPush
+	failure   error
+}
+
+func (f *folders) List(space string) (
+	listed []hostfolder.Folder,
+	err error,
+) {
+	return f.listed, f.failure
+}
+
+func (f *folders) Upsert(
+	spec hostfolder.Spec,
+	expectedRev *uint64,
+) (
+	folder hostfolder.Folder,
+	err error,
+) {
+	f.upserted = append(f.upserted, spec)
+	f.revisions = append(f.revisions, expectedRev)
+	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: *expectedRev + 1}, f.failure
+}
+
+func (f *folders) Remove(
+	space string,
+	key string,
+) error {
+	f.removed = append(f.removed, removal{space: space, key: key})
+	return f.failure
+}
+
+func (f *folders) SetIgnorePatterns(
+	space string,
+	key string,
+	patterns []string,
+) error {
+	f.pushed = append(f.pushed, patternPush{space: space, key: key, patterns: patterns})
+	return f.failure
+}
+
+func denied(kind guest.ErrorKind) error {
+	return guest.Error{Kind: kind, Message: "no"}
+}
+
+func pointerTo[T any](value T) *T {
+	return &value
+}
+
+type refreshed struct {
+	stored []folder.Stored
+}
+
+func (r *refreshed) Refresh(
+	space string,
+	stored folder.Stored,
+) error {
+	r.stored = append(r.stored, stored)
+	return nil
+}
+
+func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
+	repo := hostFolder("f1", repoKey, repoRoot, "crowbar")
+	tree := hostFolder("f2", treeKey, treePath, "old")
+	tree.Spec.Parent = pointerTo(repoKey)
+	tree.Spec.State = hostfolder.State{Phase: hostfolder.PhaseReady}
+	source := &folders{listed: []hostfolder.Folder{repo, tree}}
+	after := &refreshed{}
+	var files hostfs.Files = disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: ".gitignore"}}}
+	deps := wire.NewDeps(wire.Ports{
+		Index:     source,
+		Upserter:  source,
+		Remover:   source,
+		Pusher:    source,
+		Files:     files,
+		Runner:    &runner{result: cli.Result{}},
+		Lister:    lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
+		Locks:     checker{failure: lock.RefusedError{Operation: lock.Rename}},
+		Refresher: after,
+	})
+	if err := folder.New(deps).Reconcile(spaceID); err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+	restyled := source.upserted[len(source.upserted)-1]
+	locked := restyled.Style.Font == hostfolder.FontMono
+	renamed := restyled.Key == treeKey && restyled.Style.Label == "feat"
+	if !renamed || !locked {
+		t.Fatalf("restyled = %+v", restyled)
+	}
+	pushedKeys := []string{source.pushed[0].key, source.pushed[1].key}
+	if !reflect.DeepEqual(pushedKeys, []string{repoKey, treeKey}) {
+		t.Fatalf("pushed keys = %v", pushedKeys)
+	}
+	if source.pushed[0].patterns[len(source.pushed[0].patterns)-1] != "!/.git/**" {
+		t.Fatalf("patterns = %v", source.pushed[0].patterns)
+	}
+}
+
+type (
+	decorated    = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
+	constrained  = cm.Result[witconstraints.Error, struct{}, witconstraints.Error]
+	getResult    = cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]
+	setResult    = cm.Result[witstorage.ErrorShape, uint64, witstorage.Error]
+	deleteResult = cm.Result[witstorage.Error, struct{}, witstorage.Error]
+	listResult   = cm.Result[witstorage.ErrorShape, cm.List[string], witstorage.Error]
+)
+
+type hostSurface struct {
+	shown map[string]cm.List[witdecorations.Decoration]
+	rules map[string][]string
+}
+
+func targetName(target witdecorations.Target) string {
+	switch {
+	case target.Folder() != nil:
+		return "folder:" + *target.Folder()
+	case target.Thread() != nil:
+		return "thread:" + *target.Thread()
+	}
+	file := target.File()
+	return "file:" + file[0] + file[1]
+}
+
+func (h *hostSurface) decorationImports() decoration.Imports {
+	return decoration.Imports{
+		Get: func(
+			target witdecorations.Target,
+			surface string,
+		) cm.List[witdecorations.Decoration] {
+			return h.shown[targetName(target)+" "+surface]
+		},
+		Set: func(
+			target witdecorations.Target,
+			surface string,
+			items cm.List[witdecorations.Decoration],
+		) decorated {
+			h.shown[targetName(target)+" "+surface] = items
+			return cm.OK[decorated](struct{}{})
+		},
+		Clear: func(
+			target witdecorations.Target,
+			surface string,
+		) decorated {
+			delete(h.shown, targetName(target)+" "+surface)
+			return cm.OK[decorated](struct{}{})
+		},
+	}
+}
+
+func (h *hostSurface) constraintImports() constraint.Imports {
+	return constraint.Imports{
+		Set: func(
+			target witconstraints.Target,
+			rules cm.List[witconstraints.Constraint],
+		) constrained {
+			names := make([]string, 0, rules.Len())
+			for _, rule := range rules.Slice() {
+				names = append(names, rule.On.String()+" "+rule.Effect.String())
+			}
+			h.rules[*target.Folder()] = names
+			return cm.OK[constrained](struct{}{})
+		},
+		Clear: func(target witconstraints.Target) constrained {
+			delete(h.rules, *target.Folder())
+			return cm.OK[constrained](struct{}{})
+		},
+	}
+}
+
+func storeOver(store *fake.Storage) storage.Imports {
+	return storage.Imports{
+		Get: func(key string) getResult {
+			entry, found, _ := store.Get(key)
+			if !found {
+				return cm.OK[getResult](cm.None[witstorage.Entry]())
+			}
+			return cm.OK[getResult](cm.Some(witstorage.Entry{Value: cm.ToList(entry.Value), Revision: entry.Revision}))
+		},
+		Set: func(
+			key string,
+			value cm.List[uint8],
+			ifRevision cm.Option[uint64],
+		) setResult {
+			revision, err := store.Set(key, value.Slice(), ifRevision.Some())
+			if err != nil {
+				return cm.Err[setResult](types.ErrorConflict(revision))
+			}
+			return cm.OK[setResult](revision)
+		},
+		Delete: func(
+			key string,
+			ifRevision cm.Option[uint64],
+		) deleteResult {
+			return cm.OK[deleteResult](struct{}{})
+		},
+		List: func(prefix string) listResult {
+			keys, _ := store.List(prefix)
+			return cm.OK[listResult](cm.ToList(keys))
+		},
+	}
+}
+
+func noSettings() setting.Imports {
+	return setting.Imports{
+		Get: func(key string) cm.Option[witsettings.JSON] {
+			return cm.None[witsettings.JSON]()
+		},
+	}
+}
+
+func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
+	placeholderKey := folder.BranchKey(repoRoot, "dev")
+	placeholder := hostFolder("f3", placeholderKey, "", "dev")
+	placeholder.Spec.Parent = pointerTo(repoKey)
+	tree := hostFolder("f2", treeKey, treePath, "feat")
+	tree.Spec.Parent = pointerTo(repoKey)
+	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
+	surface := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	store := fake.NewStorage(fake.NewFaults())
+	var files hostfs.Files = disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: ".gitignore"}}}
+	locks := lockwire.NewDeps(lockwire.Ports{
+		Store:       storage.NewLockStore(storeOver(store)),
+		Badges:      decoration.NewBadges(surface.decorationImports()),
+		Actions:     decoration.NewActions(surface.decorationImports()),
+		Constraints: constraint.New(surface.constraintImports()),
+	})
+	service := lock.New(locks)
+	run := &recorder{
+		snapshot: status.Snapshot{Branch: "feat", Added: 2, Entries: []status.Entry{{Path: "a.go", Kind: status.KindModified}}},
+		threads:  map[string][]hostthread.Thread{treeKey: {{ID: "t1"}}},
+		pull:     &forge.PRInfo{Status: "open"},
+	}
+	refresher := wire.NewRefresher(wire.Refreshing{
+		Index:    source,
+		Lister:   lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
+		Statuses: run,
+		Decorations: decorate.New(decorewire.NewDeps(decorewire.Ports{
+			Decorations: decoration.NewDecorate(surface.decorationImports()),
+			Settings:    setting.New(noSettings()),
+			Marked:      storage.NewMarked(storeOver(store)),
+		})),
+		Ignores: ignore.New(ignorewire.NewDeps(ignorewire.Ports{
+			Index:       source,
+			Pusher:      source,
+			Files:       files,
+			Git:         &runner{},
+			Decorations: surface.decorationImports(),
+		})),
+		Locks:   service,
+		Threads: run,
+		Pulls:   run,
+	})
+	deps := wire.NewDeps(wire.Ports{
+		Index:     source,
+		Upserter:  source,
+		Remover:   source,
+		Pusher:    source,
+		Files:     files,
+		Runner:    &runner{},
+		Lister:    lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
+		Locks:     service,
+		Refresher: refresher,
+	})
+	if err := folder.New(deps).Refresh(spaceID, repoKey); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips", "folder:f2 row.actions"} {
+		if _, found := surface.shown[name]; !found {
+			t.Errorf("%s not decorated; shown = %v", name, surface.shown)
+		}
+	}
+	if _, found := surface.shown["folder:f3 row.subtitle"]; found {
+		t.Errorf("placeholder decorated")
+	}
+	if want := []string{"move run"}; !reflect.DeepEqual(surface.rules["f2"], want) || surface.rules["f1"] != nil {
+		t.Errorf("rules = %v, want f2 %v and none for the repo", surface.rules, want)
+	}
+	pushed := map[string][]string{}
+	for _, push := range source.pushed {
+		pushed[push.key] = push.patterns
+	}
+	_, placeholderPushed := pushed[placeholderKey]
+	repoPatterns := pushed[repoKey]
+	keptGit := repoPatterns[len(repoPatterns)-1] == "!/.git/**"
+	onlyOwned := !placeholderPushed && len(pushed) == 2
+	if !onlyOwned || !keptGit {
+		t.Errorf("pushed = %v", pushed)
+	}
+	for _, key := range []string{"badged/f2"} {
+		if entry, found, _ := store.Get(key); !found || string(entry.Value) != `["/w/a.go"]` {
+			t.Errorf("%s = %q found = %v", key, entry.Value, found)
+		}
+	}
+}
