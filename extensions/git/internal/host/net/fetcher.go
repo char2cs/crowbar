@@ -7,7 +7,7 @@ import (
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -30,7 +30,7 @@ func (f Fetcher) Fetch(req forge.FetchRequest) (
 ) {
 	response, failure := f.imports.Fetch(requestOf(req))
 	if failure != nil {
-		return forge.FetchResponse{}, guest.ErrorOf(*failure)
+		return forge.FetchResponse{}, wit.Error(*failure)
 	}
 	return responseOf(response), nil
 }

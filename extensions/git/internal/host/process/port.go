@@ -5,7 +5,7 @@ import (
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -19,7 +19,7 @@ func (p port) Run(cmd cli.Command) (
 ) {
 	result := p.imports.Run(encodeCommand(cmd))
 	if witErr := result.Err(); witErr != nil {
-		return nil, fmt.Errorf("process: run %s: %w", cmd.Template, failure.Decode(*witErr))
+		return nil, fmt.Errorf("process: run %s: %w", cmd.Template, wit.Error(*witErr))
 	}
 	return &child{imports: p.imports, handle: *result.OK()}, nil
 }
