@@ -12,11 +12,11 @@ use tokio::sync::{mpsc, oneshot};
 use tokio_rustls::TlsAcceptor;
 
 use crate::api_proxy::PROXY_HEADER;
+use crate::host_error::TokenError;
 use crate::host_tokens::{Credential, TokenStore};
 use crate::hosts::endpoint::parse_endpoint;
 use crate::hosts::HostRegistry;
 use crate::tls_pin::certificate_digest;
-use crate::token_error::TokenError;
 
 pub(crate) const HOST_ID: &str = "host-1";
 

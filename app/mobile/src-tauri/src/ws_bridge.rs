@@ -6,9 +6,8 @@ use tauri::{Manager, Runtime, State, Webview};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::host_error::HostError;
-use crate::host_route::is_remote_host;
 use crate::host_tokens::TokenStore;
-use crate::hosts::HostRegistry;
+use crate::hosts::{is_remote_host, HostRegistry};
 
 mod attach;
 mod connection;

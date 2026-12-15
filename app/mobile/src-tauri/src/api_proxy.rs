@@ -4,8 +4,8 @@ use std::time::Duration;
 use tauri::http;
 use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
-use crate::host_route::is_remote_host;
 use crate::host_tokens::TokenStore;
+use crate::hosts::is_remote_host;
 use crate::hosts::HostRegistry;
 use proxy_answer::{error_response, readable_by};
 pub(crate) use proxy_answer::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, PROXY_HEADER};

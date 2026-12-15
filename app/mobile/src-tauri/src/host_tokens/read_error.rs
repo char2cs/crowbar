@@ -1,4 +1,4 @@
-use crate::token_error::TokenError;
+use crate::host_error::TokenError;
 
 pub(super) struct ReadError {
     pub(super) error: TokenError,

@@ -1,7 +1,7 @@
 use super::keychain_token_store::KeychainTokenStore;
 use super::os_keychain::OsKeychain;
 use super::token_store::TokenStore;
-use crate::token_error::TokenError;
+use crate::host_error::TokenError;
 
 const SERVICE: &str = "crowbar-desktop";
 
