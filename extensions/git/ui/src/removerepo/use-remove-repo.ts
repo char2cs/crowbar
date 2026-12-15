@@ -1,6 +1,6 @@
 import { modal, request } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
-import { DISCARD_CONSENT, WORK_AT_RISK_ACTION } from '@/discard/work-at-risk'
+import { DISCARD_CONSENT, FOLDER_LABEL_ACTION, WORK_AT_RISK_ACTION } from '@/discard/work-at-risk'
 import type { RemoveRepoStep } from '@/removerepo/remove-repo-step'
 import { isRepoRisk, type RepoRisk } from '@/removerepo/repo-risk'
 
@@ -43,18 +43,19 @@ function settle(risk: RepoRisk | undefined, setStep: (step: RemoveRepoStep) => v
   setStep('risk')
 }
 
-async function fetchRisk(folder: string): Promise<RepoRisk> {
-  const risk = await request(WORK_AT_RISK_ACTION, { folder })
-  if (!isRepoRisk(risk)) throw new Error('unexpected work-at-risk response')
-  return risk
-}
-
 async function readRisk(folder: string): Promise<RepoRisk | undefined> {
   try {
-    return await fetchRisk(folder)
+    const risk = await request(WORK_AT_RISK_ACTION, { folder })
+    return isRepoRisk(risk) ? risk : undefined
   } catch {
     return undefined
   }
+}
+
+async function fetchLabel(folder: string): Promise<string> {
+  const label = await request(FOLDER_LABEL_ACTION, { folder })
+  if (typeof label !== 'string') throw new Error('unexpected folder-label response')
+  return label
 }
 
 function watchLabel(
@@ -63,9 +64,9 @@ function watchLabel(
   onFailed: () => void,
 ): () => void {
   let current = true
-  fetchRisk(folder).then(
-    (risk) => {
-      if (current) onLabel(risk.label)
+  fetchLabel(folder).then(
+    (label) => {
+      if (current) onLabel(label)
     },
     () => {
       if (current) onFailed()

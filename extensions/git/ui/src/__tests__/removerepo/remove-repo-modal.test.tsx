@@ -14,7 +14,15 @@ const closeMock = vi.mocked(modal.close)
 const setTitleMock = vi.mocked(modal.setTitle)
 
 function risk(overrides: Partial<RepoRisk> = {}): RepoRisk {
-  return { label: 'billing', uncommittedFiles: 0, unmergedCommits: 0, ...overrides }
+  return { uncommittedFiles: 0, unmergedCommits: 0, ...overrides }
+}
+
+function serve(count: RepoRisk | Error): void {
+  requestMock.mockImplementation(async (action) => {
+    if (action === 'git.folder-label') return 'billing'
+    if (count instanceof Error) throw count
+    return count
+  })
 }
 
 beforeEach(() => {
@@ -26,7 +34,7 @@ beforeEach(() => {
 
 describe('RemoveRepoModal', () => {
   it('opens on develop text without the word folder and titles it with the repository', async () => {
-    requestMock.mockResolvedValue(risk())
+    serve(risk())
 
     const { container } = render(<RemoveRepoModal />)
 
@@ -37,19 +45,20 @@ describe('RemoveRepoModal', () => {
   })
 
   it('closes with a result and no consent when nothing is at risk', async () => {
-    requestMock.mockResolvedValue(risk())
+    serve(risk())
     render(<RemoveRepoModal />)
 
     fireEvent.click(screen.getByText('Delete repository'))
 
     await waitFor(() => expect(closeMock).toHaveBeenCalledWith({ value: {} }))
     expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', { folder: 'f-9' })
+    expect(requestMock).toHaveBeenCalledTimes(2)
   })
 
   it.each([[{ uncommittedFiles: 2 }], [{ unmergedCommits: 1 }]])(
     'swaps to the lose-work confirm when work is at risk %j',
     async (counts) => {
-      requestMock.mockResolvedValue(risk(counts))
+      serve(risk(counts))
       render(<RemoveRepoModal />)
 
       fireEvent.click(screen.getByText('Delete repository'))
@@ -68,7 +77,7 @@ describe('RemoveRepoModal', () => {
   )
 
   it('closes Delete anyway with discard consent and keep resume-consent', async () => {
-    requestMock.mockResolvedValue(risk({ uncommittedFiles: 2 }))
+    serve(risk({ uncommittedFiles: 2 }))
     render(<RemoveRepoModal />)
     fireEvent.click(screen.getByText('Delete repository'))
 
@@ -82,7 +91,7 @@ describe('RemoveRepoModal', () => {
   })
 
   it('closes Cancel with no result', () => {
-    requestMock.mockResolvedValue(risk())
+    serve(risk())
     render(<RemoveRepoModal />)
 
     fireEvent.click(screen.getByText('Cancel'))
@@ -91,8 +100,7 @@ describe('RemoveRepoModal', () => {
   })
 
   it('reports a failed count and keeps the modal open', async () => {
-    requestMock.mockResolvedValueOnce(risk())
-    requestMock.mockRejectedValueOnce(new Error('denied'))
+    serve(new Error('denied'))
     render(<RemoveRepoModal />)
 
     fireEvent.click(screen.getByText('Delete repository'))
