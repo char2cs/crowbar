@@ -1,9 +1,8 @@
 package storage
 
 import (
-	"go.bytecodealliance.org/cm"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"go.bytecodealliance.org/cm"
 )
 
 type ReviewWriter struct {

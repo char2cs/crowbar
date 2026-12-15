@@ -1,9 +1,8 @@
 package storage
 
 import (
-	"go.bytecodealliance.org/cm"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"go.bytecodealliance.org/cm"
 )
 
 type LockStore struct {

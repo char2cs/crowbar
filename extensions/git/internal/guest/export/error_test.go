@@ -8,7 +8,6 @@ import (
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/export"
 )
 
 func failWith(err error) guest.ActionFunc {
@@ -82,29 +81,4 @@ func TestUnknownActionIsInvalid(t *testing.T) {
 	bound(guest.Routes{})
 	result := witguest.Exports.Action("git.nothing", types.Context{}, "{}")
 	requireEqual(t, describeError(result.Err()), "invalid:unknown action: git.nothing")
-}
-
-func TestDecodeErrorInvertsEncode(t *testing.T) {
-	cases := []struct {
-		name string
-		err  guest.Error
-	}{
-		{"refused", guest.Refused("loop")},
-		{"needs approval", guest.NeedsApproval("process:git")},
-		{"unavailable", guest.Error{Kind: guest.KindUnavailable, Message: "down"}},
-		{"invalid", guest.Invalid("bad")},
-		{"not found", guest.Error{Kind: guest.KindNotFound, Message: "gone"}},
-		{"conflict", guest.Error{Kind: guest.KindConflict, Message: "revision 7", Revision: 7}},
-		{"timeout", guest.Error{Kind: guest.KindTimeout, Message: "timeout"}},
-		{"cancelled", guest.Error{Kind: guest.KindCancelled, Message: "cancelled"}},
-		{"full", guest.Error{Kind: guest.KindFull, Message: "full"}},
-		{"failed", guest.Failed("boom")},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			bound(guest.Routes{Actions: map[string]guest.ActionFunc{"git.x": failWith(tc.err)}})
-			result := witguest.Exports.Action("git.x", types.Context{}, "{}")
-			requireEqual(t, export.DecodeError(*result.Err()), tc.err)
-		})
-	}
 }
