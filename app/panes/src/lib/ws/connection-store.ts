@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { ApiError } from '@/lib/errors/api-error'
 import type { Problem } from '@/lib/errors/problem'
 import { LOCAL_HOST } from '@/features/hosts/types'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { useDaemonHaltStore } from './daemon-halt-store'
 
 export type ConnectionStatus = 'idle' | 'connected' | 'disconnected' | 'migrating'
 

@@ -118,10 +118,10 @@ describe('WSManager in the GPUI shell', () => {
       host: 'local',
       ws: { url: 'ws://127.0.0.1:4100', token: 'abc' },
     }
-    createWSManager(hostPorts).subscribe('/v0/stream', vi.fn())
+    createWSManager(hostPorts).subscribe('/v1/stream', vi.fn())
     await vi.waitFor(() => expect(MockNativeWebSocket.instances).toHaveLength(1))
     expect(MockNativeWebSocket.instances[0]).toMatchObject({
-      url: 'ws://127.0.0.1:4100/v0/stream',
+      url: 'ws://127.0.0.1:4100/v1/stream',
       protocols: ['crowbar.relay.v1', 'crowbar.token.abc'],
     })
     expect(tauriInstances).toHaveLength(0)

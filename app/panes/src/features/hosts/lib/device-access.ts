@@ -25,7 +25,7 @@ export interface PairingOffer {
 }
 
 export function getDeviceAccess(hostId: string, retry?: RetryConfig): Promise<DeviceAccess> {
-  return apiFetch<DeviceAccess>('/v0/access', undefined, retry, hostId)
+  return apiFetch<DeviceAccess>('/v1/access', undefined, retry, hostId)
 }
 
 export function setDeviceAccess(
@@ -33,7 +33,7 @@ export function setDeviceAccess(
   change: { enabled: boolean; address?: string },
 ): Promise<DeviceAccess> {
   return apiFetch<DeviceAccess>(
-    '/v0/access',
+    '/v1/access',
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -45,12 +45,12 @@ export function setDeviceAccess(
 }
 
 export function mintPairingOffer(hostId: string): Promise<PairingOffer> {
-  return apiFetch<PairingOffer>('/v0/pair/code', { method: 'POST' }, undefined, hostId)
+  return apiFetch<PairingOffer>('/v1/pair/code', { method: 'POST' }, undefined, hostId)
 }
 
 export async function revokeDevice(hostId: string, clientId: string): Promise<void> {
   await apiFetch(
-    `/v0/clients/${encodeURIComponent(clientId)}`,
+    `/v1/clients/${encodeURIComponent(clientId)}`,
     { method: 'DELETE' },
     undefined,
     hostId,
@@ -62,7 +62,7 @@ interface ClientRow extends PairedDevice {
 }
 
 export async function listPairedDevices(hostId: string): Promise<PairedDevice[]> {
-  const rows = await apiFetch<ClientRow[]>('/v0/clients', undefined, undefined, hostId)
+  const rows = await apiFetch<ClientRow[]>('/v1/clients', undefined, undefined, hostId)
   return rows
     .filter((row) => !row.revokedAt)
     .sort((a, b) => Date.parse(b.pairedAt) - Date.parse(a.pairedAt))

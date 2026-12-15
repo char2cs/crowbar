@@ -59,7 +59,7 @@ export class HostStream {
     readonly hostId: string,
     private readonly handlers: ReadonlyMap<string, ScopeKindHandler>,
   ) {
-    this.endpoint = qualify(hostId, '/v0/stream')
+    this.endpoint = qualify(hostId, '/v1/stream')
   }
 
   start(): void {

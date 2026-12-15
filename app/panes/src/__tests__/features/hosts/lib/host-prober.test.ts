@@ -20,7 +20,7 @@ const refused = async () => new Response(null, { status: 401 })
 const unreachable = async () =>
   new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })
 const probesOf = (hostId: string) =>
-  fetchMock.mock.calls.filter(([url]) => url === `crowbar://${hostId}/v0/health`).length
+  fetchMock.mock.calls.filter(([url]) => url === `crowbar://${hostId}/v1/health`).length
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
 
 function parked(): { answer: () => Promise<Response>; release: () => void } {

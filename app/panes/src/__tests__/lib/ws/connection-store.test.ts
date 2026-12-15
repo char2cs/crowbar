@@ -32,7 +32,7 @@ const { createWSManager } = await import('@/lib/ws/create-ws-manager')
 const { hostPorts } = await import('@/features/hosts/lib/ws-host-ports')
 const { useConnectionStore, reportChannelState, reportChannelGone, reportDaemonRefusal } =
   await import('@/lib/ws/connection-store')
-const { useDaemonHaltStore } = await import('@/features/window/stores/daemon-halt-store')
+const { useDaemonHaltStore } = await import('@/lib/ws/daemon-halt-store')
 
 const status = () => useConnectionStore.getState().status
 const reconnects = () => useConnectionStore.getState().reconnects

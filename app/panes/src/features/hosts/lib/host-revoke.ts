@@ -21,7 +21,7 @@ export async function revokeHost(host: Host): Promise<boolean> {
   )
   if (!confirmed) return false
   try {
-    await apiFetch(`/v0/clients/${host.clientId}`, { method: 'DELETE' }, undefined, host.id)
+    await apiFetch(`/v1/clients/${host.clientId}`, { method: 'DELETE' }, undefined, host.id)
   } catch (err) {
     if (!(await mayRemoveUnrevoked(host, err))) return false
   }

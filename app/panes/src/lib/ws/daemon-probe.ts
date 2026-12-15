@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/fetch'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { useDaemonHaltStore } from './daemon-halt-store'
 import { reportMigrating, type Migrating } from './connection-store'
 
 type DaemonHealthState =
@@ -44,7 +44,7 @@ export function noteSocketOpened(): void {
 }
 
 async function readHealth(sentAt: number): Promise<void> {
-  const state = daemonStateFromHealth(await apiFetch<unknown>('/v0/health', UNSHARED, ONCE))
+  const state = daemonStateFromHealth(await apiFetch<unknown>('/v1/health', UNSHARED, ONCE))
   if (sentAt !== opened) return
   if (state?.kind === 'migrating') reportMigrating(state.migrating)
   if (state?.kind === 'halted') useDaemonHaltStore.getState().halt(state.message)

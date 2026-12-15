@@ -48,9 +48,9 @@ const homelab: Host = {
   clientId: 'c1',
 }
 const hosts = () => useHostConfigStore.getState().hosts.map((h) => h.id)
-const DELETE = ['/v0/clients/c1', { method: 'DELETE' }, undefined, 'h1']
+const DELETE = ['/v1/clients/c1', { method: 'DELETE' }, undefined, 'h1']
 const deletes = () =>
-  vi.mocked(apiFetch).mock.calls.filter((call) => call[0] === '/v0/clients/c1').length
+  vi.mocked(apiFetch).mock.calls.filter((call) => call[0] === '/v1/clients/c1').length
 
 function renderSettings(extra?: React.ReactNode) {
   return render(
@@ -253,7 +253,7 @@ describe('revoking a host the app is using', () => {
 
   it('a revoke that cannot reach the host asks first, and kept, changes nothing here', async () => {
     vi.mocked(apiFetch).mockImplementation(async (path) => {
-      if (String(path).startsWith('/v0/clients/')) {
+      if (String(path).startsWith('/v1/clients/')) {
         throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', null, 'h1')
       }
     })

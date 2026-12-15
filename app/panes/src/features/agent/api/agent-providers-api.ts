@@ -79,7 +79,7 @@ export async function updateProviderPreferences(
   hostId?: string,
 ): Promise<AgentProvider[]> {
   const raw = await apiFetch<AgentProvider[]>(
-    `/v0/settings/chat/providers`,
+    `/v1/providers`,
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -92,12 +92,7 @@ export async function updateProviderPreferences(
 }
 
 export async function listGlobalProviders(hostId?: string): Promise<AgentProvider[]> {
-  const raw = await apiFetch<AgentProvider[]>(
-    '/v0/settings/chat/providers',
-    undefined,
-    undefined,
-    hostId,
-  )
+  const raw = await apiFetch<AgentProvider[]>('/v1/providers', undefined, undefined, hostId)
   return (raw ?? []).map(mapProvider)
 }
 
@@ -134,13 +129,13 @@ export interface DescriptorReport {
 }
 
 export async function getDescriptorReports(): Promise<DescriptorReport[]> {
-  const raw = await apiFetch<DescriptorReport[]>(`/v0/settings/chat/descriptors`)
+  const raw = await apiFetch<DescriptorReport[]>(`/v1/providers/descriptors`)
   return (raw ?? []).map((r) => ({ ...r, findings: r.findings ?? [] }))
 }
 
 export async function uploadDescriptor(file: File): Promise<DescriptorReport> {
   const body = new Uint8Array(await file.arrayBuffer())
-  return apiFetch<DescriptorReport>('/v0/settings/chat/descriptors', {
+  return apiFetch<DescriptorReport>('/v1/providers/descriptors', {
     method: 'POST',
     headers: { 'Content-Type': 'application/yaml' },
     body,
@@ -149,7 +144,7 @@ export async function uploadDescriptor(file: File): Promise<DescriptorReport> {
 
 export async function getDefaultPermissionLevel(hostId?: string): Promise<PermissionLevel> {
   const res = await apiFetch<{ level: PermissionLevel }>(
-    `/v0/settings/chat/permission-level`,
+    `/v1/providers/permission-level`,
     undefined,
     undefined,
     hostId,
@@ -162,7 +157,7 @@ export async function updateDefaultPermissionLevel(
   hostId?: string,
 ): Promise<PermissionLevel> {
   const res = await apiFetch<{ level: PermissionLevel }>(
-    `/v0/settings/chat/permission-level`,
+    `/v1/providers/permission-level`,
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

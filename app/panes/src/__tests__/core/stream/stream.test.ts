@@ -54,8 +54,8 @@ vi.mock('@/core/stream/ws-manager', () => ({
 }))
 
 const L = 'local'
-const socket = sockets.of('/v0/stream')
-const host1 = sockets.of('crowbar://host-1/v0/stream')
+const socket = sockets.of('/v1/stream')
+const host1 = sockets.of('crowbar://host-1/v1/stream')
 
 let epochs = 0
 const cleanups: (() => void)[] = []
@@ -389,7 +389,7 @@ describe('one stream per host', () => {
     host1.sent.length = 0
   })
 
-  it('a scope held on host-1 is subscribed on crowbar://host-1/v0/stream, bare', () => {
+  it('a scope held on host-1 is subscribed on crowbar://host-1/v1/stream, bare', () => {
     pairHost1()
     hold('ws:w1', 'host-1')
 
