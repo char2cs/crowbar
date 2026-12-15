@@ -1,4 +1,4 @@
-pub const PANE_SETTING_KEYS: [&str; 46] = [
+pub const PANE_SETTING_KEYS: [&str; 44] = [
     "autoSave",
     "fontFamily",
     "fontSize",
@@ -41,8 +41,6 @@ pub const PANE_SETTING_KEYS: [&str; 46] = [
     "showGitignoredFilesInFileTree",
     "hiddenFilePatterns",
     "hiddenDirectoryPatterns",
-    "showGitStatusInFileTree",
-    "compactGitStatusBadges",
     "diffViewMode",
     "keybindingUserOverrides",
 ];

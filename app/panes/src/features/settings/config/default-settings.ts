@@ -70,8 +70,6 @@ export const defaultSettings: Settings = {
   showGitignoredFilesInFileTree: true,
   hiddenFilePatterns: [],
   hiddenDirectoryPatterns: [],
-  showGitStatusInFileTree: true,
-  compactGitStatusBadges: false,
   diffViewMode: 'split',
 }
 

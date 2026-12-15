@@ -210,7 +210,6 @@ describe('useMobileNativeChrome', () => {
       'hosts',
       'providers',
       'terminal',
-      'git',
       'appearance',
     ])
   })

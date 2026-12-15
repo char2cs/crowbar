@@ -1,5 +1,5 @@
 import type { DropMode } from '@/components/tree-dnd/drop-core'
-import type { ThemeMode } from '@/features/settings/types/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 
 export type NativeChromeIntent =

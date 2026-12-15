@@ -15,7 +15,8 @@ import { SettingSelect } from '@/features/settings/components/setting-select'
 import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
 import { cn } from '@/utils/cn'
 import { FontSelector } from '../font-selector'
-import type { TabListScope, Theme, ThemeMode } from '@/features/settings/types/settings'
+import type { TabListScope } from '@/features/settings/types/tab-list-scope'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
 const THEME_MODE_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Sync with System' },
@@ -91,7 +92,7 @@ export const AppearanceSettings = () => {
             value={settings.theme}
             width="wide"
             onValueChange={(value) => {
-              if (value) updateSetting('theme', value as Theme)
+              if (value) updateSetting('theme', value)
             }}
           />
         </SettingRow>

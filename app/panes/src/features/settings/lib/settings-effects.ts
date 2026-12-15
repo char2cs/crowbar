@@ -3,7 +3,7 @@ import {
   cacheThemeForBootstrap,
 } from '@/features/settings/lib/appearance-bootstrap'
 import { setMacOSWindowAppearance } from '@/lib/crowbar-bridge'
-import type { Settings, Theme } from '@/features/settings/types/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 const ALL_THEME_CLASSES = [
   'force-crowbar-light',
@@ -12,7 +12,7 @@ const ALL_THEME_CLASSES = [
   'force-vitesse-dark',
 ]
 
-function applyFallbackTheme(theme: Theme) {
+function applyFallbackTheme(theme: string) {
   ALL_THEME_CLASSES.forEach((cls) => document.documentElement.classList.remove(cls))
   document.documentElement.classList.add(`force-${theme}`)
   document.documentElement.classList.toggle('dark', !theme.includes('light'))
@@ -77,7 +77,7 @@ function syncThemeWithSystem(themeMode: 'light' | 'dark' | 'system', onModeChang
   removeThemeSyncListener = () => mediaQuery.removeEventListener('change', handleChange)
 }
 
-async function applyTheme(theme: Theme) {
+async function applyTheme(theme: string) {
   if (typeof window === 'undefined') return
 
   try {

@@ -9,7 +9,6 @@ export type SettingsTab =
   | 'appearance'
   | 'terminal'
   | 'browser'
-  | 'git'
   | 'file-explorer'
   | 'providers'
   | 'keybindings'
