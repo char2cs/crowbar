@@ -28,7 +28,9 @@ impl PaneHost {
             frame @ (PaneFrame::Request { .. }
             | PaneFrame::Subscribe { .. }
             | PaneFrame::PanelContext) => return self.refuse_unserved(&pane, frame),
-            frame @ (PaneFrame::SlotAction { .. } | PaneFrame::NewThreadFooterRetry) => {
+            frame @ (PaneFrame::SlotAction { .. }
+            | PaneFrame::NewThreadFooterRetry
+            | PaneFrame::SlotAttach { .. }) => {
                 return Ok(slot_events(pane, frame));
             },
             PaneFrame::Unsubscribe { .. } => return Ok(Vec::new()),
