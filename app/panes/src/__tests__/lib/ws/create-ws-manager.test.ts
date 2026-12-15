@@ -1,5 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { tauriInstances } from '@/__tests__/__fixtures__/mock-tauri-websocket'
 import { probeDaemon } from '@/lib/ws/daemon-probe'
+
+const isTauri = vi.hoisted(() => vi.fn(() => false))
+vi.mock('@/lib/crowbar-bridge', () => ({ isTauri }))
+vi.mock('@/lib/ws/tauri-transport', async () => ({
+  TauriWebSocket: (await import('@/__tests__/__fixtures__/mock-tauri-websocket'))
+    .MockTauriWebSocket,
+}))
 
 vi.mock('@/lib/ws/daemon-probe', () => ({
   noteSocketOpened: vi.fn(),
@@ -20,7 +28,10 @@ class MockWebSocket {
   send = vi.fn()
   close = vi.fn()
   addEventListener = vi.fn()
-  constructor(public url: string) {
+  constructor(
+    public url: string,
+    public protocols?: string[],
+  ) {
     MockWebSocket.instances.push(this)
   }
   simulateMessage(data: string) {
@@ -38,30 +49,26 @@ class MockWebSocket {
 
 beforeEach(() => {
   MockWebSocket.instances = []
+  tauriInstances.length = 0
+  isTauri.mockReturnValue(false)
   vi.mocked(probeDaemon).mockClear()
 })
 
 vi.stubGlobal('WebSocket', MockWebSocket)
 
-const install = vi.hoisted(() => ({ localDaemon: true }))
-vi.mock('@/features/hosts/lib/local-daemon', () => ({ hasLocalDaemon: () => install.localDaemon }))
-
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
 const { hostPorts } = await import('@/features/hosts/lib/ws-host-ports')
 const { useConnectionStore } = await import('@/lib/ws/connection-store')
+const { pairRemoteHost, resetHostWorld } = await import('@/__tests__/__fixtures__/remote-host')
 
 describe('WSManager with no local daemon', () => {
   beforeEach(() => {
-    install.localDaemon = false
     useConnectionStore.setState(useConnectionStore.getInitialState())
-  })
-  afterEach(() => {
-    install.localDaemon = true
   })
 
   it('never dials a local endpoint and reports no local outage', () => {
-    const mgr = createWSManager(hostPorts)
-    const unsubscribe = mgr.subscribe('/v0/ws/git', vi.fn())
+    const mgr = createWSManager({ ...hostPorts, hasLocalDaemon: () => false })
+    const unsubscribe = mgr.subscribe('/v1/ws/git', vi.fn())
 
     expect(MockWebSocket.instances).toHaveLength(0)
     expect(useConnectionStore.getState().status).toBe('idle')
@@ -75,8 +82,8 @@ describe('WSManager', () => {
     const mgr = createWSManager(hostPorts)
     const cb1 = vi.fn()
     const cb2 = vi.fn()
-    mgr.subscribe('/v0/ws/git', cb1)
-    mgr.subscribe('/v0/ws/git', cb2)
+    mgr.subscribe('/v1/ws/git', cb1)
+    mgr.subscribe('/v1/ws/git', cb2)
     expect(MockWebSocket.instances).toHaveLength(1)
   })
 
@@ -84,8 +91,8 @@ describe('WSManager', () => {
     const mgr = createWSManager(hostPorts)
     const cb1 = vi.fn()
     const cb2 = vi.fn()
-    mgr.subscribe('/v0/ws/git', cb1)
-    mgr.subscribe('/v0/ws/git', cb2)
+    mgr.subscribe('/v1/ws/git', cb1)
+    mgr.subscribe('/v1/ws/git', cb2)
     MockWebSocket.instances[0].simulateMessage('{"changed":true}')
     expect(cb1).toHaveBeenCalledWith({ changed: true })
     expect(cb2).toHaveBeenCalledWith({ changed: true })
@@ -93,8 +100,8 @@ describe('WSManager', () => {
 
   it('closes socket when last subscriber unsubscribes', () => {
     const mgr = createWSManager(hostPorts)
-    const unsub1 = mgr.subscribe('/v0/ws/git', vi.fn())
-    const unsub2 = mgr.subscribe('/v0/ws/git', vi.fn())
+    const unsub1 = mgr.subscribe('/v1/ws/git', vi.fn())
+    const unsub2 = mgr.subscribe('/v1/ws/git', vi.fn())
     unsub1()
     expect(MockWebSocket.instances[0].close).not.toHaveBeenCalled()
     unsub2()
@@ -106,7 +113,7 @@ describe('WSManager', () => {
     try {
       const mgr = createWSManager(hostPorts)
       const cb = vi.fn()
-      mgr.subscribe('/v0/ws/git', cb)
+      mgr.subscribe('/v1/ws/git', cb)
       MockWebSocket.instances[0].simulateClose()
       expect(MockWebSocket.instances).toHaveLength(1)
       vi.advanceTimersByTime(1000)
@@ -125,7 +132,7 @@ describe('WSManager', () => {
     try {
       const mgr = createWSManager(hostPorts)
       const cb = vi.fn()
-      mgr.subscribe('/v0/ws/git', cb)
+      mgr.subscribe('/v1/ws/git', cb)
       MockWebSocket.instances[0].simulateClose()
       vi.advanceTimersByTime(1000)
       MockWebSocket.instances[1].simulateClose()
@@ -147,7 +154,7 @@ describe('WSManager', () => {
     vi.useFakeTimers()
     try {
       const mgr = createWSManager(hostPorts)
-      const unsub = mgr.subscribe('/v0/ws/git', vi.fn())
+      const unsub = mgr.subscribe('/v1/ws/git', vi.fn())
       MockWebSocket.instances[0].simulateClose()
       unsub()
       vi.advanceTimersByTime(60_000)
@@ -161,7 +168,7 @@ describe('WSManager', () => {
     vi.useFakeTimers()
     try {
       const mgr = createWSManager(hostPorts)
-      const unsub = mgr.subscribe('/v0/ws/git', vi.fn())
+      const unsub = mgr.subscribe('/v1/ws/git', vi.fn())
       MockWebSocket.instances[0].simulateClose()
       vi.advanceTimersByTime(1000)
       expect(MockWebSocket.instances).toHaveLength(2)
@@ -176,7 +183,7 @@ describe('WSManager', () => {
     vi.useFakeTimers()
     try {
       const mgr = createWSManager(hostPorts)
-      mgr.subscribe('/v0/ws/git', vi.fn())
+      mgr.subscribe('/v1/ws/git', vi.fn())
       MockWebSocket.instances[0].simulateClose()
       vi.advanceTimersByTime(1000)
       expect(MockWebSocket.instances).toHaveLength(2)
@@ -195,7 +202,7 @@ describe('WSManager', () => {
   })
 
   describe('opened', () => {
-    function connecting(mgr: ReturnType<typeof createWSManager>, endpoint = '/v0/chats/c1/ws') {
+    function connecting(mgr: ReturnType<typeof createWSManager>, endpoint = '/v1/chats/c1/ws') {
       const unsubscribe = mgr.subscribe(endpoint, vi.fn())
       const socket = MockWebSocket.instances.at(-1)!
       socket.readyState = MockWebSocket.CONNECTING
@@ -211,12 +218,12 @@ describe('WSManager', () => {
     it('resolves when the endpoint socket opens, and at once when it already is', async () => {
       const mgr = createWSManager(hostPorts)
       const { socket } = connecting(mgr)
-      const waiting = settled(mgr.opened('/v0/chats/c1/ws'))
+      const waiting = settled(mgr.opened('/v1/chats/c1/ws'))
 
       socket.simulateOpen()
 
       expect(await waiting).toBe('opened')
-      expect(await settled(mgr.opened('/v0/chats/c1/ws'))).toBe('opened')
+      expect(await settled(mgr.opened('/v1/chats/c1/ws'))).toBe('opened')
     })
 
     it('rejects when the socket closes before it opens', async () => {
@@ -224,7 +231,7 @@ describe('WSManager', () => {
       try {
         const mgr = createWSManager(hostPorts)
         const { socket } = connecting(mgr)
-        const waiting = settled(mgr.opened('/v0/chats/c1/ws'))
+        const waiting = settled(mgr.opened('/v1/chats/c1/ws'))
 
         socket.simulateClose()
 
@@ -239,7 +246,7 @@ describe('WSManager', () => {
       try {
         const mgr = createWSManager(hostPorts)
         const { socket } = connecting(mgr)
-        const waiting = mgr.opened('/v0/chats/c1/ws').catch((error: unknown) => error)
+        const waiting = mgr.opened('/v1/chats/c1/ws').catch((error: unknown) => error)
 
         socket.onerror?.('ws upgrade: HTTP error: 507 Insufficient Storage')
         socket.simulateClose()
@@ -254,10 +261,10 @@ describe('WSManager', () => {
 
     it('rejects when nothing subscribes to the endpoint, or the last subscriber leaves first', async () => {
       const mgr = createWSManager(hostPorts)
-      expect(await settled(mgr.opened('/v0/chats/c1/ws'))).toBe('refused')
+      expect(await settled(mgr.opened('/v1/chats/c1/ws'))).toBe('refused')
 
       const { unsubscribe } = connecting(mgr)
-      const waiting = settled(mgr.opened('/v0/chats/c1/ws'))
+      const waiting = settled(mgr.opened('/v1/chats/c1/ws'))
       unsubscribe()
 
       expect(await waiting).toBe('refused')
@@ -271,13 +278,13 @@ describe('WSManager', () => {
         socket.simulateOpen()
         socket.simulateClose()
 
-        const back = settled(mgr.opened('/v0/chats/c1/ws'))
+        const back = settled(mgr.opened('/v1/chats/c1/ws'))
         vi.advanceTimersByTime(1000)
         MockWebSocket.instances[1].simulateOpen()
         expect(await back).toBe('opened')
 
         MockWebSocket.instances[1].simulateClose()
-        const refused = settled(mgr.opened('/v0/chats/c1/ws'))
+        const refused = settled(mgr.opened('/v1/chats/c1/ws'))
         vi.advanceTimersByTime(1000)
         MockWebSocket.instances[2].simulateClose()
         expect(await refused).toBe('refused')
@@ -291,7 +298,7 @@ describe('WSManager', () => {
       try {
         const mgr = createWSManager(hostPorts)
         const dropped = vi.fn()
-        mgr.onDrop('/v0/chats/c1/ws', dropped)
+        mgr.onDrop('/v1/chats/c1/ws', dropped)
         const { socket, unsubscribe } = connecting(mgr)
         socket.simulateClose()
         expect(dropped).not.toHaveBeenCalled()
@@ -367,9 +374,9 @@ describe('WSManager', () => {
       const fresh = await import('@/lib/ws/create-ws-manager')
       const { hostPorts: freshPorts } = await import('@/features/hosts/lib/ws-host-ports')
       const mgr = fresh.createWSManager(freshPorts)
-      mgr.subscribe('/v0/chats/c1/ws', vi.fn())
+      mgr.subscribe('/v1/chats/c1/ws', vi.fn())
 
-      await expect(mgr.opened('/v0/chats/c1/ws')).rejects.toThrow()
+      await expect(mgr.opened('/v1/chats/c1/ws')).rejects.toThrow()
       expect(MockWebSocket.instances).toHaveLength(0)
     } finally {
       vi.doUnmock('@/lib/ws/url')
@@ -377,7 +384,7 @@ describe('WSManager', () => {
     }
   })
 
-  it.each([['/v0/ws/git'], ['/v0/ws/files']])(
+  it.each([['/v1/ws/git'], ['/v1/ws/files']])(
     'a socket on %s that closes before it opened probes the daemon once',
     (endpoint) => {
       const mgr = createWSManager(hostPorts)
@@ -394,7 +401,7 @@ describe('WSManager', () => {
     vi.useFakeTimers()
     try {
       const mgr = createWSManager(hostPorts)
-      const unsubscribe = mgr.subscribe('/v0/ws/git', vi.fn())
+      const unsubscribe = mgr.subscribe('/v1/ws/git', vi.fn())
       MockWebSocket.instances[0].simulateOpen()
       MockWebSocket.instances[0].simulateClose()
       expect(probeDaemon).not.toHaveBeenCalled()
@@ -407,5 +414,167 @@ describe('WSManager', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('WSManager over a transport', () => {
+  beforeEach(() => {
+    pairRemoteHost('h1')
+    pairRemoteHost('h2')
+  })
+  afterEach(() => resetHostWorld())
+
+  describe('WSManager transport selection', () => {
+    it('uses the native WebSocket in the browser', () => {
+      isTauri.mockReturnValue(false)
+      const mgr = createWSManager(hostPorts)
+      mgr.subscribe('/v1/projects/p/repos/r/workspaces', vi.fn())
+      expect(MockWebSocket.instances).toHaveLength(1)
+      expect(tauriInstances).toHaveLength(0)
+    })
+
+    it('uses the TauriWebSocket shim on desktop', () => {
+      isTauri.mockReturnValue(true)
+      const mgr = createWSManager(hostPorts)
+      mgr.subscribe('/v1/projects/p/repos/r/workspaces', vi.fn())
+      expect(tauriInstances).toHaveLength(1)
+      expect(MockWebSocket.instances).toHaveLength(0)
+      expect(tauriInstances[0].path).toBe('/v1/projects/p/repos/r/workspaces')
+    })
+
+    it('delivers frames through the Tauri shim onmessage to subscribers', () => {
+      isTauri.mockReturnValue(true)
+      const mgr = createWSManager(hostPorts)
+      const cb = vi.fn()
+      mgr.subscribe('/v1/projects/p/repos/r/workspaces', cb)
+      tauriInstances[0].onmessage?.({ data: '{"id":"ws-1"}' })
+      expect(cb).toHaveBeenCalledWith({ id: 'ws-1' })
+    })
+  })
+
+  describe('WSManager in the GPUI shell', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.stubGlobal('WebSocket', MockWebSocket)
+      delete (window as unknown as Record<string, unknown>).crowbar
+      delete (window as unknown as Record<string, unknown>).__CROWBAR__
+    })
+
+    it('dials the shell relay with the pane token as a subprotocol', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          throw new TypeError('lookup unreachable')
+        }),
+      )
+      const win = window as unknown as Record<string, unknown>
+      win.crowbar = { post: vi.fn(), onmessage: null }
+      win.__CROWBAR__ = {
+        api: 'crowbar://local',
+        host: 'local',
+        ws: { url: 'ws://127.0.0.1:4100', token: 'abc' },
+      }
+      createWSManager(hostPorts).subscribe('/v1/stream', vi.fn())
+      await vi.waitFor(() => expect(MockWebSocket.instances).toHaveLength(1))
+      expect(MockWebSocket.instances[0]).toMatchObject({
+        url: 'ws://127.0.0.1:4100/v1/stream',
+        protocols: ['crowbar.relay.v1', 'crowbar.token.abc'],
+      })
+      expect(tauriInstances).toHaveLength(0)
+    })
+  })
+
+  describe('WSManager host routing', () => {
+    it('dials a qualified endpoint on the desktop shim for that host, prefix stripped', () => {
+      isTauri.mockReturnValue(true)
+      createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
+
+      expect(tauriInstances).toHaveLength(1)
+      expect(tauriInstances[0].path).toBe('/v1/projects')
+      expect(tauriInstances[0].options).toEqual({ hostId: 'h1', idleTimeoutMs: 60_000 })
+    })
+
+    it('has a remote stream silent for two pings closed and reopened, its subscribers caught up', () => {
+      vi.useFakeTimers()
+      isTauri.mockReturnValue(true)
+      const mgr = createWSManager(hostPorts)
+      const remote = vi.fn()
+      const local = vi.fn()
+      mgr.subscribe('crowbar://h1/v1/projects/p/repos', remote)
+      mgr.subscribe('/v1/projects', local)
+      expect(tauriInstances.map((s) => s.options)).toEqual([
+        { hostId: 'h1', idleTimeoutMs: 60_000 },
+        undefined,
+      ])
+      tauriInstances.forEach((s) => s.onopen?.())
+
+      tauriInstances[0].onclose?.()
+      vi.advanceTimersByTime(1_000)
+      tauriInstances[2].onopen?.()
+
+      expect(tauriInstances[2].options).toEqual({ hostId: 'h1', idleTimeoutMs: 60_000 })
+      expect(remote).toHaveBeenCalledWith({ reconnected: true })
+      expect(local).not.toHaveBeenCalled()
+      vi.useRealTimers()
+    })
+
+    it('dials an unqualified endpoint exactly as before: the path alone, no options', () => {
+      isTauri.mockReturnValue(true)
+      createWSManager(hostPorts).subscribe('/v1/projects', vi.fn())
+
+      expect(tauriInstances[0].path).toBe('/v1/projects')
+      expect(tauriInstances[0].options).toBeUndefined()
+    })
+
+    it('reads the desktop spelling of the local daemon as local', () => {
+      isTauri.mockReturnValue(true)
+      createWSManager(hostPorts).subscribe('crowbar://localhost/v1/projects', vi.fn())
+
+      expect(tauriInstances[0].path).toBe('/v1/projects')
+      expect(tauriInstances[0].options).toBeUndefined()
+    })
+
+    it('keeps one stream per host: the same path on two hosts shares nothing', () => {
+      isTauri.mockReturnValue(true)
+      const mgr = createWSManager(hostPorts)
+      const local = vi.fn()
+      const h1 = vi.fn()
+      const h2 = vi.fn()
+      mgr.subscribe('/v1/projects', local)
+      mgr.subscribe('crowbar://h1/v1/projects', h1)
+      mgr.subscribe('crowbar://h2/v1/projects', h2)
+      mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
+
+      expect(tauriInstances.map((s) => s.options?.hostId)).toEqual([undefined, 'h1', 'h2'])
+
+      tauriInstances[1].onmessage?.({ data: '{"id":"from-h1"}' })
+      expect(h1).toHaveBeenCalledExactlyOnceWith({ id: 'from-h1' })
+      expect(local).not.toHaveBeenCalled()
+      expect(h2).not.toHaveBeenCalled()
+
+      mgr.send('crowbar://h2/v1/projects', { ping: 1 })
+      expect(tauriInstances[2].send).toHaveBeenCalledExactlyOnceWith('{"ping":1}')
+      expect(tauriInstances[0].send).not.toHaveBeenCalled()
+      expect(tauriInstances[1].send).not.toHaveBeenCalled()
+    })
+
+    it('cannot dial a remote host from the browser, and does not fall back to local', () => {
+      isTauri.mockReturnValue(false)
+
+      expect(() =>
+        createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn()),
+      ).toThrow(/desktop app/)
+      expect(MockWebSocket.instances).toHaveLength(0)
+    })
+
+    it.each(['CROWBAR://h1/v1/projects', ' crowbar://h1/v1/projects', 'crowbar://h1//v1/projects'])(
+      'refuses the malformed endpoint %j rather than dialling the local daemon',
+      (endpoint) => {
+        isTauri.mockReturnValue(true)
+
+        expect(() => createWSManager(hostPorts).subscribe(endpoint, vi.fn())).toThrow()
+        expect(tauriInstances).toHaveLength(0)
+      },
+    )
   })
 })

@@ -28,7 +28,7 @@ describe('subscribeTo', () => {
     expect(reject).toHaveBeenCalledOnce()
   })
 
-  it.each([['/v0/ws/x'], ['/v0/ws/y']])(
+  it.each([['/v1/ws/x'], ['/v1/ws/y']])(
     'does not dial local %s when the install has no local daemon',
     (endpoint) => {
       const ctx = fakeContext({ ports: fakePorts({ hasLocalDaemon: () => false }) })

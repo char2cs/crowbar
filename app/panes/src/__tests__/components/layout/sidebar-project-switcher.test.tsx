@@ -11,7 +11,7 @@ import {
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
+import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
 import { loadProjects, pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
 import { projectDTO } from '@/__tests__/__fixtures__/sidebar-entities'
@@ -273,7 +273,7 @@ describe('SidebarProjectSwitcher', () => {
       setStatus('h1', 'up')
       renderSwitcher([onHost('p1', 'Alpha', 'h1')])
 
-      act(() => reportChannelState('crowbar://h1/v0/ws/git', false, 'h1'))
+      act(() => reportChannelClosed('crowbar://h1/v0/ws/git', 'h1'))
 
       expect(hostLine()).toHaveAccessibleName(
         'Host settings: homelab-prox, Online — no live stream',

@@ -1,30 +1,12 @@
-import { parseLogFrame, type LogFrame } from './frames'
+import { parseLogFrame } from './frames'
+import type { LogSocket } from './log-socket'
+import type { LogStreamDeps } from './log-stream-deps'
+import { LOG_STATE } from './log-stream-state'
 
 const CONSOLE_LOGS_PATH = '/v1/console/logs'
 
 const RECONNECT_BASE_MS = 1000
 const RECONNECT_MAX_MS = 30_000
-
-export interface LogSocket {
-  onopen: (() => void) | null
-  onmessage: ((event: { data: string }) => void) | null
-  onclose: (() => void) | null
-  onerror: ((event: unknown) => void) | null
-  close(): void
-}
-
-export type LogStreamState = 'idle' | 'connecting' | 'live' | 'reconnecting'
-
-export interface LogStreamDeps {
-  open: (path: string) => LogSocket
-  cursor: () => number | null
-  onFrame: (frame: LogFrame) => void
-  onState: (state: LogStreamState) => void
-  timers: {
-    set: (fn: () => void, ms: number) => unknown
-    clear: (handle: unknown) => void
-  }
-}
 
 export interface LogStream {
   start(): void
@@ -38,70 +20,84 @@ function streamPath(cursor: number | null): string {
   return `${CONSOLE_LOGS_PATH}?${query.toString()}`
 }
 
-export function createLogStream(deps: LogStreamDeps): LogStream {
-  const { timers } = deps
-  let active = false
-  let socket: LogSocket | null = null
-  let generation = 0
-  let delay = RECONNECT_BASE_MS
-  let timer: unknown = null
-  let retrying = false
+class ReconnectingLogStream implements LogStream {
+  private active = false
+  private socket: LogSocket | null = null
+  private generation = 0
+  private delay = RECONNECT_BASE_MS
+  private timer: unknown = null
+  private retrying = false
 
-  function release(): void {
-    generation++
-    if (timer !== null) timers.clear(timer)
-    timer = null
-    const current = socket
-    socket = null
+  constructor(private readonly deps: LogStreamDeps) {}
+
+  start(): void {
+    if (this.active) return
+    this.active = true
+    this.retrying = false
+    this.delay = RECONNECT_BASE_MS
+    this.connect()
+  }
+
+  stop(): void {
+    if (!this.active) return
+    this.active = false
+    this.release()
+    this.deps.onState(LOG_STATE.idle)
+  }
+
+  running(): boolean {
+    return this.active
+  }
+
+  private release(): void {
+    this.generation++
+    if (this.timer !== null) this.deps.timers.clear(this.timer)
+    this.timer = null
+    const current = this.socket
+    this.socket = null
     if (!current) return
     current.onopen = current.onmessage = current.onclose = current.onerror = null
     current.close()
   }
 
-  function connect(): void {
-    const mine = ++generation
-    deps.onState(retrying ? 'reconnecting' : 'connecting')
-    const next = deps.open(streamPath(deps.cursor()))
-    socket = next
-
-    next.onopen = () => {
-      if (mine !== generation) return
-      delay = RECONNECT_BASE_MS
-      deps.onState('live')
-    }
-    next.onmessage = ({ data }) => {
-      if (mine !== generation) return
-      deps.onFrame(parseLogFrame(data))
-    }
-    next.onclose = () => {
-      if (mine !== generation || !active) return
-      socket = null
-      retrying = true
-      deps.onState('reconnecting')
-      const wait = delay
-      delay = Math.min(delay * 2, RECONNECT_MAX_MS)
-      timer = timers.set(() => {
-        timer = null
-        if (active) connect()
-      }, wait)
-    }
+  private connect(): void {
+    const mine = ++this.generation
+    this.deps.onState(this.retrying ? LOG_STATE.reconnecting : LOG_STATE.connecting)
+    const next = this.deps.open(streamPath(this.deps.cursor()))
+    this.socket = next
+    next.onopen = () => this.opened(mine)
+    next.onmessage = ({ data }) => this.received(mine, data)
+    next.onclose = () => this.closed(mine)
     next.onerror = () => {}
   }
 
-  return {
-    start() {
-      if (active) return
-      active = true
-      retrying = false
-      delay = RECONNECT_BASE_MS
-      connect()
-    },
-    stop() {
-      if (!active) return
-      active = false
-      release()
-      deps.onState('idle')
-    },
-    running: () => active,
+  private opened(mine: number): void {
+    if (mine !== this.generation) return
+    this.delay = RECONNECT_BASE_MS
+    this.deps.onState(LOG_STATE.live)
   }
+
+  private received(mine: number, data: string): void {
+    if (mine !== this.generation) return
+    this.deps.onFrame(parseLogFrame(data))
+  }
+
+  private closed(mine: number): void {
+    if (mine !== this.generation || !this.active) return
+    this.socket = null
+    this.retrying = true
+    this.deps.onState(LOG_STATE.reconnecting)
+    const wait = this.delay
+    this.delay = Math.min(this.delay * 2, RECONNECT_MAX_MS)
+    this.timer = this.deps.timers.set(() => this.reconnect(), wait)
+  }
+
+  private reconnect(): void {
+    this.timer = null
+    if (this.active) this.connect()
+  }
+}
+
+export function createLogStream(deps: LogStreamDeps): LogStream {
+  return new ReconnectingLogStream(deps)
 }

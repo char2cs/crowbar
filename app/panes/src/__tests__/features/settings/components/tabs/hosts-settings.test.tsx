@@ -30,7 +30,11 @@ import {
   getHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
+import {
+  reportChannelOpened,
+  reportChannelClosed,
+  useConnectionStore,
+} from '@/lib/ws/connection-store'
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
 import { proxyMarkerError } from '@/lib/api/errors'
@@ -116,16 +120,16 @@ describe('HostsSettings', () => {
     expect(dot).toHaveAttribute('aria-label', 'Online')
     expect(row).not.toHaveTextContent('no live stream')
 
-    act(() => reportChannelState('crowbar://h1/v0/projects', false, 'h1'))
+    act(() => reportChannelClosed('crowbar://h1/v0/projects', 'h1'))
     expect(dot).toHaveAttribute('aria-label', 'Online — no live stream')
     expect(row).toHaveTextContent('10.0.0.2:3737 · Online — no live stream')
 
-    act(() => reportChannelState('crowbar://h1/v0/projects', true, 'h1'))
+    act(() => reportChannelOpened('crowbar://h1/v0/projects', 'h1'))
     expect(dot).toHaveAttribute('aria-label', 'Online')
     expect(row).not.toHaveTextContent('no live stream')
 
     act(() => {
-      reportChannelState('crowbar://h1/v0/projects', false, 'h1')
+      reportChannelClosed('crowbar://h1/v0/projects', 'h1')
       getHostRuntime('h1')!.getState().setStatus('down')
     })
     expect(dot).toHaveAttribute('aria-label', 'Offline')

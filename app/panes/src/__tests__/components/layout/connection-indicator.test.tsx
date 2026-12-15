@@ -6,7 +6,12 @@ vi.mock('@/features/window/stores/toast-store', () => ({
 }))
 
 import { toast } from '@/features/window/stores/toast-store'
-import { useConnectionStore, reportChannelState, reportMigrating } from '@/lib/ws/connection-store'
+import {
+  useConnectionStore,
+  reportChannelOpened,
+  reportChannelClosed,
+  reportMigrating,
+} from '@/lib/ws/connection-store'
 import { ConnectionIndicator } from '@/components/layout/connection-indicator'
 
 const SHOW_DELAY_MS = 500
@@ -125,7 +130,7 @@ describe('ConnectionIndicator', () => {
     render(<ConnectionIndicator />)
 
     act(() => {
-      reportChannelState('/v0/ws/git', false, 'local')
+      reportChannelClosed('/v0/ws/git', 'local')
       reportMigrating({
         message: 'Crowbar is upgrading its data (step 2 of 5: chat-ledger)',
         step: { index: 2, total: 5, name: 'chat-ledger' },
@@ -148,12 +153,12 @@ describe('ConnectionIndicator', () => {
   it('the upgrade toast gives way to Reconnected when a socket opens', () => {
     render(<ConnectionIndicator />)
     act(() => {
-      reportChannelState('/v0/ws/git', false, 'local')
+      reportChannelClosed('/v0/ws/git', 'local')
       reportMigrating({ message: 'm', step: { index: 1, total: 2, name: 'chat-ledger' } })
     })
 
     act(() => {
-      reportChannelState('/v0/ws/git', true, 'local')
+      reportChannelOpened('/v0/ws/git', 'local')
     })
 
     expect(toast.dismissByKey).toHaveBeenCalledWith('connection-indicator')

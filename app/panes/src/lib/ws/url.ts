@@ -1,19 +1,21 @@
 import { isTauri } from '@/lib/crowbar-bridge'
 import { apiBaseFor } from '@/lib/api/fetch'
 import { inShell } from '@/lib/ws/in-shell'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
+
+const SOCKET_PROTOCOL: Record<string, string> = { 'https:': 'wss:', 'http:': 'ws:' }
 
 const crowbar = (window as unknown as { __CROWBAR__?: { api?: string } }).__CROWBAR__
 
-export function wsUrl(path: string, hostId = 'local'): string {
+export function wsUrl(path: string, hostId = LOCAL_HOST_ID): string {
   if (/^wss?:\/\//i.test(path)) return path
 
   const base =
-    hostId === 'local'
+    hostId === LOCAL_HOST_ID
       ? crowbar?.api || import.meta.env.VITE_API_URL || window.location.origin
       : apiBaseFor(hostId)
   const resolved = new URL(path, base)
-  if (resolved.protocol === 'https:') resolved.protocol = 'wss:'
-  else if (resolved.protocol === 'http:') resolved.protocol = 'ws:'
+  resolved.protocol = SOCKET_PROTOCOL[resolved.protocol] ?? resolved.protocol
   return resolved.toString()
 }
 
