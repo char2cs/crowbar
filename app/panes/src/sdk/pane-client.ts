@@ -22,7 +22,10 @@ import {
   SETTINGS_FRAME_VERSION,
 } from './sdk-limits'
 import { PaneRequestError } from './pane-request-error'
+import type { SlotAttachmentType } from './slot-attachment-type'
+import type { SlotBlockRenderer } from './slot-block-renderer'
 import type { SlotChip } from './slot-chip'
+import type { SlotComposerAction } from './slot-composer-action'
 import { SlotFeed } from './slot-feed'
 import type { SlotFooter } from './slot-footer'
 import type { SlotFooterState } from './slot-footer-state'
@@ -81,6 +84,9 @@ export class PaneClient {
     waiting: [],
     didNotAnswer: [],
   })
+  private readonly composerActions = new SlotFeed<SlotComposerAction[]>([])
+  private readonly attachmentTypes = new SlotFeed<SlotAttachmentType[]>([])
+  private readonly blockRenderers = new SlotFeed<SlotBlockRenderer[]>([])
   private currentPanelContext: PanelContext = {}
   private currentParams: PaneParams = {}
   private currentSettings: SettingValues = {}
@@ -163,6 +169,34 @@ export class PaneClient {
 
   onNewThreadFooterState(listener: Listener<SlotFooterState>): () => void {
     return this.footerStates.subscribe(listener)
+  }
+
+  composerActionItems(): SlotComposerAction[] {
+    return this.composerActions.current()
+  }
+
+  onComposerActions(listener: Listener<SlotComposerAction[]>): () => void {
+    return this.composerActions.subscribe(listener)
+  }
+
+  attachmentTypeItems(): SlotAttachmentType[] {
+    return this.attachmentTypes.current()
+  }
+
+  onAttachmentTypes(listener: Listener<SlotAttachmentType[]>): () => void {
+    return this.attachmentTypes.subscribe(listener)
+  }
+
+  blockRendererItems(): SlotBlockRenderer[] {
+    return this.blockRenderers.current()
+  }
+
+  onBlockRenderers(listener: Listener<SlotBlockRenderer[]>): () => void {
+    return this.blockRenderers.subscribe(listener)
+  }
+
+  slotAttach(extensionId: string, attachmentType: string, blob: string): void {
+    this.send({ kind: 'slot.attach', extensionId, attachmentType, blob })
   }
 
   retryNewThreadFooter(): void {
@@ -386,6 +420,9 @@ export class PaneClient {
     if (frame.kind === 'slot.thread-header.chips') this.chips.set(frame.items)
     if (frame.kind === 'slot.thread.notices') this.notices.set(frame.items)
     if (frame.kind === 'slot.new-thread.footer') this.footers.set(frame.items)
+    if (frame.kind === 'slot.composer.actions') this.composerActions.set(frame.items)
+    if (frame.kind === 'slot.attachment-types') this.attachmentTypes.set(frame.items)
+    if (frame.kind === 'slot.block-renderers') this.blockRenderers.set(frame.items)
     if (frame.kind === 'slot.new-thread.footer.state') {
       const { waiting, didNotAnswer } = frame
       this.footerStates.set({ waiting, didNotAnswer })

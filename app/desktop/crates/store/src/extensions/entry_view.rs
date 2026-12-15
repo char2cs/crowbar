@@ -2,6 +2,8 @@ use serde::Deserialize;
 use slotview::SpaceAction;
 
 use crate::extensions::action_decl::ActionDecl;
+use crate::extensions::attachment_type_decl::AttachmentTypeDecl;
+use crate::extensions::block_renderer_decl::BlockRendererDecl;
 use crate::extensions::command_decl::CommandDecl;
 use crate::extensions::folders_decl::FoldersDecl;
 use crate::extensions::ide_tab::IdeTab;
@@ -41,6 +43,10 @@ pub struct EntryView {
     pub settings: Vec<SettingDecl>,
     #[serde(default)]
     pub settings_page: String,
+    #[serde(default)]
+    pub attachment_types: Vec<AttachmentTypeDecl>,
+    #[serde(default)]
+    pub block_renderers: Vec<BlockRendererDecl>,
 }
 
 impl EntryView {
@@ -86,7 +92,9 @@ mod tests {
         "folders":{"owner":true,"rename":"git.rename","icon":"git.change-icon","iconSources":[{"id":"forge","label":"GitHub","icon":"star"}],"remove":"git.remove"},
         "sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}],
         "settings":[{"key":"git.compact","section":"Git View","title":"Compact","description":"d","type":"boolean","default":false,"scope":"global"}],
-        "settingsPage":"ui/index.html#settings"
+        "settingsPage":"ui/index.html#settings",
+        "attachmentTypes":[{"id":"drawing","title":"Drawing","icon":"pencil","mime":["image/svg+xml"],"open":"draw.open"}],
+        "blockRenderers":[{"lang":"drawing","entry":"ui/block.html"}]
     }"#;
 
     #[test]
@@ -176,6 +184,33 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_decodes_its_attachment_types_and_block_renderers() {
+        let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
+        let attachment = entry.attachment_types.first().unwrap();
+        assert_eq!(
+            (
+                attachment.id.as_str(),
+                attachment.title.as_str(),
+                attachment.icon.as_str(),
+                attachment.mime.as_slice(),
+                attachment.open.as_str()
+            ),
+            (
+                "drawing",
+                "Drawing",
+                "pencil",
+                ["image/svg+xml".to_owned()].as_slice(),
+                "draw.open"
+            )
+        );
+        let renderer = entry.block_renderers.first().unwrap();
+        assert_eq!(
+            (renderer.lang.as_str(), renderer.entry.as_str()),
+            ("drawing", "ui/block.html")
+        );
+    }
+
+    #[test]
     fn an_entry_decodes_its_sidebar_panels() {
         let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
         let sidebar = entry.sidebars.first().unwrap();
@@ -198,6 +233,8 @@ mod tests {
                 && entry.sidebars.is_empty()
                 && entry.actions.is_empty()
                 && entry.name.is_empty()
+                && entry.attachment_types.is_empty()
+                && entry.block_renderers.is_empty()
         );
         assert_eq!(entry.folders, FoldersDecl::default());
     }
