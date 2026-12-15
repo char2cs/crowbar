@@ -13,7 +13,7 @@ impl<F: Fn() -> Instant> Clock for F {
     }
 }
 
-pub(super) fn executor_clock(executor: BackgroundExecutor) -> Rc<dyn Clock> {
+pub(crate) fn executor_clock(executor: BackgroundExecutor) -> Rc<dyn Clock> {
     Rc::new(move || executor.now())
 }
 

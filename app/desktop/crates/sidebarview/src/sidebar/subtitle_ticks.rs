@@ -1,3 +1,5 @@
+pub(crate) mod clock;
+
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -5,7 +7,7 @@ use crate::slot_look::Rotation;
 use gpui::{AsyncApp, Context, WeakEntity};
 
 use crate::sidebar::Sidebar;
-use crate::sidebar::clock::Clock;
+use crate::sidebar::subtitle_ticks::clock::Clock;
 
 const SWAP_EVERY: Duration = Duration::from_secs(4);
 const SLIDE_WINDOW: Duration = Duration::from_millis(200);

@@ -9,7 +9,6 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-# DemoShell, the fixed workspace of the unit tests here and in sidebarview.
 fixtures = []
 
 [dependencies]

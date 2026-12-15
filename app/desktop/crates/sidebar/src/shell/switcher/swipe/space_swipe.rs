@@ -1,9 +1,9 @@
 pub(super) mod swipe_sample;
 pub(super) mod swipe_step;
 
-use crate::shell::switcher::slide_direction::SlideDirection;
-use crate::shell::switcher::space_swipe::swipe_sample::SwipeSample;
-use crate::shell::switcher::space_swipe::swipe_step::SwipeStep;
+use crate::shell::switcher::swipe::slide_direction::SlideDirection;
+use crate::shell::switcher::swipe::space_swipe::swipe_sample::SwipeSample;
+use crate::shell::switcher::swipe::space_swipe::swipe_step::SwipeStep;
 
 const TRAVEL_PER_SPACE: f32 = 200.0;
 const COMMIT_PROGRESS: f32 = 0.25;

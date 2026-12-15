@@ -119,7 +119,6 @@ impl Sidebar {
         }
     }
 
-    // PLATFORM: GPUI reports a gesture macOS cancels as nothing, so the next real input ends it.
     fn watch_fingers(
         &mut self,
         window: &mut Window,
