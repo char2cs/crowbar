@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   textAttachmentMarkdown,
   imageMarkdown,
-  excalidrawMarkdown,
   markdownForUpload,
 } from '@/features/agent/composer/lib/attachment-markdown'
 import {
@@ -193,70 +192,6 @@ describe('markdownForUpload for a non-image file', () => {
 
   it('handles empty filename', () => {
     expect(fileLink('', 'path/to/file.txt')).toBe('[](path/to/file.txt)')
-  })
-})
-
-describe('excalidrawMarkdown', () => {
-  it('fences the scene JSON with an id-suffixed language tag', () => {
-    const md = excalidrawMarkdown('abc123', '{"type":"excalidraw"}')
-    expect(md).toContain('excalidraw:abc123')
-    expect(md).toContain('{"type":"excalidraw"}')
-  })
-
-  it('handles multiline scene JSON with round-trip', () => {
-    const sceneJson = '{\n  "type": "excalidraw",\n  "version": 2\n}'
-    const md = excalidrawMarkdown('xyz789', sceneJson)
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:xyz789')
-  })
-
-  it('handles scene JSON with inline backticks safely', () => {
-    const sceneJson = '{"code": "`backtick`"}'
-    const md = excalidrawMarkdown('id1', sceneJson)
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:id1')
-  })
-
-  it('CRITICAL: handles scene JSON that could encode standalone fence line', () => {
-    const sceneJson = '{"text":"line1\\n```\\nline2"}'
-    const md = excalidrawMarkdown('id2', sceneJson)
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:id2')
-  })
-
-  it('escalates fence length for JSON with 4+ backticks', () => {
-    const sceneJson = '{"code":"' + '`'.repeat(4) + '"}'
-    const md = excalidrawMarkdown('id3', sceneJson)
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:id3')
-
-    const fence = md.split('\n')[0].match(/^`+/)?.[0]
-    expect(fence?.length).toBeGreaterThanOrEqual(5)
-  })
-
-  it('handles ids with dashes and underscores', () => {
-    const sceneJson = '{"type":"excalidraw"}'
-    const md = excalidrawMarkdown('abc-123_def', sceneJson)
-    expect(md).toContain('excalidraw:abc-123_def')
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:abc-123_def')
-  })
-
-  it('handles complex scene JSON', () => {
-    const sceneJson =
-      '{"elements":[{"id":"a","type":"rectangle"},{"id":"b","type":"text","text":"hello"}]}'
-    const md = excalidrawMarkdown('scene1', sceneJson)
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:scene1')
-  })
-
-  it('handles empty JSON', () => {
-    const md = excalidrawMarkdown('id4', '{}')
-    expectRoundTripPreservesContent(md, '{}', 'excalidraw:id4')
-  })
-
-  it('preserves multiline JSON structure with backticks', () => {
-    const sceneJson = `{
-  "elements": [
-    {"id": "a", "text": "\`code\`"}
-  ]
-}`
-    const md = excalidrawMarkdown('complex_id', sceneJson)
-    expectRoundTripPreservesContent(md, sceneJson, 'excalidraw:complex_id')
   })
 })
 

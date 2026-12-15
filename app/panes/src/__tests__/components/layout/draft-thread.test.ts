@@ -22,19 +22,22 @@ vi.mock('@/features/agent/stores/chat-outbox', () => ({ sendPrompt }))
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({ setChatPermissionLevel }))
 vi.mock('@/features/agent/composer/lib/upload-draft-files', () => ({ uploadDraftFiles }))
 
+import { chatSession } from '@/entries/chat-session'
 import {
   draftLanding,
+  draftOfPane,
   finishDraftThread,
   useDraftSendingStore,
-  type DraftSpec,
 } from '@/components/layout/draft-thread'
+import type { DraftSpec } from '@/components/layout/draft-spec'
 
 const draft: DraftSpec = {
   paneId: 'p-gone',
   draftId: 'd1',
-  projectId: 'p1',
-  workspaceId: 'w1',
-  parentId: '',
+  spaceId: 's1',
+  folderId: '',
+  parentThreadId: '',
+  mode: 'new',
 }
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
 const files = [new File(['x'], 'a.txt')]
@@ -74,7 +77,7 @@ describe('finishDraftThread', () => {
   it('sends the first prompt as it is when the draft staged no level', async () => {
     await finishDraftThread(draft, 'c1', prompt, () => '')
     expect(setChatPermissionLevel).not.toHaveBeenCalled()
-    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, acceptsDuring: [] })
+    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
   it('writes the staged level to the new chat before the first prompt can start the agent', async () => {
@@ -87,12 +90,12 @@ describe('finishDraftThread', () => {
       () => '',
     )
     await vi.waitFor(() =>
-      expect(setChatPermissionLevel).toHaveBeenCalledWith('w1', 'c1', 'trusted'),
+      expect(setChatPermissionLevel).toHaveBeenCalledWith('c1', 'c1', 'trusted'),
     )
     expect(sendPrompt).not.toHaveBeenCalled()
     landed()
     await finished
-    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, acceptsDuring: [] })
+    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
   it('moves the pane to the new chat even when the hand-over throws', async () => {
@@ -121,8 +124,8 @@ describe('finishDraftThread', () => {
 
     await finishDraftThread(held, 'c1', { ...prompt, files }, () => 'and more')
 
-    expect(uploadDraftFiles).toHaveBeenCalledWith('w1', 'c1', files)
-    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', {
+    expect(uploadDraftFiles).toHaveBeenCalledWith('c1', 'c1', files)
+    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', {
       ...prompt,
       text: 'hello\n\n[a.txt](ref)',
       acceptsDuring: [],
@@ -285,5 +288,33 @@ describe('finishDraftThread', () => {
     expect(sendPrompt).not.toHaveBeenCalled()
     expect(draftLanding(terminal).presentation).toBe('terminal')
     expect(draftLanding(prompt).presentation).toBe('chat')
+  })
+})
+
+describe('draftOfPane', () => {
+  const target = { spaceId: 's1', folderId: 'f1', parentThreadId: 't1', mode: 'import' } as const
+
+  it.each([
+    [
+      'a pane showing a draft in a space',
+      'draft-1',
+      target,
+      { ...target, paneId: 'p1', draftId: 'draft-1' },
+    ],
+    ['a pane showing no chat', null, target, null],
+    ['a draft that names no space', 'draft-1', { ...target, spaceId: '' }, null],
+  ])('reads %s', (_name, chatId, draftTarget, expected) => {
+    resetWindowPaneStoreForTests()
+    if (chatId) seedChatPaneRecord(windowPaneStore, 'p1', chatId, null)
+    chatSession.setState({ draft: draftTarget })
+    expect(draftOfPane('p1')).toEqual(expected)
+    chatSession.setState(chatSession.getInitialState())
+  })
+})
+
+describe('finishDraftThread with its text carried by the create', () => {
+  it('sends nothing when only the create carried the prompt', async () => {
+    await finishDraftThread(draft, 'c1', { ...prompt, text: '' }, () => '')
+    expect(sendPrompt).not.toHaveBeenCalled()
   })
 })

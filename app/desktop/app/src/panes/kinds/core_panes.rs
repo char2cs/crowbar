@@ -15,6 +15,7 @@ pub(crate) const AWAITING: &str = "awaiting";
 pub(crate) const FOLDER_ID: &str = "folderId";
 const PARENT_THREAD_ID: &str = "parentThreadId";
 const MODE: &str = "mode";
+const SPACE_ID: &str = "spaceId";
 const IMPORT: &str = "import";
 pub(crate) const BROWSER: &str = browser::BROWSER_PANE_TYPE;
 
@@ -32,6 +33,7 @@ pub(crate) fn chat_params(thread: &str) -> Result<Params> {
 
 pub(crate) fn draft_params(draft: &store::DraftThread) -> Result<Params> {
     let params = chat_params(&draft.id)?.with(MODE, draft.mode.as_str())?;
+    let params = with_set(params, (SPACE_ID, &draft.space))?;
     let params = with_set(params, (FOLDER_ID, &draft.folder))?;
     with_set(params, (PARENT_THREAD_ID, &draft.parent))
 }
@@ -158,8 +160,13 @@ mod tests {
         let params = draft_params(&draft).unwrap();
         let read = |key| params.get(key);
         assert_eq!(
-            [read("threadId"), read("folderId"), read("mode")],
-            [Some("draft-u1"), Some("f"), Some("import")]
+            [
+                read("threadId"),
+                read("folderId"),
+                read("mode"),
+                read("spaceId")
+            ],
+            [Some("draft-u1"), Some("f"), Some("import"), Some("p")]
         );
         assert_eq!(read("parentThreadId"), None, "the home has no parent row");
         assert_eq!(read("workspaceId"), None, "no workspace is named");

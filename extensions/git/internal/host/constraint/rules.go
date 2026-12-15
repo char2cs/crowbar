@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
 )
@@ -37,7 +38,7 @@ func (c Rules) settle(outcome outcome) error {
 	if failure == nil {
 		return nil
 	}
-	decoded := guest.ErrorOf(*failure)
+	decoded := wit.Error(*failure)
 	var refused guest.Error
 	if errors.As(decoded, &refused) && refused.Kind == guest.KindRefused {
 		return lock.ConstraintRefusedError{Reason: refused.Message}

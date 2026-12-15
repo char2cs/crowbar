@@ -1,14 +1,44 @@
-import { getHomeWorkspaceId } from '@/features/workspace/lib/home-workspace-resolver'
+import { footerEntries } from '@/features/agent/composer/new-thread-footer/footer-values'
 import { report, UNREACHED } from '@/lib/errors/report'
-import {
-  draftLanding,
-  draftOfPane,
-  finishDraftThread,
-  keepDraftView,
-  useDraftSendingStore,
-  type DraftPrompt,
-} from './draft-thread'
-import { startThread } from './thread-create'
+import type { DraftPrompt } from './draft-prompt'
+import type { DraftSpec } from './draft-spec'
+import { startDraftThread } from './draft-start'
+import { draftLanding, draftOfPane, finishDraftThread, useDraftSendingStore } from './draft-thread'
+
+const NOT_SENT = 'Could not send that prompt'
+
+interface Outcome {
+  created: boolean
+}
+
+function carriesText(prompt: DraftPrompt): boolean {
+  return prompt.presentation !== 'terminal' && !prompt.files?.length
+}
+
+function startSending(draft: DraftSpec): void {
+  useDraftSendingStore.setState({ [draft.draftId]: true })
+}
+
+function stopSending(draft: DraftSpec): void {
+  useDraftSendingStore.setState({ [draft.draftId]: false })
+}
+
+function reportAfterCreate(outcome: Outcome, err: unknown): void {
+  if (!outcome.created) throw err
+  report(err, { action: NOT_SENT, fallback: UNREACHED })
+}
+
+function handOver(
+  outcome: Outcome,
+  draft: DraftSpec,
+  prompt: DraftPrompt,
+  typedSince: () => string,
+) {
+  return (chatId: string): Promise<void> => {
+    outcome.created = true
+    return finishDraftThread(draft, chatId, prompt, typedSince)
+  }
+}
 
 export async function promoteDraftThread(
   paneId: string,
@@ -17,29 +47,18 @@ export async function promoteDraftThread(
 ): Promise<boolean> {
   const draft = draftOfPane(paneId)
   if (!draft || useDraftSendingStore.getState()[draft.draftId]) return false
-  useDraftSendingStore.setState({ [draft.draftId]: true })
-  const home = getHomeWorkspaceId(draft.projectId) === draft.workspaceId
-  const holdsWork = Boolean(prompt.text || prompt.files?.length)
-  let created = false
-  await startThread({
-    inFlightKey: `draft:${draft.draftId}`,
-    projectId: draft.projectId,
-    workspaceId: draft.workspaceId,
-    parentId: home ? '' : draft.parentId || draft.workspaceId,
+  startSending(draft)
+  const carried = carriesText(prompt)
+  const handed = carried ? { ...prompt, text: '' } : prompt
+  const outcome: Outcome = { created: false }
+  await startDraftThread({
+    draft,
     ...draftLanding(prompt),
-    onCreated: (chatId) => {
-      created = true
-      return finishDraftThread(draft, chatId, prompt, typedSince)
-    },
+    prompt: carried ? prompt.text : '',
+    footers: footerEntries(draft.draftId),
+    onCreated: handOver(outcome, draft, handed, typedSince),
   })
-    .catch((err: unknown) => {
-      if (!created) throw err
-      report(err, { action: 'Could not send that prompt', fallback: UNREACHED })
-    })
-    .finally(() => {
-      useDraftSendingStore.setState({ [draft.draftId]: false })
-      const lost = !created && holdsWork
-      if (lost) keepDraftView(draft)
-    })
-  return created
+    .catch((err: unknown) => reportAfterCreate(outcome, err))
+    .finally(() => stopSending(draft))
+  return outcome.created
 }

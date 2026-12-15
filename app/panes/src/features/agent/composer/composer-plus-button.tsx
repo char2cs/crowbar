@@ -1,11 +1,18 @@
-import { Fragment, useRef, useState, type ChangeEvent, type ReactElement } from 'react'
+import {
+  Fragment,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactElement,
+  type RefObject,
+} from 'react'
 import {
   AtIcon,
   CameraIcon,
   ClipboardTextIcon,
   ImagesIcon,
   PaperclipIcon,
-  PencilSimpleLineIcon,
   TerminalWindowIcon,
 } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
@@ -29,7 +36,6 @@ import { hasNativeChrome } from '@/lib/native-chrome'
 import { IS_MOBILE } from '@/utils/platform'
 
 interface ComposerPlusButtonProps {
-  onOpenExcalidraw: () => void
   onOpenAttachFile: () => void
   onFiles: (files: File[]) => void
   onMentionFile: () => void
@@ -47,98 +53,97 @@ interface PlusItem {
   run: () => void
 }
 
-export function ComposerPlusButton({
-  onOpenExcalidraw,
-  onOpenAttachFile,
-  onFiles,
-  onMentionFile,
-  onStartCommand,
-}: ComposerPlusButtonProps) {
-  const [open, setOpen] = useState(false)
-  const photosRef = useRef<HTMLInputElement>(null)
-  const cameraRef = useRef<HTMLInputElement>(null)
+interface PhotoRefs {
+  photos: RefObject<HTMLInputElement | null>
+  camera: RefObject<HTMLInputElement | null>
+}
 
-  const pasteImage = () => {
-    readClipboardImages().then(
-      (files) => {
-        if (files.length > 0) onFiles(files)
-        else toast.info('No image on the clipboard')
-      },
-      (err: unknown) =>
-        report(err, { action: 'Could not read the clipboard', fallback: UNREACHED }),
-    )
-  }
+const ITEM_ICON_PX = 16
+const MENU_OFFSET_PX = 8
+const MENU_LABEL = 'Add to this message'
+const UNREADABLE_CLIPBOARD = 'Could not read the clipboard'
 
-  const picked = (event: ChangeEvent<HTMLInputElement>) => {
-    onFiles(Array.from(event.target.files ?? []))
-    event.target.value = ''
-  }
+function deliverImages(files: File[], onFiles: (files: File[]) => void): void {
+  if (files.length > 0) return onFiles(files)
+  toast.info('No image on the clipboard')
+}
 
-  const attach: PlusItem = {
+function pasteImage(onFiles: (files: File[]) => void) {
+  readClipboardImages().then(
+    (files) => deliverImages(files, onFiles),
+    (err: unknown) => report(err, { action: UNREADABLE_CLIPBOARD, fallback: UNREACHED }),
+  )
+}
+
+function attachItem({ onOpenAttachFile }: ComposerPlusButtonProps): PlusItem {
+  return {
     id: 'attach',
     glyph: 'Paperclip',
     label: IS_MOBILE ? 'Attach files' : 'Attach files…',
-    icon: <PaperclipIcon size={16} />,
+    icon: <PaperclipIcon size={ITEM_ICON_PX} />,
     hint: IS_MOBILE ? undefined : ATTACH_SHORTCUT_LABEL,
     run: onOpenAttachFile,
   }
-  const drawing: PlusItem = {
-    id: 'drawing',
-    glyph: 'PencilSimpleLine',
-    label: 'New drawing',
-    icon: <PencilSimpleLineIcon size={16} />,
-    run: onOpenExcalidraw,
-  }
-  const items: PlusItem[] = [
-    ...(IS_MOBILE
-      ? [
-          {
-            id: 'photos',
-            glyph: 'Images',
-            label: 'Photo library',
-            icon: <ImagesIcon size={16} />,
-            run: () => photosRef.current?.click(),
-          },
-          {
-            id: 'camera',
-            glyph: 'Camera',
-            label: 'Take a photo',
-            icon: <CameraIcon size={16} />,
-            run: () => cameraRef.current?.click(),
-          },
-          attach,
-        ]
-      : [
-          attach,
-          {
-            id: 'paste',
-            label: 'Paste image',
-            icon: <ClipboardTextIcon size={16} />,
-            hint: PASTE_SHORTCUT_LABEL,
-            run: pasteImage,
-          },
-        ]),
-    drawing,
+}
+
+function mobileItems(props: ComposerPlusButtonProps, refs: PhotoRefs): PlusItem[] {
+  return [
+    {
+      id: 'photos',
+      glyph: 'Images',
+      label: 'Photo library',
+      icon: <ImagesIcon size={ITEM_ICON_PX} />,
+      run: () => refs.photos.current?.click(),
+    },
+    {
+      id: 'camera',
+      glyph: 'Camera',
+      label: 'Take a photo',
+      icon: <CameraIcon size={ITEM_ICON_PX} />,
+      run: () => refs.camera.current?.click(),
+    },
+    attachItem(props),
+  ]
+}
+
+function desktopItems(props: ComposerPlusButtonProps): PlusItem[] {
+  return [
+    attachItem(props),
+    {
+      id: 'paste',
+      label: 'Paste image',
+      icon: <ClipboardTextIcon size={ITEM_ICON_PX} />,
+      hint: PASTE_SHORTCUT_LABEL,
+      run: () => pasteImage(props.onFiles),
+    },
+  ]
+}
+
+function plusItems(props: ComposerPlusButtonProps, refs: PhotoRefs): PlusItem[] {
+  return [
+    ...(IS_MOBILE ? mobileItems(props, refs) : desktopItems(props)),
     {
       id: 'mention',
       glyph: 'At',
       label: 'Mention a file',
-      icon: <AtIcon size={16} />,
+      icon: <AtIcon size={ITEM_ICON_PX} />,
       hint: '@',
       divider: true,
-      run: onMentionFile,
+      run: props.onMentionFile,
     },
     {
       id: 'command',
       glyph: 'TerminalWindow',
       label: 'Run a command',
-      icon: <TerminalWindowIcon size={16} />,
+      icon: <TerminalWindowIcon size={ITEM_ICON_PX} />,
       hint: '/',
-      run: onStartCommand,
+      run: props.onStartCommand,
     },
   ]
+}
 
-  const nativeItems = items.flatMap((item) =>
+function nativeItemsOf(items: PlusItem[]) {
+  return items.flatMap((item) =>
     item.glyph
       ? [
           {
@@ -151,74 +156,113 @@ export function ComposerPlusButton({
         ]
       : [],
   )
+}
 
-  const trigger = {
-    className: 'plusbtn rounded-full',
-    'data-open': open || undefined,
-    'aria-label': 'Add to this message',
-    title: 'Add to this message',
+function PhotoInputs({ refs, onFiles }: { refs: PhotoRefs; onFiles: (files: File[]) => void }) {
+  const picked = (event: ChangeEvent<HTMLInputElement>) => {
+    onFiles(Array.from(event.target.files ?? []))
+    event.target.value = ''
   }
-  const glyph = <PlusIcon size={16} />
-
   return (
     <>
-      {hasNativeChrome() ? (
-        <>
-          <Button variant="ghost" size="icon-xs" {...trigger} onClick={() => setOpen(true)}>
-            {glyph}
-          </Button>
-          <NativePlusMenuSheet
-            open={open}
-            title="Add to this message"
-            items={nativeItems}
-            onPick={(id) => {
-              setOpen(false)
-              items.find((item) => item.id === id)?.run()
-            }}
-            onClose={() => setOpen(false)}
-          />
-        </>
-      ) : (
-        <DropdownMenu open={open} onOpenChange={setOpen}>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" />} {...trigger}>
-            {glyph}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="top" sideOffset={8} className="plus-menu">
-            {items.map((item) => (
-              <Fragment key={item.id}>
-                {item.divider && <DropdownMenuSeparator className="plus-rule" />}
-                <DropdownMenuItem className="plus-item" disabled={item.disabled} onClick={item.run}>
-                  {item.icon}
-                  <span className="plus-label">{item.label}</span>
-                  {item.hint && <span className="plus-hint">{item.hint}</span>}
-                </DropdownMenuItem>
-              </Fragment>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-      {IS_MOBILE && (
-        <>
-          <input
-            ref={photosRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            aria-label="Photo library"
-            onChange={picked}
-          />
-          <input
-            ref={cameraRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            aria-label="Camera"
-            onChange={picked}
-          />
-        </>
-      )}
+      <input
+        ref={refs.photos}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        aria-label="Photo library"
+        onChange={picked}
+      />
+      <input
+        ref={refs.camera}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        aria-label="Camera"
+        onChange={picked}
+      />
+    </>
+  )
+}
+
+function PlusMenuItem({ item }: { item: PlusItem }) {
+  return (
+    <Fragment>
+      {item.divider && <DropdownMenuSeparator className="plus-rule" />}
+      <DropdownMenuItem className="plus-item" disabled={item.disabled} onClick={item.run}>
+        {item.icon}
+        <span className="plus-label">{item.label}</span>
+        {item.hint && <span className="plus-hint">{item.hint}</span>}
+      </DropdownMenuItem>
+    </Fragment>
+  )
+}
+
+const TRIGGER = {
+  className: 'plusbtn rounded-full',
+  'aria-label': MENU_LABEL,
+  title: MENU_LABEL,
+}
+
+function NativePlus({ items }: { items: PlusItem[] }) {
+  const [open, setOpen] = useState(false)
+  const pick = (id: string) => {
+    setOpen(false)
+    items.find((item) => item.id === id)?.run()
+  }
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        {...TRIGGER}
+        data-open={open || undefined}
+        onClick={() => setOpen(true)}
+      >
+        <PlusIcon size={ITEM_ICON_PX} />
+      </Button>
+      <NativePlusMenuSheet
+        open={open}
+        title={MENU_LABEL}
+        items={nativeItemsOf(items)}
+        onPick={pick}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  )
+}
+
+function MenuPlus({ items }: { items: PlusItem[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon-xs" />}
+        {...TRIGGER}
+        data-open={open || undefined}
+      >
+        <PlusIcon size={ITEM_ICON_PX} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="top" sideOffset={MENU_OFFSET_PX} className="plus-menu">
+        {items.map((item) => (
+          <PlusMenuItem key={item.id} item={item} />
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function ComposerPlusButton(props: ComposerPlusButtonProps) {
+  const photos = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const refs = useMemo<PhotoRefs>(() => ({ photos, camera }), [])
+  const items = plusItems(props, refs)
+  return (
+    <>
+      {hasNativeChrome() ? <NativePlus items={items} /> : <MenuPlus items={items} />}
+      {IS_MOBILE && <PhotoInputs refs={refs} onFiles={props.onFiles} />}
     </>
   )
 }

@@ -1,4 +1,5 @@
 mod closing;
+mod following;
 
 use gpui::{Context, Window};
 use sidebar::{Command, RowId, Sink as _};
@@ -249,7 +250,7 @@ mod tests {
         })
     }
 
-    fn toasts(opened: &Opened) -> usize {
+    pub(super) fn toasts(opened: &Opened) -> usize {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.sidebar.read(cx).toast_queue().read(cx).len()
         })
