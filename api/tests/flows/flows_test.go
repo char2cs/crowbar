@@ -327,7 +327,7 @@ func runLive(
 	extra []variant.Outcome,
 ) []variant.Outcome {
 	t.Helper()
-	fixtures, err := filepath.Abs("fixtures")
+	fixtures, err := filepath.Abs("fixture")
 	require.NoError(t, err)
 	testdata, err := filepath.Abs(filepath.Join(scenariosDir, "testdata"))
 	require.NoError(t, err)

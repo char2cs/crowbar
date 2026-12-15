@@ -20,6 +20,7 @@ const (
 
 type Case struct {
 	Name  string
+	Dir   string
 	Files map[string]string
 	Want  []string
 }
@@ -100,7 +101,11 @@ func assertPackageCase(
 	test Case,
 ) {
 	t.Helper()
-	pkg := source.NewPackage("dir", parseFiles(t, test.Files))
+	dir := test.Dir
+	if dir == "" {
+		dir = "dir"
+	}
+	pkg := source.NewPackage(dir, parseFiles(t, test.Files))
 	assertLines(t, describe(rule(pkg)), test.Want)
 }
 
