@@ -115,7 +115,9 @@ describe('useReviewPatchWindow', () => {
     const { result } = renderHook(() => useReviewPatchWindow(options(undefined, surfaceRef)))
     act(() => result.current.handleRef(handle as never))
 
-    await act(async () => reveal(surfaceRef.current as ReviewCodeViewHandle))
+    const surface = surfaceRef.current
+    expect(surface).not.toBeNull()
+    await act(async () => reveal(surface!))
 
     await vi.waitFor(() => expect(handle.scrollTo).toHaveBeenCalledTimes(1))
     expect(handle.scrollTo.mock.calls[0][0]).toMatchObject(target)

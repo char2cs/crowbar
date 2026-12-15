@@ -72,17 +72,18 @@ describe('ConversationThreadCard', () => {
   })
 
   it.each([
-    { isResolved: true, toggle: 'Expand thread', before: false, after: true },
-    { isResolved: false, toggle: 'Collapse thread', before: true, after: false },
+    { isResolved: true, toggle: 'Expand thread', before: false, after: true, action: 'Reopen' },
+    { isResolved: false, toggle: 'Collapse thread', before: true, after: false, action: null },
   ])(
     'with resolved=$isResolved the "$toggle" button flips the messages from $before to $after',
-    ({ isResolved, toggle, before, after }) => {
+    ({ isResolved, toggle, before, after, action }) => {
       renderCard(thread({ isResolved }))
       expect(screen.queryByText('please fix') !== null).toBe(before)
 
       fireEvent.click(screen.getByRole('button', { name: toggle }))
 
       expect(screen.queryByText('please fix') !== null).toBe(after)
+      if (action) expect(screen.getByRole('button', { name: action })).toBeTruthy()
     },
   )
 })

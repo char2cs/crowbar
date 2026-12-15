@@ -42,38 +42,30 @@ beforeEach(() => {
 })
 
 describe('ReviewConversationView', () => {
-  it.each([
-    {
-      name: 'a file thread and a general one',
-      threads: [wireThread('t1', 'a.ts', 'open'), wireThread('t2', '', 'open')],
-      bodies: ['body of t1', 'body of t2'],
-    },
-    {
-      name: 'a lone general thread',
-      threads: [wireThread('t2', '', 'open')],
-      bodies: ['body of t2'],
-    },
-  ])('lists $name and offers to comment on the branch itself', async ({ threads, bodies }) => {
-    serve(threads)
+  it('lists a file thread and a general one and offers to comment on the branch itself', async () => {
+    serve([wireThread('t1', 'a.ts', 'open'), wireThread('t2', '', 'open')])
 
     render(<ReviewConversationView wsId="ws-conversation-1" onJumpToLine={vi.fn()} />)
 
-    await waitFor(() => expect(screen.getByText(bodies[0])).toBeTruthy())
-    bodies.forEach((body) => expect(screen.getByText(body)).toBeTruthy())
+    expect(await screen.findByText('body of t1')).toBeTruthy()
+    expect(screen.getByText('body of t2')).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Leave a comment' })).toBeTruthy()
   })
 
-  it('jumps to the line of a file thread', async () => {
-    serve([wireThread('t1', 'a.ts', 'open')])
-    const onJumpToLine = vi.fn()
-    render(<ReviewConversationView wsId="ws-conversation-2" onJumpToLine={onJumpToLine} />)
+  it.each(['open', 'resolved'] as const)(
+    'jumps to the line of a %s file thread',
+    async (status) => {
+      serve([wireThread('t1', 'a.ts', status)])
+      const onJumpToLine = vi.fn()
+      render(<ReviewConversationView wsId="ws-conversation-2" onJumpToLine={onJumpToLine} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Jump to line' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Jump to line' }))
 
-    expect(onJumpToLine).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 't1', filePath: 'a.ts' }),
-    )
-  })
+      expect(onJumpToLine).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 't1', filePath: 'a.ts' }),
+      )
+    },
+  )
 
   it('posts a general comment', async () => {
     serve([])
