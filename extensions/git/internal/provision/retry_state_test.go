@@ -10,7 +10,7 @@ func TestRetryStateIsSavedAgainByEachAttempt(t *testing.T) {
 	operations := f.r.host.Operations.Started()
 	requireEqual(t, len(operations), 1)
 	saved, _ := operations[0].SavedState()
-	requireEqual(t, saved, `{"branch":"feat/x","sha":"`+f.sha+`"}`)
+	requireEqual(t, saved, `{"kind":"provision","branch":"feat/x","sha":"`+f.sha+`"}`)
 	requireEqual(t, *operations[0].Thread(), threadID)
 	requireEqual(t, *operations[0].Folder(), f.key)
 }

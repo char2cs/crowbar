@@ -42,7 +42,7 @@ func (s *Service) create(
 	if sha == "" {
 		return fmt.Errorf("provision: start point %q does not resolve", start)
 	}
-	if err = save(operation, RetryState{Branch: a.branch, Sha: sha}); err != nil {
+	if err = save(operation, RetryState{Kind: RetryKind, Branch: a.branch, Sha: sha}); err != nil {
 		return err
 	}
 	err = s.deps.Worktrees.Create(a.repo, a.path(), a.branch, a.parent)

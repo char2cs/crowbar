@@ -96,7 +96,7 @@ func (s *Service) save(
 	if err != nil {
 		return fmt.Errorf("branchimport: resolve tip of %s: %w", a.branch, err)
 	}
-	encoded, err := json.Marshal(provision.RetryState{Branch: a.branch, Sha: sha})
+	encoded, err := json.Marshal(provision.RetryState{Kind: provision.RetryKind, Branch: a.branch, Sha: sha})
 	if err != nil {
 		return fmt.Errorf("branchimport: encode retry state: %w", err)
 	}
