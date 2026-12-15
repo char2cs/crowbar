@@ -14,3 +14,20 @@ impl Ended {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_an_update_requirement_is_told_apart_from_a_plain_drop() {
+        let cases = [
+            (Ended::Dropped, LinkState::Down),
+            (Ended::Stopped, LinkState::Down),
+            (Ended::UpdateRequired, LinkState::UpdateRequired),
+        ];
+        for (ended, link) in cases {
+            assert_eq!(ended.link(), link);
+        }
+    }
+}

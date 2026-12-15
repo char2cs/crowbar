@@ -1,8 +1,8 @@
 use settings::{Line, Record, RecordAction};
 
-use crate::extensions::row::Row;
 use crate::extensions::settings_lists::overview::{identity, switch};
 use crate::extensions::settings_lists::{REVIEW, UNINSTALL};
+use crate::extensions::views::row::Row;
 
 const BUNDLED: &str = "git";
 
@@ -49,13 +49,13 @@ fn uninstall(row: &Row) -> RecordAction {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::run_state::RunState;
+    use crate::extensions::lifecycle::run_state::RunState;
     use crate::extensions::settings_lists::test_support::row;
 
     #[test]
     fn uninstall_is_absent_for_git_and_disabled_while_an_extension_is_on() {
         let mut off = row("dw", RunState::Off);
-        off.desired = crate::extensions::desired::Desired::Disabled;
+        off.desired = crate::extensions::lifecycle::desired::Desired::Disabled;
         let cases = [
             (row("git", RunState::Running), None),
             (row("dw", RunState::Running), Some(true)),
@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn an_unreviewed_extension_offers_review_and_uninstall_in_place_of_the_switch() {
         let mut waiting = row("dw", RunState::Off);
-        waiting.desired = crate::extensions::desired::Desired::Disabled;
+        waiting.desired = crate::extensions::lifecycle::desired::Desired::Disabled;
         waiting.unreviewed = true;
         let record = header(&waiting).remove(0);
         assert_eq!(

@@ -3,7 +3,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::footer::command::Command;
-use crate::footer::contributors::Contributors;
+use crate::footer::contribution::contributors::Contributors;
 use crate::footer::opened::Opened;
 use crate::footer::question::Question;
 use crate::footer::runner::Runner;

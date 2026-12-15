@@ -1,8 +1,8 @@
 use settings::{Line, Record, RecordAction, RecordFlag, Tone};
 
-use crate::extensions::row::Row;
-use crate::extensions::run_state::RunState;
+use crate::extensions::lifecycle::run_state::RunState;
 use crate::extensions::settings_lists::{ENABLED, REVIEW};
+use crate::extensions::views::row::Row;
 
 pub(crate) fn overview(rows: &[Row]) -> Vec<Record> {
     rows.iter().map(entry).collect()

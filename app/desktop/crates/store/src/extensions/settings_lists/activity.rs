@@ -1,9 +1,9 @@
 use settings::{Line, Record, RecordAction, Tone};
 
-use crate::extensions::row::Row;
-use crate::extensions::run_state::RunState;
+use crate::extensions::lifecycle::run_state::RunState;
 use crate::extensions::settings_lists::RESTART;
 use crate::extensions::settings_lists::overview::state_line;
+use crate::extensions::views::row::Row;
 
 pub(crate) fn activity(row: &Row) -> Vec<Record> {
     let record = Record::new(row.id.as_str(), "State").line(state_line(row));

@@ -33,7 +33,8 @@ impl State {
     pub(crate) fn setting_scope(&self) -> SettingScope {
         SettingScope {
             engine: self.engine_id(),
-            space: crate::reads::active_project(self).map(|project| project.as_str().to_owned()),
+            space: crate::sidebar_model::reads::active_project(self)
+                .map(|project| project.as_str().to_owned()),
         }
     }
 

@@ -1,5 +1,5 @@
 use crate::live::State;
-use crate::reads::{active_project, host_of};
+use crate::sidebar_model::reads::{active_project, host_of};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FolderChoice {

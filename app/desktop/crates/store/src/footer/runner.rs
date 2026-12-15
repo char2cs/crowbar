@@ -5,7 +5,7 @@ use tokio::sync::mpsc;
 use tokio::time::Sleep;
 
 use crate::footer::command::Command;
-use crate::footer::contributors::Contributors;
+use crate::footer::contribution::contributors::Contributors;
 use crate::footer::hard_stop::hard_stop;
 use crate::live::{Outcome, OutcomeSink};
 
@@ -105,7 +105,7 @@ mod tests {
     use protocol::HostId;
 
     use super::*;
-    use crate::footer::contributor_state::ContributorState;
+    use crate::footer::contribution::contributor_state::ContributorState;
     use crate::footer::hard_stop::HARD_STOP;
     use crate::footer::mode::Mode;
     use crate::footer::question::Question;

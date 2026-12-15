@@ -1,7 +1,7 @@
 use crate::Store;
 use crate::footer::{Opened, Question};
 use crate::live::{DraftThread, State};
-use crate::reads::host_of;
+use crate::sidebar_model::reads::host_of;
 
 fn opened_footer(
     state: &State,

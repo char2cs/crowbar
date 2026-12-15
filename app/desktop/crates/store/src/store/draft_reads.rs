@@ -2,7 +2,7 @@ use sidebar::ProjectId;
 
 use crate::Store;
 use crate::live::DraftThread;
-use crate::plan::create::{draft, landing};
+use crate::sidebar_model::plan::create::{draft, landing};
 
 impl Store {
     #[must_use]
@@ -23,7 +23,7 @@ impl Store {
         draft: DraftThread,
     ) -> DraftThread {
         self.hub
-            .read(|state| crate::reads::owner_of::settled(state, draft))
+            .read(|state| crate::sidebar_model::reads::owner_of::settled(state, draft))
     }
 
     #[must_use]

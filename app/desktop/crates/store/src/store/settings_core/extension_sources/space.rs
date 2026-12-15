@@ -4,7 +4,7 @@ use settings::Change;
 
 use super::values::held_value;
 use crate::live::Hub;
-use crate::reads::active_project;
+use crate::sidebar_model::reads::active_project;
 use crate::store::settings_core::SettingsCore;
 
 pub(super) async fn watch(

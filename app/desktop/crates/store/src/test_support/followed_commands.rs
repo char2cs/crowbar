@@ -6,7 +6,7 @@ use super::{FakeDaemon, FakeFiles, state};
 use crate::live::Fleet;
 use crate::live::Hub;
 use crate::live::OutcomeSink;
-use crate::sidebar_commands::SidebarCommands;
+use crate::sidebar_model::sidebar_commands::SidebarCommands;
 
 pub(crate) fn followed_commands(
     outcome: OutcomeSink,

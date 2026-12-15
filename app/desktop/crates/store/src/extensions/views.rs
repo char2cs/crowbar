@@ -1,0 +1,10 @@
+pub(crate) mod contributions_view;
+pub(crate) mod entry_view;
+pub(crate) mod ide_tab;
+pub(crate) mod list_view;
+pub(crate) mod record_view;
+pub(crate) mod row;
+pub(crate) mod safe_mode_view;
+pub(crate) mod setting_view;
+pub(crate) mod sidebar_panel_view;
+pub(crate) mod tool_view;

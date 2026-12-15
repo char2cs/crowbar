@@ -2,14 +2,14 @@ use std::collections::BTreeMap;
 
 use crate::slots::change::Change;
 use crate::slots::decoration::Decoration;
-use crate::slots::entry_view::EntryView;
-use crate::slots::item_view::ItemView;
-use crate::slots::key_view::KeyView;
 use crate::slots::reception::Reception;
-use crate::slots::snapshot_view::SnapshotView;
 use crate::slots::space_sync::SpaceSync;
 use crate::slots::target::Target;
 use crate::slots::target_kind::TargetKind;
+use crate::slots::views::entry_view::EntryView;
+use crate::slots::views::item_view::ItemView;
+use crate::slots::views::key_view::KeyView;
+use crate::slots::views::snapshot_view::SnapshotView;
 
 type Owners = BTreeMap<String, Vec<Decoration>>;
 type Surfaces = BTreeMap<String, Owners>;

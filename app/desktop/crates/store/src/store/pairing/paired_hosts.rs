@@ -17,8 +17,9 @@ impl Store {
         &self,
         project: &str,
     ) -> Option<String> {
-        self.hub
-            .read(|state| crate::reads::host_of(state, project).map(|slot| slot.spec.id.clone()))
+        self.hub.read(|state| {
+            crate::sidebar_model::reads::host_of(state, project).map(|slot| slot.spec.id.clone())
+        })
     }
 }
 

@@ -7,7 +7,7 @@ use crate::live::Fleet;
 use crate::live::HostDesk;
 use crate::live::Hub;
 use crate::live::OutcomeSink;
-use crate::store::settings_core::json_file::JsonFile;
+use crate::store::settings_core::file_store::json_file::JsonFile;
 use crate::store::settings_core::system_fonts::SystemFonts;
 
 pub(crate) struct Parts {

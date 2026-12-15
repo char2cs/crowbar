@@ -1,0 +1,10 @@
+pub(crate) mod chat_record;
+pub(crate) mod folder_record;
+pub(crate) mod folder_state;
+pub(crate) mod folder_state_kind;
+pub(crate) mod folder_style;
+pub(crate) mod operation_record;
+pub(crate) mod presence_record;
+pub(crate) mod project_record;
+pub(crate) mod thread_record;
+pub(crate) mod workspace_record;

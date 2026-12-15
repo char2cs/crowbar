@@ -1,0 +1,10 @@
+pub(crate) mod action_decl;
+pub(crate) mod command_decl;
+pub(crate) mod confirm_decl;
+pub(crate) mod folders_decl;
+pub(crate) mod icon_source_decl;
+pub(crate) mod new_thread_decl;
+pub(crate) mod opens_decl;
+pub(crate) mod setting_decl;
+pub(crate) mod sidebar_decl;
+pub(crate) mod view_decl;

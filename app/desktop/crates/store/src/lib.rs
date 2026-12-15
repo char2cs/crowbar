@@ -4,11 +4,7 @@ pub mod extensions;
 pub mod footer;
 mod journal_sink;
 mod live;
-mod plan;
-mod reads;
-mod rows;
-mod sidebar_commands;
-mod sidebar_view;
+pub(crate) mod sidebar_model;
 pub mod slots;
 pub mod space_scope;
 mod store;
@@ -23,9 +19,11 @@ pub use live::{
     BookError, BookFuture, ChangeSignal, DraftThread, HostBook, HostDesk, HostNotes, HostSpec,
     Note, Outcome, OutcomeSink, PairingRequest,
 };
-pub use reads::owner_of::OwnerOf;
-pub use sidebar_commands::{FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome};
-pub use sidebar_view::SidebarView;
+pub use sidebar_model::reads::owner_of::OwnerOf;
+pub use sidebar_model::sidebar_commands::{
+    FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome,
+};
+pub use sidebar_model::sidebar_view::SidebarView;
 pub use store::{
     BrowseEntry, DeviceOffer, FolderBrowse, FolderChoice, FolderListing, Landing, LocalLink, Offer,
     OfferState, PairingPending, PairingSession, PairingStage, PairingState, Ports, ProjectsLoad,
