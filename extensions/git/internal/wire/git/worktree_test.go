@@ -2,12 +2,14 @@ package git_test
 
 import (
 	"errors"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -61,16 +63,34 @@ func TestWorktreeRunPassesRequestToTheGitTemplate(t *testing.T) {
 
 func TestWorktreeServiceRunsOverRealRepository(t *testing.T) {
 	repo := fake.NewRepo(t)
-	service := worktree.New(wire.NewWorktree(newRunner(repo)), nopLogger{}, worktree.Roots(func() []string { return nil }))
-	entries, err := service.List(repo.Dir())
-	if err != nil {
-		t.Fatalf("list: %v", err)
+	runner := wire.NewWorktree(newWorld(repo).runner)
+	allocated := filepath.Join(t.TempDir(), "spaces", "s1", "git")
+	space := spaces{roots: map[string][]string{"s1": {allocated}}}
+	call := guest.Call{SpaceID: "s1"}
+	log := &warnings{}
+	service := worktree.New(runner, log, wire.NewRoots(func() guest.Call { return call }, space))
+	path := filepath.Join(allocated, "feat.1")
+
+	if _, err := service.Create(repo.Dir(), path, "feat", worktree.Parent{Branch: "main"}); err != nil {
+		t.Fatalf("create: %v", err)
 	}
-	if len(entries) != 1 {
-		t.Fatalf("entries = %+v, want the main worktree", entries)
+	holder, err := service.ResolveHolder(repo.Dir(), "feat")
+	managed := holder.Kind == worktree.HeldByManaged && holder.Path == path
+	if err != nil || !managed {
+		t.Fatalf("holder = %+v err=%v", holder, err)
+	}
+
+	call.SpaceID = "s2"
+	holder, err = service.ResolveHolder(repo.Dir(), "feat")
+	if err != nil || holder.Kind != worktree.HeldByExternal {
+		t.Fatalf("holder in another space = %+v err=%v", holder, err)
+	}
+
+	call.SpaceID = "s1"
+	service.Remove(repo.Dir(), path)
+	entries, err := service.List(repo.Dir())
+	removed := len(entries) == 1 && len(log.messages) == 0
+	if err != nil || !removed {
+		t.Fatalf("entries = %+v err=%v warnings=%v", entries, err, log.messages)
 	}
 }
-
-type nopLogger struct{}
-
-func (nopLogger) Warn(string) {}
