@@ -1,6 +1,8 @@
 mod closing;
+mod follow_up;
 mod modal_run;
 mod page_of;
+mod refusal;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod waiting;
@@ -8,8 +10,10 @@ mod waiting;
 use sidebar::RowId;
 
 pub(crate) use closing::Closing;
+pub(crate) use follow_up::{FollowUp, Then};
 pub(crate) use modal_run::ModalRun;
 pub(crate) use page_of::{attribution_of, page_of};
+pub(crate) use refusal::Refusal;
 pub(crate) use waiting::Waiting;
 
 #[derive(Debug, Default)]

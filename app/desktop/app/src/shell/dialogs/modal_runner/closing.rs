@@ -1,7 +1,12 @@
 use sidebar::{Command, RowId};
 
+use crate::shell::dialogs::modal_runner::Then;
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Closing {
     Restore(RowId),
-    Post(Command),
+    Post {
+        command: Command,
+        then: Option<Then>,
+    },
 }
