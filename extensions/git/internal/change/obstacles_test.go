@@ -3,7 +3,7 @@ package change_test
 import (
 	"testing"
 
-	changes "github.com/char2cs/crowbar/extensions/git/internal/changes"
+	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
@@ -64,7 +64,7 @@ func requireBlocked(
 	}
 }
 
-func lockedParent(parent changes.Folder) changes.Folder {
+func lockedParent(parent change.Folder) change.Folder {
 	parent.Locked = true
 	return parent
 }

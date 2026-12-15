@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	changes "github.com/char2cs/crowbar/extensions/git/internal/changes"
+	"github.com/char2cs/crowbar/extensions/git/internal/change"
 )
 
 func TestActionsExposeGitStatus(t *testing.T) {
@@ -15,7 +15,7 @@ func TestActionsExposeGitStatus(t *testing.T) {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	if !reflect.DeepEqual(ids, []string{"git.status"}) || changes.ActionStatus != "git.status" {
+	if !reflect.DeepEqual(ids, []string{"git.status"}) || change.ActionStatus != "git.status" {
 		t.Fatalf("ids = %v", ids)
 	}
 }

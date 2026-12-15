@@ -1,7 +1,7 @@
 package change_test
 
 import (
-	changes "github.com/char2cs/crowbar/extensions/git/internal/changes"
+	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -22,8 +22,8 @@ const (
 )
 
 type world struct {
-	folders   map[string]changes.Folder
-	parents   map[string]changes.Folder
+	folders   map[string]change.Folder
+	parents   map[string]change.Folder
 	snap      status.Snapshot
 	point     status.ForkPoint
 	summaries []diff.Summary
@@ -38,13 +38,13 @@ type world struct {
 
 func newWorld() *world {
 	return &world{
-		folders: map[string]changes.Folder{
-			repoKey:   {Key: repoKey, Kind: changes.KindRepo, Path: "/r", Branch: parentName},
-			childKey:  {Key: childKey, Kind: changes.KindWorktree, Path: childPath, Branch: childName},
-			parentKey: {Key: parentKey, Kind: changes.KindWorktree, Path: "/w/parent", Branch: parentName},
-			holderKey: {Key: holderKey, Kind: changes.KindPlaceholder, Branch: "later"},
+		folders: map[string]change.Folder{
+			repoKey:   {Key: repoKey, Kind: change.KindRepo, Path: "/r", Branch: parentName},
+			childKey:  {Key: childKey, Kind: change.KindWorktree, Path: childPath, Branch: childName},
+			parentKey: {Key: parentKey, Kind: change.KindWorktree, Path: "/w/parent", Branch: parentName},
+			holderKey: {Key: holderKey, Kind: change.KindPlaceholder, Branch: "later"},
 		},
-		parents:  map[string]changes.Folder{childKey: {Key: parentKey, Kind: changes.KindWorktree, Path: "/w/parent", Branch: parentName}},
+		parents:  map[string]change.Folder{childKey: {Key: parentKey, Kind: change.KindWorktree, Path: "/w/parent", Branch: parentName}},
 		snap:     status.Snapshot{Branch: childName},
 		point:    status.ForkPoint{Commit: forkCommit, HasCommits: true},
 		strategy: lock.StrategyMerge,
@@ -52,8 +52,8 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *changes.Service {
-	return changes.New(changes.Deps{
+func (w *world) service() *change.Service {
+	return change.New(change.Deps{
 		Folders:    w,
 		Status:     w,
 		Diff:       w,
@@ -68,7 +68,7 @@ func (w *world) Find(
 	_ string,
 	key string,
 ) (
-	folder changes.Folder,
+	folder change.Folder,
 	found bool,
 	err error,
 ) {
@@ -80,7 +80,7 @@ func (w *world) OwnedParent(
 	_ string,
 	key string,
 ) (
-	parent changes.Folder,
+	parent change.Folder,
 	found bool,
 	err error,
 ) {

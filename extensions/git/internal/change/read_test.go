@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	changes "github.com/char2cs/crowbar/extensions/git/internal/changes"
+	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -18,9 +18,9 @@ func read(
 	t *testing.T,
 	w *world,
 	key string,
-) changes.Payload {
+) change.Payload {
 	t.Helper()
-	payload, err := w.service().Read(changes.Request{Space: space, Key: key})
+	payload, err := w.service().Read(change.Request{Space: space, Key: key})
 	if err != nil {
 		t.Fatalf("Read(%s) error: %v", key, err)
 	}
@@ -42,20 +42,20 @@ func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 		{Path: "b.ts", Status: diff.StatusAdded, Additions: 4, Uncommitted: true},
 	}
 	payload := read(t, w, childKey)
-	want := changes.Payload{
+	want := change.Payload{
 		Branch: childName,
 		Parent: ptr(parentName),
-		Files: []changes.File{
+		Files: []change.File{
 			{Path: "a.ts", Status: "modified", Added: 3, Deleted: 1, Signature: "M||3|1"},
 			{Path: "b.ts", Status: "added", Added: 4, Signature: "A||4|0"},
 		},
 		Threads: map[string]int{},
-		Merge: &changes.MergeBox{
+		Merge: &change.MergeBox{
 			Parent:      ptr(parentName),
 			Strategy:    lock.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
 			Uncommitted: []string{"b.ts"},
-			Work:        changes.WorkIdle,
+			Work:        change.WorkIdle,
 		},
 	}
 	if !reflect.DeepEqual(payload, want) {
@@ -93,7 +93,7 @@ func TestReadRepoHasNoMergeBox(t *testing.T) {
 func TestReadRefusesRowsWithoutAWorktree(t *testing.T) {
 	for name, key := range map[string]string{"placeholder": holderKey, "unknown": "wt:none"} {
 		t.Run(name, func(t *testing.T) {
-			_, err := newWorld().service().Read(changes.Request{Space: space, Key: key})
+			_, err := newWorld().service().Read(change.Request{Space: space, Key: key})
 			requireRefused(t, err)
 		})
 	}
@@ -122,7 +122,7 @@ func requireFailure(
 	t.Helper()
 	w := newWorld()
 	w.faults[fault] = errors.New("boom")
-	_, err := w.service().Read(changes.Request{Space: space, Key: childKey})
+	_, err := w.service().Read(change.Request{Space: space, Key: childKey})
 	if !errors.Is(err, w.faults[fault]) {
 		t.Fatalf("err = %v", err)
 	}
@@ -191,7 +191,7 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 	folder := w.folders[childKey]
 	folder.Merging = true
 	w.folders[childKey] = folder
-	if got := read(t, w, childKey).Merge.Work; got != changes.WorkMerging {
+	if got := read(t, w, childKey).Merge.Work; got != change.WorkMerging {
 		t.Fatalf("work = %q", got)
 	}
 }

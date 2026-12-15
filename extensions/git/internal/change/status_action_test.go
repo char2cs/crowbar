@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	changes "github.com/char2cs/crowbar/extensions/git/internal/changes"
+	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -31,7 +31,7 @@ func requireBranch(
 	w := newWorld()
 	w.snap.Branch = want
 	call.SpaceID = space
-	result, err := w.service().Actions()[changes.ActionStatus](call, "")
+	result, err := w.service().Actions()[change.ActionStatus](call, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func requireBranch(
 }
 
 func TestStatusActionRefusesARowWithoutAWorktree(t *testing.T) {
-	_, err := newWorld().service().Actions()[changes.ActionStatus](guest.Call{SpaceID: space, FolderKey: holderKey}, "")
+	_, err := newWorld().service().Actions()[change.ActionStatus](guest.Call{SpaceID: space, FolderKey: holderKey}, "")
 	if guest.AsError(err).Kind != guest.KindRefused {
 		t.Fatalf("err = %v", err)
 	}
