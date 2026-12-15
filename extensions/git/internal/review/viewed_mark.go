@@ -1,6 +1,6 @@
 package review
 
 type ViewedMark struct {
-	Path      string
-	Signature string
+	Path      string `json:"path"`
+	Signature string `json:"signature"`
 }
