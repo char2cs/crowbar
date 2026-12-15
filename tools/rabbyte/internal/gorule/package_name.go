@@ -2,6 +2,7 @@ package gorule
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -17,12 +18,18 @@ const (
 	underscore         = "_"
 )
 
+var singularSuffixes = []string{"ss", "us", "is"}
+
 func PackageName(pkg *source.Package) []finding.Finding {
-	if wellNamed(pkg.Name) {
+	name := pkg.Name
+	if wellNamed(name) {
+		name = filepath.Base(pkg.Dir)
+	}
+	if wellNamed(name) {
 		return nil
 	}
 	clause := pkg.Files[0].AST.Name.Pos()
-	message := fmt.Sprintf(packageNameMessage, pkg.Name)
+	message := fmt.Sprintf(packageNameMessage, name)
 	return []finding.Finding{pkg.Files[0].Finding(clause, packageNameRule, message)}
 }
 
@@ -32,11 +39,13 @@ func wellNamed(name string) bool {
 }
 
 func plural(name string) bool {
-	singularEndingInS := []string{"news", "status", "alias", "bus", "process", "class", "address", "access", "progress", "canvas", "focus", "corpus", "bonus", "radius", "analysis"}
+	singularEndingInS := []string{"news", "alias", "canvas"}
 	namedByDesign := []string{"paths"}
 	exempt := slices.Contains(singularEndingInS, name) || slices.Contains(namedByDesign, name)
 	if len(name) <= shortNameLength || exempt {
 		return false
 	}
-	return strings.HasSuffix(name, pluralSuffix)
+	return strings.HasSuffix(name, pluralSuffix) && !slices.ContainsFunc(singularSuffixes, func(suffix string) bool {
+		return strings.HasSuffix(name, suffix)
+	})
 }
