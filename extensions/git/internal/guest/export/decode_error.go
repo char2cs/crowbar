@@ -1,7 +1,6 @@
-package storage
+package export
 
 import (
-	"errors"
 	"strconv"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
@@ -10,7 +9,7 @@ import (
 
 const conflictMessage = "revision "
 
-func decodeError(failure types.Error) guest.Error {
+func DecodeError(failure types.Error) guest.Error {
 	if denial := failure.Denied(); denial != nil {
 		return decodeDenial(*denial)
 	}
@@ -64,15 +63,4 @@ func decodeBare(failure types.Error) guest.Error {
 		}
 	}
 	return guest.Failed(failure.String())
-}
-
-func conflictRevision(err error) (
-	revision uint64,
-	conflicted bool,
-) {
-	var failure guest.Error
-	if errors.As(err, &failure) && failure.Kind == guest.KindConflict {
-		return failure.Revision, true
-	}
-	return 0, false
 }

@@ -1,6 +1,10 @@
 package storage
 
 import (
+	"errors"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/export"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -15,7 +19,7 @@ func (c client) get(key string) (
 ) {
 	result := c.imports.Get(key)
 	if failure := result.Err(); failure != nil {
-		return record{}, false, decodeError(*failure)
+		return record{}, false, export.DecodeError(*failure)
 	}
 	entry := result.OK().Some()
 	if entry == nil {
@@ -31,7 +35,7 @@ func (c client) set(
 ) error {
 	result := c.imports.Set(key, cm.ToList(value), ifRevision)
 	if failure := result.Err(); failure != nil {
-		return decodeError(*failure)
+		return export.DecodeError(*failure)
 	}
 	return nil
 }
@@ -42,7 +46,7 @@ func (c client) delete(
 ) error {
 	result := c.imports.Delete(key, ifRevision)
 	if failure := result.Err(); failure != nil {
-		return decodeError(*failure)
+		return export.DecodeError(*failure)
 	}
 	return nil
 }
@@ -53,7 +57,18 @@ func (c client) list(prefix string) (
 ) {
 	result := c.imports.List(prefix)
 	if failure := result.Err(); failure != nil {
-		return nil, decodeError(*failure)
+		return nil, export.DecodeError(*failure)
 	}
 	return result.OK().Slice(), nil
+}
+
+func conflictRevision(err error) (
+	revision uint64,
+	conflicted bool,
+) {
+	var failure guest.Error
+	if errors.As(err, &failure) && failure.Kind == guest.KindConflict {
+		return failure.Revision, true
+	}
+	return 0, false
 }

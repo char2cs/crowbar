@@ -19,6 +19,8 @@ func levelOf(level witlog.Level) fake.LogLevel {
 		return fake.LevelWarn
 	case witlog.LevelError:
 		return fake.LevelError
+	case witlog.LevelInfo:
+		return fake.LevelInfo
 	}
 	return fake.LevelInfo
 }

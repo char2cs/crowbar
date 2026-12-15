@@ -3,6 +3,8 @@ package call
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/export"
+
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
@@ -39,7 +41,7 @@ func (c Waits) Complete(
 ) error {
 	result := c.imports.Complete(waitID, encodeResult(guest.ToolResult{Text: value.Text}))
 	if failure := result.Err(); failure != nil {
-		return fmt.Errorf("calls: complete %s: %w", waitID, decodeError(*failure))
+		return fmt.Errorf("calls: complete %s: %w", waitID, export.DecodeError(*failure))
 	}
 	return nil
 }

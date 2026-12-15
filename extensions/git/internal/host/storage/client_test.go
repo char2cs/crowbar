@@ -44,6 +44,8 @@ func encodeFault(err error) types.Error {
 		return types.ErrorCancelled()
 	case fake.KindFull:
 		return types.ErrorFull()
+	case fake.KindFailed:
+		return types.ErrorFailed(fault.Message)
 	}
 	return types.ErrorFailed(fault.Message)
 }
