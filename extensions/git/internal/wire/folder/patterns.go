@@ -1,8 +1,10 @@
 package folder
 
 import (
+	"errors"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/hosterr"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 type Patterns struct {
@@ -19,8 +21,20 @@ func (p Patterns) SetIgnorePatterns(
 	patterns []string,
 ) error {
 	err := p.pusher.SetIgnorePatterns(space, key, patterns)
-	if reason, denied := hosterr.Denial(err); denied {
+	if reason, denied := refusal(err); denied {
 		return folder.RefusedError{Reason: reason}
 	}
 	return err
+}
+
+func refusal(err error) (
+	reason string,
+	denied bool,
+) {
+	var failure guest.Error
+	if !errors.As(err, &failure) {
+		return "", false
+	}
+	denied = failure.Kind == guest.KindRefused || failure.Kind == guest.KindNeedsApproval
+	return failure.Message, denied
 }

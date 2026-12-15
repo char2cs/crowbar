@@ -119,9 +119,9 @@ func (r Refresher) threadsOf(
 	err error,
 ) {
 	for _, key := range userKeysUnder(listed, at.stored.Spec.Key) {
-		threads, err := r.refreshing.Threads.List(key)
-		if err != nil {
-			return nil, fmt.Errorf("folder: threads %s: %w", key, err)
+		threads, listErr := r.refreshing.Threads.List(key)
+		if listErr != nil {
+			return nil, fmt.Errorf("folder: threads %s: %w", key, listErr)
 		}
 		for _, thread := range threads {
 			ids = append(ids, thread.ID)
@@ -136,7 +136,19 @@ func userKeysUnder(
 ) (keys []string) {
 	keys = []string{owned}
 	for next := 0; next < len(keys); next++ {
-		keys = append(keys, userChildren(listed, keys[next])...)
+		keys = appendNew(keys, userChildren(listed, keys[next]))
+	}
+	return keys
+}
+
+func appendNew(
+	keys []string,
+	more []string,
+) []string {
+	for _, key := range more {
+		if !slices.Contains(keys, key) {
+			keys = append(keys, key)
+		}
 	}
 	return keys
 }

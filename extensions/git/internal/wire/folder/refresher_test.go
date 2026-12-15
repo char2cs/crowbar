@@ -355,3 +355,31 @@ func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *test
 		t.Fatalf("threads = %v, want %v", run.listed, want)
 	}
 }
+
+func TestRefresherStopsAtParentCyclesAmongUserFolders(t *testing.T) {
+	notes := hostFolder("f3", "notes", "", "notes")
+	notes.Spec.Parent = pointerTo(treeKey)
+	loop := hostFolder("f4", "loop", "", "loop")
+	loop.Spec.Parent = pointerTo("notes")
+	notes.Spec.Parent = pointerTo("loop")
+	again := hostFolder("f5", "notes", "", "notes")
+	again.Spec.Parent = pointerTo(treeKey)
+	source := &folders{listed: []hostfolder.Folder{
+		hostFolder("f1", repoKey, repoRoot, "crowbar"),
+		hostFolder("f2", treeKey, treePath, "feat"),
+		again,
+		loop,
+		notes,
+	}}
+	run := &recorder{threads: map[string][]hostthread.Thread{
+		treeKey: {{ID: "t1"}},
+		"notes": {{ID: "t2"}},
+		"loop":  {{ID: "t3"}},
+	}}
+	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if want := []string{"t1", "t2", "t3"}; !reflect.DeepEqual(run.listed, want) {
+		t.Fatalf("threads = %v, want %v", run.listed, want)
+	}
+}
