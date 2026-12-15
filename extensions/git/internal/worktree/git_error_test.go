@@ -17,7 +17,7 @@ func (c gitErrorCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return c.result
 	}}
-	err := worktree.New(runner, &recorder{}, nil).Prune("/repo")
+	err := worktree.New(runner, &recorder{}, noRoots).Prune("/repo")
 	gitErr := requireAs[*worktree.GitError](t, err)
 	requireEqual(t, gitErr.ExitCode, c.result.ExitCode)
 	requireEqual(t, err.Error(), c.want)
@@ -46,7 +46,7 @@ func (c takenCase) run(t *testing.T) {
 		}
 		return failReply(128, c.stderr)
 	}}
-	_, err := worktree.New(runner, &recorder{}, nil).AddBranch("/repo", "/wt", "x", "HEAD")
+	_, err := worktree.New(runner, &recorder{}, noRoots).AddBranch("/repo", "/wt", "x", "HEAD")
 	var exists *worktree.BranchExistsError
 	requireEqual(t, errors.As(err, &exists), c.wantTaken)
 }

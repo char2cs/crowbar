@@ -86,7 +86,7 @@ func (c fetchFailureCase) run(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	_, err := worktree.New(runner, log, nil).AddTracking("/repo", "/wt", featBranch)
+	_, err := worktree.New(runner, log, noRoots).AddTracking("/repo", "/wt", featBranch)
 	requireEqual(t, err != nil, c.wantError)
 	requireEqual(t, log.mentions("could not fetch origin branch"), c.wantWarn)
 	if c.wantError {

@@ -94,7 +94,7 @@ func newRig(t *testing.T) *rig {
 		repo:    repo,
 		root:    root,
 		log:     log,
-		service: worktree.New(processRunner{exec: repo.Process()}, log, []string{root}),
+		service: worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root)),
 	}
 }
 
@@ -213,7 +213,7 @@ func failReply(
 func TestRunnerFailureIsWrappedWithTheOperation(t *testing.T) {
 	boom := errors.New("host down")
 	runner := &scriptedRunner{failure: boom}
-	service := worktree.New(runner, &recorder{}, nil)
+	service := worktree.New(runner, &recorder{}, noRoots)
 	err := service.Prune("/repo")
 	requireEqual(t, errors.Is(err, boom), true)
 	requireErrorContains(t, err, "worktree: worktree prune")

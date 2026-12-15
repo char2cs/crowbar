@@ -35,7 +35,7 @@ func (c listCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return c.reply
 	}}
-	service := worktree.New(runner, &recorder{}, nil)
+	service := worktree.New(runner, &recorder{}, noRoots)
 	got, err := service.List("/repo")
 	if c.wantIs != "" {
 		requireErrorContains(t, err, c.wantIs)

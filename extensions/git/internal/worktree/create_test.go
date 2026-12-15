@@ -80,6 +80,6 @@ func TestCreateReportsAFailingRemoteLookup(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return failReply(128, "fatal: broken")
 	}}
-	_, err := worktree.New(runner, &recorder{}, nil).Create("/repo", "/wt", "x", worktree.Parent{Branch: "main"})
+	_, err := worktree.New(runner, &recorder{}, noRoots).Create("/repo", "/wt", "x", worktree.Parent{Branch: "main"})
 	requireErrorContains(t, err, "worktree: create:")
 }

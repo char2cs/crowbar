@@ -17,7 +17,7 @@ func (c rootsCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return okReply("")
 	}}
-	worktree.New(runner, &recorder{}, c.roots).Remove("/repo", c.path)
+	worktree.New(runner, &recorder{}, rootsOf(c.roots...)).Remove("/repo", c.path)
 	requireEqual(t, len(runner.requests) == 1, c.wantOwned)
 }
 
@@ -35,5 +35,15 @@ func TestRootsDecideWhichWorktreesAreCrowbarsOwn(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func noRoots() []string {
+	return nil
+}
+
+func rootsOf(roots ...string) worktree.Roots {
+	return func() []string {
+		return roots
 	}
 }

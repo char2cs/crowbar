@@ -1,0 +1,334 @@
+package git_test
+
+import (
+	"errors"
+	"maps"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"testing"
+
+	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
+	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/search"
+	"github.com/char2cs/crowbar/extensions/git/internal/side"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	"go.bytecodealliance.org/cm"
+)
+
+type (
+	runResult  = cm.Result[witprocess.ErrorShape, uint32, witprocess.Error]
+	readResult = cm.Result[witprocess.ErrorShape, cm.Option[witprocess.Chunk], witprocess.Error]
+	waitResult = cm.Result[witprocess.ErrorShape, int32, witprocess.Error]
+	fsRead     = cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]
+	fsStat     = cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]
+	fsList     = cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]
+	fsRemove   = cm.Result[witfs.Error, struct{}, witfs.Error]
+)
+
+type children struct {
+	exec *fake.Exec
+	live map[uint32]*fake.Child
+	next uint32
+}
+
+func (c *children) run(cmd witprocess.Command) (result runResult) {
+	env := make([]fake.Pair, 0, cmd.Env.Len())
+	for _, pair := range cmd.Env.Slice() {
+		env = append(env, fake.Pair{Key: pair[0], Value: pair[1]})
+	}
+	started, err := c.exec.Run(fake.Command{
+		Template:  cmd.Template,
+		Args:      cmd.Args.Slice(),
+		Cwd:       cmd.CWD,
+		Env:       env,
+		Stdin:     cmd.Stdin.Value().Slice(),
+		TimeoutMs: cmd.TimeoutMs.Some(),
+	})
+	if err != nil {
+		return cm.Err[runResult](types.ErrorFailed(err.Error()))
+	}
+	c.next++
+	c.live[c.next] = started
+	return cm.OK[runResult](c.next)
+}
+
+func (c *children) read(handle uint32) readResult {
+	chunk, found, _ := c.live[handle].Read()
+	switch {
+	case !found:
+		return cm.OK[readResult](cm.None[witprocess.Chunk]())
+	case chunk.Stderr:
+		return cm.OK[readResult](cm.Some(witprocess.ChunkStderr(cm.ToList(chunk.Data))))
+	}
+	return cm.OK[readResult](cm.Some(witprocess.ChunkStdout(cm.ToList(chunk.Data))))
+}
+
+func (c *children) wait(handle uint32) waitResult {
+	exit, _ := c.live[handle].Wait()
+	return cm.OK[waitResult](exit)
+}
+
+func processOver(exec *fake.Exec) process.Imports {
+	table := &children{exec: exec, live: map[uint32]*fake.Child{}}
+	return process.Imports{
+		Run:  table.run,
+		Read: table.read,
+		Wait: table.wait,
+		Kill: func(handle uint32) { table.live[handle].Kill() },
+		Drop: func(uint32) {},
+	}
+}
+
+func witEntry(entry fake.FsEntry) witfs.Entry {
+	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
+}
+
+func filesOver(source *fake.Fs) fs.Imports {
+	return fs.Imports{
+		Read: func(
+			path string,
+			offset uint64,
+			length uint32,
+		) fsRead {
+			data, err := source.Read(path, offset, length)
+			if err != nil {
+				return cm.Err[fsRead](types.ErrorNotFound(err.Error()))
+			}
+			return cm.OK[fsRead](cm.ToList(data))
+		},
+		List: func(path string) fsList {
+			entries, err := source.List(path)
+			if err != nil {
+				return cm.Err[fsList](types.ErrorNotFound(err.Error()))
+			}
+			listed := make([]witfs.Entry, 0, len(entries))
+			for _, entry := range entries {
+				listed = append(listed, witEntry(entry))
+			}
+			return cm.OK[fsList](cm.ToList(listed))
+		},
+		Stat: func(path string) fsStat {
+			entry, err := source.Stat(path)
+			if err != nil {
+				return cm.Err[fsStat](types.ErrorNotFound(err.Error()))
+			}
+			return cm.OK[fsStat](witEntry(entry))
+		},
+		Remove: func(
+			path string,
+			depth witfs.Depth,
+		) fsRemove {
+			if err := source.Remove(path, fake.Depth(depth)); err != nil {
+				return cm.Err[fsRemove](types.ErrorNotFound(err.Error()))
+			}
+			return cm.OK[fsRemove](struct{}{})
+		},
+	}
+}
+
+type world struct {
+	host   *fake.Host
+	runner *cli.Runner
+	files  fs.Files
+}
+
+func newWorld(repo *fake.Repo) world {
+	host := fake.NewHost(repo.Dir())
+	files := fs.New(filesOver(host.Fs))
+	runner := cli.New(process.New(processOver(repo.Process())), host.Clock, files)
+	return world{host: host, runner: runner, files: files}
+}
+
+type scriptedRunner struct {
+	requests []cli.Request
+	result   cli.Result
+	failure  error
+}
+
+func (r *scriptedRunner) Run(req cli.Request) (
+	result cli.Result,
+	err error,
+) {
+	r.requests = append(r.requests, req)
+	return r.result, r.failure
+}
+
+func TestRunPassesDirAndArgsToTheGitTemplate(t *testing.T) {
+	runner := &scriptedRunner{result: cli.Result{Stdout: "out", Stderr: "err", ExitCode: 3}}
+	got, err := wire.NewGit(runner).Run("/repo", "status", "--short")
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if got != runner.result {
+		t.Fatalf("result = %+v, want %+v", got, runner.result)
+	}
+	if len(runner.requests) != 1 {
+		t.Fatalf("requests = %d, want 1", len(runner.requests))
+	}
+	want := cli.Request{Template: cli.TemplateGit, Cwd: "/repo", Args: []string{"status", "--short"}}
+	if !reflect.DeepEqual(runner.requests[0], want) {
+		t.Fatalf("request = %+v, want %+v", runner.requests[0], want)
+	}
+}
+
+func TestRunReturnsRunnerFailure(t *testing.T) {
+	boom := errors.New("boom")
+	_, err := wire.NewGit(&scriptedRunner{failure: boom}).Run("/repo", "status")
+	if !errors.Is(err, boom) {
+		t.Fatalf("err = %v, want %v", err, boom)
+	}
+}
+
+func gitOver(repo *fake.Repo) (
+	git *wire.Git,
+	w world,
+) {
+	w = newWorld(repo)
+	return wire.NewGit(w.runner), w
+}
+
+func TestStatusAndSideRunOverRealRepository(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Write("a.txt", "changed\n")
+	repo.Write("b.txt", "new\n")
+	git, w := gitOver(repo)
+	if err := w.host.Fs.Write(repo.Dir()+"/b.txt", []byte("new\n")); err != nil {
+		t.Fatal(err)
+	}
+
+	snap, err := status.New(git).Read(repo.Dir(), "")
+	if err != nil {
+		t.Fatalf("status: %v", err)
+	}
+	kinds := map[string]status.Kind{}
+	for _, entry := range snap.Entries {
+		kinds[entry.Path] = entry.Kind
+	}
+	want := map[string]status.Kind{"a.txt": status.KindModified, "b.txt": status.KindUntracked}
+	if !maps.Equal(kinds, want) || snap.Branch != "main" {
+		t.Fatalf("kinds = %v branch = %q, want %v on main", kinds, snap.Branch, want)
+	}
+
+	cases := []workingCase{
+		{name: "through git", working: side.NewGitWorking(git)},
+		{name: "through files", working: side.NewFileWorking(git, wire.NewFiles(w.files))},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run(repo.Dir()))
+	}
+}
+
+type workingCase struct {
+	name    string
+	working side.Working
+}
+
+func (tc workingCase) run(dir string) func(t *testing.T) {
+	return func(t *testing.T) {
+		text, present, err := tc.working.Read(dir, "b.txt")
+		read := present && text == "new\n"
+		if err != nil || !read {
+			t.Fatalf("side = %q present=%v err=%v", text, present, err)
+		}
+	}
+}
+
+func TestDiffRunsOverRealRepository(t *testing.T) {
+	repo := fake.NewRepo(t)
+	base := repo.Git("rev-parse", "HEAD")
+	repo.Write("a.txt", "a\nmore\n")
+	repo.Git("commit", "--quiet", "-am", "more")
+	git, _ := gitOver(repo)
+	reader := diff.New(git)
+
+	files, err := reader.RangeFiles(repo.Dir(), base+"..HEAD")
+	if err != nil {
+		t.Fatalf("files: %v", err)
+	}
+	if len(files) != 1 {
+		t.Fatalf("files = %+v", files)
+	}
+	want := diff.Summary{Path: "a.txt", Status: files[0].Status, Additions: 1}
+	if files[0] != want {
+		t.Fatalf("files = %+v, want %+v", files, want)
+	}
+	log, err := reader.Log(repo.Dir(), 10, 0)
+	if err != nil || len(log) != 2 {
+		t.Fatalf("log = %+v err=%v", log, err)
+	}
+}
+
+func TestSearchRunsOverRealRepository(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Write("a.txt", "a\nAlpha beta\ngamma\n")
+	git, _ := gitOver(repo)
+	got, truncated, err := search.New(git).Search(repo.Dir(), "HEAD", "alpha", search.Options{})
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	want := []search.Hit{{Path: "a.txt", Side: search.SideNew, LineNumber: 2, Preview: "Alpha beta"}}
+	if !slices.Equal(got, want) || truncated {
+		t.Fatalf("hits = %+v truncated=%v, want %+v", got, truncated, want)
+	}
+}
+
+type warnings struct {
+	messages []string
+}
+
+func (w *warnings) Warn(message string) {
+	w.messages = append(w.messages, message)
+}
+
+func TestMergeRunsOverRealRepository(t *testing.T) {
+	repo := fake.NewRepo(t)
+	git, w := gitOver(repo)
+	child := filepath.Join(t.TempDir(), "child")
+	repo.Git("worktree", "add", "-q", "-b", "feat", child)
+	if err := os.WriteFile(filepath.Join(child, "c.txt"), []byte("c\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"add", "--", "c.txt"}, {"commit", "-q", "-m", "add c"}} {
+		if result, err := git.Run(child, args...); err != nil || result.ExitCode != 0 {
+			t.Fatalf("git %v: %+v %v", args, result, err)
+		}
+	}
+
+	log := &warnings{}
+	outcome, err := merge.New(git, wire.NewFiles(w.files), log).Merge(merge.Request{
+		Strategy:    merge.StrategyMerge,
+		ParentPath:  repo.Dir(),
+		ChildPath:   child,
+		ChildBranch: "feat",
+	})
+	if err != nil || outcome.ConflictsPending {
+		t.Fatalf("merge: %+v %v", outcome, err)
+	}
+	if _, statErr := os.Stat(filepath.Join(repo.Dir(), "c.txt")); statErr != nil {
+		t.Fatalf("merged file missing: %v", statErr)
+	}
+	if len(log.messages) != 0 {
+		t.Fatalf("warnings = %v", log.messages)
+	}
+}
+
+func TestOneRunnerSatisfiesEveryGitDependency(t *testing.T) {
+	git := wire.NewGit(&scriptedRunner{})
+	var (
+		_ status.Git = git
+		_ diff.Git   = git
+		_ side.Git   = git
+		_ search.Git = git
+		_ merge.Git  = git
+	)
+}
