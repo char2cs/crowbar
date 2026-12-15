@@ -13,13 +13,13 @@ func (a *actions) diff(
 	result guest.ActionResult,
 	err error,
 ) {
-	req, err := decode(call, values)
-	if err != nil {
+	var req request
+	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return guest.ActionResult{}, err
 	}
 	ref, err := Resolve(a.refs, call, req.Commit)
 	if err != nil {
-		return reply(nil, err)
+		return guest.ActionResult{}, GuestError(err)
 	}
 	view := scoped{reader: a.reader, dir: call.CWD, ref: ref, ranged: req.Commit != ""}
 	switch req.View {

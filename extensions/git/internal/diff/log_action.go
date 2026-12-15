@@ -9,8 +9,8 @@ func (a *actions) log(
 	result guest.ActionResult,
 	err error,
 ) {
-	req, err := decode(call, values)
-	if err != nil {
+	var req request
+	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return guest.ActionResult{}, err
 	}
 	return reply(a.reader.Log(call.CWD, req.Limit, req.Skip))

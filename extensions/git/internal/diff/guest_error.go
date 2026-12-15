@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
-func guestError(err error) error {
+func GuestError(err error) error {
 	var invalid InvalidError
 	var sideInvalid side.InvalidError
 	var notRegular side.NotRegularError

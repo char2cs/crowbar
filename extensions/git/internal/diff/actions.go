@@ -36,7 +36,7 @@ func reply(
 	failure error,
 ) {
 	if err != nil {
-		return guest.ActionResult{}, guestError(err)
+		return guest.ActionResult{}, GuestError(err)
 	}
 	encoded, err := json.Marshal(value)
 	if err != nil {

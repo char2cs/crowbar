@@ -27,8 +27,8 @@ func (a *actions) search(
 	result guest.ActionResult,
 	err error,
 ) {
-	req, err := decode(call, values)
-	if err != nil {
+	var req request
+	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return guest.ActionResult{}, err
 	}
 	ref, err := diff.Resolve(a.refs, call, req.Commit)
@@ -49,9 +49,8 @@ func (a *actions) search(
 
 func guestError(err error) error {
 	var invalid InvalidError
-	var diffInvalid diff.InvalidError
-	if errors.As(err, &invalid) || errors.As(err, &diffInvalid) {
+	if errors.As(err, &invalid) {
 		return guest.Invalid(err.Error())
 	}
-	return guest.Failed(err.Error())
+	return diff.GuestError(err)
 }

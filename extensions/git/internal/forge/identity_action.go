@@ -6,10 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
-const (
-	ActionIdentity = "git.identity"
-	missingFolder  = "call has no folder checkout"
-)
+const ActionIdentity = "git.identity"
 
 func (i *Identities) Actions() map[string]guest.ActionFunc {
 	return map[string]guest.ActionFunc{ActionIdentity: i.identity}
@@ -22,8 +19,8 @@ func (i *Identities) identity(
 	result guest.ActionResult,
 	err error,
 ) {
-	if call.CWD == "" {
-		return guest.ActionResult{}, guest.Invalid(missingFolder)
+	if err = guest.RequireFolder(call); err != nil {
+		return guest.ActionResult{}, err
 	}
 	encoded, err := json.Marshal(i.Current(call.CWD))
 	if err != nil {
