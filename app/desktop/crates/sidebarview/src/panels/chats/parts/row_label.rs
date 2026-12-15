@@ -11,6 +11,7 @@ use ui::Palette;
 use crate::panels::chats::parts::row_label::look::{Look, Timing};
 use crate::panels::chats::parts::row_label::row_input::RowInput;
 use crate::sidebar::{SPACE_XS, TEXT_SMALL};
+use crate::slot_look::{subtitle_view, tone_color};
 
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;
@@ -109,10 +110,11 @@ fn subtitle(
     let Some(timing) = rotation else {
         return line.truncate().child(static_line(row, mono, palette));
     };
-    line.child(
-        row.subtitle
-            .view(timing, (palette, mono, px(SUBLABEL_LINE))),
-    )
+    line.child(subtitle_view(
+        &row.subtitle,
+        timing,
+        (palette, mono, px(SUBLABEL_LINE)),
+    ))
 }
 
 fn static_line(
@@ -123,7 +125,7 @@ fn static_line(
     let segments = row.subtitle.line(0).unwrap_or_default();
     let texts = segments.iter().map(|segment| {
         let text = div()
-            .text_color(segment.tone.color(palette))
+            .text_color(tone_color(segment.tone, palette))
             .child(segment.text.clone());
         text.when(segment.mono, |text| text.font_family(mono))
     });
@@ -137,8 +139,8 @@ fn sublabel(
 ) -> Div {
     let counts = row.workspace.iter().flat_map(|workspace| {
         [
-            (workspace.added, '+', Tone::Positive.color(palette)),
-            (workspace.deleted, '-', Tone::Negative.color(palette)),
+            (workspace.added, '+', tone_color(Tone::Positive, palette)),
+            (workspace.deleted, '-', tone_color(Tone::Negative, palette)),
         ]
     });
     let branch = row

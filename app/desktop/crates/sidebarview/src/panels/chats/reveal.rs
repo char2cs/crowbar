@@ -1,0 +1,126 @@
+use std::collections::HashSet;
+
+use gpui::{Context, point, px};
+use sidebar::{Mode, Row, RowId};
+
+use crate::panels::Extents;
+use crate::sidebar::{ROW_PITCH, Sidebar};
+
+fn shallower(
+    depth: &mut u8,
+    above: &Row,
+) -> Option<RowId> {
+    if above.depth >= *depth {
+        return None;
+    }
+    *depth = above.depth;
+    Some(above.id.clone())
+}
+
+fn ancestors_of(
+    rows: &[Row],
+    at: usize,
+) -> Vec<RowId> {
+    let (Some(row), Some(before)) = (rows.get(at), rows.get(..at)) else {
+        return Vec::new();
+    };
+    let mut depth = row.depth;
+    before
+        .iter()
+        .rev()
+        .filter_map(|above| shallower(&mut depth, above))
+        .collect()
+}
+
+impl Sidebar {
+    pub fn reveal_folder(
+        &mut self,
+        folder: &RowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(project) = self.data.active_project() else {
+            return;
+        };
+        let Some(space) = self.active_listed() else {
+            return;
+        };
+        let rows = space.rows();
+        let Some(at) = rows.iter().position(|row| &row.id == folder) else {
+            return;
+        };
+        self.tree.unfold(&ancestors_of(rows, at));
+        self.choose_mode(Mode::Chats, cx);
+        let Some(shown) = self.shown_rows(&project, HashSet::new()) else {
+            return;
+        };
+        let Some(line) = shown.shown.position(at) else {
+            return;
+        };
+        let handle = self.scrolls.of_space(&project);
+        let lines = Extents::Uniform {
+            pitch: ROW_PITCH,
+            count: shown.lines(),
+        };
+        let top = lines.top_of(line);
+        let view = f32::from(handle.bounds().size.height);
+        let shown_from = -f32::from(handle.offset().y);
+        if top < shown_from || top + ROW_PITCH > shown_from + view {
+            handle.set_offset(point(px(0.0), px(-top)));
+        }
+        self.changed(cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::test_support::prelude::*;
+
+    use super::*;
+
+    fn folded(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        row: &str,
+    ) -> bool {
+        sidebar.read_with(cx, |this, _| {
+            this.tree.folded().any(|id| id.as_str() == row)
+        })
+    }
+
+    #[gpui::test]
+    fn revealing_a_folder_unfolds_every_row_above_it_and_shows_the_chats(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| {
+            this.tree.toggle_fold(&RowId::from("folder"));
+            this.set_mode(Mode::Files, cx);
+            this.reveal_folder(&RowId::from("child"), cx);
+        });
+        assert!(!folded(&sidebar, cx, "folder"));
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.shown_mode()),
+            Mode::Chats
+        );
+    }
+
+    #[gpui::test]
+    fn revealing_a_folder_the_space_does_not_list_changes_nothing(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| {
+            this.tree.toggle_fold(&RowId::from("folder"));
+            this.reveal_folder(&RowId::from("ghost"), cx);
+        });
+        assert!(folded(&sidebar, cx, "folder"));
+    }
+
+    #[test]
+    fn the_ancestors_of_a_row_are_the_nearest_shallower_rows_above_it_outward() {
+        let rows = [
+            Row::new("a", sidebar::RowKind::Folder, 0, "a"),
+            Row::new("b", sidebar::RowKind::Folder, 1, "b"),
+            Row::new("x", sidebar::RowKind::Folder, 1, "x"),
+            Row::new("c", sidebar::RowKind::Folder, 2, "c"),
+        ];
+        let found = ancestors_of(&rows, 3);
+        assert_eq!(found, [RowId::from("x"), RowId::from("a")]);
+    }
+}

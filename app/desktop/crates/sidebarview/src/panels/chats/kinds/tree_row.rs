@@ -6,13 +6,14 @@ mod glyph_box;
 use std::rc::Rc;
 use std::time::Instant;
 
+use crate::slot_look::{Rotation, badges_view};
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
     Stateful, Styled, WeakEntity, Window,
 };
 use sidebar::{Expansion, Presence, Row};
-use slotview::{Badges, Rotation};
+use slotview::Badges;
 use ui::{Palette, Pose, Surface, Tooltip};
 
 use crate::panels::chats::folds::resting_share;
@@ -176,7 +177,7 @@ fn trailing_badges(
 ) -> Option<gpui::Div> {
     let badges = Badges::new(&row.badges);
     let drawn = badges.trailing().any(|badge| badge.text.is_some());
-    drawn.then(|| badges.view(look.1, look.0).opacity(badges.opacity()))
+    drawn.then(|| badges_view(&badges, look.1, look.0).opacity(badges.opacity()))
 }
 
 fn presented(

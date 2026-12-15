@@ -1,8 +1,8 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use crate::slot_look::Rotation;
 use gpui::{AsyncApp, Context, WeakEntity};
-use slotview::Rotation;
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::clock::Clock;

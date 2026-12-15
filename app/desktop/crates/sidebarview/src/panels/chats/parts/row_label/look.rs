@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use slotview::Rotation;
+use crate::slot_look::Rotation;
 use ui::{Motion, Palette};
 
 pub(crate) type Timing = (Rotation, Instant, Motion);

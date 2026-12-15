@@ -102,9 +102,7 @@ impl ShellView {
             DataOutcome::AddDevice => self.show_device_offer(cx),
             DataOutcome::ClearBrowsingData => self.clear_browsing_data(cx),
             DataOutcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
-            DataOutcome::NameRow { row, name } => self.sidebar.update(cx, |sidebar, cx| {
-                sidebar.name_new_row((row, &name), window, cx);
-            }),
+            DataOutcome::NameRow { row, name } => self.name_new_row((row, &name), window, cx),
             DataOutcome::Failed(reason) => self.report_failed_command(reason, cx),
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
@@ -117,6 +115,10 @@ impl ShellView {
             DataOutcome::AlsoRemoved { titles } => self
                 .sidebar
                 .update(cx, |sidebar, cx| sidebar.also_removed(&titles, cx)),
+            followed @ (DataOutcome::OpenIdeTab { .. }
+            | DataOutcome::ShowPanel(_)
+            | DataOutcome::EnterFolder(_)
+            | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
             DataOutcome::Footer {
                 pane,
@@ -124,6 +126,17 @@ impl ShellView {
                 contributors,
             } => self.relay_footer((&pane, &space), &contributors),
         }
+    }
+
+    fn name_new_row(
+        &mut self,
+        (row, name): (sidebar::RowId, &str),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sidebar.update(cx, |sidebar, cx| {
+            sidebar.name_new_row((row, name), window, cx);
+        });
     }
 
     pub(crate) fn open_chat(

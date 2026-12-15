@@ -1,11 +1,5 @@
-use gpui::{Div, IntoElement, ParentElement, Pixels, Styled, div, px};
-use ui::Palette;
-
 use crate::{Badge, Tone};
 
-const TIGHT_GAP: Pixels = px(2.0);
-const LOOSE_GAP: Pixels = px(4.0);
-const BADGE_TEXT_SIZE: Pixels = px(11.0);
 const IGNORED_OPACITY: f32 = 0.5;
 
 pub(crate) fn is_marked(badge: &Badge) -> bool {
@@ -34,11 +28,8 @@ impl<'a> Badges<'a> {
         self.all.iter().filter(|badge| !badge.lead)
     }
 
-    pub fn gap(&self) -> Pixels {
-        if self.trailing().any(|badge| badge.compact) {
-            return TIGHT_GAP;
-        }
-        LOOSE_GAP
+    pub fn is_compact(&self) -> bool {
+        self.trailing().any(|badge| badge.compact)
     }
 
     pub fn opacity(&self) -> f32 {
@@ -46,29 +37,6 @@ impl<'a> Badges<'a> {
             [only] if is_ignored(only) => IGNORED_OPACITY,
             _ => 1.0,
         }
-    }
-
-    pub fn view(
-        &self,
-        palette: &Palette,
-        mono: &'static str,
-    ) -> Div {
-        let texts = self
-            .trailing()
-            .filter_map(|badge| Some((badge.text.as_deref()?, badge.tone)));
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(self.gap())
-            .font_family(mono)
-            .text_size(BADGE_TEXT_SIZE)
-            .children(texts.map(|(text, tone)| {
-                div()
-                    .text_color(tone.color(palette))
-                    .child(text.to_owned())
-                    .into_element()
-            }))
     }
 }
 
@@ -122,26 +90,26 @@ mod tests {
     }
 
     #[test]
-    fn compact_badges_select_the_tight_gap() {
+    fn compact_trailing_badges_are_reported() {
         let cases = [
-            ("none", vec![], LOOSE_GAP),
-            ("loose", vec![badge(Some("M"), Tone::Warning)], LOOSE_GAP),
+            ("none", vec![], false),
+            ("loose", vec![badge(Some("M"), Tone::Warning)], false),
             (
                 "compact",
                 vec![
                     tight(badge(Some("+2"), Tone::Positive)),
                     tight(badge(Some("-1"), Tone::Negative)),
                 ],
-                TIGHT_GAP,
+                true,
             ),
             (
-                "a compact lead does not tighten the trailing ones",
+                "a compact lead does not count",
                 vec![tight(led(badge(Some("L"), Tone::Muted)))],
-                LOOSE_GAP,
+                false,
             ),
         ];
         for (name, all, expected) in cases {
-            assert_eq!(Badges::new(&all).gap(), expected, "{name}");
+            assert_eq!(Badges::new(&all).is_compact(), expected, "{name}");
         }
     }
 
