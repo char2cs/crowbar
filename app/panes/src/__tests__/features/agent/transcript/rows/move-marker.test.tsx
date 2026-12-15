@@ -1,0 +1,53 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MoveBody } from '@/features/agent/api/chat-rows'
+import * as chatCommands from '@/features/agent/api/agent-chat-commands'
+import { MoveMarker, moveLabel } from '@/features/agent/transcript/rows/move-marker'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+
+const failed: MoveBody = {
+  phase: 'failed',
+  requestId: 'm1',
+  to: 'ws-b',
+  parentId: 'folder-b',
+  label: 'feature-b',
+  reason: 'gone',
+}
+
+describe('the move marker', () => {
+  beforeEach(() => resetChatStore())
+
+  it.each<[MoveBody, string]>([
+    [{ ...failed, phase: 'requested' }, 'Moving to feature-b after this turn'],
+    [{ ...failed, phase: 'done', toDir: '/b' }, 'Moved to feature-b — now working in /b'],
+    [failed, 'Move to feature-b failed: gone'],
+    [{ ...failed, phase: 'cancelled' }, 'Move cancelled'],
+  ])('words %o as %s', (move, text) => {
+    expect(moveLabel(move)).toBe(text)
+  })
+
+  it.each<[string, MoveBody, boolean]>([
+    ['a failed move that named a target', failed, true],
+    ['a move still waiting', { ...failed, phase: 'requested' }, false],
+    ['a failed move with no target', { ...failed, to: undefined }, false],
+  ])('offers Retry for %s: %s', (_name, move, offered) => {
+    writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
+    render(<MoveMarker chatId="chat-1" move={move} />)
+    expect(!!screen.queryByRole('button', { name: 'Retry' })).toBe(offered)
+  })
+
+  it('sends the move again where its request named', () => {
+    const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({
+      chat: {} as never,
+      shifted: [],
+    })
+    writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
+    render(<MoveMarker chatId="chat-1" move={failed} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(place).toHaveBeenCalledWith('ws-a', 'chat-1', {
+      parentId: 'folder-b',
+      workspaceId: 'ws-b',
+      label: 'feature-b',
+    })
+  })
+})

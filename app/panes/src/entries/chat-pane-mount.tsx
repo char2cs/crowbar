@@ -12,6 +12,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane-client'
 import type { PaneParams } from '@/sdk/pane-params'
+import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
 import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { draftOf } from './draft-target'
@@ -70,7 +71,9 @@ export class ChatPaneMount {
           <TooltipProvider>
             <PrimitiveDialogProvider>
               <ErrorBoundary>
-                <ChatPaneHost client={this.client} />
+                <ThreadNoticesProvider client={this.client}>
+                  <ChatPaneHost client={this.client} />
+                </ThreadNoticesProvider>
               </ErrorBoundary>
             </PrimitiveDialogProvider>
           </TooltipProvider>
