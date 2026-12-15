@@ -10,7 +10,6 @@ const PHONE_TABS = {
   terminal: lazy(() =>
     import('./tabs/terminal-settings').then((m) => ({ default: m.TerminalSettings })),
   ),
-  git: lazy(() => import('./tabs/git-settings').then((m) => ({ default: m.GitSettings }))),
   providers: lazy(() =>
     import('./mobile-agents-settings').then((m) => ({ default: m.MobileAgentsSettings })),
   ),

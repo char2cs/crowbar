@@ -8,7 +8,7 @@ import {
   normalizeSettings,
   normalizeSettingValue,
 } from '@/features/settings/lib/settings-normalization'
-import type { ThemeMode } from '@/features/settings/types/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
 describe('settings normalization', () => {
   it('preserves configured font settings that may exist on the system', () => {

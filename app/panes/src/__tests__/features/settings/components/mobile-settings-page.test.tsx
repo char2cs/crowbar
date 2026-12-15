@@ -7,7 +7,7 @@ import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
 
 await Promise.all([
   import('@/features/settings/components/tabs/appearance-settings'),
-  import('@/features/settings/components/tabs/git-settings'),
+  import('@/features/settings/components/tabs/terminal-settings'),
   import('@/features/settings/components/mobile-agents-settings'),
 ])
 
@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   delete shell.webkit
   useSettingsStore.setState((s) => {
-    s.settings.compactGitStatusBadges = getDefaultSetting('compactGitStatusBadges')
+    s.settings.terminalCursorBlink = getDefaultSetting('terminalCursorBlink')
   })
 })
 
@@ -46,20 +46,23 @@ describe('MobileSettingsPage', () => {
 
   it('edits through the settings store the app reads', async () => {
     render(<MobileSettingsPage />)
-    showTab('git')
-    const before = useSettingsStore.getState().settings.compactGitStatusBadges
+    showTab('terminal')
+    const before = useSettingsStore.getState().settings.terminalCursorBlink
     fireEvent.click((await screen.findAllByRole('switch'))[0])
-    expect(useSettingsStore.getState().settings.compactGitStatusBadges).toBe(!before)
+    expect(useSettingsStore.getState().settings.terminalCursorBlink).toBe(!before)
   })
 
-  it('names each chosen option by its label', async () => {
+  it.each([
+    { themeMode: 'system', label: 'Sync with System' },
+    { themeMode: 'dark', label: 'Dark' },
+  ] as const)('names the chosen $themeMode option by its label', async ({ themeMode, label }) => {
     useSettingsStore.setState((s) => {
-      s.settings.themeMode = 'system'
+      s.settings.themeMode = themeMode
     })
     render(<MobileSettingsPage />)
     showTab('appearance')
-    expect(await screen.findByText('Sync with System')).toBeInTheDocument()
-    expect(screen.queryByText('system')).not.toBeInTheDocument()
+    expect(await screen.findByText(label)).toBeInTheDocument()
+    expect(screen.queryByText(themeMode)).not.toBeInTheDocument()
   })
 
   it('draws the agents it is sent and sends edits back to the shell', async () => {

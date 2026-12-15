@@ -14,20 +14,20 @@ let stop: (() => void) | undefined
 afterEach(() => {
   stop?.()
   useSettingsStore.setState((s) => {
-    s.settings.compactGitStatusBadges = getDefaultSetting('compactGitStatusBadges')
+    s.settings.compactFoldersInFileTree = getDefaultSetting('compactFoldersInFileTree')
   })
 })
 
 describe('startSettingsStorageSync', () => {
   it('takes a setting another webview saved, and its default once removed there', () => {
     stop = startSettingsStorageSync()
-    const flipped = !getDefaultSetting('compactGitStatusBadges')
-    written('crowbar:settings:compactGitStatusBadges', flipped)
-    expect(useSettingsStore.getState().settings.compactGitStatusBadges).toBe(flipped)
+    const flipped = !getDefaultSetting('compactFoldersInFileTree')
+    written('crowbar:settings:compactFoldersInFileTree', flipped)
+    expect(useSettingsStore.getState().settings.compactFoldersInFileTree).toBe(flipped)
 
-    written('crowbar:settings:compactGitStatusBadges', null)
-    expect(useSettingsStore.getState().settings.compactGitStatusBadges).toBe(
-      getDefaultSetting('compactGitStatusBadges'),
+    written('crowbar:settings:compactFoldersInFileTree', null)
+    expect(useSettingsStore.getState().settings.compactFoldersInFileTree).toBe(
+      getDefaultSetting('compactFoldersInFileTree'),
     )
   })
 
@@ -36,9 +36,12 @@ describe('startSettingsStorageSync', () => {
     written('crowbar:settings:notASetting', true)
     written('crowbar.hosts', { hosts: [] })
     stop()
-    written('crowbar:settings:compactGitStatusBadges', !getDefaultSetting('compactGitStatusBadges'))
-    expect(useSettingsStore.getState().settings.compactGitStatusBadges).toBe(
-      getDefaultSetting('compactGitStatusBadges'),
+    written(
+      'crowbar:settings:compactFoldersInFileTree',
+      !getDefaultSetting('compactFoldersInFileTree'),
+    )
+    expect(useSettingsStore.getState().settings.compactFoldersInFileTree).toBe(
+      getDefaultSetting('compactFoldersInFileTree'),
     )
   })
 })
