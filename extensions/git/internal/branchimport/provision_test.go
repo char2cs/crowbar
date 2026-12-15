@@ -17,7 +17,7 @@ func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 	expectDeep(t, "started", w.started, []started{
 		{kind: "git.worktree-add", label: "Creating worktree", folder: key, thread: pending},
 	})
-	expectDeep(t, "saved state", w.states, []string{`{"branch":"feat/x","sha":""}`})
+	expectDeep(t, "saved state", w.states, []string{`{"kind":"provision","branch":"feat/x","sha":""}`})
 	expect(t, "succeeded", w.succeeded, 1)
 }
 
@@ -38,7 +38,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("import succeeded")
 	}
-	expectDeep(t, "saved state", w.states, []string{`{"branch":"feat/x","sha":"abc123"}`})
+	expectDeep(t, "saved state", w.states, []string{`{"kind":"provision","branch":"feat/x","sha":"abc123"}`})
 }
 
 func TestProvisioningFailsWhenTheLocalTipCannotBeResolved(t *testing.T) {

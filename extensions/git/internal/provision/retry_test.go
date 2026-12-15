@@ -44,7 +44,7 @@ func (f retryFixture) call(state string) guest.Call {
 }
 
 func (f retryFixture) state() string {
-	return fmt.Sprintf(`{"branch":%q,"sha":%q}`, featBranch, f.sha)
+	return fmt.Sprintf(`{"kind":"provision","branch":%q,"sha":%q}`, featBranch, f.sha)
 }
 
 type refusalCase struct {
@@ -80,6 +80,18 @@ func TestRetryRefusals(t *testing.T) {
 			wantKind: guest.KindNotFound,
 		},
 		{name: "no recorded branch", retryOf: ownKey, state: noState, wantKind: guest.KindInvalid},
+		{
+			name:     "state of another owner",
+			retryOf:  ownKey,
+			state:    func(retryFixture) string { return `{"kind":"integrate","folders":["a"]}` },
+			wantKind: guest.KindInvalid,
+		},
+		{
+			name:     "state without a kind",
+			retryOf:  ownKey,
+			state:    func(retryFixture) string { return `{"branch":"feat/x","sha":"abc"}` },
+			wantKind: guest.KindInvalid,
+		},
 		{
 			name:     "malformed state",
 			retryOf:  ownKey,
