@@ -2,11 +2,13 @@ use crate::shell::chats::notice::Notice;
 use crate::shell::chats::reach::Reach;
 use crate::shell::chats::row::Row;
 use crate::shell::chats::row_id::RowId;
+use crate::shell::chats::space_operation::SpaceOperation;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectTree {
     pub rows: Vec<Row>,
     pub notice: Option<Notice>,
+    pub operation: Option<SpaceOperation>,
     pub reach: Reach,
 }
 

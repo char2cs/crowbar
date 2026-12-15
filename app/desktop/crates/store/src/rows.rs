@@ -12,6 +12,7 @@ pub(crate) mod project;
 pub(crate) mod repo_mark;
 mod row_decoration;
 pub(crate) mod scope_items;
+pub(crate) mod space_operation;
 pub(crate) mod space_rows;
 pub(crate) mod target;
 pub(crate) mod workspace_view;

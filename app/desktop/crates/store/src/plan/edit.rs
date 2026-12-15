@@ -14,6 +14,10 @@ use crate::rows::pending as pending_rows;
 use crate::rows::target::Kind;
 use crate::rows::target::{Target, resolve};
 
+mod operation_retry;
+
+pub(crate) use operation_retry::retry_operation;
+
 pub(crate) fn locate(
     state: &State,
     row: &str,

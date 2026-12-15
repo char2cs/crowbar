@@ -30,6 +30,7 @@ impl Sidebar {
             TailLine::Gap => None,
             TailLine::Space { nth } => Some(self.space_head(&tail.space(*nth)?.0, window, cx)),
             TailLine::Notice { nth } => Self::notice_line(tail.space(*nth)?, cx),
+            TailLine::Operation { nth } => Self::operation_line(tail.space(*nth)?, cx),
             TailLine::Row { nth, visible } => self.row_line(tail.space(*nth)?, visible, cx),
             TailLine::HostNote(text) => Some(Self::note_line(text, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, cx)),
@@ -146,6 +147,24 @@ impl Sidebar {
         Some(line.child(warning).child(text).into_any_element())
     }
 
+    fn operation_line(
+        (project, tree): &(Project, ProjectTree),
+        cx: &mut Context<'_, Self>,
+    ) -> Option<AnyElement> {
+        let text = tree.operation.as_ref()?.text();
+        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let text = div()
+            .flex_1()
+            .min_w_0()
+            .truncate()
+            .text_size(TEXT_SMALL)
+            .text_color(palette.muted_foreground())
+            .child(text);
+        let id = format!("tail-operation-{}", project.id.as_str());
+        let line = Self::picked_line(id, reference(project), cx);
+        Some(line.child(text).into_any_element())
+    }
+
     fn note_line(
         text: &str,
         cx: &mut Context<'_, Self>,
@@ -172,7 +191,7 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use gpui::VisualTestContext;
-    use sidebar::{Notice, Operation, OperationPhase, Row, RowKind};
+    use sidebar::{Notice, Operation, OperationId, OperationPhase, Row, RowKind, SpaceOperation};
 
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
@@ -211,5 +230,18 @@ mod tests {
         assert_eq!(top(cx, "tail-row-far-first") - head, 78.0);
         assert_eq!(top(cx, "tail-row-far-last") - head, 158.0);
         assert_eq!(top(cx, "space-row-api") - head, 206.0);
+    }
+
+    #[gpui::test]
+    fn a_far_spaces_pending_operation_is_a_line_under_its_head(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        let (id, running) = (OperationId::from("op"), OperationPhase::Running);
+        let operation = SpaceOperation::new(id, "Import".into(), running);
+        recorder.operation("website", operation);
+        sidebar.update(cx, Sidebar::data_changed);
+        press(cx, "space-button");
+        let head = top(cx, "space-row-website");
+        assert_eq!(top(cx, "tail-operation-website") - head, 40.0);
     }
 }

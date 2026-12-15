@@ -52,6 +52,9 @@ impl Sidebar {
         if tree.notice.is_some() {
             lines.push(TailLine::Notice { nth });
         }
+        if tree.operation.is_some() {
+            lines.push(TailLine::Operation { nth });
+        }
         let visible = self.tree.visible_holding(&tree.rows, &HashSet::new());
         let rows = visible.into_iter();
         lines.extend(rows.map(|visible| TailLine::Row { nth, visible }));

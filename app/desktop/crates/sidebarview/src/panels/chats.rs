@@ -29,11 +29,14 @@ use gpui::{
     AnyElement, Context, Div, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Window, div, px,
 };
-use sidebar::{EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync};
+use sidebar::{
+    EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync, SpaceOperation,
+};
 use ui::{DraggedRow, ScrollArea};
 
 use crate::column::overview::Shares;
 use crate::panels::chats::kinds::notice_row::NoticeRow;
+use crate::panels::chats::kinds::space_operation_row::SpaceOperationRow;
 use crate::panels::chats::kinds::tree_foot::TreeFoot;
 use crate::sidebar::SPACE_MD;
 use crate::sidebar::Sidebar;
@@ -60,6 +63,17 @@ fn notice_view(
     NoticeRow {
         notice,
         project: project.id.clone(),
+        handler: Rc::clone(handler),
+    }
+    .into_any_element()
+}
+
+fn operation_view(
+    operation: SpaceOperation,
+    handler: &RowHandler,
+) -> AnyElement {
+    SpaceOperationRow {
+        operation,
         handler: Rc::clone(handler),
     }
     .into_any_element()
@@ -196,12 +210,17 @@ impl Sidebar {
             .notice
             .clone()
             .map(|notice| notice_view(notice, project, &handler));
+        let operation = tree
+            .operation
+            .clone()
+            .map(|operation| operation_view(operation, &handler));
         let rows = self.tree_rows(&project.id, width - indent, (window, cx));
         let own = div()
             .flex()
             .flex_col()
             .pl(px(indent))
             .children(notice)
+            .children(operation)
             .children(rows);
         let foot = TreeFoot {
             project: project.id.clone(),
@@ -251,6 +270,8 @@ fn wheel_lock() -> AnyElement {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::{OperationId, OperationPhase};
+
     use super::*;
     use crate::test_support::blank::Blank;
     use crate::test_support::prelude::*;
@@ -262,6 +283,25 @@ mod tests {
         cx.update(|window, cx| handler(RowAction::Open(RowId::from("chat")), window, cx));
         cx.run_until_parked();
         assert_eq!(recorder.sent(), vec![Command::OpenRow(RowId::from("chat"))]);
+    }
+
+    #[gpui::test]
+    fn the_active_spaces_failed_operation_retries_through_its_line(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        let active = sidebar.read_with(cx, |this, _| this.data.active_project());
+        let active = active.expect("an active space");
+        let failed = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        recorder.operation(
+            active.as_str(),
+            SpaceOperation::new(OperationId::from("op"), "Import".into(), failed),
+        );
+        sidebar.update(cx, Sidebar::data_changed);
+        assert!(cx.debug_bounds("space-operation").is_some());
+        crate::test_support::press(cx, "space-operation-retry");
+        let retried = Command::RetryOperation(OperationId::from("op"));
+        assert_eq!(recorder.sent(), vec![retried]);
     }
 
     #[gpui::test]
