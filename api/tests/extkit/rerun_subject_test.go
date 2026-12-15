@@ -110,3 +110,66 @@ func TestLoadSubjectRefusesMissingPackage(t *testing.T) {
 	_, err := extkit.LoadSubject(filepath.Join(t.TempDir(), "absent.crowbar-ext"))
 	require.Error(t, err)
 }
+
+func TestApplySubjectFile(t *testing.T) {
+	base := extkit.RerunSubject{Package: "p.crowbar-ext", ID: "sample", Version: "1.0.0", Actions: []string{"sample.make"}}
+	tests := []struct {
+		name    string
+		content string
+		want    extkit.RerunSubject
+	}{
+		{
+			name:    "seed inputs update and migrate",
+			content: `{"seed":[{"id":"sample.make","origin":"user"}],"inputs":{"sample.make":{"name":"x"}},"update":"u.crowbar-ext","migrate":"m.crowbar-ext"}`,
+			want: extkit.RerunSubject{
+				Package: "p.crowbar-ext",
+				ID:      "sample",
+				Version: "1.0.0",
+				Actions: []string{"sample.make"},
+				Seed:    []extkit.HarnessAction{{ID: "sample.make", Origin: extkit.OriginUser}},
+				Inputs:  map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"x"}`)},
+				Update:  "u.crowbar-ext",
+				Migrate: "m.crowbar-ext",
+			},
+		},
+		{name: "empty object keeps identity", content: `{}`, want: base},
+		{name: "identity keys are not overridable", content: `{"ID":"other","Actions":["x"]}`, want: base},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requireApplied(t, base, tt.content, tt.want)
+		})
+	}
+}
+
+func requireApplied(
+	t *testing.T,
+	base extkit.RerunSubject,
+	content string,
+	want extkit.RerunSubject,
+) {
+	t.Helper()
+	got, err := extkit.ApplySubjectFile(base, writeSubjectFile(t, content))
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}
+
+func writeSubjectFile(
+	t *testing.T,
+	content string,
+) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "subject.json")
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	return path
+}
+
+func TestApplySubjectFileRefusesMalformedJSON(t *testing.T) {
+	_, err := extkit.ApplySubjectFile(extkit.RerunSubject{}, writeSubjectFile(t, `{`))
+	require.Error(t, err)
+}
+
+func TestApplySubjectFileRefusesMissingFile(t *testing.T) {
+	_, err := extkit.ApplySubjectFile(extkit.RerunSubject{}, filepath.Join(t.TempDir(), "absent.json"))
+	require.Error(t, err)
+}

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 )
@@ -13,15 +15,32 @@ import (
 var ErrNoManifest = errors.New("extkit: package holds no manifest")
 
 type RerunSubject struct {
-	Package string
-	ID      string
-	Version string
-	Actions []string
-	Events  []string
+	Package string   `json:"-"`
+	ID      string   `json:"-"`
+	Version string   `json:"-"`
+	Actions []string `json:"-"`
+	Events  []string `json:"-"`
 	Seed    []HarnessAction
 	Inputs  map[string]json.RawMessage
 	Update  string
 	Migrate string
+}
+
+func ApplySubjectFile(
+	subject RerunSubject,
+	path string,
+) (
+	merged RerunSubject,
+	err error,
+) {
+	raw, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return RerunSubject{}, fmt.Errorf("apply subject file %s: %w", path, err)
+	}
+	if err = json.Unmarshal(raw, &subject); err != nil {
+		return RerunSubject{}, fmt.Errorf("apply subject file %s: %w", path, err)
+	}
+	return subject, nil
 }
 
 func LoadSubject(
