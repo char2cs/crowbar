@@ -1,0 +1,71 @@
+package folder_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
+
+func TestEventsKeysAreTheRoutedNames(t *testing.T) {
+	got := make([]string, 0, 4)
+	for name := range newWorld().service().Events() {
+		got = append(got, name)
+	}
+	slices.Sort(got)
+	want := []string{"extension.activated", "fs.changed", "permission.granted", "space.opened"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("events = %v, want %v", got, want)
+	}
+}
+
+func TestOpeningEventsReconcileThenRefreshEveryRepoTree(t *testing.T) {
+	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
+		w := newWorld()
+		repo := w.addRepo()
+		gone := w.addWorktree("/gone", "gone")
+		w.present["/gone"] = false
+		live := w.addWorktree(wtPath, "feat")
+		w.worktrees = []folder.Worktree{{Path: wtPath, Branch: "feat"}}
+		err := w.service().Events()[name](guest.Call{SpaceID: space}, guest.Event{Name: name})
+		requireNoError(t, err)
+		if !slices.Equal(w.removed, []string{gone.Spec.Key}) {
+			t.Fatalf("%s removed = %v", name, w.removed)
+		}
+		got := slices.Clone(w.refreshed)
+		slices.Sort(got)
+		want := []string{repo.Spec.Key, live.Spec.Key}
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s refreshed = %v, want %v", name, got, want)
+		}
+	}
+}
+
+func TestFsChangedRefreshesOnlyTheSignalledFolder(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	live := w.addWorktree(wtPath, "feat")
+	w.worktrees = []folder.Worktree{{Path: wtPath, Branch: "feat"}}
+	call := guest.Call{SpaceID: space, FolderKey: live.Spec.Key}
+	requireNoError(t, w.service().Events()["fs.changed"](call, guest.Event{Name: "fs.changed"}))
+	if !slices.Equal(w.refreshed, []string{live.Spec.Key}) {
+		t.Fatalf("refreshed = %v", w.refreshed)
+	}
+}
+
+func TestEventsWithoutContextAreInvalid(t *testing.T) {
+	cases := map[string]guest.Call{
+		"space.opened":        {},
+		"extension.activated": {},
+		"permission.granted":  {},
+		"fs.changed":          {SpaceID: space},
+	}
+	for name, call := range cases {
+		err := newWorld().service().Events()[name](call, guest.Event{Name: name})
+		if guest.AsError(err).Kind != guest.KindInvalid {
+			t.Fatalf("%s = %v, want invalid", name, err)
+		}
+	}
+}
