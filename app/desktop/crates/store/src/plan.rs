@@ -4,6 +4,7 @@ pub(crate) mod create;
 mod edit;
 mod failing;
 mod failure_title;
+pub(crate) mod follow_up;
 mod icon;
 mod owner_action;
 mod owner_rename;

@@ -5,6 +5,8 @@ use crate::extensions::{ActionCall, ActionOrigin, ActionTarget};
 use crate::live::State;
 use crate::live::{Files, PlanError};
 use crate::plan::Plan;
+use crate::plan::after::After;
+use crate::plan::follow_up::Followed;
 use crate::plan::icon;
 use crate::reads::host_of;
 
@@ -36,7 +38,8 @@ pub(crate) fn run(
         consent: None,
         resume_consent: None,
     };
-    let plan = Plan::of(&host, vec![call.call()]);
+    let followed = Followed::new(extension, Some(space.as_str()));
+    let plan = Plan::of(&host, vec![call.call()]).then(After::FollowUp(followed));
     let marking = match (values.as_ref(), folder) {
         (OwnerValues::Icon(_), Some(row)) => Some(IconTarget::Repo(row.clone())),
         _ => None,
@@ -99,6 +102,8 @@ mod tests {
         let wanted =
             json!({"id": "git.add-repo", "origin": "user", "values": {"path": "/r", "name": ""}});
         assert_eq!(call.body, Some(wanted));
+        let after = After::FollowUp(Followed::new("git", Some("p")));
+        assert_eq!(plan.after, after);
     }
 
     #[test]

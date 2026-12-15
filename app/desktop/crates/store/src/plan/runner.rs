@@ -136,6 +136,10 @@ fn finish(
             .announce(answer)
             .into_iter()
             .for_each(|named| outcome(named)),
+        After::FollowUp(followed) => hub
+            .read(|state| followed.outcome(state, answer))
+            .into_iter()
+            .for_each(|opened| outcome(opened)),
     }
 }
 
@@ -383,9 +387,23 @@ mod tests {
         assert_eq!(*seen.lock().unwrap(), [Outcome::ComposeChat(created)]);
     }
 
+    async fn a_click_answer_carrying_a_follow_up_hands_it_to_the_shell_once() {
+        let (state, daemon) = state();
+        let then = r#"{"value":"{}","then":{"kind":"show-panel","panel":"changes"}}"#;
+        daemon.ok("POST", "/v1/ext/git/action", then);
+        let hub = Hub::new(state, Arc::new(|| {}));
+        let call = Call::post("/v1/ext/git/action");
+        let followed = crate::plan::follow_up::Followed::new("git", Some("p"));
+        let plan = Plan::of("local", vec![call]).then(After::FollowUp(followed));
+        let (outcome, seen) = sink();
+        run(&hub, plan, &outcome).await;
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        assert_eq!(*seen.lock().unwrap(), [Outcome::ShowPanel(panel)]);
+    }
+
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 9] = [
+    const CASES: [Case; 10] = [
         || {
             Box::pin(
                 compose_thread_creates_a_home_thread_on_its_terminal_and_answers_compose_chat(),
@@ -402,6 +420,7 @@ mod tests {
         || Box::pin(no_enabled_agent_stops_before_any_create_and_a_drop_plan_only_forgets()),
         || Box::pin(selecting_a_created_space_makes_it_active()),
         || Box::pin(a_created_folder_opens_its_name_for_editing()),
+        || Box::pin(a_click_answer_carrying_a_follow_up_hands_it_to_the_shell_once()),
         || {
             Box::pin(
                 an_icon_target_is_busy_while_its_request_runs_and_free_when_it_ends_either_way(),
