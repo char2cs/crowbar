@@ -40,7 +40,7 @@ pub(crate) fn composers_showing(
         .collect()
 }
 
-fn chat_panes(layout: &Layout) -> Vec<(PaneId, String)> {
+pub(crate) fn chat_panes(layout: &Layout) -> Vec<(PaneId, String)> {
     tab_panes(layout)
         .into_iter()
         .filter(|pane| pane.type_id.is_chat())

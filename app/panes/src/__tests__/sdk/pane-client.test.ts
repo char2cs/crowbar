@@ -132,6 +132,79 @@ describe('PaneClient', () => {
     expect(heard).toHaveBeenCalledTimes(1)
   })
 
+  it('holds and announces what the shell pushes into each slot', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const chip = { extensionId: 'git', segments: [{ text: '+4', tone: 'positive', mono: true }] }
+    const notice = { extensionId: 'git', text: 'Moved', tone: 'muted' }
+    const footer = { extensionId: 'git', fields: [], submit: 'git.create' }
+    const state = { waiting: ['git'], didNotAnswer: [] }
+    type Listen = (heard: (value: unknown) => void) => () => void
+    const cases: [string, object, unknown, Listen, () => unknown][] = [
+      [
+        'slot.thread-header.chips',
+        { items: [chip] },
+        [chip],
+        (heard) => client.onThreadChips(heard),
+        () => client.threadChips(),
+      ],
+      [
+        'slot.thread.notices',
+        { items: [notice] },
+        [notice],
+        (heard) => client.onThreadNotices(heard),
+        () => client.threadNotices(),
+      ],
+      [
+        'slot.new-thread.footer',
+        { items: [footer] },
+        [footer],
+        (heard) => client.onNewThreadFooters(heard),
+        () => client.newThreadFooters(),
+      ],
+      [
+        'slot.new-thread.footer.state',
+        state,
+        state,
+        (heard) => client.onNewThreadFooterState(heard),
+        () => client.newThreadFooterState(),
+      ],
+    ]
+    for (const [kind, body, pushed, subscribe, read] of cases) {
+      const heard = vi.fn()
+      const stop = subscribe(heard)
+      pane.deliver({ sdk: 1, kind, ...body })
+      expect(heard, kind).toHaveBeenCalledWith(pushed)
+      expect(read(), kind).toEqual(pushed)
+      stop()
+      pane.deliver({ sdk: 1, kind, ...body })
+      expect(heard, kind).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('starts every slot empty', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    expect(client.threadChips()).toEqual([])
+    expect(client.threadNotices()).toEqual([])
+    expect(client.newThreadFooters()).toEqual([])
+    expect(client.newThreadFooterState()).toEqual({ waiting: [], didNotAnswer: [] })
+  })
+
+  it('asks the shell to run a slot action for its extension', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    client.slotAction('git', 'git.branch-out-retry', { branch: 'feat/x' })
+    client.slotAction('git', 'git.openReview')
+    expect(pane.posted).toEqual([
+      {
+        sdk: 1,
+        kind: 'slot.action',
+        extensionId: 'git',
+        action: 'git.branch-out-retry',
+        params: { branch: 'feat/x' },
+      },
+      { sdk: 1, kind: 'slot.action', extensionId: 'git', action: 'git.openReview', params: {} },
+    ])
+  })
+
   it('ignores a frame kind it does not know', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

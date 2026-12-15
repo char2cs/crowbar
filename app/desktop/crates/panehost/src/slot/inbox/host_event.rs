@@ -2,10 +2,11 @@ use std::path::PathBuf;
 
 use browser::PageUpdate;
 use protocol::{
-    CommandId, DisplayText, ExternalUrl, FsPath, PaneId, PaneOpen, PaneState, PaneTitle, PaneToast,
-    Params, SettingKey,
+    CommandId, DisplayText, ExtensionId, ExternalUrl, FsPath, PaneId, PaneOpen, PaneState,
+    PaneTitle, PaneToast, Params, SettingKey,
 };
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostEvent {
@@ -99,6 +100,12 @@ pub enum HostEvent {
     },
     NewThreadFooterRetried {
         pane: PaneId,
+    },
+    SlotActionRequested {
+        pane: PaneId,
+        extension_id: ExtensionId,
+        action: CommandId,
+        params: BTreeMap<String, String>,
     },
     ModalClosed {
         pane: PaneId,

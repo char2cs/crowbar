@@ -13,14 +13,16 @@ import {
 } from '@/features/workspace/stores/workspace-store-registry'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import type { PaneClient } from '@/sdk/pane-client'
-import { ChatPaneHeader } from './chat-pane-header'
+import { ChatPaneHeader, useThreadChips } from './chat-pane-header'
 import { chatSession } from './chat-session'
 
-const OPEN_REVIEW = 'git.openReview'
 const TOGGLE_IDE = 'panes.toggleEditor'
 const DISMISS_NEW_THREAD = 'newThread.dismiss'
 
-type HostClient = Pick<PaneClient, 'setTitle' | 'runCommand' | 'setHeight'>
+type HostClient = Pick<
+  PaneClient,
+  'setTitle' | 'runCommand' | 'setHeight' | 'threadChips' | 'onThreadChips'
+>
 
 export function ChatPaneHost({ client }: { client: HostClient }) {
   const chatId = useStore(chatSession, (s) => s.chatId)
@@ -69,14 +71,16 @@ function HostHeader({
 }: {
   chatId: string
   wsId: string | null
-  client: Pick<PaneClient, 'runCommand'>
+  client: Pick<PaneClient, 'runCommand' | 'threadChips' | 'onThreadChips'>
 }) {
+  const chips = useThreadChips(client)
   const awaiting = useStore(chatSession, (s) => s.awaiting)
   return (
     <ChatPaneHeader
       chatId={chatId}
       wsId={wsId}
-      onOpenReview={awaiting ? undefined : () => client.runCommand(OPEN_REVIEW)}
+      chips={chips}
+      onChip={awaiting ? undefined : (action) => client.runCommand(action)}
       onToggleIde={awaiting ? undefined : () => client.runCommand(TOGGLE_IDE)}
     />
   )

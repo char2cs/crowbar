@@ -63,6 +63,7 @@ impl ShellView {
         self.source.native().data_changed(cx);
         self.update_landing(cx);
         self.follow_backend(cx);
+        self.follow_thread_slots();
         self.state.adopt_unowned();
         let separated = self.separate_per_space();
         if self.open_started_composers() || separated {

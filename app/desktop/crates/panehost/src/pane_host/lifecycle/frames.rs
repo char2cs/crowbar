@@ -5,6 +5,7 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
 use crate::pane_host::lifecycle::modal_frames::modal_events;
+use crate::pane_host::lifecycle::slot_frames::slot_events;
 use crate::slot::HostEvent;
 
 impl PaneHost {
@@ -23,12 +24,13 @@ impl PaneHost {
             PaneFrame::SetState { state } => HostEvent::StateChanged { pane, state },
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
             PaneFrame::SetHeight { height } => HostEvent::HeightWanted { pane, height },
-            PaneFrame::NewThreadFooterRetry => HostEvent::NewThreadFooterRetried { pane },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
             frame @ (PaneFrame::Request { .. }
             | PaneFrame::Subscribe { .. }
-            | PaneFrame::PanelContext
-            | PaneFrame::SlotAction { .. }) => return self.refuse_unserved(&pane, frame),
+            | PaneFrame::PanelContext) => return self.refuse_unserved(&pane, frame),
+            frame @ (PaneFrame::SlotAction { .. } | PaneFrame::NewThreadFooterRetry) => {
+                return Ok(slot_events(pane, frame));
+            },
             PaneFrame::Unsubscribe { .. } => return Ok(Vec::new()),
             frame @ PaneFrame::SettingsSet { .. } => return Ok(setting_event(pane, frame)),
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },

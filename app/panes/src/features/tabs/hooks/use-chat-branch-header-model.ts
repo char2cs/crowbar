@@ -1,101 +1,44 @@
-import type { RepoIconSource } from '@/components/layout/repo-icon-mark'
 import { useChatTitle } from '@/features/agent/hooks/use-chat-title'
 import { useChatIsThread } from '@/features/panes/hooks/use-chat-is-thread'
 import { useChatWorking } from '@/features/agent/hooks/use-chat-entity'
-import { selectHomeTrees, selectProjects, selectRepos, useSelect } from '@/core/entities/select'
+import { selectHomeTrees, selectProjects, useSelect } from '@/core/entities/select'
 import type { HomeTree } from '@/core/entities/views-from-entities'
-
-export type ChatHeaderRoute =
-  | { kind: 'project'; name: string }
-  | {
-      kind: 'branch'
-      repoName?: string
-      parentBranch?: string
-      branch: string
-      added: number
-      deleted: number
-    }
-
-export interface ChatHeaderModel {
-  title: string | null
-  working: boolean
-  isThread: boolean
-  lead:
-    | { kind: 'repo'; repo: RepoIconSource }
-    | {
-        kind: 'project'
-        project: { id: string; name: string; avatarEmoji?: string; avatarUrl?: string }
-      }
-    | null
-  route: ChatHeaderRoute | null
-}
-
-function homeProjectIdOf(trees: Record<string, HomeTree>, chatId: string): string | null {
-  for (const projectId of Object.keys(trees)) {
-    if (trees[projectId].chats.some((c) => c.id === chatId)) return projectId
-  }
-  return null
-}
-
-export function routePath(route: ChatHeaderRoute): string {
-  if (route.kind === 'project') return route.name
-  const parent =
-    route.parentBranch && route.parentBranch !== route.branch ? route.parentBranch : null
-  return [route.repoName, parent, route.branch].filter(Boolean).join('/')
-}
+import {
+  PROJECT_KIND,
+  type ChatHeaderModel,
+  type ChatHeaderProject,
+} from '@/features/tabs/hooks/chat-header-model'
 
 type ChatPlace = Pick<ChatHeaderModel, 'lead' | 'route'>
 
-export function useChatPlace(chatId: string, wsId: string | null): ChatPlace {
-  const repo = useSelect((s) =>
-    wsId ? (selectRepos(s).find((r) => r.workspaces.some((w) => w.id === wsId)) ?? null) : null,
-  )
-  const workspace = repo?.workspaces.find((w) => w.id === wsId) ?? null
-  const homeProjectId = useSelect((s) => homeProjectIdOf(selectHomeTrees(s), chatId))
-  const project = useSelect((s) =>
-    homeProjectId ? (selectProjects(s).find((p) => p.id === homeProjectId) ?? null) : null,
-  )
+const NO_PLACE: ChatPlace = { lead: null, route: null }
 
-  if (workspace?.branch && repo) {
-    return {
-      lead: {
-        kind: 'repo',
-        repo: {
-          name: repo.name,
-          avatarURL: repo.avatarURL,
-          avatarLabel: repo.avatarLabel,
-          avatarColor: repo.avatarColor,
-        },
-      },
-      route: {
-        kind: 'branch',
-        repoName: repo.name,
-        parentBranch: workspace.parentBranch,
-        branch: workspace.branch,
-        added: workspace.added ?? 0,
-        deleted: workspace.deleted ?? 0,
-      },
-    }
-  }
+function homeProjectIdOf(trees: Record<string, HomeTree>, chatId: string): string | null {
+  const home = Object.keys(trees).find((id) => trees[id].chats.some((c) => c.id === chatId))
+  return home ?? null
+}
+
+function placeOf(project: ChatHeaderProject): ChatPlace {
+  const { id, name, avatarEmoji, avatarUrl } = project
   return {
-    lead: project
-      ? {
-          kind: 'project',
-          project: {
-            id: project.id,
-            name: project.name,
-            avatarEmoji: project.avatarEmoji,
-            avatarUrl: project.avatarUrl,
-          },
-        }
-      : null,
-    route: project ? { kind: 'project', name: project.name } : null,
+    lead: { kind: PROJECT_KIND, project: { id, name, avatarEmoji, avatarUrl } },
+    route: { kind: PROJECT_KIND, name },
   }
 }
 
-export function useChatBranchHeaderModel(chatId: string, wsId: string | null): ChatHeaderModel {
+function projectOf(projects: ChatHeaderProject[], id: string | null): ChatHeaderProject | null {
+  return projects.find((project) => project.id === id) ?? null
+}
+
+export function useChatPlace(chatId: string): ChatPlace {
+  const homeProjectId = useSelect((s) => homeProjectIdOf(selectHomeTrees(s), chatId))
+  const project = useSelect((s) => projectOf(selectProjects(s), homeProjectId))
+  return project ? placeOf(project) : NO_PLACE
+}
+
+export function useChatBranchHeaderModel(chatId: string): ChatHeaderModel {
   const title = useChatTitle(chatId)
   const working = useChatWorking(chatId)
   const isThread = useChatIsThread(chatId)
-  return { title, working, isThread, ...useChatPlace(chatId, wsId) }
+  return { title, working, isThread, ...useChatPlace(chatId) }
 }

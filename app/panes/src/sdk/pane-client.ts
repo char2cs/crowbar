@@ -22,6 +22,11 @@ import {
   SETTINGS_FRAME_VERSION,
 } from './sdk-limits'
 import { PaneRequestError } from './pane-request-error'
+import type { SlotChip } from './slot-chip'
+import { SlotFeed } from './slot-feed'
+import type { SlotFooter } from './slot-footer'
+import type { SlotFooterState } from './slot-footer-state'
+import type { SlotNotice } from './slot-notice'
 
 type Listener<T> = (value: T) => void
 
@@ -69,6 +74,13 @@ export class PaneClient {
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
   private readonly panelContexts = new Set<Listener<PanelContext>>()
+  private readonly chips = new SlotFeed<SlotChip[]>([])
+  private readonly notices = new SlotFeed<SlotNotice[]>([])
+  private readonly footers = new SlotFeed<SlotFooter[]>([])
+  private readonly footerStates = new SlotFeed<SlotFooterState>({
+    waiting: [],
+    didNotAnswer: [],
+  })
   private currentPanelContext: PanelContext = {}
   private currentParams: PaneParams = {}
   private currentSettings: SettingValues = {}
@@ -119,6 +131,42 @@ export class PaneClient {
 
   onDocumentText(listener: Listener<string>): () => void {
     return this.listen(this.documentTexts, listener)
+  }
+
+  threadChips(): SlotChip[] {
+    return this.chips.current()
+  }
+
+  onThreadChips(listener: Listener<SlotChip[]>): () => void {
+    return this.chips.subscribe(listener)
+  }
+
+  threadNotices(): SlotNotice[] {
+    return this.notices.current()
+  }
+
+  onThreadNotices(listener: Listener<SlotNotice[]>): () => void {
+    return this.notices.subscribe(listener)
+  }
+
+  newThreadFooters(): SlotFooter[] {
+    return this.footers.current()
+  }
+
+  onNewThreadFooters(listener: Listener<SlotFooter[]>): () => void {
+    return this.footers.subscribe(listener)
+  }
+
+  newThreadFooterState(): SlotFooterState {
+    return this.footerStates.current()
+  }
+
+  onNewThreadFooterState(listener: Listener<SlotFooterState>): () => void {
+    return this.footerStates.subscribe(listener)
+  }
+
+  slotAction(extensionId: string, action: string, params: Record<string, string> = {}): void {
+    this.send({ kind: 'slot.action', extensionId, action, params })
   }
 
   panelContext(): PanelContext {
@@ -321,11 +369,22 @@ export class PaneClient {
       this.currentPanelContext = { threadId, folderId }
       this.panelContexts.forEach((listener) => listener(this.currentPanelContext))
     }
+    this.dispatchSlot(frame)
     if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
     if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
     if (frame.kind === 'settings' && frame.version === SETTINGS_FRAME_VERSION) {
       this.currentSettings = frame.values
       this.shellSettings.forEach((listener) => listener(frame.values))
+    }
+  }
+
+  private dispatchSlot(frame: ShellFrame): void {
+    if (frame.kind === 'slot.thread-header.chips') this.chips.set(frame.items)
+    if (frame.kind === 'slot.thread.notices') this.notices.set(frame.items)
+    if (frame.kind === 'slot.new-thread.footer') this.footers.set(frame.items)
+    if (frame.kind === 'slot.new-thread.footer.state') {
+      const { waiting, didNotAnswer } = frame
+      this.footerStates.set({ waiting, didNotAnswer })
     }
   }
 
