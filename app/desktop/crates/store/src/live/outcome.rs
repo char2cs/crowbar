@@ -51,7 +51,7 @@ pub enum Outcome {
         params: Vec<(String, String)>,
     },
     Attach {
-        extension: String,
+        pane: String,
         type_id: String,
         blob_key: String,
     },

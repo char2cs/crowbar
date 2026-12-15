@@ -9,6 +9,7 @@ use crate::live::{DraftThread, Outcome, State, chat_project};
 pub(crate) struct Followed {
     extension: String,
     space: Option<String>,
+    pane: Option<String>,
 }
 
 impl Followed {
@@ -19,6 +20,17 @@ impl Followed {
         Self {
             extension: extension.to_owned(),
             space: space.map(str::to_owned),
+            pane: None,
+        }
+    }
+
+    pub(crate) fn started_by(
+        self,
+        pane: &str,
+    ) -> Self {
+        Self {
+            pane: Some(pane.to_owned()),
+            ..self
         }
     }
 
@@ -36,7 +48,7 @@ impl Followed {
             Then::ShowPanel { panel } => Some(self.panel(panel)),
             Then::OpenNewThread { parent, mode } => self.draft(parent, &mode),
             Then::Attach { type_id, blob_key } => Some(Outcome::Attach {
-                extension: self.extension.clone(),
+                pane: self.pane.clone()?,
                 type_id,
                 blob_key,
             }),
@@ -99,7 +111,9 @@ mod tests {
 
     fn outcome_of(then: &Value) -> Option<Outcome> {
         let (state, _) = state();
-        Followed::new("git", Some("p")).outcome(&state, &json!({"value": "{}", "then": then}))
+        Followed::new("git", Some("p"))
+            .started_by("pane-1")
+            .outcome(&state, &json!({"value": "{}", "then": then}))
     }
 
     fn check(cases: &[(Value, Outcome)]) {
@@ -154,15 +168,25 @@ mod tests {
                 Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes")),
             ),
             (
-                json!({"kind": "attach", "type_id": "drawing", "blob_key": "blob-1"}),
+                json!({"kind": "attach", "attachmentType": "drawing", "blob": "blob-1"}),
                 Outcome::Attach {
-                    extension: "git".into(),
+                    pane: "pane-1".into(),
                     type_id: "drawing".into(),
                     blob_key: "blob-1".into(),
                 },
             ),
         ];
         check(&cases);
+    }
+
+    #[test]
+    fn an_attach_follow_up_of_a_run_no_pane_started_is_not_honoured() {
+        let (state, _) = state();
+        let answer = json!({"then": {"kind": "attach", "attachmentType": "drawing", "blob": "b"}});
+        assert_eq!(
+            Followed::new("git", Some("p")).outcome(&state, &answer),
+            None
+        );
     }
 
     #[test]
@@ -180,7 +204,7 @@ mod tests {
     fn an_answer_with_no_usable_follow_up_opens_nothing() {
         let cases = [
             json!({"kind": "enter-folder"}),
-            json!({"kind": "attach", "attachmentType": "text", "blob": "b"}),
+            json!({"kind": "attach", "type_id": "text", "blob_key": "b"}),
             json!({"kind": "open-new-thread", "parent": "f", "mode": "clone"}),
             json!({"kind": "open-thread"}),
             json!({"kind": "unheard-of"}),

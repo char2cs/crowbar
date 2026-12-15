@@ -7,6 +7,8 @@ use crate::extensions::actions::action_call::ActionCall;
 use crate::extensions::actions::action_origin::ActionOrigin;
 use crate::extensions::actions::action_target::ActionTarget;
 use crate::live::State;
+use crate::sidebar_model::plan::outcome::after::After;
+use crate::sidebar_model::plan::outcome::follow_up::Followed;
 use crate::sidebar_model::plan::{Plan, runner};
 use crate::sidebar_model::reads::host_of;
 use crate::store::Store;
@@ -21,10 +23,13 @@ pub struct SlotAction {
 impl Store {
     pub fn run_slot_action(
         &self,
-        thread: &str,
+        (pane, thread): (&str, &str),
         action: &SlotAction,
     ) -> bool {
-        let Some(plan) = self.hub.read(|state| plan_of(state, thread, action)) else {
+        let Some(plan) = self
+            .hub
+            .read(|state| plan_of(state, (pane, thread), action))
+        else {
             return false;
         };
         let (hub, outcome) = (Arc::clone(&self.hub), Arc::clone(&self.commands.outcome));
@@ -37,11 +42,12 @@ impl Store {
 
 fn plan_of(
     state: &State,
-    thread: &str,
+    (pane, thread): (&str, &str),
     action: &SlotAction,
 ) -> Option<Plan> {
     let space = crate::live::chat_project::of(state, thread)?;
     let slot = host_of(state, &space)?;
+    let followed = Followed::new(&action.extension, Some(&space)).started_by(pane);
     let failure = format!("Failed to run {}", action.action);
     let values = (!action.params.is_empty()).then(|| json!(action.params));
     let call = ActionCall {
@@ -58,7 +64,8 @@ fn plan_of(
         consent: None,
         resume_consent: None,
     };
-    Some(Plan::of(&slot.spec.id, vec![call.call()]).failing_as(Some(failure)))
+    let plan = Plan::of(&slot.spec.id, vec![call.call()]).then(After::FollowUp(followed));
+    Some(plan.failing_as(Some(failure)))
 }
 
 #[cfg(test)]
@@ -92,10 +99,13 @@ mod tests {
             (action(&[("branch", "feat/x")]), with_values),
         ];
         for (asked, body) in cases {
-            let plan = plan_of(&state, "hc", &asked).expect("a thread of a known space");
+            let plan =
+                plan_of(&state, ("pane-1", "hc"), &asked).expect("a thread of a known space");
             assert_eq!(plan.host, "local");
             assert_eq!(plan.calls[0].path, "/v1/ext/git/action");
             assert_eq!(plan.calls[0].body, Some(body));
+            let followed = Followed::new("git", Some("p")).started_by("pane-1");
+            assert_eq!(plan.after, After::FollowUp(followed));
             assert_eq!(
                 plan.failure.as_deref(),
                 Some("Failed to run git.branch-out-retry")
@@ -106,6 +116,6 @@ mod tests {
     #[test]
     fn a_thread_that_is_not_loaded_plans_nothing() {
         let (state, _) = state();
-        assert!(plan_of(&state, "gone", &action(&[])).is_none());
+        assert!(plan_of(&state, ("pane-1", "gone"), &action(&[])).is_none());
     }
 }

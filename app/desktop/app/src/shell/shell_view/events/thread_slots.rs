@@ -70,22 +70,41 @@ impl ShellView {
         followed: store::Outcome,
     ) {
         let store::Outcome::Attach {
-            extension,
+            pane,
             type_id,
             blob_key,
         } = followed
         else {
             return;
         };
-        let Some(pane) = self.clicked.borrow_mut().answered(&extension) else {
-            return;
-        };
-        let (Ok(type_id), Ok(blob_key)) = (DisplayText::new(type_id), DisplayText::new(blob_key))
+        let shown = chat_panes(self.state.layout());
+        let Some(pane) = shown
+            .into_iter()
+            .find_map(|(shown, _)| (shown.as_str() == pane).then_some(shown))
         else {
             return;
         };
-        let frame = ShellFrame::ComposerAttach { type_id, blob_key };
-        if let Err(error) = self.state.host().send(&pane, &frame) {
+        match (DisplayText::new(type_id), DisplayText::new(blob_key)) {
+            (Ok(type_id), Ok(blob_key)) => {
+                let frame = ShellFrame::ComposerAttach { type_id, blob_key };
+                self.tell_attachment(&pane, &frame);
+            },
+            (type_id, blob_key) => {
+                let error = type_id.err().or(blob_key.err());
+                tracing::warn!(
+                    ?error,
+                    "an attachment with an unusable type or blob was dropped"
+                );
+            },
+        }
+    }
+
+    fn tell_attachment(
+        &self,
+        pane: &PaneId,
+        frame: &ShellFrame,
+    ) {
+        if let Err(error) = self.state.host().send(pane, frame) {
             tracing::debug!(%error, "the attachment could not be told to its composer");
         }
     }
@@ -113,11 +132,7 @@ impl ShellView {
         action: &SlotAction,
     ) -> bool {
         let thread = panes.iter().find(|(shown, _)| shown == pane);
-        let ran = thread.is_some_and(|(_, thread)| self.data.run_slot_action(thread, action));
-        if ran {
-            self.clicked.borrow_mut().clicked(&action.extension, pane);
-        }
-        ran
+        thread.is_some_and(|(_, thread)| self.data.run_slot_action((pane.as_str(), thread), action))
     }
 }
 
@@ -132,7 +147,7 @@ mod tests {
     use webview::Call;
 
     use super::*;
-    use crate::shell::shell_view::test_support::{Opened, listed, register};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, register, view_of};
 
     fn told_to_the_page(opened: &Opened) -> Vec<String> {
         let calls = opened.mock.calls();
@@ -205,38 +220,71 @@ mod tests {
         }
     }
 
+    fn two_chat_panes(cx: &mut gpui::TestAppContext) -> (Opened, PaneId, PaneId) {
+        let mut opened = listed(cx);
+        let panes = opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_chat((SPACE, "t1"), "t1");
+            shell.data.list_chat((SPACE, "t2"), "t2");
+            shell.data.sync_projects();
+            crate::test_support::open_chat(&mut shell.state, "t1");
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+            shell.refresh(cx);
+            shell.state.showing().map(layout::Tab::pane_ids)
+        });
+        opened.window.run_until_parked();
+        let panes = panes.expect("a tab");
+        for pane in &panes {
+            register(&mut opened, pane);
+        }
+        (opened, panes[0].clone(), panes[1].clone())
+    }
+
+    fn attach_frames(
+        opened: &Opened,
+        view: webview::Id,
+    ) -> usize {
+        let attach = r#""kind":"slot.composer.attach","typeId":"drawing","blobKey":"blob-1""#;
+        let calls = opened.mock.calls();
+        let evals = calls.into_iter().filter_map(|call| match call {
+            Call::Eval { id, script } if id == view => Some(script.replace("\\\"", "\"")),
+            _ => None,
+        });
+        evals.filter(|script| script.contains(attach)).count()
+    }
+
+    fn attach_to(
+        opened: &Opened,
+        pane: &PaneId,
+    ) {
+        let followed = store::Outcome::Attach {
+            pane: pane.as_str().to_owned(),
+            type_id: "drawing".to_owned(),
+            blob_key: "blob-1".to_owned(),
+        };
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.attach_followed(followed);
+        });
+    }
+
     #[gpui::test]
-    fn an_attachment_reaches_only_the_page_whose_click_started_the_action_and_only_once(
+    fn an_attachment_reaches_only_the_pane_the_action_was_run_for(cx: &mut gpui::TestAppContext) {
+        let (mut opened, first, second) = two_chat_panes(cx);
+        let (first_view, second_view) =
+            (view_of(&mut opened, &first), view_of(&mut opened, &second));
+        attach_to(&opened, &first);
+        assert_eq!(attach_frames(&opened, first_view), 1);
+        assert_eq!(attach_frames(&opened, second_view), 0);
+    }
+
+    #[gpui::test]
+    fn an_attachment_for_a_pane_that_is_no_longer_shown_reaches_no_page(
         cx: &mut gpui::TestAppContext
     ) {
-        let mut opened = listed(cx);
-        let chat = opened.pane.clone();
-        register(&mut opened, &chat);
-        let attach = r#""kind":"slot.composer.attach","typeId":"drawing","blobKey":"blob-1""#;
-        let counted = |opened: &Opened| {
-            let told = told_to_the_page(opened);
-            told.iter().filter(|script| script.contains(attach)).count()
-        };
-        let attach_of = |extension: &str| {
-            let followed = store::Outcome::Attach {
-                extension: extension.to_owned(),
-                type_id: "drawing".to_owned(),
-                blob_key: "blob-1".to_owned(),
-            };
-            opened.shell.read_with(&opened.window, |shell, _| {
-                shell.attach_followed(followed);
-            });
-        };
-        attach_of("draw");
-        assert_eq!(counted(&opened), 0);
-        opened.shell.read_with(&opened.window, |shell, _| {
-            shell.clicked.borrow_mut().clicked("draw", &chat);
-        });
-        attach_of("git");
-        assert_eq!(counted(&opened), 0);
-        attach_of("draw");
-        assert_eq!(counted(&opened), 1);
-        attach_of("draw");
-        assert_eq!(counted(&opened), 1);
+        let (mut opened, first, second) = two_chat_panes(cx);
+        let views = (view_of(&mut opened, &first), view_of(&mut opened, &second));
+        let closed = PaneId::new("gone").unwrap();
+        attach_to(&opened, &closed);
+        assert_eq!(attach_frames(&opened, views.0), 0);
+        assert_eq!(attach_frames(&opened, views.1), 0);
     }
 }

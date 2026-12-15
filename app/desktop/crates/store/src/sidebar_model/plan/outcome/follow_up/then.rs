@@ -27,7 +27,9 @@ pub(super) enum Then {
         mode: String,
     },
     Attach {
+        #[serde(rename = "attachmentType")]
         type_id: String,
+        #[serde(rename = "blob")]
         blob_key: String,
     },
     #[serde(other)]
