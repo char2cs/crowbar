@@ -1,0 +1,121 @@
+package net_test
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+	"time"
+
+	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
+	"go.bytecodealliance.org/cm"
+)
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func encodeFault(err error) types.Error {
+	var fault fake.Error
+	if errors.As(err, &fault) && fault.Kind == fake.KindUnavailable {
+		return types.ErrorUnavailable(fault.Message)
+	}
+	return types.ErrorFailed(err.Error())
+}
+
+func fakeRequestOf(req witnet.Request) (mapped fake.NetRequest) {
+	mapped = fake.NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
+	for _, header := range req.Headers.Slice() {
+		mapped.Headers = append(mapped.Headers, fake.Pair{Key: header[0], Value: header[1]})
+	}
+	return mapped
+}
+
+func wireResponseOf(response fake.NetResponse) witnet.Response {
+	var headers [][2]string
+	for _, header := range response.Headers {
+		headers = append(headers, [2]string{header.Key, header.Value})
+	}
+	return witnet.Response{Status: response.Status, Headers: cm.ToList(headers), Body: cm.ToList(response.Body)}
+}
+
+func tableOf(source *fake.Net) hostnet.Imports {
+	return hostnet.Imports{
+		Fetch: func(req witnet.Request) (
+			response witnet.Response,
+			failure *witnet.Error,
+		) {
+			fetched, err := source.Fetch(fakeRequestOf(req))
+			if err != nil {
+				fault := encodeFault(err)
+				return witnet.Response{}, &fault
+			}
+			return wireResponseOf(fetched), nil
+		},
+	}
+}
+
+func TestFetchReturnsStatusContentTypeAndBody(t *testing.T) {
+	cases := []struct {
+		name    string
+		headers []fake.Pair
+		want    forge.FetchResponse
+	}{
+		{"canonical header", []fake.Pair{{Key: "Content-Type", Value: "image/png"}}, forge.FetchResponse{Status: 200, ContentType: "image/png", Body: []byte("png")}},
+		{"lower-case header", []fake.Pair{{Key: "content-type", Value: "image/jpeg"}}, forge.FetchResponse{Status: 200, ContentType: "image/jpeg", Body: []byte("png")}},
+		{"no content type", []fake.Pair{{Key: "etag", Value: "x"}}, forge.FetchResponse{Status: 200, Body: []byte("png")}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fake.NewNet(fake.NewFaults())
+			source.Respond("GET", "https://avatars.githubusercontent.com/u/1", fake.NetResponse{Status: 200, Headers: tc.headers, Body: []byte("png")})
+			got, err := hostnet.New(tableOf(source)).Fetch(forge.FetchRequest{URL: "https://avatars.githubusercontent.com/u/1"})
+			requireEqual(t, err, nil)
+			requireEqual(t, got, tc.want)
+		})
+	}
+}
+
+func TestFetchSendsAGetWithTheTimeoutInMilliseconds(t *testing.T) {
+	cases := []struct {
+		name    string
+		timeout time.Duration
+		want    *uint32
+	}{
+		{"none", 0, nil},
+		{"ten seconds", 10 * time.Second, millis(10000)},
+		{"sub millisecond rounds down", time.Microsecond, millis(0)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fake.NewNet(fake.NewFaults())
+			source.Respond("GET", "https://x.test/a", fake.NetResponse{Status: 204})
+			_, err := hostnet.New(tableOf(source)).Fetch(forge.FetchRequest{URL: "https://x.test/a", Timeout: tc.timeout})
+			requireEqual(t, err, nil)
+			requireEqual(t, source.Requests(), []fake.NetRequest{{Method: "GET", URL: "https://x.test/a", TimeoutMs: tc.want}})
+		})
+	}
+}
+
+func TestFetchSurfacesHostFailures(t *testing.T) {
+	source := fake.NewNet(fake.NewFaults())
+	_, err := hostnet.New(tableOf(source)).Fetch(forge.FetchRequest{URL: "https://unrouted.test/"})
+	var failure guest.Error
+	requireEqual(t, errors.As(err, &failure), true)
+	requireEqual(t, failure.Kind, guest.KindUnavailable)
+}
+
+func millis(value uint32) *uint32 {
+	return &value
+}
