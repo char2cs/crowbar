@@ -141,7 +141,7 @@ describe('useTerminalAttachment', () => {
     expect(bridge.opened).toHaveLength(1)
     expect(bridge.opened[0]).toMatchObject({
       sessionId: 'fresh-1',
-      base: '/v0/chats/chat-1/terminals',
+      base: '/v1/threads/chat-1/terminals',
     })
     expect(result.current.connection).toBe(bridge.opened[0])
     expect(result.current.created).toBe(true)
@@ -151,7 +151,7 @@ describe('useTerminalAttachment', () => {
   it('addresses the PTY of an explicit chat under that chat', async () => {
     const { settle } = render({ sessionId: 'pty-1', chatId: 'chat-8', attachOnly: true })
     await settle()
-    expect(bridge.opened.map((c) => c.base)).toEqual(['/v0/chats/chat-8/terminals'])
+    expect(bridge.opened.map((c) => c.base)).toEqual(['/v1/threads/chat-8/terminals'])
   })
 
   it('does nothing until enabled (a never-shown tab, or no owning chat yet)', async () => {
@@ -298,9 +298,9 @@ describe('useTerminalAttachment', () => {
 })
 
 describe('on an install that has paired a remote host', () => {
-  const REMOTE_TERMINALS = 'crowbar://host-1/v0/chats/chat-r/terminals'
-  const LOCAL_TERMINALS = '/v0/chats/chat-l/terminals'
-  const REMOTE_CHANNEL = 'crowbar://host-1/v0/chats/chat-r/ws'
+  const REMOTE_TERMINALS = 'crowbar://host-1/v1/threads/chat-r/terminals'
+  const LOCAL_TERMINALS = '/v1/threads/chat-l/terminals'
+  const REMOTE_CHANNEL = 'crowbar://host-1/v1/threads/chat-r/ws'
 
   beforeEach(() => {
     pairRemoteHost('host-1')

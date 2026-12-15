@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ProjectIconMark, EditableProjectIcon } from '@/components/layout/project-icon-mark'
-import { assetURL } from '@/lib/api'
+import { apiUrl } from '@/lib/api/fetch'
 import {
   loadProjects,
   pairRemoteHost,
@@ -29,7 +29,7 @@ describe('ProjectIconMark', () => {
   it('prefers an emoji over an uploaded image', () => {
     const { container } = render(
       <ProjectIconMark
-        project={{ ...project, avatarEmoji: '🚀', avatarUrl: '/v0/projects/p1/icon' }}
+        project={{ ...project, avatarEmoji: '🚀', avatarUrl: '/v1/spaces/p1/icon' }}
         size="lg"
       />,
     )
@@ -41,12 +41,10 @@ describe('ProjectIconMark', () => {
 
   it('resolves the image URL for the browser', () => {
     const { container } = render(
-      <ProjectIconMark project={{ ...project, avatarUrl: '/v0/projects/p1/icon' }} size="lg" />,
+      <ProjectIconMark project={{ ...project, avatarUrl: '/v1/spaces/p1/icon' }} size="lg" />,
     )
 
-    expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      assetURL('/v0/projects/p1/icon'),
-    )
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(apiUrl('/v1/spaces/p1/icon'))
   })
 
   it('scales the mark by size, so one component serves row and pill', () => {
@@ -60,14 +58,14 @@ describe('ProjectIconMark', () => {
   })
 
   describe('cache-busting', () => {
-    const url = '/v0/projects/p1/icon?v=3'
+    const url = '/v1/spaces/p1/icon?v=3'
 
     it('leaves the daemon-versioned URL alone for read-only surfaces', () => {
       const { container } = render(
         <ProjectIconMark project={{ ...project, avatarUrl: url }} size="md" />,
       )
 
-      expect(container.querySelector('img')?.getAttribute('src')).toBe(assetURL(url))
+      expect(container.querySelector('img')?.getAttribute('src')).toBe(apiUrl(url))
     })
 
     it('stacks its own version for a surface that can change the icon', () => {
@@ -75,7 +73,7 @@ describe('ProjectIconMark', () => {
         <ProjectIconMark project={{ ...project, avatarUrl: url }} size="lg" version={7} />,
       )
 
-      expect(container.querySelector('img')?.getAttribute('src')).toBe(`${assetURL(url)}&v=7`)
+      expect(container.querySelector('img')?.getAttribute('src')).toBe(`${apiUrl(url)}&v=7`)
     })
   })
 })
@@ -121,7 +119,7 @@ describe('EditableProjectIcon', () => {
     await user.click(await screen.findByRole('button', { name: /emoji/i }))
     await user.type(screen.getByPlaceholderText('Type an emoji…'), '🛰️')
     await user.keyboard('{Enter}')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/projects/p1/icon/emoji', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/spaces/p1/icon/emoji', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ emoji: '🛰️' }),
@@ -130,16 +128,16 @@ describe('EditableProjectIcon', () => {
 
   it('resolves a stored image URL for the browser, same as the read-only mark', () => {
     const { container } = render(
-      <EditableProjectIcon project={{ ...project, avatarUrl: '/v0/projects/p1/icon' }} size="lg" />,
+      <EditableProjectIcon project={{ ...project, avatarUrl: '/v1/spaces/p1/icon' }} size="lg" />,
     )
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      `${assetURL('/v0/projects/p1/icon')}?v=0`,
+      `${apiUrl('/v1/spaces/p1/icon')}?v=0`,
     )
   })
 })
 
 describe('a project on a remote host', () => {
-  const project = { id: 'p1', name: 'harbour', avatarUrl: '/v0/projects/p1/icon?v=1' }
+  const project = { id: 'p1', name: 'harbour', avatarUrl: '/v1/spaces/p1/icon?v=1' }
   const row = (hostId: string) => projectOn('p1', hostId)
 
   beforeEach(() => {
@@ -159,7 +157,7 @@ describe('a project on a remote host', () => {
     loadProjects(row('host-2'))
     const { container } = render(<ProjectIconMark project={project} size="lg" />)
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      'crowbar://host-2/v0/projects/p1/icon?v=1',
+      'crowbar://host-2/v1/spaces/p1/icon?v=1',
     )
   })
 
@@ -178,7 +176,7 @@ describe('a project on a remote host', () => {
     expect(container.querySelector('img')).toBeNull()
     act(() => loadProjects(row('host-2')))
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      'crowbar://host-2/v0/projects/p1/icon?v=1',
+      'crowbar://host-2/v1/spaces/p1/icon?v=1',
     )
   })
 
@@ -190,7 +188,7 @@ describe('a project on a remote host', () => {
     await user.click(await screen.findByRole('button', { name: /emoji/i }))
     await user.type(screen.getByPlaceholderText('Type an emoji…'), '🛰️')
     await user.keyboard('{Enter}')
-    expect(apiFetch).toHaveBeenCalledWith('crowbar://host-2/v0/projects/p1/icon/emoji', {
+    expect(apiFetch).toHaveBeenCalledWith('crowbar://host-2/v1/spaces/p1/icon/emoji', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ emoji: '🛰️' }),

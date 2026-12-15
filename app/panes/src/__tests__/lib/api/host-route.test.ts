@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { isTauri } = vi.hoisted(() => ({ isTauri: vi.fn(() => true) }))
 vi.mock('@/lib/crowbar-bridge', () => ({ isTauri }))
 
-import { assetURL } from '@/lib/api'
 import { apiBaseFor, apiFetch, apiFetchRaw, apiUrl } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
 import { routeToHost } from '@/lib/api/host-route'
@@ -265,21 +264,18 @@ describe('ApiError.hostId', () => {
   })
 })
 
-describe('apiUrl and assetURL', () => {
+describe('apiUrl', () => {
   it('resolves an unqualified path against the local base, byte for byte as before', () => {
     expect(apiUrl('/v0/projects/p/icon')).toBe(`${apiBaseFor('local')}/v0/projects/p/icon`)
-    expect(assetURL('/v0/projects/p/icon')).toBe(`${apiBaseFor('local')}/v0/projects/p/icon`)
   })
 
   it('resolves a qualified path against that host’s base', () => {
     expect(apiUrl('crowbar://h1/v0/chats/c/attachments')).toBe(
       'crowbar://h1/v0/chats/c/attachments',
     )
-    expect(assetURL('crowbar://h2/v0/projects/p/icon')).toBe('crowbar://h2/v0/projects/p/icon')
   })
 
   it('throws for a host that is not configured instead of dialling local', () => {
     expect(() => apiUrl('crowbar://nobody/v0/x')).toThrow(/unknown host/)
-    expect(() => assetURL('crowbar://nobody/v0/x')).toThrow(/unknown host/)
   })
 })

@@ -48,7 +48,7 @@ describe('parseChatAttachmentRef', () => {
 describe('chatAttachmentUrl', () => {
   it('builds the URL through the same chatBase every chat endpoint uses', () => {
     expect(chatAttachmentUrl('ws1', 'chats/c1/attachments/a b.png')).toBe(
-      '/v0/projects/p1/repos/r1/chats/c1/attachments/a%20b.png',
+      '/v1/spaces/p1/threads/c1/attachments/a%20b.png',
     )
   })
 
@@ -63,11 +63,11 @@ describe('chatAttachmentUrl', () => {
 })
 
 describe('chatAttachmentUrl on a remote host', () => {
-  const remoteBase = 'crowbar://h1/v0/projects/p1/repos/r1/chats'
+  const remoteBase = 'crowbar://h1/v1/spaces/p1/threads'
 
   beforeEach(() => {
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    vi.spyOn(scopeUrl, 'repoChatsBaseForWorkspace').mockReturnValue(remoteBase)
+    vi.spyOn(scopeUrl, 'threadsBaseForWorkspace').mockReturnValue(remoteBase)
     useHostConfigStore.setState({
       hosts: [
         { id: 'h1', name: 'Box', endpoint: 'box:3737', pairedFingerprint: 'ff', clientId: 'c' },

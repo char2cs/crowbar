@@ -13,7 +13,7 @@ import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const mockFetch = apiFetch as ReturnType<typeof vi.fn>
 
-const CHAT_BASE = '/v0/chats/chat-1'
+const CHAT_BASE = '/v1/threads/chat-1'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -100,8 +100,8 @@ describe('the workspace a file operation addresses', () => {
     await moveFile('ws-2', 'a.md', 'b.md')
 
     expect(mockFetch.mock.calls.map((c) => c[0])).toEqual([
-      '/v0/chats/chat-2/files/tree',
-      '/v0/chats/chat-2/files',
+      '/v1/threads/chat-2/files/tree',
+      '/v1/threads/chat-2/files',
     ])
   })
 })

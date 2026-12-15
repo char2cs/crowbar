@@ -4,7 +4,7 @@ import { getIdentity } from '@/features/git/api/identity-api'
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch }))
 vi.mock('@/lib/workspace-scope-url', () => ({
-  identityBaseForWorkspace: (wsId: string) => `/v0/chats/chat-of-${wsId}/identity`,
+  identityBaseForWorkspace: (wsId: string) => `/v1/threads/chat-of-${wsId}/identity`,
 }))
 
 beforeEach(() => {
@@ -18,7 +18,7 @@ describe('identity-api', () => {
 
     const result = await getIdentity('w1')
 
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-of-w1/identity')
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-of-w1/identity')
     expect(result).toEqual(dto)
   })
 })

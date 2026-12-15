@@ -1,58 +1,50 @@
 import { apiFetch } from '@/lib/api/fetch'
-import { problemOf, type Problem, type ProblemCode } from '@/lib/errors/problem'
+import type { DocumentRead } from '@/lib/api/document-read'
+import type { DocumentRef } from '@/lib/api/document-ref'
+import type { DocumentTarget } from '@/lib/api/document-target'
+import { decodeFileContent } from '@/lib/api/file-content-encoding'
+import type { FileContentPayload } from '@/lib/api/file-content-payload'
+import { WatchRefusal } from '@/lib/api/watch-refusal'
+import { problemOf, type ProblemCode } from '@/lib/errors/problem'
 import { reportBackground } from '@/lib/errors/report'
-import {
-  decodeFileContent,
-  type FileContentPayload,
-} from '@/features/file-system/utils/file-content-encoding'
 
-export type DocumentRef =
-  | { authority: 'workspace'; workspaceId: string; path: string }
-  | { authority: 'host'; path: string }
+export type { DocumentRead } from '@/lib/api/document-read'
+export type { DocumentRef } from '@/lib/api/document-ref'
+export type { DocumentTarget } from '@/lib/api/document-target'
+export { WatchRefusal } from '@/lib/api/watch-refusal'
+
+const WORKSPACE = 'workspace'
+const HOST = 'host'
 
 export function workspaceRef(workspaceId: string, path: string): DocumentRef {
-  return { authority: 'workspace', workspaceId, path }
+  return { authority: WORKSPACE, workspaceId, path }
 }
 
-export type DocumentTarget = DocumentRef | { absolutePath: string }
-
-export interface DocumentRead {
-  ref: DocumentRef
-  text: string
+export function isWatchLimit(refusal: unknown): boolean {
+  return refusal instanceof WatchRefusal && refusal.problem.code === 'watch_limit'
 }
 
 export const HOST_DOCUMENT_TRANSPORT_CODE = 'host_document_requires_local_transport'
 
 export const DAEMON_STATE_DOCUMENT_CODE = 'daemon_state_document'
 
-const DOCUMENTS = '/v0/documents/content'
+const DOCUMENTS = '/v1/documents/content'
 
 function toRef(wire: DocumentRef & { workspaceId?: string }): DocumentRef {
-  return wire.authority === 'workspace'
-    ? { authority: 'workspace', workspaceId: wire.workspaceId ?? '', path: wire.path }
-    : { authority: 'host', path: wire.path }
+  return wire.authority === WORKSPACE
+    ? { authority: WORKSPACE, workspaceId: wire.workspaceId ?? '', path: wire.path }
+    : { authority: HOST, path: wire.path }
 }
 
 function query(target: DocumentTarget): string {
   if ('absolutePath' in target) return `path=${encodeURIComponent(target.absolutePath)}`
-  if (target.authority === 'host') return `path=${encodeURIComponent(target.path)}`
+  if (target.authority === HOST) return `path=${encodeURIComponent(target.path)}`
   return `workspace=${encodeURIComponent(target.workspaceId)}&path=${encodeURIComponent(target.path)}`
 }
 
 export async function readDocument(target: DocumentTarget): Promise<DocumentRead> {
   const doc = await apiFetch<DocumentRef & FileContentPayload>(`${DOCUMENTS}?${query(target)}`)
   return { ref: toRef(doc), text: decodeFileContent(doc) }
-}
-
-export class WatchRefusal extends Error {
-  constructor(readonly problem: Problem) {
-    super(problem.message)
-    this.name = 'WatchRefusal'
-  }
-}
-
-export function isWatchLimit(refusal: unknown): boolean {
-  return refusal instanceof WatchRefusal && refusal.problem.code === 'watch_limit'
 }
 
 export const PREVIEW_ABSENT: readonly ProblemCode[] = [
@@ -79,7 +71,7 @@ export async function writeDocument(
   content: string,
   opts?: { encoding: 'base64' },
 ): Promise<DocumentRef> {
-  const owner = ref.authority === 'workspace' ? { workspaceId: ref.workspaceId } : {}
+  const owner = ref.authority === WORKSPACE ? { workspaceId: ref.workspaceId } : {}
   const written = await apiFetch<DocumentRef>(DOCUMENTS, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

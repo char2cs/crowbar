@@ -52,14 +52,14 @@ describe('fetchFileTree', () => {
       { name: 'README.md', path: 'README.md', type: 'file' },
     ])
     const tree = await fetchFileTree('ws-1')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-1/files/tree')
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-1/files/tree')
     expect(tree[0].name).toBe('README.md')
   })
 
   it('encodes the path query for a subdirectory', async () => {
     ;(apiFetch as ReturnType<typeof vi.fn>).mockResolvedValue([])
     await fetchFileTree('ws-1', 'src/utils')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-1/files/tree?path=src%2Futils')
+    expect(apiFetch).toHaveBeenCalledWith('/v1/threads/chat-1/files/tree?path=src%2Futils')
   })
 })
 

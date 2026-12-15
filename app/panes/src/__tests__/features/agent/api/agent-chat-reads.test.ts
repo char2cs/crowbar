@@ -19,6 +19,7 @@ vi.mock('@/lib/workspace-scope', () => ({
 
 import * as api from '@/features/agent/api/agent-chat-reads'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { chatEntity, putEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 
 describe('agent-chat-reads: chatBase URL shape', () => {
   beforeEach(() => {
@@ -27,11 +28,11 @@ describe('agent-chat-reads: chatBase URL shape', () => {
   })
 
   it('builds the repo-scoped chat URL for a non-home workspace', () => {
-    expect(api.chatBase('w1')).toBe('/v0/projects/p1/repos/r1/chats')
+    expect(api.chatBase('w1')).toBe('/v1/spaces/p1/threads')
   })
 
   it('keeps the home mount unchanged for a home workspace', () => {
-    expect(api.chatBase('ws-home')).toBe('/v0/projects/p1/home/chats')
+    expect(api.chatBase('ws-home')).toBe('/v1/spaces/p1/threads')
   })
 })
 
@@ -51,18 +52,22 @@ describe('agent-chat-reads', () => {
     await expect(api.readBlob('local', 'chat/1', 'sha256:ab', controller.signal)).resolves.toBe(
       'full output',
     )
-    expect(apiFetchRaw).toHaveBeenCalledWith('/v0/chats/chat%2F1/blobs/sha256%3Aab', {
+    expect(apiFetchRaw).toHaveBeenCalledWith('/v1/spaces/p1/threads/chat%2F1/blobs/sha256%3Aab', {
       signal: controller.signal,
     })
     await expect(api.readBlob('local', 'c1', 'sha256:gone')).resolves.toBeNull()
   })
 
   it("reads a blob from its chat's host", async () => {
+    putEntities('chat', [chatEntity({ id: 'c1', projectId: 'p1' })], 'host-1')
     apiFetchRaw.mockResolvedValueOnce(new Response('remote output'))
     await expect(api.readBlob('host-1', 'c1', 'sha256:ab')).resolves.toBe('remote output')
-    expect(apiFetchRaw).toHaveBeenCalledWith('crowbar://host-1/v0/chats/c1/blobs/sha256%3Aab', {
-      signal: undefined,
-    })
+    expect(apiFetchRaw).toHaveBeenCalledWith(
+      'crowbar://host-1/v1/spaces/p1/threads/c1/blobs/sha256%3Aab',
+      {
+        signal: undefined,
+      },
+    )
   })
 
   it('throws on a blob read that failed for any other reason', async () => {
@@ -81,7 +86,7 @@ describe('agent-chat-reads', () => {
     const catalog = await api.getSlashCatalog('w1', 'c1', controller.signal)
     expect(catalog.warnings).toEqual(['one plugin failed'])
     expect(apiFetch).toHaveBeenCalledWith(
-      '/v0/projects/p1/repos/r1/chats/c1/slash-catalog',
+      '/v1/spaces/p1/threads/c1/slash-catalog',
       { signal: controller.signal },
       { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 },
     )

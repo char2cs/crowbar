@@ -8,7 +8,7 @@ import {
   terminalsBaseForWorkspace,
   workspaceBase,
   worktreeVerbBaseForWorkspace,
-  repoChatsBaseForWorkspace,
+  threadsBaseForWorkspace,
 } from '@/lib/workspace-scope-url'
 import { recordWorkspaceScope, setWorkspaceScope, getOwningChatId } from '@/lib/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
@@ -39,11 +39,11 @@ afterEach(() => {
 
 describe('chatBase', () => {
   it('builds the flat chat prefix with no project/repo nesting', () => {
-    expect(chatBase('chat-1')).toBe('/v0/chats/chat-1')
+    expect(chatBase('chat-1')).toBe('/v1/threads/chat-1')
   })
 
   it('encodes a chat id so a stray slash cannot forge extra path segments', () => {
-    expect(chatBase('a/b')).toBe('/v0/chats/a%2Fb')
+    expect(chatBase('a/b')).toBe('/v1/threads/a%2Fb')
   })
 })
 
@@ -56,7 +56,7 @@ describe('terminalsBaseForWorkspace', () => {
       owningChatId: 'chat-1',
     })
 
-    expect(terminalsBaseForWorkspace('ws-1')).toBe('/v0/chats/chat-1/terminals')
+    expect(terminalsBaseForWorkspace('ws-1')).toBe('/v1/threads/chat-1/terminals')
   })
 
   it('never emits a workspace-scoped terminals path', () => {
@@ -77,10 +77,10 @@ describe('terminalsBaseForWorkspace', () => {
     expect(() => terminalsBaseForWorkspace('ws-2')).toThrow(/no owning chat/)
   })
 
-  it('keeps the project home on its own /home/terminals mount, owner or not', () => {
+  it('keeps the project home on its own /terminals mount, owner or not', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'home-ws' })
 
-    expect(terminalsBaseForWorkspace('home-ws')).toBe('/v0/projects/p1/home/terminals')
+    expect(terminalsBaseForWorkspace('home-ws')).toBe('/v1/spaces/p1/terminals')
   })
 
   it('leaves the hierarchical workspaceBase alone for the routes that still nest', () => {
@@ -94,7 +94,7 @@ describe('filesBaseForWorkspace', () => {
   it('builds the flat chat-scoped files base for the chat holding the worktree', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'chat-1' })
 
-    expect(filesBaseForWorkspace('ws-1')).toBe('/v0/chats/chat-1/files')
+    expect(filesBaseForWorkspace('ws-1')).toBe('/v1/threads/chat-1/files')
   })
 
   it('names no workspace anywhere in the URL', () => {
@@ -108,14 +108,14 @@ describe('filesBaseForWorkspace', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-a', owningChatId: 'chat-a' })
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-b', owningChatId: 'chat-b' })
 
-    expect(filesBaseForWorkspace('ws-a')).toBe('/v0/chats/chat-a/files')
-    expect(filesBaseForWorkspace('ws-b')).toBe('/v0/chats/chat-b/files')
+    expect(filesBaseForWorkspace('ws-a')).toBe('/v1/threads/chat-a/files')
+    expect(filesBaseForWorkspace('ws-b')).toBe('/v1/threads/chat-b/files')
   })
 
   it('keeps the project home on its own project-level base', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'home-ws' })
 
-    expect(filesBaseForWorkspace('home-ws')).toBe('/v0/projects/p1/home/files')
+    expect(filesBaseForWorkspace('home-ws')).toBe('/v1/spaces/p1/files')
   })
 
   it('throws rather than falling back to the retiring workspace-scoped route', () => {
@@ -129,7 +129,7 @@ describe('gitBaseForWorkspace', () => {
   it('builds the flat chat-scoped git base for the chat holding the worktree', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'chat-1' })
 
-    expect(gitBaseForWorkspace('ws-1')).toBe('/v0/chats/chat-1/git')
+    expect(gitBaseForWorkspace('ws-1')).toBe('/v1/threads/chat-1/git')
   })
 
   it('names no workspace anywhere in the URL', () => {
@@ -143,8 +143,8 @@ describe('gitBaseForWorkspace', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-a', owningChatId: 'chat-a' })
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-b', owningChatId: 'chat-b' })
 
-    expect(gitBaseForWorkspace('ws-a')).toBe('/v0/chats/chat-a/git')
-    expect(gitBaseForWorkspace('ws-b')).toBe('/v0/chats/chat-b/git')
+    expect(gitBaseForWorkspace('ws-a')).toBe('/v1/threads/chat-a/git')
+    expect(gitBaseForWorkspace('ws-b')).toBe('/v1/threads/chat-b/git')
   })
 
   it('throws rather than falling back to the retiring workspace-scoped route', () => {
@@ -166,7 +166,7 @@ describe('owning-chat recording', () => {
     setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1' })
 
     expect(getOwningChatId('ws-1')).toBe('chat-1')
-    expect(terminalsBaseForWorkspace('ws-1')).toBe('/v0/chats/chat-1/terminals')
+    expect(terminalsBaseForWorkspace('ws-1')).toBe('/v1/threads/chat-1/terminals')
   })
 
   it('a fresh owning chat from the daemon replaces the old one', () => {
@@ -192,13 +192,13 @@ describe('terminalCreate', () => {
     })
     vi.stubGlobal('fetch', fetchSpy)
 
-    const base = '/v0/chats/chat-1/terminals'
+    const base = '/v1/threads/chat-1/terminals'
     const sessionId = await terminalCreate(base)
 
     expect(sessionId).toBe('sess-1')
 
     const requestedUrl = String(fetchSpy.mock.calls[0][0])
-    expect(requestedUrl).toContain('/v0/chats/chat-1/terminals')
+    expect(requestedUrl).toContain('/v1/threads/chat-1/terminals')
     expect(requestedUrl).not.toContain('/workspaces/')
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: 'POST' })
 
@@ -213,7 +213,7 @@ describe('terminalCreate', () => {
     })
     vi.stubGlobal('fetch', fetchSpy)
 
-    await terminalCreate('/v0/chats/chat-7/terminals')
+    await terminalCreate('/v1/threads/chat-7/terminals')
     fetchSpy.mockClear()
     fetchSpy.mockResolvedValue({
       ok: true,
@@ -224,7 +224,7 @@ describe('terminalCreate', () => {
     await terminalKill('sess-2')
 
     const deletedUrl = String(fetchSpy.mock.calls[0][0])
-    expect(deletedUrl).toContain('/v0/chats/chat-7/terminals/sess-2')
+    expect(deletedUrl).toContain('/v1/threads/chat-7/terminals/sess-2')
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
   })
 })
@@ -268,14 +268,14 @@ describe('worktreeVerbBaseForWorkspace', () => {
   })
 })
 
-describe('repoChatsBaseForWorkspace', () => {
-  it('nests under the workspace’s own project and repo', () => {
+describe('threadsBaseForWorkspace', () => {
+  it('nests under the workspace’s own Space', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'c1' })
-    expect(repoChatsBaseForWorkspace('ws-1')).toBe('/v0/projects/p1/repos/r1/chats')
+    expect(threadsBaseForWorkspace('ws-1')).toBe('/v1/spaces/p1/threads')
   })
 
-  it('falls back to the project-home mount for a repo-less workspace', () => {
+  it('is the same Space base for a repo-less workspace', () => {
     setWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'ws-home' })
-    expect(repoChatsBaseForWorkspace('ws-home')).toBe('/v0/projects/p1/home/chats')
+    expect(threadsBaseForWorkspace('ws-home')).toBe('/v1/spaces/p1/threads')
   })
 })

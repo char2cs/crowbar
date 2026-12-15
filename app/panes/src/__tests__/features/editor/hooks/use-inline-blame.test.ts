@@ -36,7 +36,7 @@ describe('useInlineBlame', () => {
     renderHook(() => useInlineBlame(editor, model, 'ws-local', 'a.ts'))
 
     await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
-    expect(apiFetch.mock.calls[0][0]).toBe('/v0/chats/c-l/blame?path=a.ts')
+    expect(apiFetch.mock.calls[0][0]).toBe('/v1/threads/c-l/blame?path=a.ts')
   })
 
   it('never asks the daemon to blame an untitled buffer, which has no file', () => {
@@ -68,7 +68,7 @@ describe('useInlineBlame', () => {
       act(() => loadProjects(projectOn('p-remote', 'host-1')))
 
       await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
-      expect(apiFetch.mock.calls[0][0]).toBe('crowbar://host-1/v0/chats/c-r/blame?path=a.ts')
+      expect(apiFetch.mock.calls[0][0]).toBe('crowbar://host-1/v1/threads/c-r/blame?path=a.ts')
     })
   })
 })

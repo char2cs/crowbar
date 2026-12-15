@@ -75,7 +75,7 @@ describe("buffer-save — Critical 1: saves target the BUFFER's own workspace, n
 
     expect(mockFetch).toHaveBeenCalledTimes(1)
     const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('/v0/documents/content')
+    expect(url).toBe('/v1/documents/content')
     expect(JSON.parse(init.body as string)).toMatchObject({
       workspaceId: 'ws-owner',
       path: 'a.ts',

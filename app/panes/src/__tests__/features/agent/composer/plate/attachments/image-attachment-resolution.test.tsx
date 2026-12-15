@@ -32,7 +32,7 @@ describe('chat image attachment resolution', () => {
     const img = await screen.findByRole('img', { name: 'a diagram' })
     await waitFor(() => expect(img.getAttribute('src')).toMatch(/^data:image\/png;base64,/))
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('/chats/c1/attachments/shot.png'),
+      expect.stringContaining('/threads/c1/attachments/shot.png'),
       expect.anything(),
     )
     vi.unstubAllGlobals()

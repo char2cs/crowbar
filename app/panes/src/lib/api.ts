@@ -1,27 +1,27 @@
 import type { PRLink } from '@/lib/import/parent-plan'
-import { apiFetch, apiUrl } from '@/lib/api/fetch'
+import { apiFetch } from '@/lib/api/fetch'
 import { projectBase, repoBase } from '@/lib/project-url'
 import { worktreeVerbBaseForWorkspace } from '@/lib/workspace-scope-url'
 import type { OperationReply } from '@/core/entities/run-operation'
 
-export function assetURL(path: string): string {
-  return apiUrl(path)
-}
+const PATCH = 'PATCH'
+const JSON_HEADERS = { 'Content-Type': 'application/json' }
+const IDEMPOTENCY_KEY = 'Idempotency-Key'
 
 export const DISCARD_WORK_INIT: RequestInit = { headers: { 'Crowbar-Discard-Work': 'true' } }
 
 export async function renameRepo(projectId: string, repoId: string, name: string): Promise<void> {
   return apiFetch(repoBase(projectId, repoId), {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    method: PATCH,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ name }),
   })
 }
 
 export async function renameProject(projectId: string, name: string): Promise<void> {
   return apiFetch(projectBase(projectId), {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    method: PATCH,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ name }),
   })
 }
@@ -34,14 +34,14 @@ export async function deleteProject(
   return apiFetch<OperationReply>(projectBase(projectId), {
     method: 'DELETE',
     ...init,
-    headers: { ...init?.headers, 'Idempotency-Key': opId },
+    headers: { ...init?.headers, [IDEMPOTENCY_KEY]: opId },
   })
 }
 
 export function setWorkspaceLock(wsId: string, locked: boolean | null): Promise<void> {
   return apiFetch(`${worktreeVerbBaseForWorkspace(wsId)}/lock`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ locked }),
   })
 }
@@ -58,7 +58,7 @@ export async function importBranches(
 ): Promise<OperationReply> {
   return apiFetch<OperationReply>(`${repoBase(projectId, repoId)}/chats/import-batch`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': opId },
+    headers: { ...JSON_HEADERS, [IDEMPOTENCY_KEY]: opId },
     body: JSON.stringify({ branches }),
   })
 }
@@ -72,7 +72,7 @@ export async function deleteRepo(
   return apiFetch<OperationReply>(repoBase(projectId, repoId), {
     method: 'DELETE',
     ...init,
-    headers: { ...init?.headers, 'Idempotency-Key': opId },
+    headers: { ...init?.headers, [IDEMPOTENCY_KEY]: opId },
   })
 }
 
@@ -83,8 +83,8 @@ export function renameWorkspaceBranch(
   branch: string,
 ): Promise<void> {
   return apiFetch(`${worktreeVerbBaseForWorkspace(wsId)}/branch`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    method: PATCH,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ branch }),
   })
 }

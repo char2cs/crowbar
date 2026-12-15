@@ -202,7 +202,7 @@ mod tests {
                 ("Origin", stranger),
                 ("Access-Control-Request-Method", "POST"),
             ];
-            let answer = ask_as(&f, f.core, (method, "crowbar://local/v0/projects"), &asked);
+            let answer = ask_as(&f, f.core, (method, "crowbar://local/v1/projects"), &asked);
             assert_eq!(answer.status, 403, "{method} from {stranger}");
             assert_eq!(
                 header_of(&answer, "access-control-allow-origin"),
@@ -223,7 +223,7 @@ mod tests {
         let answer = ask_as(
             &f,
             f.core,
-            ("GET", "crowbar://host-1/v0/health"),
+            ("GET", "crowbar://host-1/v1/health"),
             &[("Origin", "crowbar://local")],
         );
         assert_eq!(answer.status, 200);
@@ -239,7 +239,7 @@ mod tests {
         let preflight = ask_as(
             &f,
             f.core,
-            ("OPTIONS", "crowbar://host-1/v0/projects"),
+            ("OPTIONS", "crowbar://host-1/v1/projects"),
             &asked,
         );
         assert_eq!(preflight.status, 204);
@@ -292,14 +292,14 @@ mod tests {
     fn daemon_requests_carry_the_origin_of_the_web_view() {
         let f = fixture();
         reply(&f, DaemonResponse::new(200, Vec::new(), b"ok".to_vec()));
-        let response = ask(&f, f.core, "crowbar://local/v0/health?x=1");
+        let response = ask(&f, f.core, "crowbar://local/v1/health?x=1");
         assert_eq!(
             (response.status, response.body),
             (200, b"ok".to_vec()),
             "passed through"
         );
         let seen = f.transport.seen.lock().unwrap();
-        assert_eq!(seen[0].target().as_str(), "/v0/health?x=1", "path");
+        assert_eq!(seen[0].target().as_str(), "/v1/health?x=1", "path");
         assert_eq!(seen[0].origin(), &PaneOrigin::Core, "origin");
     }
 
@@ -307,7 +307,7 @@ mod tests {
     fn extension_webviews_are_confined_to_their_own_routes() {
         let f = fixture();
         assert_eq!(
-            ask(&f, f.ext, "crowbar://local/v0/threads").status,
+            ask(&f, f.ext, "crowbar://local/v1/threads").status,
             403,
             "general api"
         );
@@ -344,12 +344,12 @@ mod tests {
         let f = fixture();
         let stranger = view_ids(3)[2];
         assert_eq!(
-            ask(&f, stranger, "crowbar://local/v0/x").status,
+            ask(&f, stranger, "crowbar://local/v1/x").status,
             403,
             "unknown view"
         );
         assert_eq!(
-            ask(&f, f.core, "http://local/v0/x").status,
+            ask(&f, f.core, "http://local/v1/x").status,
             400,
             "foreign scheme"
         );
@@ -366,7 +366,7 @@ mod tests {
         ];
         for (error, status) in cases {
             *f.transport.answer.lock().unwrap() = Some(Err(error));
-            assert_eq!(ask(&f, f.core, "crowbar://local/v0/x").status, status);
+            assert_eq!(ask(&f, f.core, "crowbar://local/v1/x").status, status);
         }
     }
 
