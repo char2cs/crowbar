@@ -1,3 +1,5 @@
+mod teardown;
+
 use layout::Layout;
 use protocol::{Lifecycle, PaneId};
 use webview::Visibility;

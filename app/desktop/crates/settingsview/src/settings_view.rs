@@ -10,7 +10,6 @@ mod shown;
 #[cfg(feature = "automation")]
 mod shown_row;
 mod view_config;
-mod webview_host;
 mod webview_sync;
 
 #[cfg(feature = "automation")]
@@ -19,7 +18,6 @@ pub use shown::Shown;
 pub use shown_row::ShownRow;
 use view_config::SchemaSource;
 pub use view_config::ViewConfig;
-pub use webview_host::WebviewHost;
 
 use std::rc::Rc;
 
@@ -39,6 +37,7 @@ use crate::intent::Sink;
 use crate::lift::Lift;
 use crate::screen::focus_walk::walking;
 use crate::screen::{notice_view, review_cover};
+use crate::webview_host::WebviewHost;
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use settings::{PageId, RecordBackend, Schema};
 
-use crate::settings_view::webview_host::WebviewHost;
+use crate::webview_host::WebviewHost;
 
 pub struct ViewConfig {
     pub(crate) schema: Schema,

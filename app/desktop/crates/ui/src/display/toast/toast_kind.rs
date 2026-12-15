@@ -22,10 +22,12 @@ impl ToastKind {
     }
 }
 
-#[cfg(all(test, feature = "automation"))]
+#[cfg(test)]
 mod tests {
+    #[cfg(feature = "automation")]
     use super::*;
 
+    #[cfg(feature = "automation")]
     #[test]
     fn every_kind_is_named_in_lower_case() {
         let cases = [

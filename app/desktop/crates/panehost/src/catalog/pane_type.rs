@@ -1,9 +1,14 @@
-use protocol::PaneTypeId;
+mod multiplicity;
+mod pane_kind;
+mod pane_lifecycle;
+mod surface;
 
-use crate::catalog::multiplicity::Multiplicity;
-use crate::catalog::pane_kind::PaneKind;
-use crate::catalog::pane_lifecycle::PaneLifecycle;
-use crate::catalog::surface::Surface;
+pub use multiplicity::Multiplicity;
+pub use pane_kind::PaneKind;
+pub use pane_lifecycle::PaneLifecycle;
+pub use surface::Surface;
+
+use protocol::PaneTypeId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaneType {

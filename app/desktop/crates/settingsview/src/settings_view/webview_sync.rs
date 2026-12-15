@@ -53,7 +53,7 @@ mod tests {
     use crate::intent::Intent;
     use crate::intent::Runner as _;
     use crate::screen::pages::records::test_support::open_hosted;
-    use crate::settings_view::WebviewHost;
+    use crate::webview_host::WebviewHost;
 
     #[derive(Default)]
     struct Journal(RefCell<Vec<String>>);

@@ -19,7 +19,7 @@ use ui::TextInput;
 
 use crate::intent::Sink;
 use crate::lift::Lift;
-use crate::settings_view::WebviewHost;
+use crate::webview_host::WebviewHost;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Frame<'a> {

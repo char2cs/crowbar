@@ -1,11 +1,11 @@
 use protocol::{ExtensionId, PaneTypeId};
 
-use crate::catalog::multiplicity::Multiplicity;
 use crate::catalog::offer::Offer;
-use crate::catalog::pane_kind::PaneKind;
-use crate::catalog::pane_lifecycle::PaneLifecycle;
+use crate::catalog::pane_type::Multiplicity;
+use crate::catalog::pane_type::PaneKind;
+use crate::catalog::pane_type::PaneLifecycle;
 use crate::catalog::pane_type::PaneType;
-use crate::catalog::surface::Surface;
+use crate::catalog::pane_type::Surface;
 use crate::error::Result;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

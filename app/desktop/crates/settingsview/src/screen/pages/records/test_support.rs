@@ -8,7 +8,8 @@ use settings::{
     schema_with_extensions,
 };
 
-use crate::settings_view::{SettingsView, ViewConfig, WebviewHost};
+use crate::settings_view::{SettingsView, ViewConfig};
+use crate::webview_host::WebviewHost;
 
 pub(crate) fn open_extensions<'a>(
     cx: &'a mut TestAppContext,

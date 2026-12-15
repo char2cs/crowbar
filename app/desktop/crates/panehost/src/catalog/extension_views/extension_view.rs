@@ -1,10 +1,10 @@
 use protocol::{ExtensionId, PaneTypeId, Params};
 
-use crate::catalog::multiplicity::Multiplicity;
-use crate::catalog::pane_kind::PaneKind;
-use crate::catalog::pane_lifecycle::PaneLifecycle;
+use crate::catalog::pane_type::Multiplicity;
+use crate::catalog::pane_type::PaneKind;
+use crate::catalog::pane_type::PaneLifecycle;
 use crate::catalog::pane_type::PaneType;
-use crate::catalog::surface::Surface;
+use crate::catalog::pane_type::Surface;
 use crate::catalog::view_scope::ViewScope;
 use crate::error::Result;
 

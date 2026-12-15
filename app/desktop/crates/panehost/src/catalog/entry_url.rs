@@ -48,8 +48,8 @@ pub(crate) fn tagged(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::multiplicity::Multiplicity;
-    use crate::catalog::pane_lifecycle::PaneLifecycle;
+    use crate::catalog::pane_type::Multiplicity;
+    use crate::catalog::pane_type::PaneLifecycle;
 
     fn pane_type(
         id: &str,
@@ -59,7 +59,7 @@ mod tests {
             id: PaneTypeId::new(id).unwrap(),
             title: String::new(),
             entry: entry.into(),
-            kind: crate::catalog::pane_kind::PaneKind::Web,
+            kind: crate::catalog::pane_type::PaneKind::Web,
             lifecycle: PaneLifecycle::Parkable,
             multiplicity: Multiplicity::Single,
             surface: None,

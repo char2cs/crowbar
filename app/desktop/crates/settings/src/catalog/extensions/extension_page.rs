@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::catalog::extensions::extension_section::ExtensionSection;
 use crate::catalog::extensions::extension_spec::ExtensionSpec;
 use crate::catalog::extensions::setting_spec::SettingSpec;
@@ -80,26 +82,35 @@ fn entry(
 }
 
 fn sections(settings: &[SettingSpec]) -> Vec<Section> {
-    let mut titles: Vec<&str> = Vec::new();
-    for setting in settings {
-        if !titles.contains(&setting.section.as_str()) {
-            titles.push(setting.section.as_str());
-        }
-    }
-    titles
+    section_titles(settings)
         .into_iter()
         .enumerate()
-        .map(|(at, title)| {
-            let mut section = Section::new(title);
-            section.show_header = at > 0;
-            section.rows = settings
-                .iter()
-                .filter(|setting| setting.section == title)
-                .map(SettingSpec::row)
-                .collect();
-            section
-        })
+        .map(|(at, title)| section(settings, title, at))
         .collect()
+}
+
+fn section_titles(settings: &[SettingSpec]) -> Vec<&str> {
+    let mut seen = HashSet::new();
+    settings
+        .iter()
+        .map(|setting| setting.section.as_str())
+        .filter(|title| seen.insert(*title))
+        .collect()
+}
+
+fn section(
+    settings: &[SettingSpec],
+    title: &str,
+    at: usize,
+) -> Section {
+    let mut section = Section::new(title);
+    section.show_header = at > 0;
+    section.rows = settings
+        .iter()
+        .filter(|setting| setting.section == title)
+        .map(SettingSpec::row)
+        .collect();
+    section
 }
 
 #[cfg(test)]
@@ -108,6 +119,13 @@ mod tests {
     use crate::catalog::extensions::setting_kind::SettingKind;
     use crate::schema::Block;
     use crate::values::Value;
+
+    type Case = (
+        &'static str,
+        fn() -> ExtensionSpec,
+        fn(&Page) -> Vec<String>,
+        &'static [&'static str],
+    );
 
     fn flag(
         key: &str,
@@ -123,96 +141,138 @@ mod tests {
             .setting(flag("git.c", "Git View"))
     }
 
-    fn shape(block: &Block) -> String {
-        match block {
-            Block::List(list) => list.source().to_owned(),
-            Block::Section(section) => format!("{}:{}", section.title(), section.show_header()),
-            _ => "other".to_owned(),
-        }
+    fn bare() -> ExtensionSpec {
+        ExtensionSpec::new("dw", "DW")
     }
 
-    #[test]
-    fn the_page_runs_header_settings_permissions_activity_in_the_extensions_group() {
-        let page = page(&git());
-        assert_eq!(page.id().as_str(), "extension-git");
-        assert_eq!(page.group(), PageGroup::Extensions);
-        let shapes: Vec<String> = page.blocks().iter().map(shape).collect();
-        assert_eq!(
+    fn with_page() -> ExtensionSpec {
+        git().settings_page("ui/index.html#settings")
+    }
+
+    fn reset() -> ExtensionSpec {
+        git().reset_titles(["Dense".to_owned(), "Wide".to_owned()])
+    }
+
+    fn dense() -> ExtensionSpec {
+        ExtensionSpec::new("git", "Git").setting(
+            SettingSpec::new("git.a", "Dense", SettingKind::Boolean, Value::Bool(false))
+                .in_section("Git View")
+                .described("Tighter"),
+        )
+    }
+
+    fn shapes(page: &Page) -> Vec<String> {
+        page.blocks()
+            .iter()
+            .map(|block| match block {
+                Block::List(list) => list.source().to_owned(),
+                Block::Section(section) => format!("{}:{}", section.title(), section.show_header()),
+                Block::Webview(section) => section.entry().to_owned(),
+                Block::Heading(heading) => heading.description().to_owned(),
+                _ => "other".to_owned(),
+            })
+            .collect()
+    }
+
+    fn keys(page: &Page) -> Vec<String> {
+        page.rows()
+            .map(|row| row.key().as_str().to_owned())
+            .collect()
+    }
+
+    fn identity(page: &Page) -> Vec<String> {
+        vec![page.id().as_str().to_owned(), format!("{:?}", page.group())]
+    }
+
+    fn index(page: &Page) -> Vec<String> {
+        page.index
+            .iter()
+            .map(|entry| {
+                format!(
+                    "{}/{}/{}/{}",
+                    entry.section,
+                    entry.label,
+                    entry.description,
+                    entry.keywords.join(",")
+                )
+            })
+            .collect()
+    }
+
+    const CASES: &[Case] = &[
+        (
+            "header, settings, permissions and activity",
+            git,
             shapes,
-            [
+            &[
                 "extension-header:git",
                 "Git View:false",
                 "File Tree:true",
                 "extension-permissions:git",
                 "extension-activity:git",
-            ]
-        );
-    }
-
-    #[test]
-    fn an_extension_without_settings_says_so_between_header_and_permissions() {
-        let page = page(&ExtensionSpec::new("dw", "DW"));
-        let shapes: Vec<String> = page.blocks().iter().map(shape).collect();
-        assert_eq!(
+            ],
+        ),
+        (
+            "no settings says so",
+            bare,
             shapes,
-            [
+            &[
                 "extension-header:dw",
                 "other",
                 "extension-permissions:dw",
-                "extension-activity:dw"
-            ]
-        );
-    }
+                "extension-activity:dw",
+            ],
+        ),
+        (
+            "settings page follows the native rows",
+            with_page,
+            shapes,
+            &[
+                "extension-header:git",
+                "Git View:false",
+                "File Tree:true",
+                "ui/index.html#settings",
+                "extension-permissions:git",
+                "extension-activity:git",
+            ],
+        ),
+        (
+            "sections share rows in declaration order",
+            git,
+            keys,
+            &["git.a", "git.c", "git.b"],
+        ),
+        (
+            "reset settings are told",
+            reset,
+            shapes,
+            &[
+                "extension-header:git",
+                "The update changed the type of Dense, Wide, so they went back to their defaults.",
+                "Git View:false",
+                "File Tree:true",
+                "extension-permissions:git",
+                "extension-activity:git",
+            ],
+        ),
+        (
+            "identity and group",
+            git,
+            identity,
+            &["extension-git", "Extensions"],
+        ),
+        (
+            "an index entry per setting",
+            dense,
+            index,
+            &["Git View/Dense/Tighter/Git"],
+        ),
+    ];
 
     #[test]
-    fn a_declared_settings_page_follows_the_native_rows() {
-        let page = page(&git().settings_page("ui/index.html#settings"));
-        let kinds: Vec<&str> = page
-            .blocks()
-            .iter()
-            .map(|block| match block {
-                Block::Webview(section) => section.entry(),
-                _ => "-",
-            })
-            .collect();
-        assert_eq!(kinds, ["-", "-", "-", "ui/index.html#settings", "-", "-"]);
-    }
-
-    #[test]
-    fn settings_of_one_section_share_it_in_declaration_order() {
-        let page = page(&git());
-        let keys: Vec<&str> = page.rows().map(|row| row.key().as_str()).collect();
-        assert_eq!(keys, ["git.a", "git.c", "git.b"]);
-    }
-
-    #[test]
-    fn every_setting_is_indexed_under_the_page_by_section_title_and_description() {
-        let spec = ExtensionSpec::new("git", "Git").setting(
-            SettingSpec::new("git.a", "Dense", SettingKind::Boolean, Value::Bool(false))
-                .in_section("Git View")
-                .described("Tighter"),
-        );
-        assert_eq!(
-            page(&spec).index,
-            [SearchEntry::new("Git View", "Dense", "Tighter").keywords(&["Git"])]
-        );
-    }
-
-    #[test]
-    fn a_reset_setting_is_told_on_the_page_and_nothing_is_told_otherwise() {
-        let told = |page: &Page| {
-            page.blocks().iter().find_map(|block| match block {
-                Block::Heading(heading) => Some(heading.description().to_owned()),
-                _ => None,
-            })
-        };
-        assert_eq!(told(&page(&git())), None);
-        let reset = git().reset_titles(["Dense".to_owned(), "Wide".to_owned()]);
-        assert_eq!(
-            told(&page(&reset)).as_deref(),
-            Some(
-                "The update changed the type of Dense, Wide, so they went back to their defaults."
-            )
-        );
+    fn the_page_follows_the_extension_spec() {
+        for (name, spec, project, want) in CASES {
+            assert_eq!(project(&page(&spec())), *want, "{name}");
+        }
     }
 }

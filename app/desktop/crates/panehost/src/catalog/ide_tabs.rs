@@ -1,9 +1,11 @@
+mod ide_tab;
+
+pub use ide_tab::IdeTab;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use protocol::{ExtensionId, HostId};
-
-use crate::catalog::ide_tab::IdeTab;
 
 type Held = HashMap<HostId, Vec<IdeTab>>;
 
