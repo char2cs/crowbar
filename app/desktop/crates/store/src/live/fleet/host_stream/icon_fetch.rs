@@ -47,13 +47,11 @@ fn with_images(
 
 fn images_of(store: &Entities) -> Vec<(String, String)> {
     let projects = store.projects.values().map(|p| (&p.id, &p.avatar_url));
-    let repos = store.repos.values().map(|r| (&r.id, &r.avatar_url));
     let folders = store
         .folders
         .values()
         .filter_map(|folder| Some((&folder.id, folder.image_url()?)));
     projects
-        .chain(repos)
         .filter(|(_, url)| !url.is_empty())
         .map(|(id, url)| (id.clone(), url.clone()))
         .chain(folders.map(|(id, url)| (id.clone(), url)))
@@ -171,23 +169,6 @@ mod tests {
         );
         state.apply("local", Frame::decode(&frame).unwrap());
         wanted(&hub_of(state), "local").len()
-    }
-
-    #[test]
-    fn a_repo_with_an_image_is_asked_for_as_a_space_is() {
-        let (mut state, _daemon) = state();
-        state.icons = IconCache::in_dir(PathBuf::from("/crowbar-test-missing/icons"));
-        let url = "/v0/projects/p/repos/r/icon?v=3";
-        let frame = format!(
-            r#"{{"t":"entity","scope":"spaces","kind":"repo","id":"r","v":9,"data":{{"id":"r","projectId":"p","name":"crowbar","avatarUrl":"{url}"}}}}"#
-        );
-        state.apply("local", Frame::decode(&frame).unwrap());
-        let asks = wanted(&hub_of(state), "local");
-        let asked: Vec<(&str, &str)> = asks
-            .iter()
-            .map(|ask| (ask.project.as_str(), ask.url.as_str()))
-            .collect();
-        assert_eq!(asked, [("r", url)]);
     }
 
     #[test]

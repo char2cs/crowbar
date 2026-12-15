@@ -4,8 +4,6 @@ mod folder_drop;
 mod placement;
 mod slot;
 
-use daemonapi::{Call, Route};
-use serde_json::json;
 use sidebar::DropMode;
 
 use crate::live::PlanError;
@@ -14,8 +12,8 @@ use crate::plan::Plan;
 use crate::plan::relocate::dropped::Dropped;
 use crate::plan::relocate::placement::slot_for;
 use crate::plan::relocate::slot::Slot;
-use crate::reads::{active_project, host_of, tree};
-use crate::rows::target::{Kind, Target, resolve};
+use crate::reads::{active_project, tree};
+use crate::rows::target::resolve;
 
 pub(crate) fn drop_row(
     state: &State,
@@ -43,49 +41,17 @@ fn place(
         return plan;
     }
     let moved = resolve(state, dropped.row).ok_or(PlanError::RowNotLoaded)?;
-    match &moved.kind {
-        Kind::RepoHeader { .. } => repository(state, &moved, slot),
-        Kind::Folder | Kind::Branch { .. } | Kind::Chat { .. } => {
-            chat_drop::plan(state, &moved, slot)
-        },
-    }
-}
-
-fn repository(
-    state: &State,
-    moved: &Target,
-    slot: &Slot,
-) -> Result<Plan, PlanError> {
-    let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
-    let path = Route::folder(&moved.project, &moved.repo);
-    let body = json!({"parentId": slot.parent, "order": slot.index});
-    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]))
+    chat_drop::plan(state, &moved, slot)
 }
 
 #[cfg(test)]
 mod tests {
-    use daemonapi::Frame;
     use serde_json::{Value, json};
 
     use super::*;
     use crate::test_support::state;
 
     const FOLDERS: &str = "/v1/spaces/p/folders/f";
-
-    fn with_a_home_folder() -> State {
-        let (mut state, _) = state();
-        let folder = json!({"id": "hf", "projectId": "p", "repoId": "", "name": "Notes"});
-        let frame = Frame::Entity {
-            scope: "spaces".into(),
-            kind: "folder".into(),
-            id: "hf".into(),
-            v: 1,
-            data: Some(folder),
-            gone: false,
-        };
-        state.apply("local", frame);
-        state
-    }
 
     fn sent(
         state: &State,
@@ -105,7 +71,7 @@ mod tests {
         assert_eq!(body, want);
     }
 
-    fn a_thread_dropped_at_the_repository_root_is_filed_under_its_header() {
+    fn a_thread_dropped_beside_a_folder_is_filed_under_that_folders_parent() {
         let (state, _) = state();
         let (_, body) = sent(&state, ("t", "f"), DropMode::After);
         let want = json!({"parentId": "rdo", "index": 1});
@@ -119,28 +85,10 @@ mod tests {
         assert_eq!(body, json!({"order": 1}));
     }
 
-    fn a_repository_moves_within_the_project_home() {
-        let state = with_a_home_folder();
-        let repo = "/v1/spaces/p/folders/r".to_owned();
-        let filed = sent(&state, ("rdo", "hf"), DropMode::Into);
-        assert_eq!(filed, (repo.clone(), json!({"parentId": "hf", "order": 0})));
-        let before = sent(&state, ("rdo", "hc"), DropMode::Before);
-        assert_eq!(before, (repo, json!({"parentId": "", "order": 1})));
-    }
-
-    fn a_home_folder_counts_the_repositories_it_is_dropped_among() {
-        let state = with_a_home_folder();
-        let (path, body) = sent(&state, ("hf", "rdo"), DropMode::After);
-        assert_eq!(path, "/v1/spaces/p/folders/hf");
-        assert_eq!(body, json!({"order": 2}));
-    }
-
-    const CASES: [fn(); 5] = [
+    const CASES: [fn(); 3] = [
         a_thread_dropped_into_a_folder_of_another_workspace_moves_there,
-        a_thread_dropped_at_the_repository_root_is_filed_under_its_header,
+        a_thread_dropped_beside_a_folder_is_filed_under_that_folders_parent,
         a_folder_reordered_where_it_is_sends_only_its_order,
-        a_repository_moves_within_the_project_home,
-        a_home_folder_counts_the_repositories_it_is_dropped_among,
     ];
 
     #[test]

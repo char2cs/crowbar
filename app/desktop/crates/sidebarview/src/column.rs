@@ -10,7 +10,7 @@ pub(crate) mod space_slide;
 mod swipe_input;
 mod window_ground;
 
-pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
+pub(crate) use mark_view::{SPACE_TILE, mark_view, row_mark_view};
 pub(crate) use overview::{BUTTON_GLYPH, host_icon};
 pub(crate) use space_icon::IconEditor;
 pub use space_slide::SpaceBlend;

@@ -22,24 +22,13 @@ impl RemovalTray {
         now: Instant,
     ) {
         self.holds.retain(|hold| hold.row != row);
-        let deadline = Self::deadline_for(kind, now);
         self.holds.push(Hold {
             row,
             kind,
             label,
-            deadline,
+            deadline: Deadline::At(now + Self::DRAIN),
             run: None,
         });
-    }
-
-    fn deadline_for(
-        kind: RemovalKind,
-        now: Instant,
-    ) -> Deadline {
-        if kind.needs_confirmation() {
-            return Deadline::AwaitsConfirmation;
-        }
-        Deadline::At(now + Self::DRAIN)
     }
 
     pub fn get(
@@ -137,28 +126,21 @@ mod tests {
         (RowId::from(id), (RemovalKind::Chat, id.to_owned()))
     }
 
-    type HoldCase = (&'static str, RemovalKind, Option<u64>);
-
-    const HOLD_CASES: &[HoldCase] = &[
-        ("chats count down eight seconds", RemovalKind::Chat, Some(8)),
-        ("repos wait for confirmation", RemovalKind::Repo, None),
-    ];
+    const CASES: [RemovalKind; 2] = [RemovalKind::Chat, RemovalKind::Folder];
 
     #[test]
-    fn holds_count_down_or_wait_for_confirmation() {
+    fn holds_count_down_eight_seconds() {
         let now = Instant::now();
-        for (name, kind, seconds) in HOLD_CASES {
+        for kind in CASES {
             let mut tray = RemovalTray::default();
-            tray.hold(RowId::from("x"), (*kind, "x".into()), now);
+            tray.hold(RowId::from("x"), (kind, "x".into()), now);
             let hold = tray.get(&RowId::from("x")).expect("held");
-            let counting = matches!(hold.deadline, Deadline::At(_));
-            let shown = counting.then(|| hold.seconds_left(now));
-            assert_eq!(shown, *seconds, "{name}");
+            assert_eq!(hold.seconds_left(now), 8, "{kind:?}");
         }
     }
 
     #[test]
-    fn a_held_run_counts_down_even_on_a_row_that_would_ask_and_is_sent_when_due() {
+    fn a_held_run_is_sent_when_due() {
         let now = Instant::now();
         let mut tray = RemovalTray::default();
         let run = Command::RunHeldRowAction {
@@ -166,7 +148,7 @@ mod tests {
             extension: "git".into(),
             action: "git.remove".into(),
         };
-        tray.hold(RowId::from("r"), (RemovalKind::Repo, "demo".into()), now);
+        tray.hold(RowId::from("r"), (RemovalKind::Folder, "demo".into()), now);
         tray.run_on_due(&RowId::from("r"), &run, now);
         assert!(tray.is_counting());
         let due = tray.take_due(now + RemovalTray::DRAIN);
@@ -204,7 +186,7 @@ mod tests {
         let mut tray = RemovalTray::default();
         let (id, info) = chat("c");
         tray.hold(id, info, now);
-        tray.hold(RowId::from("r"), (RemovalKind::Repo, "demo".into()), now);
+        tray.hold(RowId::from("r"), (RemovalKind::Folder, "demo".into()), now);
         assert_eq!(tray.next_deadline(), Some(now + RemovalTray::DRAIN));
     }
 

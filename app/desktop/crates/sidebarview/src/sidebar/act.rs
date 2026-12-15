@@ -292,26 +292,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_repository_asking_to_be_deleted_closes_nothing(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-        let seen = std::rc::Rc::clone(&events);
-        let record =
-            move |_, event: &crate::Event, _: &mut gpui::App| seen.borrow_mut().push(event.clone());
-        let _subscription = cx.update(|_, cx| cx.subscribe(&sidebar, record));
-        sidebar.update_in(cx, |this, window, cx| {
-            this.apply(Intent::RequestRemoval(RowId::from("demo")), window, cx);
-        });
-        let asking = sidebar.read_with(cx, |this, _| this.tree.removals().confirmation().is_some());
-        assert!(asking, "the dialog asks");
-        assert_eq!(
-            *events.borrow(),
-            Vec::new(),
-            "no view closes before the answer"
-        );
-    }
-
-    #[gpui::test]
     fn a_refused_command_leaves_the_sidebar_unchanged(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
         let command = Command::Rename {

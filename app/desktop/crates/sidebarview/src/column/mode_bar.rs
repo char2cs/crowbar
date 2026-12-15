@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn the_active_tab_alone_keeps_its_label_in_a_narrow_column() {
-        let shown = (&Mode::Files, Focus::Repository, [].as_slice());
+        let shown = (&Mode::Files, Focus::Workspace, [].as_slice());
         let active = item(&Mode::Files, LabelVisibility::ActiveOnly, shown);
         let idle = item(&Mode::Chats, LabelVisibility::ActiveOnly, shown);
         assert_ne!(format!("{active:?}"), format!("{idle:?}"));

@@ -9,7 +9,6 @@ pub(crate) fn failure_title(
 ) -> Option<String> {
     let title = match command {
         Command::Rename { row, .. } => rename_title(state, row.as_str())?,
-        Command::Lock(_) | Command::Unlock(_) => "Failed to update lock".to_owned(),
         Command::CreateFolder(_) => "Failed to create folder".to_owned(),
         Command::CreateSpace { name, .. } | Command::CreateSpaceWithIcon { name, .. } => {
             format!("Add \u{201c}{name}\u{201d} failed")
@@ -59,9 +58,7 @@ fn rename_title(
 ) -> Option<String> {
     let noun = match resolve(state, row)?.kind {
         Kind::Folder => "folder",
-        Kind::RepoHeader { .. } => "repository",
-        Kind::Branch { .. } => "branch",
-        Kind::Chat { .. } => "chat",
+        Kind::Chat => "chat",
     };
     Some(format!("Failed to rename {noun}"))
 }
@@ -83,10 +80,6 @@ mod tests {
                     name: "x".into(),
                 },
                 Some("Failed to rename space"),
-            ),
-            (
-                Command::Lock(RowId::from("b")),
-                Some("Failed to update lock"),
             ),
             (Command::CreateFolder(None), Some("Failed to create folder")),
             (
@@ -115,7 +108,7 @@ mod tests {
         };
         let cases = [
             ("f", Some("Failed to rename folder")),
-            ("rdo", Some("Failed to rename repository")),
+            ("rdo", Some("Failed to rename folder")),
             ("t", Some("Failed to rename chat")),
             ("ghost", None),
         ];

@@ -207,10 +207,10 @@ mod tests {
         let (commands, daemon, mut heard) = heard_commands();
         daemon.answer(("DELETE", OWNER_DELETE), 409, WORK_AT_RISK);
         commands
-            .dispatch(Command::CommitRemoval(RowId::from("b")))
+            .dispatch(Command::CommitRemoval(RowId::from("bo")))
             .unwrap();
         let refused = Outcome::RemovalRefused {
-            row: RowId::from("b"),
+            row: RowId::from("bo"),
             reason: "delete would destroy work that exists nowhere else".into(),
         };
         assert_eq!(heard.recv().await, Some(refused));
@@ -221,10 +221,10 @@ mod tests {
         let (commands, daemon, mut heard) = heard_commands();
         daemon.answer(("DELETE", OWNER_DELETE), 500, FAULT);
         commands
-            .dispatch(Command::CommitRemoval(RowId::from("b")))
+            .dispatch(Command::CommitRemoval(RowId::from("bo")))
             .unwrap();
         let refused = Outcome::RemovalRefused {
-            row: RowId::from("b"),
+            row: RowId::from("bo"),
             reason: "rig fault: injected 500".into(),
         };
         assert_eq!(heard.recv().await, Some(refused));
@@ -490,9 +490,9 @@ mod tests {
             Command::OpenFile("a".into()),
         ];
         assert_all_refused(&commands, cases);
-        let failed = commands.dispatch(Command::Lock(RowId::from("ghost")));
+        let failed = commands.dispatch(Command::CancelMove(RowId::from("ghost")));
         assert!(
-            matches!(&failed, Err(Error::Failed { title, .. }) if title == "Failed to update lock"),
+            matches!(&failed, Err(Error::Failed { title, .. }) if title == "Cancel move"),
             "a command develop titles is refused under its title: {failed:?}"
         );
     }

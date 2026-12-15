@@ -1,13 +1,10 @@
-use sidebar::{Command, Intent, Lock, MenuContext, MoveTarget, Question, Row, RowKind};
+use sidebar::{Command, Intent, MenuContext, MoveTarget, Question, Row};
 
 use crate::overlays::MenuEntry;
 
 const RENAME: &str = "Rename";
 
 mod extension_items;
-mod git_items;
-
-use git_items::{git_entries, with_git};
 
 pub(crate) fn row_menu(
     row: &Row,
@@ -18,12 +15,11 @@ pub(crate) fn row_menu(
         .chain(std::iter::once(folder_entry(row)))
         .chain(move_entries(row, context))
         .collect();
-    let shown = with_git(core, git_entries(row));
-    extension_items::compose(shown, row, context)
+    extension_items::compose(core, row, context)
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
-    if is_locked_branch(row) || has_lead_badge(row) {
+    if has_lead_badge(row) {
         return None;
     }
     if row.owner_off.is_some() {
@@ -41,10 +37,6 @@ fn unavailable_rename() -> MenuEntry {
 
 fn has_lead_badge(row: &Row) -> bool {
     row.badges.iter().any(|badge| badge.lead)
-}
-
-fn is_locked_branch(row: &Row) -> bool {
-    row.kind == RowKind::Branch && row.lock == Lock::Locked
 }
 
 fn folder_entry(row: &Row) -> MenuEntry {
@@ -110,7 +102,7 @@ fn kill_entries(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{OwnerValues, ProjectId, RowId, Workspace, WorkspaceStatus};
+    use sidebar::{OwnerValues, ProjectId, RowId, RowKind};
     use slotview::Action;
     use slotview::{Badge, Tone};
 
@@ -126,27 +118,6 @@ mod tests {
             .collect()
     }
 
-    fn workspace(status: WorkspaceStatus) -> Workspace {
-        Workspace {
-            status,
-            branch: "b".into(),
-            added: 0,
-            deleted: 0,
-            held_by_path: None,
-        }
-    }
-
-    fn repo() -> (Row, MenuContext) {
-        let row = Row::new("r", RowKind::RepoHeader, 0, "demo");
-        (row, MenuContext::default())
-    }
-
-    fn locked_branch() -> (Row, MenuContext) {
-        let mut row = Row::new("b", RowKind::Branch, 1, "main");
-        row.lock = Lock::Locked;
-        (row, MenuContext::default())
-    }
-
     fn lead_badged_chat() -> (Row, MenuContext) {
         let mut row = Row::new("c", RowKind::Chat, 2, "hi");
         row.badges = vec![Badge {
@@ -157,12 +128,6 @@ mod tests {
             lead: true,
             compact: false,
         }];
-        (row, MenuContext::default())
-    }
-
-    fn placeholder() -> (Row, MenuContext) {
-        let mut row = Row::new("b", RowKind::Branch, 1, "wip");
-        row.workspace = Some(workspace(WorkspaceStatus::Placeholder));
         (row, MenuContext::default())
     }
 
@@ -212,7 +177,7 @@ mod tests {
     );
 
     fn lead_badged() -> (Row, MenuContext) {
-        let mut row = Row::new("r", RowKind::RepoHeader, 0, "demo");
+        let mut row = Row::new("r", RowKind::Folder, 0, "demo");
         row.badges = vec![Badge {
             icon: Some("lock".into()),
             text: None,
@@ -233,12 +198,6 @@ mod tests {
 
     fn owned_folder() -> (Row, MenuContext) {
         let mut row = Row::new("f", RowKind::Folder, 0, "Release");
-        row.owner = Some("flows".into());
-        (row, MenuContext::default())
-    }
-
-    fn owned_repo() -> (Row, MenuContext) {
-        let mut row = Row::new("r", RowKind::RepoHeader, 0, "demo");
         row.owner = Some("flows".into());
         (row, MenuContext::default())
     }
@@ -289,24 +248,9 @@ mod tests {
             ],
         ),
         (
-            "a repo header keeps delete after a separator",
-            repo,
-            &["Rename", "New folder", "---", "Delete Repo"],
-        ),
-        (
-            "a locked branch cannot be renamed but can be unlocked",
-            locked_branch,
-            &["New folder", "---", "Unlock"],
-        ),
-        (
             "a row with a lead badge offers no rename",
             lead_badged_chat,
             &["New folder"],
-        ),
-        (
-            "placeholders cannot be locked",
-            placeholder,
-            &["Rename", "New folder"],
         ),
         (
             "chats offer move in order",
@@ -328,11 +272,7 @@ mod tests {
             moving_chat,
             &["Rename", "New folder", "Cancel move"],
         ),
-        (
-            "a lead badge removes rename",
-            lead_badged,
-            &["New folder", "---", "Delete Repo"],
-        ),
+        ("a lead badge removes rename", lead_badged, &["New folder"]),
         (
             "rename is disabled while the owner is off",
             owner_off,
@@ -341,11 +281,6 @@ mod tests {
         (
             "core never offers delete on an owned folder",
             owned_folder,
-            &["Rename", "New folder"],
-        ),
-        (
-            "core never offers delete on an owned repo header",
-            owned_repo,
             &["Rename", "New folder"],
         ),
     ];

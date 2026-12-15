@@ -21,9 +21,8 @@ impl Tree {
         now: Instant,
     ) {
         self.shape.change();
-        if self.removals.request(row, now) && self.editing.row() == Some(&row.id) {
-            self.editing = Editing::Nothing;
-        }
+        self.removals.request(row, now);
+        self.stop_editing_of(&row.id);
     }
 
     pub fn request_removal_run(
@@ -33,9 +32,8 @@ impl Tree {
         now: Instant,
     ) {
         self.shape.change();
-        if self.removals.request_run(row, run, now) && self.editing.row() == Some(&row.id) {
-            self.editing = Editing::Nothing;
-        }
+        self.removals.request_run(row, run, now);
+        self.stop_editing_of(&row.id);
     }
 
     pub fn await_removal_modal(
@@ -44,7 +42,15 @@ impl Tree {
         now: Instant,
     ) {
         self.shape.change();
-        if self.removals.await_modal(row, now) && self.editing.row() == Some(&row.id) {
+        self.removals.await_modal(row, now);
+        self.stop_editing_of(&row.id);
+    }
+
+    fn stop_editing_of(
+        &mut self,
+        row: &RowId,
+    ) {
+        if self.editing.row() == Some(row) {
             self.editing = Editing::Nothing;
         }
     }
@@ -95,53 +101,28 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::Command;
     use crate::shell::RowKind;
-    use crate::tree::deletion::RemovalTarget;
     use crate::tree::deletion::RemovalTray;
 
-    fn workspace() -> Row {
-        Row::new("ws", RowKind::Branch, 1, "feature/x")
+    fn folder() -> Row {
+        Row::new("f", RowKind::Folder, 1, "docs")
     }
 
-    fn sent(
-        tree: &mut Tree,
-        row: &Row,
-    ) {
+    fn refused() -> (Tree, Row) {
+        let (mut tree, row) = (Tree::default(), folder());
         let now = Instant::now();
-        tree.request_removal(row, now);
+        tree.request_removal(&row, now);
         let due = tree.take_due_removals(now + RemovalTray::DRAIN);
         assert_eq!(due, vec![row.id.clone()], "the countdown sends the delete");
-    }
-
-    fn repository() -> Row {
-        Row::new("repo", RowKind::RepoHeader, 0, "demo")
-    }
-
-    #[test]
-    fn a_confirmed_repository_removal_hides_the_row_and_sends_one_command() {
-        let (mut tree, row) = (Tree::default(), repository());
-        tree.request_removal(&row, Instant::now());
-        let accepted = tree.accept_removal().map(|c| c.command());
-        assert_eq!(accepted, Some(Command::CommitRemoval(row.id.clone())));
-        assert!(
-            tree.visible(&[row]).is_empty(),
-            "hidden while it is deleted"
-        );
+        tree.keep(&row.id);
+        (tree, row)
     }
 
     fn cancelled() -> (Tree, Row) {
         let mut tree = Tree::default();
-        tree.request_removal(&repository(), Instant::now());
+        tree.request_project_removal(ProjectId::from("p"), "Demo");
         tree.cancel_removal();
-        (tree, repository())
-    }
-
-    fn refused() -> (Tree, Row) {
-        let (mut tree, row) = (Tree::default(), workspace());
-        sent(&mut tree, &row);
-        tree.keep(&row.id);
-        (tree, row)
+        (tree, folder())
     }
 
     type Settled = (&'static str, fn() -> (Tree, Row));
@@ -166,13 +147,13 @@ mod tests {
     fn a_space_removal_waits_for_its_confirmation_and_cancel_drops_it() {
         let mut tree = Tree::default();
         tree.request_project_removal(ProjectId::from("p"), "Demo");
-        let asked = tree.removals().confirmation().map(|c| c.target.clone());
-        assert_eq!(asked, Some(RemovalTarget::Project(ProjectId::from("p"))));
+        let asked = tree.removals().confirmation().map(|c| c.project.clone());
+        assert_eq!(asked, Some(ProjectId::from("p")));
         tree.cancel_removal();
         assert!(tree.removals().confirmation().is_none(), "cancel drops it");
         tree.request_project_removal(ProjectId::from("p"), "Demo");
-        let accepted = tree.accept_removal().map(|c| c.target);
-        assert_eq!(accepted, Some(RemovalTarget::Project(ProjectId::from("p"))));
+        let accepted = tree.accept_removal().map(|c| c.project);
+        assert_eq!(accepted, Some(ProjectId::from("p")));
         assert!(tree.accept_removal().is_none(), "accepted once");
     }
 }

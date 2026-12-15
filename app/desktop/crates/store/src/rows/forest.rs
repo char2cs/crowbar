@@ -15,13 +15,10 @@ type Parents = HashMap<String, Option<String>>;
 
 pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.id.as_str(), i)).collect();
-    let mut parents = Parents::new();
-    let (workspaces, others): (Vec<&Item>, Vec<&Item>) = items
+    let parents: Parents = items
         .iter()
-        .partition(|item| item.kind == ItemKind::Workspace);
-    for item in others.into_iter().chain(workspaces) {
-        parents.insert(item.id.clone(), parent_of(item, &by_id, &parents));
-    }
+        .map(|item| (item.id.clone(), parent_of(item, &by_id)))
+        .collect();
     let children = items.iter().fold(
         BTreeMap::<String, Vec<&Item>>::new(),
         |mut children, item| {
@@ -40,46 +37,14 @@ pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
 fn parent_of(
     item: &Item,
     by_id: &HashMap<&str, &Item>,
-    parents: &Parents,
 ) -> Option<String> {
     let exists = |id: &str| {
         (!id.is_empty() && id != item.id && by_id.contains_key(id)).then(|| id.to_owned())
     };
     match item.kind {
-        ItemKind::Folder | ItemKind::Repo => exists(&item.filed),
+        ItemKind::Folder | ItemKind::Owned => exists(&item.filed),
         ItemKind::Chat => exists(&item.filed).or_else(|| exists(&item.ground)),
-        ItemKind::Workspace => workspace_parent(
-            (&exists(&item.filed), &exists(&item.ground)),
-            (by_id, parents),
-        ),
     }
-}
-
-fn workspace_parent(
-    (folder, fork): (&Option<String>, &Option<String>),
-    (by_id, parents): (&HashMap<&str, &Item>, &Parents),
-) -> Option<String> {
-    let Some(folder) = folder else {
-        return fork.clone();
-    };
-    let anchor = anchor_of(folder, by_id, parents);
-    let keeps_chain = fork
-        .as_ref()
-        .is_none_or(|fork| anchor.as_deref() == Some(fork.as_str()));
-    keeps_chain.then(|| folder.clone()).or_else(|| fork.clone())
-}
-
-fn anchor_of(
-    id: &str,
-    by_id: &HashMap<&str, &Item>,
-    parents: &Parents,
-) -> Option<String> {
-    let (chain, _) = ancestry(id, parents);
-    chain.into_iter().find(|member| {
-        by_id
-            .get(member.as_str())
-            .is_some_and(|item| item.kind == ItemKind::Workspace)
-    })
 }
 
 fn ancestry(
@@ -165,7 +130,7 @@ fn fold(
     detached: &HashMap<String, Tree>,
 ) -> Tree {
     node.children = merge(node.children, owners, detached);
-    let owner = (node.kind == ItemKind::Workspace)
+    let owner = (node.kind == ItemKind::Owned)
         .then(|| owners.get(&node.id).and_then(|chat| detached.get(chat)))
         .flatten();
     let adopted = owner.map_or_default(|owner| merge(owner.children.clone(), owners, detached));
@@ -200,7 +165,7 @@ mod tests {
             .collect()
     }
 
-    use ItemKind::{Chat, Folder, Workspace};
+    use ItemKind::{Chat, Folder, Owned};
 
     type Spec = (
         &'static str,
@@ -237,11 +202,11 @@ mod tests {
         &'static [&'static str],
     );
 
-    const CASES: [Scenario; 9] = [
+    const CASES: [Scenario; 6] = [
         (
-            "chats sit under their parent or their workspace",
+            "chats sit under their parent or their folder",
             &[
-                spec("w", Workspace, ("", "")),
+                spec("w", Owned, ("", "")),
                 spec("thread", Chat, ("owner", "w")),
                 spec("owner", Chat, ("", "w")),
                 spec("loose", Chat, ("missing", "")),
@@ -250,41 +215,10 @@ mod tests {
             &["w[owner[thread[]]]", "loose[]"],
         ),
         (
-            "a folder wins for a workspace without a fork parent",
-            &[spec("f", Folder, ("", "")), spec("w", Workspace, ("f", ""))],
+            "an owned folder sits under its folder",
+            &[spec("f", Folder, ("", "")), spec("w", Owned, ("f", ""))],
             None,
             &["f[w[]]"],
-        ),
-        (
-            "a folder that would split a fork chain loses to the fork parent",
-            &[
-                spec("a", Workspace, ("", "")),
-                spec("f", Folder, ("", "")),
-                spec("b", Workspace, ("f", "a")),
-            ],
-            None,
-            &["f[]", "a[b[]]"],
-        ),
-        (
-            "a folder inside a fork parent keeps the branch listed before it",
-            &[
-                spec("a", Workspace, ("", "")),
-                spec("b", Workspace, ("f", "a")),
-                spec("f", Folder, ("a", "")),
-            ],
-            None,
-            &["a[f[b[]]]"],
-        ),
-        (
-            "a folder under the owner chat of a fork parent keeps its branch",
-            &[
-                spec("a", Workspace, ("", "")),
-                spec("b", Workspace, ("f", "a")),
-                spec("f", Folder, ("owner", "")),
-                spec("owner", Chat, ("", "a")),
-            ],
-            Some(("a", "owner")),
-            &["a[f[b[]]]"],
         ),
         (
             "a cycle roots its members",
@@ -304,9 +238,9 @@ mod tests {
             &["first[]", "folder[]", "early[]", "late[]"],
         ),
         (
-            "an owner chat folds into its workspace",
+            "an owner chat folds into its owned folder",
             &[
-                spec("w", Workspace, ("", "")),
+                spec("w", Owned, ("", "")),
                 spec("owner", Chat, ("", "w")),
                 spec("thread", Chat, ("owner", "w")),
             ],
@@ -314,9 +248,9 @@ mod tests {
             &["w[thread[]]"],
         ),
         (
-            "an owner chat's threads sort among its workspace's own children",
+            "an owner chat's threads sort among its owned folder's own children",
             &[
-                spec("w", Workspace, ("", "")),
+                spec("w", Owned, ("", "")),
                 spec("owner", Chat, ("", "w")),
                 ("later", Chat, ("", "w"), (1, "")),
                 spec("thread", Chat, ("owner", "w")),

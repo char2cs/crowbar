@@ -122,7 +122,7 @@ mod tests {
     use sidebar::{Nesting, Row, RowKind};
 
     fn lend_a_folder_on_devbox(recorder: &Recorder) {
-        let mut repo = Row::new("box-repo", RowKind::RepoHeader, 0, "box");
+        let mut repo = Row::new("box-repo", RowKind::Folder, 0, "box");
         repo.nesting = Nesting::Parent;
         recorder.lend("devbox", "box");
         recorder.fill(

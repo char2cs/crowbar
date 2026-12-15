@@ -75,7 +75,7 @@ mod tests {
             (Mode::Files, Focus::Nothing, false),
             (Mode::Files, Focus::Workspace, true),
             (changes(), Focus::Nothing, true),
-            (changes(), Focus::Repository, true),
+            (changes(), Focus::Workspace, true),
         ];
         for (mode, focus, expected) in cases {
             assert_eq!(
@@ -85,7 +85,7 @@ mod tests {
             );
         }
         assert!(
-            !changes().is_available((Focus::Repository, &[])),
+            !changes().is_available((Focus::Workspace, &[])),
             "extension off"
         );
     }
@@ -93,9 +93,9 @@ mod tests {
     #[test]
     fn a_panel_that_went_away_falls_back_to_chats_without_being_forgotten() {
         let chosen = changes();
-        assert_eq!(chosen.shown((Focus::Repository, &[])), Mode::Chats, "off");
+        assert_eq!(chosen.shown((Focus::Workspace, &[])), Mode::Chats, "off");
         assert_eq!(
-            chosen.shown((Focus::Repository, &[entry("git", "changes")])),
+            chosen.shown((Focus::Workspace, &[entry("git", "changes")])),
             chosen,
             "back when enabled"
         );

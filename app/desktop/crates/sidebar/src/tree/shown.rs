@@ -100,9 +100,7 @@ impl Tree {
             return false;
         }
         let hold = self.removals.tray().get(&row.id);
-        hold.is_some_and(|hold| {
-            hold.deadline == Deadline::Committed || hold.kind.needs_confirmation()
-        })
+        hold.is_some_and(|hold| hold.deadline == Deadline::Committed)
     }
 }
 
@@ -112,7 +110,7 @@ mod tests {
     use crate::shell::RowKind;
 
     fn rows(count: usize) -> Vec<Row> {
-        let mut repo = Row::new("repo", RowKind::RepoHeader, 0, "demo");
+        let mut repo = Row::new("repo", RowKind::Folder, 0, "demo");
         repo.nesting = Nesting::Parent;
         let chats = (0..count).map(|n| Row::new(format!("c{n}"), RowKind::Chat, 1, "Chat"));
         std::iter::once(repo).chain(chats).collect()
@@ -152,7 +150,7 @@ mod tests {
     #[test]
     fn a_fold_lists_the_rows_it_leaves_and_finds_them_both_ways() {
         let mut rows = rows(5);
-        rows.push(Row::new("sibling", RowKind::RepoHeader, 0, "other"));
+        rows.push(Row::new("sibling", RowKind::Folder, 0, "other"));
         let mut tree = Tree::default();
         tree.toggle_fold(&RowId::from("repo"));
         let shown = tree.shown(&rows, &HashSet::new());

@@ -11,26 +11,20 @@ impl Removals {
         row: &Row,
         run: &Command,
         now: Instant,
-    ) -> bool {
-        let held = self.request(row, now);
-        if held {
-            self.confirmation = None;
-            self.tray.run_on_due(&row.id, run, now);
-        }
-        held
+    ) {
+        self.request(row, now);
+        self.tray.run_on_due(&row.id, run, now);
     }
 
     pub(crate) fn await_modal(
         &mut self,
         row: &Row,
         now: Instant,
-    ) -> bool {
-        if self.tray.get(&row.id).is_none() && !self.request(row, now) {
-            return false;
+    ) {
+        if self.tray.get(&row.id).is_none() {
+            self.request(row, now);
         }
-        self.confirmation = None;
         self.tray.await_modal(&row.id);
-        true
     }
 
     pub(crate) fn hide(
@@ -65,22 +59,14 @@ mod tests {
     #[test]
     fn a_held_run_never_asks_the_core_confirmation_and_a_modal_row_waits_then_hides() {
         let now = Instant::now();
-        let row = Row::new("r", RowKind::RepoHeader, 0, "demo");
+        let row = Row::new("r", RowKind::Folder, 0, "demo");
         let mut removals = Removals::default();
-        assert!(removals.request_run(&row, &run(), now));
+        removals.request_run(&row, &run(), now);
         assert!(removals.confirmation().is_none(), "no core dialog");
         assert!(matches!(deadline(&removals), Some(Deadline::At(_))));
-        assert!(removals.await_modal(&row, now));
+        removals.await_modal(&row, now);
         assert_eq!(deadline(&removals), Some(Deadline::AwaitsConfirmation));
         removals.hide(&row.id);
         assert_eq!(deadline(&removals), Some(Deadline::Committed));
-    }
-
-    #[test]
-    fn a_locked_branch_has_nothing_to_hold() {
-        let mut row = Row::new("r", RowKind::Branch, 1, "b");
-        row.lock = crate::shell::Lock::Locked;
-        let mut removals = Removals::default();
-        assert!(!removals.await_modal(&row, Instant::now()));
     }
 }

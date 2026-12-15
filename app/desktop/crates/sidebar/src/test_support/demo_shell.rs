@@ -6,17 +6,13 @@ use crate::shell::{
     ActiveSpace, Activity, AvatarTint, Command, CurrentChat, Expansion, ExtensionPanels,
     FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderIcon, FolderIcons,
     FolderPhase, FolderSource, Host, HostChoice, HostId, HostKind, HostSpaces, HostState,
-    IconSource, IconTarget, Lock, Mark, MoveTarget, Nesting, PaneFocus, PanelContext, PanelEntry,
+    IconSource, IconTarget, Mark, MoveTarget, Nesting, PaneFocus, PanelContext, PanelEntry,
     Project, ProjectId, ProjectTree, Requests, ReviewWait, Row, RowActions, RowId, RowKind,
-    ScopeSync, Sink, SpaceActions, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
+    ScopeSync, Sink, SpaceActions, SpaceList, Titling,
 };
 
 const MAIN: &str = "main";
 const RICH_COUNTS: (usize, usize) = (3, 2);
-const SYNC_LOOP_ADDED: u32 = 42;
-const SYNC_LOOP_DELETED: u32 = 7;
-const SPIKE_ADDED: u32 = 3;
-const SPIKE_DELETED: u32 = 1;
 const GIT_SPACE_ACTIONS: &str = r#"[
     {"id":"git.add-repo","placement":"menu","on":"always","label":"Import a Repo…",
      "order":"before:new-folder",
@@ -120,7 +116,7 @@ impl DemoShell {
             shown: HostId::from("local"),
             remote: HostState::Down,
             sync: ScopeSync::Ready,
-            focus: Focus::Repository,
+            focus: Focus::Workspace,
             refused: Vec::new(),
             removable: Vec::new(),
             busy_icons: Vec::new(),
@@ -217,7 +213,7 @@ impl DemoShell {
     }
 
     #[must_use]
-    pub fn with_git_owned_repo(mut self) -> Self {
+    pub fn with_git_owned_folder(mut self) -> Self {
         if let Some(repo) = self.rows.get_mut().first_mut() {
             repo.owner = Some("git".to_owned());
         }
@@ -284,53 +280,24 @@ impl Sink for DemoShell {
         Ok(())
     }
 }
-fn branch(
-    id: &str,
-    depth: u8,
-    label: &str,
-    workspace: Workspace,
-) -> Row {
-    let mut row = Row::new(id, RowKind::Branch, depth, label);
-    row.workspace = Some(workspace);
-    row
-}
-
-fn landed(
-    status: WorkspaceStatus,
-    branch: &str,
-    added: u32,
-    deleted: u32,
-) -> Workspace {
-    Workspace {
-        status,
-        branch: branch.to_owned(),
-        added,
-        deleted,
-        held_by_path: None,
-    }
-}
-
-fn repo_header(
+fn demo_folder(
     id: &str,
     label: &str,
     letter: char,
     tint: AvatarTint,
 ) -> Row {
-    let mut row = Row::new(id, RowKind::RepoHeader, 0, label);
+    let mut row = Row::new(id, RowKind::Folder, 0, label);
     row.mark = Some(Mark::Letter { letter, tint });
     row.nesting = Nesting::Parent;
     row
 }
 
 fn reference_rows() -> Vec<Row> {
-    let mut main = branch(MAIN, 1, MAIN, landed(WorkspaceStatus::Locked, MAIN, 0, 0));
-    main.lock = Lock::Locked;
+    let main = Row::new(MAIN, RowKind::Chat, 1, MAIN);
     let mut chat = Row::new("chat", RowKind::Chat, 1, "Untitled chat");
     chat.titling = Titling::Provisional;
-    chat.worktree = Worktree::Owned;
-    chat.workspace = Some(landed(WorkspaceStatus::New, "inv-rb", 1, 0));
     vec![
-        repo_header("demo", "demo", 'D', AvatarTint::Slate),
+        demo_folder("demo", "demo", 'D', AvatarTint::Slate),
         main,
         chat,
     ]
@@ -340,25 +307,9 @@ fn rich_rows() -> Vec<Row> {
     let mut rows = reference_rows();
     let mut working = Row::new("working", RowKind::Chat, 1, "Refactor the sync loop");
     working.activity = Activity::Working;
-    working.workspace = Some(landed(
-        WorkspaceStatus::PrOpen,
-        "sync-loop",
-        SYNC_LOOP_ADDED,
-        SYNC_LOOP_DELETED,
-    ));
     let mut folder = Row::new("folder", RowKind::Folder, 1, "Experiments");
     folder.nesting = Nesting::Parent;
-    let child = branch(
-        "child",
-        2,
-        "spike",
-        landed(
-            WorkspaceStatus::PrMerged,
-            "spike",
-            SPIKE_ADDED,
-            SPIKE_DELETED,
-        ),
-    );
+    let child = Row::new("child", RowKind::Chat, 2, "spike");
     rows.extend([working, folder, child]);
     rows
 }

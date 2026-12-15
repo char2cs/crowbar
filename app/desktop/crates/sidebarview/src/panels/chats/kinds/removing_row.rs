@@ -7,15 +7,15 @@ use gpui::{
     IntoElement, ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement,
     Styled, Window, div, px, relative,
 };
-use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, RowKind, Titling};
+use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, Titling};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, radius, spacing};
 
-use crate::column::repo_mark_view;
+use crate::column::row_mark_view;
 use crate::panels::chats::parts::RowGlyph;
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
 use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY};
 use crate::sidebar::{RowAction, RowHandler};
 use crate::slot_look::tone_color;
 
@@ -54,7 +54,7 @@ impl RenderOnce for RemovingRow {
         cx: &mut App,
     ) -> impl IntoElement {
         let theme = *Theme::of(cx);
-        let (mono, palette) = (theme.mono_family(), theme.palette(Surface::Chrome));
+        let palette = theme.palette(Surface::Chrome);
         let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
         if drain > 0.0 {
             window.request_animation_frame();
@@ -74,25 +74,19 @@ impl RenderOnce for RemovingRow {
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
         hovered_by(shell, &hover)
             .children(glyph(&self.row, &palette))
-            .child(title(&self.row, mono))
+            .child(title(&self.row))
             .child(seconds)
             .child(keep_button(&palette).on_click(report(&self.handler, keep)))
             .child(drain_bar(drain, &palette))
     }
 }
 
-fn title(
-    row: &Row,
-    mono: &'static str,
-) -> Div {
+fn title(row: &Row) -> Div {
     div()
         .flex_1()
         .min_w_0()
         .truncate()
         .text_size(TEXT_BODY)
-        .when(row.kind == RowKind::Branch, |d| {
-            d.font_family(mono).text_size(TEXT_SMALL)
-        })
         .when(row.titling == Titling::Provisional, Styled::italic)
         .child(row.label.clone())
 }
@@ -126,7 +120,7 @@ fn glyph(
         RowGlyph::Lead(name, tone) => Icon::new(name)
             .color(tone_color(tone, palette))
             .into_any_element(),
-        RowGlyph::Mark => repo_mark_view(row.mark.as_ref()?, palette),
+        RowGlyph::Mark => row_mark_view(row.mark.as_ref()?, palette),
     };
     let frame = div().flex().flex_none().items_center().justify_center();
     Some(frame.size(ICON_LARGE).child(drawn))
@@ -180,7 +174,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
-    use sidebar::{Deadline, RemovalKind, RowId};
+    use sidebar::{Deadline, RemovalKind, RowId, RowKind};
 
     use crate::test_support::{chat, measure, mount, recording_handler};
 

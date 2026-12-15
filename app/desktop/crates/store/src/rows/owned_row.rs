@@ -1,4 +1,4 @@
-use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling, Worktree};
+use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
 use crate::live::ChatRecord;
@@ -28,21 +28,17 @@ impl Emitter<'_> {
         let chat = thread.and_then(|id| self.store.chats.get(id));
         let pending = thread.and_then(|id| self.pending.iter().find(|row| &row.id == id));
         let keyed = chat.is_some() || pending.is_some();
-        let titled_by =
-            (keyed && folder.style.title_from != TITLE_FROM_LABEL).then_some((chat, pending));
+        let titled_by = (keyed && !is_labelled(folder)).then_some((chat, pending));
         let id = thread.filter(|_| keyed).unwrap_or(&folder.id);
         let kind = kind_of(&titled_by);
         let (label, titling) = headline(folder, titled_by);
         let mut row = Row::new(id.as_str(), kind, depth, label);
         row.titling = titling;
         row.activity = activity_of(chat.map_or_default(|chat| chat.working));
-        row.worktree = Worktree::Owned;
         row.pending_move =
             chat.and_then(|chat| chat.pending_move.as_ref().map(|m| m.label.clone()));
         row.operation = operation_of(folder, pending);
-        if let Some(decor) = self.decor {
-            self.dress(&mut row, (folder, thread.filter(|_| keyed)), decor);
-        }
+        self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);
         row
     }
 
@@ -50,20 +46,18 @@ impl Emitter<'_> {
         &self,
         folder: &str,
     ) -> Option<String> {
-        let decor = self.decor?;
         let owner = &nearest(self.store, folder)?.owner;
-        decor.is_off(owner).then(|| decor.owner_name(owner))
+        self.decor
+            .is_off(owner)
+            .then(|| self.decor.owner_name(owner))
     }
 
     pub(crate) fn inside_off_view(
         &self,
         folder: &str,
     ) -> bool {
-        let Some(decor) = self.decor else {
-            return false;
-        };
         nearest(self.store, folder)
-            .is_some_and(|owned| !owned.style.view.is_empty() && decor.is_off(&owned.owner))
+            .is_some_and(|owned| !owned.style.view.is_empty() && self.decor.is_off(&owned.owner))
     }
 
     fn dress(
@@ -114,6 +108,10 @@ fn styled_subtitle(
         .filter(|line| !line.text.is_empty() && line.text != headline);
     let items: Vec<Item> = shown.map(Line::item).collect();
     Subtitle::from_items(&items)
+}
+
+pub(crate) fn is_labelled(folder: &FolderRecord) -> bool {
+    folder.style.title_from == TITLE_FROM_LABEL
 }
 
 fn kind_of(titled_by: &TitledBy<'_>) -> RowKind {
@@ -201,7 +199,6 @@ mod tests {
             id: "t".into(),
             label: "New thread".into(),
             project: "p".into(),
-            scope: String::new(),
             parent: String::new(),
             failure: Some("no provider".into()),
             operation: None,

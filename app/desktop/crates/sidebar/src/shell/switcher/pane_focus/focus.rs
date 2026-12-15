@@ -3,5 +3,4 @@ pub enum Focus {
     #[default]
     Nothing,
     Workspace,
-    Repository,
 }

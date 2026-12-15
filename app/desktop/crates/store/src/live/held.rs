@@ -12,7 +12,7 @@ mod space_choices;
 
 pub(crate) use entities::{
     ChatRecord, Entities, FolderRecord, FolderStateKind, Item, OperationRecord, PROJECTS_SCOPE,
-    ProjectRecord, RepoRecord, ThreadRecord, WorkspaceRecord,
+    ProjectRecord, ThreadRecord, WorkspaceRecord,
 };
 pub(crate) use host_slot::HostSlot;
 pub use host_spec::HostSpec;

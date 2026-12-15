@@ -1,7 +1,7 @@
 use slotview::Hover;
 use ui::IconName;
 
-use sidebar::{Command, Intent, Lock, OperationPhase, Row, RowKind, WorkspaceStatus};
+use sidebar::{Command, Intent, OperationPhase, Row, RowKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RowVerb {
@@ -55,7 +55,7 @@ pub(crate) fn off_tooltip(row: &Row) -> Option<String> {
 }
 
 fn is_repo_menu_row(row: &Row) -> bool {
-    row.owned_root || row.kind == RowKind::RepoHeader
+    row.owned_root
 }
 
 fn is_failed(row: &Row) -> bool {
@@ -68,25 +68,18 @@ fn is_pathless(row: &Row) -> bool {
     row.owner.is_some() && row.path.is_none()
 }
 
-fn is_held_placeholder(row: &Row) -> bool {
-    row.workspace.as_ref().is_some_and(|workspace| {
-        workspace.held_by_path.is_some() || workspace.status == WorkspaceStatus::Placeholder
-    })
-}
-
 fn is_threadable(row: &Row) -> bool {
-    !(is_failed(row) || is_pathless(row) || is_held_placeholder(row))
+    !(is_failed(row) || is_pathless(row))
 }
 
 fn is_removable(row: &Row) -> bool {
-    let core_owned = row.owner.is_none() && row.lock == Lock::Unlocked;
-    core_owned && matches!(row.kind, RowKind::Chat | RowKind::Folder)
+    row.owner.is_none() && matches!(row.kind, RowKind::Chat | RowKind::Folder)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Operation, Workspace};
+    use sidebar::Operation;
     use slotview::Action;
 
     const MANIFEST: &str = r#"[
@@ -169,18 +162,6 @@ mod tests {
         row
     }
 
-    fn held_by_checkout() -> Row {
-        let mut row = Row::new("b", RowKind::Branch, 1, "feature");
-        row.workspace = Some(Workspace {
-            status: WorkspaceStatus::New,
-            branch: "feature".into(),
-            added: 0,
-            deleted: 0,
-            held_by_path: Some("/tmp/x".into()),
-        });
-        row
-    }
-
     fn placed(row: &Row) -> Vec<String> {
         RowVerb::hover_items(row).into_iter().map(named).collect()
     }
@@ -229,11 +210,6 @@ mod tests {
         (
             "a greyed enterable folder shows no hover items",
             off_repo,
-            &[],
-        ),
-        (
-            "legacy held branch rows draw no thread and no core remove",
-            held_by_checkout,
             &[],
         ),
     ];

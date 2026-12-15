@@ -44,7 +44,7 @@ pub(crate) fn mark_view(
     typed_mark(mark, (size, type_sizes(size)), palette)
 }
 
-pub(crate) fn repo_mark_view(
+pub(crate) fn row_mark_view(
     mark: &Mark,
     palette: &Palette,
 ) -> AnyElement {

@@ -48,8 +48,7 @@ pub(crate) fn focus_of(
         .find_map(|slot| slot.store.chats.get(chat));
     match record {
         None => Focus::Nothing,
-        Some(chat) if chat.repo_id.is_empty() => Focus::Workspace,
-        Some(_) => Focus::Repository,
+        Some(_) => Focus::Workspace,
     }
 }
 
@@ -65,11 +64,6 @@ pub(crate) fn phase(state: &State) -> FolderPhase {
         return FolderPhase::Loading;
     }
     FolderPhase::Listed
-}
-
-pub(crate) fn locked(state: &State) -> bool {
-    let chat = state.panels.chat.as_deref();
-    chat.is_some_and(|chat| crate::reads::read_only::of(state, chat).is_some())
 }
 
 pub(crate) fn local(state: &State) -> bool {
@@ -104,10 +98,10 @@ mod tests {
     }
 
     #[test]
-    fn a_chat_is_a_repository_only_when_its_workspace_has_one() {
+    fn a_followed_chat_gives_the_workspace_focus_and_an_unknown_one_nothing() {
         let (state, _) = state();
         let cases = [
-            ("bo", Focus::Repository),
+            ("bo", Focus::Workspace),
             ("hc", Focus::Workspace),
             ("unknown", Focus::Nothing),
         ];
@@ -117,35 +111,15 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_reads_the_followed_workspaces_root_lock_and_host() {
+    fn the_menu_reads_the_followed_workspaces_root_and_host() {
         let (mut state, _) = state();
-        assert_eq!(
-            (root(&state), locked(&state), local(&state)),
-            (None, false, true)
-        );
+        assert_eq!((root(&state), local(&state)), (None, true));
         state.panels.follow(Some("hc".into()));
         state.hosts[0]
             .store
             .workspaces
             .put("hw", 99, workspace_at_root());
-        assert_eq!(
-            (root(&state), locked(&state), local(&state)),
-            (Some("/w".to_owned()), false, true)
-        );
-        let denied =
-            json!({"id": "f", "owner": "ext", "writeDeny": {"denied": true, "reason": "r"}});
-        let placed = json!({"thread": "hc", "folderId": "f"});
-        let hosted = &mut state.hosts[0].store;
-        hosted
-            .folders
-            .put("f", 1, serde_json::from_value(denied).unwrap());
-        hosted
-            .threads
-            .put("hc", 1, serde_json::from_value(placed).unwrap());
-        assert_eq!(
-            (root(&state), locked(&state), local(&state)),
-            (Some("/w".to_owned()), true, true)
-        );
+        assert_eq!((root(&state), local(&state)), (Some("/w".to_owned()), true));
         state.hosts[0].spec.endpoint = Some("far:1".into());
         assert!(!local(&state));
     }

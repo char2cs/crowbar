@@ -13,7 +13,7 @@ pub(super) fn of(row: &Row) -> DraggedRow {
 }
 
 fn opens_chat(row: &Row) -> bool {
-    matches!(row.kind, sidebar::RowKind::Chat | sidebar::RowKind::Branch)
+    row.kind == sidebar::RowKind::Chat
 }
 
 #[cfg(test)]
@@ -24,15 +24,10 @@ mod tests {
     use crate::test_support::chat;
 
     #[test]
-    fn a_row_carries_the_chat_it_opens_and_a_folder_or_header_none() {
-        let mut locked = Row::new("main-owner", RowKind::Branch, 1, "main");
-        locked.lock = sidebar::Lock::Locked;
+    fn a_row_carries_the_chat_it_opens_and_a_folder_none() {
         let cases = [
             (chat("Refactor"), true),
-            (Row::new("b1", RowKind::Branch, 1, "Untitled chat"), true),
-            (locked, true),
             (Row::new("f", RowKind::Folder, 1, "src"), false),
-            (Row::new("r", RowKind::RepoHeader, 0, "checkout"), false),
         ];
         for (row, opens) in cases {
             let payload = of(&row);

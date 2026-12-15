@@ -401,7 +401,7 @@ mod tests {
         ));
         assert!(
             commands
-                .dispatch(Command::Lock(RowId::from("ghost")))
+                .dispatch(Command::CancelMove(RowId::from("ghost")))
                 .is_err()
         );
         let asking = Command::OwnerAction {

@@ -130,13 +130,13 @@ mod tests {
 
     #[test]
     fn entries_are_drawn_with_their_availability_and_tooltip_and_unavailable_ones_send_nothing() {
-        let intent = Intent::Send(Command::Lock(RowId::from("r")));
+        let intent = Intent::Send(Command::CancelMove(RowId::from("r")));
         let tip = |text: &str| Some(text.to_owned());
         let cases = [
             (MenuEntry::unavailable("Reopen"), (false, None)),
             (
-                MenuEntry::action("Lock", intent).with_tooltip("Lock - Git".into()),
-                (true, tip("Lock - Git")),
+                MenuEntry::action("Cancel move", intent).with_tooltip("Cancel move - Git".into()),
+                (true, tip("Cancel move - Git")),
             ),
             (
                 MenuEntry::unavailable("Import").with_tooltip("Import - Git".into()),

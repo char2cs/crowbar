@@ -1,5 +1,5 @@
 use gpui::{Context, TaskExt as _, Window};
-use sidebar::{Confirmation, RemovalTarget};
+use sidebar::Confirmation;
 use ui::{AlertButton, AlertRequest, AlertRole, NativeAlert};
 
 use crate::sidebar::Sidebar;
@@ -53,10 +53,7 @@ impl Sidebar {
             return;
         };
         let command = confirmation.command();
-        match confirmation.target {
-            RemovalTarget::Row(row) => self.send_removal((&row, command), cx),
-            RemovalTarget::Project(_) => self.send(command, cx),
-        }
+        self.send(command, cx);
         cx.notify();
     }
 }

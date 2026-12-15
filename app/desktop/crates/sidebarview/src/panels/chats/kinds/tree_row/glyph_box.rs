@@ -4,7 +4,7 @@ use gpui::{
 use sidebar::{Expansion, Row};
 use ui::{Icon, Palette};
 
-use crate::column::{SPACE_TILE, repo_mark_view};
+use crate::column::{SPACE_TILE, row_mark_view};
 use crate::panels::chats::kinds::tree_row::editable_mark;
 use crate::panels::chats::parts::RowGlyph;
 use crate::sidebar::Sidebar;
@@ -46,7 +46,7 @@ fn header_mark(
     icon_editing: Option<WeakEntity<Sidebar>>,
     palette: &Palette,
 ) -> Option<AnyElement> {
-    let mark = repo_mark_view(row.mark.as_ref()?, palette);
+    let mark = row_mark_view(row.mark.as_ref()?, palette);
     let (Some(sidebar), Some(owner)) = (icon_editing, row.owner.clone()) else {
         return Some(mark);
     };
@@ -62,7 +62,7 @@ mod tests {
 
     #[gpui::test]
     fn a_repo_header_mark_is_18px(cx: &mut TestAppContext) {
-        let (_, _, cx) = open(cx, DemoShell::reference().with_git_owned_repo());
+        let (_, _, cx) = open(cx, DemoShell::reference().with_git_owned_folder());
         let mark = cx.debug_bounds("repo-mark").unwrap_or_default();
         assert_eq!(mark.size, gpui::size(px(18.0), px(18.0)));
     }

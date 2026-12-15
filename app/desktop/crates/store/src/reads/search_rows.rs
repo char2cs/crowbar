@@ -3,7 +3,7 @@ use sidebar::SearchSpace;
 use super::{host_of, host_of_slot, project_of, sorted_projects};
 use crate::live::{HostSlot, PendingRow, State};
 use crate::rows::decor::Decor;
-use crate::rows::{pending as pending_rows, project as project_rows};
+use crate::rows::{pending as pending_rows, space_rows};
 
 pub(crate) fn of(state: &State) -> Vec<SearchSpace> {
     state
@@ -23,7 +23,7 @@ fn host_spaces(
         .map(|record| SearchSpace {
             host: host.clone(),
             project: project_of(state, slot, record),
-            rows: project_rows::of(
+            rows: space_rows::of(
                 &slot.store,
                 &record.id,
                 &pending_for(state, slot, &record.id),
@@ -58,7 +58,7 @@ mod tests {
         (
             "This computer",
             "Demo",
-            &["Hello", "crowbar", "Stuff", "Idea", "Thread", "New thread"],
+            &["crowbar", "Stuff", "Idea", "Thread", "Hello", "New thread"],
         ),
         ("box", "Copy of Demo", &["crowbar"]),
         ("box", "Second", &["Remote talk"]),
@@ -82,9 +82,9 @@ mod tests {
             ("project", "q", r#"{"id":"q","name":"Second","order":1}"#),
             ("project", "s", r#"{"id":"s","name":"Third","order":2}"#),
             (
-                "repo",
+                "folder",
                 "r",
-                r#"{"id":"r","projectId":"p","name":"crowbar"}"#,
+                r#"{"id":"r","spaceId":"p","projectId":"p","name":"crowbar"}"#,
             ),
             (
                 "chat",
@@ -97,7 +97,6 @@ mod tests {
             id: "new".into(),
             label: "New thread".into(),
             project: "p".into(),
-            scope: "r".into(),
             parent: String::new(),
             failure: None,
             operation: None,

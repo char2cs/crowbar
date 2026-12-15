@@ -36,9 +36,8 @@ pub(crate) fn rename(
     let (target, host) = locate(state, row)?;
     let project = &target.project;
     let call = match &target.kind {
-        Kind::Folder => folder_rename(state, &target, row, name),
-        Kind::RepoHeader { .. } => folder_rename(state, &target, &target.repo, name),
-        _ => Call::post(format!(
+        Kind::Folder => folder_rename(state, &target, name),
+        Kind::Chat => Call::post(format!(
             "{}/rename",
             daemonapi::Route::thread(project, target.chat()?)
         ))
@@ -50,9 +49,9 @@ pub(crate) fn rename(
 fn folder_rename(
     state: &State,
     target: &Target,
-    folder: &str,
     name: &str,
 ) -> Call {
+    let folder = &target.id;
     plan_owner_rename::call(state, (&target.project, folder), name).unwrap_or_else(|| {
         Call::patch(daemonapi::Route::folder(&target.project, folder)).json(named(name))
     })
@@ -67,15 +66,10 @@ pub(crate) fn remove(
     let project = &target.project;
     let (call, after) = match &target.kind {
         Kind::Folder => (
-            Call::delete(daemonapi::Route::folder(project, row)),
+            Call::delete(daemonapi::Route::folder(project, &target.id)),
             After::Nothing,
         ),
-        Kind::RepoHeader { .. } => (
-            Call::delete(daemonapi::Route::folder(project, &target.repo))
-                .idempotent(&daemonapi::Uuid::random().to_string()),
-            After::Nothing,
-        ),
-        _ => chat_delete(state, &target)?,
+        Kind::Chat => chat_delete(state, &target)?,
     };
     Ok(Plan::of(&host, vec![call])
         .removing(removal.clone())
@@ -115,16 +109,6 @@ pub(crate) fn remove_project(
     let call = Call::delete(daemonapi::Route::space(project.as_str()))
         .idempotent(&daemonapi::Uuid::random().to_string());
     Ok(Plan::of(&slot.spec.id, vec![call]))
-}
-
-pub(crate) fn retry(
-    state: &State,
-    row: &str,
-) -> Result<Plan, PlanError> {
-    let (target, host) = locate(state, row)?;
-    let path = format!("{}/retry", daemonapi::Route::folder(&target.project, row));
-    let call = Call::post(path).idempotent(&daemonapi::Uuid::random().to_string());
-    Ok(Plan::of(&host, vec![call]))
 }
 
 pub(crate) fn cancel_move(
@@ -180,14 +164,13 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_names_the_folder_the_repo_or_the_thread_its_row_stands_for() {
+    fn a_rename_names_the_folder_or_the_thread_its_row_stands_for() {
         let (state, _) = state();
         let cases = [
             ("f", "PATCH", "/v1/spaces/p/folders/f"),
             ("rdo", "PATCH", "/v1/spaces/p/folders/r"),
             ("t", "POST", "/v1/spaces/p/threads/t/rename"),
             ("bo", "POST", "/v1/spaces/p/threads/bo/rename"),
-            ("b", "POST", "/v1/spaces/p/threads/bo/rename"),
         ];
         for (row, method, path) in cases {
             let plan = rename(&state, (row, "new")).unwrap();
@@ -262,8 +245,6 @@ mod tests {
         }
         let folder = remove(&state, &RowId::from("f")).unwrap();
         assert_eq!(folder.calls[0].headers.len(), 0);
-        let repo = remove(&state, &RowId::from("rdo")).unwrap();
-        assert_eq!(repo.calls[0].headers[0].0, "idempotency-key");
     }
 
     #[test]
@@ -277,17 +258,6 @@ mod tests {
         assert_eq!(removed.calls[0].headers[0].0, "idempotency-key");
         let gone = ProjectId::from("gone");
         assert!(remove_project(&state, &gone).is_err());
-    }
-
-    #[test]
-    fn a_retry_posts_the_folder_retry_route_under_a_minted_operation_id() {
-        let (state, _) = state();
-        let plan = retry(&state, "b").unwrap();
-        assert_eq!(sent(&plan), ("POST", "/v1/spaces/p/folders/b/retry"));
-        let (name, key) = &plan.calls[0].headers[0];
-        assert_eq!(name, "idempotency-key");
-        assert_ne!(key, "");
-        assert!(retry(&state, "ghost").is_err());
     }
 
     #[test]
@@ -305,7 +275,6 @@ mod tests {
             id: "x".into(),
             label: "New".into(),
             project: "p".into(),
-            scope: String::new(),
             parent: String::new(),
             failure: None,
             operation: None,

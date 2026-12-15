@@ -23,7 +23,7 @@ use sidebar::{
 
 use crate::live::{HostSlot, LinkState, State};
 use crate::rows::decor::Decor;
-use crate::rows::{pending as pending_rows, project as project_rows, space_operation};
+use crate::rows::{pending as pending_rows, space_operation, space_rows};
 
 pub(crate) fn sync_on(
     state: &State,
@@ -59,7 +59,7 @@ pub(crate) fn tree(
     let mut pending = pending_rows::of(&slot.store);
     pending.extend(state.local_rows.iter().cloned());
     ProjectTree {
-        rows: project_rows::of(
+        rows: space_rows::of(
             &slot.store,
             project.as_str(),
             &pending,
@@ -76,14 +76,10 @@ fn notice(
     project: &str,
 ) -> Option<Notice> {
     let unread = slot.store.unread();
-    if unread.iter().any(|owner| owner == project) {
-        return Some(Notice::Project);
-    }
-    slot.store
-        .repos
-        .values()
-        .find(|repo| repo.project_id == project && unread.contains(&repo.id))
-        .map(|repo| Notice::Repo(repo.name.clone()))
+    unread
+        .iter()
+        .any(|owner| owner == project)
+        .then_some(Notice::Project)
 }
 
 pub(crate) fn focus(state: &State) -> Focus {
@@ -114,7 +110,7 @@ pub(crate) fn move_targets(
     rows.iter()
         .enumerate()
         .filter(|(index, _)| *index < at || *index > at + inside)
-        .filter(|(_, candidate)| matches!(candidate.kind, RowKind::Folder | RowKind::Branch))
+        .filter(|(_, candidate)| candidate.kind == RowKind::Folder || candidate.owner.is_some())
         .map(|(_, candidate)| MoveTarget {
             id: candidate.id.clone(),
             label: candidate.label.clone(),
@@ -157,7 +153,7 @@ mod tests {
     fn a_chat_decides_focus(state: &mut State) {
         assert_eq!(focus(state), Focus::Nothing);
         state.panels.follow(Some("t".into()));
-        assert_eq!(focus(state), Focus::Repository);
+        assert_eq!(focus(state), Focus::Workspace);
         state.panels.follow(Some("hc".into()));
         assert_eq!(focus(state), Focus::Workspace);
     }

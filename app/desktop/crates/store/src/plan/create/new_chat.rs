@@ -30,8 +30,8 @@ fn focused_folder(
     let chat = state.panels.chat.as_deref()?;
     let slot = host_of(state, project)?;
     let record = slot.store.chats.get(chat)?;
-    let ours = record.project_id == project && !record.workspace_id.is_empty();
-    ours.then(|| record.repo_id.clone())
+    let placed = slot.store.threads.get(&record.id)?;
+    (record.project_id == project).then(|| placed.folder_id.clone())
 }
 
 #[cfg(test)]
@@ -61,6 +61,6 @@ mod tests {
         assert_eq!(home, ("/v1/spaces/p/threads".into(), String::new()));
         state.panels.follow(Some("bo".into()));
         let focused = posted(&plan(&state, &ProjectId::from("p"), "n2").unwrap());
-        assert_eq!(focused, ("/v1/spaces/p/threads".into(), "r".into()));
+        assert_eq!(focused, ("/v1/spaces/p/threads".into(), "b".into()));
     }
 }
