@@ -1,0 +1,159 @@
+package discard_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
+
+const (
+	scenarioRepoKey = "repo:/work/app"
+	scenarioWtKey   = "repo:/work/app/wt:/alloc/feat"
+)
+
+type scenario struct {
+	folders  *folderSource
+	threads  *threadSource
+	risk     merge.Risk
+	removed  []string
+	git      []string
+	service  *discard.Service
+	recorder *recorder
+}
+
+func (s *scenario) Remove(
+	repo string,
+	path string,
+) {
+	s.removed = append(s.removed, "remove "+path)
+}
+
+func (s *scenario) ForceRemove(
+	repo string,
+	path string,
+) {
+	s.removed = append(s.removed, "force "+path)
+}
+
+func (s *scenario) ReattachMain(
+	repo string,
+	branch string,
+) {
+	s.removed = append(s.removed, "reattach "+branch)
+}
+
+func (s *scenario) WorkAtRisk(req merge.RiskRequest) (
+	risk merge.Risk,
+	err error,
+) {
+	return s.risk, nil
+}
+
+func (s *scenario) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	s.git = append(s.git, dir)
+	return cli.Result{}, nil
+}
+
+func newScenario() (s *scenario) {
+	s = &scenario{
+		folders:  &folderSource{folders: scenarioFolders()},
+		threads:  &threadSource{listed: map[string][]hostthread.Thread{scenarioWtKey: {{ID: "t-1", State: hostthread.StateReady}}}},
+		recorder: &recorder{},
+	}
+	entries := []worktree.Entry{{Path: "/work/app", Branch: "main"}, {Path: "/alloc/feat", Branch: "feat"}}
+	s.service = discard.New(wire.NewDeps(wire.Ports{
+		Folders:    s.folders,
+		Locks:      lockChecker{},
+		Worktrees:  &worktreeLister{entries: map[string][]worktree.Entry{"/work/app": entries}},
+		Threads:    s.threads,
+		Checkouts:  s,
+		Roots:      func() []string { return []string{"/alloc"} },
+		Merge:      s,
+		Defaults:   defaults{"/work/app": "main"},
+		Operations: hostoperation.New(s.recorder.imports()),
+		Git:        s,
+		Logger:     &warnings{},
+	}))
+	return s
+}
+
+func scenarioFolders() []hostfolder.Folder {
+	return []hostfolder.Folder{
+		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", hostfolder.PhaseReady),
+		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", hostfolder.PhaseReady),
+	}
+}
+
+func keepRequest(key string) discard.Request {
+	return discard.Request{Space: "space", Key: key, Consent: discard.ConsentKeep}
+}
+
+func TestDiscardThroughTheServiceRemovesTheSubtree(t *testing.T) {
+	s := newScenario()
+	if err := s.service.Discard(keepRequest(scenarioWtKey)); err != nil {
+		t.Fatalf("discard: %v", err)
+	}
+	if !slices.Equal(s.threads.deleted, []string{"t-1"}) {
+		t.Fatalf("deleted threads %v", s.threads.deleted)
+	}
+	if !slices.Equal(s.folders.removed, []string{scenarioWtKey}) {
+		t.Fatalf("removed folders %v", s.folders.removed)
+	}
+	if !slices.Equal(s.removed, []string{"force /alloc/feat"}) {
+		t.Fatalf("checkouts = %v", s.removed)
+	}
+}
+
+func TestDiscardThroughTheServiceRefusesWorkAtRisk(t *testing.T) {
+	s := newScenario()
+	s.risk = merge.Risk{UncommittedFiles: 2}
+	err := s.service.Discard(keepRequest(scenarioWtKey))
+	var atRisk discard.WorkAtRiskError
+	if !errors.As(err, &atRisk) || atRisk.Total().UncommittedFiles != 2 {
+		t.Fatalf("err = %v, want work at risk of 2 files", err)
+	}
+	if len(s.folders.removed)+len(s.threads.deleted)+len(s.removed) != 0 {
+		t.Fatalf("removed %v %v %v despite the risk", s.folders.removed, s.threads.deleted, s.removed)
+	}
+}
+
+func TestDiscardThroughTheServiceSavesTheCheckAndFinishesTheOperation(t *testing.T) {
+	s := newScenario()
+	if err := s.service.Discard(keepRequest(scenarioWtKey)); err != nil {
+		t.Fatalf("discard: %v", err)
+	}
+	if s.recorder.kind != "git.discard" || len(s.recorder.outcomes) != 1 {
+		t.Fatalf("operation %q outcomes %d", s.recorder.kind, len(s.recorder.outcomes))
+	}
+	if !slices.Equal(s.recorder.saved, []string{checkedState}) {
+		t.Fatalf("saved = %v", s.recorder.saved)
+	}
+}
+
+func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
+	s := newScenario()
+	request := discard.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: discard.ConsentKeep}
+	if err := s.service.Remove(request); err != nil {
+		t.Fatalf("remove repo: %v", err)
+	}
+	for _, key := range []string{scenarioRepoKey, scenarioWtKey} {
+		if !slices.Contains(s.folders.removed, key) {
+			t.Fatalf("removed folders %v, missing %s", s.folders.removed, key)
+		}
+	}
+}
