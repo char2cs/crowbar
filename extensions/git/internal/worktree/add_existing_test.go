@@ -52,7 +52,7 @@ func TestAddExistingKeepsAnEmptyForkPointWhenTheTipIsUnreadable(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	added, err := worktree.New(runner, log, nil).AddExisting("/repo", "/wt", "dev")
+	added, err := worktree.New(runner, log, noRoots).AddExisting("/repo", "/wt", "dev")
 	requireNoError(t, err)
 	requireEqual(t, added, worktree.Added{})
 	requireEqual(t, log.mentions("the fork point stays empty"), true)

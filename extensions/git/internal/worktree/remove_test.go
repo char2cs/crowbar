@@ -27,7 +27,7 @@ func (c removeCase) run(t *testing.T) {
 		return c.reply
 	}}
 	log := &recorder{}
-	c.remove(worktree.New(runner, log, []string{removeRoot}))
+	c.remove(worktree.New(runner, log, rootsOf(removeRoot)))
 	requireEqual(t, runner.subcommands(), c.wantCommands)
 	if c.wantWarning == "" {
 		requireEqual(t, log.messages, []string(nil))

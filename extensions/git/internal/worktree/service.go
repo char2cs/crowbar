@@ -14,13 +14,13 @@ const (
 type Service struct {
 	runner Runner
 	logger Logger
-	roots  []string
+	roots  Roots
 }
 
 func New(
 	runner Runner,
 	logger Logger,
-	roots []string,
+	roots Roots,
 ) *Service {
 	return &Service{runner: runner, logger: logger, roots: roots}
 }

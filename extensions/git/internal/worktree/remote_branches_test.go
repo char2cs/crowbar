@@ -37,7 +37,7 @@ func (c remoteBranchesCase) run(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	got, err := worktree.New(runner, log, nil).RemoteBranches("/repo", c.protected, c.imported)
+	got, err := worktree.New(runner, log, noRoots).RemoteBranches("/repo", c.protected, c.imported)
 	requireEqual(t, log.mentions("could not refresh origin"), c.wantWarn)
 	requireEqual(t, runner.subcommands()[:2], []string{
 		"fetch --prune origin",

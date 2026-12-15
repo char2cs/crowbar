@@ -24,6 +24,6 @@ func TestPruneReportsGitFailure(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return failReply(128, "fatal: no repo")
 	}}
-	err := worktree.New(runner, &recorder{}, nil).Prune("/repo")
+	err := worktree.New(runner, &recorder{}, noRoots).Prune("/repo")
 	requireKind[*worktree.GitError](t, err)
 }

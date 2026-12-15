@@ -57,7 +57,7 @@ func (c startFallbackCase) run(t *testing.T) {
 		return okReply("origin-tip\n")
 	}}
 	log := &recorder{}
-	got := worktree.New(runner, log, nil).ParentStart("/repo", worktree.Parent{Branch: "dev"})
+	got := worktree.New(runner, log, noRoots).ParentStart("/repo", worktree.Parent{Branch: "dev"})
 	requireEqual(t, got, "dev")
 	requireEqual(t, log.mentions(c.wantWarn), true)
 }
@@ -76,7 +76,7 @@ func TestParentStartFetchesTheParentBeforeResolvingIt(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return okReply("origin-tip\n")
 	}}
-	got := worktree.New(runner, &recorder{}, nil).ParentStart("/repo", worktree.Parent{Branch: "dev"})
+	got := worktree.New(runner, &recorder{}, noRoots).ParentStart("/repo", worktree.Parent{Branch: "dev"})
 	requireEqual(t, got, "origin-tip")
 	requireEqual(t, runner.subcommands(), []string{
 		"ls-remote --heads origin dev",

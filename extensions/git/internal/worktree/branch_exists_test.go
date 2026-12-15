@@ -85,7 +85,7 @@ func TestBranchExistsPropagatesGitFailures(t *testing.T) {
 	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
 		return failReply(128, "fatal: broken")
 	}}
-	service := worktree.New(runner, &recorder{}, nil)
+	service := worktree.New(runner, &recorder{}, noRoots)
 	_, localErr := service.HasLocalBranch("/repo", "x")
 	_, onRemoteErr := service.OnRemote("/repo", "x")
 	requireKind[*worktree.GitError](t, localErr)

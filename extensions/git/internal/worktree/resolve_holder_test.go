@@ -60,7 +60,7 @@ func TestResolveHolderReportsAFailingListing(t *testing.T) {
 		}
 		return okReply("")
 	}}
-	_, err := worktree.New(runner, &recorder{}, nil).ResolveHolder("/repo", "x")
+	_, err := worktree.New(runner, &recorder{}, noRoots).ResolveHolder("/repo", "x")
 	requireKind[*worktree.GitError](t, err)
 }
 
@@ -72,7 +72,7 @@ func TestResolveHolderKeepsGoingWhenThePruneFails(t *testing.T) {
 		}
 		return okReply("")
 	}}
-	holder, err := worktree.New(runner, log, nil).ResolveHolder("/repo", "x")
+	holder, err := worktree.New(runner, log, noRoots).ResolveHolder("/repo", "x")
 	requireNoError(t, err)
 	requireEqual(t, holder.Kind, worktree.Free)
 	requireEqual(t, log.mentions("prune dead worktree registrations"), true)

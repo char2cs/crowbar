@@ -61,7 +61,7 @@ func TestWorktreeRunPassesRequestToTheGitTemplate(t *testing.T) {
 
 func TestWorktreeServiceRunsOverRealRepository(t *testing.T) {
 	repo := fake.NewRepo(t)
-	service := worktree.New(wire.NewWorktree(newRunner(repo)), nopLogger{}, nil)
+	service := worktree.New(wire.NewWorktree(newRunner(repo)), nopLogger{}, worktree.Roots(func() []string { return nil }))
 	entries, err := service.List(repo.Dir())
 	if err != nil {
 		t.Fatalf("list: %v", err)
