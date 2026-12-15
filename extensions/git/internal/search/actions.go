@@ -1,0 +1,56 @@
+package search
+
+import (
+	"encoding/json"
+	"errors"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
+
+const ActionSearch = "git.review-search"
+
+type actions struct {
+	reader *Reader
+	refs   diff.Refs
+}
+
+func (r *Reader) Actions(refs diff.Refs) map[string]guest.ActionFunc {
+	routes := &actions{reader: r, refs: refs}
+	return map[string]guest.ActionFunc{ActionSearch: routes.search}
+}
+
+func (a *actions) search(
+	call guest.Call,
+	values string,
+) (
+	result guest.ActionResult,
+	err error,
+) {
+	var req request
+	if err = guest.DecodeValues(call, values, &req); err != nil {
+		return guest.ActionResult{}, err
+	}
+	ref, err := diff.Resolve(a.refs, call, req.Commit)
+	if err != nil {
+		return guest.ActionResult{}, guestError(err)
+	}
+	opts := Options{Regex: req.Regex, CaseSensitive: req.CaseSensitive, Limit: req.Limit}
+	hits, truncated, err := a.reader.Search(call.CWD, ref, req.Query, opts)
+	if err != nil {
+		return guest.ActionResult{}, guestError(err)
+	}
+	encoded, err := json.Marshal(map[string]any{"hits": hits, "truncated": truncated})
+	if err != nil {
+		return guest.ActionResult{}, guest.Failed(err.Error())
+	}
+	return guest.ActionResult{Value: string(encoded)}, nil
+}
+
+func guestError(err error) error {
+	var invalid InvalidError
+	if errors.As(err, &invalid) {
+		return guest.Invalid(err.Error())
+	}
+	return diff.GuestError(err)
+}
