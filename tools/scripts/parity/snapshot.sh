@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Save or restore the reference app's whole state (daemon home + webview storage) so every
-# scenario starts from identical data. Stops and restarts the app (launch script in the container).
-# Usage: snapshot.sh save|restore [name]      (default name: golden)
 set -euo pipefail
 c=${PARITY_CONTAINER:-inventory-app}; op=${1:?save|restore}; name=${2:-golden}
 here=$(cd "$(dirname "$0")" && pwd)
