@@ -40,7 +40,7 @@ func wellNamed(name string) bool {
 
 func plural(name string) bool {
 	singularEndingInS := []string{"news", "alias", "canvas"}
-	namedByDesign := []string{"paths"}
+	namedByDesign := []string{"paths", "flows", "hermes"}
 	exempt := slices.Contains(singularEndingInS, name) || slices.Contains(namedByDesign, name)
 	if len(name) <= shortNameLength || exempt {
 		return false

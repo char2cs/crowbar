@@ -39,6 +39,8 @@ func TestPackageName(t *testing.T) {
 		inDir("plural directory settings", "host/settings", "package setting\n", "a.go:1"),
 		inDir("plural directory constraints", "host/constraints", "package constraint\n", "a.go:1"),
 		inDir("plural directory decorations", "host/decorations", "package decoration\n", "a.go:1"),
+		inDir("flows directory named by delivery.md and userflows.md", "tests/flows", "package flow\n"),
+		inDir("hermes directory named by agents.md", "fake/hermes", "package hermesfake\n"),
 		inDir("singular directory", "host/call", "package call\n"),
 		inDir("rfc named paths directory", "core/paths", "package paths\n"),
 		inDir("singular directory ending in s", "net/ingress", "package ingress\n"),
