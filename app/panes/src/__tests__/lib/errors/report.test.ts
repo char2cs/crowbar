@@ -3,7 +3,7 @@ import { installGlobalReporting, report, reportBackground } from '@/lib/errors/r
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { ApiError } from '@/lib/errors/api-error'
 import { OperationFailedError } from '@/lib/errors/operation-failed'
-import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
+import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 import { toastManager } from '@/lib/toast-manager'
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
