@@ -6,36 +6,67 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
+type decodeShape struct {
+	Name string `json:"name"`
+}
+
 func TestDecodeValues(t *testing.T) {
-	type shape struct {
-		Name string `json:"name"`
-	}
 	cases := []struct {
 		name   string
 		call   guest.Call
 		values string
-		want   shape
+		want   decodeShape
 		kind   guest.ErrorKind
 	}{
-		{name: "decodes", call: guest.Call{CWD: "/r"}, values: `{"name":"x"}`, want: shape{Name: "x"}},
+		{name: "decodes", call: guest.Call{CWD: "/r"}, values: `{"name":"x"}`, want: decodeShape{Name: "x"}},
 		{name: "blank values", call: guest.Call{CWD: "/r"}, values: "  "},
 		{name: "no folder", values: `{}`, kind: guest.KindInvalid},
 		{name: "malformed", call: guest.Call{CWD: "/r"}, values: `{`, kind: guest.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			var got shape
+			var got decodeShape
 			err := guest.DecodeValues(tc.call, tc.values, &got)
-			if tc.kind == "" {
-				if err != nil || got != tc.want {
-					t.Fatalf("got %+v, %v; want %+v", got, err, tc.want)
-				}
-				return
-			}
-			if guest.AsError(err).Kind != tc.kind {
-				t.Fatalf("kind %v, want %v", guest.AsError(err).Kind, tc.kind)
-			}
+			requireOutcome(t, got, err, tc.want, tc.kind)
 		})
+	}
+}
+
+func requireOutcome(
+	t *testing.T,
+	got decodeShape,
+	err error,
+	want decodeShape,
+	kind guest.ErrorKind,
+) {
+	t.Helper()
+	if kind != "" {
+		requireKind(t, err, kind)
+		return
+	}
+	requireDecoded(t, got, err, want)
+}
+
+func requireKind(
+	t *testing.T,
+	err error,
+	kind guest.ErrorKind,
+) {
+	t.Helper()
+	if guest.AsError(err).Kind != kind {
+		t.Fatalf("kind %v, want %v", guest.AsError(err).Kind, kind)
+	}
+}
+
+func requireDecoded(
+	t *testing.T,
+	got decodeShape,
+	err error,
+	want decodeShape,
+) {
+	t.Helper()
+	if err != nil || got != want {
+		t.Fatalf("got %+v, %v; want %+v", got, err, want)
 	}
 }
 
