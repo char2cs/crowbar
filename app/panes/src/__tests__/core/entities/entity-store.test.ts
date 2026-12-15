@@ -32,8 +32,8 @@ const sockets = vi.hoisted(() => {
     },
   }
 })
-const LOCAL_ENDPOINT = '/v0/stream'
-const HOST1_ENDPOINT = 'crowbar://host-1/v0/stream'
+const LOCAL_ENDPOINT = '/v1/stream'
+const HOST1_ENDPOINT = 'crowbar://host-1/v1/stream'
 const socket = sockets.of(LOCAL_ENDPOINT)
 const host1 = sockets.of(HOST1_ENDPOINT)
 

@@ -231,7 +231,7 @@ describe('a chat on a host whose stream will not open', () => {
     getOrCreateHostRuntime('h1').getState().setStatus(status)
     streamDaemonFor('h1').answer = () => []
     vi.spyOn(wsManager, 'opened').mockRejectedValue(
-      new Error('h1~/v0/stream: closed before it opened', { cause }),
+      new Error('h1~/v1/stream: closed before it opened', { cause }),
     )
     detach = attachFeed('h1', 'chat-1')
     await vi.waitFor(() => expect(feed()?.status).toBe('error'))

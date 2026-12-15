@@ -310,7 +310,7 @@ describe('TauriWebSocket', () => {
   describe('a frame that arrives before ws_open resolves', () => {
     it('is held until onopen has fired, then delivered once, while OPEN', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('{"t":"ready","epoch":"e1"}')
@@ -329,7 +329,7 @@ describe('TauriWebSocket', () => {
 
     it('keeps the order of a 5,000-frame burst, each frame once', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const seen: string[] = []
       sock.onmessage = (e) => void seen.push(String(e.data))
 
@@ -343,7 +343,7 @@ describe('TauriWebSocket', () => {
 
     it('a daemon close among them closes after the frames before it, and drops the ones after', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('a')
@@ -358,7 +358,7 @@ describe('TauriWebSocket', () => {
 
     it('is never delivered when closed while connecting, and ws_close waits for ws_open', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('a')
@@ -378,7 +378,7 @@ describe('TauriWebSocket', () => {
 
     it('is never delivered when ws_open fails', async () => {
       const gate = gateOpen()
-      const sock = new TauriWebSocket('/v0/stream')
+      const sock = new TauriWebSocket('/v1/stream')
       const events = record(sock)
 
       channels[0].onmessage?.('a')
@@ -390,7 +390,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('drops a frame that arrives after close()', async () => {
-    const sock = new TauriWebSocket('/v0/stream')
+    const sock = new TauriWebSocket('/v1/stream')
     await opened(sock)
     const events = record(sock)
 

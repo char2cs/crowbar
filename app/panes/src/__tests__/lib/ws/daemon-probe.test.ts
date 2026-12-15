@@ -4,7 +4,7 @@ import { noteSocketOpened, probeDaemon } from '@/lib/ws/daemon-probe'
 import { createWSManager } from '@/lib/ws/create-ws-manager'
 import { hostPorts } from '@/features/hosts/lib/ws-host-ports'
 import { reportChannelState, useConnectionStore } from '@/lib/ws/connection-store'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
 
 class MockWebSocket {
   static CONNECTING = 0

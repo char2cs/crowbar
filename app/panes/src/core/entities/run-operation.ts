@@ -96,6 +96,6 @@ export async function dismissOperation(opId: string): Promise<void> {
     putLocalOperation({ ...held, dismissed: true })
     return
   }
-  const path = `/v0/operations/${opId}`
+  const path = `/v1/operations/${opId}`
   putLocalOperation(await apiFetch<Operation>(path, { method: 'DELETE' }, undefined, hostOf[opId]))
 }

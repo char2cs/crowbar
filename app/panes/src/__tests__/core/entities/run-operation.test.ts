@@ -165,7 +165,7 @@ describe('dismissOperation', () => {
     await dismissOperation('op-x')
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v0\/operations\/op-x$/),
+      expect.stringMatching(/\/v1\/operations\/op-x$/),
       expect.objectContaining({ method: 'DELETE' }),
     )
     expect(ops()['op-x']).toMatchObject({ dismissed: true, version: 4 })
@@ -193,7 +193,7 @@ describe('an operation a paired host runs', () => {
     await dismissOperation('op-h1')
 
     expect(fetched).toHaveBeenCalledWith(
-      '/v0/operations/op-h1',
+      '/v1/operations/op-h1',
       { method: 'DELETE' },
       undefined,
       'host-1',

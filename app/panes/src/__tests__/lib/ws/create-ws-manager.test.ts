@@ -317,16 +317,16 @@ describe('WSManager', () => {
   describe('send', () => {
     it('holds what is sent while the socket connects and sends it once, in order, on open', () => {
       const mgr = createWSManager(hostPorts)
-      mgr.subscribe('/v0/stream', vi.fn())
+      mgr.subscribe('/v1/stream', vi.fn())
       const socket = MockWebSocket.instances[0]
       socket.readyState = MockWebSocket.CONNECTING
 
-      mgr.send('/v0/stream', { op: 'sub', scope: 'projects' })
-      mgr.send('/v0/stream', { op: 'sub', scope: 'ws:w1' })
+      mgr.send('/v1/stream', { op: 'sub', scope: 'projects' })
+      mgr.send('/v1/stream', { op: 'sub', scope: 'ws:w1' })
       expect(socket.send).not.toHaveBeenCalled()
 
       socket.simulateOpen()
-      mgr.send('/v0/stream', { op: 'unsub', scope: 'ws:w1' })
+      mgr.send('/v1/stream', { op: 'unsub', scope: 'ws:w1' })
 
       expect(socket.send.mock.calls).toEqual([
         ['{"op":"sub","scope":"projects"}'],
@@ -339,10 +339,10 @@ describe('WSManager', () => {
       vi.useFakeTimers()
       try {
         const mgr = createWSManager(hostPorts)
-        mgr.subscribe('/v0/stream', vi.fn())
+        mgr.subscribe('/v1/stream', vi.fn())
         const socket = MockWebSocket.instances[0]
         socket.readyState = MockWebSocket.CONNECTING
-        mgr.send('/v0/stream', { op: 'sub', scope: 'projects' })
+        mgr.send('/v1/stream', { op: 'sub', scope: 'projects' })
 
         socket.simulateClose()
         vi.advanceTimersByTime(1000)

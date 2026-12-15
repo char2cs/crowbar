@@ -1,6 +1,6 @@
 import { parseLogFrame, type LogFrame } from './frames'
 
-const CONSOLE_LOGS_PATH = '/v0/console/logs'
+const CONSOLE_LOGS_PATH = '/v1/console/logs'
 
 const RECONNECT_BASE_MS = 1000
 const RECONNECT_MAX_MS = 30_000
