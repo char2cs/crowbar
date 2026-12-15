@@ -21,7 +21,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/tests/flows/fixtures"
+	fixture "github.com/char2cs/crowbar/api/tests/flows/fixture"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"

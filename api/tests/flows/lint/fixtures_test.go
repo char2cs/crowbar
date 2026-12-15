@@ -44,7 +44,7 @@ func TestScanFixturesRejectsAnUnreadableScenario(t *testing.T) {
 func TestSuiteFixturesExist(t *testing.T) {
 	scenarios, err := fs.Sub(os.DirFS(".."), "scenarios")
 	require.NoError(t, err)
-	fixtures, err := fs.Sub(os.DirFS(".."), "fixtures")
+	fixtures, err := fs.Sub(os.DirFS(".."), "fixture")
 	require.NoError(t, err)
 	require.NoError(t, lint.ScanFixtures(fixtures, scenarios))
 }

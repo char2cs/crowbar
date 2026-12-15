@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 
-	fixture "github.com/char2cs/crowbar/api/tests/flows/fixtures"
+	fixture "github.com/char2cs/crowbar/api/tests/flows/fixture"
 )
 
 var ErrMissingFixture = errors.New("scenario names a fixture that does not exist")
