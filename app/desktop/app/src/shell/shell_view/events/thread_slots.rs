@@ -2,7 +2,7 @@ use protocol::{PaneId, ShellFrame};
 use store::extensions::{SlotAction, ThreadSlots};
 
 use crate::panes::tracking::open_chats::chat_panes;
-use crate::shell::shell_state::host::slot_requests::SlotRequests;
+use crate::shell::shell_state::host::slot_requests::{SlotAttach, SlotRequests};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -39,6 +39,15 @@ impl ShellView {
             ShellFrame::ThreadNotices {
                 items: slots.notices,
             },
+            ShellFrame::ComposerActions {
+                items: slots.composer_actions,
+            },
+            ShellFrame::AttachmentTypes {
+                items: slots.attachment_types,
+            },
+            ShellFrame::BlockRenderers {
+                items: slots.block_renderers,
+            },
         ];
         let failed = frames
             .iter()
@@ -54,6 +63,18 @@ impl ShellView {
         self.serve_footer(mounted, &requests.footer_retries);
         self.resend_thread_slots(mounted);
         self.serve_slot_actions(requests.actions);
+        Self::serve_attaches(requests.attaches);
+    }
+
+    fn serve_attaches(asked: Vec<(PaneId, SlotAttach)>) {
+        for (pane, attach) in asked {
+            tracing::debug!(
+                pane = pane.as_str(),
+                extension = attach.extension,
+                attachment_type = attach.attachment_type,
+                "an attach was asked of a chat"
+            );
+        }
     }
 
     fn serve_slot_actions(
@@ -85,7 +106,12 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{Chip, Contribution, DisplayText, ExtensionId, Segment, SlotItems, SlotTone};
+    use std::collections::BTreeMap;
+
+    use protocol::{
+        Chip, CommandId, ComposerAction, Contribution, DisplayText, ExtensionId, Segment,
+        SlotItems, SlotTone,
+    };
     use webview::Call;
 
     use super::*;
@@ -118,6 +144,22 @@ mod tests {
         }
     }
 
+    fn new_drawing() -> Contribution<ComposerAction> {
+        let item = ComposerAction {
+            id: CommandId::new("draw.new").unwrap(),
+            label: DisplayText::new("New drawing").unwrap(),
+            icon: None,
+            tooltip: None,
+            enabled: true,
+            checked: None,
+            params: BTreeMap::new(),
+        };
+        Contribution {
+            extension_id: ExtensionId::new("draw").unwrap(),
+            item,
+        }
+    }
+
     #[gpui::test]
     fn the_chips_and_notices_of_a_thread_reach_its_page(cx: &mut gpui::TestAppContext) {
         let mut opened = listed(cx);
@@ -126,6 +168,9 @@ mod tests {
         let slots = ThreadSlots {
             chips: SlotItems(vec![review_chip()]),
             notices: SlotItems(Vec::new()),
+            composer_actions: SlotItems(vec![new_drawing()]),
+            attachment_types: SlotItems(Vec::new()),
+            block_renderers: SlotItems(Vec::new()),
         };
         opened.shell.read_with(&opened.window, |shell, _| {
             shell.tell_thread_slots(&chat, slots);
@@ -134,6 +179,9 @@ mod tests {
         let expected = [
             r#""kind":"slot.thread-header.chips","items":[{"extensionId":"git","segments":[{"text":"+4","tone":"positive","mono":true}]}]"#,
             r#""kind":"slot.thread.notices","items":[]"#,
+            r#""kind":"slot.composer.actions","items":[{"extensionId":"draw","id":"draw.new","label":"New drawing","enabled":true}]"#,
+            r#""kind":"slot.attachment-types","items":[]"#,
+            r#""kind":"slot.block-renderers","items":[]"#,
         ];
         for part in expected {
             assert!(told.iter().any(|script| script.contains(part)), "{part}");
