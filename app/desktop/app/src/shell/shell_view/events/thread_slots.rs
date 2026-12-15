@@ -2,7 +2,8 @@ use protocol::{PaneId, ShellFrame};
 use store::extensions::{SlotAction, ThreadSlots};
 
 use crate::panes::tracking::open_chats::chat_panes;
-use crate::shell::shell_state::host::slot_requests::{SlotAttach, SlotRequests};
+use crate::shell::shell_state::host::slot_attach::SlotAttach;
+use crate::shell::shell_state::host::slot_requests::SlotRequests;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {

@@ -14,23 +14,27 @@ pub(crate) fn resolve(
     entries: &[EntryView],
     pushed: &SlotItems<Vec<ActionState>>,
 ) -> SlotItems<ComposerAction> {
-    let shown = entries.iter().flat_map(|entry| {
-        let own = pushed
-            .0
-            .iter()
-            .filter(|states| states.extension_id.as_str() == entry.id)
-            .flat_map(|states| states.item.iter());
-        let states: Vec<&ActionState> = own.collect();
-        let declared = entry.actions.iter().filter(|decl| decl.surface == SURFACE);
-        declared
-            .filter_map(|decl| contribution(entry, decl, &states))
-            .collect::<Vec<_>>()
-    });
-    SlotItems(shown.collect())
+    let shown = entries.iter().filter_map(|entry| of_entry(entry, pushed));
+    SlotItems(shown.flatten().collect())
+}
+
+fn of_entry(
+    entry: &EntryView,
+    pushed: &SlotItems<Vec<ActionState>>,
+) -> Option<Vec<Contribution<ComposerAction>>> {
+    let extension_id = ExtensionId::new(&entry.id).ok()?;
+    let own = pushed
+        .0
+        .iter()
+        .filter(|states| states.extension_id == extension_id);
+    let states: Vec<&ActionState> = own.flat_map(|states| states.item.iter()).collect();
+    let declared = entry.actions.iter().filter(|decl| decl.surface == SURFACE);
+    let shown = declared.filter_map(|decl| contribution(&extension_id, decl, &states));
+    Some(shown.collect())
 }
 
 fn contribution(
-    entry: &EntryView,
+    extension_id: &ExtensionId,
     decl: &ActionDecl,
     states: &[&ActionState],
 ) -> Option<Contribution<ComposerAction>> {
@@ -39,7 +43,7 @@ fn contribution(
         return None;
     }
     Some(Contribution {
-        extension_id: ExtensionId::new(&entry.id).ok()?,
+        extension_id: extension_id.clone(),
         item: action_of(decl, state)?,
     })
 }
@@ -81,18 +85,25 @@ mod tests {
 
     use super::*;
 
+    fn action(
+        id: &str,
+        surface: &str,
+        on: &str,
+        label: &str,
+    ) -> Value {
+        json!({"id": id, "surface": surface, "placement": "menu", "on": on, "label": label})
+    }
+
     fn entries() -> Vec<EntryView> {
-        let declared = json!([
-            {"id": "draw", "name": "Draw", "actions": [
-                {"id": "draw.new", "surface": "composer.actions", "placement": "menu", "on": "always",
-                 "label": "New drawing", "icon": "pencil", "tooltip": "Sketch"},
-                {"id": "draw.clear", "surface": "composer.actions", "placement": "menu", "on": "stated",
-                 "label": "Clear"},
-                {"id": "draw.row", "surface": "row", "placement": "menu", "on": "always", "label": "Row"},
-                {"id": "bad id", "surface": "composer.actions", "placement": "menu", "on": "always",
-                 "label": "Bad"}
-            ]}
-        ]);
+        let new = action("draw.new", "composer.actions", "always", "New drawing");
+        let clear = action("draw.clear", "composer.actions", "stated", "Clear");
+        let row = action("draw.row", "row", "always", "Row");
+        let bad = action("bad id", "composer.actions", "always", "Bad");
+        let mut new = new;
+        new["icon"] = json!("pencil");
+        new["tooltip"] = json!("Sketch");
+        let actions = json!([new, clear, row, bad]);
+        let declared = json!([{"id": "draw", "name": "Draw", "actions": actions}]);
         serde_json::from_value(declared).unwrap_or_default()
     }
 
@@ -120,16 +131,16 @@ mod tests {
 
     #[test]
     fn a_pushed_state_sets_enabled_checked_label_and_params() {
-        let states = json!([
-            {"id": "draw.new", "enabled": false, "checked": true, "label": "Draw again",
-             "params": [["kind", "sketch"]]},
-            {"id": "draw.clear"}
-        ]);
-        let expected = json!([
-            {"extensionId": "draw", "id": "draw.new", "label": "Draw again", "icon": "pencil",
-             "tooltip": "Sketch", "enabled": false, "checked": true, "params": {"kind": "sketch"}},
-            {"extensionId": "draw", "id": "draw.clear", "label": "Clear", "enabled": true}
-        ]);
+        let again = json!({"id": "draw.new", "enabled": false, "checked": true,
+            "label": "Draw again", "params": [["kind", "sketch"]]});
+        let states = json!([again, {"id": "draw.clear"}]);
+        let params = json!({"kind": "sketch"});
+        let new = json!({"extensionId": "draw", "id": "draw.new", "label": "Draw again",
+            "icon": "pencil", "tooltip": "Sketch", "enabled": false, "checked": true,
+            "params": params});
+        let clear = json!({"extensionId": "draw", "id": "draw.clear", "label": "Clear",
+            "enabled": true});
+        let expected = json!([new, clear]);
         assert_eq!(seen(&states), expected);
     }
 }

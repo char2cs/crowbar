@@ -4,17 +4,17 @@ use crate::extensions::block_renderer_decl::BlockRendererDecl;
 use crate::extensions::entry_view::EntryView;
 
 pub(crate) fn declared(entries: &[EntryView]) -> SlotItems<BlockRenderer> {
-    let shown = entries.iter().flat_map(|entry| {
-        let extension_id = ExtensionId::new(&entry.id).ok();
-        let items = entry.block_renderers.iter().filter_map(item_of);
-        let owned = items.map(move |item| {
-            extension_id
-                .clone()
-                .map(|extension_id| Contribution { extension_id, item })
-        });
-        owned.flatten().collect::<Vec<_>>()
+    SlotItems(entries.iter().filter_map(of_entry).flatten().collect())
+}
+
+fn of_entry(entry: &EntryView) -> Option<Vec<Contribution<BlockRenderer>>> {
+    let extension_id = ExtensionId::new(&entry.id).ok()?;
+    let items = entry.block_renderers.iter().filter_map(item_of);
+    let owned = items.map(|item| Contribution {
+        extension_id: extension_id.clone(),
+        item,
     });
-    SlotItems(shown.collect())
+    Some(owned.collect())
 }
 
 fn item_of(decl: &BlockRendererDecl) -> Option<BlockRenderer> {

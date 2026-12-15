@@ -4,18 +4,13 @@ use panehost::HostEvent;
 use protocol::{CommandId, ExtensionId, PaneId};
 use store::extensions::SlotAction;
 
+use crate::shell::shell_state::host::slot_attach::SlotAttach;
+
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct SlotRequests {
     pub(crate) footer_retries: Vec<PaneId>,
     pub(crate) actions: Vec<(PaneId, SlotAction)>,
     pub(crate) attaches: Vec<(PaneId, SlotAttach)>,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct SlotAttach {
-    pub(crate) extension: String,
-    pub(crate) attachment_type: String,
-    pub(crate) blob: String,
 }
 
 fn requested(

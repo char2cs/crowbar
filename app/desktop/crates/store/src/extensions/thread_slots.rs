@@ -98,13 +98,13 @@ mod tests {
             "extensions": [{"id": "git", "desired": git, "state": "running", "version": "1"}],
             "safeMode": {"active": false, "blamed": []},
         });
-        let contributions = json!({"extensions": [{
-            "id": "git", "name": "Git",
-            "attachmentTypes": [{"id": "diff", "title": "Diff", "open": "git.open-diff"}],
-            "blockRenderers": [{"lang": "diff", "entry": "ui/diff.html"}],
-            "actions": [{"id": "git.stash", "surface": "composer.actions", "placement": "menu",
-                "on": "always", "label": "Stash"}]
-        }]});
+        let attachment = json!({"id": "diff", "title": "Diff", "open": "git.open-diff"});
+        let renderer = json!({"lang": "diff", "entry": "ui/diff.html"});
+        let stash = json!({"id": "git.stash", "surface": "composer.actions",
+            "placement": "menu", "on": "always", "label": "Stash"});
+        let git_entry = json!({"id": "git", "name": "Git", "attachmentTypes": [attachment],
+            "blockRenderers": [renderer], "actions": [stash]});
+        let contributions = json!({"extensions": [git_entry]});
         let answers = [
             ("/v1/extensions/contributions", contributions),
             ("/v1/extensions", records),
