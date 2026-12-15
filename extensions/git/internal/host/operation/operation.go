@@ -6,7 +6,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 const finishedMessage = "operation already finished"
@@ -36,7 +36,7 @@ func (o *Operation) Progress(
 	if o.finished {
 		return
 	}
-	o.imports.Progress(o.handle, lift.Some(percent), text)
+	o.imports.Progress(o.handle, wit.Some(percent), text)
 }
 
 func (o *Operation) Cancelled() bool {
@@ -64,5 +64,5 @@ func (o *Operation) finish(outcome witoperations.Outcome) error {
 	o.finished = true
 	result := o.imports.Finish(o.handle, outcome)
 	o.imports.Drop(o.handle)
-	return lift.Unit(result)
+	return wit.Unit(result)
 }

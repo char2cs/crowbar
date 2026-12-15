@@ -4,7 +4,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 type Port struct {
@@ -21,7 +21,7 @@ func (p *Port) List(space string) (
 ) {
 	result := p.imports.List(space)
 	if failure := result.Err(); failure != nil {
-		return nil, lift.Error(*failure)
+		return nil, wit.Error(*failure)
 	}
 	return decodeFolders(*result.OK()), nil
 }
@@ -33,9 +33,9 @@ func (p *Port) Upsert(
 	folder Folder,
 	err error,
 ) {
-	result := p.imports.Upsert(encodeSpec(spec), lift.Some(expectedRev))
+	result := p.imports.Upsert(encodeSpec(spec), wit.Some(expectedRev))
 	if failure := result.Err(); failure != nil {
-		return Folder{}, lift.Error(*failure)
+		return Folder{}, wit.Error(*failure)
 	}
 	return decodeFolder(*result.OK()), nil
 }
@@ -44,7 +44,7 @@ func (p *Port) Remove(
 	space string,
 	key string,
 ) error {
-	return lift.Unit(p.imports.Remove(space, types.FolderKey(key)))
+	return wit.Unit(p.imports.Remove(space, types.FolderKey(key)))
 }
 
 func (p *Port) AllocatePath(
@@ -56,7 +56,7 @@ func (p *Port) AllocatePath(
 ) {
 	result := p.imports.AllocatePath(space, hint)
 	if failure := result.Err(); failure != nil {
-		return "", lift.Error(*failure)
+		return "", wit.Error(*failure)
 	}
 	return *result.OK(), nil
 }
@@ -67,7 +67,7 @@ func (p *Port) PutIcon(image []byte) (
 ) {
 	result := p.imports.PutIcon(cm.ToList(image))
 	if failure := result.Err(); failure != nil {
-		return "", lift.Error(*failure)
+		return "", wit.Error(*failure)
 	}
 	return *result.OK(), nil
 }
@@ -77,5 +77,5 @@ func (p *Port) SetIgnorePatterns(
 	key string,
 	patterns []string,
 ) error {
-	return lift.Unit(p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
+	return wit.Unit(p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
 }

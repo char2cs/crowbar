@@ -7,7 +7,7 @@ import (
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/failure"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 const releasedMessage = "child already released"
@@ -28,7 +28,7 @@ func (c *child) Read() (
 	}
 	result := c.imports.Read(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return cli.Chunk{}, false, fmt.Errorf("process: read: %w", failure.Decode(*witErr))
+		return cli.Chunk{}, false, fmt.Errorf("process: read: %w", wit.Error(*witErr))
 	}
 	piece := result.OK().Some()
 	if piece == nil {
@@ -47,7 +47,7 @@ func (c *child) Wait() (
 	defer c.release()
 	result := c.imports.Wait(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return 0, fmt.Errorf("process: wait: %w", failure.Decode(*witErr))
+		return 0, fmt.Errorf("process: wait: %w", wit.Error(*witErr))
 	}
 	return *result.OK(), nil
 }

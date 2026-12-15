@@ -2,7 +2,7 @@ package thread
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 type Port struct {
@@ -19,7 +19,7 @@ func (p *Port) Create(spec Spec) (
 ) {
 	result := p.imports.Create(encodeSpec(spec))
 	if failure := result.Err(); failure != nil {
-		return "", lift.Error(*failure)
+		return "", wit.Error(*failure)
 	}
 	return *result.OK(), nil
 }
@@ -30,7 +30,7 @@ func (p *Port) List(folder string) (
 ) {
 	result := p.imports.List(types.FolderKey(folder))
 	if failure := result.Err(); failure != nil {
-		return nil, lift.Error(*failure)
+		return nil, wit.Error(*failure)
 	}
 	return decodeThreads(*result.OK()), nil
 }
@@ -41,8 +41,8 @@ func (p *Port) Move(
 	prepare *string,
 	prepareValues *string,
 ) error {
-	result := p.imports.Move(id, types.FolderKey(folder), lift.Some(prepare), lift.SomeText[types.JSON](prepareValues))
-	return lift.Unit(result)
+	result := p.imports.Move(id, types.FolderKey(folder), wit.Some(prepare), wit.SomeText[types.JSON](prepareValues))
+	return wit.Unit(result)
 }
 
 func (p *Port) Get(id string) (
@@ -51,7 +51,7 @@ func (p *Port) Get(id string) (
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return Thread{}, lift.Error(*failure)
+		return Thread{}, wit.Error(*failure)
 	}
 	return decodeThread(*result.OK()), nil
 }
@@ -60,9 +60,9 @@ func (p *Port) Post(
 	id string,
 	text string,
 ) error {
-	return lift.Unit(p.imports.Post(id, text))
+	return wit.Unit(p.imports.Post(id, text))
 }
 
 func (p *Port) Delete(id string) error {
-	return lift.Unit(p.imports.Delete(id))
+	return wit.Unit(p.imports.Delete(id))
 }

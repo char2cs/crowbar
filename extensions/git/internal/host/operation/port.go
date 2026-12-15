@@ -2,7 +2,7 @@ package operation
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 type Port struct {
@@ -22,9 +22,9 @@ func (p *Port) Start(
 	operation *Operation,
 	err error,
 ) {
-	result := p.imports.Start(kind, label, lift.SomeText[types.FolderKey](folder), lift.Some(thread))
+	result := p.imports.Start(kind, label, wit.SomeText[types.FolderKey](folder), wit.Some(thread))
 	if failure := result.Err(); failure != nil {
-		return nil, lift.Error(*failure)
+		return nil, wit.Error(*failure)
 	}
 	handle := *result.OK()
 	return &Operation{imports: p.imports, handle: handle, id: p.imports.ID(handle)}, nil

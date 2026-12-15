@@ -1,4 +1,4 @@
-package lift_test
+package wit_test
 
 import (
 	"errors"
@@ -8,15 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 func TestErrorMapsEveryHostFailureToAGuestError(t *testing.T) {
-	cases := []struct {
-		name    string
-		failure types.Error
-		want    guest.Error
-	}{
+	cases := []failureCase{
 		{"refused", types.ErrorDenied(types.DenialRefused("no")), guest.Error{Kind: guest.KindRefused, Message: "no"}},
 		{"needs approval", types.ErrorDenied(types.DenialNeedsApproval("fs")), guest.Error{Kind: guest.KindNeedsApproval, Message: "fs"}},
 		{"unavailable", types.ErrorUnavailable("down"), guest.Error{Kind: guest.KindUnavailable, Message: "down"}},
@@ -29,20 +25,28 @@ func TestErrorMapsEveryHostFailureToAGuestError(t *testing.T) {
 		{"full", types.ErrorFull(), guest.Error{Kind: guest.KindFull}},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			var got guest.Error
-			if !errors.As(lift.Error(tc.failure), &got) || got != tc.want {
-				t.Fatalf("error = %+v, want %+v", got, tc.want)
-			}
-		})
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type failureCase struct {
+	name    string
+	failure types.Error
+	want    guest.Error
+}
+
+func (tc failureCase) check(t *testing.T) {
+	var got guest.Error
+	if !errors.As(wit.Error(tc.failure), &got) || got != tc.want {
+		t.Fatalf("error = %+v, want %+v", got, tc.want)
 	}
 }
 
 func TestUnitReturnsNilOnSuccessAndTheMappedFailureOtherwise(t *testing.T) {
-	if err := lift.Unit(cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})); err != nil {
+	if err := wit.Unit(cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})); err != nil {
 		t.Fatalf("success = %v", err)
 	}
-	failed := lift.Unit(cm.Err[cm.Result[types.Error, struct{}, types.Error]](types.ErrorFull()))
+	failed := wit.Unit(cm.Err[cm.Result[types.Error, struct{}, types.Error]](types.ErrorFull()))
 	var got guest.Error
 	if !errors.As(failed, &got) || got.Kind != guest.KindFull {
 		t.Fatalf("failure = %v", failed)

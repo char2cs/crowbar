@@ -1,4 +1,4 @@
-package lift
+package wit
 
 import (
 	"go.bytecodealliance.org/cm"

@@ -2,7 +2,7 @@ package space
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 type Port struct {
@@ -19,7 +19,7 @@ func (p *Port) Get(id string) (
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return Space{}, lift.Error(*failure)
+		return Space{}, wit.Error(*failure)
 	}
 	return decodeSpace(*result.OK()), nil
 }

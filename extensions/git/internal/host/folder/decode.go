@@ -4,7 +4,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lift"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 func decodeFolder(folder types.Folder) Folder {
@@ -28,11 +28,11 @@ func decodeSpec(spec types.FolderSpec) Spec {
 	return Spec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
-		Parent:    lift.KeyPointer(spec.Parent),
-		Path:      lift.Pointer(spec.Path),
+		Parent:    wit.TextPointer(spec.Parent),
+		Path:      wit.Pointer(spec.Path),
 		Style:     decodeStyle(spec.Style),
 		State:     decodeState(spec.State),
-		ForThread: lift.Pointer(spec.ForThread),
+		ForThread: wit.Pointer(spec.ForThread),
 	}
 }
 
@@ -41,9 +41,9 @@ func decodeStyle(style types.Style) Style {
 		Icon:      style.Icon,
 		Font:      Font(style.Font.String()),
 		Label:     style.Label,
-		Subtext:   lift.Pointer(style.Subtext),
+		Subtext:   wit.Pointer(style.Subtext),
 		TitleFrom: TitleFrom(style.TitleFrom.String()),
-		View:      lift.Pointer(style.View),
+		View:      wit.Pointer(style.View),
 	}
 }
 
