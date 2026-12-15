@@ -9,7 +9,7 @@ import type { Project } from '@/lib/types'
 import type { ThemeMode } from '@/features/settings/types/settings'
 import type { AgentProvider, PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import type { AgentProvidersStatus } from '@/features/settings/stores/agent-providers-store'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
 
 const PLUGIN = 'crowbar-chrome'

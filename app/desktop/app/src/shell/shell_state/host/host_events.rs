@@ -197,10 +197,9 @@ fn note_report(
         outcome.mounted.push(pane);
         return;
     }
-    if let HostEvent::NewThreadFooterRetried { pane } = event {
-        outcome.footer_retries.push(pane);
+    let Some(event) = outcome.slots.note(event) else {
         return;
-    }
+    };
     if let Some(request) = page_document(&event) {
         outcome.documents.push(request);
         return;
@@ -379,5 +378,22 @@ mod tests {
             text,
         });
         assert_eq!(mounted.mounted, [pane]);
+    }
+
+    #[test]
+    fn a_slot_action_from_a_page_reaches_the_outcome_with_its_pane() {
+        let mut rig = shell_rig();
+        let pane = synced_chat(&mut rig);
+        let text = r#"{"sdk":1,"kind":"slot.action","extensionId":"git","action":"git.branch-out-retry","params":{"branch":"feat/x"}}"#;
+        let asked = rig.shell.handle_ipc(IpcMessage {
+            pane: pane.clone(),
+            text: text.to_owned(),
+        });
+        let action = store::extensions::SlotAction {
+            extension: "git".to_owned(),
+            action: "git.branch-out-retry".to_owned(),
+            params: [("branch".to_owned(), "feat/x".to_owned())].into(),
+        };
+        assert_eq!(asked.slots.actions, [(pane, action)]);
     }
 }

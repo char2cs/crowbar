@@ -152,72 +152,12 @@ describe('ChatBranchHeader', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
-  it("renders the workspace's branch name and change counts on a second line", () => {
-    const { container } = renderHeader()
-    expect(container.textContent).toContain('feature/pricing-rounding')
-    expect(screen.getByText('+34')).toBeInTheDocument()
-    expect(screen.getByText('-2')).toBeInTheDocument()
-  })
-
-  it('shows the counts after the route with no dash between them', () => {
+  it('leaves the branch of its workspace to the extension that pushes it', () => {
     renderHeader()
-    const line = screen.getByTestId('chat-branch-header-route').parentElement!
-    expect(line.textContent).toBe('crowbar/feature/pricing-rounding +34 -2')
-  })
-
-  it('routes the workspace as repo / parent / branch on one line, branch last', () => {
-    renderHeader({
-      repos: [makeRepo([makeWorkspace({ parentId: 'w0', parentBranch: 'develop' })])],
-    })
-    const route = screen.getByTestId('chat-branch-header-route')
-    expect(route).toHaveTextContent(/^crowbar\/develop\/feature\/pricing-rounding$/)
-    expect(route.lastElementChild).toHaveTextContent(/^feature\/pricing-rounding$/)
-    expect(route).not.toContainElement(screen.getByTestId('chat-branch-header-title'))
-  })
-
-  it('shows the repo icon in the left column, outside the title and route lines', () => {
-    renderHeader()
-    const repoIcon = screen.getByTestId('chat-branch-header-repo-icon')
-    const title = screen.getByTestId('chat-branch-header-title')
-    const route = screen.getByTestId('chat-branch-header-route')
-    expect(repoIcon.parentElement).toBe(screen.getByTestId('chat-branch-header'))
-    expect(repoIcon.nextElementSibling).toContainElement(title)
-    expect(repoIcon).not.toContainElement(route)
-    expect(route).not.toContainElement(repoIcon)
-  })
-
-  it('leads the route line with the chat glyph and leaves the title line bare', () => {
-    renderHeader()
-    const glyph = screen.getByTestId('chat-branch-header-glyph')
-    const route = screen.getByTestId('chat-branch-header-route')
-    expect(glyph.nextElementSibling).toBe(route)
-    expect(glyph.parentElement).not.toContainElement(screen.getByTestId('chat-branch-header-title'))
-    expect(screen.getByTestId('chat-branch-header-title').querySelector('svg')).toBeNull()
-    expect(route.querySelector('svg')).toBeNull()
-    expect(route).toHaveTextContent(/^crowbar\/feature\/pricing-rounding$/)
-  })
-
-  it('omits the parent segment for a branch with no parent', () => {
-    renderHeader()
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent(
-      /^crowbar\/feature\/pricing-rounding$/,
-    )
-  })
-
-  it('omits a parent segment that names the branch itself', () => {
-    renderHeader({
-      repos: [makeRepo([makeWorkspace({ parentBranch: 'feature/pricing-rounding' })])],
-    })
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent(
-      /^crowbar\/feature\/pricing-rounding$/,
-    )
-  })
-
-  it('renders only the title when the workspace has no branch to show', () => {
-    renderHeader({ wsId: null })
     expect(screen.getByText('Seeding test')).toBeInTheDocument()
-    expect(screen.queryByText('feature/pricing-rounding')).not.toBeInTheDocument()
+    expect(screen.queryByText(/feature\/pricing-rounding/)).not.toBeInTheDocument()
     expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('chat-branch-header-repo-icon')).not.toBeInTheDocument()
   })
 
   it('shows a working spinner in place of the branch glyph while the chat is working', () => {
@@ -323,21 +263,21 @@ describe('ChatBranchHeader', () => {
       expect(route.previousElementSibling).toBe(screen.getByTestId('chat-branch-header-glyph'))
     })
 
+    it('keeps the project route in place while the title is edited', () => {
+      renderHeader({ wsId: null, repos: [] })
+      act(() => seedHomeChat())
+      fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
+      const input = screen.getByDisplayValue('Seeding test')
+      expect(input.parentElement).toContainElement(screen.getByTestId('chat-branch-header-route'))
+      expect(screen.getByTestId('chat-branch-header-project-icon')).toBeInTheDocument()
+    })
+
     it('keeps the plain fallback until the project resolves', () => {
       renderHeader({ wsId: null, repos: [] })
       act(() => seedHomeChat([]))
       expect(screen.queryByTestId('chat-branch-header-project-icon')).not.toBeInTheDocument()
       expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
     })
-  })
-
-  it('keeps the route line and repo icon in place while the title is edited', () => {
-    renderHeader()
-    fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
-    const input = screen.getByDisplayValue('Seeding test')
-    expect(screen.getByTestId('chat-branch-header-route')).toBeInTheDocument()
-    expect(screen.getByTestId('chat-branch-header-repo-icon')).toBeInTheDocument()
-    expect(input.parentElement).toContainElement(screen.getByTestId('chat-branch-header-route'))
   })
 
   it('confirming a changed name renames the chat', async () => {

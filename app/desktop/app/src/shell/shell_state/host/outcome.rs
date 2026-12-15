@@ -5,6 +5,7 @@ use protocol::{CommandId, PaneId};
 
 use crate::panes::content::pane_toast_change::PaneToastChange;
 use crate::panes::editor::document_request;
+use crate::shell::shell_state::host::slot_requests::SlotRequests;
 
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct Outcome {
@@ -25,5 +26,5 @@ pub(crate) struct Outcome {
     pub(crate) toasts: Vec<PaneToastChange>,
     pub(crate) dropped: Vec<(PaneId, Vec<PathBuf>)>,
     pub(crate) modal: Vec<HostEvent>,
-    pub(crate) footer_retries: Vec<PaneId>,
+    pub(crate) slots: SlotRequests,
 }

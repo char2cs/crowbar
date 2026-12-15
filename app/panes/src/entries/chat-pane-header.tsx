@@ -1,46 +1,56 @@
-import { useState } from 'react'
-import { CodeIcon, GitPullRequestIcon } from '@phosphor-icons/react'
-import { formatChangeCount } from '@/components/layout/format-change-count'
-import { WorkspaceBranchIcon } from '@/components/layout/workspace-branch-icon'
+import { useState, useSyncExternalStore } from 'react'
+import { CodeIcon } from '@phosphor-icons/react'
 import { InlineRenameInput } from '@/components/sidebar/inline-rename-input'
 import { performRenameChat } from '@/components/sidebar/lib/row-actions'
 import { Button } from '@/components/ui/button'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
-import type { WorkspaceStatus } from '@/core/entities/repo-types'
-import { selectWorkspace, useSelect } from '@/core/entities/select'
 import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
-import { WorkspaceRoute } from '@/features/tabs/components/workspace-route'
-import {
-  useChatBranchHeaderModel,
-  type ChatHeaderRoute,
-} from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { ActionChip, ChipRoute, isActionChip } from '@/features/tabs/components/header-chips'
+import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import type { PaneClient } from '@/sdk/pane-client'
+import type { SlotChip } from '@/sdk/slot-chip'
 import { cn } from '@/lib/utils'
 import '@/features/agent/styles/chat-header.css'
 
 interface ChatPaneHeaderProps {
   chatId: string
   wsId: string | null
-  onOpenReview?: () => void
+  chips?: SlotChip[]
+  onChip?: (action: string) => void
   onToggleIde?: () => void
 }
 
-export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: ChatPaneHeaderProps) {
-  const { title, route } = useChatBranchHeaderModel(chatId, wsId)
-  const status = useSelect((s) => (wsId ? selectWorkspace(s, wsId)?.status : undefined))
+const NO_CHIPS: SlotChip[] = []
+
+export function useThreadChips(
+  client: Pick<PaneClient, 'threadChips' | 'onThreadChips'>,
+): SlotChip[] {
+  return useSyncExternalStore(
+    (onChange) => client.onThreadChips(onChange),
+    () => client.threadChips(),
+  )
+}
+
+export function ChatPaneHeader({
+  chatId,
+  wsId,
+  chips = NO_CHIPS,
+  onChip,
+  onToggleIde,
+}: ChatPaneHeaderProps) {
+  const { title, route } = useChatBranchHeaderModel(chatId)
+  const routes = chips.filter((chip) => !isActionChip(chip))
+  const actions = chips.filter(isActionChip)
   return (
     <header className="chat-header" data-swipe="handle">
       <div className="names">
         <HeaderTitle chatId={chatId} title={title} />
-        {route && <HeaderRoute route={route} />}
+        <HeaderRoute routes={routes} project={route?.name} />
       </div>
-      {route?.kind === 'branch' && onOpenReview && (
-        <ReviewChip
-          status={status}
-          added={route.added}
-          deleted={route.deleted}
-          onOpen={onOpenReview}
-        />
-      )}
+      {onChip &&
+        actions.map((chip) => (
+          <ActionChip key={chip.extensionId + chip.action} chip={chip} onRun={onChip} />
+        ))}
       <ChatHeaderSlot />
       {wsId && onToggleIde && (
         <Button
@@ -81,52 +91,15 @@ function HeaderTitle({ chatId, title }: { chatId: string; title: string | null }
   )
 }
 
-function HeaderRoute({ route }: { route: ChatHeaderRoute }) {
+function HeaderRoute({ routes, project }: { routes: SlotChip[]; project: string | undefined }) {
+  if (routes.length === 0 && !project) return null
   return (
     <span className="route">
-      {route.kind === 'project' ? (
-        <span className="truncate">{route.name}</span>
+      {routes.length > 0 ? (
+        routes.map((chip) => <ChipRoute key={chip.extensionId} chip={chip} />)
       ) : (
-        <WorkspaceRoute
-          repoName={route.repoName}
-          parentBranch={route.parentBranch}
-          branch={route.branch}
-        />
+        <span className="truncate">{project}</span>
       )}
     </span>
-  )
-}
-
-function ReviewChip({
-  status,
-  added,
-  deleted,
-  onOpen,
-}: {
-  status?: WorkspaceStatus
-  added: number
-  deleted: number
-  onOpen: () => void
-}) {
-  const pullRequest = status?.startsWith('pr-') ? status : undefined
-  const unchanged = added <= 0 && deleted <= 0
-  if (unchanged && !pullRequest) return null
-  return (
-    <Button
-      variant="outline"
-      className="chip review"
-      aria-label="Review changes"
-      tooltip="Review changes"
-      tooltipSide="bottom"
-      onClick={onOpen}
-    >
-      {pullRequest ? (
-        <WorkspaceBranchIcon status={pullRequest} size="size-3" />
-      ) : (
-        <GitPullRequestIcon className="size-3" />
-      )}
-      {added > 0 && <span className="added">+{formatChangeCount(added)}</span>}
-      {deleted > 0 && <span className="deleted">-{formatChangeCount(deleted)}</span>}
-    </Button>
   )
 }

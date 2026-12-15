@@ -11,31 +11,42 @@ interface ChatBranchHeaderProps {
   className?: string
 }
 
-export function ChatBranchHeader({ chatId, wsId, className }: ChatBranchHeaderProps) {
-  const model = useChatBranchHeaderModel(chatId, wsId)
+interface TitleEditorProps {
+  chatId: string
+  title: string
+  onDone: () => void
+}
+
+function TitleEditor({ chatId, title, onDone }: TitleEditorProps) {
+  const confirm = (name: string) => {
+    onDone()
+    if (name !== title) void performRenameChat(chatId, name)
+  }
+  return (
+    <InlineRenameInput
+      defaultValue={title}
+      className={CHAT_TITLE_TEXT}
+      onConfirm={confirm}
+      onCancel={onDone}
+    />
+  )
+}
+
+export function ChatBranchHeader({ chatId, className }: ChatBranchHeaderProps) {
+  const model = useChatBranchHeaderModel(chatId)
   const [renaming, setRenaming] = useState(false)
-  const title = model.title
+  const { title } = model
+  const editor =
+    renaming && title !== null ? (
+      <TitleEditor chatId={chatId} title={title} onDone={() => setRenaming(false)} />
+    ) : undefined
 
   return (
     <ChatBranchHeaderView
       model={model}
       className={className}
-      onDoubleClick={() => {
-        if (title !== null) setRenaming(true)
-      }}
-      titleSlot={
-        renaming && title !== null ? (
-          <InlineRenameInput
-            defaultValue={title}
-            className={CHAT_TITLE_TEXT}
-            onConfirm={(name) => {
-              setRenaming(false)
-              if (name !== title) void performRenameChat(chatId, name)
-            }}
-            onCancel={() => setRenaming(false)}
-          />
-        ) : undefined
-      }
+      onDoubleClick={() => setRenaming(title !== null)}
+      titleSlot={editor}
     />
   )
 }

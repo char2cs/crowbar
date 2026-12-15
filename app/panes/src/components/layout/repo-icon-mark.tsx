@@ -4,7 +4,7 @@ import { useHostResolved } from '@/lib/host-resolve'
 import { repoBase } from '@/lib/project-url'
 import { cn } from '@/lib/utils'
 
-export interface RepoIconSource {
+interface RepoIconSource {
   name: string
   avatarURL?: string
   avatarLabel: string
@@ -25,7 +25,7 @@ interface RepoIconMarkProps {
   version?: number
 }
 
-export function RepoIconMark({ repo, size, version }: RepoIconMarkProps) {
+function RepoIconMark({ repo, size, version }: RepoIconMarkProps) {
   const { box, text, emoji } = SIZES[size]
 
   if (repo.avatarURL?.startsWith(EMOJI_PREFIX)) {

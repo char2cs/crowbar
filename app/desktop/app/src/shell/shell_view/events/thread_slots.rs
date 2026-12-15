@@ -1,0 +1,142 @@
+use protocol::{PaneId, ShellFrame};
+use store::extensions::{SlotAction, ThreadSlots};
+
+use crate::panes::tracking::open_chats::chat_panes;
+use crate::shell::shell_state::host::slot_requests::SlotRequests;
+use crate::shell::shell_view::ShellView;
+
+impl ShellView {
+    pub(crate) fn follow_thread_slots(&self) {
+        self.relay_thread_slots(|_| true);
+    }
+
+    pub(crate) fn resend_thread_slots(
+        &self,
+        mounted: &[PaneId],
+    ) {
+        self.relay_thread_slots(|pane| mounted.contains(pane));
+    }
+
+    fn relay_thread_slots(
+        &self,
+        wanted: impl Fn(&PaneId) -> bool,
+    ) {
+        let panes = chat_panes(self.state.layout());
+        let pushed = panes
+            .into_iter()
+            .filter(|(pane, _)| wanted(pane))
+            .filter_map(|(pane, thread)| Some((pane, self.data.thread_slots(&thread)?)));
+        pushed.for_each(|(pane, slots)| self.tell_thread_slots(&pane, slots));
+    }
+
+    pub(crate) fn tell_thread_slots(
+        &self,
+        pane: &PaneId,
+        slots: ThreadSlots,
+    ) {
+        let frames = [
+            ShellFrame::ThreadHeaderChips { items: slots.chips },
+            ShellFrame::ThreadNotices {
+                items: slots.notices,
+            },
+        ];
+        let failed = frames
+            .iter()
+            .filter_map(|frame| self.state.host().send(pane, frame).err());
+        failed.for_each(|error| tracing::debug!(%error, "the thread slots could not be told yet"));
+    }
+
+    pub(crate) fn serve_slots(
+        &self,
+        mounted: &[PaneId],
+        requests: SlotRequests,
+    ) {
+        self.serve_footer(mounted, &requests.footer_retries);
+        self.resend_thread_slots(mounted);
+        self.serve_slot_actions(requests.actions);
+    }
+
+    fn serve_slot_actions(
+        &self,
+        asked: Vec<(PaneId, SlotAction)>,
+    ) {
+        let panes = chat_panes(self.state.layout());
+        let unrun = asked
+            .into_iter()
+            .filter(|(pane, action)| !self.run_slot_action(&panes, pane, action));
+        unrun.for_each(|(pane, _)| {
+            tracing::warn!(
+                pane = pane.as_str(),
+                "a slot action had no thread to run on"
+            );
+        });
+    }
+
+    fn run_slot_action(
+        &self,
+        panes: &[(PaneId, String)],
+        pane: &PaneId,
+        action: &SlotAction,
+    ) -> bool {
+        let thread = panes.iter().find(|(shown, _)| shown == pane);
+        thread.is_some_and(|(_, thread)| self.data.run_slot_action(thread, action))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use protocol::{Chip, Contribution, DisplayText, ExtensionId, Segment, SlotItems, SlotTone};
+    use webview::Call;
+
+    use super::*;
+    use crate::shell::shell_view::test_support::{Opened, listed, register};
+
+    fn told_to_the_page(opened: &Opened) -> Vec<String> {
+        let calls = opened.mock.calls();
+        let evals = calls.into_iter().filter_map(|call| match call {
+            Call::Eval { script, .. } => Some(script.replace("\\\"", "\"")),
+            _ => None,
+        });
+        evals.collect()
+    }
+
+    fn review_chip() -> Contribution<Chip> {
+        let segment = Segment {
+            text: DisplayText::new("+4").unwrap(),
+            tone: SlotTone::Positive,
+            mono: true,
+        };
+        let item = Chip {
+            icon: None,
+            segments: vec![segment],
+            tooltip: None,
+            action: None,
+        };
+        Contribution {
+            extension_id: ExtensionId::new("git").unwrap(),
+            item,
+        }
+    }
+
+    #[gpui::test]
+    fn the_chips_and_notices_of_a_thread_reach_its_page(cx: &mut gpui::TestAppContext) {
+        let mut opened = listed(cx);
+        let chat = opened.pane.clone();
+        register(&mut opened, &chat);
+        let slots = ThreadSlots {
+            chips: SlotItems(vec![review_chip()]),
+            notices: SlotItems(Vec::new()),
+        };
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.tell_thread_slots(&chat, slots);
+        });
+        let told = told_to_the_page(&opened);
+        let expected = [
+            r#""kind":"slot.thread-header.chips","items":[{"extensionId":"git","segments":[{"text":"+4","tone":"positive","mono":true}]}]"#,
+            r#""kind":"slot.thread.notices","items":[]"#,
+        ];
+        for part in expected {
+            assert!(told.iter().any(|script| script.contains(part)), "{part}");
+        }
+    }
+}

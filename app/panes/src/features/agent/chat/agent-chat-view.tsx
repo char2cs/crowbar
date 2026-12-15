@@ -162,7 +162,7 @@ export function AgentChatView({
   )
   const acceptsDuring =
     providers.find((candidate) => candidate.id === providerId)?.promptAcceptsDuring ?? NO_MOMENTS
-  const place = useChatPlace(chatId, wsId)
+  const place = useChatPlace(chatId)
   const prompts = useChatSend(wsId, chatId, acceptsDuring, editPrompt)
 
   const nothingYet = facts.empty && prompts.queued === 0
@@ -313,7 +313,7 @@ export function AgentChatView({
   const slashPicker = (mention.open || slash.open) && (
     <ComposerSlashPicker
       variant={mention.open ? 'files' : 'commands'}
-      scope={place.route?.kind === 'project' ? place.route.name : place.route?.repoName}
+      scope={place.route?.name}
       items={picker.items}
       selected={picker.selected}
       query={picker.query}

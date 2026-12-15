@@ -43,7 +43,7 @@ function renderHeader() {
 describe('ChatColumnHeader', () => {
   afterEach(resetEntities)
 
-  it('shows the workspace route under the title', () => {
+  it('draws no branch route of its own, the extension pushes it', () => {
     seedRepos([
       {
         id: 'repo-1',
@@ -54,9 +54,7 @@ describe('ChatColumnHeader', () => {
       } as Repo,
     ])
     renderHeader()
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent(
-      /^crowbar\/develop\/fix\/refactor-chats$/,
-    )
+    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
   })
 
   it('carries the window drag region', () => {

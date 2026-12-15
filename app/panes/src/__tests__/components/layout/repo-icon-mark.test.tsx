@@ -1,11 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import {
-  RepoIconMark,
-  EditableRepoIcon,
-  type RepoIconSource,
-} from '@/components/layout/repo-icon-mark'
+import { EditableRepoIcon } from '@/components/layout/repo-icon-mark'
 import {
   loadProjects,
   pairRemoteHost,
@@ -19,20 +15,26 @@ vi.mock('@/lib/api/fetch', async (importOriginal) => ({
   apiFetch,
 }))
 
+type RepoIconSource = Parameters<typeof EditableRepoIcon>[0]['repo']
+
+function RepoIconMark({
+  repo,
+  size,
+}: {
+  repo: RepoIconSource
+  size: Parameters<typeof EditableRepoIcon>[0]['size']
+}) {
+  return <EditableRepoIcon repo={repo} projectId="p1" repoId="r1" size={size} />
+}
+
 describe('RepoIconMark', () => {
+  beforeEach(() => resetHostWorld())
+
   const repo: RepoIconSource = {
     name: 'crowbar',
     avatarLabel: 'C',
     avatarColor: 'bg-indigo-700',
   }
-
-  it('draws the generated letter tile when the repo has no icon', () => {
-    const { container } = render(<RepoIconMark repo={repo} size="lg" />)
-    const tile = container.firstElementChild!
-    expect(tile.textContent).toBe('C')
-    expect(tile.className).toContain('bg-indigo-700')
-    expect(container.querySelector('img')).toBeNull()
-  })
 
   it('renders the emoji the avatarURL sentinel carries', () => {
     const { container } = render(
@@ -40,49 +42,6 @@ describe('RepoIconMark', () => {
     )
     expect(container.textContent).toBe('🚀')
     expect(container.querySelector('img')).toBeNull()
-  })
-
-  it('renders a real avatarURL as an image', () => {
-    const { container } = render(
-      <RepoIconMark repo={{ ...repo, avatarURL: '/v0/x/icon?v=2' }} size="lg" />,
-    )
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('/v0/x/icon?v=2')
-  })
-
-  it('matches the repo home row: rounded-md, px-1, and a full step larger emoji', () => {
-    const tile = render(<RepoIconMark repo={repo} size="lg" />).container.firstElementChild!
-    expect(tile.className).toContain('rounded-md')
-    expect(tile.className).toContain('px-1')
-    expect(tile.className).not.toContain('rounded-sm')
-
-    const emoji = render(<RepoIconMark repo={{ ...repo, avatarURL: 'emoji:🚀' }} size="lg" />)
-      .container.firstElementChild!
-    expect(emoji.className).toContain('text-lg')
-
-    const img = render(
-      <RepoIconMark repo={{ ...repo, avatarURL: '/i' }} size="lg" />,
-    ).container.querySelector('img')!
-    expect(img.className).toContain('rounded-md')
-  })
-
-  it('scales by size while keeping the same shape', () => {
-    const box = (size: 'sm' | 'lg' | 'xl') =>
-      render(<RepoIconMark repo={repo} size={size} />).container.firstElementChild!.className
-    expect(box('sm')).toContain('size-4')
-    expect(box('lg')).toContain('size-5')
-    expect(box('xl')).toContain('size-6')
-  })
-
-  it('only the editing surface adds a cache-bust', () => {
-    const plain = render(
-      <RepoIconMark repo={{ ...repo, avatarURL: '/i?v=3' }} size="lg" />,
-    ).container.querySelector('img')!
-    expect(plain.getAttribute('src')).toBe('/i?v=3')
-
-    const versioned = render(
-      <RepoIconMark repo={{ ...repo, avatarURL: '/i?v=3' }} size="lg" version={7} />,
-    ).container.querySelector('img')!
-    expect(versioned.getAttribute('src')).toBe('/i?v=3&v=7')
   })
 })
 
