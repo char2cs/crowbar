@@ -2,6 +2,7 @@ package branchout
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 )
@@ -19,10 +20,9 @@ func (c chips) Refresh(
 	if err != nil {
 		return fmt.Errorf("branchout: list %s: %w", space, err)
 	}
-	for _, stored := range listed {
-		if stored.Spec.Key == key {
-			return c.refresher.Refresh(space, stored)
-		}
+	at := slices.IndexFunc(listed, func(stored folder.Stored) bool { return stored.Spec.Key == key })
+	if at < 0 {
+		return nil
 	}
-	return nil
+	return c.refresher.Refresh(space, listed[at])
 }

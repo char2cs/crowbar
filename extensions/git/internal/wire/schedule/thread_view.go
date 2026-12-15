@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
@@ -44,16 +43,16 @@ func (v threadView) Get(id string) (
 	if err != nil {
 		return schedule.Thread{}, fmt.Errorf("schedule: list folders of %s: %w", found.SpaceID, err)
 	}
-	thread.Owned = nearestOwned(listed, *found.FolderID)
+	thread.Owned = nearestOwned(tree(listed), *found.FolderID)
 	return thread, nil
 }
 
 func nearestOwned(
-	listed []hostfolder.Folder,
+	listed tree,
 	id string,
 ) string {
 	visited := map[string]bool{}
-	for current, found := byID(listed, id); found && !visited[current.Spec.Key]; {
+	for current, found := listed.byID(id); found && !visited[current.Spec.Key]; {
 		if _, owned := folder.ParseKey(current.Spec.Key); owned {
 			return current.Spec.Key
 		}
@@ -61,37 +60,7 @@ func nearestOwned(
 		if current.Spec.Parent == nil {
 			return ""
 		}
-		current, found = byKey(listed, *current.Spec.Parent)
+		current, found = listed.byKey(*current.Spec.Parent)
 	}
 	return ""
-}
-
-func byID(
-	listed []hostfolder.Folder,
-	id string,
-) (
-	found hostfolder.Folder,
-	ok bool,
-) {
-	for _, candidate := range listed {
-		if candidate.ID == id {
-			return candidate, true
-		}
-	}
-	return hostfolder.Folder{}, false
-}
-
-func byKey(
-	listed []hostfolder.Folder,
-	key string,
-) (
-	found hostfolder.Folder,
-	ok bool,
-) {
-	for _, candidate := range listed {
-		if candidate.Spec.Key == key {
-			return candidate, true
-		}
-	}
-	return hostfolder.Folder{}, false
 }

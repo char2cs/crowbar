@@ -2,6 +2,7 @@ package integrate
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 )
@@ -19,10 +20,9 @@ func (r refresher) Refresh(
 	if err != nil {
 		return fmt.Errorf("integrate: list %s: %w", space, err)
 	}
-	for _, stored := range listed {
-		if stored.Spec.Key == key {
-			return r.refresher.Refresh(space, stored)
-		}
+	at := slices.IndexFunc(listed, func(stored folder.Stored) bool { return stored.Spec.Key == key })
+	if at < 0 {
+		return nil
 	}
-	return nil
+	return r.refresher.Refresh(space, listed[at])
 }

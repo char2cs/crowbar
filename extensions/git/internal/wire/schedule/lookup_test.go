@@ -33,9 +33,16 @@ func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
 		{"placeholder", folder.BranchKey(r.repo.Dir(), "held"), "", "held"},
 		{"no path", folder.WorktreeKey(r.repo.Dir(), "/unplaced"), "", ""},
 		{"unknown checkout", folder.WorktreeKey(r.repo.Dir(), "/elsewhere"), "/elsewhere", ""},
-		{"repo that cannot be listed", folder.WorktreeKey("/missing", "/w"), "/w", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run(r))
+	}
+}
+
+func TestLookupFailsWhenTheWorktreesCannotBeListed(t *testing.T) {
+	r := newRig(t)
+	r.seed(folder.WorktreeKey("/missing", "/w"), "", "/w", "")
+	if _, err := r.deps().Folders.List(spaceID); err == nil {
+		t.Fatal("List ignored a worktree listing failure")
 	}
 }

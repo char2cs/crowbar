@@ -42,27 +42,36 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	}
 }
 
-func TestFolderViewListReportsFailures(t *testing.T) {
+type failureCase struct {
+	name  string
+	setup func(r *rig)
+}
+
+func (tc failureCase) run(t *testing.T) {
 	r := newRig(t)
-	r.setup()
-	r.host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+	tc.setup(r)
 	if _, err := r.deps().Folders.List(spaceID); err == nil {
-		t.Fatal("List ignored a host failure")
-	}
-	r.locks.failure = errors.New("boom")
-	if _, err := r.deps().Folders.List(spaceID); err == nil {
-		t.Fatal("List ignored a lock check failure")
+		t.Fatal("List ignored the failure")
 	}
 }
 
-func TestFolderViewListLeavesTheBranchEmptyWhenWorktreesCannotBeListed(t *testing.T) {
-	r := newRig(t)
-	r.seed(folder.RepoKey("/missing"), "", "/missing")
-	listed, err := r.deps().Folders.List(spaceID)
-	if err != nil {
-		t.Fatalf("List: %v", err)
+func TestFolderViewListReportsFailures(t *testing.T) {
+	cases := []failureCase{
+		{"host failure", func(r *rig) {
+			r.setup()
+			r.host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+		}},
+		{"lock check failure", func(r *rig) {
+			r.setup()
+			r.locks.failure = errors.New("boom")
+		}},
+		{"worktrees that cannot be listed", func(r *rig) {
+			r.seed(folder.RepoKey("/missing"), "", "/missing")
+		}},
 	}
-	requireEqual(t, listed[0].Branch, "")
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }
 
 func TestFolderViewSetStateAndMoveWriteTheHostFolder(t *testing.T) {

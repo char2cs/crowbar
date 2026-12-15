@@ -1,6 +1,9 @@
 package schedule
 
 import (
+	"fmt"
+	"slices"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -13,30 +16,27 @@ func (l lookup) branchOf(
 	owner folder.Owner,
 	path string,
 	listed map[string][]worktree.Entry,
-) string {
+) (
+	branch string,
+	err error,
+) {
 	if owner.Kind == folder.KindPlaceholder {
-		return owner.Branch
+		return owner.Branch, nil
 	}
 	if path == "" {
-		return ""
+		return "", nil
 	}
 	entries, known := listed[owner.Root]
 	if !known {
-		entries = l.entriesOf(owner.Root)
+		entries, err = l.lister.List(owner.Root)
+		if err != nil {
+			return "", fmt.Errorf("schedule: list worktrees of %s: %w", owner.Root, err)
+		}
 		listed[owner.Root] = entries
 	}
-	for _, candidate := range entries {
-		if candidate.Path == path {
-			return candidate.Branch
-		}
+	at := slices.IndexFunc(entries, func(candidate worktree.Entry) bool { return candidate.Path == path })
+	if at < 0 {
+		return "", nil
 	}
-	return ""
-}
-
-func (l lookup) entriesOf(root string) []worktree.Entry {
-	entries, err := l.lister.List(root)
-	if err != nil {
-		return nil
-	}
-	return entries
+	return entries[at].Branch, nil
 }

@@ -2,19 +2,17 @@ package schedule
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type chips struct {
 	folders    Folders
-	threads    Threads
+	threads    threadView
 	branches   lookup
 	statuses   Statuses
 	forge      schedule.Forge
@@ -26,10 +24,11 @@ func (c chips) Set(
 	key string,
 	threads []string,
 ) error {
-	listed, err := c.folders.List(space)
+	found, err := c.folders.List(space)
 	if err != nil {
 		return fmt.Errorf("schedule: list folders of %s: %w", space, err)
 	}
+	listed := tree(found)
 	checkout, placed, err := c.checkoutOf(space, key, listed)
 	if err != nil || !placed {
 		return err
@@ -43,10 +42,11 @@ func (c chips) Pull(
 	key string,
 	pull schedule.Pull,
 ) error {
-	listed, err := c.folders.List(space)
+	found, err := c.folders.List(space)
 	if err != nil {
 		return fmt.Errorf("schedule: list folders of %s: %w", space, err)
 	}
+	listed := tree(found)
 	checkout, placed, err := c.checkoutOf(space, key, listed)
 	if err != nil || !placed {
 		return err
@@ -66,7 +66,7 @@ func (c chips) Release(thread string) error {
 func (c chips) checkoutOf(
 	space string,
 	key string,
-	listed []hostfolder.Folder,
+	listed tree,
 ) (
 	checkout decorate.Checkout,
 	placed bool,
@@ -76,7 +76,10 @@ func (c chips) checkoutOf(
 	if !placeable {
 		return decorate.Checkout{}, false, nil
 	}
-	place := c.placeOf(owner, target, listed)
+	place, err := c.placeOf(owner, target, listed)
+	if err != nil {
+		return decorate.Checkout{}, false, err
+	}
 	snap, err := c.statuses.Read(*target.Spec.Path, place.Parent)
 	if err != nil {
 		return decorate.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
@@ -96,26 +99,32 @@ func (c chips) checkoutOf(
 func (c chips) placeOf(
 	owner folder.Owner,
 	target hostfolder.Folder,
-	listed []hostfolder.Folder,
-) (place decorate.Place) {
-	if repo, found := byKey(listed, folder.RepoKey(owner.Root)); found {
+	listed tree,
+) (
+	place decorate.Place,
+	err error,
+) {
+	if repo, found := listed.byKey(folder.RepoKey(owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
 	if target.Spec.Parent != nil {
-		place.Parent = c.parentBranch(listed, *target.Spec.Parent)
+		place.Parent, err = c.parentBranch(listed, *target.Spec.Parent)
 	}
-	return place
+	return place, err
 }
 
 func (c chips) parentBranch(
-	listed []hostfolder.Folder,
+	listed tree,
 	key string,
-) string {
-	parent, found := byKey(listed, key)
+) (
+	branch string,
+	err error,
+) {
+	parent, found := listed.byKey(key)
 	owner, owned := folder.ParseKey(key)
 	if !found || !owned {
-		return ""
+		return "", nil
 	}
 	path := ""
 	if parent.Spec.Path != nil {
@@ -141,76 +150,18 @@ func (c chips) pullOf(checkout decorate.Checkout) decorate.Pull {
 }
 
 func (c chips) threadsUnder(
-	listed []hostfolder.Folder,
+	listed tree,
 	key string,
 ) (
 	ids []string,
 	err error,
 ) {
-	for _, under := range foldersUnder(listed, key) {
+	for _, under := range listed.under(key) {
 		found, listErr := c.threads.List(under)
 		if listErr != nil {
 			return nil, fmt.Errorf("schedule: threads of %s: %w", under, listErr)
 		}
-		ids = append(ids, idsOf(found)...)
+		ids = append(ids, found...)
 	}
 	return ids, nil
-}
-
-func idsOf(threads []hostthread.Thread) (ids []string) {
-	for _, thread := range threads {
-		ids = append(ids, thread.ID)
-	}
-	return ids
-}
-
-func placement(
-	listed []hostfolder.Folder,
-	key string,
-) (
-	target hostfolder.Folder,
-	owner folder.Owner,
-	placeable bool,
-) {
-	target, found := byKey(listed, key)
-	owner, owned := folder.ParseKey(key)
-	hasPath := target.Spec.Path != nil && *target.Spec.Path != ""
-	return target, owner, found && owned && hasPath
-}
-
-func foldersUnder(
-	listed []hostfolder.Folder,
-	key string,
-) (keys []string) {
-	keys = []string{key}
-	for next := 0; next < len(keys); next++ {
-		keys = appendNew(keys, userChildren(listed, keys[next]))
-	}
-	return keys
-}
-
-func appendNew(
-	keys []string,
-	more []string,
-) []string {
-	for _, key := range more {
-		if !slices.Contains(keys, key) {
-			keys = append(keys, key)
-		}
-	}
-	return keys
-}
-
-func userChildren(
-	listed []hostfolder.Folder,
-	parent string,
-) (keys []string) {
-	for _, candidate := range listed {
-		_, owned := folder.ParseKey(candidate.Spec.Key)
-		child := candidate.Spec.Parent != nil && *candidate.Spec.Parent == parent
-		if child && !owned {
-			keys = append(keys, candidate.Spec.Key)
-		}
-	}
-	return keys
 }

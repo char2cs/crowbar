@@ -65,7 +65,10 @@ func (v folderView) viewOf(
 		return view, nil
 	}
 	view.Root = owner.Root
-	view.Branch = v.branches.branchOf(owner, view.Path, known)
+	view.Branch, err = v.branches.branchOf(owner, view.Path, known)
+	if err != nil {
+		return view, err
+	}
 	if owner.Kind == folder.KindRepo || owner.Kind == folder.KindWorktree {
 		view.Kind = schedule.Kind(owner.Kind)
 	}

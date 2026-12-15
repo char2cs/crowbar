@@ -3,6 +3,7 @@ package integrate
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -74,7 +75,10 @@ func (v folderView) viewOf(
 	}
 	view.Kind = integrate.Kind(owner.Kind)
 	view.Root = owner.Root
-	view.Branch = v.branchOf(owner, view.Path, branches)
+	view.Branch, err = v.branchOf(owner, view.Path, branches)
+	if err != nil {
+		return view, err
+	}
 	view.Locked, err = v.locked(spec.Key)
 	return view, err
 }
@@ -83,32 +87,29 @@ func (v folderView) branchOf(
 	owner folder.Owner,
 	path string,
 	branches map[string][]worktree.Entry,
-) string {
+) (
+	branch string,
+	err error,
+) {
 	if owner.Kind == folder.KindPlaceholder {
-		return owner.Branch
+		return owner.Branch, nil
 	}
 	if path == "" {
-		return ""
+		return "", nil
 	}
 	entries, known := branches[owner.Root]
 	if !known {
-		entries = v.entriesOf(owner.Root)
+		entries, err = v.lister.List(owner.Root)
+		if err != nil {
+			return "", fmt.Errorf("integrate: list worktrees of %s: %w", owner.Root, err)
+		}
 		branches[owner.Root] = entries
 	}
-	for _, candidate := range entries {
-		if candidate.Path == path {
-			return candidate.Branch
-		}
+	at := slices.IndexFunc(entries, func(candidate worktree.Entry) bool { return candidate.Path == path })
+	if at < 0 {
+		return "", nil
 	}
-	return ""
-}
-
-func (v folderView) entriesOf(root string) []worktree.Entry {
-	entries, err := v.lister.List(root)
-	if err != nil {
-		return nil
-	}
-	return entries
+	return entries[at].Branch, nil
 }
 
 func (v folderView) locked(key string) (
