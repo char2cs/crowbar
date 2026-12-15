@@ -1,4 +1,4 @@
-use crate::shell::command::folder_icon::FolderIcon;
+use crate::shell::command::icon::folder_icon::FolderIcon;
 use crate::shell::switcher::ProjectId;
 
 pub trait FolderIcons {

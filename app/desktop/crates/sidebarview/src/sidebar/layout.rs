@@ -13,7 +13,6 @@ use crate::sidebar::Sidebar;
 use crate::sidebar::layout::geometry::Geometry;
 use crate::sidebar::scale::HANDLE_HIT;
 
-// PLATFORM: Chrome spreads develop's 1px line over two pixels at half alpha; GPUI snaps quads.
 const HOVER_LINE_ALPHA: f32 = 0.3;
 const LINE_SPAN: f32 = 2.0;
 

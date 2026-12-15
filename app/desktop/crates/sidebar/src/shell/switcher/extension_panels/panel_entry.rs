@@ -23,3 +23,27 @@ impl PanelEntry {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panel_entry_keeps_the_panel_and_the_texts_it_was_declared_with() {
+        let entry = PanelEntry::new(
+            ExtensionPanel::new("git", "changes"),
+            "Git",
+            "git-branch",
+            "git.panel",
+        );
+        assert_eq!(
+            entry,
+            PanelEntry {
+                panel: ExtensionPanel::new("git", "changes"),
+                title: "Git".to_owned(),
+                icon: "git-branch".to_owned(),
+                entry: "git.panel".to_owned(),
+            }
+        );
+    }
+}

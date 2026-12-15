@@ -1,5 +1,4 @@
 mod act;
-mod clock;
 mod event;
 mod layout;
 mod open_row;
@@ -12,8 +11,6 @@ mod subtitle_ticks;
 mod surfaces;
 pub(crate) mod window_grip;
 
-pub(crate) use clock::Clock;
-use clock::executor_clock;
 pub use event::Event;
 pub use readout_room::ReadoutRoom;
 pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
@@ -23,6 +20,8 @@ pub(crate) use scale::{
     SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_LARGE, TEXT_SMALL,
     TRAFFIC_LIGHT_INSET,
 };
+pub(crate) use subtitle_ticks::clock::Clock;
+use subtitle_ticks::clock::executor_clock;
 use window_grip::WindowGrip;
 pub(crate) use window_grip::claim_press;
 

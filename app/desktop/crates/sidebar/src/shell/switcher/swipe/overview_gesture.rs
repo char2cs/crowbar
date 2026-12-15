@@ -5,10 +5,10 @@ pub(super) mod overview_trail;
 
 use std::time::Instant;
 
-use crate::shell::switcher::overview_gesture::overview_grip::OverviewGrip;
-use crate::shell::switcher::overview_gesture::overview_stance::OverviewStance;
-use crate::shell::switcher::overview_gesture::overview_step::OverviewStep;
-use crate::shell::switcher::space_swipe::swipe_sample::SwipeSample;
+use crate::shell::switcher::swipe::overview_gesture::overview_grip::OverviewGrip;
+use crate::shell::switcher::swipe::overview_gesture::overview_stance::OverviewStance;
+use crate::shell::switcher::swipe::overview_gesture::overview_step::OverviewStep;
+use crate::shell::switcher::swipe::space_swipe::swipe_sample::SwipeSample;
 
 #[derive(Debug, Default)]
 pub struct OverviewGesture {

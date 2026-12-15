@@ -1,4 +1,4 @@
-use crate::shell::switcher::slide_direction::SlideDirection;
+use crate::shell::switcher::swipe::slide_direction::SlideDirection;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SwipeStep {

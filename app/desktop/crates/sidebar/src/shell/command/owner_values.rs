@@ -1,7 +1,7 @@
 use serde_json::Value;
 use slotview::SpaceAction;
 
-use crate::shell::command::icon_choice::IconChoice;
+use crate::shell::command::IconChoice;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OwnerValues {

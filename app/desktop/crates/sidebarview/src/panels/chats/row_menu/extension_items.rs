@@ -65,3 +65,90 @@ fn entry_key(entry: &MenuEntry) -> &str {
         MenuEntry::Separator => "",
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use sidebar::RowKind;
+
+    use super::*;
+
+    const MANIFEST: &str = r#"[
+        {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
+        {"id":"git.more","placement":"menu","on":"always","label":"More"},
+        {"id":"git.pull","placement":"menu","on":"always","label":"Pull","parent":"git.more"}
+    ]"#;
+
+    fn row() -> Row {
+        let mut row = Row::new("c", RowKind::Folder, 1, "repo");
+        row.actions = Action::read_all(MANIFEST)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|action| action.of_extension("git", "Git"))
+            .collect();
+        row
+    }
+
+    fn sent(
+        label: &str,
+        command: &Command,
+    ) -> String {
+        match command {
+            Command::OwnerAction {
+                space,
+                extension,
+                action,
+                ..
+            } => format!("{label}->{extension}/{action}@{}", space.as_str()),
+            _ => label.to_owned(),
+        }
+    }
+
+    fn describe(entry: &MenuEntry) -> String {
+        match entry {
+            MenuEntry::Action {
+                label,
+                intent: Intent::Send(command),
+                ..
+            } => sent(label, command),
+            MenuEntry::Action { label, .. } => label.clone(),
+            MenuEntry::Unavailable { label, .. } => format!("{label} unavailable"),
+            MenuEntry::Submenu { label, entries } => {
+                let inner: Vec<String> = entries.iter().map(describe).collect();
+                format!("{label}[{}]", inner.join(","))
+            },
+            MenuEntry::Separator => "---".to_owned(),
+        }
+    }
+
+    fn composed(space: Option<&str>) -> Vec<String> {
+        let core = vec![MenuEntry::action("Rename", Intent::HideSidebar)];
+        let context = MenuContext {
+            space: space.map(Into::into),
+            ..MenuContext::default()
+        };
+        compose(core, &row(), &context)
+            .iter()
+            .map(describe)
+            .collect()
+    }
+
+    const WITH_SPACE: [&str; 4] = [
+        "Rename",
+        "---",
+        "Lock->git/git.lock@s",
+        "More[Pull->git/git.pull@s]",
+    ];
+    const WITHOUT_SPACE: [&str; 4] = [
+        "Rename",
+        "---",
+        "Lock unavailable",
+        "More[Pull unavailable]",
+    ];
+
+    #[test]
+    fn declared_actions_follow_the_core_entries_and_send_or_stay_unavailable_with_the_space() {
+        for (space, expected) in [(Some("s"), WITH_SPACE), (None, WITHOUT_SPACE)] {
+            assert_eq!(composed(space), expected, "{space:?}");
+        }
+    }
+}

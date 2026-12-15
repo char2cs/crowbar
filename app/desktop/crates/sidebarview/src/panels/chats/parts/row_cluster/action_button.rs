@@ -10,9 +10,9 @@ use slotview::Action;
 use ui::{AlertRequest, Icon, NativeAlert, Tooltip};
 
 use crate::panels::chats::parts::row_cluster::action_icon::action_icon;
+use crate::panels::chats::parts::row_cluster::button_frame::{VERB_ICON, button_frame};
 use crate::panels::chats::parts::row_cluster::button_state::ButtonState;
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
-use crate::panels::chats::parts::row_cluster::{VERB_ICON, button_frame};
 use crate::sidebar::RowAction;
 use crate::slot_look::confirm_request;
 

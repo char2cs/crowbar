@@ -1,6 +1,6 @@
 use gpui::{App, Bounds, Entity, Pixels, Window};
 
-use crate::panels::extension::PanelBounds;
+use crate::panels::extension::panel_bounds::PanelBounds;
 use crate::sidebar::{Event, Sidebar};
 
 pub(crate) struct PanelWatch {

@@ -1,4 +1,4 @@
-use crate::shell::command::icon_source::IconSource;
+use crate::shell::command::icon::icon_source::IconSource;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FolderIcon {

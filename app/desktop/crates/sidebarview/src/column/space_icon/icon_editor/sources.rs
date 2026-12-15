@@ -27,14 +27,14 @@ impl IconEditor {
         let busy = self.busy(cx);
         self.sources
             .iter()
-            .map(|source| source_button(source, (Rc::clone(choose), busy), cx))
+            .map(|source| source_button(source, Rc::clone(choose), cx).when(busy, Button::disabled))
             .collect()
     }
 }
 
 fn source_button(
     source: &IconSource,
-    (choose, busy): (Choose, bool),
+    choose: Choose,
     cx: &mut Context<'_, IconEditor>,
 ) -> Button {
     let id = source.id.clone();
@@ -44,7 +44,6 @@ fn source_button(
         .size(ButtonSize::Xs)
         .variant(ButtonVariant::Muted)
         .grow()
-        .when(busy, Button::disabled)
         .on_click(on_click);
     match icon_named(&source.icon) {
         Some(icon) => button.icon(icon),

@@ -1,5 +1,6 @@
 mod action_button;
 mod action_icon;
+mod button_frame;
 mod button_state;
 pub(super) mod cluster_spec;
 pub(super) mod menu_anchor;
@@ -7,14 +8,15 @@ pub(super) mod row_report;
 pub(super) mod row_verb;
 
 use gpui::{
-    AnyElement, Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
+    AnyElement, Div, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Stateful, StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Intent, Nesting, RowId};
 use slotview::Hover;
-use ui::{ClickTarget as _, Icon, IconName, Tooltip, radius};
+use ui::{Icon, IconName, Tooltip};
 
 use crate::panels::chats::parts::row_cluster::action_button::action_button;
+use crate::panels::chats::parts::row_cluster::button_frame::{VERB_ICON, button_frame};
 use crate::panels::chats::parts::row_cluster::button_state::ButtonState;
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::menu_anchor::MenuAnchor;
@@ -22,11 +24,8 @@ use crate::panels::chats::parts::row_cluster::row_report::report;
 use crate::panels::chats::parts::row_cluster::row_verb::{RowVerb, off_tooltip};
 use crate::sidebar::RowAction;
 
-const BUTTON_PADDING: f32 = 6.0;
-const VERB_ICON: f32 = 12.0;
 const MENU_ICON: f32 = 14.0;
 const CLUSTER_GAP: f32 = 6.0;
-const DISABLED_OPACITY: f32 = 0.4;
 
 pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
     let buttons = RowVerb::hover_items(spec.row)
@@ -44,37 +43,6 @@ pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
         .gap(px(CLUSTER_GAP))
         .children(buttons)
         .children(fold)
-}
-
-fn button_frame(
-    id: ElementId,
-    spec: &ClusterSpec<'_>,
-    state: ButtonState,
-) -> Stateful<Div> {
-    let palette = spec.palette;
-    let hovered = move |style: StyleRefinement| {
-        style
-            .bg(palette.sidebar_element_hover())
-            .text_color(palette.foreground())
-    };
-    let frame = div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .p(px(BUTTON_PADDING))
-        .rounded(radius::LG)
-        .text_color(palette.muted_foreground())
-        .on_mouse_down(MouseButton::Left, |_, window, cx| {
-            window.prevent_default();
-            cx.stop_propagation();
-        })
-        .click_target();
-    match state {
-        ButtonState::Live => frame.cursor_pointer().hover(hovered),
-        ButtonState::Inert => frame.opacity(DISABLED_OPACITY),
-    }
 }
 
 fn verb_button(

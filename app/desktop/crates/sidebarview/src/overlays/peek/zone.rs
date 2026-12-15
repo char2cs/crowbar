@@ -37,7 +37,6 @@ impl Sidebar {
         area.into_any_element()
     }
 
-    // PLATFORM: linux a web view is its own X window, so the pointer leaves the window, not the area, when it moves onto one.
     fn follow_peek_hover(
         &mut self,
         pose: Pose,
