@@ -24,10 +24,6 @@ export function draftOfPane(paneId: string): DraftSpec | null {
   return { ...draft, paneId, draftId }
 }
 
-export function draftScope(chatId: string): string {
-  return chatId
-}
-
 export function draftLanding(prompt: DraftPrompt): {
   presentation: LandingChatPresentation
   providerId: string
@@ -66,10 +62,9 @@ async function handOverPrompt(
   const { permissionLevel, files = [], ...message } = prompt
   const before = readDraft(chatId)
   if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
-  const wsId = draftScope(chatId)
-  const links = await uploadOrReport(wsId, chatId, files)
-  if (permissionLevel) await writeLevel(wsId, chatId, permissionLevel)
-  const unsent = sendOrKeep(wsId, chatId, message, links)
+  const links = await uploadOrReport(chatId, files)
+  if (permissionLevel) await writeLevel(chatId, permissionLevel)
+  const unsent = sendOrKeep(chatId, message, links)
   const typed = stillShows(draft) ? typedSince() : ''
   const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
   writeDraft(chatId, paragraphs([...parts, before]))
@@ -83,25 +78,20 @@ function paragraphs(parts: string[]): string {
   return parts.filter(Boolean).join('\n\n')
 }
 
-function uploadOrReport(
-  wsId: string,
-  chatId: string,
-  files: DraftFile[],
-): Promise<string[] | null> {
-  return uploadDraftFiles(wsId, chatId, files).catch((err: unknown) => {
+function uploadOrReport(chatId: string, files: DraftFile[]): Promise<string[] | null> {
+  return uploadDraftFiles(chatId, chatId, files).catch((err: unknown) => {
     report(err, { action: 'Could not attach that file', fallback: UNREACHED })
     return null
   })
 }
 
-function writeLevel(wsId: string, chatId: string, level: PermissionLevel): Promise<unknown> {
-  return setChatPermissionLevel(wsId, chatId, level).catch((err: unknown) =>
+function writeLevel(chatId: string, level: PermissionLevel): Promise<unknown> {
+  return setChatPermissionLevel(chatId, chatId, level).catch((err: unknown) =>
     report(err, { action: 'Could not set permission level', fallback: UNREACHED }),
   )
 }
 
 function sendOrKeep(
-  wsId: string,
   chatId: string,
   { presentation, ...message }: FirstMessage,
   links: string[] | null,
@@ -110,7 +100,7 @@ function sendOrKeep(
   if (!message.text && links.length === 0) return []
   if (presentation === 'terminal') return links
   const text = [message.text, ...links].join('\n\n')
-  const sent = sendPrompt(wsId, chatId, { ...message, text, acceptsDuring: [] })
+  const sent = sendPrompt(chatId, chatId, { ...message, text, acceptsDuring: [] })
   if (sent.ok) return []
   const refused = new UserFacingError(sent.error ?? 'This prompt could not be sent.')
   report(refused, { action: 'Could not send that prompt' })

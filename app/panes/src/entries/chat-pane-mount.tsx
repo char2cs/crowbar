@@ -1,7 +1,7 @@
-import { StrictMode } from 'react'
-import { flushSync } from 'react-dom'
+import { StrictMode, useEffect, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
+import { useStore } from 'zustand'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
@@ -36,8 +36,7 @@ export class ChatPaneMount {
     const shown = chatSession.getState().chatId
     const repointed = !!chatId && !!shown && chatId !== shown
     if (!repointed) return
-    flushSync(() => chatSession.setState({ chatId }))
-    this.client.setParams({ threadId: chatId })
+    chatSession.setState({ chatId })
   }
 
   private handle({ event, params }: LifecycleMessage): void {
@@ -66,6 +65,7 @@ export class ChatPaneMount {
     this.root.render(
       <StrictMode>
         <FontStyleInjector />
+        <AnnounceChat client={this.client} />
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
             <PrimitiveDialogProvider>
@@ -99,4 +99,15 @@ function seedPane(chatId: string): void {
     fillPane(state, ROOT_PANE_ID, chatId, null, '')
     return state
   })
+}
+
+function AnnounceChat({ client }: { client: Pick<PaneClient, 'setParams'> }) {
+  const chatId = useStore(chatSession, (state) => state.chatId)
+  const announced = useRef(chatId)
+  useEffect(() => {
+    if (!chatId || chatId === announced.current) return
+    announced.current = chatId
+    client.setParams({ threadId: chatId })
+  }, [client, chatId])
+  return null
 }

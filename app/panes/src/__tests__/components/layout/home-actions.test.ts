@@ -32,13 +32,11 @@ const listGlobalProviders = vi
   .mockImplementation(() => new Promise(() => {}))
 
 import { handleCreate } from '@/components/layout/create-actions'
-import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/home-actions'
-import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
 import {
-  FIRST_PROMPT,
-  draftPaneId,
-  promoteDraftThread,
-} from '@/__tests__/__fixtures__/draft-thread'
+  handleCreateHomeThread as openHomeDraft,
+  startHomeRowThread,
+} from '@/components/layout/home-actions'
+import { draftPaneId } from '@/__tests__/__fixtures__/draft-thread'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
@@ -98,17 +96,8 @@ async function openThreadDraft(
   await openHomeDraft(projectId, homeWorkspaceId, navigate)
 }
 
-function sendDraft(typedSince = () => ''): Promise<boolean> {
-  return promoteDraftThread(draftPaneId()!, FIRST_PROMPT, typedSince)
-}
-
-async function handleCreateHomeThread(
-  projectId: string,
-  homeWorkspaceId: string,
-  navigate: Parameters<typeof openHomeDraft>[2],
-): Promise<void> {
-  await openThreadDraft(projectId, homeWorkspaceId, navigate)
-  await sendDraft()
+function handleCreateHomeThread(projectId: string, homeWorkspaceId: string): Promise<void> {
+  return startHomeRowThread(projectId, homeWorkspaceId, '', 'chat')
 }
 
 describe('a project-home chat row resolves Thread through its home workspace, and refuses Fork', () => {
@@ -191,7 +180,7 @@ describe('handleCreateHomeThread', () => {
       providers: [{ id: 'claude', enabled: true }] as never,
     })
 
-    await handleCreateHomeThread('p1', 'home-ws-1', vi.fn())
+    await handleCreateHomeThread('p1', 'home-ws-1')
 
     expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'home-ws-1', 'claude', '', 'chat')
   })
@@ -221,33 +210,19 @@ describe('handleCreateHomeThread', () => {
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId())
   })
 
-  it('opens straight into a pane when the home workspace is already active', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    setActiveWorkspaceId('home-ws-1')
-    const navigate = vi.fn()
-
-    await handleCreateHomeThread('p1', 'home-ws-1', navigate)
-
-    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId())
-    expect(navigate).not.toHaveBeenCalled()
-  })
-
   it('says why instead of silently doing nothing when no provider is enabled', async () => {
     useAgentProvidersStore.setState({
       status: 'ready',
       providers: [{ id: 'claude', enabled: false }] as never,
     })
 
-    await handleCreateHomeThread('p1', 'home-ws-1', vi.fn())
+    await handleCreateHomeThread('p1', 'home-ws-1')
 
     expect(createChat).not.toHaveBeenCalled()
     expect(toastError).toHaveBeenCalledOnce()
   })
 
-  it('a refused create keeps its row with the daemon’s reason and leaves the draft to resend', async () => {
+  it('a refused create keeps its row with the daemon’s reason', async () => {
     useAgentProvidersStore.setState({
       status: 'ready',
       providers: [{ id: 'claude', enabled: true }] as never,
@@ -256,7 +231,7 @@ describe('handleCreateHomeThread', () => {
       Promise.reject(new ApiError('parent ws-1 not found', 404, 'not_found')),
     )
 
-    await handleCreateHomeThread('p1', 'home-ws-1', vi.fn())
+    await handleCreateHomeThread('p1', 'home-ws-1')
 
     await vi.waitFor(() =>
       expect(opRows()).toMatchObject([
@@ -266,7 +241,6 @@ describe('handleCreateHomeThread', () => {
         },
       ]),
     )
-    expect(draftPaneId()).toBeDefined()
   })
 
   it('opens a draft pane on New thread without creating a chat or a sidebar row', async () => {
@@ -291,49 +265,6 @@ describe('handleCreateHomeThread', () => {
     expect(opRows()).toEqual([])
     expect(draftPaneId()).toBeUndefined()
   })
-
-  it('turns the draft into the chat in the same pane', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    await openThreadDraft('p1', 'home-ws-1', vi.fn())
-    const paneId = draftPaneId()!
-
-    await sendDraft()
-
-    expect(windowPaneStore.getState().panes[paneId]?.chatId).toBe(mintedChatId())
-  })
-
-  it('hands what was typed after the send to the new chat as its draft', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    await openThreadDraft('p1', 'home-ws-1', vi.fn())
-
-    await sendDraft(() => 'and one more thing')
-
-    expect(readDraft(mintedChatId())).toBe('and one more thing')
-  })
-
-  it('a second send while the first create is still in flight mints nothing extra', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    let settle!: (id: string) => void
-    createChat.mockImplementationOnce(() => new Promise<string>((r) => (settle = r)))
-    await openThreadDraft('p1', 'home-ws-1', vi.fn())
-
-    const first = sendDraft()
-    const second = sendDraft()
-    await vi.waitFor(() => expect(createChat).toHaveBeenCalled())
-    settle(mintedChatId())
-    await Promise.all([first, second])
-
-    expect(createChat).toHaveBeenCalledOnce()
-  })
 })
 
 describe('a project-home thread on an install that has paired a remote host', () => {
@@ -357,8 +288,8 @@ describe('a project-home thread on an install that has paired a remote host', ()
   })
 
   it('picks each project’s provider from its own host’s list', async () => {
-    await handleCreateHomeThread('p-local', 'home-local', vi.fn())
-    await handleCreateHomeThread('p-remote', 'home-remote', vi.fn())
+    await handleCreateHomeThread('p-local', 'home-local')
+    await handleCreateHomeThread('p-remote', 'home-remote')
 
     expect(started()).toEqual([
       ['home-local', 'claude'],
@@ -369,7 +300,7 @@ describe('a project-home thread on an install that has paired a remote host', ()
   it('refuses, rather than borrowing the local list, when the remote host has none enabled', async () => {
     useAgentProvidersStore.setState({ remote: { 'host-1': [offered('codex-remote', false)] } })
 
-    await handleCreateHomeThread('p-remote', 'home-remote', vi.fn())
+    await handleCreateHomeThread('p-remote', 'home-remote')
 
     expect(createChat).not.toHaveBeenCalled()
     expect(toastError).toHaveBeenCalledOnce()
@@ -380,7 +311,7 @@ describe('a project-home thread on an install that has paired a remote host', ()
     useAgentProvidersStore.setState({ remote: {} })
     listGlobalProviders.mockResolvedValueOnce([offered('codex-remote')])
 
-    await handleCreateHomeThread('p-remote', 'home-remote', vi.fn())
+    await handleCreateHomeThread('p-remote', 'home-remote')
 
     expect(listGlobalProviders).toHaveBeenCalledExactlyOnceWith('host-1')
     expect(started()).toEqual([['home-remote', 'codex-remote']])
@@ -399,8 +330,8 @@ describe('a project-home thread on an install that has paired a remote host', ()
     listGlobalProviders.mockRejectedValueOnce(err)
 
     await Promise.all([
-      handleCreateHomeThread('p-remote', 'home-remote', vi.fn()),
-      handleCreateHomeThread('p-remote', 'home-remote', vi.fn()),
+      handleCreateHomeThread('p-remote', 'home-remote'),
+      handleCreateHomeThread('p-remote', 'home-remote'),
     ])
 
     expect(createChat).not.toHaveBeenCalled()
@@ -411,15 +342,14 @@ describe('a project-home thread on an install that has paired a remote host', ()
   it.each([
     ['local', new ApiError('parent ws-1 not found', 404, 'not_found')],
     ['remote', proxyMarkerError('host-unreachable', 'host-1')],
-  ])('fails a %s thread the daemon refused, keeping the draft', async (where, err) => {
+  ])('fails a %s thread the daemon refused', async (where, err) => {
     createChat.mockRejectedValueOnce(err)
 
-    await handleCreateHomeThread(`p-${where}`, `home-${where}`, vi.fn())
+    await handleCreateHomeThread(`p-${where}`, `home-${where}`)
 
     await vi.waitFor(() =>
       expect(opRows(`p-${where}`)).toMatchObject([{ operation: { state: 'failed' } }]),
     )
-    expect(draftPaneId()).toBeDefined()
   })
 
   it('names the host by its name, never its id, also when it was removed while being asked', async () => {
@@ -430,8 +360,7 @@ describe('a project-home thread on an install that has paired a remote host', ()
     let fail!: (reason: Error) => void
     listGlobalProviders.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
 
-    await openThreadDraft('p-remote', 'home-remote', vi.fn())
-    const click = sendDraft()
+    const click = handleCreateHomeThread('p-remote', 'home-remote')
     act(() => useHostConfigStore.getState().removeHost('host-1'))
     fail(new Error('gone'))
     await click
@@ -457,7 +386,7 @@ describe('a project-home thread on an install that has paired a remote host', ()
     arrange()
     pairRemoteHost('host-1')
 
-    await handleCreateHomeThread('p', 'home', vi.fn())
+    await handleCreateHomeThread('p', 'home')
 
     expect(createChat).not.toHaveBeenCalled()
     expect(toastError).toHaveBeenCalledOnce()

@@ -75,6 +75,7 @@ function useChoices({ source, extensionId, target }: SelectChipProps) {
 }
 
 function Options({ choices, chosen, query, onPick }: OptionsProps) {
+  const held = new Set(chosen)
   return (
     <ul role="listbox" aria-label="Options" className="max-h-60 overflow-y-auto">
       {matching(choices, query).map((choice) => (
@@ -82,7 +83,7 @@ function Options({ choices, chosen, query, onPick }: OptionsProps) {
           <button
             type="button"
             role="option"
-            aria-selected={chosen.includes(choice.value)}
+            aria-selected={held.has(choice.value)}
             disabled={!choice.enabled}
             className="w-full rounded px-2 py-1 text-left hover:bg-muted disabled:opacity-50"
             onClick={() => onPick(choice)}

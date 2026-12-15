@@ -7,7 +7,6 @@ import { createSurfaceFor } from '@/features/agent/api/agent-providers-api'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/field-value'
 import type { DraftSpec } from './draft-spec'
-import { draftScope } from './draft-thread'
 import { enabledProvider, readUnreadHostProviders } from './thread-create'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 
@@ -69,6 +68,6 @@ export async function startDraftThread(start: DraftStart): Promise<void> {
     return
   }
   if (surface) presetChatLandingPresentation(id, surface)
-  recordWorkspaceScope({ projectId: start.draft.spaceId, repoId: '', wsId: draftScope(id) })
+  recordWorkspaceScope({ projectId: start.draft.spaceId, repoId: '', wsId: id })
   await start.onCreated(id)
 }

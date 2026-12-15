@@ -1,5 +1,6 @@
 import {
   Fragment,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -254,7 +255,9 @@ function MenuPlus({ items }: { items: PlusItem[] }) {
 }
 
 export function ComposerPlusButton(props: ComposerPlusButtonProps) {
-  const refs: PhotoRefs = { photos: useRef(null), camera: useRef(null) }
+  const photos = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const refs = useMemo<PhotoRefs>(() => ({ photos, camera }), [])
   const items = plusItems(props, refs)
   return (
     <>

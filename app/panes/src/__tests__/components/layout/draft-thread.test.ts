@@ -26,7 +26,6 @@ import { chatSession } from '@/entries/chat-session'
 import {
   draftLanding,
   draftOfPane,
-  draftScope,
   finishDraftThread,
   useDraftSendingStore,
 } from '@/components/layout/draft-thread'
@@ -310,10 +309,6 @@ describe('draftOfPane', () => {
     chatSession.setState({ draft: draftTarget })
     expect(draftOfPane('p1')).toEqual(expected)
     chatSession.setState(chatSession.getInitialState())
-  })
-
-  it('scopes the legacy calls of a new chat by its own id', () => {
-    expect(draftScope('c1')).toBe('c1')
   })
 })
 

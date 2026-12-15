@@ -114,6 +114,10 @@ function useEditorInserts(editorRef: AgentComposerProps['editorRef']) {
   return { insertAttachmentMarkdown, insertPendingImage, settlePendingImage }
 }
 
+function preventFileDragOver(e: DragEvent) {
+  if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+}
+
 function useFileDrops(props: AgentComposerProps) {
   const { locked = false } = props
   const inserts = useEditorInserts(props.editorRef)
@@ -136,16 +140,13 @@ function useFileDrops(props: AgentComposerProps) {
   const attachFiles = (files: File[]) => {
     for (const file of files) void uploadAndInsert({ file })
   }
-  const onDragOver = (e: DragEvent) => {
-    if (e.dataTransfer.types.includes('Files')) e.preventDefault()
-  }
   const onDrop = (e: DragEvent) => {
     if (!e.dataTransfer.types.includes('Files')) return
     e.preventDefault()
     if (locked) return refuseLockedDrop()
     attachFiles(Array.from(e.dataTransfer.files))
   }
-  return { ...inserts, attachFiles, dropTarget, onDragOver, onDrop }
+  return { ...inserts, attachFiles, dropTarget, onDragOver: preventFileDragOver, onDrop }
 }
 
 function isDocument(props: Pick<AgentComposerProps, 'placement'>): boolean {

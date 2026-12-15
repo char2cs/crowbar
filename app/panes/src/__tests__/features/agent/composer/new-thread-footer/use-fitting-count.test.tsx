@@ -1,17 +1,18 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
-function Row({ widths, onFit }: { widths: number[]; onFit: (fit: number) => void }) {
+function Row({ widths }: { widths: number[] }) {
   const row = useRef<HTMLDivElement>(null)
-  onFit(useFittingCount(row, widths.length))
+  const fit = useFittingCount(row, widths.length)
   return (
     <div ref={row} data-testid="row">
       {widths.map((width, at) => (
         <span key={at} data-footer-chip data-width={width} />
       ))}
       <span data-footer-more data-width={10} />
+      <output>{fit}</output>
     </div>
   )
 }
@@ -34,8 +35,7 @@ describe('useFittingCount', () => {
     ['an empty row fits nothing', 100, [], 0],
   ])('%s', (_name, available, widths, expected) => {
     sizeBy(available)
-    const seen: number[] = []
-    render(<Row widths={widths} onFit={(fit) => seen.push(fit)} />)
-    expect(seen.at(-1)).toBe(expected)
+    render(<Row widths={widths} />)
+    expect(screen.getByRole('status').textContent).toBe(String(expected))
   })
 })

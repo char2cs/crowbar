@@ -141,10 +141,10 @@ describe('ChatPaneMount', () => {
 
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c4', null)
 
-    expect(onScreen).toEqual(['c4'])
+    await vi.waitFor(() => expect(onScreen).toEqual(['c4']))
   })
 
-  it('mounts a draft where its chat will be made and re-points the shell at the chat it becomes', () => {
+  it('mounts a draft where its chat will be made and re-points the shell at the chat it becomes', async () => {
     const send = startedMount()
     send('mount', { threadId: 'draft-1', spaceId: 's1', folderId: 'f1', parentThreadId: 'bo' })
     expect(draftOfPane(ROOT_PANE_ID)).toEqual({
@@ -155,10 +155,11 @@ describe('ChatPaneMount', () => {
       parentThreadId: 'bo',
       mode: 'new',
     })
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-1'))
     expect(setParams).not.toHaveBeenCalled()
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c9', null)
     expect(chatSession.getState().chatId).toBe('c9')
-    expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]])
+    await vi.waitFor(() => expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]]))
   })
 
   it('a chat whose view throws shows its own fallback and comes back on retry', async () => {
