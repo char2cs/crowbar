@@ -8,4 +8,5 @@ type Refreshing struct {
 	Ignores     Ignores
 	Locks       Presenter
 	Threads     Threads
+	Pulls       Pulls
 }

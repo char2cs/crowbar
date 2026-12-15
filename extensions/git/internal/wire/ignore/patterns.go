@@ -1,10 +1,8 @@
 package ignore
 
 import (
-	"errors"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/hosterr"
 )
 
 type Patterns struct {
@@ -21,13 +19,8 @@ func (p Patterns) SetIgnorePatterns(
 	patterns []string,
 ) error {
 	err := p.pusher.SetIgnorePatterns(space, key, patterns)
-	var failure guest.Error
-	if errors.As(err, &failure) && isDenial(failure) {
-		return ignore.RefusedError{Reason: failure.Message}
+	if reason, denied := hosterr.Denial(err); denied {
+		return ignore.RefusedError{Reason: reason}
 	}
 	return err
-}
-
-func isDenial(failure guest.Error) bool {
-	return failure.Kind == guest.KindRefused || failure.Kind == guest.KindNeedsApproval
 }

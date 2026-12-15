@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
@@ -27,7 +28,8 @@ const (
 type recorder struct {
 	calls    []string
 	snapshot status.Snapshot
-	threads  []hostthread.Thread
+	threads  map[string][]hostthread.Thread
+	pull     *forge.PRInfo
 	checkout decorate.Checkout
 	listed   []string
 	ignored  ignore.Checkout
@@ -76,7 +78,17 @@ func (r *recorder) List(folder string) (
 	listed []hostthread.Thread,
 	err error,
 ) {
-	return r.threads, r.failures["threads"]
+	return r.threads[folder], r.failures["threads"]
+}
+
+func (r *recorder) PollOnView(
+	cwd string,
+	branch string,
+) (
+	state forge.State,
+	err error,
+) {
+	return forge.State{PR: r.pull}, r.failures["pull"]
 }
 
 func (r *recorder) refresher(
@@ -91,6 +103,7 @@ func (r *recorder) refresher(
 		Ignores:     r,
 		Locks:       r,
 		Threads:     r,
+		Pulls:       r,
 	})
 }
 
@@ -124,7 +137,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 			Entries:   []status.Entry{{Path: "a.go", Kind: status.KindModified}, {Path: "b.go", Kind: status.KindModified}},
 			Conflicts: []string{"b.go"},
 		},
-		threads: []hostthread.Thread{{ID: "t1"}, {ID: "t2"}},
+		threads: map[string][]hostthread.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}},
 	}
 	entries := []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}
 	if err := run.refresher(source, entries).Refresh(spaceID, storedTree()); err != nil {
@@ -269,5 +282,76 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+type pullCase struct {
+	name    string
+	pull    *forge.PRInfo
+	failure error
+	branch  string
+	want    decorate.Pull
+}
+
+func (tc pullCase) run(t *testing.T) {
+	run := &recorder{
+		snapshot: status.Snapshot{Branch: tc.branch},
+		pull:     tc.pull,
+		failures: map[string]error{"pull": tc.failure},
+	}
+	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if run.checkout.Pull != tc.want {
+		t.Fatalf("pull = %q, want %q", run.checkout.Pull, tc.want)
+	}
+}
+
+func TestRefresherCarriesThePullRequestStateIntoTheCheckout(t *testing.T) {
+	cases := []pullCase{
+		{name: "open", pull: &forge.PRInfo{Status: "open"}, branch: "feat", want: decorate.PullOpen},
+		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, branch: "feat", want: decorate.PullMerged},
+		{name: "closed", pull: &forge.PRInfo{Status: "closed"}, branch: "feat", want: decorate.PullClosed},
+		{name: "unknown status", pull: &forge.PRInfo{Status: "draft"}, branch: "feat", want: decorate.PullNone},
+		{name: "no pull request", branch: "feat", want: decorate.PullNone},
+		{name: "lookup failure", failure: errBoom, branch: "feat", want: decorate.PullNone},
+		{name: "detached head", pull: &forge.PRInfo{Status: "open"}, want: decorate.PullNone},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *testing.T) {
+	notes := hostFolder("f3", "notes", "", "notes")
+	notes.Spec.Parent = pointerTo(treeKey)
+	deeper := hostFolder("f4", "deeper", "", "deeper")
+	deeper.Spec.Parent = pointerTo("notes")
+	other := hostFolder("f5", folder.BranchKey(repoRoot, "dev"), "", "dev")
+	other.Spec.Parent = pointerTo(treeKey)
+	nestedUnderOther := hostFolder("f6", "elsewhere", "", "elsewhere")
+	nestedUnderOther.Spec.Parent = pointerTo(other.Spec.Key)
+	source := &folders{listed: []hostfolder.Folder{
+		hostFolder("f1", repoKey, repoRoot, "crowbar"),
+		hostFolder("f2", treeKey, treePath, "feat"),
+		notes,
+		deeper,
+		other,
+		nestedUnderOther,
+	}}
+	run := &recorder{threads: map[string][]hostthread.Thread{
+		treeKey:          {{ID: "t1"}},
+		"notes":          {{ID: "t2"}},
+		"deeper":         {{ID: "t3"}},
+		other.Spec.Key:   {{ID: "t4"}},
+		"elsewhere":      {{ID: "t5"}},
+		"outside-folder": {{ID: "t6"}},
+	}}
+	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if want := []string{"t1", "t2", "t3"}; !reflect.DeepEqual(run.listed, want) {
+		t.Fatalf("threads = %v, want %v", run.listed, want)
 	}
 }

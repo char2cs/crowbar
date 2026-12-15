@@ -45,7 +45,7 @@ func (r Refresher) decorate(at target) error {
 		return fmt.Errorf("folder: status %s: %w", at.path, err)
 	}
 	place.Branch = snap.Branch
-	threads, err := r.threadsOf(at)
+	threads, err := r.threadsOf(at, listed)
 	if err != nil {
 		return err
 	}
@@ -56,6 +56,7 @@ func (r Refresher) decorate(at target) error {
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
+		Pull:    r.pullOf(at.path, snap.Branch),
 		Entries: entriesOf(snap),
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
@@ -91,18 +92,67 @@ func (r Refresher) present(at target) error {
 	return nil
 }
 
-func (r Refresher) threadsOf(at target) (
+func (r Refresher) pullOf(
+	path string,
+	branch string,
+) decorate.Pull {
+	if branch == "" {
+		return decorate.PullNone
+	}
+	state, err := r.refreshing.Pulls.PollOnView(path, branch)
+	if err != nil || state.PR == nil {
+		return decorate.PullNone
+	}
+	switch pull := decorate.Pull(state.PR.Status); pull {
+	case decorate.PullOpen, decorate.PullMerged, decorate.PullClosed:
+		return pull
+	default:
+		return decorate.PullNone
+	}
+}
+
+func (r Refresher) threadsOf(
+	at target,
+	listed []hostfolder.Folder,
+) (
 	ids []string,
 	err error,
 ) {
-	listed, err := r.refreshing.Threads.List(at.stored.Spec.Key)
-	if err != nil {
-		return nil, fmt.Errorf("folder: threads %s: %w", at.stored.Spec.Key, err)
-	}
-	for _, thread := range listed {
-		ids = append(ids, thread.ID)
+	for _, key := range userKeysUnder(listed, at.stored.Spec.Key) {
+		threads, err := r.refreshing.Threads.List(key)
+		if err != nil {
+			return nil, fmt.Errorf("folder: threads %s: %w", key, err)
+		}
+		for _, thread := range threads {
+			ids = append(ids, thread.ID)
+		}
 	}
 	return ids, nil
+}
+
+func userKeysUnder(
+	listed []hostfolder.Folder,
+	owned string,
+) (keys []string) {
+	keys = []string{owned}
+	for next := 0; next < len(keys); next++ {
+		keys = append(keys, userChildren(listed, keys[next])...)
+	}
+	return keys
+}
+
+func userChildren(
+	listed []hostfolder.Folder,
+	parent string,
+) (keys []string) {
+	for _, candidate := range listed {
+		_, isOwned := folder.ParseKey(candidate.Spec.Key)
+		child := candidate.Spec.Parent != nil && *candidate.Spec.Parent == parent
+		if child && !isOwned {
+			keys = append(keys, candidate.Spec.Key)
+		}
+	}
+	return keys
 }
 
 func (r Refresher) placeOf(
