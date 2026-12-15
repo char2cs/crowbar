@@ -31,25 +31,25 @@ describe('ActionMenu', () => {
     ])
   })
 
-  it('runs the selected item and closes', () => {
+  it.each([
+    {
+      name: 'runs the selected item and closes',
+      act: () => fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' })),
+      edits: 1,
+    },
+    {
+      name: 'closes on Escape without running anything',
+      act: () => fireEvent.keyDown(document, { key: 'Escape' }),
+      edits: 0,
+    },
+  ])('$name', ({ act, edits }) => {
     const { onEdit, onDelete } = renderMenu()
     fireEvent.click(screen.getByRole('button', { name: 'Comment actions' }))
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    act()
 
-    expect(onEdit).toHaveBeenCalledTimes(1)
+    expect(onEdit).toHaveBeenCalledTimes(edits)
     expect(onDelete).not.toHaveBeenCalled()
     expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('closes on Escape without running anything', () => {
-    const { onEdit, onDelete } = renderMenu()
-    fireEvent.click(screen.getByRole('button', { name: 'Comment actions' }))
-
-    fireEvent.keyDown(document, { key: 'Escape' })
-
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(onEdit).not.toHaveBeenCalled()
-    expect(onDelete).not.toHaveBeenCalled()
   })
 })

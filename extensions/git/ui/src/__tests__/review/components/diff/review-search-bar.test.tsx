@@ -41,19 +41,29 @@ describe('ReviewSearchBar', () => {
     expect(screen.getByText('2/2')).toBeTruthy()
   })
 
-  it('steps through the matches with Enter and closes with Escape', async () => {
-    const onSelectHit = vi.fn()
-    const onClose = vi.fn()
-    render(<ReviewSearchBar wsId="ws-1" onSelectHit={onSelectHit} onClose={onClose} />)
-    await search('needle')
+  it.each([
+    { name: 'Enter', event: { key: 'Enter' }, selected: [HITS[0]], closed: 0 },
+    {
+      name: 'Shift+Enter',
+      event: { key: 'Enter', shiftKey: true },
+      selected: [HITS[1]],
+      closed: 0,
+    },
+    { name: 'Escape', event: { key: 'Escape' }, selected: [], closed: 1 },
+  ])(
+    '$name on the search box selects $selected.length and closes $closed',
+    async ({ event, selected, closed }) => {
+      const onSelectHit = vi.fn()
+      const onClose = vi.fn()
+      render(<ReviewSearchBar wsId="ws-1" onSelectHit={onSelectHit} onClose={onClose} />)
+      await search('needle')
 
-    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' })
-    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter', shiftKey: true })
-    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' })
+      fireEvent.keyDown(screen.getByRole('searchbox'), event)
 
-    expect(onSelectHit.mock.calls).toEqual([[HITS[0]], [HITS[1]]])
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
+      expect(onSelectHit.mock.calls).toEqual(selected.map((hit) => [hit]))
+      expect(onClose).toHaveBeenCalledTimes(closed)
+    },
+  )
 
   it('reports a failing search', async () => {
     searchMock.mockRejectedValue(new Error('bad pattern'))

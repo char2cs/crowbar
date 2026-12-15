@@ -2,37 +2,36 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ThreadFooter } from '@/review/components/thread-footer'
 
-function renderFooter(isResolved: boolean) {
+type FooterState = 'open' | 'resolved'
+
+function renderFooter(state: FooterState) {
   const handlers = {
     onReply: vi.fn().mockResolvedValue(undefined),
     onResolve: vi.fn().mockResolvedValue(undefined),
     onReopen: vi.fn().mockResolvedValue(undefined),
   }
-  render(<ThreadFooter isResolved={isResolved} hasHeader={false} {...handlers} />)
+  render(<ThreadFooter isResolved={state === 'resolved'} hasHeader={false} {...handlers} />)
   return handlers
 }
 
 describe('ThreadFooter', () => {
-  it('lets an open thread be replied to and resolved', async () => {
-    const { onResolve } = renderFooter(false)
+  it.each([
+    { state: 'open', button: 'Resolve', handler: 'onResolve', replyBox: true },
+    { state: 'resolved', button: 'Reopen', handler: 'onReopen', replyBox: false },
+  ] as const)(
+    '$button on a $state thread calls $handler',
+    async ({ state, button, handler, replyBox }) => {
+      const handlers = renderFooter(state)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }))
+      fireEvent.click(screen.getByRole('button', { name: button }))
 
-    await waitFor(() => expect(onResolve).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole('textbox', { name: 'Reply' })).toBeTruthy()
-  })
-
-  it('lets a resolved thread be reopened and no longer offers a reply', async () => {
-    const { onReopen } = renderFooter(true)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
-
-    await waitFor(() => expect(onReopen).toHaveBeenCalledTimes(1))
-    expect(screen.queryByRole('textbox', { name: 'Reply' })).toBeNull()
-  })
+      await waitFor(() => expect(handlers[handler]).toHaveBeenCalledTimes(1))
+      expect(screen.queryByRole('textbox', { name: 'Reply' }) !== null).toBe(replyBox)
+    },
+  )
 
   it('opens a composer on the reply box and closes it after replying', async () => {
-    const { onReply } = renderFooter(false)
+    const { onReply } = renderFooter('open')
 
     fireEvent.click(screen.getByRole('textbox', { name: 'Reply' }))
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'thanks' } })

@@ -23,20 +23,25 @@ function renderToolbar(overrides: Partial<Parameters<typeof SearchToolbar>[0]> =
 }
 
 describe('SearchToolbar', () => {
-  it('shows the position and reports every button', () => {
-    const handlers = renderToolbar()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Next match' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Match case' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Use regular expression' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close search' }))
+  it('shows the position', () => {
+    renderToolbar()
 
     expect(screen.getByText('2/5')).toBeTruthy()
-    expect(handlers.onMove.mock.calls).toEqual([[-1], [1]])
-    expect(handlers.onToggleCase).toHaveBeenCalledTimes(1)
-    expect(handlers.onToggleRegex).toHaveBeenCalledTimes(1)
-    expect(handlers.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { button: 'Previous match', handler: 'onMove', args: [-1] },
+    { button: 'Next match', handler: 'onMove', args: [1] },
+    { button: 'Match case', handler: 'onToggleCase', args: [] },
+    { button: 'Use regular expression', handler: 'onToggleRegex', args: [] },
+    { button: 'Close search', handler: 'onClose', args: [] },
+  ] as const)('the $button button reports through $handler', ({ button, handler, args }) => {
+    const handlers = renderToolbar()
+
+    fireEvent.click(screen.getByRole('button', { name: button }))
+
+    expect(handlers[handler]).toHaveBeenCalledTimes(1)
+    expect(handlers[handler].mock.calls[0].slice(0, args.length)).toEqual(args)
   })
 
   it('shows the active toggles as pressed and disables stepping without hits', () => {

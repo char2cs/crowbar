@@ -50,18 +50,13 @@ beforeEach(() => {
 })
 
 describe('ReviewThreadSnippet', () => {
-  it('shows the lines the thread is about and selects the commented line', async () => {
+  it('shows the lines the thread is about', async () => {
     requestMock.mockResolvedValue({ text: PATCH, lines: 7, truncated: false })
 
     render(<ReviewThreadSnippet wsId="ws-1" thread={thread({})} />)
 
     const shown = await screen.findByTestId('patch')
     expect(shown.textContent).toContain('+TWO')
-    expect(JSON.parse(shown.dataset.selected ?? '')).toEqual({
-      start: 2,
-      end: 2,
-      side: 'additions',
-    })
     expect(requestMock).toHaveBeenCalledWith('git.diff', {
       workspace: 'ws-1',
       view: 'patch',
@@ -69,14 +64,20 @@ describe('ReviewThreadSnippet', () => {
     })
   })
 
-  it('selects the deletions side for a comment on the old file', async () => {
-    requestMock.mockResolvedValue({ text: PATCH, lines: 7, truncated: false })
+  it.each([
+    { side: 'new', selected: 'additions' },
+    { side: 'old', selected: 'deletions' },
+  ] as const)(
+    'selects the $selected side for a comment on the $side file',
+    async ({ side, selected }) => {
+      requestMock.mockResolvedValue({ text: PATCH, lines: 7, truncated: false })
 
-    render(<ReviewThreadSnippet wsId="ws-1" thread={thread({ side: 'old' })} />)
+      render(<ReviewThreadSnippet wsId="ws-1" thread={thread({ side })} />)
 
-    const shown = await screen.findByTestId('patch')
-    expect(JSON.parse(shown.dataset.selected ?? '').side).toBe('deletions')
-  })
+      const shown = await screen.findByTestId('patch')
+      expect(JSON.parse(shown.dataset.selected ?? '')).toEqual({ start: 2, end: 2, side: selected })
+    },
+  )
 
   it('says the lines could not be loaded when the patch fails', async () => {
     requestMock.mockRejectedValue(new Error('offline'))

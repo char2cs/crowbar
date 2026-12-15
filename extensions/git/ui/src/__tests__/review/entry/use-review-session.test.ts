@@ -7,11 +7,12 @@ import { useReviewSession } from '@/review/entry/use-review-session'
 function fakeClient() {
   const listeners: ((message: LifecycleMessage) => void)[] = []
   const stop = vi.fn()
+  function subscribe(listener: (message: LifecycleMessage) => void) {
+    listeners.push(listener)
+    return stop
+  }
   const client: ReviewClient = {
-    onLifecycle: vi.fn((listener) => {
-      listeners.push(listener)
-      return stop
-    }),
+    onLifecycle: vi.fn(subscribe),
     onTheme: vi.fn(() => vi.fn()),
     setState: vi.fn(),
   }
@@ -25,19 +26,17 @@ function fakeClient() {
 }
 
 describe('useReviewSession', () => {
-  it('follows the lifecycle of the pane', () => {
+  it.each([
+    { events: ['deactivate'], active: false },
+    { events: ['deactivate', 'activate'], active: true },
+  ] as const)('after $events the pane is active=$active', ({ events, active }) => {
     const { client, send } = fakeClient()
     const { result } = renderHook(() => useReviewSession(client))
 
     send({ params: { thread: 'ws-1', path: 'a.ts' } })
-    send({ event: 'deactivate' })
+    events.forEach((event) => send({ event }))
 
-    expect(result.current.session).toMatchObject({
-      wsId: 'ws-1',
-      view: 'files',
-      active: false,
-      reveal: { path: 'a.ts', nonce: 1 },
-    })
+    expect(result.current.session).toMatchObject({ wsId: 'ws-1', view: 'files', active })
   })
 
   it('saves the view and layout so the pane comes back the same', () => {

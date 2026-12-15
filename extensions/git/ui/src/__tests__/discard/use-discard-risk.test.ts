@@ -31,16 +31,11 @@ describe('useDiscardRisk', () => {
     expect(requestMock).toHaveBeenCalledWith('git.work-at-risk', { folder: 'f', dropBranch: true })
   })
 
-  it('reports a refusal as failed', async () => {
-    requestMock.mockRejectedValue(new Error('denied'))
-
-    const { result } = renderHook(() => useDiscardRisk({ folder: 'f', dropBranch: false }))
-
-    await waitFor(() => expect(result.current).toEqual({ status: 'failed' }))
-  })
-
-  it('reports a malformed answer as failed', async () => {
-    requestMock.mockResolvedValue({ label: 'Fix' })
+  it.each([
+    ['a refusal', () => requestMock.mockRejectedValue(new Error('denied'))],
+    ['a malformed answer', () => requestMock.mockResolvedValue({ label: 'Fix' })],
+  ])('reports %s as failed', async (_name, arrange) => {
+    arrange()
 
     const { result } = renderHook(() => useDiscardRisk({ folder: 'f', dropBranch: false }))
 

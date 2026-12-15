@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { messageMenuItems } from '@/review/components/message-menu-items'
 
-function labels(canEdit: boolean, canDelete: boolean): string[] {
+type Permissions = Pick<Parameters<typeof messageMenuItems>[0], 'canEdit' | 'canDelete'>
+
+function labels({ canEdit, canDelete }: Permissions): string[] {
   const noop = vi.fn()
   return messageMenuItems({
     canEdit,
@@ -21,7 +23,7 @@ describe('messageMenuItems', () => {
   ])(
     'offers $expected when edit=$canEdit delete=$canDelete',
     ({ canEdit, canDelete, expected }) => {
-      expect(labels(canEdit, canDelete)).toEqual(expected)
+      expect(labels({ canEdit, canDelete })).toEqual(expected)
     },
   )
 

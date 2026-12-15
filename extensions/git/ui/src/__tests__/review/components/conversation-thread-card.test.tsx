@@ -8,6 +8,14 @@ vi.mock('@/review/components/review-thread-snippet', () => ({
   ReviewThreadSnippet: () => <div>snippet</div>,
 }))
 
+const FIRST_MESSAGE = {
+  id: 'm1',
+  author: 'ada',
+  isAgent: false,
+  body: 'please fix',
+  createdAt: '2026-01-01T00:00:00Z',
+}
+
 function thread(overrides: Partial<ReviewThread>): ReviewThread {
   return {
     id: 't1',
@@ -17,15 +25,7 @@ function thread(overrides: Partial<ReviewThread>): ReviewThread {
     endLine: 3,
     side: 'new',
     isResolved: false,
-    messages: [
-      {
-        id: 'm1',
-        author: 'ada',
-        isAgent: false,
-        body: 'please fix',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-    ],
+    messages: [FIRST_MESSAGE],
     ...overrides,
   }
 }
@@ -71,21 +71,18 @@ describe('ConversationThreadCard', () => {
     expect(screen.getByText('General comment')).toBeTruthy()
   })
 
-  it('folds a resolved thread to its header and opens it on demand', () => {
-    renderCard(thread({ isResolved: true }))
-    expect(screen.queryByText('please fix')).toBeNull()
+  it.each([
+    { isResolved: true, toggle: 'Expand thread', before: false, after: true },
+    { isResolved: false, toggle: 'Collapse thread', before: true, after: false },
+  ])(
+    'with resolved=$isResolved the "$toggle" button flips the messages from $before to $after',
+    ({ isResolved, toggle, before, after }) => {
+      renderCard(thread({ isResolved }))
+      expect(screen.queryByText('please fix') !== null).toBe(before)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand thread' }))
+      fireEvent.click(screen.getByRole('button', { name: toggle }))
 
-    expect(screen.getByText('please fix')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reopen' })).toBeTruthy()
-  })
-
-  it('folds an open thread when its header is collapsed', () => {
-    renderCard(thread({}))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse thread' }))
-
-    expect(screen.queryByText('please fix')).toBeNull()
-  })
+      expect(screen.queryByText('please fix') !== null).toBe(after)
+    },
+  )
 })

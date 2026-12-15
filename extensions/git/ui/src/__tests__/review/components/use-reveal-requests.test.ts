@@ -25,7 +25,7 @@ function setup(initial: Inputs) {
 }
 
 describe('useRevealRequests', () => {
-  it('reveals a requested file once the surface is attached and not again for the same request', () => {
+  it('does not reveal the same file request twice', () => {
     const { surface, hook } = setup({ reveal: { path: 'a.ts', nonce: 1 } })
 
     act(() => hook.result.current.attachSurface(surface))
@@ -43,14 +43,28 @@ describe('useRevealRequests', () => {
     expect(surface.revealFile).not.toHaveBeenCalled()
   })
 
-  it('reveals a requested line', () => {
-    const { surface, hook } = setup({
-      line: { path: 'a.ts', lineNumber: 4, side: 'new', nonce: 1 },
-    })
+  it.each([
+    {
+      name: 'file',
+      inputs: { reveal: { path: 'a.ts', nonce: 1 } },
+      method: 'revealFile',
+      args: ['a.ts'],
+    },
+    {
+      name: 'line',
+      inputs: { line: { path: 'a.ts', lineNumber: 4, side: 'new', nonce: 1 } },
+      method: 'revealLine',
+      args: ['a.ts', 4, 'new'],
+    },
+  ] as const)(
+    'reveals a requested $name once the surface is attached',
+    ({ inputs, method, args }) => {
+      const { surface, hook } = setup(inputs)
 
-    act(() => hook.result.current.attachSurface(surface))
+      act(() => hook.result.current.attachSurface(surface))
 
-    expect(surface.revealLine).toHaveBeenCalledWith('a.ts', 4, 'new')
-    expect(hook.result.current.surfaceRef.current).toBe(surface)
-  })
+      expect(vi.mocked(surface[method]).mock.calls).toEqual([args])
+      expect(hook.result.current.surfaceRef.current).toBe(surface)
+    },
+  )
 })
