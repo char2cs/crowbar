@@ -2,24 +2,26 @@ package branchimport
 
 import "strings"
 
-const fallbackBranch = "main"
+const (
+	fallbackBranch = "main"
+	originHeadRef  = "refs/remotes/origin/HEAD"
+)
 
 type defaults struct {
 	git Git
 }
 
-func defaultCandidates() []string {
-	return []string{"main", "develop", "master"}
-}
-
 func (d defaults) DefaultBranch(repo string) string {
-	for _, candidate := range defaultCandidates() {
+	if branch := d.lastSegment(repo, "symbolic-ref", originHeadRef); branch != "" {
+		return branch
+	}
+	for _, candidate := range []string{"main", "develop", "master"} {
 		if d.verified(repo, candidate) {
 			return candidate
 		}
 	}
-	if head := d.headBranch(repo); head != "" {
-		return head
+	if branch := d.lastSegment(repo, "symbolic-ref", "HEAD"); branch != "" {
+		return branch
 	}
 	return fallbackBranch
 }
@@ -28,14 +30,18 @@ func (d defaults) verified(
 	repo string,
 	branch string,
 ) bool {
-	result, err := d.git.Run(repo, "rev-parse", "--verify", "--quiet", localRefPrefix+branch)
+	result, err := d.git.Run(repo, "rev-parse", "--verify", branch)
 	return err == nil && result.ExitCode == 0
 }
 
-func (d defaults) headBranch(repo string) string {
-	result, err := d.git.Run(repo, "symbolic-ref", "--quiet", "--short", "HEAD")
+func (d defaults) lastSegment(
+	repo string,
+	args ...string,
+) string {
+	result, err := d.git.Run(repo, args...)
 	if err != nil || result.ExitCode != 0 {
 		return ""
 	}
-	return strings.TrimSpace(result.Stdout)
+	ref := strings.TrimSpace(result.Stdout)
+	return ref[strings.LastIndex(ref, "/")+1:]
 }
