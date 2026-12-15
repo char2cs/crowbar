@@ -67,22 +67,26 @@ mod tests {
     use super::*;
     use crate::test_support::measure;
 
+    fn segment(text: &str) -> Segment {
+        Segment {
+            text: text.to_owned(),
+            tone: Tone::Muted,
+            mono: false,
+        }
+    }
+
     fn line(text: &str) -> Item {
         Item::Subtitle {
-            segments: vec![Segment {
-                text: text.to_owned(),
-                tone: Tone::Muted,
-                mono: false,
-            }],
+            segments: vec![segment(text)],
             priority: 0,
         }
     }
 
     fn height_of(
         cx: &mut TestAppContext,
-        items: Vec<Item>,
+        items: &[Item],
     ) -> f32 {
-        let subtitle = Subtitle::from_items(&items);
+        let subtitle = Subtitle::from_items(items);
         let bounds = measure(cx, move |_, cx| {
             let palette = Theme::of(cx).palette(Surface::Chrome);
             let timing = (
@@ -97,7 +101,7 @@ mod tests {
 
     #[gpui::test]
     fn the_frame_is_one_line_tall_however_many_lines_rotate(cx: &mut TestAppContext) {
-        assert_eq!(height_of(cx, vec![line("a")]), 14.0, "one line");
-        assert_eq!(height_of(cx, vec![line("a"), line("b")]), 14.0, "two");
+        assert_eq!(height_of(cx, &[line("a")]), 14.0, "one line");
+        assert_eq!(height_of(cx, &[line("a"), line("b")]), 14.0, "two");
     }
 }
