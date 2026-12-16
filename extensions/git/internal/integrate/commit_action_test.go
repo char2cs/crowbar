@@ -39,7 +39,7 @@ func TestCommitAction(t *testing.T) {
 			values: `{"workspace":"f1","message":"fix","paths":["a.ts"]}`,
 			want:   []merge.CommitRequest{{Dir: "/w/a", Chosen: []string{"a.ts"}, Subject: "fix"}},
 		},
-		{name: "a locked branch", key: lockedKey, values: `{"message":"fix","paths":["a.ts"]}`, kind: guest.KindRefused},
+		{name: "a locked branch", key: lockedKey, values: `{"message":"fix","paths":["a.ts"]}`, kind: guest.KindConflict},
 		{name: "malformed values", key: aKey, values: `[`, kind: guest.KindInvalid},
 	}
 	for _, tc := range cases {

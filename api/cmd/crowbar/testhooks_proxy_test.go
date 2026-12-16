@@ -65,7 +65,7 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 	t.Cleanup(upstream.Close)
 
 	t.Setenv("CROWBAR_HOME", t.TempDir())
-	announced, err := interpose(t.Context(), "unix://"+socket, newHookClock(), newHookExit())
+	announced, err := interpose(t.Context(), "unix://"+socket, newHookClock(), newHookExit(), newHookCrash())
 	require.NoError(t, err)
 	client := unixClient(strings.TrimPrefix(announced, "unix://"))
 

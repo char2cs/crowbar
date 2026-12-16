@@ -38,3 +38,27 @@ func TestExtensionStores_SaveAConstraintBesideIdempotencyRows(t *testing.T) {
 	require.NotNil(t, found)
 	assert.Equal(t, "git", found.Extension)
 }
+
+func TestBindExtensionCrash(t *testing.T) {
+	built := fullLayers(t)
+	tests := []struct {
+		name    string
+		id      string
+		wantErr bool
+	}{
+		{"a well-formed id crashes without an error", "git", false},
+		{"a malformed id is refused", "Not An Id", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var run func(ctx context.Context, id string) error
+			bindExtensionCrash(func(bound func(ctx context.Context, id string) error) { run = bound }, built.extension)
+			require.NotNil(t, run)
+
+			err := run(t.Context(), tt.id)
+
+			assert.Equal(t, tt.wantErr, err != nil)
+		})
+	}
+	bindExtensionCrash(nil, built.extension)
+}

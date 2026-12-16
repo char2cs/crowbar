@@ -26,6 +26,10 @@ func Refused(reason string) Error {
 	return Error{Kind: KindRefused, Message: reason}
 }
 
+func Conflict(reason string) Error {
+	return Error{Kind: KindConflict, Message: reason}
+}
+
 func NeedsApproval(grant string) Error {
 	return Error{Kind: KindNeedsApproval, Message: grant}
 }

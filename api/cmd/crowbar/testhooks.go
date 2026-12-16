@@ -28,8 +28,9 @@ func announceReady(
 	address string,
 	clock hookClock,
 	exit hookExit,
+	crash hookCrash,
 ) error {
-	announced, err := interpose(ctx, address, clock, exit)
+	announced, err := interpose(ctx, address, clock, exit, crash)
 	if err != nil {
 		return fmt.Errorf("announce ready: %w", err)
 	}

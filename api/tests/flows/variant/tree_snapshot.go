@@ -14,11 +14,10 @@ const (
 	projectArg       = "projectId"
 	threadArg        = "id"
 	identityKey      = "id"
+	offsetsField     = "offsets"
 )
 
 var ErrEmptyTree = errors.New("variant: the tree has no space to compare while the extension is off")
-
-const offsetsField = "offsets"
 
 var ErrTreeChanged = errors.New("variant: the tree differs from the tree before the extension went off")
 
