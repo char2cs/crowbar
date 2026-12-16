@@ -18,7 +18,6 @@ import (
 )
 
 var (
-	_ newthread.CreateIntents    = (*command.IntentKeeper)(nil)
 	_ newthread.SubmitIntents    = (*command.IntentKeeper)(nil)
 	_ newthread.RetryIntents     = (*command.IntentKeeper)(nil)
 	_ newthread.RetryAttempts    = (*command.IntentKeeper)(nil)

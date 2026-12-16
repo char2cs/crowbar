@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -82,6 +83,31 @@ func TestStartAfterSettledReplaysTheRecord(t *testing.T) {
 	assert.Equal(t, finished, replayed)
 	_, err = Start(context.Background(), ops, clock, testSpec(otherID))
 	require.NoError(t, err)
+}
+
+func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
+	t.Parallel()
+
+	const id = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d003"
+	ops, db := newOps(t)
+	spec := testSpec(id)
+	spec.Intent = &Intent{
+		Origin:        domain.UserOrigin(),
+		Action:        &domainoperation.Action{ID: "thread.create", Target: id, Values: []byte(`{"prompt":"hi"}`)},
+		Consent:       domainoperation.DiscardWorkAtRisk,
+		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+	}
+
+	op, err := Start(context.Background(), ops, newClock(), spec)
+
+	require.NoError(t, err)
+	assert.Len(t, factsOf(t, db), 1)
+	found := mustFind(t, ops, id)
+	assert.Equal(t, op, found)
+	assert.True(t, found.Origin.IsUser())
+	assert.Equal(t, spec.Intent.Action, found.Action)
+	assert.Equal(t, domainoperation.DiscardWorkAtRisk, found.Consent)
+	assert.Equal(t, domainoperation.DiscardWorkAtRisk, found.ResumeConsent)
 }
 
 func withID(

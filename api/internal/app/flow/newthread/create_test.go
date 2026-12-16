@@ -26,11 +26,11 @@ func TestCreate_WritesTheOperationBeforeTheThread(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "pending", got.State)
-	assert.Equal(t, []string{"operation.start", "operation.store", "thread.create"}, *r.order)
+	assert.Equal(t, []string{"operation.start", "thread.create"}, *r.order)
 	assert.Equal(t, domainoperation.ThreadCreate, r.operations.started[0].Kind)
 	assert.Equal(t, threadID, r.operations.started[0].ID)
 	assert.Equal(t, operation.Subject{Space: spaceID, Folder: gitFolder, Thread: threadID}, r.operations.started[0].Subject)
-	stored := r.operations.intents[threadID]
+	stored := *r.operations.started[0].Intent
 	assert.True(t, stored.Origin.IsUser())
 	assert.JSONEq(
 		t,
@@ -138,7 +138,6 @@ func TestCreate_AFailedWriteLeavesNoThread(t *testing.T) {
 		wantOrder []string
 	}{
 		{"operation start", "start", []string{"operation.start"}},
-		{"intent store", "store", []string{"operation.start", "operation.store"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -156,7 +155,7 @@ func TestCreate_AFailedWriteLeavesNoThread(t *testing.T) {
 
 func TestCreate_OperationWithoutThreadIsRetriedByTheSameID(t *testing.T) {
 	r := newRig(t)
-	r.operations.failOn = "store"
+	r.operations.failOn = "start"
 	_, err := r.flow.Create(t.Context(), request(nil))
 	require.ErrorIs(t, err, errStore)
 	r.operations.failOn = ""
@@ -175,8 +174,8 @@ func TestCreate_OperationWrittenButThreadMissingIsRetriedByTheSameID(t *testing.
 	_, err := r.flow.Create(t.Context(), request(nil))
 
 	require.ErrorIs(t, err, errStore)
-	assert.Equal(t, []string{"operation.start", "operation.store", "thread.create"}, *r.order)
-	assert.Contains(t, r.operations.intents, threadID)
+	assert.Equal(t, []string{"operation.start", "thread.create"}, *r.order)
+	assert.NotNil(t, r.operations.started[0].Intent)
 	assert.Empty(t, r.threads.records)
 
 	r.threads.failOn = ""
