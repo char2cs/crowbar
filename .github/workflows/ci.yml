@@ -360,14 +360,35 @@ jobs:
     needs: changes
     if: needs.changes.outputs.durable == 'true'
     runs-on: ubuntu-latest
+    env:
+      TINYGO_VERSION: 0.40.1
+      WASM_TOOLS_VERSION: 1.263.0
+      WIT_BINDGEN_VERSION: 0.53.1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'
-          cache-dependency-path: api/go.sum
+          cache-dependency-path: |
+            api/go.sum
+            extensions/git/go.sum
+      - uses: oven-sh/setup-bun@v2
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install TinyGo
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/tinygo.deb" "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_amd64.deb"
+          sudo dpkg -i "$RUNNER_TEMP/tinygo.deb"
+      - name: Install wasm-tools, wit-bindgen and wkg
+        run: cargo binstall --no-confirm --locked wasm-tools@${WASM_TOOLS_VERSION} wit-bindgen-cli@${WIT_BINDGEN_VERSION} wkg
+      - name: Add the wasip2 Rust target
+        run: rustup target add wasm32-wasip2
+      - name: Publish the WIT package, extkit and pane-sdk artifacts, then the git package
+        run: |
+          make -C api wit-package extkit-package
+          make -C app pane-sdk
+          make -C extensions/git pack
       - name: SIGKILL at every durable write
-        run: cd api && go test -tags 'testhooks noEmbed' -count=1 -timeout 30m ./tests/flows/killwrite/...
+        run: make -C api flows-killwrite
 
   storm:
     needs: changes

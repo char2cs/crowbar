@@ -1,0 +1,35 @@
+package killwrite_test
+
+import (
+	"os/exec"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
+)
+
+func TestSession_ReapsAKillByTheHook(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		flags []string
+	}{
+		{name: "exit 137"},
+		{name: "sigkill", flags: []string{flagSigKill}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			require.NoError(t, runPoint(t, killwrite.PointNewThread, tc.flags...))
+		})
+	}
+}
+
+func TestSession_RefusesADeathTheHookDidNotCause(t *testing.T) {
+	t.Parallel()
+	err := runPoint(t, killwrite.PointNewThread, flagCrash)
+	var exit *exec.ExitError
+	require.ErrorAs(t, err, &exit)
+	require.Equal(t, fakeCrashStatus, exit.ExitCode())
+}
