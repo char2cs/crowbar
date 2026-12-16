@@ -565,7 +565,7 @@ func TestAgentWarmCatalog_ReturnsAtOnceAndShutdownWaitsForIt(t *testing.T) {
 	gate := gatedBin{entered: make(chan struct{}), release: make(chan struct{}), finished: &atomic.Bool{}, once: &sync.Once{}}
 	w := newWorldWith(t, gate)
 
-	w.agent.WarmCatalog()
+	w.agent.WarmCatalog(t.Context())
 	<-gate.entered
 	assert.False(t, gate.finished.Load())
 	done := make(chan error, 1)
