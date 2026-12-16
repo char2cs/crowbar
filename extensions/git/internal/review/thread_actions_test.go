@@ -1,8 +1,9 @@
 package review_test
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
@@ -16,7 +17,7 @@ func TestListIsEmptyWithoutThreadsAndThreadsAfterPost(t *testing.T) {
 	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o1"}`), "[]")
 	posted := decodedThread(t, r.actValue(review.ActionPost, uiPost))
 	var listed []review.Thread
-	requireNoError(t, json.Unmarshal([]byte(r.actValue(review.ActionList, `{"workspace":"o1"}`)), &listed))
+	requireNoError(t, guest.DecodeJSON([]byte(r.actValue(review.ActionList, `{"workspace":"o1"}`)), &listed))
 	requireEqual(t, listed, []review.Thread{posted})
 	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o2"}`), "[]")
 }

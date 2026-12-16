@@ -1,8 +1,6 @@
 package forge
 
 import (
-	"encoding/json"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -22,7 +20,7 @@ func (i *Identities) identity(
 	if err = guest.RequireFolder(call); err != nil {
 		return guest.ActionResult{}, err
 	}
-	encoded, err := json.Marshal(i.Current(call.CWD))
+	encoded, err := guest.EncodeJSON(i.Current(call.CWD))
 	if err != nil {
 		return guest.ActionResult{}, guest.Failed(err.Error())
 	}

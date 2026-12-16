@@ -1,8 +1,9 @@
 package integrate
 
 import (
-	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const RetryKind = "integrate"
@@ -16,7 +17,7 @@ func (r retryState) encode() (
 	encoded string,
 	err error,
 ) {
-	raw, err := json.Marshal(r)
+	raw, err := guest.EncodeJSON(r)
 	if err != nil {
 		return "", fmt.Errorf("integrate: encode retry state: %w", err)
 	}
@@ -30,7 +31,7 @@ func decodeRetryState(raw string) (
 	if raw == "" {
 		return retryState{}, nil
 	}
-	if err = json.Unmarshal([]byte(raw), &state); err != nil {
+	if err = guest.DecodeJSON([]byte(raw), &state); err != nil {
 		return retryState{}, fmt.Errorf("integrate: retry state: %w", err)
 	}
 	return state, nil

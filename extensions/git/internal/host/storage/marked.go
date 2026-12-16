@@ -1,8 +1,9 @@
 package storage
 
 import (
-	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 
 	"go.bytecodealliance.org/cm"
 )
@@ -25,7 +26,7 @@ func (m Marked) Badged(folder string) (
 	if err != nil || !found {
 		return nil, err
 	}
-	if err = json.Unmarshal(current.value, &paths); err != nil {
+	if err = guest.DecodeJSON(current.value, &paths); err != nil {
 		return nil, fmt.Errorf("storage: decode badged %s: %w", folder, err)
 	}
 	return paths, nil
@@ -38,7 +39,7 @@ func (m Marked) Record(
 	if len(paths) == 0 {
 		return m.store.delete(markedRoot+folder, cm.None[uint64]())
 	}
-	encoded, err := json.Marshal(paths)
+	encoded, err := guest.EncodeJSON(paths)
 	if err != nil {
 		return fmt.Errorf("storage: encode badged %s: %w", folder, err)
 	}

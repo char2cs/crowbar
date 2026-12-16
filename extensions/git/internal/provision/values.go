@@ -1,7 +1,6 @@
 package provision
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -19,7 +18,7 @@ func decodeValues(raw string) (
 	err error,
 ) {
 	if raw != "" {
-		if err = json.Unmarshal([]byte(raw), &values); err != nil {
+		if err = guest.DecodeJSON([]byte(raw), &values); err != nil {
 			return Values{}, guest.Invalid(fmt.Sprintf("new thread values: %v", err))
 		}
 	}

@@ -1,9 +1,10 @@
 package review
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const maxAttempts = 8
@@ -53,7 +54,7 @@ func attempt[T any](
 	if err != nil {
 		return next, err
 	}
-	data, err := json.Marshal(next)
+	data, err := guest.EncodeJSON(next)
 	if err != nil {
 		return next, fmt.Errorf("review: encode %s: %w", key, err)
 	}
@@ -71,7 +72,7 @@ func decode[T any](
 	err error,
 ) {
 	decoded = new(T)
-	if err = json.Unmarshal(value, decoded); err != nil {
+	if err = guest.DecodeJSON(value, decoded); err != nil {
 		return nil, fmt.Errorf("review: decode %s: %w", key, err)
 	}
 	return decoded, nil

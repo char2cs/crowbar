@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"slices"
 	"testing"
 
@@ -21,7 +20,7 @@ func changedPaths(
 	var files []struct {
 		Path string `json:"path"`
 	}
-	if err := json.Unmarshal([]byte(value), &files); err != nil {
+	if err := guest.DecodeJSON([]byte(value), &files); err != nil {
 		t.Fatalf("payload %q: %v", value, err)
 	}
 	for _, file := range files {

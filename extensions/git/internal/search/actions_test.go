@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
@@ -87,5 +88,32 @@ func TestSearchAction(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+type cannedGit struct {
+	stdout string
+}
+
+func (c cannedGit) Run(
+	_ string,
+	_ ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	return cli.Result{Stdout: c.stdout}, nil
+}
+
+func TestSearchActionCodec(t *testing.T) {
+	const patch = "diff --git a.txt a.txt\n--- a.txt\n+++ a.txt\n@@ -1,1 +1,2 @@\n a\n+needle\n"
+	routes := search.New(cannedGit{stdout: patch}).Actions(fixedRefs{ref: "HEAD"})
+	result, err := routes[search.ActionSearch](guest.Call{CWD: "/repo"}, `{"query":"needle","caseSensitive":true}`)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	const want = `{"hits":[{"path":"a.txt","side":"new","lineNumber":2,"preview":"needle"}],"truncated":false}`
+	if result.Value != want {
+		t.Fatalf("value = %s, want %s", result.Value, want)
 	}
 }

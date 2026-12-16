@@ -90,3 +90,11 @@ func TestNewThreadWithRetryOfRepairsInPlace(t *testing.T) {
 	requireEqual(t, folderOf(t, result), f.key)
 	requireEqual(t, f.r.folder(f.key).Spec.State.Phase, "ready")
 }
+
+func TestNewThreadFolderResultCodec(t *testing.T) {
+	result, err := provision.FolderResult("wt-1")
+	if err != nil {
+		t.Fatalf("folder result: %v", err)
+	}
+	requireEqual(t, result.Value, `{"folder":"wt-1"}`)
+}

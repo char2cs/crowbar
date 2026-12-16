@@ -1,8 +1,6 @@
 package diff
 
 import (
-	"encoding/json"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -38,7 +36,7 @@ func reply(
 	if err != nil {
 		return guest.ActionResult{}, GuestError(err)
 	}
-	encoded, err := json.Marshal(value)
+	encoded, err := guest.EncodeJSON(value)
 	if err != nil {
 		return guest.ActionResult{}, guest.Failed(err.Error())
 	}

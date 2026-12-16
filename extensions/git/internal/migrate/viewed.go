@@ -1,8 +1,9 @@
 package migrate
 
 import (
-	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const viewedSegment = "/viewed"
@@ -12,13 +13,13 @@ func (s *Service) carryViewed(
 	entry Entry,
 ) error {
 	var marks map[string]string
-	if err := json.Unmarshal(entry.Value, &marks); err != nil {
+	if err := guest.DecodeJSON(entry.Value, &marks); err != nil {
 		return RecordError{Key: entry.Key, Reason: err.Error()}
 	}
 	if len(marks) == 0 {
 		return nil
 	}
-	data, err := json.Marshal(marks)
+	data, err := guest.EncodeJSON(marks)
 	if err != nil {
 		return fmt.Errorf("migrate: encode viewed marks %s: %w", owner, err)
 	}

@@ -1,7 +1,6 @@
 package change
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -18,7 +17,7 @@ func (s *Service) statusAction(
 	if err != nil {
 		return guest.ActionResult{}, err
 	}
-	encoded, err := json.Marshal(payload)
+	encoded, err := guest.EncodeJSON(payload)
 	if err != nil {
 		return guest.ActionResult{}, fmt.Errorf("changes: encode status: %w", err)
 	}

@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -18,8 +17,8 @@ func listedThreads(
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	var listed []json.RawMessage
-	if err = json.Unmarshal([]byte(result.Value), &listed); err != nil {
+	var listed []map[string]any
+	if err = guest.DecodeJSON([]byte(result.Value), &listed); err != nil {
 		t.Fatalf("payload %q: %v", result.Value, err)
 	}
 	return len(listed)

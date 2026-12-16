@@ -1,7 +1,6 @@
 package guest
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -30,7 +29,7 @@ func DecodeValues(
 	if strings.TrimSpace(values) == "" {
 		values = emptyValues
 	}
-	if err := json.Unmarshal([]byte(values), target); err != nil {
+	if err := DecodeJSON([]byte(values), target); err != nil {
 		return Invalid(fmt.Sprintf(invalidValues, err))
 	}
 	return nil

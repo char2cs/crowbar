@@ -6,6 +6,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 
 const (
 	manifestPath    = "../../crowbar.extension.yaml"
+	wasmManifest    = "/ext/crowbar.extension.yaml"
 	actionPattern   = `(?m)^\s+- \{ id: (git\.[A-Za-z0-9.-]+),`
 	handlersBlock   = `(?s)handlers:\s*\[(.*?)\]`
 	handlerPattern  = `git\.[A-Za-z0-9.-]+`
@@ -40,7 +42,11 @@ func requireEqual[T any](
 
 func manifestText(t *testing.T) string {
 	t.Helper()
-	text, err := os.ReadFile(manifestPath)
+	path := manifestPath
+	if runtime.GOOS == "wasip1" {
+		path = wasmManifest
+	}
+	text, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}

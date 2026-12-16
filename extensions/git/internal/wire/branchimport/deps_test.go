@@ -1,7 +1,6 @@
 package branchimport_test
 
 import (
-	"encoding/json"
 	"errors"
 	"slices"
 	"testing"
@@ -335,7 +334,7 @@ func TestRemoteBranchesListsTheDefaultFirstAndTheRest(t *testing.T) {
 		Enabled bool   `json:"enabled"`
 	}
 	var choices []choiceView
-	if err = json.Unmarshal([]byte(result.Value), &choices); err != nil {
+	if err = guest.DecodeJSON([]byte(result.Value), &choices); err != nil {
 		t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	want := []choiceView{{Value: "main"}, {Value: remoteTip, Enabled: true}}

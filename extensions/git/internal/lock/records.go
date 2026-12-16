@@ -1,9 +1,10 @@
 package lock
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const maxAttempts = 8
@@ -48,7 +49,7 @@ func (r records) attempt(
 		return record{}, err
 	}
 	next = change(current)
-	data, err := json.Marshal(next)
+	data, err := guest.EncodeJSON(next)
 	if err != nil {
 		return record{}, fmt.Errorf("lock: encode %s: %w", owner, err)
 	}
@@ -70,7 +71,7 @@ func (r records) read(owner string) (
 	if !found {
 		return record{}, 0, nil
 	}
-	if err = json.Unmarshal(entry.Value, &current); err != nil {
+	if err = guest.DecodeJSON(entry.Value, &current); err != nil {
 		return record{}, 0, fmt.Errorf("lock: decode %s: %w", owner, err)
 	}
 	return current, entry.Revision, nil

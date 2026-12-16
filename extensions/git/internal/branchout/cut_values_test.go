@@ -3,6 +3,7 @@ package branchout_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -32,4 +33,19 @@ func TestRetryGeneratesANameWhenTheNoticeCarriedNone(t *testing.T) {
 		t.Fatalf("Retry: %v", err)
 	}
 	r.requireQueued("chat-aaaa1111")
+}
+
+func TestCutValuesCodec(t *testing.T) {
+	encoded, err := branchout.EncodeCutValues("feat")
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	requireEqual(t, encoded, `{"branch":"feat"}`)
+	branch, err := branchout.DecodeCutValues(encoded)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	requireEqual(t, branch, "feat")
+	_, err = branchout.DecodeCutValues(`{"branch":3}`)
+	requireKind(t, err, guest.KindInvalid)
 }

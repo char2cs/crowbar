@@ -1,7 +1,6 @@
 package tool
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -20,7 +19,7 @@ func decode[T any](raw string) (
 	if strings.TrimSpace(raw) == "" {
 		raw = emptyArgs
 	}
-	if err = json.Unmarshal([]byte(raw), &args); err != nil {
+	if err = guest.DecodeJSON([]byte(raw), &args); err != nil {
 		return args, guest.Invalid(fmt.Sprintf(invalidArgs, err))
 	}
 	return args, nil

@@ -1,7 +1,6 @@
 package export_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"go.bytecodealliance.org/cm"
@@ -18,7 +17,7 @@ func marshalCall(
 	guest.ActionResult,
 	error,
 ) {
-	encoded, err := json.Marshal(call)
+	encoded, err := guest.EncodeJSON(call)
 	return guest.ActionResult{Value: string(encoded)}, err
 }
 
@@ -30,7 +29,7 @@ func decodedCall(
 	bound(guest.Routes{Actions: map[string]guest.ActionFunc{"git.x": marshalCall}})
 	result := witguest.Exports.Action("git.x", context, "{}")
 	requireEqual(t, result.IsOK(), true)
-	requireEqual(t, json.Unmarshal([]byte(result.OK().Value), &call), nil)
+	requireEqual(t, guest.DecodeJSON([]byte(result.OK().Value), &call), nil)
 	return call
 }
 

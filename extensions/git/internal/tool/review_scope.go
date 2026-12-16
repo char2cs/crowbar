@@ -1,7 +1,6 @@
 package tool
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -24,7 +23,7 @@ func (s *Service) reviewScope(
 	if err != nil {
 		return guest.ActionResult{}, fmt.Errorf(reviewScopeFailed, err)
 	}
-	encoded, err := json.Marshal(scope)
+	encoded, err := guest.EncodeJSON(scope)
 	if err != nil {
 		return guest.ActionResult{}, fmt.Errorf(reviewScopeFailed, err)
 	}

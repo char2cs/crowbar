@@ -1,4 +1,4 @@
-.PHONY: check-tools fetch bindings vet-handwritten test verify build ui ui-lock ui-lock-verify pack extkit clean
+.PHONY: check-tools fetch bindings vet-handwritten no-reflect-json wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -33,6 +33,12 @@ PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
 export ARTIFACT_DIR := $(or $(ARTIFACT_DIR),$(ROOT)/.artifacts)
 WORK := $(ARTIFACT_DIR)/.work/git
 STAGE := $(WORK)/stage
+WASM_TARGET := $(WORK)/wasip1-node.json
+WASM_RUNNER := $(CURDIR)/tests/wasm-runner.mjs
+WASM_PACKAGES := branchimport change cli decorate discard folder forge guest guest/export ignore integrate lock migrate repoimport review schedule tool
+WASM_GITLESS_PACKAGES := branchout diff provision search
+WASM_GITLESS_TESTS := Codec
+WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
 PACKAGES := $(WORK)/package
 
 check-tools:
@@ -57,10 +63,20 @@ bindings: fetch
 vet-handwritten: bindings
 	go vet $$(go list ./... | grep -v '/$(BINDINGS)/')
 
+no-reflect-json:
+	! grep -rln '"encoding/json"' --include='*.go' --exclude='*_test.go' --exclude='json_decode.go' --exclude-dir=$(notdir $(BINDINGS)) internal
+
+wasm-test: bindings
+	mkdir -p $(WORK)
+	printf '{"inherits":["wasip1"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) $(addprefix ./internal/,$(WASM_PACKAGES))
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) -run '$(WASM_GITLESS_TESTS)' $(addprefix ./internal/,$(WASM_GITLESS_PACKAGES))
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) -run '$(WASM_APP_TESTS)' ./internal/app
+
 test: bindings
 	go test -race -count=1 ./...
 
-verify: vet-handwritten test
+verify: vet-handwritten no-reflect-json test wasm-test
 
 build: bindings
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .

@@ -1,7 +1,6 @@
 package review_test
 
 import (
-	"encoding/json"
 	"maps"
 	"slices"
 	"testing"
@@ -40,7 +39,7 @@ func decodedThread(
 	value string,
 ) (thread review.Thread) {
 	t.Helper()
-	requireNoError(t, json.Unmarshal([]byte(value), &thread))
+	requireNoError(t, guest.DecodeJSON([]byte(value), &thread))
 	return thread
 }
 

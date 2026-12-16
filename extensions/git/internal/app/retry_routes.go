@@ -1,8 +1,6 @@
 package app
 
 import (
-	"encoding/json"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
@@ -39,7 +37,7 @@ func (r retryRoutes) Retry(
 	err error,
 ) {
 	var state retryKind
-	if err = json.Unmarshal([]byte(call.RetryState), &state); err != nil {
+	if err = guest.DecodeJSON([]byte(call.RetryState), &state); err != nil {
 		return guest.ActionResult{}, guest.Invalid(unreadableKind + err.Error())
 	}
 	handler, found := r.byKind[state.Kind]

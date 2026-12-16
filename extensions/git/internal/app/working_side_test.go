@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"path/filepath"
 	"testing"
 
@@ -42,7 +41,7 @@ func newSide(
 	var texts struct {
 		New *string `json:"new"`
 	}
-	if err := json.Unmarshal([]byte(value), &texts); err != nil || texts.New == nil {
+	if err := guest.DecodeJSON([]byte(value), &texts); err != nil || texts.New == nil {
 		t.Fatalf("sides = %s: %v", value, err)
 	}
 	return *texts.New

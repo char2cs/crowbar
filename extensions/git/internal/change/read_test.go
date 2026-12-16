@@ -1,7 +1,6 @@
 package change_test
 
 import (
-	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
@@ -199,7 +198,7 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 func TestPayloadFixtureMatchesTheChangesPanelStatus(t *testing.T) {
 	w := newWorld()
 	w.summaries = []diff.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: diff.StatusRenamed, Additions: 2, Deletions: 1}}
-	encoded, err := json.Marshal(read(t, w, childKey))
+	encoded, err := guest.EncodeJSON(read(t, w, childKey))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,7 +1,6 @@
 package branchimport_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
@@ -25,7 +24,7 @@ func choicesOf(
 	if err != nil {
 		t.Fatalf("remote branches: %v", err)
 	}
-	if err = json.Unmarshal([]byte(result.Value), &choices); err != nil {
+	if err = guest.DecodeJSON([]byte(result.Value), &choices); err != nil {
 		t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	return choices

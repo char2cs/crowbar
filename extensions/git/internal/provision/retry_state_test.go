@@ -1,6 +1,11 @@
 package provision_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+)
 
 func TestRetryStateIsSavedAgainByEachAttempt(t *testing.T) {
 	f := failedFolder(t)
@@ -13,4 +18,22 @@ func TestRetryStateIsSavedAgainByEachAttempt(t *testing.T) {
 	requireEqual(t, saved, `{"kind":"provision","branch":"feat/x","sha":"`+f.sha+`"}`)
 	requireEqual(t, *operations[0].Thread(), threadID)
 	requireEqual(t, *operations[0].Folder(), f.key)
+}
+
+func TestRetryStateCodec(t *testing.T) {
+	state := provision.RetryState{Kind: provision.RetryKind, Branch: "feat/x", Sha: "abc"}
+	encoded, err := state.Encode()
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	requireEqual(t, encoded, `{"kind":"provision","branch":"feat/x","sha":"abc"}`)
+	decoded, err := provision.DecodeRetryState(encoded)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	requireEqual(t, decoded, state)
+	for _, raw := range []string{`{`, `{"kind":"integrate"}`} {
+		_, err = provision.DecodeRetryState(raw)
+		requireKind(t, err, guest.KindInvalid)
+	}
 }
