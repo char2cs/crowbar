@@ -12,13 +12,14 @@ import type { Repo } from '@/core/entities/repo-types'
 import { destroyWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
 import {
   useFocusedWorkspaceContextStore,
-  getFocusedWorkspaceContext,
   publishFocusedWorkspaceContext,
 } from '@/features/window/stores/focused-workspace-context-store'
 import { nextVersion, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const HOME_PATH = '/projects/p1'
+
+const getFocusedWorkspaceContext = () => useFocusedWorkspaceContextStore.getState()
 
 const repo: Repo = {
   id: 'r1',

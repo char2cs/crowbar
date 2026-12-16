@@ -5,11 +5,10 @@ import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 
 const row: SidebarRow = {
   id: 'a',
-  kind: 'branch',
+  kind: 'chat',
   parentId: null,
   order: 0,
   label: 'a',
-  ownsWorktree: true,
   workspaceId: 'a',
   working: false,
   hasView: false,

@@ -3,9 +3,7 @@ import {
   applyEntityFrame,
   entityOf,
   entityStore,
-  forgetEntities,
   patchEntities,
-  placeEntities,
 } from '@/core/entities/entity-store'
 import { holdScope, startStream } from '@/core/stream/stream'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
@@ -264,23 +262,6 @@ describe('a write answer applied before its frames', () => {
     })
   const folders = () => entityStore.getState().byKind.folder
 
-  it('places a row no frame carried yet, which its first frame then replaces', () => {
-    placeEntities('folder', { f1: folder('f1', 3) })
-    expect(folders().f1).toMatchObject({ v: 0, data: { order: 3 } })
-    folderFrame('f1', 1, 4)
-    expect(folders().f1).toMatchObject({ v: 1, data: { order: 4 } })
-  })
-
-  it('places over a held row at its version, so only a newer frame replaces it', () => {
-    folderFrame('f1', 2, 0)
-    placeEntities('folder', { f1: folder('f1', 7) })
-    expect(folders().f1).toMatchObject({ v: 2, data: { order: 7 } })
-    folderFrame('f1', 1, 9)
-    expect(folders().f1?.data.order).toBe(7)
-    folderFrame('f1', 3, 8)
-    expect(folders().f1?.data.order).toBe(8)
-  })
-
   it('patches a held row at its version, and the revert yields to a newer frame', () => {
     folderFrame('f1', 2, 0)
     const revert = patchEntities('folder', { f1: { order: 5 } })
@@ -292,16 +273,6 @@ describe('a write answer applied before its frames', () => {
     folderFrame('f1', 3, 6)
     second()
     expect(folders().f1).toMatchObject({ v: 3, data: { order: 6 } })
-  })
-
-  it('forgets rows a delete answered for, and leaves the store alone for one it never held', () => {
-    folderFrame('f1', 1, 0)
-    expect(Object.keys(folders())).toEqual(['f1'])
-    const before = entityStore.getState()
-    forgetEntities('folder', ['f-unknown'])
-    expect(entityStore.getState()).toBe(before)
-    forgetEntities('folder', ['f1'])
-    expect(folders()).toEqual({})
   })
 })
 

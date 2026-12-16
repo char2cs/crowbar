@@ -5,7 +5,6 @@ import {
   filesBaseForWorkspace,
   lspBaseForWorkspace,
   terminalsBaseForWorkspace,
-  workspaceBase,
   worktreeVerbBaseForWorkspace,
   threadsBaseForWorkspace,
 } from '@/lib/workspace-scope-url'
@@ -70,12 +69,6 @@ describe('terminalsBaseForWorkspace', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'home-ws' })
 
     expect(terminalsBaseForWorkspace('home-ws')).toBe('/v1/spaces/p1/terminals')
-  })
-
-  it('leaves the hierarchical workspaceBase alone for the routes that still nest', () => {
-    recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'c1' })
-
-    expect(workspaceBase('ws-1')).toBe('/v0/projects/p1/repos/r1/workspaces/ws-1')
   })
 })
 

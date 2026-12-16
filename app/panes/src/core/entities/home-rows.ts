@@ -1,10 +1,5 @@
-import { readSelect, selectHomeTree, selectHomeTrees } from '@/core/entities/select'
-import type { HomeTree } from '@/core/entities/views-from-entities'
+import { readSelect, selectHomeTrees } from '@/core/entities/select'
 import { getHomeWorkspaceId } from '@/features/workspace/lib/home-workspace-resolver'
-
-export function getHomeTree(projectId: string): HomeTree {
-  return readSelect((s) => selectHomeTree(s, projectId))
-}
 
 export function resolveHomeRowScope(
   id: string,

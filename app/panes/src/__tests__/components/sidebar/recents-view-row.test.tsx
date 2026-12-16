@@ -224,28 +224,6 @@ describe('RecentsViewRow', () => {
     expect(screen.getByTestId('recents-row-draft-1')).toHaveTextContent('New thread')
   })
 
-  it("draws a workspace-owning chat's real icon, not the generic bubble", () => {
-    seedRepos([
-      repo(SIDEBAR_CHATS, [
-        {
-          id: 'ws-1',
-          branch: 'feature/x',
-          age: '',
-          owningChatId: 'chat-1',
-          status: 'locked',
-          provisioning: 'placeholder',
-        },
-      ]),
-    ])
-    actions().openChat('chat-1', { workspaceId: 'ws-1' })
-    actions().openChat('chat-2', { workspaceId: 'ws-1' })
-    renderBand()
-    expect(within(screen.getByTestId('recents-row-chat-1')).queryByRole('img')).toBeInTheDocument()
-    expect(
-      within(screen.getByTestId('recents-row-chat-2')).queryByRole('img'),
-    ).not.toBeInTheDocument()
-  })
-
   describe('a row whose chat data has not resolved', () => {
     const unknownChat = () => {
       seedRepos([{ ...repo(SIDEBAR_CHATS), defaultWorkspaceId: 'ws-1' }])

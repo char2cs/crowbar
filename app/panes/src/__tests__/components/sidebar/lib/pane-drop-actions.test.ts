@@ -17,7 +17,6 @@ function row(id: string, over: Partial<SidebarRow> = {}): SidebarRow {
     parentId: null,
     order: 0,
     label: id,
-    ownsWorktree: false,
     workspaceId: 'ws-1',
     working: false,
     hasView: false,
@@ -54,7 +53,6 @@ describe('openChatInOwnPane', () => {
   it.each([
     ['a chat with no workspace', row('chat-a', { workspaceId: null })],
     ['a folder', row('folder-1', { kind: 'folder' })],
-    ['a branch that records no owning chat', row('ws-9', { kind: 'branch', workspaceId: 'ws-9' })],
   ])('opens nothing for %s', (_name, subject) => {
     openChatInOwnPane(subject)
 

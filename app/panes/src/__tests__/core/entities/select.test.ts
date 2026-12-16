@@ -5,7 +5,6 @@ import {
   readSelect,
   selectHomeTrees,
   selectProjectsSynced,
-  selectRepo,
   selectRepos,
   useSelect,
 } from '@/core/entities/select'
@@ -46,11 +45,6 @@ describe('sidebar selectors over the entity store', () => {
     expect(readSelect(selectRepos)).toBe(readSelect(selectRepos))
   })
 
-  it('selectRepo finds a repo by id and nothing for an unknown one', () => {
-    expect(readSelect((s) => selectRepo(s, 'r2'))).toMatchObject({ id: 'r2', projectId: 'p2' })
-    expect(readSelect((s) => selectRepo(s, 'gone'))).toBeUndefined()
-  })
-
   it('selectHomeTrees gives every project a home tree, even an empty one', () => {
     seedProjects([projectDTO({ id: 'p1' }), projectDTO({ id: 'p3' })])
     const trees = readSelect(selectHomeTrees)
@@ -68,7 +62,7 @@ describe('sidebar selectors over the entity store', () => {
     let renders = 0
     const { result } = renderHook(() => {
       renders++
-      return useSelect((s) => selectRepo(s, 'r1'))
+      return useSelect((s) => selectRepos(s).find((r) => r.id === 'r1'))
     })
     const first = result.current
     expect(first).toMatchObject({ id: 'r1' })

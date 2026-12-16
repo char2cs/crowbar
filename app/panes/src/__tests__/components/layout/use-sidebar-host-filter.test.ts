@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSidebarHostFilter } from '@/components/layout/use-sidebar-host-filter'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import type { Project } from '@/lib/types'
 import {
   loadProjects,
@@ -15,11 +14,6 @@ import {
   getHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-
-vi.mock('@/lib/persistence/sidebar-ui', () => ({
-  saveSidebarUI: vi.fn().mockResolvedValue(undefined),
-  loadSidebarUI: vi.fn().mockResolvedValue(null),
-}))
 
 const at = (project: Project, lastActivity: string): Project => ({
   ...project,
@@ -45,7 +39,6 @@ function setup(activeProjectId: string | undefined, projects = PROJECTS) {
 
 beforeEach(() => {
   resetHostWorld()
-  treeUiStore.setState({ hostFilter: '', lastProjectByHost: {} })
 })
 
 describe('useSidebarHostFilter', () => {
@@ -73,8 +66,8 @@ describe('useSidebarHostFilter', () => {
     })
 
     it('lists only the chosen host’s projects', () => {
-      treeUiStore.setState({ hostFilter: 'h1' })
       const { result } = setup('b-old')
+      act(() => result.current.selectHost('h1'))
       expect(result.current.shown).toBe('h1')
       expect(result.current.shownProjects.map((p) => p.id)).toEqual(['b-old', 'b-new'])
     })
@@ -82,15 +75,7 @@ describe('useSidebarHostFilter', () => {
     it('choosing a host opens its most recently active project', () => {
       const { result, onSelectProject } = setup('a')
       act(() => result.current.selectHost('h1'))
-      expect(treeUiStore.getState().hostFilter).toBe('h1')
       expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-new')
-    })
-
-    it('choosing a host returns to the project last open there, not its latest', () => {
-      treeUiStore.getState().rememberHostProject('h1', 'b-old')
-      const { result, onSelectProject } = setup('a')
-      act(() => result.current.selectHost('h1'))
-      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-old')
     })
 
     it('keeps the active project when it is already on the chosen host', () => {
@@ -99,21 +84,12 @@ describe('useSidebarHostFilter', () => {
       expect(onSelectProject).not.toHaveBeenCalled()
     })
 
-    it('opens the host’s project even when the saved filter already names it', () => {
-      treeUiStore.setState({ hostFilter: 'h1' })
-      const { result, onSelectProject } = setup('c')
-      expect(result.current.shown).toBe('h2')
-      act(() => result.current.selectHost('h1'))
-      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-new')
-    })
-
-    it('follows the active project to another host without writing the saved filter', () => {
-      treeUiStore.setState({ hostFilter: 'h1' })
+    it('follows the active project to another host', () => {
       const { result, rerender } = setup('b-old')
+      act(() => result.current.selectHost('h1'))
       rerender({ active: 'c' })
       expect(result.current.shown).toBe('h2')
       expect(result.current.shownProjects.map((p) => p.id)).toEqual(['c'])
-      expect(treeUiStore.getState().hostFilter).toBe('h1')
     })
 
     it('leaves the hidden hosts’ projects subscribed and their connections alone', () => {

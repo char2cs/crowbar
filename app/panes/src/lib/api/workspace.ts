@@ -13,18 +13,6 @@ async function worktreeOp(wsId: string, verb: string, opId: string, body?: unkno
   })
 }
 
-export function reparentWorkspace(
-  wsId: string,
-  newParentId: string,
-  opId: string,
-): Promise<OperationReply> {
-  return worktreeOp(wsId, 'reparent', opId, { newParentId })
-}
-
-export function retryProvision(wsId: string, opId: string): Promise<OperationReply> {
-  return worktreeOp(wsId, 'retry-provision', opId)
-}
-
 export function detachHolder(wsId: string, opId: string): Promise<OperationReply> {
   return worktreeOp(wsId, 'detach-holder', opId)
 }

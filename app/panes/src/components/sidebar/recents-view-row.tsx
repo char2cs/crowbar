@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { TAB_IDLE } from '@/components/layout/workspace-row-base'
 import { useRecentsChat } from '@/components/sidebar/lib/use-recents-chat'
-import { recentsChatIcon } from '@/components/sidebar/lib/recents-for-project'
 import {
   TAB_ACTIVE,
   TAB_CLOSE,
@@ -16,20 +15,16 @@ import {
 } from '@/components/sidebar/lib/view-tab-classes'
 import type { SidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
-import type { ChatIconFields } from '@/components/sidebar/lib/chat-icon-index'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewMembers } from '@/features/panes/lib/view-state'
 import type { ViewMember } from '@/features/panes/types/pane'
-import { selectRepos, useSelect } from '@/core/entities/select'
 
-const NO_ICON: Partial<ChatIconFields> = {}
 const LOADING_CHAT_LABEL = 'Loading…'
 const pendingLabel = (chatId: string) => (isDraftChatId(chatId) ? 'New thread' : LOADING_CHAT_LABEL)
 
 export function useMemberRow(chatId: string, workspaceId: string): SidebarRowType {
-  const icon = useSelect(useShallow((s) => recentsChatIcon(selectRepos(s), chatId) ?? NO_ICON))
   const known = useRecentsChat(workspaceId, chatId)
   const chat = known ?? { id: chatId, title: '', workspaceId, working: false }
   return {
@@ -42,8 +37,6 @@ export function useMemberRow(chatId: string, workspaceId: string): SidebarRowTyp
     working: chat.working,
     hasView: false,
     kind: 'chat',
-    ownsWorktree: false,
-    ...icon,
   }
 }
 
@@ -185,13 +178,11 @@ function RecentsMemberRow({
     >
       <SidebarRow
         row={row}
-        depth={0}
         onOpen={onOpen}
         dragProps={drag.dragProps(row, { inRecents: true })}
         isDragging={drag.draggingIds.has(row.id)}
         isNestTarget={drag.nestTargetId === row.id}
         onPointerDownDrag={(e) => drag.onPointerDownDrag(row, e)}
-        inlineRenameDisabled
         tab={isSet ? 'tab-member' : 'tab'}
       />
       {separated && (

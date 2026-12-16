@@ -96,7 +96,7 @@ export function worktreeVerbBaseForWorkspace(wsId: string): string {
   return `${repoChatsBaseForWorkspace(wsId)}/${encodeURIComponent(chatId)}`
 }
 
-export function workspaceBase(wsId: string): string {
+function workspaceBase(wsId: string): string {
   const hostId = hostIdForWorkspace(wsId)
   const scope = getWorkspaceScope(wsId)
   if (!scope) throw new Error(`no project/repo scope recorded for workspace ${wsId}`)

@@ -1,4 +1,3 @@
-import type { DropMode } from '@/components/tree-dnd/drop-core'
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 
@@ -46,9 +45,6 @@ export type NativeChromeIntent =
   | { type: 'attachFiles' }
   | { type: 'closeAttachSheet' }
   | { type: 'jumpToLatest'; owner: string }
-  | { type: 'rowAction'; rowId: string; actionId: string }
-  | { type: 'dragRow'; rowId: string | null }
-  | { type: 'moveRow'; rowId: string; targetId: string; position: DropMode }
   | { type: 'openHostPicker' }
   | { type: 'closeHostPicker' }
   | { type: 'addHost' }

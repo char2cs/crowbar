@@ -29,19 +29,3 @@ export function publishFocusedWorkspaceContext(next: FocusedWorkspaceContext): v
   if (KEYS.every((k) => prev[k] === next[k])) return
   useFocusedWorkspaceContextStore.setState({ ...next })
 }
-
-export function getFocusedWorkspaceContext(): FocusedWorkspaceContext {
-  const s = useFocusedWorkspaceContextStore.getState()
-  return {
-    projectId: s.projectId,
-    workspaceId: s.workspaceId,
-    isProjectHome: s.isProjectHome,
-    repoId: s.repoId,
-    repoPath: s.repoPath,
-    rootPath: s.rootPath,
-  }
-}
-
-export function hasRepoWorkspace(ctx: Pick<FocusedWorkspaceContext, 'repoId' | 'workspaceId'>) {
-  return ctx.workspaceId != null && ctx.repoId != null
-}

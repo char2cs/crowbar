@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity-store'
 import type { Repo } from '@/core/entities/repo-types'
 import {
-  EMPTY_HOME_TREE,
   viewsFromEntities,
   type HomeTree,
   type SidebarViews,
@@ -32,10 +31,6 @@ export function selectRepos(s: SelectState): Repo[] {
   return s.repos
 }
 
-export function selectRepo(s: SelectState, repoId: string): Repo | undefined {
-  return s.repos.find((r) => r.id === repoId)
-}
-
 export function selectHomeTrees(s: SelectState): Record<string, HomeTree> {
   return s.homeTrees
 }
@@ -46,10 +41,6 @@ export function selectProjectsSynced(s: SelectState): boolean {
 
 export function selectProjects(s: SelectState): Project[] {
   return s.projects
-}
-
-export function selectHomeTree(s: SelectState, projectId: string): HomeTree {
-  return s.homeTrees[projectId] ?? EMPTY_HOME_TREE
 }
 
 export function selectAgentChat(s: SelectState, chatId: string): AgentChat | undefined {

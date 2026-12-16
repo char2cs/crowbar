@@ -1,15 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/errors/api-error'
-import * as fetchApi from '@/lib/api/fetch'
-import { OperationFailedError } from '@/lib/errors/operation-failed'
 import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
 import { operationsState, subscribeOperations, type Operation } from '@/core/entities/operations'
-import {
-  dismissOperation,
-  runOperation,
-  whenSettled,
-  type OperationReply,
-} from '@/core/entities/run-operation'
+import { runOperation, type OperationReply } from '@/core/entities/run-operation'
 
 const push = {
   kind: 'git.push',
@@ -88,10 +81,11 @@ describe('runOperation', () => {
       throw new ApiError('no remote', 409, 'conflict')
     })
 
-    await expect(whenSettled(op.id)).rejects.toMatchObject({
-      problem: { code: 'conflict', message: 'no remote' },
+    await whenSettledOrState(op.id, (o) => o.state === 'failed')
+    expect(ops()[op.id]).toMatchObject({
+      state: 'failed',
+      error: { code: 'conflict', message: 'no remote' },
     })
-    expect(ops()[op.id].state).toBe('failed')
   })
 })
 
@@ -109,69 +103,6 @@ function whenSettledOrState(id: string, match: (op: Operation) => boolean): Prom
   })
 }
 
-describe('whenSettled', () => {
-  it('whenSettled rejects with OperationFailedError carrying the problem', async () => {
-    streamOperation(server('op-f', { state: 'running' }))
-    const settled = whenSettled('op-f')
-
-    streamOperation(
-      server('op-f', { state: 'failed', version: 2, error: { code: 'internal', message: 'gone' } }),
-    )
-
-    const err = await settled.catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(OperationFailedError)
-    expect(err).toMatchObject({ operationId: 'op-f', problem: { message: 'gone' } })
-  })
-
-  it('whenSettled for a create resolves on succeeded, its entities already sent', async () => {
-    const items = [
-      { ref: { kind: 'chat' as const, id: 'c1' }, label: 'c', state: 'succeeded' as const },
-    ]
-    streamOperation(server('op-b', { kind: 'branch.create', state: 'running', items }))
-    const done = whenSettled('op-b')
-
-    streamOperation(
-      server('op-b', { kind: 'branch.create', state: 'succeeded', version: 2, items }),
-    )
-
-    await expect(done).resolves.toMatchObject({ state: 'succeeded' })
-  })
-
-  it('whenSettled for a git push resolves on succeeded alone', async () => {
-    streamOperation(server('op-p', { state: 'running' }))
-    const done = whenSettled('op-p')
-
-    streamOperation(server('op-p', { state: 'succeeded', version: 2 }))
-
-    await expect(done).resolves.toMatchObject({ state: 'succeeded' })
-  })
-})
-
-afterEach(() => vi.unstubAllGlobals())
-
-describe('dismissOperation', () => {
-  it('asks the daemon to dismiss and keeps the dismissed row it answers', async () => {
-    const failed = server('op-x', { state: 'failed', version: 3 })
-    streamOperation(failed)
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({ success: true, data: { ...failed, dismissed: true, version: 4 } }),
-        ),
-      )
-    vi.stubGlobal('fetch', fetchMock)
-
-    await dismissOperation('op-x')
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/operations\/op-x$/),
-      expect.objectContaining({ method: 'DELETE' }),
-    )
-    expect(ops()['op-x']).toMatchObject({ dismissed: true, version: 4 })
-  })
-})
-
 describe('an operation a paired host runs', () => {
   it("settles on host-1's frame for it, which replaces the local one", async () => {
     const reply = deferred()
@@ -180,24 +111,5 @@ describe('an operation a paired host runs', () => {
 
     expect(ops()[op.id]).toMatchObject({ state: 'succeeded', version: 2 })
     expect(ops()[op.id]?.local).toBeUndefined()
-    await expect(whenSettled(op.id)).resolves.toMatchObject({ state: 'succeeded' })
-  })
-
-  it('dismissing it asks host-1, the daemon that streamed it', async () => {
-    const failed = server('op-h1', { state: 'failed', version: 3 })
-    streamOperation(failed, 'host-1')
-    const fetched = vi
-      .spyOn(fetchApi, 'apiFetch')
-      .mockResolvedValue({ ...failed, dismissed: true, version: 4 })
-
-    await dismissOperation('op-h1')
-
-    expect(fetched).toHaveBeenCalledWith(
-      '/v1/operations/op-h1',
-      { method: 'DELETE' },
-      undefined,
-      'host-1',
-    )
-    expect(ops()['op-h1']).toMatchObject({ dismissed: true, version: 4 })
   })
 })

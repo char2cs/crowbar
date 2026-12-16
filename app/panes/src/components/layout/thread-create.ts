@@ -19,7 +19,7 @@ import type { EntityRef, OperationItem } from '@/core/entities/operations'
 import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
 
-export const createInFlight = new Set<string>()
+const createInFlight = new Set<string>()
 
 export interface ThreadCreate {
   inFlightKey: string

@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useShellRouteState } from '@/components/layout/use-shell-route-state'
 import { useProjectStore } from '@/core/entities/active-project'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
@@ -25,7 +24,6 @@ beforeEach(() => {
   resetEntities()
   resetWindowPaneStoreForTests()
   seedProjects([project])
-  treeUiStore.setState(treeUiStore.getInitialState(), true)
 })
 
 describe('useShellRouteState', () => {
@@ -50,24 +48,21 @@ describe('useShellRouteState', () => {
     expect(result.current.allProjects).toHaveLength(1)
   })
 
-  it('makes the routed project the active one and remembers it for its host', () => {
+  it('makes the routed project the active one', () => {
     router.pathname = '/ide/p1/r1/ws-1'
 
     renderHook(() => useShellRouteState())
 
     expect(useProjectStore.getState().activeProjectId).toBe('p1')
     expect(windowPaneStore.getState().activeProjectId).toBe('p1')
-    expect(treeUiStore.getState().lastProjectByHost).toMatchObject({ h1: 'p1' })
   })
 
-  it('opens the chats list and starts creating a space, until cancelled', () => {
+  it('starts creating a space, until cancelled', () => {
     router.pathname = '/'
-    treeUiStore.setState({ activeTab: 'files' })
     const { result } = renderHook(() => useShellRouteState())
 
     act(() => result.current.handleAddProject())
 
-    expect(treeUiStore.getState().activeTab).toBe('chats')
     expect(result.current.creatingSpace).toBe(true)
 
     act(() => result.current.handleCancelCreateSpace())

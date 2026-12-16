@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { treeUiStore, type RemovalDraft } from '@/features/workspace/tree/tree-ui-store'
 import type { Project } from '@/lib/types'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -33,19 +32,6 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
 }))
 
 const { MobileShell } = await import('@/components/layout/mobile/mobile-shell')
-
-const DOOMED: RemovalDraft = {
-  kind: 'chat',
-  id: 'c-doomed',
-  label: 'Doomed',
-  projectId: 'p1',
-  repoId: 'r1',
-  wsId: 'ws-1',
-  providerIcon: '',
-  hiddenIds: ['c-doomed'],
-  extra: 0,
-  fallbackWsId: null,
-}
 
 const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as Project
 
@@ -109,26 +95,6 @@ describe('MobileShell', () => {
     router.pathname = '/ide/p1/r1/ws-2'
     act(() => rerender(<MobileShell />))
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
-  })
-
-  it('keeps the chat list up when the focused chat is held for removal', () => {
-    resetWindowPaneStoreForTests()
-    act(() =>
-      windowPaneStore
-        .getState()
-        .paneActions.openChat('c-doomed', { projectId: 'p1', workspaceId: 'ws-1' }),
-    )
-    useMobileScreenStore.setState({ chatListOpen: true })
-    render(<MobileShell />)
-    act(() => {
-      treeUiStore.getState().hold([DOOMED])
-      const { panes, paneActions } = windowPaneStore.getState()
-      for (const [id, pane] of Object.entries(panes))
-        if (pane.chatId === 'c-doomed') paneActions.closePane(id)
-    })
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(true)
-    act(() => treeUiStore.setState(treeUiStore.getInitialState(), true))
-    resetWindowPaneStoreForTests()
   })
 
   it('leaves Settings to the native sheet when native chrome is drawn', () => {

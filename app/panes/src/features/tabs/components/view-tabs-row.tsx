@@ -12,8 +12,10 @@ import { useSidebar } from '@/components/ui/sidebar'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { RecentsViewRow } from '@/components/sidebar/recents-view-row'
 import { focusRecent, closeRecent } from '@/components/sidebar/lib/recents-actions'
-import { performSidebarDrop } from '@/components/sidebar/lib/drop-actions'
-import { performSidebarPaneDrop } from '@/components/sidebar/lib/pane-drop-actions'
+import {
+  performRecentsDrop,
+  performSidebarPaneDrop,
+} from '@/components/sidebar/lib/pane-drop-actions'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import { DragGhost, DragGhostRows } from '@/components/layout/drag-ghost'
 import { DropIndicator } from '@/components/layout/drop-indicator'
@@ -47,7 +49,7 @@ function useTabStripDrag(scrollRef: RefObject<HTMLDivElement | null>) {
     scrollRef,
     strip: () => scrollRef.current,
     subjectsFor: viewSubjects,
-    onDrop: performSidebarDrop,
+    onDrop: performRecentsDrop,
     onPaneDrop: performSidebarPaneDrop,
   })
 }

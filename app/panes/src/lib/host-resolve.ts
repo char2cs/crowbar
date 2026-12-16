@@ -141,12 +141,6 @@ export function hostIdForWorkspace(wsId: string): string {
   return resolved.hostId
 }
 
-export function hostIdForChat(chatId: string): string {
-  const resolved = resolveChatHost(chatId)
-  if (!('hostId' in resolved)) throw notResolved('chat', chatId, resolved)
-  return resolved.hostId
-}
-
 export function chatHostOf(chatId: string): string | null {
   const resolved = resolveChatHost(chatId)
   return 'hostId' in resolved ? resolved.hostId : null

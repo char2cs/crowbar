@@ -1,11 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  getHomeOwningChatId,
   getHomeWorkspaceId,
   getKnownHomeWorkspaceIds,
   useHomeWorkspaceState,
-  useHomeWorkspaceStates,
 } from '@/features/workspace/lib/home-workspace-resolver'
 import {
   projectDTO,
@@ -39,7 +37,6 @@ describe('the home workspace resolver', () => {
       error: false,
     })
     expect(getHomeWorkspaceId('p1')).toBe('ws-home')
-    expect(getHomeOwningChatId('p1')).toBe('chat-home')
   })
 
   it('reports a synced project without a home as missing', () => {
@@ -60,8 +57,6 @@ describe('the home workspace resolver', () => {
   it('knows every project home at once', () => {
     seedHome('p1', 'ws-p1')
     seedHome('p2', 'ws-p2')
-    const { result } = renderHook(() => useHomeWorkspaceStates())
-    expect([...result.current.keys()].sort()).toEqual(['p1', 'p2'])
     expect(getKnownHomeWorkspaceIds().sort()).toEqual(['ws-p1', 'ws-p2'])
   })
 })

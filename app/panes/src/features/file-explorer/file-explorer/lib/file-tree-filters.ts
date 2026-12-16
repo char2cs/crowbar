@@ -5,7 +5,6 @@ import { getRelativePath } from '@/utils/path-helpers'
 import { isAlwaysHiddenFileName, isHiddenFileTreeName } from './open-all'
 
 interface FileTreeFilterRules {
-  isGitIgnored: (path: string, isDir: boolean) => boolean
   isUserHidden: (path: string, isDir: boolean) => boolean
   showHidden: boolean
   showGitignored: boolean
@@ -41,7 +40,7 @@ export function isUserHiddenPath({ userIgnore, root, path, isDir }: UserHiddenQu
 
 function filterEntry(item: FileEntry, rules: FileTreeFilterRules): FileEntry[] {
   const isDir = item.isDir ?? false
-  const ignored = rules.isGitIgnored(item.path, isDir)
+  const ignored = item.ignored ?? false
   const hidden =
     isAlwaysHiddenFileName(item.name) ||
     rules.isUserHidden(item.path, isDir) ||

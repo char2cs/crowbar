@@ -6,7 +6,6 @@ import { useWorkspaceEffects } from '../stores/hooks/use-workspace-effects'
 import { useChatProviders } from '@/features/agent/hooks/use-chat-providers'
 import { useSaveAllKeyboard, useSaveKeyboard } from '@/features/keymaps/hooks/use-save-keyboard'
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
-import { useSidebarTabKeyboard } from '@/features/keymaps/hooks/use-sidebar-tab-keyboard'
 import { useZoomKeyboard } from '@/features/keymaps/hooks/use-zoom-keyboard'
 
 interface WorkspaceViewProps {
@@ -45,7 +44,6 @@ function WorkspaceKeyboard() {
   useSaveKeyboard()
   useSaveAllKeyboard()
   usePaneKeyboard()
-  useSidebarTabKeyboard()
   useZoomKeyboard()
   return null
 }

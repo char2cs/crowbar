@@ -41,10 +41,6 @@ function selectActiveSessions(s: EntityState): ActiveSession[] {
   return list
 }
 
-export function selectActiveSession(s: EntityState, chatId: string): ActiveSession | undefined {
-  return selectActiveSessions(s).find((session) => session.chatId === chatId)
-}
-
 export function viewersLabel(viewers: number): string {
   if (viewers === 0) return 'No viewers'
   return viewers === 1 ? '1 viewer' : `${viewers} viewers`

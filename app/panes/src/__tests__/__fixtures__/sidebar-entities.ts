@@ -27,6 +27,14 @@ export function putEntities<K extends StoredKind>(
   })
 }
 
+export function forgetEntities(kind: StoredKind, keys: readonly string[]): void {
+  entityStore.setState((s) => {
+    const next: Record<string, unknown> = { ...s.byKind[kind] }
+    for (const key of keys) delete next[key]
+    return { byKind: { ...s.byKind, [kind]: next } }
+  })
+}
+
 export function markProjectsSynced(hostId = 'local'): void {
   const scope = hostScope(hostId, 'projects')
   entityStore.setState((s) => ({

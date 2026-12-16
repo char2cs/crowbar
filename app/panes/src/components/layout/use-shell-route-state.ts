@@ -2,14 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/active-project'
 import { selectProjects, useSelect } from '@/core/entities/select'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { recordWorkspaceScopeFromPath, setWorkspaceScope } from '@/lib/workspace-scope'
 import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useIdeShellWorkspaceRetention } from './use-ide-shell-workspace-retention'
 import { useRedirectIfProjectMissing } from './use-redirect-if-project-missing'
-
-type ProjectList = ReturnType<typeof selectProjects>
 
 const HOME_ROUTE = /\/ide\/([^/]+)\/home$/
 
@@ -46,7 +43,6 @@ function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
     [navigate],
   )
   const handleAddProject = useCallback(() => {
-    treeUiStore.getState().setActiveTab('chats')
     setCreatingSpace(true)
   }, [])
   return {
@@ -58,13 +54,11 @@ function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
   }
 }
 
-function syncActiveProject(projectId: string, projects: ProjectList): void {
+function syncActiveProject(projectId: string): void {
   if (useProjectStore.getState().activeProjectId !== projectId) {
     useProjectStore.getState().setActiveProject(projectId)
   }
   windowPaneStore.getState().paneActions.setActiveProject(projectId)
-  const hostId = projects.find((p) => p.id === projectId)?.hostId
-  if (hostId) treeUiStore.getState().rememberHostProject(hostId, projectId)
 }
 
 export function useShellRouteState() {
@@ -85,8 +79,8 @@ export function useShellRouteState() {
   const spaceCreation = useSpaceCreation(navigate)
 
   useEffect(() => {
-    if (activeProjectId) syncActiveProject(activeProjectId, allProjects)
-  }, [activeProjectId, allProjects])
+    if (activeProjectId) syncActiveProject(activeProjectId)
+  }, [activeProjectId])
 
   useRedirectIfProjectMissing(activeProjectId, navigate)
 

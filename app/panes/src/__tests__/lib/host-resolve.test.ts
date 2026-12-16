@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostNotResolvedError } from '@/lib/host-path'
 import {
   isProjectGone,
-  hostIdForChat,
   hostIdForProject,
   hostIdForWorkspace,
   isHostResolved,
@@ -226,49 +225,6 @@ describe('hostIdForWorkspace', () => {
   })
 })
 
-describe('hostIdForChat', () => {
-  const ownedBy = (wsId: string, projectId: string, owningChatId: string) =>
-    recordWorkspaceScope({ projectId, repoId: 'r1', wsId, owningChatId })
-
-  it('resolves through the workspace that records the chat as its owner', () => {
-    configureHosts('host-1')
-    loadProjects(project('p-local', 'local'), project('p-remote', 'host-1'))
-    ownedBy('ws-remote', 'p-remote', 'chat-r')
-    ownedBy('ws-local', 'p-local', 'chat-l')
-    expect(hostIdForChat('chat-r')).toBe('host-1')
-    expect(hostIdForChat('chat-l')).toBe('local')
-  })
-
-  it('throws, naming the project, when the owner workspace cannot be placed', () => {
-    configureHosts('host-1')
-    ownedBy('ws-1', 'p-remote', 'chat-1')
-    const err = unresolved(() => hostIdForChat('chat-1'))
-    expect(err.entity).toBe('chat')
-    expect(err.projectId).toBe('p-remote')
-    expect(err.message).toMatch(/chat chat-1 \(project p-remote\): the project list is not loaded/)
-  })
-
-  it('throws for a chat no recorded scope owns once a remote was ever paired', () => {
-    configureHosts('host-1')
-    loadProjects(project('p-local', 'local'))
-    ownedBy('ws-1', 'p-local', 'chat-1')
-    expect(unresolved(() => hostIdForChat('sibling')).message).toMatch(/no workspace scope records/)
-  })
-
-  it('places a held chat no scope owns (a sibling) by the host that streamed it', () => {
-    configureHosts('host-1')
-    loadProjects(project('p-local', 'local'), project('p-remote', 'host-1'))
-    putEntities('chat', [chatEntity({ id: 'sibling', projectId: 'p-remote' })], 'host-1')
-    expect(hostIdForChat('sibling')).toBe('host-1')
-  })
-
-  it('is local for an unowned chat only while no remote could exist', () => {
-    expect(hostIdForChat('sibling')).toBe('local')
-    loadProjects(project('p-local', 'local'))
-    expect(hostIdForChat('sibling')).toBe('local')
-  })
-})
-
 describe('isHostResolved', () => {
   it('is useHostResolved’s answer for code that is not a component', () => {
     configureHosts('host-1')
@@ -409,12 +365,11 @@ describe('the owner of a held row', () => {
     }))
   }
 
-  it('a chat streamed by host-1 resolves to host-1 with no workspace scope recorded', () => {
+  it('a workspace streamed by host-1 resolves to host-1 with no workspace scope recorded', () => {
     configureHosts('host-1')
     synced('host-1', project('p-r', 'host-1'))
     putEntities('chat', [chatEntity({ id: 'c-r', projectId: 'p-r' })], 'host-1')
     putEntities('workspace', [workspaceDTO({ id: 'ws-r', projectId: 'p-r' })], 'host-1')
-    expect(hostIdForChat('c-r')).toBe('host-1')
     expect(hostIdForWorkspace('ws-r')).toBe('host-1')
   })
 
