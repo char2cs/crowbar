@@ -184,7 +184,7 @@ func TestRegression_Upgrade_PreLeafProjectDeleteKeepsOtherProjectsAndLiveCheckou
 	require.NoError(t, os.WriteFile(otherTree, []byte("png"), 0o644))
 	require.NotEmpty(t, otherRepo)
 
-	deleteAccepted(t, h, "/v0/projects/"+in.imported.projectID, true)
+	deleteDiscardingWork(t, h, "/v0/projects/"+in.imported.projectID)
 	h.Quiesce()
 	h.QuiesceReactors()
 

@@ -54,8 +54,8 @@ func startOperation(
 
 func TestOperations_SnapshotCarriesSettledOperationsAcrossARestart(t *testing.T) {
 	h := newHarness(t)
-	push := failingPush(t, h)
-	op := startOperation(t, h, "/v0/chats/"+push.chatID+"/git/push", nil)
+	chatID := failingPush(t, h)
+	op := startOperation(t, h, "/v0/chats/"+chatID+"/git/push", nil)
 	failed := awaitOperation(t, h, op.ID, operationSettled)
 	require.Equal(t, domain.OpFailed, failed.State)
 

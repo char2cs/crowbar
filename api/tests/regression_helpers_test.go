@@ -19,58 +19,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-func createRootChatIn(t *testing.T, h *harness, imported importedRepo, wsID string) string {
-	t.Helper()
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post(repoBase(imported)+"/chats",
-		map[string]any{"provider": "promotestub", "workspaceId": wsID, "parentId": ""},
-		http.StatusCreated, &created)
-	require.NotEmpty(t, created.ID)
-	h.QuiesceReactors()
-	h.Quiesce()
-	return created.ID
-}
-
-func defaultWorkspaceOf(t *testing.T, h *harness, imported importedRepo) string {
-	t.Helper()
-	var workspaces []struct {
-		ID        string `json:"id"`
-		IsDefault bool   `json:"isDefault"`
-	}
-	h.get(repoBase(imported)+"/workspaces", &workspaces)
-	for _, w := range workspaces {
-		if w.IsDefault {
-			return w.ID
-		}
-	}
-	t.Fatal("no default workspace")
-	return ""
-}
-
-func deleteAccepted(t *testing.T, h *harness, path string, discard bool) {
-	t.Helper()
-	require.NoError(t, deleteResponse(t, h, path, discard, http.StatusAccepted).Body.Close())
-}
-
-func deleteResponse(t *testing.T, h *harness, path string, discard bool, wantStatus int) *http.Response {
+func deleteDiscardingWork(t *testing.T, h *harness, path string) {
 	t.Helper()
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodDelete, h.url+path, nil)
 	require.NoError(t, err)
-	if discard {
-		req.Header.Set("Crowbar-Discard-Work", "true")
-	}
+	req.Header.Set("Crowbar-Discard-Work", "true")
 	resp, err := h.server.Client().Do(req)
 	require.NoError(t, err)
-	require.Equal(t, wantStatus, resp.StatusCode, "DELETE %s", path)
-	return resp
+	require.NoError(t, resp.Body.Close())
+	require.Equal(t, http.StatusAccepted, resp.StatusCode, "DELETE %s", path)
 }
 
 func failingPush(
 	t *testing.T,
 	h *harness,
-) pushFixture {
+) string {
 	t.Helper()
 	f := newImportFixture(t, h)
 	f.pushBranchToOrigin(t, "feature/a", "main", "a\n")
@@ -90,7 +53,7 @@ func failingPush(
 	runGit(t, ws.WorktreePath, "add", "b.txt")
 	runGit(t, ws.WorktreePath, "commit", "-m", "b")
 	require.NoError(t, os.Rename(f.origin, f.origin+".gone"))
-	return pushFixture{chatID: owningChatID(t, h, wsID), wsID: wsID, origin: f.origin}
+	return owningChatID(t, h, wsID)
 }
 
 func importBranches(branches ...string) map[string]any {
@@ -215,12 +178,6 @@ func postKeyed(
 	raw, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	return resp.StatusCode, raw
-}
-
-type pushFixture struct {
-	chatID string
-	wsID   string
-	origin string
 }
 
 func repoBase(
