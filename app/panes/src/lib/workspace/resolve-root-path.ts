@@ -1,4 +1,4 @@
-import { readSelect, selectRepos } from '@/core/entities/select'
+import { readSelect, selectWorkspaces } from '@/core/entities/select'
 import { entityOf, entityStore } from '@/core/entities/entity-store'
 import { resolvedHostOf } from '@/lib/host-resolve'
 import { getWorkspaceScope } from '@/lib/workspace-scope'
@@ -9,11 +9,8 @@ function projectPath(projectId: string): string | undefined {
 }
 
 export function workspaceRootPath(wsId: string): string | undefined {
-  for (const repo of readSelect(selectRepos)) {
-    const ws = repo.workspaces?.find((w) => w.id === wsId)
-    if (ws) return ws.localPath ?? repo.localPath
-    if (repo.defaultWorkspaceId === wsId) return repo.localPath
-  }
+  const held = readSelect(selectWorkspaces)[wsId]?.localPath
+  if (held) return held
   const scope = getWorkspaceScope(wsId)
   return scope?.repoId === '' ? projectPath(scope.projectId) : undefined
 }

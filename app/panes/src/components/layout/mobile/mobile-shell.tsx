@@ -16,8 +16,6 @@ import { NativeHostsSettingsFeed } from '@/features/settings/components/native-h
 import { NativeHostPickerFeed } from '@/features/hosts/components/native-host-picker-feed'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { IdeShellWorkspaceContent } from '../ide-shell-workspace-content'
-import { DetachHolderModal } from '../detach-holder-modal'
-import { PlaceholderToastWatcher } from '../placeholder-toast-watcher'
 import { SidebarToastOverlay } from '../sidebar-toast-overlay'
 import { useShellRouteState } from '../use-shell-route-state'
 import { MobileIdeScreen } from './mobile-ide-screen'
@@ -56,8 +54,6 @@ function ShellChrome() {
   return (
     <>
       <FontStyleInjector />
-      <DetachHolderModal />
-      <PlaceholderToastWatcher />
       <SidebarToastOverlay sidebarOpen={false} sidebarSide="left" />
     </>
   )

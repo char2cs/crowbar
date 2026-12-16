@@ -26,7 +26,6 @@ import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { viewChatIds, viewMembers } from '@/features/panes/lib/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useSettingsStore } from '@/features/settings/store'
-import { readSelect, selectRepos } from '@/core/entities/select'
 import { usePaneTopRowEdges } from '../hooks/use-pane-top-row-edges'
 import { PaneTopRow } from './pane-top-row'
 import TabNavigationButtons from './tab-navigation-buttons'
@@ -96,7 +95,7 @@ function ViewTabStrip({ scrollRef, viewIds, drag }: ViewTabStripProps) {
         <ViewTabSlot key={viewId} viewId={viewId}>
           <RecentsViewRow
             viewId={viewId}
-            onFocus={(id) => focusRecent(id, readSelect(selectRepos), navigate)}
+            onFocus={(id) => focusRecent(id, navigate)}
             onClose={closeRecent}
             drag={drag}
             registerRow={registerRecentsRow}

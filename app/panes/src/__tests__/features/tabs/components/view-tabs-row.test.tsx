@@ -7,8 +7,7 @@ import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { useSettingsStore } from '@/features/settings/store'
-import type { Repo } from '@/core/entities/repo-types'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))

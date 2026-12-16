@@ -15,12 +15,12 @@ afterEach(() => {
 describe('apiFetch empty/204/202 success handling', () => {
   test('treats a 204 No Content success as undefined, not an error', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
-    await expect(apiFetch('/v0/things/delete', { method: 'POST' })).resolves.toBeUndefined()
+    await expect(apiFetch('/v1/things/delete', { method: 'POST' })).resolves.toBeUndefined()
   })
 
   test('treats a 202 Accepted with no body as undefined', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }))
-    await expect(apiFetch('/v0/things/accept', { method: 'POST' })).resolves.toBeUndefined()
+    await expect(apiFetch('/v1/things/accept', { method: 'POST' })).resolves.toBeUndefined()
   })
 
   test('still throws on a real error envelope', async () => {
@@ -30,6 +30,6 @@ describe('apiFetch empty/204/202 success handling', () => {
         headers: { 'Content-Type': 'application/json' },
       }),
     )
-    await expect(apiFetch('/v0/things/boom')).rejects.toThrow('kaboom')
+    await expect(apiFetch('/v1/things/boom')).rejects.toThrow('kaboom')
   })
 })

@@ -5,28 +5,17 @@ import {
   shouldRedirectUnknownWorkspace,
   type WorkspaceRouteKnowledge,
 } from '@/lib/store/workspace-route-guard'
-import type { Repo } from '@/core/entities/repo-types'
 
-const REPOS: Repo[] = [
-  {
-    id: 'repo-1',
-    name: 'crowbar',
-    avatarLabel: 'C',
-    avatarColor: 'bg-indigo-700',
-    defaultWorkspaceId: 'ws-default',
-    workspaces: [
-      { id: 'ws-base', branch: 'develop', status: 'locked', age: '—' },
-      { id: 'ws-child', branch: 'feature/x', parentId: 'ws-base', status: 'new', age: '—' },
-    ],
-  },
-]
-
-const READ: WorkspaceRouteKnowledge = { repos: REPOS, synced: true, merging: false }
+const READ: WorkspaceRouteKnowledge = {
+  workspaceIds: ['ws-base', 'ws-child', 'ws-default'],
+  synced: true,
+  merging: false,
+}
 
 const route = (wsId: string | undefined, repoId = 'repo-1') => ({ projectId: 'p1', repoId, wsId })
 
 test('does not redirect before the daemon has answered for the route', () => {
-  const cold: WorkspaceRouteKnowledge = { ...READ, repos: [], synced: false }
+  const cold: WorkspaceRouteKnowledge = { ...READ, workspaceIds: [], synced: false }
   expect(shouldRedirectUnknownWorkspace(route('ws-base'), cold)).toBe(false)
   expect(shouldRedirectUnknownWorkspace(route('ghost'), { ...READ, synced: false })).toBe(false)
 })
@@ -36,7 +25,7 @@ test('does not redirect when the workspace exists', () => {
   expect(shouldRedirectUnknownWorkspace(route('ws-child'), READ)).toBe(false)
 })
 
-test('redirects once the daemon has answered and the id is not in the tree', () => {
+test('redirects once the daemon has answered and the id is not known', () => {
   expect(shouldRedirectUnknownWorkspace(route('ghost'), READ)).toBe(true)
   expect(shouldRedirectUnknownWorkspace(route('ghost', 'repo-gone'), READ)).toBe(true)
 })
@@ -45,7 +34,7 @@ test('no id means nothing to guard', () => {
   expect(shouldRedirectUnknownWorkspace(route(undefined), READ)).toBe(false)
 })
 
-test('does not redirect for the repo default workspace id (excluded from the tree)', () => {
+test('does not redirect for a default workspace id', () => {
   expect(shouldRedirectUnknownWorkspace(route('ws-default'), READ)).toBe(false)
 })
 

@@ -8,14 +8,13 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 import { useIdeShellWorkspaceRetention } from '@/components/layout/use-ide-shell-workspace-retention'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Repo } from '@/core/entities/repo-types'
 import { destroyWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
 import {
   useFocusedWorkspaceContextStore,
   publishFocusedWorkspaceContext,
 } from '@/features/window/stores/focused-workspace-context-store'
 import { nextVersion, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const HOME_PATH = '/projects/p1'
 
@@ -77,22 +76,12 @@ describe('focused workspace context — published where the active workspace is 
   it('home route, branch pane focused: context is the branch repo workspace', () => {
     openSplit()
     renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        undefined,
-        'ws-home',
-        'p1',
-        undefined,
-        true,
-        HOME_PATH,
-        HOME_PATH,
-      ),
+      useIdeShellWorkspaceRetention(undefined, 'ws-home', 'p1', true, HOME_PATH, HOME_PATH),
     )
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
       workspaceId: 'ws-branch',
       isProjectHome: false,
-      repoId: 'r1',
-      repoPath: '/worktrees/feat-x',
       rootPath: '/worktrees/feat-x',
     })
   })
@@ -100,71 +89,41 @@ describe('focused workspace context — published where the active workspace is 
   it('focus moves to the home pane: context becomes project home with no repo', () => {
     const { homePane } = openSplit()
     renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        undefined,
-        'ws-home',
-        'p1',
-        undefined,
-        true,
-        HOME_PATH,
-        HOME_PATH,
-      ),
+      useIdeShellWorkspaceRetention(undefined, 'ws-home', 'p1', true, HOME_PATH, HOME_PATH),
     )
     act(() => windowPaneStore.getState().paneActions.setActivePane(homePane))
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
       workspaceId: 'ws-home',
       isProjectHome: true,
-      repoId: null,
-      repoPath: null,
       rootPath: HOME_PATH,
     })
   })
 
-  it('no split, repo route: context is the routed workspace (repo known from the route alone)', () => {
+  it('no split, repo route: context is the routed workspace', () => {
     seedRepos([])
     windowPaneStore.getState().paneActions.openChat('routed-chat', { workspaceId: 'ws-routed' })
     renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        'ws-routed',
-        'ws-home',
-        'p1',
-        'r9',
-        false,
-        HOME_PATH,
-        HOME_PATH,
-      ),
+      useIdeShellWorkspaceRetention('ws-routed', 'ws-home', 'p1', false, HOME_PATH, HOME_PATH),
     )
     expect(getFocusedWorkspaceContext()).toMatchObject({
       workspaceId: 'ws-routed',
       isProjectHome: false,
-      repoId: 'r9',
     })
   })
 
   it('repo route, empty stage: no workspace is focused', () => {
     renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        'ws-default',
-        'ws-home',
-        'p1',
-        'r1',
-        false,
-        HOME_PATH,
-        HOME_PATH,
-      ),
+      useIdeShellWorkspaceRetention('ws-default', 'ws-home', 'p1', false, HOME_PATH, HOME_PATH),
     )
-    expect(getFocusedWorkspaceContext()).toMatchObject({ workspaceId: null, repoId: null })
+    expect(getFocusedWorkspaceContext()).toMatchObject({ workspaceId: null })
   })
 
   it('home route, nothing focused and home unresolved: still project home, no repo', () => {
-    renderHook(() =>
-      useIdeShellWorkspaceRetention(undefined, null, 'p1', undefined, true, null, HOME_PATH),
-    )
+    renderHook(() => useIdeShellWorkspaceRetention(undefined, null, 'p1', true, null, HOME_PATH))
     expect(getFocusedWorkspaceContext()).toMatchObject({
       workspaceId: null,
       isProjectHome: true,
-      repoId: null,
     })
   })
 })

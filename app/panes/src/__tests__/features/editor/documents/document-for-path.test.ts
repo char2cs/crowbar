@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Repo } from '@/core/entities/repo-types'
 import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { workspaceRef } from '@/lib/api/documents'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,

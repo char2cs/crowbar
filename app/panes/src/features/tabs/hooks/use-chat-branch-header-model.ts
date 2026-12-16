@@ -1,5 +1,4 @@
 import { useChatTitle } from '@/features/agent/hooks/use-chat-title'
-import { useChatIsThread } from '@/features/panes/hooks/use-chat-is-thread'
 import { useChatWorking } from '@/features/agent/hooks/use-chat-entity'
 import { selectHomeTrees, selectProjects, useSelect } from '@/core/entities/select'
 import type { HomeTree } from '@/core/entities/views-from-entities'
@@ -39,6 +38,5 @@ export function useChatPlace(chatId: string): ChatPlace {
 export function useChatBranchHeaderModel(chatId: string): ChatHeaderModel {
   const title = useChatTitle(chatId)
   const working = useChatWorking(chatId)
-  const isThread = useChatIsThread(chatId)
-  return { title, working, isThread, ...useChatPlace(chatId) }
+  return { title, working, ...useChatPlace(chatId) }
 }

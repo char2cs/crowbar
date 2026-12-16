@@ -170,8 +170,8 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
   })
 
   it('dials the session under its base, receiving binary frames as ArrayBuffers', () => {
-    openTerminal('s 1', '/v0/chats/c1/terminals')
-    expect(FakeWebSocket.instances[0].url).toContain('/v0/chats/c1/terminals/s%201/ws')
+    openTerminal('s 1', '/v1/chats/c1/terminals')
+    expect(FakeWebSocket.instances[0].url).toContain('/v1/chats/c1/terminals/s%201/ws')
     expect(FakeWebSocket.instances[0].binaryType).toBe('arraybuffer')
   })
 
@@ -187,15 +187,15 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
 
   it('on desktop, dials through the Rust bridge with the half-open idle timeout armed', () => {
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    openTerminal('s1', '/v0/chats/c1/terminals')
+    openTerminal('s1', '/v1/chats/c1/terminals')
     expect(FakeWebSocket.instances).toHaveLength(0)
-    expect(tauri.instances[0].path).toBe('/v0/chats/c1/terminals/s1/ws')
+    expect(tauri.instances[0].path).toBe('/v1/chats/c1/terminals/s1/ws')
     expect(tauri.instances[0].options?.idleTimeoutMs).toBeGreaterThan(45_000)
   })
 
   it('on desktop, a local terminal dials the local daemon', () => {
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    openTerminal('s1', '/v0/chats/c1/terminals')
+    openTerminal('s1', '/v1/chats/c1/terminals')
     expect(tauri.instances[0].options?.hostId).toBe('local')
   })
 
@@ -217,8 +217,8 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
     afterEach(() => useHostConfigStore.setState({ hosts: [] }))
 
     it('dials that host with the prefix stripped, keeping the half-open timeout', () => {
-      openTerminal('s1', 'crowbar://h1/v0/chats/c1/terminals')
-      expect(tauri.instances[0].path).toBe('/v0/chats/c1/terminals/s1/ws')
+      openTerminal('s1', 'crowbar://h1/v1/chats/c1/terminals')
+      expect(tauri.instances[0].path).toBe('/v1/chats/c1/terminals/s1/ws')
       expect(tauri.instances[0].options).toMatchObject({ hostId: 'h1' })
       expect(tauri.instances[0].options?.idleTimeoutMs).toBeGreaterThan(45_000)
     })
@@ -230,15 +230,15 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
         json: async () => ({ success: true, error: null, data: { id: 's9' } }),
       })
       vi.stubGlobal('fetch', fetchSpy)
-      openTerminal('s9', 'crowbar://h1/v0/chats/c9/terminals')
+      openTerminal('s9', 'crowbar://h1/v1/chats/c9/terminals')
       await terminalKill('s9')
-      expect(fetchSpy.mock.calls[0][0]).toBe('crowbar://h1/v0/chats/c9/terminals/s9')
+      expect(fetchSpy.mock.calls[0][0]).toBe('crowbar://h1/v1/chats/c9/terminals/s9')
       expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
     })
 
     it('cannot be opened from the browser', () => {
       delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
-      expect(() => openTerminal('s1', 'crowbar://h1/v0/chats/c1/terminals')).toThrow(/desktop app/)
+      expect(() => openTerminal('s1', 'crowbar://h1/v1/chats/c1/terminals')).toThrow(/desktop app/)
       expect(FakeWebSocket.instances).toHaveLength(0)
     })
   })
@@ -249,7 +249,7 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
 
-    expect(() => openTerminal('s7', '/v0/chats/c7/terminals')).toThrow('dial refused')
+    expect(() => openTerminal('s7', '/v1/chats/c7/terminals')).toThrow('dial refused')
     await terminalKill('s7')
 
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -262,9 +262,9 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
       json: async () => ({ success: true, error: null, data: { id: 's9' } }),
     })
     vi.stubGlobal('fetch', fetchSpy)
-    openTerminal('s9', '/v0/chats/c9/terminals')
+    openTerminal('s9', '/v1/chats/c9/terminals')
     await terminalKill('s9')
-    expect(String(fetchSpy.mock.calls[0][0])).toContain('/v0/chats/c9/terminals/s9')
+    expect(String(fetchSpy.mock.calls[0][0])).toContain('/v1/chats/c9/terminals/s9')
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
 
     fetchSpy.mockClear()
@@ -283,8 +283,8 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
       .mockResolvedValueOnce(refuse(404, 'no such session'))
       .mockResolvedValueOnce(refuse(500, 'pty: kill: permission denied'))
     vi.stubGlobal('fetch', fetchSpy)
-    openTerminal('gone', '/v0/chats/c9/terminals')
-    openTerminal('stuck', '/v0/chats/c9/terminals')
+    openTerminal('gone', '/v1/chats/c9/terminals')
+    openTerminal('stuck', '/v1/chats/c9/terminals')
 
     await expect(terminalKill('gone')).resolves.toBeUndefined()
     await expect(terminalKill('stuck')).rejects.toThrow('permission denied')
@@ -307,6 +307,6 @@ describe('openTerminal / terminalKill / terminalListLive', () => {
         }),
       }),
     )
-    await expect(terminalListLive('/v0/chats/c1/terminals')).resolves.toEqual(['a', 'c'])
+    await expect(terminalListLive('/v1/chats/c1/terminals')).resolves.toEqual(['a', 'c'])
   })
 })

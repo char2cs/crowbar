@@ -5,9 +5,14 @@ import { viewChatIds } from '@/features/panes/lib/view-state'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Repo, Workspace } from '@/core/entities/repo-types'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { resetEntities, seedHomeTree, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  resetEntities,
+  seedHomeTree,
+  seedRepos,
+  type Repo,
+  type Workspace,
+} from '@/__tests__/__fixtures__/sidebar-entities'
 
 const { activeIds, homeIds, activeWsId } = vi.hoisted(() => ({
   activeIds: { current: [] as string[] },

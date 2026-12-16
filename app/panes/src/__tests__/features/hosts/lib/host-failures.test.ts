@@ -14,7 +14,7 @@ import {
 } from '@/lib/ws/connection-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 
-const STREAM = 'crowbar://h1/v0/projects'
+const STREAM = 'crowbar://h1/v1/projects'
 const changed = (hostId = 'h1') => proxyMarkerError('host-identity-changed', hostId)!
 const unreachable = (hostId = 'h1') => proxyMarkerError('host-unreachable', hostId)!
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
@@ -64,12 +64,12 @@ describe('followStreamFailures', () => {
   it('counts each failure once: a later probe’s answer stands', () => {
     stop = followStreamFailures()
     reportChannelFailure(STREAM, unreachable())
-    reportChannelFailure('crowbar://h1/v0/projects/p/repos', unreachable())
+    reportChannelFailure('crowbar://h1/v1/projects/p/repos', unreachable())
     expect(statusOf('h1')).toBe('down')
     getHostRuntime('h1')!.getState().setStatus('up')
 
     reportChannelOpened(STREAM, 'h1')
-    reportChannelOpened('/v0/projects', 'local')
+    reportChannelOpened('/v1/projects', 'local')
 
     expect(statusOf('h1')).toBe('up')
   })

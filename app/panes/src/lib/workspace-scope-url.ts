@@ -83,30 +83,6 @@ export function filesBaseForWorkspace(wsId: string): string {
   return ownedChatBase(wsId, 'files')
 }
 
-function repoChatsBaseForWorkspace(wsId: string): string {
-  const scope = getWorkspaceScope(wsId)
-  if (!scope || !scope.repoId) return `${workspaceBase(wsId)}/chats`
-  const p = encodeURIComponent(scope.projectId)
-  const r = encodeURIComponent(scope.repoId)
-  return qualify(hostIdForWorkspace(wsId), `/v0/projects/${p}/repos/${r}/chats`)
-}
-
-export function worktreeVerbBaseForWorkspace(wsId: string): string {
-  const { chatId } = chatAddress(wsId)
-  return `${repoChatsBaseForWorkspace(wsId)}/${encodeURIComponent(chatId)}`
-}
-
-function workspaceBase(wsId: string): string {
-  const hostId = hostIdForWorkspace(wsId)
-  const scope = getWorkspaceScope(wsId)
-  if (!scope) throw new Error(`no project/repo scope recorded for workspace ${wsId}`)
-  const p = encodeURIComponent(scope.projectId)
-  if (!scope.repoId) return qualify(hostId, `/v0/projects/${p}/home`)
-  const r = encodeURIComponent(scope.repoId)
-  const w = encodeURIComponent(wsId)
-  return qualify(hostId, `/v0/projects/${p}/repos/${r}/workspaces/${w}`)
-}
-
 export function isHomeWorkspace(wsId: string): boolean {
   return getWorkspaceScope(wsId)?.repoId === ''
 }

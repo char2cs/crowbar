@@ -1,16 +1,28 @@
 import type { EntityState } from '@/core/entities/entity-store'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import type { Chat, Folder, Repo } from '@/core/entities/repo-types'
 import { mapChat, type AgentChat } from '@/features/agent/api/agent-chat-reads'
-import {
-  buildRepoTree,
-  sortByPlacement,
-  toSidebarChat,
-  toSidebarFolder,
-} from '@/lib/store/build-repo-tree'
-import type { Project, WorkspaceDTO } from '@/lib/types'
+import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
+import type { ChatType, Project, WorkspaceDTO } from '@/lib/types'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+
+export interface Folder {
+  id: string
+  parentId?: string
+  name: string
+  order: number
+  createdAt?: string
+}
+
+export interface Chat {
+  id: string
+  type?: ChatType
+  parentId?: string
+  workspaceId?: string
+  title: string
+  order: number
+  createdAt?: string
+}
 
 export interface HomeTree {
   chats: Chat[]
@@ -23,7 +35,7 @@ export const EMPTY_HOME_TREE: HomeTree = { chats: EMPTY_CHATS, folders: EMPTY_FO
 
 export interface SidebarViews {
   projects: Project[]
-  repos: Repo[]
+  workspaces: Record<string, WorkspaceDTO>
   homeTrees: Record<string, HomeTree>
   chats: Record<string, AgentChat>
   byRunner: Record<string, string>
@@ -46,14 +58,13 @@ function byOrder(a: Project, b: Project): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 
-function sidebarChat(chat: ChatEntity, owners: ReadonlyMap<string, string>): Chat {
+function sidebarChat(chat: ChatEntity): Chat {
   return toSidebarChat({
     id: chat.id,
     repoId: chat.repoId,
     projectId: chat.projectId,
     type: chat.type,
     workspaceId: chat.workspaceId ?? '',
-    ownsWorktree: !!chat.workspaceId && owners.get(chat.workspaceId) === chat.id,
     parentId: chat.parentId ?? '',
     title: chat.title,
     order: chat.order ?? 0,
@@ -87,31 +98,18 @@ function reconcileRows<T extends { id: string }>(existing: readonly T[], incomin
     : next
 }
 
-const NESTED = new Set(['workspaces', 'folders', 'chats'])
-
-function reconcileRepo(current: Repo | undefined, repo: Repo): Repo {
-  if (!current) return repo
-  const workspaces = reconcileRows(current.workspaces, repo.workspaces)
-  const folders = repo.folders && reconcileRows(current.folders ?? EMPTY_FOLDERS, repo.folders)
-  const chats = repo.chats && reconcileRows(current.chats ?? EMPTY_CHATS, repo.chats)
-  const keys = new Set([...Object.keys(current), ...Object.keys(repo)])
-  const same = [...keys].every(
-    (k) => NESTED.has(k) || current[k as keyof Repo] === repo[k as keyof Repo],
-  )
-  if (same && workspaces === current.workspaces && folders === current.folders) {
-    if (chats === current.chats) return current
-  }
-  return {
-    ...repo,
-    workspaces,
-    ...(folders ? { folders } : {}),
-    ...(chats ? { chats } : {}),
-  }
+function reconcileWorkspaces(
+  held: Record<string, WorkspaceDTO>,
+  incoming: Record<string, WorkspaceDTO>,
+): Record<string, WorkspaceDTO> {
+  const keys = Object.keys(incoming)
+  const same =
+    keys.length === Object.keys(held).length && keys.every((k) => held[k] === incoming[k])
+  return same ? held : incoming
 }
 
 function reconcile(previous: SidebarViews | undefined, next: SidebarViews): SidebarViews {
   if (!previous) return next
-  const repoById = new Map(previous.repos.map((r) => [r.id, r]))
   const homeTrees: Record<string, HomeTree> = {}
   for (const [id, tree] of Object.entries(next.homeTrees)) {
     const held = previous.homeTrees[id] ?? EMPTY_HOME_TREE
@@ -122,26 +120,19 @@ function reconcile(previous: SidebarViews | undefined, next: SidebarViews): Side
   return {
     ...next,
     projects: reconcileRows(previous.projects, next.projects),
-    repos: reconcileRows(
-      previous.repos,
-      next.repos.map((r) => reconcileRepo(repoById.get(r.id), r)),
-    ),
+    workspaces: reconcileWorkspaces(previous.workspaces, next.workspaces),
     homeTrees,
   }
 }
 
 function derive(k: ByKind, synced: boolean): SidebarViews {
   const workspaces: WorkspaceDTO[] = Object.values(k.workspace).map((r) => r.data)
-  const owners = new Map(workspaces.map((w) => [w.id, w.owningChatId ?? '']))
   const homeTrees: Record<string, HomeTree> = {}
   const home = (projectId: string): HomeTree =>
     (homeTrees[projectId] ??= { chats: [], folders: [] })
-  const repoFolders: Folder[] = []
   for (const data of sortByPlacement(Object.values(k.folder).map((r) => r.data))) {
-    if (data.repoId) repoFolders.push(toSidebarFolder(data))
-    else home(data.projectId).folders.push(toSidebarFolder(data))
+    home(data.projectId).folders.push(toSidebarFolder(data))
   }
-  const repoChats: Chat[] = []
   const chats: Record<string, AgentChat> = {}
   const byRunner: Record<string, string> = {}
   for (const record of Object.values(k.chat)) {
@@ -150,9 +141,7 @@ function derive(k: ByKind, synced: boolean): SidebarViews {
     if (chat.liveRunnerId) byRunner[chat.liveRunnerId] = chat.id
   }
   for (const data of sortByPlacement(Object.values(k.chat).map((r) => r.data))) {
-    const row = sidebarChat(data, owners)
-    if (data.repoId) repoChats.push(row)
-    else home(data.projectId).chats.push(row)
+    home(data.projectId).chats.push(sidebarChat(data))
   }
   const seen = new Set<string>()
   const projects = Object.values(k.project)
@@ -162,12 +151,7 @@ function derive(k: ByKind, synced: boolean): SidebarViews {
   for (const p of projects) home(p.id)
   return {
     projects,
-    repos: buildRepoTree(
-      Object.values(k.repo).map((r) => r.data),
-      workspaces,
-      repoFolders,
-      repoChats,
-    ),
+    workspaces: Object.fromEntries(workspaces.map((w) => [w.id, w])),
     homeTrees,
     chats,
     byRunner,
@@ -180,7 +164,7 @@ let memo: { key: unknown[]; views: SidebarViews } | undefined
 export function viewsFromEntities(s: EntityState): SidebarViews {
   const k = s.byKind
   const hosts = useHostConfigStore.getState().hosts
-  const key = [k.project, k.repo, k.workspace, k.chat, k.folder, !!s.loaded.projects, hosts]
+  const key = [k.project, k.workspace, k.chat, k.folder, !!s.loaded.projects, hosts]
   if (memo && memo.key.length === key.length && memo.key.every((part, i) => part === key[i])) {
     return memo.views
   }

@@ -16,7 +16,7 @@ afterEach(() => {
 describe('openTransport', () => {
   it('opens a socket for the endpoint', () => {
     vi.stubGlobal('WebSocket', FakeNative)
-    openTransport('/v0/ws/x')
-    expect(urls[0]).toContain('/v0/ws/x')
+    openTransport('/v1/ws/x')
+    expect(urls[0]).toContain('/v1/ws/x')
   })
 })

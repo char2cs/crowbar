@@ -203,7 +203,7 @@ describe('XtermTerminal', () => {
 
     it('says a host with no live stream cannot attach this terminal', async () => {
       remoteWorkspace('up')
-      reportChannelClosed('crowbar://h1/v0/projects', 'h1')
+      reportChannelClosed('crowbar://h1/v1/projects', 'h1')
       try {
         await mount({ workspaceId: 'ws-r' })
 

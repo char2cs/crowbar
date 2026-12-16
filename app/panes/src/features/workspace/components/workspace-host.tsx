@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { selectRepos, useSelect } from '@/core/entities/select'
+import { selectWorkspaces, useSelect } from '@/core/entities/select'
 import { markEnd, markStart } from '@/lib/perf/instrumentation'
 import {
   destroyWorkspaceStore,
@@ -29,15 +29,7 @@ export function WorkspaceHost({
   homeWsIds?: string[]
   viewWsIds?: string[]
 }) {
-  const existingIdsKey = useSelect((s) =>
-    selectRepos(s)
-      .flatMap((r) => [
-        ...(r.defaultWorkspaceId ? [r.defaultWorkspaceId] : []),
-        ...r.workspaces.map((w) => w.id),
-      ])
-      .sort()
-      .join(ID_DELIM),
-  )
+  const existingIdsKey = useSelect((s) => Object.keys(selectWorkspaces(s)).sort().join(ID_DELIM))
   const homeWsIdsKey = homeWsIds.length ? [...homeWsIds].sort().join(ID_DELIM) : ''
   const paneWsIdsKey = paneWsIds.length ? [...paneWsIds].sort().join(ID_DELIM) : ''
   const existingIds = useMemo(() => {
