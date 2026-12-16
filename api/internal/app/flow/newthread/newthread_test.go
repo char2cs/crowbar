@@ -80,7 +80,6 @@ func (f *fakeThreads) Start(
 
 type fakeOperations struct {
 	started  []operation.Spec
-	intents  map[string]operation.Intent
 	finished []string
 	order    *[]string
 	failOn   string
@@ -99,19 +98,6 @@ func (f *fakeOperations) Start(
 	}
 	f.started = append(f.started, spec)
 	return domainoperation.Operation{ID: spec.ID}, nil
-}
-
-func (f *fakeOperations) Store(
-	_ context.Context,
-	id string,
-	intent operation.Intent,
-) error {
-	*f.order = append(*f.order, "operation.store")
-	if f.failOn == "store" {
-		return errStore
-	}
-	f.intents[id] = intent
-	return nil
 }
 
 func (f *fakeOperations) Finish(
@@ -191,14 +177,14 @@ func newRig(
 	require.NoError(t, err)
 	r = rig{
 		threads:    &fakeThreads{records: map[string]agent.Thread{}, order: order},
-		operations: &fakeOperations{intents: map[string]operation.Intent{}, order: order},
+		operations: &fakeOperations{order: order},
 		extensions: &fakeExtensions{
 			footers: map[domain.ExtensionID]bool{gitExt: true},
 			submits: map[string]bool{"git/" + submitID: true},
 		},
 		order: order,
 	}
-	r.flow = newthread.New(r.threads, r.operations, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions)
+	r.flow = newthread.New(r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions)
 	return r
 }
 

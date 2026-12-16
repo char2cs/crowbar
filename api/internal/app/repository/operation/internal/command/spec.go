@@ -12,4 +12,5 @@ type Spec struct {
 	Subject Subject
 	Origin  domain.Origin
 	Items   []domainoperation.Item
+	Intent  *Intent
 }

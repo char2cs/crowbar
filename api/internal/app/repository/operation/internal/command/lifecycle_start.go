@@ -88,8 +88,10 @@ func created(
 	id string,
 	spec Spec,
 	now time.Time,
-) domainoperation.Operation {
-	return domainoperation.Operation{
+) (
+	op domainoperation.Operation,
+) {
+	return withIntent(domainoperation.Operation{
 		ID:        id,
 		Kind:      spec.Kind,
 		Label:     spec.Label,
@@ -101,7 +103,23 @@ func created(
 		Origin:    spec.Origin,
 		CreatedAt: now,
 		UpdatedAt: now,
+	}, spec.Intent)
+}
+
+func withIntent(
+	op domainoperation.Operation,
+	intent *Intent,
+) (
+	held domainoperation.Operation,
+) {
+	if intent == nil {
+		return op
 	}
+	op.Origin = intent.Origin
+	op.Action = cloneAction(intent.Action)
+	op.Consent = intent.Consent
+	op.ResumeConsent = intent.ResumeConsent
+	return op
 }
 
 func known(
