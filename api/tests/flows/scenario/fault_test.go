@@ -21,6 +21,8 @@ func TestFaultValidate(t *testing.T) {
 		{name: "engine error without op", fault: scenario.Fault{Kind: scenario.FaultEngineError, Status: 503, Times: 1}, wantErr: scenario.ErrBadFaultFields},
 		{name: "engine error with a success status", fault: scenario.Fault{Kind: scenario.FaultEngineError, Op: "GET /x", Status: 200, Times: 1}, wantErr: scenario.ErrBadFaultFields},
 		{name: "engine error that never fires", fault: scenario.Fault{Kind: scenario.FaultEngineError, Op: "GET /x", Status: 500}, wantErr: scenario.ErrBadFaultFields},
+		{name: "corrupt ledger", fault: scenario.Fault{Kind: scenario.FaultCorruptLedger, On: "7a110000-0000-4000-8000-000000000022"}},
+		{name: "corrupt ledger without a chat", fault: scenario.Fault{Kind: scenario.FaultCorruptLedger}, wantErr: scenario.ErrNoCorruptChat},
 		{name: "unknown", fault: scenario.Fault{Kind: "meteor"}, wantErr: scenario.ErrUnknownFault},
 	}
 	for _, tc := range tests {

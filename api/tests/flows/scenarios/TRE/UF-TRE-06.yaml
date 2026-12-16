@@ -65,6 +65,25 @@ when:
         parentId: ""
         order: 0
       expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[id=7a120000-0000-4000-8000-0000000006f1]/order": 2
+  - id: file
+    post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${repoFolder}", parentId: 7a120000-0000-4000-8000-0000000006f1, order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=7a120000-0000-4000-8000-0000000006f1]/id": "${repoFolder}"
+        "/folders/[id=7a120000-0000-4000-8000-0000000006f1]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000000602]/order": 0
 then:
   - get:
       action: home.folder.list

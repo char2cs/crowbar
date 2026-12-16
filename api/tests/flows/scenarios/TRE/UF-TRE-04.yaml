@@ -44,6 +44,20 @@ when:
       action: home.folder.update
       args: {projectId: "${appSpace}", folderId: 7a120000-0000-4000-8000-0000000004f2, name: Notes}
       expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect:
+        status: 200
+        "/folders/[id=7a120000-0000-4000-8000-0000000004f1]/id": ~
+  - post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: 7a120000-0000-4000-8000-0000000004f1, name: Hijacked}
+      expect: {status: 404}
+  - post:
+      action: home.folder.delete
+      args: {projectId: "${space.main.id}", folderId: 7a120000-0000-4000-8000-0000000004f1}
+      expect: {status: 404}
 then:
   - get:
       action: home.folder.list

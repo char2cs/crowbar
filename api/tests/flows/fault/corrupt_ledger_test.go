@@ -1,0 +1,93 @@
+package fault_test
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/glebarez/sqlite"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+)
+
+func seedLedger(
+	t *testing.T,
+	root string,
+) (
+	path string,
+) {
+	t.Helper()
+	dir := filepath.Join(root, ".crowbar", "state", "store")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	path = filepath.Join(dir, "agents.db")
+	db, err := gorm.Open(sqlite.Open(path), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, db.Exec(`CREATE TABLE chat_ledger (chat_id TEXT, seq INTEGER, at TEXT)`).Error)
+	require.NoError(t, db.Exec(`INSERT INTO chat_ledger VALUES ('c1', 1, '2026-01-01T00:00:00Z'), ('c1', 2, '2026-01-01T00:00:01Z'), ('c2', 1, '2026-01-01T00:00:02Z')`).Error)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	require.NoError(t, sqlDB.Close())
+	return path
+}
+
+func ledgerTimes(
+	t *testing.T,
+	path string,
+) (
+	times map[string]string,
+) {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(path), &gorm.Config{})
+	require.NoError(t, err)
+	var rows []struct {
+		ChatID string
+		Seq    int
+		At     string
+	}
+	require.NoError(t, db.Raw(`SELECT chat_id, seq, at FROM chat_ledger`).Scan(&rows).Error)
+	times = map[string]string{}
+	for _, row := range rows {
+		times[fmt.Sprintf("%s/%d", row.ChatID, row.Seq)] = row.At
+	}
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	require.NoError(t, sqlDB.Close())
+	return times
+}
+
+func TestCorruptLedgerInject(t *testing.T) {
+	tests := []struct {
+		name        string
+		chat        string
+		wantErr     error
+		wantJournal []string
+		wantBroken  string
+	}{
+		{name: "the first row of the chat breaks", chat: "c1", wantJournal: []string{"healthy", "stop", "healthy"}, wantBroken: "c1/1"},
+		{name: "a chat without rows", chat: "ghost", wantErr: fault.ErrNoLedgerRow, wantJournal: []string{"healthy", "stop"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			path := seedLedger(t, root)
+			journal := []string{}
+			start := &queuedStart{engines: []*fakeEngine{{pid: 1, journal: &journal}, {pid: 2, journal: &journal}}}
+			host := fault.NewHost(engine.Spec{}, start.Start)
+			require.NoError(t, host.Boot(context.Background()))
+
+			err := fault.NewCorruptLedger(host, root).Inject(context.Background(), tc.chat)
+
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.wantJournal, journal)
+			times := ledgerTimes(t, path)
+			for key, at := range times {
+				require.Equal(t, key == tc.wantBroken, at == "not-a-time", key)
+			}
+		})
+	}
+}

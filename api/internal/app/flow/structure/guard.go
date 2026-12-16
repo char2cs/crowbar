@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -22,6 +23,9 @@ func (d *Delete) guard(
 ) {
 	for _, thread := range threadsUnder(tree, root) {
 		state, err := d.threads.State(ctx, thread)
+		if err != nil && problem.CodeOf(err) == problem.NotFound {
+			continue
+		}
 		if err != nil {
 			return nil, fmt.Errorf("state of thread %s: %w", thread, err)
 		}

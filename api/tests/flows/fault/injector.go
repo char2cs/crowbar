@@ -19,13 +19,15 @@ func NewInjector(
 	kill9 Handler,
 	restart Handler,
 	netDrop Handler,
+	corruptLedger Handler,
 	engineError Armer,
 ) Injector {
 	return Injector{
 		handlers: map[string]Handler{
-			scenario.FaultKill9:   kill9,
-			scenario.FaultRestart: restart,
-			scenario.FaultNetDrop: netDrop,
+			scenario.FaultKill9:         kill9,
+			scenario.FaultRestart:       restart,
+			scenario.FaultNetDrop:       netDrop,
+			scenario.FaultCorruptLedger: corruptLedger,
 		},
 		engineError: engineError,
 	}

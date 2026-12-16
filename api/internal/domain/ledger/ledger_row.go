@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -29,7 +31,7 @@ const (
 
 var ErrMalformedRow = errors.New("ledger: malformed row")
 
-var ErrUnreadableRow = errors.New("ledger: unreadable row")
+var ErrUnreadableRow = problem.New(problem.Unavailable, "ledger: unreadable row")
 
 func NewRow[B any](
 	kind Kind,

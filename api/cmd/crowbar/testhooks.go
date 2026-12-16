@@ -77,12 +77,14 @@ func runnerOf(
 	recorded := httptest.NewRecorder()
 	next.ServeHTTP(recorded, read)
 	var found struct {
-		LiveRunnerID string `json:"liveRunnerId"`
+		Data struct {
+			LiveRunnerID string `json:"liveRunnerId"`
+		} `json:"data"`
 	}
 	if recorded.Code != http.StatusOK || json.Unmarshal(recorded.Body.Bytes(), &found) != nil {
 		return "", http.StatusBadGateway
 	}
-	return found.LiveRunnerID, http.StatusOK
+	return found.Data.LiveRunnerID, http.StatusOK
 }
 
 func writeField(

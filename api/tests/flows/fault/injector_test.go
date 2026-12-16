@@ -43,6 +43,7 @@ func newRecordingInjector(
 		recordingHandler{name: "kill9", calls: calls},
 		recordingHandler{name: "restart", calls: calls},
 		recordingHandler{name: "net-drop", calls: calls},
+		recordingHandler{name: "corrupt-ledger", calls: calls},
 		recordingArmer{calls: calls},
 	)
 }
@@ -57,6 +58,7 @@ func TestInjectorInject(t *testing.T) {
 		{name: "kill9", fault: scenario.Fault{Kind: scenario.FaultKill9, On: "tool.started"}, wantCalls: []string{"kill9:tool.started"}},
 		{name: "restart", fault: scenario.Fault{Kind: scenario.FaultRestart}, wantCalls: []string{"restart:"}},
 		{name: "net-drop", fault: scenario.Fault{Kind: scenario.FaultNetDrop}, wantCalls: []string{"net-drop:"}},
+		{name: "corrupt-ledger", fault: scenario.Fault{Kind: scenario.FaultCorruptLedger, On: "chat-1"}, wantCalls: []string{"corrupt-ledger:chat-1"}},
 		{name: "engine-error", fault: scenario.Fault{Kind: scenario.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}, wantCalls: []string{"engine-error:POST /v0/projects:503:2"}},
 		{name: "engine-error that is incomplete", fault: scenario.Fault{Kind: scenario.FaultEngineError}, wantErr: scenario.ErrBadFaultFields, wantCalls: []string{}},
 		{name: "unknown kind", fault: scenario.Fault{Kind: "meteor"}, wantErr: scenario.ErrUnknownFault, wantCalls: []string{}},
@@ -75,7 +77,7 @@ func TestInjectorInject(t *testing.T) {
 
 func TestInjectorWithoutAHandler(t *testing.T) {
 	calls := []string{}
-	injector := fault.NewInjector(recordingHandler{name: "kill9", calls: &calls}, nil, nil, nil)
+	injector := fault.NewInjector(recordingHandler{name: "kill9", calls: &calls}, nil, nil, nil, nil)
 
 	err := injector.Inject(context.Background(), scenario.Fault{Kind: scenario.FaultNetDrop})
 

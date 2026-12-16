@@ -489,6 +489,19 @@ func TestThreadsState_ReadsThePhaseOfAThreadAndRefusesOneThatIsGone(t *testing.T
 	assert.Equal(t, "pending", state)
 }
 
+func TestThreadsState_ReportsAThreadWithARunningTurnAsRunning(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	record, err := w.agent.ExtensionThreads().Create(t.Context(), owner, folder.ThreadSpec{SpaceID: spaceID, Folder: ownedKey})
+	require.NoError(t, err)
+	w.busy(t, record.String())
+
+	state, err := w.agent.Threads().State(t.Context(), record.String())
+
+	require.NoError(t, err)
+	assert.Equal(t, "running", state)
+}
+
 func TestThreadsDeleted_TellsAThreadThatWasDeletedFromOneThatNeverExisted(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
