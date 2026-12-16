@@ -34,6 +34,11 @@ const (
 	KindScreen      Kind = "screen"
 	KindExit        Kind = "exit"
 	KindMCP         Kind = "mcp"
+	KindReceipt     Kind = "receipt"
+	KindRefuse      Kind = "refuse-launch"
+	KindDraft       Kind = "draft"
+	KindJoin        Kind = "join"
+	KindIgnore      Kind = "ignore"
 )
 
 func (k Kind) payload() (
@@ -73,5 +78,10 @@ func payloads() map[Kind]func() Action {
 		KindScreen:      func() Action { return &Screen{} },
 		KindExit:        func() Action { return &Exit{} },
 		KindMCP:         func() Action { return &MCP{} },
+		KindReceipt:     func() Action { return &Receipt{} },
+		KindRefuse:      func() Action { return nil },
+		KindDraft:       func() Action { return &Draft{} },
+		KindJoin:        func() Action { return nil },
+		KindIgnore:      func() Action { return nil },
 	}
 }

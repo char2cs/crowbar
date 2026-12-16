@@ -60,7 +60,7 @@ func (f restartFixture) stopPath(shellID string) string {
 }
 
 func TestRegression_StoppingAShellAsksTheAgentAndWaitsForItsEnd(t *testing.T) {
-	c := newTypedChat(t, kit.Composer{})
+	c := newTypedChat(t)
 	c.hook(t, "user_prompt", map[string]any{"prompt": "serve it", "prompt_id": "P1"})
 	c.hook(t, "tool_post", map[string]any{
 		"tool_use_id": "c1", "tool_name": "Bash", "tool_input": map[string]any{"command": "npm run dev"},

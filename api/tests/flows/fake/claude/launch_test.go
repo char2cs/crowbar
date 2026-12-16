@@ -112,3 +112,27 @@ func TestOpenLaunchGeneratesASessionId(t *testing.T) {
 	require.Len(t, first.Session.wire.SessionID, 36)
 	require.NotEqual(t, first.Session.wire.SessionID, second.Session.wire.SessionID)
 }
+
+func TestOpenLaunchRefusesAPromptItCannotLaunchWith(t *testing.T) {
+	root := t.TempDir()
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: refuse-launch, on: no CLI}\n"), 0o600))
+	lookup := lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": filepath.Join(root, "home")})
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "home"), 0o700))
+	tests := []struct {
+		name    string
+		prompt  string
+		wantErr error
+	}{
+		{name: "a prompt the CLI refuses", prompt: "a prompt no CLI will see", wantErr: ErrLaunchRefused},
+		{name: "another prompt", prompt: "hello"},
+		{name: "no prompt at all"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env := Environment{Lookup: lookup, Cwd: root, Stdin: strings.NewReader(""), Sleeper: Sleep}
+			_, err := OpenLaunch(env, Invocation{Prompt: tc.prompt}, NewScreen(&strings.Builder{}))
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}

@@ -7,8 +7,11 @@ import (
 	"strings"
 )
 
+const queueDepth = 64
+
 type Input struct {
-	lines chan string
+	lines      chan string
+	interrupts chan struct{}
 }
 
 func NewInput(
@@ -16,7 +19,7 @@ func NewInput(
 ) (
 	input *Input,
 ) {
-	input = &Input{lines: make(chan string)}
+	input = &Input{lines: make(chan string, queueDepth), interrupts: make(chan struct{}, 1)}
 	go input.pump(bufio.NewScanner(source))
 	return input
 }
@@ -41,5 +44,31 @@ func (i *Input) pump(
 	defer close(i.lines)
 	for scanner.Scan() {
 		i.lines <- scanner.Text()
+	}
+}
+
+func (i *Input) Interrupts() <-chan struct{} {
+	return i.interrupts
+}
+
+func (i *Input) DiscardInterrupt() {
+	select {
+	case <-i.interrupts:
+	default:
+	}
+}
+
+func (i *Input) Drain() string {
+	var queued strings.Builder
+	for {
+		select {
+		case line, open := <-i.lines:
+			if !open {
+				return queued.String()
+			}
+			queued.WriteString(strings.TrimSpace(line))
+		default:
+			return queued.String()
+		}
 	}
 }
