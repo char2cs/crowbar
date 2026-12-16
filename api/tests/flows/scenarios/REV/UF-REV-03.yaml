@@ -135,7 +135,7 @@ when:
         repoId: "${repoId}"
         wsId: "${workspaceId}"
         threadId: "${goneId}"
-      expect: {status: 204}
+      expect: {status: 200, deleted: true}
 then:
   - get:
       action: review.thread.get
