@@ -150,6 +150,9 @@ func (r *retryRun) ownerCall(
 	if err != nil {
 		return RetryCall{}, fmt.Errorf("newthread: retry %s: read tree: %w", r.req.ID, err)
 	}
+	if held, placed := snapshot.Tree.Folder(r.req.Folder); placed {
+		call.OwnerKey = held.OwnerKey
+	}
 	made, found := folderMadeFor(snapshot.Tree, entry.Ext, call.Thread)
 	if found {
 		call.Pending = ""

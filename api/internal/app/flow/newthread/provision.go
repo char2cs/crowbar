@@ -36,6 +36,7 @@ func (p *Provision) Run(
 	outcome, err := p.submit.Run(ctx, SubmitInput{
 		Request:  req,
 		Owner:    who.Owner,
+		OwnerKey: who.OwnerKey,
 		Declared: who.Declared,
 		Attempt:  firstAttempt,
 	})

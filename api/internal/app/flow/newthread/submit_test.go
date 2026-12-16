@@ -126,6 +126,8 @@ type submitCase struct {
 	wantErr    error
 }
 
+const ownerKey = "repo-key"
+
 func TestSubmitRun(t *testing.T) {
 	t.Parallel()
 
@@ -237,7 +239,7 @@ func (c submitCase) check(t *testing.T) {
 	submit := newthread.NewSubmit(rig, rig, rig, rig, rig, rig)
 	req := request(func(r *newthread.CreateRequest) { r.Footer = c.footer })
 
-	got, err := submit.Run(context.Background(), newthread.SubmitInput{Request: req, Owner: c.owner, Declared: c.declared, Attempt: 1})
+	got, err := submit.Run(context.Background(), newthread.SubmitInput{Request: req, Owner: c.owner, OwnerKey: ownerKey, Declared: c.declared, Attempt: 1})
 
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantFailed, len(rig.failed) == 1)
@@ -257,7 +259,17 @@ func (c submitCase) check(t *testing.T) {
 		assert.Equal(t, domain.AttemptKey(threadID, 1), call.Key)
 		assert.Equal(t, domain.ThreadID(threadID), call.Thread)
 		assert.Equal(t, userDir, call.Folder)
+		assert.Equal(t, c.wantKeyOf(call.Ext), call.OwnerKey)
 	}
 }
 
 var errOther = errors.New("fail thread failed")
+
+func (c submitCase) wantKeyOf(
+	ext domain.ExtensionID,
+) string {
+	if c.owner != "" && ext == c.owner {
+		return ownerKey
+	}
+	return ""
+}

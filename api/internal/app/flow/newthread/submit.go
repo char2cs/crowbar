@@ -206,6 +206,10 @@ func submitCall(
 	req CreateRequest,
 	entry CreateFooter,
 ) SubmitCall {
+	ownerKey := ""
+	if entry.Ext == in.Owner {
+		ownerKey = in.OwnerKey
+	}
 	values := entry.Values
 	if len(values) == 0 {
 		values = json.RawMessage(noValues)
@@ -216,6 +220,7 @@ func submitCall(
 		Values:    values,
 		Space:     req.Space,
 		Folder:    req.Folder,
+		OwnerKey:  ownerKey,
 		Thread:    domain.ThreadID(req.ID),
 		Key:       domain.AttemptKey(req.ID, in.Attempt),
 		Operation: req.ID,

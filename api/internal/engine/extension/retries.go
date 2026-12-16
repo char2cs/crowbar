@@ -31,6 +31,7 @@ func (r *Retries) Submit(
 	}
 	consent := call.Consent
 	built.FolderID = call.Folder
+	built.FolderKey = model.FolderKey(call.OwnerKey)
 	built.ThreadID = call.Thread
 	built.PendingThreadID = call.Pending
 	built.RetryOf = model.FolderKey(call.RetryOf)
