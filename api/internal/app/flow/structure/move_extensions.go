@@ -5,12 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type MoveExtensions interface {
-	Catalogue() registry.Catalogue
+	On(id domain.ExtensionID) bool
 	Constraints(
 		ctx context.Context,
 		owner domain.ExtensionID,

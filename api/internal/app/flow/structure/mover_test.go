@@ -3,6 +3,7 @@ package structure_test
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -173,7 +173,7 @@ type actionCall struct {
 }
 
 type extensionsFake struct {
-	catalogue     registry.Catalogue
+	catalogue     []domain.ExtensionID
 	rules         map[string][]extension.ConstraintRule
 	renameAction  string
 	retryAction   string
@@ -183,8 +183,10 @@ type extensionsFake struct {
 	calls         []actionCall
 }
 
-func (f *extensionsFake) Catalogue() registry.Catalogue {
-	return f.catalogue
+func (f *extensionsFake) On(
+	id domain.ExtensionID,
+) bool {
+	return slices.Contains(f.catalogue, id)
 }
 
 func (f *extensionsFake) Constraints(
@@ -236,12 +238,8 @@ func (f *extensionsFake) Action(
 
 func catalogueOn(
 	owners ...domain.ExtensionID,
-) registry.Catalogue {
-	var provisions []registry.Provision
-	for _, owner := range owners {
-		provisions = append(provisions, registry.Provision{Provider: owner, Available: true})
-	}
-	return registry.Catalogue{Interfaces: provisions}
+) []domain.ExtensionID {
+	return owners
 }
 
 func newExtensions() *extensionsFake {

@@ -3,6 +3,7 @@ package structure_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
@@ -12,7 +13,6 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -59,13 +59,15 @@ func (f fakeThreads) Snapshot(
 }
 
 type fakeExtensions struct {
-	catalogue registry.Catalogue
+	catalogue []domain.ExtensionID
 	rules     map[string][]extension.ConstraintRule
 	err       error
 }
 
-func (f fakeExtensions) Catalogue() registry.Catalogue {
-	return f.catalogue
+func (f fakeExtensions) On(
+	id domain.ExtensionID,
+) bool {
+	return slices.Contains(f.catalogue, id)
 }
 
 func (f fakeExtensions) Constraints(
@@ -153,7 +155,7 @@ func newWorld(
 		}},
 		threads: fakeThreads{records: records, offset: threadSeq},
 		extensions: fakeExtensions{
-			catalogue: registry.Catalogue{Interfaces: []registry.Provision{{Provider: gitOwner, Available: true}}},
+			catalogue: []domain.ExtensionID{gitOwner},
 			rules:     map[string][]extension.ConstraintRule{},
 		},
 	}

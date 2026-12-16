@@ -22,6 +22,19 @@ func TestReads(t *testing.T) {
 
 			require.Empty(t, r.ext.Catalogue().Interfaces)
 		}},
+		{"an extension providing no interface is on while enabled and off once disabled", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			require.False(t, r.ext.On(demoID))
+			r.turnOn(t)
+			require.True(t, r.ext.On(demoID))
+
+			require.NoError(t, r.ext.Disable(ctx, demoID))
+
+			require.False(t, r.ext.On(demoID))
+		}},
 		{"an extension without tools lists none", func(
 			t *testing.T,
 			r *rig,

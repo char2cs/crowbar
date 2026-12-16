@@ -1,7 +1,7 @@
 package structure
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+import "github.com/char2cs/crowbar/api/internal/domain"
 
 type CreateExtensions interface {
-	Catalogue() registry.Catalogue
+	On(id domain.ExtensionID) bool
 }
