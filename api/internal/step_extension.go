@@ -131,6 +131,8 @@ func extensionStores(
 	if stores.Constraints, err = openRows[extension.ConstraintRecord](db); err != nil {
 		return stores, err
 	}
-	stores.Revisions, err = openRows[extension.RevisionRecord](db)
-	return stores, err
+	if stores.Revisions, err = openRows[extension.RevisionRecord](db); err != nil {
+		return stores, err
+	}
+	return stores, extension.MigrateDecorations(db)
 }
