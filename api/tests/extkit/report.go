@@ -16,18 +16,23 @@ type Report struct {
 	skipped []SkippedStep
 }
 
-func (r *Report) Record(
+func SkipOf(
 	step string,
 	err error,
 ) (
+	skip SkippedStep,
 	skipped bool,
-	failure error,
 ) {
-	if errors.Is(err, ErrNotApplicable) {
-		r.skipped = append(r.skipped, SkippedStep{Step: step, Reason: err.Error()})
-		return true, nil
+	if !errors.Is(err, ErrNotApplicable) {
+		return SkippedStep{}, false
 	}
-	return false, err
+	return SkippedStep{Step: step, Reason: err.Error()}, true
+}
+
+func (r *Report) Record(
+	skip SkippedStep,
+) {
+	r.skipped = append(r.skipped, skip)
 }
 
 func (r *Report) Skipped() []SkippedStep {

@@ -154,6 +154,13 @@ func readPackage(
 	return subject.Version, hex.EncodeToString(sum[:]), err == nil && readErr == nil
 }
 
+func (e *fakeEngine) treeOwner() string {
+	if e.bug == "foreign" {
+		return "someone-else"
+	}
+	return ownerID
+}
+
 func (e *fakeEngine) listedID() string {
 	if strings.HasPrefix(e.bug, bundledBug) {
 		return "git"
@@ -459,7 +466,7 @@ func (e *fakeEngine) tree(
 	for _, owned := range e.world.Folders {
 		if owned.Space == space {
 			folders = append(folders, map[string]any{
-				"id": owned.ID, "owner": ownerID, "ownerKey": owned.OwnerKey,
+				"id": owned.ID, "owner": e.treeOwner(), "ownerKey": owned.OwnerKey,
 				"detached": owned.Detached, "state": map[string]string{"kind": "ready"},
 			})
 		}

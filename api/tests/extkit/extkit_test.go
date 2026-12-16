@@ -372,11 +372,14 @@ func requireStep(
 	step packageStep,
 ) {
 	t.Helper()
-	skipped, failure := report.Record(step.name, step.run())
-	require.NoError(t, failure)
-	if skipped {
-		t.Skip(report.Skipped()[len(report.Skipped())-1].Reason)
+	err := step.run()
+	skip, skipped := extkit.SkipOf(step.name, err)
+	if !skipped {
+		require.NoError(t, err)
+		return
 	}
+	report.Record(skip)
+	t.Skip(skip.Reason)
 }
 
 func withActions(
