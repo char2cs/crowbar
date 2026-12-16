@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 )
 
 const (
@@ -37,25 +36,11 @@ func (p Panes) Query(
 	elements string,
 	err error,
 ) {
-	candidates, err := p.candidates(ctx)
+	_, elements, err = p.locate(ctx, label)
 	if err != nil {
 		return "", fmt.Errorf("query pane %q: %w", label, err)
 	}
-	for _, pane := range candidates {
-		reply, callErr := p.driver.Call(ctx, opPaneQuery, map[string]any{fieldPane: pane, fieldLabel: label})
-		if callErr != nil {
-			err = errors.Join(err, callErr)
-			continue
-		}
-		elements = string(reply.Elements)
-		if elements != noElements {
-			return elements, nil
-		}
-	}
-	if err != nil {
-		return "", fmt.Errorf("query pane %q: %w", label, err)
-	}
-	return noElements, nil
+	return elements, nil
 }
 
 func (p Panes) Eval(
@@ -66,18 +51,47 @@ func (p Panes) Eval(
 	value string,
 	err error,
 ) {
-	candidates, err := p.candidates(ctx)
+	pane, elements, err := p.locate(ctx, label)
+	if err == nil && elements == noElements {
+		err = ErrNoPane
+	}
 	if err != nil {
 		return "", fmt.Errorf("eval in pane %q: %w", label, err)
 	}
-	for _, pane := range candidates {
-		reply, callErr := p.driver.Call(ctx, opPaneEval, map[string]any{fieldPane: pane, fieldScript: script})
-		if callErr == nil {
-			return reply.Value, nil
-		}
-		err = errors.Join(err, callErr)
+	reply, err := p.driver.Call(ctx, opPaneEval, map[string]any{fieldPane: pane, fieldScript: script})
+	if err != nil {
+		return "", fmt.Errorf("eval in pane %q: %w", label, err)
 	}
-	return "", fmt.Errorf("eval in pane %q: %w", label, err)
+	return reply.Value, nil
+}
+
+func (p Panes) locate(
+	ctx context.Context,
+	label string,
+) (
+	pane string,
+	elements string,
+	err error,
+) {
+	candidates, err := p.candidates(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	for _, candidate := range candidates {
+		reply, callErr := p.driver.Call(ctx, opPaneQuery, map[string]any{fieldPane: candidate, fieldLabel: label})
+		if callErr != nil {
+			err = errors.Join(err, callErr)
+			continue
+		}
+		elements = string(reply.Elements)
+		if elements != noElements {
+			return candidate, elements, nil
+		}
+	}
+	if err != nil {
+		return "", "", err
+	}
+	return "", noElements, nil
 }
 
 func (p Panes) candidates(
@@ -93,22 +107,17 @@ func (p Panes) candidates(
 	if err != nil {
 		return nil, fmt.Errorf("list panes: %w", err)
 	}
-	panes := slices.Clone(reply.Panes)
-	slices.SortStableFunc(panes, func(a, b PaneEntry) int { return boolRank(b.Focused) - boolRank(a.Focused) })
-	for _, pane := range panes {
-		ids = append(ids, pane.ID)
+	var rest []string
+	for _, pane := range reply.Panes {
+		if pane.Focused {
+			ids = append(ids, pane.ID)
+			continue
+		}
+		rest = append(rest, pane.ID)
 	}
+	ids = append(ids, rest...)
 	if len(ids) == 0 {
 		return nil, ErrNoPane
 	}
 	return ids, nil
-}
-
-func boolRank(
-	set bool,
-) int {
-	if set {
-		return 1
-	}
-	return 0
 }
