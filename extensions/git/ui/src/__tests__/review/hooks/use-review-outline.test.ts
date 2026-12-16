@@ -19,67 +19,84 @@ beforeEach(() => {
 })
 
 describe('useReviewOutline', () => {
-  it('stays empty and asks nothing without a workspace', async () => {
-    const { result } = renderHook(() => useReviewOutline(null))
-    await act(async () => {})
+  const cases = [
+    {
+      name: 'stays empty and asks nothing without a workspace',
+      run: async () => {
+        const { result } = renderHook(() => useReviewOutline(null))
+        await act(async () => {})
 
-    expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
-    expect(requestMock).not.toHaveBeenCalled()
-  })
+        expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
+        expect(requestMock).not.toHaveBeenCalled()
+      },
+    },
+    {
+      name: 'fetches the outline on mount',
+      run: async () => {
+        requestMock.mockResolvedValue([outlineFile('src/a.ts')])
 
-  it('fetches the outline on mount', async () => {
-    requestMock.mockResolvedValue([outlineFile('src/a.ts')])
+        const { result } = renderHook(() => useReviewOutline('ws1'))
 
-    const { result } = renderHook(() => useReviewOutline('ws1'))
+        await waitFor(() => expect(result.current.loaded).toBe(true))
+        expect(requestMock).toHaveBeenCalledWith('git.diff', { workspace: 'ws1', view: 'outline' })
+        expect(result.current.outline).toEqual([outlineFile('src/a.ts')])
+      },
+    },
+    {
+      name: 'fetches the outline of a commit when one is given',
+      run: async () => {
+        requestMock.mockResolvedValue([])
 
-    await waitFor(() => expect(result.current.loaded).toBe(true))
-    expect(requestMock).toHaveBeenCalledWith('git.diff', { workspace: 'ws1', view: 'outline' })
-    expect(result.current.outline).toEqual([outlineFile('src/a.ts')])
-  })
+        const { result } = renderHook(() => useReviewOutline('ws1', 'abc'))
 
-  it('fetches the outline of a commit when one is given', async () => {
-    requestMock.mockResolvedValue([])
+        await waitFor(() => expect(result.current.loaded).toBe(true))
+        expect(requestMock).toHaveBeenCalledWith('git.diff', {
+          workspace: 'ws1',
+          commit: 'abc',
+          view: 'outline',
+        })
+      },
+    },
+    {
+      name: 'drops the previous scope outline while the next one loads',
+      run: async () => {
+        requestMock.mockResolvedValueOnce([outlineFile('a.ts')])
+        const { result, rerender } = renderHook(({ commit }) => useReviewOutline('ws1', commit), {
+          initialProps: { commit: undefined as string | undefined },
+        })
+        await waitFor(() => expect(result.current.loaded).toBe(true))
 
-    const { result } = renderHook(() => useReviewOutline('ws1', 'abc'))
+        requestMock.mockReturnValueOnce(new Promise(() => undefined))
+        rerender({ commit: 'abc' })
 
-    await waitFor(() => expect(result.current.loaded).toBe(true))
-    expect(requestMock).toHaveBeenCalledWith('git.diff', {
-      workspace: 'ws1',
-      commit: 'abc',
-      view: 'outline',
-    })
-  })
+        expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
+      },
+    },
+    {
+      name: 'flags a failure when the outline cannot be read',
+      run: async () => {
+        requestMock.mockRejectedValue(new Error('no repository'))
 
-  it('drops the previous scope outline while the next one loads', async () => {
-    requestMock.mockResolvedValueOnce([outlineFile('a.ts')])
-    const { result, rerender } = renderHook(({ commit }) => useReviewOutline('ws1', commit), {
-      initialProps: { commit: undefined as string | undefined },
-    })
-    await waitFor(() => expect(result.current.loaded).toBe(true))
+        const { result } = renderHook(() => useReviewOutline('ws1'))
+        await act(async () => {})
 
-    requestMock.mockReturnValueOnce(new Promise(() => undefined))
-    rerender({ commit: 'abc' })
+        expect(result.current).toEqual({ outline: [], loaded: false, failed: true })
+      },
+    },
+    {
+      name: 'reads again whenever git announces a review change',
+      run: async () => {
+        requestMock.mockResolvedValueOnce([]).mockResolvedValueOnce([outlineFile('a.ts')])
+        const { result } = renderHook(() => useReviewOutline('ws1'))
+        await waitFor(() => expect(result.current.loaded).toBe(true))
 
-    expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
-  })
+        act(() => onMock.mock.calls[0][1]({}))
 
-  it('flags a failure when the outline cannot be read', async () => {
-    requestMock.mockRejectedValue(new Error('no repository'))
+        await waitFor(() => expect(result.current.outline).toHaveLength(1))
+        expect(onMock.mock.calls[0][0]).toBe('git.review-changed')
+      },
+    },
+  ]
 
-    const { result } = renderHook(() => useReviewOutline('ws1'))
-    await act(async () => {})
-
-    expect(result.current).toEqual({ outline: [], loaded: false, failed: true })
-  })
-
-  it('reads again whenever git announces a review change', async () => {
-    requestMock.mockResolvedValueOnce([]).mockResolvedValueOnce([outlineFile('a.ts')])
-    const { result } = renderHook(() => useReviewOutline('ws1'))
-    await waitFor(() => expect(result.current.loaded).toBe(true))
-
-    act(() => onMock.mock.calls[0][1]({}))
-
-    await waitFor(() => expect(result.current.outline).toHaveLength(1))
-    expect(onMock.mock.calls[0][0]).toBe('git.review-changed')
-  })
+  it.each(cases)('$name', ({ run }) => run())
 })

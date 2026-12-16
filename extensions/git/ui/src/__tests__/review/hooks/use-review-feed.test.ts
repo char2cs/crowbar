@@ -15,85 +15,110 @@ beforeEach(() => {
 })
 
 describe('useReviewFeed', () => {
-  it('starts with the empty value, then holds what was read', async () => {
-    const read = vi.fn().mockResolvedValue(['a'])
+  const cases = [
+    {
+      name: 'starts with the empty value, then holds what was read',
+      run: async () => {
+        const read = vi.fn().mockResolvedValue(['a'])
 
-    const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
-    expect(result.current).toMatchObject({ value: [], loaded: false })
+        const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+        expect(result.current).toMatchObject({ value: [], loaded: false })
 
-    await waitFor(() => expect(result.current).toMatchObject({ value: ['a'], loaded: true }))
-    expect(read).toHaveBeenCalledWith('ws-1')
-  })
+        await waitFor(() => expect(result.current).toMatchObject({ value: ['a'], loaded: true }))
+        expect(read).toHaveBeenCalledWith('ws-1')
+      },
+    },
+    {
+      name: 'reads again whenever git announces a review change',
+      run: async () => {
+        const read = vi.fn().mockResolvedValueOnce(['a']).mockResolvedValueOnce(['a', 'b'])
+        const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+        await waitFor(() => expect(result.current.loaded).toBe(true))
 
-  it('reads again whenever git announces a review change', async () => {
-    const read = vi.fn().mockResolvedValueOnce(['a']).mockResolvedValueOnce(['a', 'b'])
-    const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
-    await waitFor(() => expect(result.current.loaded).toBe(true))
+        const [name, handler] = onMock.mock.calls[0]
+        act(() => handler({}))
 
-    const [name, handler] = onMock.mock.calls[0]
-    act(() => handler({}))
+        expect(name).toBe('git.review-changed')
+        await waitFor(() => expect(result.current.value).toEqual(['a', 'b']))
+      },
+    },
+    {
+      name: 'lets the caller replace the value at once',
+      run: async () => {
+        const read = vi.fn().mockResolvedValue(['a'])
+        const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+        await waitFor(() => expect(result.current.loaded).toBe(true))
 
-    expect(name).toBe('git.review-changed')
-    await waitFor(() => expect(result.current.value).toEqual(['a', 'b']))
-  })
+        act(() => result.current.replace(['local']))
 
-  it('lets the caller replace the value at once', async () => {
-    const read = vi.fn().mockResolvedValue(['a'])
-    const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
-    await waitFor(() => expect(result.current.loaded).toBe(true))
+        expect(result.current.value).toEqual(['local'])
+      },
+    },
+    {
+      name: 'drops the value of the previous workspace while the next one loads',
+      run: async () => {
+        const read = vi
+          .fn()
+          .mockResolvedValueOnce(['a'])
+          .mockReturnValueOnce(new Promise(() => undefined))
+        const { result, rerender } = renderHook(({ ws }) => useReviewFeed(ws, read, EMPTY), {
+          initialProps: { ws: 'ws-1' },
+        })
+        await waitFor(() => expect(result.current.loaded).toBe(true))
 
-    act(() => result.current.replace(['local']))
+        rerender({ ws: 'ws-2' })
 
-    expect(result.current.value).toEqual(['local'])
-  })
+        expect(result.current).toMatchObject({ value: [], loaded: false })
+      },
+    },
+    {
+      name: 'ignores a read that lands after unmount and unsubscribes',
+      run: async () => {
+        const stop = vi.fn()
+        onMock.mockReturnValue(stop)
+        let land: (value: string[]) => void = () => undefined
+        const read = vi.fn().mockReturnValue(new Promise<string[]>((resolve) => (land = resolve)))
+        const { result, unmount } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
 
-  it('drops the value of the previous workspace while the next one loads', async () => {
-    const read = vi
-      .fn()
-      .mockResolvedValueOnce(['a'])
-      .mockReturnValueOnce(new Promise(() => undefined))
-    const { result, rerender } = renderHook(({ ws }) => useReviewFeed(ws, read, EMPTY), {
-      initialProps: { ws: 'ws-1' },
-    })
-    await waitFor(() => expect(result.current.loaded).toBe(true))
+        unmount()
+        await act(async () => land(['late']))
 
-    rerender({ ws: 'ws-2' })
+        expect(stop).toHaveBeenCalledTimes(1)
+        expect(result.current.value).toEqual([])
+      },
+    },
+    {
+      name: 'flags a failed read and clears the flag once a read lands',
+      run: async () => {
+        const read = vi
+          .fn()
+          .mockRejectedValueOnce(new Error('offline'))
+          .mockResolvedValueOnce(['a'])
+        const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+        await waitFor(() => expect(result.current).toMatchObject({ failed: true, loaded: false }))
 
-    expect(result.current).toMatchObject({ value: [], loaded: false })
-  })
+        act(() => onMock.mock.calls[0][1]({}))
 
-  it('ignores a read that lands after unmount and unsubscribes', async () => {
-    const stop = vi.fn()
-    onMock.mockReturnValue(stop)
-    let land: (value: string[]) => void = () => undefined
-    const read = vi.fn().mockReturnValue(new Promise<string[]>((resolve) => (land = resolve)))
-    const { result, unmount } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+        await waitFor(() => expect(result.current).toMatchObject({ failed: false, loaded: true }))
+      },
+    },
+    {
+      name: 'keeps its value when a read fails',
+      run: async () => {
+        const read = vi
+          .fn()
+          .mockResolvedValueOnce(['a'])
+          .mockRejectedValueOnce(new Error('offline'))
+        const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+        await waitFor(() => expect(result.current.loaded).toBe(true))
 
-    unmount()
-    await act(async () => land(['late']))
+        act(() => onMock.mock.calls[0][1]({}))
+        await act(async () => {})
 
-    expect(stop).toHaveBeenCalledTimes(1)
-    expect(result.current.value).toEqual([])
-  })
+        expect(result.current.value).toEqual(['a'])
+      },
+    },
+  ]
 
-  it('flags a failed read and clears the flag once a read lands', async () => {
-    const read = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(['a'])
-    const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
-    await waitFor(() => expect(result.current).toMatchObject({ failed: true, loaded: false }))
-
-    act(() => onMock.mock.calls[0][1]({}))
-
-    await waitFor(() => expect(result.current).toMatchObject({ failed: false, loaded: true }))
-  })
-
-  it('keeps its value when a read fails', async () => {
-    const read = vi.fn().mockResolvedValueOnce(['a']).mockRejectedValueOnce(new Error('offline'))
-    const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
-    await waitFor(() => expect(result.current.loaded).toBe(true))
-
-    act(() => onMock.mock.calls[0][1]({}))
-    await act(async () => {})
-
-    expect(result.current.value).toEqual(['a'])
-  })
+  it.each(cases)('$name', ({ run }) => run())
 })

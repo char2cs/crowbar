@@ -34,62 +34,77 @@ beforeEach(() => {
 })
 
 describe('useReviewThreads', () => {
-  it('starts empty, then lists the threads of the workspace', async () => {
-    requestMock.mockResolvedValue([wireThread('t1')])
+  const cases = [
+    {
+      name: 'starts empty, then lists the threads of the workspace',
+      run: async () => {
+        requestMock.mockResolvedValue([wireThread('t1')])
 
-    const { result } = renderHook(() => useReviewThreads('ws-1'))
-    expect(result.current).toEqual([])
+        const { result } = renderHook(() => useReviewThreads('ws-1'))
+        expect(result.current).toEqual([])
 
-    await waitFor(() => expect(result.current.map((t) => t.id)).toEqual(['t1']))
-    expect(requestMock).toHaveBeenCalledWith('git.review-list', { workspace: 'ws-1' })
-  })
+        await waitFor(() => expect(result.current.map((t) => t.id)).toEqual(['t1']))
+        expect(requestMock).toHaveBeenCalledWith('git.review-list', { workspace: 'ws-1' })
+      },
+    },
+    {
+      name: 'lists again when git announces a review change',
+      run: async () => {
+        requestMock.mockResolvedValueOnce([wireThread('t1')])
+        const { result } = renderHook(() => useReviewThreads('ws-1'))
+        await waitFor(() => expect(result.current).toHaveLength(1))
+        expect(onMock).toHaveBeenCalledWith('git.review-changed', expect.any(Function))
 
-  it('lists again when git announces a review change', async () => {
-    requestMock.mockResolvedValueOnce([wireThread('t1')])
-    const { result } = renderHook(() => useReviewThreads('ws-1'))
-    await waitFor(() => expect(result.current).toHaveLength(1))
-    expect(onMock).toHaveBeenCalledWith('git.review-changed', expect.any(Function))
+        requestMock.mockResolvedValueOnce([wireThread('t1'), wireThread('t2')])
+        announce()
 
-    requestMock.mockResolvedValueOnce([wireThread('t1'), wireThread('t2')])
-    announce()
+        await waitFor(() => expect(result.current.map((t) => t.id)).toEqual(['t1', 't2']))
+      },
+    },
+    {
+      name: 'drops the previous workspace threads when the workspace changes',
+      run: async () => {
+        requestMock.mockImplementation(async (_action, args) =>
+          (args as { workspace: string }).workspace === 'ws-1' ? [wireThread('t1')] : [],
+        )
+        const { result, rerender } = renderHook(({ ws }) => useReviewThreads(ws), {
+          initialProps: { ws: 'ws-1' },
+        })
+        await waitFor(() => expect(result.current).toHaveLength(1))
 
-    await waitFor(() => expect(result.current.map((t) => t.id)).toEqual(['t1', 't2']))
-  })
+        rerender({ ws: 'ws-2' })
 
-  it('drops the previous workspace threads when the workspace changes', async () => {
-    requestMock.mockImplementation(async (_action, args) =>
-      (args as { workspace: string }).workspace === 'ws-1' ? [wireThread('t1')] : [],
-    )
-    const { result, rerender } = renderHook(({ ws }) => useReviewThreads(ws), {
-      initialProps: { ws: 'ws-1' },
-    })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+        expect(result.current).toEqual([])
+      },
+    },
+    {
+      name: 'unsubscribes on unmount',
+      run: async () => {
+        const stop = vi.fn()
+        onMock.mockReturnValue(stop)
+        requestMock.mockResolvedValue([])
+        const { unmount } = renderHook(() => useReviewThreads('ws-1'))
 
-    rerender({ ws: 'ws-2' })
+        unmount()
 
-    expect(result.current).toEqual([])
-  })
+        expect(stop).toHaveBeenCalledTimes(1)
+      },
+    },
+    {
+      name: 'keeps the threads it has when a read fails',
+      run: async () => {
+        requestMock.mockResolvedValueOnce([wireThread('t1')])
+        const { result } = renderHook(() => useReviewThreads('ws-1'))
+        await waitFor(() => expect(result.current).toHaveLength(1))
 
-  it('unsubscribes on unmount', async () => {
-    const stop = vi.fn()
-    onMock.mockReturnValue(stop)
-    requestMock.mockResolvedValue([])
-    const { unmount } = renderHook(() => useReviewThreads('ws-1'))
+        requestMock.mockRejectedValueOnce(new Error('offline'))
+        announce()
+        await act(async () => {})
 
-    unmount()
+        expect(result.current.map((t) => t.id)).toEqual(['t1'])
+      },
+    },
+  ]
 
-    expect(stop).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps the threads it has when a read fails', async () => {
-    requestMock.mockResolvedValueOnce([wireThread('t1')])
-    const { result } = renderHook(() => useReviewThreads('ws-1'))
-    await waitFor(() => expect(result.current).toHaveLength(1))
-
-    requestMock.mockRejectedValueOnce(new Error('offline'))
-    announce()
-    await act(async () => {})
-
-    expect(result.current.map((t) => t.id)).toEqual(['t1'])
-  })
+  it.each(cases)('$name', ({ run }) => run())
 })
