@@ -81,7 +81,7 @@ func TestRegression_ResumeDormantChatRecoversItsProviderFromRunnerHistory(t *tes
 	detail := getAgentChat(t, h, repoBase(imported), chatID)
 	require.Empty(t, detail.LiveRunnerID, "the chat must be dormant")
 	require.Empty(t, detail.sessionIDs(), "no conversation was ever announced on it")
-	require.Empty(t, readInterruptions(t, h, imported, chatID), "and it was never switched")
+	require.Empty(t, readMarkers(t, h, chatID), "and it was never switched")
 	assert.Equal(t, "quietstub", detail.ActiveProviderID,
 		"the runner history was the only thing left that knew, and the wire must say so")
 
@@ -95,7 +95,7 @@ func TestRegression_ResumeDormantChatRecoversItsProviderFromRunnerHistory(t *tes
 	back := getAgentChat(t, h, repoBase(imported), chatID)
 	assert.Equal(t, "quietstub", back.ActiveProviderID,
 		"the chat comes back as the vendor that ran in it; guessing one converts it")
-	assert.Empty(t, readInterruptions(t, h, imported, chatID),
+	assert.Empty(t, readMarkers(t, h, chatID),
 		"and a revive is not a switch: it must draw no provider-changed divider")
 	assert.Equal(t, before, chatCount(t, h, imported),
 		"a resume RESOLVES a provider for a chat that exists; it must never create one")
@@ -148,7 +148,7 @@ func TestRegression_FreshlyCreatedChatCarriesItsProviderFromBirth(t *testing.T) 
 	detail := getAgentChat(t, h, repoBase(imported), chatID)
 	require.Empty(t, detail.LiveRunnerID)
 	require.Empty(t, detail.sessionIDs())
-	require.Empty(t, readInterruptions(t, h, imported, chatID))
+	require.Empty(t, readMarkers(t, h, chatID))
 	assert.Equal(t, "quietstub", detail.ActiveProviderID)
 
 	h.post(repoBase(imported)+"/chats/"+chatID+"/resume", nil, http.StatusOK, nil)
@@ -174,7 +174,7 @@ func TestRegression_ResumeWithNoEvidenceAnywhereFailsHonestlyAndCreatesNoChat(t 
 	detail := getAgentChat(t, h, repoBase(imported), chatID)
 	require.Empty(t, detail.LiveRunnerID)
 	require.Empty(t, detail.sessionIDs())
-	require.Empty(t, readInterruptions(t, h, imported, chatID))
+	require.Empty(t, readMarkers(t, h, chatID))
 	require.Empty(t, detail.ActiveProviderID, "nothing has ever run here, and that is the truth")
 
 	msg := h.mutationError(http.MethodPost,

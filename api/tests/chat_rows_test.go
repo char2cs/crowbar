@@ -80,7 +80,7 @@ func settledAs(t *testing.T, rows []stream.Frame, requestID string) []ledger.Pro
 	return rowsOf(t, rows, ledger.KindPromptSettled, func(b ledger.PromptSettled) bool { return b.RequestID == requestID })
 }
 
-func readInterruptions(t *testing.T, h *harness, _ importedRepo, chatID string) []ledger.Marker {
+func readMarkers(t *testing.T, h *harness, chatID string) []ledger.Marker {
 	t.Helper()
 	return rowsOf(t, chatRows(t, h, chatID), ledger.KindMarker, func(ledger.Marker) bool { return true })
 }

@@ -110,6 +110,6 @@ func TestRegression_AgentChatBornOnAProviderThatBindsNothing_StaysThatProviderWh
 	back := getAgentChat(t, h, repoBase(imported), chatID)
 	assert.Equal(t, "quietstub", back.ActiveProviderID,
 		"reopening a chat revives the vendor it was on — converting it is the bug")
-	assert.Empty(t, readInterruptions(t, h, imported, chatID),
+	assert.Empty(t, readMarkers(t, h, chatID),
 		"and a revive is not a switch: it must draw no provider-changed divider")
 }
