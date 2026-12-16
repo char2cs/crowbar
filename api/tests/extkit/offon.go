@@ -15,6 +15,9 @@ func (s *HarnessSession) OffOn(
 	if err = s.ensureOn(ctx, subject); err != nil {
 		return fmt.Errorf("off on: %w", err)
 	}
+	if err = requireReinstallable(subject); err != nil {
+		return fmt.Errorf("off on: %w", err)
+	}
 	space, err := s.seedSpace(ctx, subject)
 	if err != nil {
 		return fmt.Errorf("off on: %w", err)

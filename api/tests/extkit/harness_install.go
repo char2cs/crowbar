@@ -23,6 +23,8 @@ const (
 	bundledID        = "git"
 )
 
+var ErrNotApplicable = errors.New("extkit: step would reinstall a bundled subject")
+
 var ErrBundledMismatch = errors.New("extkit: bundled subject differs from its package")
 
 func (s *HarnessSession) Install(
@@ -156,4 +158,13 @@ func packageDigest(
 	}
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:]), nil
+}
+
+func requireReinstallable(
+	subject RerunSubject,
+) error {
+	if subject.ID == bundledID {
+		return fmt.Errorf("bundled %s: %w", subject.ID, ErrNotApplicable)
+	}
+	return nil
 }

@@ -24,3 +24,10 @@ func TestOffOn(t *testing.T) {
 		})
 	}
 }
+
+func TestOffOnBundledIsNotApplicable(t *testing.T) {
+	bundled := samplePackage(t, "1.0.0")
+	ctx, session, subject := fakeSubject(t, bundledBug+bundled)
+	subject.ID, subject.Package = "git", bundled
+	require.ErrorIs(t, session.OffOn(ctx, subject), extkit.ErrNotApplicable)
+}

@@ -24,3 +24,10 @@ func TestKillWrite(t *testing.T) {
 		})
 	}
 }
+
+func TestKillWriteBundledIsNotApplicable(t *testing.T) {
+	bundled := samplePackage(t, "1.0.0")
+	ctx, session, subject := fakeSubject(t, bundledBug+bundled)
+	subject.ID, subject.Package = "git", bundled
+	require.ErrorIs(t, session.KillWrite(ctx, subject), extkit.ErrNotApplicable)
+}
