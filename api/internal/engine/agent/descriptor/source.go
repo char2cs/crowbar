@@ -37,19 +37,6 @@ func compareSources(
 	return cmp.Compare(left.ID, right.ID)
 }
 
-func sourceFor(
-	homeDir string,
-	id string,
-) (
-	Source,
-	bool,
-) {
-	if !validID(id) {
-		return Source{}, false
-	}
-	return sourceOf(homeDir, id)
-}
-
 func embeddedSource(id string) (
 	Source,
 	bool,

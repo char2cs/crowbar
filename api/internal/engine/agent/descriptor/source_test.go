@@ -1,36 +1,12 @@
 package descriptor_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
-
-func TestRegistrySourceFor(t *testing.T) {
-	home := t.TempDir()
-	writeOverride(t, home, "claude", "id: claude\n")
-	tests := []struct {
-		name     string
-		id       string
-		found    bool
-		wantPath string
-	}{
-		{"override wins", "claude", true, filepath.Join(home, "descriptors", "claude.yaml")},
-		{"embedded when no override", "codex", true, ""},
-		{"unknown id", "nope", false, ""},
-		{"unsafe id", "../claude", false, ""},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			source, ok := descriptor.New(home).SourceFor(tc.id)
-			require.Equal(t, tc.found, ok)
-			require.Equal(t, tc.wantPath, source.Path)
-		})
-	}
-}
 
 func TestRegistryEmbeddedSource(t *testing.T) {
 	home := t.TempDir()

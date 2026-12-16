@@ -7,23 +7,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
-func mustPattern(
-	t *testing.T,
+func patternExpr(
 	from string,
 	pattern string,
-) descriptor.ExprAlternative {
-	t.Helper()
-	branch, err := descriptor.Pattern(from, pattern)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return branch
+) string {
+	return "{from: " + from + ", pattern: '" + pattern + "'}"
 }
 
 const mcpName = `^mcp__.+?__(?P<v>.+)$`
 
 func TestPattern_KeepsGroupVAndFallsThroughWhenItDoesNotMatch(t *testing.T) {
-	paths := descriptor.Expr{mustPattern(t, "name", mcpName), descriptor.Path("other")}
+	paths := exprOf(t, "{first_present: ["+patternExpr("name", mcpName)+", other]}")
 
 	if got := mapping.String(map[string]any{"name": "mcp__echo__shout", "other": "kept"}, paths); got != "shout" {
 		t.Fatalf("got %q, want the group", got)
@@ -31,21 +25,21 @@ func TestPattern_KeepsGroupVAndFallsThroughWhenItDoesNotMatch(t *testing.T) {
 	if got := mapping.String(map[string]any{"name": "Bash", "other": "kept"}, paths); got != "kept" {
 		t.Fatalf("got %q, want the next branch: a pattern that does not match is absent", got)
 	}
-	if mapping.Present(map[string]any{"name": 7}, descriptor.Expr{mustPattern(t, "name", mcpName)}) {
+	if mapping.Present(map[string]any{"name": 7}, exprOf(t, patternExpr("name", mcpName))) {
 		t.Fatal("a value that is no string must be absent")
 	}
 }
 
 func TestPattern_RejectsABadRegexpAndAMissingGroupV(t *testing.T) {
 	for name, pattern := range map[string]string{"syntax": `^mcp__(?P<v>.+`, "no group v": `^mcp__(.+)$`} {
-		if _, err := descriptor.Pattern("name", pattern); err == nil {
+		if _, err := decodeExpr(patternExpr("name", pattern)); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
 	}
 }
 
 func TestPattern_ReadsWithoutCompiling(t *testing.T) {
-	paths := descriptor.Expr{mustPattern(t, "name", mcpName)}
+	paths := exprOf(t, patternExpr("name", mcpName))
 	doc := map[string]any{"name": "Bash"}
 
 	allocs := testing.AllocsPerRun(100, func() { mapping.String(doc, paths) })
@@ -56,11 +50,10 @@ func TestPattern_ReadsWithoutCompiling(t *testing.T) {
 }
 
 func BenchmarkString_PatternBranch(b *testing.B) {
-	branch, err := descriptor.Pattern("tool_name", mcpName)
+	paths, err := decodeExpr(patternExpr("tool_name", mcpName))
 	if err != nil {
 		b.Fatal(err)
 	}
-	paths := descriptor.Expr{branch}
 	b.Run("match", patternRead(paths, "mcp__echo__shout"))
 	b.Run("miss", patternRead(paths, "Bash"))
 }

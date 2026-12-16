@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -132,12 +131,6 @@ func NewProbeSlots() interface {
 	Acquire(ctx context.Context) (release func(), err error)
 } {
 	return newProbeSlots()
-}
-
-func JSONRPCStdio(
-	process port.Process,
-) protocol.JSONRPCStdio {
-	return jsonrpcStdio(process)
 }
 
 func SpawnInput(

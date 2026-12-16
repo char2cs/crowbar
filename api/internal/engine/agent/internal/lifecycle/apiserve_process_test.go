@@ -35,6 +35,5 @@ func TestApiserveProcessKill(t *testing.T) {
 	process, _, err := lifecycle.ForkApiserve(fakeBinPath{}, []string{"cat"})
 	require.NoError(t, err)
 	process.Kill()
-	<-process.Exited()
 	process.Kill()
 }

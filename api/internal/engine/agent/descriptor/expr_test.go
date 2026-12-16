@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -11,6 +12,8 @@ import (
 func TestPaths_KeepsTheOrderOfTheTrimmedBranches(t *testing.T) {
 	paths := descriptor.Paths(" first ", "second")
 
-	assert.Equal(t, descriptor.Expr{descriptor.Path("first"), descriptor.Path("second")}, paths)
+	require.Len(t, paths, 2)
+	assert.Equal(t, "first", paths[0].Source())
+	assert.Equal(t, "second", paths[1].Source())
 	assert.Equal(t, "first", paths.Literal())
 }

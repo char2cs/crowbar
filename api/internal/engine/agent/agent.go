@@ -21,7 +21,6 @@ type Agent struct {
 	recovery    *Recover
 	extension   *ExtensionThreads
 	chats       *ChatReader
-	retries     *CreateRetries
 	moves       *DueMoves
 	importer    *Importer
 	warm        sync.WaitGroup
@@ -59,7 +58,6 @@ func New(
 		recovery:    newRecover(stage, parked),
 		extension:   newExtensionThreads(ports, threads, runs),
 		chats:       newChatReader(stage),
-		retries:     newCreateRetries(threads),
 		moves:       newDueMoves(ports, stage),
 		importer:    newImporter(stage),
 		warmStop:    func() {},
@@ -101,10 +99,6 @@ func (a *Agent) ExtensionThreads() *ExtensionThreads {
 
 func (a *Agent) ChatReader() *ChatReader {
 	return a.chats
-}
-
-func (a *Agent) CreateRetries() *CreateRetries {
-	return a.retries
 }
 
 func (a *Agent) DueMoves() *DueMoves {

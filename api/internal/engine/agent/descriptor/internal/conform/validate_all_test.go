@@ -40,13 +40,13 @@ func (c memoryCatalog) Sources() (
 	}
 	sources = make([]conform.Source, 0, len(ids))
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
-		source, _ := c.SourceFor(id)
+		source, _ := c.sourceFor(id)
 		sources = append(sources, source)
 	}
 	return sources, nil
 }
 
-func (c memoryCatalog) SourceFor(
+func (c memoryCatalog) sourceFor(
 	id string,
 ) (
 	conform.Source,
@@ -128,9 +128,4 @@ func TestValidateAll_ACatalogFailureIsReturned(t *testing.T) {
 	_, err := conform.ValidateAll(memoryCatalog{listErr: errCatalogDown})
 
 	require.ErrorIs(t, err, errCatalogDown)
-}
-
-func TestAcceptOverride_OnlyAnErrorFreeDescriptorIsAccepted(t *testing.T) {
-	assert.True(t, conform.AcceptOverride(cleanDescriptor("claude")))
-	assert.False(t, conform.AcceptOverride([]byte(blockedDescriptor)))
 }
