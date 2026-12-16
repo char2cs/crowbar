@@ -27,19 +27,6 @@ func (c turnChat) recorded(t *testing.T, name string) map[string]any {
 	return payload
 }
 
-func TestRegression_AnMCPToolRowNamesItsServerAndTool(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	c.hook(t, c.launch, "tool_pre", c.recorded(t, "PreToolUse.mcp.json"))
-
-	calls := toolCalls(t, c.h, c.chatID)
-	require.Len(t, calls, 1)
-	assert.Equal(t, "mcp", calls[0].Kind)
-	assert.Equal(t, "echo", calls[0].MCPServer)
-	assert.Equal(t, "shout", calls[0].MCPTool)
-}
-
 func TestRegression_AChoiceForAnMCPCallNamesItsServer(t *testing.T) {
 	c := newTurnChat(t, newHarness(t))
 	c.startTurn(t, c.launch, "A")

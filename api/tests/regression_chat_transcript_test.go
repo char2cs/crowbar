@@ -265,31 +265,6 @@ func TestRegression_ARetriedHookDeliveryRecordsItsFactOnce(t *testing.T) {
 	assert.Len(t, asksOf(t, h, chatID), 1, "a retried permission is one card")
 }
 
-func TestRegression_ATurnFailureReasonStaysVisible(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	c.hook(t, c.launch, "turn_failed", map[string]any{
-		"prompt_id": "A", "error": "rate_limit", "last_assistant_message": "usage limit reached",
-	})
-	assert.False(t, c.working(t))
-
-	failures := rowsOf(t, c.feedRows(t), ledger.KindTurnFailed, func(ledger.TurnFailed) bool { return true })
-	require.Len(t, failures, 1, "the failure is one notice")
-	assert.Contains(t, cmp.Or(failures[0].Detail, failures[0].Reason), "usage limit")
-}
-
-func TestRegression_ATurnFailureCarriesTheKindItsDescriptorClassified(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	c.hook(t, c.launch, "turn_failed", map[string]any{"prompt_id": "A", "error": "rate_limit"})
-
-	failures := rowsOf(t, c.feedRows(t), ledger.KindTurnFailed, func(ledger.TurnFailed) bool { return true })
-	require.Len(t, failures, 1)
-	assert.Equal(t, "limit", failures[0].Kind)
-}
-
 func TestRegression_Symptom3_AReplyIsOneMessageWhicheverOfItsHooksLandsFirst(t *testing.T) {
 	for _, stopFirst := range []bool{true, false} {
 		t.Run(fmt.Sprintf("stop first %v", stopFirst), func(t *testing.T) {

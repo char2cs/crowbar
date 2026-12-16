@@ -52,4 +52,4 @@ then:
       contains:
         /rows:
           - kind: tool_call
-            body: {kind: mcp, mcpTool: set_chat_title, phase: post, status: ok}
+            body: {kind: mcp, mcpServer: crw, mcpTool: set_chat_title, phase: post, status: ok}
