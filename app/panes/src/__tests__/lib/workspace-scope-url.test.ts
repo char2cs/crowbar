@@ -9,7 +9,6 @@ import {
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { getWorkspaceScope, recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace-scope'
 import {
-  chatBase,
   chatBaseOn,
   chatTerminalsBaseForWorkspace,
   filesBaseForWorkspace,
@@ -104,7 +103,6 @@ const REPO_URLS: [string, (u: Urls) => string, string][] = [
     (u) => b.call(u, REPO_WS),
     b.repo,
   ]),
-  ['chatBase', (u) => u.chatBase('chat-1'), '/v1/threads/chat-1'],
   [
     'chatTerminalsBase',
     (u) => u.chatTerminalsBaseForWorkspace(REPO_WS, 'chat-1'),
@@ -164,8 +162,6 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
   })
 
   it('chat-id and chat+workspace builders return the recorded bare paths, ids encoded', () => {
-    expect(chatBase('chat-1')).toBe('/v1/threads/chat-1')
-    expect(chatBase('a/b')).toBe('/v1/threads/a%2Fb')
     expect(chatTerminalsBaseForWorkspace(REPO_WS, 'sibling/1')).toBe(
       '/v1/threads/sibling%2F1/terminals',
     )
@@ -232,7 +228,6 @@ describe('a remote project: every builder returns the crowbar://<host> form', ()
       owningChatId: 'c9',
     })
     expect(gitBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/git')
-    expect(chatBase('c9')).toBe('/v1/threads/c9')
     expect(chatTerminalsBaseForWorkspace('ws-local', 'sibling-chat')).toBe(
       '/v1/threads/sibling-chat/terminals',
     )
@@ -263,7 +258,6 @@ describe('a remote project: every builder returns the crowbar://<host> form', ()
 describe('hosts paired but the host cannot be determined: HostNotResolvedError, never local', () => {
   const everyBuilder = (wsId: string): [string, () => unknown][] => [
     ...BUILDERS.map((b): [string, () => unknown] => [b.name, () => b.call(urls, wsId)]),
-    ['chatBase', () => chatBase('chat-1')],
     ['chatTerminalsBase', () => chatTerminalsBaseForWorkspace(wsId, 'chat-1')],
   ]
 
@@ -297,19 +291,6 @@ describe('hosts paired but the host cannot be determined: HostNotResolvedError, 
     expect(resolution(() => gitBaseForWorkspace('no-chat')).projectId).toBe('p1')
     loadProjects(project('p1', 'host-1'))
     expect(() => gitBaseForWorkspace('no-chat')).toThrow(OwningChatNotRecordedError)
-  })
-
-  it('chatBase for a chat no recorded scope owns is unresolved, not local', () => {
-    pair('host-1')
-    loadProjects(project('p1', 'host-1'))
-    expect(resolution(() => chatBase('unknown-chat')).entity).toBe('chat')
-  })
-
-  it('chatBase of a missing chat id is unresolved even when an unowned scope exists', () => {
-    pair('host-1')
-    loadProjects(project('p1', 'host-1'))
-    recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'unowned' })
-    expect(() => chatBase(undefined as unknown as string)).toThrow(HostNotResolvedError)
   })
 
   it('isHomeWorkspace never throws while the host is unresolved (it names no URL)', () => {

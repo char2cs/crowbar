@@ -54,7 +54,6 @@ export const defaultSettings: Settings = {
   windowTransparency: true,
   sidebarWidth: 220,
   formatOnSave: false,
-  inlineBlame: true,
   autoCompletion: true,
   parameterHints: true,
   coreFeatures: {

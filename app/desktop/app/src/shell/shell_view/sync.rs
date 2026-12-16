@@ -69,7 +69,7 @@ impl ShellView {
         };
         let outcome = self
             .state
-            .sync(parent, (visible, self.source.native()), overlays);
+            .sync(parent, (visible, self.source.as_ref()), overlays);
         self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
     }

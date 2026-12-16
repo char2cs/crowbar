@@ -1,11 +1,7 @@
 import { useEffect } from 'react'
 import deepEqual from 'fast-deep-equal'
 import { useStore } from 'zustand'
-import {
-  markGitStatusChanged,
-  onGitRefreshRequested,
-  onGitStatusChanged,
-} from '@/features/git/stores/git-refresh'
+import { markGitStatusChanged, onGitStatusChanged } from '@/features/git/stores/git-refresh'
 import { holdScope, onSignal } from '@/core/stream/stream'
 import { reportBackground } from '@/lib/errors/report'
 import { useResolvedHost } from '@/lib/host-resolve'
@@ -63,7 +59,6 @@ export function useWorkspaceGit(
     const files = `files:${wsId}`
     const stopFileChanges = onSignal(hostId, files, 'file_change', scheduleStatusReload)
     const releaseFiles = holdScope(hostId, files)
-    const stopRefreshRequests = onGitRefreshRequested(wsId, scheduleStatusReload)
     const stopChanged = onGitStatusChanged(
       wsId,
       () => void store.getState().gitActions.reloadReviewFiles(),
@@ -71,7 +66,6 @@ export function useWorkspaceGit(
     return () => {
       cancelled = true
       if (timer) clearTimeout(timer)
-      stopRefreshRequests()
       stopChanged()
       releaseFiles()
       stopFileChanges()

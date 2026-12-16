@@ -17,7 +17,6 @@ const SHELL_KEYS: readonly string[] = [
   'semanticHighlighting',
   'highlightOccurrences',
   'formatOnSave',
-  'inlineBlame',
   'autoCompletion',
   'parameterHints',
   'maxOpenTabs',

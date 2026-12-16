@@ -11,7 +11,7 @@ const { DocumentPaneHost } = await import('@/entries/document-pane-host')
 
 afterEach(() => {
   cleanup()
-  bufferSession.setState({ chatId: null, saved: null, active: false })
+  bufferSession.setState({ chatId: null, saved: null, active: false, readOnlyReason: null })
   documentSession.setState({ text: null })
 })
 

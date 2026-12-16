@@ -14,12 +14,8 @@ import { EditorStylesheet } from './stylesheet'
 import Breadcrumb, { type BreadcrumbProps } from './toolbar/breadcrumb'
 import { usePaneEditorController } from '../hooks/use-pane-editor-controller'
 import { usePaneEditorSatellites } from '../hooks/use-pane-editor-satellites'
-import { useWorkspaceReadOnly } from '../hooks/use-workspace-read-only'
-import {
-  usePaneActiveBufferId,
-  usePaneActiveWorkspaceId,
-  usePaneDocumentSelector,
-} from '../hooks/use-pane-active-buffer'
+import { useReadOnlyReason } from '../hooks/use-read-only-reason'
+import { usePaneActiveBufferId, usePaneDocumentSelector } from '../hooks/use-pane-active-buffer'
 import { useCursorSync } from '../hooks/use-cursor-sync'
 import { mountEditorPane } from '../lib/mount-editor-pane'
 import type * as Monaco from 'monaco-editor'
@@ -107,7 +103,7 @@ export function EditorSurface({
   const containerRef = useRef<HTMLDivElement>(null)
   const zoomLevel = useZoomStore.use.editorZoomLevel()
   useSurfaceController(host, paneId, containerRef)
-  const readOnly = useWorkspaceReadOnly(usePaneActiveWorkspaceId(paneId))
+  const readOnly = useReadOnlyReason() !== null
   usePaneEditorSatellites(paneId, {
     registry: activeEditors,
     isActiveSurface,

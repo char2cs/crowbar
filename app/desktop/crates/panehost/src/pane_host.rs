@@ -7,6 +7,7 @@ mod lifecycle;
 mod modal_page;
 mod picture;
 mod probe;
+mod read_only;
 mod reconcile;
 mod refusals;
 mod sidebar_panel;
@@ -50,6 +51,7 @@ pub struct PaneHost {
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
     pub(crate) panels: BTreeMap<PaneId, layout::PaneInstance>,
+    pub(crate) read_only: BTreeSet<PaneId>,
     pub(crate) keybindings: Vec<KeyBinding>,
     pub(crate) theme: Option<ThemeTokens>,
     pub(crate) breakpoints: Option<Vec<protocol::Breakpoint>>,
@@ -107,6 +109,7 @@ impl PaneHost {
             transport,
             panes: BTreeMap::new(),
             panels: BTreeMap::new(),
+            read_only: BTreeSet::new(),
             keybindings: Vec::new(),
             theme: None,
             breakpoints: None,
@@ -181,6 +184,7 @@ impl PaneHost {
         failures.note(self.host_ide_tabs());
         failures.note(self.host_views());
         failures.note(self.host_panels(&snapshot.visible));
+        failures.note(self.host_read_only(snapshot));
         failures.note(self.host_modals(&snapshot.visible));
         self.retire_removed(snapshot, &mut failures);
         let tracked: Vec<PaneId> = snapshot

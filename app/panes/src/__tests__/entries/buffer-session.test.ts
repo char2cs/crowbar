@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { bufferSession } from '@/entries/buffer-session'
 
-afterEach(() => bufferSession.setState({ chatId: null, saved: null, active: false }))
+afterEach(() =>
+  bufferSession.setState({ chatId: null, saved: null, active: false, readOnlyReason: null }),
+)
 
 describe('bufferSession', () => {
   it('starts with no chat, nothing saved and the pane inactive', () => {
-    expect(bufferSession.getState()).toEqual({ chatId: null, saved: null, active: false })
+    expect(bufferSession.getState()).toEqual({
+      chatId: null,
+      saved: null,
+      active: false,
+      readOnlyReason: null,
+    })
   })
 
   it('holds what the shell last said about the pane', () => {

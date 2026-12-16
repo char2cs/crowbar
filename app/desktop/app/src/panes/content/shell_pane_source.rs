@@ -111,6 +111,24 @@ impl layoutview::PaneContent for ShellPaneSource {
     }
 }
 
+ui::opaque_debug!(ShellPaneSource);
+
+impl panehost::PaneKinds for ShellPaneSource {
+    fn kind_of(
+        &self,
+        pane: &PaneId,
+    ) -> Option<panehost::PaneKind> {
+        self.native.kind_of(pane)
+    }
+
+    fn read_only_reason(
+        &self,
+        instance: &layout::PaneInstance,
+    ) -> Option<String> {
+        self.locked(instance)
+    }
+}
+
 impl ideshell::TabLooks for ShellPaneSource {
     fn tab_look(
         &self,

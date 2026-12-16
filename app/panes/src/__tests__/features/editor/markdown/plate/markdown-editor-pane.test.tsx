@@ -25,7 +25,7 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { bufferSession } from '@/entries/buffer-session'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const { BUFFER_CONTENT, THROW_SENTINEL } = vi.hoisted(() => {
@@ -142,24 +142,13 @@ describe('MarkdownEditorPane', () => {
     expect(textbox).toHaveAttribute(attribute, value)
   })
 
-  it('is read-only on a locked workspace', async () => {
-    seedRepos([
-      {
-        id: 'r1',
-        projectId: 'p1',
-        name: 'repo',
-        avatarLabel: 'R',
-        avatarColor: 'r',
-        workspaces: [],
-        defaultWorkspaceId: 'ws-1',
-        defaultWorkspaceStatus: 'locked',
-      },
-    ])
+  it('is read-only while the shell names a reason', async () => {
+    bufferSession.setState({ readOnlyReason: 'Read-only: this branch is locked' })
     render(<MarkdownEditorPane paneId="p1" bufferId="b1" />)
     const heading = await screen.findByText('Hello')
 
     expect(heading.closest('[contenteditable]')).toHaveAttribute('contenteditable', 'false')
-    resetEntities()
+    bufferSession.setState({ readOnlyReason: null })
   })
 
   it('does not write when a reader flushes a pristine editor', async () => {

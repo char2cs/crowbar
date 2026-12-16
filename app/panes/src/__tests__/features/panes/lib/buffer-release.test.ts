@@ -1,3 +1,4 @@
+import type { BufferOwnershipState } from '@/features/panes/lib/buffer-ownership-state'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 
 vi.mock('@/lib/persistence/workspace-layout', () => ({
@@ -19,10 +20,7 @@ import {
   createWindowPaneStore,
   type WindowPaneStore,
 } from '@/features/panes/stores/window-pane-store'
-import {
-  releaseUnreferencedBuffers,
-  type BufferOwnershipState,
-} from '@/features/panes/lib/buffer-release'
+import { releaseUnreferencedBuffers } from '@/features/panes/lib/buffer-release'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { workspaceRef } from '@/lib/api/documents'

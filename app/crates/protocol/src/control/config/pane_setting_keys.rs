@@ -1,4 +1,4 @@
-pub const PANE_SETTING_KEYS: [&str; 44] = [
+pub const PANE_SETTING_KEYS: [&str; 43] = [
     "autoSave",
     "fontFamily",
     "fontSize",
@@ -13,7 +13,6 @@ pub const PANE_SETTING_KEYS: [&str; 44] = [
     "highlightOccurrences",
     "showMinimap",
     "formatOnSave",
-    "inlineBlame",
     "autoCompletion",
     "parameterHints",
     "maxOpenTabs",

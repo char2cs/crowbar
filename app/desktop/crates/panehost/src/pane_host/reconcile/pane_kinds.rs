@@ -1,3 +1,4 @@
+use layout::PaneInstance;
 use protocol::PaneId;
 
 use crate::catalog::PaneKind;
@@ -7,6 +8,13 @@ pub trait PaneKinds: std::fmt::Debug {
         &self,
         pane: &PaneId,
     ) -> Option<PaneKind>;
+
+    fn read_only_reason(
+        &self,
+        _instance: &PaneInstance,
+    ) -> Option<String> {
+        None
+    }
 }
 
 impl PaneKinds for () {

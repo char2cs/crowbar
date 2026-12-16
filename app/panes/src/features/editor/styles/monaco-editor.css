@@ -6,12 +6,6 @@
   background-color: var(--background) !important;
 }
 
-.editor-container .crowbar-inline-blame {
-  color: var(--muted-foreground);
-  opacity: 0.7;
-  font-style: italic;
-}
-
 .monaco-vim-statusbar {
   position: absolute;
   right: 10px;

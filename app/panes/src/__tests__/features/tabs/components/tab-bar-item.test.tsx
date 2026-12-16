@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import TabBarItem from '@/features/tabs/components/tab-bar-item'
 import type { EditorContent } from '@/features/panes/types/pane-content'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { bufferSession } from '@/entries/buffer-session'
 
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({
   FileExplorerIcon: () => <span data-testid="file-icon" />,
@@ -32,34 +32,23 @@ const shared = {
   handleTabPin: () => {},
 }
 
-const lockedRepo: Parameters<typeof seedRepos>[0][number] = {
-  id: 'r1',
-  projectId: 'p1',
-  name: 'repo',
-  avatarLabel: 'R',
-  avatarColor: 'r',
-  workspaces: [],
-  defaultWorkspaceId: 'w1',
-  defaultWorkspaceStatus: 'locked',
-}
-
 describe('TabBarItem', () => {
   it.each([
     ['an uncloseable tab', { ...editorBuffer, isUncloseable: true }, true, false, 'bar.ts'],
     ['an inactive dirty tab', { ...editorBuffer, isDirty: true }, false, true, 'bar.ts (unsaved)'],
-    ['an unlocked workspace tab', editorBuffer, true, true, 'bar.ts'],
+    ['a tab without a read-only reason', editorBuffer, true, true, 'bar.ts'],
   ])('renders %s', (_name, buffer, isActive, hasClose, label) => {
     render(<TabBarItem buffer={buffer} isActive={isActive} {...shared} />)
     expect(screen.getByRole('tab', { name: label })).toBeInTheDocument()
     expect(screen.queryAllByRole('button').length > 0).toBe(hasClose)
   })
 
-  it('marks the tab of a locked workspace read-only', () => {
-    seedRepos([lockedRepo])
+  it('marks the tab read-only while the shell names a reason', () => {
+    bufferSession.setState({ readOnlyReason: 'Read-only: this branch is locked' })
     render(<TabBarItem buffer={editorBuffer} isActive {...shared} />)
 
     expect(screen.getByRole('tab', { name: 'bar.ts (read-only)' })).toBeInTheDocument()
-    resetEntities()
+    bufferSession.setState({ readOnlyReason: null })
   })
 })
 

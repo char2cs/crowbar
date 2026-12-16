@@ -23,6 +23,7 @@ impl ShellPaneSource {
 #[cfg(test)]
 mod tests {
     use ideshell::{TabAccess, TabLooks as _};
+    use panehost::PaneKinds as _;
     use protocol::PaneId;
 
     use super::*;
@@ -100,5 +101,14 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn the_page_of_a_locked_file_is_given_the_reason() {
+        let source = source();
+        let locked = source.read_only_reason(&pane("core.editor", "locked"));
+        let open = source.read_only_reason(&pane("core.editor", "open"));
+        assert_eq!(locked.as_deref(), Some(REASON));
+        assert_eq!(open, None);
     }
 }

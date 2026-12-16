@@ -2,7 +2,7 @@ import { entityStore } from '@/core/entities/entity-store'
 import { entityKey } from '@/core/stream/host-scope'
 import { qualify } from '@/lib/host-path'
 import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
-import { hostIdForChat, hostIdForWorkspace } from '@/lib/host-resolve'
+import { hostIdForWorkspace } from '@/lib/host-resolve'
 import {
   getOwningChatId,
   getWorkspaceIdOwnedByChat,
@@ -14,10 +14,6 @@ class ChatSpaceNotRecordedError extends Error {
     super(`no space recorded for chat ${chatId}`)
     this.name = 'ChatSpaceNotRecordedError'
   }
-}
-
-export function chatBase(chatId: string): string {
-  return qualify(hostIdForChat(chatId), threadPath(chatId))
 }
 
 export function chatBaseOn(hostId: string, chatId: string): string {
