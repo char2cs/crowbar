@@ -108,6 +108,26 @@ when:
         threadId: 7a140000-0000-4000-8000-000000000003
         values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
       expect: {status: 200, /value/@json/status: resolved}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-resolve
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", resolved: false}
+      expect: {status: 200, /value/@json/status: open}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-resolve
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
+      expect: {status: 200, /value/@json/status: resolved}
 then:
   - get:
       action: git.action
