@@ -12,7 +12,7 @@ import {
   chatBaseOn,
   chatTerminalsBaseForWorkspace,
   filesBaseForWorkspace,
-  gitBaseForWorkspace,
+  lspBaseForWorkspace,
   isHomeWorkspace,
   workspaceBase,
   worktreeVerbBaseForWorkspace,
@@ -52,24 +52,6 @@ const BUILDERS: Case[] = [
     name: 'lsp',
     call: (u, w) => u.lspBaseForWorkspace(w),
     repo: '/v1/threads/chat-1/lsp',
-    home: THROWS,
-  },
-  {
-    name: 'git',
-    call: (u, w) => u.gitBaseForWorkspace(w),
-    repo: '/v1/threads/chat-1/git',
-    home: THROWS,
-  },
-  {
-    name: 'review',
-    call: (u, w) => u.reviewBaseForWorkspace(w),
-    repo: '/v1/threads/chat-1/review',
-    home: THROWS,
-  },
-  {
-    name: 'identity',
-    call: (u, w) => u.identityBaseForWorkspace(w),
-    repo: '/v1/threads/chat-1/identity',
     home: THROWS,
   },
   {
@@ -172,7 +154,7 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
     expect(workspaceBase('w/1')).toBe('/v0/projects/p%2F1/repos/r%201/workspaces/w%2F1')
     expect(worktreeVerbBaseForWorkspace('w/1')).toBe('/v0/projects/p%2F1/repos/r%201/chats/c%2F1')
     expect(() => workspaceBase('nope')).toThrow('no project/repo scope recorded for workspace nope')
-    expect(() => gitBaseForWorkspace('nope')).toThrow(OwningChatNotRecordedError)
+    expect(() => lspBaseForWorkspace('nope')).toThrow(OwningChatNotRecordedError)
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'no-chat' })
     expect(() => filesBaseForWorkspace('no-chat')).toThrow('no owning chat recorded')
   })
@@ -183,7 +165,7 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
 
   it('answers local from a held local row before any remote was ever paired', () => {
     loadProjects(project('p1', 'local'))
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('/v1/threads/chat-1/git')
+    expect(lspBaseForWorkspace(REPO_WS)).toBe('/v1/threads/chat-1/lsp')
   })
 })
 
@@ -227,7 +209,7 @@ describe('a remote project: every builder returns the crowbar://<host> form', ()
       wsId: 'ws-local',
       owningChatId: 'c9',
     })
-    expect(gitBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/git')
+    expect(lspBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/lsp')
     expect(chatTerminalsBaseForWorkspace('ws-local', 'sibling-chat')).toBe(
       '/v1/threads/sibling-chat/terminals',
     )
@@ -246,8 +228,8 @@ describe('a remote project: every builder returns the crowbar://<host> form', ()
       wsId: 'ws-local',
       owningChatId: 'c9',
     })
-    expect(gitBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/git')
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-2/v1/threads/chat-1/git')
+    expect(lspBaseForWorkspace('ws-local')).toBe('/v1/threads/c9/lsp')
+    expect(lspBaseForWorkspace(REPO_WS)).toBe('crowbar://host-2/v1/threads/chat-1/lsp')
   })
 
   it('never returns a path that is still bare once qualified', () => {
@@ -288,9 +270,9 @@ describe('hosts paired but the host cannot be determined: HostNotResolvedError, 
   it('raises the host error before the chat error: a repo workspace with no owning chat yet', () => {
     pair('host-1')
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'no-chat' })
-    expect(resolution(() => gitBaseForWorkspace('no-chat')).projectId).toBe('p1')
+    expect(resolution(() => lspBaseForWorkspace('no-chat')).projectId).toBe('p1')
     loadProjects(project('p1', 'host-1'))
-    expect(() => gitBaseForWorkspace('no-chat')).toThrow(OwningChatNotRecordedError)
+    expect(() => lspBaseForWorkspace('no-chat')).toThrow(OwningChatNotRecordedError)
   })
 
   it('isHomeWorkspace never throws while the host is unresolved (it names no URL)', () => {
@@ -301,9 +283,9 @@ describe('hosts paired but the host cannot be determined: HostNotResolvedError, 
 
   it('recovers the moment the project row arrives', () => {
     pair('host-1')
-    expect(() => gitBaseForWorkspace(REPO_WS)).toThrow(HostNotResolvedError)
+    expect(() => lspBaseForWorkspace(REPO_WS)).toThrow(HostNotResolvedError)
     loadProjects(project('p1', 'host-1'))
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v1/threads/chat-1/git')
+    expect(lspBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v1/threads/chat-1/lsp')
   })
 })
 
@@ -311,7 +293,7 @@ describe('after the last host is revoked (its ids outlive its rows)', () => {
   it('every builder keeps throwing for the stale remote scope, never answering local', () => {
     pair('host-1')
     loadProjects(project('p1', 'host-1'))
-    expect(gitBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v1/threads/chat-1/git')
+    expect(lspBaseForWorkspace(REPO_WS)).toBe('crowbar://host-1/v1/threads/chat-1/lsp')
 
     useHostConfigStore.getState().removeHost('host-1')
     loadProjects(project('p-local', 'local'))

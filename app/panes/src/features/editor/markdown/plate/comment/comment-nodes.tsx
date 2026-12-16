@@ -38,16 +38,6 @@ export function CommentTableCellHeaderElement(props: PlateElementProps) {
   )
 }
 
-export function CommentCodeBlockElement({ children, ...props }: PlateElementProps) {
-  return (
-    <PlateElement {...props} className="my-2">
-      <pre className="overflow-x-auto rounded-md bg-muted/60 p-3 font-mono text-xs leading-relaxed [tab-size:2]">
-        <code>{children}</code>
-      </pre>
-    </PlateElement>
-  )
-}
-
 export function CommentCodeLineElement(props: PlateElementProps) {
   return <PlateElement {...props} />
 }

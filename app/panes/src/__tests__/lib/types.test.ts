@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { WorkspaceDTO, RepoDTO, ProjectDTO, ThreadDTO, ThreadReplyDTO } from '@/lib/types'
+import type { WorkspaceDTO, RepoDTO, ProjectDTO, ThreadDTO } from '@/lib/types'
 
 describe('canonical DTO shapes', () => {
   it('WorkspaceDTO carries the §5 7-value status union and fields', () => {
@@ -51,8 +51,8 @@ describe('canonical DTO shapes', () => {
     expect(repo.avatarEmoji).toBe('rocket')
   })
 
-  it('ProjectDTO, ThreadDTO, ThreadReplyDTO compile', () => {
-    const reply: ThreadReplyDTO = {
+  it('ProjectDTO, ThreadDTO compile', () => {
+    const reply: ThreadDTO['replies'][number] = {
       id: 'rp1',
       threadId: 't1',
       body: 'hi',

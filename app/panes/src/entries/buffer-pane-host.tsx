@@ -76,7 +76,7 @@ async function openInto(client: Shell, open: OpenBuffer, wsId: string, saved: un
 }
 
 function WorkspaceFeeds({ wsId }: { wsId: string }) {
-  useWorkspaceEffects(wsId, true)
+  useWorkspaceEffects({ wsId, active: true })
   return null
 }
 

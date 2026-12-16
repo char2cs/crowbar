@@ -1,4 +1,3 @@
-import type { BranchReviewView } from '@/features/panes/types/branch-review-view'
 import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import type { PendingClose } from '@/features/panes/types/pending-close'
@@ -9,7 +8,6 @@ export interface BufferActions {
   closeBuffer(id: string): void
   renameBuffer(id: string, name: string): void
   rebindEditorBuffer(id: string, doc: DocumentRef, name: string): void
-  setBranchReviewView(id: string, view: BranchReviewView): void
   setBrowserLocation(id: string, patch: { url?: string; title?: string; loading?: boolean }): void
   pinBuffer(id: string): void
   unpinBuffer(id: string): void

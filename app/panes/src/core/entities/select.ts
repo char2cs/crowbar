@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { entityStore, type EntityState } from '@/core/entities/entity-store'
-import type { Repo, Workspace } from '@/core/entities/repo-types'
+import { entityStore } from '@/core/entities/entity-store'
+import type { Repo } from '@/core/entities/repo-types'
 import {
   EMPTY_HOME_TREE,
   viewsFromEntities,
@@ -8,23 +8,7 @@ import {
   type SidebarViews,
 } from '@/core/entities/views-from-entities'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { Project, ThreadDTO } from '@/lib/types'
-
-type Threads = EntityState['byKind']['review_thread']
-
-const byWorkspace = new WeakMap<Threads, Map<string, ThreadDTO[]>>()
-
-export function selectReviewThreads(s: EntityState, wsId: string): ThreadDTO[] {
-  const threads = s.byKind.review_thread
-  let memo = byWorkspace.get(threads)
-  if (!memo) byWorkspace.set(threads, (memo = new Map()))
-  const memoized = memo.get(wsId)
-  if (memoized) return memoized
-  const selected: ThreadDTO[] = []
-  for (const { data } of Object.values(threads)) if (data.workspaceId === wsId) selected.push(data)
-  memo.set(wsId, selected)
-  return selected
-}
+import type { Project } from '@/lib/types'
 
 export type SelectState = SidebarViews
 
@@ -50,14 +34,6 @@ export function selectRepos(s: SelectState): Repo[] {
 
 export function selectRepo(s: SelectState, repoId: string): Repo | undefined {
   return s.repos.find((r) => r.id === repoId)
-}
-
-export function selectWorkspace(s: SelectState, wsId: string): Workspace | undefined {
-  for (const repo of s.repos) {
-    const ws = repo.workspaces.find((w) => w.id === wsId)
-    if (ws) return ws
-  }
-  return undefined
 }
 
 export function selectHomeTrees(s: SelectState): Record<string, HomeTree> {

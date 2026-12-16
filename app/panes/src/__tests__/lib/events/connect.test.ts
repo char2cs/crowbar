@@ -1,23 +1,16 @@
 import '@/lib/transport/polyfill'
 import { connectDaemonEvents } from '@/lib/events/connect'
-import { markGitStatusChanged, useGitRefreshStore } from '@/features/git/stores/git-refresh'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 describe('connectDaemonEvents', () => {
   let disconnect: () => void
 
   beforeEach(() => {
-    disconnect = connectDaemonEvents({ onGitChanged: markGitStatusChanged })
+    disconnect = connectDaemonEvents()
   })
 
   afterEach(() => {
     disconnect()
-  })
-
-  it("bumps that workspace's git status revision on git:changed", () => {
-    const before = useGitRefreshStore.getState().changed['ws-1'] ?? 0
-    window.__CROWBAR__.emit('git:changed', { workspaceId: 'ws-1' })
-    expect(useGitRefreshStore.getState().changed['ws-1']).toBe(before + 1)
   })
 
   it('dispatches file-external-change CustomEvent on file:changed', () => {

@@ -7,12 +7,9 @@ import {
   selectProjectsSynced,
   selectRepo,
   selectRepos,
-  selectReviewThreads,
-  selectWorkspace,
   useSelect,
 } from '@/core/entities/select'
 import type { Chat, Repo } from '@/core/entities/repo-types'
-import type { ThreadDTO } from '@/lib/types'
 import {
   projectDTO,
   resetEntities,
@@ -20,45 +17,6 @@ import {
   seedProjects,
   seedRepos,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-
-const thread = (id: string, workspaceId: string) => ({ id, workspaceId }) as ThreadDTO
-
-beforeEach(() => {
-  resetEntities()
-  entityStore.setState((st) => ({
-    byKind: {
-      ...st.byKind,
-      review_thread: {
-        a: { v: 1, data: thread('a', 'w1') },
-        b: { v: 1, data: thread('b', 'w2') },
-        c: { v: 2, data: thread('c', 'w1') },
-      },
-    },
-  }))
-})
-
-describe('selectReviewThreads', () => {
-  it('selectReviewThreads returns the workspace threads and keeps identity when nothing changed', () => {
-    const first = selectReviewThreads(entityStore.getState(), 'w1')
-    expect(first.map((t) => t.id)).toEqual(['a', 'c'])
-
-    entityStore.setState({ epochs: { local: 'other' } })
-    expect(selectReviewThreads(entityStore.getState(), 'w1')).toBe(first)
-
-    const { byKind } = entityStore.getState()
-    entityStore.setState({
-      byKind: {
-        ...byKind,
-        review_thread: { ...byKind.review_thread, d: { v: 3, data: thread('d', 'w1') } },
-      },
-    })
-    expect(selectReviewThreads(entityStore.getState(), 'w1').map((t) => t.id)).toEqual([
-      'a',
-      'c',
-      'd',
-    ])
-  })
-})
 
 const chat = (id: string, repoId: string): Chat => ({ id, repoId, title: id, order: 0 })
 
@@ -93,11 +51,6 @@ describe('sidebar selectors over the entity store', () => {
     expect(readSelect((s) => selectRepo(s, 'gone'))).toBeUndefined()
   })
 
-  it('selectWorkspace finds a tree workspace in any repo but never a default checkout', () => {
-    expect(readSelect((s) => selectWorkspace(s, 'ws-b'))).toMatchObject({ branch: 'feat/b' })
-    expect(readSelect((s) => selectWorkspace(s, 'ws-default'))).toBeUndefined()
-  })
-
   it('selectHomeTrees gives every project a home tree, even an empty one', () => {
     seedProjects([projectDTO({ id: 'p1' }), projectDTO({ id: 'p3' })])
     const trees = readSelect(selectHomeTrees)
@@ -115,10 +68,10 @@ describe('sidebar selectors over the entity store', () => {
     let renders = 0
     const { result } = renderHook(() => {
       renders++
-      return useSelect((s) => selectWorkspace(s, 'ws-a'))
+      return useSelect((s) => selectRepo(s, 'r1'))
     })
     const first = result.current
-    expect(first).toMatchObject({ id: 'ws-a' })
+    expect(first).toMatchObject({ id: 'r1' })
     const before = renders
 
     act(() => seedHomeTree('p2', { chats: [], folders: [] }))
@@ -126,8 +79,8 @@ describe('sidebar selectors over the entity store', () => {
     expect(result.current).toBe(first)
     expect(renders).toBe(before)
 
-    act(() => seedRepos([{ ...REPO, workspaces: [{ ...REPO.workspaces[0], added: 3 }] }]))
-    expect(result.current).toMatchObject({ id: 'ws-a', added: 3 })
+    act(() => seedRepos([{ ...REPO, name: 'renamed' }]))
+    expect(result.current).toMatchObject({ id: 'r1', name: 'renamed' })
     expect(renders).toBe(before + 1)
   })
 

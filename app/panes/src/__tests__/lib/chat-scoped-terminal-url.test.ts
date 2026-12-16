@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { terminalCreate, terminalKill } from '@/lib/crowbar-bridge'
 import {
   filesBaseForWorkspace,
-  gitBaseForWorkspace,
+  lspBaseForWorkspace,
   terminalsBaseForWorkspace,
   workspaceBase,
   worktreeVerbBaseForWorkspace,
@@ -114,32 +114,32 @@ describe('filesBaseForWorkspace', () => {
   })
 })
 
-describe('gitBaseForWorkspace', () => {
-  it('builds the flat chat-scoped git base for the chat holding the worktree', () => {
+describe('lspBaseForWorkspace', () => {
+  it('builds the flat chat-scoped lsp base for the chat holding the worktree', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'chat-1' })
 
-    expect(gitBaseForWorkspace('ws-1')).toBe('/v1/threads/chat-1/git')
+    expect(lspBaseForWorkspace('ws-1')).toBe('/v1/threads/chat-1/lsp')
   })
 
   it('names no workspace anywhere in the URL', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'chat-1' })
 
-    expect(gitBaseForWorkspace('ws-1')).not.toContain('/workspaces/')
-    expect(gitBaseForWorkspace('ws-1')).not.toContain('ws-1')
+    expect(lspBaseForWorkspace('ws-1')).not.toContain('/workspaces/')
+    expect(lspBaseForWorkspace('ws-1')).not.toContain('ws-1')
   })
 
   it('gives each chat sharing a worktree its own base', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-a', owningChatId: 'chat-a' })
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-b', owningChatId: 'chat-b' })
 
-    expect(gitBaseForWorkspace('ws-a')).toBe('/v1/threads/chat-a/git')
-    expect(gitBaseForWorkspace('ws-b')).toBe('/v1/threads/chat-b/git')
+    expect(lspBaseForWorkspace('ws-a')).toBe('/v1/threads/chat-a/lsp')
+    expect(lspBaseForWorkspace('ws-b')).toBe('/v1/threads/chat-b/lsp')
   })
 
   it('throws rather than falling back to the retiring workspace-scoped route', () => {
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-2' })
 
-    expect(() => gitBaseForWorkspace('ws-2')).toThrow(/no owning chat/)
+    expect(() => lspBaseForWorkspace('ws-2')).toThrow(/no owning chat/)
   })
 })
 

@@ -1,4 +1,3 @@
-import type { BranchReviewContent } from '@/features/panes/types/branch-review-content'
 import type { BrowserContent } from '@/features/panes/types/browser-content'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import type { HtmlPreviewContent } from '@/features/panes/types/html-preview-content'
@@ -12,7 +11,6 @@ import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 const EDITOR = 'editor'
 const TERMINAL = 'terminal'
 const BROWSER = 'browser'
-const BRANCH_REVIEW = 'branchReview'
 
 type SpecOf<T extends OpenEditorTabSpec['type']> = Extract<OpenEditorTabSpec, { type: T }>
 type PreviewSpec = SpecOf<'markdownPreview' | 'htmlPreview'>
@@ -35,20 +33,6 @@ function newEditor(spec: SpecOf<typeof EDITOR>, id: string, workspaceId: string)
     isVirtual: spec.isVirtual ?? false,
     language: spec.language,
     isPreview: spec.isPreview ?? false,
-  }
-}
-
-function newBranchReview(
-  spec: SpecOf<typeof BRANCH_REVIEW>,
-  id: string,
-  workspaceId: string,
-): BranchReviewContent {
-  return {
-    ...base(id, workspaceId),
-    type: BRANCH_REVIEW,
-    wsId: spec.wsId,
-    name: spec.name,
-    path: `branch-review://${spec.wsId}`,
   }
 }
 
@@ -113,8 +97,6 @@ export function newBuffer(
   switch (spec.type) {
     case EDITOR:
       return newEditor(spec, id, workspaceId)
-    case BRANCH_REVIEW:
-      return newBranchReview(spec, id, workspaceId)
     case TERMINAL:
       return newTerminal(spec, id, workspaceId, terminalCount)
     case BROWSER:

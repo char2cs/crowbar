@@ -20,11 +20,6 @@ describe('newBuffer', () => {
       },
     ],
     [
-      'a branch review',
-      { type: 'branchReview', wsId: 'w1', name: 'Review' },
-      { type: 'branchReview', wsId: 'w1', path: 'branch-review://w1' },
-    ],
-    [
       'a terminal with a session',
       { type: 'terminal', sessionId: 's1', workspaceId: 'w1', command: 'ls' },
       {

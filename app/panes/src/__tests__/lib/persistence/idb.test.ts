@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { openDB } from 'idb'
 import { IDBFactory } from 'fake-indexeddb'
 import { commit, getDB } from '@/lib/persistence/idb'
+import { SCHEMA_VERSION } from '@/lib/persistence/idb-schema'
 import { hydrateCriticalStores } from '@/lib/boot'
 
 const ENTITY_STORES = [
@@ -66,7 +67,7 @@ describe('a database already at this build’s version', () => {
     await hydrateCriticalStores()
 
     const after = await openDB('crowbar')
-    expect(after.version).toBe(16)
+    expect(after.version).toBe(SCHEMA_VERSION)
     expect(Array.from(after.objectStoreNames).sort()).toEqual(stores)
     expect(await after.get('crowbar_chats', 'c1')).toEqual({ id: 'c1', title: 'kept' })
     after.close()
@@ -86,7 +87,7 @@ describe('concurrent callers', () => {
     const [a, b, c] = await Promise.all([getDB(), getDB(), getDB()])
     expect(a).toBe(b)
     expect(b).toBe(c)
-    expect(a.version).toBe(16)
+    expect(a.version).toBe(SCHEMA_VERSION)
   })
 })
 

@@ -2,15 +2,12 @@ import '@testing-library/jest-dom'
 import 'fake-indexeddb/auto'
 import { enableMapSet } from 'immer'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { IdbViewedOwner } from '@/features/git/lib/idb-viewed-owner'
-import { installViewedOwner } from '@/features/git/lib/viewed-owner'
 import { installAppEditor } from '@/features/editor/host/app-editor'
 
 enableMapSet()
 
 installAppEditor()
 beforeEach(() => {
-  installViewedOwner(new IdbViewedOwner())
   installAppEditor()
 })
 

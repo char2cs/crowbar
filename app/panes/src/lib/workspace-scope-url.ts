@@ -78,18 +78,6 @@ export function lspBaseForWorkspace(wsId: string): string {
   return ownedChatBase(wsId, 'lsp')
 }
 
-export function gitBaseForWorkspace(wsId: string): string {
-  return ownedChatBase(wsId, 'git')
-}
-
-export function reviewBaseForWorkspace(wsId: string): string {
-  return ownedChatBase(wsId, 'review')
-}
-
-export function identityBaseForWorkspace(wsId: string): string {
-  return ownedChatBase(wsId, 'identity')
-}
-
 export function filesBaseForWorkspace(wsId: string): string {
   if (isHomeWorkspace(wsId)) return `${spaceBase(wsId)}/files`
   return ownedChatBase(wsId, 'files')

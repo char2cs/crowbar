@@ -17,11 +17,9 @@ import { nanoid } from 'nanoid'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 import type { BufferActions } from './buffer-actions'
-import type { BranchReviewView } from '@/features/panes/types/branch-review-view'
 import type { DocumentRef } from '@/lib/api/documents'
 
 const TERMINAL = 'terminal'
-const BRANCH_REVIEW = 'branchReview'
 const AUTO_EVICTION_PROTECTED = new Set<PaneContent['type']>([TERMINAL])
 
 export interface BufferSlice {
@@ -155,12 +153,6 @@ function reboundTo(doc: DocumentRef, name: string) {
   }
 }
 
-function showingReviewView(view: BranchReviewView) {
-  return (buffer: PaneContent): void => {
-    if (buffer.type === BRANCH_REVIEW) buffer.view = view
-  }
-}
-
 function navigateTo(buffer: BrowserContent, url: string | undefined): void {
   if (url === undefined || url === buffer.url) return
   buffer.url = url
@@ -245,7 +237,6 @@ function createBufferActions(set: SliceSet, get: SliceGet): BufferActions {
     closeBuffer: (id) => closeBuffer(set, get, id),
     renameBuffer: (id, name) => patchBuffer(set, id, renamedTo(name)),
     rebindEditorBuffer: (id, doc, name) => patchBuffer(set, id, reboundTo(doc, name)),
-    setBranchReviewView: (id, view) => patchBuffer(set, id, showingReviewView(view)),
     setBrowserLocation: (id, patch) => patchBuffer(set, id, locatedAt(patch)),
     pinBuffer: (id) => patchBuffer(set, id, pin),
     unpinBuffer: (id) => patchBuffer(set, id, unpin),

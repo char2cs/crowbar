@@ -5,9 +5,7 @@ import type { WorkspaceSnapshot } from './workspace-snapshot'
 import { createTerminalSlice } from './slices/terminal-slice'
 import { createFileWatcherSlice } from './slices/file-watcher-slice'
 import { createRecentFilesSlice } from './slices/recent-files-slice'
-import { createBranchReviewSlice } from './slices/branch-review-slice'
 import { createFileTreeSlice } from './slices/file-tree-slice'
-import { createGitSlice } from './slices/git-slice'
 
 export type WorkspaceStore = StoreApi<WorkspaceState>
 
@@ -18,9 +16,7 @@ export function createWorkspaceStore(wsId: string, snapshot?: WorkspaceSnapshot)
       ...createTerminalSlice(set, get, api),
       ...createFileWatcherSlice(set, get, api),
       ...createRecentFilesSlice(set, get, api),
-      ...createBranchReviewSlice(set, get, api),
       ...createFileTreeSlice(set, get, api),
-      ...createGitSlice(set, get, api),
       ...(snapshot ?? {}),
     })),
   )

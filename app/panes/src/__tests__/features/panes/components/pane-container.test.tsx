@@ -69,15 +69,6 @@ vi.spyOn(editorPane, 'EditorPane').mockImplementation(({ bufferId, isActiveSurfa
   })
 })
 
-const reviewGate = vi.hoisted(() => ({ pending: null as Promise<void> | null }))
-
-vi.mock('@/features/git/components/branch-review-pane', () => ({
-  BranchReviewPane: ({ wsId }: { wsId: string }) => {
-    if (reviewGate.pending) throw reviewGate.pending
-    return createElement('div', { 'data-testid': 'branch-review-marker', 'data-ws-id': wsId })
-  },
-}))
-
 vi.spyOn(newTabView, 'NewTabView').mockImplementation(({ paneId, wsId }) =>
   createElement('div', {
     'data-testid': 'new-tab-marker',
@@ -245,30 +236,18 @@ function seedTerminalTab(
   })
 }
 
-function seedBranchReviewTab(
-  _store: ReturnType<typeof createWorkspaceStore>,
-  paneId: string,
-  id: string,
-) {
-  pushBuffer({
-    id,
-    type: 'branchReview',
-    name: 'Branch Review',
-    wsId: 'w1',
-    isPinned: false,
-    workspaceId: 'w1',
-  })
+function seedNewTabPage(paneId: string, id: string) {
+  pushBuffer({ id, type: 'newTabPage', name: 'New Tab', isPinned: false, workspaceId: 'w1' })
   windowPaneStore.getState().paneActions.addEditorTabToPane(paneId, {
     id,
-    type: 'branchReview',
-    name: 'Branch Review',
+    type: 'newTabPage',
+    name: 'New Tab',
     workspaceId: 'w1',
   })
 }
 
 beforeEach(() => {
   resetWindowPaneStoreForTests()
-  reviewGate.pending = null
 })
 
 describe('PaneContainer — chat/editor-view hosting', () => {
@@ -938,7 +917,7 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
     editorMountCount.current = 0
     const store = createWorkspaceStore('w1')
     seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-    seedBranchReviewTab(store, ROOT_PANE_ID, 'review-1')
+    seedNewTabPage(ROOT_PANE_ID, 'review-1')
 
     await renderPane(store)
     await act(async () => {
@@ -953,7 +932,7 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
       windowPaneStore.getState().paneActions.activateEditorTabInPane(ROOT_PANE_ID, 'review-1')
     })
 
-    await screen.findByTestId('branch-review-marker')
+    await screen.findByTestId('new-tab-marker')
     expect(screen.getByTestId('editor-marker-tab-a')).toBe(editorBefore)
     expect(editorMountCount.current).toBe(1)
     expect((editorBefore.parentElement as HTMLElement).style.visibility).toBe('hidden')
@@ -1184,26 +1163,5 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
     await screen.findByTestId('chat-branch-header')
     expect(screen.queryByTestId('open-editor')).not.toBeInTheDocument()
     expect(screen.getByTestId('new-tab-marker')).toHaveAttribute('data-ws-id', '')
-  })
-})
-
-describe('PaneContainer — Suspense boundary', () => {
-  it('keeps the always-mounted terminal pane mounted while a sibling lazy pane suspends, and after it resolves', async () => {
-    const store = createWorkspaceStore('w1')
-    const settled = { release: () => {} }
-    reviewGate.pending = new Promise<void>((resolve) => (settled.release = resolve))
-    seedTerminalTab(store, ROOT_PANE_ID, 'term-1')
-    seedBranchReviewTab(store, ROOT_PANE_ID, 'review-1')
-
-    await renderPane(store)
-
-    const terminalBefore = screen.getByTestId('terminal-marker-term-1')
-    expect(screen.queryByTestId('branch-review-marker')).not.toBeInTheDocument()
-
-    reviewGate.pending = null
-    await act(async () => settled.release())
-
-    expect(await screen.findByTestId('branch-review-marker')).toBeInTheDocument()
-    expect(screen.getByTestId('terminal-marker-term-1')).toBe(terminalBefore)
   })
 })

@@ -19,7 +19,6 @@ export type OpenEditorTabSpec =
       workspaceId: string
     }
   | { type: 'markdownPreview' | 'htmlPreview'; source: DocumentRef; name: string; content: string }
-  | { type: 'branchReview'; wsId: string; name: string }
   | {
       type: 'browser'
       url?: string

@@ -3,7 +3,6 @@ import '@/styles/shell-crossfade.css'
 import '@/lib/transport/polyfill'
 import { enableMapSet } from 'immer'
 import { connectDaemonEvents } from '@/lib/events/connect'
-import { markGitStatusChanged } from '@/features/git/stores/git-refresh'
 import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance-bootstrap'
 import { initializeIconThemes } from '@/extensions/icon-themes/icon-theme-initializer'
 import { installGlobalReporting } from '@/lib/errors/report'
@@ -14,8 +13,6 @@ import { PaneClient } from '@/sdk/pane-client'
 import { followTheme } from '@/sdk/theme'
 import { followBreakpoints } from '@/sdk/window-breakpoints'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
-import { IdbViewedOwner } from '@/features/git/lib/idb-viewed-owner'
-import { installViewedOwner } from '@/features/git/lib/viewed-owner'
 import type { BootedPane } from './booted-pane'
 import { followChatZoom } from './follow-chat-zoom'
 import { followFileDrops } from './follow-file-drops'
@@ -37,11 +34,10 @@ export function bootPane(typeId: string): BootedPane {
   installGlobalReporting()
   followWorkspaceScopes()
   startStream()
-  connectDaemonEvents({ onGitChanged: markGitStatusChanged })
+  connectDaemonEvents()
   initializeIconThemes()
 
   const client = new PaneClient(channel, typeId)
-  installViewedOwner(new IdbViewedOwner())
   followTheme(client)
   followBreakpoints(client)
   followChatZoom(client)

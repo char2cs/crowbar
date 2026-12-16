@@ -6,11 +6,6 @@ import type { PlacementRecord } from '@/lib/persistence/placement-record'
 import type { EditorDraft } from '@/features/editor/documents/draft-store'
 import type { SidebarUI } from './types/sidebar-ui'
 
-interface BranchReviewPersistedState {
-  wsId: string
-  viewed: Record<string, string>
-}
-
 interface CachedRecord<T> {
   key: string
   data: T
@@ -26,10 +21,6 @@ export interface CrowbarDB extends DBSchema {
   'sidebar-ui': {
     key: string
     value: SidebarUI
-  }
-  'branch-review': {
-    key: string
-    value: BranchReviewPersistedState
   }
   'workspaces-data': { key: string; value: CachedRecord<unknown> }
   'chat-history': { key: string; value: CachedRecord<unknown> }

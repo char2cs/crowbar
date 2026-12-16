@@ -5,7 +5,7 @@ export function paintPaneSurface(
   typeId: string,
   platform: typeof currentPlatform = currentPlatform,
 ): void {
-  const editorView = ['core.editor', 'core.review'].includes(typeId)
+  const editorView = typeId === 'core.editor'
   const chrome = platform === 'macos' ? 'transparent' : 'var(--pane-chrome-bg)'
   body.style.backgroundColor = editorView ? 'var(--background)' : chrome
 }

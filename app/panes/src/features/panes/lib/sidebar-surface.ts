@@ -8,7 +8,6 @@ const SURFACE_BY_TYPE: Record<PaneContent['type'], SidebarTab> = {
   editor: FILES,
   markdownPreview: FILES,
   htmlPreview: FILES,
-  branchReview: 'git',
   terminal: CHATS,
   browser: CHATS,
   newTabPage: CHATS,
