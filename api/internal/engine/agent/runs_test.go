@@ -184,3 +184,34 @@ func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "one"}, got)
 }
+
+func TestRunsSend_AnInheritedLevelLaunchesUnderTheCurrentDefaultAndAnExplicitPickKeepsItself(t *testing.T) {
+	tests := []struct {
+		name     string
+		explicit string
+		want     string
+	}{
+		{name: "inherited", want: "full-auto"},
+		{name: "explicit", explicit: "trusted", want: "trusted"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld(t)
+			stages := agent.StagesOf(w.agent)
+			require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
+			w.create(t, "t1")
+			if tt.explicit != "" {
+				require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", tt.explicit))
+			}
+			require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
+
+			_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+
+			require.NoError(t, err)
+			runner, found := stages.Live.Table.ByThread("t1")
+			require.True(t, found)
+			assert.Equal(t, tt.want, runner.LaunchPermissionLevel)
+			require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+		})
+	}
+}
