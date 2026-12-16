@@ -49,7 +49,8 @@ export function usePaneEditorSatellites(paneId: string, deps: PaneEditorSatellit
   useModelOptions(model, filePath, languageOverride)
 
   useSelectAllCommand(editor)
-  useFocusOnActivation(editor, model, isActiveSurface && !readOnly)
+  const focusable = isActiveSurface && !readOnly
+  useFocusOnActivation(focusable ? editor : null, model)
 }
 
 function selectAll(editor: StandaloneEditor): void {
@@ -66,9 +67,9 @@ function useSelectAllCommand(editor: StandaloneEditor | null): void {
 function useFocusOnActivation(
   editor: StandaloneEditor | null,
   model: Monaco.editor.ITextModel | null,
-  wanted: boolean,
 ): void {
   useEffect(() => {
-    if (editor && model && wanted) editor.focus()
-  }, [editor, model, wanted])
+    if (!model) return
+    editor?.focus()
+  }, [editor, model])
 }

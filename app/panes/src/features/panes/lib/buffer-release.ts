@@ -4,6 +4,7 @@ import {
   isEditorContent,
   isPersistableContent,
   type ClosedBuffer,
+  type EditorContent,
   type PaneContent,
   type TerminalContent,
 } from '@/features/panes/types/pane-content'
@@ -21,16 +22,18 @@ function referencedIds(state: BufferOwnershipState): Set<string> {
   return new Set(ids)
 }
 
-function recordClosed(history: ClosedBuffer[], released: readonly PaneContent[]): void {
-  for (const buf of released.filter(isPersistableContent)) {
-    history.unshift({
-      authority: buf.authority,
-      path: buf.path ?? '',
-      name: buf.name,
-      isPinned: buf.isPinned ?? false,
-      workspaceId: buf.workspaceId,
-    })
+function closedBufferOf(buf: EditorContent): ClosedBuffer {
+  return {
+    authority: buf.authority,
+    path: buf.path ?? '',
+    name: buf.name,
+    isPinned: buf.isPinned ?? false,
+    workspaceId: buf.workspaceId,
   }
+}
+
+function recordClosed(history: ClosedBuffer[], released: readonly PaneContent[]): void {
+  for (const buf of released.filter(isPersistableContent)) history.unshift(closedBufferOf(buf))
   if (history.length > EDITOR_CONSTANTS.MAX_CLOSED_BUFFERS_HISTORY) {
     history.length = EDITOR_CONSTANTS.MAX_CLOSED_BUFFERS_HISTORY
   }
