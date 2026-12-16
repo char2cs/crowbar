@@ -16,8 +16,6 @@ import (
 )
 
 const (
-	ledgerDir        = ".crowbar"
-	ledgerFileName   = "agents.db"
 	brokenAt         = "not-a-time"
 	healthyAt        = "2026-01-01T00:00:00Z"
 	laterHealthyAt   = "2026-01-01T00:00:01Z"
@@ -36,9 +34,8 @@ func seedLedger(
 	path string,
 ) {
 	t.Helper()
-	dir := filepath.Join(root, ledgerDir, "state", "store")
-	require.NoError(t, os.MkdirAll(dir, 0o700))
-	path = filepath.Join(dir, ledgerFileName)
+	path = fault.LedgerPath(root)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	db, err := gorm.Open(sqlite.Open(path), &gorm.Config{})
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(`CREATE TABLE chat_ledger (chat_id TEXT, seq INTEGER, at TEXT)`).Error)

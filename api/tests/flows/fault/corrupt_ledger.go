@@ -12,6 +12,8 @@ import (
 
 const (
 	crowbarDirName = ".crowbar"
+	stateDirName   = "state"
+	storeDirName   = "store"
 	ledgerFile     = "agents.db"
 	brokenTime     = "not-a-time"
 	firstRowSeq    = 1
@@ -19,7 +21,13 @@ const (
 
 var ErrNoLedgerRow = errors.New("fault: the chat has no first ledger row to corrupt")
 
-var ledgerPath = []string{crowbarDirName, "state", "store", ledgerFile}
+func LedgerPath(
+	root string,
+) (
+	path string,
+) {
+	return filepath.Join(root, crowbarDirName, stateDirName, storeDirName, ledgerFile)
+}
 
 type CorruptLedger struct {
 	host *Host
@@ -55,7 +63,7 @@ func (c CorruptLedger) corrupt(
 ) (
 	err error,
 ) {
-	db, err := gorm.Open(sqlite.Open(filepath.Join(append([]string{c.root}, ledgerPath...)...)), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(LedgerPath(c.root)), &gorm.Config{})
 	if err != nil {
 		return fmt.Errorf("open ledger: %w", err)
 	}
