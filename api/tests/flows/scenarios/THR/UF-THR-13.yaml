@@ -22,7 +22,7 @@ when:
   - get:
       action: home.thread.list
       args: {projectId: "${space.main.id}"}
-      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000000013}
+      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000000013, /0/spaceId: "${space.main.id}"}
   - id: delete
     post:
       action: home.thread.delete

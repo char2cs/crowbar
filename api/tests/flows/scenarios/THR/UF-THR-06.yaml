@@ -37,7 +37,7 @@ when:
   - get:
       action: home.thread.list
       args: {projectId: "${space.main.id}"}
-      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000000006, /0/working: false, /0/liveRunnerId: ""}
+      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000000006, /0/working: false, /0/liveRunnerId: "", /0/spaceId: "${space.main.id}"}
   - post:
       action: home.thread.prompt
       args:
