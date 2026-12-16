@@ -21,7 +21,6 @@ func TestOwnerRefusal_EachRefusalCarriesItsCode(t *testing.T) {
 		{command.ErrUnknownState, problem.InvalidArgument},
 		{command.ErrLeaseHeld, problem.OperationRunning},
 		{command.ErrRemovalRefused, problem.Forbidden},
-		{command.ErrHoldsThreads, problem.InvalidArgument},
 	}
 
 	for _, tc := range tests {

@@ -133,14 +133,17 @@ func TestOwnerRemove_Refused(t *testing.T) {
 	}
 }
 
-func TestOwnerRemove_APathThatExistsRefusesWhileThreadsAreInside(t *testing.T) {
+func TestOwnerRemove_APathThatExistsRemovesAndLiftsThePlacementRowsInside(t *testing.T) {
 	current := withThreadIn(t, removeFixture(t, folder.Ready()))
 	cmd := removeOf(t, func(c *command.OwnerRemove) { c.Removal.PathExists = true })
 
-	err := cmd.Validate(&current)
+	require.NoError(t, cmd.Validate(&current))
+	got := cmd.EmitEvent(&current)
 
-	requireCode(t, problem.InvalidArgument, err)
-	require.ErrorIs(t, err, command.ErrHoldsThreads)
+	_, found := treeOf(t, got).Folder(worktreeID)
+	assert.False(t, found)
+	placement, _ := treeOf(t, got).Placement("t1")
+	assert.Equal(t, "repo", placement.Folder)
 }
 
 func TestOwnerRemove_AWorkingThreadRefusesTheRemoval(t *testing.T) {
