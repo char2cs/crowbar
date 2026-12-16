@@ -1,7 +1,6 @@
 package provision_test
 
 import (
-	"encoding/json"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -253,7 +252,7 @@ func (r *rig) createdFolder(result guest.ActionResult) fake.Folder {
 	var value struct {
 		Folder string `json:"folder"`
 	}
-	if err := json.Unmarshal([]byte(result.Value), &value); err != nil {
+	if err := guest.DecodeJSON([]byte(result.Value), &value); err != nil {
 		r.t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	found, ok := r.host.Folders.Find(spaceID, value.Folder)

@@ -1,9 +1,10 @@
 package diff_test
 
 import (
-	"encoding/json"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
@@ -19,7 +20,7 @@ func encoded(
 	commits []diff.Commit,
 ) string {
 	t.Helper()
-	raw, err := json.Marshal(commits)
+	raw, err := guest.EncodeJSON(commits)
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}

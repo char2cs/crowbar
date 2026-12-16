@@ -1,7 +1,6 @@
 package branchimport
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -35,7 +34,7 @@ func (s *Service) RemoteBranches(
 	if err != nil {
 		return guest.ActionResult{}, err
 	}
-	encoded, err := json.Marshal(s.choicesFor(owner.Root, known))
+	encoded, err := guest.EncodeJSON(s.choicesFor(owner.Root, known))
 	if err != nil {
 		return guest.ActionResult{}, fmt.Errorf("branchimport: encode choices: %w", err)
 	}

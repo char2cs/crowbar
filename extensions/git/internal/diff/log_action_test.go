@@ -1,7 +1,6 @@
 package diff_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
@@ -27,7 +26,7 @@ func TestLogActionRepliesWithAJSONList(t *testing.T) {
 		t.Fatalf("log: %v", err)
 	}
 	var commits []diff.Commit
-	if err = json.Unmarshal([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
+	if err = guest.DecodeJSON([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
 		t.Fatalf("log value = %s (%v)", result.Value, err)
 	}
 }

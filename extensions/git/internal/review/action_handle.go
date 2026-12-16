@@ -1,7 +1,6 @@
 package review
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -26,7 +25,7 @@ func handle[V any](apply func(values V) (any, error)) guest.ActionFunc {
 		if err != nil {
 			return guest.ActionResult{}, asGuest(err)
 		}
-		encoded, err := json.Marshal(reply)
+		encoded, err := guest.EncodeJSON(reply)
 		if err != nil {
 			return guest.ActionResult{}, fmt.Errorf("review: encode reply: %w", err)
 		}
@@ -41,7 +40,7 @@ func decodeValues[V any](raw string) (
 	if strings.TrimSpace(raw) == "" {
 		raw = emptyValues
 	}
-	if err = json.Unmarshal([]byte(raw), &values); err != nil {
+	if err = guest.DecodeJSON([]byte(raw), &values); err != nil {
 		return values, guest.Invalid("review: values are not valid for this action: " + err.Error())
 	}
 	return values, nil

@@ -1,9 +1,10 @@
 package migrate
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const (
@@ -49,7 +50,7 @@ func decodeMove(entry Entry) (
 	record moveRecord,
 	err error,
 ) {
-	if err = json.Unmarshal(entry.Value, &record); err != nil {
+	if err = guest.DecodeJSON(entry.Value, &record); err != nil {
 		return moveRecord{}, RecordError{Key: entry.Key, Reason: err.Error()}
 	}
 	if record.ThreadID == "" {
@@ -85,7 +86,7 @@ func (s *Service) requestCut(
 	if err != nil {
 		return fmt.Errorf("migrate: allocate path for thread %s: %w", record.ThreadID, err)
 	}
-	values, err := json.Marshal(cutValues{Branch: record.Branch})
+	values, err := guest.EncodeJSON(cutValues{Branch: record.Branch})
 	if err != nil {
 		return fmt.Errorf("migrate: encode branch-out values: %w", err)
 	}

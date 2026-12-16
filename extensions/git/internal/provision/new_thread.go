@@ -1,7 +1,6 @@
 package provision
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -181,7 +180,7 @@ func folderResult(key string) (
 	result guest.ActionResult,
 	err error,
 ) {
-	encoded, err := json.Marshal(folderValue{Folder: key})
+	encoded, err := guest.EncodeJSON(folderValue{Folder: key})
 	if err != nil {
 		return guest.ActionResult{}, fmt.Errorf("provision: encode result: %w", err)
 	}

@@ -1,7 +1,6 @@
 package search
 
 import (
-	"encoding/json"
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
@@ -40,7 +39,7 @@ func (a *actions) search(
 	if err != nil {
 		return guest.ActionResult{}, guestError(err)
 	}
-	encoded, err := json.Marshal(map[string]any{"hits": hits, "truncated": truncated})
+	encoded, err := guest.EncodeJSON(map[string]any{"hits": hits, "truncated": truncated})
 	if err != nil {
 		return guest.ActionResult{}, guest.Failed(err.Error())
 	}

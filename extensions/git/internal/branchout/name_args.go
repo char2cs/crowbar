@@ -1,7 +1,6 @@
 package branchout
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -20,7 +19,7 @@ func decodeName(raw string) (
 		return "", nil
 	}
 	var args nameArgs
-	if err = json.Unmarshal([]byte(raw), &args); err != nil {
+	if err = guest.DecodeJSON([]byte(raw), &args); err != nil {
 		return "", guest.Invalid(fmt.Sprintf("arguments: %v", err))
 	}
 	return strings.TrimSpace(args.Name), nil

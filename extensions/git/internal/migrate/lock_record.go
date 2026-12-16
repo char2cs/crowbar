@@ -1,8 +1,9 @@
 package migrate
 
 import (
-	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const defaultStrategy = "merge"
@@ -28,14 +29,14 @@ func (s *Service) carryLock(
 	entry Entry,
 ) error {
 	var record lockRecord
-	if err := json.Unmarshal(entry.Value, &record); err != nil {
+	if err := guest.DecodeJSON(entry.Value, &record); err != nil {
 		return RecordError{Key: entry.Key, Reason: err.Error()}
 	}
 	record = record.nonDefault()
 	if record.empty() {
 		return nil
 	}
-	data, err := json.Marshal(record)
+	data, err := guest.EncodeJSON(record)
 	if err != nil {
 		return fmt.Errorf("migrate: encode lock %s: %w", owner, err)
 	}

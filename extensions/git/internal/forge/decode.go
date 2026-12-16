@@ -1,15 +1,16 @@
 package forge
 
 import (
-	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 func decode[T any](data string) (
 	item T,
 	err error,
 ) {
-	if err = json.Unmarshal([]byte(data), &item); err != nil {
+	if err = guest.DecodeJSON([]byte(data), &item); err != nil {
 		return item, fmt.Errorf("unmarshal: %w", err)
 	}
 	return item, nil

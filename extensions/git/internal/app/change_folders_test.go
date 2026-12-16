@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -38,7 +37,7 @@ func (tc statusCase) run(t *testing.T) {
 		return
 	}
 	var view statusView
-	if err != nil || json.Unmarshal([]byte(result.Value), &view) != nil {
+	if err != nil || guest.DecodeJSON([]byte(result.Value), &view) != nil {
 		t.Fatalf("status = %q, %v", result.Value, err)
 	}
 	if view.Branch != tc.wantBranch || parentOf(view) != tc.wantParent {

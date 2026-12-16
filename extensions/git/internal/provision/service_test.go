@@ -1,7 +1,6 @@
 package provision_test
 
 import (
-	"encoding/json"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -372,7 +371,7 @@ func folderOf(
 	var value struct {
 		Folder string `json:"folder"`
 	}
-	if err := json.Unmarshal([]byte(result.Value), &value); err != nil {
+	if err := guest.DecodeJSON([]byte(result.Value), &value); err != nil {
 		t.Fatalf("decode result %q: %v", result.Value, err)
 	}
 	return value.Folder

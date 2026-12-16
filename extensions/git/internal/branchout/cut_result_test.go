@@ -1,8 +1,9 @@
 package branchout_test
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 func TestCutReturnsTheNoteForTheMoveReminder(t *testing.T) {
@@ -16,7 +17,7 @@ func TestCutReturnsTheNoteForTheMoveReminder(t *testing.T) {
 	var value struct {
 		Note string `json:"note"`
 	}
-	if err = json.Unmarshal([]byte(result.Value), &value); err != nil {
+	if err = guest.DecodeJSON([]byte(result.Value), &value); err != nil {
 		t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	requireEqual(t, value.Note, "You are on branch feat, which starts from commit "+fork+". This branch is yours: "+

@@ -1,7 +1,6 @@
 package provision
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -22,7 +21,7 @@ func decodeRetryState(raw string) (
 	if raw == "" {
 		return RetryState{}, nil
 	}
-	if err = json.Unmarshal([]byte(raw), &state); err != nil {
+	if err = guest.DecodeJSON([]byte(raw), &state); err != nil {
 		return RetryState{}, guest.Invalid(fmt.Sprintf("retry state: %v", err))
 	}
 	if state.Kind != RetryKind {
@@ -35,7 +34,7 @@ func (s RetryState) encode() (
 	encoded string,
 	err error,
 ) {
-	raw, err := json.Marshal(s)
+	raw, err := guest.EncodeJSON(s)
 	if err != nil {
 		return "", fmt.Errorf("provision: encode retry state: %w", err)
 	}
