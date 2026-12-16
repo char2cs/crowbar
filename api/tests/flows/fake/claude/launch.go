@@ -51,15 +51,15 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
+	id := sessionID(invocation)
+	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid()); err != nil {
+		return Launch{}, err
+	}
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
 		return Launch{}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
 	}
 	input, err := openInput(env, selected, screen)
 	if err != nil {
-		return Launch{}, err
-	}
-	id := sessionID(invocation)
-	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid()); err != nil {
 		return Launch{}, err
 	}
 	session := NewSession(SessionConfig{

@@ -65,6 +65,11 @@ when:
         footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/target}}]
       expect: {status: 201}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a120000-0000-4000-8000-000000000703, /data/state: succeeded}}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      contains: {/folders: [{forThread: 7a120000-0000-4000-8000-000000000703}]}
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
@@ -101,7 +106,17 @@ when:
       action: thread.move-cancel
       args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000702}
       expect: {status: 200}
-  - id: move
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000701}
+      deadline: 30s
+      expect: {/conversation/state: bound}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000701}
+      expect: {status: 200}
+    capture: {session: /conversation/sessionId}
+  - id: place
     post:
       action: thread.placement
       args:
@@ -123,7 +138,8 @@ when:
       expect:
         status: 200
         /pendingMove: null
-  - get:
+  - id: move
+    get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect:
@@ -137,7 +153,35 @@ when:
       deadline: 60s
       expect:
         "/threads/[thread=7a120000-0000-4000-8000-000000000701]/folderId": "${targetFolder}"
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000000701
+        text: where now
+        clientRequestId: 7a120000-0000-4000-8000-a00000000711
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a120000-0000-4000-8000-000000000701, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: runner_started, body: {resumeSessionId: "${session}"}}, {kind: session_lost}]}
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000000701
+        requestId: 7a120000-0000-4000-8000-b00000000703
+        parentId: 7a120000-0000-4000-8000-0000000000ff
+        order: 0
+      expect: {status: 404}
 then:
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${session}"
+      contains: "cwd: ${workdir}/home/.crowbar/spaces/${appSpace}/git/feature-target.1"
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${session}"
+      contains: "--resume ${session}"
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
