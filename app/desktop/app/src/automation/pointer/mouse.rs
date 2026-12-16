@@ -1,8 +1,8 @@
 use gpui::{AnyWindowHandle, App, Window};
 
-use crate::automation::click::Click;
-use crate::automation::drag::Drag;
 use crate::automation::outcome::Outcome;
+use crate::automation::pointer::click::Click;
+use crate::automation::pointer::drag::Drag;
 
 pub(crate) fn click(
     window: AnyWindowHandle,
@@ -90,7 +90,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::automation::click_button::ClickButton;
+    use crate::automation::pointer::click_button::ClickButton;
 
     type Heard = Rc<RefCell<Vec<(MouseButton, usize)>>>;
 

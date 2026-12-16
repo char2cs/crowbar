@@ -1,7 +1,7 @@
 use std::sync::mpsc;
 
 use crate::automation::outcome::Outcome;
-use crate::automation::request::Request;
+use crate::automation::wire::request::Request;
 
 #[derive(Debug)]
 pub(crate) struct Job {

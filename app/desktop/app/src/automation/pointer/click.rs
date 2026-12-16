@@ -1,7 +1,7 @@
 use gpui::{Modifiers, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use serde::Deserialize;
 
-use crate::automation::click_button::ClickButton;
+use crate::automation::pointer::click_button::ClickButton;
 
 const SINGLE_CLICK: u8 = 1;
 const DOUBLE_CLICK: u8 = 2;

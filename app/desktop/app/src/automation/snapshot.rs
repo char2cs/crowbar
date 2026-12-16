@@ -1,43 +1,29 @@
-mod cover;
-mod field;
-mod file_entry;
-mod focus_entry;
-mod modal;
-mod pane_entry;
-mod row_activity;
-mod row_state;
-mod screen;
-mod setting_row;
-mod settings_entry;
-mod sidebar_entry;
+mod outline;
+mod overlay;
+mod settings;
 mod sources;
-mod space_entry;
-mod tab_entry;
-mod toast_entry;
-mod tree_entry;
-mod window_entry;
+mod workspace;
 
 use gpui::{App, Bounds, Pixels};
 use serde::Serialize;
 use sidebar::FilesSource as _;
 use ui::{Appearance, Theme};
 
-use crate::automation::outcome::Outcome;
-use crate::automation::snapshot::file_entry::FileEntry;
-use crate::automation::snapshot::focus_entry::FocusEntry;
-use crate::automation::snapshot::pane_entry::PaneEntry;
-use crate::automation::snapshot::screen::Screen;
-use crate::automation::snapshot::settings_entry::SettingsEntry;
-use crate::automation::snapshot::sidebar_entry::SidebarEntry;
-use crate::automation::snapshot::space_entry::SpaceEntry;
-use crate::automation::snapshot::tab_entry::TabEntry;
-use crate::automation::snapshot::toast_entry::ToastEntry;
-use crate::automation::snapshot::tree_entry::TreeEntry;
-use crate::automation::snapshot::window_entry::WindowEntry;
+use crate::automation::snapshot::outline::file_entry::FileEntry;
+use crate::automation::snapshot::outline::sidebar_entry::SidebarEntry;
+use crate::automation::snapshot::outline::space_entry::SpaceEntry;
+use crate::automation::snapshot::outline::tree_entry::TreeEntry;
+use crate::automation::snapshot::overlay::screen::Screen;
+use crate::automation::snapshot::overlay::toast_entry::ToastEntry;
+use crate::automation::snapshot::settings::settings_entry::SettingsEntry;
+use crate::automation::snapshot::workspace::focus_entry::FocusEntry;
+use crate::automation::snapshot::workspace::pane_entry::PaneEntry;
+use crate::automation::snapshot::workspace::tab_entry::TabEntry;
+use crate::automation::snapshot::workspace::window_entry::WindowEntry;
 use crate::panes::tracking::focused_chat::focused_chat;
 use crate::shell::shell_view::ShellView;
-pub(crate) use cover::Cover;
-pub(crate) use modal::Modal;
+pub(crate) use overlay::cover::Cover;
+pub(crate) use overlay::modal::Modal;
 pub(crate) use sources::Sources;
 
 const NOT_THE_SHELL: &str = "the driven window is not the shell";
@@ -63,24 +49,23 @@ pub(crate) struct Snapshot {
 pub(crate) fn of_window(
     window: gpui::AnyWindowHandle,
     cx: &mut App,
-) -> Outcome {
-    let taken = window.update(cx, |root, window, cx| {
+) -> anyhow::Result<Snapshot> {
+    window.update(cx, |root, window, cx| {
         let targets = ui::ClickTargets::listed(window, cx);
         of_root(&root, (window.bounds(), targets), cx)
-    });
-    taken.unwrap_or_else(Outcome::failed)
+    })?
 }
 
 fn of_root(
     root: &gpui::AnyView,
     (bounds, targets): (Bounds<Pixels>, Vec<String>),
     cx: &App,
-) -> Outcome {
+) -> anyhow::Result<Snapshot> {
     let Ok(shell) = root.clone().downcast::<ShellView>() else {
-        return Outcome::failed(NOT_THE_SHELL);
+        anyhow::bail!(NOT_THE_SHELL);
     };
     let sources = shell.read(cx).automation_sources(cx);
-    Outcome::Snapshot(Box::new(take(sources, (bounds, targets), cx)))
+    Ok(take(sources, (bounds, targets), cx))
 }
 
 fn take(

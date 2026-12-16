@@ -1,7 +1,7 @@
 use serde::Serialize;
 use store::ProjectsLoad;
 
-use crate::automation::snapshot::cover::Cover;
+use crate::automation::snapshot::overlay::cover::Cover;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]

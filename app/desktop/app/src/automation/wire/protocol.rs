@@ -1,6 +1,6 @@
-use crate::automation::frame::Frame;
 use crate::automation::outcome::Outcome;
-use crate::automation::reply::Reply;
+use crate::automation::wire::frame::Frame;
+use crate::automation::wire::reply::Reply;
 
 pub(crate) fn parse(line: &str) -> Result<Frame, Reply> {
     serde_json::from_str::<Frame>(line).map_err(|error| Reply {
@@ -19,10 +19,10 @@ fn id_of(line: &str) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::automation::click::Click;
-    use crate::automation::click_button::ClickButton;
-    use crate::automation::drag::Drag;
-    use crate::automation::request::Request;
+    use crate::automation::pointer::click::Click;
+    use crate::automation::pointer::click_button::ClickButton;
+    use crate::automation::pointer::drag::Drag;
+    use crate::automation::wire::request::Request;
 
     #[test]
     fn every_operation_parses_with_its_id() {

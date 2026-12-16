@@ -1,7 +1,7 @@
 use serde::Serialize;
 use settingsview::Shown;
 
-use crate::automation::snapshot::setting_row::SettingRow;
+use crate::automation::snapshot::settings::setting_row::SettingRow;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct SettingsEntry {

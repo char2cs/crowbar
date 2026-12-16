@@ -6,15 +6,15 @@ use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 
 use crate::adapters::disk_files::DiskFiles;
 use crate::automation::driven_clock::DrivenClock;
-use crate::automation::input;
-use crate::automation::job::Job;
+use crate::automation::keyboard::input;
+use crate::automation::keyboard::page_key;
 use crate::automation::menu;
-use crate::automation::mouse;
 use crate::automation::outcome::Outcome;
-use crate::automation::page_key;
 use crate::automation::pane;
-use crate::automation::request::Request;
+use crate::automation::pointer::mouse;
 use crate::automation::snapshot;
+use crate::automation::wire::job::Job;
+use crate::automation::wire::request::Request;
 use crate::shell::shell_view::ShellView;
 
 const NOT_THE_SHELL: &str = "the driven window is not the shell";
@@ -88,7 +88,13 @@ impl Driver {
                 cx.refresh_windows();
                 finish(reply, Outcome::Done);
             },
-            Request::Snapshot => finish(reply, snapshot::of_window(self.window, cx)),
+            Request::Snapshot => {
+                let taken = snapshot::of_window(self.window, cx);
+                finish(
+                    reply,
+                    taken.map_or_else(Outcome::failed, |taken| Outcome::Snapshot(Box::new(taken))),
+                );
+            },
             Request::Quit => {
                 cx.quit();
                 finish(reply, Outcome::Done);
@@ -292,9 +298,9 @@ mod tests {
     #[gpui::test]
     fn a_click_on_an_id_that_is_not_rendered_is_an_error_outcome(cx: &mut TestAppContext) {
         let rig = rig(cx);
-        let click = Request::Click(crate::automation::click::Click {
+        let click = Request::Click(crate::automation::pointer::click::Click {
             target: "go".into(),
-            button: crate::automation::click_button::ClickButton::Left,
+            button: crate::automation::pointer::click_button::ClickButton::Left,
             count: None,
         });
         let outcome = run(cx, &rig, click);
@@ -306,7 +312,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let rig = rig(cx);
-        let drag = Request::Drag(crate::automation::drag::Drag {
+        let drag = Request::Drag(crate::automation::pointer::drag::Drag {
             from: "a".into(),
             to: "b".into(),
         });

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::automation::snapshot::field::Field;
+use crate::automation::snapshot::overlay::field::Field;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct Modal {

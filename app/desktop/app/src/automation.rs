@@ -1,25 +1,13 @@
-mod click;
-mod click_button;
-mod click_sources;
-mod clipboard_error;
-mod clipboard_set;
-mod drag;
+mod clipboard;
 mod driven_clock;
 mod driver;
-mod frame;
-mod input;
-mod job;
+mod keyboard;
 mod menu;
-mod mouse;
 mod outcome;
-mod page_answer;
-mod page_key;
 mod pane;
-mod protocol;
-mod reply;
-mod request;
+mod pointer;
 mod snapshot;
-mod socket;
+mod wire;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -42,7 +30,7 @@ pub(crate) fn install(
     let (jobs, queue) = async_channel::unbounded();
     Driver::new(window, clock).serve(queue, cx);
     driver_socket::listen(socket, move |stream| {
-        socket::serve_client(stream, jobs.clone());
+        wire::socket::serve_client(stream, jobs.clone());
     })
 }
 
