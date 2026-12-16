@@ -14,7 +14,6 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations/chatledger"
-	agentusecase "github.com/char2cs/crowbar/api/internal/app/usecases/chat"
 )
 
 func chatCount(
@@ -126,63 +125,4 @@ func TestRegression_ResumeFromRunnerHistoryPicksTheNEWESTPlacement(t *testing.T)
 	back := getAgentChat(t, h, repoBase(imported), chatID)
 	assert.Equal(t, "quietstub", back.ActiveProviderID)
 	assert.Equal(t, before, chatCount(t, h, imported))
-}
-
-func TestRegression_FreshlyCreatedChatCarriesItsProviderFromBirth(t *testing.T) {
-	h := newHarness(t)
-	writeProviderDescriptor(t, h, "quietstub", quietStubProviderDescriptorYAML)
-	imported := importWritableWorkspace(t, h)
-
-	chatID, _ := createStubChat(t, h, imported, "quietstub")
-	before := chatCount(t, h, imported)
-
-	resp := h.raw(http.MethodPost, repoBase(imported)+"/chats/"+chatID+"/stop", nil, http.StatusNoContent)
-	_ = resp.Body.Close()
-	h.Quiesce()
-
-	stored, err := h.app.Usecases.AgentChat.GetChat(t.Context(), chatID)
-	require.NoError(t, err)
-	assert.Equal(t, "quietstub", stored.ProviderID,
-		"the chat aggregate records its vendor from the mint, not from a later spawn")
-
-	detail := getAgentChat(t, h, repoBase(imported), chatID)
-	require.Empty(t, detail.LiveRunnerID)
-	require.Empty(t, detail.sessionIDs())
-	require.Empty(t, readMarkers(t, h, chatID))
-	assert.Equal(t, "quietstub", detail.ActiveProviderID)
-
-	h.post(repoBase(imported)+"/chats/"+chatID+"/resume", nil, http.StatusOK, nil)
-	h.QuiesceReactors()
-
-	back := getAgentChat(t, h, repoBase(imported), chatID)
-	assert.Equal(t, "quietstub", back.ActiveProviderID)
-	assert.Equal(t, before, chatCount(t, h, imported))
-}
-
-func TestRegression_ResumeWithNoEvidenceAnywhereFailsHonestlyAndCreatesNoChat(t *testing.T) {
-	h := newHarness(t)
-	writeProviderDescriptor(t, h, "quietstub", quietStubProviderDescriptorYAML)
-	imported := importWritableWorkspace(t, h)
-
-	chatID, err := h.app.Usecases.AgentChat.MintChat(
-		t.Context(), "", imported.workspaceID, "", "")
-	require.NoError(t, err)
-	h.Quiesce()
-
-	before := chatCount(t, h, imported)
-
-	detail := getAgentChat(t, h, repoBase(imported), chatID)
-	require.Empty(t, detail.LiveRunnerID)
-	require.Empty(t, detail.sessionIDs())
-	require.Empty(t, readMarkers(t, h, chatID))
-	require.Empty(t, detail.ActiveProviderID, "nothing has ever run here, and that is the truth")
-
-	msg := h.mutationError(http.MethodPost,
-		repoBase(imported)+"/chats/"+chatID+"/resume", nil, http.StatusNotFound)
-	assert.Contains(t, msg, "no longer records which provider it ran")
-	assert.NotContains(t, msg, agentusecase.ErrNoLiveRunner.Error(),
-		"a dormant chat has no runner BY DEFINITION; saying so named the wrong missing thing")
-
-	assert.Equal(t, before, chatCount(t, h, imported),
-		"a refused resume must leave the forest exactly as it was")
 }

@@ -28,8 +28,40 @@ when:
       action: home.thread.resume
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
       expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {status: 204}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {activeProviderId: claude}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {activeProviderId: claude}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {status: 201}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {status: 404}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
       expect: {id: 7a110000-0000-4000-8000-000000000009}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
+      expect: {activeProviderId: claude}
