@@ -70,19 +70,6 @@ func (l *Log) Delete(
 	return nil
 }
 
-func (l *Log) Count(
-	ctx context.Context,
-) (
-	count int,
-	err error,
-) {
-	var total int64
-	if err := l.db.WithContext(ctx).Model(&logDeadLetter{}).Count(&total).Error; err != nil {
-		return 0, fmt.Errorf("log: count dead letters: %w", err)
-	}
-	return int(total), nil
-}
-
 func letterOf(
 	row logDeadLetter,
 ) event.Letter {

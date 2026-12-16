@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const mcpServer = "crw"
@@ -163,4 +164,16 @@ func TestRunnersHook_RefusesARunnerItDoesNotKnow(t *testing.T) {
 	_, err := w.agent.Runners().Hook(t.Context(), "r-unknown", claude, "SessionStart", []byte("{}"), agent.ChannelHooks)
 
 	assert.ErrorIs(t, err, agent.ErrUnknownRunner)
+}
+
+func TestRunnersDeadLetterCount_ReadsTheLedgersRefusals(t *testing.T) {
+	w := newWorld(t)
+	for _, reason := range []string{"unknown_runner", "unmappable"} {
+		require.NoError(t, w.letters.DeadLetter(t.Context(), port.DeadLetter{Reason: reason}))
+	}
+
+	count, err := w.agent.Runners().DeadLetterCount(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, count)
 }

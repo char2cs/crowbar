@@ -24,7 +24,7 @@ func openAPI(
 	in.api = crowbarapi.New(apiUseCases(in.app.Usecases), apiAccess(in.app.Access), in.hub, crowbarapi.Options{
 		Exposure:           e.exposure,
 		Catalogue:          extension.NewCatalogueSource(in.extension),
-		DeadLetters:        in.bus,
+		DeadLetters:        in.agent.Runners(),
 		Idempotency:        idempotency,
 		Logs:               e.cfg.logs,
 		Perf:               e.perf,

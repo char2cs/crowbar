@@ -110,30 +110,3 @@ func TestDeleteRemovesOnlyTheNamedLetter(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"two"}, reasons(got))
 }
-
-func TestCountSpansEverySubscriber(t *testing.T) {
-	ctx := context.Background()
-	l := openLog(t)
-	tests := []struct {
-		name string
-		put  []event.Letter
-		want int
-	}{
-		{name: "empty", want: 0},
-		{name: "two subscribers", put: []event.Letter{
-			letter("git", "agents.db", 1, "a"),
-			letter("app", "agents.db", 1, "b"),
-		}, want: 2},
-		{name: "replacing keeps the count", put: []event.Letter{
-			letter("git", "agents.db", 1, "c"),
-		}, want: 2},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			putAll(ctx, t, l, tt.put)
-			got, err := l.Count(ctx)
-			require.NoError(t, err)
-			require.Equal(t, tt.want, got)
-		})
-	}
-}
