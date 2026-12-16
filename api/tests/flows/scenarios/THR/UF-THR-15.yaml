@@ -3,11 +3,11 @@ surfaces: [api]
 variants: [steady]
 given:
   - space: main
-  - provider: claude-echo
+  - provider: codex
 when:
   - post:
       action: home.thread.create
-      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015, provider: codex}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
@@ -29,8 +29,27 @@ when:
       action: home.thread.switch-to-native
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015}
       expect: {status: 204}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000015
+        text: again
+        clientRequestId: 7a110000-0000-4000-8000-a10000000015
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000015, /data/working: false}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000015, /data/state: ready}}}}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015}
       expect: {id: 7a110000-0000-4000-8000-000000000015}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000015, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: assistant_text
+            body: {text: "you said: hello"}
+          - kind: assistant_text
+            body: {text: "you said: again"}

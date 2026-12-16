@@ -49,7 +49,7 @@ func TestRun(t *testing.T) {
 		wantOutput string
 	}{
 		{name: "serves and exits clean once stdin closes", args: []string{"app-server"}, env: map[string]string{"CROWBAR_FAKE_SCRIPT": good}, stdin: initializeRPC, want: 0, wantOutput: "\"id\":1"},
-		{name: "refuses another verb", args: []string{"resume"}, env: map[string]string{"CROWBAR_FAKE_SCRIPT": good}, want: 2},
+		{name: "refuses another verb", args: []string{"exec"}, env: map[string]string{"CROWBAR_FAKE_SCRIPT": good}, want: 2},
 		{name: "refuses no verb", env: map[string]string{"CROWBAR_FAKE_SCRIPT": good}, want: 2},
 		{name: "refuses a missing script", args: []string{"app-server"}, want: 2},
 		{name: "refuses an unreadable script", args: []string{"app-server"}, env: map[string]string{"CROWBAR_FAKE_SCRIPT": good + ".gone"}, want: 2},
@@ -67,4 +67,16 @@ func TestRun(t *testing.T) {
 			require.Contains(t, out.String(), tc.wantOutput)
 		})
 	}
+}
+
+func TestRunResumeHoldsTheNativeViewUntilTerminated(t *testing.T) {
+	ctx, terminate := context.WithCancel(context.Background())
+	exited := make(chan int)
+	go func() {
+		exited <- Run(ctx, Environment{Args: []string{"resume", "S1"}, Lookup: environ{}.Lookup, Stdin: strings.NewReader("")})
+	}()
+
+	terminate()
+
+	require.Equal(t, 0, <-exited)
 }

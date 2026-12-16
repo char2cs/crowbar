@@ -11,6 +11,7 @@ const (
 	exitClean   = 0
 	exitFailure = 2
 	verbServe   = "app-server"
+	verbResume  = "resume"
 	idPrefix    = "fake"
 )
 
@@ -18,6 +19,10 @@ func Run(
 	ctx context.Context,
 	env Environment,
 ) int {
+	if len(env.Args) > 0 && env.Args[0] == verbResume {
+		<-ctx.Done()
+		return exitClean
+	}
 	if len(env.Args) == 0 || env.Args[0] != verbServe {
 		return exitFailure
 	}
