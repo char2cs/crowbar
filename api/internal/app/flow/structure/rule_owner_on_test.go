@@ -22,7 +22,7 @@ func TestMoveFolder_OwnerOffKeepsOwnedRowsStill(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := dragWorld()
-			w.extensions.catalogue = catalogueOn(otherOwner)
+			w.extensions.on = ownersOn(otherOwner)
 
 			_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: tc.id, Parent: tc.parent})
 

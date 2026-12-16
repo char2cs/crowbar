@@ -5,11 +5,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type ReadExtensions interface {
-	Catalogue() registry.Catalogue
+	ruleOwners
 	Constraints(
 		ctx context.Context,
 		owner domain.ExtensionID,

@@ -1,29 +1,27 @@
 package structure
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type ruleCatalogue interface {
-	Catalogue() registry.Catalogue
+type ruleOwners interface {
+	On(id domain.ExtensionID) bool
 }
 
 func requireOwnerOn(
-	extensions ruleCatalogue,
+	extensions ruleOwners,
 	owned domainfolder.Folder,
 ) error {
 	owner := ownerOf(owned)
-	for _, provision := range extensions.Catalogue().Interfaces {
-		if provision.Provider == owner && provision.Available {
-			return nil
-		}
+	if extensions.On(owner) {
+		return nil
 	}
 	return RuleOwnerOff{Extension: owner}
 }
 
 func requireOwnerOnAt(
-	extensions ruleCatalogue,
+	extensions ruleOwners,
 	tree domainfolder.Tree,
 	from string,
 ) error {

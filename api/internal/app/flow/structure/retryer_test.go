@@ -203,7 +203,7 @@ func TestRetry_NotOffered(t *testing.T) {
 		{"user folder", "plain", nil, structure.ErrRetryNotOffered, problem.Conflict},
 		{"folder that is not failed", "fine", nil, structure.ErrRetryNotOffered, problem.Conflict},
 		{"owner declares no retry", "wt", func(w *retryWorld) { w.extensions.retryAction = "" }, structure.ErrRetryNotOffered, problem.Conflict},
-		{"owner is off", "wt", func(w *retryWorld) { w.extensions.catalogue = catalogueOn() }, structure.ErrOwnerOff, problem.Unavailable},
+		{"owner is off", "wt", func(w *retryWorld) { w.extensions.on = ownersOn() }, structure.ErrOwnerOff, problem.Unavailable},
 		{"unknown folder", "nope", nil, nil, problem.NotFound},
 		{"tree unavailable", "wt", func(w *retryWorld) { w.repo.err = errBoom }, errBoom, problem.Internal},
 		{"operations unavailable", "wt", func(w *retryWorld) { w.operations.err = errBoom }, errBoom, problem.Internal},
