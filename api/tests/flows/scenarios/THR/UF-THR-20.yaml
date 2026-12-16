@@ -34,10 +34,10 @@ when:
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000020, /data/working: false, /data/title: hello}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000020, /data/state: ready, /data/title: hello}}}}
   - get:
-      action: thread.row.list
-      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000020, before: 1000, bytes: 262144}
-      expect: {/rows/1/kind: session_bound, /rows/1/body/cause: assigned}
-    capture: {session: /rows/1/body/sessionId}
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
+      expect: {/conversation/providerId: claude, /conversation/state: bound}
+    capture: {session: /conversation/sessionId}
 then:
   - get:
       action: home.thread.get
@@ -48,6 +48,8 @@ then:
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000020, before: 1000, bytes: 262144}
       contains:
         /rows:
+          - kind: session_bound
+            body: {cause: assigned, sessionId: "${session}"}
           - kind: turn_failed
             body: {kind: limit, reason: rate_limit, detail: resets at 18:00}
           - kind: runner_started

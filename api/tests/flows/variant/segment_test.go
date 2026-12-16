@@ -11,6 +11,7 @@ func TestSegmentPredicates(t *testing.T) {
 	tests := []captureCase{
 		{name: "a predicate selects the first element whose field equals", document: document, pointers: map[string]string{"seq": "/rows[kind=ask]/seq"}, want: map[string]any{"seq": "2"}},
 		{name: "a predicate on a number field", document: document, pointers: map[string]string{"kind": "/rows[seq=3]/kind"}, want: map[string]any{"kind": "ask"}},
+		{name: "a predicate on a nested field", document: `{"rows":[{"seq":1,"body":{"server":"a"}},{"seq":2,"body":{"server":"echo"}}]}`, pointers: map[string]string{"seq": "/rows[body.server=echo]/seq"}, want: map[string]any{"seq": "2"}},
 		{name: "a predicate with nothing equal", document: document, pointers: map[string]string{"x": "/rows[kind=none]/seq"}, wantErr: variant.ErrNoPointerTarget},
 		{name: "a predicate on a non-array", document: document, pointers: map[string]string{"x": "/id[kind=ask]"}, wantErr: variant.ErrNoPointerTarget},
 		{name: "a predicate on a missing key", document: document, pointers: map[string]string{"x": "/nope[kind=ask]"}, wantErr: variant.ErrNoPointerTarget},
