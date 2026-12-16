@@ -59,7 +59,7 @@ func expected(
 }
 
 func talliesOf(
-	c legacy.ReportCounts,
+	c migration.ReportCounts,
 ) tallies {
 	return tallies{c.Threads, c.Folders, c.Placements, c.Rehung, c.Skipped, c.Flattened}
 }

@@ -17,8 +17,6 @@ import (
 )
 
 type Container struct {
-	*legacyStores
-
 	home      home.Home
 	owners    [ownerCount]owned
 	events    [ownerCount]asynxModels.Store
@@ -100,7 +98,7 @@ func (c *Container) Home() home.Home {
 }
 
 func (c *Container) Close() error {
-	errs := []error{c.close()}
+	var errs []error
 	for i := len(c.closers) - 1; i >= 0; i-- {
 		errs = append(errs, c.closers[i]())
 	}

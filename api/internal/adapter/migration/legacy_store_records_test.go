@@ -2,11 +2,31 @@ package migration
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	gormdb "gorm.io/gorm"
+
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
+
+func openView(
+	t *testing.T,
+) (
+	db *gormdb.DB,
+) {
+	t.Helper()
+	db, err := storesqlite.OpenDB(filepath.Join(t.TempDir(), "view.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		sqlDB, err := db.DB()
+		require.NoError(t, err)
+		require.NoError(t, sqlDB.Close())
+	})
+	return db
+}
 
 func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 	view, workspaces := openView(t), openView(t)

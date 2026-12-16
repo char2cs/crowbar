@@ -61,9 +61,5 @@ func openContainer(
 	}
 
 	c.closers = slices.Clone(o.rollback)
-	c.legacyStores = openLegacy(&o, h)
-	if o.err != nil {
-		return nil, o.err
-	}
 	return c, nil
 }

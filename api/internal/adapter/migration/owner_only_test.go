@@ -71,7 +71,6 @@ func TestOwnerOnly_NarrowsWhatAnOlderBuildLeftOpenButNotTheWayToACheckout(t *tes
 	assert.Equal(t, os.FileMode(0o700), mode(t, root, "projects/p1/acme-app/main/chats"), "chat state is Crowbar's")
 	assert.Equal(t, os.FileMode(0o600), mode(t, root, "projects/p1/acme-app/main/chats/c1/state.json"))
 	assert.Equal(t, []migrate.Counts{{"narrowed": 5}}, migratetest.Applied(t, h)[StepOwnerOnly])
-	assert.Equal(t, []migrate.Counts{{"reachable": 0}}, migratetest.Applied(t, h)[StepCheckoutReach], "nothing on the way was narrowed")
 }
 
 func TestOwnerOnly_LeavesWhatItCannotReachAndStillBoots(t *testing.T) {

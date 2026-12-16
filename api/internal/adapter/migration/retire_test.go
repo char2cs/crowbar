@@ -55,12 +55,12 @@ func bootLedgerSteps(
 ) {
 	t.Helper()
 	keep := []int{StepChatLedger, StepLedgerLayout, StepRetireLegacy}
-	steps := slices.DeleteFunc(legacySteps(), func(s migrate.Step) bool { return !slices.Contains(keep, s.Number) })
+	steps := slices.DeleteFunc(steps(), func(s migrate.Step) bool { return !slices.Contains(keep, s.Number) })
 	cat, err := migrate.NewCatalog(steps...)
 	require.NoError(t, err)
 	impls := migrate.Impls{}
 	for _, n := range keep {
-		impls[n] = preOpenImpls()[n]
+		impls[n] = PreOpenImpls()[n]
 	}
 	sess, err := migrate.Begin(context.Background(), h, cat, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
