@@ -3,9 +3,6 @@ import { join } from 'node:path'
 
 export const STUB_PROVIDER_ID = 'e2estub'
 
-// `cat` stays alive on its PTY, so a chat keeps a live runner while the test plays the
-// provider's hooks by hand over the real hook route and runner token: no login, no network.
-// The symlinked name lets the suite count it with `ps` without matching the user's own `cat`.
 export const STUB_BIN_NAME = 'e2e-stub-provider'
 
 function descriptor(bin) {
@@ -114,7 +111,6 @@ presentation:
 `
 }
 
-/** Writes the stub provider into the isolated home's user-descriptor directory. */
 export function installStubProvider(home, runDir) {
   const binDir = join(runDir, 'bin')
   mkdirSync(binDir, { recursive: true })
@@ -126,7 +122,6 @@ export function installStubProvider(home, runDir) {
   return bin
 }
 
-/** How many stub-provider processes this run currently has alive, counted from the OS process table. */
 export function liveStubProcesses(runDir) {
   const out = Bun.spawnSync(['ps', '-axo', 'command='], {
     stdout: 'pipe',

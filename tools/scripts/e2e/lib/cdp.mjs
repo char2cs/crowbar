@@ -1,9 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { until } from './wait.mjs'
 
-// The browser target: raw Chrome DevTools Protocol over a WebSocket to a Chrome
-// this suite launched itself. Same surface as the Tauri Driver, so scenarios do
-// not care which they run on.
 export class CdpDriver {
   constructor(ws, debugPort, targetId) {
     this.ws = ws
@@ -48,7 +45,6 @@ export class CdpDriver {
     this.ws.close()
   }
 
-  /** Closes this tab; leaving first lets the browser commit its pending localStorage writes. */
   async closeTab() {
     await this.send('Page.navigate', { url: 'about:blank' })
     this.ws.close()

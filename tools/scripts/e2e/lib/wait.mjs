@@ -1,10 +1,5 @@
-// Every wait is a condition polled against a deadline, never a bare sleep.
-// The poll cadence yields to the event loop only to let the observed system
-// make progress; the verdict always comes from the condition itself.
-
 const POLL_MS = 50
 
-/** An error no wait retries: the condition can never become true. */
 export class Fatal extends Error {
   name = 'Fatal'
 }

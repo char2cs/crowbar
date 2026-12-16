@@ -1,6 +1,4 @@
 #!/usr/bin/env bun
-// Entry point: `bun tools/scripts/e2e/run.mjs [--only=a,b] [--keep]`
-// (see README.md; `make e2e` wraps it).
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createGitFixture, importFixture, waitStubProviderEnabled } from './lib/fixture.mjs'
@@ -54,7 +52,6 @@ let exitCode = 0
 try {
   console.log(`e2e: home=${inst.home} origin=http://localhost:${inst.devPort}`)
   await inst.start()
-  // The project is seeded BEFORE the shell is shown: a window with no project lands on onboarding.
   await inst.daemon.waitHealthy()
   const fx = await importFixture(inst.daemon, createGitFixture(inst.runDir), inst.home)
   await waitStubProviderEnabled(inst.daemon, fx)
@@ -63,7 +60,6 @@ try {
     inst,
     fx,
     daemon: inst.daemon,
-    // A stable handle: the underlying driver is replaced when the app relaunches.
     d: {
       eval: (...args) => inst.driver.eval(...args),
       until: (...args) => inst.driver.until(...args),

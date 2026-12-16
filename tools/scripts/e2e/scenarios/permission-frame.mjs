@@ -2,9 +2,6 @@ import { askHook, createWorkspaceChat, hook } from '../lib/fixture.mjs'
 import { focusRecent, openChat } from '../lib/ui.mjs'
 import { assert } from '../lib/wait.mjs'
 
-// A permission prompt that opens while its chat's view is hidden is on the
-// chat's feed, so showing the chat shows its card.
-
 const cardShown = (ws) => {
   const slot = document.querySelector(`[data-workspace-slot="${ws}"]`)
   return (

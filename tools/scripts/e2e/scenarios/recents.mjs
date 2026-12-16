@@ -2,16 +2,10 @@ import { createWorkspaceChat } from '../lib/fixture.mjs'
 import { openChat } from '../lib/ui.mjs'
 import { assert, assertEqual } from '../lib/wait.mjs'
 
-// Recents: with many views open, switching rows only changes which retained workspace is shown.
-// Nothing may mount or unmount (a MutationObserver counts the plan's structural nodes), and each
-// switch must paint quickly.
-
 const VIEWS = 9
 const ROUNDS = 3
 const TIME_BUDGET_MS = 600
 
-// Clicks each Recents row in order, ROUNDS times, timing click -> its workspace
-// slot being the visible one, all inside the page so the clock is the page's own.
 const startSwitching = ({ chats, rounds }) => {
   const structural = '[data-workspace-slot],[data-view-root],[data-chat-view],[data-pane-container]'
   const run = {
@@ -93,11 +87,7 @@ export default {
   async run({ d, daemon, fx }) {
     const chats = []
     for (let i = 0; i < VIEWS; i++) chats.push(await createWorkspaceChat(daemon, fx))
-    // Open every view first: the claim is about SWITCHING among warm views.
     for (const chat of chats) await openChat(d, chat.id)
-    // Parked views mount one per idle task after they open; the claim is about
-    // switching once all of them are up: every view plus the empty stage, which
-    // mounts last of all.
     await d.until(
       'every view to be mounted',
       (n) =>

@@ -2,10 +2,6 @@ import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
 import { openChat, untilShown } from '../lib/ui.mjs'
 import { assertEqual } from '../lib/wait.mjs'
 
-// Subagent activity must not leak into the parent chat: its tool calls and
-// prompts (hooks carrying an agent id) draw no rows, and a harness hand-back
-// envelope is shown as the provider's own machinery, never as the user's bubble.
-
 const transcript = () => ({
   tools: [...document.querySelectorAll('[data-testid="agent-activity-tool"]')].map(
     (e) => e.textContent,
@@ -27,7 +23,6 @@ export default {
 
     await send('session_start', {})
     await send('user_prompt', { prompt: 'delegate this' })
-    // Subagent traffic: its tool pair and a prompt fired inside it.
     await send('tool_pre', {
       tool_use_id: 'sub-1',
       tool_name: 'Bash',
@@ -43,8 +38,6 @@ export default {
       prompt: 'SUBAGENT-PROMPT',
       agent_id: 'agent-1',
     })
-    // Positive control: the parent's own tool call must render, so the empty
-    // result above cannot be a transcript that never rendered anything.
     await send('tool_pre', {
       tool_use_id: 'main-1',
       tool_name: 'Bash',
@@ -63,7 +56,6 @@ export default {
       "the parent's own tool call draws one row",
     )
 
-    // The hand-back envelope a provider injects when a background subagent finishes.
     await send('tool_post', { tool_use_id: 'main-1', tool_name: 'Bash' })
     await send('turn_stop', { last_assistant_message: 'waiting' })
     await send('user_prompt', {

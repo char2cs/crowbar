@@ -1,10 +1,6 @@
 import { reload } from '../lib/ui.mjs'
 import { assert } from '../lib/wait.mjs'
 
-// The sidebar build band for the nightly channel, in light and dark. Channel
-// and theme are real persisted settings (one localStorage key per setting),
-// applied by reloading, exactly as a restart would.
-
 const setSettings = (settings) => {
   for (const [key, value] of Object.entries(settings))
     localStorage.setItem(`crowbar:settings:${key}`, JSON.stringify(value))
