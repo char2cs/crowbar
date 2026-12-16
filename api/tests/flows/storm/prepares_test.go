@@ -63,6 +63,7 @@ func TestPreparesBuildTheWorldEachRouteNeeds(t *testing.T) {
 	}{
 		{action: "client.delete", check: func(t *testing.T, world storm.World) { require.Equal(t, "client-1", world.ClientID) }},
 		{action: "pair.code"},
+		{action: "home.folder.delete", check: func(t *testing.T, world storm.World) { require.Equal(t, "folder-1", world.FolderID) }},
 		{action: "home.folder.update", check: func(t *testing.T, world storm.World) { require.Equal(t, "folder-1", world.FolderID) }},
 		{action: "home.terminal.delete", check: func(t *testing.T, world storm.World) { require.Equal(t, "session-1", world.SessionID) }},
 		{action: "home.thread.attachment.complete"},

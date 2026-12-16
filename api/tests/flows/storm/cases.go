@@ -116,9 +116,6 @@ func threadCases() map[string]Args {
 		"home.thread.choice-answer": func(w World) map[string]any {
 			return thread(w, map[string]any{"choiceId": w.ChoiceID, "optionIds": []string{"allow"}})
 		},
-		"home.thread.placement": func(w World) map[string]any {
-			return thread(w, map[string]any{"parentId": "", "order": 0})
-		},
 		"thread.placement": func(w World) map[string]any {
 			return thread(w, map[string]any{"repoId": fresh("repo"), "parentId": "", "order": 0})
 		},
@@ -165,6 +162,9 @@ func spaceCases() map[string]Args {
 		"space.update":       func(w World) map[string]any { return space(w, map[string]any{"name": "renamed"}) },
 		"space.icon.delete":  func(w World) map[string]any { return space(w, nil) },
 		"home.folder.create": func(w World) map[string]any { return space(w, map[string]any{"name": "New folder"}) },
+		"home.folder.delete": func(w World) map[string]any {
+			return space(w, map[string]any{"folderId": w.FolderID})
+		},
 		"home.folder.update": func(w World) map[string]any {
 			return space(w, map[string]any{"folderId": w.FolderID, "name": "Renamed"})
 		},

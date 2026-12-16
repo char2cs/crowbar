@@ -15,6 +15,7 @@ func Provisions() map[string]Provision {
 		"pair.code":                        {Prepare: openDevices},
 		"extension.action":                 {Prepare: seedRepo},
 		"git.action":                       {Prepare: seedRepo},
+		"home.folder.delete":               {Prepare: seedFolder},
 		"home.folder.update":               {Prepare: seedFolder},
 		"home.terminal.delete":             {Prepare: seedTerminal},
 		"home.thread.attachment.complete":  {Prepare: seedUpload},
