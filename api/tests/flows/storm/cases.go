@@ -55,8 +55,10 @@ func covered(
 	return err
 }
 
-func Cases() map[string]Args {
-	cases := map[string]Args{}
+func Cases() (
+	cases map[string]Args,
+) {
+	cases = map[string]Args{}
 	for action, args := range threadCases() {
 		cases[action] = args
 	}
@@ -75,8 +77,10 @@ func Cases() map[string]Args {
 func thread(
 	world World,
 	extra map[string]any,
-) map[string]any {
-	args := map[string]any{"projectId": world.SpaceID, "id": world.ThreadID}
+) (
+	args map[string]any,
+) {
+	args = map[string]any{"projectId": world.SpaceID, "id": world.ThreadID}
 	maps.Copy(args, extra)
 	return args
 }
@@ -84,8 +88,10 @@ func thread(
 func space(
 	world World,
 	extra map[string]any,
-) map[string]any {
-	args := map[string]any{"projectId": world.SpaceID}
+) (
+	args map[string]any,
+) {
+	args = map[string]any{"projectId": world.SpaceID}
 	maps.Copy(args, extra)
 	return args
 }

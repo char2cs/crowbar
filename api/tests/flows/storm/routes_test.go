@@ -10,13 +10,15 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
+type mutatingRoutesCase struct {
+	name    string
+	files   fstest.MapFS
+	want    []storm.Route
+	wantErr bool
+}
+
 func TestMutatingRoutes(t *testing.T) {
-	tests := []struct {
-		name    string
-		files   fstest.MapFS
-		want    []storm.Route
-		wantErr bool
-	}{
+	tests := []mutatingRoutesCase{
 		{
 			name: "keeps the methods the idempotency guard keys and sorts by action",
 			files: fstest.MapFS{
@@ -38,16 +40,18 @@ func TestMutatingRoutes(t *testing.T) {
 		{name: "no tables give no routes", files: fstest.MapFS{}},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := storm.MutatingRoutes(tc.files)
-			if tc.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
-			require.Equal(t, tc.want, got)
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+func (tc mutatingRoutesCase) check(t *testing.T) {
+	got, err := storm.MutatingRoutes(tc.files)
+	if tc.wantErr {
+		require.Error(t, err)
+		return
+	}
+	require.NoError(t, err)
+	require.Equal(t, tc.want, got)
 }
 
 func TestTheShippedBindingTablesHaveMutatingRoutes(t *testing.T) {

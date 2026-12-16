@@ -51,7 +51,7 @@ func routesOf(
 		}
 		routes = append(routes, found...)
 	}
-	slices.SortFunc(routes, func(a Route, b Route) int { return strings.Compare(a.Action, b.Action) })
+	slices.SortFunc(routes, byAction)
 	return routes, nil
 }
 
@@ -89,4 +89,11 @@ func replacing(
 	method string,
 ) bool {
 	return method == http.MethodPut
+}
+
+func byAction(
+	a Route,
+	b Route,
+) int {
+	return strings.Compare(a.Action, b.Action)
 }

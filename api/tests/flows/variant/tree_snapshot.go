@@ -21,12 +21,6 @@ var ErrEmptyTree = errors.New("variant: the tree has no space to compare while t
 
 var ErrTreeChanged = errors.New("variant: the tree differs from the tree before the extension went off")
 
-type spaceTree struct {
-	ID      string `json:"id"`
-	Folders any    `json:"folders"`
-	Threads any    `json:"threads"`
-}
-
 func readTree(
 	ctx context.Context,
 	session Session,
@@ -89,11 +83,22 @@ func openThreads(
 	tree []spaceTree,
 ) error {
 	for _, space := range tree {
-		for _, id := range identities(space.Threads) {
-			args := map[string]any{projectArg: space.ID, threadArg: id}
-			if _, err := fetch(ctx, session, threadGetAction, args); err != nil {
-				return err
-			}
+		if err := openSpaceThreads(ctx, session, space); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func openSpaceThreads(
+	ctx context.Context,
+	session Session,
+	space spaceTree,
+) error {
+	for _, id := range identities(space.Threads) {
+		args := map[string]any{projectArg: space.ID, threadArg: id}
+		if _, err := fetch(ctx, session, threadGetAction, args); err != nil {
+			return err
 		}
 	}
 	return nil

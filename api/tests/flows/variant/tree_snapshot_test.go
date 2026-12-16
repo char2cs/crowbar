@@ -12,16 +12,18 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
 
+type treeCase struct {
+	name     string
+	variant  scenario.Variant
+	sequence []string
+	wantErr  error
+	wantOps  []string
+}
+
 func TestExtOffKeepsTheTreeListedAndOpenable(t *testing.T) {
 	const spaces = `{"data":[{"id":"s1"}]}`
 	const threads = `{"data":[{"id":"t1"}]}`
-	tests := []struct {
-		name     string
-		variant  scenario.Variant
-		sequence []string
-		wantErr  error
-		wantOps  []string
-	}{
+	tests := []treeCase{
 		{
 			name:     "an unchanged tree opens every thread",
 			variant:  scenario.VariantExtOff,
@@ -60,18 +62,20 @@ func TestExtOffKeepsTheTreeListedAndOpenable(t *testing.T) {
 		},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			r := newRig()
-			r.sequence = tc.sequence
-			action := "a"
-			if tc.variant == scenario.VariantExtOff {
-				action = "git.a"
-				r.replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
-			}
-			job := jobOf(tc.variant, []scenario.Step{post(action)}, []scenario.Check{{Stream: "x"}})
-			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
-			require.ErrorIs(t, err, tc.wantErr)
-			require.Subset(t, r.ops(), tc.wantOps)
-		})
+		t.Run(tc.name, tc.run)
 	}
+}
+
+func (tc treeCase) run(t *testing.T) {
+	r := newRig()
+	r.sequence = tc.sequence
+	action := "a"
+	if tc.variant == scenario.VariantExtOff {
+		action = "git.a"
+		r.replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
+	}
+	job := jobOf(tc.variant, []scenario.Step{post(action)}, []scenario.Check{{Stream: "x"}})
+	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	require.ErrorIs(t, err, tc.wantErr)
+	require.Subset(t, r.ops(), tc.wantOps)
 }

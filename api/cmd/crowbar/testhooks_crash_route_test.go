@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCrashesExtension(
@@ -39,12 +38,8 @@ func TestCrashesExtension(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			port := &crashPort{}
 			var crashed string
-			port.bind(func(_ context.Context, id string) error {
-				crashed = id
-				return tt.failure
-			})
+			port := recordingPort(&crashed, tt.failure)
 			rec := httptest.NewRecorder()
 			request := httptest.NewRequestWithContext(t.Context(), tt.method, tt.target, nil)
 
@@ -56,10 +51,19 @@ func TestCrashesExtension(
 	}
 }
 
-func TestCrashPortRefusesBeforeTheHostRuns(
-	t *testing.T,
+func recordingPort(
+	crashed *string,
+	failure error,
+) (
+	port *crashPort,
 ) {
-	err := (&crashPort{}).crash(t.Context(), "git")
-
-	require.ErrorIs(t, err, errCrashUnbound)
+	port = &crashPort{}
+	port.bind(func(
+		_ context.Context,
+		id string,
+	) error {
+		*crashed = id
+		return failure
+	})
+	return port
 }

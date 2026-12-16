@@ -34,7 +34,10 @@ func TestDeviceLinkTo(t *testing.T) {
 }
 
 func TestDeviceLinkSendsOverTLSWithTheCallersCredential(t *testing.T) {
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = io.WriteString(w, r.Header.Get("Authorization"))
 	}))
