@@ -94,6 +94,11 @@ func TestRun_ShutsDownHTTPThenEnginesInReverse(t *testing.T) {
 		return nil
 	}
 	c.stack.opened = append(c.stack.opened, opened{name: "probe", close: probe})
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String(), nil)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
