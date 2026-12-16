@@ -23,6 +23,10 @@ vi.mock('@/features/window/lib/hydrate', () => ({
   placeRestoredPanesOnceSynced,
 }))
 
+vi.mock('@/features/panes/lib/shown-chat-feeds', () => ({
+  holdShownChatFeeds: vi.fn().mockResolvedValue(undefined),
+}))
+
 const REGISTER_COMMAND = 'register_remote_host'
 const LAYOUT_FAILURE = 'IndexedDB unavailable'
 
