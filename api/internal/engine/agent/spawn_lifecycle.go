@@ -5,7 +5,9 @@ import (
 )
 
 type spawnLifecycle struct {
-	runner *lifecycle.SpawnRunner
+	runner    *lifecycle.SpawnRunner
+	transport *lifecycle.ApiserveTransport
+	watch     *lifecycle.ApiserveWatch
 }
 
 func newSpawnLifecycle(
@@ -58,6 +60,7 @@ func newSpawnLifecycle(
 		abandon,
 	)
 	teardown := lifecycle.NewSpawnTeardown(ports.Terminal, live.conns)
+	watch := lifecycle.NewApiserveWatch(live.conns)
 	fork := lifecycle.NewSpawnFork(
 		ports.Terminal,
 		live.conns,
@@ -66,7 +69,7 @@ func newSpawnLifecycle(
 		abandon,
 		teardown,
 		lifecycle.NewApiservePush(live.conns),
-		lifecycle.NewApiserveWatch(live.conns),
+		watch,
 		root.runner.losses,
 	)
 	recorder := lifecycle.NewSpawnRecorder(
@@ -81,7 +84,7 @@ func newSpawnLifecycle(
 		teardown,
 		root.runner.exits,
 	)
-	return spawnLifecycle{runner: lifecycle.NewSpawnRunner(
+	return spawnLifecycle{transport: transport, watch: watch, runner: lifecycle.NewSpawnRunner(
 		live.holds,
 		live.phases,
 		root.records,

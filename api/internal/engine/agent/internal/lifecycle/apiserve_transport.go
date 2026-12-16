@@ -108,6 +108,13 @@ func (t *ApiserveTransport) attachArgv(
 	if !d.Runtime.Hotswap {
 		return nil
 	}
+	return t.AttachArgv(d, tctx)
+}
+
+func (t *ApiserveTransport) AttachArgv(
+	d *spawn.AliasDescriptor,
+	tctx model.TemplateCtx,
+) []string {
 	selection := model.Selection{Model: tctx.Model, Effort: tctx.Effort, PermissionLevel: tctx.PermissionLevel}
 	argv, declared := spawn.APIAttachArgv(d, tctx, t.plan.Steps(d, selection))
 	if !declared {

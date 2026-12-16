@@ -86,6 +86,7 @@ type Live struct {
 	Holds      *thread.LiveHolds
 	Phases     *thread.LivePhases
 	Background *thread.LiveBackground
+	Running    *thread.LiveRunning
 }
 
 func StagesOf(
@@ -101,7 +102,7 @@ func StagesOf(
 		BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
 		Live: Live{
 			Table: s.live.table, Conns: s.live.conns, Surfaces: s.live.surfaces, Attached: s.live.attached, Locks: s.live.locks, Holds: s.live.holds,
-			Phases: s.live.phases, Background: s.live.background,
+			Phases: s.live.phases, Background: s.live.background, Running: s.live.running,
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
 		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.telemetry,
