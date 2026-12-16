@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -88,7 +89,7 @@ func TestEncodeChanged(t *testing.T) {
 	require.NoError(t, err)
 	var decoded changedFact
 	require.NoError(t, json.Unmarshal(fact, &decoded))
-	assert.Equal(t, operationChanged, decoded.Name)
+	assert.Equal(t, event.OperationChanged, decoded.Name)
 	assert.Equal(t, "op-1", decoded.Target)
 	assert.Equal(t, testSpace, decoded.Space)
 	assert.NotEmpty(t, decoded.ID)

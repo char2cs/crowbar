@@ -29,6 +29,7 @@ func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
 		{event.ExtensionChanged, "extension.changed", false},
 		{event.ExtensionActivated, "extension.activated", false},
 		{event.PermissionGranted, "permission.granted", false},
+		{event.OperationChanged, "operation.changed", false},
 		{event.OperationLapsed, "operation.lapsed", false},
 		{event.FsChanged, "fs.changed", true},
 		{event.DecorationsChanged, "decorations.changed", true},

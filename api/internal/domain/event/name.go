@@ -21,6 +21,7 @@ const (
 	ExtensionChanged   Name = "extension.changed"
 	ExtensionActivated Name = "extension.activated"
 	PermissionGranted  Name = "permission.granted"
+	OperationChanged   Name = "operation.changed"
 	OperationLapsed    Name = "operation.lapsed"
 	DecorationsChanged Name = "decorations.changed"
 	SlotChanged        Name = "slot.changed"
