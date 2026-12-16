@@ -20,6 +20,7 @@ type RerunSubject struct {
 	Version string   `json:"-"`
 	Actions []string `json:"-"`
 	Events  []string `json:"-"`
+	Repos   []string
 	Seed    []HarnessAction
 	Pending []string
 	Inputs  map[string]json.RawMessage
