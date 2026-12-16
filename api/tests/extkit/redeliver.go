@@ -9,12 +9,16 @@ import (
 )
 
 const (
-	eventSpaceOpened  = "space.opened"
-	eventThreadCreate = "thread.created"
-	threadsPathFormat = "/v1/spaces/%s/threads"
-	folderKey         = "folder"
-	promptKey         = "prompt"
-	redeliverPrompt   = "extkit redeliver"
+	eventSpaceOpened   = "space.opened"
+	eventThreadCreate  = "thread.created"
+	eventThreadChanged = "thread.changed"
+	eventThreadMoved   = "thread.moved"
+	eventThreadOpened  = "thread.opened"
+	eventFolderDeleted = "folder.deleted"
+	eventFsChanged     = "fs.changed"
+	threadsPathFormat  = "/v1/spaces/%s/threads"
+	folderKey          = "folder"
+	promptKey          = "prompt"
 )
 
 var ErrNoCause = errors.New("extkit: no way to cause the event")

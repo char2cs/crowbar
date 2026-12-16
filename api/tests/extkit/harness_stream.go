@@ -77,6 +77,22 @@ func (s *HarnessStream) ReadUntil(
 	return HarnessFrame{}, fmt.Errorf("read until %q: %w", event, ctx.Err())
 }
 
+func (s *HarnessStream) AwaitFrame(
+	ctx context.Context,
+) error {
+	deadline, bounded := ctx.Deadline()
+	if !bounded {
+		deadline = time.Now().Add(defaultWindow)
+	}
+	if err := s.conn.SetReadDeadline(deadline); err != nil {
+		return fmt.Errorf("await frame: %w", err)
+	}
+	if _, err := s.next(); err != nil {
+		return readFailure("any frame", err)
+	}
+	return nil
+}
+
 func (s *HarnessStream) Close() error {
 	return s.conn.Close()
 }

@@ -10,8 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-
-	"github.com/google/uuid"
 )
 
 const (
@@ -139,7 +137,7 @@ func (s *HarnessSession) pendThreads(
 	err error,
 ) {
 	for _, prompt := range prompts {
-		body := map[string]string{idKey: uuid.NewString(), promptKey: prompt}
+		body := threadBody("", prompt)
 		var created struct {
 			ID string `json:"id"`
 		}
