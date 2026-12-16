@@ -27,6 +27,14 @@ when:
       expect: {status: 201}
   - post:
       action: home.file.copy
+      args: {projectId: "${space.main.id}", sourcePath: b.txt, destPath: src/c.txt}
+      expect: {status: 409}
+  - post:
+      action: home.file.move
+      args: {projectId: "${space.main.id}", path: b.txt, newPath: src/c.txt}
+      expect: {status: 409}
+  - post:
+      action: home.file.copy
       args: {projectId: "${space.main.id}", sourcePath: src, destPath: src copy}
       expect: {status: 201}
   - post:

@@ -105,8 +105,18 @@ then:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000500000002
-      expect: {status: 200}
+      expect: {status: 200, /value/@json/0/message: add kept}
   - get:
       action: decoration.list
       args: {projectId: "${appSpace}"}
       contains: {/entries: [{owner: git, targetKind: file, surface: row.badges}]}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000500000002
+        values: {view: files}
+      expect: {status: 200, "/value/@json/[path=kept.txt]/uncommitted": false, "/value/@json/[path=left-out.txt]/uncommitted": true}

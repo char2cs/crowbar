@@ -30,3 +30,11 @@ then:
       args: {workspace: "${home}", path: main.go}
       expect: {status: 200, content: "package main\n"}
   - file: {path: "${space.main.path}/main.go", contains: package main}
+  - get:
+      action: document.get
+      args: {path: "${space.main.path}/main.go"}
+      expect: {status: 200, authority: workspace, path: main.go}
+  - get:
+      action: document.get
+      args: {path: "${fixture.icon.png}"}
+      expect: {status: 200, authority: host, encoding: base64}

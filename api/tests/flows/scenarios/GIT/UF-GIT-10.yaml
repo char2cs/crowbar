@@ -82,11 +82,74 @@ when:
         values: {strategy: merge}
       expect: {status: 200}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.merge, /data/state: succeeded}}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-001000000003
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-001000000001
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/conflict}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-001000000003, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {conflictFolder: "/folders/[forThread=7a130000-0000-4000-8000-001000000003]/id"}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-001000000001, path: shared.txt, content: "parent version\n"}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${repoFolder}"
+        threadId: 7a130000-0000-4000-8000-001000000001
+        values: {message: parent edit, paths: [shared.txt]}
+      expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-001000000003, path: shared.txt, content: "child version\n"}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${conflictFolder}"
+        threadId: 7a130000-0000-4000-8000-001000000003
+        values: {message: child edit, paths: [shared.txt]}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.merge
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${conflictFolder}"
+        threadId: 7a130000-0000-4000-8000-001000000003
+        values: {strategy: merge}
+      expect: {status: 200, /value/@json/conflictsPending: true}
 then:
   - get:
       action: git.action
       args:
         actionId: git.log
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${repoFolder}"
+        threadId: 7a130000-0000-4000-8000-001000000001
+      expect: {status: 200, /value/@json/0/message: parent edit}
+  - get:
+      action: git.action
+      args:
+        actionId: git.status
         origin: user
         spaceId: "${appSpace}"
         folderId: "${repoFolder}"

@@ -68,7 +68,7 @@ when:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000300000002
-      expect: {status: 200}
+      expect: {status: 200, /value/@json/files/0/path: file-1.txt}
   - post:
       action: git.action
       args:
@@ -78,7 +78,7 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000300000002
         values: {view: files}
-      expect: {status: 200}
+      expect: {status: 200, /value/@json/0/path: file-1.txt}
 then:
   - get:
       action: git.action
@@ -88,4 +88,4 @@ then:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000300000002
-      expect: {status: 200}
+      expect: {status: 200, /value/@json/files/0/path: file-1.txt}
