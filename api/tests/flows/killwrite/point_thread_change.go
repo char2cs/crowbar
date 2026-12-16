@@ -19,6 +19,8 @@ const (
 	folderTarget     = "target"
 )
 
+var ErrNotPending = errors.New("killwrite: the seeded thread is not pending")
+
 var ErrHalfMoved = errors.New("killwrite: a thread sits neither where it was nor where it went")
 
 func deletePending() Point {
@@ -30,14 +32,39 @@ func deletePending() Point {
 				return Scenario{}, err
 			}
 			scenario.Thread = uuid.NewString()
-			return scenario, w.createThread(ctx, scenario.Space, scenario.Thread, scenario.Repo)
+			if err = w.createThread(ctx, scenario.Space, scenario.Thread, scenario.Repo); err != nil {
+				return Scenario{}, err
+			}
+			return w.pending(ctx, scenario)
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(threadPathFmt, scenario.Space, scenario.Thread), nil, nil)
 		},
 		Applied: func(scenario Scenario, snap Snapshot) bool { return !hasThread(scenario, snap) },
-		Intact:  anyState,
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			if _, recorded := snap.Record(scenario.Thread); recorded != hasThread(scenario, snap) {
+				return fmt.Errorf("thread %s record %t, placement %t: %w", scenario.Thread, recorded, hasThread(scenario, snap), ErrHalfDeleted)
+			}
+			return nil
+		},
 	}
+}
+
+func (w *World) pending(
+	ctx context.Context,
+	scenario Scenario,
+) (
+	Scenario,
+	error,
+) {
+	snap, err := w.settle(ctx, scenario.Space)
+	if err != nil {
+		return Scenario{}, fmt.Errorf("pending: %w", err)
+	}
+	if record, found := snap.Record(scenario.Thread); !found || !record.Pending() {
+		return Scenario{}, fmt.Errorf("thread %s phase %q: %w", scenario.Thread, record.Phase, ErrNotPending)
+	}
+	return w.remember(ctx, scenario)
 }
 
 func threadMove() Point {
@@ -84,5 +111,8 @@ func seedMove(
 		}
 	}
 	scenario.Thread = uuid.NewString()
-	return scenario, w.createThread(ctx, scenario.Space, scenario.Thread, scenario.Source)
+	if err = w.createThread(ctx, scenario.Space, scenario.Thread, scenario.Source); err != nil {
+		return Scenario{}, err
+	}
+	return w.remember(ctx, scenario)
 }

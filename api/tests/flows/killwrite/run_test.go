@@ -20,3 +20,17 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 		})
 	}
 }
+
+func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
+	for _, point := range killwrite.Points(fakeConfig(t)) {
+		t.Run(point.Name, func(t *testing.T) {
+			t.Parallel()
+			require.NoError(t, runPoint(t, point.Name))
+		})
+	}
+}
+
+func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
+	t.Parallel()
+	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, "twice", "skip1"), killwrite.ErrMissedKill)
+}

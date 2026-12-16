@@ -35,10 +35,3 @@ func Points(
 		uninstall(config),
 	}
 }
-
-func anyState(
-	_ Scenario,
-	_ Snapshot,
-) error {
-	return nil
-}

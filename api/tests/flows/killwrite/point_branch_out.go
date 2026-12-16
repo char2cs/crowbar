@@ -22,10 +22,7 @@ func branchOut() Point {
 		Name: PointBranchOut,
 		Seed: func(ctx context.Context, w *World) (Scenario, error) {
 			scenario, err := w.worktreeSpace(ctx)
-			if err != nil {
-				return Scenario{}, err
-			}
-			return w.remember(ctx, scenario)
+			return w.finish(ctx, scenario, err)
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			body := map[string]string{

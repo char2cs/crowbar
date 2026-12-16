@@ -17,6 +17,7 @@ var (
 	ErrBusy      = errors.New("killwrite: a folder is left busy")
 	ErrOrphan    = errors.New("killwrite: a thread sits in a folder that does not exist")
 	ErrStuck     = errors.New("killwrite: an operation is left unfinished")
+	ErrLost      = errors.New("killwrite: a write lost something it should have kept")
 )
 
 type Snapshot struct {
@@ -25,6 +26,7 @@ type Snapshot struct {
 	Threads    []Placement
 	Operations []Operation
 	Extensions []Extension
+	Records    []Record
 }
 
 func (s Snapshot) HasSpace(
@@ -72,6 +74,34 @@ func (s Snapshot) Extension(
 	return s.Extensions[index], true
 }
 
+func (s Snapshot) Record(
+	id string,
+) (
+	record Record,
+	found bool,
+) {
+	index := slices.IndexFunc(s.Records, func(candidate Record) bool { return candidate.ID == id })
+	if index < 0 {
+		return Record{}, false
+	}
+	return s.Records[index], true
+}
+
+func (s Snapshot) OwnedFolder(
+	owner string,
+) (
+	folder Folder,
+	found bool,
+) {
+	index := slices.IndexFunc(s.Folders, func(candidate Folder) bool {
+		return candidate.Owner == owner && !candidate.Detached
+	})
+	if index < 0 {
+		return Folder{}, false
+	}
+	return s.Folders[index], true
+}
+
 func (s Snapshot) OwnedFolders(
 	owner string,
 ) (
@@ -97,6 +127,7 @@ func (s Snapshot) Faults() (
 	err = errors.Join(
 		duplicates("folder", keys(s.Folders, func(f Folder) string { return f.ID })),
 		duplicates("thread", keys(s.Threads, func(p Placement) string { return p.Thread })),
+		duplicates("record", keys(s.Records, func(r Record) string { return r.ID })),
 		duplicates("extension", keys(s.Extensions, func(e Extension) string { return e.ID })),
 		duplicates("folder key", keys(s.Folders, Folder.ownerKey)),
 	)

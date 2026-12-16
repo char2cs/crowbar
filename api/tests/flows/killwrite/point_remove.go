@@ -22,7 +22,7 @@ func deleteSpace() Point {
 				return Scenario{}, err
 			}
 			scenario.Thread = uuid.NewString()
-			return scenario, w.createThread(ctx, scenario.Space, scenario.Thread, "")
+			return w.finish(ctx, scenario, w.createThread(ctx, scenario.Space, scenario.Thread, ""))
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(spacePathFmt, scenario.Space), nil, nil)
@@ -40,7 +40,7 @@ func deleteSpace() Point {
 func deleteRepo() Point {
 	return Point{
 		Name: PointDeleteRepo,
-		Seed: func(ctx context.Context, w *World) (Scenario, error) { return w.worktreeSpace(ctx) },
+		Seed: seedWorktree,
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.act(ctx, scenario.Space, folderAction(actionRemove, scenario.Repo))
 		},
@@ -58,13 +58,29 @@ func deleteRepo() Point {
 func discard() Point {
 	return Point{
 		Name: PointDiscard,
-		Seed: func(ctx context.Context, w *World) (Scenario, error) { return w.worktreeSpace(ctx) },
+		Seed: seedWorktree,
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.act(ctx, scenario.Space, folderAction(actionDiscard, scenario.Worktree))
 		},
 		Applied: func(scenario Scenario, snap Snapshot) bool { return !hasFolder(snap, scenario.Worktree) },
-		Intact:  anyState,
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			if !hasFolder(snap, scenario.Repo) {
+				return fmt.Errorf("repo %s: %w", scenario.Repo, ErrLost)
+			}
+			return nil
+		},
 	}
+}
+
+func seedWorktree(
+	ctx context.Context,
+	w *World,
+) (
+	Scenario,
+	error,
+) {
+	scenario, err := w.worktreeSpace(ctx)
+	return w.finish(ctx, scenario, err)
 }
 
 func hasFolder(

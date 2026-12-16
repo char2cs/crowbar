@@ -42,6 +42,9 @@ func (s *session) snapshot(
 			return Snapshot{}, fmt.Errorf("snapshot: %w", err)
 		}
 		snap.Folders, snap.Threads = tree.Folders, tree.Threads
+		if err = s.send(ctx, http.MethodGet, fmt.Sprintf(threadsPathFmt, space), nil, &snap.Records); err != nil {
+			return Snapshot{}, fmt.Errorf("snapshot: %w", err)
+		}
 	}
 	if err = s.send(ctx, http.MethodGet, operationsPath, nil, &snap.Operations); err != nil {
 		return Snapshot{}, fmt.Errorf("snapshot: %w", err)

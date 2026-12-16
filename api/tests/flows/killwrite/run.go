@@ -22,6 +22,14 @@ var (
 	ErrUnbounded    = errors.New("killwrite: the write still had commits after the last kill point")
 	ErrNotDurable   = errors.New("killwrite: an acknowledged write did not survive the restart")
 	ErrNeverApplied = errors.New("killwrite: the write never became visible")
+	ErrMissedKill   = errors.New("killwrite: an armed commit hook missed a commit of the write")
+)
+
+type reply string
+
+const (
+	replyAcked reply = "acked"
+	replyLost  reply = "lost"
 )
 
 func Run(
@@ -36,10 +44,27 @@ func Run(
 			return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, err)
 		}
 		if !killed {
-			return nil
+			return confirmed(ctx, config, dir, point, commits+1)
 		}
 	}
 	return fmt.Errorf("kill write %q: %w", point.Name, ErrUnbounded)
+}
+
+func confirmed(
+	ctx context.Context,
+	config Config,
+	dir string,
+	point Point,
+	commits int,
+) error {
+	killed, err := attempt(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), point, commits)
+	if err != nil {
+		return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, err)
+	}
+	if killed {
+		return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, ErrMissedKill)
+	}
+	return nil
 }
 
 func specFor(
@@ -99,11 +124,14 @@ func strike(
 		return false, fmt.Errorf("arm: %w", err)
 	}
 	fireErr := point.Fire(ctx, world, scenario)
-	acked := fireErr == nil
-	if !acked && world.session.alive(ctx) {
+	answer := replyAcked
+	if fireErr != nil {
+		answer = replyLost
+	}
+	if answer == replyLost && world.session.alive(ctx) {
 		return false, fmt.Errorf("fire: %w", fireErr)
 	}
-	if acked {
+	if answer == replyAcked {
 		if err = awaitApplied(ctx, world, point, scenario); err != nil {
 			return false, err
 		}
@@ -111,7 +139,7 @@ func strike(
 	if killed, err = world.session.reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, world, point, scenario, acked)
+	return killed, verify(ctx, world, point, scenario, answer)
 }
 
 func awaitApplied(
@@ -145,7 +173,7 @@ func verify(
 	world *World,
 	point Point,
 	scenario Scenario,
-	acked bool,
+	answer reply,
 ) error {
 	if err := world.session.restart(ctx); err != nil {
 		return fmt.Errorf("restart: %w", err)
@@ -155,7 +183,7 @@ func verify(
 		return err
 	}
 	err = errors.Join(after.Faults(), point.Intact(scenario, after))
-	if acked && !point.Applied(scenario, after) {
+	if answer == replyAcked && !point.Applied(scenario, after) {
 		err = errors.Join(err, ErrNotDurable)
 	}
 	return err
