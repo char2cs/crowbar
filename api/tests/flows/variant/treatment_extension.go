@@ -47,6 +47,9 @@ func switchOff(
 	if before, err = readTree(ctx, session); err != nil {
 		return nil, fmt.Errorf("read tree before %q went off: %w", extension, err)
 	}
+	if len(before) == 0 {
+		return nil, fmt.Errorf("tree before %q went off: %w", extension, ErrEmptyTree)
+	}
 	if err = session.Extensions.Toggler.Disable(ctx, extension); err != nil {
 		return nil, fmt.Errorf("disable %q: %w", extension, err)
 	}

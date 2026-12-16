@@ -16,6 +16,8 @@ const (
 	identityKey      = "id"
 )
 
+var ErrEmptyTree = errors.New("variant: the tree has no space to compare while the extension is off")
+
 var ErrTreeChanged = errors.New("variant: the tree differs from the tree before the extension went off")
 
 type spaceTree struct {

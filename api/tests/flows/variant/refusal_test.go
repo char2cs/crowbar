@@ -27,7 +27,7 @@ func TestExtOffExpectsTheOwnersActionsToBeRefused(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
-			r.replies = map[string]client.Response{"/git.action": tc.reply}
+			r.replies["/git.action"] = tc.reply
 			steps := []scenario.Step{post("space.create"), post("git.action"), post("thread.create")}
 			job := jobOf(scenario.VariantExtOff, steps, []scenario.Check{{Stream: "x"}})
 			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)

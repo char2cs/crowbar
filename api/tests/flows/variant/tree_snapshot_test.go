@@ -28,6 +28,12 @@ func TestExtOffKeepsTheTreeListedAndOpenable(t *testing.T) {
 			wantOps:  []string{"resolve:thread.get", "do:/thread.get"},
 		},
 		{
+			name:     "no space to compare",
+			variant:  scenario.VariantExtOff,
+			sequence: []string{`{"data":[]}`},
+			wantErr:  variant.ErrEmptyTree,
+		},
+		{
 			name:     "a tree that changed when the extension went off",
 			variant:  scenario.VariantExtOff,
 			sequence: []string{spaces, `{"data":{"rows":1}}`, threads, spaces, `{"data":{"rows":2}}`, threads},

@@ -1,8 +1,9 @@
 id: UF-GIT-21
 surfaces: [api]
-variants: [steady, ext-off, ext-on-after-off, engine-kill9-dismiss]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-dismiss]
 given:
   - provider: claude-echo
+  - space: main
   - repo: {name: app, commits: 2}
 when:
   - id: space
