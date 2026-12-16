@@ -70,6 +70,7 @@ func TestDueWatchChanged(t *testing.T) {
 	tests := []dueChangedCase{
 		{name: "a quiet thread with a move is executed", rows: []ledger.Row{requested}, want: true},
 		{name: "a failing move is logged and not fatal", rows: []ledger.Row{requested}, want: true, err: errors.New("boom")},
+		{name: "a move already applying is left to boot reconcile", rows: []ledger.Row{moveRow(t, ledger.Move{Phase: ledger.MoveApplying, RequestID: "m1", To: "f1"})}},
 		{name: "a thread without a move is ignored"},
 		{name: "a busy thread keeps its move queued", rows: append(runningTurnRows(t, "r1"), requested)},
 	}

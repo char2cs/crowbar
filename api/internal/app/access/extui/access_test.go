@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -136,6 +137,24 @@ func (f fakeSpaces) Get(
 	return space.Space{ID: id, Root: "/work/" + id}, f.err
 }
 
+type fakeFolders struct {
+	err error
+}
+
+func (f fakeFolders) Folder(
+	_ context.Context,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	owners := map[string]folder.Owner{"owned": folder.ExtensionOwner(gitID), "foreign": folder.ExtensionOwner(otherID), "user": folder.UserOwner()}
+	owner, known := owners[id]
+	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "worktree-a"}, owner, ""), known, f.err
+}
+
 type rig struct {
 	bundles *fakeBundles
 	actions *fakeActions
@@ -158,7 +177,7 @@ func newRig(
 	}
 	presence := fakePresence{names: map[domain.ExtensionID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
 	holds := &fakeHolds{}
-	return &rig{bundles: bundles, actions: actions, holds: holds, access: extui.New(bundles, actions, presence, fakeSpaces{}, holds)}
+	return &rig{bundles: bundles, actions: actions, holds: holds, access: extui.New(bundles, actions, presence, fakeSpaces{}, fakeFolders{}, holds)}
 }
 
 type fileCase struct {
@@ -174,8 +193,8 @@ type fileCase struct {
 func TestFile(t *testing.T) {
 	cases := []fileCase{
 		{name: "served at its manifest digest", id: gitID, rel: indexPage},
-		{name: "refused when off", id: gitID, off: []domain.ExtensionID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Conflict},
-		{name: "off without a name shows the id", id: otherID, off: []domain.ExtensionID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Conflict},
+		{name: "refused when off", id: gitID, off: []domain.ExtensionID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Unavailable},
+		{name: "off without a name shows the id", id: otherID, off: []domain.ExtensionID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Unavailable},
 		{name: "file absent from the manifest", id: gitID, rel: "other.js", wantErr: "not in the manifest", code: problem.NotFound},
 		{
 			name:    "digest read fails",

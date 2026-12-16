@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 func needsApprovalError() error {
@@ -70,7 +71,7 @@ func TestAction(t *testing.T) {
 			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
 			off:      []domain.ExtensionID{gitID},
 			wantErr:  "Git is off",
-			wantCode: problem.Conflict,
+			wantCode: problem.Unavailable,
 		},
 		{
 			name:      "needs approval maps to the Settings message",
@@ -133,6 +134,38 @@ func TestActionResolvesTheSpace(t *testing.T) {
 	assert.Equal(t, domain.ThreadID("t1"), call.ThreadID)
 }
 
+func TestActionKeysTheCallByTheFolderTheExtensionOwns(t *testing.T) {
+	tests := []struct {
+		name   string
+		folder string
+		want   extension.FolderKey
+	}{
+		{"an owned folder", "owned", "worktree-a"},
+		{"a folder of another extension", "foreign", ""},
+		{"a user folder", "user", ""},
+		{"an unknown folder", "missing", ""},
+		{"no folder", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			req := extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: extui.CallerDirect}, SpaceID: "s1", FolderID: tt.folder}
+			_, err := r.access.Action(t.Context(), req)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, r.actions.calls[0].call.FolderKey)
+		})
+	}
+}
+
+func TestActionFolderFailure(t *testing.T) {
+	r := newRig(t)
+	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{}, fakeFolders{err: errBoom}, r.holds)
+	req := extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: extui.CallerDirect}, SpaceID: "s1", FolderID: "owned"}
+	_, err := failing.Action(t.Context(), req)
+	require.ErrorIs(t, err, errBoom)
+	assert.Empty(t, r.actions.calls)
+}
+
 func TestActionHandsTheConsentToTheCall(t *testing.T) {
 	discard := operation.DiscardWorkAtRisk
 	tests := []struct {
@@ -155,7 +188,7 @@ func TestActionHandsTheConsentToTheCall(t *testing.T) {
 
 func TestActionSpaceFailure(t *testing.T) {
 	r := newRig(t)
-	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{err: errBoom}, r.holds)
+	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{err: errBoom}, fakeFolders{}, r.holds)
 	req := extui.ActionRequest{
 		Extension: gitID,
 		Action:    "git.status",

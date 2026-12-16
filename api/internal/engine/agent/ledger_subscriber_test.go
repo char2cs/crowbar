@@ -63,7 +63,7 @@ func TestLedgerSubscriber_ATurnStartAndEndEachAnnounceTheThreadChanged(t *testin
 	assert.Equal(t, []event.Name{event.ThreadChanged, event.ThreadChanged}, w.announced(t, "t1")[len(before):])
 }
 
-func TestLedgerSubscriber_AMoveRequestedMidTurnAppliesWhenTheTurnEnds(t *testing.T) {
+func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnds(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
@@ -78,12 +78,7 @@ func TestLedgerSubscriber_AMoveRequestedMidTurnAppliesWhenTheTurnEnds(t *testing
 	require.NoError(t, err)
 
 	require.Eventually(t, func() bool {
-		state, stateErr := w.ledger.State(t.Context(), "t1")
-		require.NoError(t, stateErr)
-		_, pending := state.PendingMove()
-		return !pending
+		got, getErr := w.agent.Threads().Get(t.Context(), "t1")
+		return getErr == nil && got.Cwd == targetDir
 	}, 5*time.Second, 10*time.Millisecond)
-	got, err := w.agent.Threads().Get(t.Context(), "t1")
-	require.NoError(t, err)
-	assert.Equal(t, targetDir, got.Cwd)
 }

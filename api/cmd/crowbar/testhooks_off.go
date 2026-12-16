@@ -13,6 +13,7 @@ func announceReady(
 	_ string,
 	_ hookClock,
 	_ hookExit,
+	_ hookCrash,
 ) error {
 	return nil
 }

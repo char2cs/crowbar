@@ -55,7 +55,7 @@ func (s ledgerSubscriber) Changed(
 	s.track(threadID, state)
 	s.feed.Appended(threadID, rows)
 	s.unviewed.Changed(threadID, state)
-	if endedTurn(rows) {
+	if !movedRows(rows) {
 		s.moves.Changed(threadID, state)
 	}
 }
@@ -113,19 +113,19 @@ func movedTurn(
 	return false
 }
 
-func turnEdge(
-	kind ledger.Kind,
-) bool {
-	return kind == ledger.KindTurnStarted || kind == ledger.KindTurnEnded || kind == ledger.KindTurnFailed
-}
-
-func endedTurn(
+func movedRows(
 	rows []ledger.Row,
 ) bool {
 	for _, row := range rows {
-		if row.Kind == ledger.KindTurnEnded || row.Kind == ledger.KindTurnFailed {
+		if row.Kind == ledger.KindMove {
 			return true
 		}
 	}
 	return false
+}
+
+func turnEdge(
+	kind ledger.Kind,
+) bool {
+	return kind == ledger.KindTurnStarted || kind == ledger.KindTurnEnded || kind == ledger.KindTurnFailed
 }

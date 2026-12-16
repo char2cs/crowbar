@@ -29,6 +29,12 @@ func TestExtOffKeepsTheTreeListedAndOpenable(t *testing.T) {
 			wantOps:  []string{"resolve:thread.get", "do:/thread.get"},
 		},
 		{
+			name:     "advancing stream offsets are not a tree change",
+			variant:  scenario.VariantExtOff,
+			sequence: []string{spaces, `{"data":{"rows":1,"offsets":{"threads":0}}}`, threads, spaces, `{"data":{"rows":1,"offsets":{"threads":3}}}`, threads},
+			wantOps:  []string{"resolve:thread.get", "do:/thread.get"},
+		},
+		{
 			name:     "no space to compare",
 			variant:  scenario.VariantExtOff,
 			sequence: []string{`{"data":[]}`},

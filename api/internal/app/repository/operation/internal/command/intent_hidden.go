@@ -15,7 +15,7 @@ func HiddenTargets(
 	err error,
 ) {
 	deletes, err := unfinishedWhere(ctx, ops, func(op domainoperation.Operation) bool {
-		return op.Action != nil
+		return op.Action != nil && op.Kind != domainoperation.ThreadCreate
 	})
 	if err != nil {
 		return nil, err

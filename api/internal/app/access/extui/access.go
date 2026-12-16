@@ -23,6 +23,7 @@ type Access struct {
 	actions  Actions
 	presence Presence
 	spaces   Spaces
+	folders  Folders
 	holds    Holds
 }
 
@@ -31,9 +32,10 @@ func New(
 	actions Actions,
 	presence Presence,
 	spaces Spaces,
+	folders Folders,
 	holds Holds,
 ) *Access {
-	return &Access{bundles: bundles, actions: actions, presence: presence, spaces: spaces, holds: holds}
+	return &Access{bundles: bundles, actions: actions, presence: presence, spaces: spaces, folders: folders, holds: holds}
 }
 
 func (a *Access) File(
@@ -72,7 +74,7 @@ func (a *Access) requireOn(
 	if enabled {
 		return nil
 	}
-	return problem.New(problem.Conflict, fmt.Sprintf(offMessage, labelOf(name, id)))
+	return problem.New(problem.Unavailable, fmt.Sprintf(offMessage, labelOf(name, id)))
 }
 
 func labelOf(
