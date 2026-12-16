@@ -259,10 +259,14 @@ func TestSessionAnswersAQueuedMessageRidingTheStopHook(t *testing.T) {
 }
 
 func TestSessionManualCompaction(t *testing.T) {
-	h := newHarness(t, "steps:\n  - {do: text, text: nope}\n", nil, "")
-	require.NoError(t, h.session.Prompt(context.Background(), " /compact "))
-	require.Equal(t, []string{"SessionStart", "PreCompact", "PostCompact"}, h.events())
-	require.Equal(t, "manual", h.named("PreCompact")[0]["trigger"])
+	for _, prompt := range []string{" /compact ", "/compact keep the tests"} {
+		t.Run(prompt, func(t *testing.T) {
+			h := newHarness(t, "steps:\n  - {do: text, text: nope}\n", nil, "")
+			require.NoError(t, h.session.Prompt(context.Background(), prompt))
+			require.Equal(t, []string{"SessionStart", "PreCompact", "PostCompact"}, h.events())
+			require.Equal(t, "manual", h.named("PreCompact")[0]["trigger"])
+		})
+	}
 }
 
 func TestSessionCloseEndsTheSessionAfterTheExitDelay(t *testing.T) {

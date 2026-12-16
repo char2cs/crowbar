@@ -276,6 +276,38 @@ when:
       contains: {/rows: [{kind: user_message, body: {text: /compact, delivery: restart, requestId: 7a110000-0000-4000-8000-b000000004f1}}, {kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: marker, body: {kind: compaction_started, detail: manual}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-b000000004f1, reason: provider_builtin, consumed: true}}, {kind: marker, body: {kind: compaction_ended, detail: manual}}]}
   - post:
       action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004f2, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004f2
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004f2
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004f2, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004f2, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004f2, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004f2
+        text: /compact keep the tests
+        clientRequestId: 7a110000-0000-4000-8000-b000000004f2
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004f2, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: /compact keep the tests, delivery: restart, requestId: 7a110000-0000-4000-8000-b000000004f2}}, {kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: marker, body: {kind: compaction_started, detail: manual}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-b000000004f2, reason: provider_builtin, consumed: true}}, {kind: marker, body: {kind: compaction_ended, detail: manual}}]}
+  - post:
+      action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000471, provider: claude}
       expect: {status: 201}
   - post:

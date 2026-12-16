@@ -115,11 +115,18 @@ func (s *Session) runTurn(
 	s.drafted = script.Draft{}
 	s.config.Screen.Line("> " + prompt)
 	current := &turn{session: s, id: uuid.NewString(), prompt: prompt}
-	if strings.TrimSpace(prompt) == compactCommand {
+	if isCompactCommand(prompt) {
 		return current.compactManually(ctx)
 	}
 	s.acknowledge(ctx, prompt)
 	return s.perform(ctx, current)
+}
+
+func isCompactCommand(
+	prompt string,
+) bool {
+	fields := strings.Fields(prompt)
+	return len(fields) > 0 && fields[0] == compactCommand
 }
 
 func (s *Session) acknowledge(
