@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -50,9 +51,9 @@ func (e *putEngine) Do(
 		} else {
 			e.value = 1
 		}
-		return client.Response{Status: 200, Body: []byte(`{}`)}, nil
+		return client.Response{Status: http.StatusOK, Body: []byte(`{}`)}, nil
 	case "/probe.get":
-		return client.Response{Status: 200, Body: []byte(fmt.Sprintf(`{"value":%d}`, e.value))}, nil
+		return client.Response{Status: http.StatusOK, Body: []byte(fmt.Sprintf(`{"value":%d}`, e.value))}, nil
 	}
 	return client.Response{Status: 201, Body: []byte(`{"data":{}}`)}, nil
 }

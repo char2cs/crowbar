@@ -19,8 +19,7 @@ const (
 type listing struct {
 	action string
 	args   map[string]any
-	fields []string
-	whole  bool
+	list   func(action string, body []byte) []string
 }
 
 func Identities(
@@ -33,14 +32,14 @@ func Identities(
 ) {
 	space := map[string]any{"projectId": world.SpaceID}
 	listings := []listing{
-		{action: "space.list", fields: []string{identityKey}},
-		{action: "home.thread.list", args: space, fields: []string{identityKey}},
-		{action: "home.folder.list", args: space, fields: []string{identityKey}},
-		{action: "home.file.tree", args: space, fields: []string{pathKey, nameKey}},
-		{action: "home.terminal.list", args: space, fields: []string{identityKey}},
-		{action: "extension.list", whole: true},
-		{action: "client.list", fields: []string{identityKey}},
-		{action: "settings.chat.descriptors", fields: []string{identityKey}},
+		{action: "space.list", list: listFields(identityKey)},
+		{action: "home.thread.list", args: space, list: listFields(identityKey)},
+		{action: "home.folder.list", args: space, list: listFields(identityKey)},
+		{action: "home.file.tree", args: space, list: listFields(pathKey, nameKey)},
+		{action: "home.terminal.list", args: space, list: listFields(identityKey)},
+		{action: "extension.list", list: listWhole},
+		{action: "client.list", list: listFields(identityKey)},
+		{action: "settings.chat.descriptors", list: listFields(identityKey)},
 	}
 	for _, read := range listings {
 		entries, listErr := listed(ctx, env, read)
@@ -61,7 +60,7 @@ func Observe(
 	entries []string,
 	err error,
 ) {
-	return listed(ctx, env, listing{action: action, args: args, whole: true})
+	return listed(ctx, env, listing{action: action, args: args, list: listWhole})
 }
 
 func listed(
@@ -81,19 +80,32 @@ func listed(
 		return nil, fmt.Errorf("list %s: %w", read.action, err)
 	}
 	entries = []string{read.action + ":" + strconv.Itoa(response.Status)}
-	if read.whole {
-		return append(entries, read.action+" "+string(response.Body)), nil
+	return append(entries, read.list(read.action, response.Body)...), nil
+}
+
+func listWhole(
+	action string,
+	body []byte,
+) []string {
+	return []string{action + " " + string(body)}
+}
+
+func listFields(
+	fields ...string,
+) func(action string, body []byte) []string {
+	return func(action string, body []byte) []string {
+		var decoded any
+		if json.Unmarshal(body, &decoded) != nil {
+			return nil
+		}
+		found := collectFields(decoded, fields, nil)
+		slices.Sort(found)
+		var entries []string
+		for _, value := range slices.Compact(found) {
+			entries = append(entries, action+" "+value)
+		}
+		return entries
 	}
-	var decoded any
-	if json.Unmarshal(response.Body, &decoded) != nil {
-		return entries, nil
-	}
-	found := collectFields(decoded, read.fields, nil)
-	slices.Sort(found)
-	for _, value := range slices.Compact(found) {
-		entries = append(entries, read.action+" "+value)
-	}
-	return entries, nil
 }
 
 func collectFields(

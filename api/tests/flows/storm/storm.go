@@ -13,7 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
-var ErrSeed = errors.New("storm: the engine refused to seed the world")
+var (
+	ErrSeed       = errors.New("storm: the engine refused to seed the world")
+	ErrNotReached = errors.New("storm: the call never reached the route")
+)
 
 type Env struct {
 	Caller   Caller
@@ -45,6 +48,9 @@ func Storm(
 	if err != nil {
 		return fmt.Errorf("storm %s: first call: %w", route.Action, err)
 	}
+	if err = Reached(route.Action, first); err != nil {
+		return fmt.Errorf("storm %s: first call: %w", route.Action, err)
+	}
 	stored, err := Identities(ctx, env, world)
 	if err != nil {
 		return fmt.Errorf("storm %s: %w", route.Action, err)
@@ -53,11 +59,30 @@ func Storm(
 	if err != nil {
 		return fmt.Errorf("storm %s: second call: %w", route.Action, err)
 	}
+	if err = Reached(route.Action, second); err != nil {
+		return fmt.Errorf("storm %s: second call: %w", route.Action, err)
+	}
 	again, err := Identities(ctx, env, world)
 	if err != nil {
 		return fmt.Errorf("storm %s: %w", route.Action, err)
 	}
 	return errors.Join(sameStored(route.Action, stored, again), wrapped(route.Action, SameAnswer(first, second)))
+}
+
+func Reached(
+	action string,
+	response client.Response,
+) error {
+	if want, ok := Rejections()[action]; ok {
+		if response.Status == want {
+			return nil
+		}
+		return fmt.Errorf("reached: status %d %s, want %d: %w", response.Status, response.Body, want, ErrNotReached)
+	}
+	if response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices {
+		return fmt.Errorf("reached: status %d %s: %w", response.Status, response.Body, ErrNotReached)
+	}
+	return nil
 }
 
 func sameStored(

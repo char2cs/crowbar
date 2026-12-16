@@ -113,8 +113,10 @@ func (e *events) unread() (
 	return frames, nil
 }
 
+var changeFrames = []string{"entity", "row", "delta", "signal"}
+
 func changed(
 	frame client.Frame,
 ) bool {
-	return slices.Contains([]string{"entity", "row", "delta", "signal"}, frame.T) && frame.Kind != presenceKind
+	return slices.Contains(changeFrames, frame.T) && frame.Kind != presenceKind
 }

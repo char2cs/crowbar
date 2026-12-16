@@ -65,7 +65,7 @@ func ReplaceCases() map[string]Replace {
 			ReadArgs: func(w World) map[string]any { return space(w, nil) },
 		},
 		"space.icon.set": {
-			Args:     func(w World) map[string]any { return space(w, map[string]any{"emoji": "🚀"}) },
+			Args:     func(w World) map[string]any { return space(w, map[string]any{"path": w.SpaceDir + "/README.md"}) },
 			Read:     "home.get",
 			ReadArgs: func(w World) map[string]any { return space(w, nil) },
 		},

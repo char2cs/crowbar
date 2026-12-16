@@ -3,6 +3,7 @@ package storm_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -43,12 +44,12 @@ func (c listingCaller) Do(
 
 func TestIdentities(t *testing.T) {
 	replies := map[string]client.Response{
-		"/space.list":       {Status: 200, Body: []byte(`{"data":[{"id":"s2","name":"x","folders":[{"id":"f1"}]},{"id":"s1"}]}`)},
-		"/home.thread.list": {Status: 200, Body: []byte(`{"data":{"items":[{"id":"t1"},{"id":"t1"}]}}`)},
+		"/space.list":       {Status: http.StatusOK, Body: []byte(`{"data":[{"id":"s2","name":"x","folders":[{"id":"f1"}]},{"id":"s1"}]}`)},
+		"/home.thread.list": {Status: http.StatusOK, Body: []byte(`{"data":{"items":[{"id":"t1"},{"id":"t1"}]}}`)},
 		"/home.folder.list": {Status: 404, Body: []byte(`not json`)},
-		"/home.file.tree":   {Status: 200, Body: []byte(`{"entries":[{"path":"b.md","name":"b.md"},{"path":"a.md","name":"a.md"}]}`)},
-		"/extension.list":   {Status: 200, Body: []byte(`[{"id":"git","enabled":true}]`)},
-		"/client.list":      {Status: 200, Body: []byte(`[{"id":"c1"}]`)},
+		"/home.file.tree":   {Status: http.StatusOK, Body: []byte(`{"entries":[{"path":"b.md","name":"b.md"},{"path":"a.md","name":"a.md"}]}`)},
+		"/extension.list":   {Status: http.StatusOK, Body: []byte(`[{"id":"git","enabled":true}]`)},
+		"/client.list":      {Status: http.StatusOK, Body: []byte(`[{"id":"c1"}]`)},
 	}
 	tests := []struct {
 		name     string
@@ -138,7 +139,7 @@ func TestFolderStates(t *testing.T) {
 }
 
 func TestObserve(t *testing.T) {
-	caller := listingCaller{replies: map[string]client.Response{"/settings.chat.permission-level.get": {Status: 200, Body: []byte(`{"level":"trusted"}`)}}}
+	caller := listingCaller{replies: map[string]client.Response{"/settings.chat.permission-level.get": {Status: http.StatusOK, Body: []byte(`{"level":"trusted"}`)}}}
 	env := storm.Env{Caller: caller, Resolver: actionResolver{}}
 
 	got, err := storm.Observe(context.Background(), env, "settings.chat.permission-level.get", nil)

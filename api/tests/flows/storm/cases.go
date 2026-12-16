@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 
 	"github.com/google/uuid"
@@ -216,9 +217,7 @@ func systemCases() map[string]Args {
 		"settings.chat.descriptor.add": func(World) map[string]any {
 			return map[string]any{"id": "stormstub", "spawn": map[string]any{"cmd": "true", "interactive_required": true}}
 		},
-		"settings.terminal.profile.create": func(World) map[string]any {
-			return map[string]any{"id": fresh("profile"), "name": "login shell", "shell": "/bin/sh", "startupCommands": []string{}}
-		},
+		"settings.terminal.profile.create": func(World) map[string]any { return profile() },
 	}
 }
 
@@ -226,4 +225,30 @@ func fresh(
 	label string,
 ) string {
 	return uuid.NewSHA1(uuid.NameSpaceURL, []byte("storm/"+label)).String()
+}
+
+func Rejections() map[string]int {
+	return map[string]int{
+		"client.delete":                    http.StatusNotFound,
+		"extension.action":                 http.StatusNotFound,
+		"git.folder.retry":                 http.StatusNotFound,
+		"home.folder.update":               http.StatusNotFound,
+		"home.terminal.delete":             http.StatusNotFound,
+		"home.thread.attachment.complete":  http.StatusNotFound,
+		"home.thread.choice-answer":        http.StatusConflict,
+		"home.thread.compact":              http.StatusUnprocessableEntity,
+		"home.thread.retract":              http.StatusNotFound,
+		"home.thread.shell-stop":           http.StatusConflict,
+		"home.thread.terminal-wait-answer": http.StatusConflict,
+		"operation.delete":                 http.StatusNotFound,
+		"perf.post":                        http.StatusBadRequest,
+		"pair.code":                        http.StatusConflict,
+		"pair.redeem":                      http.StatusUnauthorized,
+		"settings.chat.descriptor.add":     http.StatusUnprocessableEntity,
+		"thread.runner.hook":               http.StatusUnauthorized,
+		"thread.runner.mcp":                http.StatusUnauthorized,
+		"document.put":                     http.StatusNotFound,
+		"home.thread.attachment.append":    http.StatusNotFound,
+		"settings.terminal.profile.set":    http.StatusNotFound,
+	}
 }

@@ -3,6 +3,7 @@ package storm_test
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
@@ -43,7 +44,7 @@ func (e *stubEngine) Do(
 ) {
 	switch request.Path {
 	case "/space.list":
-		return client.Response{Status: 200, Body: []byte(`{"data":[` + e.listed() + `]}`)}, nil
+		return client.Response{Status: http.StatusOK, Body: []byte(`{"data":[` + e.listed() + `]}`)}, nil
 	case "/space.create":
 		return e.seedSpace(), nil
 	case "/probe":
@@ -133,6 +134,30 @@ func TestEveryMutatingRouteTwiceWithOneKeyHasOneEffect(t *testing.T) {
 	for _, route := range routes {
 		t.Run(route.Action, func(t *testing.T) {
 			require.NoError(t, storm.Storm(ctx, env, route, cases[route.Action]))
+		})
+	}
+}
+
+func TestReached(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  int
+		wantErr bool
+	}{
+		{name: "created", status: http.StatusCreated},
+		{name: "no content", status: http.StatusNoContent},
+		{name: "bad request", status: http.StatusBadRequest, wantErr: true},
+		{name: "not found", status: http.StatusNotFound, wantErr: true},
+		{name: "server error", status: http.StatusInternalServerError, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := storm.Reached("probe", client.Response{Status: tc.status})
+			if tc.wantErr {
+				require.ErrorIs(t, err, storm.ErrNotReached)
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
 }

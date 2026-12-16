@@ -2,6 +2,7 @@ package storm_test
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -78,11 +79,11 @@ func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
 
 	answer, err := rig.Do(ctx, health)
 	require.NoError(t, err)
-	require.Equal(t, 200, answer.Status)
+	require.Equal(t, http.StatusOK, answer.Status)
 
 	require.NoError(t, rig.Kill(ctx))
 	require.NoError(t, rig.Healthy(ctx))
 	answer, err = rig.Do(ctx, health)
 	require.NoError(t, err)
-	require.Equal(t, 200, answer.Status)
+	require.Equal(t, http.StatusOK, answer.Status)
 }

@@ -3,6 +3,7 @@ package storm_test
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -178,7 +179,7 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 	require.NoError(t, result.err)
 
 	require.NoError(t, rig.Healthy(ctx))
-	require.Equal(t, 200, call(ctx, t, rig, "space.list", nil).Status)
+	require.Equal(t, http.StatusOK, call(ctx, t, rig, "space.list", nil).Status)
 	tree := call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
 	states, err := storm.FolderStates(tree.Body)
 	require.NoError(t, err)
@@ -201,14 +202,14 @@ func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {
 			"projectId": world.SpaceID, "id": world.ThreadID, "text": "anyone there?", "clientRequestId": uuid.NewString(),
 		})
 	}
-	require.Equal(t, 200, prompt().Status)
+	require.Equal(t, http.StatusOK, prompt().Status)
 
 	started := time.Now()
 	stopped := call(ctx, t, rig, "home.thread.stop", map[string]any{"projectId": world.SpaceID, "id": world.ThreadID})
 
-	require.Equal(t, 204, stopped.Status)
+	require.Equal(t, http.StatusNoContent, stopped.Status)
 	require.Less(t, time.Since(started), stopDeadline, "Stop is bounded")
-	require.Equal(t, 200, prompt().Status, "the thread takes another prompt after the stop")
+	require.Equal(t, http.StatusOK, prompt().Status, "the thread takes another prompt after the stop")
 	require.NoError(t, rig.Healthy(ctx))
 }
 
@@ -239,8 +240,8 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 	renamed := call(ctx, t, rig, "space.update", map[string]any{"projectId": world.SpaceID, "name": "while-full"})
 	answer, count := created("created-while-full")
 
-	require.GreaterOrEqual(t, answer.Status, 400, "a create while full fails visibly: %s", answer.Body)
-	require.GreaterOrEqual(t, renamed.Status, 400, "an update while full fails visibly: %s", renamed.Body)
+	require.GreaterOrEqual(t, answer.Status, http.StatusBadRequest, "a create while full fails visibly: %s", answer.Body)
+	require.GreaterOrEqual(t, renamed.Status, http.StatusBadRequest, "an update while full fails visibly: %s", renamed.Body)
 	require.Zero(t, count, "a refused create leaves nothing stored")
 	require.Zero(t, namedCount(t, call(ctx, t, rig, "space.list", nil), "while-full"), "a refused update leaves the name unchanged")
 	require.NoError(t, rig.Healthy(ctx))

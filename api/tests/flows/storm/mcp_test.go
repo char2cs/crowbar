@@ -112,9 +112,9 @@ func (mcpEngine) Do(
 ) {
 	switch request.Path {
 	case "/home.thread.get":
-		return client.Response{Status: 200, Body: []byte(`{"data":{"liveRunnerId":"seg-1"}}`)}, nil
+		return client.Response{Status: http.StatusOK, Body: []byte(`{"data":{"liveRunnerId":"seg-1"}}`)}, nil
 	}
-	return client.Response{Status: 200, Body: []byte(`{}`)}, nil
+	return client.Response{Status: http.StatusOK, Body: []byte(`{}`)}, nil
 }
 
 func mcpEnv(
@@ -254,7 +254,7 @@ func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.
 	defer cancel()
 	env := envOver(t, rig)
 	world := seeded(ctx, t, rig)
-	require.Equal(t, 200, call(ctx, t, rig, "home.thread.prompt", map[string]any{
+	require.Equal(t, http.StatusOK, call(ctx, t, rig, "home.thread.prompt", map[string]any{
 		"projectId": world.SpaceID, "id": world.ThreadID, "text": "hold the runner", "clientRequestId": uuid.NewString(),
 	}).Status)
 	var runner storm.Runner

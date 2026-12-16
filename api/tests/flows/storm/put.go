@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
@@ -40,8 +41,8 @@ func StormPut(
 	if err = quiet(ctx, feed); err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
-	if _, err = env.Caller.Do(ctx, request); err != nil {
-		return fmt.Errorf("storm put %s: first call: %w", route.Action, err)
+	if err = replaced(ctx, env, route, request, "first"); err != nil {
+		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
 	stored, err := observed(ctx, env, world, put)
 	if err != nil {
@@ -50,8 +51,8 @@ func StormPut(
 	if err = quiet(ctx, feed); err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
-	if _, err = env.Caller.Do(ctx, request); err != nil {
-		return fmt.Errorf("storm put %s: second call: %w", route.Action, err)
+	if err = replaced(ctx, env, route, request, "second"); err != nil {
+		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
 	again, err := observed(ctx, env, world, put)
 	if err != nil {
@@ -62,6 +63,23 @@ func StormPut(
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
 	return errors.Join(sameStored(route.Action, stored, again), emittedNone(route.Action, changes))
+}
+
+func replaced(
+	ctx context.Context,
+	env Env,
+	route Route,
+	request binding.Request,
+	call string,
+) error {
+	response, err := env.Caller.Do(ctx, request)
+	if err != nil {
+		return fmt.Errorf("%s call: %w", call, err)
+	}
+	if err = Reached(route.Action, response); err != nil {
+		return fmt.Errorf("%s call: %w", call, err)
+	}
+	return nil
 }
 
 func quiet(

@@ -382,6 +382,7 @@ jobs:
       - name: Install FUSE
         run: sudo apt-get update && sudo apt-get install -y fuse3
       - name: Retry storms, hanging git, silent provider, disk full, slow fs, kill -9 chaos
+        shell: bash
         run: |
           sudo -E env "PATH=$PATH" GOFLAGS=-v make -C api flows-chaos 2>&1 | tee storm.log
           if grep -E '^\s*--- SKIP' storm.log; then
