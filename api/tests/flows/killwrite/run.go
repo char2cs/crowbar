@@ -13,10 +13,9 @@ import (
 )
 
 const (
-	maxCommits   = 64
-	fireTimeout  = 60 * time.Second
-	appliedPoll  = 100 * time.Millisecond
-	commitDirFmt = "%d"
+	maxCommits  = 64
+	fireTimeout = 60 * time.Second
+	appliedPoll = 100 * time.Millisecond
 )
 
 var (
@@ -75,7 +74,7 @@ func attempt(
 	if err != nil {
 		return false, err
 	}
-	world := &World{session: open, config: config, dir: dir}
+	world := &World{session: open, dir: dir}
 	killed, err = strike(ctx, world, point, commits)
 	if err != nil {
 		return false, errors.Join(err, open.close(ctx))
@@ -92,46 +91,46 @@ func strike(
 	killed bool,
 	err error,
 ) {
-	if err = point.Seed(ctx, world); err != nil {
+	scenario, err := point.Seed(ctx, world)
+	if err != nil {
 		return false, fmt.Errorf("seed: %w", err)
 	}
 	if err = world.session.arm(ctx, commits); err != nil {
 		return false, fmt.Errorf("arm: %w", err)
 	}
-	fireErr := point.Fire(ctx, world)
+	fireErr := point.Fire(ctx, world, scenario)
 	acked := fireErr == nil
 	if !acked && world.session.alive(ctx) {
 		return false, fmt.Errorf("fire: %w", fireErr)
 	}
-	if err = awaitApplied(ctx, world, point, acked); err != nil {
-		return false, err
+	if acked {
+		if err = awaitApplied(ctx, world, point, scenario); err != nil {
+			return false, err
+		}
 	}
 	if killed, err = world.session.reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, world, point, acked)
+	return killed, verify(ctx, world, point, scenario, acked)
 }
 
 func awaitApplied(
 	ctx context.Context,
 	world *World,
 	point Point,
-	acked bool,
+	scenario Scenario,
 ) error {
-	if !acked {
-		return nil
-	}
 	ctx, cancel := context.WithTimeout(ctx, fireTimeout)
 	defer cancel()
 	ticker := time.NewTicker(appliedPoll)
 	defer ticker.Stop()
 	for {
-		snap, err := world.session.snapshot(ctx, world.Space)
+		snap, err := world.session.snapshot(ctx, scenario.Space)
 		if err != nil && !world.session.alive(ctx) {
 			return nil
 		}
-		if err == nil && point.Applied(world, snap) && !snap.Open() {
-			return nil
+		if err == nil && point.Applied(scenario, snap) && !snap.Open() {
+			return world.quiesce(ctx, scenario.Space)
 		}
 		select {
 		case <-ctx.Done():
@@ -145,17 +144,18 @@ func verify(
 	ctx context.Context,
 	world *World,
 	point Point,
+	scenario Scenario,
 	acked bool,
 ) error {
 	if err := world.session.restart(ctx); err != nil {
 		return fmt.Errorf("restart: %w", err)
 	}
-	after, err := world.settle(ctx)
+	after, err := world.settle(ctx, scenario.Space)
 	if err != nil {
 		return err
 	}
-	err = errors.Join(after.Faults(), point.Intact(world, after))
-	if acked && !point.Applied(world, after) {
+	err = errors.Join(after.Faults(), point.Intact(scenario, after))
+	if acked && !point.Applied(scenario, after) {
 		err = errors.Join(err, ErrNotDurable)
 	}
 	return err

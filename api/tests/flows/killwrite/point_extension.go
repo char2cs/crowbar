@@ -59,8 +59,8 @@ func (w *World) ensureOff(
 
 func atVersion(
 	subject extkit.RerunSubject,
-) func(*World, Snapshot) bool {
-	return func(_ *World, snap Snapshot) bool {
+) func(Scenario, Snapshot) bool {
+	return func(_ Scenario, snap Snapshot) bool {
 		held, found := snap.Extension(subject.ID)
 		return found && held.Version == subject.Version
 	}
@@ -70,9 +70,11 @@ func install(
 	config Config,
 ) Point {
 	return Point{
-		Name:    PointInstall,
-		Seed:    func(ctx context.Context, w *World) error { return w.ensureOff(ctx, config.Subject) },
-		Fire:    func(ctx context.Context, w *World) error { return w.installPackage(ctx, config.Subject) },
+		Name: PointInstall,
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			return Scenario{}, w.ensureOff(ctx, config.Subject)
+		},
+		Fire:    func(ctx context.Context, w *World, _ Scenario) error { return w.installPackage(ctx, config.Subject) },
 		Applied: atVersion(config.Subject),
 		Intact:  anyState,
 	}
@@ -82,9 +84,11 @@ func update(
 	config Config,
 ) Point {
 	return Point{
-		Name:    PointUpdate,
-		Seed:    func(ctx context.Context, w *World) error { return w.ensureOn(ctx, config.Subject) },
-		Fire:    func(ctx context.Context, w *World) error { return w.installPackage(ctx, config.Update) },
+		Name: PointUpdate,
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			return Scenario{}, w.ensureOn(ctx, config.Subject)
+		},
+		Fire:    func(ctx context.Context, w *World, _ Scenario) error { return w.installPackage(ctx, config.Update) },
 		Applied: atVersion(config.Update),
 		Intact:  anyState,
 	}
@@ -94,9 +98,11 @@ func migrate(
 	config Config,
 ) Point {
 	return Point{
-		Name:    PointMigrate,
-		Seed:    func(ctx context.Context, w *World) error { return w.ensureOn(ctx, config.Subject) },
-		Fire:    func(ctx context.Context, w *World) error { return w.installPackage(ctx, config.Migrate) },
+		Name: PointMigrate,
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			return Scenario{}, w.ensureOn(ctx, config.Subject)
+		},
+		Fire:    func(ctx context.Context, w *World, _ Scenario) error { return w.installPackage(ctx, config.Migrate) },
 		Applied: atVersion(config.Migrate),
 		Intact:  anyState,
 	}
@@ -107,11 +113,13 @@ func disable(
 ) Point {
 	return Point{
 		Name: PointDisable,
-		Seed: func(ctx context.Context, w *World) error { return w.ensureOn(ctx, config.Subject) },
-		Fire: func(ctx context.Context, w *World) error {
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			return Scenario{}, w.ensureOn(ctx, config.Subject)
+		},
+		Fire: func(ctx context.Context, w *World, _ Scenario) error {
 			return w.session.send(ctx, http.MethodPost, fmt.Sprintf(disablePathFmt, config.Subject.ID), nil, nil)
 		},
-		Applied: func(_ *World, snap Snapshot) bool {
+		Applied: func(_ Scenario, snap Snapshot) bool {
 			held, found := snap.Extension(config.Subject.ID)
 			return found && held.Desired == desiredDisabled
 		},
@@ -124,11 +132,13 @@ func uninstall(
 ) Point {
 	return Point{
 		Name: PointUninstall,
-		Seed: func(ctx context.Context, w *World) error { return w.ensureOn(ctx, config.Subject) },
-		Fire: func(ctx context.Context, w *World) error {
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			return Scenario{}, w.ensureOn(ctx, config.Subject)
+		},
+		Fire: func(ctx context.Context, w *World, _ Scenario) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(extensionPathFmt, config.Subject.ID), nil, nil)
 		},
-		Applied: func(_ *World, snap Snapshot) bool {
+		Applied: func(_ Scenario, snap Snapshot) bool {
 			_, found := snap.Extension(config.Subject.ID)
 			return !found
 		},

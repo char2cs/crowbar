@@ -88,19 +88,17 @@ func (s Snapshot) OwnedFolders(
 func (s Snapshot) Open() (
 	open bool,
 ) {
-	return slices.ContainsFunc(s.Operations, func(operation Operation) bool {
-		return operation.State == stateAccepted || operation.State == stateRunning
-	})
+	return slices.ContainsFunc(s.Operations, Operation.Unfinished)
 }
 
 func (s Snapshot) Faults() (
 	err error,
 ) {
 	err = errors.Join(
-		duplicates("folder", folderIDs(s.Folders)),
-		duplicates("thread", threadIDs(s.Threads)),
-		duplicates("extension", extensionIDs(s.Extensions)),
-		duplicates("folder key", ownerKeys(s.Folders)),
+		duplicates("folder", keys(s.Folders, func(f Folder) string { return f.ID })),
+		duplicates("thread", keys(s.Threads, func(p Placement) string { return p.Thread })),
+		duplicates("extension", keys(s.Extensions, func(e Extension) string { return e.ID })),
+		duplicates("folder key", keys(s.Folders, Folder.ownerKey)),
 	)
 	for _, folder := range s.Folders {
 		if folder.State.Kind == busyKind {
@@ -113,7 +111,7 @@ func (s Snapshot) Faults() (
 		}
 	}
 	for _, operation := range s.Operations {
-		if operation.State == stateAccepted || operation.State == stateRunning {
+		if operation.Unfinished() {
 			err = errors.Join(err, fmt.Errorf("operation %s %s: %w", operation.Kind, operation.ID, ErrStuck))
 		}
 	}
@@ -136,48 +134,16 @@ func duplicates(
 	return err
 }
 
-func folderIDs(
-	folders []Folder,
+func keys[T any](
+	items []T,
+	key func(T) string,
 ) (
-	ids []string,
+	found []string,
 ) {
-	for _, folder := range folders {
-		ids = append(ids, folder.ID)
-	}
-	return ids
-}
-
-func threadIDs(
-	placements []Placement,
-) (
-	ids []string,
-) {
-	for _, placement := range placements {
-		ids = append(ids, placement.Thread)
-	}
-	return ids
-}
-
-func extensionIDs(
-	extensions []Extension,
-) (
-	ids []string,
-) {
-	for _, extension := range extensions {
-		ids = append(ids, extension.ID)
-	}
-	return ids
-}
-
-func ownerKeys(
-	folders []Folder,
-) (
-	keys []string,
-) {
-	for _, folder := range folders {
-		if folder.OwnerKey != "" && !folder.Detached {
-			keys = append(keys, folder.Owner+"/"+folder.OwnerKey)
+	for _, item := range items {
+		if value := key(item); value != "" {
+			found = append(found, value)
 		}
 	}
-	return keys
+	return found
 }

@@ -24,11 +24,18 @@ var ErrHalfMoved = errors.New("killwrite: a thread sits neither where it was nor
 func deletePending() Point {
 	return Point{
 		Name: PointDeletePending,
-		Seed: func(ctx context.Context, w *World) error { return w.worktreeSpace(ctx) },
-		Fire: func(ctx context.Context, w *World) error {
-			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(threadPathFmt, w.Space, w.Thread), nil, nil)
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			scenario, err := w.repoSpace(ctx)
+			if err != nil {
+				return Scenario{}, err
+			}
+			scenario.Thread = uuid.NewString()
+			return scenario, w.createThread(ctx, scenario.Space, scenario.Thread, scenario.Repo)
 		},
-		Applied: func(w *World, snap Snapshot) bool { return !hasThread(w, snap) },
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(threadPathFmt, scenario.Space, scenario.Thread), nil, nil)
+		},
+		Applied: func(scenario Scenario, snap Snapshot) bool { return !hasThread(scenario, snap) },
 		Intact:  anyState,
 	}
 }
@@ -37,21 +44,21 @@ func threadMove() Point {
 	return Point{
 		Name: PointThreadMove,
 		Seed: seedMove,
-		Fire: func(ctx context.Context, w *World) error {
-			body := map[string]any{parentKey: w.Target, indexKey: 0, requestKey: uuid.NewString()}
-			return w.session.send(ctx, http.MethodPatch, fmt.Sprintf(placementPathFmt, w.Space, w.Thread), body, nil)
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			body := map[string]any{parentKey: scenario.Target, indexKey: 0, requestKey: uuid.NewString()}
+			return w.session.send(ctx, http.MethodPatch, fmt.Sprintf(placementPathFmt, scenario.Space, scenario.Thread), body, nil)
 		},
-		Applied: func(w *World, snap Snapshot) bool {
-			placement, found := snap.Thread(w.Thread)
-			return found && placement.Folder == w.Target
+		Applied: func(scenario Scenario, snap Snapshot) bool {
+			placement, found := snap.Thread(scenario.Thread)
+			return found && placement.Folder == scenario.Target
 		},
-		Intact: func(w *World, snap Snapshot) error {
-			placement, found := snap.Thread(w.Thread)
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			placement, found := snap.Thread(scenario.Thread)
 			if !found {
-				return fmt.Errorf("thread %s: %w", w.Thread, ErrNoThread)
+				return fmt.Errorf("thread %s: %w", scenario.Thread, ErrNoThread)
 			}
-			if placement.Folder != w.Source && placement.Folder != w.Target {
-				return fmt.Errorf("thread %s in %s: %w", w.Thread, placement.Folder, ErrHalfMoved)
+			if placement.Folder != scenario.Source && placement.Folder != scenario.Target {
+				return fmt.Errorf("thread %s in %s: %w", scenario.Thread, placement.Folder, ErrHalfMoved)
 			}
 			return nil
 		},
@@ -62,17 +69,20 @@ func seedMove(
 	ctx context.Context,
 	w *World,
 ) (
-	err error,
+	Scenario,
+	error,
 ) {
-	if err = w.plainSpace(ctx); err != nil {
-		return err
+	scenario, err := w.plainSpace(ctx)
+	if err != nil {
+		return Scenario{}, err
 	}
-	w.Source, w.Target = folderSource, folderTarget
-	for _, id := range []string{w.Source, w.Target} {
+	scenario.Source, scenario.Target = folderSource, folderTarget
+	for _, id := range []string{scenario.Source, scenario.Target} {
 		body := map[string]string{idKey: id, nameKey: id}
-		if err = w.session.send(ctx, http.MethodPost, fmt.Sprintf(foldersPathFmt, w.Space), body, nil); err != nil {
-			return fmt.Errorf("seed move: %w", err)
+		if err = w.session.send(ctx, http.MethodPost, fmt.Sprintf(foldersPathFmt, scenario.Space), body, nil); err != nil {
+			return Scenario{}, fmt.Errorf("seed move: %w", err)
 		}
 	}
-	return w.createThread(ctx, w.Source)
+	scenario.Thread = uuid.NewString()
+	return scenario, w.createThread(ctx, scenario.Space, scenario.Thread, scenario.Source)
 }

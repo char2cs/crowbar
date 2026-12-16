@@ -21,29 +21,36 @@ const (
 
 func (w *World) createThread(
 	ctx context.Context,
+	space string,
+	thread string,
 	folder string,
 ) error {
-	w.Thread = uuid.NewString()
-	body := map[string]string{idKey: w.Thread, surfaceKey: surfaceChat, promptKey: killPrompt}
+	body := map[string]string{idKey: thread, surfaceKey: surfaceChat, promptKey: killPrompt}
 	if folder != "" {
 		body[folderIDKey] = folder
 	}
-	return w.session.send(ctx, http.MethodPost, fmt.Sprintf(threadsPathFmt, w.Space), body, nil)
+	return w.session.send(ctx, http.MethodPost, fmt.Sprintf(threadsPathFmt, space), body, nil)
 }
 
 func hasThread(
-	w *World,
+	scenario Scenario,
 	snap Snapshot,
 ) bool {
-	_, found := snap.Thread(w.Thread)
+	_, found := snap.Thread(scenario.Thread)
 	return found
 }
 
 func newThread() Point {
 	return Point{
-		Name:    PointNewThread,
-		Seed:    func(ctx context.Context, w *World) error { return w.plainSpace(ctx) },
-		Fire:    func(ctx context.Context, w *World) error { return w.createThread(ctx, "") },
+		Name: PointNewThread,
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			scenario, err := w.plainSpace(ctx)
+			scenario.Thread = uuid.NewString()
+			return scenario, err
+		},
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			return w.createThread(ctx, scenario.Space, scenario.Thread, "")
+		},
 		Applied: hasThread,
 		Intact:  anyState,
 	}
@@ -52,17 +59,20 @@ func newThread() Point {
 func newOwnedThread() Point {
 	return Point{
 		Name: PointNewOwnedThread,
-		Seed: func(ctx context.Context, w *World) error {
-			if err := w.repoSpace(ctx); err != nil {
-				return err
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			scenario, err := w.repoSpace(ctx)
+			if err != nil {
+				return Scenario{}, err
 			}
-			return w.remember(ctx)
+			return w.remember(ctx, scenario)
 		},
-		Fire:    func(ctx context.Context, w *World) error { return w.act(ctx, newBranchAction(w.Repo)) },
-		Applied: func(w *World, snap Snapshot) bool { return len(snap.Threads) > w.knownThreads },
-		Intact: func(w *World, snap Snapshot) error {
-			if len(snap.Threads) > w.knownThreads+1 {
-				return fmt.Errorf("%d threads for one new thread: %w", len(snap.Threads)-w.knownThreads, ErrDuplicate)
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			return w.act(ctx, scenario.Space, newBranchAction(scenario.Repo))
+		},
+		Applied: func(scenario Scenario, snap Snapshot) bool { return len(snap.Threads) > scenario.Threads },
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			if len(snap.Threads) > scenario.Threads+1 {
+				return fmt.Errorf("%d threads for one new thread: %w", len(snap.Threads)-scenario.Threads, ErrDuplicate)
 			}
 			return nil
 		},

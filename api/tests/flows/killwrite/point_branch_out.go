@@ -20,27 +20,30 @@ const (
 func branchOut() Point {
 	return Point{
 		Name: PointBranchOut,
-		Seed: func(ctx context.Context, w *World) error {
-			if err := w.worktreeSpace(ctx); err != nil {
-				return err
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			scenario, err := w.worktreeSpace(ctx)
+			if err != nil {
+				return Scenario{}, err
 			}
-			return w.remember(ctx)
+			return w.remember(ctx, scenario)
 		},
-		Fire: func(ctx context.Context, w *World) error {
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			body := map[string]string{
 				textKey:       branchOutPrompt,
 				clientRequest: uuid.NewString(),
 				providerKey:   providerClaude,
 			}
-			return w.session.send(ctx, http.MethodPost, fmt.Sprintf(promptPathFmt, w.Space, w.Thread), body, nil)
+			return w.session.send(ctx, http.MethodPost, fmt.Sprintf(promptPathFmt, scenario.Space, scenario.Thread), body, nil)
 		},
-		Applied: func(w *World, snap Snapshot) bool { return snap.OwnedFolders(gitExtension) > w.knownFolders },
-		Intact: func(w *World, snap Snapshot) error {
-			if snap.OwnedFolders(gitExtension) > w.knownFolders+1 {
-				return fmt.Errorf("worktrees %d, was %d: %w", snap.OwnedFolders(gitExtension), w.knownFolders, ErrDuplicate)
+		Applied: func(scenario Scenario, snap Snapshot) bool {
+			return snap.OwnedFolders(gitExtension) > scenario.Worktrees
+		},
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			if snap.OwnedFolders(gitExtension) > scenario.Worktrees+1 {
+				return fmt.Errorf("worktrees %d, was %d: %w", snap.OwnedFolders(gitExtension), scenario.Worktrees, ErrDuplicate)
 			}
-			if !hasThread(w, snap) {
-				return fmt.Errorf("thread %s: %w", w.Thread, ErrNoThread)
+			if !hasThread(scenario, snap) {
+				return fmt.Errorf("thread %s: %w", scenario.Thread, ErrNoThread)
 			}
 			return nil
 		},

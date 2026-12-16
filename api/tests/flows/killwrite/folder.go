@@ -9,3 +9,10 @@ type Folder struct {
 		Kind string `json:"kind"`
 	} `json:"state"`
 }
+
+func (f Folder) ownerKey() string {
+	if f.OwnerKey == "" || f.Detached {
+		return ""
+	}
+	return f.Owner + "/" + f.OwnerKey
+}

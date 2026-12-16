@@ -49,9 +49,10 @@ func folderAction(
 
 func (w *World) act(
 	ctx context.Context,
+	space string,
 	request action,
 ) error {
-	request.Origin, request.SpaceID = originUser, w.Space
+	request.Origin, request.SpaceID = originUser, space
 	if err := w.session.send(ctx, http.MethodPost, actionPath, request, nil); err != nil {
 		return fmt.Errorf("act %s: %w", request.ID, err)
 	}

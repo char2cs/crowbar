@@ -19,107 +19,119 @@ const (
 )
 
 type World struct {
-	session  *session
-	config   Config
-	dir      string
-	root     string
-	Space    string
-	Repo     string
-	Worktree string
-	Thread   string
-	Source   string
-	Target   string
-
-	knownThreads int
-	knownFolders int
+	session *session
+	dir     string
 }
 
 func (w *World) remember(
 	ctx context.Context,
-) error {
-	snap, err := w.settle(ctx)
+	scenario Scenario,
+) (
+	Scenario,
+	error,
+) {
+	snap, err := w.settle(ctx, scenario.Space)
 	if err != nil {
-		return fmt.Errorf("remember: %w", err)
+		return Scenario{}, fmt.Errorf("remember: %w", err)
 	}
-	w.knownThreads, w.knownFolders = len(snap.Threads), snap.OwnedFolders(gitExtension)
-	return nil
+	scenario.Threads, scenario.Worktrees = len(snap.Threads), snap.OwnedFolders(gitExtension)
+	return scenario, nil
+}
+
+func (w *World) root() string {
+	return filepath.Join(w.dir, spaceDirName)
 }
 
 func (w *World) plainSpace(
 	ctx context.Context,
 ) (
-	err error,
+	Scenario,
+	error,
 ) {
-	w.root = filepath.Join(w.dir, spaceDirName)
-	if err = os.MkdirAll(w.root, dirMode); err != nil {
-		return fmt.Errorf("plain space: %w", err)
+	if err := os.MkdirAll(w.root(), dirMode); err != nil {
+		return Scenario{}, fmt.Errorf("plain space: %w", err)
 	}
 	var created struct {
 		ID string `json:"id"`
 	}
-	body := map[string]string{nameKey: spaceName, pathKey: w.root}
-	if err = w.session.send(ctx, http.MethodPost, spacesPath, body, &created); err != nil {
-		return fmt.Errorf("plain space: %w", err)
+	body := map[string]string{nameKey: spaceName, pathKey: w.root()}
+	if err := w.session.send(ctx, http.MethodPost, spacesPath, body, &created); err != nil {
+		return Scenario{}, fmt.Errorf("plain space: %w", err)
 	}
-	w.Space = created.ID
-	return nil
+	return Scenario{Space: created.ID}, nil
 }
 
 func (w *World) settle(
 	ctx context.Context,
+	space string,
 ) (
-	snap Snapshot,
-	err error,
+	Snapshot,
+	error,
 ) {
-	return w.session.settled(ctx, w.Space)
+	return w.session.settled(ctx, space)
 }
 
 func (w *World) repoSpace(
 	ctx context.Context,
 ) (
-	err error,
+	Scenario,
+	error,
 ) {
-	if err = w.plainSpace(ctx); err != nil {
-		return err
-	}
-	repo, err := engine.BuildRepo(ctx, w.root, engine.RepoSpec{Commits: 1})
+	scenario, err := w.plainSpace(ctx)
 	if err != nil {
-		return fmt.Errorf("repo space: %w", err)
+		return Scenario{}, err
 	}
-	if err = w.act(ctx, action{ID: actionAddRepo, Values: map[string]string{pathKey: repo.Path, nameKey: spaceName}}); err != nil {
-		return err
-	}
-	snap, err := w.settle(ctx)
+	repo, err := engine.BuildRepo(ctx, w.root(), engine.RepoSpec{Commits: 1})
 	if err != nil {
-		return fmt.Errorf("repo space: %w", err)
+		return Scenario{}, fmt.Errorf("repo space: %w", err)
+	}
+	add := action{ID: actionAddRepo, Values: map[string]string{pathKey: repo.Path, nameKey: spaceName}}
+	if err = w.act(ctx, scenario.Space, add); err != nil {
+		return Scenario{}, err
+	}
+	snap, err := w.settle(ctx, scenario.Space)
+	if err != nil {
+		return Scenario{}, fmt.Errorf("repo space: %w", err)
 	}
 	for _, folder := range snap.Folders {
 		if folder.Owner == gitExtension && !folder.Detached {
-			w.Repo = folder.ID
-			return nil
+			scenario.Repo = folder.ID
+			return scenario, nil
 		}
 	}
-	return fmt.Errorf("repo space %s: %w", w.Space, ErrNoRepo)
+	return Scenario{}, fmt.Errorf("repo space %s: %w", scenario.Space, ErrNoRepo)
 }
 
 func (w *World) worktreeSpace(
 	ctx context.Context,
 ) (
-	err error,
+	Scenario,
+	error,
 ) {
-	if err = w.repoSpace(ctx); err != nil {
-		return err
-	}
-	if err = w.act(ctx, newBranchAction(w.Repo)); err != nil {
-		return err
-	}
-	snap, err := w.settle(ctx)
+	scenario, err := w.repoSpace(ctx)
 	if err != nil {
-		return fmt.Errorf("worktree space: %w", err)
+		return Scenario{}, err
+	}
+	if err = w.act(ctx, scenario.Space, newBranchAction(scenario.Repo)); err != nil {
+		return Scenario{}, err
+	}
+	snap, err := w.settle(ctx, scenario.Space)
+	if err != nil {
+		return Scenario{}, fmt.Errorf("worktree space: %w", err)
 	}
 	if len(snap.Threads) == 0 {
-		return fmt.Errorf("worktree space %s: %w", w.Space, ErrNoThread)
+		return Scenario{}, fmt.Errorf("worktree space %s: %w", scenario.Space, ErrNoThread)
 	}
-	w.Thread, w.Worktree = snap.Threads[0].Thread, snap.Threads[0].Folder
+	scenario.Thread, scenario.Worktree = snap.Threads[0].Thread, snap.Threads[0].Folder
+	return scenario, nil
+}
+
+func (w *World) quiesce(
+	ctx context.Context,
+	space string,
+) error {
+	if _, err := w.settle(ctx, space); err != nil && w.session.alive(ctx) {
+		return err
+	}
 	return nil
 }

@@ -37,7 +37,7 @@ func Points(
 }
 
 func anyState(
-	_ *World,
+	_ Scenario,
 	_ Snapshot,
 ) error {
 	return nil

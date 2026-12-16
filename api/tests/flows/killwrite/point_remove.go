@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+
+	"github.com/google/uuid"
 )
 
 const spacePathFmt = "/v1/spaces/%s"
@@ -14,19 +16,21 @@ var ErrHalfDeleted = errors.New("killwrite: a delete left some of its subject be
 func deleteSpace() Point {
 	return Point{
 		Name: PointDeleteSpace,
-		Seed: func(ctx context.Context, w *World) error {
-			if err := w.plainSpace(ctx); err != nil {
-				return err
+		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+			scenario, err := w.plainSpace(ctx)
+			if err != nil {
+				return Scenario{}, err
 			}
-			return w.createThread(ctx, "")
+			scenario.Thread = uuid.NewString()
+			return scenario, w.createThread(ctx, scenario.Space, scenario.Thread, "")
 		},
-		Fire: func(ctx context.Context, w *World) error {
-			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(spacePathFmt, w.Space), nil, nil)
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(spacePathFmt, scenario.Space), nil, nil)
 		},
-		Applied: func(w *World, snap Snapshot) bool { return !snap.HasSpace(w.Space) },
-		Intact: func(w *World, snap Snapshot) error {
-			if snap.HasSpace(w.Space) && !hasThread(w, snap) {
-				return fmt.Errorf("space %s lost thread %s: %w", w.Space, w.Thread, ErrHalfDeleted)
+		Applied: func(scenario Scenario, snap Snapshot) bool { return !snap.HasSpace(scenario.Space) },
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			if snap.HasSpace(scenario.Space) && !hasThread(scenario, snap) {
+				return fmt.Errorf("space %s lost thread %s: %w", scenario.Space, scenario.Thread, ErrHalfDeleted)
 			}
 			return nil
 		},
@@ -36,17 +40,13 @@ func deleteSpace() Point {
 func deleteRepo() Point {
 	return Point{
 		Name: PointDeleteRepo,
-		Seed: func(ctx context.Context, w *World) error { return w.worktreeSpace(ctx) },
-		Fire: func(ctx context.Context, w *World) error {
-			return w.act(ctx, folderAction(actionRemove, w.Repo))
+		Seed: func(ctx context.Context, w *World) (Scenario, error) { return w.worktreeSpace(ctx) },
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			return w.act(ctx, scenario.Space, folderAction(actionRemove, scenario.Repo))
 		},
-		Applied: func(w *World, snap Snapshot) bool {
-			_, found := snap.Folder(w.Repo)
-			return !found
-		},
-		Intact: func(w *World, snap Snapshot) error {
-			_, repo := snap.Folder(w.Repo)
-			_, worktree := snap.Folder(w.Worktree)
+		Applied: func(scenario Scenario, snap Snapshot) bool { return !hasFolder(snap, scenario.Repo) },
+		Intact: func(scenario Scenario, snap Snapshot) error {
+			repo, worktree := hasFolder(snap, scenario.Repo), hasFolder(snap, scenario.Worktree)
 			if repo != worktree {
 				return fmt.Errorf("repo %t, worktree %t: %w", repo, worktree, ErrHalfDeleted)
 			}
@@ -58,14 +58,19 @@ func deleteRepo() Point {
 func discard() Point {
 	return Point{
 		Name: PointDiscard,
-		Seed: func(ctx context.Context, w *World) error { return w.worktreeSpace(ctx) },
-		Fire: func(ctx context.Context, w *World) error {
-			return w.act(ctx, folderAction(actionDiscard, w.Worktree))
+		Seed: func(ctx context.Context, w *World) (Scenario, error) { return w.worktreeSpace(ctx) },
+		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+			return w.act(ctx, scenario.Space, folderAction(actionDiscard, scenario.Worktree))
 		},
-		Applied: func(w *World, snap Snapshot) bool {
-			_, found := snap.Folder(w.Worktree)
-			return !found
-		},
-		Intact: anyState,
+		Applied: func(scenario Scenario, snap Snapshot) bool { return !hasFolder(snap, scenario.Worktree) },
+		Intact:  anyState,
 	}
+}
+
+func hasFolder(
+	snap Snapshot,
+	id string,
+) bool {
+	_, found := snap.Folder(id)
+	return found
 }
