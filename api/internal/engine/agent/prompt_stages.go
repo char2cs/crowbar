@@ -48,7 +48,7 @@ func newPromptDeps(
 		Ledger:       ports.Ledger,
 		Sweep:        ports.LedgerSweep,
 		Terminal:     ports.Terminal,
-		Records:      root.records,
+		Records:      root.following,
 		Runners:      live.table,
 		Settling:     live.table,
 		Order:        live.table,
