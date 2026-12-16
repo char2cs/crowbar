@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/rivo/uniseg"
 	"github.com/stretchr/testify/require"
 
@@ -92,4 +93,128 @@ func untilSettled(t *testing.T, h *harness, chatID, requestID string) ledger.Pro
 		return len(settled) > 0
 	}, 10*time.Second, 10*time.Millisecond, "the prompt was never settled")
 	return settled[0]
+}
+
+type chatSessionView struct {
+	LiveRunnerID  string                  `json:"liveRunnerId"`
+	Conversations []agentChatConversation `json:"conversations"`
+}
+
+func readChatSession(t *testing.T, h *harness, imported importedRepo, chatID string) chatSessionView {
+	t.Helper()
+	var view chatSessionView
+	h.get(repoBase(imported)+"/chats/"+chatID, &view)
+	return view
+}
+
+func (v chatSessionView) sessionIDs() []string {
+	out := make([]string, 0, len(v.Conversations))
+	for _, c := range v.Conversations {
+		out = append(out, c.SessionID)
+	}
+	return out
+}
+
+func argAfter(argv []string, flag string) string {
+	for i, arg := range argv {
+		if arg == flag && i+1 < len(argv) {
+			return argv[i+1]
+		}
+	}
+	return ""
+}
+
+func postSessionHook(t *testing.T, l kit.Launch, hookBase, provider, event string, payload map[string]any) {
+	t.Helper()
+	raw, err := json.Marshal(payload)
+	require.NoError(t, err)
+	resp := l.PostHook(t, hookBase, provider, event, raw) //nolint:bodyclose // PostHook closes the body and returns a buffered copy
+	require.Equal(t, http.StatusOK, resp.StatusCode, event)
+}
+
+func completeTurn(t *testing.T, h *harness, l kit.Launch, hookBase, provider, session, prompt string) {
+	t.Helper()
+	postSessionHook(t, l, hookBase, provider, "session_start", map[string]any{"session_id": session, "source": "startup"})
+	postSessionHook(t, l, hookBase, provider, "user_prompt", map[string]any{"session_id": session, "prompt": prompt})
+	postSessionHook(t, l, hookBase, provider, "message_delta", map[string]any{
+		"session_id": session, "turn_id": uuid.NewString(), "message_id": uuid.NewString(),
+		"index": 0, "final": true, "delta": "ok",
+	})
+	postSessionHook(t, l, hookBase, provider, "turn_stop", map[string]any{"session_id": session, "last_assistant_message": "ok"})
+	h.QuiesceReactors()
+}
+
+func promptLaunch(
+	t *testing.T, h *harness, imported importedRepo, fake kit.FakeProvider, chatID, text, provider string,
+) kit.Launch {
+	t.Helper()
+	body := map[string]string{"text": text, "clientRequestId": uuid.NewString()}
+	if provider != "" {
+		body["provider"] = provider
+	}
+	resp := h.raw(http.MethodPost, repoBase(imported)+"/chats/"+chatID+"/prompts", body, http.StatusOK)
+	require.NoError(t, resp.Body.Close())
+	h.QuiesceReactors()
+	live := getAgentChat(t, h, repoBase(imported), chatID).LiveRunnerID
+	require.NotEmpty(t, live, "a prompt to a dormant chat launches a CLI")
+	return fake.AwaitLaunch(t, live)
+}
+
+func killAndAwaitExit(t *testing.T, h *harness, feed *sidebarFeed, chatID string, l kit.Launch) {
+	t.Helper()
+	l.Kill(t)
+	feed.awaitRunnerGone(chatID, l.RunnerID)
+	h.QuiesceReactors()
+}
+
+type turnChat struct {
+	h        *harness
+	imported importedRepo
+	fake     kit.FakeProvider
+	chatID   string
+	launch   kit.Launch
+	feed     *sidebarFeed
+}
+
+func newTurnChat(t *testing.T, h *harness) turnChat {
+	t.Helper()
+	c := turnChat{h: h, imported: importWritableWorkspace(t, h)}
+	c.fake = kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude"})
+	c.chatID, c.launch = createFakeChat(t, h, c.imported, c.fake)
+	c.feed = recordSidebar(t, h)
+	return c
+}
+
+func (c turnChat) hook(t *testing.T, l kit.Launch, event string, payload map[string]any) {
+	t.Helper()
+	payload["session_id"] = argAfter(l.Argv, "--session-id")
+	if resumed := argAfter(l.Argv, "--resume"); resumed != "" {
+		payload["session_id"] = resumed
+	}
+	postSessionHook(t, l, c.h.url+repoBase(c.imported), "claude", event, payload)
+}
+
+func (c turnChat) startTurn(t *testing.T, l kit.Launch, promptID string) {
+	t.Helper()
+	c.hook(t, l, "user_prompt", map[string]any{"prompt": "typed " + promptID, "prompt_id": promptID})
+	require.True(t, c.working(t), "precondition: turn %s is running", promptID)
+}
+
+func (c turnChat) working(t *testing.T) bool {
+	t.Helper()
+	var chat struct {
+		Working bool `json:"working"`
+	}
+	c.h.get(repoBase(c.imported)+"/chats/"+c.chatID, &chat)
+	return chat.Working
+}
+
+func chatDeadLetters(t *testing.T, h *harness) int {
+	t.Helper()
+	var health struct {
+		ChatDeadLetters *int `json:"chatDeadLetters"`
+	}
+	h.get("/v0/health", &health)
+	require.NotNil(t, health.ChatDeadLetters, "the health route reports the dead-letter count")
+	return *health.ChatDeadLetters
 }
