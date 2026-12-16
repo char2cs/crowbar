@@ -5,12 +5,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type RetryExtensions interface {
-	Catalogue() registry.Catalogue
 	RetryAction(
 		owner domain.ExtensionID,
 	) (

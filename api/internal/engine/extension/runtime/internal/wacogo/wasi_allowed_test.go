@@ -78,8 +78,16 @@ func TestStubLinksExactlyTheAllowedImports(t *testing.T) {
 		{name: "wall clock", importName: "wasi:clocks/wall-clock@0.2.0", body: probeExport, wantErr: true},
 		{name: "unknown interface", importName: "acme:thing/widget@1.0.0", body: probeExport, wantErr: true},
 	}
-	for _, versioned := range versionedWASIImports() {
-		allowed, _, _ := strings.Cut(versioned, "@")
+	allowedImports := []string{
+		"wasi:io/error", "wasi:io/poll", "wasi:io/streams",
+		"wasi:cli/environment", "wasi:cli/exit",
+		"wasi:cli/stdin", "wasi:cli/stdout", "wasi:cli/stderr",
+		"wasi:cli/terminal-input", "wasi:cli/terminal-output",
+		"wasi:cli/terminal-stdin", "wasi:cli/terminal-stdout", "wasi:cli/terminal-stderr",
+		"wasi:filesystem/types", "wasi:filesystem/preopens",
+		"wasi:clocks/monotonic-clock",
+	}
+	for _, allowed := range allowedImports {
 		tests = append(tests, importCase{name: allowed, importName: allowed + "@0.2.0"})
 	}
 	for _, tt := range tests {
