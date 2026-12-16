@@ -78,7 +78,6 @@
   --git-deleted: var(--destructive);
   --git-renamed: var(--color-sky-600);
 
-
   --sidebar-drop-line: color-mix(in oklch, var(--secondary) 55%, var(--foreground));
   --sidebar-drop-nest: color-mix(in oklch, var(--secondary) 30%, transparent);
   --sidebar-drop-nest-edge: color-mix(in oklch, var(--secondary) 65%, transparent);
@@ -215,7 +214,6 @@
   --git-untracked: oklch(0.713 0.088 252.2);
   --git-deleted: oklch(0.686 0.134 35.2);
   --git-renamed: oklch(0.716 0.092 311.1);
-
 
   --chrome-bg: color-mix(in oklch, oklch(0.173 0.004 106.7) 65%, transparent);
   --pane-chrome-bg: color-mix(in oklch, oklch(0.173 0.004 106.7) 65%, transparent);
