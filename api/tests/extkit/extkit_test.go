@@ -335,18 +335,51 @@ func TestPackage(t *testing.T) {
 	session, err := extkit.Open(ctx, config, shortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
-	t.Run("OffOn", func(t *testing.T) { require.NoError(t, session.OffOn(ctx, subject)) })
+	var report extkit.Report
+	for _, step := range packageSteps(ctx, session, subject) {
+		t.Run(step.name, func(t *testing.T) { requireStep(t, &report, step) })
+	}
+	if line := report.Line(); line != "" {
+		t.Log(line)
+	}
+}
+
+type packageStep struct {
+	name string
+	run  func() error
+}
+
+func packageSteps(
+	ctx context.Context,
+	session *extkit.HarnessSession,
+	subject extkit.RerunSubject,
+) (
+	steps []packageStep,
+) {
+	steps = append(steps, packageStep{name: "OffOn", run: func() error { return session.OffOn(ctx, subject) }})
 	for _, id := range subject.Actions {
-		t.Run("Rerun/"+id, func(t *testing.T) {
-			require.NoError(t, session.Rerun(ctx, withActions(subject, id)))
-		})
+		steps = append(steps, packageStep{name: "Rerun/" + id, run: func() error { return session.Rerun(ctx, withActions(subject, id)) }})
 	}
 	for _, event := range subject.Events {
-		t.Run("Redeliver/"+event, func(t *testing.T) {
-			require.NoError(t, session.Redeliver(ctx, withEvents(subject, event)))
-		})
+		steps = append(steps, packageStep{name: "Redeliver/" + event, run: func() error { return session.Redeliver(ctx, withEvents(subject, event)) }})
 	}
-	t.Run("KillWrite", func(t *testing.T) { require.NoError(t, session.KillWrite(ctx, subject)) })
+	return append(steps, packageStep{name: "KillWrite", run: func() error { return session.KillWrite(ctx, subject) }})
+}
+
+func requireStep(
+	t *testing.T,
+	report *extkit.Report,
+	step packageStep,
+) {
+	t.Helper()
+	err := step.run()
+	skip, skipped := extkit.SkipOf(step.name, err)
+	if !skipped {
+		require.NoError(t, err)
+		return
+	}
+	report.Record(skip)
+	t.Skip(skip.Reason)
 }
 
 func withActions(
@@ -372,6 +405,7 @@ func TestPackageRunsStandalone(t *testing.T) {
 	subjectFile := filepath.Join(t.TempDir(), "subject.json")
 	seed := `{"seed":[{"id":"sample.make","values":{"name":"seed"},"origin":"user"}],"update":"` + samplePackage(t, "2.0.0") + `","migrate":"` + storagePackage(t, "3.0.0", 2) + `"}`
 	require.NoError(t, os.WriteFile(subjectFile, []byte(seed), 0o600))
+	bundled := identifiedPackage(t, "git", "1.0.0", 0)
 	tests := []struct {
 		name    string
 		args    []string
@@ -386,6 +420,15 @@ func TestPackageRunsStandalone(t *testing.T) {
 			wantOut: []string{
 				"--- PASS: TestPackage/OffOn", "--- PASS: TestPackage/Rerun/sample.make",
 				"--- PASS: TestPackage/Redeliver/space.opened", "--- PASS: TestPackage/KillWrite",
+			},
+		},
+		{
+			name:   "steps not applicable to a bundled subject are skipped and listed",
+			args:   []string{"-extension=" + bundled},
+			binary: fakeEngineBinary(t, bundledBug+bundled),
+			wantOut: []string{
+				"--- SKIP: TestPackage/OffOn", "--- SKIP: TestPackage/KillWrite", "--- PASS: TestPackage/Rerun/sample.make",
+				"skipped: OffOn (", "KillWrite (", "PASS",
 			},
 		},
 		{

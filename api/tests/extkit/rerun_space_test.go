@@ -32,6 +32,9 @@ const (
 	addressFile   = "world.sock"
 	ownerID       = "sample"
 	bundledBug    = "bundled="
+	foreignBug    = "foreign"
+	dupBug        = "dup"
+	refuseBug     = "refuse"
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
 )
@@ -65,8 +68,10 @@ type fakeWorld struct {
 	Folders   []fakeFolder
 	Threads   []fakeThread
 	Pending   []fakePending
+	Emitted   []string
 	Keys      map[string]string
 	Roots     map[string]string
+	Taken     []string
 }
 
 type fakeEngine struct {
@@ -153,6 +158,13 @@ func readPackage(
 	return subject.Version, hex.EncodeToString(sum[:]), err == nil && readErr == nil
 }
 
+func (e *fakeEngine) treeOwner() string {
+	if e.bug == foreignBug {
+		return "someone-else"
+	}
+	return ownerID
+}
+
 func (e *fakeEngine) listedID() string {
 	if strings.HasPrefix(e.bug, bundledBug) {
 		return "git"
@@ -200,7 +212,7 @@ func (e *fakeEngine) upsertFolder(
 ) string {
 	for _, existing := range e.world.Folders {
 		sameKey := existing.Space == space && existing.OwnerKey == key
-		if sameKey && e.bug != "dup" {
+		if sameKey && e.bug != dupBug {
 			return existing.ID
 		}
 	}
@@ -215,6 +227,7 @@ func (e *fakeEngine) emit(
 	space string,
 	thread string,
 ) {
+	e.world.Emitted = append(e.world.Emitted, event)
 	e.world.Pending = append(e.world.Pending, fakePending{Event: event, Space: space, Thread: thread})
 	e.commit(event)
 	e.deliver()
@@ -297,6 +310,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux.HandleFunc("POST /v1/spaces/{space}/threads", e.locked(e.createThread))
 	mux.HandleFunc("GET /v1/spaces/{space}/threads/{thread}", e.locked(e.thread))
 	mux.HandleFunc("POST /v1/ext/{id}/action", e.locked(e.action))
+	e.routeCauses(mux)
 	return mux
 }
 
@@ -456,7 +470,7 @@ func (e *fakeEngine) tree(
 	for _, owned := range e.world.Folders {
 		if owned.Space == space {
 			folders = append(folders, map[string]any{
-				"id": owned.ID, "owner": ownerID, "ownerKey": owned.OwnerKey,
+				"id": owned.ID, "owner": e.treeOwner(), "ownerKey": owned.OwnerKey,
 				"detached": owned.Detached, "state": map[string]string{"kind": "ready"},
 			})
 		}
@@ -473,17 +487,25 @@ func (e *fakeEngine) createThread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	var body struct{ Folder string }
+	var body struct{ ID, Folder string }
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	made := e.addThread(r.PathValue("space"), body.Folder)
+	if body.ID != "" && e.holds(body.ID) {
+		e.send(w, map[string]string{"id": body.ID})
+		return
+	}
+	made := e.addThread(r.PathValue("space"), body.Folder, body.ID)
 	e.send(w, map[string]string{"id": made})
 }
 
 func (e *fakeEngine) addThread(
 	space string,
 	folder string,
+	id string,
 ) string {
-	made := fakeThread{ID: e.nextID("t"), Space: space, Folder: folder}
+	if id == "" {
+		id = e.nextID("t")
+	}
+	made := fakeThread{ID: id, Space: space, Folder: folder}
 	e.world.Threads = append(e.world.Threads, made)
 	e.emit("thread.created", space, made.ID)
 	return made.ID
@@ -541,7 +563,7 @@ func (e *fakeEngine) make(
 	if e.holdsThread(fakeFolder{ID: folder}) && e.bug != "nokey" {
 		return
 	}
-	e.addThread(space, folder)
+	e.addThread(space, folder, "")
 }
 
 func runFakeCLI(

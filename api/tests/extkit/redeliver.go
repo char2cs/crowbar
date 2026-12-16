@@ -9,12 +9,16 @@ import (
 )
 
 const (
-	eventSpaceOpened  = "space.opened"
-	eventThreadCreate = "thread.created"
-	threadsPathFormat = "/v1/spaces/%s/threads"
-	folderKey         = "folder"
-	promptKey         = "prompt"
-	redeliverPrompt   = "extkit redeliver"
+	eventSpaceOpened   = "space.opened"
+	eventThreadCreate  = "thread.created"
+	eventThreadChanged = "thread.changed"
+	eventThreadMoved   = "thread.moved"
+	eventThreadOpened  = "thread.opened"
+	eventFolderDeleted = "folder.deleted"
+	eventFsChanged     = "fs.changed"
+	threadsPathFormat  = "/v1/spaces/%s/threads"
+	folderKey          = "folder"
+	promptKey          = "prompt"
 )
 
 var ErrNoCause = errors.New("extkit: no way to cause the event")
@@ -94,7 +98,13 @@ func (s *HarnessSession) caused(
 	if err != nil {
 		return nil, err
 	}
-	fire := func(inner context.Context) error { return cause.fire(inner, s, subject, prepared) }
+	tree, err := s.tree(ctx, prepared)
+	if err != nil {
+		return nil, err
+	}
+	target, _ := tree.firstOwned(subject.ID)
+	keys := newCauseKeys(target)
+	fire := func(inner context.Context) error { return cause.fire(inner, s, subject, prepared, keys) }
 	if fact == "" {
 		if err = fire(ctx); err != nil {
 			return nil, err
@@ -104,6 +114,11 @@ func (s *HarnessSession) caused(
 	killed, err := s.killAt(ctx, fact, fire)
 	if err != nil || !killed {
 		return nil, err
+	}
+	if !cause.opensSpace {
+		if err = fire(ctx); err != nil {
+			return nil, fmt.Errorf("fire again after the kill: %w", err)
+		}
 	}
 	return s.observed(ctx, cause, prepared, known)
 }

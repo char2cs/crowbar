@@ -6,3 +6,9 @@ when:
 then:
   - stream: ready
   - get: {action: space.list}
+  - get:
+      action: extension.list
+      expect: {/extensions/0/id: git, /extensions/0/desired: enabled}
+  - get:
+      action: permission.list
+      contains: {"/": [{extension: git, state: approved}]}

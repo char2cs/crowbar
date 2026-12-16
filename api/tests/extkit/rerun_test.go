@@ -15,7 +15,7 @@ func TestRerun(t *testing.T) {
 		wantErr error
 	}{
 		{name: "an extension that checks state before acting"},
-		{name: "a duplicate effect after a partial failure", bug: "dup", wantErr: extkit.ErrChanged},
+		{name: "a duplicate effect after a partial failure", bug: dupBug, wantErr: extkit.ErrChanged},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

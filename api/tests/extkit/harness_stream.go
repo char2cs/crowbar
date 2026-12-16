@@ -15,8 +15,11 @@ const (
 	opKey         = "op"
 	subscribeOp   = "sub"
 	scopeKey      = "scope"
+	closedFrame   = "closed"
 	defaultWindow = 30 * time.Second
 )
+
+var ErrSubscriptionRefused = errors.New("extkit: the engine refused the subscription")
 
 var ErrEventNotSeen = errors.New("extkit: event did not arrive before the deadline")
 
@@ -75,6 +78,26 @@ func (s *HarnessStream) ReadUntil(
 		}
 	}
 	return HarnessFrame{}, fmt.Errorf("read until %q: %w", event, ctx.Err())
+}
+
+func (s *HarnessStream) AwaitFrame(
+	ctx context.Context,
+) error {
+	deadline, bounded := ctx.Deadline()
+	if !bounded {
+		deadline = time.Now().Add(defaultWindow)
+	}
+	if err := s.conn.SetReadDeadline(deadline); err != nil {
+		return fmt.Errorf("await frame: %w", err)
+	}
+	frame, err := s.next()
+	if err != nil {
+		return readFailure("any frame", err)
+	}
+	if frame.Is(closedFrame) {
+		return fmt.Errorf("await frame: %w", ErrSubscriptionRefused)
+	}
+	return nil
 }
 
 func (s *HarnessStream) Close() error {
