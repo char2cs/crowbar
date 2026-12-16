@@ -52,18 +52,89 @@ steps:
         result: finished
   - do: post
     on: early frame
-    event: tool_pre
-    turn: true
-    body: {tool_use_id: spawn-1, tool_name: Agent, tool_input: {description: look}}
+    event: user_prompt
+    body: {prompt_id: turn-a, prompt: early frame of a child}
   - do: post
     on: early frame
     event: tool_pre
-    turn: true
-    body: {session_id: child, tool_use_id: c1, tool_name: Bash}
+    body: {prompt_id: turn-a, tool_use_id: spawn-1, tool_name: Agent, tool_input: {description: look}}
+  - do: post
+    on: early frame
+    event: tool_pre
+    body: {prompt_id: turn-a, session_id: child, tool_use_id: c1, tool_name: Bash}
+  - do: post
+    on: early frame
+    event: turn_stop
+    body: {prompt_id: turn-late, last_assistant_message: late}
   - do: post
     on: early frame
     event: tool_post
-    turn: true
-    body: {tool_use_id: spawn-1, tool_name: Agent, tool_response: {agentId: child}}
+    body: {prompt_id: turn-a, tool_use_id: spawn-1, tool_name: Agent, tool_response: {agentId: child}}
   - do: hang
     on: early frame
+  - do: retry
+    on: retried delivery
+    name: Bash
+    kind: execute
+    target: touch X
+    ask:
+      message: Allow touching X?
+      tool_name: Bash
+      tool_target: touch X
+    after:
+      - do: text
+        text: retry landed
+  - do: stop
+    on: retried delivery
+    message: retried
+  - do: subagent
+    on: a pair of watchers
+    id: bg-a
+    type: general-purpose
+    status: open
+    steps:
+      - do: tool
+        name: Bash
+        kind: execute
+        target: ls
+        id: a-done
+      - do: tool
+        name: Bash
+        kind: execute
+        target: tail -f log
+        id: a-running
+        status: open
+  - do: subagent
+    on: a pair of watchers
+    id: bg-b
+    type: general-purpose
+    status: open
+    steps:
+      - do: tool
+        name: Bash
+        kind: execute
+        target: sleep 60
+        id: b-running
+        status: open
+  - do: stop
+    on: a pair of watchers
+    message: handed over two
+    after:
+      - do: sleep
+        ms: 3000
+      - do: subagent
+        id: bg-a
+        type: general-purpose
+        result: first finished
+      - do: sleep
+        ms: 3000
+      - do: subagent
+        id: bg-b
+        type: general-purpose
+        result: second finished
+      - do: post
+        event: user_prompt
+        body: {prompt_id: hand-back, prompt: the watchers finished}
+      - do: post
+        event: turn_stop
+        body: {prompt_id: hand-back, last_assistant_message: both handed back}

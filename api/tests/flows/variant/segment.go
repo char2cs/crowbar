@@ -78,11 +78,7 @@ func (s segment) matches(
 ) bool {
 	var current any = fields
 	for _, token := range strings.Split(s.field, fieldSeparator) {
-		next, found := child(current, token)
-		if !found {
-			return false
-		}
-		current = next
+		current, _ = child(current, token)
 	}
 	return fmt.Sprint(current) == s.value
 }

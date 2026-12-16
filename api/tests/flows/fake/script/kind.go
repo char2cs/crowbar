@@ -40,6 +40,7 @@ const (
 	KindJoin        Kind = "join"
 	KindIgnore      Kind = "ignore"
 	KindQuitStop    Kind = "quit-stop"
+	KindRetry       Kind = "retry"
 )
 
 func (k Kind) payload() (
@@ -85,5 +86,6 @@ func payloads() map[Kind]func() Action {
 		KindJoin:        func() Action { return nil },
 		KindIgnore:      func() Action { return nil },
 		KindQuitStop:    func() Action { return &QuitStop{} },
+		KindRetry:       func() Action { return &Retry{} },
 	}
 }

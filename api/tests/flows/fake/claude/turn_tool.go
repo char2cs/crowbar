@@ -10,10 +10,11 @@ import (
 )
 
 const (
-	toolIDPrefix   = "toolu_"
-	defaultToolMS  = 40
-	defaultFailure = "failed"
-	deniedNotice   = "  denied before running"
+	toolIDPrefix    = "toolu_"
+	defaultToolMS   = 40
+	defaultFailure  = "failed"
+	deniedNotice    = "  denied before running"
+	retryDeliveries = 2
 )
 
 func (t *turn) tool(
@@ -22,13 +23,7 @@ func (t *turn) tool(
 	scope Scope,
 ) error {
 	action := actionOf[script.Tool](step)
-	call := ToolCall{
-		ID:        orIdentity(action.ID, toolIDPrefix),
-		Name:      toolName(action),
-		Input:     toolInput(action),
-		MCPServer: action.MCPServer,
-		Scope:     scope,
-	}
+	call := toolCallOf(action, scope)
 	t.screen().Line(fmt.Sprintf("* %s %s", action.Name, action.Target))
 	if t.emit(ctx, eventPreToolUse, call.Name, t.wire().PreTool(call)).DeniesTool() {
 		t.screen().Line(deniedNotice)
@@ -42,6 +37,43 @@ func (t *turn) tool(
 	}
 	t.finishTool(ctx, call, action)
 	return nil
+}
+
+func toolCallOf(
+	action script.Tool,
+	scope Scope,
+) ToolCall {
+	return ToolCall{
+		ID:        orIdentity(action.ID, toolIDPrefix),
+		Name:      toolName(action),
+		Input:     toolInput(action),
+		MCPServer: action.MCPServer,
+		Scope:     scope,
+	}
+}
+
+func (t *turn) retry(
+	ctx context.Context,
+	step script.Step,
+	scope Scope,
+) error {
+	action := actionOf[script.Retry](step)
+	call := toolCallOf(action.Tool, scope)
+	t.screen().Line(fmt.Sprintf("* %s %s", action.Name, action.Target))
+	released := make(chan Answer, retryDeliveries)
+	for range retryDeliveries {
+		go func() {
+			t.emit(ctx, eventPreToolUse, call.Name, t.wire().PreTool(call))
+			released <- t.permission(ctx, call, *action.Ask)
+		}()
+	}
+	<-released
+	err := t.play(ctx, action.After, scope)
+	if answer := <-released; answer.DeniesPermission() {
+		return err
+	}
+	t.finishTool(ctx, call, action.Tool)
+	return err
 }
 
 func (t *turn) finishTool(

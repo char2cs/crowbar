@@ -207,3 +207,13 @@ func TestTurnQuitStopSaysItsFinalTextOnTheWayDown(t *testing.T) {
 	require.Equal(t, []string{"SessionStart", "UserPromptSubmit", "Stop", "SessionEnd"}, h.events())
 	require.Equal(t, "LATE", h.named("Stop")[0]["last_assistant_message"])
 }
+
+func TestTurnRetryDeliversTheToolAndItsPermissionTwiceAndFinishesTheToolOnce(t *testing.T) {
+	h := newHarness(t, "steps:\n  - do: retry\n    name: Bash\n    kind: execute\n    target: touch X\n    ask: {message: Allow, tool_name: Bash, tool_target: touch X}\n    after:\n      - {do: text, text: landed, stream: false, every_ms: 1}\n", nil, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "go"))
+
+	require.ElementsMatch(t, []string{
+		"SessionStart", "UserPromptSubmit", "PreToolUse", "PreToolUse", "PermissionRequest", "PermissionRequest",
+		"MessageDisplay", "PostToolUse", "Stop",
+	}, h.events())
+}

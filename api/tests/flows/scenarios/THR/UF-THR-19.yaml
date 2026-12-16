@@ -157,20 +157,100 @@ when:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b2, before: 50}
       expect:
+        /rows/6/kind: turn_started
+        /rows/6/body/providerTurnId: turn-a
+        /rows/7/kind: tool_call
+        /rows/7/body/toolId: spawn-1
+        /rows/7/body/phase: pre
+        /rows/8/kind: subagent
+        /rows/8/body/phase: start
+        /rows/10/kind: turn_ended
+        /rows/10/body/providerTurnId: turn-late
+        /rows/11/kind: tool_call
+        /rows/11/body/phase: post
+        /rows/11/body/spawnsScope: child
+        /rows/12/kind: subagent
+        /rows/12/scope: child
+        /rows/12/body/phase: bound
+        /rows/13/kind: tool_call
+        /rows/13/scope: child
+        /rows/13/body/toolId: c1
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b3, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000019b3
+        text: retried delivery
+        clientRequestId: 7a110000-0000-4000-8000-a000000019b3
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b3, before: 50}
+      deadline: 30s
+      contains: {/rows: [{kind: assistant_text, body: {text: retry landed}}]}
+  - capture: {retried: /rows/5/body/askId}
+    get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b3, before: 50}
+      expect:
         /rows/4/kind: tool_call
-        /rows/4/body/toolId: spawn-1
         /rows/4/body/phase: pre
-        /rows/5/kind: subagent
-        /rows/5/body/phase: start
-        /rows/6/kind: tool_call
-        /rows/6/body/phase: post
-        /rows/6/body/spawnsScope: child
-        /rows/7/kind: subagent
-        /rows/7/scope: child
-        /rows/7/body/phase: bound
-        /rows/8/kind: tool_call
-        /rows/8/scope: child
-        /rows/8/body/toolId: c1
+        /rows/5/kind: ask
+        /rows/5/body/answerable: true
+        /rows/6/kind: assistant_text
+        /rows/7: null
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b3, choiceId: "${retried}", optionIds: [allow]}
+      expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b3}
+      deadline: 30s
+      expect: {working: false}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b3, before: 50}
+      ordered: {/rows: [{kind: tool_call, body: {phase: pre}}, {kind: ask}, {kind: ask_resolved, body: {askId: "${retried}"}}, {kind: tool_call, body: {phase: post}}, {kind: turn_ended}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000019b4
+        text: a pair of watchers
+        clientRequestId: 7a110000-0000-4000-8000-a000000019b4
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b4, before: 50}
+      deadline: 30s
+      contains: {/rows: [{kind: subagent, scope: bg-a, body: {phase: stop}}]}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4}
+      expect: {working: true}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b4, before: 50}
+      ordered: {/rows: [{kind: subagent, scope: bg-a, body: {phase: start}}, {kind: tool_call, scope: bg-a, body: {toolId: a-done, phase: pre}}, {kind: tool_call, scope: bg-a, body: {toolId: a-done, phase: post, status: ok}}, {kind: tool_call, scope: bg-a, body: {toolId: a-running, phase: pre}}, {kind: subagent, scope: bg-b, body: {phase: start}}, {kind: tool_call, scope: bg-b, body: {toolId: b-running, phase: pre}}, {kind: turn_ended}, {kind: subagent, scope: bg-a, body: {phase: stop}}]}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4}
+      deadline: 30s
+      expect: {working: false}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b4, before: 50}
+      deadline: 15s
+      ordered: {/rows: [{kind: subagent, scope: bg-a, body: {phase: stop}}, {kind: subagent, scope: bg-b, body: {phase: stop, result: second finished}}, {kind: assistant_text, body: {text: both handed back}}]}
 then:
   - get:
       action: thread.row.list
