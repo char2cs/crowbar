@@ -213,6 +213,7 @@ type guest struct {
 	compileErr error
 	hosts      []runtime.Host
 	during     func()
+	within     func(ctx context.Context)
 	outcome    runtime.ToolOutcome
 	migrated   runtime.Result[runtime.Unit, string]
 	failure    error
@@ -262,7 +263,7 @@ type guestInstance struct {
 }
 
 func (i guestInstance) Call(
-	_ context.Context,
+	ctx context.Context,
 	export string,
 	args ...any,
 ) (
@@ -272,6 +273,9 @@ func (i guestInstance) Call(
 	i.guest.record(export, args)
 	if i.guest.during != nil {
 		i.guest.during()
+	}
+	if i.guest.within != nil {
+		i.guest.within(ctx)
 	}
 	switch export {
 	case "action":
@@ -500,6 +504,7 @@ type rig struct {
 	books   *memory[registry.Book, domain.ExtensionID]
 	rules   *memory[extension.ConstraintRecord, string]
 	home    string
+	emits   *txEmitter
 }
 
 func newRig(
@@ -512,6 +517,7 @@ func newRig(
 	require.NoError(t, err)
 	require.NoError(t, decoration.Migrate(db))
 	home := t.TempDir()
+	emits := &txEmitter{}
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, state.Close()) })
@@ -572,10 +578,10 @@ func newRig(
 		},
 		Spaces:   spaces,
 		Settings: settingReader{},
-		Emitter:  emitter{},
+		Emitter:  emits,
 		Signals:  signaler{},
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, books: books, rules: rules, home: home}
+	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits}
 	r.restart(t, nil)
 	return r
 }

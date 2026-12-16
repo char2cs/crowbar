@@ -32,16 +32,27 @@ func (f fakeSchemas) Schema(
 
 type recordedFacts struct {
 	facts   []event.Fact
+	txs     []any
 	failure error
 }
 
 func (r *recordedFacts) Emit(
 	_ context.Context,
-	_ any,
+	tx any,
 	fact event.Fact,
 ) error {
 	r.facts = append(r.facts, fact)
+	r.txs = append(r.txs, tx)
 	return r.failure
+}
+
+type hostAtomic struct{}
+
+func (hostAtomic) Atomically(
+	_ context.Context,
+	fn func(native any) error,
+) error {
+	return fn("host-tx")
 }
 
 type steppingClock struct{ now time.Time }
@@ -52,7 +63,7 @@ func newEvents(
 	emitted *recordedFacts,
 	clock contract.ContextClock,
 ) *contract.Events {
-	return contract.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, clock)
+	return contract.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
 }
 
 func TestEventsEmit(t *testing.T) {
@@ -106,4 +117,14 @@ func TestEventsEmitSurfacesBusFailure(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, runtime.ErrorFailed{Value: "bus down"}, result.Err)
+}
+
+func TestEventsEmitRunsInsideTheHostTransaction(t *testing.T) {
+	emitted := &recordedFacts{}
+
+	result, err := newEvents(emitted, &steppingClock{now: epoch()}).Emit(callContext(), "git.review-changed", `{"thread":"t"}`)
+
+	require.NoError(t, err)
+	require.False(t, result.Failed)
+	require.Equal(t, []any{"host-tx"}, emitted.txs)
 }

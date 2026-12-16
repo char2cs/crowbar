@@ -28,6 +28,7 @@ func (e *Extension) importPorts(
 		Hosts:       ports.Registry,
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
+		EmitAtomic:  eventAtomic{base: ports.Stores.Revisions},
 		Schemas:     declared,
 		Opener:      e.continuations,
 		Settler:     e.continuations,
