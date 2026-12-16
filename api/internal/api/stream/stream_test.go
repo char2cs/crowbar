@@ -84,7 +84,7 @@ func (f *fakeSocket) CloseWith(
 }
 
 func (f *fakeSocket) request(
-	t *testing.T,
+	t testing.TB,
 	req event.Request,
 ) {
 	t.Helper()
@@ -98,7 +98,7 @@ func (f *fakeSocket) request(
 }
 
 func (f *fakeSocket) frame(
-	t *testing.T,
+	t testing.TB,
 ) (
 	frame event.Frame,
 ) {
