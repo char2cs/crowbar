@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
@@ -46,5 +47,24 @@ func TestChangesAreSignalledOnlyAfterTheyCommit(t *testing.T) {
 			require.Equal(t, revisions, backing.revisions[spaceOne])
 			require.Len(t, backing.signals, signals)
 		})
+	}
+}
+
+func TestChangesAreSignalsNeverFacts(t *testing.T) {
+	store, backing := newStore()
+	seed(t, store)
+	ctx := context.Background()
+	key := keyOf(gitOwner, spaceOne, decoration.TargetFolder, "f1", "row.badges")
+
+	require.NoError(t, store.Set(ctx, key, itemsOf(decoration.KindBadge, `{"text":"X"}`)))
+	require.NoError(t, store.Clear(ctx, key))
+	require.NoError(t, store.DeleteTarget(ctx, spaceOne, decoration.Target{Kind: decoration.TargetFolder, ID: "f2"}))
+	require.NoError(t, store.CloseSpace(ctx, spaceTwo))
+	require.NoError(t, store.DeleteExtension(ctx, gitOwner))
+
+	require.Zero(t, backing.emitted)
+	require.NotEmpty(t, backing.signals)
+	for _, sig := range backing.signals {
+		require.Equal(t, event.DecorationsChanged, sig.Name)
 	}
 }

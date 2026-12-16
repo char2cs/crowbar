@@ -31,6 +31,7 @@ type memory struct {
 	revisions map[string]uint64
 	signals   []event.Signal
 	commitErr error
+	emitted   int
 }
 
 func newMemory() *memory {
@@ -54,7 +55,6 @@ func (m *memory) Atomically(
 		Counter:   m,
 		Scanner:   m,
 		Revisions: m,
-		Native:    m,
 	})
 	if err == nil {
 		err = m.commitErr
@@ -151,6 +151,17 @@ func (m *memory) Signal(
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.signals = append(m.signals, sig)
+}
+
+func (m *memory) Emit(
+	_ context.Context,
+	_ any,
+	_ event.Fact,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.emitted++
+	return nil
 }
 
 func newStore() (
