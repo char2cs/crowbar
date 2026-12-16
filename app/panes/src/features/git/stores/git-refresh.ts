@@ -4,6 +4,7 @@ interface GitRefreshState {
   changed: Record<string, number>
 }
 
+/** @internal */
 export const useGitRefreshStore = create<GitRefreshState>(() => ({ changed: {} }))
 
 export function markGitStatusChanged(wsId: string): void {
