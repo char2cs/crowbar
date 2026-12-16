@@ -43,10 +43,10 @@
   margin: 0;
 }
 .chat-header .added {
-  color: var(--sidebar-count-added);
+  color: var(--success);
 }
 .chat-header .deleted {
-  color: var(--sidebar-count-deleted);
+  color: var(--destructive);
 }
 
 .chat-header .viewswitch [data-slot='segmented-control'] {

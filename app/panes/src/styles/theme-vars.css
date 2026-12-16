@@ -69,8 +69,6 @@
   --color-git-modified-staged: var(--git-modified-staged);
   --color-git-untracked: var(--git-untracked);
   --color-git-renamed: var(--git-renamed);
-  --color-sidebar-count-added: var(--sidebar-count-added);
-  --color-sidebar-count-deleted: var(--sidebar-count-deleted);
   --color-sidebar-drop-line: var(--sidebar-drop-line);
   --color-sidebar-drop-nest: var(--sidebar-drop-nest);
   --color-sidebar-drop-nest-edge: var(--sidebar-drop-nest-edge);
