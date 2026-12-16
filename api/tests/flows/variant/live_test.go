@@ -191,6 +191,16 @@ func (r *liveRig) serveSpace(
 	r.reply(w, `{"data":{"id":"id-`+body["name"]+`","name":"`+body["name"]+`","root":"`+body["path"]+`"}}`)
 }
 
+func (r *liveRig) serveThread(
+	w http.ResponseWriter,
+	req *http.Request,
+) {
+	var body map[string]string
+	r.check(json.NewDecoder(req.Body).Decode(&body))
+	r.route("thread:" + req.PathValue("space") + ":" + body["provider"] + ":" + body["id"])
+	r.reply(w, `{"data":{"id":"`+body["id"]+`"}}`)
+}
+
 func (r *liveRig) serveStream(
 	w http.ResponseWriter,
 	req *http.Request,
@@ -224,6 +234,7 @@ func (r *liveRig) serve() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /pair", r.servePair)
 	mux.HandleFunc("POST /spaces", r.serveSpace)
+	mux.HandleFunc("POST /spaces/{space}/threads", r.serveThread)
 	mux.HandleFunc("POST /ext/{id}/{verb}", r.serveExtension)
 	mux.HandleFunc("GET /stream", r.serveStream)
 	return mux
@@ -233,6 +244,7 @@ func tables() map[engine.APIVersion]binding.Table {
 	table := binding.Table{
 		variant.ActionPairRedeem:       {Method: "POST", Path: "/pair"},
 		variant.ActionSpaceCreate:      {Method: "POST", Path: "/spaces"},
+		variant.ActionThreadCreate:     {Method: "POST", Path: "/spaces/{projectId}/threads"},
 		variant.ActionStreamOpen:       {Method: "GET", Path: "/stream"},
 		variant.ActionExtensionDisable: {Method: "POST", Path: "/ext/{id}/disable"},
 		variant.ActionExtensionEnable:  {Method: "POST", Path: "/ext/{id}/enable"},
@@ -704,4 +716,19 @@ func TestLiveRegistersTheGivenSpacesBeforeTheShellLaunches(t *testing.T) {
 	_, err := variant.NewLive(cfg).Open(context.Background(), liveJob(scenario.SurfaceShell, scenario.VariantSteady, given))
 	require.NoError(t, err)
 	require.Contains(t, strings.Join(seenAtLaunch, " "), "space:main=")
+}
+
+func TestLiveCreatesTheGivenThreadsInTheFirstSpace(t *testing.T) {
+	rig := newLiveRig(t)
+	job := liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Space: "main"}, scenario.Fixture{Thread: "seed"})
+	_, err := variant.NewLive(rig.config()).Open(context.Background(), job)
+	require.NoError(t, err)
+	require.Regexp(t, `thread:id-main:claude:[0-9a-f-]{36}`, strings.Join(rig.seen(), " "))
+}
+
+func TestLiveRefusesAThreadWithoutASpace(t *testing.T) {
+	rig := newLiveRig(t)
+	job := liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Thread: "seed"})
+	_, err := variant.NewLive(rig.config()).Open(context.Background(), job)
+	require.ErrorIs(t, err, variant.ErrThreadNeedsSpace)
 }
