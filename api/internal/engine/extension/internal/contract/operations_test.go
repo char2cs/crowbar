@@ -28,6 +28,7 @@ type opsRig struct {
 	contract  *contract.Contract
 	writes    *contract.KeyedWrites
 	started   []startedOp
+	recorded  []string
 	startErr  error
 	renewed   []string
 	states    []string
@@ -111,6 +112,13 @@ func (r *opsRig) Writes(
 	return r.writes
 }
 
+func (r *opsRig) RecordOperation(
+	_ context.Context,
+	id string,
+) {
+	r.recorded = append(r.recorded, id)
+}
+
 func (r *opsRig) api() *contract.Operations {
 	r.writes = r.contract.KeyedWrites(callKey)
 	return contract.NewOperations(gitOwner, contract.OperationsPorts{
@@ -183,6 +191,14 @@ func (tt testOperationsStartCase) run(t *testing.T) {
 	id, idErr := result.Ok.Id(context.Background())
 	require.NoError(t, idErr)
 	require.Equal(t, opID, id)
+}
+
+func TestOperationsStartBindsTheOpenOperationToTheCall(t *testing.T) {
+	rig := newOpsRig()
+
+	_, _ = rig.api().Start(rig.ctx(), "git.merge", "Merging", nil, nil)
+
+	require.Equal(t, []string{opID}, rig.recorded)
 }
 
 func TestOperationsStartKeepsTwoStartsOfOneCall(t *testing.T) {

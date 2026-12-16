@@ -36,7 +36,16 @@ func (c *CallStates) OpenOperation(
 	if !bound {
 		return ""
 	}
-	return state.operation
+	return state.openOperation()
+}
+
+func (c *CallStates) RecordOperation(
+	ctx context.Context,
+	id string,
+) {
+	if state, bound := stateOf(ctx); bound {
+		state.recordOperation(id)
+	}
 }
 
 func (c *CallStates) InPrepare(

@@ -98,28 +98,32 @@ func (a *Access) callOf(
 	}
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
-	call.FolderKey, err = a.keyOf(ctx, req)
-	return call, err
+	return a.placed(ctx, req, call)
 }
 
-func (a *Access) keyOf(
+func (a *Access) placed(
 	ctx context.Context,
 	req ActionRequest,
+	call extension.CallContext,
 ) (
-	key extension.FolderKey,
+	placed extension.CallContext,
 	err error,
 ) {
 	if req.FolderID == "" {
-		return key, nil
+		return call, nil
 	}
 	found, ok, err := a.folders.Folder(ctx, req.SpaceID, req.FolderID)
 	if err != nil {
-		return key, fmt.Errorf(folderFailure, req.FolderID, err)
+		return call, fmt.Errorf(folderFailure, req.FolderID, err)
 	}
-	if !ok || found.Owner().String() != req.Extension.String() {
-		return key, nil
+	if !ok {
+		return call, nil
 	}
-	return extension.FolderKey(found.OwnerKey), nil
+	call.Cwd = found.Path
+	if found.Owner().String() == req.Extension.String() {
+		call.FolderKey = extension.FolderKey(found.OwnerKey)
+	}
+	return call, nil
 }
 
 func (a *Access) failure(

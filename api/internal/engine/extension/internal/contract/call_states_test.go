@@ -11,6 +11,7 @@ import (
 
 var (
 	_ contract.WritesSource     = (*contract.CallStates)(nil)
+	_ contract.OperationsCall   = (*contract.CallStates)(nil)
 	_ contract.FoldersCall      = (*contract.CallStates)(nil)
 	_ contract.FoldersCreations = (*contract.CallStates)(nil)
 	_ contract.ThreadsCreations = (*contract.CallStates)(nil)
@@ -22,6 +23,7 @@ func TestCallStatesWithoutACallAreInert(t *testing.T) {
 
 	states.RecordThread(ctx, "t-1")
 	states.RecordFolder(ctx, "wt:/a")
+	states.RecordOperation(ctx, "op-1")
 
 	require.False(t, states.CreatedThread(ctx, "t-1"))
 	require.False(t, states.CreatedFolder(ctx, "wt:/a"))

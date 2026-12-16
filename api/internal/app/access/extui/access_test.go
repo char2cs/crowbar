@@ -152,7 +152,7 @@ func (f fakeFolders) Folder(
 ) {
 	owners := map[string]folder.Owner{"owned": folder.ExtensionOwner(gitID), "foreign": folder.ExtensionOwner(otherID), "user": folder.UserOwner()}
 	owner, known := owners[id]
-	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "worktree-a"}, owner, ""), known, f.err
+	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "worktree-a", Path: "/work/worktree-a"}, owner, ""), known, f.err
 }
 
 type rig struct {

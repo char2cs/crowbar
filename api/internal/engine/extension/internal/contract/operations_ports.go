@@ -7,5 +7,5 @@ type OperationsPorts struct {
 	Lease    port.OperationLease
 	Cancel   port.OperationCancel
 	Finisher port.OperationFinisher
-	Call     WritesSource
+	Call     OperationsCall
 }

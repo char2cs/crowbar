@@ -151,6 +151,20 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 	}
 }
 
+func TestCallStateOpenOperationFollowsTheOperationTheCallStarts(t *testing.T) {
+	states := contract.NewCallStates()
+	marks := &callMarks{}
+	instance := actionInstance()
+	instance.inspect = func(ctx context.Context) {
+		states.RecordOperation(ctx, "op-started")
+		marks.read(states)(ctx)
+	}
+
+	require.NoError(t, runAction(newExports(instance), userContext(t)))
+
+	require.Equal(t, "op-started", marks.operation)
+}
+
 func TestCallStateRemembersWhatTheCallCreated(t *testing.T) {
 	made := &creations{}
 	instance := actionInstance()

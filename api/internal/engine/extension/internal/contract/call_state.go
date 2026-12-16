@@ -8,11 +8,11 @@ import (
 )
 
 type CallState struct {
-	writes    *KeyedWrites
-	operation string
-	prepare   bool
+	writes  *KeyedWrites
+	prepare bool
 
 	mu      sync.Mutex
+	opened  string
 	threads map[domain.ThreadID]struct{}
 	folders map[model.FolderKey]struct{}
 	ordinal int
@@ -22,10 +22,10 @@ func (c *Contract) callState(
 	built model.Context,
 ) *CallState {
 	return &CallState{
-		writes:    c.KeyedWrites(built.IdempotencyKey),
-		operation: built.Operation,
-		threads:   map[domain.ThreadID]struct{}{},
-		folders:   map[model.FolderKey]struct{}{},
+		writes:  c.KeyedWrites(built.IdempotencyKey),
+		opened:  built.Operation,
+		threads: map[domain.ThreadID]struct{}{},
+		folders: map[model.FolderKey]struct{}{},
 	}
 }
 
@@ -77,4 +77,18 @@ func (s *CallState) nextOrdinal() (ordinal int) {
 	ordinal = s.ordinal
 	s.ordinal++
 	return ordinal
+}
+
+func (s *CallState) openOperation() (id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.opened
+}
+
+func (s *CallState) recordOperation(
+	id string,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.opened = id
 }

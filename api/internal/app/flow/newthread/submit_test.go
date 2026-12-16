@@ -255,6 +255,9 @@ func (c submitCase) check(t *testing.T) {
 		assert.Equal(t, threadID, intent.Action.Target)
 		assert.Contains(t, string(intent.Action.Values), `"footer"`)
 	}
+	for _, pull := range rig.pulls {
+		assert.Equal(t, c.wantKeyOf(pull.Ext), pull.OwnerKey)
+	}
 	for _, call := range rig.calls {
 		assert.Equal(t, domain.AttemptKey(threadID, 1), call.Key)
 		assert.Equal(t, domain.ThreadID(threadID), call.Thread)

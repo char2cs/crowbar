@@ -172,6 +172,29 @@ func TestActionKeysTheCallByTheFolderTheExtensionOwns(t *testing.T) {
 	}
 }
 
+func TestActionRunsInTheCheckoutOfTheFolder(t *testing.T) {
+	tests := []struct {
+		name   string
+		folder string
+		want   string
+	}{
+		{"an owned folder", "owned", "/work/worktree-a"},
+		{"a folder of another extension", "foreign", "/work/worktree-a"},
+		{"a user folder", "user", "/work/worktree-a"},
+		{"an unknown folder", "missing", ""},
+		{"no folder", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			req := extui.ActionRequest{Extension: gitID, Action: "git.diff", Caller: extui.Caller{Kind: extui.CallerDirect}, SpaceID: "s1", FolderID: tt.folder}
+			_, err := r.access.Action(t.Context(), req)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, r.actions.calls[0].call.Cwd)
+		})
+	}
+}
+
 func TestActionFolderFailure(t *testing.T) {
 	r := newRig(t)
 	failing := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{}, fakeFolders{err: errBoom}, r.holds)

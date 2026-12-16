@@ -79,6 +79,7 @@ func (o *Operations) start(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, args.Kind, err)
 	}
+	o.ports.Call.RecordOperation(ctx, string(id))
 	return &operationHandle{id: string(id), ports: o.ports}, nil
 }
 

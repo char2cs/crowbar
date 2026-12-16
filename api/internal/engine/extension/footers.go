@@ -27,7 +27,7 @@ func (f *Footers) Footer(
 	answer domain.PullAnswer,
 	err error,
 ) {
-	call := domain.SlotCall{Space: in.Space, Folder: in.Folder, Mode: domain.SlotModeNew}
+	call := domain.SlotCall{Space: in.Space, Folder: in.Folder, OwnerKey: in.OwnerKey, Mode: domain.SlotModeNew}
 	items, err := f.caller.Slot(ctx, in.Ext, footerSurface, call)
 	if err != nil {
 		return answer, fmt.Errorf("extension: footer of %s: %w", in.Ext, err)

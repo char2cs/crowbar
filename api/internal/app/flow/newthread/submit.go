@@ -120,7 +120,7 @@ func (s *Submit) submit(
 	next CreateRequest,
 	err error,
 ) {
-	entry, next, err := s.answer(ctx, req, ext)
+	entry, next, err := s.answer(ctx, in, req, ext)
 	if err != nil {
 		return SubmitResult{}, next, err
 	}
@@ -137,6 +137,7 @@ func (s *Submit) submit(
 
 func (s *Submit) answer(
 	ctx context.Context,
+	in SubmitInput,
 	req CreateRequest,
 	ext domain.ExtensionID,
 ) (
@@ -148,7 +149,7 @@ func (s *Submit) answer(
 	if at >= 0 {
 		return req.Footer[at], req, nil
 	}
-	entry, err = s.puller.Entry(ctx, PullInput{Ext: ext, Space: req.Space, Folder: req.Folder})
+	entry, err = s.puller.Entry(ctx, PullInput{Ext: ext, Space: req.Space, Folder: req.Folder, OwnerKey: ownerKeyOf(in, ext)})
 	if err != nil {
 		return CreateFooter{}, req, fmt.Errorf("newthread: submit %s: %w", req.ID, err)
 	}
@@ -206,10 +207,6 @@ func submitCall(
 	req CreateRequest,
 	entry CreateFooter,
 ) SubmitCall {
-	ownerKey := ""
-	if entry.Ext == in.Owner {
-		ownerKey = in.OwnerKey
-	}
 	values := entry.Values
 	if len(values) == 0 {
 		values = json.RawMessage(noValues)
@@ -220,11 +217,21 @@ func submitCall(
 		Values:    values,
 		Space:     req.Space,
 		Folder:    req.Folder,
-		OwnerKey:  ownerKey,
+		OwnerKey:  ownerKeyOf(in, entry.Ext),
 		Thread:    domain.ThreadID(req.ID),
 		Key:       domain.AttemptKey(req.ID, in.Attempt),
 		Operation: req.ID,
 	}
+}
+
+func ownerKeyOf(
+	in SubmitInput,
+	ext domain.ExtensionID,
+) string {
+	if ext == in.Owner {
+		return in.OwnerKey
+	}
+	return ""
 }
 
 func itemID(
