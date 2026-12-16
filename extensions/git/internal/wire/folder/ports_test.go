@@ -77,7 +77,11 @@ func (f *folders) Upsert(
 ) {
 	f.upserted = append(f.upserted, spec)
 	f.revisions = append(f.revisions, expectedRev)
-	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: *expectedRev + 1}, f.failure
+	var held uint64
+	if expectedRev != nil {
+		held = *expectedRev
+	}
+	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(

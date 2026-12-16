@@ -2,46 +2,47 @@ id: UF-TRE-03
 surfaces: [api]
 variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-import]
 given:
+  - provider: claude-echo
   - space: main
+  - thread: seed
   - repo: {name: app, commits: 2, origin: true}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
-  - get:
-      action: repo.branches
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
   - get:
-      action: repo.pull-requests
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
       expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - id: import
-    post:
-      action: repo.thread.import-batch
+    get:
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        branches:
-          - {name: main, chatId: 7a120000-0000-4000-8000-000000000301}
-      expect: {status: 409}
-  - post:
-      action: repo.thread.import-batch
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        branches:
-          - {name: feature/absent, chatId: 7a120000-0000-4000-8000-000000000302}
-      expect: {status: 400}
+        actionId: git.remote-branches
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${repoFolder}"
+      expect:
+        status: 200
+        /value/@json/0/value: main
 then:
   - get:
-      action: repo.get
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-      expect: {defaultBranch: main}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=<nil>]/owner": git

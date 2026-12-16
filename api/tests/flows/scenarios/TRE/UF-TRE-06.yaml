@@ -2,47 +2,47 @@ id: UF-TRE-06
 surfaces: [api]
 variants: [steady, engine-kill9-place]
 given:
-  - space: main
   - provider: claude-echo
+  - space: main
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for:
-      event: operation
-      deadline: 30s
-      match: {/data/kind: repo.create, /data/state: succeeded}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
-    capture: {mainWorkspaceId: /0/id}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - id: folder
     post:
-      action: repo.folder.create
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Ideas}
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-0000000006f1, name: Ideas}
       expect: {status: 201}
-    capture: {folderId: /folder/id}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a120000-0000-4000-8000-000000000601
         provider: claude
-        workspaceId: "${mainWorkspaceId}"
       expect: {status: 201}
   - post:
-      action: home.thread.create
+      action: thread.create
       args:
-        projectId: "${space.main.id}"
+        projectId: "${appSpace}"
         id: 7a120000-0000-4000-8000-000000000602
         provider: claude
       expect: {status: 201}
@@ -50,29 +50,26 @@ when:
     post:
       action: thread.placement
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a120000-0000-4000-8000-000000000601
-        parentId: "${folderId}"
+        requestId: 7a120000-0000-4000-8000-b00000000601
+        parentId: 7a120000-0000-4000-8000-0000000006f1
         order: 0
       expect: {status: 200}
   - post:
-      action: home.thread.placement
+      action: thread.placement
       args:
-        projectId: "${space.main.id}"
+        projectId: "${appSpace}"
         id: 7a120000-0000-4000-8000-000000000602
+        requestId: 7a120000-0000-4000-8000-b00000000602
         parentId: ""
         order: 0
       expect: {status: 200}
 then:
   - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a120000-0000-4000-8000-000000000601
-      expect: {parentId: "${folderId}"}
-  - get:
-      action: home.thread.get
-      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000602}
-      expect: {parentId: ""}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/threads/[thread=7a120000-0000-4000-8000-000000000601]/folderId": 7a120000-0000-4000-8000-0000000006f1
+        "/threads/[thread=7a120000-0000-4000-8000-000000000602]/folderId": ~

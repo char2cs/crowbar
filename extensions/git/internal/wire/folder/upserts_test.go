@@ -45,3 +45,13 @@ func TestUpsertsReturnHostFailure(t *testing.T) {
 		t.Fatalf("err = %v, want %v", err, boom)
 	}
 }
+
+func TestUpsertsOfANewFolderHoldNoRevision(t *testing.T) {
+	source := &folders{}
+	if _, err := wire.NewUpserts(source).Upsert("space", folder.Spec{Key: "repo:/r"}, 0); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	if len(source.revisions) != 1 || source.revisions[0] != nil {
+		t.Fatalf("revisions = %v, want one nil", source.revisions)
+	}
+}

@@ -2,43 +2,52 @@ id: UF-TRE-05
 surfaces: [api]
 variants: [steady, engine-kill9-folder]
 given:
+  - provider: claude-echo
   - space: main
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
-  - id: folder
-    post:
-      action: repo.folder.create
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Ideas}
-      expect: {status: 201}
-    capture: {folderId: /folder/id}
-  - wait-for: {event: folder, deadline: 30s}
-  - post:
-      action: repo.folder.update
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
   - get:
-      action: repo.folder.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-    capture: {listedFolderId: /0/id}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - id: folder
+    post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-0000000005f1, name: Ideas}
+      expect: {status: 201}
   - post:
-      action: repo.folder.delete
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${listedFolderId}"}
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: 7a120000-0000-4000-8000-0000000005f1, name: Spikes}
       expect: {status: 200}
   - post:
-      action: repo.folder.update
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+      action: home.folder.delete
+      args: {projectId: "${appSpace}", folderId: 7a120000-0000-4000-8000-0000000005f1}
+      expect: {status: 200}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: 7a120000-0000-4000-8000-0000000005f1, name: Spikes}
       expect: {status: 404}
 then:
   - get:
-      action: repo.folder.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[id=7a120000-0000-4000-8000-0000000005f1]/id": ~
