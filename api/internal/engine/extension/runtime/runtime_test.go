@@ -793,17 +793,25 @@ func instantiateConcurrently(
 	var group sync.WaitGroup
 	failures = make(chan error, instancesPerRound)
 	for range instancesPerRound {
-		group.Go(func() {
-			instance, err := engine.Instantiate(ctx, module, benchHost())
-			if err == nil {
-				err = instance.Close(ctx)
-			}
-			failures <- err
-		})
+		group.Go(func() { failures <- instantiateAndClose(ctx, engine, module) })
 	}
 	group.Wait()
 	close(failures)
 	return failures
+}
+
+func instantiateAndClose(
+	ctx context.Context,
+	engine *runtime.Wacogo,
+	module runtime.Module,
+) (
+	err error,
+) {
+	instance, err := engine.Instantiate(ctx, module, benchHost())
+	if err != nil {
+		return err
+	}
+	return instance.Close(ctx)
 }
 
 func TestCheck10PanicInImportIsContained(t *testing.T) {
