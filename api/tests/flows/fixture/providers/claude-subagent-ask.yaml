@@ -1,0 +1,33 @@
+description: a subagent asks to run a command, asks for two more permissions at once, then asks again after the turn has closed
+steps:
+  - do: subagent
+    id: review-agent
+    type: general-purpose
+    status: open
+    steps:
+      - do: tool
+        name: Bash
+        kind: execute
+        target: ls
+        title: list
+        ask:
+          message: Allow running ls?
+          tool_name: Bash
+          tool_target: ls
+      - do: ask
+        message: Allow touching a file?
+        tool_name: Bash
+        tool_target: touch file
+        parallel: 2
+  - do: stop
+    message: the review is running
+    after:
+      - do: subagent
+        id: review-agent
+        type: general-purpose
+        status: open
+        steps:
+          - do: ask
+            message: Allow touching late?
+            tool_name: Bash
+            tool_target: touch late

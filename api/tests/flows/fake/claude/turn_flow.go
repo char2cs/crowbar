@@ -83,21 +83,36 @@ func (t *turn) exit(
 func (t *turn) stopStep(
 	ctx context.Context,
 	step script.Step,
-	_ Scope,
+	scope Scope,
 ) error {
+	action := actionOf[script.Stop](step)
 	reply := t.lastText
-	if message := actionOf[script.Stop](step).Message; message != nil {
-		reply = *message
+	if action.Message != nil {
+		reply = *action.Message
 	}
-	t.stop(ctx, reply)
-	return nil
+	answer := t.announceStop(ctx, reply)
+	err := t.play(ctx, action.After, scope)
+	t.settle(answer)
+	return err
 }
 
 func (t *turn) stop(
 	ctx context.Context,
 	reply string,
 ) {
-	answer := t.emit(ctx, eventStop, "", t.wire().Stop(reply, t.session.background.Running()))
+	t.settle(t.announceStop(ctx, reply))
+}
+
+func (t *turn) announceStop(
+	ctx context.Context,
+	reply string,
+) Answer {
+	return t.emit(ctx, eventStop, "", t.wire().Stop(reply, t.session.background.Running()))
+}
+
+func (t *turn) settle(
+	answer Answer,
+) {
 	t.ended = true
 	if answer.BlocksStop() && answer.Reason != "" {
 		t.session.queue(answer.Reason)

@@ -338,6 +338,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		{name: "claude-review", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-browser", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-ask", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"UserPromptSubmit", "PermissionRequest"}, absent: "Stop"},
+		{name: "claude-subagent-ask", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"SubagentStart", "PermissionRequest"}, absent: "Stop"},
 		{name: "claude-plan", until: "Stop", want: []string{"TaskCreated", "TaskCompleted", "PostToolUse"}},
 		{name: "hang", until: "UserPromptSubmit", want: []string{"UserPromptSubmit"}, absent: "Stop"},
 	}

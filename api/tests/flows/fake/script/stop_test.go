@@ -16,6 +16,8 @@ func TestStopValidate(t *testing.T) {
 	}{
 		{name: "status", action: script.Stop{Status: "completed"}},
 		{name: "empty", action: script.Stop{}},
+		{name: "after", action: script.Stop{After: []script.Step{{Kind: script.KindSleep, Action: &script.Sleep{}}}}},
+		{name: "bad after", action: script.Stop{After: []script.Step{{Kind: script.KindDiff, Action: &script.Diff{}}}}, wantErr: script.ErrMissingField},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

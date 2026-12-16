@@ -3,7 +3,7 @@ surfaces: [api]
 variants: [steady]
 given:
   - space: main
-  - provider: claude-subagent
+  - provider: claude-subagent-ask
 when:
   - post:
       action: home.thread.create
@@ -17,10 +17,79 @@ when:
         text: review the diff with a subagent
         clientRequestId: 7a110000-0000-4000-8000-a00000000019
       expect: {status: 200}
-  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000019, /data/working: false, /data/title: review the diff with a subagent}}
-    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000019, /data/state: ready, /data/title: review the diff with a subagent}}}}
+  - capture: {tool: /rows/6/body/askId}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 50}
+      deadline: 30s
+      expect:
+        /rows/4/kind: subagent
+        /rows/4/scope: review-agent
+        /rows/5/kind: tool_call
+        /rows/5/scope: review-agent
+        /rows/5/body/phase: pre
+        /rows/6/kind: ask
+        /rows/6/body/answerable: true
+        /rows/7: null
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000019, choiceId: "${tool}", optionIds: [allow]}
+      expect: {status: 200}
+  - capture: {first: /rows/9/body/askId, second: /rows/10/body/askId}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 50}
+      deadline: 30s
+      expect:
+        /rows/7/kind: ask_resolved
+        /rows/7/body/askId: "${tool}"
+        /rows/8/kind: tool_call
+        /rows/8/scope: review-agent
+        /rows/8/body/phase: post
+        /rows/9/kind: ask
+        /rows/9/body/answerable: true
+        /rows/10/kind: ask
+        /rows/10/body/answerable: true
+        /rows/11: null
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000019, choiceId: "${first}", optionIds: [allow]}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 50}
+      deadline: 30s
+      expect:
+        /rows/11/kind: ask_resolved
+        /rows/11/body/askId: "${first}"
+        /rows/12: null
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000019, choiceId: "${second}", optionIds: [allow]}
+      expect: {status: 200}
+  - capture: {late: /rows/15/body/askId}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 50}
+      deadline: 30s
+      expect:
+        /rows/12/kind: ask_resolved
+        /rows/12/body/askId: "${second}"
+        /rows/14/kind: turn_ended
+        /rows/15/kind: ask
+        /rows/15/body/answerable: true
+        /rows/16: null
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000019, choiceId: "${late}", optionIds: [allow]}
+      expect: {status: 200}
 then:
   - get:
       action: thread.row.list
-      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 1000, bytes: 262144}
-      expect: {status: 200}
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000019, before: 50}
+      expect:
+        status: 200
+        /rows/16/kind: ask_resolved
+        /rows/16/body/askId: "${late}"
+        /rows/16/body/resolution: answered
+        /rows/17: null

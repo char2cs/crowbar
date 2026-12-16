@@ -46,6 +46,11 @@ func TestTurnFlowSteps(t *testing.T) {
 			},
 		},
 		{
+			name:       "steps after stop play once the turn is closed",
+			steps:      "steps:\n  - do: stop\n    message: all done\n    after:\n      - {do: ask, message: late, tool_name: Bash}\n  - {do: text, text: never}\n",
+			wantEvents: []string{"SessionStart", "UserPromptSubmit", "Stop", "PermissionRequest"},
+		},
+		{
 			name:       "fail reports a stop failure and no stop",
 			steps:      "steps:\n  - {do: fail, reason: Usage limit, kind: rate_limit, detail: resets at 18:00, message: partial}\n",
 			wantEvents: []string{"SessionStart", "UserPromptSubmit", "StopFailure"},
