@@ -1,6 +1,6 @@
 type AttachmentLangKind = 'text-attachment' | 'excalidraw'
 
-export interface ParsedAttachmentLang {
+interface ParsedAttachmentLang {
   kind: AttachmentLangKind
   id: string
 }

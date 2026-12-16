@@ -5,7 +5,8 @@ import { Dialog, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { AttachFileList } from '@/features/agent/composer/attach-file-list'
 import { useStagedUploads } from '@/features/agent/composer/lib/use-staged-uploads'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import { NativeAttachSheetView, useOnCancel } from '@/features/agent/composer/native-attach-sheet'
+import { NativeAttachSheetView } from '@/features/agent/composer/native-attach-sheet-view'
+import { useOnCancel } from '@/features/agent/composer/use-on-cancel'
 import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer/lib/attach-staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
@@ -130,9 +131,10 @@ export function AttachFileModal({
   }
 
   const back = useCallback(() => setPicking(false), [])
-  useOnCancel(photosRef, picking, back)
-  useOnCancel(cameraRef, picking, back)
-  useOnCancel(filesRef, picking, back)
+  const onCancel = picking ? back : null
+  useOnCancel(photosRef, onCancel)
+  useOnCancel(cameraRef, onCancel)
+  useOnCancel(filesRef, onCancel)
 
   if (hasNativeChrome()) {
     return (

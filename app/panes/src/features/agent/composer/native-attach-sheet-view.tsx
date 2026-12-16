@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, type RefObject } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import {
   onNativeChromeIntent,
   setNativeAttachSheet,
@@ -31,18 +31,4 @@ export function NativeAttachSheetView({ open, sheet, onIntent }: NativeAttachShe
     return onNativeChromeIntent(handle)
   }, [open])
   return null
-}
-
-export function useOnCancel(
-  ref: RefObject<HTMLInputElement | null>,
-  active: boolean,
-  handler: () => void,
-) {
-  const onCancel = useEffectEvent(handler)
-  useEffect(() => {
-    const input = ref.current
-    if (!active || !input) return
-    input.addEventListener('cancel', onCancel)
-    return () => input.removeEventListener('cancel', onCancel)
-  }, [ref, active])
 }

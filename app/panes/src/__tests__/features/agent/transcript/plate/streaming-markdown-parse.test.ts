@@ -8,8 +8,8 @@ import {
   FRESH_CURSOR,
   openDiagramFence,
   parseStreamingMarkdown,
-  type StreamCursor,
 } from '@/features/agent/transcript/plate/streaming-markdown-parse'
+import type { StreamCursor } from '@/features/agent/transcript/plate/stream-cursor'
 
 const strip = (v: unknown): unknown =>
   JSON.parse(JSON.stringify(v, (k, val) => (k === 'id' || k === 'listStart' ? undefined : val)))
@@ -93,23 +93,21 @@ const CORPUS: Record<string, string> = {
     '# Plan\n\nIntro text.\n\n1. **Step** one\n   detail\n2. Step two\n\n```sh\nmake\n\nmake test\n```\n\n| k | v |\n|---|---|\n| a | b |\n\n> note\n\n- x\n- y\n\nDone.\n\n',
 }
 
+const STREAM_SHAPES = [
+  [1, 1],
+  [2, 3],
+  [3, 7],
+  [4, 25],
+  [5, 120],
+] as const
+
 const BACKWARD_REACHING = new Set(['htmlComment', 'htmlPre', 'refDefs', 'footnote'])
 
 describe('parseStreamingMarkdown', () => {
-  for (const [name, md] of Object.entries(CORPUS)) {
-    it(`equals the full parse at every step: ${name}`, () => {
-      const cursors = (
-        [
-          [1, 1],
-          [2, 3],
-          [3, 7],
-          [4, 25],
-          [5, 120],
-        ] as const
-      ).map(([seed, maxChunk]) => streamAndCompare(md, seed, maxChunk))
-      expect(cursors.every((c) => c.disabled)).toBe(BACKWARD_REACHING.has(name))
-    })
-  }
+  it.each(Object.entries(CORPUS))('equals the full parse at every step: %s', (name, md) => {
+    const cursors = STREAM_SHAPES.map(([seed, maxChunk]) => streamAndCompare(md, seed, maxChunk))
+    expect(cursors.every((c) => c.disabled)).toBe(BACKWARD_REACHING.has(name))
+  })
 
   it(
     'equals the full parse for generated documents on random chunkings',
@@ -198,23 +196,30 @@ describe('parseStreamingMarkdown', () => {
 })
 
 describe('openDiagramFence', () => {
-  it('finds an open mermaid or excalidraw fence at the end of the text and nothing else', () => {
-    expect(openDiagramFence('intro\n\n```mermaid\ngraph TD\n', 0)).toBe('mermaid')
-    expect(openDiagramFence('~~~excalidraw\n{"type"', 0)).toBe('excalidraw')
-    expect(openDiagramFence('````mermaid\na\n```\nstill inside\n', 0)).toBe('mermaid')
-    expect(openDiagramFence('   ```mermaid\ngraph', 0)).toBe('mermaid')
-    expect(openDiagramFence('```mermaid\ngraph TD\n```\nafter\n', 0)).toBeNull()
-    expect(openDiagramFence('```python\nprint(1)\n', 0)).toBeNull()
-    expect(openDiagramFence('```mermaid\na\n```\n\n```go\nfunc', 0)).toBeNull()
-    expect(openDiagramFence('~~~mermaid\na\n```\n', 0)).toBe('mermaid')
-    expect(openDiagramFence('plain prose', 0)).toBeNull()
-  })
-
-  it('treats a half-typed diagram info string on an unfinished line as a diagram fence', () => {
-    expect(openDiagramFence('text\n\n```merm', 0)).toBe('mermaid')
-    expect(openDiagramFence('text\n\n```exc', 0)).toBe('excalidraw')
-    expect(openDiagramFence('text\n\n```py', 0)).toBeNull()
-    expect(openDiagramFence('text\n\n```mermaidx', 0)).toBeNull()
+  it.each([
+    ['an open mermaid fence', 'intro\n\n```mermaid\ngraph TD\n', 'mermaid'],
+    ['an open tilde excalidraw fence', '~~~excalidraw\n{"type"', 'excalidraw'],
+    [
+      'a longer fence not closed by a shorter one',
+      '````mermaid\na\n```\nstill inside\n',
+      'mermaid',
+    ],
+    ['an indented fence', '   ```mermaid\ngraph', 'mermaid'],
+    ['a tilde fence not closed by backticks', '~~~mermaid\na\n```\n', 'mermaid'],
+    ['a closed mermaid fence', '```mermaid\ngraph TD\n```\nafter\n', null],
+    ['an open fence of another language', '```python\nprint(1)\n', null],
+    [
+      'a diagram fence followed by a closed fence of another language',
+      '```mermaid\na\n```\n\n```go\nfunc',
+      null,
+    ],
+    ['plain prose', 'plain prose', null],
+    ['a half-typed mermaid info string', 'text\n\n```merm', 'mermaid'],
+    ['a half-typed excalidraw info string', 'text\n\n```exc', 'excalidraw'],
+    ['a half-typed other info string', 'text\n\n```py', null],
+    ['an info string that only starts like a diagram', 'text\n\n```mermaidx', null],
+  ])('finds %s', (_name, md, expected) => {
+    expect(openDiagramFence(md, 0)).toBe(expected)
   })
 
   it('scans from the stream cursor offset', () => {

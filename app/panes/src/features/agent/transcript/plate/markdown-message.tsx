@@ -7,8 +7,8 @@ import {
   FRESH_CURSOR,
   openDiagramFence,
   parseStreamingMarkdown,
-  type StreamCursor,
 } from '@/features/agent/transcript/plate/streaming-markdown-parse'
+import type { StreamCursor } from '@/features/agent/transcript/plate/stream-cursor'
 import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/chat-prose-style'
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/streaming-fence'
 import { applyStreamedValue } from '@/features/agent/transcript/plate/streaming-value-patch'

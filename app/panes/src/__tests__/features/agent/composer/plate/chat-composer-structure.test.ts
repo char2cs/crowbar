@@ -88,22 +88,20 @@ describe('TestRegression_ComposerAttachmentDeletionCorruption', () => {
     expectReadyForInput(editor)
   })
 
-  for (const [kind, markdown, nodeType] of [
+  it.each([
     ['an image', IMAGE, 'img'],
     ['a text attachment', TEXT_ATTACHMENT, 'code_block'],
     ['an excalidraw diagram', EXCALIDRAW, 'code_block'],
     ['a file card', FILE_CARD, 'p'],
-  ] as const) {
-    it(`survives emptying the box of ${kind}`, () => {
-      const editor = composer()
-      insertAttachmentMarkdownInto(editor, markdown)
+  ])('survives emptying the box of %s', (_kind, markdown, nodeType) => {
+    const editor = composer()
+    insertAttachmentMarkdownInto(editor, markdown)
 
-      editor.tf.deleteBackward('character')
-      trashFirst(editor, nodeType)
+    editor.tf.deleteBackward('character')
+    trashFirst(editor, nodeType)
 
-      expectReadyForInput(editor)
-    })
-  }
+    expectReadyForInput(editor)
+  })
 
   it('survives the last node being removed programmatically', () => {
     const editor = composer()
@@ -204,19 +202,17 @@ describe('the structural floor leaves ordinary editing alone', () => {
     expect(backspaceInSecondCell(composer(table))).toBe(backspaceInSecondCell(bare))
   })
 
-  it('never changes the markdown a prompt is sent as', () => {
-    for (const markdown of [
-      'hello',
-      '# Title',
-      '- one\n- two',
-      '> quoted',
-      '| a | b |\n| - | - |\n| 1 | 2 |',
-      TEXT_ATTACHMENT,
-      EXCALIDRAW,
-      `hello\n\n${IMAGE}`,
-    ]) {
-      expect(chatValueToMarkdown(composer(markdown).children as Value)).toBe(markdown)
-    }
+  it.each([
+    'hello',
+    '# Title',
+    '- one\n- two',
+    '> quoted',
+    '| a | b |\n| - | - |\n| 1 | 2 |',
+    TEXT_ATTACHMENT,
+    EXCALIDRAW,
+    `hello\n\n${IMAGE}`,
+  ])('never changes the markdown a prompt is sent as: %j', (markdown) => {
+    expect(chatValueToMarkdown(composer(markdown).children as Value)).toBe(markdown)
   })
 })
 

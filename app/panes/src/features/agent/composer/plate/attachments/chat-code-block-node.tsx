@@ -1,29 +1,26 @@
 'use client'
 
-import { useCallback, useContext, type ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { type TCodeBlockElement, NodeApi, PathApi } from 'platejs'
-import {
-  PlateElement,
-  type PlateEditor,
-  type PlateElementProps,
-  useComposedRef,
-  useEditorRef,
-} from 'platejs/react'
+import { PlateElement, type PlateElementProps } from 'platejs/react'
 import { cn } from '@/lib/utils'
 import { CODE_SYNTAX_THEME } from '@/components/ui/code-syntax-theme'
-import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/use-redecorate-when-grammar-ready'
-import {
-  AttachmentControls,
-  AttachmentDropLine,
-  useAttachmentDraggable,
-} from '@/features/agent/composer/plate/attachment-drag-handle'
 import { parseAttachmentLang } from './attachment-lang'
 import { parseExcalidrawScene, type ParsedExcalidrawScene } from './excalidraw-scene'
 import { TextAttachmentPill } from './text-attachment-pill'
 import { ExcalidrawPreview } from './excalidraw-preview'
-import { DiagramBlock, type DiagramTarget } from './diagram-block'
+import { DiagramBlock } from './diagram-block'
+import { DIAGRAM_TARGET, type DiagramTarget } from './diagram-target'
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/streaming-fence'
-import type { DiagramFence } from '@/features/agent/transcript/plate/streaming-markdown-parse'
+import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/diagram-fence'
+
+type CodeBlockProps = PlateElementProps<TCodeBlockElement>
+
+interface DiagramRoute {
+  kind: DiagramFence
+  target: DiagramTarget
+  scene?: ParsedExcalidrawScene
+}
 
 function codeBlockSource(element: TCodeBlockElement): string {
   return element.children.map((line) => NodeApi.string(line)).join('\n')
@@ -33,11 +30,12 @@ export function excalidrawSceneFromCodeBlock(
   element: TCodeBlockElement,
 ): ParsedExcalidrawScene | null {
   const parsed = parseAttachmentLang(element.lang)
-  if (parsed?.kind !== 'excalidraw' && element.lang !== 'excalidraw') return null
+  const excalidraw = DIAGRAM_FENCE.excalidraw
+  if (parsed?.kind !== excalidraw && element.lang !== excalidraw) return null
   return parseExcalidrawScene(codeBlockSource(element))
 }
 
-function findFollowingImageRef(props: PlateElementProps<TCodeBlockElement>): string | undefined {
+function findFollowingImageRef(props: CodeBlockProps): string | undefined {
   const path = props.editor.api.findPath(props.element)
   if (!path) return undefined
   const node = props.editor.api.node(PathApi.next(path))?.[0] as
@@ -45,20 +43,7 @@ function findFollowingImageRef(props: PlateElementProps<TCodeBlockElement>): str
   return node?.type === 'img' ? node.url : undefined
 }
 
-function removeExcalidrawAttachment(editor: PlateEditor, element: TCodeBlockElement) {
-  const path = editor.api.findPath(element)
-  if (!path) return
-  editor.tf.withoutNormalizing(() => {
-    if (excalidrawSceneFromCodeBlock(element)) {
-      const nextPath = PathApi.next(path)
-      const next = editor.api.node(nextPath)?.[0] as { type?: string } | undefined
-      if (next?.type === 'img') editor.tf.removeNodes({ at: nextPath })
-    }
-    editor.tf.removeNodes({ at: path })
-  })
-}
-
-function codeBodyOf(props: PlateElementProps<TCodeBlockElement>): ReactNode {
+function codeBodyOf(props: CodeBlockProps): ReactNode {
   return (
     <pre
       className={cn(
@@ -71,146 +56,69 @@ function codeBodyOf(props: PlateElementProps<TCodeBlockElement>): ReactNode {
   )
 }
 
-function resolveCodeBlockPreview(props: PlateElementProps<TCodeBlockElement>): {
-  codeBody: ReactNode
-  preview: ReactNode
-} {
+function previewOf(props: CodeBlockProps): ReactNode {
   const { element } = props
-  const parsed = parseAttachmentLang(element.lang)
-  const codeBody = codeBodyOf(props)
-
-  let preview: ReactNode = null
-  if (parsed?.kind === 'text-attachment') {
-    preview = <TextAttachmentPill text={codeBlockSource(element)} />
-  } else {
-    const scene = excalidrawSceneFromCodeBlock(element)
-    if (scene) preview = <ExcalidrawPreview scene={scene} pngRef={findFollowingImageRef(props)} />
+  if (parseAttachmentLang(element.lang)?.kind === 'text-attachment') {
+    return <TextAttachmentPill text={codeBlockSource(element)} />
   }
+  const scene = excalidrawSceneFromCodeBlock(element)
+  if (!scene) return null
+  return <ExcalidrawPreview scene={scene} pngRef={findFollowingImageRef(props)} />
+}
 
-  return { codeBody, preview }
+export function resolveCodeBlockPreview(props: CodeBlockProps) {
+  return { codeBody: codeBodyOf(props), preview: previewOf(props) }
 }
 
 function diagramKind(lang: string): DiagramFence | null {
-  if (lang === 'mermaid') return 'mermaid'
-  return lang === 'excalidraw' || parseAttachmentLang(lang)?.kind === 'excalidraw'
-    ? 'excalidraw'
-    : null
+  if (lang === DIAGRAM_FENCE.mermaid) return DIAGRAM_FENCE.mermaid
+  const excalidraw = DIAGRAM_FENCE.excalidraw
+  const isExcalidraw = lang === excalidraw || parseAttachmentLang(lang)?.kind === excalidraw
+  return isExcalidraw ? excalidraw : null
 }
 
-function isLastTopLevelBlock(props: PlateElementProps<TCodeBlockElement>): boolean {
+function isLastTopLevelBlock(props: CodeBlockProps): boolean {
   const path = props.editor.api.findPath(props.element)
   return path?.length === 1 && path[0] === props.editor.children.length - 1
 }
 
-interface DiagramRoute {
-  kind: DiagramFence
-  target: DiagramTarget
-  scene?: ParsedExcalidrawScene
+function openFenceHere(props: CodeBlockProps, open: DiagramFence | null): DiagramFence | null {
+  const lang = props.element.lang ?? ''
+  const [head = ''] = lang.split(':')
+  if (!open || lang === '') return null
+  if (!open.startsWith(head)) return null
+  return isLastTopLevelBlock(props) ? open : null
 }
 
-function useDiagramTarget(props: PlateElementProps<TCodeBlockElement>): DiagramRoute | null {
+function routeDiagram(props: CodeBlockProps): DiagramRoute | null {
+  const kind = diagramKind(props.element.lang ?? '')
+  if (!kind) return null
+  if (kind === DIAGRAM_FENCE.mermaid) return { kind, target: DIAGRAM_TARGET.diagram }
+  const scene = excalidrawSceneFromCodeBlock(props.element) ?? undefined
+  return { kind, target: scene ? DIAGRAM_TARGET.diagram : DIAGRAM_TARGET.code, scene }
+}
+
+export function useDiagramTarget(props: CodeBlockProps): DiagramRoute | null {
   const fence = useContext(StreamingFenceContext)
   if (!fence) return null
-  const lang = props.element.lang ?? ''
-  const open = fence.openFence
-  if (open && lang && open.startsWith(lang.split(':')[0]!) && isLastTopLevelBlock(props)) {
-    return { kind: open, target: fence.live ? 'skeleton' : 'code' }
-  }
-  const kind = diagramKind(lang)
-  if (!kind) return null
-  if (kind === 'mermaid') return { kind, target: 'diagram' }
-  const scene = excalidrawSceneFromCodeBlock(props.element) ?? undefined
-  return { kind, target: scene ? 'diagram' : 'code', scene }
+  const streaming = openFenceHere(props, fence.openFence)
+  if (!streaming) return routeDiagram(props)
+  return { kind: streaming, target: fence.live ? DIAGRAM_TARGET.skeleton : DIAGRAM_TARGET.code }
 }
 
-function DiagramElement({
-  diagram,
-  ...props
-}: PlateElementProps<TCodeBlockElement> & { diagram: DiagramRoute }) {
+export function renderDiagram(props: CodeBlockProps, diagram: DiagramRoute): ReactNode {
+  const preview = diagram.scene && (
+    <ExcalidrawPreview scene={diagram.scene} pngRef={findFollowingImageRef(props)} />
+  )
   return (
     <PlateElement {...props}>
       <DiagramBlock
         kind={diagram.kind}
         target={diagram.target}
         source={codeBlockSource(props.element)}
-        preview={
-          diagram.scene && (
-            <ExcalidrawPreview scene={diagram.scene} pngRef={findFollowingImageRef(props)} />
-          )
-        }
+        preview={preview}
         code={codeBodyOf(props)}
       />
-    </PlateElement>
-  )
-}
-
-function DraggableAttachmentBlock({
-  preview,
-  codeBody,
-  ...props
-}: PlateElementProps<TCodeBlockElement> & { preview: ReactNode; codeBody: ReactNode }) {
-  const editor = useEditorRef()
-  const { isDragging, nodeRef, handleProps, dropLine, remove } = useAttachmentDraggable(
-    props.element,
-  )
-  const removeAttachment = useCallback(() => {
-    if (excalidrawSceneFromCodeBlock(props.element)) {
-      removeExcalidrawAttachment(editor, props.element)
-    } else {
-      remove()
-    }
-  }, [editor, props.element, remove])
-
-  return (
-    <PlateElement
-      {...props}
-      ref={useComposedRef(props.ref, nodeRef)}
-      className={cn('relative my-2', isDragging && 'opacity-50')}
-    >
-      <AttachmentDropLine line={dropLine} />
-      <div contentEditable={false} className="group/attachment relative inline-block select-none">
-        <AttachmentControls handleProps={handleProps} onDelete={removeAttachment} />
-        {preview}
-      </div>
-      <div className="hidden">{codeBody}</div>
-    </PlateElement>
-  )
-}
-
-export function ChatCodeBlockElement(props: PlateElementProps<TCodeBlockElement>) {
-  useRedecorateWhenGrammarReady(props.editor, props.element)
-  const diagram = useDiagramTarget(props)
-  if (diagram) return <DiagramElement {...props} diagram={diagram} />
-  const { codeBody, preview } = resolveCodeBlockPreview(props)
-
-  if (!preview) {
-    return (
-      <PlateElement {...props} className="my-2">
-        {codeBody}
-      </PlateElement>
-    )
-  }
-
-  return <DraggableAttachmentBlock {...props} preview={preview} codeBody={codeBody} />
-}
-
-export function ChatCodeBlockElementStatic(props: PlateElementProps<TCodeBlockElement>) {
-  const diagram = useDiagramTarget(props)
-  if (diagram) return <DiagramElement {...props} diagram={diagram} />
-  const { codeBody, preview } = resolveCodeBlockPreview(props)
-
-  return (
-    <PlateElement {...props} className="my-2">
-      {preview ? (
-        <div className="chat-attachment-block inline-block">
-          <div contentEditable={false} className="select-none">
-            {preview}
-          </div>
-          <div className="hidden">{codeBody}</div>
-        </div>
-      ) : (
-        codeBody
-      )}
     </PlateElement>
   )
 }
