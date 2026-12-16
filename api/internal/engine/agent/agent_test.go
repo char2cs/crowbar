@@ -304,6 +304,7 @@ func (fakeSubtrees) Ancestors(
 
 type fakeDefaults struct {
 	rows map[string]domain.AgentPermissionDefault
+	err  error
 }
 
 func (d *fakeDefaults) FindByKey(
@@ -313,6 +314,9 @@ func (d *fakeDefaults) FindByKey(
 	*domain.AgentPermissionDefault,
 	error,
 ) {
+	if d.err != nil {
+		return nil, d.err
+	}
 	row, ok := d.rows[id]
 	if !ok {
 		return nil, nil

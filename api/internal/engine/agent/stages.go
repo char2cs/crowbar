@@ -14,6 +14,7 @@ import (
 
 type stages struct {
 	records      *thread.RecordStore
+	following    followingRecords
 	descriptors  *descriptor.Registry
 	lookup       descriptorLookup
 	agents       hookAgents
@@ -62,6 +63,7 @@ func newStages(
 	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory, tools)
 	root.transcript = newTranscriptStages(ports, root.live.locks)
 	root.terminal = newTerminalStages(ports)
+	root.following = followingRecords{records: records, defaults: root.provider.defaults}
 	root.promptBasics = newPromptBasics(ports)
 	root.thread = newThread(ports, root)
 	root.capabilities = newCapabilityStages(root)

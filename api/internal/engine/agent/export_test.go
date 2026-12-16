@@ -312,3 +312,7 @@ func NewTurnTraits(d *descriptor.Descriptor) turnTraits {
 func NewPromptTraits(d *descriptor.Descriptor) promptTraits {
 	return promptTraits{descriptor: d, origin: prompt.NewOrigin(d)}
 }
+
+func FollowingRecordsOf(a *Agent) followingRecords {
+	return a.stages.following
+}
