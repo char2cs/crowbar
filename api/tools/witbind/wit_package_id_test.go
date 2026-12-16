@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -52,13 +53,31 @@ func TestExtensionWorldImportsNoApproval(t *testing.T) {
 		t.Fatal("extension world not resolved")
 	}
 	for _, imported := range world.Imports {
-		if strings.Contains(imported.Name, "approv") || strings.Contains(imported.Name, "grant") || strings.Contains(imported.Name, "permission") {
-			t.Fatalf("world imports %s, which could approve a grant", imported.ID)
-		}
-		for _, fn := range imported.Funcs {
-			if strings.Contains(fn.Name, "approv") || strings.Contains(fn.Name, "grant") {
-				t.Fatalf("%s.%s could approve a grant", imported.ID, fn.Name)
-			}
+		requireNoApproval(t, imported)
+	}
+}
+
+func requireNoApproval(
+	t *testing.T,
+	imported *WitInterface,
+) {
+	t.Helper()
+	if mentionsApproval(imported.Name) {
+		t.Fatalf("world imports %s, which could approve a grant", imported.ID)
+	}
+	for _, fn := range imported.Funcs {
+		if strings.Contains(fn.Name, "approv") || strings.Contains(fn.Name, "grant") {
+			t.Fatalf("%s.%s could approve a grant", imported.ID, fn.Name)
 		}
 	}
+}
+
+func mentionsApproval(
+	name string,
+) bool {
+	return slices.ContainsFunc(approvalWords(), func(word string) bool { return strings.Contains(name, word) })
+}
+
+func approvalWords() []string {
+	return []string{"approv", "grant", "permission"}
 }
