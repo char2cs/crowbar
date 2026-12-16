@@ -26,6 +26,10 @@ when:
         id: 7a110000-0000-4000-8000-000000000008
         shellId: dev-server
       expect: {status: 202}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: dev-server}
+      expect: {status: 409}
   - get:
       action: home.thread.providers
       args: {projectId: "${space.main.id}"}

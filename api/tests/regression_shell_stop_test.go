@@ -55,10 +55,6 @@ func newShellStopFixture(t *testing.T, declaresStop bool) restartFixture {
 	return f
 }
 
-func (f restartFixture) stopPath(shellID string) string {
-	return repoBase(f.imported) + "/chats/" + f.chatID + "/shells/" + shellID + "/stop"
-}
-
 func TestRegression_StoppingAShellAsksTheAgentAndWaitsForItsEnd(t *testing.T) {
 	c := newTypedChat(t)
 	c.hook(t, "user_prompt", map[string]any{"prompt": "serve it", "prompt_id": "P1"})
@@ -86,30 +82,6 @@ func TestRegression_StoppingAShellAsksTheAgentAndWaitsForItsEnd(t *testing.T) {
 		"tool_use_id": "c2", "tool_name": "TaskStop", "tool_input": map[string]any{"task_id": "sh-1"}, "prompt_id": "P1",
 	})
 	assert.Equal(t, ledger.ShellStopped, shell().Status)
-}
-
-func TestRegression_StoppingAShellThatIsNotRunningIsRefused(t *testing.T) {
-	f := newShellStopFixture(t, true)
-	f.h.postError(f.stopPath("nope"), nil, http.StatusConflict)
-
-	f.hook(t, "tool_post", `{"session_id":"sid-1","tool_use_id":"c2","tool_name":"Halt","stop":"sh-1"}`)
-	f.h.postError(f.stopPath("sh-1"), nil, http.StatusConflict)
-}
-
-func TestRegression_AProviderWithNoShellStopOffersNoStop(t *testing.T) {
-	f := newShellStopFixture(t, false)
-	f.h.postError(f.stopPath("sh-1"), nil, http.StatusNotFound)
-
-	var providers []struct {
-		ID        string `json:"id"`
-		ShellStop bool   `json:"shellStop"`
-	}
-	f.h.get(repoBase(f.imported)+"/chats/providers", &providers)
-	for _, p := range providers {
-		if p.ID == f.provider {
-			assert.False(t, p.ShellStop)
-		}
-	}
 }
 
 const (
