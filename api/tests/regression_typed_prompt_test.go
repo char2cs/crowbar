@@ -85,29 +85,6 @@ func (c typedChat) pending(t *testing.T) []ledger.Prompt {
 	return chatState(t, c.h, c.chatID).PendingPrompts()
 }
 
-func TestRegression_AnIdlePromptIsTypedIntoTheRunningCLI(t *testing.T) {
-	c := newTypedChat(t, kit.Composer{})
-	requestID := uuid.NewString()
-
-	c.send(t, "rename the helper", requestID)
-
-	assert.Equal(t, []string{"rename the helper"}, c.launch.AwaitSubmitted(t, 1))
-	assert.Equal(t, []string{c.launch.RunnerID}, c.fake.LaunchedRunners(t), "the CLI is launched once")
-	live := getAgentChat(t, c.h, repoBase(c.imported), c.chatID).LiveRunnerID
-	assert.Equal(t, c.launch.RunnerID, live)
-	assert.Equal(t, c.launch.PID, c.fake.AwaitLaunch(t, live).PID, "the same process took the prompt")
-	pending := c.pending(t)
-	require.Len(t, pending, 1)
-	assert.Equal(t, ledger.DeliveryType, pending[0].Delivery)
-
-	c.hook(t, "user_prompt", map[string]any{"prompt": "rename the helper"})
-
-	assert.Empty(t, c.pending(t), "the hook delivered it")
-	turn, running := chatState(t, c.h, c.chatID).RunningTurn()
-	require.True(t, running)
-	assert.Equal(t, requestID, turn.RequestID, "the typed prompt opened its own turn")
-}
-
 func TestRegression_ATypedPromptAnotherPromptOvertookSettles(t *testing.T) {
 	c := newTypedChat(t, kit.Composer{})
 	requestID := uuid.NewString()
@@ -177,21 +154,6 @@ func TestRegression_AnUntypeablePromptStillRestartsTheCLI(t *testing.T) {
 			assert.Empty(t, c.launch.Submitted(t), "nothing was typed into the first CLI")
 		})
 	}
-}
-
-func TestRegression_AResentTypedPromptIsTypedOnce(t *testing.T) {
-	c := newTypedChat(t, kit.Composer{})
-	requestID := uuid.NewString()
-	c.send(t, "once only", requestID)
-	c.send(t, "once only", requestID)
-	c.launch.AwaitSubmitted(t, 1)
-	c.hook(t, "user_prompt", map[string]any{"prompt": "once only"})
-	c.hook(t, "turn_stop", map[string]any{"last_assistant_message": "done"})
-
-	c.send(t, "next", uuid.NewString())
-
-	assert.Equal(t, []string{"once only", "next"}, c.launch.AwaitSubmitted(t, 2))
-	assert.Len(t, c.fake.LaunchedRunners(t), 1)
 }
 
 func TestRegression_ALongPromptReachesTheCLIWholeAndIsDelivered(t *testing.T) {

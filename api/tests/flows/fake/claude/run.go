@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -49,7 +51,12 @@ func converse(
 ) int {
 	screen.Line(readyNotice)
 	startSession(ctx, launch)
-	err := serve(ctx, launch)
+	if launch.Typing != nil {
+		screen.Paint(enableBracketed)
+		paintComposer(screen, *launch.Typing)
+		screen.Mute()
+	}
+	err := serve(ctx, launch, screen)
 	var exit ExitError
 	if errors.As(err, &exit) {
 		return exit.Code
@@ -65,11 +72,13 @@ func converse(
 func serve(
 	ctx context.Context,
 	launch Launch,
+	screen *Screen,
 ) error {
 	if launch.Prompt != "" {
 		if err := launch.Session.Prompt(ctx, launch.Prompt); err != nil {
 			return err
 		}
+		repaint(screen, launch)
 	}
 	for {
 		line, open := launch.Input.Next(ctx)
@@ -82,9 +91,19 @@ func serve(
 		if err := launch.Session.Prompt(ctx, line); err != nil {
 			return err
 		}
+		repaint(screen, launch)
 	}
 	<-ctx.Done()
 	return ctx.Err()
+}
+
+func repaint(
+	screen *Screen,
+	launch Launch,
+) {
+	if launch.Typing != nil {
+		paintComposer(screen, script.Composer{})
+	}
 }
 
 func startSession(

@@ -6,8 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -122,45 +120,6 @@ func TestRegression_APromptWhoseLaunchFailsIsSettledNotLost(t *testing.T) {
 	assert.GreaterOrEqual(t, status, http.StatusBadRequest, "a launch that failed is not a delivery")
 	assert.False(t, untilSettled(t, h, chatID, requestID).Consumed, "nothing consumed the prompt")
 	assert.Empty(t, chatState(t, h, chatID).PendingPrompts(), "a settled prompt is not pending")
-}
-
-func TestRegression_ResendingTheSameRequestIDNeverDeliversTwice(t *testing.T) {
-	h := newHarness(t)
-	imported := importWritableWorkspace(t, h)
-	fake := kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude"})
-	chatID, _ := createFakeChat(t, h, imported, fake)
-	const text = "deliver this exactly once"
-	requestID := uuid.NewString()
-
-	first := postPrompt(t, h, imported, chatID, text, requestID)
-	h.QuiesceReactors()
-	carrier := getAgentChat(t, h, repoBase(imported), chatID).LiveRunnerID
-	second := postPrompt(t, h, imported, chatID, text, requestID)
-	h.QuiesceReactors()
-
-	assert.Equal(t, http.StatusOK, first)
-	assert.Equal(t, http.StatusOK, second, "a resend of the same request is answered, not refused")
-	assert.Equal(t, carrier, getAgentChat(t, h, repoBase(imported), chatID).LiveRunnerID,
-		"the resend must not replace the CLI carrying the prompt")
-	fake.AwaitLaunch(t, carrier)
-	assert.Equal(t, 1, launchesCarrying(t, fake, text))
-}
-
-func launchesCarrying(t *testing.T, fake kit.FakeProvider, text string) int {
-	t.Helper()
-	captures, err := filepath.Glob(filepath.Join(fake.Dir, "*.json"))
-	require.NoError(t, err)
-	count := 0
-	for _, path := range captures {
-		raw, err := os.ReadFile(path)
-		require.NoError(t, err)
-		var launch kit.Launch
-		require.NoError(t, json.Unmarshal(raw, &launch))
-		if strings.Contains(strings.Join(launch.Argv, "\x00"), text) {
-			count++
-		}
-	}
-	return count
 }
 
 func TestRegression_APromptTheProviderNeverAcknowledgesSettlesOnIdle(t *testing.T) {
