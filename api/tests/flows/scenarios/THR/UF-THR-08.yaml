@@ -26,6 +26,11 @@ when:
         id: 7a110000-0000-4000-8000-000000000008
         shellId: dev-server
       expect: {status: 202}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000008, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: runner_exited, body: {reason: displaced}}]}
   - post:
       action: home.thread.shell-stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: dev-server}
