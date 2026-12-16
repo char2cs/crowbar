@@ -1,5 +1,7 @@
 package main
 
+//go:generate make bindings
+
 import (
 	"fmt"
 	"os"
