@@ -3,6 +3,7 @@ package folder_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -154,6 +155,14 @@ type extensions struct {
 
 func (e *extensions) Catalogue() registry.Catalogue {
 	return e.catalogue
+}
+
+func (e *extensions) On(
+	id domain.ExtensionID,
+) bool {
+	return slices.ContainsFunc(e.catalogue.Interfaces, func(provision registry.Provision) bool {
+		return provision.Provider == id && provision.Available
+	})
 }
 
 func (e *extensions) Constraints(

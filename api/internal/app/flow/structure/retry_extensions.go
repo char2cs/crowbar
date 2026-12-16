@@ -9,6 +9,7 @@ import (
 )
 
 type RetryExtensions interface {
+	ruleOwners
 	RetryAction(
 		owner domain.ExtensionID,
 	) (
