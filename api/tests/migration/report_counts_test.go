@@ -6,17 +6,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func reportBefore() LegacySnapshot {
-	return LegacySnapshot{
-		Home: LegacyHome{Chats: []LegacyChat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
-		Rows: []LegacyRow{
-			{ID: "c1", Class: ClassChat, Fate: FatePlaced},
-			{ID: "c2", Class: ClassChat, Fate: FateRehungToRoot},
-			{ID: "r1", Class: ClassRepoOutsidePath, Fate: FateRehungToRoot},
-			{ID: "r2", Class: ClassRepoOutsidePath, Fate: FateDroppedOrphan},
+func reportBefore() legacy.LegacySnapshot {
+	return legacy.LegacySnapshot{
+		Home: legacy.LegacyHome{Chats: []legacy.LegacyChat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
+		Rows: []legacy.LegacyRow{
+			{ID: "c1", Class: legacy.ClassChat, Fate: legacy.FatePlaced},
+			{ID: "c2", Class: legacy.ClassChat, Fate: legacy.FateRehungToRoot},
+			{ID: "r1", Class: legacy.ClassRepoOutsidePath, Fate: legacy.FateRehungToRoot},
+			{ID: "r2", Class: legacy.ClassRepoOutsidePath, Fate: legacy.FateDroppedOrphan},
 		},
 	}
 }
@@ -62,7 +63,7 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 }
 
 func TestReportOf_AnEmptyHomeReportsZeros(t *testing.T) {
-	got, err := ReportCountsOf(migrate.Counts{}, LegacySnapshot{})
+	got, err := ReportCountsOf(migrate.Counts{}, legacy.LegacySnapshot{})
 
 	require.NoError(t, err)
 	assert.Equal(t, ReportCounts{}, got)

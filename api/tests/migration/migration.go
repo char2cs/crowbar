@@ -59,7 +59,7 @@ func (u Migration) Run(
 func (u Migration) Reported(
 	t *testing.T,
 ) (
-	counts legacy.ReportCounts,
+	counts ReportCounts,
 ) {
 	t.Helper()
 	total := migrate.Counts{}
@@ -68,7 +68,7 @@ func (u Migration) Reported(
 			total.Add(step)
 		}
 	}
-	counts, err := legacy.ReportCountsOf(total, u.world.snapshot)
+	counts, err := ReportCountsOf(total, u.world.snapshot)
 	require.NoError(t, err)
 	return counts
 }

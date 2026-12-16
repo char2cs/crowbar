@@ -20,8 +20,9 @@ import (
 type legacyWorld struct {
 	snapshot legacy.LegacySnapshot
 	records  legacy.LegacyRecords
-	legacy.LegacyChats
-	legacy.LegacyOperations
+	trees    legacy.LegacyTreePlacements
+	*legacy.LegacyFolderChats
+	*legacy.LegacyDropSource
 	ledgers map[string][]ledger.Row
 }
 
@@ -100,7 +101,7 @@ func (w legacyWorld) impls(
 	impls[legacy.StepSplitViewDB] = legacy.SplitImpl()
 	impls[legacy.StepThreadData] = legacy.ThreadDataImpl()
 	impls[legacy.StepHandOff] = chain(
-		legacy.HandoffImpl(legacy.HandoffSources{Records: w.records, Placements: legacy.NewLegacyHomePlacements(w.snapshot.Home), Ledger: w, Store: r}),
+		legacy.HandoffImpl(legacy.HandoffSources{Records: w.records, Placements: w.trees, Ledger: w, Store: r}),
 		legacy.MoveImpl(w, w, w, r),
 	)
 	impls[legacy.StepDrop] = legacy.DropImpl(w, opener[legacy.DropSession]{r})
@@ -161,10 +162,9 @@ func readWorld(
 	})
 	require.NoError(t, err)
 	w.snapshot = snapshot
-	w.LegacyOperations, err = legacy.ReadLegacyOperations(t.Context(), view)
-	require.NoError(t, err)
-	w.LegacyChats, err = legacy.ReadLegacyChats(t.Context(), openSQL(t, filepath.Join(state, "store", "agent_chat.db")))
-	require.NoError(t, err)
+	w.trees = trees
+	w.LegacyFolderChats = legacy.NewLegacyFolderChats()
+	w.LegacyDropSource = legacy.NewLegacyDropSource()
 	w.ledgers = readLedgers(t, filepath.Join(state, "store", "chat_ledger.db"))
 	return w
 }

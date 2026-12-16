@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
@@ -46,4 +47,43 @@ func TestReportOf_NamesEveryMismatchAtOnce(t *testing.T) {
 
 	require.ErrorContains(t, err, "placements: 3 before the migration, 1 after")
 	require.ErrorContains(t, err, "orphan Spaces: 1 before the migration, 0 after")
+}
+
+func reHungRow(
+	class legacy.LegacyClass,
+) legacy.LegacySnapshot {
+	return legacy.LegacySnapshot{Rows: []legacy.LegacyRow{
+		{ID: "x", Class: class, Fate: legacy.FateRehungToRoot},
+	}}
+}
+
+func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
+	for _, class := range []legacy.LegacyClass{
+		legacy.ClassChat, legacy.ClassUserFolder, legacy.ClassDeletedWorkspace,
+	} {
+		t.Run(string(class), func(t *testing.T) {
+			_, err := ReportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
+
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestReportOf_LeavesOutReHungRowsHiddenByDesign(t *testing.T) {
+	for _, class := range []legacy.LegacyClass{legacy.ClassHomeWorkspace, legacy.ClassDefaultCheckout} {
+		t.Run(string(class), func(t *testing.T) {
+			_, err := ReportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
+
+			var got ReportMismatch
+			require.ErrorAs(t, err, &got)
+			assert.Equal(t, ReportMismatch{Subject: "re-hung", Before: 0, After: 1}, got)
+		})
+	}
+}
+
+func TestReportMismatch_NamesTheSubjectAndBothCounts(t *testing.T) {
+	m := ReportMismatch{Subject: "chats", Before: 5, After: 4}
+
+	require.EqualError(t, m, "chats: 5 before the migration, 4 after")
+	require.ErrorIs(t, m, ErrReportMismatch)
 }
