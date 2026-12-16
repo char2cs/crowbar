@@ -1,12 +1,10 @@
 package eventstore
 
 import (
-	"database/sql"
 	"errors"
 	"fmt"
 
 	"github.com/char2cs/asynx/models"
-	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
@@ -49,19 +47,6 @@ func NewEventStore(
 		return nil, errors.Join(err, sqlDB.Close())
 	}
 	return &eventStore{db: sqlDB}, nil
-}
-
-func OpenReadOnly(
-	path string,
-) (
-	store models.Store,
-	err error,
-) {
-	db, err := sql.Open(sqlite.DriverName, storesqlite.ReadOnlyDSN(path))
-	if err != nil {
-		return nil, fmt.Errorf("eventstore: open read-only: %w", err)
-	}
-	return &eventStore{db: db}, nil
 }
 
 func migrateEventStore(

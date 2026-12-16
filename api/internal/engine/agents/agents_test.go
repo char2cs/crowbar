@@ -1119,6 +1119,4 @@ surfaces:
 func TestSurfaceNames_MatchTheDescriptorVocabulary(t *testing.T) {
 	assert.Equal(t, domain.SurfaceChat, agents.SurfaceChat)
 	assert.Equal(t, domain.SurfaceTerminal, agents.SurfaceTerminal)
-	assert.True(t, domain.KnownSurface(agents.SurfaceChat))
-	assert.True(t, domain.KnownSurface(agents.SurfaceTerminal))
 }

@@ -42,15 +42,6 @@ func Decide(
 	return shaped(decision, answers, optionIDs), nil
 }
 
-func RefusalKey(
-	event string,
-) string {
-	if event == model.HookElicitation {
-		return refusalKeyDecline
-	}
-	return refusalKeyDeny
-}
-
 func shaped(
 	decision model.AnswerDecision,
 	answers []model.ChoiceAnswer,

@@ -129,8 +129,3 @@ func TestValidateAll_ACatalogFailureIsReturned(t *testing.T) {
 
 	require.ErrorIs(t, err, errCatalogDown)
 }
-
-func TestAcceptOverride_OnlyAnErrorFreeDescriptorIsAccepted(t *testing.T) {
-	assert.True(t, conform.AcceptOverride(cleanDescriptor("claude")))
-	assert.False(t, conform.AcceptOverride([]byte(blockedDescriptor)))
-}

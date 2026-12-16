@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -20,5 +21,5 @@ func TestRefusedInStartup(t *testing.T) {
 	require.ErrorIs(t, err, lifecycle.ErrProviderExitedDuringStartup)
 	require.ErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
 	require.NotErrorIs(t, err, lifecycle.ErrSpawnPromptUndeliverable)
-	require.Equal(t, model.ProblemSessionLost, model.ProblemOf(err).Code)
+	require.Equal(t, model.ProblemSessionLost, problem.Of(err).Code)
 }

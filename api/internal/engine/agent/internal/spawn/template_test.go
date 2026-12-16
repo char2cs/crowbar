@@ -49,26 +49,3 @@ func TestExpand(t *testing.T) {
 		})
 	}
 }
-
-func TestExpandValue(t *testing.T) {
-	ctx := model.TemplateCtx{Segid: "SEG"}
-	tests := []struct {
-		name  string
-		value any
-		want  any
-	}{
-		{name: "string", value: "id-{segid}", want: "id-SEG"},
-		{name: "number untouched", value: 7, want: 7},
-		{
-			name:  "nested map and list",
-			value: map[string]any{"a": []any{"{segid}", map[string]any{"b": "{segid}"}}},
-			want:  map[string]any{"a": []any{"SEG", map[string]any{"b": "SEG"}}},
-		},
-		{name: "empty server list", value: "{mcp_servers}", want: []any{}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, spawn.ExpandValue(tc.value, ctx, nil))
-		})
-	}
-}

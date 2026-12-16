@@ -61,10 +61,6 @@ func (c *Client) PostJSON(ctx context.Context, path string, body any) (int, []by
 	return c.doJSON(ctx, http.MethodPost, path, body)
 }
 
-func (c *Client) PatchJSON(ctx context.Context, path string, body any) (int, []byte, error) {
-	return c.doJSON(ctx, http.MethodPatch, path, body)
-}
-
 func (c *Client) doJSON(ctx context.Context, method, path string, body any) (_ int, _ []byte, err error) {
 	buf, err := json.Marshal(body)
 	if err != nil {

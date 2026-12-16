@@ -15,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
+const retryAction = "git.retry"
+
 func TestFolderRetry_Run(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -66,4 +68,14 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	assert.Equal(t, domain.AttemptKey("op", 2), call.call.IdempotencyKey)
 	assert.JSONEq(t, `{"step":"rebase"}`, string(call.call.RetryState))
 	assert.Equal(t, "op", call.call.Operation)
+}
+
+func failedFolder(
+	forThread domain.ThreadID,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: "wt", Space: spaceID, OwnerKey: "wt:wt", State: domainfolder.Failed("lapsed")},
+		domainfolder.ExtensionOwner(gitOwner),
+		forThread,
+	)
 }

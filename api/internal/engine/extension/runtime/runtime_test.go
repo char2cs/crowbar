@@ -804,11 +804,3 @@ func TestPermissionRoundTrip(t *testing.T) {
 		})
 	}
 }
-
-func TestAllowedWASIImports(t *testing.T) {
-	names := runtime.AllowedWASIImports()
-	require.NotEmpty(t, names)
-	for _, name := range names {
-		require.True(t, strings.HasPrefix(name, "wasi:"), name)
-	}
-}

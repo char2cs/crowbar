@@ -63,7 +63,7 @@ func TestSafetyRules_TheRelayHookWiringIsRefusedWithTheReplacement(t *testing.T)
 	assert.Equal(t, "mcp_injection[0].pass_arg.value", finding.Path)
 	assert.Equal(t, "post hooks to {hook_url}/<event> (HTTP) or through {hook_curl}", finding.Hint)
 	assert.NotContains(t, rulesOf(report), "template.unknown_var", "one cause, one finding")
-	assert.False(t, conform.AcceptOverride(complete("mcp_injection:\n  - pass_arg: { arg: -c, value: '{crowbar_hook} hook x' }\n")))
+	assert.False(t, conform.Validate(complete("mcp_injection:\n  - pass_arg: { arg: -c, value: '{crowbar_hook} hook x' }\n")).OK())
 }
 
 func TestSafetyRules_ShellSyntaxInAnArgvIsAWarning(t *testing.T) {

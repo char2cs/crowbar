@@ -7,10 +7,6 @@ const (
 	SurfaceTerminal = "terminal"
 )
 
-func KnownSurface(s string) bool {
-	return s == "" || s == SurfaceChat || s == SurfaceTerminal
-}
-
 type Chat struct {
 	ID            string    `json:"id"`
 	Type          ChatType  `json:"type"`

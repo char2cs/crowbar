@@ -1,8 +1,6 @@
 package wacogo
 
 import (
-	"strings"
-
 	"github.com/partite-ai/wacogo/wasi/cli/environment"
 	"github.com/partite-ai/wacogo/wasi/cli/exit"
 	"github.com/partite-ai/wacogo/wasi/cli/stderr"
@@ -42,12 +40,4 @@ func versionedWASIImports() (names []string) {
 		preopens.InterfaceName,
 		monotonicclock.InterfaceName,
 	}
-}
-
-func AllowedWASIImports() (names []string) {
-	for _, name := range versionedWASIImports() {
-		unversioned, _, _ := strings.Cut(name, versionSeparator)
-		names = append(names, unversioned)
-	}
-	return names
 }

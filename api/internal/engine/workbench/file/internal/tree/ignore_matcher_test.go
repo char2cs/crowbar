@@ -125,25 +125,6 @@ func TestIgnoreMatcherMatch(t *testing.T) {
 	}
 }
 
-func TestNewDefaultMatcher(t *testing.T) {
-	cases := []struct {
-		name  string
-		path  string
-		isDir bool
-		want  bool
-	}{
-		{"ordinary file", "/repo/src/main.go", false, false},
-		{"git dir", "/repo/.git", true, true},
-		{"file under svn", "/repo/.svn/entries", false, true},
-		{"ds store", "/repo/.DS_Store", false, true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, probe{path: tc.path, isDir: tc.isDir}.against(tree.NewDefaultMatcher()))
-		})
-	}
-}
-
 type probe struct {
 	path  string
 	isDir bool

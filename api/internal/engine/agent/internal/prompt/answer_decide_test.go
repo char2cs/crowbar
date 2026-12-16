@@ -133,8 +133,3 @@ func TestDecide(t *testing.T) {
 		t.Run(tc.name, tc.check)
 	}
 }
-
-func TestRefusalKey(t *testing.T) {
-	assert.Equal(t, "decline", prompt.RefusalKey(model.HookElicitation))
-	assert.Equal(t, "deny", prompt.RefusalKey(model.HookPermission))
-}
