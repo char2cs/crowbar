@@ -84,9 +84,3 @@ func readMarkers(t *testing.T, h *harness, chatID string) []ledger.Marker {
 	t.Helper()
 	return rowsOf(t, chatRows(t, h, chatID), ledger.KindMarker, func(ledger.Marker) bool { return true })
 }
-
-func compacting(t *testing.T, h *harness, chatID string) bool {
-	t.Helper()
-	open, _ := chatState(t, h, chatID).Compaction()
-	return open
-}
