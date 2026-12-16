@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -179,5 +180,35 @@ func TestClient_ATruncatedBodyIsReturned(t *testing.T) {
 	_, _, err = c.Get(context.Background(), "/v0/x")
 	require.Error(t, err)
 	_, _, err = c.PostJSON(context.Background(), "/v0/x", map[string]string{"a": "b"})
+	require.Error(t, err)
+}
+
+func TestClient_DefaultTimeoutStaysShortForInPTYCallbacks(t *testing.T) {
+	require.Equal(t, 5*time.Second, ipc.DefaultTimeout)
+}
+
+func TestNewClientWithTimeout_GivesUpOnASlowServerAfterItsBudget(t *testing.T) {
+	sock := testutil.ShortSocket(t)
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "unix", sock)
+	require.NoError(t, err)
+	release := make(chan struct{})
+	srv := &http.Server{Handler: http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		_ *http.Request,
+	) {
+		<-release
+	})}
+	served := make(chan error, 1)
+	go func() { served <- srv.Serve(ln) }()
+	t.Cleanup(func() {
+		close(release)
+		require.NoError(t, srv.Close())
+		require.ErrorIs(t, <-served, http.ErrServerClosed)
+	})
+	c, err := ipc.NewClientWithTimeout("unix://"+sock, 50*time.Millisecond)
+	require.NoError(t, err)
+
+	_, _, err = c.Get(context.Background(), "/v0/x")
 	require.Error(t, err)
 }
