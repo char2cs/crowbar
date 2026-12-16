@@ -20,6 +20,7 @@ type Threads struct {
 	request *lifecycle.MoveRequest
 	cancel  *lifecycle.MoveCancel
 	stop    *lifecycle.StopThread
+	native  *lifecycle.NativeView
 	live    liveStages
 	offset  port.ThreadOffset
 }
@@ -35,6 +36,7 @@ func newThreads(
 		request: stage.moves.request,
 		cancel:  stage.moves.cancel,
 		stop:    stage.stop.thread,
+		native:  stage.native,
 		live:    stage.live,
 		offset:  ports.ThreadOffset,
 	}
@@ -208,7 +210,10 @@ func (t *Threads) SetSurface(
 		return "", err
 	}
 	if surface != SurfaceTerminal {
-		return "", nil
+		return "", t.native.Hide(ctx, id)
+	}
+	if err = t.native.Show(ctx, id); err != nil {
+		return "", err
 	}
 	return t.terminalSession(id), nil
 }

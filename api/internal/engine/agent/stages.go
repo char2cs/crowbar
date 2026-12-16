@@ -35,6 +35,7 @@ type stages struct {
 	sessions     sessionStages
 	spawnRunner  spawnLifecycle
 	switching    switchStages
+	native       *lifecycle.NativeView
 	compact      compactStages
 	moves        moveStages
 	unviewed     *lifecycle.UnviewedEnd
@@ -73,6 +74,7 @@ func newStages(
 	root.sessions = newSessionStages(ports, root)
 	root.spawnRunner = newSpawnLifecycle(ports, root)
 	root.switching = newSwitchStages(ports, root)
+	root.native = newNativeView(ports, root)
 	root.compact = newCompactStages(ports, root)
 	root.moves = newMoveStages(ports, root)
 	root.unviewed = newUnviewedEnd(ports, root)

@@ -5,11 +5,12 @@ import (
 )
 
 type runnerStages struct {
-	losses  *lifecycle.ResumeLosses
-	exits   *lifecycle.RunnerExitHandler
-	ender   *lifecycle.ProcessEnder
-	dirs    *lifecycle.RunnerTmpDirs
-	retirer turnRetirer
+	losses   *lifecycle.ResumeLosses
+	exits    *lifecycle.RunnerExitHandler
+	ender    *lifecycle.ProcessEnder
+	handover *lifecycle.ProcessHandover
+	dirs     *lifecycle.RunnerTmpDirs
+	retirer  turnRetirer
 }
 
 func newRunnerStages(
@@ -25,10 +26,11 @@ func newRunnerStages(
 	reconcile := lifecycle.NewExitReconcile(forget, live.table, ports.Ledger, losses, retirer, touch)
 	exits := lifecycle.NewRunnerExitHandler(reconcile, live.table, live.locks, dirs, live.conns)
 	return runnerStages{
-		losses:  losses,
-		exits:   exits,
-		ender:   lifecycle.NewProcessEnder(ports.Terminal, live.attached, live.conns, live.table, exits),
-		dirs:    dirs,
-		retirer: retirer,
+		losses:   losses,
+		exits:    exits,
+		ender:    lifecycle.NewProcessEnder(ports.Terminal, live.attached, live.conns, live.table, exits),
+		handover: lifecycle.NewProcessHandover(live.conns, live.attached, live.table, exits),
+		dirs:     dirs,
+		retirer:  retirer,
 	}
 }
