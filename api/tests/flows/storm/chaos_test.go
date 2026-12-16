@@ -81,6 +81,8 @@ func requests(
 	return keyed
 }
 
+var errNoEngine = errors.New("no engine")
+
 func TestChaos(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -92,7 +94,8 @@ func TestChaos(t *testing.T) {
 	}{
 		{name: "requests retried through restarts settle on one stored answer", engine: newFlakyEngine(503, 409), host: &countingHost{}, deadline: time.Minute, wantKills: 3},
 		{name: "a request that never settles is reported", engine: newFlakyEngine(slices.Repeat([]int{503}, 1<<16)...), host: &countingHost{}, deadline: 20 * time.Millisecond, wantErr: storm.ErrUnsettled},
-		{name: "a failed kill is reported", engine: newFlakyEngine(), host: &countingHost{err: errors.New("no engine")}, deadline: time.Minute},
+		{name: "a failed kill is reported", engine: newFlakyEngine(), host: &countingHost{err: errNoEngine}, deadline: time.Minute, wantErr: errNoEngine},
+		{name: "a request that settles on a failure answer is reported", engine: newFlakyEngine(404), host: &countingHost{}, deadline: time.Minute, wantErr: storm.ErrRejected},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -108,10 +111,6 @@ func TestChaos(t *testing.T) {
 			outcome, err := storm.Chaos(ctx, load)
 			if tc.wantErr != nil {
 				require.ErrorIs(t, err, tc.wantErr)
-				return
-			}
-			if tc.host.err != nil {
-				require.ErrorIs(t, err, tc.host.err)
 				return
 			}
 			require.NoError(t, err)

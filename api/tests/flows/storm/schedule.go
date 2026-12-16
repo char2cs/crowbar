@@ -39,14 +39,14 @@ func NewSchedule(
 
 func SeedFrom(
 	lookup func(string) string,
-	fresh func() uint64,
+	random func() uint64,
 ) (
 	seed uint64,
 	err error,
 ) {
 	text := strings.TrimSpace(lookup(EnvSeed))
 	if text == "" {
-		return fresh(), nil
+		return random(), nil
 	}
 	seed, err = strconv.ParseUint(text, seedBase, seedBits)
 	if err != nil {

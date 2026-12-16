@@ -126,3 +126,25 @@ func countNamed(
 	}
 	return count
 }
+
+func FolderStates(
+	body []byte,
+) (
+	states []string,
+	err error,
+) {
+	var tree struct {
+		Folders []struct {
+			State struct {
+				Kind string `json:"kind"`
+			} `json:"state"`
+		} `json:"folders"`
+	}
+	if err = json.Unmarshal(body, &tree); err != nil {
+		return nil, fmt.Errorf("folder states: %w", err)
+	}
+	for _, folder := range tree.Folders {
+		states = append(states, folder.State.Kind)
+	}
+	return states, nil
+}

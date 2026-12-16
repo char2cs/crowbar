@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/google/uuid"
 )
 
 var (
@@ -199,4 +201,10 @@ func systemCases() map[string]Args {
 			return map[string]any{"id": fresh("profile"), "name": "login shell", "shell": "/bin/sh", "startupCommands": []string{}}
 		},
 	}
+}
+
+func fresh(
+	label string,
+) string {
+	return uuid.NewSHA1(uuid.NameSpaceURL, []byte("storm/"+label)).String()
 }

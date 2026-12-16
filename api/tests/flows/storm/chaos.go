@@ -12,7 +12,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 )
 
-var ErrUnsettled = errors.New("storm: request never settled before the deadline")
+var (
+	ErrUnsettled = errors.New("storm: request never settled before the deadline")
+	ErrRejected  = errors.New("storm: request settled on a failure answer")
+)
 
 type Host interface {
 	Kill(ctx context.Context) error
@@ -87,12 +90,22 @@ func settle(
 	for {
 		answer, err = Send(ctx, load.Caller, keyed.Request, keyed.Key)
 		if err == nil && final(answer) {
-			return answer, nil
+			return answer, rejected(keyed, answer)
 		}
 		if waitErr := wait(ctx, load.Every); waitErr != nil {
 			return answer, errors.Join(err, fmt.Errorf("settle %s %s: %w", keyed.Request.Method, keyed.Request.Path, errors.Join(ErrUnsettled, waitErr)))
 		}
 	}
+}
+
+func rejected(
+	keyed Keyed,
+	answer client.Response,
+) error {
+	if answer.Status >= http.StatusOK && answer.Status < http.StatusMultipleChoices {
+		return nil
+	}
+	return fmt.Errorf("settle %s %s: status %d %s: %w", keyed.Request.Method, keyed.Request.Path, answer.Status, answer.Body, ErrRejected)
 }
 
 func final(

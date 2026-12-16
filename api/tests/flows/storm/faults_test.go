@@ -61,6 +61,31 @@ type hungAnswer struct {
 	err    error
 }
 
+func countOf(
+	states []string,
+	want string,
+) (
+	count int,
+) {
+	for _, state := range states {
+		if state == want {
+			count++
+		}
+	}
+	return count
+}
+
+func namedCount(
+	t *testing.T,
+	listed client.Response,
+	name string,
+) int {
+	t.Helper()
+	count, err := storm.Named(listed.Body, name)
+	require.NoError(t, err)
+	return count
+}
+
 func seeded(
 	ctx context.Context,
 	t *testing.T,
@@ -140,23 +165,25 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 		})
 		finished <- hungAnswer{answer: answer, err: callErr}
 	}()
-	recovery := time.After(hangRecovery)
-	for hung := (*hungAnswer)(nil); hung == nil; {
+	var result hungAnswer
+	require.Eventually(t, func() bool {
 		require.NoError(t, rig.Advance(ctx, hangAdvance))
 		select {
-		case result := <-finished:
-			hung = &result
-			require.NoError(t, result.err)
-		case <-recovery:
-			t.Fatal("the hanging git call never reached its wall-clock stop")
-		case <-time.After(hangPoll):
+		case result = <-finished:
+			return true
+		default:
+			return false
 		}
-	}
+	}, hangRecovery, hangPoll, "the hanging git call never reached its wall-clock stop")
+	require.NoError(t, result.err)
 
 	require.NoError(t, rig.Healthy(ctx))
 	require.Equal(t, 200, call(ctx, t, rig, "space.list", nil).Status)
 	tree := call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
-	require.Contains(t, string(tree.Body), "failed", "the folder of the hung call is failed in place")
+	states, err := storm.FolderStates(tree.Body)
+	require.NoError(t, err)
+	require.Equal(t, 1, countOf(states, "failed"), "the folder of the hung call is failed in place: %v", states)
+	require.Zero(t, countOf(states, "busy"), "no folder stays busy: %v", states)
 }
 
 func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {
@@ -212,9 +239,10 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 	renamed := call(ctx, t, rig, "space.update", map[string]any{"projectId": world.SpaceID, "name": "while-full"})
 	answer, count := created("created-while-full")
 
-	succeeded := answer.Status >= 200 && answer.Status < 300
-	require.Equal(t, succeeded, count == 1, "a refused create leaves nothing and an accepted one is stored once: %d %s", answer.Status, answer.Body)
-	require.NotZero(t, renamed.Status)
+	require.GreaterOrEqual(t, answer.Status, 400, "a create while full fails visibly: %s", answer.Body)
+	require.GreaterOrEqual(t, renamed.Status, 400, "an update while full fails visibly: %s", renamed.Body)
+	require.Zero(t, count, "a refused create leaves nothing stored")
+	require.Zero(t, namedCount(t, call(ctx, t, rig, "space.list", nil), "while-full"), "a refused update leaves the name unchanged")
 	require.NoError(t, rig.Healthy(ctx))
 
 	require.NoError(t, free())

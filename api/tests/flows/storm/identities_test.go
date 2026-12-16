@@ -104,3 +104,27 @@ func TestNamed(t *testing.T) {
 		})
 	}
 }
+
+func TestFolderStates(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		want    []string
+		wantErr bool
+	}{
+		{name: "one kind per folder", body: `{"folders":[{"state":{"kind":"ready"}},{"state":{"kind":"failed"}}]}`, want: []string{"ready", "failed"}},
+		{name: "no folders", body: `{"folders":[]}`},
+		{name: "not json", body: `nope`, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := storm.FolderStates([]byte(tc.body))
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}

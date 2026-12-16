@@ -57,3 +57,10 @@ func TestCasesAnswerWithTheWorldsIdentifiers(t *testing.T) {
 	require.Equal(t, "thread-1", storm.Cases()["home.thread.stop"](world)["id"])
 	require.Equal(t, "space-1", storm.Cases()["space.update"](world)["projectId"])
 }
+
+func TestCasesMintStableDistinctIdentifiers(t *testing.T) {
+	world := storm.World{SpaceID: "space-1", ThreadID: "thread-1"}
+	first := storm.Cases()["thread.create"](world)["id"]
+	require.Equal(t, first, storm.Cases()["thread.create"](world)["id"])
+	require.NotEqual(t, first, storm.Cases()["home.thread.create"](world)["id"])
+}
