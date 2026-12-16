@@ -1,0 +1,144 @@
+package killwrite
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os/exec"
+	"syscall"
+
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
+	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+)
+
+const (
+	killExitCode = 137
+	exitPath     = "/testhooks/exit"
+	healthPath   = "/v1/health"
+	commitKey    = "commit"
+)
+
+var ErrStatus = errors.New("killwrite: unexpected response status")
+
+type session struct {
+	spec    engine.Spec
+	process *engine.Process
+	api     *client.Paired
+}
+
+func openSession(
+	ctx context.Context,
+	spec engine.Spec,
+) (
+	open *session,
+	err error,
+) {
+	open = &session{spec: spec}
+	if err = open.start(ctx); err != nil {
+		return nil, err
+	}
+	return open, nil
+}
+
+func (s *session) start(
+	ctx context.Context,
+) (
+	err error,
+) {
+	process, err := engine.Start(ctx, s.spec)
+	if err != nil {
+		return fmt.Errorf("open session: %w", err)
+	}
+	if err = process.WaitHealthy(ctx); err != nil {
+		return errors.Join(fmt.Errorf("open session: %w", err), process.Stop(ctx))
+	}
+	endpoint, err := client.NewEndpoint(process.Address())
+	if err != nil {
+		return errors.Join(fmt.Errorf("open session: %w", err), process.Stop(ctx))
+	}
+	s.process, s.api = process, client.Local(endpoint)
+	return nil
+}
+
+func (s *session) restart(
+	ctx context.Context,
+) error {
+	s.api.Close()
+	return s.start(ctx)
+}
+
+func (s *session) close(
+	ctx context.Context,
+) error {
+	s.api.Close()
+	return s.process.Stop(ctx)
+}
+
+func (s *session) send(
+	ctx context.Context,
+	method string,
+	path string,
+	body any,
+	out any,
+) (
+	err error,
+) {
+	request := binding.Request{Method: method, Path: path}
+	if body != nil {
+		if request.Body, err = json.Marshal(body); err != nil {
+			return fmt.Errorf("%s %s: encode: %w", method, path, err)
+		}
+	}
+	response, err := s.api.Do(ctx, request)
+	if err != nil {
+		return err
+	}
+	if response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices {
+		return fmt.Errorf("%s %s: status %d: %s: %w", method, path, response.Status, response.Body, ErrStatus)
+	}
+	if out == nil {
+		return nil
+	}
+	return response.Data(out)
+}
+
+func (s *session) arm(
+	ctx context.Context,
+	commits int,
+) error {
+	return s.send(ctx, http.MethodPost, exitPath, map[string]int{commitKey: commits}, nil)
+}
+
+func (s *session) alive(
+	ctx context.Context,
+) bool {
+	return s.send(ctx, http.MethodGet, healthPath, nil, nil) == nil
+}
+
+func (s *session) reap(
+	ctx context.Context,
+) (
+	killed bool,
+	err error,
+) {
+	err = s.process.Stop(ctx)
+	if err == nil {
+		return false, nil
+	}
+	var leftover *engine.LeftoverError
+	var exit *exec.ExitError
+	if errors.As(err, &leftover) || !errors.As(err, &exit) || !diedByHook(exit) {
+		return false, err
+	}
+	return true, nil
+}
+
+func diedByHook(
+	exit *exec.ExitError,
+) bool {
+	status, waited := exit.Sys().(syscall.WaitStatus)
+	return exit.ExitCode() == killExitCode || (waited && status.Signal() == syscall.SIGKILL)
+}
