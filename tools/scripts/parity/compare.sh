@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# Usage: compare.sh <reference-dir> <candidate-dir> <out-dir>
-# Compares every PNG of the reference directory (and frames/*/f-*.png) with the candidate's file of the same
-# path. Needs ImageMagick `compare` on the host or in PARITY_CONTAINER (used when the host has none).
 set -euo pipefail
 ref=${1:?}; cand=${2:?}; out=${3:?}; thr=${THRESHOLD:-0.02}
 mkdir -p "$out"; printf 'name\trmse\tdiffering_px\n' > "$out/report.tsv"; fail=0
-cmp_() { # a b diff -> "rmse px"
+cmp_() {
   if command -v compare >/dev/null; then
     r=$(compare -metric RMSE "$1" "$2" "$3" 2>&1 | sed 's/.*(\(.*\))/\1/' || true)
     p=$(compare -metric AE "$1" "$2" null: 2>&1 || true)

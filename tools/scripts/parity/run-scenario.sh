@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Usage: run-scenario.sh <reference|candidate> <scenario> <out-dir>
-# Runs scenarios/<scenario>.sh against the app already launched in the container.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 target=${1:?reference|candidate}; scenario=${2:?scenario name}; out=${3:?out dir}

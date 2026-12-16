@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Usage: contact-sheet.sh <dir-with-pngs> <out.png> [pattern] [crop WxH+X+Y] [tile COLSxROWS] [thumb WxH]
-# Builds a labelled contact sheet via ImageMagick inside the desktop container.
 set -euo pipefail
 c=${PARITY_CONTAINER:-inventory-app}
 dir=$1; out=$2; pat=${3:-*.png}; crop=${4:-1200x800+0+0}; tile=${5:-4x}; thumb=${6:-600x400}
