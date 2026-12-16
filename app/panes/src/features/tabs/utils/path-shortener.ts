@@ -29,10 +29,7 @@ function distinctPathLabels(paths: string[], fileName: string): Map<string, stri
   return new Map(paths.map((path) => [path, label(segmentsOf.get(path)!)]))
 }
 
-export function calculateDisplayNames(
-  buffers: PaneContent[],
-  workspaceNames: ReadonlyMap<string, string>,
-): Map<string, string> {
+export function calculateDisplayNames(buffers: PaneContent[]): Map<string, string> {
   const displayNames = new Map<string, string>()
 
   const regularBuffers = buffers.filter(
@@ -56,10 +53,7 @@ export function calculateDisplayNames(
       const twin = group.some(
         (other) => other.path === buffer.path && other.workspaceId !== buffer.workspaceId,
       )
-      displayNames.set(
-        buffer.id,
-        twin ? `${label} (${workspaceNames.get(buffer.workspaceId) ?? buffer.workspaceId})` : label,
-      )
+      displayNames.set(buffer.id, twin ? `${label} (${buffer.workspaceId})` : label)
     }
   }
 

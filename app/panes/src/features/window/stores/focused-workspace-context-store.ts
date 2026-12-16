@@ -4,8 +4,6 @@ export interface FocusedWorkspaceContext {
   projectId: string | null
   workspaceId: string | null
   isProjectHome: boolean
-  repoId: string | null
-  repoPath: string | null
   rootPath: string
 }
 
@@ -13,8 +11,6 @@ const EMPTY_FOCUSED_WORKSPACE_CONTEXT: FocusedWorkspaceContext = {
   projectId: null,
   workspaceId: null,
   isProjectHome: false,
-  repoId: null,
-  repoPath: null,
   rootPath: '',
 }
 

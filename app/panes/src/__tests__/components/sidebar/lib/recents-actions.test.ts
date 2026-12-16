@@ -11,22 +11,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view-state'
-import type { Repo } from '@/core/entities/repo-types'
-
-const repos: Repo[] = [
-  {
-    id: 'r1',
-    projectId: 'p1',
-    name: 'crowbar',
-    avatarLabel: 'C',
-    avatarColor: 'bg-indigo-700',
-    workspaces: [{ id: 'ws-1', branch: 'main', age: '' }],
-    chats: [
-      { id: 'chat-a', repoId: 'r1', title: 'A', order: 0, workspaceId: 'ws-1' },
-      { id: 'chat-b', repoId: 'r1', title: 'B', order: 1, workspaceId: 'ws-1' },
-    ],
-  },
-]
 
 function viewOf(chatId: string): string {
   const { panes } = windowPaneStore.getState()
@@ -43,11 +27,11 @@ beforeEach(() => {
 })
 
 describe('focusRecent', () => {
-  it('switches to the row’s view, then routes to its chat’s own workspace', () => {
+  it('switches to the row’s view, then routes to its chat', () => {
     const navigate = vi.fn()
-    focusRecent(viewOf('chat-a'), repos, navigate as never)
+    focusRecent(viewOf('chat-a'), navigate as never)
     expect(windowPaneStore.getState().activeViewId).toBe(viewOf('chat-a'))
-    expect(openChatRoute).toHaveBeenCalledWith(repos, 'chat-a', 'ws-1', navigate)
+    expect(openChatRoute).toHaveBeenCalledWith('chat-a', navigate)
   })
 
   it('focuses the member of a group that was focused last', () => {
@@ -55,12 +39,12 @@ describe('focusRecent', () => {
     const paneA = chatPaneIndex(windowPaneStore.getState().panes).get('chat-a')!
     paneActions.dropChatOnPane('chat-b', paneA, 'right')
     paneActions.setActivePane(chatPaneIndex(windowPaneStore.getState().panes).get('chat-b')!)
-    focusRecent(viewOf('chat-a'), repos, vi.fn() as never)
-    expect(openChatRoute).toHaveBeenCalledWith(repos, 'chat-b', 'ws-1', expect.anything())
+    focusRecent(viewOf('chat-a'), vi.fn() as never)
+    expect(openChatRoute).toHaveBeenCalledWith('chat-b', expect.anything())
   })
 
   it('is a no-op for a row that no longer exists', () => {
-    focusRecent('gone', repos, vi.fn() as never)
+    focusRecent('gone', vi.fn() as never)
     expect(openChatRoute).not.toHaveBeenCalled()
   })
 })

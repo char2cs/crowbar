@@ -3,13 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }))
 
-import type { Repo } from '@/core/entities/repo-types'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { openExternalUrl } from '@/lib/external-open'
 import { IS_MAC } from '@/utils/platform'
 import { toast } from '@/features/window/stores/toast-store'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'

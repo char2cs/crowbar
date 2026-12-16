@@ -14,8 +14,7 @@ vi.mock('@/features/terminal/utils/resolve-font', () => ({
 import { useXtermInstance } from '@/features/terminal/hooks/use-xterm-instance'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links'
-import type { Repo } from '@/core/entities/repo-types'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const repo = {
   id: 'r1',

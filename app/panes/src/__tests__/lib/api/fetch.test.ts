@@ -32,7 +32,7 @@ describe('apiFetch with no local daemon', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
-    const read = apiFetch('/v0/projects', undefined, fastRetry(8))
+    const read = apiFetch('/v1/projects', undefined, fastRetry(8))
 
     await expect(read).rejects.toMatchObject({ name: 'ApiError', status: 503, hostId: 'local' })
     expect(fetchMock).not.toHaveBeenCalled()
@@ -48,7 +48,7 @@ describe('apiFetch transient-transport retry', () => {
       .mockResolvedValueOnce(envelope([{ id: 'p1' }]))
     vi.stubGlobal('fetch', fetchMock)
 
-    const data = await apiFetch<Array<{ id: string }>>('/v0/projects', undefined, fastRetry(8))
+    const data = await apiFetch<Array<{ id: string }>>('/v1/projects', undefined, fastRetry(8))
 
     expect(data).toEqual([{ id: 'p1' }])
     expect(fetchMock).toHaveBeenCalledTimes(3)
@@ -63,7 +63,7 @@ describe('apiFetch transient-transport retry', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(apiFetch('/v0/projects/x', undefined, fastRetry(8))).rejects.toMatchObject({
+    await expect(apiFetch('/v1/projects/x', undefined, fastRetry(8))).rejects.toMatchObject({
       name: 'ApiError',
       status: 404,
     })
@@ -85,7 +85,7 @@ describe('apiFetch transient-transport retry', () => {
       }),
     )
 
-    const error = (await apiFetch('/v0/ws/w1/chats/c1/prompts', {
+    const error = (await apiFetch('/v1/ws/w1/chats/c1/prompts', {
       method: 'POST',
     }).catch((caught) => caught)) as ApiError
     expect(error).toMatchObject({
@@ -98,7 +98,7 @@ describe('apiFetch transient-transport retry', () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('Load failed'))
     vi.stubGlobal('fetch', fetchMock)
 
-    const err: unknown = await apiFetch('/v0/projects', { method: 'POST' }, fastRetry(8)).catch(
+    const err: unknown = await apiFetch('/v1/projects', { method: 'POST' }, fastRetry(8)).catch(
       (e) => e,
     )
 
@@ -113,7 +113,7 @@ describe('apiFetch transient-transport retry', () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     vi.stubGlobal('fetch', fetchMock)
 
-    const err: unknown = await apiFetch('/v0/projects', undefined, fastRetry(3)).catch((e) => e)
+    const err: unknown = await apiFetch('/v1/projects', undefined, fastRetry(3)).catch((e) => e)
 
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(userWords(err)).toBe(UNREACHED)
@@ -124,7 +124,7 @@ describe('apiFetch transient-transport retry', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Load failed')))
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const err: unknown = await apiFetch('/v0/projects', undefined, fastRetry(1)).catch((e) => e)
+    const err: unknown = await apiFetch('/v1/projects', undefined, fastRetry(1)).catch((e) => e)
     reportBackground(err, { action: 'Refresh git status' })
 
     expect(logged).not.toHaveBeenCalled()
@@ -135,7 +135,7 @@ describe('apiFetch transient-transport retry', () => {
     const abort = new DOMException('The operation was aborted.', 'AbortError')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(abort))
 
-    await expect(apiFetch('/v0/projects', { method: 'POST' }, fastRetry(1))).rejects.toBe(abort)
+    await expect(apiFetch('/v1/projects', { method: 'POST' }, fastRetry(1))).rejects.toBe(abort)
   })
 
   it('returns data on a first-try success without retrying', async () => {
@@ -143,7 +143,7 @@ describe('apiFetch transient-transport retry', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const data = await apiFetch<{ ok: boolean }>(
-      '/v0/system/prerequisites',
+      '/v1/system/prerequisites',
       undefined,
       fastRetry(8),
     )
@@ -161,7 +161,7 @@ describe('apiFetch transient-transport retry', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    const err = (await apiFetch('/v0/projects', undefined, fastRetry(8)).catch(
+    const err = (await apiFetch('/v1/projects', undefined, fastRetry(8)).catch(
       (e) => e,
     )) as ApiError
     expect(err).toBeInstanceOf(ApiError)
@@ -181,7 +181,7 @@ describe('apiFetch transient-transport retry', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    const err = (await apiFetch('/v0/projects', undefined, fastRetry(8)).catch(
+    const err = (await apiFetch('/v1/projects', undefined, fastRetry(8)).catch(
       (e) => e,
     )) as ApiError
     expect(err).toBeInstanceOf(ApiError)
@@ -201,7 +201,7 @@ describe('apiFetch transient-transport retry', () => {
         json: async () => ({ success: false, error: 'busy' }),
       }),
     )
-    const err = (await apiFetch('/v0/projects', undefined, fastRetry(8)).catch(
+    const err = (await apiFetch('/v1/projects', undefined, fastRetry(8)).catch(
       (e) => e,
     )) as ApiError
     expect(err.problem).toEqual({ code: 'unavailable', message: 'busy' })
@@ -223,8 +223,8 @@ describe('apiFetch shared reads', () => {
 
   it('an identical GET while one is in flight shares it, each caller getting its own copy', async () => {
     const { fetchMock, answerAll } = parkedFetch()
-    const first = apiFetch<Array<{ id: string }>>('/v0/list', undefined, fastRetry(1))
-    const second = apiFetch<Array<{ id: string }>>('/v0/list', undefined, fastRetry(1))
+    const first = apiFetch<Array<{ id: string }>>('/v1/list', undefined, fastRetry(1))
+    const second = apiFetch<Array<{ id: string }>>('/v1/list', undefined, fastRetry(1))
     answerAll()
     const [a, b] = await Promise.all([first, second])
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -234,23 +234,23 @@ describe('apiFetch shared reads', () => {
 
   it('a GET asked after a daemon frame or a write gets its own request', async () => {
     const { fetchMock, answerAll } = parkedFetch()
-    const reads = [apiFetch('/v0/list', undefined, fastRetry(1))]
+    const reads = [apiFetch('/v1/list', undefined, fastRetry(1))]
     noteDaemonChange()
-    reads.push(apiFetch('/v0/list', undefined, fastRetry(1)))
-    void apiFetch('/v0/other', { method: 'POST' }, fastRetry(1)).catch(() => {})
-    reads.push(apiFetch('/v0/list', undefined, fastRetry(1)))
+    reads.push(apiFetch('/v1/list', undefined, fastRetry(1)))
+    void apiFetch('/v1/other', { method: 'POST' }, fastRetry(1)).catch(() => {})
+    reads.push(apiFetch('/v1/list', undefined, fastRetry(1)))
     answerAll()
     await Promise.all(reads)
     expect(
-      fetchMock.mock.calls.filter((call) => String(call[0]).endsWith('/v0/list')),
+      fetchMock.mock.calls.filter((call) => String(call[0]).endsWith('/v1/list')),
     ).toHaveLength(3)
   })
 
   it('a settled read is not reused', async () => {
     const fetchMock = vi.fn(async () => envelope([]))
     vi.stubGlobal('fetch', fetchMock)
-    await apiFetch('/v0/list', undefined, fastRetry(1))
-    await apiFetch('/v0/list', undefined, fastRetry(1))
+    await apiFetch('/v1/list', undefined, fastRetry(1))
+    await apiFetch('/v1/list', undefined, fastRetry(1))
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
@@ -266,7 +266,7 @@ describe('apiFetch refusals', () => {
         json: async () => ({ success: false, error: 'held', code: 'conflict' }),
       }),
     )
-    const err = (await apiFetch('/v0/x', { method: 'POST' }).catch((e) => e)) as ApiError
+    const err = (await apiFetch('/v1/x', { method: 'POST' }).catch((e) => e)) as ApiError
     expect(err.problem).toEqual({ code: 'conflict', message: 'held' })
   })
 
@@ -281,7 +281,7 @@ describe('apiFetch refusals', () => {
         }),
       ),
     )
-    const err = (await apiFetch('/v0/x', { method: 'POST' }).catch((e) => e)) as ApiError
+    const err = (await apiFetch('/v1/x', { method: 'POST' }).catch((e) => e)) as ApiError
     expect(err.status).toBe(502)
     expect(err.problem).toEqual({ code: 'internal', message: '502 Bad Gateway' })
   })
@@ -298,7 +298,7 @@ describe('apiFetch refusals', () => {
           ),
         ),
     )
-    const err = (await apiFetch('/v0/x', { method: 'POST' }).catch((e) => e)) as ApiError
+    const err = (await apiFetch('/v1/x', { method: 'POST' }).catch((e) => e)) as ApiError
     expect(err.problem).toEqual({ code: 'chat_busy', message: 'busy' })
     expect(err.data).toEqual({ n: 1 })
   })
@@ -310,7 +310,7 @@ describe('apiFetch refusals', () => {
       vi.fn().mockResolvedValue(refusal('daemon_migrating', 'Crowbar is starting')),
     )
 
-    const seen = await apiFetch('/v0/projects', undefined, fastRetry(1)).catch(
+    const seen = await apiFetch('/v1/projects', undefined, fastRetry(1)).catch(
       () => useConnectionStore.getState().migrating,
     )
 
@@ -322,7 +322,7 @@ describe('apiFetch refusals', () => {
     useDaemonHaltStore.getState().clear()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(refusal('daemon_halted', 'layout 9 is newer')))
 
-    const seen = await apiFetch('/v0/projects', undefined, fastRetry(1)).catch(
+    const seen = await apiFetch('/v1/projects', undefined, fastRetry(1)).catch(
       () => useDaemonHaltStore.getState().message,
     )
 

@@ -1,13 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity-store'
-import type { Repo } from '@/core/entities/repo-types'
 import {
   viewsFromEntities,
   type HomeTree,
   type SidebarViews,
 } from '@/core/entities/views-from-entities'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { Project } from '@/lib/types'
+import type { Project, WorkspaceDTO } from '@/lib/types'
 
 export type SelectState = SidebarViews
 
@@ -27,8 +26,8 @@ export function readSelect<T>(sel: (s: SelectState) => T): T {
   return sel(selectState())
 }
 
-export function selectRepos(s: SelectState): Repo[] {
-  return s.repos
+export function selectWorkspaces(s: SelectState): Record<string, WorkspaceDTO> {
+  return s.workspaces
 }
 
 export function selectHomeTrees(s: SelectState): Record<string, HomeTree> {

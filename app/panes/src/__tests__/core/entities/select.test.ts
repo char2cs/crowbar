@@ -5,44 +5,30 @@ import {
   readSelect,
   selectHomeTrees,
   selectProjectsSynced,
-  selectRepos,
+  selectWorkspaces,
   useSelect,
 } from '@/core/entities/select'
-import type { Chat, Repo } from '@/core/entities/repo-types'
 import {
   projectDTO,
   resetEntities,
   seedHomeTree,
   seedProjects,
-  seedRepos,
+  workspaceDTO,
+  putEntities,
+  type Chat,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
-const chat = (id: string, repoId: string): Chat => ({ id, repoId, title: id, order: 0 })
-
-const REPO: Repo = {
-  id: 'r1',
-  projectId: 'p1',
-  name: 'crowbar',
-  avatarLabel: 'C',
-  avatarColor: 'bg-indigo-700',
-  defaultWorkspaceId: 'ws-default',
-  workspaces: [
-    { id: 'ws-a', branch: 'feat/a', age: '' },
-    { id: 'ws-b', branch: 'feat/b', age: '' },
-  ],
-  chats: [chat('c-repo', 'r1')],
-}
-const OTHER: Repo = { ...REPO, id: 'r2', projectId: 'p2', workspaces: [], chats: undefined }
-const HOME_CHAT = chat('c-home', '')
+const HOME_CHAT: Chat = { id: 'c-home', title: 'c-home', order: 0 }
+const WORKSPACE = workspaceDTO({ id: 'ws-a', localPath: '/a' })
 
 describe('sidebar selectors over the entity store', () => {
   beforeEach(() => {
-    seedRepos([REPO, OTHER])
+    putEntities('workspace', [WORKSPACE])
     seedHomeTree('p1', { chats: [HOME_CHAT], folders: [] })
   })
 
-  it('selectRepos answers the same array while nothing changes', () => {
-    expect(readSelect(selectRepos)).toBe(readSelect(selectRepos))
+  it('selectWorkspaces answers the same record while nothing changes', () => {
+    expect(readSelect(selectWorkspaces)).toBe(readSelect(selectWorkspaces))
   })
 
   it('selectHomeTrees gives every project a home tree, even an empty one', () => {
@@ -62,19 +48,17 @@ describe('sidebar selectors over the entity store', () => {
     let renders = 0
     const { result } = renderHook(() => {
       renders++
-      return useSelect((s) => selectRepos(s).find((r) => r.id === 'r1'))
+      return useSelect((s) => selectWorkspaces(s)['ws-a']?.localPath)
     })
-    const first = result.current
-    expect(first).toMatchObject({ id: 'r1' })
+    expect(result.current).toBe('/a')
     const before = renders
 
     act(() => seedHomeTree('p2', { chats: [], folders: [] }))
-    act(() => seedRepos([REPO, { ...OTHER, name: 'renamed' }]))
-    expect(result.current).toBe(first)
+    expect(result.current).toBe('/a')
     expect(renders).toBe(before)
 
-    act(() => seedRepos([{ ...REPO, name: 'renamed' }]))
-    expect(result.current).toMatchObject({ id: 'r1', name: 'renamed' })
+    act(() => putEntities('workspace', [{ ...WORKSPACE, localPath: '/b' }]))
+    expect(result.current).toBe('/b')
     expect(renders).toBe(before + 1)
   })
 
@@ -85,7 +69,7 @@ describe('sidebar selectors over the entity store', () => {
       const stop = subscribe(listener)
       return () => (released(), stop())
     })
-    const { unmount } = renderHook(() => useSelect(selectRepos))
+    const { unmount } = renderHook(() => useSelect(selectWorkspaces))
     unmount()
     expect(released).toHaveBeenCalledTimes(1)
     vi.restoreAllMocks()

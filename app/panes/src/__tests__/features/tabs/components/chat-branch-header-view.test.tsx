@@ -4,7 +4,7 @@ import { ChatBranchHeaderView } from '@/features/tabs/components/chat-branch-hea
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 
 function model(over: Partial<ChatHeaderModel> = {}): ChatHeaderModel {
-  return { title: 'Fix pricing', working: false, isThread: false, lead: null, route: null, ...over }
+  return { title: 'Fix pricing', working: false, lead: null, route: null, ...over }
 }
 
 describe('ChatBranchHeaderView', () => {
@@ -23,12 +23,9 @@ describe('ChatBranchHeaderView', () => {
     expect(screen.getByTestId('chat-branch-header-project-icon')).toBeInTheDocument()
   })
 
-  it.each([
-    ['a thread', { isThread: true }, 'chat-branch-header-chat-icon'],
-    ['a chat', { isThread: false }, 'chat-branch-header-branch-icon'],
-  ])('draws the glyph of %s when the project is unknown', (_name, over, glyph) => {
-    render(<ChatBranchHeaderView model={model(over)} />)
-    expect(screen.getByTestId(glyph)).toBeInTheDocument()
+  it('draws the chat glyph when the project is unknown', () => {
+    render(<ChatBranchHeaderView model={model({})} />)
+    expect(screen.getByTestId('chat-branch-header-chat-icon')).toBeInTheDocument()
     expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
   })
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import { selectRepos, useSelect } from '@/core/entities/select'
+import { selectWorkspaces, useSelect } from '@/core/entities/select'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { selectIsFocusedPaneEmpty } from '@/features/panes/lib/view-selectors'
 import {
@@ -23,7 +23,6 @@ export function useIdeShellWorkspaceRetention(
   activeWorkspaceId: string | undefined,
   homeWorkspaceId: string | null,
   activeProjectIdFromRoute: string | undefined,
-  activeRepoIdFromRoute: string | undefined,
   isHomeRoute: boolean,
   homeWorkspacePath: string | null = null,
   projectPath = '',
@@ -46,27 +45,9 @@ export function useIdeShellWorkspaceRetention(
   )
   const sidebarWorkspaceId = effectiveActiveWorkspaceId
   const sidebarWorkspacePath = useSelect((s) => {
-    const repos = selectRepos(s)
-    if (sidebarWorkspaceId && sidebarWorkspaceId === homeWorkspaceId) {
-      return (
-        homeWorkspacePath ??
-        repos.find((r) => r.projectId === activeProjectIdFromRoute)?.localPath ??
-        ''
-      )
-    }
-    if (sidebarWorkspaceId) {
-      for (const repo of repos) {
-        if (repo.defaultWorkspaceId === sidebarWorkspaceId) return repo.localPath ?? ''
-        const ws = repo.workspaces.find((w) => w.id === sidebarWorkspaceId)
-        if (ws) return ws.localPath || repo.localPath || ''
-      }
-    }
-    if (!isHomeRoute) return ''
-    return (
-      homeWorkspacePath ??
-      repos.find((r) => r.projectId === activeProjectIdFromRoute)?.localPath ??
-      ''
-    )
+    if (sidebarWorkspaceId && sidebarWorkspaceId === homeWorkspaceId) return homeWorkspacePath ?? ''
+    if (sidebarWorkspaceId) return selectWorkspaces(s)[sidebarWorkspaceId]?.localPath ?? ''
+    return isHomeRoute ? (homeWorkspacePath ?? '') : ''
   })
 
   const isFocusedPaneEmpty = useStore(windowPaneStore, selectIsFocusedPaneEmpty)
@@ -74,8 +55,6 @@ export function useIdeShellWorkspaceRetention(
     workspaceId: isFocusedPaneEmpty ? null : effectiveActiveWorkspaceId,
     homeWorkspaceId,
     projectId: activeProjectIdFromRoute ?? null,
-    routeWorkspaceId: activeWorkspaceId,
-    routeRepoId: activeRepoIdFromRoute,
     isHomeRoute,
     workspacePath: sidebarWorkspacePath,
     projectPath,

@@ -85,7 +85,7 @@ describe('apiFetch on a proxy-marked answer', () => {
   ])('names a %i marked %s as %s, and as nothing else', async (status, marker, code, named) => {
     const fetchMock = answer(status, { 'x-crowbar-proxy': marker }, textPlain)
 
-    const err: unknown = await apiFetch('/v0/projects', undefined, eightAttempts).catch((e) => e)
+    const err: unknown = await apiFetch('/v1/projects', undefined, eightAttempts).catch((e) => e)
 
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ status, problem: { code } })
@@ -96,7 +96,7 @@ describe('apiFetch on a proxy-marked answer', () => {
   it('leaves an unmarked 503 as a plain daemon answer', async () => {
     answer(503, {}, async () => ({ success: false, error: 'busy' }))
 
-    const err: unknown = await apiFetch('/v0/projects', undefined, eightAttempts).catch((e) => e)
+    const err: unknown = await apiFetch('/v1/projects', undefined, eightAttempts).catch((e) => e)
 
     expect(err).toMatchObject({ status: 503, problem: { code: 'unavailable' } })
     expect(isDaemonUnavailableError(err)).toBe(false)

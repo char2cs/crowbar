@@ -17,7 +17,6 @@ const presetChatLandingPresentation = vi
   .spyOn(chatPresentation, 'presetChatLandingPresentation')
   .mockImplementation(() => {})
 
-import type { Repo } from '@/core/entities/repo-types'
 import { createThread } from '@/__tests__/__fixtures__/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
@@ -26,7 +25,7 @@ import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-stor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import { enabledProvider } from '@/components/layout/thread-create'
 import {
   loadProjects,

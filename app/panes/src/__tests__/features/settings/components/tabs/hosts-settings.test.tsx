@@ -120,16 +120,16 @@ describe('HostsSettings', () => {
     expect(dot).toHaveAttribute('aria-label', 'Online')
     expect(row).not.toHaveTextContent('no live stream')
 
-    act(() => reportChannelClosed('crowbar://h1/v0/projects', 'h1'))
+    act(() => reportChannelClosed('crowbar://h1/v1/projects', 'h1'))
     expect(dot).toHaveAttribute('aria-label', 'Online — no live stream')
     expect(row).toHaveTextContent('10.0.0.2:3737 · Online — no live stream')
 
-    act(() => reportChannelOpened('crowbar://h1/v0/projects', 'h1'))
+    act(() => reportChannelOpened('crowbar://h1/v1/projects', 'h1'))
     expect(dot).toHaveAttribute('aria-label', 'Online')
     expect(row).not.toHaveTextContent('no live stream')
 
     act(() => {
-      reportChannelClosed('crowbar://h1/v0/projects', 'h1')
+      reportChannelClosed('crowbar://h1/v1/projects', 'h1')
       getHostRuntime('h1')!.getState().setStatus('down')
     })
     expect(dot).toHaveAttribute('aria-label', 'Offline')

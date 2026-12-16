@@ -33,7 +33,7 @@ const REFUSED = [
   'data:text/html,<script>alert(1)</script>',
   'file:///etc/passwd',
   'vscode://file/etc/passwd',
-  'crowbar://local/v0/projects',
+  'crowbar://local/v1/projects',
   '//evil.example/x',
   'https:',
   '',

@@ -69,8 +69,7 @@ vi.mock('@/features/workspace/components/workspace-layout-root', async () => {
 
 import { WorkspaceHost } from '@/features/workspace/components/workspace-host'
 import { requestWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
-import type { Repo } from '@/core/entities/repo-types'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import * as perf from '@/lib/perf/instrumentation'
 
 function seedSidebar(ids: string[], opts: { defaultWorkspaceId?: string } = {}) {

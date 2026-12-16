@@ -6,14 +6,13 @@ import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { ChatBranchHeader } from '@/features/tabs/components/chat-branch-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { Chat, Repo, Workspace } from '@/core/entities/repo-types'
 import type { Project } from '@/lib/types'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import {
   resetEntities,
   seedHomeTree,
   seedProjects,
-  seedRepos,
+  type Chat,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
 vi.mock('@/components/sidebar/lib/row-actions', () => ({
@@ -34,54 +33,21 @@ function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
   } as AgentChat
 }
 
-function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
-  return {
-    id: 'w1',
-    branch: 'feature/pricing-rounding',
-    added: 34,
-    deleted: 2,
-    localPath: '',
-    status: 'new',
-    ...overrides,
-  } as Workspace
-}
-
-function makeRepo(workspaces: Workspace[], chats?: Chat[]): Repo {
-  return {
-    id: 'repo-1',
-    projectId: 'proj-1',
-    name: 'crowbar',
-    localPath: '',
-    defaultBranch: 'main',
-    defaultWorkspaceId: 'w1',
-    workspaces,
-    chats,
-  } as Repo
-}
-
 function makeSidebarChat(overrides: Partial<Chat> = {}): Chat {
-  return { id: 'chat-1', repoId: 'repo-1', title: 'Seeding test', order: 0, ...overrides }
+  return { id: 'chat-1', title: 'Seeding test', order: 0, ...overrides }
 }
 
 function renderHeader({
   working = false,
   title = 'Seeding test',
   wsId = 'w1' as string | null,
-  repos = [
-    makeRepo(
-      [makeWorkspace({ owningChatId: 'chat-1' })],
-      [makeSidebarChat({ workspaceId: 'w1', ownsWorktree: true })],
-    ),
-  ],
 }: {
   working?: boolean
   title?: string
   wsId?: string | null
-  repos?: Repo[]
 } = {}) {
   const store = createWorkspaceStore('w1')
   resetChatStore()
-  seedRepos(repos)
   writeChat({ ...makeChat({ title }), working })
 
   return render(
@@ -96,7 +62,6 @@ function renderHeader({
 function renderHeaderWithoutChatRecord() {
   const store = createWorkspaceStore('w1')
   resetChatStore()
-  seedRepos([makeRepo([makeWorkspace()])])
 
   return render(
     createElement(
@@ -108,7 +73,6 @@ function renderHeaderWithoutChatRecord() {
 }
 
 afterEach(() => {
-  seedRepos([])
   vi.clearAllMocks()
 })
 
@@ -134,7 +98,6 @@ describe('ChatBranchHeader', () => {
 
   it('draws no branch mark and no dash for a draft with no workspace yet', () => {
     const store = createWorkspaceStore('w1')
-    seedRepos([])
     render(
       createElement(
         WorkspaceStoreContext.Provider,
@@ -160,49 +123,15 @@ describe('ChatBranchHeader', () => {
     expect(screen.queryByTestId('chat-branch-header-repo-icon')).not.toBeInTheDocument()
   })
 
-  it('shows a working spinner in place of the branch glyph while the chat is working', () => {
+  it('shows a working spinner in place of the chat glyph while the chat is working', () => {
     renderHeader({ working: true })
     expect(screen.getByTestId('chat-branch-header-glyph').querySelector('svg')).toBeTruthy()
-    expect(screen.queryByTestId('chat-branch-header-branch-icon')).not.toBeInTheDocument()
-  })
-
-  it('shows the plain branch glyph when the chat is not working', () => {
-    renderHeader({ working: false })
-    expect(screen.getByTestId('chat-branch-header-branch-icon')).toBeInTheDocument()
-  })
-
-  it('draws the chat bubble, not the branch mark, for a thread that owns no worktree', () => {
-    renderHeader({
-      repos: [
-        makeRepo(
-          [makeWorkspace()],
-          [
-            makeSidebarChat({ id: 'chat-main', workspaceId: 'w1', ownsWorktree: true }),
-            makeSidebarChat({
-              id: 'chat-1',
-              workspaceId: 'w1',
-              ownsWorktree: false,
-              parentId: 'chat-main',
-            }),
-          ],
-        ),
-      ],
-    })
-    expect(screen.queryByTestId('chat-branch-header-branch-icon')).not.toBeInTheDocument()
-    expect(screen.getByTestId('chat-branch-header-chat-icon')).toBeInTheDocument()
-  })
-
-  it('still draws the branch mark for a chat that owns its own worktree', () => {
-    renderHeader({
-      repos: [
-        makeRepo(
-          [makeWorkspace({ owningChatId: 'chat-1' })],
-          [makeSidebarChat({ id: 'chat-1', workspaceId: 'w1', ownsWorktree: true })],
-        ),
-      ],
-    })
-    expect(screen.getByTestId('chat-branch-header-branch-icon')).toBeInTheDocument()
     expect(screen.queryByTestId('chat-branch-header-chat-icon')).not.toBeInTheDocument()
+  })
+
+  it('shows the chat glyph when the chat is not working', () => {
+    renderHeader({ working: false })
+    expect(screen.getByTestId('chat-branch-header-chat-icon')).toBeInTheDocument()
   })
 
   it('carries none of the sidebar row hover/selection chrome', () => {
@@ -247,13 +176,13 @@ describe('ChatBranchHeader', () => {
     function seedHomeChat(
       projects: unknown[] = [{ id: 'proj-1', name: 'Crowbar Seed', path: '/p' }],
     ) {
-      seedHomeTree('proj-1', { chats: [makeSidebarChat({ repoId: '' })] })
+      seedHomeTree('proj-1', { chats: [makeSidebarChat()] })
       seedProjects(projects as Project[])
     }
     afterEach(resetEntities)
 
     it('shows the project icon on the left and the project name as the path', () => {
-      renderHeader({ wsId: null, repos: [] })
+      renderHeader({ wsId: null })
       act(() => seedHomeChat())
       const header = screen.getByTestId('chat-branch-header')
       const icon = screen.getByTestId('chat-branch-header-project-icon')
@@ -264,7 +193,7 @@ describe('ChatBranchHeader', () => {
     })
 
     it('keeps the project route in place while the title is edited', () => {
-      renderHeader({ wsId: null, repos: [] })
+      renderHeader({ wsId: null })
       act(() => seedHomeChat())
       fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
       const input = screen.getByDisplayValue('Seeding test')
@@ -273,7 +202,7 @@ describe('ChatBranchHeader', () => {
     })
 
     it('keeps the plain fallback until the project resolves', () => {
-      renderHeader({ wsId: null, repos: [] })
+      renderHeader({ wsId: null })
       act(() => seedHomeChat([]))
       expect(screen.queryByTestId('chat-branch-header-project-icon')).not.toBeInTheDocument()
       expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()

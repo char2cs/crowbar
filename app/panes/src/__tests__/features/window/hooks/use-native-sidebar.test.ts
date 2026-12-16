@@ -243,7 +243,7 @@ describe('useNativeSidebar', () => {
       'fetch',
       vi.fn(async () => ({ ok: true, blob: async () => png })),
     )
-    const withIcon = [{ ...projects[0], hostId: 'local', avatarUrl: '/v0/projects/p1/icon' }]
+    const withIcon = [{ ...projects[0], hostId: 'local', avatarUrl: '/v1/projects/p1/icon' }]
     seedProjects(withIcon)
     renderHook(() =>
       useNativeSidebar({ activeProjectId: 'p1', projects: withIcon, onSelectProject: vi.fn() }),

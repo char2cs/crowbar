@@ -130,7 +130,7 @@ describe('ConnectionIndicator', () => {
     render(<ConnectionIndicator />)
 
     act(() => {
-      reportChannelClosed('/v0/ws/git', 'local')
+      reportChannelClosed('/v1/ws/git', 'local')
       reportMigrating({
         message: 'Crowbar is upgrading its data (step 2 of 5: chat-ledger)',
         step: { index: 2, total: 5, name: 'chat-ledger' },
@@ -153,12 +153,12 @@ describe('ConnectionIndicator', () => {
   it('the upgrade toast gives way to Reconnected when a socket opens', () => {
     render(<ConnectionIndicator />)
     act(() => {
-      reportChannelClosed('/v0/ws/git', 'local')
+      reportChannelClosed('/v1/ws/git', 'local')
       reportMigrating({ message: 'm', step: { index: 1, total: 2, name: 'chat-ledger' } })
     })
 
     act(() => {
-      reportChannelOpened('/v0/ws/git', 'local')
+      reportChannelOpened('/v1/ws/git', 'local')
     })
 
     expect(toast.dismissByKey).toHaveBeenCalledWith('connection-indicator')

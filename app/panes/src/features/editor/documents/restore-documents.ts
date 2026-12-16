@@ -1,7 +1,5 @@
 import { isNotFoundError } from '@/lib/errors/api-error'
 import { readDocument, type DocumentRef } from '@/lib/api/documents'
-import { readSelect, selectRepos } from '@/core/entities/select'
-import { workspaceNames } from '@/lib/workspace/workspace-branch'
 import {
   getEditorHost,
   releaseWithDocument,
@@ -247,10 +245,10 @@ function fileLabel({ message, path }: Failure, kind: Failures): string {
   return tail(path, n)
 }
 
-function failureLabel(failure: Failure, kind: Failures, names: Map<string, string>): string {
+function failureLabel(failure: Failure, kind: Failures): string {
   const label = fileLabel(failure, kind)
   const twin = kind.some((f) => f.path === failure.path && f.workspaceId !== failure.workspaceId)
-  return twin ? `${label} (${names.get(failure.workspaceId) ?? failure.workspaceId})` : label
+  return twin ? `${label} (${failure.workspaceId})` : label
 }
 
 function sayFailures(failures: Failures): void {
@@ -259,9 +257,7 @@ function sayFailures(failures: Failures): void {
     kinds.set(failure.title, [...(kinds.get(failure.title) ?? []), failure])
   }
   for (const [title, kind] of kinds) {
-    const ids = [...new Set(kind.map((f) => f.workspaceId))]
-    const names = workspaceNames(readSelect(selectRepos), ids)
-    const labels = new Set(kind.map((failure) => failureLabel(failure, kind, names)))
+    const labels = new Set(kind.map((failure) => failureLabel(failure, kind)))
     toast.error(title, [...labels].join(', '))
   }
 }

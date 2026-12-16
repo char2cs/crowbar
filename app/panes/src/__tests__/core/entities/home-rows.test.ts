@@ -6,27 +6,15 @@ import {
   resetEntities,
   seedHome,
   seedHomeTree,
-  seedRepos,
   workspaceDTO,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
 beforeEach(() => {
   resetEntities()
   seedHomeTree('p1', {
-    chats: [{ id: 'c-home', repoId: '', title: 'Plan', order: 0 }],
-    folders: [{ id: 'f-home', repoId: '', name: 'Notes', order: 1 }],
+    chats: [{ id: 'c-home', title: 'Plan', order: 0 }],
+    folders: [{ id: 'f-home', name: 'Notes', order: 1 }],
   })
-  seedRepos([
-    {
-      id: 'r1',
-      projectId: 'p1',
-      name: 'crowbar',
-      avatarLabel: 'C',
-      avatarColor: '',
-      workspaces: [],
-      chats: [{ id: 'c-repo', repoId: 'r1', title: 'Repo', order: 0 }],
-    },
-  ])
 })
 
 describe('a project-home row', () => {
@@ -45,11 +33,7 @@ describe('a project-home row', () => {
   })
 
   it('resolves a home chat of a remote host, whose rows are stored under a host-qualified key', () => {
-    putEntities(
-      'chat',
-      [chatEntity({ id: 'c-remote', projectId: 'p2', repoId: '', title: 'Far' })],
-      'remote-1',
-    )
+    putEntities('chat', [chatEntity({ id: 'c-remote', projectId: 'p2', title: 'Far' })], 'remote-1')
     putEntities(
       'workspace',
       [workspaceDTO({ id: 'ws-remote', projectId: 'p2', kind: 'home' })],
@@ -62,9 +46,8 @@ describe('a project-home row', () => {
     })
   })
 
-  it("never claims a repo's row or one the store does not hold", () => {
+  it('never claims a row the store does not hold', () => {
     seedHome('p1', 'ws-home')
-    expect(resolveHomeRowScope('c-repo')).toBeNull()
     expect(resolveHomeRowScope('nowhere')).toBeNull()
   })
 })

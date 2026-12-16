@@ -16,8 +16,7 @@ import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 import type * as api from '@/lib/api'
 import * as agentApi from '@/features/agent/api/agent-chat-commands'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
-import { readSelect, selectRepos } from '@/core/entities/select'
+import { resetEntities, seedHome, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
 
 vi.mock('@/features/agent/api/agent-chat-commands', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-commands')>()),
@@ -36,21 +35,8 @@ describe('row-actions', () => {
     vi.clearAllMocks()
     resetChatStore()
     resetEntities()
-    seedRepos([
-      {
-        id: 'repo-1',
-        projectId: 'proj-1',
-        name: 'repo',
-        avatarLabel: 'R',
-        avatarColor: 'bg-indigo-700',
-        defaultWorkspaceId: 'ws-home',
-        defaultBranch: 'main',
-        defaultWorking: false,
-        workspaces: [{ id: 'ws-1', branch: 'feature-x', age: '' }],
-        folders: [{ id: 'folder-1', repoId: 'repo-1', name: 'Bugs', order: 0 }],
-        chats: [{ id: 'chat-1', repoId: 'repo-1', title: 'Fix the parser', order: 0 }],
-      },
-    ])
+    seedHomeTree('proj-1', { chats: [{ id: 'chat-1', title: 'Fix the parser', order: 0 }] })
+    seedHome('proj-1', 'ws-home')
   })
 
   it('renaming a chat row calls renameChat, not renameWorkspaceBranch', async () => {
@@ -64,33 +50,9 @@ describe('row-actions', () => {
   })
 
   it('submitting an untitled chat’s placeholder label unedited is a no-op', async () => {
-    seedRepos([
-      {
-        ...readSelect(selectRepos)[0],
-        chats: [{ id: 'chat-1', repoId: 'repo-1', title: '', order: 0 }],
-      },
-    ])
+    seedHomeTree('proj-1', { chats: [{ id: 'chat-1', title: '', order: 0 }] })
     await performRenameChat('chat-1', 'Untitled chat')
     expect(agentApi.renameChat).not.toHaveBeenCalled()
-  })
-
-  it('builds the repo-scoped URL from the repo’s own workspace, not the chat’s', async () => {
-    seedRepos([
-      {
-        ...readSelect(selectRepos)[0],
-        chats: [
-          {
-            id: 'chat-1',
-            repoId: 'repo-1',
-            title: 'Fix the parser',
-            order: 0,
-            workspaceId: 'ws-in-another-repo',
-          },
-        ],
-      },
-    ])
-    await performRenameChat('chat-1', 'Parser rewrite')
-    expect(agentApi.renameChat).toHaveBeenCalledWith('ws-home', 'chat-1', 'Parser rewrite')
   })
 })
 

@@ -3,12 +3,10 @@ import { openChatRoute } from '@/components/layout/open-actions'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
-import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
-import type { Repo } from '@/core/entities/repo-types'
 
 type NavigateFn = ReturnType<typeof useNavigate>
 
-export function focusRecent(viewId: string, repos: readonly Repo[], navigate: NavigateFn): void {
+export function focusRecent(viewId: string, navigate: NavigateFn): void {
   const { views, panes, mostRecentActivePaneIds, paneActions } = windowPaneStore.getState()
   const view = views[viewId]
   if (!view) return
@@ -18,7 +16,7 @@ export function focusRecent(viewId: string, repos: readonly Repo[], navigate: Na
   const pane = paneId ? panes[paneId] : undefined
   if (!paneId || !pane?.chatId) return
   paneActions.setActivePane(paneId)
-  openChatRoute(repos, pane.chatId, paneChatWorkspaceId(pane) ?? '', navigate)
+  openChatRoute(pane.chatId, navigate)
 }
 
 export function closeRecent(viewId: string): void {

@@ -4,8 +4,7 @@ import { useEventListener } from '@/hooks/use-event-listener'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { fileOpenBenchmark } from '@/features/editor/utils/file-open-benchmark'
 import type { FileEntry } from '@/features/file-system/types/app'
-import { selectRepos, useSelect } from '@/core/entities/select'
-import { isWorkspaceLockedInSidebar } from '@/core/entities/repo-queries'
+import { selectWorkspaces, useSelect } from '@/core/entities/select'
 import { SidebarEmptyActionState } from '@/components/ui/sidebar'
 import { cn } from '@/utils/cn'
 import { useFileExplorerContextMenu } from '../hooks/use-file-explorer-context-menu'
@@ -168,7 +167,7 @@ function useExplorerMenu(
   startInlineEditing: ReturnType<typeof useFileExplorerInlineEditing>['startInlineEditing'],
 ) {
   const { workspaceId, rootFolderPath } = props
-  const isLocked = useSelect((s) => isWorkspaceLockedInSidebar(selectRepos(s), workspaceId))
+  const isLocked = useSelect((s) => selectWorkspaces(s)[workspaceId ?? '']?.status === 'locked')
   return useFileExplorerContextMenu({
     workspaceId,
     rootFolderPath,

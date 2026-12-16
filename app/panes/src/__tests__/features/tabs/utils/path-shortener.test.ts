@@ -17,13 +17,8 @@ function tab(id: string, workspaceId: string, path: string): EditorContent {
   }
 }
 
-const workspaceNames = new Map([
-  ['ws-a', 'feat/a'],
-  ['ws-b', 'feat/b'],
-])
-
 function labels(...tabs: EditorContent[]): string[] {
-  const names = calculateDisplayNames(tabs, workspaceNames)
+  const names = calculateDisplayNames(tabs)
   return tabs.map((t) => names.get(t.id) ?? '')
 }
 
@@ -41,8 +36,8 @@ describe('calculateDisplayNames', () => {
 
   it('tells the same path in two workspaces apart by workspace', () => {
     expect(labels(tab('1', 'ws-a', 'src/pricing.ts'), tab('2', 'ws-b', 'src/pricing.ts'))).toEqual([
-      'pricing.ts (feat/a)',
-      'pricing.ts (feat/b)',
+      'pricing.ts (ws-a)',
+      'pricing.ts (ws-b)',
     ])
   })
 
@@ -53,6 +48,6 @@ describe('calculateDisplayNames', () => {
         tab('2', 'ws-b', 'src/pricing.ts'),
         tab('3', 'ws-a', 'lib/pricing.ts'),
       ),
-    ).toEqual(['../src/pricing.ts (feat/a)', '../src/pricing.ts (feat/b)', '../lib/pricing.ts'])
+    ).toEqual(['../src/pricing.ts (ws-a)', '../src/pricing.ts (ws-b)', '../lib/pricing.ts'])
   })
 })

@@ -54,7 +54,7 @@ const baseProps = {
 
 describe('IconPopover — editing an icon', () => {
   it('emoji submit PUTs to base/icon/emoji', () => {
-    render(<IconPopover {...baseProps} base="/v0/projects/p1" />)
+    render(<IconPopover {...baseProps} base="/v1/projects/p1" />)
     fireEvent.click(screen.getByRole('button', { name: 'Emoji' }))
     fireEvent.change(screen.getByPlaceholderText('Type an emoji…'), {
       target: { value: '🚀' },
@@ -62,22 +62,22 @@ describe('IconPopover — editing an icon', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set' }))
 
     expect(apiFetch).toHaveBeenCalledExactlyOnceWith(
-      '/v0/projects/p1/icon/emoji',
+      '/v1/projects/p1/icon/emoji',
       expect.objectContaining({ method: 'PUT', body: JSON.stringify({ emoji: '🚀' }) }),
     )
   })
 
   it('reset DELETEs base/icon', () => {
-    render(<IconPopover {...baseProps} base="/v0/projects/p1" emoji="🚀" />)
+    render(<IconPopover {...baseProps} base="/v1/projects/p1" emoji="🚀" />)
     fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }))
 
-    expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/v0/projects/p1/icon', { method: 'DELETE' })
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/v1/projects/p1/icon', { method: 'DELETE' })
   })
 
   it('a refused reset reports the daemon’s reason', async () => {
     const toasts = watchToasts()
     apiFetch.mockRejectedValueOnce(refusal('icon is read-only'))
-    render(<IconPopover {...baseProps} base="/v0/projects/p1" emoji="🚀" />)
+    render(<IconPopover {...baseProps} base="/v1/projects/p1" emoji="🚀" />)
     fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }))
 
     await waitFor(() => expectReported(toasts, 'Failed to reset icon', 'icon is read-only'))
@@ -86,14 +86,14 @@ describe('IconPopover — editing an icon', () => {
   it('a reset refused while the daemon migrates shows the migrating state, not a toast', async () => {
     const toasts = watchToasts()
     apiFetch.mockRejectedValueOnce(migratingRefusal())
-    render(<IconPopover {...baseProps} base="/v0/projects/p1" emoji="🚀" />)
+    render(<IconPopover {...baseProps} base="/v1/projects/p1" emoji="🚀" />)
     fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }))
 
     await waitFor(() => expectMigratingShown(toasts))
   })
 
   it('the trigger opts out of inline baseline alignment for bare-span callers', () => {
-    render(<IconPopover {...baseProps} base="/v0/projects/p1" />)
+    render(<IconPopover {...baseProps} base="/v1/projects/p1" />)
     expect(screen.getByRole('button', { name: 'Edit my-project icon' }).className).toContain(
       'align-middle',
     )
@@ -104,7 +104,7 @@ describe('IconPopover — an upload is a file on this machine', () => {
   it("a remote entity's upload still picks an image with the OS dialog", async () => {
     isTauri.mockReturnValue(true)
     openDialog.mockResolvedValue(null)
-    render(<IconPopover {...baseProps} base="crowbar://h1/v0/projects/p1" />)
+    render(<IconPopover {...baseProps} base="crowbar://h1/v1/projects/p1" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
@@ -119,7 +119,7 @@ describe('IconPopover — an upload is a file on this machine', () => {
 })
 
 describe('IconPopover — an upload to a remote entity sends the image, never its path', () => {
-  const REMOTE = 'crowbar://h1/v0/projects/p1'
+  const REMOTE = 'crowbar://h1/v1/projects/p1'
   const reads: string[] = []
   const sentTo = (prefix: string) =>
     vi.mocked(fetch).mock.calls.filter(([url]) => String(url).startsWith(prefix))
@@ -171,11 +171,11 @@ describe('IconPopover — an upload to a remote entity sends the image, never it
   })
 
   it('still hands a local entity’s daemon the path, exactly as before', async () => {
-    render(<IconPopover {...baseProps} base="/v0/projects/p1" />)
+    render(<IconPopover {...baseProps} base="/v1/projects/p1" />)
     upload()
 
     await vi.waitFor(() =>
-      expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/v0/projects/p1/icon', {
+      expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/v1/projects/p1/icon', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: '/Users/me/icon.png' }),
@@ -239,12 +239,12 @@ describe('IconPopover — a stored icon', () => {
     render(
       <IconPopover
         {...baseProps}
-        base="/v0/projects/p1"
-        iconUrl="/v0/projects/p1/icon"
+        base="/v1/projects/p1"
+        iconUrl="/v1/projects/p1/icon"
         fallbackLarge={<span data-testid="fallback-large">fallback-large</span>}
       />,
     )
-    expect(document.querySelector('img[src^="/v0/projects/p1/icon"]')).not.toBeNull()
+    expect(document.querySelector('img[src^="/v1/projects/p1/icon"]')).not.toBeNull()
     expect(screen.getByTestId('fallback-large')).toBeInTheDocument()
   })
 })

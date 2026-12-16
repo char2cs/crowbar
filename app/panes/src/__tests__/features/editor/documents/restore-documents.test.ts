@@ -42,7 +42,6 @@ import {
   followHostDocument,
   reconcileWorkspaceDocuments,
 } from '@/features/workspace/lib/external-buffer-sync'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const A = workspaceRef('ws-restore', 'src/a.ts')
 const B = workspaceRef('ws-restore', 'src/b.ts')
@@ -363,19 +362,13 @@ describe('restoreDocuments', () => {
   })
 
   it('the same file failing in two worktrees is named with each workspace', async () => {
-    const workspaces = [
-      { id: 'ws-x', branch: 'feature-x' },
-      { id: 'ws-y', branch: 'feature-y' },
-    ]
-    seedRepos([{ id: 'r', name: 'r', workspaces }] as never)
     restoredTab(workspaceRef('ws-x', 'src/a.ts'))
     restoredTab(workspaceRef('ws-y', 'src/a.ts'))
     readDocument.mockRejectedValue(new ApiError('boom', 500))
 
     await restoreDocuments()
 
-    expect(error).toHaveBeenCalledWith('Failed to open file', 'a.ts (feature-x), a.ts (feature-y)')
-    seedRepos([])
+    expect(error).toHaveBeenCalledWith('Failed to open file', 'a.ts (ws-x), a.ts (ws-y)')
   })
 })
 

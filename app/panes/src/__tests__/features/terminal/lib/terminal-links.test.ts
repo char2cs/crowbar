@@ -15,10 +15,9 @@ import {
 } from '@/features/terminal/lib/terminal-links'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { toast } from '@/features/window/stores/toast-store'
-import type { Repo } from '@/core/entities/repo-types'
 import wrappedLinksFixture from '@/__tests__/__fixtures__/xterm-wrapped-links.json'
 import { IS_MAC } from '@/utils/platform'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const WRAP_URL = 'https://example.com/docs/guide/getting-started?ref=crowbar'
 

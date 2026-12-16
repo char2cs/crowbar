@@ -10,9 +10,13 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { Chat, Repo, Workspace } from '@/core/entities/repo-types'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  seedRepos,
+  type Chat,
+  type Repo,
+  type Workspace,
+} from '@/__tests__/__fixtures__/sidebar-entities'
 
 beforeEach(resetChatStore)
 

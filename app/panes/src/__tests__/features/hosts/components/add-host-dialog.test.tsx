@@ -228,7 +228,7 @@ describe('AddHostDialog', () => {
 
   it('says what an address needs, dialing nothing, when what was typed is not one', async () => {
     render(<AddHostDialog open onOpenChange={() => {}} />)
-    fillAddressStage('me@homelab.example.com/v0')
+    fillAddressStage('me@homelab.example.com/v1')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Enter a host name or IP address, optionally with a port, like homelab.example.com:3737.',
@@ -238,7 +238,7 @@ describe('AddHostDialog', () => {
 
   it('drops an address error once the address is corrected', async () => {
     render(<AddHostDialog open onOpenChange={() => {}} />)
-    fillAddressStage('me@homelab.example.com/v0')
+    fillAddressStage('me@homelab.example.com/v1')
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText(/address/i), { target: { value: 'homelab:3737' } })

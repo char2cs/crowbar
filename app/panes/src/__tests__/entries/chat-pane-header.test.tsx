@@ -44,7 +44,6 @@ function projectModel(): ChatHeaderModel {
   return {
     title: 'Fix pricing rounding',
     working: false,
-    isThread: false,
     lead: null,
     route: { kind: 'project', name: 'Rabbyte' },
   }

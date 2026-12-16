@@ -360,7 +360,7 @@ describe('on an install that has paired a remote host', () => {
     expect(bridge.listCalls).toEqual([REMOTE_TERMINALS])
     expect(getHostRuntime('host-1')?.getState().status).toBe('down')
 
-    act(() => reportChannelOpened('/v0/projects', 'local'))
+    act(() => reportChannelOpened('/v1/projects', 'local'))
     act(() => reportChannelOpened(REMOTE_CHANNEL, 'host-1'))
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
@@ -385,7 +385,7 @@ describe('on an install that has paired a remote host', () => {
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
-    act(() => reportChannelOpened('/v0/projects', 'local'))
+    act(() => reportChannelOpened('/v1/projects', 'local'))
     await settle()
     expect(bridge.opened.map((c) => c.base)).toEqual([LOCAL_TERMINALS])
   })

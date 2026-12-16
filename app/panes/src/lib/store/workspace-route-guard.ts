@@ -1,9 +1,7 @@
-import type { Repo } from '@/core/entities/repo-types'
 import type { Operation } from '@/core/entities/operations'
-import { holdsWorkspace } from '@/core/entities/repo-queries'
 
 export interface WorkspaceRouteKnowledge {
-  repos: Repo[]
+  workspaceIds: readonly string[]
   synced: boolean
   merging: boolean
 }
@@ -14,7 +12,7 @@ export function shouldRedirectUnknownWorkspace(
 ): boolean {
   const { wsId } = route
   if (!wsId || known.merging) return false
-  if (known.repos.some((r) => holdsWorkspace(r, wsId))) return false
+  if (known.workspaceIds.includes(wsId)) return false
   return known.synced
 }
 
