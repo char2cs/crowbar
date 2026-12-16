@@ -35,7 +35,7 @@ func (r *DeliverRelay) deliver(
 	if !subscribed {
 		return nil
 	}
-	call, err := r.callOf(ctx, fact)
+	call, err := r.callOf(ctx, id, fact)
 	if err != nil {
 		return err
 	}
@@ -60,6 +60,7 @@ func (r *DeliverRelay) send(
 
 func (r *DeliverRelay) callOf(
 	ctx context.Context,
+	id domain.ExtensionID,
 	fact event.Fact,
 ) (
 	call extension.CallContext,
@@ -82,6 +83,31 @@ func (r *DeliverRelay) callOf(
 	}
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
+	return r.placed(ctx, id, call)
+}
+
+func (r *DeliverRelay) placed(
+	ctx context.Context,
+	id domain.ExtensionID,
+	call extension.CallContext,
+) (
+	placed extension.CallContext,
+	err error,
+) {
+	if call.FolderID == "" {
+		return call, nil
+	}
+	found, ok, err := r.folders.Folder(ctx, call.SpaceID, call.FolderID)
+	if err != nil {
+		return call, fmt.Errorf("delivery: read folder %s: %w", call.FolderID, err)
+	}
+	if !ok {
+		return call, nil
+	}
+	call.Cwd = found.Path
+	if found.Owner().String() == id.String() {
+		call.FolderKey = extension.FolderKey(found.OwnerKey)
+	}
 	return call, nil
 }
 

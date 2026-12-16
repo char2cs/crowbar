@@ -21,6 +21,7 @@ type DeliverRelay struct {
 	roster     DeliverRoster
 	extensions DeliverExtensions
 	spaces     DeliverSpaces
+	folders    DeliverFolders
 
 	mu      sync.Mutex
 	running map[domain.ExtensionID]context.CancelFunc
@@ -31,12 +32,14 @@ func NewDeliverRelay(
 	roster DeliverRoster,
 	extensions DeliverExtensions,
 	spaces DeliverSpaces,
+	folders DeliverFolders,
 ) *DeliverRelay {
 	return &DeliverRelay{
 		bus:        bus,
 		roster:     roster,
 		extensions: extensions,
 		spaces:     spaces,
+		folders:    folders,
 		running:    map[domain.ExtensionID]context.CancelFunc{},
 	}
 }

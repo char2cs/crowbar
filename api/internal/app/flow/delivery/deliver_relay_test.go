@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -127,11 +128,30 @@ func (s *deliverSpaces) Get(
 	return space.Space{ID: id, Root: spaceRoot}, s.err
 }
 
+type deliverFolders struct {
+	err error
+}
+
+func (f *deliverFolders) Folder(
+	_ context.Context,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	owners := map[string]folder.Owner{"repo": folder.ExtensionOwner(gitID), "mine": folder.UserOwner()}
+	owner, known := owners[id]
+	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "repo-key", Path: "/work/" + id}, owner, ""), known, f.err
+}
+
 type deliverRig struct {
 	bus        *deliverBus
 	roster     *deliverRoster
 	extensions *deliverExtensions
 	spaces     *deliverSpaces
+	folders    *deliverFolders
 	relay      *delivery.DeliverRelay
 }
 
@@ -149,8 +169,9 @@ func newDeliverRig() (
 		},
 		extensions: &deliverExtensions{},
 		spaces:     &deliverSpaces{},
+		folders:    &deliverFolders{},
 	}
-	rig.relay = delivery.NewDeliverRelay(rig.bus, rig.roster, rig.extensions, rig.spaces)
+	rig.relay = delivery.NewDeliverRelay(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders)
 	return rig
 }
 

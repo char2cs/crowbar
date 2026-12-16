@@ -33,7 +33,7 @@ func newExtensionFlows(
 	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry, in.Registry, incoming)
 	flows.reconcil = extensionlife.NewReconciler(in.Broker, events, registry.NewRecordList(in.Registry), host, flows.life)
 	flows.delivery = delivery.New(events, bench.File, repos.SpaceReader, repos.Folder, in.Registry)
-	flows.relay = delivery.NewDeliverRelay(events, in.Registry, host, repos.SpaceReader)
+	flows.relay = delivery.NewDeliverRelay(events, in.Registry, host, repos.SpaceReader, repos.Folder)
 	flows.slot = slot.New(repos.Folder, in.Registry, flows.slots, events, extension.NewRevisions(host), in.Clock)
 	return flows
 }

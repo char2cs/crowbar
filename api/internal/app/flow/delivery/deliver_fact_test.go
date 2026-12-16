@@ -21,7 +21,7 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 		{
 			name: "a folder fact reaches on-event with its id as the call key",
 			fact: event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"a":1}`), Trace: "tr1"},
-			want: []sentCall{{id: gitID, eventID: "f1", name: "folder.changed", payload: `{"a":1}`, call: scoped("f1", "repo", "")}},
+			want: []sentCall{{id: gitID, eventID: "f1", name: "folder.changed", payload: `{"a":1}`, call: keyed(scoped("f1", "repo", ""))}},
 		},
 		{
 			name: "a thread fact carries the thread",
@@ -36,7 +36,12 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 		{
 			name: "a signal is coalesced per target and has no event id",
 			fact: event.Fact{Name: event.FsChanged, Target: "repo", Space: testSpace, Trace: "tr1"},
-			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: scoped("", "repo", "")}},
+			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: keyed(scoped("", "repo", ""))}},
+		},
+		{
+			name: "a folder the extension does not own is placed without a key",
+			fact: event.Fact{ID: "f5", Name: event.FolderChanged, Target: "mine", Space: testSpace, Trace: "tr1"},
+			want: []sentCall{{id: gitID, eventID: "f5", name: "folder.changed", payload: "{}", call: placedAt(scoped("f5", "mine", ""), "/work/mine")}},
 		},
 		{
 			name: "a fact the extension did not subscribe to is not delivered",
@@ -66,6 +71,7 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 		{name: "the extension fails", fact: fact, spoil: func(rig deliverRig) { rig.extensions.err = boom }},
 		{name: "the roster cannot answer", fact: fact, spoil: func(rig deliverRig) { rig.roster.err = boom }},
 		{name: "the space cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.spaces.err = boom }},
+		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
 		{
 			name:  "the fact has no id to key the call",
 			fact:  event.Fact{Name: event.FolderChanged, Target: "repo"},
@@ -98,5 +104,21 @@ func scoped(
 	call.FolderID = folder
 	call.ThreadID = domain.ThreadID(thread)
 	call.TraceID = "tr1"
+	return call
+}
+
+func placedAt(
+	call extension.CallContext,
+	cwd string,
+) extension.CallContext {
+	call.Cwd = cwd
+	return call
+}
+
+func keyed(
+	call extension.CallContext,
+) extension.CallContext {
+	call = placedAt(call, "/work/repo")
+	call.FolderKey = "repo-key"
 	return call
 }
