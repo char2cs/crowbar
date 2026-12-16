@@ -12,6 +12,8 @@ const (
 	goroutineTolerance  = 0.05
 	minimumMeasured     = 2
 	allowanceFloorHours = 1.0
+	quarterDivisor      = 4
+	percent             = 100
 )
 
 var (
@@ -39,14 +41,27 @@ func Verify(
 func rssGrowth(
 	measured Series,
 ) error {
-	first, last := measured[0], measured[len(measured)-1]
-	hours := max((last.At - first.At).Hours(), allowanceFloorHours)
-	allowed := int64(float64(rssAllowanceKiB) * hours)
-	growth := last.RSSKiB - first.RSSKiB
+	quarter := max(len(measured)/quarterDivisor, 1)
+	head := medianRSS(measured[:quarter])
+	tail := medianRSS(measured[len(measured)-quarter:])
+	span := measured[len(measured)-1].At - measured[0].At
+	allowed := int64(float64(rssAllowanceKiB) * max(span.Hours(), allowanceFloorHours))
+	growth := tail - head
 	if growth <= allowed {
 		return nil
 	}
-	return fmt.Errorf("rss grew %d KiB over %s, allowed %d KiB: %w", growth, (last.At - first.At).Round(time.Second), allowed, ErrBar)
+	return fmt.Errorf("rss median grew %d KiB over %s, allowed %d KiB: %w", growth, span.Round(time.Second), allowed, ErrBar)
+}
+
+func medianRSS(
+	samples Series,
+) int64 {
+	values := make([]int64, len(samples))
+	for index, sample := range samples {
+		values[index] = sample.RSSKiB
+	}
+	slices.Sort(values)
+	return values[len(values)/2]
 }
 
 func goroutineBand(
@@ -62,7 +77,7 @@ func goroutineBand(
 	if float64(counts[0]) >= float64(median)-slack && float64(counts[len(counts)-1]) <= float64(median)+slack {
 		return nil
 	}
-	return fmt.Errorf("goroutines ranged %d..%d around a median of %d, allowed ±5 %%: %w", counts[0], counts[len(counts)-1], median, ErrBar)
+	return fmt.Errorf("goroutines ranged %d..%d around a median of %d, allowed ±%.0f %%: %w", counts[0], counts[len(counts)-1], median, goroutineTolerance*percent, ErrBar)
 }
 
 func lastCount(

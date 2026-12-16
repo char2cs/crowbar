@@ -22,6 +22,22 @@ func steady(
 	return series
 }
 
+func lift(
+	series soak.Series,
+	kib int64,
+) {
+	for index := len(series) - 4; index < len(series); index++ {
+		series[index].RSSKiB += kib
+	}
+}
+
+func TestVerifyIgnoresASawtoothEndpoint(t *testing.T) {
+	series := steady(21, 30*time.Minute)
+	series[len(series)-1].RSSKiB += 20 * 1024
+
+	require.NoError(t, soak.Verify(series, soak.Window{Warmup: 2 * time.Hour, Duration: 10 * time.Hour}))
+}
+
 func TestVerify(t *testing.T) {
 	window := soak.Window{Warmup: 2 * time.Hour, Duration: 10 * time.Hour}
 	tests := []struct {
@@ -30,8 +46,8 @@ func TestVerify(t *testing.T) {
 		wantErr string
 	}{
 		{name: "steady run passes", mutate: func(soak.Series) {}},
-		{name: "growth inside the allowance", mutate: func(s soak.Series) { s[len(s)-1].RSSKiB += 8 * 1024 }},
-		{name: "rss leak", mutate: func(s soak.Series) { s[len(s)-1].RSSKiB += 20 * 1024 }, wantErr: "rss grew"},
+		{name: "growth inside the allowance", mutate: func(s soak.Series) { lift(s, 8*1024) }},
+		{name: "rss leak", mutate: func(s soak.Series) { lift(s, 20*1024) }, wantErr: "rss median grew"},
 		{name: "warm-up growth is excluded", mutate: func(s soak.Series) { s[0].RSSKiB = 1 }},
 		{name: "goroutine leak", mutate: func(s soak.Series) { s[len(s)-2].Goroutines = 400 }, wantErr: "goroutines ranged"},
 		{name: "goroutines inside the band", mutate: func(s soak.Series) { s[len(s)-2].Goroutines = 208 }},
