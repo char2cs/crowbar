@@ -111,15 +111,12 @@ export function applyRows(feed: ChatFeed, rows: LedgerRow[]): ChatFeed {
   return rows.reduce(applyRow, feed)
 }
 
-const LIVE3 = resolve(
-  import.meta.dirname,
-  '../../../../../api/internal/engine/agent/internal/transcript/testdata/live3',
-)
+const LIVE3 = resolve(import.meta.dirname, 'live3')
 
 export function recordedRows(name: string, from: number, to: number): LedgerRow[] {
   return readFileSync(resolve(LIVE3, name), 'utf-8')
     .split('\n')
-    .filter((line) => line && !line.startsWith('#'))
+    .filter(Boolean)
     .map(
       (line) => JSON.parse(line.slice(line.indexOf(' ') + 1)) as { type: string; row?: LedgerRow },
     )

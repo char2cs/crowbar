@@ -1,28 +1,32 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Terminal } from '@xterm/xterm'
+import resizeFixtureJson from '@/__tests__/__fixtures__/xterm-resize-reflow.json'
 import { usePtySizeSync } from '@/features/terminal/hooks/use-pty-size-sync'
 
 type SyncOptions = Parameters<typeof usePtySizeSync>[0]
 
-function makeTerminal(rows: number, cols: number) {
-  let onResize: (() => void) | null = null
-  return {
-    rows,
-    cols,
-    onResize: vi.fn((cb: () => void) => {
-      onResize = cb
-      return { dispose: () => {} }
-    }),
-    fireResize(nextRows: number, nextCols: number) {
-      this.rows = nextRows
-      this.cols = nextCols
-      onResize?.()
-    },
+class FakeTerminal {
+  private onResizeCallback: (() => void) | null = null
+  readonly onResize = vi.fn((callback: () => void) => {
+    this.onResizeCallback = callback
+    return { dispose: () => {} }
+  })
+
+  constructor(
+    public rows: number,
+    public cols: number,
+  ) {}
+
+  fireResize(nextRows: number, nextCols: number) {
+    this.rows = nextRows
+    this.cols = nextCols
+    this.onResizeCallback?.()
   }
+}
+
+function makeTerminal(rows: number, cols: number) {
+  return new FakeTerminal(rows, cols)
 }
 
 function makeConnection() {
@@ -123,15 +127,7 @@ type ResizeScenario = {
   saturated: boolean
   pendingWrap: boolean
 }
-const resizeFixture = JSON.parse(
-  readFileSync(
-    join(
-      dirname(fileURLToPath(import.meta.url)),
-      '../../../../../../../api/internal/engine/workbench/terminal/internal/model/testdata/xterm-resize-reflow.json',
-    ),
-    'utf8',
-  ),
-) as { scenarios: ResizeScenario[] }
+const resizeFixture = resizeFixtureJson as { scenarios: ResizeScenario[] }
 
 const terminals: Terminal[] = []
 afterEach(() => {
@@ -179,23 +175,29 @@ describe('usePtySizeSync — the keyframe after a resize matches xterm.js own re
     expect(resizeFixture.scenarios.map((s) => s.name)).toContain(known)
   })
 
-  for (const sc of resizeFixture.scenarios.filter((s) => s.name !== known)) {
-    it(`${sc.name}: a client fed the keyframe, then resized, equals the next keyframe`, async () => {
-      const client = await xtermFed(sc.before, sc.cols, sc.rows, sc.scrollback)
-      resizeThroughHook(client, sc.toCols, sc.toRows)
-      const after = await xtermFed(sc.after, sc.toCols, sc.toRows, sc.scrollback)
-      const exempt = { firstWrap: sc.saturated, cursorX: sc.pendingWrap }
-      expect(bufferOf(client, exempt)).toEqual(bufferOf(after, exempt))
-    })
+  const compared = resizeFixture.scenarios
+    .filter((s) => s.name !== known)
+    .flatMap((sc) => [
+      {
+        title: `${sc.name}: a client fed the keyframe, then resized, equals the next keyframe`,
+        sc,
+        data: sc.before,
+        exempt: { firstWrap: sc.saturated, cursorX: sc.pendingWrap },
+      },
+      {
+        title: `${sc.name}: xterm reflowing the raw output equals the next keyframe`,
+        sc,
+        data: sc.raw,
+        exempt: { firstWrap: sc.saturated },
+      },
+    ])
 
-    it(`${sc.name}: xterm reflowing the raw output equals the next keyframe`, async () => {
-      const client = await xtermFed(sc.raw, sc.cols, sc.rows, sc.scrollback)
-      resizeThroughHook(client, sc.toCols, sc.toRows)
-      const after = await xtermFed(sc.after, sc.toCols, sc.toRows, sc.scrollback)
-      const exempt = { firstWrap: sc.saturated }
-      expect(bufferOf(client, exempt)).toEqual(bufferOf(after, exempt))
-    })
-  }
+  it.each(compared)('$title', async ({ sc, data, exempt }) => {
+    const client = await xtermFed(data, sc.cols, sc.rows, sc.scrollback)
+    resizeThroughHook(client, sc.toCols, sc.toRows)
+    const after = await xtermFed(sc.after, sc.toCols, sc.toRows, sc.scrollback)
+    expect(bufferOf(client, exempt)).toEqual(bufferOf(after, exempt))
+  })
 
   it('known divergence: a chain ending in printed spaces keeps one more row on the client', async () => {
     const sc = resizeFixture.scenarios.find((s) => s.name === known)!

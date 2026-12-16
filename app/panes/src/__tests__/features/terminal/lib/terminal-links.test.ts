@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { Terminal, type ILink, type ILinkProvider } from '@xterm/xterm'
 
@@ -19,6 +16,7 @@ import {
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { toast } from '@/features/window/stores/toast-store'
 import type { Repo } from '@/core/entities/repo-types'
+import wrappedLinksFixture from '@/__tests__/__fixtures__/xterm-wrapped-links.json'
 import { IS_MAC } from '@/utils/platform'
 import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 
@@ -323,19 +321,19 @@ describe('link activation', () => {
 })
 
 describe('link affordance', () => {
-  const press = (terminal: Terminal, type: 'keydown' | 'keyup', held: boolean) =>
-    terminal.element?.dispatchEvent(new KeyboardEvent(type, held ? PRIMARY : {}))
+  const press = (terminal: Terminal, type: 'keydown' | 'keyup', modifiers: KeyboardEventInit) =>
+    terminal.element?.dispatchEvent(new KeyboardEvent(type, modifiers))
 
   it('shows underline and pointer only while the modifier is held over the link', async () => {
     const { terminal, links } = await openedTerminal('https://a.test/x')
     const [link] = await links()
     expect(link.decorations).toEqual({ underline: false, pointerCursor: false })
     link.hover?.(new MouseEvent('mousemove'), link.text)
-    press(terminal, 'keydown', true)
+    press(terminal, 'keydown', PRIMARY)
     expect(link.decorations).toEqual({ underline: true, pointerCursor: true })
-    press(terminal, 'keyup', false)
+    press(terminal, 'keyup', {})
     expect(link.decorations).toEqual({ underline: false, pointerCursor: false })
-    press(terminal, 'keydown', true)
+    press(terminal, 'keydown', PRIMARY)
     window.dispatchEvent(new Event('blur'))
     expect(link.decorations).toEqual({ underline: false, pointerCursor: false })
   })
@@ -348,15 +346,7 @@ describe('link affordance', () => {
   })
 })
 
-const fixture = JSON.parse(
-  readFileSync(
-    join(
-      dirname(fileURLToPath(import.meta.url)),
-      '../../../../../../../api/internal/engine/workbench/terminal/internal/model/testdata/xterm-wrapped-links.json',
-    ),
-    'utf8',
-  ),
-) as {
+const fixture = wrappedLinksFixture as {
   cols: number
   rows: number
   scenarios: Array<{ name: string; live: string[]; keyframe: string }>
@@ -374,30 +364,23 @@ describe('links over bytes the daemon wrote', () => {
     expect(fixture.scenarios.map((s) => s.name)).toEqual(Object.keys(joined))
   })
 
-  for (const { name, live, keyframe } of fixture.scenarios) {
-    for (const [path, frames] of [
-      ['live frames', live],
-      ['re-attach keyframe', [keyframe]],
-    ] as const) {
-      it(`${name}, from the ${path}`, async () => {
-        const terminal = await terminalWith(frames.join(''), fixture.cols, fixture.rows)
-        const buffer = terminal.buffer.active
-        const rows = Array.from({ length: buffer.length }, (_, y) => buffer.getLine(y))
-        const head = rows.findIndex((row) => row?.translateToString().startsWith('see '))
-        expect(head).toBeGreaterThanOrEqual(0)
-        const provider = linkProvider(terminal)
-        const texts = async (row: number) => (await linksAt(provider, row))?.map((l) => l.text)
-        if (joined[name as keyof typeof joined]) {
-          expect([await texts(head + 1), await texts(head + 2)]).toEqual([[WRAP_URL], [WRAP_URL]])
-        } else {
-          expect([await texts(head + 1), await texts(head + 2)]).toEqual([
-            [WRAP_URL.slice(0, 36)],
-            undefined,
-          ])
-        }
-      })
-    }
-  }
+  const replays = fixture.scenarios.flatMap(({ name, live, keyframe }) => [
+    { title: `${name}, from the live frames`, name, frames: live },
+    { title: `${name}, from the re-attach keyframe`, name, frames: [keyframe] },
+  ])
+
+  it.each(replays)('$title', async ({ name, frames }) => {
+    const terminal = await terminalWith(frames.join(''), fixture.cols, fixture.rows)
+    const buffer = terminal.buffer.active
+    const rows = Array.from({ length: buffer.length }, (_, y) => buffer.getLine(y))
+    const head = rows.findIndex((row) => row?.translateToString().startsWith('see '))
+    expect(head).toBeGreaterThanOrEqual(0)
+    const provider = linkProvider(terminal)
+    const texts = async (row: number) => (await linksAt(provider, row))?.map((l) => l.text)
+    const wrapped = joined[name as keyof typeof joined] ? [WRAP_URL] : [WRAP_URL.slice(0, 36)]
+    const continuation = joined[name as keyof typeof joined] ? [WRAP_URL] : undefined
+    expect([await texts(head + 1), await texts(head + 2)]).toEqual([wrapped, continuation])
+  })
 })
 
 describe('xterm wrap idioms the daemon emitter relies on', () => {
