@@ -3,7 +3,7 @@ surfaces: [api]
 variants: [steady, engine-kill9-turn]
 given:
   - space: main
-  - provider: claude-echo
+  - provider: claude-narrate
 when:
   - post:
       action: home.thread.create
@@ -18,7 +18,7 @@ when:
       args:
         projectId: "${space.main.id}"
         id: 7a130000-0000-4000-8000-000000000008
-        text: hello
+        text: say one, work, say two
         clientRequestId: 7a130000-0000-4000-8000-a00000000008
       expect: {status: 200}
   - wait-for:
@@ -48,7 +48,20 @@ then:
   - get:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000000008, before: 1000, bytes: 262144}
-      contains:
-        /rows:
-          - kind: assistant_text
-            body: {text: "you said: hello"}
+      expect:
+        /rows/4/kind: assistant_text
+        /rows/4/body/messageId: msg-one
+        /rows/4/body/text: MESSAGE ONE
+        /rows/4/body/final: true
+        /rows/5/kind: tool_call
+        /rows/5/body/phase: pre
+        /rows/6/kind: tool_call
+        /rows/6/body/phase: post
+        /rows/7/kind: assistant_text
+        /rows/7/body/messageId: msg-two
+        /rows/7/body/text: MESSAGE TWO
+        /rows/8/kind: assistant_text
+        /rows/8/body/messageId: msg-two
+        /rows/8/body/text: MESSAGE TWO
+        /rows/8/body/index: -1
+        /rows/9/kind: turn_ended

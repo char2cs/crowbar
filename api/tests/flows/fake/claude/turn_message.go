@@ -28,7 +28,11 @@ func (t *turn) text(
 		pieces = chunked(action.Text, orDefault(action.Chunk, defaultChunk))
 	}
 	for index, piece := range pieces {
-		t.relay(ctx, scope, t.piece(messageID, index, piece, len(pieces)))
+		frame := t.wire().MessageDelta
+		if action.Completes() && index == len(pieces)-1 {
+			frame = t.wire().MessageEnd
+		}
+		t.relay(ctx, scope, frame(t.id, messageID, index, piece))
 		t.screen().Print(piece)
 		t.pause(ctx, orDefault(action.EveryMS, defaultEveryMS))
 	}
@@ -46,10 +50,11 @@ func (t *turn) echo(
 ) error {
 	action := actionOf[script.Echo](step)
 	spoken := script.Text{
-		Text:    action.Prefix + t.prompt,
-		Chunk:   action.Chunk,
-		EveryMS: action.EveryMS,
-		Stream:  action.Stream,
+		Text:     action.Prefix + t.prompt,
+		Chunk:    action.Chunk,
+		EveryMS:  action.EveryMS,
+		Stream:   action.Stream,
+		Complete: action.Complete,
 	}
 	return t.text(ctx, script.Step{Kind: script.KindText, Action: &spoken}, scope)
 }
@@ -101,18 +106,6 @@ func (t *turn) paint(
 		t.screen().Line(action.After)
 	}
 	return ctx.Err()
-}
-
-func (t *turn) piece(
-	messageID string,
-	index int,
-	delta string,
-	total int,
-) Payload {
-	if index == total-1 {
-		return t.wire().MessageEnd(t.id, messageID, index, delta)
-	}
-	return t.wire().MessageDelta(t.id, messageID, index, delta)
 }
 
 func (t *turn) relay(
