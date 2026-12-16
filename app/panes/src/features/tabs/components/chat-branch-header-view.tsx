@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChatsCircle, GitBranch } from '@phosphor-icons/react'
+import { ChatsCircle } from '@phosphor-icons/react'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { ProjectIconMark } from '@/components/layout/project-icon-mark'
@@ -20,11 +20,10 @@ export function ChatBranchHeaderView({
   className,
   onDoubleClick,
 }: ChatBranchHeaderViewProps) {
-  const { title, working, isThread, lead, route } = model
+  const { title, working, lead, route } = model
   const glyph = (size: string) => (
     <KindGlyph
       working={working}
-      isThread={isThread}
       className={size === 'lg' ? 'size-5' : 'size-[13px]'}
       iconClassName={size === 'lg' ? 'size-[18px]' : 'size-[13px]'}
     />
@@ -61,12 +60,10 @@ export function ChatBranchHeaderView({
 
 function KindGlyph({
   working,
-  isThread,
   className,
   iconClassName,
 }: {
   working: boolean
-  isThread: boolean
   className: string
   iconClassName: string
 }) {
@@ -74,16 +71,11 @@ function KindGlyph({
     <span data-testid="chat-branch-header-glyph" className={cn(ROW_GLYPH_BOX, className)}>
       {working ? (
         <FlickerSpinner className={iconClassName} />
-      ) : isThread ? (
+      ) : (
         <ChatsCircle
           data-testid="chat-branch-header-chat-icon"
           className={cn(iconClassName, 'text-muted-foreground')}
           weight="regular"
-        />
-      ) : (
-        <GitBranch
-          data-testid="chat-branch-header-branch-icon"
-          className={cn(iconClassName, 'text-muted-foreground')}
         />
       )}
     </span>

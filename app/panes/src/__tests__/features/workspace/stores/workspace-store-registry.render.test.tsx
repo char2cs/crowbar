@@ -13,8 +13,7 @@ import {
 } from '@/features/workspace/stores/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Repo } from '@/core/entities/repo-types'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const repoWithChat = (chatId: string, wsId: string): Repo => ({
   id: 'repo-1',

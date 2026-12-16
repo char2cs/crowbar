@@ -157,7 +157,7 @@ mod tests {
         vec![
             TabItem::icon(IconName::ChatsCircle, IconName::ChatsCircleFill),
             TabItem::icon(IconName::FolderOpen, IconName::FolderOpenFill),
-            TabItem::icon(IconName::GitBranch, IconName::GitBranchFill),
+            TabItem::icon(IconName::GitFork, IconName::GitForkFill),
         ]
     }
 

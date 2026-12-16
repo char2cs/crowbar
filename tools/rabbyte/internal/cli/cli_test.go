@@ -69,7 +69,7 @@ func TestRunTreeFlags(t *testing.T) {
 
 func TestRunRootWithoutModule(t *testing.T) {
 	root := t.TempDir()
-	for _, name := range []string{"tree", "layers", "nogit"} {
+	for _, name := range []string{"tree", "layers"} {
 		t.Run(name, func(t *testing.T) {
 			assertRun(t, []string{name, root}, 2, "go.mod")
 		})

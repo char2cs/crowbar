@@ -8,11 +8,10 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 import { useIdeShellWorkspaceRetention } from '@/components/layout/use-ide-shell-workspace-retention'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Repo } from '@/core/entities/repo-types'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
 import { destroyWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
 import { nextVersion, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const repoWithOwnPath: Repo = {
   id: 'r1',
@@ -44,7 +43,6 @@ describe('useIdeShellWorkspaceRetention — project-home chat, before it resolve
         undefined,
         'ws-home-1',
         'p1',
-        undefined,
         true,
         '/Users/mateo/projects/rabbyte-labs',
       ),
@@ -53,18 +51,6 @@ describe('useIdeShellWorkspaceRetention — project-home chat, before it resolve
     expect(result.current.sidebarWorkspacePath).toBe('/Users/mateo/projects/rabbyte-labs')
     expect(result.current.sidebarWorkspacePath).not.toBe('')
     expect(result.current.sidebarWorkspacePath).not.toBe(repoWithOwnPath.localPath)
-  })
-
-  it("still falls back to a project repo's path when the real home path is not known yet", () => {
-    seedRepos([repoWithOwnPath])
-    const { paneActions } = windowPaneStore.getState()
-    paneActions.openChat('home-chat-1')
-
-    const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention(undefined, 'ws-home-1', 'p1', undefined, true, null),
-    )
-
-    expect(result.current.sidebarWorkspacePath).toBe(repoWithOwnPath.localPath)
   })
 
   it('effectiveActiveWorkspaceId still resolves to the home workspace either way', () => {
@@ -76,7 +62,6 @@ describe('useIdeShellWorkspaceRetention — project-home chat, before it resolve
         undefined,
         'ws-home-1',
         'p1',
-        undefined,
         true,
         '/Users/mateo/projects/rabbyte-labs',
       ),
@@ -116,7 +101,6 @@ describe('useIdeShellWorkspaceRetention — home route with a split pane focused
         undefined,
         'ws-home-1',
         'p1',
-        undefined,
         true,
         '/Users/mateo/projects/rabbyte-labs',
       ),
@@ -133,7 +117,6 @@ describe('useIdeShellWorkspaceRetention — home route with a split pane focused
         undefined,
         'ws-home-1',
         'p1',
-        undefined,
         true,
         '/Users/mateo/projects/rabbyte-labs',
       ),
@@ -171,7 +154,6 @@ describe('useIdeShellWorkspaceRetention — project-home pane, route on a DIFFER
         'ws-a',
         'ws-home-1',
         'p1',
-        'r1',
         false,
         '/Users/mateo/projects/rabbyte-labs',
       ),
@@ -211,7 +193,7 @@ describe('useIdeShellWorkspaceRetention — a chat that moved to a child worktre
     writeChat({ id: 'chat-b', repoId: 'r-todo', workspaceId: 'ws-main' })
     windowPaneStore.getState().paneActions.openChat('chat-b', { workspaceId: 'ws-main' })
     const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention('ws-main', 'ws-home', 'p1', 'r-todo', false),
+      useIdeShellWorkspaceRetention('ws-main', 'ws-home', 'p1', false),
     )
 
     act(() => writeChat({ id: 'chat-b', workspaceId: 'ws-child' }))
@@ -220,7 +202,6 @@ describe('useIdeShellWorkspaceRetention — a chat that moved to a child worktre
     expect(result.current.sidebarWorkspacePath).toBe('/wt/wobbly')
     expect(useFocusedWorkspaceContextStore.getState()).toMatchObject({
       workspaceId: 'ws-child',
-      repoId: 'r-todo',
       rootPath: '/wt/wobbly',
     })
     expect(result.current.viewWsIds).toEqual(['ws-child'])

@@ -273,7 +273,7 @@ describe('SidebarProjectSwitcher', () => {
       setStatus('h1', 'up')
       renderSwitcher([onHost('p1', 'Alpha', 'h1')])
 
-      act(() => reportChannelClosed('crowbar://h1/v0/ws/git', 'h1'))
+      act(() => reportChannelClosed('crowbar://h1/v1/ws/git', 'h1'))
 
       expect(hostLine()).toHaveAccessibleName(
         'Host settings: homelab-prox, Online — no live stream',

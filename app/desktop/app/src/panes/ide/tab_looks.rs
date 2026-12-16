@@ -2,7 +2,7 @@ use ideshell::{TabAccess, TabKeep, TabLook};
 use layout::PaneInstance;
 use ui::IconName;
 
-use crate::panes::content::settings_panes::SETTINGS;
+use crate::panes::content::settings_lookup::SETTINGS;
 use crate::panes::kinds::chat_label::NEW_CHAT;
 use crate::panes::kinds::core_panes::{BROWSER, CHAT, CONSOLE, EDITOR, TERMINAL};
 

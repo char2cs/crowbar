@@ -4,7 +4,7 @@ use gpui::{Bounds, Pixels};
 use panehost::{SidebarPanel, VisiblePane};
 use settingsview::WebviewHost;
 
-use crate::panes::content::settings_panes::is_settings;
+use crate::panes::content::settings_lookup::is_settings;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::settings::slot::Slot;
 use crate::shell::window::pixels::to_bounds;

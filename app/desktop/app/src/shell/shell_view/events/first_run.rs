@@ -16,7 +16,7 @@ use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::events::first_run::first_run_stage::FirstRunStage;
-use crate::shell::shell_view::sidebar::file_tree_flag::refusal;
+use crate::shell::shell_view::navigation::sidebar::file_tree_flag::refusal;
 use crate::shell::window::notice_key::NoticeKey;
 
 impl ShellView {

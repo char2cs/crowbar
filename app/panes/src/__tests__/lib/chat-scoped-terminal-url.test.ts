@@ -5,7 +5,6 @@ import {
   filesBaseForWorkspace,
   lspBaseForWorkspace,
   terminalsBaseForWorkspace,
-  worktreeVerbBaseForWorkspace,
   threadsBaseForWorkspace,
 } from '@/lib/workspace-scope-url'
 import { recordWorkspaceScope, setWorkspaceScope, getOwningChatId } from '@/lib/workspace-scope'
@@ -208,45 +207,6 @@ describe('terminalCreate', () => {
     const deletedUrl = String(fetchSpy.mock.calls[0][0])
     expect(deletedUrl).toContain('/v1/threads/chat-7/terminals/sess-2')
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
-  })
-})
-
-describe('worktreeVerbBaseForWorkspace', () => {
-  it('addresses the verb to the chat HOLDING the worktree, under its repo', () => {
-    recordWorkspaceScope({
-      projectId: 'p1',
-      repoId: 'r1',
-      wsId: 'ws-1',
-      owningChatId: 'chat-1',
-    })
-    expect(worktreeVerbBaseForWorkspace('ws-1')).toBe('/v0/projects/p1/repos/r1/chats/chat-1')
-  })
-
-  it('keeps the repo nesting rather than collapsing onto the flat chat prefix', () => {
-    recordWorkspaceScope({
-      projectId: 'p1',
-      repoId: 'r1',
-      wsId: 'ws-1',
-      owningChatId: 'chat-1',
-    })
-    const base = worktreeVerbBaseForWorkspace('ws-1')
-    expect(base).not.toBe('/v1/threads/chat-1')
-    expect(base).toContain('/repos/r1/')
-  })
-
-  it('throws when the workspace has no recorded owning chat', () => {
-    recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-orphan' })
-    expect(() => worktreeVerbBaseForWorkspace('ws-orphan')).toThrow(/no owning chat/)
-  })
-
-  it('encodes the chat id so a stray slash cannot forge extra path segments', () => {
-    recordWorkspaceScope({
-      projectId: 'p1',
-      repoId: 'r1',
-      wsId: 'ws-2',
-      owningChatId: 'a/b',
-    })
-    expect(worktreeVerbBaseForWorkspace('ws-2')).toBe('/v0/projects/p1/repos/r1/chats/a%2Fb')
   })
 })
 

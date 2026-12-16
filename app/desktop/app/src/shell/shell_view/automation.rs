@@ -34,7 +34,7 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> Option<settingsview::Shown> {
-        let pane = crate::panes::content::settings_panes::settings_of(
+        let pane = crate::panes::content::settings_lookup::settings_of(
             self.state.layout(),
             &self.state.space(),
         )?;

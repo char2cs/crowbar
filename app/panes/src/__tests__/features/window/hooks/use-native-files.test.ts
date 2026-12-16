@@ -76,7 +76,6 @@ describe('useNativeFiles', () => {
   it('pushes the workspace’s tree without status marks, and an empty one when it goes', () => {
     const { unmount } = mount()
     expect(last().header).toMatchObject({
-      isThread: true,
       lead: { kind: 'project', project: { name: 'Rabbyte Local' } },
       route: { kind: 'project', name: 'Rabbyte Local' },
     })

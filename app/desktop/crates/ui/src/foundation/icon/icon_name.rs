@@ -39,14 +39,14 @@ icon_names! {
     "chats-circle" { ChatsCircle: regular, ChatsCircleFill: fill },
     "folder-open" { FolderOpen: regular, FolderOpenFill: fill, FolderOpenDuotone: duotone },
     "folder" { Folder: regular, FolderFill: fill, FolderDuotone: duotone },
-    "git-branch" { GitBranch: regular, GitBranchBold: bold, GitBranchFill: fill, GitBranchDuotone: duotone },
+    "git-branch" { GitFork: regular, GitForkBold: bold, GitForkFill: fill, GitForkDuotone: duotone },
     "gear" { Gear: regular, GearDuotone: duotone },
     "plus" { Plus: regular, PlusBold: bold },
     "books" { Books: regular, BooksDuotone: duotone },
     "lock" { Lock: regular, LockFill: fill },
     "lock-open" { LockOpen: regular },
     "git-merge" { GitMerge: regular },
-    "git-pull-request" { GitPullRequest: regular, GitPullRequestDuotone: duotone },
+    "git-pull-request" { GitMergeRequest: regular, GitMergeRequestDuotone: duotone },
     "warning" { Warning: regular },
     "arrow-clockwise" { ArrowClockwise: regular, ArrowClockwiseBold: bold },
     "arrow-elbow-down-right" { ArrowElbowDownRight: regular, ArrowElbowDownRightBold: bold },
@@ -148,7 +148,7 @@ mod tests {
         const CASES: &[(IconName, &str)] = &[
             (IconName::Gear, "icons/regular/gear.svg"),
             (IconName::GearDuotone, "icons/duotone/gear.svg"),
-            (IconName::GitBranchFill, "icons/fill/git-branch.svg"),
+            (IconName::GitForkFill, "icons/fill/git-branch.svg"),
             (IconName::ArrowUUpLeftBold, "icons/bold/arrow-u-up-left.svg"),
         ];
         for &(name, path) in CASES {

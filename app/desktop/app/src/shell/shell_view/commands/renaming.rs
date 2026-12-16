@@ -1,8 +1,8 @@
 use gpui::{AppContext as _, Context, Window};
 use protocol::PaneId;
 
-use crate::shell::dialogs::name_event::NameEvent;
-use crate::shell::dialogs::name_prompt::{NamePrompt, RENAME};
+use crate::shell::dialogs::prompts::name_event::NameEvent;
+use crate::shell::dialogs::prompts::name_prompt::{NamePrompt, RENAME};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {

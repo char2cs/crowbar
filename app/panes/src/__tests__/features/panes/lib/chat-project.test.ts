@@ -1,12 +1,14 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 
 import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
-import type { Chat, Repo, Workspace } from '@/core/entities/repo-types'
 import {
   resetEntities,
   seedHome,
   seedHomeTree,
   seedRepos,
+  type Chat,
+  type Repo,
+  type Workspace,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const workspace = (id: string): Workspace => ({ id, branch: id, age: '1m' })

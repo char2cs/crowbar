@@ -12,7 +12,6 @@ const snapshot: NativeFiles = {
   header: {
     title: 'Quiver nightly resolution bug',
     working: false,
-    isThread: true,
     lead: { kind: 'project', project: { id: 'p1', name: 'Rabbyte Local' } },
     route: { kind: 'project', name: 'Rabbyte Local' },
   },

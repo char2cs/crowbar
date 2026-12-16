@@ -63,7 +63,7 @@ function syncActiveProject(projectId: string): void {
 
 export function useShellRouteState() {
   const navigate = useNavigate()
-  const { activeProjectId, activeRepoId, activeWorkspaceId, isHomeRoute } = useRouteIds()
+  const { activeProjectId, activeWorkspaceId, isHomeRoute } = useRouteIds()
   const home = useHomeScope(activeProjectId, isHomeRoute ? activeProjectId : undefined)
   const allProjects = useSelect(selectProjects)
   const projectPath = allProjects.find((p) => p.id === activeProjectId)?.path ?? ''
@@ -71,7 +71,6 @@ export function useShellRouteState() {
     activeWorkspaceId,
     home.wsId,
     activeProjectId,
-    activeRepoId,
     isHomeRoute,
     home.localPath,
     projectPath,

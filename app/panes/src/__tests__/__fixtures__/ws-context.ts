@@ -22,7 +22,7 @@ export function fakeChannel(over: Partial<Channel> = {}): Channel {
     callbacks: new Set(),
     opened: false,
     reconnectDelay: 1000,
-    endpoint: '/v0/ws/x',
+    endpoint: '/v1/ws/x',
     hostId: 'local',
     waiters: [],
     outbox: [],

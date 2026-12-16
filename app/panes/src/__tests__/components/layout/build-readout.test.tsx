@@ -75,26 +75,26 @@ describe('BuildReadout', () => {
   })
 
   it('reads the build and net state over the frame stats and counts', () => {
-    reportChannelOpened('/v0/ws/git', 'local')
+    reportChannelOpened('/v1/ws/git', 'local')
     const { container } = render(<BuildReadout />)
     expect(lines(container)).toEqual(['beta 0.0.0-beta.1  net ok', '--fps --ms  pty0 ag0 ws0'])
     expect(netState(container)).toBe('ok')
   })
 
   it('marks the net segment DOWN and drops the stale counts when the backend is lost', () => {
-    reportChannelOpened('/v0/ws/git', 'local')
+    reportChannelOpened('/v1/ws/git', 'local')
     const { container } = render(<BuildReadout />)
-    act(() => reportChannelClosed('/v0/ws/git', 'local'))
+    act(() => reportChannelClosed('/v1/ws/git', 'local'))
     expect(netState(container)).toBe('down')
     expect(lines(container)).toEqual(['beta 0.0.0-beta.1  net DOWN', '--fps --ms'])
 
-    act(() => reportChannelOpened('/v0/ws/git', 'local'))
+    act(() => reportChannelOpened('/v1/ws/git', 'local'))
     expect(netState(container)).toBe('ok')
     expect(lines(container)[0]).toBe('beta 0.0.0-beta.1  net ok  rc1')
   })
 
   it('folds each paired remote host into the net segment, after the local reading', () => {
-    reportChannelOpened('/v0/ws/git', 'local')
+    reportChannelOpened('/v1/ws/git', 'local')
     pairRemoteHost('h1', 'homelab-proxmox')
     pairRemoteHost('h2', 'studio')
     setStatus('h1', 'up')
@@ -114,20 +114,20 @@ describe('BuildReadout', () => {
   })
 
   it('keeps the local reading, reconnect count included, ahead of the hosts', () => {
-    reportChannelOpened('/v0/ws/git', 'local')
+    reportChannelOpened('/v1/ws/git', 'local')
     pairRemoteHost('h1', 'lab')
     setStatus('h1', 'up')
     const { container } = render(<BuildReadout />)
-    act(() => reportChannelClosed('/v0/ws/git', 'local'))
+    act(() => reportChannelClosed('/v1/ws/git', 'local'))
     expect(lines(container)).toEqual(['beta 0.0.0-beta.1  net DOWN  lab ok', '--fps --ms'])
 
-    act(() => reportChannelOpened('/v0/ws/git', 'local'))
+    act(() => reportChannelOpened('/v1/ws/git', 'local'))
     expect(lines(container)[0]).toBe('beta 0.0.0-beta.1  net ok  rc1  lab ok')
     expect(netState(container)).toBe('ok')
   })
 
   it('never adds a line, however many hosts are paired', () => {
-    reportChannelOpened('/v0/ws/git', 'local')
+    reportChannelOpened('/v1/ws/git', 'local')
     pairRemoteHost('h1', 'a-very-long-host-name-indeed')
     pairRemoteHost('h2', 'studio')
     const { container } = render(<BuildReadout />)
@@ -137,7 +137,7 @@ describe('BuildReadout', () => {
   })
 
   it('keeps a local-only install exactly as it was', () => {
-    reportChannelOpened('/v0/ws/git', 'local')
+    reportChannelOpened('/v1/ws/git', 'local')
     const { container } = render(<BuildReadout />)
 
     expect(lines(container)).toEqual(['beta 0.0.0-beta.1  net ok', '--fps --ms  pty0 ag0 ws0'])

@@ -200,7 +200,7 @@ func assertRequiresModule(
 }
 
 func TestRunRequiresModule(t *testing.T) {
-	for _, name := range []string{"tree", "layers", "nogit"} {
+	for _, name := range []string{"tree", "layers"} {
 		t.Run(name, func(t *testing.T) {
 			assertRequiresModule(t, name)
 		})

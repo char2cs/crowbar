@@ -56,7 +56,7 @@ mod tests {
     use gpui::TestAppContext;
     use protocol::PaneId;
 
-    use crate::panes::content::settings_panes::is_settings;
+    use crate::panes::content::settings_lookup::is_settings;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{OTHER, listed, switch_to, tabs_of};
     use crate::shell::shell_view::test_support::{Opened, SPACE, open_started_shell};
