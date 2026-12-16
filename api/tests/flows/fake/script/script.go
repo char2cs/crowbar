@@ -12,8 +12,9 @@ import (
 var ErrEmptyScript = errors.New("script: no steps")
 
 type Script struct {
-	Description string `yaml:"description"`
-	Steps       []Step `yaml:"steps"`
+	Description string    `yaml:"description"`
+	Composer    *Composer `yaml:"composer"`
+	Steps       []Step    `yaml:"steps"`
 }
 
 func Parse(

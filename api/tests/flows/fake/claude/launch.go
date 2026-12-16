@@ -16,6 +16,7 @@ type Launch struct {
 	Input   *Input
 	Resumed bool
 	Prompt  string
+	Typing  *script.Composer
 }
 
 func OpenLaunch(
@@ -46,7 +47,10 @@ func OpenLaunch(
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
 		return Launch{}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
 	}
-	input := NewInput(env.Stdin)
+	input, err := openInput(env, selected, screen)
+	if err != nil {
+		return Launch{}, err
+	}
 	session := NewSession(SessionConfig{
 		ID:      sessionID(invocation),
 		Cwd:     env.Cwd,
@@ -58,7 +62,7 @@ func OpenLaunch(
 		Input:   input,
 		MCP:     NewMCPClient(servers),
 	})
-	return Launch{Session: session, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt}, nil
+	return Launch{Session: session, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
 }
 
 func sessionID(
@@ -71,4 +75,22 @@ func sessionID(
 		return invocation.SessionID
 	}
 	return uuid.NewString()
+}
+
+func openInput(
+	env Environment,
+	selected script.Script,
+	screen *Screen,
+) (
+	*Input,
+	error,
+) {
+	if selected.Composer == nil {
+		return NewInput(env.Stdin), nil
+	}
+	if err := enterRawMode(env.Stdin); err != nil {
+		return nil, err
+	}
+	screen.UseRawLines()
+	return NewComposerInput(env.Stdin), nil
 }

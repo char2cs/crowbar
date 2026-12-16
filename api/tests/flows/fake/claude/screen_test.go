@@ -28,6 +28,7 @@ func TestScreen(t *testing.T) {
 		{name: "print", draw: func(s *Screen) { s.Print("a") }, want: "a"},
 		{name: "line", draw: func(s *Screen) { s.Line("a") }, want: "a\n"},
 		{name: "both", draw: func(s *Screen) { s.Print("a"); s.Line("b") }, want: "ab\n"},
+		{name: "raw lines", draw: func(s *Screen) { s.UseRawLines(); s.Line("a") }, want: "a\r\n"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

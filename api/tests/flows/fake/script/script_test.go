@@ -40,6 +40,30 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseComposer(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+		want   *script.Composer
+	}{
+		{name: "absent", source: "steps: [{do: hang}]\n"},
+		{name: "empty box", source: "composer: {}\nsteps: [{do: hang}]\n", want: &script.Composer{}},
+		{
+			name:   "draft behind the cursor",
+			source: "composer: {draft: half, caret_home: true}\nsteps: [{do: hang}]\n",
+			want:   &script.Composer{Draft: "half", CaretHome: true},
+		},
+		{name: "faint suggestion", source: "composer: {ghost: run the tests}\nsteps: [{do: hang}]\n", want: &script.Composer{Ghost: "run the tests"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			parsed, err := script.Parse([]byte(tc.source))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, parsed.Composer)
+		})
+	}
+}
+
 func kindsOf(
 	parsed script.Script,
 ) (
