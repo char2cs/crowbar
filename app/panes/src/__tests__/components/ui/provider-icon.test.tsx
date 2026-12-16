@@ -1,6 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ProviderIcon } from '@/components/ui/provider-icon'
@@ -33,19 +30,21 @@ const ACTIVE_TAGS = [
   'math',
 ]
 
+function expectInertAttribute(tag: string, attribute: Attr): void {
+  const name = attribute.localName.toLowerCase()
+  const value = attribute.value.replace(/\s/g, '').toLowerCase()
+  expect(name.startsWith('on'), `${tag}[${name}] event handler survived`).toBe(false)
+  expect(name, `${tag}[style] survived`).not.toBe('style')
+  expect(value, `${tag}[${name}] script/data URL survived`).not.toMatch(/javascript:|data:/)
+  if (name === 'href') expect(value.startsWith('#'), `${tag}[${name}]=${value}`).toBe(true)
+  expect(value, `${tag}[${name}] external url() survived`).not.toMatch(/url\((?!['"]?#)/)
+}
+
 function expectInert(host: HTMLElement): void {
   for (const element of host.querySelectorAll('*')) {
     const tag = element.localName.toLowerCase()
     expect(ACTIVE_TAGS, `<${tag}> survived`).not.toContain(tag)
-    for (const attribute of element.attributes) {
-      const name = attribute.localName.toLowerCase()
-      const value = attribute.value.replace(/\s/g, '').toLowerCase()
-      expect(name.startsWith('on'), `${tag}[${name}] event handler survived`).toBe(false)
-      expect(name, `${tag}[style] survived`).not.toBe('style')
-      expect(value, `${tag}[${name}] script/data URL survived`).not.toMatch(/javascript:|data:/)
-      if (name === 'href') expect(value.startsWith('#'), `${tag}[${name}]=${value}`).toBe(true)
-      expect(value, `${tag}[${name}] external url() survived`).not.toMatch(/url\((?!['"]?#)/)
-    }
+    for (const attribute of element.attributes) expectInertAttribute(tag, attribute)
   }
 }
 
@@ -148,18 +147,17 @@ describe('ProviderIcon', () => {
   })
 })
 
-const DESCRIPTORS = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '../../../../../../api/internal/engine/agents/internal/protocol/internal/descriptor/descriptors-v3',
-)
+const DESCRIPTORS = import.meta.glob<string>('../../__fixtures__/descriptors-v3/*.yaml', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 
 function shippedIcons(): Array<[string, string]> {
-  return readdirSync(DESCRIPTORS)
-    .filter((name) => name.endsWith('.yaml'))
-    .flatMap((name): Array<[string, string]> => {
-      const match = /^icon: '(.*)'$/m.exec(readFileSync(join(DESCRIPTORS, name), 'utf8'))
-      return match?.[1] ? [[name, match[1].replace(/''/g, "'")]] : []
-    })
+  return Object.entries(DESCRIPTORS).flatMap(([path, source]): Array<[string, string]> => {
+    const match = /^icon: '(.*)'$/m.exec(source)
+    return match?.[1] ? [[path.split('/').pop()!, match[1].replace(/''/g, "'")]] : []
+  })
 }
 
 const SHAPES = 'path, circle, ellipse, line, polyline, polygon, rect'
