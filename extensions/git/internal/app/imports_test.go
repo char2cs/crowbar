@@ -330,10 +330,6 @@ func teventTableOf(source *fake.Events) event.Imports {
 	}
 }
 
-func tfolderText(value string) *string {
-	return &value
-}
-
 type (
 	tfolderFolderResult = cm.Result[witfolders.FolderShape, types.Folder, types.Error]
 	tfolderListResult   = cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error]
@@ -781,7 +777,6 @@ type (
 type toperationHarness struct {
 	host  *fake.Host
 	drops map[witoperations.Operation]int
-	port  *operation.Port
 }
 
 func (h *toperationHarness) imports() operation.Imports {
@@ -879,10 +874,6 @@ func toperationToBindingError(err error) types.Error {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
-}
-
-func toperationText(value string) *string {
-	return &value
 }
 
 type (
@@ -1251,10 +1242,6 @@ func tthreadToBindingStatus(status string) types.TurnStatus {
 		return types.TurnStatusCancelled
 	}
 	return types.TurnStatusRunning
-}
-
-func tthreadText(value string) *string {
-	return &value
 }
 
 const (

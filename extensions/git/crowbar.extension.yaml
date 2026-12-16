@@ -43,7 +43,7 @@ contributes:
   handlers: [git.new-thread, git.remote-branches, git.discard-done, git.remove-done, git.branch-out-cut, git.branch-out-retry, git.reparent,
              git.status, git.diff, git.merge, git.commit, git.set-merge-strategy, git.work-at-risk, git.folder-label, git.rename, git.change-icon,
              git.review-list, git.review-post, git.review-reply, git.review-resolve, git.review-delete-thread, git.review-delete-message,
-             git.review-edit-message, git.viewed, git.review-scope, git.review-search, git.identity, git.log]
+             git.review-edit-message, git.viewed, git.review-search, git.identity, git.log]
   slots:       [new-thread.footer]
   constraints: [move, file-write]
   ide-tabs: [{ id: review, title: Branch review, icon: git-pull-request, entry: ui/index.html#review, when: thread }]

@@ -22,10 +22,6 @@ func (tc serveCase) run(t *testing.T) {
 	tc.check(t, w)
 }
 
-func serveSpaceOpened(w *testWorld) error {
-	return w.router.Event(guest.Call{SpaceID: testSpace}, guest.Event{Name: "space.opened"})
-}
-
 func serveAddRepo(w *testWorld) error {
 	_, err := w.router.Action("git.add-repo", guest.Call{SpaceID: testSpace}, `{"path":"`+w.repo.Dir()+`"}`)
 	return err
@@ -37,12 +33,6 @@ func serveBranchOut(w *testWorld) error {
 	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
 	_, err := w.router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
-}
-
-func requireNothing(
-	*testing.T,
-	*testWorld,
-) {
 }
 
 func requireRepoFolder(
@@ -69,7 +59,6 @@ func requireQueuedMove(
 
 func TestBuildServesEventsActionsAndToolsOverTheHost(t *testing.T) {
 	cases := []serveCase{
-		{"space.opened reconciles the Space", serveSpaceOpened, requireNothing},
 		{"git.add-repo stores the repository folder", serveAddRepo, requireRepoFolder},
 		{"branch_out queues the move", serveBranchOut, requireQueuedMove},
 	}

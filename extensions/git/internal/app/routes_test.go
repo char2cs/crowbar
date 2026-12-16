@@ -12,10 +12,9 @@ import (
 )
 
 const (
-	manifestPath        = "../../crowbar.extension.yaml"
-	timerPrefix         = "timer:"
-	newThreadOpens      = "new-thread"
-	unroutedReviewScope = "git.review-scope"
+	manifestPath   = "../../crowbar.extension.yaml"
+	timerPrefix    = "timer:"
+	newThreadOpens = "new-thread"
 )
 
 type manifestAction struct {
@@ -122,7 +121,7 @@ func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 		t.Fatalf("build: %v", err)
 	}
 	cases := []coverageCase{
-		{"actions", declared.callableActions(), routedIDs(routes.Actions), []string{unroutedReviewScope}},
+		{"actions", declared.callableActions(), routedIDs(routes.Actions), nil},
 		{"tools", declared.toolNames(), routedIDs(routes.Tools), nil},
 		{"events", declared.subscribedEvents(), routedIDs(routes.Events), nil},
 		{"slots", declared.Contributes.Slots, routedIDs(routes.Slots), nil},
