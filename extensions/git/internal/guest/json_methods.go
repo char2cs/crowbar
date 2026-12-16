@@ -2,7 +2,6 @@ package guest
 
 import (
 	"encoding"
-	"encoding/json"
 	"reflect"
 )
 
@@ -11,7 +10,7 @@ func hasJSONMethods(t reflect.Type) bool {
 		return false
 	}
 	switch reflect.New(t).Interface().(type) {
-	case json.Marshaler, json.Unmarshaler, encoding.TextMarshaler, encoding.TextUnmarshaler:
+	case jsonMarshaler, jsonUnmarshaler, encoding.TextMarshaler, encoding.TextUnmarshaler:
 		return true
 	}
 	return false
