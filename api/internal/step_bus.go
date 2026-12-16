@@ -33,7 +33,7 @@ func buildBus(
 	clock Clock,
 ) *bus.Bus {
 	log := adapters.Log()
-	return bus.New(log, log, log, opener, outboxSources(adapters), outbox.Append, clock)
+	return bus.New(log, log, opener, outboxSources(adapters), outbox.Append, clock)
 }
 
 func outboxSources(

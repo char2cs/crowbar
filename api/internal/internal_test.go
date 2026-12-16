@@ -51,7 +51,6 @@ import (
 var (
 	_ busport.Log                                                 = (*buslog.Log)(nil)
 	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
-	_ busport.DeadLetterCount                                     = (*buslog.Log)(nil)
 	_ busport.Source                                              = (*outbox.Outbox)(nil)
 	_ registry.Store                                              = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
 	_ registry.GrantStore                                         = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
@@ -61,7 +60,6 @@ var (
 	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
 	_ busport.Log                                                 = (*buslog.Log)(nil)
 	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
-	_ busport.DeadLetterCount                                     = (*buslog.Log)(nil)
 	_ busport.Source                                              = (*outbox.Outbox)(nil)
 	_ busport.Spaces                                              = (*repospace.Opener)(nil)
 	_ extensionport.SettingReader                                 = (*reposetting.ExtensionSettings)(nil)
