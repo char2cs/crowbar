@@ -71,31 +71,3 @@ func TestRegression_PermissionLevelFollowsTheGlobalDefaultOnAnInheritedChatsNext
 			"global default at its NEXT spawn, not stay frozen at whatever the default was "+
 			"when it was minted")
 }
-
-func TestRegression_AnExplicitChatPickStillWinsOverALaterGlobalDefaultChange(t *testing.T) {
-	h := newHarness(t)
-	writeProviderDescriptor(t, h, "permstub", permissionStubProviderDescriptorYAML)
-	imported := importWritableWorkspace(t, h)
-
-	h.put("/v0/settings/chat/permission-level", map[string]string{"level": "guarded"}, nil)
-	chatID, _ := createStubChat(t, h, imported, "permstub")
-
-	h.put(repoBase(imported)+"/chats/"+chatID+"/permission-level",
-		map[string]string{"level": "full-auto"}, nil)
-	h.Quiesce()
-
-	h.put("/v0/settings/chat/permission-level", map[string]string{"level": "guarded"}, nil)
-
-	var result struct {
-		ID string `json:"id"`
-	}
-	h.post(repoBase(imported)+"/chats/"+chatID+"/switch",
-		map[string]string{"provider": "permstub"}, http.StatusOK, &result)
-	h.QuiesceReactors()
-
-	after, err := h.app.Usecases.AgentRunner.LiveRunnerForChat(context.Background(), chatID)
-	require.NoError(t, err, "the restart must leave a live runner on the chat")
-	assert.Equal(t, "full-auto", after.LaunchPermissionLevel,
-		"an explicit per-chat pick must keep winning over the global default, even after "+
-			"the default changes again")
-}

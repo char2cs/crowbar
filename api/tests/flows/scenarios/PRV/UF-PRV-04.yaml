@@ -33,6 +33,19 @@ when:
       action: settings.chat.permission-level.set
       args: {level: guarded}
       expect: {status: 200, level: guarded}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000004
+        text: hello
+        clientRequestId: 7a120000-0000-4000-8000-b00000000004
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000004, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: runner_started, body: {launchPermissionLevel: trusted}}]}
 then:
   - get:
       action: settings.chat.permission-level.get
