@@ -10,7 +10,6 @@ const MAX_LINES_BASELINE = [
   'src/__tests__/components/sidebar/lib/drop-actions.test.ts',
   'src/__tests__/components/sidebar/lib/sidebar-drop-policy.test.ts',
   'src/__tests__/components/sidebar/sidebar-row.test.tsx',
-  'src/__tests__/features/agent/composer/plate/chat-paste-plugin.test.tsx',
   'src/__tests__/features/agent/transcript/plate/streaming-value-patch.test.ts',
   'src/__tests__/features/panes/components/pane-container.test.tsx',
   'src/__tests__/features/settings/components/tabs/providers-settings.test.tsx',
@@ -21,7 +20,6 @@ const UNDESCRIBED_DIRECTIVE_BASELINE = [
   'src/features/terminal/hooks/use-terminal-connection.ts',
   'src/features/terminal/utils/input-tape.ts',
 ]
-const NO_ASSERTION_BASELINE = ['src/__tests__/features/agent/composer/excalidraw-takeover.test.tsx']
 
 export const BASELINES = [
   { rule: 'max-lines', files: MAX_LINES_BASELINE },
@@ -29,7 +27,6 @@ export const BASELINES = [
     rule: '@eslint-community/eslint-comments/require-description',
     files: UNDESCRIBED_DIRECTIVE_BASELINE,
   },
-  { rule: 'vitest/expect-expect', files: NO_ASSERTION_BASELINE },
 ]
 
 const ENTITY = '(projects|chats|workspaces)'
@@ -269,7 +266,6 @@ export default tseslint.config(
       ],
     },
   },
-  // Named `baseline/*` so scripts/check-eslint-baselines.mjs can drop them and
   ...BASELINES.filter(({ files }) => files.length > 0).map(({ rule, files }) => ({
     name: `baseline/${rule}`,
     files,
