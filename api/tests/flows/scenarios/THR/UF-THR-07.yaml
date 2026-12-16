@@ -23,8 +23,12 @@ when:
       action: thread.kill
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000007}
       expect: {status: 204}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000000f7}
+      expect: {status: 404}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000007}
-      expect: {id: 7a110000-0000-4000-8000-000000000007}
+      expect: {id: 7a110000-0000-4000-8000-000000000007, liveRunnerId: "", working: false}

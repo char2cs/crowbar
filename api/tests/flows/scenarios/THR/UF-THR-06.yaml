@@ -21,10 +21,23 @@ when:
   - id: tool-started
     wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000006, /data/working: true, /data/title: count to ten}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000006, /data/state: running, /data/title: count to ten}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
+    capture: {session: /conversation/sessionId}
   - post:
       action: home.thread.stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
+      deadline: 30s
+      expect: {id: 7a110000-0000-4000-8000-000000000006, working: false, liveRunnerId: "", terminalSessionId: "", /conversation/sessionId: "${session}"}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000000006, /0/working: false, /0/liveRunnerId: ""}
   - post:
       action: home.thread.prompt
       args:
