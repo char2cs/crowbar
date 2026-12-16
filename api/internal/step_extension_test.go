@@ -51,8 +51,7 @@ func TestBindExtensionCrash(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var run func(ctx context.Context, id string) error
-			bindExtensionCrash(func(bound func(ctx context.Context, id string) error) { run = bound }, built.extension)
+			run := boundCrash(built.extension)
 			require.NotNil(t, run)
 
 			err := run(t.Context(), tt.id)
@@ -61,4 +60,13 @@ func TestBindExtensionCrash(t *testing.T) {
 		})
 	}
 	bindExtensionCrash(nil, built.extension)
+}
+
+func boundCrash(
+	host *extension.Extension,
+) (
+	run func(ctx context.Context, id string) error,
+) {
+	bindExtensionCrash(func(bound func(ctx context.Context, id string) error) { run = bound }, host)
+	return run
 }
