@@ -1,10 +1,14 @@
 package agent_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/core/paths"
 )
 
 func TestRecoverRun_LeavesAPendingThreadWithoutAnOpenCreateAlone(t *testing.T) {
@@ -82,4 +86,15 @@ func TestRecoverRun_ClearsTheParkedSaveReportOfEveryThread(t *testing.T) {
 		{kind: "thread.save", thread: "t1"},
 		{kind: "thread.save", thread: "t2"},
 	}, w.parked.dismisses)
+}
+
+func TestRecoverRun_DeletesALeftoverMCPConfigCarryingABearerToken(t *testing.T) {
+	w := newWorld(t)
+	leftover := filepath.Join(paths.RunnerDir(w.home, "t1", "r1", "claude"), "mcp.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(leftover), 0o700))
+	require.NoError(t, os.WriteFile(leftover, []byte(`{"Authorization":"Bearer secret"}`), 0o600))
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	require.NoFileExists(t, leftover)
 }

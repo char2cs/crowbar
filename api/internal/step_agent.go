@@ -38,7 +38,8 @@ func openAgent(
 	if err != nil {
 		return layers{}, nil, err
 	}
-	in.agent.WarmCatalog()
+	in.agent.LogDescriptorFindings(ctx)
+	in.agent.WarmCatalog(ctx)
 	running := in.agent
 	return in, running.Shutdown, nil
 }
