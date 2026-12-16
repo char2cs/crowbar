@@ -7,7 +7,7 @@ import {
   releaseWithDocument,
   reopenDocument,
 } from '@/features/editor/host/editor-host'
-import { setDocumentDirty } from '@/features/editor/lib/buffer-save'
+import { markDocumentClean, markDocumentDirty } from '@/features/editor/lib/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import {
   isEditorContent,
@@ -34,7 +34,18 @@ import {
 
 type Failure = DocumentUnavailable & { path: string; workspaceId: string }
 type Failures = Failure[]
-type Read = { disk: string; ref: DocumentRef } | { error: unknown }
+type DiskRead = { disk: string; ref: DocumentRef }
+type FailedRead = { error: unknown }
+type Read = DiskRead | FailedRead
+
+interface Restore {
+  buffer: EditorContent
+  draft: EditorDraft | undefined
+  openModel: OpenDocumentModel
+  failures: Failures
+}
+
+const isDiskRead = (read: Read): read is DiskRead => 'disk' in read
 
 const failure = (ref: DocumentRef, reason: DocumentUnavailable): Failure => ({
   ...reason,
@@ -48,10 +59,30 @@ const unsaved = (draft: EditorDraft | undefined, disk?: string | null): draft is
 const stillOpen = (buffer: EditorContent) =>
   windowPaneStore.getState().buffers.some((b) => b.id === buffer.id)
 
-interface RestoreWatch {
-  open: OpenDocumentModel
-  refused: { refusal: unknown } | null
-  end(): void
+class RestoreWatch {
+  refused: { refusal: unknown } | null = null
+  private unwatch: (() => void) | null = null
+
+  constructor(private readonly openModel: OpenDocumentModel) {}
+
+  async follow(ref: DocumentRef & { authority: 'host' }): Promise<void> {
+    try {
+      this.unwatch = await followHostDocument(ref)
+    } catch (refusal) {
+      this.refused = { refusal }
+    }
+  }
+
+  open: OpenDocumentModel = (opened, text, savedText) => {
+    this.openModel(opened, text, savedText)
+    if (this.unwatch) releaseWithDocument(documentUri(opened), this.unwatch)
+    this.unwatch = null
+  }
+
+  end(): void {
+    this.unwatch?.()
+    this.unwatch = null
+  }
 }
 
 async function watchFor(
@@ -59,84 +90,75 @@ async function watchFor(
   openModel: OpenDocumentModel,
 ): Promise<RestoreWatch> {
   const ref = documentRefOf(buffer)
-  const unwatched = { open: openModel, refused: null, end: () => {} }
-  if (ref.authority !== 'host' || getEditorHost()?.documents.has(documentUri(ref))) {
-    return unwatched
-  }
-  let unwatch: (() => void) | null = null
-  let refused: RestoreWatch['refused'] = null
-  try {
-    unwatch = await followHostDocument(ref)
-  } catch (refusal) {
-    refused = { refusal }
-  }
-  return {
-    refused,
-    open: (opened, text, savedText) => {
-      openModel(opened, text, savedText)
-      if (unwatch) releaseWithDocument(documentUri(opened), unwatch)
-      unwatch = null
-    },
-    end: () => {
-      unwatch?.()
-      unwatch = null
-    },
-  }
+  const watch = new RestoreWatch(openModel)
+  if (ref.authority !== 'host') return watch
+  if (!getEditorHost()?.documents.has(documentUri(ref))) await watch.follow(ref)
+  return watch
 }
 
-async function restoreDocument(
-  buffer: EditorContent,
-  draft: EditorDraft | undefined,
-  openModel: OpenDocumentModel,
-  failures: Failures,
-): Promise<void> {
-  const watch = await watchFor(buffer, openModel)
+async function restoreDocument(restore: Restore): Promise<void> {
+  const watch = await watchFor(restore.buffer, restore.openModel)
   try {
-    await loadDocument(buffer, draft, openModel, watch, failures)
+    await loadDocument(restore, watch)
   } finally {
     watch.end()
   }
 }
 
-async function loadDocument(
-  buffer: EditorContent,
-  draft: EditorDraft | undefined,
-  openModel: OpenDocumentModel,
-  watch: RestoreWatch,
-  failures: Failures,
-): Promise<void> {
+async function readFor(buffer: EditorContent, ref: DocumentRef): Promise<Read> {
+  if (buffer.isVirtual) return { disk: '', ref }
+  return readDocument(ref).then(
+    (doc) => ({ disk: doc.text, ref: doc.ref }),
+    (error: unknown) => ({ error }),
+  )
+}
+
+function missingFile(read: Read): boolean {
+  return !isDiskRead(read) && isNotFoundError(read.error)
+}
+
+function refuseWatch(restore: Restore, read: Read, watch: RestoreWatch, disk: string | null) {
+  const { draft, failures } = restore
+  const ref = documentRefOf(restore.buffer)
+  if (!watch.refused) return false
+  if (!unsaved(draft, disk)) {
+    const reason = watchRefusal(ref, read, watch.refused.refusal)
+    failures.push(failure(ref, reason))
+    setDocumentUnavailable(ref, reason)
+    return true
+  }
+  if (isDiskRead(read) || missingFile(read)) {
+    const notFollowing = { title: 'Not following changes on disk', message: documentName(ref) }
+    failures.push(failure(ref, notFollowing))
+  }
+  return false
+}
+
+function failOnRead(restore: Restore, read: FailedRead): boolean {
+  const { draft, failures } = restore
+  const ref = documentRefOf(restore.buffer)
+  const reason = openFailure(ref, read.error)
+  if (!isNotFoundError(read.error)) failures.push(failure(ref, reason))
+  if (unsaved(draft)) {
+    setDocumentUnavailable(ref, null)
+    return false
+  }
+  setDocumentUnavailable(ref, reason)
+  return true
+}
+
+async function loadDocument(restore: Restore, watch: RestoreWatch): Promise<void> {
+  const { buffer, draft } = restore
   const ref = documentRefOf(buffer)
   const since = documentSaveMark(ref)
-  const read: Read = buffer.isVirtual
-    ? { disk: '', ref }
-    : await readDocument(ref).then(
-        (doc) => ({ disk: doc.text, ref: doc.ref }),
-        (error: unknown) => ({ error }),
-      )
+  const read = await readFor(buffer, ref)
   if (!stillOpen(buffer)) return
-  if ('disk' in read) setDocumentUnavailable(ref, null)
-  if (getEditorHost()?.documents.has(documentUri(ref))) {
-    return meetOpenDocument(buffer, draft, openModel, read, since)
-  }
-  if ('error' in read) {
-    const reason = openFailure(ref, read.error)
-    if (!isNotFoundError(read.error)) failures.push(failure(ref, reason))
-    if (!unsaved(draft)) return setDocumentUnavailable(ref, reason)
-    setDocumentUnavailable(ref, null)
-  }
-  const disk = 'disk' in read ? read.disk : null
-  if (watch.refused) {
-    if (!unsaved(draft, disk)) {
-      const reason = watchRefusal(ref, read, watch.refused.refusal)
-      failures.push(failure(ref, reason))
-      return setDocumentUnavailable(ref, reason)
-    }
-    if (!('error' in read) || isNotFoundError(read.error)) {
-      failures.push(
-        failure(ref, { title: 'Not following changes on disk', message: documentName(ref) }),
-      )
-    }
-  }
+  if (isDiskRead(read)) setDocumentUnavailable(ref, null)
+  if (getEditorHost()?.documents.has(documentUri(ref)))
+    return meetOpenDocument(restore, read, since)
+  if (!isDiskRead(read) && failOnRead(restore, read)) return
+  const disk = isDiskRead(read) ? read.disk : null
+  if (refuseWatch(restore, read, watch, disk)) return
   if (!unsaved(draft, disk)) {
     watch.open(ref, disk ?? '')
     return settle(buffer, draft)
@@ -146,16 +168,11 @@ async function loadDocument(
   if (disk !== null && disk !== draft.savedText) flagExternalChange(ref)
 }
 
-function meetOpenDocument(
-  buffer: EditorContent,
-  draft: EditorDraft | undefined,
-  openModel: OpenDocumentModel,
-  read: Read,
-  since: number,
-): void {
+function meetOpenDocument(restore: Restore, read: Read, since: number): void {
+  const { buffer, draft, openModel } = restore
   const ref = documentRefOf(buffer)
   adoptDraft(buffer, draft, openModel)
-  if ('disk' in read) {
+  if (isDiskRead(read)) {
     if (!buffer.isVirtual) takeDiskText(ref, read.disk, since)
     return
   }
@@ -164,29 +181,31 @@ function meetOpenDocument(
   }
 }
 
-async function failSafe(
-  buffer: EditorContent,
-  failures: Failures,
-  draft: EditorDraft | undefined,
-  restore: () => Promise<void> | void,
-): Promise<void> {
+function noteUnrestoredDraft(ref: DocumentRef, draft: EditorDraft | undefined, failures: Failures) {
+  if (!unsaved(draft, documentText(ref))) return
+  const reason = { title: 'Unsaved changes not restored', message: documentName(ref) }
+  failures.push(failure(ref, reason))
+}
+
+function recoverRestore(restore: Restore, error: unknown): void {
+  const { buffer, draft, failures } = restore
+  const ref = documentRefOf(buffer)
+  if (!stillOpen(buffer)) return
+  if (getEditorHost()?.documents.has(documentUri(ref))) {
+    console.error('Restoring a document failed:', error)
+    noteUnrestoredDraft(ref, draft, failures)
+    return
+  }
+  const reason = openFailure(ref, error)
+  failures.push(failure(ref, reason))
+  setDocumentUnavailable(ref, reason)
+}
+
+async function failSafe(restore: Restore, run: () => Promise<void> | void): Promise<void> {
   try {
-    await restore()
+    await run()
   } catch (error) {
-    const ref = documentRefOf(buffer)
-    if (!stillOpen(buffer)) return
-    if (getEditorHost()?.documents.has(documentUri(ref))) {
-      console.error('Restoring a document failed:', error)
-      if (unsaved(draft, documentText(ref))) {
-        failures.push(
-          failure(ref, { title: 'Unsaved changes not restored', message: documentName(ref) }),
-        )
-      }
-      return
-    }
-    const reason = openFailure(ref, error)
-    failures.push(failure(ref, reason))
-    setDocumentUnavailable(ref, reason)
+    recoverRestore(restore, error)
   }
 }
 
@@ -210,7 +229,13 @@ function settle(buffer: EditorContent, draft: EditorDraft | undefined): void {
   const documents = getEditorHost()?.documents
   if (!documents?.has(uri)) return
   const dirty = documents.isDirty(uri)
-  if (dirty || draft || buffer.isDirty) setDocumentDirty(uri, dirty)
+  const hasState = dirty || draft || buffer.isDirty
+  if (!hasState) return
+  if (dirty) {
+    markDocumentDirty(uri)
+    return
+  }
+  markDocumentClean(uri)
 }
 
 const tail = (path: string, n: number) => path.split('/').slice(-n).join('/')
@@ -274,10 +299,11 @@ export async function restoreDocuments(): Promise<void> {
   const restores = buffers.map((buffer) => {
     const uri = documentUri(documentRefOf(buffer))
     const draft = drafts.get(uri)
-    return failSafe(buffer, failures, draft, () =>
+    const restore = { buffer, draft, openModel, failures }
+    return failSafe(restore, () =>
       getEditorHost()?.documents.has(uri)
         ? adoptDraft(buffer, draft, openModel)
-        : restoreDocument(buffer, draft, openModel, failures),
+        : restoreDocument(restore),
     )
   })
   await Promise.all(restores)
@@ -291,7 +317,8 @@ export async function retryDocument(buffer: EditorContent): Promise<DocumentUnav
       documentModelOpener(),
       loadDraft(documentUri(ref)),
     ])
-    await failSafe(buffer, [], draft, () => restoreDocument(buffer, draft, openModel, []))
+    const restore = { buffer, draft, openModel, failures: [] }
+    await failSafe(restore, () => restoreDocument(restore))
   } catch (error) {
     setDocumentUnavailable(ref, openFailure(ref, error))
   }

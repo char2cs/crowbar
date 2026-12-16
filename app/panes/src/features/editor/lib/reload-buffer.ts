@@ -2,32 +2,39 @@ import { readDocument } from '@/lib/api/documents'
 import { documentRefOf, documentUri, isUntitledRef } from '@/features/editor/documents/document-ref'
 import { applyExternalText, documentText } from '@/features/editor/documents/document-text'
 import { awaitsRetry, retryLoad } from '@/features/editor/documents/open-document'
-import { cancelPendingWrites, findEditorBuffer, type PathedBuffer } from './buffer-save'
+import { cancelPendingWrites, findEditorBuffer } from './buffer-save'
+import type { PathedBuffer } from './pathed-buffer'
 
-export type ReloadOutcome = 'reloaded' | 'kept' | 'failed'
+const OUTCOME = { reloaded: 'reloaded', kept: 'kept', failed: 'failed' } as const
+
+type ReloadOutcome = (typeof OUTCOME)[keyof typeof OUTCOME]
+
+function isReloadable(buffer: PathedBuffer | null): buffer is PathedBuffer {
+  return buffer !== null && !buffer.isVirtual && !isUntitledRef(buffer)
+}
 
 export async function reloadBufferFromDisk(
   bufferId: string,
   confirmDiscard: (buffer: PathedBuffer) => boolean,
 ): Promise<ReloadOutcome> {
   const opened = findEditorBuffer(bufferId)
-  if (!opened || opened.isVirtual || isUntitledRef(opened)) return 'failed'
-  if (awaitsRetry(opened)) return (await retryLoad(opened)) ? 'reloaded' : 'failed'
+  if (!isReloadable(opened)) return OUTCOME.failed
+  if (awaitsRetry(opened)) return (await retryLoad(opened)) ? OUTCOME.reloaded : OUTCOME.failed
   const ref = documentRefOf(opened)
   const seen = documentText(ref)
   const buffer = findEditorBuffer(bufferId)
-  if (seen === null || !buffer) return 'failed'
-  if (buffer.isDirty && !confirmDiscard(buffer)) return 'kept'
+  if (seen === null || !buffer) return OUTCOME.failed
+  if (buffer.isDirty && !confirmDiscard(buffer)) return OUTCOME.kept
   cancelPendingWrites(documentUri(ref))
 
   let disk: string
   try {
     disk = (await readDocument(ref)).text
   } catch {
-    return 'failed'
+    return OUTCOME.failed
   }
 
-  if (documentText(ref) !== seen) return 'kept'
+  if (documentText(ref) !== seen) return OUTCOME.kept
   applyExternalText(ref, disk, { saved: true })
-  return 'reloaded'
+  return OUTCOME.reloaded
 }

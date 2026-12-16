@@ -23,7 +23,7 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 
-const { setDocumentDirty } = await import('@/features/editor/lib/buffer-save')
+const { markDocumentDirty } = await import('@/features/editor/lib/buffer-save')
 const { useNativeTabs } = await import('@/features/window/hooks/use-native-tabs')
 
 const send = (intent: NativeChromeIntent) =>
@@ -97,7 +97,7 @@ describe('useNativeTabs', () => {
           { paneId: pane().id },
         )
     })
-    act(() => setDocumentDirty(documentUri(workspaceRef('ws-1', 'src/pricing.ts')), true))
+    act(() => markDocumentDirty(documentUri(workspaceRef('ws-1', 'src/pricing.ts'))))
     expect(last().tabs).toEqual([
       expect.objectContaining({
         title: 'pricing.ts',

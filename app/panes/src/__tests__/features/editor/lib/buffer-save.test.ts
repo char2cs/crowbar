@@ -237,6 +237,19 @@ describe('buffer-save — autosave is per buffer and never mislabels edits', () 
   })
 })
 
+describe('buffer-save — a save of a buffer with no unsaved edits', () => {
+  it.each([
+    ['manual', ['v0']],
+    ['auto', []],
+  ] as const)('a %s save writes %j', async (reason, expected) => {
+    const id = await openCleanBuffer('ws-owner', 'a.ts', 'v0')
+
+    expect(await saveBuffer(id, { reason })).toBe(true)
+
+    expect(writesFor('a.ts')).toEqual(expected)
+  })
+})
+
 describe('buffer-save — the text a save writes', () => {
   afterEach(() => {
     useSettingsStore.setState((s) => ({ settings: { ...s.settings, formatOnSave: false } }))

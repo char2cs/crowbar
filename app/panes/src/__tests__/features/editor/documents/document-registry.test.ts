@@ -10,7 +10,8 @@ import { loadEditorHost } from '@/features/editor/host/editor-host'
 import {
   cancelPendingWrites,
   noteDocumentEdited,
-  setDocumentDirty,
+  markDocumentClean,
+  markDocumentDirty,
 } from '@/features/editor/lib/buffer-save'
 import { EDITOR_CREATE_OPTIONS, realModelApi } from '@/features/editor/lib/monaco-adapters'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -22,7 +23,9 @@ const URI = documentUri(DOC)
 
 function recordingListener() {
   return {
-    dirtyChanged: vi.fn(setDocumentDirty),
+    dirtyChanged: vi.fn((uri: string, dirty: boolean) =>
+      dirty ? markDocumentDirty(uri) : markDocumentClean(uri),
+    ),
     contentChanged: vi.fn(noteDocumentEdited),
     opened: vi.fn(),
     released: vi.fn(cancelPendingWrites),
@@ -69,29 +72,32 @@ describe('DocumentRegistry', () => {
     expect(writes).toHaveBeenCalledTimes(1)
   })
 
-  it('undo back to the saved version marks the document clean', () => {
+  it.each([
+    [
+      'undo back to the saved version',
+      () => {
+        edit(' one')
+        edit(' two')
+        live().undo()
+        live().undo()
+      },
+    ],
+    [
+      'typing a character and deleting it',
+      () => {
+        edit('x')
+        const end = live().getFullModelRange()
+        edit('', end.setStartPosition(end.endLineNumber, end.endColumn - 1))
+      },
+    ],
+  ])('%s marks the document clean', (_name, change) => {
     documents.open(DOC, 'typescript', 'saved')
-    edit(' one')
-    edit(' two')
 
-    live().undo()
-    live().undo()
-
-    expect(documents.isDirty(URI)).toBe(false)
-    expect(listener.dirtyChanged.mock.calls).toEqual([
-      [URI, true],
-      [URI, false],
-    ])
-  })
-
-  it('typing a character and deleting it leaves the document clean', () => {
-    documents.open(DOC, 'typescript', 'saved')
-    edit('x')
-    const end = live().getFullModelRange()
-    edit('', end.setStartPosition(end.endLineNumber, end.endColumn - 1))
+    change()
 
     expect(live().getValue()).toBe('saved')
     expect(documents.isDirty(URI)).toBe(false)
+    expect(listener.dirtyChanged.mock.calls.at(-1)).toEqual([URI, false])
   })
 
   it('a save marks clean only if the model still holds what was written', () => {

@@ -5,7 +5,8 @@ import {
 } from '@/features/panes/stores/window-pane-store'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { isEditorContent } from '@/features/panes/types/pane-content'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-store.types'
+import { isEditorContent, type EditorContent } from '@/features/panes/types/pane-content'
 
 export function resetWindowPaneStoreForTests(target: WindowPaneStore = windowPaneStore): void {
   for (const b of target.getState().buffers) {
@@ -30,4 +31,16 @@ export function resetWindowPaneStoreForTests(target: WindowPaneStore = windowPan
     pendingClose: fresh.pendingClose,
     maxOpenTabs: fresh.maxOpenTabs,
   })
+}
+
+const withActiveBuffer = (content: EditorContent, paneId: string) => (state: WindowPaneState) => ({
+  buffers: [content],
+  panes: {
+    ...state.panes,
+    [paneId]: { ...state.panes[paneId]!, activeEditorTabId: content.id },
+  },
+})
+
+export function activateEditorBuffer(content: EditorContent, paneId: string): void {
+  windowPaneStore.setState(withActiveBuffer(content, paneId))
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
 import type { Value } from 'platejs'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
@@ -30,47 +31,52 @@ import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 const { BUFFER_CONTENT, THROW_SENTINEL } = vi.hoisted(() => {
   InputEvent.prototype.getTargetRanges = () => []
   const THROW_SENTINEL = '__THROW_ON_DESERIALIZE__'
-  return {
-    THROW_SENTINEL,
-    BUFFER_CONTENT: {
-      b1: '# Hello\n\nWorld **bold**.\n',
-      'b-table': '| a | b |\n| --- | --- |\n| 1 | 2 |\n',
-      b2: '# Second\n\nAnother **document**.\n',
-      'b-throw': THROW_SENTINEL,
-      'b-empty': '',
-      'b-blank': '\n',
-      'b-frontmatter':
-        '---\ntitle: Plate Live Check\ntags: [verification, markdown]\n---\n\n# Hello\n\nWorld.\n',
-      'b-frontmatter-table': '---\ntitle: Table Doc\n---\n| a | b |\n| --- | --- |\n| 1 | 2 |\n',
-      'b-html':
-        '<div align="center">\n  <h1>Crowbar</h1>\n  <a href="https://example.com/docs">Docs</a>\n</div>\n\n# Heading\n',
-      'b-remote-html': '<div>\n  <a href="http://localhost:3000/">Preview</a>\n</div>\n',
-      'b-wrapped':
-        '# Notes\n\nA _wrapped_ paragraph\nover two lines.\n\n|a|b|\n|-|-|\n|1|2|\n\nLast one.\n',
-    } as Record<string, string>,
+  const SCROLL_BODY = Array.from({ length: 6 }, (_, i) => `## Section ${i}\n\nBody ${i}.\n`).join(
+    '\n',
+  )
+  const BUFFER_CONTENT: Record<string, string> = {
+    b1: '# Hello\n\nWorld **bold**.\n',
+    'b-table': '| a | b |\n| --- | --- |\n| 1 | 2 |\n',
+    b2: '# Second\n\nAnother **document**.\n',
+    'b-throw': THROW_SENTINEL,
+    'b-empty': '',
+    'b-blank': '\n',
+    'b-frontmatter':
+      '---\ntitle: Plate Live Check\ntags: [verification, markdown]\n---\n\n# Hello\n\nWorld.\n',
+    'b-frontmatter-table': '---\ntitle: Table Doc\n---\n| a | b |\n| --- | --- |\n| 1 | 2 |\n',
+    'b-html':
+      '<div align="center">\n  <h1>Crowbar</h1>\n  <a href="https://example.com/docs">Docs</a>\n</div>\n\n# Heading\n',
+    'b-remote-html': '<div>\n  <a href="http://localhost:3000/">Preview</a>\n</div>\n',
+    'b-wrapped':
+      '# Notes\n\nA _wrapped_ paragraph\nover two lines.\n\n|a|b|\n|-|-|\n|1|2|\n\nLast one.\n',
+    'b-scroll-1': `# Doc one\n\n${SCROLL_BODY}`,
+    'b-scroll-2': `# Doc two\n\n${SCROLL_BODY}`,
   }
+  return { THROW_SENTINEL, BUFFER_CONTENT }
 })
 
 const wsOf = (bufferId: string) => (bufferId === 'b-remote-html' ? 'w-remote' : 'ws-1')
 const docOf = (bufferId: string): DocumentRef => workspaceRef(wsOf(bufferId), `${bufferId}.md`)
 
+function bufferOf(id: string): EditorContent {
+  return {
+    id,
+    type: 'editor',
+    authority: 'workspace',
+    workspaceId: wsOf(id),
+    path: `${id}.md`,
+    name: `${id}.md`,
+    isDirty: false,
+    isVirtual: false,
+  }
+}
+
 function openFixtures(): void {
   resetWindowPaneStoreForTests()
-  windowPaneStore.setState({
-    buffers: Object.entries(BUFFER_CONTENT).map(([id, text]): EditorContent => {
-      getEditorHost()!.documents.open(docOf(id), 'markdown', text)
-      return {
-        id,
-        type: 'editor',
-        authority: 'workspace',
-        workspaceId: wsOf(id),
-        path: `${id}.md`,
-        name: `${id}.md`,
-        isDirty: false,
-        isVirtual: false,
-      }
-    }),
-  })
+  for (const [id, text] of Object.entries(BUFFER_CONTENT)) {
+    getEditorHost()!.documents.open(docOf(id), 'markdown', text)
+  }
+  windowPaneStore.setState({ buffers: Object.keys(BUFFER_CONTENT).map(bufferOf) })
 }
 
 const isDirty = (bufferId: string) => findDocumentBuffer(docOf(bufferId))?.isDirty
@@ -80,28 +86,30 @@ vi.mock('@/lib/external-open', () => ({
   openExternalUrl: (url: string) => openExternalUrl(url),
 }))
 
+function parseOrThrow(parse: (md: string) => unknown, md: string): unknown {
+  if (md === THROW_SENTINEL) throw new Error('boom: forced deserialize failure')
+  return parse(md)
+}
+
 vi.mock('@/features/editor/markdown/plate/markdown-serialization', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/features/editor/markdown/plate/markdown-serialization')>()
-  return {
-    ...actual,
-    parseMarkdown: (md: string) => {
-      if (md === THROW_SENTINEL) throw new Error('boom: forced deserialize failure')
-      return actual.parseMarkdown(md)
-    },
-  }
+  return { ...actual, parseMarkdown: (md: string) => parseOrThrow(actual.parseMarkdown, md) }
 })
 
 let capturedEditor: { children: Value } | null = null
+
+function capture<T>(editor: T): T {
+  capturedEditor = editor as unknown as { children: Value }
+  return editor
+}
+
 vi.mock('platejs/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('platejs/react')>()
   return {
     ...actual,
-    usePlateEditor: (opts: Parameters<typeof actual.usePlateEditor>[0]) => {
-      const editor = actual.usePlateEditor(opts)
-      capturedEditor = editor as unknown as { children: Value }
-      return editor
-    },
+    usePlateEditor: (opts: Parameters<typeof actual.usePlateEditor>[0]) =>
+      capture(actual.usePlateEditor(opts)),
   }
 })
 
@@ -429,5 +437,46 @@ describe('MarkdownEditorPane raw-HTML anchors', () => {
 
     expect(notCancelled).toBe(true)
     expect(openExternalUrl).not.toHaveBeenCalled()
+  })
+})
+
+describe('MarkdownEditorPane scroll retention', () => {
+  const renderPane = (bufferId: string) =>
+    render(
+      <StrictMode>
+        <MarkdownEditorPane paneId="p1" bufferId={bufferId} />
+      </StrictMode>,
+    )
+
+  const scrollerOf = (view: ReturnType<typeof render>) =>
+    view.container.querySelector('.crowbar-markdown-editor') as HTMLElement
+
+  it('restores the scroll offset when the tab is switched away and back', async () => {
+    const first = renderPane('b-scroll-1')
+    await screen.findByText('Doc one')
+
+    const scroller = scrollerOf(first)
+    scroller.scrollTop = 640
+    fireEvent.scroll(scroller)
+
+    first.unmount()
+
+    const second = renderPane('b-scroll-1')
+    await screen.findByText('Doc one')
+    expect(scrollerOf(second).scrollTop).toBe(640)
+  })
+
+  it('keeps each markdown buffer at its own offset', async () => {
+    const first = renderPane('b-scroll-1')
+    await screen.findByText('Doc one')
+
+    const scroller = scrollerOf(first)
+    scroller.scrollTop = 640
+    fireEvent.scroll(scroller)
+    first.unmount()
+
+    const other = renderPane('b-scroll-2')
+    await screen.findByText('Doc two')
+    expect(scrollerOf(other).scrollTop).toBe(0)
   })
 })
