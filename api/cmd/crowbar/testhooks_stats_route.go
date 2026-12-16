@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime"
+	"runtime/debug"
 )
 
 const statsPath = "/testhooks/stats"
@@ -37,6 +38,7 @@ func readsStats(
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return
 		}
+		debug.FreeOSMemory()
 		w.Header().Set("Content-Type", "application/json")
 		reply := statsReply{Goroutines: runtime.NumGoroutine(), ExpiredLeases: expired}
 		if err = json.NewEncoder(w).Encode(reply); err != nil {

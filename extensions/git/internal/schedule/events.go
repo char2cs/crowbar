@@ -26,8 +26,11 @@ func (s *Service) folderDeleted(
 	call guest.Call,
 	_ guest.Event,
 ) error {
-	if !namesFolder(call) {
+	if call.SpaceID == "" || call.FolderID == "" {
 		return guest.Invalid("folder.deleted carries no space or folder")
+	}
+	if call.FolderKey == "" {
+		return nil
 	}
 	return s.FolderDeleted(call.SpaceID, call.FolderID, call.FolderKey)
 }
@@ -54,9 +57,4 @@ func (s *Service) onTimer(id string) guest.EventFunc {
 		}
 		return s.Timer(call.SpaceID, id)
 	}
-}
-
-func namesFolder(call guest.Call) bool {
-	named := call.SpaceID != "" && call.FolderID != ""
-	return named && call.FolderKey != ""
 }

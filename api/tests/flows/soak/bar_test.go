@@ -63,10 +63,26 @@ func TestVerifyNeedsSamplesAfterWarmup(t *testing.T) {
 }
 
 func TestVerifyScalesTheRSSAllowanceWithTheWindow(t *testing.T) {
-	series := steady(5, 10*time.Hour)
-	series[len(series)-1].RSSKiB += 30 * 1024
+	tests := []struct {
+		name    string
+		growth  int64
+		wantErr bool
+	}{
+		{name: "inside one MiB an hour", growth: 30 * 1024},
+		{name: "past one MiB an hour", growth: 41 * 1024, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			series := steady(5, 10*time.Hour)
+			series[len(series)-1].RSSKiB += tt.growth
 
-	err := soak.Verify(series, soak.Window{Duration: 40 * time.Hour})
+			err := soak.Verify(series, soak.Window{Duration: 40 * time.Hour})
 
-	require.NoError(t, err)
+			if tt.wantErr {
+				require.ErrorIs(t, err, soak.ErrBar)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
 }

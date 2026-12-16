@@ -39,13 +39,17 @@ func Run(
 	if flow.Targets, err = Prepare(bootCtx, config, flow); err != nil {
 		return nil, fmt.Errorf("run: %w", err)
 	}
-	return measure(ctx, PlanWindow(config.Duration), NewLoad(flow), NewProbe(endpoint, PS, clock), clock)
+	quiet := &Quiet{}
+	load := NewLoad(flow)
+	load.Cycles = quiet.Wrap(load.Cycles)
+	return measure(ctx, PlanWindow(config.Duration), load, quiet, NewProbe(endpoint, PS, clock), clock)
 }
 
 func measure(
 	ctx context.Context,
 	window Window,
 	load Load,
+	quiet *Quiet,
 	probe Probe,
 	clock Clock,
 ) (
@@ -56,7 +60,7 @@ func measure(
 	defer cancel()
 	loaded := make(chan error, 1)
 	go func() { loaded <- load.Run(runCtx) }()
-	series, sampleErr := sampleUntilDone(ctx, runCtx, probe, window.Interval(), clock)
+	series, sampleErr := sampleUntilDone(ctx, runCtx, quiet, probe, window.Interval(), clock)
 	cancel()
 	return series, errors.Join(sampleErr, <-loaded)
 }
@@ -64,6 +68,7 @@ func measure(
 func sampleUntilDone(
 	ctx context.Context,
 	runCtx context.Context,
+	quiet *Quiet,
 	probe Probe,
 	every time.Duration,
 	clock Clock,
@@ -74,7 +79,7 @@ func sampleUntilDone(
 	ticks, stop := clock.Ticker(every)
 	defer stop()
 	for {
-		sample, sampleErr := probe.Sample(ctx)
+		sample, sampleErr := quiet.Sample(ctx, probe)
 		if sampleErr != nil {
 			return series, fmt.Errorf("sample: %w", sampleErr)
 		}
@@ -82,20 +87,21 @@ func sampleUntilDone(
 		select {
 		case <-ticks:
 		case <-runCtx.Done():
-			return finalSample(ctx, probe, series)
+			return finalSample(ctx, quiet, probe, series)
 		}
 	}
 }
 
 func finalSample(
 	ctx context.Context,
+	quiet *Quiet,
 	probe Probe,
 	series Series,
 ) (
 	Series,
 	error,
 ) {
-	sample, err := probe.Sample(ctx)
+	sample, err := quiet.Sample(ctx, probe)
 	if err != nil {
 		return series, fmt.Errorf("sample: %w", err)
 	}

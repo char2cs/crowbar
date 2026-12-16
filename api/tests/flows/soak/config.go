@@ -12,7 +12,7 @@ import (
 
 const (
 	EnvDuration     = "CROWBAR_SOAK_DURATION"
-	DefaultDuration = 20 * time.Second
+	DefaultDuration = 5 * time.Minute
 	fullWarmup      = time.Hour
 	warmupThreshold = 2 * time.Hour
 	samplesPerRun   = 240

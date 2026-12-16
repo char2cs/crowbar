@@ -60,4 +60,7 @@ func TestLedgerSubscriber_ATurnStartAndEndEachAnnounceTheThreadChanged(t *testin
 
 	assert.Equal(t, []event.Name{event.ThreadChanged}, afterStart[len(before):])
 	assert.Equal(t, []event.Name{event.ThreadChanged, event.ThreadChanged}, w.announced(t, "t1")[len(before):])
+	var blank int
+	require.NoError(t, w.db.QueryRowContext(t.Context(), "SELECT count(*) FROM fake_outbox WHERE target = ? AND name = ? AND (id IS NULL OR id = '')", "t1", event.ThreadChanged).Scan(&blank))
+	assert.Zero(t, blank, "every announced change carries the id a subscriber keys its delivery by")
 }

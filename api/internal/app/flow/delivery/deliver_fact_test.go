@@ -24,6 +24,11 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{id: gitID, eventID: "f1", name: "folder.changed", payload: `{"a":1}`, call: scoped("f1", "repo", "")}},
 		},
 		{
+			name: "a folder fact carries the owner key of its record",
+			fact: event.Fact{ID: "f5", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"ownerKey":"repo:/a"}`), Trace: "tr1"},
+			want: []sentCall{{id: gitID, eventID: "f5", name: "folder.changed", payload: `{"ownerKey":"repo:/a"}`, call: keyed(scoped("f5", "repo", ""), "repo:/a")}},
+		},
+		{
 			name: "a thread fact carries the thread",
 			fact: event.Fact{ID: "f2", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Trace: "tr1"},
 			want: []sentCall{{id: gitID, eventID: "f2", name: "thread.moved", payload: "{}", call: scoped("f2", "", "t1")}},
@@ -98,5 +103,13 @@ func scoped(
 	call.FolderID = folder
 	call.ThreadID = domain.ThreadID(thread)
 	call.TraceID = "tr1"
+	return call
+}
+
+func keyed(
+	call extension.CallContext,
+	key string,
+) extension.CallContext {
+	call.FolderKey = extension.FolderKey(key)
 	return call
 }
