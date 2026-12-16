@@ -18,9 +18,9 @@ func nextGeneration(
 	base string,
 ) uint64 {
 	latest := uint64(firstGeneration - 1)
-	prefix := base + generationSeparator
+	prefix := strings.ToLower(base + generationSeparator)
 	for _, record := range aggregate.Allocations {
-		suffix, found := strings.CutPrefix(record.Path, prefix)
+		suffix, found := strings.CutPrefix(strings.ToLower(record.Path), prefix)
 		if !found {
 			continue
 		}

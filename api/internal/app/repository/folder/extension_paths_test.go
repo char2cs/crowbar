@@ -2,6 +2,7 @@ package folder_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -66,6 +67,35 @@ func TestExtensionPaths_Allocated(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestExtensionPaths_AllocatePathKeepsHintsDistinctOnDisk(t *testing.T) {
+	type call struct {
+		space string
+		hint  string
+		retry domainfolder.Key
+	}
+	tests := []struct {
+		name   string
+		first  call
+		second call
+	}{
+		{"hints differing only by case", call{space, "Feat", "call-1"}, call{space, "feat", "call-2"}},
+		{"the same hint in another space", call{space, "feat", "call-1"}, call{other, "feat", "call-2"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			paths := folder.NewExtensionPaths(open(t))
+			first, err := paths.AllocatePath(ctx, extension, tc.first.space, tc.first.hint, tc.first.retry)
+			require.NoError(t, err)
+
+			second, err := paths.AllocatePath(ctx, extension, tc.second.space, tc.second.hint, tc.second.retry)
+
+			require.NoError(t, err)
+			assert.False(t, strings.EqualFold(first, second))
 		})
 	}
 }
