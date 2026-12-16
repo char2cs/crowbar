@@ -16,7 +16,10 @@ func ResolveOwningChat(
 	return owner, found
 }
 
-func earlier(a, b Chat) bool {
+func earlier(
+	a Chat,
+	b Chat,
+) bool {
 	if c := a.CreatedAt.Compare(b.CreatedAt); c != 0 {
 		return c < 0
 	}

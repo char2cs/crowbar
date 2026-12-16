@@ -210,5 +210,7 @@ func TestNewClientWithTimeout_GivesUpOnASlowServerAfterItsBudget(t *testing.T) {
 	require.NoError(t, err)
 
 	_, _, err = c.Get(context.Background(), "/v0/x")
-	require.Error(t, err)
+	var netErr net.Error
+	require.ErrorAs(t, err, &netErr)
+	require.True(t, netErr.Timeout())
 }

@@ -374,11 +374,22 @@ func TestShippedAgents_RenderParseableMCPRegistration(t *testing.T) {
 	assert.Contains(t, strings.Join(codex.Argv, " "), `"--host","tcp://127.0.0.1:3737"`, "the relay dials the daemon's address")
 }
 
-func hookCtx(tmp, provider, repo string) agents.TemplateCtx {
+func hookCtx(
+	tmp string,
+	provider string,
+	repo string,
+) agents.TemplateCtx {
 	return agents.TemplateCtx{
-		Tmp: tmp, Cwd: filepath.Join(tmp, "cwd"), Segid: "SEG", RunnerToken: "TOK", Provider: provider,
-		ProjectID: "P", RepoID: repo, WorkspaceID: "W", CrowbarBin: "/bin/crowbar",
-		HookBase: "http://127.0.0.1:4242",
+		Tmp:         tmp,
+		Cwd:         filepath.Join(tmp, "cwd"),
+		Segid:       "SEG",
+		RunnerToken: "TOK",
+		Provider:    provider,
+		ProjectID:   "P",
+		RepoID:      repo,
+		WorkspaceID: "W",
+		CrowbarBin:  "/bin/crowbar",
+		HookBase:    "http://127.0.0.1:4242",
 	}
 }
 
@@ -595,7 +606,10 @@ telemetry:
 	assert.ErrorIs(t, err, agents.ErrTelemetryInvalidWorkdir)
 }
 
-func stubAgent(t *testing.T, cmd string) agents.Agent {
+func stubAgent(
+	t *testing.T,
+	cmd string,
+) agents.Agent {
 	t.Helper()
 	home := t.TempDir()
 	writeDescriptor(t, home, "stub", `
@@ -622,7 +636,12 @@ runtime:
 	return a
 }
 
-func writeDescriptor(t *testing.T, home, id, body string) {
+func writeDescriptor(
+	t *testing.T,
+	home string,
+	id string,
+	body string,
+) {
 	t.Helper()
 	dir := filepath.Join(home, "descriptors")
 	require.NoError(t, os.MkdirAll(dir, 0o755))

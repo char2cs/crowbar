@@ -2,11 +2,6 @@ package domain
 
 import "time"
 
-const (
-	SurfaceChat     = "chat"
-	SurfaceTerminal = "terminal"
-)
-
 type Chat struct {
 	ID            string    `json:"id"`
 	Type          ChatType  `json:"type"`
