@@ -1,79 +1,87 @@
 id: UF-GIT-13
 surfaces: [api]
-variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-reparent]
+variants: [steady, ext-crash, engine-kill9-reparent]
 given:
-  - space: main
   - provider: claude-echo
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
-    capture: {rootWorkspaceId: /0/id}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-001300000001
-        workspaceId: "${rootWorkspaceId}"
+        folder: "${repoFolder}"
         provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
       expect: {status: 201}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-001300000002
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-001300000001
         provider: claude
-        ownWorktree: true
-        branch: feature/first
-        parentId: 7a130000-0000-4000-8000-001300000001
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/first}}]
       expect: {status: 201}
-    capture: {firstWorkspaceId: /workspaceId}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-001300000002, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {firstFolder: "/folders/[forThread=7a130000-0000-4000-8000-001300000002]/id", firstKey: "/folders/[forThread=7a130000-0000-4000-8000-001300000002]/ownerKey"}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-001300000003
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-001300000001
         provider: claude
-        ownWorktree: true
-        branch: feature/second
-        parentId: 7a130000-0000-4000-8000-001300000001
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/second}}]
       expect: {status: 201}
-    capture: {secondWorkspaceId: /workspaceId}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-001300000003, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {secondFolder: "/folders/[forThread=7a130000-0000-4000-8000-001300000003]/id"}
   - id: reparent
     post:
-      action: thread.reparent
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001300000003
-        newParentId: "${firstWorkspaceId}"
-      expect: {status: 202}
-    capture: {operationId: /operation/id}
-  - get-until:
-      action: operation.delete
-      args: {id: "${operationId}"}
-      deadline: 30s
-      expect: {id: "${operationId}"}
+        actionId: git.reparent
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${secondFolder}"
+        threadId: 7a130000-0000-4000-8000-001300000003
+        values: {to-owned-key: "${firstKey}"}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.reparent, /data/state: succeeded}}
 then:
   - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001300000003
-      expect: {id: 7a130000-0000-4000-8000-001300000003}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+      contains: {/folders: [{id: "${secondFolder}", parentId: "${firstFolder}"}]}

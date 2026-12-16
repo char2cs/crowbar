@@ -1,45 +1,44 @@
 id: UF-GIT-15
 surfaces: [api]
-variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-detach]
+variants: [steady, ext-crash, engine-kill9-detach]
 given:
-  - space: main
   - provider: claude-echo
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
   - get:
-      action: thread.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-      expect: {/1/worktree/provisioning: placeholder}
-    capture: {holderChatId: /1/id}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id", holderFolder: "/folders/[path=<nil>]/id"}
   - id: detach
     post:
-      action: thread.detach-holder
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: "${holderChatId}"
-      expect: {status: 202}
-    capture: {operationId: /operation/id}
-  - get-until:
-      action: operation.delete
-      args: {id: "${operationId}"}
-      deadline: 30s
-      expect: {id: "${operationId}"}
+        actionId: git.detach
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${holderFolder}"
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/state: succeeded}}
 then:
   - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: "${holderChatId}"
-      expect: {id: "${holderChatId}"}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+      contains: {/folders: [{owner: git, parentId: "${repoFolder}"}]}

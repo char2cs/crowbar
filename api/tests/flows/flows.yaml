@@ -4,7 +4,8 @@ flows:
     destination: "Engine"
   - id: UF-ONB-02
     area: ONB
-    destination: "git ext"
+    destination: "retired"
+    retired: "retired: the prerequisite check moved off onboarding; a missing git, or a missing or signed-out gh or glab, shows under Activity on Git's settings page (Git 4.7), driven by the git ext"
   - id: UF-ONB-03
     area: ONB
     destination: "shell"
