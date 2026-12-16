@@ -230,3 +230,17 @@ func betweenTurn(
 	}
 	return between
 }
+
+func TestTurnReleaseDropsBackgroundTasksWithoutAHook(t *testing.T) {
+	steps := `steps:
+  - {do: tool, name: Bash, kind: execute, target: one, spawns_shell: sh1}
+  - {do: tool, name: Bash, kind: execute, target: two, spawns_shell: sh2}
+  - {do: release, shells: [sh1]}
+`
+	h := newHarness(t, steps, nil, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "go"))
+	require.Len(t, h.named("PostToolUse"), 2)
+	stop := h.named("Stop")[0]
+	require.Len(t, dig(t, stop, "background_tasks"), 1)
+	require.Equal(t, "sh2", dig(t, stop, "background_tasks", "0", "id"))
+}

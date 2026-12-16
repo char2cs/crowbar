@@ -196,3 +196,14 @@ func (t *turn) ignore(
 	t.ended = true
 	return nil
 }
+
+func (t *turn) release(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	for _, id := range actionOf[script.Release](step).Shells {
+		t.session.background.Finish(id)
+	}
+	return nil
+}

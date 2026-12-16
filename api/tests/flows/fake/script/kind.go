@@ -39,6 +39,7 @@ const (
 	KindDraft       Kind = "draft"
 	KindJoin        Kind = "join"
 	KindIgnore      Kind = "ignore"
+	KindRelease     Kind = "release"
 )
 
 func (k Kind) payload() (
@@ -83,5 +84,6 @@ func payloads() map[Kind]func() Action {
 		KindDraft:       func() Action { return &Draft{} },
 		KindJoin:        func() Action { return nil },
 		KindIgnore:      func() Action { return nil },
+		KindRelease:     func() Action { return &Release{} },
 	}
 }
