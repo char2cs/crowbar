@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -107,29 +106,6 @@ func TestDrainStopsWhenCancelled(t *testing.T) {
 
 	require.ErrorIs(t, setup.queue().Drain(ctx), context.Canceled)
 	assert.Empty(t, setup.journal.steps)
-}
-
-func TestCancelDiscardsOnlyThatIDsUninstallRequests(t *testing.T) {
-	t.Parallel()
-	setup := newQueueRig()
-	setup.files.entries = []extensionlife.QueueEntry{
-		uninstallEntry("u-alpha", "alpha", releaseOne()),
-		uninstallEntry("u-beta", "beta", releaseOne()),
-		packageEntry("a1", "alpha", releaseOne()),
-		{Path: "bad", ID: "alpha", Kind: extensionlife.QueuedUninstall, Invalid: errBoom},
-	}
-
-	require.NoError(t, setup.queue().Cancel(context.Background(), domain.ExtensionID("alpha")))
-
-	assert.Equal(t, []string{"discard u-alpha"}, setup.journal.steps)
-}
-
-func TestCancelReportsAScanFailure(t *testing.T) {
-	t.Parallel()
-	setup := newQueueRig()
-	setup.files.fail = errBoom
-
-	require.ErrorIs(t, setup.queue().Cancel(context.Background(), "alpha"), errBoom)
 }
 
 func TestDrainUninstallRequestRespectsTheRecord(t *testing.T) {

@@ -15,17 +15,17 @@ func TestSwitching(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(life *extensionlife.Extensionlife) error
-		want string
+		want []string
 	}{
-		{"enable", func(l *extensionlife.Extensionlife) error { return l.Enable(context.Background(), extensionID) }, "enable flow"},
-		{"disable", func(l *extensionlife.Extensionlife) error { return l.Disable(context.Background(), extensionID) }, "disable flow"},
+		{"enable", func(l *extensionlife.Extensionlife) error { return l.Enable(context.Background(), extensionID) }, []string{"cancel flow", "enable flow"}},
+		{"disable", func(l *extensionlife.Extensionlife) error { return l.Disable(context.Background(), extensionID) }, []string{"disable flow"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			setup := newRig()
 			require.NoError(t, tt.run(setup.life()))
-			assert.Equal(t, []string{tt.want}, setup.journal.steps)
+			assert.Equal(t, tt.want, setup.journal.steps)
 
 			failing := newRig()
 			failing.power.fail = errBoom

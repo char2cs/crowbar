@@ -2,6 +2,7 @@ package extensionlife
 
 type Extensionlife struct {
 	packages CommandPackages
+	cancel   CommandCancel
 	power    CommandPower
 	spaces   CommandSpaces
 	folders  CommandFolders
@@ -12,6 +13,7 @@ type Extensionlife struct {
 
 func New(
 	packages CommandPackages,
+	cancel CommandCancel,
 	power CommandPower,
 	spaces CommandSpaces,
 	folders CommandFolders,
@@ -21,6 +23,7 @@ func New(
 ) *Extensionlife {
 	return &Extensionlife{
 		packages: packages,
+		cancel:   cancel,
 		power:    power,
 		spaces:   spaces,
 		folders:  folders,
