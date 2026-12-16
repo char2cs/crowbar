@@ -1,7 +1,9 @@
 package guest_test
 
 import (
+	"encoding/json"
 	"errors"
+	"net"
 	"testing"
 	"time"
 
@@ -90,6 +92,11 @@ func TestEncodeJSONRefusesWhatJSONCannotHold(t *testing.T) {
 		{name: "function", value: func() {}},
 		{name: "non string map key", value: map[int]string{1: "a"}},
 		{name: "not a number", value: nan()},
+		{name: "embedded pointer", value: decodeEmbedsPointer{encodeInner: &encodeInner{}}},
+		{name: "string option", value: decodeStringOption{N: 1}},
+		{name: "duplicate names", value: decodeDuplicate{}},
+		{name: "marshaler", value: decodeUnmarshaler{Raw: json.RawMessage(`{}`)}},
+		{name: "text marshaler", value: []net.IP{net.IPv4(1, 2, 3, 4)}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

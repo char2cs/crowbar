@@ -1,6 +1,7 @@
 package guest_test
 
 import (
+	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
@@ -27,6 +28,23 @@ type decodeFull struct {
 	encodeEmbedded
 }
 
+type decodeEmbedsPointer struct {
+	*encodeInner
+}
+
+type decodeStringOption struct {
+	N int `json:"n,string"`
+}
+
+type decodeDuplicate struct {
+	encodeInner
+	Other int `json:"count"`
+}
+
+type decodeUnmarshaler struct {
+	Raw json.RawMessage `json:"raw"`
+}
+
 func TestDecodeJSON(t *testing.T) {
 	text := "x"
 	yes := true
@@ -38,7 +56,7 @@ func TestDecodeJSON(t *testing.T) {
 		{name: "empty object", data: `{}`},
 		{name: "scalars", data: `{"name":"n","ratio":1.5,"big":18446744073709551615,"small":-8}`, want: decodeFull{Name: "n", Ratio: 1.5, Big: 18446744073709551615, Small: -8}},
 		{name: "pointers", data: `{"maybe":"x","flag":true}`, want: decodeFull{Maybe: &text, Flag: &yes}},
-		{name: "lists and maps", data: `{"tags":["a","b"],"inner":[{"count":3}],"counts":{"k":2},"labels":{"a":"b"},"fixed":[1,2,3]}`, want: decodeFull{Tags: []string{"a", "b"}, Inner: []encodeInner{{Count: 3}}, Counts: map[string]int{"k": 2}, Labels: map[string]string{"a": "b"}, Fixed: [2]int{1, 2}}},
+		{name: "lists and maps", data: `{"tags":["a","b"],"inner":[{"count":3}],"counts":{"k":2},"labels":{"a":"b"},"fixed":[1,2]}`, want: decodeFull{Tags: []string{"a", "b"}, Inner: []encodeInner{{Count: 3}}, Counts: map[string]int{"k": 2}, Labels: map[string]string{"a": "b"}, Fixed: [2]int{1, 2}}},
 		{name: "bytes", data: `{"image":"aGk="}`, want: decodeFull{Image: []byte("hi")}},
 		{name: "time", data: `{"at":"2026-01-02T03:04:05Z"}`, want: decodeFull{At: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}},
 		{name: "any values", data: `{"loose":{"a":[1,"b",null,true]}}`, want: decodeFull{Loose: map[string]any{"a": []any{1.0, "b", nil, true}}}},
@@ -96,6 +114,11 @@ func TestDecodeJSONRefusesBadInput(t *testing.T) {
 		{name: "bad time", data: `{"at":"yesterday"}`, target: &target},
 		{name: "not a pointer", data: `{}`, target: target},
 		{name: "nil pointer", data: `{}`, target: (*decodeFull)(nil)},
+		{name: "array overflow", data: `{"fixed":[1,2,3]}`, target: &target},
+		{name: "embedded pointer", data: `{}`, target: &decodeEmbedsPointer{}},
+		{name: "string option", data: `{"n":"1"}`, target: &decodeStringOption{}},
+		{name: "duplicate names", data: `{}`, target: &decodeDuplicate{}},
+		{name: "unmarshaler", data: `{"raw":{}}`, target: &decodeUnmarshaler{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

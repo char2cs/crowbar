@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -112,5 +113,19 @@ func TestActionsRouteBothIDs(t *testing.T) {
 	slices.Sort(got)
 	if want := []string{diff.ActionDiff, diff.ActionLog}; !slices.Equal(got, want) {
 		t.Fatalf("ids = %v, want %v", got, want)
+	}
+}
+
+func TestLogActionCodec(t *testing.T) {
+	const record = "\x1eabc123\nabc\nsubject\nbody\n\x1fAda\nada@example.com\n2024-05-06T07:08:09Z"
+	routes := diff.New(diff.NewFixedGit(cli.Result{Stdout: record})).Actions(fixedRefs{}, &fixedSides{})
+	result, err := routes[diff.ActionLog](guest.Call{CWD: "/repo"}, `{"limit":5,"skip":1}`)
+	if err != nil {
+		t.Fatalf("log: %v", err)
+	}
+	const want = `[{"hash":"abc123","shortHash":"abc","message":"subject","description":"body",` +
+		`"author":"Ada","email":"ada@example.com","date":"2024-05-06T07:08:09Z"}]`
+	if result.Value != want {
+		t.Fatalf("value = %s, want %s", result.Value, want)
 	}
 }

@@ -53,6 +53,9 @@ func appendJSON(
 	if !v.IsValid() {
 		return append(out, jsonNull...), nil
 	}
+	if hasJSONMethods(v.Type()) {
+		return nil, fmt.Errorf("%w: %s has custom JSON methods", ErrJSON, v.Type())
+	}
 	kind := v.Kind()
 	switch {
 	case kind == reflect.Bool:
@@ -220,12 +223,15 @@ func appendJSONStruct(
 	}
 	out = append(out, '{')
 	written := 0
-	for _, field := range jsonFields(v.Type()) {
+	fields, err := jsonFields(v.Type())
+	if err != nil {
+		return nil, err
+	}
+	for _, field := range fields {
 		member := v.FieldByIndex(field.index)
 		if field.omitEmpty && member.IsZero() {
 			continue
 		}
-		var err error
 		out = appendJSONSeparator(out, written)
 		out = appendJSONString(out, field.name)
 		out = append(out, ':')

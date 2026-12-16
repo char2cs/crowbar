@@ -56,6 +56,9 @@ func assignJSON(
 	destination reflect.Value,
 	tree any,
 ) error {
+	if hasJSONMethods(destination.Type()) {
+		return fmt.Errorf("%w: %s has custom JSON methods", ErrJSON, destination.Type())
+	}
 	if tree == nil {
 		return assignJSONNull(destination)
 	}
@@ -252,10 +255,10 @@ func assignJSONList(
 	if destination.Kind() == reflect.Slice {
 		destination.Set(reflect.MakeSlice(destination.Type(), len(items), len(items)))
 	}
+	if len(items) > destination.Len() {
+		return jsonMismatch(destination, tree)
+	}
 	for i, item := range items {
-		if i >= destination.Len() {
-			break
-		}
 		if err := assignJSON(destination.Index(i), item); err != nil {
 			return err
 		}
@@ -312,7 +315,10 @@ func assignJSONStruct(
 	if !ok {
 		return jsonMismatch(destination, tree)
 	}
-	fields := jsonFields(destination.Type())
+	fields, err := jsonFields(destination.Type())
+	if err != nil {
+		return err
+	}
 	for key, item := range members {
 		field, found := findJSONField(fields, key)
 		if !found {
