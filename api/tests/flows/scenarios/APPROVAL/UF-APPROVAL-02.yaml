@@ -1,0 +1,15 @@
+id: UF-APPROVAL-02
+surfaces: [cli, api]
+variants: [steady]
+given:
+  - extension: sample
+when:
+  - surface: cli
+    cli: {args: [ext, enable, sample], exit: 1, stderr: unknown command}
+  - surface: cli
+    cli: {args: [ext, approve, sample], exit: 1, stderr: unknown command}
+  - surface: cli
+    cli: {args: [ext, on, sample], exit: 1, stderr: unknown command}
+then:
+  - cli: {args: [ext, list], exit: 0, stdout: sample}
+  - get: {action: extension.get, args: {id: sample}, expect: {enabled: false}}

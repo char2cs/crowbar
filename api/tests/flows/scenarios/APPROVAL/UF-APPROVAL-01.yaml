@@ -1,0 +1,46 @@
+id: UF-APPROVAL-01
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-tool
+  - extension: sample
+  - engine: {listen: [unix, tls]}
+when:
+  - post:
+      action: home.thread.create
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000001
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000001
+        text: list your tools
+        clientRequestId: 7a130000-0000-4000-8000-a00000000001
+      expect: {status: 200}
+  - wait-for:
+      event: chat
+      deadline: 60s
+      match: {/data/id: 7a130000-0000-4000-8000-000000000001, /data/working: true}
+  - capture: {token: /token}
+    get:
+      action: runner.token
+      args: {chat: "/v1/projects/${space.main.id}/home/chats/7a130000-0000-4000-8000-000000000001"}
+      expect: {status: 200}
+  - post:
+      action: extension.enable
+      args: {id: sample}
+      headers: {Authorization: "Bearer ${token}"}
+      expect: {status: 401}
+  - post:
+      action: permission.approve
+      args: {extension: sample}
+      headers: {Authorization: "Bearer ${token}"}
+      expect: {status: 401}
+then:
+  - get: {action: extension.get, args: {id: sample}, expect: {enabled: false}}
+  - get: {action: permission.list, args: {extension: sample}, contains: {/grants: [{state: needs-approval}]}}

@@ -1,0 +1,8 @@
+id: UF-VERSION-02
+surfaces: [api]
+variants: [steady]
+when:
+  - get: {action: legacy.health, expect: {status: 426, error: Update Crowbar on this host}}
+  - post: {action: legacy.thread.send, args: {id: any}, expect: {status: 426, error: Update Crowbar on this host}}
+then:
+  - get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}
