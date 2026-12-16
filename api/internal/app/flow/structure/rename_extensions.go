@@ -9,7 +9,7 @@ import (
 )
 
 type RenameExtensions interface {
-	On(id domain.ExtensionID) bool
+	ruleOwners
 	RenameAction(
 		owner domain.ExtensionID,
 	) (

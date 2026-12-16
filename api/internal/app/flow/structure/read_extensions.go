@@ -8,7 +8,7 @@ import (
 )
 
 type ReadExtensions interface {
-	On(id domain.ExtensionID) bool
+	ruleOwners
 	Constraints(
 		ctx context.Context,
 		owner domain.ExtensionID,

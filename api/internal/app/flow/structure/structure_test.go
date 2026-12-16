@@ -59,15 +59,15 @@ func (f fakeThreads) Snapshot(
 }
 
 type fakeExtensions struct {
-	catalogue []domain.ExtensionID
-	rules     map[string][]extension.ConstraintRule
-	err       error
+	on    []domain.ExtensionID
+	rules map[string][]extension.ConstraintRule
+	err   error
 }
 
 func (f fakeExtensions) On(
 	id domain.ExtensionID,
 ) bool {
-	return slices.Contains(f.catalogue, id)
+	return slices.Contains(f.on, id)
 }
 
 func (f fakeExtensions) Constraints(
@@ -155,8 +155,8 @@ func newWorld(
 		}},
 		threads: fakeThreads{records: records, offset: threadSeq},
 		extensions: fakeExtensions{
-			catalogue: []domain.ExtensionID{gitOwner},
-			rules:     map[string][]extension.ConstraintRule{},
+			on:    []domain.ExtensionID{gitOwner},
+			rules: map[string][]extension.ConstraintRule{},
 		},
 	}
 }

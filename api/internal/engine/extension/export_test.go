@@ -3,9 +3,11 @@ package extension
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -73,6 +75,13 @@ func NewIgnoreClearer(
 	ignore port.IgnoreSetter,
 ) IgnoreClearer {
 	return ignoreClearer{spaces: spaces, lister: lister, ignore: ignore}
+}
+
+func UseContainmentClock(
+	extension *Extension,
+	now func() time.Time,
+) {
+	extension.containment = containment.New(now)
 }
 
 func NewDispatcher(

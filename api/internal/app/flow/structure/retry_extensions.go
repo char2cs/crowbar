@@ -9,7 +9,7 @@ import (
 )
 
 type RetryExtensions interface {
-	On(id domain.ExtensionID) bool
+	ruleOwners
 	RetryAction(
 		owner domain.ExtensionID,
 	) (

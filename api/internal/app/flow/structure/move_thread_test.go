@@ -104,7 +104,7 @@ func TestMoveThread_RefusedRowsReturnWithTheirReason(t *testing.T) {
 			},
 			problem.TreeCrossContext,
 		},
-		{"owner off", "/r", "wt", func(w *moveWorld) { w.extensions.catalogue = catalogueOn() }, problem.Unavailable},
+		{"owner off", "/r", "wt", func(w *moveWorld) { w.extensions.on = ownersOn() }, problem.Unavailable},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

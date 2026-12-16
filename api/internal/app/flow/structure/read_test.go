@@ -41,20 +41,20 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	assert.Equal(t, placement, got.Threads[0].Placement)
 }
 
-func TestTree_OwnerEnabledComesFromTheCatalogue(t *testing.T) {
+func TestTree_OwnerEnabledComesFromTheExtensionHost(t *testing.T) {
 	tests := []struct {
-		name      string
-		catalogue []domain.ExtensionID
-		want      bool
+		name string
+		on   []domain.ExtensionID
+		want bool
 	}{
 		{"owner on", []domain.ExtensionID{gitOwner}, true},
-		{"owner off keeps its folders listed", []domain.ExtensionID{otherOwner}, false},
-		{"owner missing from the catalogue", nil, false},
+		{"owner off keeps its folders listed", nil, false},
+		{"only another owner on keeps its folders listed", []domain.ExtensionID{otherOwner}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld([]domainfolder.Folder{owned("repo", ""), user("u", "")}, nil)
-			w.extensions.catalogue = tc.catalogue
+			w.extensions.on = tc.on
 
 			got, err := w.tree(t)
 

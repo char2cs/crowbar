@@ -173,7 +173,7 @@ type actionCall struct {
 }
 
 type extensionsFake struct {
-	catalogue     []domain.ExtensionID
+	on            []domain.ExtensionID
 	rules         map[string][]extension.ConstraintRule
 	renameAction  string
 	retryAction   string
@@ -186,7 +186,7 @@ type extensionsFake struct {
 func (f *extensionsFake) On(
 	id domain.ExtensionID,
 ) bool {
-	return slices.Contains(f.catalogue, id)
+	return slices.Contains(f.on, id)
 }
 
 func (f *extensionsFake) Constraints(
@@ -236,7 +236,7 @@ func (f *extensionsFake) Action(
 	return runtime.ActionResult{}, f.actionErr
 }
 
-func catalogueOn(
+func ownersOn(
 	owners ...domain.ExtensionID,
 ) []domain.ExtensionID {
 	return owners
@@ -244,8 +244,8 @@ func catalogueOn(
 
 func newExtensions() *extensionsFake {
 	return &extensionsFake{
-		catalogue: catalogueOn(gitOwner, otherOwner),
-		rules:     map[string][]extension.ConstraintRule{},
+		on:    ownersOn(gitOwner, otherOwner),
+		rules: map[string][]extension.ConstraintRule{},
 	}
 }
 

@@ -622,6 +622,12 @@ func (c *fakeClock) After(
 	return ready
 }
 
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
 func (c *fakeClock) advance(
 	delta time.Duration,
 ) {
