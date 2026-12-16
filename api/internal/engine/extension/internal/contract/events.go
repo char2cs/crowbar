@@ -17,10 +17,18 @@ const (
 	rateLimited = "rate"
 )
 
+type EmitAtomic interface {
+	Atomically(
+		ctx context.Context,
+		fn func(native any) error,
+	) error
+}
+
 type Events struct {
 	owner   domain.ExtensionID
 	schemas EventsSchemas
 	emitter port.Emitter
+	atomic  EmitAtomic
 	clock   ContextClock
 	rate    eventsRate
 }
@@ -29,9 +37,10 @@ func NewEvents(
 	owner domain.ExtensionID,
 	schemas EventsSchemas,
 	emitter port.Emitter,
+	atomic EmitAtomic,
 	clock ContextClock,
 ) *Events {
-	return &Events{owner: owner, schemas: schemas, emitter: emitter, clock: clock}
+	return &Events{owner: owner, schemas: schemas, emitter: emitter, atomic: atomic, clock: clock}
 }
 
 func (e *Events) Emit(
@@ -73,5 +82,7 @@ func (e *Events) emit(
 		Trace:   built.TraceID,
 		Source:  e.owner.String(),
 	}
-	return e.emitter.Emit(ctx, nil, fact)
+	return e.atomic.Atomically(ctx, func(native any) error {
+		return e.emitter.Emit(ctx, native, fact)
+	})
 }
