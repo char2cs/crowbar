@@ -1,4 +1,3 @@
-/* Branch */
 export const worktreeCount = 'Worktree';
 export function BranchName(): string {
   return `Rebase ${1}`;

@@ -46,6 +46,12 @@ func TestWords(t *testing.T) {
 			want:    []string{"a.rs:2  rule 17  identifier Branch names the git concept Branch" + suffix},
 		},
 		{
+			name:    "rust quote char literal is skipped",
+			file:    "a.rs",
+			content: "let _ = '\"';\nstruct Branch;\n",
+			want:    []string{"a.rs:2  rule 17  identifier Branch names the git concept Branch" + suffix},
+		},
+		{
 			name:    "rust escaped char literal is skipped",
 			file:    "a.rs",
 			content: "let _ = '\\'';\nstruct Rebase;\n",

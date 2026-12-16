@@ -107,6 +107,10 @@ func (rustDialect) skipQuote(at *cursor.Cursor) {
 		at.SkipPast(string(apostrophe))
 		return
 	}
+	if at.Ahead(2) == apostrophe {
+		at.Skip(charWidth)
+		return
+	}
 	at.Step()
 }
 
