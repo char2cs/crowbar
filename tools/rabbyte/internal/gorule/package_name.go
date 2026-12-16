@@ -18,8 +18,6 @@ const (
 	underscore         = "_"
 )
 
-var singularSuffixes = []string{"ss", "us", "is"}
-
 func PackageName(pkg *source.Package) []finding.Finding {
 	name := pkg.Name
 	if wellNamed(name) {
@@ -39,6 +37,7 @@ func wellNamed(name string) bool {
 }
 
 func plural(name string) bool {
+	singularSuffixes := []string{"ss", "us", "is"}
 	singularEndingInS := []string{"news", "alias", "canvas"}
 	namedByDesign := []string{"paths", "flows", "hermes"}
 	exempt := slices.Contains(singularEndingInS, name) || slices.Contains(namedByDesign, name)
