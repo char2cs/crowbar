@@ -14,10 +14,10 @@ func TestGormSetRevisions(t *testing.T) {
 		name     string
 		again    string
 		revision uint64
-		facts    int
+		signals  int
 	}{
-		{name: "same payload changes nothing", again: `{"text":"M"}`, revision: 1, facts: 1},
-		{name: "new payload replaces the entry", again: `{"text":"A"}`, revision: 2, facts: 2},
+		{name: "same payload changes nothing", again: `{"text":"M"}`, revision: 1, signals: 1},
+		{name: "new payload replaces the entry", again: `{"text":"A"}`, revision: 2, signals: 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -32,7 +32,7 @@ func TestGormSetRevisions(t *testing.T) {
 			require.Equal(t, tt.revision, snapshot.Revision)
 			require.Len(t, snapshot.Entries, 1)
 			require.Equal(t, tt.revision, snapshot.Entries[0].Revision)
-			require.Len(t, g.log.facts, tt.facts)
+			require.Len(t, g.log.signals, tt.signals)
 		})
 	}
 }

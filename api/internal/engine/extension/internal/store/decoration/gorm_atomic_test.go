@@ -2,7 +2,6 @@ package decoration_test
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -92,29 +91,19 @@ func (g gormTransactions) tx(
 	return revisionTx{db: db}
 }
 
-type factLog struct {
-	facts []event.Fact
-	err   error
+type signalLog struct {
+	signals []event.Signal
 }
 
-func (l *factLog) Emit(
-	_ context.Context,
-	tx any,
-	fact event.Fact,
-) error {
-	if _, ok := tx.(*gorm.DB); !ok {
-		return fmt.Errorf("emit: transaction is %T", tx)
-	}
-	if l.err != nil {
-		return l.err
-	}
-	l.facts = append(l.facts, fact)
-	return nil
+func (l *signalLog) Signal(
+	sig event.Signal,
+) {
+	l.signals = append(l.signals, sig)
 }
 
 type gormRig struct {
 	store *decoration.Store
-	log   *factLog
+	log   *signalLog
 	db    *gorm.DB
 }
 
@@ -127,7 +116,7 @@ func newGormRig(
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
 	require.NoError(t, decoration.Migrate(db))
-	log := &factLog{}
+	log := &signalLog{}
 	store := decoration.New(decoration.NewGormAtomic(gormTransactions{db: db}), log)
 	return gormRig{store: store, log: log, db: db}
 }
@@ -167,19 +156,6 @@ func (g gormRig) keys(
 		keys = append(keys, entry.Key)
 	}
 	return keys
-}
-
-func TestGormRollsBackWhenEmitFails(t *testing.T) {
-	g := newGormRig(t)
-	g.log.err = errEmit
-
-	err := g.store.Set(context.Background(), badge(gitOwner, "f1"), itemsOf(decoration.KindBadge, `{}`))
-	snapshot, snapshotErr := g.store.Snapshot(context.Background(), spaceOne)
-
-	require.ErrorIs(t, err, errEmit)
-	require.NoError(t, snapshotErr)
-	require.Empty(t, snapshot.Entries)
-	require.Zero(t, snapshot.Revision)
 }
 
 func TestGormAtomicRejectsForeignTransactions(t *testing.T) {

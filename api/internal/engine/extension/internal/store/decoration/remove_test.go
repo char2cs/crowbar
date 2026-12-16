@@ -15,5 +15,5 @@ func TestRemovalIsOneRevisionPerSpace(t *testing.T) {
 	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
 
 	require.Equal(t, before+1, backing.revisions[spaceOne])
-	require.Equal(t, before+1, changeOf(t, backing.facts[len(backing.facts)-2]).Revision)
+	require.Equal(t, before+1, backing.signals[len(backing.signals)-2].Revision)
 }

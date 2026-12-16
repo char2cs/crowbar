@@ -21,14 +21,15 @@ func (s *Store) Set(
 	if err != nil {
 		return fmt.Errorf("decoration: set %s: %w", key, err)
 	}
-	return s.atomic.Atomically(ctx, func(session Session) error {
-		return s.write(ctx, session, key, payload)
+	return s.transact(ctx, func(session Session, announced *announcements) error {
+		return write(ctx, session, announced, key, payload)
 	})
 }
 
-func (s *Store) write(
+func write(
 	ctx context.Context,
 	session Session,
+	announced *announcements,
 	key Key,
 	payload json.RawMessage,
 ) error {
@@ -52,7 +53,8 @@ func (s *Store) write(
 	if err = session.Entries.Put(ctx, entry); err != nil {
 		return fmt.Errorf("decoration: put %s: %w", key, err)
 	}
-	return s.announce(ctx, session, key.Space, Change{Revision: revision, Changed: []Entry{entry}})
+	announced.add(key.Space, revision)
+	return nil
 }
 
 func admit(

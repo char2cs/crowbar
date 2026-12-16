@@ -31,14 +31,13 @@ func seed(
 func TestDeleteTarget(t *testing.T) {
 	store, backing := newStore()
 	seed(t, store)
-	before := len(backing.facts)
+	before := len(backing.signals)
 
 	require.NoError(t, store.DeleteTarget(context.Background(), spaceOne, decoration.Target{Kind: decoration.TargetFolder, ID: "f1"}))
 
 	require.Len(t, backing.entries, 4)
-	require.Len(t, backing.facts, before+1)
-	change := changeOf(t, backing.facts[before])
-	require.Len(t, change.Removed, 2)
+	require.Len(t, backing.signals, before+1)
+	require.Equal(t, spaceOne, backing.signals[before].Target)
 }
 
 func TestDeleteTargetFileGone(t *testing.T) {
@@ -65,17 +64,15 @@ func TestCloseSpaceDeletesOnlyItsFileEntries(t *testing.T) {
 func TestDeleteExtensionIsOneChangePerSpace(t *testing.T) {
 	store, backing := newStore()
 	seed(t, store)
-	before := len(backing.facts)
+	before := len(backing.signals)
 
 	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
 
 	require.Len(t, backing.entries, 1)
 	require.Contains(t, backing.entries, keyOf(other, spaceOne, decoration.TargetFolder, "f1", "row.badges"))
-	require.Len(t, backing.facts, before+2)
-	require.Equal(t, spaceOne, backing.facts[before].Space)
-	require.Equal(t, spaceTwo, backing.facts[before+1].Space)
-	require.Len(t, changeOf(t, backing.facts[before]).Removed, 3)
-	require.Len(t, changeOf(t, backing.facts[before+1]).Removed, 2)
+	require.Len(t, backing.signals, before+2)
+	require.Equal(t, spaceOne, backing.signals[before].Target)
+	require.Equal(t, spaceTwo, backing.signals[before+1].Target)
 }
 
 func TestDeleteNothingIsNotAChange(t *testing.T) {
@@ -83,7 +80,7 @@ func TestDeleteNothingIsNotAChange(t *testing.T) {
 
 	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
 
-	require.Empty(t, backing.facts)
+	require.Empty(t, backing.signals)
 }
 
 func TestDeleteRejectsIncompleteInput(t *testing.T) {

@@ -49,6 +49,7 @@ func extensionPorts(
 		Spaces:     in.repos.SpaceReader,
 		Settings:   in.repos.SettingExt,
 		Emitter:    in.bus,
+		Signals:    in.bus,
 		Folders:    extensionFolders(in),
 		Threads:    extensionThreads(in),
 		Operations: extensionOperations(in),

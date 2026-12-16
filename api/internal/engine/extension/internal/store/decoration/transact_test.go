@@ -6,10 +6,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
-func TestChangesAreWrittenThroughTheEmitterInTheSameTransaction(t *testing.T) {
+func TestChangesAreSignalledOnlyAfterTheyCommit(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(store *decoration.Store) error
@@ -36,15 +37,34 @@ func TestChangesAreWrittenThroughTheEmitterInTheSameTransaction(t *testing.T) {
 			seed(t, store)
 			entries := len(backing.entries)
 			revisions := backing.revisions[spaceOne]
-			facts := len(backing.facts)
-			backing.emitErr = errEmit
+			signals := len(backing.signals)
+			backing.commitErr = errCommit
 
 			err := tt.run(store)
 
-			require.ErrorIs(t, err, errEmit)
+			require.ErrorIs(t, err, errCommit)
 			require.Len(t, backing.entries, entries)
 			require.Equal(t, revisions, backing.revisions[spaceOne])
-			require.Len(t, backing.facts, facts)
+			require.Len(t, backing.signals, signals)
 		})
+	}
+}
+
+func TestChangesAreSignalsNeverFacts(t *testing.T) {
+	store, backing := newStore()
+	seed(t, store)
+	ctx := context.Background()
+	key := keyOf(gitOwner, spaceOne, decoration.TargetFolder, "f1", "row.badges")
+
+	require.NoError(t, store.Set(ctx, key, itemsOf(decoration.KindBadge, `{"text":"X"}`)))
+	require.NoError(t, store.Clear(ctx, key))
+	require.NoError(t, store.DeleteTarget(ctx, spaceOne, decoration.Target{Kind: decoration.TargetFolder, ID: "f2"}))
+	require.NoError(t, store.CloseSpace(ctx, spaceTwo))
+	require.NoError(t, store.DeleteExtension(ctx, gitOwner))
+
+	require.Zero(t, backing.emitted)
+	require.NotEmpty(t, backing.signals)
+	for _, sig := range backing.signals {
+		require.Equal(t, event.DecorationsChanged, sig.Name)
 	}
 }

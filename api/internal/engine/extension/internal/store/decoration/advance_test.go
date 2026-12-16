@@ -20,7 +20,7 @@ func TestRevisionIncrementsOncePerChange(t *testing.T) {
 
 	require.Equal(t, uint64(3), backing.revisions[spaceOne])
 	require.Equal(t, uint64(2), backing.entries[keyB].Revision)
-	require.Equal(t, uint64(3), changeOf(t, backing.facts[2]).Revision)
+	require.Equal(t, uint64(3), backing.signals[2].Revision)
 }
 
 func TestStoreAdvance_SharesTheCounterWithChanges(t *testing.T) {

@@ -5,5 +5,4 @@ type Session struct {
 	Counter   Counter
 	Scanner   Scanner
 	Revisions Revisions
-	Native    any
 }

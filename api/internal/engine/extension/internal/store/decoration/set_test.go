@@ -33,13 +33,10 @@ func TestSetStoresAndStamps(t *testing.T) {
 	require.NoError(t, store.Set(context.Background(), key, itemsOf(decoration.KindSubtitle, `{"priority":1}`)))
 
 	require.Equal(t, uint64(2), backing.entries[key].Revision)
-	require.Len(t, backing.facts, 2)
-	require.Equal(t, event.DecorationsChanged, backing.facts[1].Name)
-	require.Equal(t, spaceOne, backing.facts[1].Space)
-	change := changeOf(t, backing.facts[1])
-	require.Equal(t, uint64(2), change.Revision)
-	require.Len(t, change.Changed, 1)
-	require.Equal(t, uint64(2), change.Changed[0].Revision)
+	require.Equal(t, []event.Signal{
+		{Name: event.DecorationsChanged, Target: spaceOne, Revision: 1},
+		{Name: event.DecorationsChanged, Target: spaceOne, Revision: 2},
+	}, backing.signals)
 }
 
 func TestSetSamePayloadIsNotAChange(t *testing.T) {
@@ -51,7 +48,7 @@ func TestSetSamePayloadIsNotAChange(t *testing.T) {
 	require.NoError(t, store.Set(context.Background(), key, items))
 
 	require.Equal(t, uint64(1), backing.revisions[spaceOne])
-	require.Len(t, backing.facts, 1)
+	require.Len(t, backing.signals, 1)
 }
 
 func TestSetRevisionIsPerSpace(t *testing.T) {
