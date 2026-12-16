@@ -15,6 +15,7 @@ PANE_SDK_VERSION := 1.0.0
 WIT_WORLD := crowbar:extension/extension@$(WIT_VERSION)
 BUILD_WORLD := crowbar:fetch/fetch@0.0.0
 WASI_CLI := wasi:cli/imports@0.2.0
+IMPORT_ALLOWED := ^import (crowbar:extension/[a-z-]+@$(WIT_VERSION)|wasi:(io/(error|poll|streams)|cli/(environment|exit|stdin|stdout|stderr|terminal-[a-z]+)|filesystem/(types|preopens)|clocks/(wall-clock|monotonic-clock)|random/random)@0\.2\.0);$$
 
 MANIFEST := crowbar.extension.yaml
 UI_DIR := ui
@@ -59,6 +60,8 @@ verify: vet-handwritten test
 build: bindings
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .
 	wasm-tools validate $(WORK)/extension.wasm
+	wasm-tools component wit $(WORK)/extension.wasm >$(WORK)/extension.wit
+	! grep -E '^[[:space:]]*import ' $(WORK)/extension.wit | sed 's/^[[:space:]]*//' | grep -Ev '$(IMPORT_ALLOWED)'
 
 ui: fetch
 	if [ -f $(UI_DIR)/package.json ]; then \
