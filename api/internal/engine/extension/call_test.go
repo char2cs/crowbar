@@ -142,36 +142,3 @@ func TestTool_PendingOutcomeWaitsForCompletion(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "settled", result.Text)
 }
-
-func TestAction_KeysTheCallByTheFolderTheExtensionOwns(t *testing.T) {
-	tests := []struct {
-		name   string
-		folder string
-		want   string
-	}{
-		{"an owned folder", "folder-1", "worktree-a"},
-		{"a folder the extension does not own", "folder-9", ""},
-		{"no folder", "", ""},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.turnOn(t)
-			call := inSpaceOne()
-			call.FolderID = tt.folder
-
-			_, err := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), call, "{}")
-
-			require.NoError(t, err)
-			calls := r.guest.called("action")
-			require.Len(t, calls, 1)
-			built, isContext := calls[0].args[1].(runtime.Context)
-			require.True(t, isContext)
-			if tt.want == "" {
-				require.Nil(t, built.FolderKey)
-				return
-			}
-			require.Equal(t, tt.want, *built.FolderKey)
-		})
-	}
-}

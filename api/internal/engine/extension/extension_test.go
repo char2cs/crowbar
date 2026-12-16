@@ -535,7 +535,7 @@ func newRig(
 		Home:     home,
 		State:    state,
 		Folders: extension.FolderPorts{
-			Lister:      ownedFolders{folders: []folder.Folder{{ID: "folder-1", OwnerKey: "worktree-a"}}},
+			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
 			Writer:      folderWriter{},
 			Ignore:      ignore,
 			Icons:       iconStore{},

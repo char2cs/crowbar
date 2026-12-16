@@ -36,11 +36,7 @@ func (e *Extension) Action(
 	if err != nil {
 		return result, err
 	}
-	keyed, err := e.keyed(ctx, id, call)
-	if err != nil {
-		return result, err
-	}
-	return exports.Action(ctx, action, e.contract.Action(keyed, origin), values)
+	return exports.Action(ctx, action, e.contract.Action(call, origin), values)
 }
 
 func (e *Extension) Prepare(

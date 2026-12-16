@@ -18,6 +18,7 @@ const (
 	foreignPage          = "page of %s may not call actions of %s"
 	unknownCaller        = "caller kind %q is not page or direct"
 	spaceFailure         = "extui: space %s: %w"
+	folderFailure        = "extui: folder %s: %w"
 	actionFailure        = "extui: action %s of %s: %w"
 	heldNeedsFolder      = "action %s is stored: folderId and spaceId are required"
 )
@@ -96,7 +97,28 @@ func (a *Access) callOf(
 	}
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
-	return call, nil
+	call.FolderKey, err = a.keyOf(ctx, req)
+	return call, err
+}
+
+func (a *Access) keyOf(
+	ctx context.Context,
+	req ActionRequest,
+) (
+	key extension.FolderKey,
+	err error,
+) {
+	if req.FolderID == "" {
+		return key, nil
+	}
+	found, ok, err := a.folders.Folder(ctx, req.SpaceID, req.FolderID)
+	if err != nil {
+		return key, fmt.Errorf(folderFailure, req.FolderID, err)
+	}
+	if !ok || found.Owner().String() != req.Extension.String() {
+		return key, nil
+	}
+	return extension.FolderKey(found.OwnerKey), nil
 }
 
 func (a *Access) failure(

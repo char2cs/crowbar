@@ -91,7 +91,7 @@ func (a *Access) addExtensions(
 	holds extuiaccess.Holds,
 ) {
 	host := in.Engines.Extensions
-	ui := extuiaccess.New(host, host, host, in.Repositories.SpaceReader, holds)
+	ui := extuiaccess.New(host, host, host, in.Repositories.SpaceReader, in.Repositories.Folder, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
 	a.ExtensionStatuses = extension.NewStatuses(host)
 	a.Decorations = decorationaccess.New(host)

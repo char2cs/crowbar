@@ -23,6 +23,7 @@ type Access struct {
 	actions  Actions
 	presence Presence
 	spaces   Spaces
+	folders  Folders
 	holds    Holds
 }
 
@@ -31,9 +32,10 @@ func New(
 	actions Actions,
 	presence Presence,
 	spaces Spaces,
+	folders Folders,
 	holds Holds,
 ) *Access {
-	return &Access{bundles: bundles, actions: actions, presence: presence, spaces: spaces, holds: holds}
+	return &Access{bundles: bundles, actions: actions, presence: presence, spaces: spaces, folders: folders, holds: holds}
 }
 
 func (a *Access) File(
