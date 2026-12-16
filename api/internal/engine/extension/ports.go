@@ -15,6 +15,7 @@ type Ports struct {
 	Broker     *broker.Broker
 	Logger     *slog.Logger
 	Home       string
+	Bundled    []byte
 	State      *os.Root
 	Folders    FolderPorts
 	Threads    ThreadPorts

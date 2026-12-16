@@ -45,6 +45,7 @@ func extensionPorts(
 		Registry:   in.registry,
 		Logger:     e.logger,
 		Home:       e.home.Root(),
+		Bundled:    extension.BundledGit(),
 		Spaces:     in.repos.SpaceReader,
 		Settings:   in.repos.SettingExt,
 		Emitter:    in.bus,

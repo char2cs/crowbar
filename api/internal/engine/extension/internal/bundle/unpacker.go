@@ -110,7 +110,7 @@ func (u *Unpacker) identify(
 func refuseReserved(
 	id domain.ExtensionID,
 ) error {
-	if id == bundledID {
+	if id == GitID {
 		return rejectf(keyID, reasonReserved, id)
 	}
 	return nil
@@ -119,8 +119,8 @@ func refuseReserved(
 func requireReserved(
 	id domain.ExtensionID,
 ) error {
-	if id != bundledID {
-		return rejectf(keyID, reasonNotGit, bundledID, id)
+	if id != GitID {
+		return rejectf(keyID, reasonNotGit, GitID, id)
 	}
 	return nil
 }

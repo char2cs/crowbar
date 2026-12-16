@@ -487,6 +487,7 @@ func (storageUsage) Used(
 }
 
 type rig struct {
+	ports   extension.Ports
 	clock   *fakeClock
 	ext     *extension.Extension
 	broker  *broker.Broker
@@ -496,13 +497,16 @@ type rig struct {
 	finish  *operationFinisher
 	state   *os.Root
 	records *memory[registry.Record, domain.ExtensionID]
+	books   *memory[registry.Book, domain.ExtensionID]
 	rules   *memory[extension.ConstraintRecord, string]
 	home    string
 }
 
 func newRig(
 	t *testing.T,
-) *rig {
+) (
+	r *rig,
+) {
 	t.Helper()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
@@ -523,7 +527,7 @@ func newRig(
 	finisher := &operationFinisher{failed: map[string]string{}}
 	taken := &guest{outcome: runtime.ToolOutcomeDone{Value: runtime.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
-	ext := extension.New(t.Context(), extension.Ports{
+	ports := extension.Ports{
 		Registry: reg,
 		Wasm:     fakeWasm{guest: taken, entries: 3},
 		Broker:   engine,
@@ -569,9 +573,24 @@ func newRig(
 		Spaces:   spaces,
 		Settings: settingReader{},
 		Emitter:  emitter{},
-	})
+	}
+	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, books: books, rules: rules, home: home}
+	r.restart(t, nil)
+	return r
+}
+
+func (r *rig) restart(
+	t *testing.T,
+	bundled []byte,
+) {
+	t.Helper()
+	r.reg = registry.New(r.records, r.books, emitter{})
+	ports := r.ports
+	ports.Registry = r.reg
+	ports.Bundled = bundled
+	ext := extension.New(t.Context(), ports)
 	t.Cleanup(func() { require.NoError(t, ext.Shutdown(context.Background())) })
-	return &rig{clock: clock, ext: ext, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, rules: rules, home: home}
+	r.ext = ext
 }
 
 type clockWaiter struct {
