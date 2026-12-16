@@ -17,13 +17,6 @@ const (
 	rateLimited = "rate"
 )
 
-type EmitAtomic interface {
-	Atomically(
-		ctx context.Context,
-		fn func(native any) error,
-	) error
-}
-
 type Events struct {
 	owner   domain.ExtensionID
 	schemas EventsSchemas

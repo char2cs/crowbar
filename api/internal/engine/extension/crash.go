@@ -17,12 +17,19 @@ func (e *Extension) Crash(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
-	_, err := e.standard(ctx, id, func(context.Context) ([]any, error) {
-		return nil, &runtime.CrashError{Action: crashAction, Cause: errCrashRequested}
-	})
+	_, err := e.standard(ctx, id, requestCrash)
 	if !errors.Is(err, model.ErrFailed) {
 		return err
 	}
 	e.containment.Restart(id)
 	return nil
+}
+
+func requestCrash(
+	_ context.Context,
+) (
+	results []any,
+	err error,
+) {
+	return nil, &runtime.CrashError{Action: crashAction, Cause: errCrashRequested}
 }

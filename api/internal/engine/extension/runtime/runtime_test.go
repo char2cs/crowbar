@@ -500,13 +500,24 @@ func TestGuestsKeepLoweredArgumentsAcrossCollections(t *testing.T) {
 			host.Folders = checkFolders{}
 			instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
 			for call := range loweredCalls {
-				result, err := act(ctx, instance, "allocate", hint)
-				require.NoError(t, err, "call %d", call)
-				require.False(t, result.Failed, "call %d", call)
-				require.Equal(t, testSpace+"/"+hint, strings.Trim(result.Ok.Value, `"`), "call %d", call)
+				requireAllocated(ctx, t, instance, hint, call)
 			}
 		})
 	}
+}
+
+func requireAllocated(
+	ctx context.Context,
+	t *testing.T,
+	instance runtime.Instance,
+	hint string,
+	call int,
+) {
+	t.Helper()
+	result, err := act(ctx, instance, "allocate", hint)
+	require.NoError(t, err, "call %d", call)
+	require.False(t, result.Failed, "call %d", call)
+	require.Equal(t, testSpace+"/"+hint, strings.Trim(result.Ok.Value, `"`), "call %d", call)
 }
 
 func TestCheck2ResourceHandlesAreReadAndDropped(t *testing.T) {
@@ -732,29 +743,40 @@ func TestInstancesOfOneModuleInstantiateConcurrentlyAndInSequence(t *testing.T) 
 			ctx := context.Background()
 			engine := defaultEngine(ctx, t)
 			module := compileFixture(ctx, t, engine, fixture.path)
-			var group sync.WaitGroup
-			failures := make(chan error, instancesPerRound)
-			for range instancesPerRound {
-				group.Go(func() {
-					instance, err := engine.Instantiate(ctx, module, benchHost())
-					if err == nil {
-						err = instance.Close(ctx)
-					}
-					failures <- err
-				})
-			}
-			group.Wait()
+			failures := instantiateConcurrently(ctx, engine, module)
 			for range 2 {
 				instance, err := engine.Instantiate(ctx, module, benchHost())
 				require.NoError(t, err)
 				require.NoError(t, instance.Close(ctx))
 			}
-			close(failures)
 			for err := range failures {
 				require.NoError(t, err)
 			}
 		})
 	}
+}
+
+func instantiateConcurrently(
+	ctx context.Context,
+	engine *runtime.Wacogo,
+	module runtime.Module,
+) (
+	failures chan error,
+) {
+	var group sync.WaitGroup
+	failures = make(chan error, instancesPerRound)
+	for range instancesPerRound {
+		group.Go(func() {
+			instance, err := engine.Instantiate(ctx, module, benchHost())
+			if err == nil {
+				err = instance.Close(ctx)
+			}
+			failures <- err
+		})
+	}
+	group.Wait()
+	close(failures)
+	return failures
 }
 
 func TestCheck10PanicInImportIsContained(t *testing.T) {

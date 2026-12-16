@@ -38,7 +38,8 @@ func (p *Place) Resolve(
 		return "", fmt.Errorf("newthread: place %s: %w", in.Thread, err)
 	}
 	at, placed := snapshot.Tree.Placement(thread)
-	if drawn && placed && at.Folder == target {
+	inPlace := placed && at.Folder == target
+	if drawn && inPlace {
 		return target, nil
 	}
 	if err := p.move(ctx, in.Thread, target, at.ParentThread); err != nil {
