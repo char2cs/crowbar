@@ -491,7 +491,6 @@ func requireAllocation(
 }
 
 func TestGuestsKeepLoweredArgumentsAcrossCollections(t *testing.T) {
-	hint := strings.Repeat("h", loweredHintBytes)
 	for _, fixture := range guestFixtures() {
 		t.Run(fixture.name, func(t *testing.T) {
 			ctx := context.Background()
@@ -499,10 +498,20 @@ func TestGuestsKeepLoweredArgumentsAcrossCollections(t *testing.T) {
 			host := benchHost()
 			host.Folders = checkFolders{}
 			instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
-			for call := range loweredCalls {
-				requireAllocated(ctx, t, instance, hint, call)
-			}
+			requireAllocatedRepeatedly(ctx, t, instance)
 		})
+	}
+}
+
+func requireAllocatedRepeatedly(
+	ctx context.Context,
+	t *testing.T,
+	instance runtime.Instance,
+) {
+	t.Helper()
+	hint := strings.Repeat("h", loweredHintBytes)
+	for call := range loweredCalls {
+		requireAllocated(ctx, t, instance, hint, call)
 	}
 }
 
@@ -744,15 +753,33 @@ func TestInstancesOfOneModuleInstantiateConcurrentlyAndInSequence(t *testing.T) 
 			engine := defaultEngine(ctx, t)
 			module := compileFixture(ctx, t, engine, fixture.path)
 			failures := instantiateConcurrently(ctx, engine, module)
-			for range 2 {
-				instance, err := engine.Instantiate(ctx, module, benchHost())
-				require.NoError(t, err)
-				require.NoError(t, instance.Close(ctx))
-			}
-			for err := range failures {
-				require.NoError(t, err)
-			}
+			requireInstantiatesTwice(ctx, t, engine, module)
+			requireNoFailures(t, failures)
 		})
+	}
+}
+
+func requireInstantiatesTwice(
+	ctx context.Context,
+	t *testing.T,
+	engine *runtime.Wacogo,
+	module runtime.Module,
+) {
+	t.Helper()
+	for range 2 {
+		instance, err := engine.Instantiate(ctx, module, benchHost())
+		require.NoError(t, err)
+		require.NoError(t, instance.Close(ctx))
+	}
+}
+
+func requireNoFailures(
+	t *testing.T,
+	failures chan error,
+) {
+	t.Helper()
+	for err := range failures {
+		require.NoError(t, err)
 	}
 }
 
