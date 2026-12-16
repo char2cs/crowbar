@@ -3,10 +3,7 @@
 package tests
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -71,11 +68,6 @@ type importFixture struct {
 	projectID string
 	repoID    string
 	mainWSID  string
-}
-
-func (f importFixture) post(t *testing.T, h *harness, key string, body any) (int, []byte) {
-	t.Helper()
-	return postKeyed(t, h, f.repoBase()+"/chats/import-batch", key, body)
 }
 
 func (f importFixture) pushBranchToOrigin(
@@ -156,28 +148,6 @@ func newImportFixture(
 		repoID:    repoID,
 		mainWSID:  mainWSID,
 	}
-}
-
-func postKeyed(
-	t *testing.T,
-	h *harness,
-	path string,
-	key string,
-	body any,
-) (int, []byte) {
-	t.Helper()
-	encoded, err := json.Marshal(body)
-	require.NoError(t, err)
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.url+path, bytes.NewReader(encoded))
-	require.NoError(t, err)
-	req.Header.Set("Idempotency-Key", key)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := h.server.Client().Do(req)
-	require.NoError(t, err)
-	defer func() { require.NoError(t, resp.Body.Close()) }()
-	raw, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	return resp.StatusCode, raw
 }
 
 func repoBase(

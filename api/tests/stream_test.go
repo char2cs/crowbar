@@ -46,8 +46,8 @@ func TestStream_ReadyCarriesANewEpochAfterRestart(t *testing.T) {
 
 func TestStream_ProjectsScopeSnapshotsOperations(t *testing.T) {
 	h := newHarness(t)
-	chatID := failingPush(t, h)
-	op := startOperation(t, h, "/v0/chats/"+chatID+"/git/push", nil)
+	pushChatID := failingPush(t, h)
+	op := startOperation(t, h, "/v0/chats/"+pushChatID+"/git/push", nil)
 	awaitOperation(t, h, op.ID, operationSettled)
 
 	c := dialStream(t, h)
@@ -67,12 +67,12 @@ func TestStream_ProjectsScopeSnapshotsOperations(t *testing.T) {
 
 func TestStream_AnOperationFrameFollowsItsStateChanges(t *testing.T) {
 	h := newHarness(t)
-	chatID := failingPush(t, h)
+	pushChatID := failingPush(t, h)
 	c := dialStream(t, h)
 	c.Sub(t, "projects", 0)
 	c.Next(t, isSynced("projects"))
 
-	op := startOperation(t, h, "/v0/chats/"+chatID+"/git/push", nil)
+	op := startOperation(t, h, "/v0/chats/"+pushChatID+"/git/push", nil)
 	var states []domain.OperationState
 	var last uint64
 	c.Next(t, func(f stream.Frame) bool {
@@ -171,7 +171,7 @@ func TestStream_ChatScopeResubscribedOnOneConnectionHasNoGap(t *testing.T) {
 func TestStream_DeletedChatClosesItsScopeOnly(t *testing.T) {
 	h := newHarness(t)
 	imported, chatID, _ := newFeedChat(t, h, "streamstub", streamStubProviderDescriptorYAML)
-	chatID := failingPush(t, h)
+	pushChatID := failingPush(t, h)
 	scope := "chat:" + chatID
 	c := dialStream(t, h)
 	c.Hold(t, "projects")
@@ -181,7 +181,7 @@ func TestStream_DeletedChatClosesItsScopeOnly(t *testing.T) {
 	closed := c.Next(t, func(f stream.Frame) bool { return f.Scope == scope && f.T == stream.FrameClosed })
 	assert.Equal(t, stream.Closed(scope, stream.ReasonDeleted, nil), closed)
 
-	op := startOperation(t, h, "/v0/chats/"+chatID+"/git/push", nil)
+	op := startOperation(t, h, "/v0/chats/"+pushChatID+"/git/push", nil)
 	c.Next(t, func(f stream.Frame) bool { return isOperationFrame(f, op.ID) })
 }
 
