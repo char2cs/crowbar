@@ -79,6 +79,8 @@ func TestOpenContainer_Success(t *testing.T) {
 	assert.NotNil(t, c.log)
 	assert.NotNil(t, c.ledger)
 	assert.NotNil(t, c.blobs)
+	assert.NoFileExists(t, filepath.Join(h.State(), "view.db"))
+	assert.NoFileExists(t, filepath.Join(h.Store(), "chat_ledger.db"))
 }
 
 func TestClose_PropagatesAStoreCloseError(t *testing.T) {

@@ -12,47 +12,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func legacyBegin(
-	ctx context.Context,
-	h home.Home,
-	opts migrate.Options,
-) (
-	*migrate.Session,
-	error,
-) {
-	cat, err := migrate.NewCatalog(legacySteps()...)
-	if err != nil {
-		return nil, err
-	}
-	opts.Explain = storesqlite.Explain
-	return migrate.Begin(ctx, h, cat, opts)
-}
-
-func preOpenImpls() (
-	impls migrate.Impls,
-) {
-	return migrate.Impls{
-		StepWorkspacePathsTable: Adopting(StepWorkspacePathsTable, migrate.Impl{
-			Apply:  dropWorkspacePaths,
-			Verify: verifyWorkspacePaths,
-		}),
-		StepChatLedger:    Impl(),
-		StepLedgerLayout:  {Apply: recordLayout},
-		StepRetireLegacy:  RetireImpl(),
-		StepOwnerOnly:     {Apply: narrowOwnerOnly},
-		StepCheckoutReach: {Apply: reachCheckouts},
-	}
-}
-
 func bootLegacy(
 	t *testing.T,
 	h home.Home,
 ) *migrate.Session {
 	t.Helper()
-	sess, err := legacyBegin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
-	require.NoError(t, sess.RunPreOpen(context.Background(), preOpenImpls()))
+	require.NoError(t, sess.RunPreOpen(context.Background(), PreOpenImpls()))
 	return sess
 }
 
@@ -62,8 +30,9 @@ func finishLegacy(
 ) {
 	t.Helper()
 	noop := migrate.Impl{Apply: recordLayout}
-	impls := migrate.Impls{
-		StepProjectHomes: noop, StepChatTypes: noop, StepChatProviders: noop, StepHookDeliveries: noop,
+	impls := migrate.Impls{}
+	for _, number := range importSteps() {
+		impls[number] = noop
 	}
 	require.NoError(t, sess.RunPostOpen(context.Background(), impls))
 	require.NoError(t, sess.Close())
@@ -103,4 +72,13 @@ func RunAll(
 		return err
 	}
 	return sess.RunPostOpen(ctx, impls)
+}
+
+func storeDir(
+	t *testing.T,
+	h home.Home,
+) string {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(h.Store(), 0o700))
+	return h.Store()
 }

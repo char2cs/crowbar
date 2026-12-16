@@ -20,6 +20,7 @@ const (
 	retireSubject = "legacy files the chat ledger and the project trees replaced"
 	retireScope   = "retire-legacy"
 	chatsDir      = "chats"
+	markersDir    = "upgrades"
 	binDir        = "bin"
 	binFile       = "crowbar"
 	shmSuffix     = "-shm"
