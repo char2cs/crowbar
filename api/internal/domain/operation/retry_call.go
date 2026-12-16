@@ -12,6 +12,7 @@ type RetryCall struct {
 	Values     json.RawMessage
 	Space      string
 	Folder     string
+	OwnerKey   string
 	Thread     domain.ThreadID
 	Pending    domain.ThreadID
 	RetryOf    string

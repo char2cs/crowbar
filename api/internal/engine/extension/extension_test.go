@@ -573,6 +573,7 @@ func newRig(
 		Spaces:   spaces,
 		Settings: settingReader{},
 		Emitter:  emitter{},
+		Signals:  signaler{},
 	}
 	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, books: books, rules: rules, home: home}
 	r.restart(t, nil)
@@ -620,6 +621,12 @@ func (c *fakeClock) After(
 	c.mu.Unlock()
 	c.armed <- delay
 	return ready
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
 }
 
 func (c *fakeClock) advance(

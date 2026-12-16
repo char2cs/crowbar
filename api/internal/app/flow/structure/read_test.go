@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func TestTree_OneOffsetPerSourceDatabase(t *testing.T) {
@@ -42,20 +41,20 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	assert.Equal(t, placement, got.Threads[0].Placement)
 }
 
-func TestTree_OwnerEnabledComesFromTheCatalogue(t *testing.T) {
+func TestTree_OwnerEnabledComesFromTheExtensionHost(t *testing.T) {
 	tests := []struct {
-		name      string
-		catalogue []registry.Provision
-		want      bool
+		name string
+		on   []domain.ExtensionID
+		want bool
 	}{
-		{"owner on", []registry.Provision{{Provider: gitOwner, Available: true}}, true},
-		{"owner off keeps its folders listed", []registry.Provision{{Provider: gitOwner}}, false},
-		{"owner missing from the catalogue", nil, false},
+		{"owner on", []domain.ExtensionID{gitOwner}, true},
+		{"owner off keeps its folders listed", nil, false},
+		{"only another owner on keeps its folders listed", []domain.ExtensionID{otherOwner}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld([]domainfolder.Folder{owned("repo", ""), user("u", "")}, nil)
-			w.extensions.catalogue = registry.Catalogue{Interfaces: tc.catalogue}
+			w.extensions.on = tc.on
 
 			got, err := w.tree(t)
 

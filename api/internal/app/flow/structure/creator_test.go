@@ -30,7 +30,7 @@ func TestCreate_NewUserFolder(t *testing.T) {
 	tests := []struct {
 		name      string
 		parent    string
-		catalogue []domain.ExtensionID
+		on        []domain.ExtensionID
 		wantErr   error
 		wantCode  problem.Code
 		wantTrace []string
@@ -46,7 +46,7 @@ func TestCreate_NewUserFolder(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := createWorld()
-			w.extensions.catalogue = catalogueOn(tc.catalogue...)
+			w.extensions.on = ownersOn(tc.on...)
 
 			_, err := structure.NewCreator(w.repo, w.extensions).Create(
 				context.Background(),

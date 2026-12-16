@@ -107,7 +107,6 @@ func (s *Structure) folderViews(
 	views []ReadFolder,
 	err error,
 ) {
-	enabled := enabledOwners(s.extensions)
 	known := len(tree.Folders())
 	denies := map[string]ReadFileWrite{}
 	for _, stored := range tree.Folders() {
@@ -123,10 +122,9 @@ func (s *Structure) folderViews(
 		if _, gone := hidden[stored.ID]; gone {
 			continue
 		}
-		_, ownerOn := enabled[ownerOf(stored)]
 		views = append(views, ReadFolder{
 			Folder:       stored,
-			OwnerEnabled: stored.Owner().IsUser() || ownerOn,
+			OwnerEnabled: stored.Owner().IsUser() || s.extensions.On(ownerOf(stored)),
 			FileWrite:    denies[nearestOwned(tree, stored, known).ID],
 		})
 	}
@@ -185,20 +183,6 @@ func (s *Structure) fileWrite(
 		}
 	}
 	return ReadFileWrite{}, nil
-}
-
-func enabledOwners(
-	extensions ReadExtensions,
-) (
-	enabled map[domain.ExtensionID]struct{},
-) {
-	enabled = map[domain.ExtensionID]struct{}{}
-	for _, provision := range extensions.Catalogue().Interfaces {
-		if provision.Available {
-			enabled[provision.Provider] = struct{}{}
-		}
-	}
-	return enabled
 }
 
 func ownerOf(

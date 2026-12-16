@@ -105,8 +105,20 @@ type fakeFolders struct {
 	treeErr   error
 	upsertErr error
 	detachErr error
+	dropErr   error
 	upserts   []folder.OwnerUpsert
 	detached  []string
+	dropped   []domain.ThreadID
+}
+
+func (f *fakeFolders) Drop(
+	_ context.Context,
+	_ string,
+	thread domain.ThreadID,
+	_ domainfolder.Working,
+) error {
+	f.dropped = append(f.dropped, thread)
+	return f.dropErr
 }
 
 func (f *fakeFolders) Tree(
@@ -179,6 +191,12 @@ func (f *fakeThreads) Fail(
 	}
 	f.failed[id] = reason
 	return agent.Thread{ID: id}, f.failErr
+}
+
+func (f *fakeThreads) IsWorking(
+	_ domain.ThreadID,
+) bool {
+	return false
 }
 
 type fakePaths struct {
@@ -279,6 +297,8 @@ func newRig(
 		r.operations,
 		r.decorations,
 		r.terminals,
+		r.folders,
+		r.threads,
 	)
 	require.NoError(t, r.flow.Start(t.Context()))
 	return r
@@ -326,7 +346,7 @@ func TestStart(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			bus := &fakeBus{err: tc.busErr}
-			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 			err := flow.Start(t.Context())
 

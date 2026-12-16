@@ -5,12 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type RenameExtensions interface {
-	Catalogue() registry.Catalogue
+	ruleOwners
 	RenameAction(
 		owner domain.ExtensionID,
 	) (

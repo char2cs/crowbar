@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/tetratelabs/wazero/experimental"
 )
 
 const (
@@ -24,6 +26,7 @@ func newInstance(
 	loader *Loader,
 	module *LoaderModule,
 	imports Imports,
+	memory *MemoryAccount,
 ) (
 	instance *Instance,
 	err error,
@@ -35,7 +38,7 @@ func newInstance(
 	instance = &Instance{imports: handles.wrap(imports), handles: handles}
 	ctx = WithImports(ctx, instance.imports)
 	err = guard(instantiateAction, func() error {
-		return instance.assemble(ctx, loader, module)
+		return instance.assemble(ctx, loader, module, memory)
 	})
 	if err != nil {
 		return nil, errors.Join(err, instance.Close(ctx))
@@ -47,6 +50,7 @@ func (instance *Instance) assemble(
 	ctx context.Context,
 	loader *Loader,
 	module *LoaderModule,
+	memory *MemoryAccount,
 ) (
 	err error,
 ) {
@@ -55,8 +59,12 @@ func (instance *Instance) assemble(
 		return err
 	}
 	instance.releases = append(instance.releases, caller.Close)
-	options := append(loader.stub.Imports(), loader.linked.Options()...)
-	component, err := module.component.Instantiate(ctx, options...)
+	hosts, err := loader.openHosts(ctx)
+	if err != nil {
+		return err
+	}
+	instance.releases = append(instance.releases, hosts.Close)
+	component, err := module.component.Instantiate(experimental.WithMemoryAllocator(ctx, memory), hosts.Options()...)
 	if err != nil {
 		return err
 	}

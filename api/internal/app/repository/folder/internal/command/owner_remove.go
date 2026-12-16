@@ -62,7 +62,7 @@ func (c OwnerRemove) next(
 	if !found {
 		return aggregate, nil
 	}
-	if err = c.permitted(tree, stored); err != nil {
+	if err = c.permitted(stored); err != nil {
 		return store.Aggregate{}, c.wrap(err)
 	}
 	return c.apply(aggregate, tree, stored)
@@ -75,7 +75,6 @@ func (c OwnerRemove) wrap(
 }
 
 func (c OwnerRemove) permitted(
-	tree folder.Tree,
 	stored folder.Folder,
 ) error {
 	if c.Removal.LeaseHeldByOther {
@@ -85,9 +84,6 @@ func (c OwnerRemove) permitted(
 	allowed := c.Removal.Origin.IsUser() || c.Removal.InsidePrepare
 	if guarded && !allowed {
 		return ErrRemovalRefused
-	}
-	if c.Removal.PathExists && holdsThreads(tree, stored.ID) {
-		return ErrHoldsThreads
 	}
 	return nil
 }
@@ -134,18 +130,6 @@ func (c OwnerRemove) detach(
 	next = aggregate.WithTree(detached)
 	next.Ignore = withoutIgnore(next.Ignore, stored.ID)
 	return next, nil
-}
-
-func holdsThreads(
-	tree folder.Tree,
-	id string,
-) bool {
-	for _, row := range tree.Children(id) {
-		if row.Kind == folder.RowThread {
-			return true
-		}
-	}
-	return false
 }
 
 func withoutIgnore(

@@ -33,7 +33,6 @@ func (a *GormAtomic) Atomically(
 			Counter:   gormCounter{db: db},
 			Scanner:   gormScanner{db: db},
 			Revisions: gormRevisions{db: db},
-			Native:    db,
 		})
 	})
 }

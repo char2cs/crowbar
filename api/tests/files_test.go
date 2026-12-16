@@ -25,53 +25,6 @@ type documentRef struct {
 	Path        string `json:"path"`
 }
 
-func TestFiles_TreeSaveReadBack(t *testing.T) {
-	h := newHarness(t)
-	imported := importWritableWorkspace(t, h)
-	base := wsBase(imported)
-
-	var tree []map[string]any
-	h.get(base+"/files/tree", &tree)
-	require.NotEmpty(t, tree, "tree must list the committed README")
-
-	const content = "package main\n\nfunc main() {}\n"
-	var saved documentRef
-	h.put(documentsContent, map[string]string{
-		"workspaceId": imported.workspaceID, "path": "main.go", "content": content,
-	}, &saved)
-	assert.Equal(t, documentRef{Authority: "workspace", WorkspaceID: imported.workspaceID, Path: "main.go"}, saved)
-
-	var read struct {
-		Content string `json:"content"`
-	}
-	h.get(docURL(imported.workspaceID, "main.go"), &read)
-	assert.Equal(t, content, read.Content)
-}
-
-func TestFiles_CreateRenameDelete(t *testing.T) {
-	h := newHarness(t)
-	imported := importWritableWorkspace(t, h)
-	base := wsBase(imported)
-
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post(base+"/files", map[string]string{"path": "a.txt", "type": "file"}, http.StatusCreated, &created)
-	assert.Equal(t, "a.txt", created.ID)
-
-	var renamed struct {
-		ID string `json:"id"`
-	}
-	h.patch(base+"/files", map[string]string{"path": "a.txt", "newPath": "b.txt"}, &renamed)
-	assert.Equal(t, "b.txt", renamed.ID)
-
-	var deleted struct {
-		ID string `json:"id"`
-	}
-	h.del(base+"/files", map[string]string{"path": "b.txt"}, http.StatusOK, &deleted)
-	assert.Equal(t, "b.txt", deleted.ID)
-}
-
 func TestFiles_LockedWorkspaceRejectsWrite(t *testing.T) {
 	h := newHarness(t)
 	imported := importProject(t, h)

@@ -12,14 +12,15 @@ func (s *Store) Clear(
 	if err := validateKey(key); err != nil {
 		return fmt.Errorf("decoration: clear %s: %w", key, err)
 	}
-	return s.atomic.Atomically(ctx, func(session Session) error {
-		return s.drop(ctx, session, key)
+	return s.transact(ctx, func(session Session, announced *announcements) error {
+		return drop(ctx, session, announced, key)
 	})
 }
 
-func (s *Store) drop(
+func drop(
 	ctx context.Context,
 	session Session,
+	announced *announcements,
 	key Key,
 ) error {
 	existing, err := session.Entries.Find(ctx, key)
@@ -29,5 +30,5 @@ func (s *Store) drop(
 	if existing == nil {
 		return nil
 	}
-	return s.removeEntries(ctx, session, key.Space, []Entry{*existing})
+	return removeEntries(ctx, session, announced, key.Space, []Entry{*existing})
 }

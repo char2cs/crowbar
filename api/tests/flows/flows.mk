@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets
+.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -54,3 +54,15 @@ flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
 	@test -n "$(PACKAGE)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
 	@cd $(FLOWS_REPO) && CROWBAR_BUDGET_DEDICATED=1 CROWBAR_FLOWS_BIN="$(abspath $(BIN))" CROWBAR_BUDGET_PACKAGE="$(abspath $(PACKAGE))" go test -tags noEmbed -count=1 -run TestBudgets ./tests/flows/budget/
+
+FLOWS_CHAOS_DIR := $(FLOWS_CACHE)/chaos
+
+flows-chaos:
+	@$(MAKE) -C $(FLOWS_REPO)/api bundle-git
+	@mkdir -p $(FLOWS_CHAOS_DIR)/fakes
+	@cd $(FLOWS_REPO)/api && \
+		go build -tags testhooks,noEmbed,gitBundle -o $(FLOWS_CHAOS_DIR)/crowbar ./cmd/crowbar && \
+		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/claude ./tests/flows/fake/claude && \
+		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/codex ./tests/flows/fake/codex/cmd && \
+		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/hermes ./tests/flows/fake/hermes/cmd && \
+		CROWBAR_FLOWS_BIN=$(FLOWS_CHAOS_DIR)/crowbar CROWBAR_FLOWS_FAKES=$(FLOWS_CHAOS_DIR)/fakes go test -tags noEmbed -count=1 -timeout 30m ./tests/flows/storm/...

@@ -57,7 +57,7 @@ func TestRosterOf(t *testing.T) {
 			name:       "an owner that declares a footer owns the submit",
 			folder:     gitFolder,
 			extensions: rosterExtensions{declares: true, footers: declared},
-			want:       newthread.Contributors{Owner: gitExt, Declared: declared},
+			want:       newthread.Contributors{Owner: gitExt, OwnerKey: "repo-key", Declared: declared},
 		},
 		{
 			name:       "an owner without a footer is not a contributor",

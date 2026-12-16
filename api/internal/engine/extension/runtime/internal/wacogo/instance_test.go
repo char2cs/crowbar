@@ -289,10 +289,22 @@ func instantiateFixture(
 	instance *Instance,
 ) {
 	tb.Helper()
-	instance, err := loader.Instantiate(ctx, module, withHostBasics(imports))
+	instance, err := loader.Instantiate(ctx, module, withHostBasics(imports), testAccount(tb))
 	require.NoError(tb, err)
 	tb.Cleanup(func() { require.NoError(tb, instance.Close(ctx)) })
 	return instance
+}
+
+func testAccount(
+	tb testing.TB,
+) (
+	account *MemoryAccount,
+) {
+	tb.Helper()
+	account, err := NewMemoryBudget(GlobalMemoryBudget).Admit(DefaultInstanceMemory)
+	require.NoError(tb, err)
+	tb.Cleanup(account.Close)
+	return account
 }
 
 func testContext() Context {
@@ -558,9 +570,9 @@ func TestInstanceSharesBindingsAndClosesIdempotently(t *testing.T) {
 	loader := newTestLoader(ctx, t)
 	module := compileFixture(ctx, t, loader, rustFixture)
 	imports := withHostBasics(Imports{})
-	first, err := loader.Instantiate(ctx, module, imports)
+	first, err := loader.Instantiate(ctx, module, imports, testAccount(t))
 	require.NoError(t, err)
-	second, err := loader.Instantiate(ctx, module, imports)
+	second, err := loader.Instantiate(ctx, module, imports, testAccount(t))
 	require.NoError(t, err)
 	require.NoError(t, first.Close(ctx))
 	require.NoError(t, first.Close(ctx))

@@ -278,6 +278,20 @@ func TestRetryRun_ARunningAttemptIsReturned(t *testing.T) {
 	assert.Empty(t, rig.log)
 }
 
+func TestRetryRun_TheOwnersCallCarriesTheKeyOfTheFolderItWasCreatedIn(t *testing.T) {
+	t.Parallel()
+	owned := newthread.CreateFooter{Ext: gitExt, Submit: submitID}
+	other := newthread.CreateFooter{Ext: otherExt, Submit: otherSubmit}
+	rig := newRetryRig(t, []newthread.CreateFooter{owned, other})
+
+	_, err := rig.retry(gitExt, nil)
+
+	require.NoError(t, err)
+	require.Len(t, rig.calls, 2)
+	assert.Equal(t, "repo-key", rig.calls[0].OwnerKey)
+	assert.Empty(t, rig.calls[1].OwnerKey)
+}
+
 func TestRetryRun_RevokedGrantFailsTheThreadAndApproveThenRetryRunsIt(t *testing.T) {
 	t.Parallel()
 	owned := newthread.CreateFooter{Ext: gitExt, Submit: submitID}

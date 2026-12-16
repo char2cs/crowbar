@@ -1,0 +1,7 @@
+description: a CLI with a composer that answers, then stays in its turn for a moment
+composer: {}
+steps:
+  - do: text
+    text: ok
+  - do: sleep
+    ms: 1500

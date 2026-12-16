@@ -10,5 +10,4 @@ var (
 	ErrUnknownState         = problem.New(problem.InvalidArgument, "the folder state is not ready, busy or failed")
 	ErrLeaseHeld            = problem.New(problem.OperationRunning, "another call holds this folder's lease")
 	ErrRemovalRefused       = problem.New(problem.Forbidden, "only the user or the prepare action that made it removes this folder now")
-	ErrHoldsThreads         = problem.New(problem.InvalidArgument, "the folder still holds threads: delete them first")
 )

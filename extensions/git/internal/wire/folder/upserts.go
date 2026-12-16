@@ -21,11 +21,18 @@ func (u Upserts) Upsert(
 	stored folder.Stored,
 	err error,
 ) {
-	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), &rev)
+	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), expectedRev(rev))
 	if err != nil {
 		return folder.Stored{}, err
 	}
 	return storedOf(upserted), nil
+}
+
+func expectedRev(rev uint64) *uint64 {
+	if rev == 0 {
+		return nil
+	}
+	return &rev
 }
 
 func hostSpecOf(

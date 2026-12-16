@@ -10,7 +10,6 @@ import (
 
 	partite "github.com/partite-ai/wacogo"
 	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/experimental"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/compilecache"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
@@ -112,8 +111,7 @@ func (runtime *Wacogo) Instantiate(
 		return nil, fmt.Errorf(admitFailure, err)
 	}
 	budget := wacogo.NewBudget(runtime.config.Clock)
-	memoryCtx := experimental.WithMemoryAllocator(ctx, account)
-	inner, err := runtime.loader.Instantiate(memoryCtx, module, budget.Wrap(imports))
+	inner, err := runtime.loader.Instantiate(ctx, module, budget.Wrap(imports), account)
 	if err != nil {
 		account.Close()
 		return nil, err

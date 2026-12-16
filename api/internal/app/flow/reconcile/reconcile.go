@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 const subscriber = "reconcile"
@@ -21,6 +22,8 @@ type Reconcile struct {
 	threadCancel    ThreadCancel
 	decorations     RemovedDecorations
 	terminals       RemovedTerminals
+	placement       ThreadPlacement
+	working         domainfolder.Working
 
 	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
@@ -37,6 +40,8 @@ func New(
 	threadCancel ThreadCancel,
 	decorations RemovedDecorations,
 	terminals RemovedTerminals,
+	placement ThreadPlacement,
+	working domainfolder.Working,
 ) (
 	r *Reconcile,
 ) {
@@ -52,6 +57,8 @@ func New(
 		threadCancel:    threadCancel,
 		decorations:     decorations,
 		terminals:       terminals,
+		placement:       placement,
+		working:         working,
 	}
 	r.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
 		event.OperationLapsed: r.applyLapse,

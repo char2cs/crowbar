@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -19,6 +20,11 @@ const (
 	benchVersion = "bench"
 	benchCPU     = 2 * time.Second
 	benchWall    = 10 * time.Second
+
+	coldActivationBudget = 150 * time.Millisecond
+	coldActivationRounds = 40
+	percentile95         = 95
+	percentileScale      = 100
 )
 
 type systemClock struct{}
@@ -193,4 +199,46 @@ func BenchmarkInstantiate(b *testing.B) {
 		require.NoError(b, instance.Close(ctx))
 		b.StartTimer()
 	}
+}
+
+func coldActivation(
+	ctx context.Context,
+	b *testing.B,
+	cacheDir string,
+	wasm []byte,
+) (
+	elapsed time.Duration,
+) {
+	b.Helper()
+	engine := benchRuntime(ctx, b, cacheDir)
+	started := time.Now()
+	module, err := engine.Compile(ctx, wasm)
+	require.NoError(b, err)
+	instance, err := engine.Instantiate(ctx, module, benchHost())
+	require.NoError(b, err)
+	_, err = instance.Call(ctx, "activate", guestContext(nil))
+	elapsed = time.Since(started)
+	require.NoError(b, err)
+	require.NoError(b, instance.Close(ctx))
+	require.NoError(b, module.Close(ctx))
+	return elapsed
+}
+
+func BenchmarkColdActivation(b *testing.B) {
+	ctx := context.Background()
+	wasm := benchWasm(b)
+	cacheDir := b.TempDir()
+	seed, err := benchRuntime(ctx, b, cacheDir).Compile(ctx, wasm)
+	require.NoError(b, err)
+	require.NoError(b, seed.Close(ctx))
+	samples := make([]time.Duration, 0, max(b.N, coldActivationRounds))
+	b.ResetTimer()
+	for range max(b.N, coldActivationRounds) {
+		samples = append(samples, coldActivation(ctx, b, cacheDir, wasm))
+	}
+	b.StopTimer()
+	slices.Sort(samples)
+	p95 := samples[len(samples)*percentile95/percentileScale]
+	b.ReportMetric(float64(p95.Milliseconds()), "p95-ms")
+	require.LessOrEqual(b, p95, coldActivationBudget)
 }

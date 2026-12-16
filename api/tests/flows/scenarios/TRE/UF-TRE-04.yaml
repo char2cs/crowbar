@@ -2,51 +2,54 @@ id: UF-TRE-04
 surfaces: [api]
 variants: [steady, engine-kill9-folder]
 given:
+  - provider: claude-echo
   - space: main
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
-  - id: folder
-    post:
-      action: repo.folder.create
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: New folder}
-      expect: {status: 201}
-    capture: {folderId: /folder/id}
-  - wait-for: {event: folder, deadline: 30s}
-  - post:
-      action: home.folder.create
-      args: {projectId: "${space.main.id}", name: New folder}
-      expect: {status: 201}
-    capture: {homeFolderId: /folder/id}
-  - get:
-      action: repo.folder.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-    capture: {listedFolderId: /0/id}
-  - post:
-      action: repo.folder.update
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${listedFolderId}", name: New folder}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
   - get:
       action: home.folder.list
-      args: {projectId: "${space.main.id}"}
-    capture: {listedHomeFolderId: /0/id}
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - id: folder
+    post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-0000000004f1, name: New folder}
+      expect: {status: 201}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-0000000004f2, name: New folder}
+      expect: {status: 201}
   - post:
       action: home.folder.update
-      args: {projectId: "${space.main.id}", folderId: "${listedHomeFolderId}", name: New folder}
+      args: {projectId: "${appSpace}", folderId: 7a120000-0000-4000-8000-0000000004f1, name: Sketches}
+      expect: {status: 200}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: 7a120000-0000-4000-8000-0000000004f2, name: Notes}
       expect: {status: 200}
 then:
   - get:
-      action: repo.folder.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-  - get:
       action: home.folder.list
-      args: {projectId: "${space.main.id}"}
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[id=7a120000-0000-4000-8000-0000000004f1]/style/label": Sketches
+        "/folders/[id=7a120000-0000-4000-8000-0000000004f1]/owner": user
+        "/folders/[id=7a120000-0000-4000-8000-0000000004f2]/style/label": Notes

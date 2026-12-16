@@ -86,7 +86,7 @@ func TestLoaderInstantiateReportsComponentsWithoutTheGuestExport(t *testing.T) {
 	module, err := loader.Compile(ctx, parseImporter(ctx, t, "wasi:io/poll@0.2.0"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	instance, err := loader.Instantiate(ctx, module, Imports{})
+	instance, err := loader.Instantiate(ctx, module, Imports{}, testAccount(t))
 	require.Nil(t, instance)
 	require.Error(t, err)
 }
@@ -130,10 +130,12 @@ func TestLoaderLinksWASIImportsAtAnyPatchVersion(t *testing.T) {
 			}
 			require.NoError(t, err)
 			t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-			options := append(loader.stub.Imports(), loader.linked.Options()...)
-			component, err := module.component.Instantiate(ctx, options...)
+			hosts, err := loader.openHosts(ctx)
+			require.NoError(t, err)
+			component, err := module.component.Instantiate(ctx, hosts.Options()...)
 			require.NoError(t, err)
 			require.NoError(t, component.Close(ctx))
+			require.NoError(t, hosts.Close(ctx))
 		})
 	}
 }

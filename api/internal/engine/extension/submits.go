@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Submits struct {
@@ -31,6 +32,7 @@ func (s *Submits) Submit(
 		return result, err
 	}
 	built.FolderID = call.Folder
+	built.FolderKey = model.FolderKey(call.OwnerKey)
 	built.ThreadID = call.Thread
 	built.PendingThreadID = call.Thread
 	built.IdempotencyKey = call.Key

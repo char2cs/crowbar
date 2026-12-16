@@ -2,23 +2,32 @@ id: UF-TRE-10
 surfaces: [api, shell]
 variants: [steady, shell-restart]
 given:
+  - provider: claude-echo
   - space: main
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for:
-      event: operation
-      deadline: 30s
-      match: {/data/kind: repo.create, /data/state: succeeded}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - surface: shell
     key: mod+b
 then:
-  - shell: {id: "tree:${repoId}", present: false}
+  - shell: {id: "tree:${repoFolder}", present: false}

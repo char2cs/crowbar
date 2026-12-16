@@ -49,7 +49,7 @@ func TestRename_Refusals(t *testing.T) {
 		wantCode problem.Code
 	}{
 		{"owner declares no rename", "repo", "x", func(w *moveWorld) { w.extensions.renameAction = "" }, structure.ErrRenameNotOffered, problem.Conflict},
-		{"owner is off", "repo", "x", func(w *moveWorld) { w.extensions.catalogue = catalogueOn() }, structure.ErrOwnerOff, problem.Unavailable},
+		{"owner is off", "repo", "x", func(w *moveWorld) { w.extensions.on = ownersOn() }, structure.ErrOwnerOff, problem.Unavailable},
 		{"unknown folder", "nope", "x", nil, nil, problem.NotFound},
 		{"blank name on a user folder", "plain", "   ", nil, nil, problem.InvalidArgument},
 		{"the owner's action fails", "repo", "x", func(w *moveWorld) { w.extensions.actionErr = errBoom }, errBoom, problem.Internal},

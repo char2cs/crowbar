@@ -30,6 +30,8 @@ const (
 	pingResult     = "ping"
 	componentMagic = "\x00asm\x0d\x00\x01\x00"
 	indexSuffix    = ".index"
+
+	instancesPerRound = 4
 )
 
 func TestMain(m *testing.M) {
@@ -701,6 +703,37 @@ func TestCheck8InstancesShareStorage(t *testing.T) {
 	require.Equal(t, int32(2), storage.reads.Load())
 	close(child.release)
 	require.NoError(t, <-finished)
+}
+
+func TestInstancesOfOneModuleInstantiateConcurrentlyAndInSequence(t *testing.T) {
+	for _, fixture := range guestFixtures() {
+		t.Run(fixture.name, func(t *testing.T) {
+			ctx := context.Background()
+			engine := defaultEngine(ctx, t)
+			module := compileFixture(ctx, t, engine, fixture.path)
+			var group sync.WaitGroup
+			failures := make(chan error, instancesPerRound)
+			for range instancesPerRound {
+				group.Go(func() {
+					instance, err := engine.Instantiate(ctx, module, benchHost())
+					if err == nil {
+						err = instance.Close(ctx)
+					}
+					failures <- err
+				})
+			}
+			group.Wait()
+			for range 2 {
+				instance, err := engine.Instantiate(ctx, module, benchHost())
+				require.NoError(t, err)
+				require.NoError(t, instance.Close(ctx))
+			}
+			close(failures)
+			for err := range failures {
+				require.NoError(t, err)
+			}
+		})
+	}
 }
 
 func TestCheck10PanicInImportIsContained(t *testing.T) {

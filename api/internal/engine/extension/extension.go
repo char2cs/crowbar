@@ -82,7 +82,7 @@ func New(
 		containment:   containment.New(clock.Now),
 		inflight:      containment.NewInflight(ports.State),
 		continuations: continuation.New(clock),
-		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Emitter),
+		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         newHosts(),
 		handoff:       handoff,
