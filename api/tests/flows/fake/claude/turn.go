@@ -51,6 +51,9 @@ func (t *turn) run(
 	step script.Step,
 	scope Scope,
 ) error {
+	if step.Kind == script.KindReceipt || step.Kind == script.KindRefuse {
+		return nil
+	}
 	handler, known := t.handlers()[step.Kind]
 	if !known {
 		return fmt.Errorf("run step %q: %w", string(step.Kind), script.ErrUnknownKind)
@@ -84,8 +87,6 @@ func (t *turn) handlers() map[script.Kind]stepHandler {
 		script.KindScreen:      t.paint,
 		script.KindExit:        t.exit,
 		script.KindMCP:         t.mcp,
-		script.KindReceipt:     t.settled,
-		script.KindRefuse:      t.settled,
 		script.KindDraft:       t.draft,
 		script.KindJoin:        t.join,
 		script.KindIgnore:      t.ignore,

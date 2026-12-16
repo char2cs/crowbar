@@ -51,7 +51,14 @@ func (i *Input) Interrupts() <-chan struct{} {
 	return i.interrupts
 }
 
-func (i *Input) Queued() string {
+func (i *Input) DiscardInterrupt() {
+	select {
+	case <-i.interrupts:
+	default:
+	}
+}
+
+func (i *Input) Drain() string {
 	var queued strings.Builder
 	for {
 		select {

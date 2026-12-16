@@ -88,7 +88,10 @@ func serve(
 		if line == "" {
 			continue
 		}
-		if err := launch.Session.Prompt(ctx, launch.Session.Gather(launch.Input, line)); err != nil {
+		if launch.Session.Joining() {
+			line += launch.Input.Drain()
+		}
+		if err := launch.Session.Prompt(ctx, line); err != nil {
 			return err
 		}
 		repaint(screen, launch)

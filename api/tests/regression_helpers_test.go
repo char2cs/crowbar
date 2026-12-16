@@ -29,21 +29,16 @@ type typedChat struct {
 	session  string
 }
 
-func newTypedChat(t *testing.T, composer kit.Composer) typedChat {
+func newTypedChat(t *testing.T) typedChat {
 	t.Helper()
 	h := newHarness(t)
 	c := typedChat{h: h, imported: importWritableWorkspace(t, h)}
-	composer.Prefix = composerPrefix
-	c.fake = kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude", Composer: &composer})
+	c.fake = kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude", Composer: &kit.Composer{Prefix: composerPrefix}})
 	c.chatID, c.launch = createFakeChat(t, h, c.imported, c.fake)
 	c.session = argAfter(c.launch.Argv, "--session-id")
 	require.NotEmpty(t, c.session)
 	c.hook(t, "session_start", map[string]any{"source": "startup"})
-	col := uniseg.StringWidth(composerPrefix)
-	if !composer.CaretHome {
-		col += uniseg.StringWidth(composer.Draft)
-	}
-	c.awaitCursor(t, col)
+	c.awaitCursor(t, uniseg.StringWidth(composerPrefix))
 	return c
 }
 

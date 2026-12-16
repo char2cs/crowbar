@@ -110,6 +110,7 @@ func (s *Session) runTurn(
 	if err := s.config.Home.WriteSession(s.config.Cwd, s.config.ID); err != nil {
 		return err
 	}
+	s.joining = false
 	s.wire.PromptID = uuid.NewString()
 	s.drafted = script.Draft{}
 	s.config.Screen.Line("> " + prompt)
@@ -138,6 +139,7 @@ func (s *Session) perform(
 	ctx context.Context,
 	current *turn,
 ) error {
+	s.config.Input.DiscardInterrupt()
 	turnCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var interrupted atomic.Bool
@@ -163,15 +165,8 @@ func (s *Session) perform(
 	return nil
 }
 
-func (s *Session) Gather(
-	input *Input,
-	line string,
-) string {
-	if !s.joining {
-		return line
-	}
-	s.joining = false
-	return line + input.Queued()
+func (s *Session) Joining() bool {
+	return s.joining
 }
 
 func (s *Session) queue(

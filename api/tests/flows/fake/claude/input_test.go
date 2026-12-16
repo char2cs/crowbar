@@ -48,15 +48,15 @@ func TestInputNextStopsWhenCancelled(t *testing.T) {
 	require.Empty(t, line)
 }
 
-func TestInputQueuedFoldsEveryLineAlreadyTyped(t *testing.T) {
+func TestInputDrainFoldsEveryLineAlreadyTyped(t *testing.T) {
 	input := NewInput(strings.NewReader("a\n b \nc\n"))
 	first, open := input.Next(t.Context())
 	require.True(t, open)
 	require.Equal(t, "a", first)
 	var queued string
 	require.Eventually(t, func() bool {
-		queued += input.Queued()
+		queued += input.Drain()
 		return queued == "bc"
 	}, time.Second, time.Millisecond)
-	require.Empty(t, input.Queued())
+	require.Empty(t, input.Drain())
 }

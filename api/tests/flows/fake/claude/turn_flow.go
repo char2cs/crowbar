@@ -159,14 +159,6 @@ func (t *turn) post(
 	return nil
 }
 
-func (t *turn) settled(
-	_ context.Context,
-	_ script.Step,
-	_ Scope,
-) error {
-	return nil
-}
-
 func (t *turn) draft(
 	_ context.Context,
 	step script.Step,

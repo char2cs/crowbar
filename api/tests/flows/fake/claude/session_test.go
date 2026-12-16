@@ -373,18 +373,13 @@ func TestSessionDraftSurvivesTheTurnItWasLeftIn(t *testing.T) {
 	require.Equal(t, script.Draft{}, h.session.drafted)
 }
 
-func TestSessionGatherFoldsQueuedLinesOnlyAfterAJoin(t *testing.T) {
+func TestSessionJoiningHoldsOnlyAfterAJoinStepUntilTheNextPrompt(t *testing.T) {
 	h := newHarness(t, "steps:\n  - {do: join, on: compact}\n", nil, "")
-	input := NewInput(strings.NewReader("b\nc\n"))
-	require.Equal(t, "a", h.session.Gather(input, "a"))
+	require.False(t, h.session.Joining())
 	require.NoError(t, h.session.Prompt(context.Background(), "compact now"))
-	var joined string
-	require.Eventually(t, func() bool {
-		h.session.joining = true
-		joined += h.session.Gather(input, "")
-		return joined == "bc"
-	}, time.Second, time.Millisecond)
-	require.False(t, h.session.joining)
+	require.True(t, h.session.Joining())
+	require.NoError(t, h.session.Prompt(context.Background(), "other"))
+	require.False(t, h.session.Joining())
 }
 
 func TestSessionInterruptEndsTheRunningTurnWithoutAStop(t *testing.T) {
@@ -406,4 +401,18 @@ func TestSessionIgnoredPromptPlaysNoFurtherStep(t *testing.T) {
 	h := newHarness(t, "steps:\n  - {do: ignore, on: nobody}\n  - {do: text, text: hello}\n", nil, "")
 	require.NoError(t, h.session.Prompt(context.Background(), "are you there nobody"))
 	require.Equal(t, []string{"SessionStart", "UserPromptSubmit"}, h.events())
+}
+
+func TestSessionIdleEscapeDoesNotInterruptTheNextTurn(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: text, text: hello}\n", nil, "")
+	reader, writer := io.Pipe()
+	t.Cleanup(func() { require.NoError(t, writer.Close()) })
+	input := NewComposerInput(reader)
+	h.session.config.Input = input
+	_, err := io.WriteString(writer, "\x1b")
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return len(input.Interrupts()) == 1 }, time.Second, time.Millisecond)
+	require.NoError(t, h.session.Prompt(context.Background(), "hi"))
+	require.Contains(t, h.events(), "Stop")
+	require.NotContains(t, h.out.String(), interruptNotice)
 }
