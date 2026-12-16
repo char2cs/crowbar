@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -206,5 +207,34 @@ func TestBoot_ABundledPackageThatFailsDoesNotStopTheEngine(t *testing.T) {
 	require.Error(t, err)
 	held, findErr := r.reg.Find(context.Background(), gitID)
 	require.NoError(t, findErr)
-	require.Nil(t, held)
+	require.NotNil(t, held)
+	require.Equal(t, "queue-failed", string(held.State))
+	require.Equal(t, "disabled", string(held.Desired))
+	require.Contains(t, held.Reason, "bundled: install")
+}
+
+func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	r.restart(t, []byte("not a package"))
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.Error(t, err)
+	held, findErr := r.reg.Find(context.Background(), gitID)
+	require.NoError(t, findErr)
+	require.Equal(t, "1.0.0", held.Current.Version.String())
+	require.Equal(t, "enabled", string(held.Desired))
+	require.Empty(t, held.Reason)
+}
+
+func TestBoot_ReinstallsNothingForTheSameVersion(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	marker := filepath.Join(r.home, string(gitID), "1.0.0", "installed-once")
+	require.NoError(t, os.WriteFile(marker, []byte("x"), 0o600))
+
+	r.bootGit(t, "1.0.0", identity)
+
+	require.FileExists(t, marker)
 }

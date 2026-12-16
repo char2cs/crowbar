@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-const bundledID = domain.ExtensionID("git")
+const GitID = domain.ExtensionID("git")
 
 func Seed(
 	ctx context.Context,

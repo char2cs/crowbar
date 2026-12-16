@@ -36,5 +36,6 @@ func (e *Extension) seedBundled(
 		return nil
 	}
 	e.logger.ErrorContext(ctx, "bundled git not installed", "error", err)
-	return fmt.Errorf("boot: %w", err)
+	marked := e.registry.Fail(ctx, bundle.GitID, err.Error())
+	return errors.Join(fmt.Errorf("boot: %w", err), marked)
 }
