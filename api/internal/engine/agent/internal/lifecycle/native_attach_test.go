@@ -10,18 +10,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
+type attachCase struct {
+	name       string
+	turned     bool
+	argv       []string
+	busy       bool
+	disconnect bool
+	createErr  error
+	wantErr    error
+	wantFork   bool
+	wantEnded  bool
+}
+
 func TestNativeAttachAttach(t *testing.T) {
-	tests := []struct {
-		name       string
-		turned     bool
-		argv       []string
-		busy       bool
-		disconnect bool
-		createErr  error
-		wantErr    error
-		wantFork   bool
-		wantEnded  bool
-	}{
+	tests := []attachCase{
 		{name: "forks the native view", turned: true, argv: []string{"codex", "resume"}, wantFork: true},
 		{name: "no api connection", turned: true, argv: []string{"codex"}, disconnect: true},
 		{name: "a turn runs", turned: true, argv: []string{"codex"}, busy: true, wantErr: thread.ErrBusy},
@@ -31,30 +33,54 @@ func TestNativeAttachAttach(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newNativeWorld(t, tc.turned, tc.argv)
-			w.terminal.createErr = tc.createErr
-			if tc.busy {
-				w.running.Begin(nativeThread)
-			}
-			if tc.disconnect {
-				w.conns.Drop(nativeRunner)
-			}
-			runner, _ := w.live.ByRunner(nativeRunner)
-
-			err := w.attach.Attach(t.Context(), runner, func(int, string) {})
-
-			if tc.wantErr != nil {
-				require.ErrorContains(t, err, tc.wantErr.Error())
-			} else {
-				require.NoError(t, err)
-			}
-			_, showing := w.attached.Get(nativeRunner)
-			require.Equal(t, tc.wantFork, showing)
-			require.Equal(t, tc.wantFork || tc.wantEnded, w.conn.Detached())
-			require.Equal(t, tc.wantEnded, len(w.exits.reconciled) == 1)
-			if tc.wantFork {
-				require.Equal(t, model.SurfaceTerminal, w.surfaces.Get(nativeRunner))
-			}
+			attachAndVerify(t, tc)
 		})
 	}
+}
+
+func attachAndVerify(
+	t *testing.T,
+	tc attachCase,
+) {
+	t.Helper()
+	w := newUnturnedNativeWorld(t, tc.argv)
+	if tc.turned {
+		w.seedTurn(t)
+	}
+	w.terminal.createErr = tc.createErr
+	if tc.busy {
+		w.running.Begin(nativeThread)
+	}
+	if tc.disconnect {
+		w.conns.Drop(nativeRunner)
+	}
+	runner, _ := w.live.ByRunner(nativeRunner)
+
+	err := w.attach.Attach(t.Context(), runner, func(
+		int,
+		string,
+	) {
+	})
+
+	requireAttachErr(t, tc.wantErr, err)
+	_, showing := w.attached.Get(nativeRunner)
+	require.Equal(t, tc.wantFork, showing)
+	require.Equal(t, tc.wantFork || tc.wantEnded, w.conn.Detached())
+	require.Equal(t, tc.wantEnded, len(w.exits.reconciled) == 1)
+	if tc.wantFork {
+		require.Equal(t, model.SurfaceTerminal, w.surfaces.Get(nativeRunner))
+	}
+}
+
+func requireAttachErr(
+	t *testing.T,
+	want error,
+	got error,
+) {
+	t.Helper()
+	if want == nil {
+		require.NoError(t, got)
+		return
+	}
+	require.ErrorContains(t, got, want.Error())
 }

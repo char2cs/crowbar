@@ -76,8 +76,13 @@ func (v *NativeView) Hide(
 func (v *NativeView) onExit(
 	threadID string,
 	runnerID string,
-) func(int, string) {
-	return func(int, string) {
+) (
+	hook func(int, string),
+) {
+	return func(
+		int,
+		string,
+	) {
 		v.background.Run(context.Background(), func(ctx context.Context) {
 			v.exited(ctx, threadID, runnerID)
 		})

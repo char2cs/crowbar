@@ -2,7 +2,6 @@ package agent_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/google/uuid"
@@ -18,10 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 var (
@@ -410,13 +407,7 @@ func TestThreadsSetSurface_AnswersTheLiveTerminalSession(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
 			w.create(t, "t1")
-			live := agent.StagesOf(w.agent).Live
-			require.NoError(t, live.Table.Add(model.Runner{
-				ID: "r1", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "term-runner",
-			}))
-			if tc.attached != "" {
-				live.Attached.Set("r1", thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: tc.attached})
-			}
+			w.liveTerminalRunner(t, tc.attached)
 
 			got, err := w.agent.Threads().SetSurface(t.Context(), "t1", tc.surface)
 
@@ -424,6 +415,21 @@ func TestThreadsSetSurface_AnswersTheLiveTerminalSession(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func (w world) liveTerminalRunner(
+	t *testing.T,
+	attached string,
+) {
+	t.Helper()
+	live := agent.StagesOf(w.agent).Live
+	require.NoError(t, live.Table.Add(model.Runner{
+		ID: "r1", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "term-runner",
+	}))
+	if attached == "" {
+		return
+	}
+	live.Attached.Set("r1", thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: attached})
 }
 
 func TestThreadsSetSurface_WithoutALiveRunnerAnswersNoSession(t *testing.T) {
@@ -510,107 +516,4 @@ func TestThreadsStop_StopsTheRunOfAThread(t *testing.T) {
 	require.NoError(t, w.agent.Threads().Stop(t.Context(), "t1"))
 
 	assert.False(t, w.agent.Threads().IsWorking("t1"))
-}
-
-const codex = "codex"
-
-func (w world) liveAPIRunner(
-	t *testing.T,
-	threadID string,
-	turned bool,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
-	t.Helper()
-	_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
-		ID: threadID, SpaceID: spaceID, Folder: folderKey, ProviderID: codex, Surface: agent.SurfaceChat,
-	})
-	require.NoError(t, err)
-	bound, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
-		Provider: codex, SessionID: "S1", Cause: ledger.CauseAssigned,
-	})
-	require.NoError(t, err)
-	rows := []ledger.Row{bound}
-	if turned {
-		started, startErr := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{Provider: codex, SessionID: "S1"})
-		require.NoError(t, startErr)
-		ended, endErr := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
-		require.NoError(t, endErr)
-		rows = append(rows, started, ended)
-	}
-	_, _, err = w.ledger.Append(t.Context(), threadID, rows...)
-	require.NoError(t, err)
-	stages := agent.StagesOf(w.agent)
-	d, err := stages.Descriptors.Get(t.Context(), codex, nil)
-	require.NoError(t, err)
-	in, out, peer := testutil.StdioPipe(t)
-	go serveHandshake(peer)
-	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
-	require.NoError(t, err)
-	conn := thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
-	conn.Bind(d, model.TemplateCtx{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
-	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
-	stages.Live.Table.MarkStarted("r1")
-	stages.Live.Conns.Set("r1", conn)
-	return conn
-}
-
-func serveHandshake(
-	peer *testutil.LinePeer,
-) {
-	var hello struct {
-		ID any `json:"id"`
-	}
-	if peer.ReadJSON(&hello) != nil {
-		return
-	}
-	if peer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
-		return
-	}
-	_, _ = peer.Read()
-	_, _ = peer.Read()
-}
-
-func TestThreadsSetSurface_HandsTheAPIProcessOverToTheNativeView(t *testing.T) {
-	w := newWorld(t)
-	conn := w.liveAPIRunner(t, "t1", true)
-	live := agent.StagesOf(w.agent).Live
-
-	got, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
-
-	require.NoError(t, err)
-	assert.Equal(t, "session-1", got)
-	require.Len(t, w.terminal.created, 1)
-	assert.Equal(t, os.Args[0], w.terminal.created[0][0])
-	assert.Equal(t, []string{"resume", "S1"}, w.terminal.created[0][2:4])
-	assert.True(t, conn.Detached())
-	_, connected := live.Conns.Get("r1")
-	assert.False(t, connected)
-	view, showing := live.Attached.Get("r1")
-	assert.True(t, showing)
-	assert.Equal(t, "S1", view.Template.Session)
-	assert.Equal(t, agent.SurfaceTerminal, live.Surfaces.Get("r1"))
-	_, running := live.Table.ByRunner("r1")
-	assert.True(t, running)
-}
-
-func TestThreadsSetSurface_KeepsTheAPIProcessWhenTheConversationHasNotTurned(t *testing.T) {
-	w := newWorld(t)
-	conn := w.liveAPIRunner(t, "t1", false)
-
-	got, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
-
-	require.NoError(t, err)
-	assert.Empty(t, got)
-	assert.Empty(t, w.terminal.created)
-	assert.False(t, conn.Detached())
-}
-
-func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
-	w := newWorld(t)
-	conn := w.liveAPIRunner(t, "t1", true)
-	agent.StagesOf(w.agent).Live.Running.Begin("t1")
-
-	_, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
-
-	require.ErrorIs(t, err, thread.ErrBusy)
-	assert.False(t, conn.Detached())
 }

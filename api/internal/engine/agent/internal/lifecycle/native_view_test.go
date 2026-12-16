@@ -152,12 +152,25 @@ type nativeWorld struct {
 
 func newNativeWorld(
 	t *testing.T,
-	turned bool,
 	attachArgv []string,
-) *nativeWorld {
+) (
+	w *nativeWorld,
+) {
+	t.Helper()
+	w = newUnturnedNativeWorld(t, attachArgv)
+	w.seedTurn(t)
+	return w
+}
+
+func newUnturnedNativeWorld(
+	t *testing.T,
+	attachArgv []string,
+) (
+	w *nativeWorld,
+) {
 	t.Helper()
 	done := make(chan struct{}, 4)
-	w := &nativeWorld{
+	w = &nativeWorld{
 		done:       done,
 		live:       thread.NewLiveTable[lifecycle.RunnerExit](),
 		conns:      newConns(),
@@ -171,7 +184,7 @@ func newNativeWorld(
 		ledger:     newFakeLedger(),
 	}
 	t.Cleanup(w.background.Stop)
-	w.seedLedger(t, turned)
+	w.seedSession(t)
 	w.conn = newConn(t)
 	w.conn.Bind(shippedDescriptor(t, "codex"), model.TemplateCtx{Cwd: "/w"})
 	require.NoError(t, w.live.Add(model.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
@@ -181,22 +194,25 @@ func newNativeWorld(
 	return w
 }
 
-func (w *nativeWorld) seedLedger(
+func (w *nativeWorld) seedSession(
 	t *testing.T,
-	turned bool,
 ) {
 	t.Helper()
 	bound, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
 		Provider: "codex", SessionID: nativeSession, Cause: ledger.CauseAssigned,
 	})
 	require.NoError(t, err)
-	rows := []ledger.Row{bound}
-	if turned {
-		started, startErr := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{Provider: "codex", SessionID: nativeSession})
-		require.NoError(t, startErr)
-		rows = append(rows, started)
-	}
-	_, _, err = w.ledger.Append(t.Context(), nativeThread, rows...)
+	_, _, err = w.ledger.Append(t.Context(), nativeThread, bound)
+	require.NoError(t, err)
+}
+
+func (w *nativeWorld) seedTurn(
+	t *testing.T,
+) {
+	t.Helper()
+	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{Provider: "codex", SessionID: nativeSession})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), nativeThread, started)
 	require.NoError(t, err)
 }
 
@@ -216,7 +232,7 @@ func (w *nativeWorld) compose() {
 }
 
 func TestNativeViewShowHandsTheAPIProcessOver(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex", "resume"})
+	w := newNativeWorld(t, []string{"codex", "resume"})
 
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 
@@ -234,7 +250,7 @@ func TestNativeViewShowHandsTheAPIProcessOver(t *testing.T) {
 }
 
 func TestNativeViewShowIsIdempotentWhileShowing(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex"})
+	w := newNativeWorld(t, []string{"codex"})
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
@@ -243,7 +259,7 @@ func TestNativeViewShowIsIdempotentWhileShowing(t *testing.T) {
 }
 
 func TestNativeViewShowWithoutASettledRunnerDoesNothing(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex"})
+	w := newNativeWorld(t, []string{"codex"})
 
 	require.NoError(t, w.view.Show(t.Context(), "other"))
 
@@ -251,7 +267,7 @@ func TestNativeViewShowWithoutASettledRunnerDoesNothing(t *testing.T) {
 }
 
 func TestNativeViewHideReturnsTheProcessToTheAPI(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex"})
+	w := newNativeWorld(t, []string{"codex"})
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 
 	require.NoError(t, w.view.Hide(t.Context(), nativeThread))
@@ -264,7 +280,7 @@ func TestNativeViewHideReturnsTheProcessToTheAPI(t *testing.T) {
 }
 
 func TestNativeViewHideWithoutANativeViewDoesNothing(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex"})
+	w := newNativeWorld(t, []string{"codex"})
 
 	require.NoError(t, w.view.Hide(t.Context(), nativeThread))
 
@@ -273,7 +289,7 @@ func TestNativeViewHideWithoutANativeViewDoesNothing(t *testing.T) {
 }
 
 func TestNativeViewReturnsToTheAPIWhenTheNativeViewExits(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex"})
+	w := newNativeWorld(t, []string{"codex"})
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 
 	w.terminal.exit()
@@ -285,7 +301,7 @@ func TestNativeViewReturnsToTheAPIWhenTheNativeViewExits(t *testing.T) {
 }
 
 func TestNativeViewEndsAnEndingRunnerWhenItsNativeViewExits(t *testing.T) {
-	w := newNativeWorld(t, true, []string{"codex"})
+	w := newNativeWorld(t, []string{"codex"})
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 	w.attached.Drop(nativeRunner)
 	_, marked := w.live.MarkExiting(nativeRunner, model.AgentExitDisplaced)
