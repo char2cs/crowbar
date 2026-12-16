@@ -1,3 +1,4 @@
+import { workspaceLabel } from '@/lib/workspace/workspace-label'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { isVirtualContent } from '@/features/panes/types/pane-content'
 
@@ -53,7 +54,7 @@ export function calculateDisplayNames(buffers: PaneContent[]): Map<string, strin
       const twin = group.some(
         (other) => other.path === buffer.path && other.workspaceId !== buffer.workspaceId,
       )
-      displayNames.set(buffer.id, twin ? `${label} (${buffer.workspaceId})` : label)
+      displayNames.set(buffer.id, twin ? `${label} (${workspaceLabel(buffer.workspaceId)})` : label)
     }
   }
 

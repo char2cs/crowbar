@@ -1,3 +1,4 @@
+import { workspaceLabel } from '@/lib/workspace/workspace-label'
 import { isNotFoundError } from '@/lib/errors/api-error'
 import { readDocument, type DocumentRef } from '@/lib/api/documents'
 import {
@@ -248,7 +249,7 @@ function fileLabel({ message, path }: Failure, kind: Failures): string {
 function failureLabel(failure: Failure, kind: Failures): string {
   const label = fileLabel(failure, kind)
   const twin = kind.some((f) => f.path === failure.path && f.workspaceId !== failure.workspaceId)
-  return twin ? `${label} (${failure.workspaceId})` : label
+  return twin ? `${label} (${workspaceLabel(failure.workspaceId)})` : label
 }
 
 function sayFailures(failures: Failures): void {

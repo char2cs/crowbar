@@ -69,7 +69,7 @@ describe('the sidebar views of the entity store', () => {
     const before = views()
     putEntities('chat', [chatEntity({ id: 'c-home', workspaceId: 'ws-home', title: 'renamed' })])
     const after = views()
-    expect(after.workspaces).toStrictEqual(before.workspaces)
+    expect(after.workspaces).toBe(before.workspaces)
     expect(after.chats['c-fork']).toBe(before.chats['c-fork'])
     expect(after.homeTrees.p1?.folders).toBe(before.homeTrees.p1?.folders)
     expect(after.homeTrees.p1?.chats.find((c) => c.id === 'c-home')?.title).toBe('renamed')

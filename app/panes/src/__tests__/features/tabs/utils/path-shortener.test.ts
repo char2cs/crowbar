@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 import { calculateDisplayNames } from '@/features/tabs/utils/path-shortener'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 
@@ -39,6 +40,17 @@ describe('calculateDisplayNames', () => {
       'pricing.ts (ws-a)',
       'pricing.ts (ws-b)',
     ])
+  })
+
+  it('names a workspace twin by its branch, not its id', () => {
+    resetEntities()
+    putEntities('workspace', [
+      workspaceDTO({ id: 'ws_01H', branch: 'feat/pricing' }),
+      workspaceDTO({ id: 'ws_02J', branch: '', localPath: '/trees/pricing-fix' }),
+    ])
+    expect(
+      labels(tab('1', 'ws_01H', 'src/pricing.ts'), tab('2', 'ws_02J', 'src/pricing.ts')),
+    ).toEqual(['pricing.ts (feat/pricing)', 'pricing.ts (pricing-fix)'])
   })
 
   it('names only the workspace twins when a third file differs by directory', () => {

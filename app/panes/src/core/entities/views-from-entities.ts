@@ -98,6 +98,16 @@ function reconcileRows<T extends { id: string }>(existing: readonly T[], incomin
     : next
 }
 
+function reconcileWorkspaces(
+  held: Record<string, WorkspaceDTO>,
+  incoming: Record<string, WorkspaceDTO>,
+): Record<string, WorkspaceDTO> {
+  const keys = Object.keys(incoming)
+  const same =
+    keys.length === Object.keys(held).length && keys.every((k) => held[k] === incoming[k])
+  return same ? held : incoming
+}
+
 function reconcile(previous: SidebarViews | undefined, next: SidebarViews): SidebarViews {
   if (!previous) return next
   const homeTrees: Record<string, HomeTree> = {}
@@ -110,6 +120,7 @@ function reconcile(previous: SidebarViews | undefined, next: SidebarViews): Side
   return {
     ...next,
     projects: reconcileRows(previous.projects, next.projects),
+    workspaces: reconcileWorkspaces(previous.workspaces, next.workspaces),
     homeTrees,
   }
 }
