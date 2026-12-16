@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -45,4 +46,17 @@ func TestInputNextStopsWhenCancelled(t *testing.T) {
 	line, ok := input.Next(ctx)
 	require.False(t, ok)
 	require.Empty(t, line)
+}
+
+func TestInputQueuedFoldsEveryLineAlreadyTyped(t *testing.T) {
+	input := NewInput(strings.NewReader("a\n b \nc\n"))
+	first, open := input.Next(t.Context())
+	require.True(t, open)
+	require.Equal(t, "a", first)
+	var queued string
+	require.Eventually(t, func() bool {
+		queued += input.Queued()
+		return queued == "bc"
+	}, time.Second, time.Millisecond)
+	require.Empty(t, input.Queued())
 }

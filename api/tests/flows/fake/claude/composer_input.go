@@ -10,6 +10,7 @@ const (
 	pasteOpen  = "\x1b[200~"
 	pasteClose = "\x1b[201~"
 	submitKey  = '\r'
+	escapeKey  = '\x1b'
 )
 
 func NewComposerInput(
@@ -17,7 +18,7 @@ func NewComposerInput(
 ) (
 	input *Input,
 ) {
-	input = &Input{lines: make(chan string)}
+	input = &Input{lines: make(chan string, queueDepth), interrupts: make(chan struct{}, 1)}
 	go input.pumpComposer(bufio.NewReader(source))
 	return input
 }
@@ -31,6 +32,10 @@ func (i *Input) pumpComposer(
 		r, _, err := reader.ReadRune()
 		if err != nil {
 			return
+		}
+		if r == escapeKey && reader.Buffered() == 0 && !strings.Contains(typed.String(), pasteOpen) {
+			i.interrupt()
+			continue
 		}
 		typed.WriteRune(r)
 		text := typed.String()
@@ -52,4 +57,11 @@ func pasteBody(
 ) string {
 	_, body, _ := strings.Cut(strings.TrimSuffix(text, pasteClose), pasteOpen)
 	return body
+}
+
+func (i *Input) interrupt() {
+	select {
+	case i.interrupts <- struct{}{}:
+	default:
+	}
 }

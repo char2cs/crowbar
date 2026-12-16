@@ -53,7 +53,7 @@ func converse(
 	startSession(ctx, launch)
 	if launch.Typing != nil {
 		screen.Paint(enableBracketed)
-		paintComposer(screen, *launch.Typing)
+		paintComposer(screen, launch.Typing.Ghost, script.Draft{})
 		screen.Mute()
 	}
 	err := serve(ctx, launch, screen)
@@ -88,7 +88,7 @@ func serve(
 		if line == "" {
 			continue
 		}
-		if err := launch.Session.Prompt(ctx, line); err != nil {
+		if err := launch.Session.Prompt(ctx, launch.Session.Gather(launch.Input, line)); err != nil {
 			return err
 		}
 		repaint(screen, launch)
@@ -102,7 +102,7 @@ func repaint(
 	launch Launch,
 ) {
 	if launch.Typing != nil {
-		paintComposer(screen, script.Composer{Ghost: launch.Typing.Ghost})
+		paintComposer(screen, launch.Typing.Ghost, launch.Session.drafted)
 	}
 }
 

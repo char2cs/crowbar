@@ -33,8 +33,11 @@ func (t *turn) play(
 	scope Scope,
 ) error {
 	for _, step := range steps {
-		if t.ended {
-			return nil
+		if t.ended || ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if !step.AppliesTo(t.prompt) {
+			continue
 		}
 		if err := t.run(ctx, step, scope); err != nil {
 			return err
@@ -81,6 +84,11 @@ func (t *turn) handlers() map[script.Kind]stepHandler {
 		script.KindScreen:      t.paint,
 		script.KindExit:        t.exit,
 		script.KindMCP:         t.mcp,
+		script.KindReceipt:     t.settled,
+		script.KindRefuse:      t.settled,
+		script.KindDraft:       t.draft,
+		script.KindJoin:        t.join,
+		script.KindIgnore:      t.ignore,
 	}
 }
 

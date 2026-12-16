@@ -158,3 +158,41 @@ func (t *turn) post(
 	t.session.config.Emitter.EmitRoute(ctx, action.Event, body)
 	return nil
 }
+
+func (t *turn) settled(
+	_ context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	return nil
+}
+
+func (t *turn) draft(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	t.session.drafted = actionOf[script.Draft](step)
+	if composer := t.session.config.Script.Composer; composer != nil {
+		paintComposer(t.screen(), composer.Ghost, t.session.drafted)
+	}
+	return nil
+}
+
+func (t *turn) join(
+	_ context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	t.session.joining = true
+	return nil
+}
+
+func (t *turn) ignore(
+	_ context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	t.ended = true
+	return nil
+}

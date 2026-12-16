@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
-var ErrNoConversation = errors.New("no conversation found")
+var (
+	ErrNoConversation = errors.New("no conversation found")
+	ErrLaunchRefused  = errors.New("launch refused")
+)
 
 type Launch struct {
 	Session *Session
@@ -30,6 +33,9 @@ func OpenLaunch(
 	selected, err := script.FromEnv(env.Lookup)
 	if err != nil {
 		return Launch{}, err
+	}
+	if selected.Refuses(invocation.Prompt) {
+		return Launch{}, fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}
 	scriptPath, _ := env.Lookup(script.EnvScript)
 	home, err := OpenHome(env.Lookup, scriptPath)
