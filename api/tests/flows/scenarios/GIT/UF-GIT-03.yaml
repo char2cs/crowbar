@@ -25,7 +25,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {repoFolder: /folders/0/id, holderFolder: /folders/1/id}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - post:
       action: thread.create
       args:
@@ -50,7 +50,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {worktreeFolder: /folders/2/id}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000300000002]/id"}
   - post:
       action: document.put
       args:

@@ -25,7 +25,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {repoFolder: /folders/0/id, holderFolder: /folders/1/id}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - post:
       action: thread.create
       args:
@@ -50,7 +50,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {worktreeFolder: /folders/2/id}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-001900000002]/id"}
   - id: edit
     post:
       action: document.put
@@ -73,3 +73,7 @@ then:
       action: decoration.list
       args: {projectId: "${appSpace}"}
       contains: {/entries: [{owner: git, targetId: "${worktreeFolder}", surface: row.badges}]}
+  - get:
+      action: git.slot
+      args: {slot: new-thread.footer, space: "${appSpace}", folder: "${repoFolder}"}
+      contains: {/: [{extension: git, status: ready}]}

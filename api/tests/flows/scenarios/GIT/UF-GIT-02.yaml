@@ -25,19 +25,15 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {repoFolder: /folders/0/id, holderFolder: /folders/1/id}
-  - get:
-      action: home.folder.list
-      args: {projectId: "${appSpace}"}
-      expect: {status: 200, /folders/1/owner: git}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id", holderFolder: "/folders/[path=<nil>]/id"}
   - id: retry
     post:
       action: git.folder.retry
       args: {projectId: "${appSpace}", folderId: "${holderFolder}"}
-      expect: {status: 200}
-  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/state: failed}}
+      expect: {status: 409}
 then:
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
-      expect: {status: 200, /folders/1/owner: git}
+      expect: {status: 200}
+      contains: {/folders: [{id: "${holderFolder}", owner: git}]}

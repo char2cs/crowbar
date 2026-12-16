@@ -25,7 +25,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {repoFolder: /folders/0/id, holderFolder: /folders/1/id}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - post:
       action: thread.create
       args:
@@ -50,7 +50,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {firstFolder: /folders/2/id, firstKey: /folders/2/ownerKey}
+    capture: {firstFolder: "/folders/[forThread=7a130000-0000-4000-8000-001300000002]/id", firstKey: "/folders/[forThread=7a130000-0000-4000-8000-001300000002]/ownerKey"}
   - post:
       action: thread.create
       args:
@@ -66,7 +66,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {secondFolder: /folders/3/id}
+    capture: {secondFolder: "/folders/[forThread=7a130000-0000-4000-8000-001300000003]/id"}
   - id: reparent
     post:
       action: git.action
@@ -83,4 +83,5 @@ then:
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
-      expect: {status: 200, /folders/3/parentId: "${firstFolder}"}
+      expect: {status: 200}
+      contains: {/folders: [{id: "${secondFolder}", parentId: "${firstFolder}"}]}
