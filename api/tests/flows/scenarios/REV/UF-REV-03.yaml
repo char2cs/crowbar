@@ -97,6 +97,45 @@ when:
         threadId: "${threadId}"
         isResolved: true
       expect: {status: 200, resolved: true}
+  - post:
+      action: review.thread.resolve
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${threadId}"
+        isResolved: false
+      expect: {status: 200, resolved: false}
+  - post:
+      action: review.thread.resolve
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${threadId}"
+        isResolved: true
+      expect: {status: 200, resolved: true}
+  - post:
+      action: review.thread.open
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        filePath: notes.txt
+        line: 2
+        side: new
+        author: reviewer
+        body: throwaway
+      expect: {status: 201}
+    capture: {goneId: /id}
+  - post:
+      action: review.thread.delete
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${goneId}"
+      expect: {status: 204}
 then:
   - get:
       action: review.thread.get
