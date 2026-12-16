@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
-	enginegit "github.com/char2cs/crowbar/api/internal/engine/git"
 	safepath "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 	enginesearch "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 	engineterminal "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
@@ -60,7 +59,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 	}{
 		{problem.ErrNotFound, http.StatusNotFound},
 		{engineterminal.ErrSessionNotFound, http.StatusNotFound},
-		{enginegit.ErrBranchNotFound, http.StatusNotFound},
 		{tree.ErrUnknownNode, http.StatusNotFound},
 		{enginesearch.ErrBadPattern, http.StatusBadRequest},
 		{enginesearch.ErrPathOutsideWorkspace, http.StatusBadRequest},
@@ -69,9 +67,7 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{safepath.ErrDanglingSymlink, http.StatusBadRequest},
 		{problem.ErrInvalidArgument, http.StatusBadRequest},
 		{problem.ErrUnauthorized, http.StatusUnauthorized},
-		{enginegit.ErrNoRemote, http.StatusBadRequest},
 		{safepath.ErrFileTooLarge, http.StatusRequestEntityTooLarge},
-		{enginegit.ErrAuthFailed, http.StatusForbidden},
 		{domain.ErrHostDocumentNeedsLocalTransport, http.StatusForbidden},
 		{domain.ErrDaemonStateDocument, http.StatusForbidden},
 		{engineterminal.ErrCommandNotFound, http.StatusFailedDependency},
@@ -84,14 +80,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{problem.ErrConflict, http.StatusConflict},
 		{domain.ErrWorkAtRisk, http.StatusConflict},
 		{domain.ErrNoRepository, http.StatusConflict},
-		{enginegit.ErrConflict, http.StatusConflict},
-		{enginegit.ErrDirtyTree, http.StatusConflict},
-		{enginegit.ErrRejectedNonFastForward, http.StatusConflict},
-		{enginegit.ErrNothingToCommit, http.StatusConflict},
-		{enginegit.ErrStaleHunk, http.StatusConflict},
-		{enginegit.ErrHasChildren, http.StatusConflict},
-		{enginegit.ErrBranchAlreadyExists, http.StatusConflict},
-		{enginegit.ErrNonFastForward, http.StatusConflict},
 	}
 	for _, tc := range cases {
 		t.Run(tc.err.Error(), func(t *testing.T) {
