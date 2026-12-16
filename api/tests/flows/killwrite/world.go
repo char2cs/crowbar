@@ -38,20 +38,6 @@ func (w *World) remember(
 	return scenario, nil
 }
 
-func (w *World) finish(
-	ctx context.Context,
-	scenario Scenario,
-	err error,
-) (
-	Scenario,
-	error,
-) {
-	if err != nil {
-		return Scenario{}, err
-	}
-	return w.remember(ctx, scenario)
-}
-
 func (w *World) root() string {
 	return filepath.Join(w.dir, spaceDirName)
 }

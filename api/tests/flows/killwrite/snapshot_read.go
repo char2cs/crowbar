@@ -2,10 +2,10 @@ package killwrite
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
-	"time"
 )
 
 const (
@@ -13,8 +13,6 @@ const (
 	treePathFmt    = "/v1/spaces/%s/tree"
 	operationsPath = "/v1/operations"
 	extensionsPath = "/v1/extensions"
-	settlePoll     = 100 * time.Millisecond
-	settleTimeout  = 60 * time.Second
 )
 
 func (s *session) snapshot(
@@ -66,26 +64,22 @@ func (s *session) settled(
 	snap Snapshot,
 	err error,
 ) {
-	ctx, cancel := context.WithTimeout(ctx, settleTimeout)
-	defer cancel()
-	previous, err := s.snapshot(ctx, space)
+	var previous Snapshot
+	seen := false
+	err = until(ctx, func(ctx context.Context) (bool, error) {
+		current, err := s.snapshot(ctx, space)
+		if err != nil {
+			return false, err
+		}
+		settled := seen && !current.Open() && reflect.DeepEqual(current, previous)
+		previous, seen, snap = current, true, current
+		return settled, nil
+	})
+	if errors.Is(err, context.DeadlineExceeded) {
+		return Snapshot{}, fmt.Errorf("settle %s: %w: %w", space, ErrStuck, err)
+	}
 	if err != nil {
 		return Snapshot{}, err
 	}
-	ticker := time.NewTicker(settlePoll)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return Snapshot{}, fmt.Errorf("settle %s: %w: %w", space, ErrStuck, ctx.Err())
-		case <-ticker.C:
-		}
-		if snap, err = s.snapshot(ctx, space); err != nil {
-			return Snapshot{}, err
-		}
-		if !snap.Open() && reflect.DeepEqual(snap, previous) {
-			return snap, nil
-		}
-		previous = snap
-	}
+	return snap, nil
 }

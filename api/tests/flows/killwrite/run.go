@@ -6,16 +6,13 @@ import (
 	"fmt"
 	"path/filepath"
 	"strconv"
-	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
-	maxCommits  = 64
-	fireTimeout = 60 * time.Second
-	appliedPoll = 100 * time.Millisecond
+	commitsPerWriteBound = 64
 )
 
 var (
@@ -38,7 +35,7 @@ func Run(
 	dir string,
 	point Point,
 ) error {
-	for commits := 1; commits <= maxCommits; commits++ {
+	for commits := 1; commits <= commitsPerWriteBound; commits++ {
 		killed, err := attempt(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), point, commits)
 		if err != nil {
 			return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, err)
@@ -148,24 +145,22 @@ func awaitApplied(
 	point Point,
 	scenario Scenario,
 ) error {
-	ctx, cancel := context.WithTimeout(ctx, fireTimeout)
-	defer cancel()
-	ticker := time.NewTicker(appliedPoll)
-	defer ticker.Stop()
-	for {
+	applied := false
+	err := until(ctx, func(ctx context.Context) (bool, error) {
 		snap, err := world.session.snapshot(ctx, scenario.Space)
 		if err != nil && !world.session.alive(ctx) {
-			return nil
+			return true, nil
 		}
-		if err == nil && point.Applied(scenario, snap) && !snap.Open() {
-			return world.quiesce(ctx, scenario.Space)
-		}
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("await: %w: %w", ErrNeverApplied, ctx.Err())
-		case <-ticker.C:
-		}
+		applied = err == nil && point.Applied(scenario, snap) && !snap.Open()
+		return applied, nil
+	})
+	if err != nil {
+		return fmt.Errorf("await: %w: %w", ErrNeverApplied, err)
 	}
+	if !applied {
+		return nil
+	}
+	return world.quiesce(ctx, scenario.Space)
 }
 
 func verify(

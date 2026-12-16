@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets
+.PHONY: flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -49,6 +49,10 @@ flows-real:
 flows-repeat:
 	@test -n "$(N)" || (echo 'usage: make flows-repeat N=<count>' && exit 1)
 	@$(FLOWS_RUN)/repeat.sh $(N)
+
+flows-killwrite:
+	@test -n "$(PACKAGE)" -a -n "$(UPDATE)" -a -n "$(MIGRATE)" -a -n "$(SCRIPT)" || (echo 'usage: make flows-killwrite PACKAGE=<extension package> UPDATE=<newer package> MIGRATE=<migrating package> SCRIPT=<branch-out fake script>' && exit 1)
+	@$(FLOWS_RUN)/killwrite.sh "$(PACKAGE)" "$(UPDATE)" "$(MIGRATE)" "$(SCRIPT)"
 
 flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)

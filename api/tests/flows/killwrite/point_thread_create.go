@@ -45,8 +45,11 @@ func newThread() Point {
 		Name: PointNewThread,
 		Seed: func(ctx context.Context, w *World) (Scenario, error) {
 			scenario, err := w.plainSpace(ctx)
+			if err != nil {
+				return Scenario{}, err
+			}
 			scenario.Thread = uuid.NewString()
-			return w.finish(ctx, scenario, err)
+			return w.remember(ctx, scenario)
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.createThread(ctx, scenario.Space, scenario.Thread, "")
@@ -66,7 +69,10 @@ func newOwnedThread() Point {
 		Name: PointNewOwnedThread,
 		Seed: func(ctx context.Context, w *World) (Scenario, error) {
 			scenario, err := w.repoSpace(ctx)
-			return w.finish(ctx, scenario, err)
+			if err != nil {
+				return Scenario{}, err
+			}
+			return w.remember(ctx, scenario)
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.act(ctx, scenario.Space, newBranchAction(scenario.Repo))

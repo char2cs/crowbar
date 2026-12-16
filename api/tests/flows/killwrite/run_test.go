@@ -2,18 +2,33 @@ package killwrite_test
 
 import (
 	"os"
+	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/fakedaemon"
 )
 
-func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
-	config, err := killwrite.ConfigFromEnv(os.Getenv)
-	if err != nil {
-		t.Skipf("the kill-at-every-write suite drives a built crowbar: %v", err)
+func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && os.Args[1] == "serve" {
+		fakedaemon.Serve(strings.Split(os.Getenv(script.EnvScript), ","))
+		syscall.Exit(0)
 	}
+	os.Exit(m.Run())
+}
+
+func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
+	if os.Getenv(killwrite.EnvGate) == "" {
+		t.Skipf("%s is set by the merge gate, which builds crowbar with testhooks", killwrite.EnvGate)
+	}
+	config, err := killwrite.ConfigFromEnv(os.Getenv)
+	require.NoError(t, err)
 	for _, point := range killwrite.Points(config) {
 		t.Run(point.Name, func(t *testing.T) {
 			require.NoError(t, killwrite.Run(t.Context(), config, t.TempDir(), point))
@@ -33,4 +48,36 @@ func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
 func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
 	t.Parallel()
 	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, "twice", "skip1"), killwrite.ErrMissedKill)
+}
+
+func fakeConfig(
+	t *testing.T,
+	flags ...string,
+) killwrite.Config {
+	t.Helper()
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	return killwrite.Config{
+		Binary:          engine.Binary{Path: exe},
+		BranchOutScript: strings.Join(append([]string{"fake"}, flags...), ","),
+		Subject:         extkit.RerunSubject{ID: "ext", Version: "1", Package: "ext@1"},
+		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},
+		Migrate:         extkit.RerunSubject{ID: "ext", Version: "3", Package: "ext@3"},
+	}
+}
+
+func runPoint(
+	t *testing.T,
+	name string,
+	flags ...string,
+) error {
+	t.Helper()
+	config := fakeConfig(t, flags...)
+	for _, point := range killwrite.Points(config) {
+		if point.Name == name {
+			return killwrite.Run(t.Context(), config, t.TempDir(), point)
+		}
+	}
+	require.Failf(t, "no such point", "%q", name)
+	return nil
 }

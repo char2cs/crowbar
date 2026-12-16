@@ -9,6 +9,7 @@ import (
 )
 
 const (
+	EnvGate            = "CROWBAR_KILLWRITE_GATE"
 	EnvPackage         = "CROWBAR_KILLWRITE_PACKAGE"
 	EnvUpdate          = "CROWBAR_KILLWRITE_UPDATE"
 	EnvMigrate         = "CROWBAR_KILLWRITE_MIGRATE"

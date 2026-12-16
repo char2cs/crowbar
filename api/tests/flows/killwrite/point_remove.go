@@ -22,7 +22,10 @@ func deleteSpace() Point {
 				return Scenario{}, err
 			}
 			scenario.Thread = uuid.NewString()
-			return w.finish(ctx, scenario, w.createThread(ctx, scenario.Space, scenario.Thread, ""))
+			if err = w.createThread(ctx, scenario.Space, scenario.Thread, ""); err != nil {
+				return Scenario{}, err
+			}
+			return w.remember(ctx, scenario)
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(spacePathFmt, scenario.Space), nil, nil)
@@ -80,7 +83,10 @@ func seedWorktree(
 	error,
 ) {
 	scenario, err := w.worktreeSpace(ctx)
-	return w.finish(ctx, scenario, err)
+	if err != nil {
+		return Scenario{}, err
+	}
+	return w.remember(ctx, scenario)
 }
 
 func hasFolder(

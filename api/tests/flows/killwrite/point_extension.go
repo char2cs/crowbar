@@ -98,7 +98,10 @@ func (w *World) ownedThread(
 		return Scenario{}, fmt.Errorf("owned thread: %s in %s: %w", subject.ID, scenario.Space, ErrNoOwnedFolder)
 	}
 	scenario.Source, scenario.Thread = owned.ID, uuid.NewString()
-	return w.finish(ctx, scenario, w.createThread(ctx, scenario.Space, scenario.Thread, owned.ID))
+	if err = w.createThread(ctx, scenario.Space, scenario.Thread, owned.ID); err != nil {
+		return Scenario{}, err
+	}
+	return w.remember(ctx, scenario)
 }
 
 func seedOwned(
@@ -166,7 +169,10 @@ func install(
 	return Point{
 		Name: PointInstall,
 		Seed: func(ctx context.Context, w *World) (Scenario, error) {
-			return w.finish(ctx, Scenario{}, w.ensureOff(ctx, config.Subject))
+			if err := w.ensureOff(ctx, config.Subject); err != nil {
+				return Scenario{}, err
+			}
+			return w.remember(ctx, Scenario{})
 		},
 		Fire:    func(ctx context.Context, w *World, _ Scenario) error { return w.installPackage(ctx, config.Subject) },
 		Applied: atVersion(config.Subject),
