@@ -27,7 +27,7 @@ func (e *Extension) importPorts(
 		Handoff:     e.handoff,
 		Hosts:       ports.Registry,
 		Settings:    ports.Settings,
-		Emitter:     ports.Emitter,
+		Emitter:     contract.NewTxEmitter(ports.Emitter, eventAtomic{base: ports.Stores.Revisions}),
 		Schemas:     declared,
 		Opener:      e.continuations,
 		Settler:     e.continuations,
