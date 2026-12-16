@@ -38,6 +38,7 @@ func TestSubmitsSubmit(t *testing.T) {
 				Values:    []byte(`{"branch":"x"}`),
 				Space:     spaceOne,
 				Folder:    "folder-1",
+				OwnerKey:  "repo:/work",
 				Thread:    "thread-1",
 				Key:       "key-1",
 				Operation: "op-1",
@@ -53,6 +54,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			require.True(t, isContext)
 			assert.Equal(t, runtime.OriginUser{}, built.Origin)
 			assert.Equal(t, "folder-1", *built.FolderId)
+			assert.Equal(t, "repo:/work", *built.FolderKey)
 			assert.Equal(t, "thread-1", *built.ThreadId)
 			assert.Equal(t, "thread-1", *built.PendingThreadId)
 			assert.Equal(t, "key-1", *built.IdempotencyKey)

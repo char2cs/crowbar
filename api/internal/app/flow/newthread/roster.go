@@ -27,7 +27,7 @@ func (r *Roster) Of(
 	contributors Contributors,
 	err error,
 ) {
-	contributors.Owner, err = r.owner(ctx, space, folder)
+	contributors.Owner, contributors.OwnerKey, err = r.owner(ctx, space, folder)
 	if err != nil {
 		return Contributors{}, fmt.Errorf("newthread: roster of %s: owner: %w", folder, err)
 	}
@@ -44,23 +44,24 @@ func (r *Roster) owner(
 	folder string,
 ) (
 	owner domain.ExtensionID,
+	key string,
 	err error,
 ) {
 	if folder == "" {
-		return "", nil
+		return "", "", nil
 	}
 	snapshot, err := r.folders.Tree(ctx, space)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	held, found := snapshot.Tree.Folder(folder)
 	if !found || held.Owner().IsUser() {
-		return "", nil
+		return "", "", nil
 	}
 	candidate := domain.ExtensionID(held.Owner().String())
 	declares, err := r.extensions.DeclaresFooter(ctx, candidate)
 	if err != nil || !declares {
-		return "", err
+		return "", "", err
 	}
-	return candidate, nil
+	return candidate, held.OwnerKey, nil
 }
