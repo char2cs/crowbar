@@ -170,30 +170,3 @@ func TestExitHook_ExitsBetweenTwoWritesAndTheRestartRecovers(
 	assert.Equal(t, []string{"before", "during"}, folderIDs(t, tree), string(tree))
 	second.stop(t)
 }
-
-func TestArmedFromEnv(
-	t *testing.T,
-) {
-	tests := []struct {
-		name    string
-		raw     string
-		commits int
-		exits   int
-	}{
-		{name: "unset never exits", raw: "", commits: 5, exits: 0},
-		{name: "exits at the nth commit", raw: "3", commits: 5, exits: 1},
-		{name: "first commit", raw: "1", commits: 1, exits: 1},
-		{name: "garbage is ignored", raw: "soon", commits: 5, exits: 0},
-		{name: "zero is ignored", raw: "0", commits: 5, exits: 0},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			exits := 0
-			trigger := armedFromEnv(tc.raw, func() { exits++ })
-			for range tc.commits {
-				trigger.observe("commit")
-			}
-			assert.Equal(t, tc.exits, exits)
-		})
-	}
-}

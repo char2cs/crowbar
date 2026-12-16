@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos
+.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -49,9 +49,6 @@ flows-real:
 flows-repeat:
 	@test -n "$(N)" || (echo 'usage: make flows-repeat N=<count>' && exit 1)
 	@$(FLOWS_RUN)/repeat.sh $(N)
-
-flows-killwrite:
-	@$(FLOWS_RUN)/killwrite.sh
 
 flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)

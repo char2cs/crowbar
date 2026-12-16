@@ -47,7 +47,7 @@ func importImpls(
 	if err != nil {
 		return nil, err
 	}
-	return observeSteps(e.cfg.commitHook, migration.Impls(args)), nil
+	return migration.Impls(args), nil
 }
 
 func importArgs(
