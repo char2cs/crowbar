@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/tetratelabs/wazero/experimental"
+	"golang.org/x/sys/unix"
 )
 
 type MemoryAccount struct {
@@ -14,6 +15,7 @@ type MemoryAccount struct {
 	reserved uint64
 	used     uint64
 	closed   bool
+	retired  [][]byte
 }
 
 func (account *MemoryAccount) Allocate(
@@ -42,6 +44,22 @@ func (account *MemoryAccount) Close() {
 	account.reserved = 0
 	account.budget.exchange(previous, account.charge())
 	account.budget.release()
+	for _, region := range account.retired {
+		account.unmapped(unix.Munmap(region))
+	}
+	account.retired = nil
+}
+
+func (account *MemoryAccount) retire(
+	region []byte,
+) {
+	account.mu.Lock()
+	defer account.mu.Unlock()
+	if account.closed {
+		account.unmapped(unix.Munmap(region))
+		return
+	}
+	account.retired = append(account.retired, region)
 }
 
 func (account *MemoryAccount) resize(

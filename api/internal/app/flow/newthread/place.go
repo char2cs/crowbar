@@ -33,12 +33,12 @@ func (p *Place) Resolve(
 		return "", fmt.Errorf("newthread: place %s: read tree: %w", in.Thread, err)
 	}
 	thread := domain.ThreadID(in.Thread)
-	target, err := targetOf(snapshot.Tree, thread, in)
+	target, drawn, err := targetOf(snapshot.Tree, thread, in)
 	if err != nil {
 		return "", fmt.Errorf("newthread: place %s: %w", in.Thread, err)
 	}
 	at, placed := snapshot.Tree.Placement(thread)
-	if placed && at.Folder == target {
+	if drawn && placed && at.Folder == target {
 		return target, nil
 	}
 	if err := p.move(ctx, in.Thread, target, at.ParentThread); err != nil {
@@ -73,23 +73,25 @@ func targetOf(
 	in PlaceInput,
 ) (
 	target string,
+	drawn bool,
 	err error,
 ) {
 	owner := domainfolder.ExtensionOwner(in.Owner)
 	for _, held := range tree.Folders() {
 		if held.Owner() == owner && held.ForThread() == thread {
-			return held.ID, nil
+			return held.ID, true, nil
 		}
 	}
 	if in.Returned == "" {
-		return "", ErrNotPlaced
+		return "", false, ErrNotPlaced
 	}
 	for _, held := range tree.Folders() {
 		if returnedBy(held, owner, in.Returned) {
-			return readyTarget(held)
+			target, err = readyTarget(held)
+			return target, false, err
 		}
 	}
-	return "", fmt.Errorf("folder %s: %w", in.Returned, ErrUnknownFolder)
+	return "", false, fmt.Errorf("folder %s: %w", in.Returned, ErrUnknownFolder)
 }
 
 func readyTarget(

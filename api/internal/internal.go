@@ -56,6 +56,14 @@ func WithCommitHook(
 	}
 }
 
+func WithExtensionCrash(
+	bind func(run func(ctx context.Context, id string) error),
+) Option {
+	return func(o *rootOpts) {
+		o.crashBind = bind
+	}
+}
+
 func New(
 	ctx context.Context,
 	host string,

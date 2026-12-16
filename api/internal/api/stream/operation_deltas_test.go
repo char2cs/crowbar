@@ -43,6 +43,17 @@ func TestOperationDeltas_ALapsedOperationIsUpserted(t *testing.T) {
 	assert.Equal(t, string(event.KindOperation), got[0].Frame.Kind)
 }
 
+func TestOperationDeltas_AChangedOperationIsUpserted(t *testing.T) {
+	reader := fakeOperationReader{held: heldOperation("op1", time.Time{})}
+	deltas := stream.NewOperationDeltas(stream.NewSourceOperations(fakeOperations{}, fakeHead{}), reader)
+
+	got, err := deltas.Deltas(t.Context(), stream.Scope{Kind: stream.ScopeOperations}, event.Fact{Name: event.OperationChanged, Target: "op1"})
+
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "op1", got[0].Frame.ID)
+}
+
 func TestOperationDeltas_OtherFactsYieldNothing(t *testing.T) {
 	deltas := stream.NewOperationDeltas(stream.NewSourceOperations(fakeOperations{}, fakeHead{}), fakeOperationReader{})
 

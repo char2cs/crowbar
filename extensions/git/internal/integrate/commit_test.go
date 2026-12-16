@@ -82,9 +82,9 @@ func TestCommit(t *testing.T) {
 	cases := []commitCase{
 		{name: "stages the chosen files and commits in the worktree", key: aKey},
 		{
-			name:    "a locked worktree refuses",
+			name:    "a locked worktree conflicts",
 			key:     aKey,
-			refusal: "workspace locked",
+			failure: integrate.LockedError{Reason: "workspace locked"},
 			setup: func(w *world) {
 				w.edit(aKey, func(f *integrate.Folder) { f.Locked = true })
 			},

@@ -14,6 +14,7 @@ const (
 	projectArg       = "projectId"
 	threadArg        = "id"
 	identityKey      = "id"
+	offsetsField     = "offsets"
 )
 
 var ErrEmptyTree = errors.New("variant: the tree has no space to compare while the extension is off")
@@ -60,6 +61,7 @@ func readSpace(
 	if space.Folders, err = fetch(ctx, session, folderListAction, args); err != nil {
 		return spaceTree{}, err
 	}
+	withoutOffsets(space.Folders)
 	if space.Threads, err = fetch(ctx, session, threadListAction, args); err != nil {
 		return spaceTree{}, err
 	}
@@ -138,4 +140,12 @@ func identities(
 		}
 	}
 	return ids
+}
+
+func withoutOffsets(
+	listing any,
+) {
+	if fields, isObject := listing.(map[string]any); isObject {
+		delete(fields, offsetsField)
+	}
 }

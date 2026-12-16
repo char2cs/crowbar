@@ -13,6 +13,7 @@ import (
 type Recover struct {
 	thread    *thread.Thread
 	reconcile *lifecycle.ReconcileBoot
+	moves     *lifecycle.DueWatch
 	prompt    *prompt.Prompt
 	records   *thread.RecordStore
 	parked    *ParkedReports
@@ -25,6 +26,7 @@ func newRecover(
 	return &Recover{
 		thread:    stage.thread,
 		reconcile: stage.moves.reconcile,
+		moves:     stage.moves.watch,
 		prompt:    stage.prompt.prompt,
 		records:   stage.records,
 		parked:    parked,
@@ -37,6 +39,7 @@ func (r *Recover) Run(
 	return errors.Join(
 		r.thread.Recover(ctx),
 		r.reconcile.Run(ctx),
+		r.moves.Resume(ctx),
 		r.prompt.SettleOnBoot(ctx),
 		r.clearParked(ctx),
 	)

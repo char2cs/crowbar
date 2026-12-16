@@ -32,7 +32,7 @@ func routes(
 	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
 		scopes = append(scopes, Scope{Kind: ScopeChat, Key: fact.Target})
 	}
-	if fact.Name == event.OperationLapsed {
+	if fact.Name == event.OperationLapsed || fact.Name == event.OperationChanged {
 		scopes = append(scopes, Scope{Kind: ScopeOperations})
 	}
 	return scopes

@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -27,7 +28,27 @@ func openExtension(
 	in.stores = ports.Stores
 	in.extension = extension.New(ctx, ports)
 	running := in.extension
+	bindExtensionCrash(e.cfg.crashBind, running)
 	return in, running.Shutdown, nil
+}
+
+func bindExtensionCrash(
+	bind func(run func(ctx context.Context, id string) error),
+	running *extension.Extension,
+) {
+	if bind == nil {
+		return
+	}
+	bind(func(
+		ctx context.Context,
+		id string,
+	) error {
+		parsed, err := domain.NewExtensionID(id)
+		if err != nil {
+			return fmt.Errorf("crash extension: %w", err)
+		}
+		return running.Crash(ctx, parsed)
+	})
 }
 
 func extensionPorts(

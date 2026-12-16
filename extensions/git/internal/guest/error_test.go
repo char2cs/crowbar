@@ -18,6 +18,7 @@ func TestErrorConstructors(t *testing.T) {
 		{"invalid", guest.Invalid("bad args"), guest.Error{Kind: guest.KindInvalid, Message: "bad args"}},
 		{"failed", guest.Failed("exit 128"), guest.Error{Kind: guest.KindFailed, Message: "exit 128"}},
 		{"refused", guest.Refused("path rule"), guest.Error{Kind: guest.KindRefused, Message: "path rule"}},
+		{"conflict", guest.Conflict("workspace locked"), guest.Error{Kind: guest.KindConflict, Message: "workspace locked"}},
 		{"needs approval", guest.NeedsApproval("process:git"), guest.Error{Kind: guest.KindNeedsApproval, Message: "process:git"}},
 	}
 	for _, tc := range cases {

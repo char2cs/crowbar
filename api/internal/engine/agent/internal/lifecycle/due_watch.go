@@ -27,7 +27,7 @@ func (w *DueWatch) Changed(
 	threadID string,
 	st transcript.AliasLedgerState,
 ) {
-	if _, ready := st.MoveReady(); !ready {
+	if move, ready := st.MoveReady(); !ready || move.Phase != transcript.LedgerMoveRequested {
 		return
 	}
 	w.kick(context.Background(), threadID)

@@ -18,7 +18,7 @@ func (s *Service) Commit(req CommitRequest) error {
 		return RefusedError{Reason: noBranchRefusal}
 	}
 	if folder.Locked {
-		return RefusedError{Reason: commitLockedRefusal}
+		return LockedError{Reason: commitLockedRefusal}
 	}
 	err = s.deps.Merging.Commit(merge.CommitRequest{
 		Dir:     folder.Path,

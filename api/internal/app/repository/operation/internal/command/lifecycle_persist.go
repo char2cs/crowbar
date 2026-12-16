@@ -13,10 +13,7 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
-const (
-	retainedSettled             = 500
-	operationChanged event.Name = "operation.changed"
-)
+const retainedSettled = 500
 
 func persist(
 	ctx context.Context,
@@ -64,7 +61,7 @@ func encodeChanged(
 	}
 	fact, err = json.Marshal(changedFact{
 		ID:      uuid.NewString(),
-		Name:    operationChanged,
+		Name:    event.OperationChanged,
 		Target:  op.ID,
 		Space:   op.Space,
 		Payload: payload,

@@ -111,6 +111,23 @@ func (r *Repository) FolderByPath(
 	return found, ok, nil
 }
 
+func (r *Repository) Folder(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	found domainfolder.Folder,
+	ok bool,
+	err error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return domainfolder.Folder{}, false, err
+	}
+	found, ok = held.Tree.Folder(id)
+	return found, ok, nil
+}
+
 func (r *Repository) NearestOwned(
 	ctx context.Context,
 	space string,

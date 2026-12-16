@@ -38,7 +38,7 @@ func (memory *memoryLinear) Free() {
 	memory.mu.Lock()
 	defer memory.mu.Unlock()
 	if memory.region != nil {
-		memory.account.unmapped(unix.Munmap(memory.region))
+		memory.account.retire(memory.region)
 		memory.region = nil
 	}
 	memory.account.resize(memory.size, 0)

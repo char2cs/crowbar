@@ -1,6 +1,7 @@
 package wacogo
 
 import (
+	"runtime/debug"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -121,4 +122,28 @@ func TestMemoryAccountClosedBeforeFreeKeepsTheMemoryCharged(t *testing.T) {
 	require.Equal(t, uint64(3*mebibyte), budget.Stats().Used)
 	memory.Free()
 	require.Zero(t, budget.Stats().Used)
+}
+
+func TestMemoryAccountKeepsAFreedBufferMappedUntilTheAccountCloses(t *testing.T) {
+	defer debug.SetPanicOnFault(debug.SetPanicOnFault(true))
+	_, account := admitted(t, 8*mebibyte, 4*mebibyte)
+	memory := account.Allocate(0, 4*mebibyte)
+	buffer := memory.Reallocate(65536)
+
+	memory.Free()
+
+	require.NotPanics(t, func() { buffer[0] = 1 })
+	account.Close()
+}
+
+func TestMemoryAccountUnmapsAFreedBufferWhenTheAccountIsAlreadyClosed(t *testing.T) {
+	budget, account := admitted(t, 8*mebibyte, 4*mebibyte)
+	memory := account.Allocate(0, 4*mebibyte)
+	require.NotNil(t, memory.Reallocate(65536))
+	account.Close()
+
+	memory.Free()
+
+	require.Zero(t, budget.Stats().Used)
+	require.Zero(t, budget.Stats().Unmaps)
 }

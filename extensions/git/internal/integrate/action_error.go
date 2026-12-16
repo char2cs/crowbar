@@ -12,6 +12,10 @@ func actionError(err error) error {
 	if errors.As(err, &refused) {
 		return guest.Refused(refused.Reason)
 	}
+	var locked LockedError
+	if errors.As(err, &locked) {
+		return guest.Conflict(locked.Reason)
+	}
 	var busy BusyError
 	if errors.As(err, &busy) {
 		return guest.Refused(busy.Error())
