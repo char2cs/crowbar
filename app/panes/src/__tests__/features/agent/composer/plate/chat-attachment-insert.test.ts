@@ -27,31 +27,28 @@ function codeBlockNode(editor: PlateEditor) {
 }
 
 describe('insertAttachmentMarkdownInto', () => {
-  it('inserts markdown deserialized through the codec, producing the expected code_block node shape', () => {
-    const editor = editorWith('hello', 'end')
+  it.each([
+    { name: 'a caret at the end', autoSelect: 'end' as const, id: 'abc123', text: 'hello world' },
+    { name: 'no selection', autoSelect: undefined, id: 'def456', text: 'more' },
+  ])(
+    'inserts a code_block deserialized through the codec with $name',
+    ({ autoSelect, id, text }) => {
+      const editor = editorWith('hello', autoSelect)
 
-    insertAttachmentMarkdownInto(editor, '```text-attachment:abc123\nhello world\n```')
+      insertAttachmentMarkdownInto(editor, `\`\`\`text-attachment:${id}\n${text}\n\`\`\``)
 
-    const inserted = codeBlockNode(editor)
-    expect(inserted?.lang).toBe('text-attachment:abc123')
-    expect(
-      inserted?.children.map((line) => line.children.map((leaf) => leaf.text).join('')),
-    ).toEqual(['hello world'])
-  })
-
-  it('inserts at the end of the document when the editor has no selection', () => {
-    const editor = editorWith('hello')
-    expect(editor.selection).toBeNull()
-
-    insertAttachmentMarkdownInto(editor, '```text-attachment:def456\nmore\n```')
-
-    expect(codeBlockNode(editor)?.lang).toBe('text-attachment:def456')
-  })
+      const inserted = codeBlockNode(editor)
+      expect(inserted?.lang).toBe(`text-attachment:${id}`)
+      expect(
+        inserted?.children.map((line) => line.children.map((leaf) => leaf.text).join('')),
+      ).toEqual([text])
+    },
+  )
 
   it('TestRegression_insertsSecondAttachmentAsASiblingNotInsideTheFirstFence', () => {
     const editor = editorWith('', 'end')
 
-    insertAttachmentMarkdownInto(editor, '```excalidraw:abc\n{"elements":[]}\n```')
+    insertAttachmentMarkdownInto(editor, '```text-attachment:abcdef\nnotes\n```')
     insertAttachmentMarkdownInto(editor, '![diagram](chats/c1/attachments/x-diagram.png)')
 
     const [fence, image] = editor.children as {
@@ -64,7 +61,7 @@ describe('insertAttachmentMarkdownInto', () => {
     expect(image.type).toBe('img')
     expect(image.url).toBe('chats/c1/attachments/x-diagram.png')
     expect(chatValueToMarkdown(editor.children as Value)).toBe(
-      '```excalidraw:abc\n{"elements":[]}\n```\n\n![diagram](chats/c1/attachments/x-diagram.png)',
+      '```text-attachment:abcdef\nnotes\n```\n\n![diagram](chats/c1/attachments/x-diagram.png)',
     )
   })
 

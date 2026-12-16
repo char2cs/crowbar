@@ -32,7 +32,7 @@ interface ShiftState {
   held: boolean
 }
 
-const ATTACHMENT_FENCE_LANG_PREFIXES = ['text-attachment:', 'excalidraw:']
+const ATTACHMENT_FENCE_LANG_PREFIXES = ['text-attachment:', 'attachment:']
 const SHIFT = 'Shift'
 
 function isRealCodeBlock(node: { type?: string; lang?: unknown }): boolean {

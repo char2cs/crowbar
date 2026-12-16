@@ -36,32 +36,22 @@ const GROWN = [{ height: '160px' }, { height: '300px' }]
 
 describe('DiagramBlock', () => {
   it.each([
-    { kind: 'excalidraw', to: 'diagram' },
-    { kind: 'mermaid', to: 'code' },
-  ] as const)(
-    'keeps the block element and animates its height from skeleton to $to',
-    ({ kind, to }) => {
-      const { rerender } = render(
-        <DiagramBlock kind={kind} target="skeleton" source="{" code={code} />,
-      )
-      const before = block()
-      expect(before.dataset.state).toBe('skeleton')
-      rerender(
-        <DiagramBlock
-          kind={kind}
-          target={to}
-          source="{}"
-          preview={<div data-testid="scene" />}
-          code={code}
-        />,
-      )
-      expect(block()).toBe(before)
-      expect(before.dataset.state).toBe(to)
-      expect(document.querySelector('[data-slot="skeleton"]')).toBeNull()
-      expect(animate).toHaveBeenCalledTimes(1)
-      expect(animate.mock.calls[0]![0]).toEqual(GROWN)
-    },
-  )
+    { name: 'animates its height', reduced: false, animations: 1 },
+    { name: 'does not animate under reduced motion', reduced: true, animations: 0 },
+  ])('keeps the block element from skeleton to code and $name', ({ reduced, animations }) => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: reduced } as MediaQueryList)
+    const { rerender } = render(
+      <DiagramBlock kind="mermaid" target="skeleton" source="graph" code={code} />,
+    )
+    const before = block()
+    expect(before.dataset.state).toBe('skeleton')
+    rerender(<DiagramBlock kind="mermaid" target="code" source="graph TD" code={code} />)
+    expect(block()).toBe(before)
+    expect(before.dataset.state).toBe('code')
+    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull()
+    expect(animate).toHaveBeenCalledTimes(animations)
+    if (animations > 0) expect(animate.mock.calls[0]![0]).toEqual(GROWN)
+  })
 
   it('keeps the skeleton until MermaidDiagram reports success or error', () => {
     const { rerender } = render(
@@ -75,15 +65,5 @@ describe('DiagramBlock', () => {
     act(() => report!('success'))
     expect(block().dataset.state).toBe('diagram')
     expect(animate).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not animate under reduced motion', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
-    const { rerender } = render(
-      <DiagramBlock kind="mermaid" target="skeleton" source="graph" code={code} />,
-    )
-    rerender(<DiagramBlock kind="mermaid" target="code" source="graph" code={code} />)
-    expect(block().dataset.state).toBe('code')
-    expect(animate).not.toHaveBeenCalled()
   })
 })

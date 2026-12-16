@@ -24,8 +24,7 @@ function composer(markdown = ''): PlateEditor {
 const IMAGE = '![shot.png](crowbar-asset://a/b/shot.png)'
 const SECOND_IMAGE = '![b.png](crowbar-asset://a/b/b.png)'
 const TEXT_ATTACHMENT = '```text-attachment:abc123\nhi there\n```'
-const SCENE = JSON.stringify({ type: 'excalidraw', elements: [], appState: {} })
-const EXCALIDRAW = `\`\`\`excalidraw:def456\n${SCENE}\n\`\`\`\n\n![diagram](crowbar-asset://a/b/d.png)`
+const EXTENSION_ATTACHMENT = '```attachment:draw.sketch:b1\nb1\n```'
 const FILE_CARD = '[notes.pdf](crowbar-asset://a/b/notes.pdf)'
 
 const types = (editor: PlateEditor) => (editor.children as { type?: string }[]).map((n) => n.type)
@@ -91,7 +90,7 @@ describe('TestRegression_ComposerAttachmentDeletionCorruption', () => {
   it.each([
     ['an image', IMAGE, 'img'],
     ['a text attachment', TEXT_ATTACHMENT, 'code_block'],
-    ['an excalidraw diagram', EXCALIDRAW, 'code_block'],
+    ['an extension attachment', EXTENSION_ATTACHMENT, 'code_block'],
     ['a file card', FILE_CARD, 'p'],
   ])('survives emptying the box of %s', (_kind, markdown, nodeType) => {
     const editor = composer()
@@ -127,17 +126,6 @@ describe('TestRegression_ComposerAttachmentDeletionCorruption', () => {
     editor.tf.insertText('typed')
 
     expect(chatValueToMarkdown(editor.children as Value)).not.toContain('hi theretyped')
-  })
-
-  it('takes an excalidraw fence and its png together', () => {
-    const editor = composer()
-    insertAttachmentMarkdownInto(editor, EXCALIDRAW)
-    expect(types(editor)).toEqual(['code_block', 'img', 'p'])
-
-    editor.tf.deleteBackward('character')
-
-    expect(types(editor)).toEqual(['p'])
-    expect(chatValueToMarkdown(editor.children as Value)).toBe('')
   })
 
   it('opens a seeded draft that ends in an attachment with somewhere to type', () => {
@@ -209,7 +197,7 @@ describe('the structural floor leaves ordinary editing alone', () => {
     '> quoted',
     '| a | b |\n| - | - |\n| 1 | 2 |',
     TEXT_ATTACHMENT,
-    EXCALIDRAW,
+    EXTENSION_ATTACHMENT,
     `hello\n\n${IMAGE}`,
   ])('never changes the markdown a prompt is sent as: %j', (markdown) => {
     expect(chatValueToMarkdown(composer(markdown).children as Value)).toBe(markdown)

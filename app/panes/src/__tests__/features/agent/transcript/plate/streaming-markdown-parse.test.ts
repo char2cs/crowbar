@@ -198,7 +198,7 @@ describe('parseStreamingMarkdown', () => {
 describe('openDiagramFence', () => {
   it.each([
     ['an open mermaid fence', 'intro\n\n```mermaid\ngraph TD\n', 'mermaid'],
-    ['an open tilde excalidraw fence', '~~~excalidraw\n{"type"', 'excalidraw'],
+    ['an open tilde mermaid fence', '~~~mermaid\ngraph', 'mermaid'],
     [
       'a longer fence not closed by a shorter one',
       '````mermaid\na\n```\nstill inside\n',
@@ -215,7 +215,6 @@ describe('openDiagramFence', () => {
     ],
     ['plain prose', 'plain prose', null],
     ['a half-typed mermaid info string', 'text\n\n```merm', 'mermaid'],
-    ['a half-typed excalidraw info string', 'text\n\n```exc', 'excalidraw'],
     ['a half-typed other info string', 'text\n\n```py', null],
     ['an info string that only starts like a diagram', 'text\n\n```mermaidx', null],
   ])('finds %s', (_name, md, expected) => {

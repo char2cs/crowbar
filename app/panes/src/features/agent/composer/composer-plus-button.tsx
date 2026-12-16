@@ -34,6 +34,8 @@ import { toast } from '@/features/window/stores/toast-store'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu-sheet'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/utils/platform'
+import { composerActionItems } from '@/features/agent/composer/slot/composer-action-items'
+import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 
 interface ComposerPlusButtonProps {
   onOpenAttachFile: () => void
@@ -47,6 +49,7 @@ interface PlusItem {
   label: string
   icon: ReactElement
   glyph?: string
+  checked?: boolean
   hint?: string
   disabled?: boolean
   divider?: boolean
@@ -119,7 +122,15 @@ function desktopItems(props: ComposerPlusButtonProps): PlusItem[] {
   ]
 }
 
-function plusItems(props: ComposerPlusButtonProps, refs: PhotoRefs): PlusItem[] {
+function extensionItems(actions: PlusItem[]): PlusItem[] {
+  return actions.map((item, index) => ({ ...item, divider: index === 0 }))
+}
+
+function plusItems(
+  props: ComposerPlusButtonProps,
+  refs: PhotoRefs,
+  actions: PlusItem[],
+): PlusItem[] {
   return [
     ...(IS_MOBILE ? mobileItems(props, refs) : desktopItems(props)),
     {
@@ -139,16 +150,17 @@ function plusItems(props: ComposerPlusButtonProps, refs: PhotoRefs): PlusItem[] 
       hint: '/',
       run: props.onStartCommand,
     },
+    ...extensionItems(actions),
   ]
 }
 
 function nativeItemsOf(items: PlusItem[]) {
   return items.flatMap((item) =>
-    item.glyph
+    item.glyph && !item.disabled
       ? [
           {
             id: item.id,
-            title: item.label,
+            title: item.checked ? `✓ ${item.label}` : item.label,
             icon: item.glyph,
             hint: item.hint ?? null,
             divider: item.divider ?? false,
@@ -258,7 +270,9 @@ export function ComposerPlusButton(props: ComposerPlusButtonProps) {
   const photos = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
   const refs = useMemo<PhotoRefs>(() => ({ photos, camera }), [])
-  const items = plusItems(props, refs)
+  const run = useSlotFeed((state) => state.run)
+  const declared = useSlotFeed((state) => state.actions)
+  const items = plusItems(props, refs, composerActionItems(declared, run))
   return (
     <>
       {hasNativeChrome() ? <NativePlus items={items} /> : <MenuPlus items={items} />}

@@ -1,28 +1,36 @@
-import { describe, expect, it } from 'vitest'
-import type { TCodeBlockElement } from 'platejs'
-import { excalidrawSceneFromCodeBlock } from '@/features/agent/composer/plate/attachments/chat-code-block-node'
+import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
+import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 
-function codeBlockElement(lang: string, lines: string[]): TCodeBlockElement {
-  return {
-    type: 'code_block',
-    lang,
-    children: lines.map((text) => ({ type: 'code_line', children: [{ text }] })),
-  } as unknown as TCodeBlockElement
-}
+const FENCE = '```'
 
-describe('excalidrawSceneFromCodeBlock', () => {
-  it('returns the SAME scene reference for two different node objects with identical source text', () => {
-    const scene = JSON.stringify({ elements: [{ type: 'rectangle' }], appState: {} })
-    const a = codeBlockElement('excalidraw:AbC123xy', [scene])
-    const b = codeBlockElement('excalidraw:AbC123xy', [scene])
-    expect(a).not.toBe(b)
-    expect(excalidrawSceneFromCodeBlock(a)).toBe(excalidrawSceneFromCodeBlock(b))
+afterEach(() => {
+  useSlotFeed.setState({ attachmentTypes: [], blockRenderers: [] })
+})
+
+describe('useCodeBlockPreview', () => {
+  it.each([
+    { name: 'a block renderer declares its language', lang: 'sketch', frames: 1 },
+    { name: 'a block renderer declares another language', lang: 'go', frames: 0 },
+  ])('draws a frame only when $name', ({ lang, frames }) => {
+    useSlotFeed.setState({
+      blockRenderers: [{ extensionId: 'draw', lang: 'sketch', entry: 'ui/block.html' }],
+    })
+    render(<MarkdownMessageStatic>{`${FENCE}${lang}\nraw\n${FENCE}`}</MarkdownMessageStatic>)
+    expect(document.querySelectorAll('iframe')).toHaveLength(frames)
+    expect(screen.getByText('raw')).toBeInTheDocument()
   })
 
   it.each([
-    { name: 'a text-attachment tag', lang: 'text-attachment:AbC123xy' },
-    { name: 'an unrelated language', lang: 'go' },
-  ])('finds no scene in $name', ({ lang }) => {
-    expect(excalidrawSceneFromCodeBlock(codeBlockElement(lang, ['{}']))).toBeNull()
+    { name: 'a pasted text fence', lang: 'text-attachment:AbC123xy', label: /pasted text/i },
+    {
+      name: 'an extension attachment fence',
+      lang: 'attachment:draw.sketch:b1',
+      label: /unavailable/i,
+    },
+  ])('draws a chip for $name', ({ lang, label }) => {
+    render(<MarkdownMessageStatic>{`${FENCE}${lang}\nbody\n${FENCE}`}</MarkdownMessageStatic>)
+    expect(screen.getByText(label)).toBeInTheDocument()
   })
 })

@@ -1,0 +1,40 @@
+'use client'
+
+import { PlateElement, type PlateElementProps, useComposedRef } from 'platejs/react'
+import {
+  captionToAlt,
+  useResolvedImageSrc,
+  type MarkdownImageNode,
+} from '@/features/editor/markdown/plate/markdown-image-node'
+import { cn } from '@/lib/utils'
+import {
+  AttachmentControls,
+  AttachmentDropLine,
+  useAttachmentDraggable,
+} from '@/features/agent/composer/plate/attachment-drag-handle'
+import { ZoomableChatImage } from './zoomable-chat-image'
+
+export function ChatMarkdownImageElement(props: PlateElementProps) {
+  const element = props.element as unknown as MarkdownImageNode
+  const url = element.url ?? ''
+  const alt = captionToAlt(element.caption)
+  const resolvedSrc = useResolvedImageSrc(url)
+  const { isDragging, nodeRef, handleProps, dropLine, remove } = useAttachmentDraggable(
+    props.element,
+  )
+
+  return (
+    <PlateElement
+      {...props}
+      ref={useComposedRef(props.ref, nodeRef)}
+      className={cn('group/attachment relative inline-block', isDragging && 'opacity-50')}
+    >
+      <AttachmentControls handleProps={handleProps} onDelete={remove} />
+      <AttachmentDropLine line={dropLine} />
+      <span contentEditable={false}>
+        <ZoomableChatImage src={resolvedSrc} alt={alt} />
+      </span>
+      {props.children}
+    </PlateElement>
+  )
+}

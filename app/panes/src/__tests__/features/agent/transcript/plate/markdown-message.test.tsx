@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { chatMarkdownToValue } from '@/features/agent/composer/plate/chat-composer-serialization'
-import * as scenes from '@/features/agent/composer/plate/attachments/excalidraw-scene'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 
 const mermaid = vi.hoisted(() => ({
@@ -122,25 +121,21 @@ describe('MarkdownMessage streaming fade-in', () => {
     expect(delays).toEqual(['150ms', '180ms', '210ms'])
   })
 
-  it('wraps a single-word new block in one fade-in span (fallback path)', async () => {
+  it.each([
+    { name: 'a single-word new block in one span', next: 'First.\n\nSecond.', spans: ['Second.'] },
+    {
+      name: 'a multi-word new block across staggered spans',
+      next: 'First.\n\nA whole new sentence.',
+      spans: ['A ', 'whole ', 'new ', 'sentence.'],
+    },
+  ])('wraps $name (fallback path)', async ({ next, spans }) => {
     const { rerender, container } = render(<MarkdownMessage>{'First.'}</MarkdownMessage>)
-    rerender(<MarkdownMessage>{'First.\n\nSecond.'}</MarkdownMessage>)
+    rerender(<MarkdownMessage>{next}</MarkdownMessage>)
 
-    await waitFor(() => expect(container.textContent).toBe('First.Second.'))
-    const fresh = container.querySelectorAll('.chat-fresh-text')
-    expect(fresh).toHaveLength(1)
-    expect(fresh[0]?.textContent).toBe('Second.')
+    await waitFor(() => expect(container.textContent).toBe(next.replace('\n\n', '')))
+    const fresh = Array.from(container.querySelectorAll('.chat-fresh-text'))
+    expect(fresh.map((el) => el.textContent)).toEqual(spans)
     expect(screen.getByText('First.').closest('.chat-fresh-text')).toBeNull()
-  })
-
-  it('cascades a multi-word new block across several staggered spans (fallback path)', async () => {
-    const { rerender, container } = render(<MarkdownMessage>{'First.'}</MarkdownMessage>)
-    rerender(<MarkdownMessage>{'First.\n\nA whole new sentence.'}</MarkdownMessage>)
-
-    await waitFor(() => expect(container.textContent).toBe('First.A whole new sentence.'))
-    expect(
-      Array.from(container.querySelectorAll('.chat-fresh-text')).map((el) => el.textContent),
-    ).toEqual(['A ', 'whole ', 'new ', 'sentence.'])
   })
 
   it('does not wrap text that was already there before streaming began', () => {
@@ -166,11 +161,11 @@ describe('chat.stream.token perf span', () => {
     delete window.__measures
     performance.clearMarks()
     performance.clearMeasures()
-    window.__CROWBAR_PERF__ = true
+    vi.stubGlobal('__CROWBAR_PERF__', true)
   })
 
   afterEach(() => {
-    delete window.__CROWBAR_PERF__
+    vi.unstubAllGlobals()
   })
 
   it('records one measure per distinct text value, on mount and on update', async () => {
@@ -226,6 +221,18 @@ describe('MarkdownMessage fade-in', () => {
   })
 })
 
+function Draft() {
+  const editor = usePlateEditor({
+    plugins: chatComposerPlugins,
+    value: chatMarkdownToValue('```mermaid\ngraph TD\n```'),
+  })
+  return (
+    <Plate editor={editor}>
+      <PlateContent />
+    </Plate>
+  )
+}
+
 describe('MarkdownMessage diagram fences', () => {
   beforeEach(() => mermaid.render.mockClear())
   const state = () => document.querySelector<HTMLElement>('.chat-diagram-block')?.dataset.state
@@ -251,28 +258,15 @@ describe('MarkdownMessage diagram fences', () => {
   })
 
   it('renders a mermaid fence in a composer draft as code, as today', () => {
-    function Draft() {
-      const editor = usePlateEditor({
-        plugins: chatComposerPlugins,
-        value: chatMarkdownToValue('```mermaid\ngraph TD\n```'),
-      })
-      return (
-        <Plate editor={editor}>
-          <PlateContent />
-        </Plate>
-      )
-    }
     render(<Draft />)
     expect(document.querySelector('.chat-diagram-block')).toBeNull()
     expect(document.querySelector('pre')?.textContent).toContain('graph TD')
   })
 
-  it('shows a skeleton for an open excalidraw fence and never parses its partial scene', () => {
-    const parse = vi.spyOn(scenes, 'parseExcalidrawScene')
-    render(<MarkdownMessage>{'```excalidraw\n{"type":"excalidraw","elements":['}</MarkdownMessage>)
-    expect(state()).toBe('skeleton')
-    expect(parse).not.toHaveBeenCalled()
-    parse.mockRestore()
+  it('shows an open fence of a retired drawing language as plain code, not a skeleton', () => {
+    render(<MarkdownMessage>{'```sketch\n{"elements":['}</MarkdownMessage>)
+    expect(document.querySelector('.chat-diagram-block')).toBeNull()
+    expect(document.querySelector('pre')?.textContent).toContain('elements')
   })
 
   it('falls back to plain code when the stream ends inside the fence', async () => {

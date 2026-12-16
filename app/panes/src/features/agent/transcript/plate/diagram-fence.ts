@@ -1,4 +1,4 @@
-export const DIAGRAM_FENCE = { mermaid: 'mermaid', excalidraw: 'excalidraw' } as const
+export const DIAGRAM_FENCE = { mermaid: 'mermaid' } as const
 
 export type DiagramFence = (typeof DIAGRAM_FENCE)[keyof typeof DIAGRAM_FENCE]
 

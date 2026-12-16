@@ -16,12 +16,14 @@ import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-n
 import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { draftOf } from './draft-target'
+import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 export class ChatPaneMount {
   private root: Root | null = null
   private stopFooter: (() => void) | null = null
+  private stopSlots: (() => void) | null = null
 
   constructor(
     private readonly container: HTMLElement,
@@ -57,6 +59,7 @@ export class ChatPaneMount {
       draft: draftOf(params),
     })
     this.stopFooter ??= followFooterFeed(this.client)
+    this.stopSlots ??= followSlotFeed(this.client)
     seedPane(chatId)
     this.render()
   }
@@ -87,6 +90,8 @@ export class ChatPaneMount {
     this.root = null
     this.stopFooter?.()
     this.stopFooter = null
+    this.stopSlots?.()
+    this.stopSlots = null
     chatSession.setState(chatSession.getInitialState())
   }
 }
