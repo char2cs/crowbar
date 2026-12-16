@@ -1,4 +1,4 @@
-.PHONY: check-tools fetch bindings vet-handwritten test verify build ui pack extkit clean
+.PHONY: check-tools fetch bindings vet-handwritten test verify build ui ui-lock ui-lock-verify pack extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -25,6 +25,10 @@ BINDINGS := internal/bindings
 
 ROOT := $(abspath ../..)
 ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
+CROWBAR ?= $(ROOT)/api/crowbar
+SUBJECT := tests/extkit-subject.json
+UI_LOCK := $(UI_DIR)/bun.lock
+PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
 export ARTIFACT_DIR := $(or $(ARTIFACT_DIR),$(ROOT)/.artifacts)
 WORK := $(ARTIFACT_DIR)/.work/git
 STAGE := $(WORK)/stage
@@ -63,14 +67,28 @@ build: bindings
 	wasm-tools component wit $(WORK)/extension.wasm >$(WORK)/extension.wit
 	! grep -E '^[[:space:]]*import ' $(WORK)/extension.wit | sed 's/^[[:space:]]*//' | grep -Ev '$(IMPORT_ALLOWED)'
 
-ui: fetch
+ui-lock-verify:
+	@actual=$$(openssl dgst -sha512 -binary "$(PANE_SDK_TARBALL)" | openssl base64 -A); \
+		locked=$$(sed -n 's/.*"@crowbar\/pane-sdk@[^"]*", {}, "sha512-\([^"]*\)".*/\1/p' $(UI_LOCK)); \
+		test "$$actual" = "$$locked" || { \
+			echo 'ui-lock-verify: the pane-sdk tarball no longer matches $(UI_LOCK)'; \
+			echo 'any change to app/panes sdk republishes the tarball; refresh the lock in the same PR with: make -C extensions/git ui-lock'; \
+			exit 1; }
+
+ui-lock:
+	rm -rf $(UI_DIR)/.deps && mkdir -p $(UI_DIR)/.deps
+	cp "$(PANE_SDK_TARBALL)" $(UI_DIR)/.deps/
+	cd $(UI_DIR) && bun install --lockfile-only
+	sed -i.bak 's|\("@crowbar/pane-sdk@[^"]*", {}, "sha512-\)[^"]*|\1'"$$(openssl dgst -sha512 -binary "$(PANE_SDK_TARBALL)" | openssl base64 -A | sed 's/[|&]/\\&/g')"'|' $(UI_LOCK) && rm $(UI_LOCK).bak
+
+ui: fetch ui-lock-verify
 	if [ -f $(UI_DIR)/package.json ]; then \
 		rm -rf $(UI_DIR)/.deps && mkdir -p $(UI_DIR)/.deps && \
 		cp "$$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))" $(UI_DIR)/.deps/ && \
 		cd $(UI_DIR) && bun install --frozen-lockfile && bun --bun run build; \
 	fi
 
-pack: build ui
+pack: build ui ui-lock-verify
 	rm -rf $(STAGE)
 	mkdir -p $(STAGE)/tools $(STAGE)/events
 	cp $(WORK)/extension.wasm $(STAGE)/extension.wasm
@@ -83,7 +101,7 @@ extkit: pack
 	mkdir -p $(WORK)/extkit
 	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(WORK)/extkit/extkit.test
 	chmod +x $(WORK)/extkit/extkit.test
-	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext
+	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext -crowbar=$(CROWBAR) -subject=$(SUBJECT)
 
 clean:
 	rm -rf $(WORK) $(BINDINGS)
