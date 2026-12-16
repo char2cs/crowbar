@@ -3,11 +3,11 @@ use std::os::unix::net::UnixStream;
 use std::sync::mpsc;
 use std::thread;
 
-use crate::automation::frame::Frame;
-use crate::automation::job::Job;
 use crate::automation::outcome::Outcome;
-use crate::automation::protocol;
-use crate::automation::reply::Reply;
+use crate::automation::wire::frame::Frame;
+use crate::automation::wire::job::Job;
+use crate::automation::wire::protocol;
+use crate::automation::wire::reply::Reply;
 
 const CLOSED: &str = "the shell is closing";
 
@@ -77,7 +77,7 @@ mod tests {
     use std::io::Cursor;
 
     use super::*;
-    use crate::automation::request::Request;
+    use crate::automation::wire::request::Request;
 
     fn answer_jobs(
         jobs: &async_channel::Receiver<Job>,

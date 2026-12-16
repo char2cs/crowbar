@@ -3,8 +3,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 use sidebar::{ActiveSpace, Activity, Expansion, Nesting, Row, Tree};
 
-use crate::automation::snapshot::row_activity::RowActivity;
-use crate::automation::snapshot::row_state::RowState;
+use crate::automation::snapshot::outline::row_activity::RowActivity;
+use crate::automation::snapshot::outline::row_state::RowState;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct TreeEntry {

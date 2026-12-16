@@ -1,8 +1,8 @@
 use serde::Deserialize;
 
-use crate::automation::click::Click;
-use crate::automation::clipboard_set::ClipboardSet;
-use crate::automation::drag::Drag;
+use crate::automation::clipboard::clipboard_set::ClipboardSet;
+use crate::automation::pointer::click::Click;
+use crate::automation::pointer::drag::Drag;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op")]

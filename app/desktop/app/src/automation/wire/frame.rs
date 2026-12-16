@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::automation::request::Request;
+use crate::automation::wire::request::Request;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct Frame {

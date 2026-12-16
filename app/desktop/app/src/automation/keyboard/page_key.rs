@@ -3,8 +3,8 @@ use std::sync::mpsc::Sender;
 use gpui::{App, Keystroke};
 use serde_json::json;
 
+use crate::automation::keyboard::page_answer::PageAnswer;
 use crate::automation::outcome::Outcome;
-use crate::automation::page_answer::PageAnswer;
 use crate::shell::shell_view::ShellView;
 
 const KEY_SCRIPT: &str = include_str!("page_key.js");

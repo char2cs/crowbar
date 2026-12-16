@@ -46,7 +46,19 @@ fn kind_name(kind: FileKind) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use serde::de::DeserializeOwned;
+
     use super::*;
+
+    fn badge<T: DeserializeOwned>(text: &Option<&str>) -> T {
+        serde_json::from_value(serde_json::json!({
+            "text": text,
+            "tone": "muted",
+            "lead": false,
+            "compact": false,
+        }))
+        .unwrap()
+    }
 
     fn row(
         kind: FileKind,
@@ -57,18 +69,7 @@ mod tests {
             name: "a.rs".into(),
             depth: 1,
             kind,
-            badges: badges
-                .iter()
-                .map(|text| {
-                    serde_json::from_value(serde_json::json!({
-                        "text": text,
-                        "tone": "muted",
-                        "lead": false,
-                        "compact": false,
-                    }))
-                    .unwrap()
-                })
-                .collect(),
+            badges: badges.iter().map(badge).collect(),
         }
     }
 

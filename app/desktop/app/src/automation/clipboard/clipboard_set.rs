@@ -3,7 +3,7 @@ use std::path::Path;
 use gpui::{App, ClipboardItem, Image, ImageFormat};
 use serde::Deserialize;
 
-use crate::automation::clipboard_error::ClipboardError;
+use crate::automation::clipboard::clipboard_error::ClipboardError;
 use crate::automation::outcome::Outcome;
 use crate::shell::ports::byte_source::ByteSource;
 
