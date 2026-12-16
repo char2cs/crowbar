@@ -98,6 +98,7 @@ func TestPlaceResolve(t *testing.T) {
 		{name: "an upsert that already placed the thread moves nothing", drawn: true, inDrawn: true, wantFolder: drawnID},
 		{name: "an upsert whose move did not apply yet is issued", drawn: true, wantFolder: drawnID, wantTo: drawnID, wantApply: true},
 		{name: "a returned ready folder takes the thread", returned: readyKey, wantFolder: readyID, wantTo: readyID, wantApply: true},
+		{name: "a returned folder the thread already sits in is still moved so its cwd is set", returned: "repo-key", wantFolder: gitFolder, wantTo: gitFolder, wantApply: true},
 		{name: "a thread opened on a thread row keeps its parent", returned: readyKey, parent: parentThread, wantFolder: readyID, wantTo: readyID, wantParent: parentThread.String(), wantApply: true},
 		{name: "a move that is not ready applies later", returned: readyKey, notReady: true, wantFolder: readyID, wantTo: readyID},
 		{name: "a returned busy folder is refused", returned: busyKey, wantErr: newthread.ErrFolderNotReady},
