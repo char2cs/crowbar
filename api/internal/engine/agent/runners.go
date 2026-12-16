@@ -133,3 +133,12 @@ func (r *Runners) caller(
 	}
 	return Caller{ThreadID: record.ID, SpaceID: record.SpaceID, ProviderID: record.ProviderID}, nil
 }
+
+func (r *Runners) DeadLetterCount(
+	ctx context.Context,
+) (
+	int,
+	error,
+) {
+	return r.hook.Refusals(ctx)
+}

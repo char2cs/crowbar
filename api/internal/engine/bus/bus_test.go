@@ -112,15 +112,6 @@ func (s *store) List(
 	return nil, nil
 }
 
-func (s *store) Count(
-	context.Context,
-) (
-	count int,
-	err error,
-) {
-	return len(s.letters), nil
-}
-
 func (s *store) Delete(
 	context.Context,
 	string,
@@ -264,17 +255,9 @@ func (r *rig) open(
 	tb testing.TB,
 ) *bus.Bus {
 	tb.Helper()
-	b := bus.New(r.store, r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
+	b := bus.New(r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
 	tb.Cleanup(func() { require.NoError(tb, b.Close()) })
 	return b
-}
-
-func (r *rig) park(
-	count int,
-) {
-	for range count {
-		r.store.letters <- port.Letter{}
-	}
 }
 
 type inbox chan event.Fact
@@ -397,7 +380,7 @@ func TestCrashBeforeRelayDeliversEachFactOnceInOrderAfterReopen(
 	t *testing.T,
 ) {
 	r := newRig()
-	crashed := bus.New(r.store, r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
+	crashed := bus.New(r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
 	publishAll(t, crashed, "a", "b", "c")
 	require.NoError(t, crashed.Close())
 
@@ -503,7 +486,7 @@ func TestSubscribeRefusesEmptyNameAndClosedBus(
 	t *testing.T,
 ) {
 	r := newRig()
-	b := bus.New(r.store, r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
+	b := bus.New(r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
 	require.Error(t, b.Subscribe(context.Background(), "", nil, newInbox().handle))
 	require.NoError(t, b.Close())
 	require.ErrorIs(t, b.Subscribe(context.Background(), "late", nil, newInbox().handle), bus.ErrClosed)
@@ -562,28 +545,6 @@ var (
 	_ port.Log   = (*store)(nil)
 )
 
-func TestDeadLetterCountReportsParkedLetters(t *testing.T) {
-	tests := []struct {
-		name   string
-		parked int
-	}{
-		{name: "none", parked: 0},
-		{name: "two", parked: 2},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig()
-			b := r.open(t)
-			r.park(tt.parked)
-
-			got, err := b.DeadLetterCount(context.Background())
-
-			require.NoError(t, err)
-			require.Equal(t, tt.parked, got)
-		})
-	}
-}
-
 func TestHeadAndOffsetReportEachSourceLogHead(
 	t *testing.T,
 ) {
@@ -591,7 +552,7 @@ func TestHeadAndOffsetReportEachSourceLogHead(
 	r := newRig()
 	threads := &outboxTable{}
 	b := bus.New(
-		r.store, r.store, r.store, r.spaces,
+		r.store, r.store, r.spaces,
 		map[string]port.Source{folderSource: r.table, threadSource: threads},
 		r.table.write, r.clock,
 	)

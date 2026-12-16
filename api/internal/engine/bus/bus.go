@@ -44,7 +44,6 @@ type Bus struct {
 	live    *fanout.Registry
 	signals *signal.Queue
 	clock   port.Clock
-	parked  port.DeadLetterCount
 	write   func(ctx context.Context, tx any, fact []byte) error
 	sources []string
 
@@ -60,7 +59,6 @@ type Bus struct {
 func New(
 	log port.Log,
 	letters port.DeadLetters,
-	parked port.DeadLetterCount,
 	spaces port.Spaces,
 	sources map[string]port.Source,
 	write func(ctx context.Context, tx any, fact []byte) error,
@@ -78,7 +76,6 @@ func New(
 		live:    live,
 		signals: signal.NewQueue(),
 		clock:   clock,
-		parked:  parked,
 		write:   write,
 		sources: sourceNames(sources),
 	}
@@ -174,19 +171,6 @@ func (b *Bus) Drain(
 		return fmt.Errorf("bus: drain: %w", err)
 	}
 	return nil
-}
-
-func (b *Bus) DeadLetterCount(
-	ctx context.Context,
-) (
-	count int,
-	err error,
-) {
-	count, err = b.parked.Count(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("bus: dead letter count: %w", err)
-	}
-	return count, nil
 }
 
 func (b *Bus) Head(
