@@ -16,6 +16,19 @@ type project struct {
 	Name string
 }
 
+func openStore[T any, K comparable](
+	path string,
+) (
+	store.ScopedStore[T, K],
+	error,
+) {
+	db, err := sqlite.OpenDB(path)
+	if err != nil {
+		return nil, err
+	}
+	return sqlite.NewFromDB[T, K](db)
+}
+
 func newProjectStore(
 	t *testing.T,
 ) (
@@ -23,7 +36,7 @@ func newProjectStore(
 	store.Store[project, string],
 ) {
 	t.Helper()
-	s, err := sqlite.New[project, string](":memory:")
+	s, err := openStore[project, string](":memory:")
 	require.NoError(t, err)
 	return context.Background(), s
 }
@@ -52,7 +65,7 @@ func newScopedFixtureStore(
 	store.ScopedStore[scopedFixture, string],
 ) {
 	t.Helper()
-	s, err := sqlite.New[scopedFixture, string](":memory:")
+	s, err := openStore[scopedFixture, string](":memory:")
 	require.NoError(t, err)
 	return context.Background(), s
 }
@@ -92,7 +105,7 @@ func TestGormStore_Delete(t *testing.T) {
 }
 
 func TestNew_InvalidPath_ReturnsError(t *testing.T) {
-	_, err := sqlite.New[project, string]("/nonexistent-dir-crowbar/x.db")
+	_, err := openStore[project, string]("/nonexistent-dir-crowbar/x.db")
 	assert.Error(t, err)
 }
 
@@ -120,7 +133,7 @@ func TestGormStore_FindByKey_ContextCancelled(t *testing.T) {
 }
 
 func TestNew_NoPrimaryKeyField_ReturnsError(t *testing.T) {
-	_, err := sqlite.New[noPrimaryKey, string](":memory:")
+	_, err := openStore[noPrimaryKey, string](":memory:")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no primary key field found")
 }

@@ -125,7 +125,7 @@ func TestIgnoreMatcherMatch(t *testing.T) {
 	}
 }
 
-func TestNewDefaultMatcher(t *testing.T) {
+func TestNewIgnoreMatcher_WithoutSourcesKeepsTheDefaultExcludes(t *testing.T) {
 	cases := []struct {
 		name  string
 		path  string
@@ -139,7 +139,7 @@ func TestNewDefaultMatcher(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, probe{path: tc.path, isDir: tc.isDir}.against(tree.NewDefaultMatcher()))
+			assert.Equal(t, tc.want, probe{path: tc.path, isDir: tc.isDir}.against(tree.NewIgnoreMatcher(nil)))
 		})
 	}
 }

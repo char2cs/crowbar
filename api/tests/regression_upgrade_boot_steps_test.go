@@ -47,7 +47,6 @@ func TestRegression_Upgrade_AnUntypedLegacyChatIsAChatAfterBoot(t *testing.T) {
 	got, err := h2.app.Usecases.AgentChat.GetChat(context.Background(), legacy.ID)
 	require.NoError(t, err)
 	assert.Equal(t, domain.ChatTypeChat, got.Type)
-	assert.True(t, got.IsChat())
 }
 
 func TestRegression_Upgrade_AProjectWithoutAHomeGetsOneAtBoot(t *testing.T) {

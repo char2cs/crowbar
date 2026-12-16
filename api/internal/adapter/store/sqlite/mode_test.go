@@ -21,7 +21,7 @@ func TestOpenDB_FilesAreOwnerOnly(t *testing.T) {
 		require.NoError(t, os.Chmod(p, 0o644))
 	}
 	for _, path := range []string{fresh, loose} {
-		s, err := sqlite.New[project, string](path)
+		s, err := openStore[project, string](path)
 		require.NoError(t, err)
 		require.NoError(t, s.Save(context.Background(), project{ID: "p1", Name: "Alpha"}))
 		for _, p := range []string{path, path + "-wal", path + "-shm"} {

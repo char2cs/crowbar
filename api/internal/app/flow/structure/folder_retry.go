@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -34,4 +35,18 @@ func (f *FolderRetry) Run(
 	call.RetryState = task.State
 	call.Operation = task.Operation.ID
 	return invokeRetry(ctx, f.extensions, owner, action, task.Origin, call)
+}
+
+func invokeRetry(
+	ctx context.Context,
+	extensions RetryExtensions,
+	owner domain.ExtensionID,
+	action string,
+	origin domain.Origin,
+	call extension.CallContext,
+) error {
+	if _, err := extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {
+		return fmt.Errorf("structure: retry %s %s: %w", owner, action, err)
+	}
+	return nil
 }

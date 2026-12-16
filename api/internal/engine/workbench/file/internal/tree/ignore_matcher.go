@@ -31,10 +31,6 @@ func compareLayerDepth(
 	return cmp.Compare(pathDepth(a.base), pathDepth(b.base))
 }
 
-func NewDefaultMatcher() *IgnoreMatcher {
-	return NewIgnoreMatcher(nil)
-}
-
 func (m *IgnoreMatcher) MatchFile(
 	absPath string,
 ) bool {

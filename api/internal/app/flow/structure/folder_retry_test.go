@@ -15,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
+const retryAction = "git.retry"
+
 func TestFolderRetry_Run(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -32,7 +34,7 @@ func TestFolderRetry_Run(t *testing.T) {
 			extensions := newExtensions()
 			extensions.retryAction = tt.action
 			extensions.actionErr = tt.actionErr
-			task := domainfolder.Task{Folder: failedFolder(""), Origin: domain.UserOrigin()}
+			task := domainfolder.Task{Folder: failedFolder(), Origin: domain.UserOrigin()}
 
 			err := structure.NewFolderRetry(extensions).Run(context.Background(), task)
 
@@ -47,7 +49,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	extensions.retryAction = retryAction
 	task := domainfolder.Task{
 		Operation: domainoperation.Operation{ID: "op"},
-		Folder:    failedFolder(""),
+		Folder:    failedFolder(),
 		Origin:    domain.UserOrigin(),
 		Key:       domain.AttemptKey("op", 2),
 		State:     json.RawMessage(`{"step":"rebase"}`),
@@ -66,4 +68,12 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	assert.Equal(t, domain.AttemptKey("op", 2), call.call.IdempotencyKey)
 	assert.JSONEq(t, `{"step":"rebase"}`, string(call.call.RetryState))
 	assert.Equal(t, "op", call.call.Operation)
+}
+
+func failedFolder() domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: "wt", Space: spaceID, OwnerKey: "wt:wt", State: domainfolder.Failed("lapsed")},
+		domainfolder.ExtensionOwner(gitOwner),
+		"",
+	)
 }

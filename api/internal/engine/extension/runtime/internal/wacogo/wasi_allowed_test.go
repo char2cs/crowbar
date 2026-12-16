@@ -3,7 +3,6 @@ package wacogo
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
@@ -67,33 +66,6 @@ func checkImportCase(
 	}
 }
 
-func TestAllowedWASIImports(t *testing.T) {
-	want := []string{
-		"wasi:io/error",
-		"wasi:io/poll",
-		"wasi:io/streams",
-		"wasi:cli/environment",
-		"wasi:cli/exit",
-		"wasi:cli/stdin",
-		"wasi:cli/stdout",
-		"wasi:cli/stderr",
-		"wasi:cli/terminal-input",
-		"wasi:cli/terminal-output",
-		"wasi:cli/terminal-stdin",
-		"wasi:cli/terminal-stdout",
-		"wasi:cli/terminal-stderr",
-		"wasi:filesystem/types",
-		"wasi:filesystem/preopens",
-		"wasi:clocks/monotonic-clock",
-	}
-	got := AllowedWASIImports()
-	slices.Sort(want)
-	slices.Sort(got)
-	if !slices.Equal(got, want) {
-		t.Fatalf("AllowedWASIImports = %v, want %v", got, want)
-	}
-}
-
 func TestStubLinksExactlyTheAllowedImports(t *testing.T) {
 	ctx := context.Background()
 	engine := newTestEngine(ctx, t)
@@ -106,7 +78,16 @@ func TestStubLinksExactlyTheAllowedImports(t *testing.T) {
 		{name: "wall clock", importName: "wasi:clocks/wall-clock@0.2.0", body: probeExport, wantErr: true},
 		{name: "unknown interface", importName: "acme:thing/widget@1.0.0", body: probeExport, wantErr: true},
 	}
-	for _, allowed := range AllowedWASIImports() {
+	allowedImports := []string{
+		"wasi:io/error", "wasi:io/poll", "wasi:io/streams",
+		"wasi:cli/environment", "wasi:cli/exit",
+		"wasi:cli/stdin", "wasi:cli/stdout", "wasi:cli/stderr",
+		"wasi:cli/terminal-input", "wasi:cli/terminal-output",
+		"wasi:cli/terminal-stdin", "wasi:cli/terminal-stdout", "wasi:cli/terminal-stderr",
+		"wasi:filesystem/types", "wasi:filesystem/preopens",
+		"wasi:clocks/monotonic-clock",
+	}
+	for _, allowed := range allowedImports {
 		tests = append(tests, importCase{name: allowed, importName: allowed + "@0.2.0"})
 	}
 	for _, tt := range tests {

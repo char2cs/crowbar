@@ -54,7 +54,7 @@ func newTestEngine(
 	) {
 		return fake, nil
 	}
-	return newHost(emitter, reg, manager.New(reg, spawn, manager.WithLookPath(foundOnPath)))
+	return newHost(emitter, reg, manager.New(reg, spawn, foundOnPath))
 }
 
 func openGoFile(

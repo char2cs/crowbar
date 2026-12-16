@@ -36,7 +36,6 @@ var (
 	_ reconcile.RetryOperations = operation.Reader(nil)
 	_ reconcile.ThreadCancel    = operation.Settler(nil)
 	_ reconcile.BootOpSettler   = operation.Settler(nil)
-	_ structure.RetrySnapshots  = operation.Reader(nil)
 	_ structure.SpaceStarter    = operation.Starter(nil)
 	_ structure.SpaceSettler    = operation.Settler(nil)
 )

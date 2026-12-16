@@ -25,7 +25,7 @@ func TestManager_SpawnExecNotFoundMapsToErrNoServer(
 	) {
 		return nil, exec.ErrNotFound
 	}
-	m := New(registry.New(nil), spawn, installedLookPath())
+	m := New(registry.New(nil), spawn, foundLookPath)
 
 	_, err := m.ServerForFile(context.Background(), "a", "/repo", "main.go")
 
@@ -60,7 +60,7 @@ func TestManager_ConcurrentSpawnLoserIsClosedAndWinnerShared(
 		<-releaseLoser
 		return loser, nil
 	}
-	m := New(registry.New(nil), spawn, installedLookPath())
+	m := New(registry.New(nil), spawn, foundLookPath)
 	ctx := context.Background()
 
 	type result struct {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os/exec"
 	"time"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
@@ -22,7 +23,7 @@ func New(
 	overrides map[string]registry.ServerSpec,
 ) *Root {
 	reg := registry.New(overrides)
-	return newHost(emitter, reg, manager.New(reg, spawnProcess))
+	return newHost(emitter, reg, manager.New(reg, spawnProcess, exec.LookPath))
 }
 
 func spawnProcess(

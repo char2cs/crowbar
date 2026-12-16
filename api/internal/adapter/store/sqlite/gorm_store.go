@@ -18,19 +18,6 @@ type gormStore[T any, K comparable] struct {
 	pkCol string
 }
 
-func New[T any, K comparable](
-	path string,
-) (
-	store.ScopedStore[T, K],
-	error,
-) {
-	db, err := OpenDB(path)
-	if err != nil {
-		return nil, err
-	}
-	return NewFromDB[T, K](db)
-}
-
 func NewFromDB[T any, K comparable](
 	db *gorm.DB,
 ) (
