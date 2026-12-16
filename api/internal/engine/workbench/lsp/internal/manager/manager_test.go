@@ -148,14 +148,10 @@ func (s *switchableLookPath) find(
 	return foundLookPath(command)
 }
 
-func installedLookPath() Option {
-	return WithLookPath(foundLookPath)
-}
-
 func newTestManager(
 	h *harness,
 ) *Manager[*fakeServer] {
-	return New(registry.New(nil), h.spawn, installedLookPath())
+	return New(registry.New(nil), h.spawn, foundLookPath)
 }
 
 type diagnosticsLog struct {
@@ -247,4 +243,24 @@ func TestManager_WithoutOnDiagnosticsServersAreNotWired(
 	require.NoError(t, err)
 
 	assert.False(t, h.servers()[0].hasDiagnosticsHook())
+}
+
+func TestStatus_DependsOnWhetherTheBinaryIsInstalled(
+	t *testing.T,
+) {
+	tests := []struct {
+		name     string
+		lookPath lookPathFunc
+		want     domlsp.ServerState
+	}{
+		{"found", foundLookPath, domlsp.ServerStopped},
+		{"missing", missingLookPath, domlsp.ServerNotInstalled},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := New(registry.New(nil), (&harness{}).spawn, tt.lookPath)
+
+			assert.Equal(t, tt.want, m.Status("a", "main.go").State)
+		})
+	}
 }

@@ -15,7 +15,7 @@ func TestInstanceStubLinksTheAllowedImports(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, engine.Close(ctx)) })
 	stub, err := newInstanceStub(ctx, engine, &bytes.Buffer{})
 	require.NoError(t, err)
-	require.Len(t, stub.Imports(), len(AllowedWASIImports()))
+	require.Len(t, stub.Imports(), len(versionedWASIImports()))
 	require.NoError(t, stub.Close(ctx))
 }
 

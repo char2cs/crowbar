@@ -2,7 +2,6 @@ package manager
 
 import (
 	"errors"
-	"os/exec"
 	"sync"
 	"time"
 
@@ -30,16 +29,12 @@ type Manager[S Server] struct {
 func New[S Server](
 	reg registry.Registry,
 	spawn SpawnFunc[S],
-	opts ...Option,
+	lookPath lookPathFunc,
 ) *Manager[S] {
-	s := settings{lookPath: exec.LookPath}
-	for _, opt := range opts {
-		opt(&s)
-	}
 	return &Manager[S]{
 		reg:      reg,
 		spawn:    spawn,
-		lookPath: s.lookPath,
+		lookPath: lookPath,
 		pool:     make(map[string]*entry[S]),
 	}
 }

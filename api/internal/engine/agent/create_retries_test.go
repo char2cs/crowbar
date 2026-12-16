@@ -6,12 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
-
-var _ structure.RetryCreates = (*agent.CreateRetries)(nil)
 
 func TestCreateRetriesRetry_BringsAFailedThreadBackToPending(t *testing.T) {
 	w := newWorld(t)

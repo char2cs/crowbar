@@ -10,7 +10,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -22,7 +21,6 @@ var (
 	_ newthread.RetryIntents     = (*command.IntentKeeper)(nil)
 	_ newthread.RetryAttempts    = (*command.IntentKeeper)(nil)
 	_ reconcile.BootOpUnfinished = (*command.IntentKeeper)(nil)
-	_ structure.RetryAttempts    = (*command.IntentKeeper)(nil)
 )
 
 const threadID = domain.ThreadID("thread-1")

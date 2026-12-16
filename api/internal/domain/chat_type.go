@@ -8,7 +8,3 @@ const (
 	ChatTypeFolder   ChatType = "folder"
 	ChatTypeWorkflow ChatType = "workflow"
 )
-
-func (c Chat) IsChat() bool {
-	return c.Type == ChatTypeChat
-}

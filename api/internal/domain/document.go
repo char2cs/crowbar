@@ -1,10 +1,6 @@
 package domain
 
 import (
-	"context"
-	"net"
-	"net/http"
-
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -38,11 +34,3 @@ const (
 	TransportRemote Transport = iota
 	TransportLocal
 )
-
-func TransportOf(ctx context.Context) Transport {
-	addr, ok := ctx.Value(http.LocalAddrContextKey).(net.Addr)
-	if ok && addr.Network() == "unix" {
-		return TransportLocal
-	}
-	return TransportRemote
-}

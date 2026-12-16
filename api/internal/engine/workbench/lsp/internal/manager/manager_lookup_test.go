@@ -61,14 +61,14 @@ func TestManager_ServerForFileFailures(
 		name      string
 		file      string
 		harness   *harness
-		lookPath  Option
+		lookPath  lookPathFunc
 		wantIs    error
 		wantSpawn int
 	}{
-		{"no registry spec", "file.unknownext", &harness{}, installedLookPath(), ErrNoServer, 0},
-		{"binary not installed", "main.go", &harness{}, WithLookPath(missingLookPath), ErrNoServer, 0},
-		{"spawn fails", "main.go", &harness{spawnErr: assert.AnError}, installedLookPath(), assert.AnError, 0},
-		{"initialize fails", "main.go", &harness{initErr: assert.AnError}, installedLookPath(), assert.AnError, 1},
+		{"no registry spec", "file.unknownext", &harness{}, foundLookPath, ErrNoServer, 0},
+		{"binary not installed", "main.go", &harness{}, missingLookPath, ErrNoServer, 0},
+		{"spawn fails", "main.go", &harness{spawnErr: assert.AnError}, foundLookPath, assert.AnError, 0},
+		{"initialize fails", "main.go", &harness{initErr: assert.AnError}, foundLookPath, assert.AnError, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,7 +122,7 @@ func TestManager_StatusFollowsInstallAndPool(
 ) {
 	h := &harness{}
 	lookPath := &switchableLookPath{}
-	m := New(registry.New(nil), h.spawn, WithLookPath(lookPath.find))
+	m := New(registry.New(nil), h.spawn, lookPath.find)
 	ctx := context.Background()
 
 	assert.Equal(t, domlsp.ServerUnsupported, m.Status("a", "README").State)

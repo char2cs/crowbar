@@ -204,7 +204,7 @@ func newRig(
 ) (rg *rig) {
 	rg = &rig{fake: fake}
 	reg := registry.New(nil)
-	mgr := manager.New(reg, rg.spawn, manager.WithLookPath(foundOnPath))
+	mgr := manager.New(reg, rg.spawn, foundOnPath)
 	rg.requests = &requests[*fakeServer]{reg: reg, mgr: mgr, timeout: testTimeout}
 	rg.docs = &documentSync[*fakeServer]{served: rg.requests, versions: make(map[string]int)}
 	rg.diag = newDiagnostics()
