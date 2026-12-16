@@ -2,9 +2,6 @@
   "Repos": [
     "repo"
   ],
-  "Pending": [
-    "seeded branch thread"
-  ],
   "Seed": [
     {
       "id": "git.add-repo",
@@ -15,10 +12,19 @@
       }
     },
     {
+      "id": "git.new-thread",
+      "origin": "user",
+      "folderId": "{folder.id}",
+      "values": {
+        "where": "new-branch",
+        "name": "extkit-branch"
+      }
+    },
+    {
       "id": "git.review-post",
       "origin": "user",
       "values": {
-        "workspace": "{thread.id}",
+        "workspace": "{folder.thread}",
         "filePath": "README.md",
         "lineNumber": 1,
         "side": "right",
