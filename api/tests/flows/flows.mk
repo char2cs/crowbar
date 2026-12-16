@@ -51,8 +51,7 @@ flows-repeat:
 	@$(FLOWS_RUN)/repeat.sh $(N)
 
 flows-killwrite:
-	@test -n "$(PACKAGE)" -a -n "$(UPDATE)" -a -n "$(MIGRATE)" -a -n "$(SCRIPT)" || (echo 'usage: make flows-killwrite PACKAGE=<extension package> UPDATE=<newer package> MIGRATE=<migrating package> SCRIPT=<branch-out fake script>' && exit 1)
-	@$(FLOWS_RUN)/killwrite.sh "$(PACKAGE)" "$(UPDATE)" "$(MIGRATE)" "$(SCRIPT)"
+	@$(FLOWS_RUN)/killwrite.sh
 
 flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
