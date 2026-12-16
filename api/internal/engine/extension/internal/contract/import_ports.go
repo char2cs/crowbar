@@ -23,6 +23,7 @@ type ImportPorts struct {
 	Hosts       NetimportHosts
 	Settings    port.SettingReader
 	Emitter     port.Emitter
+	EmitAtomic  EmitAtomic
 	Schemas     EventsSchemas
 	Opener      CallsOpener
 	Settler     CallsSettler

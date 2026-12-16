@@ -21,7 +21,7 @@ func (c *Contract) Imports(
 		Calls:       NewCalls(owner, ports.Opener, ports.Settler),
 		Constraints: NewConstraints(owner, constraintPorts(ports)),
 		Decorations: NewDecorations(owner, decorationPorts(ports)),
-		Events:      NewEvents(owner, ports.Schemas, ports.Emitter, c.clock),
+		Events:      NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
 		Folders:     NewFolders(owner, folderPorts(ports, states)),
 		Fs:          NewFsimport(gate, roots, ports.Broker),
 		Interop:     NewInteropImport(owner, interop, states),

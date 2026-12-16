@@ -84,6 +84,28 @@ func (emitter) Emit(
 	return nil
 }
 
+type txEmitter struct {
+	mu  sync.Mutex
+	txs []any
+}
+
+func (e *txEmitter) Emit(
+	_ context.Context,
+	tx any,
+	_ event.Fact,
+) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.txs = append(e.txs, tx)
+	return nil
+}
+
+func (e *txEmitter) transactions() []any {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return append([]any(nil), e.txs...)
+}
+
 type signaler struct{}
 
 func (signaler) Signal(
