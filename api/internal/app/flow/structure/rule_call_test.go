@@ -12,6 +12,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
+func TestRename_CarriesTheRequestTrace(t *testing.T) {
+	w := renameWorld()
+	ctx := domain.WithTraceID(context.Background(), "trace-9")
+
+	err := structure.NewRenamer(w.repo, w.extensions).Rename(ctx, spaceID, "repo", "crowbar")
+
+	require.NoError(t, err)
+	assert.Equal(t, domain.TraceID("trace-9"), w.extensions.calls[0].call.TraceID)
+}
+
 func TestRename_OwnedFolderIsHandedToTheOwner(t *testing.T) {
 	w := renameWorld()
 

@@ -3,6 +3,7 @@ package extension
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -28,7 +29,7 @@ func callRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Call(ctx, lane, export, args...)
+		return instances.Call(traced(ctx), lane, export, args...)
 	}
 }
 
@@ -44,7 +45,7 @@ func serveRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Serve(ctx, lane, export, args...)
+		return instances.Serve(traced(ctx), lane, export, args...)
 	}
 }
 
@@ -62,4 +63,16 @@ func coalesceRoute(
 	) {
 		return instances.Background(ctx, target, export, args...)
 	}
+}
+
+func traced(
+	ctx context.Context,
+) (
+	scoped context.Context,
+) {
+	built, found := contract.Bound(ctx)
+	if !found || built.TraceID == "" {
+		return ctx
+	}
+	return pool.WithTrace(ctx, built.TraceID)
 }

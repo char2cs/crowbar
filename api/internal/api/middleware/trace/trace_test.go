@@ -27,7 +27,7 @@ func serve(
 	r := gin.New()
 	r.Use(trace.Middleware())
 	r.GET("/v1/x", func(c *gin.Context) {
-		id, ok := trace.FromContext(c.Request.Context())
+		id, ok := domain.TraceIDFrom(c.Request.Context())
 		require.True(t, ok)
 		inContext = id.String()
 		c.Status(http.StatusNoContent)
@@ -76,23 +76,4 @@ func TestMiddleware_MintsDistinctIDs(t *testing.T) {
 	first, _ := serve(t, "")
 	second, _ := serve(t, "")
 	assert.NotEqual(t, first, second)
-}
-
-func TestFromContext(t *testing.T) {
-	tests := []struct {
-		name string
-		ctx  func() context.Context
-		want domain.TraceID
-		ok   bool
-	}{
-		{"stored", func() context.Context { return trace.WithTraceID(context.Background(), "abc") }, "abc", true},
-		{"absent", context.Background, "", false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got, ok := trace.FromContext(tc.ctx())
-			assert.Equal(t, tc.want, got)
-			assert.Equal(t, tc.ok, ok)
-		})
-	}
 }

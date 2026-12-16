@@ -28,7 +28,7 @@ func (f *FolderRetry) Run(
 	if !declared {
 		return fmt.Errorf("structure: retry folder %s: %w", held.ID, ErrRetryNotOffered)
 	}
-	call := folderCall(held.Space, held)
+	call := folderCall(ctx, held.Space, held)
 	call.RetryOf = extension.FolderKey(held.OwnerKey)
 	call.IdempotencyKey = task.Key
 	call.RetryState = task.State

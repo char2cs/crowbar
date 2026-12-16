@@ -54,7 +54,7 @@ func (m *Mover) runThen(
 	if err != nil {
 		return fmt.Errorf("values: %w", err)
 	}
-	call := folderCall(req.Space, stored)
+	call := folderCall(ctx, req.Space, stored)
 	if _, err = m.extensions.Action(ctx, owner, then.Then, domain.UserOrigin(), call, string(values)); err != nil {
 		return MoveRefused{Extension: owner, Reason: problem.Of(err).Message}
 	}

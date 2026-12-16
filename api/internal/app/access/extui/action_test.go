@@ -133,6 +133,21 @@ func TestActionResolvesTheSpace(t *testing.T) {
 	assert.Equal(t, domain.ThreadID("t1"), call.ThreadID)
 }
 
+func TestActionCarriesTheRequestTraceToTheCall(t *testing.T) {
+	r := newRig(t)
+	req := extui.ActionRequest{
+		Extension: gitID,
+		Action:    "git.status",
+		Caller:    extui.Caller{Kind: extui.CallerDirect},
+	}
+	ctx := domain.WithTraceID(t.Context(), "trace-9")
+
+	_, err := r.access.Action(ctx, req)
+
+	require.NoError(t, err)
+	assert.Equal(t, domain.TraceID("trace-9"), r.actions.calls[0].call.TraceID)
+}
+
 func TestActionHandsTheConsentToTheCall(t *testing.T) {
 	discard := operation.DiscardWorkAtRisk
 	tests := []struct {

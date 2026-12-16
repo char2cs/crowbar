@@ -291,6 +291,7 @@ type fixture struct {
 	handler    http.Handler
 	controller *fakeController
 	icons      *fakeSpaceIcons
+	ring       *perf.Ring
 }
 
 type fakeSpaces struct {
@@ -377,6 +378,7 @@ func newFixtureAt(
 	gin.SetMode(gin.TestMode)
 	controller := &fakeController{}
 	icons := &fakeSpaceIcons{}
+	ring := perf.New()
 	cases := crowbarapi.UseCases{
 		Clients:             fakeClients{clients: clients},
 		OperationController: controller,
@@ -464,7 +466,7 @@ func newFixtureAt(
 		DeadLetters:        fakeDeadLetters{},
 		Idempotency:        &fakeStore{results: map[string][]byte{}},
 		Logs:               logring.New(),
-		Perf:               perf.New(),
+		Perf:               ring,
 		StaticFS:           fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}},
 		PreAuthReadTimeout: time.Minute,
 		Home:               home,
@@ -474,6 +476,7 @@ func newFixtureAt(
 		handler:    crowbarapi.New(cases, access, fakeHub{}, options).Handler(),
 		controller: controller,
 		icons:      icons,
+		ring:       ring,
 	}
 }
 
@@ -860,6 +863,17 @@ func TestNew_Hello(t *testing.T) {
 			assert.Equal(t, tt.want, rec.Code)
 		})
 	}
+}
+
+func TestNew_PerfSamplesRequests(t *testing.T) {
+	f := newFixture(t, pairedClients())
+	f.serve(t, call{method: http.MethodPost, path: "/v1/system/perf?enabled=true", bearer: clientToken})
+
+	f.serve(t, call{method: http.MethodGet, path: "/v1/hello?client-revision=1"})
+
+	rec := f.serve(t, call{method: http.MethodGet, path: "/v1/system/perf", bearer: clientToken})
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), "http.GET /v1/hello")
 }
 
 func TestNew_MiddlewareOrder(t *testing.T) {
