@@ -127,15 +127,29 @@ func TestEveryMutatingRouteTwiceWithOneKeyHasOneEffect(t *testing.T) {
 	require.NoError(t, err)
 	cases := storm.Cases()
 	require.NoError(t, storm.CheckCovered(routes, cases))
-	rig := startRig(t, storm.Config{})
-	env := envOver(t, rig)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	for _, route := range routes {
-		t.Run(route.Action, func(t *testing.T) {
-			require.NoError(t, storm.Storm(ctx, env, route, cases[route.Action]))
+	for script, group := range byProvider(routes) {
+		t.Run("provider "+script, func(t *testing.T) {
+			env := envOver(t, startRig(t, rigConfig(t, script)))
+			for _, route := range group {
+				t.Run(route.Action, func(t *testing.T) {
+					require.NoError(t, storm.Storm(ctx, env, route, cases[route.Action]))
+				})
+			}
 		})
 	}
+}
+
+func byProvider(
+	routes []storm.Route,
+) map[string][]storm.Route {
+	grouped := map[string][]storm.Route{}
+	for _, route := range routes {
+		script := storm.Provisions()[route.Action].Provider
+		grouped[script] = append(grouped[script], route)
+	}
+	return grouped
 }
 
 func TestReached(t *testing.T) {

@@ -31,17 +31,6 @@ var (
 	ErrMCPNoTool = errors.New("storm: the mcp server lists no tools")
 )
 
-type Runner struct {
-	Segid   string
-	Token   string
-	Servers []string
-}
-
-type Tool struct {
-	Name   string         `json:"name"`
-	Schema map[string]any `json:"inputSchema"`
-}
-
 type MCP struct {
 	http    *http.Client
 	url     string

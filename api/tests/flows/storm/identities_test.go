@@ -147,3 +147,17 @@ func TestObserve(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"settings.chat.permission-level.get:200", `settings.chat.permission-level.get {"level":"trusted"}`}, got)
 }
+
+func TestObserveIgnoresTheVersionACleanReapplyBumps(t *testing.T) {
+	read := func(version string) []string {
+		body := `{"data":{"level":"trusted","version":` + version + `,"avatarUrl":"/icon?v=` + version + `","threads":[{"version":` + version + `}]}}`
+		caller := listingCaller{replies: map[string]client.Response{"/thread.get": {Status: http.StatusOK, Body: []byte(body)}}}
+
+		got, err := storm.Observe(context.Background(), storm.Env{Caller: caller, Resolver: actionResolver{}}, "thread.get", nil)
+
+		require.NoError(t, err)
+		return got
+	}
+
+	require.Equal(t, read("1"), read("2"))
+}

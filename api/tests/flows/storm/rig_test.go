@@ -56,7 +56,7 @@ func envOver(
 	rig *storm.Rig,
 ) storm.Env {
 	t.Helper()
-	return storm.Env{Caller: rig, Resolver: rig, NewDir: func() (string, error) { return spaceDir(t) }, Home: rig.Home(), Endpoint: rig.Endpoint, Watch: rig.Watch}
+	return storm.Env{Caller: rig, Resolver: rig, NewDir: func() (string, error) { return spaceDir(t) }, Home: rig.Home(), Endpoint: rig.Endpoint}
 }
 
 func spaceDir(
@@ -86,4 +86,20 @@ func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
 	answer, err = rig.Do(ctx, health)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, answer.Status)
+}
+
+func rigConfig(
+	t *testing.T,
+	script string,
+) (
+	config storm.Config,
+) {
+	t.Helper()
+	if script == "" {
+		return config
+	}
+	path, err := filepath.Abs(filepath.Join(providerScripts, script))
+	require.NoError(t, err)
+	config.Provider = path
+	return config
 }

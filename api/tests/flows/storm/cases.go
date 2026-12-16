@@ -15,8 +15,6 @@ var (
 	ErrStaleCase = errors.New("storm: storm case names no mutating route")
 )
 
-type Args func(world World) map[string]any
-
 func CheckCovered(
 	routes []Route,
 	cases map[string]Args,
@@ -114,9 +112,9 @@ func threadCases() map[string]Args {
 		"home.thread.selection":            func(w World) map[string]any { return thread(w, map[string]any{"model": "opus"}) },
 		"home.thread.retract":              func(w World) map[string]any { return thread(w, map[string]any{"requestId": fresh("retract")}) },
 		"home.thread.shell-stop":           func(w World) map[string]any { return thread(w, map[string]any{"shellId": "dev-server"}) },
-		"home.thread.terminal-wait-answer": func(w World) map[string]any { return thread(w, map[string]any{"answerId": "nope"}) },
+		"home.thread.terminal-wait-answer": func(w World) map[string]any { return thread(w, map[string]any{"answerId": w.AnswerID}) },
 		"home.thread.choice-answer": func(w World) map[string]any {
-			return thread(w, map[string]any{"choiceId": fresh("choice"), "optionIds": []string{"allow"}})
+			return thread(w, map[string]any{"choiceId": w.ChoiceID, "optionIds": []string{"allow"}})
 		},
 		"home.thread.placement": func(w World) map[string]any {
 			return thread(w, map[string]any{"parentId": "", "order": 0})
@@ -138,7 +136,7 @@ func threadCases() map[string]Args {
 			return thread(w, map[string]any{"uploadId": fresh("attachment")})
 		},
 		"home.thread.attachment.complete": func(w World) map[string]any {
-			return thread(w, map[string]any{"uploadId": fresh("attachment"), "fileName": "big.txt", "size": 11})
+			return thread(w, map[string]any{"uploadId": fresh("upload"), "fileName": "big.txt", "size": len(uploadBody)})
 		},
 		"home.thread.attachment.upload": func(w World) map[string]any {
 			return thread(w, map[string]any{"attachmentId": fresh("upload"), "path": w.SpaceDir + "/README.md"})
@@ -168,12 +166,12 @@ func spaceCases() map[string]Args {
 		"space.icon.delete":  func(w World) map[string]any { return space(w, nil) },
 		"home.folder.create": func(w World) map[string]any { return space(w, map[string]any{"name": "New folder"}) },
 		"home.folder.update": func(w World) map[string]any {
-			return space(w, map[string]any{"folderId": fresh("folder"), "name": "Renamed"})
+			return space(w, map[string]any{"folderId": w.FolderID, "name": "Renamed"})
 		},
 		"git.folder.retry":     func(w World) map[string]any { return space(w, map[string]any{"folderId": fresh("folder")}) },
 		"home.terminal.create": func(w World) map[string]any { return space(w, nil) },
 		"home.terminal.delete": func(w World) map[string]any {
-			return space(w, map[string]any{"sessionId": "does-not-exist"})
+			return space(w, map[string]any{"sessionId": w.SessionID})
 		},
 	}
 }
@@ -204,19 +202,17 @@ func systemCases() map[string]Args {
 		"extension.enable":  func(World) map[string]any { return map[string]any{"id": "git"} },
 		"extension.disable": func(World) map[string]any { return map[string]any{"id": "git"} },
 		"extension.action": func(w World) map[string]any {
-			return map[string]any{"id": "git", "actionId": "git.add-repo", "origin": "user", "values": map[string]any{"path": w.SpareDir, "name": "app"}}
+			return map[string]any{"id": "git", "actionId": "git.add-repo", "origin": "user", "spaceId": w.RepoSpace, "values": map[string]any{"path": w.RepoDir, "name": "app"}}
 		},
 		"git.action": func(w World) map[string]any {
-			return map[string]any{"actionId": "git.add-repo", "origin": "user", "spaceId": w.SpaceID, "values": map[string]any{"path": w.SpareDir, "name": "app"}}
+			return map[string]any{"actionId": "git.add-repo", "origin": "user", "spaceId": w.RepoSpace, "values": map[string]any{"path": w.RepoDir, "name": "app"}}
 		},
-		"client.delete":    func(World) map[string]any { return map[string]any{"id": fresh("client")} },
-		"operation.delete": func(World) map[string]any { return map[string]any{"id": fresh("operation")} },
-		"perf.post":        func(World) map[string]any { return map[string]any{} },
-		"pair.code":        func(World) map[string]any { return map[string]any{} },
-		"pair.redeem":      func(World) map[string]any { return map[string]any{"code": "000000", "name": "storm"} },
-		"settings.chat.descriptor.add": func(World) map[string]any {
-			return map[string]any{"id": "stormstub", "spawn": map[string]any{"cmd": "true", "interactive_required": true}}
-		},
+		"client.delete":                    func(w World) map[string]any { return map[string]any{"id": w.ClientID} },
+		"operation.delete":                 func(World) map[string]any { return map[string]any{"id": fresh("operation")} },
+		"perf.post":                        func(World) map[string]any { return map[string]any{} },
+		"pair.code":                        func(World) map[string]any { return map[string]any{} },
+		"pair.redeem":                      func(World) map[string]any { return map[string]any{"code": "000000", "name": "storm"} },
+		"settings.chat.descriptor.add":     func(World) map[string]any { return descriptor() },
 		"settings.terminal.profile.create": func(World) map[string]any { return profile() },
 	}
 }
@@ -229,26 +225,29 @@ func fresh(
 
 func Rejections() map[string]int {
 	return map[string]int{
-		"client.delete":                    http.StatusNotFound,
-		"extension.action":                 http.StatusNotFound,
-		"git.folder.retry":                 http.StatusNotFound,
-		"home.folder.update":               http.StatusNotFound,
-		"home.terminal.delete":             http.StatusNotFound,
-		"home.thread.attachment.complete":  http.StatusNotFound,
-		"home.thread.choice-answer":        http.StatusConflict,
-		"home.thread.compact":              http.StatusUnprocessableEntity,
-		"home.thread.retract":              http.StatusNotFound,
-		"home.thread.shell-stop":           http.StatusConflict,
-		"home.thread.terminal-wait-answer": http.StatusConflict,
-		"operation.delete":                 http.StatusNotFound,
-		"perf.post":                        http.StatusBadRequest,
-		"pair.code":                        http.StatusConflict,
-		"pair.redeem":                      http.StatusUnauthorized,
-		"settings.chat.descriptor.add":     http.StatusUnprocessableEntity,
-		"thread.runner.hook":               http.StatusUnauthorized,
-		"thread.runner.mcp":                http.StatusUnauthorized,
-		"document.put":                     http.StatusNotFound,
-		"home.thread.attachment.append":    http.StatusNotFound,
-		"settings.terminal.profile.set":    http.StatusNotFound,
+		"git.folder.retry":   http.StatusNotFound,
+		"operation.delete":   http.StatusNotFound,
+		"perf.post":          http.StatusBadRequest,
+		"pair.redeem":        http.StatusUnauthorized,
+		"thread.runner.hook": http.StatusUnauthorized,
+		"thread.runner.mcp":  http.StatusUnauthorized,
+	}
+}
+
+func descriptor() map[string]any {
+	return map[string]any{
+		"id":              "stormstub",
+		"spawn":           map[string]any{"cmd": "true", "interactive_required": true},
+		"hooks_injection": []map[string]any{{"set_env": map[string]any{"name": "H", "value": "{hook_curl} {hook_url}"}}},
+		"events": map[string]any{
+			"session_start": map[string]any{"in": "s", "map": map[string]any{"session_id": "s"}},
+			"user_prompt":   map[string]any{"in": "u", "map": map[string]any{"session_id": "s", "message": "p"}},
+			"turn_stop":     map[string]any{"in": "t", "map": map[string]any{"session_id": "s", "message": "m"}},
+		},
+		"runtime": map[string]any{"transport": "hooks", "hooks": map[string]any{"format": "json"}},
+		"surfaces": map[string]any{
+			"chat":     map[string]any{"channel": "hooks", "start_here": true},
+			"terminal": map[string]any{"channel": "hooks", "start_here": true},
+		},
 	}
 }

@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -175,47 +174,6 @@ func TestStormTools(t *testing.T) {
 				return
 			}
 			require.ErrorIs(t, err, tc.wantErr)
-		})
-	}
-}
-
-func TestFindRunner(t *testing.T) {
-	home := t.TempDir()
-	runner := filepath.Join(home, "projects", "p", "runners", "seg-1-claude")
-	other := filepath.Join(home, "projects", "p", "runners", "seg-10-claude")
-	for dir, token := range map[string]string{runner: "tok", other: "other"} {
-		require.NoError(t, os.MkdirAll(dir, 0o700))
-		config := `{"mcpServers":{"crw":{"headers":{"Authorization":"Bearer ` + token + `"}},"crw_git":{"headers":{"Authorization":"Bearer ` + token + `"}}}}`
-		require.NoError(t, os.WriteFile(filepath.Join(dir, "mcp.json"), []byte(config), 0o600))
-	}
-	env := storm.Env{Caller: mcpEngine{}, Resolver: mcpEngine{}, Home: home}
-
-	found, err := storm.FindRunner(context.Background(), env, storm.World{SpaceID: "s", ThreadID: "t"})
-
-	require.NoError(t, err)
-	require.Equal(t, storm.Runner{Segid: "seg-1", Token: "tok", Servers: []string{"crw", "crw_git"}}, found)
-}
-
-func TestFindRunnerFailures(t *testing.T) {
-	bare := t.TempDir()
-	tokenless := t.TempDir()
-	dir := filepath.Join(tokenless, "runners", "seg-1-claude")
-	require.NoError(t, os.MkdirAll(dir, 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "mcp.json"), []byte(`{"mcpServers":{"crw":{}}}`), 0o600))
-	tests := []struct {
-		name string
-		home string
-	}{
-		{name: "no config for the runner", home: bare},
-		{name: "a config without a token", home: tokenless},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			env := storm.Env{Caller: mcpEngine{}, Resolver: mcpEngine{}, Home: tc.home}
-
-			_, err := storm.FindRunner(context.Background(), env, storm.World{SpaceID: "s", ThreadID: "t"})
-
-			require.ErrorIs(t, err, storm.ErrNoRunner)
 		})
 	}
 }

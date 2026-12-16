@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 
@@ -11,16 +12,12 @@ import (
 )
 
 const (
-	identityKey = "id"
-	nameKey     = "name"
-	pathKey     = "path"
+	identityKey  = "id"
+	nameKey      = "name"
+	pathKey      = "path"
+	versionKey   = "version"
+	versionParam = `\?v=\d+`
 )
-
-type listing struct {
-	action string
-	args   map[string]any
-	list   func(action string, body []byte) []string
-}
 
 func Identities(
 	ctx context.Context,
@@ -60,7 +57,7 @@ func Observe(
 	entries []string,
 	err error,
 ) {
-	return listed(ctx, env, listing{action: action, args: args, list: listWhole})
+	return listed(ctx, env, listing{action: action, args: args, list: listUnversioned})
 }
 
 func listed(
@@ -88,6 +85,38 @@ func listWhole(
 	body []byte,
 ) []string {
 	return []string{action + " " + string(body)}
+}
+
+func listUnversioned(
+	action string,
+	body []byte,
+) []string {
+	var decoded any
+	if json.Unmarshal(body, &decoded) != nil {
+		return listWhole(action, body)
+	}
+	stable, err := json.Marshal(withoutVersions(decoded))
+	if err != nil {
+		return listWhole(action, body)
+	}
+	return listWhole(action, regexp.MustCompile(versionParam).ReplaceAll(stable, nil))
+}
+
+func withoutVersions(
+	node any,
+) any {
+	switch value := node.(type) {
+	case map[string]any:
+		delete(value, versionKey)
+		for _, child := range value {
+			withoutVersions(child)
+		}
+	case []any:
+		for _, child := range value {
+			withoutVersions(child)
+		}
+	}
+	return node
 }
 
 func listFields(

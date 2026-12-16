@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 )
 
@@ -16,28 +15,6 @@ var (
 	ErrUnsettled = errors.New("storm: request never settled before the deadline")
 	ErrRejected  = errors.New("storm: request settled on a failure answer")
 )
-
-type Host interface {
-	Kill(ctx context.Context) error
-}
-
-type Keyed struct {
-	Request binding.Request
-	Key     string
-}
-
-type Workload struct {
-	Caller   Caller
-	Host     Host
-	Schedule Schedule
-	Requests []Keyed
-	Every    time.Duration
-}
-
-type Outcome struct {
-	Answers []client.Response
-	Kills   int
-}
 
 func Chaos(
 	ctx context.Context,

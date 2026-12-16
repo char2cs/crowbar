@@ -18,15 +18,6 @@ var (
 	ErrNotReached = errors.New("storm: the call never reached the route")
 )
 
-type Env struct {
-	Caller   Caller
-	Resolver Resolver
-	NewDir   func() (string, error)
-	Home     string
-	Endpoint func() (client.Endpoint, error)
-	Watch    func(ctx context.Context, scopes []string) (Feed, error)
-}
-
 func Storm(
 	ctx context.Context,
 	env Env,
@@ -36,6 +27,10 @@ func Storm(
 	err error,
 ) {
 	world, err := Seed(ctx, env)
+	provision := Provisions()[route.Action]
+	if err == nil {
+		world, err = provision.Prepare.run(ctx, env, world)
+	}
 	if err != nil {
 		return fmt.Errorf("storm %s: %w", route.Action, err)
 	}
@@ -50,6 +45,9 @@ func Storm(
 	}
 	if err = Reached(route.Action, first); err != nil {
 		return fmt.Errorf("storm %s: first call: %w", route.Action, err)
+	}
+	if _, err = provision.Settle.run(ctx, env, world); err != nil {
+		return fmt.Errorf("storm %s: %w", route.Action, err)
 	}
 	stored, err := Identities(ctx, env, world)
 	if err != nil {

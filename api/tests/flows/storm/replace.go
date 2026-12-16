@@ -1,7 +1,10 @@
 package storm
 
+import "context"
+
 type Replace struct {
 	Args     Args
+	Prepare  Prepare
 	Read     string
 	ReadArgs Args
 }
@@ -11,14 +14,15 @@ func ReplaceCases() map[string]Replace {
 		"access.set": {Args: func(World) map[string]any { return map[string]any{"enabled": false, "address": ""} }, Read: "access.get"},
 		"document.put": {
 			Args: func(w World) map[string]any {
-				return map[string]any{"workspaceId": w.SpaceID, "path": "README.md", "content": "stormed\n"}
+				return map[string]any{"workspaceId": w.ThreadID, "path": "README.md", "content": "stormed\n"}
 			},
 			Read: "document.get",
 			ReadArgs: func(w World) map[string]any {
-				return map[string]any{"workspace": w.SpaceID, "path": "README.md"}
+				return map[string]any{"workspace": w.ThreadID, "path": "README.md"}
 			},
 		},
 		"home.thread.attachment.append": {
+			Prepare: seedUpload,
 			Args: func(w World) map[string]any {
 				return thread(w, map[string]any{"uploadId": fresh("upload"), "offset": 0, "data": "hello"})
 			},
@@ -49,8 +53,9 @@ func ReplaceCases() map[string]Replace {
 			Read: "settings.chat.providers.get",
 		},
 		"settings.terminal.profile.set": {
-			Args: func(World) map[string]any { return profile() },
-			Read: "settings.terminal.profile.get",
+			Prepare: seedProfile,
+			Args:    func(World) map[string]any { return profile() },
+			Read:    "settings.terminal.profile.get",
 			ReadArgs: func(World) map[string]any {
 				return map[string]any{"id": fresh("profile")}
 			},
@@ -65,7 +70,8 @@ func ReplaceCases() map[string]Replace {
 			ReadArgs: func(w World) map[string]any { return space(w, nil) },
 		},
 		"space.icon.set": {
-			Args:     func(w World) map[string]any { return space(w, map[string]any{"path": w.SpaceDir + "/README.md"}) },
+			Prepare:  seedIcon,
+			Args:     func(w World) map[string]any { return space(w, map[string]any{"path": w.SpaceDir + "/" + iconName}) },
 			Read:     "home.get",
 			ReadArgs: func(w World) map[string]any { return space(w, nil) },
 		},
@@ -74,4 +80,16 @@ func ReplaceCases() map[string]Replace {
 
 func profile() map[string]any {
 	return map[string]any{"id": fresh("profile"), "name": "login shell", "shell": "/bin/sh", "startupCommands": []string{}}
+}
+
+func seedProfile(
+	ctx context.Context,
+	env Env,
+	world World,
+) (
+	World,
+	error,
+) {
+	_, err := callOK(ctx, env, "settings.terminal.profile.create", profile())
+	return world, err
 }

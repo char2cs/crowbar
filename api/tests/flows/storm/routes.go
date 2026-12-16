@@ -12,12 +12,6 @@ import (
 
 const tablesGlob = "v1/*.yaml"
 
-type Route struct {
-	Action string
-	Method string
-	Path   string
-}
-
 func MutatingRoutes(
 	fsys fs.FS,
 ) (

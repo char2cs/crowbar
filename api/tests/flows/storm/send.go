@@ -10,21 +10,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 var (
 	ErrDiverged = errors.New("storm: the same key answered differently")
 	ErrEffect   = errors.New("storm: the second call changed what the first one stored")
 )
-
-type Caller interface {
-	Do(ctx context.Context, request binding.Request) (client.Response, error)
-}
-
-type Resolver interface {
-	Resolve(version engine.APIVersion, action string, args map[string]any) (binding.Request, error)
-}
 
 func Send(
 	ctx context.Context,

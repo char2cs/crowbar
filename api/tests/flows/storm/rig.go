@@ -4,12 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
-	"path/filepath"
 	"sync"
 	"time"
-
-	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
@@ -20,24 +16,12 @@ import (
 
 var ErrNoAddress = errors.New("storm: the running engine does not report an address")
 
-type Config struct {
-	Binary   engine.Binary
-	Tables   fs.FS
-	Workdir  string
-	Path     string
-	Provider string
-}
-
 type Rig struct {
 	guard    sync.RWMutex
 	host     *fault.Host
 	bindings *binding.Binding
 	workdir  string
 	home     string
-}
-
-type addressed interface {
-	Address() string
 }
 
 func Start(
@@ -199,22 +183,4 @@ func (r *Rig) Endpoint() (
 		return endpoint, fmt.Errorf("rig endpoint: %w", err)
 	}
 	return endpoint, nil
-}
-
-func (r *Rig) Watch(
-	ctx context.Context,
-	scopes []string,
-) (
-	feed Feed,
-	err error,
-) {
-	endpoint, err := r.Endpoint()
-	if err != nil {
-		return nil, err
-	}
-	request, err := r.bindings.Resolve(engine.V1, "stream.open", nil)
-	if err != nil {
-		return nil, fmt.Errorf("rig watch: %w", err)
-	}
-	return openEvents(ctx, endpoint, request, filepath.Join(r.workdir, uuid.NewString()+captureSuffix), scopes)
 }
