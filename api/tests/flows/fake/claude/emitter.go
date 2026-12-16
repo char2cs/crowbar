@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 )
 
 type Emitter struct {
@@ -43,5 +45,22 @@ func (e Emitter) EmitRoute(
 ) {
 	if _, err := e.hooks.FireRoute(ctx, route, body); err != nil {
 		e.screen.Line(fmt.Sprintf("[hook %s failed: %v]", route, err))
+	}
+}
+
+func (e Emitter) RouteStatus(
+	ctx context.Context,
+	route string,
+	body []byte,
+) int {
+	_, err := e.hooks.FireRoute(ctx, route, body)
+	var refused HookRefusedError
+	switch {
+	case err == nil:
+		return http.StatusOK
+	case errors.As(err, &refused):
+		return refused.Status
+	default:
+		return 0
 	}
 }

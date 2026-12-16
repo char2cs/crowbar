@@ -70,3 +70,14 @@ func TestHomeRefusals(t *testing.T) {
 	require.True(t, home.Refused("s1"))
 	require.False(t, home.Refused("s2"))
 }
+
+func TestHomeRecordLaunchAppendsEachLaunchOfASession(t *testing.T) {
+	root := t.TempDir()
+	home, err := OpenHome(lookupOf(map[string]string{"CLAUDE_CONFIG_DIR": root}), filepath.Join(root, "script.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, home.RecordLaunch("s1", []string{"--session-id", "s1"}, "/work", 7))
+	require.NoError(t, home.RecordLaunch("s1", []string{"--resume", "s1"}, "/other", 8))
+	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "s1"))
+	require.NoError(t, err)
+	require.Equal(t, "argv: --session-id s1\ncwd: /work\npid: 7\nargv: --resume s1\ncwd: /other\npid: 8\n", string(recorded))
+}

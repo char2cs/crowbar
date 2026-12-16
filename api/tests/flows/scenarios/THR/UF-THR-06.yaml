@@ -45,4 +45,4 @@ then:
   - get:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
-      contains: {/rows: [{kind: turn_ended}]}
+      ordered: {/rows: [{kind: turn_ended}, {kind: runner_exited}]}

@@ -51,6 +51,9 @@ then:
           - kind: session_bound
             body: {cause: assigned, sessionId: "${session}"}
           - kind: turn_failed
-            body: {kind: limit, reason: rate_limit, detail: resets at 18:00}
+            body: {kind: limit, reason: rate_limit, detail: usage limit reached}
           - kind: runner_started
             body: {resumeSessionId: "${session}"}
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${session}"
+      contains: "--session-id ${session}"

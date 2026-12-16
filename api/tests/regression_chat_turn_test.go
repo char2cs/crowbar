@@ -189,15 +189,6 @@ func TestRegression_HooksAfterChatDeleteAreRefusedNotResurrected(t *testing.T) {
 	_ = c.h.raw(http.MethodGet, repoBase(c.imported)+"/chats/"+c.chatID, nil, http.StatusNotFound).Body.Close()
 }
 
-func TestRegression_AnUnmappableHookIsRefusedVisibly(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	before := chatDeadLetters(t, c.h)
-
-	resp := c.launch.PostHook(t, c.h.url+repoBase(c.imported), "claude", "user_prompt", []byte(`{"session_id":"s"}`)) //nolint:bodyclose // PostHook closes the body and returns a buffered copy
-	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode, "a prompt hook without its prompt")
-	assert.Equal(t, before+1, chatDeadLetters(t, c.h))
-}
-
 func TestRegression_AHookRepliesOnlyAfterItsRowsAreReadable(t *testing.T) {
 	c := newTurnChat(t, newHarness(t))
 	c.hook(t, c.launch, "user_prompt", map[string]any{"prompt": "readable on the reply", "prompt_id": "R"})

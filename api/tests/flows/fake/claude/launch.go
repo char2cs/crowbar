@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/google/uuid"
 
@@ -51,8 +52,12 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
+	id := sessionID(invocation)
+	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid()); err != nil {
+		return Launch{}, err
+	}
 	session := NewSession(SessionConfig{
-		ID:      sessionID(invocation),
+		ID:      id,
 		Cwd:     env.Cwd,
 		Home:    home,
 		Script:  selected,

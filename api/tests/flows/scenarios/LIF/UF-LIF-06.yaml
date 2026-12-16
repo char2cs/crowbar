@@ -3,7 +3,7 @@ surfaces: [api]
 variants: []
 given:
   - space: main
-  - provider: claude-echo
+  - provider: claude-housekeeping
 when:
   - get: {action: health.get, expect: {status: 200}}
   - post:
@@ -27,3 +27,7 @@ when:
       deadline: 30s
 then:
   - get: {action: health.get, expect: {status: 200, chatDeadLetters: 0}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000f0006, before: 1000, bytes: 262144}
+      expect: {"/rows/[kind=marker]/body/kind": dead_letter, "/rows/[kind=marker]/body/detail": 'user_prompt: agents: required field resolved to nothing: descriptor "claude" event "user_prompt" channel "hooks" field "message"'}
