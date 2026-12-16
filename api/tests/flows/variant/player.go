@@ -53,8 +53,15 @@ func play(
 		return fmt.Errorf("prepare %s: %w", job.Case.Variant, err)
 	}
 	whenErr := runWhen(ctx, session, stepsFor(declared.When, job.Case.Surface), treatment)
+	refused := errors.Is(whenErr, errRefused)
+	if refused {
+		whenErr = nil
+	}
 	if err := treatment.Settle(ctx, whenErr); err != nil {
 		return fmt.Errorf("settle %s: %w", job.Case.Variant, err)
+	}
+	if refused {
+		return nil
 	}
 	return runThen(ctx, session, checksFor(declared.Then, job.Case.Surface))
 }

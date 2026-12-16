@@ -1,6 +1,6 @@
 id: UF-GIT-05
 surfaces: [api]
-variants: [steady, ext-crash, engine-kill9-commit]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-commit]
 given:
   - provider: claude-echo
   - repo: {name: app, commits: 2}

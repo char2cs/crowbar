@@ -41,6 +41,7 @@ type rig struct {
 	frames     map[string][]string
 	requests   []binding.Request
 	sequence   []string
+	replies    map[string]client.Response
 }
 
 func newRig() *rig {
@@ -89,7 +90,11 @@ func (r *rig) Do(
 	if len(r.sequence) > 0 {
 		body, r.sequence = r.sequence[0], r.sequence[1:]
 	}
+	reply, scripted := r.replies[request.Path]
 	r.mu.Unlock()
+	if scripted {
+		return reply, r.record("do:" + request.Path)
+	}
 	return client.Response{Status: r.status, Body: []byte(body)}, r.record("do:" + request.Path)
 }
 

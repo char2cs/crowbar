@@ -9,6 +9,7 @@ const (
 	predicateOpen   = "["
 	predicateClose  = "]"
 	predicateEquals = "="
+	decodeKey       = "@json"
 )
 
 type segment struct {
@@ -37,6 +38,9 @@ func (s segment) step(
 	value any,
 	found bool,
 ) {
+	if s.key == decodeKey {
+		return decodeString(parent)
+	}
 	value = parent
 	if s.key != "" || !s.selects {
 		if value, found = child(parent, s.key); !found {
@@ -66,4 +70,18 @@ func (s segment) pick(
 		}
 	}
 	return nil, false
+}
+
+func decodeString(
+	parent any,
+) (
+	document any,
+	found bool,
+) {
+	text, isText := parent.(string)
+	if !isText {
+		return nil, false
+	}
+	document, err := decode([]byte(text))
+	return document, err == nil
 }

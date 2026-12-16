@@ -14,6 +14,7 @@ type Treatment struct {
 	Between Hook
 	After   StepHook
 	Settle  Reconcile
+	Refused Refusal
 }
 
 func constructors() map[scenario.Variant]func(Session, string) Treatment {
@@ -43,7 +44,7 @@ func treatmentFor(
 }
 
 func steadyTreatment() Treatment {
-	return Treatment{Prepare: nothing, Between: nothing, After: noStep, Settle: passThrough}
+	return Treatment{Prepare: nothing, Between: nothing, After: noStep, Settle: passThrough, Refused: refusesNothing}
 }
 
 func noStep(

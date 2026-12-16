@@ -25,3 +25,17 @@ func TestSegmentPredicates(t *testing.T) {
 		})
 	}
 }
+
+func TestSegmentDecodesAJSONStringValue(t *testing.T) {
+	const document = `{"value":"[{\"message\":\"add logged\"},{\"message\":\"init\"}]","plain":"text","n":3}`
+	tests := []captureCase{
+		{name: "a field of the decoded document", document: document, pointers: map[string]string{"message": "/value/@json/0/message"}, want: map[string]any{"message": "add logged"}},
+		{name: "text that is not JSON", document: document, pointers: map[string]string{"x": "/plain/@json"}, wantErr: variant.ErrNoPointerTarget},
+		{name: "a value that is not text", document: document, pointers: map[string]string{"x": "/n/@json"}, wantErr: variant.ErrNoPointerTarget},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			checkCapture(t, tc)
+		})
+	}
+}

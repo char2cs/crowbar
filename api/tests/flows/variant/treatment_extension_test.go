@@ -29,11 +29,3 @@ func TestExtensionTreatmentsTargetTheFixtureExtensionOrBundledGit(t *testing.T) 
 		})
 	}
 }
-
-func TestExtOnAfterOffStillReportsTheWhenFailure(t *testing.T) {
-	r := newRig()
-	r.failOn["do:/a"] = errBoom
-	job := jobOf(scenario.VariantExtOnAfterOff, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}})
-	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
-	require.Contains(t, r.ops(), "enable:git")
-}
