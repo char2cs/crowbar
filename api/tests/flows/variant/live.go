@@ -149,8 +149,8 @@ func (l Live) connect(
 	if drop != nil {
 		drop.link = link
 	}
-	restart := &linkRestart{restart: fault.NewRestart(host), link: link}
-	corrupt := &linkRestart{restart: fault.NewCorruptLedger(host, home.Root), link: link}
+	restart := &reopenAfter{restart: fault.NewRestart(host), link: link}
+	corrupt := &reopenAfter{restart: fault.NewCorruptLedger(host, home.Root), link: link}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,

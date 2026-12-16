@@ -15,6 +15,20 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 )
 
+const (
+	ledgerDir        = ".crowbar"
+	ledgerFileName   = "agents.db"
+	brokenAt         = "not-a-time"
+	healthyAt        = "2026-01-01T00:00:00Z"
+	laterHealthyAt   = "2026-01-01T00:00:01Z"
+	otherChatAt      = "2026-01-01T00:00:02Z"
+	chatWithRows     = "c1"
+	otherChat        = "c2"
+	chatWithoutRows  = "ghost"
+	firstRowKey      = "c1/1"
+	ledgerSeedFormat = `INSERT INTO chat_ledger VALUES ('%s', 1, '%s'), ('%s', 2, '%s'), ('%s', 1, '%s')`
+)
+
 func seedLedger(
 	t *testing.T,
 	root string,
@@ -22,13 +36,13 @@ func seedLedger(
 	path string,
 ) {
 	t.Helper()
-	dir := filepath.Join(root, ".crowbar", "state", "store")
+	dir := filepath.Join(root, ledgerDir, "state", "store")
 	require.NoError(t, os.MkdirAll(dir, 0o700))
-	path = filepath.Join(dir, "agents.db")
+	path = filepath.Join(dir, ledgerFileName)
 	db, err := gorm.Open(sqlite.Open(path), &gorm.Config{})
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(`CREATE TABLE chat_ledger (chat_id TEXT, seq INTEGER, at TEXT)`).Error)
-	require.NoError(t, db.Exec(`INSERT INTO chat_ledger VALUES ('c1', 1, '2026-01-01T00:00:00Z'), ('c1', 2, '2026-01-01T00:00:01Z'), ('c2', 1, '2026-01-01T00:00:02Z')`).Error)
+	require.NoError(t, db.Exec(fmt.Sprintf(ledgerSeedFormat, chatWithRows, healthyAt, chatWithRows, laterHealthyAt, otherChat, otherChatAt)).Error)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
 	require.NoError(t, sqlDB.Close())
@@ -68,8 +82,8 @@ func TestCorruptLedgerInject(t *testing.T) {
 		wantJournal []string
 		wantBroken  string
 	}{
-		{name: "the first row of the chat breaks", chat: "c1", wantJournal: []string{"healthy", "stop", "healthy"}, wantBroken: "c1/1"},
-		{name: "a chat without rows", chat: "ghost", wantErr: fault.ErrNoLedgerRow, wantJournal: []string{"healthy", "stop"}},
+		{name: "the first row of the chat breaks", chat: chatWithRows, wantJournal: []string{"healthy", "stop", "healthy"}, wantBroken: firstRowKey},
+		{name: "a chat without rows", chat: chatWithoutRows, wantErr: fault.ErrNoLedgerRow, wantJournal: []string{"healthy", "stop"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -86,7 +100,7 @@ func TestCorruptLedgerInject(t *testing.T) {
 			require.Equal(t, tc.wantJournal, journal)
 			times := ledgerTimes(t, path)
 			for key, at := range times {
-				require.Equal(t, key == tc.wantBroken, at == "not-a-time", key)
+				require.Equal(t, key == tc.wantBroken, at == brokenAt, key)
 			}
 		})
 	}
