@@ -2,10 +2,13 @@ package variant
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
@@ -18,7 +21,13 @@ const (
 	spaceReadyDeadline = 30 * time.Second
 	argName            = "name"
 	argPath            = "path"
+	argProjectID       = "projectId"
+	argID              = "id"
+	argProvider        = "provider"
+	threadProvider     = "claude"
 )
+
+var ErrThreadNeedsSpace = errors.New("variant: a thread fixture needs a space fixture")
 
 func (l Live) populate(
 	ctx context.Context,
@@ -39,6 +48,9 @@ func (l Live) populate(
 		return Session{}, fmt.Errorf("populate: %w", err)
 	}
 	if err = registerSpaces(ctx, session, placement.Spaces); err != nil {
+		return Session{}, fmt.Errorf("populate: %w", err)
+	}
+	if err = registerThreads(ctx, session, placement.Spaces, job.Scenario.Given); err != nil {
 		return Session{}, fmt.Errorf("populate: %w", err)
 	}
 	return session, nil
@@ -70,6 +82,34 @@ func registerSpaces(
 		}
 		if err := awaitSpace(ctx, session); err != nil {
 			return fmt.Errorf("register space %q: %w", name, err)
+		}
+	}
+	return nil
+}
+
+func registerThreads(
+	ctx context.Context,
+	session Session,
+	spaces map[string]string,
+	declared []scenario.Fixture,
+) error {
+	for _, fixture := range declared {
+		if fixture.Thread == "" {
+			continue
+		}
+		if len(spaces) == 0 {
+			return fmt.Errorf("register thread %q: %w", fixture.Thread, ErrThreadNeedsSpace)
+		}
+		space := slices.Sorted(maps.Keys(spaces))[0]
+		id := uuid.NewString()
+		session.Scope.Set(scenario.ThreadID(fixture.Thread), id)
+		call := scenario.Call{Action: ActionThreadCreate, Args: map[string]any{
+			argProjectID: "${" + scenario.SpaceID(space) + "}",
+			argID:        id,
+			argProvider:  threadProvider,
+		}}
+		if err := callAPI(ctx, session, destination{}, call); err != nil {
+			return fmt.Errorf("register thread %q: %w", fixture.Thread, err)
 		}
 	}
 	return nil

@@ -3,42 +3,68 @@ surfaces: [api]
 variants: [steady, engine-kill9-folder]
 given:
   - space: main
-  - repo: {name: app, commits: 2}
+  - provider: claude-long
 when:
-  - id: repo
-    post:
-      action: repo.import
-      args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
   - id: folder
     post:
-      action: repo.folder.create
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Ideas}
+      action: home.folder.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-0000000005a1, name: outer}
       expect: {status: 201}
-    capture: {folderId: /folder/id}
-  - wait-for: {event: folder, deadline: 30s}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: folder, /id: "7a120000-0000-4000-8000-0000000005a1", /data/style/label: outer}}
   - post:
-      action: repo.folder.update
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+      action: home.folder.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-0000000005a2, name: inner, parentId: "7a120000-0000-4000-8000-0000000005a1"}
+      expect: {status: 201}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000501, provider: claude, folder: "7a120000-0000-4000-8000-0000000005a1"}
+      expect: {status: 201}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a1", name: spikes}
       expect: {status: 200}
-  - get:
-      action: repo.folder.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-    capture: {listedFolderId: /0/id}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: folder, /id: "7a120000-0000-4000-8000-0000000005a1", /data/style/label: spikes}}
   - post:
-      action: repo.folder.delete
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${listedFolderId}"}
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a1", parentId: "7a120000-0000-4000-8000-0000000005a2"}
+      expect: {status: 409}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a1", parentId: "7a120000-0000-4000-8000-0000000005a1"}
+      expect: {status: 409}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-0000000005a3, name: sprint}
+      expect: {status: 201}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000502, provider: claude, folder: "7a120000-0000-4000-8000-0000000005a3"}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000502, text: still going, clientRequestId: 7a120000-0000-4000-8000-a00000000502}
       expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000502, /data/state: running}}
   - post:
-      action: repo.folder.update
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+      action: home.folder.delete
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a3"}
+      expect: {status: 409}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a3", name: renamed-while-working}
+      expect: {status: 200}
+  - id: delete
+    post:
+      action: home.folder.delete
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a1"}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: folder, /id: "7a120000-0000-4000-8000-0000000005a1", /gone: true}}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a1", name: spikes}
       expect: {status: 404}
 then:
   - get:
-      action: repo.folder.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/folders/[id=7a120000-0000-4000-8000-0000000005a1]": null, "/folders/[id=7a120000-0000-4000-8000-0000000005a2]/parentId": null, "/threads/[thread=7a120000-0000-4000-8000-000000000501]/folderId": null, "/folders/[id=7a120000-0000-4000-8000-0000000005a3]/style/label": renamed-while-working}

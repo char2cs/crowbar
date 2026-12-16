@@ -39,13 +39,13 @@ func TestTreatmentsPerVariant(t *testing.T) {
 		{
 			name:    "ext-off disables the bundled git first",
 			variant: scenario.VariantExtOff,
-			want:    []string{"open", "disable:git", "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"},
+			want:    append(append([]string{"open"}, offTree("git")...), "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"),
 		},
 		{
-			name:    "ext-on-after-off enables it again before then",
+			name:    "ext-on-after-off turns it on again before when",
 			variant: scenario.VariantExtOnAfterOff,
 			given:   []scenario.Fixture{sample},
-			want:    []string{"open", "disable:sample", "resolve:first", "do:/first", "resolve:second", "do:/second", "enable:sample", "read:done", "close"},
+			want:    append(append(append(append([]string{"open"}, offTree("sample")...), "enable:sample"), readOf()...), "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"),
 		},
 		{
 			name:    "ext-crash crashes first and checks the engine after",
@@ -66,6 +66,16 @@ func TestTreatmentsPerVariant(t *testing.T) {
 			require.Equal(t, tc.want, r.ops())
 		})
 	}
+}
+
+func offTree(
+	extension string,
+) []string {
+	return append(append(readOf(), "disable:"+extension), readOf()...)
+}
+
+func readOf() []string {
+	return []string{"resolve:space.list", "do:/space.list", "resolve:home.folder.list", "do:/home.folder.list", "resolve:home.thread.list", "do:/home.thread.list"}
 }
 
 func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {

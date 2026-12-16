@@ -1,8 +1,10 @@
 id: UF-GIT-18
 surfaces: [api]
-variants: [steady, ext-crash]
+variants: [steady, ext-off, ext-on-after-off, ext-crash]
 given:
   - provider: claude-echo
+  - space: main
+  - thread: seed
   - repo: {name: app, commits: 2}
 when:
   - id: space
@@ -95,4 +97,4 @@ then:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-001800000002
-      expect: {status: 200}
+      expect: {status: 200, /value/@json/0/message: add logged}

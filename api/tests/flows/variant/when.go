@@ -18,13 +18,13 @@ func runWhen(
 	treatment Treatment,
 ) error {
 	middle := len(steps) / halves
-	if err := runSteps(ctx, session, steps[:middle], 0, treatment.After); err != nil {
+	if err := runSteps(ctx, session, steps[:middle], 0, treatment); err != nil {
 		return err
 	}
 	if err := treatment.Between(ctx); err != nil {
 		return err
 	}
-	return runSteps(ctx, session, steps[middle:], middle, treatment.After)
+	return runSteps(ctx, session, steps[middle:], middle, treatment)
 }
 
 func runSteps(
@@ -32,17 +32,30 @@ func runSteps(
 	session Session,
 	steps []scenario.Step,
 	done int,
-	after StepHook,
+	treatment Treatment,
 ) error {
 	for index, step := range steps {
-		if err := runStep(ctx, session, step); err != nil {
+		if err := runOrRefuse(ctx, session, step, treatment.Refused); err != nil {
 			return fmt.Errorf("when step %d: %w", done+index+1, err)
 		}
-		if err := after(ctx, step.ID); err != nil {
+		if err := treatment.After(ctx, step.ID); err != nil {
 			return fmt.Errorf("when step %d: after %q: %w", done+index+1, step.ID, err)
 		}
 	}
 	return nil
+}
+
+func runOrRefuse(
+	ctx context.Context,
+	session Session,
+	step scenario.Step,
+	refused Refusal,
+) error {
+	call := callOf(step)
+	if call == nil || !refused(call.Action) {
+		return runStep(ctx, session, step)
+	}
+	return refuseStep(ctx, session, step)
 }
 
 func runStep(

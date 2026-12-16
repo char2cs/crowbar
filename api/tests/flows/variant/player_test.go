@@ -41,10 +41,11 @@ type rig struct {
 	frames     map[string][]string
 	requests   []binding.Request
 	sequence   []string
+	replies    map[string]client.Response
 }
 
 func newRig() *rig {
-	return &rig{failOn: map[string]error{}, status: 200, body: `{"data":{}}`, args: map[string]map[string]any{}}
+	return &rig{failOn: map[string]error{}, status: 200, body: `{"data":{}}`, args: map[string]map[string]any{}, replies: map[string]client.Response{"/space.list": {Status: 200, Body: []byte(`{"data":[{"id":"s1"}]}`)}}}
 }
 
 func (r *rig) record(
@@ -86,10 +87,15 @@ func (r *rig) Do(
 	r.mu.Lock()
 	r.requests = append(r.requests, request)
 	body := r.body
-	if len(r.sequence) > 0 {
+	queued := len(r.sequence) > 0
+	if queued {
 		body, r.sequence = r.sequence[0], r.sequence[1:]
 	}
+	reply, scripted := r.replies[request.Path]
 	r.mu.Unlock()
+	if scripted && !queued {
+		return reply, r.record("do:" + request.Path)
+	}
 	return client.Response{Status: r.status, Body: []byte(body)}, r.record("do:" + request.Path)
 }
 

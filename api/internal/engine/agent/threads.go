@@ -127,11 +127,7 @@ func (t *Threads) State(
 	string,
 	error,
 ) {
-	record, err := t.records.Get(ctx, id)
-	if err != nil {
-		return "", err
-	}
-	return record.State, nil
+	return t.thread.State(ctx, id)
 }
 
 func (t *Threads) Stop(

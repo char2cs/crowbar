@@ -10,6 +10,7 @@ type Fixture struct {
 	Provider   string         `yaml:"provider"`
 	MissingCLI string         `yaml:"missing-cli"`
 	Extension  string         `yaml:"extension"`
+	Thread     string         `yaml:"thread"`
 	Engine     *EngineFixture `yaml:"engine"`
 	Hosts      []HostFixture  `yaml:"hosts"`
 }
@@ -25,6 +26,7 @@ func (f Fixture) members() []member {
 		{name: "provider", set: f.Provider != "", validate: accept},
 		{name: "missing-cli", set: f.MissingCLI != "", validate: f.validateMissingCLI},
 		{name: "extension", set: f.Extension != "", validate: accept},
+		{name: "thread", set: f.Thread != "", validate: f.validateThread},
 		{name: "engine", set: f.Engine != nil, validate: f.Engine.Validate},
 		{name: "hosts", set: f.Hosts != nil, validate: f.validateHosts},
 	}
@@ -32,6 +34,10 @@ func (f Fixture) members() []member {
 
 func (f Fixture) validateSpace() error {
 	return validateName("space name", f.Space)
+}
+
+func (f Fixture) validateThread() error {
+	return validateName("thread name", f.Thread)
 }
 
 func (f Fixture) validateMissingCLI() error {

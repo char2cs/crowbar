@@ -24,8 +24,40 @@ when:
       action: home.thread.delete
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000013}
       expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001301, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001302, provider: claude, parentThreadId: 7a110000-0000-4000-8000-000000001301}
+      expect: {status: 201}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001303, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001303, parentId: 7a110000-0000-4000-8000-000000001302, order: 0}
+      expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001304, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.delete
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001301}
+      expect: {status: 200, /takenChatIds: [7a110000-0000-4000-8000-000000001301, 7a110000-0000-4000-8000-000000001302, 7a110000-0000-4000-8000-000000001303]}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000013}
       expect: {status: 404}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001303}
+      expect: {status: 404}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000001304}
+      expect: {status: 200}

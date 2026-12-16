@@ -1,8 +1,10 @@
 id: UF-GIT-10
 surfaces: [api]
-variants: [steady, ext-crash, engine-kill9-merge]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-merge]
 given:
   - provider: claude-echo
+  - space: main
+  - thread: seed
   - repo: {name: app, commits: 2}
 when:
   - id: space
