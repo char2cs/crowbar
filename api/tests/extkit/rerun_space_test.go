@@ -65,6 +65,7 @@ type fakeWorld struct {
 	Folders   []fakeFolder
 	Threads   []fakeThread
 	Pending   []fakePending
+	Emitted   []string
 	Keys      map[string]string
 	Roots     map[string]string
 }
@@ -215,6 +216,7 @@ func (e *fakeEngine) emit(
 	space string,
 	thread string,
 ) {
+	e.world.Emitted = append(e.world.Emitted, event)
 	e.world.Pending = append(e.world.Pending, fakePending{Event: event, Space: space, Thread: thread})
 	e.commit(event)
 	e.deliver()
@@ -297,6 +299,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux.HandleFunc("POST /v1/spaces/{space}/threads", e.locked(e.createThread))
 	mux.HandleFunc("GET /v1/spaces/{space}/threads/{thread}", e.locked(e.thread))
 	mux.HandleFunc("POST /v1/ext/{id}/action", e.locked(e.action))
+	e.routeCauses(mux)
 	return mux
 }
 
