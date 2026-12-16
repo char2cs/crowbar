@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -208,6 +207,9 @@ func resolveSeed(
 	if seed.ThreadID, err = substituteTokens(seed.ThreadID, bound); err != nil {
 		return HarnessAction{}, fmt.Errorf("thread of %s: %w", seed.ID, err)
 	}
+	if seed.FolderID, err = substituteTokens(seed.FolderID, bound); err != nil {
+		return HarnessAction{}, fmt.Errorf("folder of %s: %w", seed.ID, err)
+	}
 	return seed, nil
 }
 
@@ -237,17 +239,10 @@ func (s *HarnessSession) ensureOn(
 	ctx context.Context,
 	subject RerunSubject,
 ) error {
-	held, err := s.List(ctx)
-	if err != nil {
+	if err := s.ensureInstalled(ctx, subject); err != nil {
 		return fmt.Errorf("ensure on %s: %w", subject.ID, err)
 	}
-	listed := slices.ContainsFunc(held, func(entry HarnessInstalled) bool { return entry.ID == subject.ID })
-	if !listed {
-		if _, err = s.Install(ctx, subject.Package); err != nil {
-			return fmt.Errorf("ensure on %s: %w", subject.ID, err)
-		}
-	}
-	if err = s.Enable(ctx, subject.ID); err != nil {
+	if err := s.Enable(ctx, subject.ID); err != nil {
 		return fmt.Errorf("ensure on %s: %w", subject.ID, err)
 	}
 	return nil
