@@ -23,6 +23,8 @@ type Extension struct {
 	registry      *registry.Registry
 	reader        *registry.Reader
 	unpacker      *bundle.Unpacker
+	home          string
+	bundled       []byte
 	bundles       *bundle.Server
 	incoming      *bundle.Incoming
 	wasm          Wasm
@@ -52,6 +54,10 @@ type Extension struct {
 	closed        atomic.Bool
 }
 
+func BundledGit() []byte {
+	return bundle.EmbeddedGit()
+}
+
 func New(
 	ctx context.Context,
 	ports Ports,
@@ -66,6 +72,8 @@ func New(
 		registry:      ports.Registry,
 		reader:        registry.NewReader(unpacker),
 		unpacker:      unpacker,
+		home:          ports.Home,
+		bundled:       ports.Bundled,
 		bundles:       bundle.NewServer(ports.Home, specDecoder(registry.Decode)),
 		incoming:      bundle.NewIncoming(ports.Home, ports.Logger),
 		wasm:          ports.Wasm,

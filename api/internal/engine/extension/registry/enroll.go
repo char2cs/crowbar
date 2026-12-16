@@ -44,7 +44,7 @@ func (e *Enroll) Enroll(
 	}
 	decision := grant.Decision{Client: bundledClient, At: e.now()}
 	if installed == nil || installed.Current.Version == "" {
-		return e.first(ctx, offer, ask, release, decision)
+		return e.first(ctx, offer, ask, release, storage, decision)
 	}
 	return e.later(ctx, offer, ask, release, storage, decision)
 }
@@ -54,12 +54,13 @@ func (e *Enroll) first(
 	offer Offer,
 	ask grant.Ask,
 	release record.Release,
+	storage int,
 	decision grant.Decision,
 ) error {
 	if err := e.registry.grants.RegisterBundled(ctx, offer.ID, ask, decision); err != nil {
 		return err
 	}
-	next := record.New(record.Candidate{ID: offer.ID, Release: release, Compat: record.CompatSupported})
+	next := record.New(record.Candidate{ID: offer.ID, Release: release, Storage: storage, Compat: record.CompatSupported})
 	if err := next.Enable(); err != nil {
 		return err
 	}

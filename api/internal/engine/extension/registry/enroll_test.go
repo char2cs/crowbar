@@ -347,3 +347,13 @@ func TestEnroll_StorageVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestEnroll_FirstRunRecordsTheStorageVersion(t *testing.T) {
+	e := newEnrolment(t)
+
+	require.NoError(t, e.enroll("1.0.0"))
+
+	got, err := e.registry.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, 1, got.StorageVersion)
+}

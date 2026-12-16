@@ -6,6 +6,9 @@ given:
 when:
   - get:
       action: extension.list
+      expect: {/extensions/0/id: git, /extensions/0/desired: enabled, /extensions/0/state: idle}
+  - get:
+      action: extension.list
       expect: {/extensions/1/id: sample}
     capture: {installId: /extensions/1/installId}
   - cli: {args: [ext, install, "${fixture.extensions/sample.crowbar-ext}"], exit: 0}
