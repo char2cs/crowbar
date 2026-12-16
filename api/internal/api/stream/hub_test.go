@@ -263,6 +263,15 @@ func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 	assert.Equal(t, one.Epoch, two.Epoch)
 }
 
+func TestHub_AnotherHubSaysReadyWithAnotherEpoch(t *testing.T) {
+	first, second := newHubRig(t, nil), newHubRig(t, nil)
+	one, two := newFakeSocket(), newFakeSocket()
+	go func() { _ = stream.Serve(t.Context(), one, first.hub) }()
+	go func() { _ = stream.Serve(t.Context(), two, second.hub) }()
+
+	assert.NotEqual(t, one.frame(t).Epoch, two.frame(t).Epoch)
+}
+
 func TestHub_OpenRefusesAfterShutdown(t *testing.T) {
 	rig := newHubRig(t, nil)
 	rig.cancel()
