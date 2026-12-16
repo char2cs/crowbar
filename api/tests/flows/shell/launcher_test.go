@@ -283,7 +283,9 @@ func TestLauncherDrivesTheShellThroughItsSocket(t *testing.T) {
 
 func TestLauncherReadsPanes(t *testing.T) {
 	ctx := context.Background()
-	driven, _, stop := launchStub(ctx, t, stubConfig())
+	config := stubConfig()
+	config.Pane = "p1"
+	driven, _, stop := launchStub(ctx, t, config)
 	elements, err := driven.Panes.Query(ctx, "Send")
 	require.NoError(t, err)
 	require.JSONEq(t, `[{"name":"Send"}]`, elements)
