@@ -52,6 +52,10 @@ when:
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
     capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000000003]/id", wsKey: "/folders/[forThread=7a130000-0000-4000-8000-000000000003]/ownerKey"}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-000000000003, path: notes.txt, content: alpha}
+      expect: {status: 200}
   - id: branch
     post:
       action: thread.prompt
