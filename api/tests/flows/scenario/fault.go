@@ -8,10 +8,11 @@ import (
 )
 
 const (
-	FaultKill9       = "kill9"
-	FaultRestart     = "restart"
-	FaultNetDrop     = "net-drop"
-	FaultEngineError = "engine-error"
+	FaultKill9         = "kill9"
+	FaultRestart       = "restart"
+	FaultNetDrop       = "net-drop"
+	FaultEngineError   = "engine-error"
+	FaultCorruptLedger = "corrupt-ledger"
 
 	minErrorStatus = 400
 	maxErrorStatus = 599
@@ -20,6 +21,7 @@ const (
 var (
 	ErrUnknownFault   = errors.New("scenario: unknown fault kind")
 	ErrBadFaultFields = errors.New("scenario: engine-error needs op, a 4xx or 5xx status and times of at least one")
+	ErrNoCorruptChat  = errors.New("scenario: corrupt-ledger needs the chat in on")
 )
 
 type Fault struct {
@@ -31,12 +33,15 @@ type Fault struct {
 }
 
 func faultKinds() []string {
-	return []string{FaultKill9, FaultRestart, FaultNetDrop, FaultEngineError}
+	return []string{FaultKill9, FaultRestart, FaultNetDrop, FaultEngineError, FaultCorruptLedger}
 }
 
 func (f *Fault) Validate() error {
 	if !slices.Contains(faultKinds(), f.Kind) {
 		return fmt.Errorf("validate fault: %q, allowed %s: %w", f.Kind, strings.Join(faultKinds(), ", "), ErrUnknownFault)
+	}
+	if f.Kind == FaultCorruptLedger && f.On == "" {
+		return fmt.Errorf("validate fault %s: %w", f.Kind, ErrNoCorruptChat)
 	}
 	if f.Kind != FaultEngineError {
 		return nil

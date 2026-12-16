@@ -43,7 +43,7 @@ func chatUpstream(
 ) {
 	switch r.URL.Path {
 	case "/v1/spaces/p/threads/live":
-		_, _ = w.Write([]byte(`{"id":"live","liveRunnerId":"seg-1"}`))
+		_, _ = w.Write([]byte(`{"success":true,"data":{"id":"live","liveRunnerId":"seg-1"}}`))
 	case "/v1/spaces/p/threads/gone":
 		http.NotFound(w, r)
 	case "/v1/spaces/p/threads/garbled":

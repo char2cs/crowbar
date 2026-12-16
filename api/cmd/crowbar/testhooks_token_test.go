@@ -20,9 +20,10 @@ func TestReadsToken(
 	home := t.TempDir()
 	runner := filepath.Join(home, "projects", "p", "slug", "default", "chats", "runners", "seg-1-claude")
 	other := filepath.Join(home, "projects", "p", "slug", "default", "chats", "runners", "seg-10-claude")
-	for dir, token := range map[string]string{runner: "tok-1\n", other: "tok-10\n"} {
+	for dir, token := range map[string]string{runner: "tok-1", other: "tok-10"} {
 		require.NoError(t, os.MkdirAll(dir, 0o700))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, "mcp.token"), []byte(token), 0o600))
+		config := "header = \"X-Crowbar-Runner-Token: " + token + "\"\nheader = \"Content-Type: application/json\"\n"
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "hook.curl"), []byte(config), 0o600))
 	}
 	upstream := http.HandlerFunc(func(
 		w http.ResponseWriter,
@@ -30,11 +31,11 @@ func TestReadsToken(
 	) {
 		switch r.URL.Path {
 		case "/v1/spaces/p/threads/live":
-			_, _ = w.Write([]byte(`{"id":"live","liveRunnerId":"seg-1"}`))
+			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"live","liveRunnerId":"seg-1"}}`))
 		case "/v1/spaces/p/threads/idle":
-			_, _ = w.Write([]byte(`{"id":"idle","liveRunnerId":""}`))
+			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"idle","liveRunnerId":""}}`))
 		case "/v1/spaces/p/threads/orphan":
-			_, _ = w.Write([]byte(`{"id":"orphan","liveRunnerId":"seg-2"}`))
+			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"orphan","liveRunnerId":"seg-2"}}`))
 		default:
 			w.WriteHeader(http.StatusTeapot)
 		}

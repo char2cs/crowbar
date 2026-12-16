@@ -10,6 +10,7 @@ import (
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestRead_PagesAfterASeq(t *testing.T) {
@@ -170,6 +171,7 @@ func TestRead_AStoredRowItCannotScanIsUnreadableForItsChatOnly(t *testing.T) {
 
 	_, err = s.Read(ctx, "c1", 0, 0)
 	require.ErrorIs(t, err, ledger.ErrUnreadableRow)
+	assert.Equal(t, problem.Unavailable, problem.CodeOf(err))
 	rows, err := s.Read(ctx, "c2", 0, 0)
 	require.NoError(t, err)
 	assert.Equal(t, []int64{1}, seqs(rows))

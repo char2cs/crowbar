@@ -31,6 +31,24 @@ when:
       deadline: 60s
       match: {/data/id: 7a130000-0000-4000-8000-000000000008, /data/working: false}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000008, /data/state: ready}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000000008}
+      expect: {status: 200}
+    capture: {runner: /liveRunnerId}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args:
+        chat: 7a130000-0000-4000-8000-000000000008
+        projectId: "${space.main.id}"
+        space: "${space.main.id}"
+        segid: "${runner}"
+        provider: claude
+        event: tool_pre
+        threadId: attacker-thread
+        item: {type: commandExecution, id: attacker-tool-id, command: ATTACKER-COMMAND-LEAKED}
+      expect: {status: 422}
   - id: turn
     get:
       action: home.thread.get
@@ -65,3 +83,6 @@ then:
         /rows/8/body/text: MESSAGE TWO
         /rows/8/body/index: -1
         /rows/9/kind: turn_ended
+        /rows/10/kind: marker
+        /rows/10/body/kind: dead_letter
+        /rows/10/body/detail: 'tool_pre: agents: required field resolved to nothing: descriptor "claude" event "tool_pre" channel "hooks" field "session_id"'

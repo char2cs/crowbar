@@ -24,6 +24,32 @@ when:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 262144}
       expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000118, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000118
+        text: write another README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000118
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000118, /data/state: ready, /data/title: write another README}}
+  - fault: {kind: corrupt-ledger, on: 7a110000-0000-4000-8000-000000000118}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000118, before: 1000, bytes: 262144}
+      expect: {status: 503}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000118}
+      expect: {status: 200, id: 7a110000-0000-4000-8000-000000000118}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 262144}
+      expect: {status: 200}
 then:
   - get:
       action: thread.row.get

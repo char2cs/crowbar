@@ -15,7 +15,9 @@ import (
 const (
 	tokenPath    = "/testhooks/token"
 	tokenField   = "token"
-	tokenFile    = "mcp.token"
+	tokenFile    = "hook.curl"
+	tokenPrefix  = `header = "X-Crowbar-Runner-Token: `
+	tokenSuffix  = `"`
 	runnersDir   = "runners"
 	runnerJoiner = "-"
 )
@@ -89,7 +91,22 @@ func runnerToken(
 	if err != nil {
 		return "", fmt.Errorf("read token: %w", err)
 	}
-	return strings.TrimSpace(string(raw)), nil
+	return tokenOf(string(raw))
+}
+
+func tokenOf(
+	config string,
+) (
+	token string,
+	err error,
+) {
+	for line := range strings.Lines(config) {
+		value, found := strings.CutPrefix(strings.TrimSpace(line), tokenPrefix)
+		if found {
+			return strings.TrimSuffix(value, tokenSuffix), nil
+		}
+	}
+	return "", fmt.Errorf("read token: %w", errTokenNotFound)
 }
 
 func ownsToken(

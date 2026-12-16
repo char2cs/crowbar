@@ -39,6 +39,23 @@ when:
         id: 7a120000-0000-4000-8000-000000001101
         provider: claude
       expect: {status: 201}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000001101}}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000001102
+        provider: claude
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000001102}}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000001103
+        provider: claude
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000001103}}
   - post:
       action: thread.placement
       args:
@@ -48,12 +65,100 @@ when:
         parentId: ""
         order: 0
       expect: {status: 200}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000001101}}
-then:
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000001102
+        requestId: 7a120000-0000-4000-8000-b000000011021
+        parentId: ""
+        order: 1
+      expect: {status: 200}
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000001103
+        requestId: 7a120000-0000-4000-8000-b000000011031
+        parentId: ""
+        order: 2
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=<nil>]/order": 3
+        "/threads/[thread=7a120000-0000-4000-8000-000000001101]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000001102]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000001103]/order": 2
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000001103
+        requestId: 7a120000-0000-4000-8000-b000000011032
+        parentId: ""
+        order: 0
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=<nil>]/order": 3
+        "/threads/[thread=7a120000-0000-4000-8000-000000001101]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000001102]/order": 2
+        "/threads/[thread=7a120000-0000-4000-8000-000000001103]/order": 0
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${repoFolder}", order: 1}
+      expect: {status: 200}
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect:
         status: 200
         "/folders/[parentId=<nil>]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000001101]/order": 2
+        "/threads/[thread=7a120000-0000-4000-8000-000000001102]/order": 3
+        "/threads/[thread=7a120000-0000-4000-8000-000000001103]/order": 0
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000001103
+        requestId: 7a120000-0000-4000-8000-b000000011033
+        parentId: ""
+        order: 2
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=<nil>]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000001101]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000001102]/order": 3
+        "/threads/[thread=7a120000-0000-4000-8000-000000001103]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${repoFolder}", order: 3}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=<nil>]/order": 3
+        "/threads/[thread=7a120000-0000-4000-8000-000000001101]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000001102]/order": 2
+        "/threads/[thread=7a120000-0000-4000-8000-000000001103]/order": 1
+then:
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[parentId=<nil>]/order": 3
         "/threads/[thread=7a120000-0000-4000-8000-000000001101]/order": 0
