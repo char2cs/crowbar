@@ -24,7 +24,23 @@ when:
       action: document.put
       args: {workspaceId: "${home}", path: logo.bin, content: AP8K, encoding: base64}
       expect: {status: 200}
+  - post:
+      action: home.file.copy
+      args: {projectId: "${space.main.id}", sourcePath: logo.bin, destPath: logo copy.bin}
+      expect: {status: 201}
+  - post:
+      action: home.file.copy
+      args: {projectId: "${space.main.id}", sourcePath: logo.bin, destPath: logo copy.bin}
+      expect: {status: 409}
 then:
+  - get:
+      action: document.get
+      args: {workspace: "${home}", path: logo.bin}
+      expect: {status: 200, encoding: base64, content: AP8K}
+  - get:
+      action: document.get
+      args: {workspace: "${home}", path: logo copy.bin}
+      expect: {status: 200, encoding: base64, content: AP8K}
   - get:
       action: home.file.tree
       args: {projectId: "${space.main.id}", path: .}
