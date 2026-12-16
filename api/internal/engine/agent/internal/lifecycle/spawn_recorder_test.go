@@ -2,8 +2,13 @@ package lifecycle_test
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"testing"
 
+	asynxModels "github.com/char2cs/asynx/models"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
@@ -45,4 +50,42 @@ func TestSpawnRecorderRecordSurfacesAnEarlyExit(t *testing.T) {
 	err := h.recorder.Record(context.Background(), runner, "", nil)
 	require.ErrorIs(t, err, lifecycle.ErrProviderExitedDuringStartup)
 	require.NotErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
+}
+
+func TestSpawnRecorderRecordMarksOnlyARealProviderSwitch(t *testing.T) {
+	tests := []struct {
+		name       string
+		applyErr   error
+		wantMarker bool
+	}{
+		{"a changed provider", nil, true},
+		{"the provider the thread already has", fmt.Errorf("set provider: unchanged: %w", asynxModels.ErrValidation), false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newSpawnHarness(t)
+			h.records.err = tc.applyErr
+			require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+			runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
+			require.NoError(t, h.recorder.Record(context.Background(), runner, "", nil))
+			require.Equal(t, tc.wantMarker, slices.Contains(h.store.kinds(), transcript.LedgerKindMarker))
+		})
+	}
+}
+
+func TestSpawnRecorderRecordSortsAFailureFromBeforeTheSwitchBeforeItsMarker(t *testing.T) {
+	h := newSpawnHarness(t)
+	failed, err := transcript.LedgerNewRow(transcript.LedgerKindTurnFailed, "", "",
+		ledger.TurnFailed{Reason: "model_not_found"})
+	require.NoError(t, err)
+	_, _, err = h.store.Append(context.Background(), "t1", failed)
+	require.NoError(t, err)
+	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
+	require.NoError(t, h.recorder.Record(context.Background(), runner, "", nil))
+	seqs := map[transcript.AliasLedgerKind]int64{}
+	for _, row := range h.store.rows {
+		seqs[row.Kind] = row.Seq
+	}
+	require.Less(t, seqs[transcript.LedgerKindTurnFailed], seqs[transcript.LedgerKindMarker])
 }
