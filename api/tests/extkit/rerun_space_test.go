@@ -691,20 +691,15 @@ func TestSeedRefusesUnboundFolderTokens(t *testing.T) {
 	tests := []struct {
 		name  string
 		token string
+		prior []extkit.HarnessAction
 	}{
 		{name: "before the first seed", token: "{folder.id}"},
-		{name: "folder without a thread", token: "{folder.thread}"},
+		{name: "folder without a thread", token: "{folder.thread}", prior: []extkit.HarnessAction{{ID: "sample.noop", Origin: extkit.OriginUser}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx, session, subject := fakeSubject(t, "")
-			subject.Seed = []extkit.HarnessAction{
-				{ID: "sample.noop", Origin: extkit.OriginUser},
-				{ID: "sample.make", Values: json.RawMessage(`{"name":"` + tt.token + `"}`), Origin: extkit.OriginUser},
-			}
-			if tt.token == "{folder.id}" {
-				subject.Seed = subject.Seed[1:]
-			}
+			subject.Seed = append(tt.prior, extkit.HarnessAction{ID: "sample.make", Values: json.RawMessage(`{"name":"` + tt.token + `"}`), Origin: extkit.OriginUser})
 			err := session.OffOn(ctx, subject)
 			require.ErrorIs(t, err, extkit.ErrUnknownToken)
 			require.ErrorContains(t, err, tt.token)

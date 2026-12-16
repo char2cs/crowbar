@@ -28,6 +28,8 @@ const (
 	tokenFolderID  = "{folder.id}"
 	tokenFolderTid = "{folder.thread}"
 
+	repoDirMode = 0o700
+
 	gitName  = "extkit"
 	gitEmail = "extkit@crowbar.invalid"
 )
@@ -37,13 +39,15 @@ var (
 	ErrRepoEscape   = errors.New("extkit: repo path leaves the space root")
 )
 
-var gitEnv = []string{
-	"GIT_CONFIG_GLOBAL=" + os.DevNull,
-	"GIT_CONFIG_NOSYSTEM=1",
-	"GIT_AUTHOR_NAME=" + gitName,
-	"GIT_AUTHOR_EMAIL=" + gitEmail,
-	"GIT_COMMITTER_NAME=" + gitName,
-	"GIT_COMMITTER_EMAIL=" + gitEmail,
+func gitEnv() []string {
+	return append(os.Environ(),
+		"GIT_CONFIG_GLOBAL="+os.DevNull,
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_AUTHOR_NAME="+gitName,
+		"GIT_AUTHOR_EMAIL="+gitEmail,
+		"GIT_COMMITTER_NAME="+gitName,
+		"GIT_COMMITTER_EMAIL="+gitEmail,
+	)
 }
 
 func createRepos(
@@ -55,32 +59,27 @@ func createRepos(
 		if !filepath.IsLocal(repo) {
 			return fmt.Errorf("repo %s: %w", repo, ErrRepoEscape)
 		}
-		dir := filepath.Join(root, repo)
-		if err := os.MkdirAll(dir, 0o700); err != nil {
+		if err := createRepo(ctx, filepath.Join(root, repo)); err != nil {
 			return fmt.Errorf("repo %s: %w", repo, err)
-		}
-		for _, args := range [][]string{
-			{"init", "-q", "-b", "main"},
-			{"-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "init"},
-		} {
-			if err := runGit(ctx, dir, args); err != nil {
-				return fmt.Errorf("repo %s: %w", repo, err)
-			}
 		}
 	}
 	return nil
 }
 
-func runGit(
+func createRepo(
 	ctx context.Context,
 	dir string,
-	args []string,
 ) error {
-	command := exec.CommandContext(ctx, "git", args...)
-	command.Dir = dir
-	command.Env = append(os.Environ(), gitEnv...)
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("git %s: %w: %s", args[len(args)-1], err, strings.TrimSpace(string(output)))
+	if err := os.MkdirAll(dir, repoDirMode); err != nil {
+		return err
+	}
+	initial := exec.CommandContext(ctx, "git", "init", "-q", "-b", "main")
+	commit := exec.CommandContext(ctx, "git", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "init")
+	for _, command := range []*exec.Cmd{initial, commit} {
+		command.Dir, command.Env = dir, gitEnv()
+		if output, err := command.CombinedOutput(); err != nil {
+			return fmt.Errorf("git: %w: %s", err, strings.TrimSpace(string(output)))
+		}
 	}
 	return nil
 }
