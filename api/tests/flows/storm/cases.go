@@ -22,14 +22,33 @@ func CheckCovered(
 ) (
 	err error,
 ) {
+	return covered(routes, slices.Collect(maps.Keys(cases)))
+}
+
+func CheckReplacingCovered(
+	routes []Route,
+	cases map[string]Replace,
+) (
+	err error,
+) {
+	return covered(routes, slices.Collect(maps.Keys(cases)))
+}
+
+func covered(
+	routes []Route,
+	cased []string,
+) (
+	err error,
+) {
 	named := map[string]bool{}
 	for _, route := range routes {
 		named[route.Action] = true
-		if cases[route.Action] == nil {
+		if !slices.Contains(cased, route.Action) {
 			err = errors.Join(err, fmt.Errorf("check covered: %q: %w", route.Action, ErrNoCase))
 		}
 	}
-	for _, action := range slices.Sorted(maps.Keys(cases)) {
+	slices.Sort(cased)
+	for _, action := range cased {
 		if !named[action] {
 			err = errors.Join(err, fmt.Errorf("check covered: %q: %w", action, ErrStaleCase))
 		}

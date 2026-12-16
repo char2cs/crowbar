@@ -46,6 +46,9 @@ func TestIdentities(t *testing.T) {
 		"/space.list":       {Status: 200, Body: []byte(`{"data":[{"id":"s2","name":"x","folders":[{"id":"f1"}]},{"id":"s1"}]}`)},
 		"/home.thread.list": {Status: 200, Body: []byte(`{"data":{"items":[{"id":"t1"},{"id":"t1"}]}}`)},
 		"/home.folder.list": {Status: 404, Body: []byte(`not json`)},
+		"/home.file.tree":   {Status: 200, Body: []byte(`{"entries":[{"path":"b.md","name":"b.md"},{"path":"a.md","name":"a.md"}]}`)},
+		"/extension.list":   {Status: 200, Body: []byte(`[{"id":"git","enabled":true}]`)},
+		"/client.list":      {Status: 200, Body: []byte(`[{"id":"c1"}]`)},
 	}
 	tests := []struct {
 		name     string
@@ -62,6 +65,11 @@ func TestIdentities(t *testing.T) {
 				"space.list:200", "space.list f1", "space.list s1", "space.list s2",
 				"home.thread.list:200", "home.thread.list t1",
 				"home.folder.list:404",
+				"home.file.tree:200", "home.file.tree a.md", "home.file.tree b.md",
+				"home.terminal.list:0",
+				"extension.list:200", `extension.list [{"id":"git","enabled":true}]`,
+				"client.list:200", "client.list c1",
+				"settings.chat.descriptors:0",
 			},
 		},
 		{name: "a call that fails is an error", caller: listingCaller{err: errors.New("down")}, resolver: actionResolver{}, wantErr: errors.New("down")},
@@ -127,4 +135,14 @@ func TestFolderStates(t *testing.T) {
 			require.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func TestObserve(t *testing.T) {
+	caller := listingCaller{replies: map[string]client.Response{"/settings.chat.permission-level.get": {Status: 200, Body: []byte(`{"level":"trusted"}`)}}}
+	env := storm.Env{Caller: caller, Resolver: actionResolver{}}
+
+	got, err := storm.Observe(context.Background(), env, "settings.chat.permission-level.get", nil)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"settings.chat.permission-level.get:200", `settings.chat.permission-level.get {"level":"trusted"}`}, got)
 }

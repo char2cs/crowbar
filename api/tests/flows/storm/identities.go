@@ -13,7 +13,15 @@ import (
 const (
 	identityKey = "id"
 	nameKey     = "name"
+	pathKey     = "path"
 )
+
+type listing struct {
+	action string
+	args   map[string]any
+	fields []string
+	whole  bool
+}
 
 func Identities(
 	ctx context.Context,
@@ -23,16 +31,19 @@ func Identities(
 	seen []string,
 	err error,
 ) {
-	listings := []struct {
-		action string
-		args   map[string]any
-	}{
-		{action: "space.list"},
-		{action: "home.thread.list", args: map[string]any{"projectId": world.SpaceID}},
-		{action: "home.folder.list", args: map[string]any{"projectId": world.SpaceID}},
+	space := map[string]any{"projectId": world.SpaceID}
+	listings := []listing{
+		{action: "space.list", fields: []string{identityKey}},
+		{action: "home.thread.list", args: space, fields: []string{identityKey}},
+		{action: "home.folder.list", args: space, fields: []string{identityKey}},
+		{action: "home.file.tree", args: space, fields: []string{pathKey, nameKey}},
+		{action: "home.terminal.list", args: space, fields: []string{identityKey}},
+		{action: "extension.list", whole: true},
+		{action: "client.list", fields: []string{identityKey}},
+		{action: "settings.chat.descriptors", fields: []string{identityKey}},
 	}
-	for _, listing := range listings {
-		entries, listErr := listed(ctx, env, listing.action, listing.args)
+	for _, read := range listings {
+		entries, listErr := listed(ctx, env, read)
 		if listErr != nil {
 			return nil, listErr
 		}
@@ -41,7 +52,7 @@ func Identities(
 	return seen, nil
 }
 
-func listed(
+func Observe(
 	ctx context.Context,
 	env Env,
 	action string,
@@ -50,42 +61,59 @@ func listed(
 	entries []string,
 	err error,
 ) {
-	request, err := env.Resolver.Resolve(engine.V1, action, args)
+	return listed(ctx, env, listing{action: action, args: args, whole: true})
+}
+
+func listed(
+	ctx context.Context,
+	env Env,
+	read listing,
+) (
+	entries []string,
+	err error,
+) {
+	request, err := env.Resolver.Resolve(engine.V1, read.action, read.args)
 	if err != nil {
-		return nil, fmt.Errorf("list %s: %w", action, err)
+		return nil, fmt.Errorf("list %s: %w", read.action, err)
 	}
 	response, err := env.Caller.Do(ctx, request)
 	if err != nil {
-		return nil, fmt.Errorf("list %s: %w", action, err)
+		return nil, fmt.Errorf("list %s: %w", read.action, err)
 	}
-	entries = []string{action + ":" + strconv.Itoa(response.Status)}
+	entries = []string{read.action + ":" + strconv.Itoa(response.Status)}
+	if read.whole {
+		return append(entries, read.action+" "+string(response.Body)), nil
+	}
 	var decoded any
 	if json.Unmarshal(response.Body, &decoded) != nil {
 		return entries, nil
 	}
-	ids := collectIDs(decoded, nil)
-	slices.Sort(ids)
-	for _, id := range slices.Compact(ids) {
-		entries = append(entries, action+" "+id)
+	found := collectFields(decoded, read.fields, nil)
+	slices.Sort(found)
+	for _, value := range slices.Compact(found) {
+		entries = append(entries, read.action+" "+value)
 	}
 	return entries, nil
 }
 
-func collectIDs(
+func collectFields(
 	node any,
+	fields []string,
 	into []string,
 ) []string {
 	switch value := node.(type) {
 	case map[string]any:
-		if id, ok := value[identityKey].(string); ok {
-			into = append(into, id)
+		for _, field := range fields {
+			if text, ok := value[field].(string); ok {
+				into = append(into, text)
+			}
 		}
 		for _, child := range value {
-			into = collectIDs(child, into)
+			into = collectFields(child, fields, into)
 		}
 	case []any:
 		for _, child := range value {
-			into = collectIDs(child, into)
+			into = collectFields(child, fields, into)
 		}
 	}
 	return into

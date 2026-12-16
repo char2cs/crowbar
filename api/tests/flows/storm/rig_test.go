@@ -55,7 +55,7 @@ func envOver(
 	rig *storm.Rig,
 ) storm.Env {
 	t.Helper()
-	return storm.Env{Caller: rig, Resolver: rig, NewDir: func() (string, error) { return spaceDir(t) }}
+	return storm.Env{Caller: rig, Resolver: rig, NewDir: func() (string, error) { return spaceDir(t) }, Home: rig.Home(), Endpoint: rig.Endpoint, Watch: rig.Watch}
 }
 
 func spaceDir(

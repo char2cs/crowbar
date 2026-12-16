@@ -19,6 +19,9 @@ type Env struct {
 	Caller   Caller
 	Resolver Resolver
 	NewDir   func() (string, error)
+	Home     string
+	Endpoint func() (client.Endpoint, error)
+	Watch    func(ctx context.Context, scopes []string) (Feed, error)
 }
 
 func Storm(
@@ -65,7 +68,9 @@ func sameStored(
 	if slices.Equal(first, second) {
 		return nil
 	}
-	return fmt.Errorf("storm %s: stored %v, then %v: %w", action, first, second, ErrEffect)
+	gone := slices.DeleteFunc(slices.Clone(first), func(entry string) bool { return slices.Contains(second, entry) })
+	added := slices.DeleteFunc(slices.Clone(second), func(entry string) bool { return slices.Contains(first, entry) })
+	return fmt.Errorf("storm %s: the second call removed %v and added %v: %w", action, gone, added, ErrEffect)
 }
 
 func wrapped(

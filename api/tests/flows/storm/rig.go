@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path/filepath"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
@@ -29,6 +32,8 @@ type Rig struct {
 	guard    sync.RWMutex
 	host     *fault.Host
 	bindings *binding.Binding
+	workdir  string
+	home     string
 }
 
 type addressed interface {
@@ -66,7 +71,7 @@ func Start(
 	if err = host.Boot(ctx); err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
-	return &Rig{host: host, bindings: bindings}, nil
+	return &Rig{host: host, bindings: bindings, workdir: config.Workdir, home: home.Root}, nil
 }
 
 func engineEnv(
@@ -176,4 +181,40 @@ func (r *Rig) address() (
 		return "", fmt.Errorf("rig address: %T: %w", current, ErrNoAddress)
 	}
 	return located.Address(), nil
+}
+
+func (r *Rig) Home() string {
+	return r.home
+}
+
+func (r *Rig) Endpoint() (
+	endpoint client.Endpoint,
+	err error,
+) {
+	address, err := r.address()
+	if err != nil {
+		return endpoint, err
+	}
+	if endpoint, err = client.NewEndpoint(address); err != nil {
+		return endpoint, fmt.Errorf("rig endpoint: %w", err)
+	}
+	return endpoint, nil
+}
+
+func (r *Rig) Watch(
+	ctx context.Context,
+	scopes []string,
+) (
+	feed Feed,
+	err error,
+) {
+	endpoint, err := r.Endpoint()
+	if err != nil {
+		return nil, err
+	}
+	request, err := r.bindings.Resolve(engine.V1, "stream.open", nil)
+	if err != nil {
+		return nil, fmt.Errorf("rig watch: %w", err)
+	}
+	return openEvents(ctx, endpoint, request, filepath.Join(r.workdir, uuid.NewString()+captureSuffix), scopes)
 }

@@ -51,3 +51,21 @@ func TestTheShippedBindingTablesHaveMutatingRoutes(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, routes)
 }
+
+func TestReplacingRoutes(t *testing.T) {
+	files := fstest.MapFS{
+		"v1/a.yaml": {Data: []byte("b.put: {method: PUT, path: /v1/b}\na.post: {method: POST, path: /v1/a}\na.put: {method: PUT, path: /v1/a}\n")},
+		"v0/c.yaml": {Data: []byte("old.put: {method: PUT, path: /old}\n")},
+	}
+
+	got, err := storm.ReplacingRoutes(files)
+
+	require.NoError(t, err)
+	require.Equal(t, []storm.Route{{Action: "a.put", Method: "PUT", Path: "/v1/a"}, {Action: "b.put", Method: "PUT", Path: "/v1/b"}}, got)
+}
+
+func TestTheShippedBindingTablesHaveReplacingRoutes(t *testing.T) {
+	routes, err := storm.ReplacingRoutes(os.DirFS("../binding"))
+	require.NoError(t, err)
+	require.NotEmpty(t, routes)
+}
