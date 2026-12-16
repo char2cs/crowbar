@@ -1,11 +1,29 @@
 id: UF-EXT-05
-surfaces: [api, cli]
+surfaces: [api, cli, shell]
 variants: [steady, ext-uninstall-reinstall]
 given:
+  - space: main
   - extension: sample
 when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-extension-sample}
+  - click: {target: switch-workflow.showBadges}
+  - shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - post:
+      action: extension.action
+      args: {id: sample, actionId: workflow.cas, origin: user, values: {if-revision: 0, value: kept}}
+      expect: {/value: "1"}
   - cli: {args: [ext, uninstall, sample], exit: 0}
+  - get:
+      action: extension.list
+      expect: {/extensions/1: null}
+  - cli: {args: [ext, install, "${fixture.extensions/sample.crowbar-ext}"], exit: 0}
+  - post:
+      action: extension.action
+      args: {id: sample, actionId: workflow.revision, origin: user}
+      expect: {/value: "0"}
 then:
   - get:
       action: extension.list
-      expect: {/extensions/1/id: {not: sample}}
+      expect: {/extensions/1/id: sample}
+  - shell: {id: "settings-row:workflow.showBadges", text: "on", deadline: 10s}

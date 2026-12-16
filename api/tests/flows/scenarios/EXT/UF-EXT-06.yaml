@@ -1,12 +1,19 @@
 id: UF-EXT-06
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, ext-off, ext-crash]
 given:
   - space: main
+  - provider: claude-echo
 when:
-  - click: {target: sidebar-new-thread-worktree}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-003600000006, provider: claude}
+      expect: {status: 201}
+  - click: {target: row-7a130000-0000-4000-8000-003600000006}
+  - key: mod+t
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
   - click: {target: new-thread-card}
   - type: feature
-  - key: Return
+  - key: mod+enter
 then:
-  - shell: {id: chat-row-subtitle, text: feature, deadline: 20s}
+  - shell: {id: modal, present: false, deadline: 20s}

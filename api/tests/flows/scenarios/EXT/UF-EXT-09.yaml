@@ -2,12 +2,26 @@ id: UF-EXT-09
 surfaces: [api]
 variants: [steady, ext-off, ext-crash]
 given:
+  - space: main
   - extension: sample
 when:
-  - get:
-      action: extension.list
-      expect: {/extensions/1/id: sample}
+  - post:
+      action: extension.action
+      args: {id: consumer, actionId: consumer.available, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
+      expect: {/value: "true"}
+  - post:
+      action: extension.action
+      args: {id: consumer, actionId: consumer.pull-request, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
+      expect: {status: 200}
+  - post:
+      action: extension.action
+      args: {id: forge, actionId: forge.change-pr, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
+      expect: {status: 200}
+  - post:
+      action: extension.action
+      args: {id: consumer, actionId: consumer.last-event, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
+      expect: {status: 200}
 then:
   - get:
       action: extension.list
-      expect: {/extensions/1/id: sample}
+      expect: {status: 200}

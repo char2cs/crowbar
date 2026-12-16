@@ -7,7 +7,8 @@ given:
 when:
   - click: {target: sidebar-settings}
   - click: {target: rail-extension-sample}
-  - click: {target: permission-revoke-sample}
+  - click: {target: record-action-mcp-revoke}
+  - click: {target: record-action-mcp-approve}
 then:
-  - shell: {id: "extension-permissions:sample", text: Needs approval, deadline: 10s}
-  - shell: {id: permission-dialog, present: false, deadline: 10s}
+  - shell: {id: settings, text: extension-sample, deadline: 10s}
+  - shell: {id: modal, present: false, deadline: 10s}

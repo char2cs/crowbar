@@ -1,10 +1,17 @@
 id: UF-EXT-07
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, ext-off]
 given:
   - space: main
+  - provider: claude-echo
   - extension: sample
 when:
-  - click: {target: pane-command-sample}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-003600000007, provider: claude}
+      expect: {status: 201}
+  - click: {target: row-7a130000-0000-4000-8000-003600000007}
+  - key: mod+n
+  - click: {target: ide-menu-Board-7a130000-0000-4000-8000-003600000007}
 then:
-  - shell: {id: "tab-label:sample", present: true, deadline: 10s}
+  - shell: {id: "tab:2", state: selected, deadline: 10s}
