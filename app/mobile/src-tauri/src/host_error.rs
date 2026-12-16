@@ -6,7 +6,9 @@ use serde::{Serialize, Serializer};
 use tauri::http;
 use tokio::time::error::Elapsed;
 
-use crate::token_error::TokenError;
+mod token_error;
+
+pub(crate) use token_error::TokenError;
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 

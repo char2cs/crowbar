@@ -6,7 +6,7 @@ use tauri::{Builder, Manager, Runtime, Webview};
 use crate::host_tokens::{KeyringTokenStore, TokenStore};
 use crate::hosts::HostRegistry;
 use crate::ws_bridge::WsBridgeManager;
-use crate::{api_proxy, host_commands, host_tokens, init_scripts, logging, navigation, ws_bridge};
+use crate::{api_proxy, host_commands, host_tokens, plugins, ws_bridge};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -40,9 +40,9 @@ fn assemble<R: Runtime>() -> Builder<R> {
 fn base_builder<R: Runtime>() -> Builder<R> {
     let builder = Builder::new()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(logging::plugin())
-        .plugin(init_scripts::bootstrap())
-        .plugin(navigation::plugin())
+        .plugin(plugins::logging::plugin())
+        .plugin(plugins::init_scripts::bootstrap())
+        .plugin(plugins::navigation::plugin())
         .plugin(tauri_plugin_crowbar_chrome::init())
         .register_asynchronous_uri_scheme_protocol("crowbar", |ctx, request, responder| {
             api_proxy::handle_request(&ctx, request, responder);
@@ -52,7 +52,7 @@ fn base_builder<R: Runtime>() -> Builder<R> {
 
 #[cfg(debug_assertions)]
 fn with_console_forward<R: Runtime>(builder: Builder<R>) -> Builder<R> {
-    builder.plugin(init_scripts::console_forward())
+    builder.plugin(plugins::init_scripts::console_forward())
 }
 
 #[cfg(not(debug_assertions))]

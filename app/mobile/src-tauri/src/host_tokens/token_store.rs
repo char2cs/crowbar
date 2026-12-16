@@ -1,4 +1,4 @@
-use crate::token_error::TokenError;
+use crate::host_error::TokenError;
 
 pub(crate) trait TokenStore: Send + Sync {
     fn get(

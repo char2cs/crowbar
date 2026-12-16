@@ -4,7 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 use super::keychain::Keychain;
 use super::read_error::ReadError;
 use super::token_store::TokenStore;
-use crate::token_error::TokenError;
+use crate::host_error::TokenError;
 
 type Cache = HashMap<String, Result<Option<String>, TokenError>>;
 
