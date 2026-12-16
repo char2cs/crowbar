@@ -29,6 +29,9 @@ func (f followingRecords) Get(
 	level, levelErr := f.defaults.Get(ctx)
 	if levelErr != nil {
 		slog.WarnContext(ctx, "agent: default permission level (keeping the seeded level)", "thread", id, "err", levelErr)
+		if record.PermissionLevel == "" {
+			record.PermissionLevel = "guarded"
+		}
 		return record, nil
 	}
 	record.PermissionLevel = level

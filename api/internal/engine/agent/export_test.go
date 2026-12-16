@@ -75,9 +75,6 @@ type Stages struct {
 	WaitCommands   *prompt.TermwaitCommands
 	Snapshot       *snapshot.Threads
 	Records        *thread.RecordStore
-	Following      interface {
-		Get(ctx context.Context, id string) (thread.Record, error)
-	}
 }
 
 type Live struct {
@@ -116,7 +113,7 @@ func StagesOf(
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
-		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot, Records: s.records, Following: s.following,
+		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot, Records: s.records,
 	}
 }
 
