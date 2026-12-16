@@ -33,7 +33,7 @@ func newReconcile(
 		repos.Folder, registry.NewBootOwners(in.Registry), removals, agents.Recover())
 	return reconcileFlows{
 		watch: reconcile.New(events, repos.SpaceReader, repos.OperationReader, repos.Folder, threads, repos.Folder, in.Files,
-			repos.OperationReader, repos.OperationSettle, host, in.Engines.Workbench.Terminal),
+			repos.OperationReader, repos.OperationSettle, host, in.Engines.Workbench.Terminal, repos.Folder, threads),
 		boot:     reconcile.NewBoot(leases, moves, placements, operations, extension.NewBootPass(host).Run, events.Drain),
 		retry:    reconcile.NewRetry(repos.Folder, repos.OperationReader, repos.Intents, repos.OperationSettle, folderRetry),
 		removals: removals,
