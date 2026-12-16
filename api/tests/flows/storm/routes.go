@@ -10,7 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 )
 
-const tablesGlob = "v1/*.yaml"
+const (
+	tablesGlob    = "v1/*.yaml"
+	testHookRoute = "/testhooks/"
+)
 
 func MutatingRoutes(
 	fsys fs.FS,
@@ -69,7 +72,7 @@ func tableRoutes(
 		return nil, fmt.Errorf("mutating routes: %s: %w", file, err)
 	}
 	for action, route := range table {
-		if accept(route.Method) {
+		if accept(route.Method) && !strings.HasPrefix(route.Path, testHookRoute) {
 			routes = append(routes, Route{Action: action, Method: route.Method, Path: route.Path})
 		}
 	}

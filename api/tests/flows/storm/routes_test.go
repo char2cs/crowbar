@@ -30,6 +30,10 @@ func TestMutatingRoutes(t *testing.T) {
 				{Action: "c.patch", Method: "PATCH", Path: "/v1/c/{id}"},
 			},
 		},
+		{
+			name:  "test hooks are not shipped routes",
+			files: fstest.MapFS{"v1/a.yaml": {Data: []byte("a.crash: {method: POST, path: \"/testhooks/a/crash\"}\n")}},
+		},
 		{name: "a table without a path is refused", files: fstest.MapFS{"v1/a.yaml": {Data: []byte("a.post: {method: POST}\n")}}, wantErr: true},
 		{name: "no tables give no routes", files: fstest.MapFS{}},
 	}
