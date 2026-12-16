@@ -42,15 +42,16 @@ vi.mock('@/features/agent/composer/lib/attachment-upload', () => ({
 let toastError: ReturnType<typeof watchToasts>
 
 const createPlatePluginSpy = vi.hoisted(() => vi.fn())
+function spyingOn(create: typeof import('platejs/react').createPlatePlugin) {
+  return (config: unknown) => {
+    createPlatePluginSpy(config)
+    return create(config as Parameters<typeof create>[0])
+  }
+}
+
 vi.mock('platejs/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('platejs/react')>()
-  return {
-    ...actual,
-    createPlatePlugin: (config: unknown) => {
-      createPlatePluginSpy(config)
-      return actual.createPlatePlugin(config as Parameters<typeof actual.createPlatePlugin>[0])
-    },
-  }
+  return { ...actual, createPlatePlugin: spyingOn(actual.createPlatePlugin) }
 })
 
 beforeEach(() => {
@@ -105,6 +106,29 @@ function imageItem(file: File | null): ClipboardItemStub {
   return { type: 'image/png', kind: 'file', getAsFile: () => file }
 }
 
+const UPLOADED_PASTED_IMAGE = {
+  ref: 'chats/c1/attachments/x-pasted-image.png',
+  filename: 'pasted-image.png',
+  size: 10,
+  contentType: 'image/png',
+}
+
+function deferredUpload() {
+  let resolve!: (value: typeof UPLOADED_PASTED_IMAGE) => void
+  const promise = new Promise<typeof UPLOADED_PASTED_IMAGE>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+function imageClipboard(file: File) {
+  return {
+    items: [{ type: 'image/png', kind: 'file', getAsFile: () => file }],
+    files: [] as File[],
+    getData: () => '',
+  }
+}
+
 describe('createChatPastePlugin', () => {
   it('wraps an over-threshold plain-text paste as a text-attachment fence', () => {
     const { onPaste } = pastePluginHandlers()
@@ -147,31 +171,52 @@ describe('createChatPastePlugin', () => {
     expect(chatValueToMarkdown(editor.children as never)).not.toContain('text-attachment:')
   })
 
-  it('surfaces a failed over-cap text upload as a toast instead of silently doing nothing', async () => {
-    uploadAttachmentMarkdownMock.mockRejectedValueOnce(refusal('413 Payload Too Large'))
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const hugeText = 'x'.repeat(INLINE_ATTACHMENT_MAX_BYTES + 1)
-    const { event } = pasteEvent(hugeText)
+  const hugeText = 'x'.repeat(INLINE_ATTACHMENT_MAX_BYTES + 1)
+  const uploadCases = [
+    {
+      kind: 'text',
+      upload: uploadAttachmentMarkdownMock,
+      clipboard: () => pasteEvent(hugeText).event,
+    },
+    {
+      kind: 'image',
+      upload: uploadChatAttachmentMock,
+      clipboard: () =>
+        pasteEvent('', [imageItem(new File(['bytes'], 'huge.png', { type: 'image/png' }))]).event,
+    },
+    {
+      kind: 'file',
+      upload: uploadAttachmentMarkdownMock,
+      clipboard: () =>
+        pasteEvent('', [], [new File(['bytes'], 'huge.pdf', { type: 'application/pdf' })]).event,
+    },
+  ]
 
-    onPaste({ editor, event })
+  it.each(uploadCases)(
+    'surfaces a failed $kind upload as a toast',
+    async ({ kind, upload, clipboard }) => {
+      upload.mockRejectedValueOnce(refusal('413 Payload Too Large'))
+      const { onPaste } = pastePluginHandlers()
 
-    await waitFor(() =>
-      expectReported(toastError, 'Could not attach that text', '413 Payload Too Large'),
-    )
-  })
+      onPaste({ editor: editorWith(''), event: clipboard() })
 
-  it('an over-cap text upload refused while migrating shows the migrating state', async () => {
-    uploadAttachmentMarkdownMock.mockRejectedValueOnce(migratingRefusal())
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const hugeText = 'x'.repeat(INLINE_ATTACHMENT_MAX_BYTES + 1)
-    const { event } = pasteEvent(hugeText)
+      await waitFor(() =>
+        expectReported(toastError, `Could not attach that ${kind}`, '413 Payload Too Large'),
+      )
+    },
+  )
 
-    onPaste({ editor, event })
+  it.each(uploadCases)(
+    'shows the migrating state for a $kind upload refused while migrating',
+    async ({ upload, clipboard }) => {
+      upload.mockRejectedValueOnce(migratingRefusal())
+      const { onPaste } = pastePluginHandlers()
 
-    await waitFor(() => expectMigratingShown(toastError))
-  })
+      onPaste({ editor: editorWith(''), event: clipboard() })
+
+      await waitFor(() => expectMigratingShown(toastError))
+    },
+  )
 
   it('does nothing when the paste event carries no clipboardData at all', () => {
     const { onPaste } = pastePluginHandlers()
@@ -263,17 +308,8 @@ describe('createChatPastePlugin', () => {
   })
 
   it('inserts a local preview immediately, before the upload resolves', () => {
-    let resolveUpload!: (value: {
-      ref: string
-      filename: string
-      size: number
-      contentType: string
-    }) => void
-    uploadChatAttachmentMock.mockReturnValue(
-      new Promise((resolve) => {
-        resolveUpload = resolve
-      }),
-    )
+    const upload = deferredUpload()
+    uploadChatAttachmentMock.mockReturnValue(upload.promise)
     const { onPaste } = pastePluginHandlers()
     const editor = editorWith('')
     const file = new File(['bytes'], 'pasted-image.png', { type: 'image/png' })
@@ -284,12 +320,7 @@ describe('createChatPastePlugin', () => {
     const markdown = chatValueToMarkdown(editor.children as never)
     expect(markdown).toMatch(/!\[pasted-image\.png\]\(blob:/)
 
-    resolveUpload({
-      ref: 'chats/c1/attachments/x-pasted-image.png',
-      filename: 'pasted-image.png',
-      size: 10,
-      contentType: 'image/png',
-    })
+    upload.resolve(UPLOADED_PASTED_IMAGE)
   })
 
   it('does nothing further when an image clipboard item yields no file', () => {
@@ -303,32 +334,6 @@ describe('createChatPastePlugin', () => {
     expect(preventDefault).toHaveBeenCalledTimes(1)
     expect(uploadChatAttachmentMock).not.toHaveBeenCalled()
     expect(editor.children).toBe(before)
-  })
-
-  it('surfaces a failed image upload as a toast instead of silently doing nothing', async () => {
-    uploadChatAttachmentMock.mockRejectedValueOnce(refusal('413 Payload Too Large'))
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const file = new File(['bytes'], 'huge.png', { type: 'image/png' })
-    const { event } = pasteEvent('', [imageItem(file)])
-
-    onPaste({ editor, event })
-
-    await waitFor(() =>
-      expectReported(toastError, 'Could not attach that image', '413 Payload Too Large'),
-    )
-  })
-
-  it('an image upload refused while migrating shows the migrating state', async () => {
-    uploadChatAttachmentMock.mockRejectedValueOnce(migratingRefusal())
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const file = new File(['bytes'], 'huge.png', { type: 'image/png' })
-    const { event } = pasteEvent('', [imageItem(file)])
-
-    onPaste({ editor, event })
-
-    await waitFor(() => expectMigratingShown(toastError))
   })
 
   it('uploads a pasted non-image file through the shared upload/markdown resolver', async () => {
@@ -350,32 +355,6 @@ describe('createChatPastePlugin', () => {
         '[report.pdf](chats/c1/attachments/x-report.pdf)',
       )
     })
-  })
-
-  it('surfaces a failed non-image file upload as a toast instead of silently doing nothing', async () => {
-    uploadAttachmentMarkdownMock.mockRejectedValueOnce(refusal('413 Payload Too Large'))
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const file = new File(['bytes'], 'huge.pdf', { type: 'application/pdf' })
-    const { event } = pasteEvent('', [], [file])
-
-    onPaste({ editor, event })
-
-    await waitFor(() =>
-      expectReported(toastError, 'Could not attach that file', '413 Payload Too Large'),
-    )
-  })
-
-  it('a non-image file upload refused while migrating shows the migrating state', async () => {
-    uploadAttachmentMarkdownMock.mockRejectedValueOnce(migratingRefusal())
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const file = new File(['bytes'], 'huge.pdf', { type: 'application/pdf' })
-    const { event } = pasteEvent('', [], [file])
-
-    onPaste({ editor, event })
-
-    await waitFor(() => expectMigratingShown(toastError))
   })
 
   it('words a paste whose upload threw no Error as an unreachable daemon', async () => {
@@ -532,17 +511,8 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
   }
 
   it('uploads and inserts a real pasted image through the actually-mounted composer', async () => {
-    let resolveUpload!: (value: {
-      ref: string
-      filename: string
-      size: number
-      contentType: string
-    }) => void
-    uploadChatAttachmentMock.mockReturnValue(
-      new Promise((resolve) => {
-        resolveUpload = resolve
-      }),
-    )
+    const upload = deferredUpload()
+    uploadChatAttachmentMock.mockReturnValue(upload.promise)
     const ref = createRef<ChatMarkdownEditorHandle>()
     const { container } = renderWithDnd(
       <ChatMarkdownEditor
@@ -560,11 +530,7 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     await act(async () => {})
 
     const file = new File(['bytes'], 'pasted-image.png', { type: 'image/png' })
-    firePaste(editable, {
-      items: [{ type: 'image/png', kind: 'file', getAsFile: () => file }],
-      files: [] as File[],
-      getData: () => '',
-    })
+    firePaste(editable, imageClipboard(file))
 
     expect(uploadChatAttachmentMock).toHaveBeenCalledWith('w1', 'c1', { file })
 
@@ -573,12 +539,7 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
       expect(preview?.src).toMatch(/^blob:/)
     })
 
-    resolveUpload({
-      ref: 'chats/c1/attachments/x-pasted-image.png',
-      filename: 'pasted-image.png',
-      size: 10,
-      contentType: 'image/png',
-    })
+    upload.resolve(UPLOADED_PASTED_IMAGE)
     await waitFor(() => {
       const settled = container.querySelector('img[alt="pasted-image.png"]') as HTMLImageElement
       expect(settled.src).toContain('chats/c1/attachments/x-pasted-image.png')
@@ -602,11 +563,7 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     await act(async () => {})
 
     const file = new File(['bytes'], 'pasted-image.png', { type: 'image/png' })
-    firePaste(editable, {
-      items: [{ type: 'image/png', kind: 'file', getAsFile: () => file }],
-      files: [] as File[],
-      getData: () => '',
-    })
+    firePaste(editable, imageClipboard(file))
 
     expect(uploadChatAttachmentMock).not.toHaveBeenCalled()
   })

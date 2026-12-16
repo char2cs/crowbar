@@ -43,10 +43,8 @@ import {
   CommentTableElement,
   CommentTableRowElement,
 } from '@/features/editor/markdown/plate/comment/comment-nodes'
-import {
-  ChatCodeBlockElement,
-  ChatCodeBlockElementStatic,
-} from '@/features/agent/composer/plate/attachments/chat-code-block-node'
+import { ChatCodeBlockElement } from '@/features/agent/composer/plate/attachments/chat-code-block-element'
+import { ChatCodeBlockElementStatic } from '@/features/agent/composer/plate/attachments/chat-code-block-element-static'
 import {
   ChatMarkdownImageElement,
   ChatMarkdownImageElementStatic,

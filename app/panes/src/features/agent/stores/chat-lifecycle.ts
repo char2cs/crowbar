@@ -14,22 +14,25 @@ export function forgetWithChat(forget: (chatId: string) => void): void {
   forgetters.add(forget)
 }
 
-function forget(chatId: string) {
-  for (const drop of forgetters) drop(chatId)
-  clearScrollPosition(chatId)
+function dropExcalidrawRequests(chatId: string) {
   useExcalidrawEditRequests.setState(({ requests }) => ({
     requests: Object.fromEntries(Object.entries(requests).filter(([id]) => id !== chatId)),
   }))
+}
+
+function forget(chatId: string) {
+  for (const drop of forgetters) drop(chatId)
+  clearScrollPosition(chatId)
+  dropExcalidrawRequests(chatId)
   windowPaneStore.getState().paneActions.forgetChat(chatId)
 }
 
 function releaseRunner(runnerId: string, chatId: string) {
   const { panes, paneActions } = windowPaneStore.getState()
-  for (const pane of Object.values(panes)) {
-    if (pane.runnerId === runnerId && pane.chatId === chatId) {
-      paneActions.setPaneRunner(pane.id, null)
-    }
-  }
+  const holders = Object.values(panes).filter(
+    (pane) => pane.runnerId === runnerId && pane.chatId === chatId,
+  )
+  for (const pane of holders) paneActions.setPaneRunner(pane.id, null)
 }
 
 function adoptIfViewless(chat: ChatEntity) {
@@ -38,22 +41,39 @@ function adoptIfViewless(chat: ChatEntity) {
   paneActions.adoptBackgroundChat(chat.id, chat.projectId, chat.workspaceId)
 }
 
-function followChats(next: Chats, prev: Chats, live: boolean) {
+function leaveAlone() {}
+
+function replacedRunnerId(was: ChatEntity | undefined, data: ChatEntity) {
+  const previous = was?.liveRunnerId
+  return previous && previous !== data.liveRunnerId ? previous : null
+}
+
+function startedWorking(was: ChatEntity | undefined, data: ChatEntity) {
+  return data.working && !was?.working
+}
+
+function followChange(
+  was: ChatEntity | undefined,
+  data: ChatEntity,
+  adopt: (chat: ChatEntity) => void,
+) {
+  const replaced = replacedRunnerId(was, data)
+  if (replaced) releaseRunner(replaced, data.id)
+  if (startedWorking(was, data)) adopt(data)
+}
+
+function followChats(next: Chats, prev: Chats, adopt: (chat: ChatEntity) => void) {
   for (const key of Object.keys(prev)) if (!(key in next)) forget(splitHostKey(key).id)
   for (const [key, { data }] of Object.entries(next)) {
     const was = prev[key]?.data
-    if (was === data) continue
-    if (was?.liveRunnerId && was.liveRunnerId !== data.liveRunnerId) {
-      releaseRunner(was.liveRunnerId, data.id)
-    }
-    if (live && data.working && !was?.working) adoptIfViewless(data)
+    if (was !== data) followChange(was, data, adopt)
   }
 }
 
 export function followChatLifecycle(): () => void {
   return entityStore.subscribe((s, prev) => {
-    if (s.byKind.chat !== prev.byKind.chat) {
-      followChats(s.byKind.chat, prev.byKind.chat, !!prev.loaded.projects)
-    }
+    if (s.byKind.chat === prev.byKind.chat) return
+    const adopt = prev.loaded.projects ? adoptIfViewless : leaveAlone
+    followChats(s.byKind.chat, prev.byKind.chat, adopt)
   })
 }

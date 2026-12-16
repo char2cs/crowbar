@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { DiagramFence } from '@/features/agent/transcript/plate/streaming-markdown-parse'
+import type { DiagramFence } from '@/features/agent/transcript/plate/diagram-fence'
 
 export interface StreamingFence {
   live: boolean

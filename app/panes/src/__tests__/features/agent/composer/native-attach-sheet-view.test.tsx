@@ -7,14 +7,20 @@ import {
   type UploadedChatAttachment,
 } from '@/features/agent/api/upload-chat-attachment'
 
+const uploadedFile = (input: { file: File } | { path: string }) => {
+  const name = 'file' in input ? input.file.name : input.path
+  return {
+    ref: `chats/c1/attachments/x-${name}`,
+    filename: name,
+    size: 10,
+    contentType: 'file' in input ? input.file.type || 'application/octet-stream' : 'x',
+  }
+}
+
 vi.mock('@/features/agent/api/upload-chat-attachment', () => ({
   uploadChatAttachment: vi.fn(
-    async (_ws: string, _chat: string, input: { file: File } | { path: string }) => ({
-      ref: `chats/c1/attachments/x-${'file' in input ? input.file.name : input.path}`,
-      filename: 'file' in input ? input.file.name : input.path,
-      size: 10,
-      contentType: 'file' in input ? input.file.type || 'application/octet-stream' : 'x',
-    }),
+    async (_ws: string, _chat: string, input: { file: File } | { path: string }) =>
+      uploadedFile(input),
   ),
 }))
 vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({ useTauriFileDrop: vi.fn() }))
@@ -24,18 +30,21 @@ const chrome = vi.hoisted(() => ({
   show: vi.fn(),
   listener: null as null | ((intent: Record<string, unknown>) => void),
 }))
+
+function listenToChrome(cb: typeof chrome.listener) {
+  chrome.listener = cb
+  return () => {
+    chrome.listener = null
+  }
+}
+
 vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/features/window/native-chrome/native-chrome-bridge')
   >()),
   hasNativeChrome: () => chrome.native,
   setNativeAttachSheet: chrome.show,
-  onNativeChromeIntent: (cb: typeof chrome.listener) => {
-    chrome.listener = cb
-    return () => {
-      chrome.listener = null
-    }
-  },
+  onNativeChromeIntent: listenToChrome,
 }))
 
 afterEach(() => {
@@ -93,24 +102,21 @@ describe('AttachFileModal with the native chrome', () => {
     drawNative()
     browse(new File(['x'], 'a.png', { type: 'image/png' }))
 
+    const uploading = { name: 'a.png', status: 'uploading', percent: null, canRetry: false }
     await waitFor(() =>
       expect(sent()).toMatchObject({
-        files: [{ name: 'a.png', status: 'uploading', percent: null, canRetry: false }],
+        files: [uploading],
         hint: 'Uploading 0 of 1…',
         canAttach: false,
       }),
     )
-    await act(async () => {
-      finish?.({
-        ref: 'chats/c1/attachments/x-a.png',
-        filename: 'a.png',
-        size: 10,
-        contentType: 'image/png',
-      })
-    })
+    await act(async () =>
+      finish?.({ ...uploadedFile({ path: 'a.png' }), contentType: 'image/png' }),
+    )
+    const done = { name: 'a.png', status: 'done', detail: '1 KB · Uploaded' }
     await waitFor(() =>
       expect(sent()).toMatchObject({
-        files: [{ name: 'a.png', status: 'done', detail: '1 KB · Uploaded' }],
+        files: [done],
         hint: null,
         attachLabel: 'Attach 1 file',
         canAttach: true,
@@ -118,30 +124,33 @@ describe('AttachFileModal with the native chrome', () => {
     )
   })
 
-  it('attaches the finished files when the sheet reports Attach', async () => {
+  it.each([
+    { intent: 'attachFiles', inserts: true },
+    { intent: 'closeAttachSheet', inserts: false },
+  ])('routes the sheet intent $intent', async ({ intent: type, inserts }) => {
     const { props } = drawNative()
     browse(new File(['hello'], 'notes.txt', { type: 'text/plain' }))
     await waitFor(() => expect(sent()?.canAttach).toBe(true))
 
-    intent({ type: 'attachFiles' })
+    intent({ type })
 
-    expect(props.onInsertMarkdown).toHaveBeenCalledWith(
-      '[notes.txt](chats/c1/attachments/x-notes.txt)',
-    )
     expect(props.onClose).toHaveBeenCalledTimes(1)
+    expect(props.onInsertMarkdown).toHaveBeenCalledTimes(inserts ? 1 : 0)
+    if (inserts) {
+      expect(props.onInsertMarkdown).toHaveBeenCalledWith(
+        '[notes.txt](chats/c1/attachments/x-notes.txt)',
+      )
+    }
   })
 
-  it('removes a file the sheet crosses out, and abandons the upload on Cancel', async () => {
-    const { props } = drawNative()
+  it('removes a file the sheet crosses out', async () => {
+    drawNative()
     browse(new File(['x'], 'a.txt', { type: 'text/plain' }))
     await waitFor(() => expect(sent()?.files).toHaveLength(1))
 
     intent({ type: 'removeAttachFile', id: sent()?.files[0].id })
-    await waitFor(() => expect(sent()?.files).toEqual([]))
 
-    intent({ type: 'closeAttachSheet' })
-    expect(props.onClose).toHaveBeenCalledTimes(1)
-    expect(props.onInsertMarkdown).not.toHaveBeenCalled()
+    await waitFor(() => expect(sent()?.files).toEqual([]))
   })
 
   it('offers Retry for a failed upload and sends it again when asked', async () => {
