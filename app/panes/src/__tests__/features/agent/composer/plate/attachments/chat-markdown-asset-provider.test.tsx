@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DndScope } from '@/features/agent/chat/dnd-scope'
+import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
+import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
+import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { toast } from '@/features/window/stores/toast-store'
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/markdown-asset'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/chat-markdown-asset-provider'
-import { useChatId } from '@/features/agent/composer/plate/attachments/chat-id-context'
 import {
   loadProjects,
   pairRemoteHost,
@@ -38,7 +41,7 @@ describe('ChatMarkdownAssetProvider', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <Probe />
       </ChatMarkdownAssetProvider>,
     )
@@ -60,7 +63,7 @@ describe('ChatMarkdownAssetProvider', () => {
       return null
     }
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <CaptureWsId />
       </ChatMarkdownAssetProvider>,
     )
@@ -73,7 +76,7 @@ describe('ChatMarkdownAssetProvider', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const info = vi.spyOn(toast, 'info').mockReturnValue('')
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>[preview](http://localhost:3000/)</MarkdownMessageStatic>
       </ChatMarkdownAssetProvider>,
     )
@@ -85,20 +88,6 @@ describe('ChatMarkdownAssetProvider', () => {
     vi.restoreAllMocks()
   })
 
-  it('supplies the chat id via ChatIdContext', () => {
-    const seen: (string | null)[] = []
-    function CaptureChatId() {
-      seen.push(useChatId())
-      return null
-    }
-    render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
-        <CaptureChatId />
-      </ChatMarkdownAssetProvider>,
-    )
-    expect(seen[0]).toBe('c1')
-  })
-
   it('memoizes the value across re-renders with the same wsId', () => {
     const seen: unknown[] = []
     function CaptureRef() {
@@ -106,12 +95,12 @@ describe('ChatMarkdownAssetProvider', () => {
       return null
     }
     const { rerender } = render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <CaptureRef />
       </ChatMarkdownAssetProvider>,
     )
     rerender(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <CaptureRef />
       </ChatMarkdownAssetProvider>,
     )
@@ -126,12 +115,12 @@ describe('ChatMarkdownAssetProvider', () => {
       return null
     }
     const { rerender } = render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <CaptureRef />
       </ChatMarkdownAssetProvider>,
     )
     rerender(
-      <ChatMarkdownAssetProvider wsId="ws2" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws2">
         <CaptureRef />
       </ChatMarkdownAssetProvider>,
     )
@@ -147,7 +136,7 @@ describe('ChatMarkdownAssetProvider', () => {
     pairRemoteHost('host-1')
 
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <Probe />
       </ChatMarkdownAssetProvider>,
     )
@@ -157,6 +146,125 @@ describe('ChatMarkdownAssetProvider', () => {
     act(() => loadProjects(projectOn('p1', 'local')))
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toMatch(/^data:/))
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
+})
+
+const DIAGRAM = '![a diagram](chats/c1/attachments/shot.png)'
+const PNG_DATA_URL = /^data:image\/png;base64,/
+
+const SURFACES = [
+  {
+    name: 'the static transcript render',
+    draw: () => <MarkdownMessageStatic>{DIAGRAM}</MarkdownMessageStatic>,
+  },
+  {
+    name: 'the interactive editor',
+    draw: () => (
+      <DndScope>
+        <MarkdownMessage>{DIAGRAM}</MarkdownMessage>
+      </DndScope>
+    ),
+  },
+]
+
+function stubImageFetch() {
+  const blob = new Blob(['x'], { type: 'image/png' })
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+describe('image attachment resolution', () => {
+  it.each(SURFACES)('resolves ![alt](ref) to fetched bytes in $name', async ({ draw }) => {
+    const fetchMock = stubImageFetch()
+    render(<ChatMarkdownAssetProvider wsId="ws1">{draw()}</ChatMarkdownAssetProvider>)
+    const img = await screen.findByRole('img', { name: 'a diagram' })
+    await waitFor(() => expect(img.getAttribute('src')).toMatch(PNG_DATA_URL))
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/threads/c1/attachments/shot.png'),
+      expect.anything(),
+    )
+    vi.unstubAllGlobals()
+  })
+
+  it('leaves the raw src alone with no MarkdownAssetContext', () => {
+    render(<MarkdownMessageStatic>{DIAGRAM}</MarkdownMessageStatic>)
+    expect(screen.getByRole('img', { name: 'a diagram' }).getAttribute('src')).toBe(
+      'chats/c1/attachments/shot.png',
+    )
+  })
+})
+
+const TWO_ATTACHMENTS = [
+  {
+    type: 'p',
+    children: [{ type: 'a', url: 'chats/c1/attachments/a.pdf', children: [{ text: 'a.pdf' }] }],
+  },
+  {
+    type: 'img',
+    url: 'chats/c1/attachments/b.png',
+    caption: [{ text: 'b.png' }],
+    children: [{ text: '' }],
+  },
+]
+
+function ComposerLike({ n }: { n: number }) {
+  const editor = usePlateEditor({
+    plugins: chatComposerPlugins,
+    value: [...TWO_ATTACHMENTS, { type: 'p', children: [{ text: `draft ${n}` }] }],
+  })
+  return (
+    <Plate editor={editor}>
+      <PlateContent />
+    </Plate>
+  )
+}
+
+function RerenderHarness() {
+  const [n, setN] = useState(0)
+  return (
+    <DndScope>
+      <ChatMarkdownAssetProvider wsId="ws1">
+        <ComposerLike n={n} />
+      </ChatMarkdownAssetProvider>
+      <button onClick={() => setN((v) => v + 1)}>rerender</button>
+    </DndScope>
+  )
+}
+
+const SENT_MARKDOWN = '[a.pdf](chats/c1/attachments/a.pdf)\n\n![b.png](chats/c1/attachments/b.png)'
+
+function SubmitHarness() {
+  const [seed, setSeed] = useState<number | null>(0)
+  return (
+    <DndScope>
+      <ChatMarkdownAssetProvider wsId="ws1">
+        {seed === null ? (
+          <MarkdownMessage>{SENT_MARKDOWN}</MarkdownMessage>
+        ) : (
+          <ComposerLike key={seed} n={seed} />
+        )}
+      </ChatMarkdownAssetProvider>
+      <button onClick={() => setSeed(null)}>submit</button>
+    </DndScope>
+  )
+}
+
+describe('a plain attachment pair in the composer', () => {
+  it('survives 60 unrelated re-renders with no runaway update-depth error', () => {
+    stubImageFetch()
+    render(<RerenderHarness />)
+    for (let i = 0; i < 60; i++) act(() => screen.getByText('rerender').click())
+    expect(screen.getByRole('link', { name: /a\.pdf/ })).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('survives the composer unmounting as the transcript mounts the same attachments', () => {
+    stubImageFetch()
+    render(<SubmitHarness />)
+    act(() => screen.getByText('submit').click())
+    expect(screen.getByRole('link', { name: /a\.pdf/ })).toBeInTheDocument()
     vi.unstubAllGlobals()
   })
 })

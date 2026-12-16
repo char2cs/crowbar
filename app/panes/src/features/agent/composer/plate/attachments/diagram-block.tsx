@@ -11,7 +11,6 @@ interface DiagramBlockProps {
   kind: DiagramFence
   target: DiagramTarget
   source: string
-  preview?: ReactNode
   code: ReactNode
 }
 
@@ -41,7 +40,7 @@ function useGrowFromSkeleton(shown: DiagramTarget) {
   return ref
 }
 
-export function DiagramBlock({ kind, target, source, preview, code }: DiagramBlockProps) {
+export function DiagramBlock({ kind, target, source, code }: DiagramBlockProps) {
   const [rendered, setRendered] = useState(false)
   const mermaid = kind === DIAGRAM_FENCE.mermaid && target === DIAGRAM_TARGET.diagram
   const shown: DiagramTarget = mermaid && !rendered ? DIAGRAM_TARGET.skeleton : target
@@ -64,11 +63,6 @@ export function DiagramBlock({ kind, target, source, preview, code }: DiagramBlo
       {mermaid && (
         <div contentEditable={false} className={skeleton ? 'hidden' : undefined}>
           <MermaidDiagram code={source} onStateChange={onStateChange} />
-        </div>
-      )}
-      {!mermaid && shown === DIAGRAM_TARGET.diagram && (
-        <div contentEditable={false} className="select-none">
-          {preview}
         </div>
       )}
       <div className={shown === DIAGRAM_TARGET.code ? undefined : 'hidden'}>{code}</div>

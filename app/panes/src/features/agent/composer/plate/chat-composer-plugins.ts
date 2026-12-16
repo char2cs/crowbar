@@ -45,10 +45,8 @@ import {
 } from '@/features/editor/markdown/plate/comment/comment-nodes'
 import { ChatCodeBlockElement } from '@/features/agent/composer/plate/attachments/chat-code-block-element'
 import { ChatCodeBlockElementStatic } from '@/features/agent/composer/plate/attachments/chat-code-block-element-static'
-import {
-  ChatMarkdownImageElement,
-  ChatMarkdownImageElementStatic,
-} from '@/features/agent/composer/plate/attachments/chat-markdown-image-node'
+import { ChatMarkdownImageElement } from '@/features/agent/composer/plate/attachments/chat-markdown-image-element'
+import { ChatMarkdownImageElementStatic } from '@/features/agent/composer/plate/attachments/chat-markdown-image-element-static'
 import { ChatParagraphElement } from '@/features/agent/composer/plate/attachments/chat-paragraph-node'
 
 const CHAT_CODE_BLOCK_CONFIG = {

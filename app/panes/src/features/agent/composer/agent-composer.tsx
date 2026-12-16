@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AgentTerminalWait } from '@/features/agent/api/agent-chat-reads'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
+import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach-file-modal'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/composer-choice-carousel'
 import { ComposerField } from '@/features/agent/composer/composer-field'
@@ -121,6 +122,7 @@ function preventFileDragOver(e: DragEvent) {
 function useFileDrops(props: AgentComposerProps) {
   const { locked = false } = props
   const inserts = useEditorInserts(props.editorRef)
+  useAttachFollow(inserts.insertAttachmentMarkdown)
   const { uploadAndInsert } = useAttachmentUpload(
     props.wsId,
     props.chatId,

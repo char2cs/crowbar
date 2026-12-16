@@ -1,0 +1,57 @@
+import { create } from 'zustand'
+import type { PaneClient } from '@/sdk/pane-client'
+import type { SlotAttachmentType } from '@/sdk/slot-attachment-type'
+import type { SlotBlockRenderer } from '@/sdk/slot-block-renderer'
+import type { SlotComposerAction } from '@/sdk/slot-composer-action'
+import type { SlotComposerAttach } from '@/sdk/slot-composer-attach'
+
+type SlotSource = Pick<
+  PaneClient,
+  | 'composerActionItems'
+  | 'onComposerActions'
+  | 'attachmentTypeItems'
+  | 'onAttachmentTypes'
+  | 'blockRendererItems'
+  | 'onBlockRenderers'
+  | 'onComposerAttach'
+  | 'slotAction'
+>
+
+interface SlotFeed {
+  actions: SlotComposerAction[]
+  attachmentTypes: SlotAttachmentType[]
+  blockRenderers: SlotBlockRenderer[]
+  run: (action: SlotComposerAction) => void
+  onAttach: (listener: (attach: SlotComposerAttach) => void) => () => void
+}
+
+function idle(): SlotFeed {
+  return {
+    actions: [],
+    attachmentTypes: [],
+    blockRenderers: [],
+    run: () => undefined,
+    onAttach: () => () => undefined,
+  }
+}
+
+export const useSlotFeed = create<SlotFeed>()(idle)
+
+export function followSlotFeed(client: SlotSource): () => void {
+  useSlotFeed.setState({
+    actions: client.composerActionItems(),
+    attachmentTypes: client.attachmentTypeItems(),
+    blockRenderers: client.blockRendererItems(),
+    run: (action) => client.slotAction(action.extensionId, action.id, action.params),
+    onAttach: (listener) => client.onComposerAttach(listener),
+  })
+  const stops = [
+    client.onComposerActions((actions) => useSlotFeed.setState({ actions })),
+    client.onAttachmentTypes((attachmentTypes) => useSlotFeed.setState({ attachmentTypes })),
+    client.onBlockRenderers((blockRenderers) => useSlotFeed.setState({ blockRenderers })),
+  ]
+  return () => {
+    stops.forEach((stop) => stop())
+    useSlotFeed.setState(idle())
+  }
+}

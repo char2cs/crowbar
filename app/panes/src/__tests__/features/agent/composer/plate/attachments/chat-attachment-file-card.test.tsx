@@ -32,7 +32,7 @@ beforeEach(() => {
 describe('chat attachment file card', () => {
   it('renders an ordinary link unchanged for a non-attachment href', () => {
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>{'[docs](https://example.com)'}</MarkdownMessageStatic>
       </ChatMarkdownAssetProvider>,
     )
@@ -52,7 +52,7 @@ describe('chat attachment file card', () => {
     )
 
     const { container } = render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>
           {'[report.pdf](chats/c1/attachments/report.pdf)'}
         </MarkdownMessageStatic>
@@ -91,7 +91,7 @@ describe('chat attachment file card', () => {
     )
 
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>
           {'[report.pdf](chats/c1/attachments/report.pdf)'}
         </MarkdownMessageStatic>
@@ -118,7 +118,7 @@ describe('chat attachment file card', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')))
 
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>
           {'[report.pdf](chats/c1/attachments/report.pdf)'}
         </MarkdownMessageStatic>
@@ -138,7 +138,7 @@ describe('chat attachment file card', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(
-      <ChatMarkdownAssetProvider wsId="unscoped-ws" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="unscoped-ws">
         <MarkdownMessageStatic>
           {'[report.pdf](chats/c1/attachments/report.pdf)'}
         </MarkdownMessageStatic>
@@ -165,7 +165,7 @@ describe('chat attachment file card', () => {
 
     render(
       <DndScope>
-        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+        <ChatMarkdownAssetProvider wsId="ws1">
           <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
         </ChatMarkdownAssetProvider>
       </DndScope>,
@@ -189,7 +189,7 @@ describe('chat attachment file card', () => {
   it('marks the filename non-editable, so a caret cannot enter it', () => {
     render(
       <DndScope>
-        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+        <ChatMarkdownAssetProvider wsId="ws1">
           <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
         </ChatMarkdownAssetProvider>
       </DndScope>,
@@ -210,7 +210,7 @@ describe('chat attachment file card', () => {
 
     render(
       <DndScope>
-        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+        <ChatMarkdownAssetProvider wsId="ws1">
           <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
         </ChatMarkdownAssetProvider>
       </DndScope>,
@@ -237,7 +237,7 @@ describe('chat attachment file card', () => {
 
     render(
       <DndScope>
-        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+        <ChatMarkdownAssetProvider wsId="ws1">
           <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
         </ChatMarkdownAssetProvider>
       </DndScope>,
@@ -253,7 +253,7 @@ describe('chat attachment file card', () => {
   it('falls back to an ordinary link for a non-attachment href, through the INTERACTIVE renderer too', () => {
     render(
       <DndScope>
-        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+        <ChatMarkdownAssetProvider wsId="ws1">
           <MarkdownMessage>{'[docs](https://example.com)'}</MarkdownMessage>
         </ChatMarkdownAssetProvider>
       </DndScope>,
@@ -273,7 +273,7 @@ describe('chat attachment file card', () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(pending))
 
     const { unmount } = render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>
           {'[report.pdf](chats/c1/attachments/report.pdf)'}
         </MarkdownMessageStatic>
@@ -295,7 +295,7 @@ describe('chat attachment file card on a remote host', () => {
   const REF = '[report.pdf](chats/c1/attachments/report.pdf)'
   const renderCard = () =>
     render(
-      <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+      <ChatMarkdownAssetProvider wsId="ws1">
         <MarkdownMessageStatic>{REF}</MarkdownMessageStatic>
       </ChatMarkdownAssetProvider>,
     )
@@ -370,9 +370,7 @@ describe('chat links', () => {
     )
     render(
       <DndScope>
-        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
-          {message}
-        </ChatMarkdownAssetProvider>
+        <ChatMarkdownAssetProvider wsId="ws1">{message}</ChatMarkdownAssetProvider>
       </DndScope>,
     )
     return screen.getByText('it').closest('a')!
