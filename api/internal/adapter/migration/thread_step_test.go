@@ -12,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -89,18 +88,18 @@ func newThreadsCorpus(
 	corpus = newFoldersCorpus(t, h)
 	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	corpus.home.Chats = []LegacyChat{
-		{ID: "c1", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 0}},
-		{ID: "c2", Workspace: "w1", Placement: tree.Placement{ParentID: "w1", Order: 0}},
-		{ID: "c3", Workspace: "w3", Placement: tree.Placement{ParentID: "w3", Order: 2}},
-		{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "gone", Order: 8}},
-		{ID: "c5", Workspace: "w1", Placement: tree.Placement{ParentID: "c2", Order: 1}},
-		{ID: "c6", Workspace: "w1", Placement: tree.Placement{ParentID: "c5", Order: 0}},
-		{ID: "c7", Workspace: "home1", Placement: tree.Placement{ParentID: "home1", Order: 3}},
-		{ID: "c8", Workspace: "w9", Placement: tree.Placement{ParentID: "w9", Order: 0}},
-		{ID: "c9", Workspace: "dw2", Placement: tree.Placement{ParentID: "dw2", Order: 5}},
-		{ID: "c10", Workspace: "w10", Placement: tree.Placement{ParentID: "w10", Order: 1}},
-		{ID: "c11", Workspace: "dw1", Placement: tree.Placement{ParentID: "f1", Order: 6}},
-		{ID: "c12", Workspace: "w2", Placement: tree.Placement{ParentID: "r1", Order: 4}},
+		{ID: "c1", Workspace: "dw1", Placement: legacyPlacement{ParentID: "dw1", Order: 0}},
+		{ID: "c2", Workspace: "w1", Placement: legacyPlacement{ParentID: "w1", Order: 0}},
+		{ID: "c3", Workspace: "w3", Placement: legacyPlacement{ParentID: "w3", Order: 2}},
+		{ID: "c4", Workspace: "dw1", Placement: legacyPlacement{ParentID: "gone", Order: 8}},
+		{ID: "c5", Workspace: "w1", Placement: legacyPlacement{ParentID: "c2", Order: 1}},
+		{ID: "c6", Workspace: "w1", Placement: legacyPlacement{ParentID: "c5", Order: 0}},
+		{ID: "c7", Workspace: "home1", Placement: legacyPlacement{ParentID: "home1", Order: 3}},
+		{ID: "c8", Workspace: "w9", Placement: legacyPlacement{ParentID: "w9", Order: 0}},
+		{ID: "c9", Workspace: "dw2", Placement: legacyPlacement{ParentID: "dw2", Order: 5}},
+		{ID: "c10", Workspace: "w10", Placement: legacyPlacement{ParentID: "w10", Order: 1}},
+		{ID: "c11", Workspace: "dw1", Placement: legacyPlacement{ParentID: "f1", Order: 6}},
+		{ID: "c12", Workspace: "w2", Placement: legacyPlacement{ParentID: "r1", Order: 4}},
 	}
 	corpus.chats = recordedChats{chats: []legacyChatRecord{
 		{ID: "c1", WorkspaceRef: "dw1", IsWorkspaceOwner: true, Title: "Main", TitleLocked: true, CreatedAt: first, Model: "m1", Effort: "high", PermissionLevel: "plan", PermissionLevelExplicit: true, Surface: "chat", ProviderID: "claude", Type: legacyChatTypeLead, RepositoryID: "r1"},

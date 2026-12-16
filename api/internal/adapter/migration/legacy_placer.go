@@ -3,8 +3,6 @@ package migration
 import (
 	"cmp"
 	"slices"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type legacyPlacer struct {
@@ -14,7 +12,7 @@ type legacyPlacer struct {
 	homeOf      map[string]string
 	parent      map[string]string
 	children    map[string][]string
-	folders     map[string]tree.Folder
+	folders     map[string]legacyTreeFolder
 	known       map[string]bool
 }
 
@@ -30,7 +28,7 @@ func newLegacyPlacer(
 		homeOf:      map[string]string{},
 		parent:      map[string]string{},
 		children:    map[string][]string{},
-		folders:     map[string]tree.Folder{},
+		folders:     map[string]legacyTreeFolder{},
 		known:       map[string]bool{},
 	}
 	pl.indexRecords(h)
@@ -98,7 +96,7 @@ func (pl *legacyPlacer) homeLooseFolders(
 ) {
 	fallback := pl.homeOf[oldest]
 	for id, f := range pl.folders {
-		if f.RepoID == "" && f.HomeID == "" {
+		if f.RepositoryID == "" && f.HomeID == "" {
 			f.HomeID = cmp.Or(pl.homeNear(id, &[]string{}), fallback)
 			pl.folders[id] = f
 		}
@@ -106,18 +104,18 @@ func (pl *legacyPlacer) homeLooseFolders(
 }
 
 func (pl *legacyPlacer) alive(
-	n tree.Node,
+	n legacyNode,
 ) (
 	live bool,
 ) {
 	switch n.Kind {
-	case tree.KindChat:
+	case legacyNodeKindChat:
 		_, live = pl.chatWS[n.ID]
-	case tree.KindWorkspace:
+	case legacyNodeKindWorkspace:
 		_, live = pl.wsProject[n.ID]
-	case tree.KindRepo:
+	case legacyNodeKindRepo:
 		_, live = pl.repoProject[n.ID]
-	case tree.KindFolder:
+	case legacyNodeKindFolder:
 		_, live = pl.folders[n.ID]
 	default:
 		live = true
@@ -126,12 +124,12 @@ func (pl *legacyPlacer) alive(
 }
 
 func (pl *legacyPlacer) scopeLives(
-	f tree.Folder,
+	f legacyTreeFolder,
 ) (
 	live bool,
 ) {
-	if f.RepoID != "" {
-		_, live = pl.repoProject[f.RepoID]
+	if f.RepositoryID != "" {
+		_, live = pl.repoProject[f.RepositoryID]
 		return live
 	}
 	if f.HomeID != "" {
@@ -197,7 +195,7 @@ func (pl *legacyPlacer) ownProject(
 	if !ok {
 		return ""
 	}
-	return cmp.Or(pl.repoProject[f.RepoID], pl.wsProject[f.HomeID])
+	return cmp.Or(pl.repoProject[f.RepositoryID], pl.wsProject[f.HomeID])
 }
 
 func (pl *legacyPlacer) homeNear(

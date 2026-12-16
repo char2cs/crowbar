@@ -11,15 +11,13 @@ import (
 
 	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const legacyTreeSchema = 1
 
 type legacyEventPlacements struct {
 	chats legacyLog[legacyChatDoc]
-	tree  legacyLog[tree.Tree]
+	tree  legacyLog[legacyTree]
 }
 
 func NewLegacyEventPlacements(
@@ -28,7 +26,7 @@ func NewLegacyEventPlacements(
 ) LegacyTreePlacements {
 	return &legacyEventPlacements{
 		chats: legacyLog[legacyChatDoc]{path: chatLogPath, upcast: keepChatPlacement},
-		tree:  legacyLog[tree.Tree]{path: treeLogPath, upcast: keepTreeSchema},
+		tree:  legacyLog[legacyTree]{path: treeLogPath, upcast: keepTreeSchema},
 	}
 }
 
@@ -56,7 +54,7 @@ func (p *legacyEventPlacements) Chats(
 		chats = append(chats, LegacyChat{
 			ID:        id,
 			Workspace: doc.Workspace,
-			Placement: tree.Placement{ParentID: doc.ParentID, Order: doc.Order},
+			Placement: legacyPlacement{ParentID: doc.ParentID, Order: doc.Order},
 		})
 		return nil
 	})
@@ -66,7 +64,7 @@ func (p *legacyEventPlacements) Chats(
 func (p *legacyEventPlacements) Nodes(
 	ctx context.Context,
 ) (
-	nodes []tree.Node,
+	nodes []legacyNode,
 	err error,
 ) {
 	trees, err := p.trees(ctx)
@@ -83,7 +81,7 @@ func (p *legacyEventPlacements) Nodes(
 func (p *legacyEventPlacements) Folders(
 	ctx context.Context,
 ) (
-	folders []tree.Folder,
+	folders []legacyTreeFolder,
 	err error,
 ) {
 	trees, err := p.trees(ctx)
@@ -100,13 +98,13 @@ func (p *legacyEventPlacements) Folders(
 func (p *legacyEventPlacements) trees(
 	ctx context.Context,
 ) (
-	trees []tree.Tree,
+	trees []legacyTree,
 	err error,
 ) {
 	err = p.tree.replay(ctx, func(
 		ctx context.Context,
 		id string,
-		ax asynx.Asynx[tree.Tree],
+		ax asynx.Asynx[legacyTree],
 	) error {
 		t, getErr := ax.Get(ctx, id)
 		if errors.Is(getErr, asynxModels.ErrNotFound) {
@@ -122,21 +120,21 @@ func (p *legacyEventPlacements) trees(
 }
 
 func keepTreeSchema(
-	builder *asynx.Builder[tree.Tree],
+	builder *asynx.Builder[legacyTree],
 ) {
 	builder.WithSchemaVersion(legacyTreeSchema)
 }
 
 func compareNodes(
-	a tree.Node,
-	b tree.Node,
+	a legacyNode,
+	b legacyNode,
 ) int {
 	return cmp.Compare(a.ID, b.ID)
 }
 
 func compareFolders(
-	a tree.Folder,
-	b tree.Folder,
+	a legacyTreeFolder,
+	b legacyTreeFolder,
 ) int {
 	return cmp.Compare(a.ID, b.ID)
 }

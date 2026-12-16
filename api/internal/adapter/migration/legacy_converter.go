@@ -4,13 +4,11 @@ import (
 	"cmp"
 	"maps"
 	"slices"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type legacyConverter struct {
 	pl    *legacyPlacer
-	trees map[string]tree.Tree
+	trees map[string]legacyTree
 	tally map[string]map[LegacyFate]int
 }
 
@@ -18,10 +16,10 @@ func convertLegacy(
 	pl *legacyPlacer,
 	h LegacyHome,
 ) (
-	trees []tree.Tree,
+	trees []legacyTree,
 	tally map[string]map[LegacyFate]int,
 ) {
-	c := &legacyConverter{pl: pl, trees: map[string]tree.Tree{}, tally: map[string]map[LegacyFate]int{}}
+	c := &legacyConverter{pl: pl, trees: map[string]legacyTree{}, tally: map[string]map[LegacyFate]int{}}
 	c.nodes(h.Nodes)
 	c.folders(h.Folders)
 	c.chats(h.Chats)
@@ -33,11 +31,11 @@ func convertLegacy(
 func (c *legacyConverter) into(
 	id string,
 ) (
-	t tree.Tree,
+	t legacyTree,
 ) {
-	project := cmp.Or(c.pl.projectFor(id), tree.Unplaced)
+	project := cmp.Or(c.pl.projectFor(id), legacyUnplaced)
 	if _, ok := c.trees[project]; !ok {
-		c.trees[project] = tree.Empty(project)
+		c.trees[project] = emptyLegacyTree(project)
 	}
 	return c.trees[project]
 }
@@ -53,7 +51,7 @@ func (c *legacyConverter) count(
 }
 
 func (c *legacyConverter) nodes(
-	nodes []tree.Node,
+	nodes []legacyNode,
 ) {
 	for _, n := range nodes {
 		t := c.into(n.ID)
@@ -70,7 +68,7 @@ func (c *legacyConverter) nodes(
 }
 
 func (c *legacyConverter) folders(
-	folders []tree.Folder,
+	folders []legacyTreeFolder,
 ) {
 	for _, f := range folders {
 		t := c.into(f.ID)
@@ -98,8 +96,8 @@ func (c *legacyConverter) chats(
 }
 
 func byProject(
-	a tree.Tree,
-	b tree.Tree,
+	a legacyTree,
+	b legacyTree,
 ) (
 	order int,
 ) {

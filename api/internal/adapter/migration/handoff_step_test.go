@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type staticRecords struct {
@@ -66,7 +65,7 @@ func (p handoffPlacements) Chats(
 func (p handoffPlacements) Nodes(
 	context.Context,
 ) (
-	[]tree.Node,
+	[]legacyNode,
 	error,
 ) {
 	return nil, nil

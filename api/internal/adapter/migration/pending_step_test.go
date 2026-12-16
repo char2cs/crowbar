@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -77,14 +76,14 @@ func pendingLegacyHome(
 			{ID: "t4", RepositoryID: "r2", ProjectID: "p2", RefName: "stray", Status: legacyStatusDeleted, Provisioning: legacyProvisioned},
 			{ID: "w1", RepositoryID: "r2", ProjectID: "p2", RefName: "feat", CheckoutPath: filepath.Join(live, "w1"), Provisioning: legacyProvisioned},
 		},
-		Nodes: []tree.Node{
-			{ID: "r1", Kind: tree.KindRepo, Order: 0},
-			{ID: "r2", Kind: tree.KindRepo, Order: 1},
-			{ID: "t1", Kind: tree.KindWorkspace, ParentID: "r2", Order: 0},
-			{ID: "t2", Kind: tree.KindWorkspace, ParentID: "r2", Order: 1},
-			{ID: "t3", Kind: tree.KindWorkspace, ParentID: "r2", Order: 2},
-			{ID: "w1", Kind: tree.KindWorkspace, ParentID: "r2", Order: 3},
-			{ID: "t4", Kind: tree.KindWorkspace, ParentID: "ghost", Order: 4},
+		Nodes: []legacyNode{
+			{ID: "r1", Kind: legacyNodeKindRepo, Order: 0},
+			{ID: "r2", Kind: legacyNodeKindRepo, Order: 1},
+			{ID: "t1", Kind: legacyNodeKindWorkspace, ParentID: "r2", Order: 0},
+			{ID: "t2", Kind: legacyNodeKindWorkspace, ParentID: "r2", Order: 1},
+			{ID: "t3", Kind: legacyNodeKindWorkspace, ParentID: "r2", Order: 2},
+			{ID: "w1", Kind: legacyNodeKindWorkspace, ParentID: "r2", Order: 3},
+			{ID: "t4", Kind: legacyNodeKindWorkspace, ParentID: "ghost", Order: 4},
 		},
 	}
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -183,29 +182,29 @@ func foldersLegacyHome(
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 			{ID: "r3", ProjectID: "p1", Name: "lib", Path: "/code/p1/lib", AvatarHasIcon: true},
 		},
-		Nodes: []tree.Node{
-			{ID: "home1", Kind: tree.KindWorkspace},
-			{ID: "f1", Kind: tree.KindFolder, Order: 0},
-			{ID: "r1", Kind: tree.KindRepo, ParentID: "f1", Order: 3},
-			{ID: "r2", Kind: tree.KindRepo, Order: 1},
-			{ID: "r3", Kind: tree.KindRepo, Order: 4},
-			{ID: "dw1", Kind: tree.KindWorkspace, ParentID: "r1", Order: 0},
-			{ID: "w1", Kind: tree.KindWorkspace, ParentID: "dw1", Order: 1},
-			{ID: "w2", Kind: tree.KindWorkspace, ParentID: "r1", Order: 2},
-			{ID: "w3", Kind: tree.KindWorkspace, ParentID: "r1", Order: 3},
-			{ID: "w4", Kind: tree.KindWorkspace, ParentID: "r1", Order: 4},
-			{ID: "w5", Kind: tree.KindWorkspace, ParentID: "r1", Order: 5},
-			{ID: "w6", Kind: tree.KindWorkspace, ParentID: "r1", Order: 6},
-			{ID: "w7", Kind: tree.KindWorkspace, ParentID: "r1", Order: 7},
-			{ID: "c4", Kind: tree.KindChat, ParentID: "dw1", Order: 8},
-			{ID: "w8", Kind: tree.KindWorkspace, ParentID: "c4", Order: 0},
-			{ID: "w9", Kind: tree.KindWorkspace, ParentID: "r1", Order: 9},
-			{ID: "w11", Kind: tree.KindWorkspace, ParentID: "ghost", Order: 10},
-			{ID: "dw2", Kind: tree.KindWorkspace, ParentID: "r2", Order: 0},
-			{ID: "w10", Kind: tree.KindWorkspace, ParentID: "dw2", Order: 1},
+		Nodes: []legacyNode{
+			{ID: "home1", Kind: legacyNodeKindWorkspace},
+			{ID: "f1", Kind: legacyNodeKindFolder, Order: 0},
+			{ID: "r1", Kind: legacyNodeKindRepo, ParentID: "f1", Order: 3},
+			{ID: "r2", Kind: legacyNodeKindRepo, Order: 1},
+			{ID: "r3", Kind: legacyNodeKindRepo, Order: 4},
+			{ID: "dw1", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 0},
+			{ID: "w1", Kind: legacyNodeKindWorkspace, ParentID: "dw1", Order: 1},
+			{ID: "w2", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 2},
+			{ID: "w3", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 3},
+			{ID: "w4", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 4},
+			{ID: "w5", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 5},
+			{ID: "w6", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 6},
+			{ID: "w7", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 7},
+			{ID: "c4", Kind: legacyNodeKindChat, ParentID: "dw1", Order: 8},
+			{ID: "w8", Kind: legacyNodeKindWorkspace, ParentID: "c4", Order: 0},
+			{ID: "w9", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 9},
+			{ID: "w11", Kind: legacyNodeKindWorkspace, ParentID: "ghost", Order: 10},
+			{ID: "dw2", Kind: legacyNodeKindWorkspace, ParentID: "r2", Order: 0},
+			{ID: "w10", Kind: legacyNodeKindWorkspace, ParentID: "dw2", Order: 1},
 		},
-		Folders: []tree.Folder{{ID: "f1", Name: "Docs", HomeID: "home1"}},
-		Chats:   []LegacyChat{{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 8}}},
+		Folders: []legacyTreeFolder{{ID: "f1", Name: "Docs", HomeID: "home1"}},
+		Chats:   []LegacyChat{{ID: "c4", Workspace: "dw1", Placement: legacyPlacement{ParentID: "dw1", Order: 8}}},
 	}
 }
 
@@ -355,14 +354,14 @@ func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *te
 	h := testutil.FixtureHome(t)
 	corpus := newFoldersCorpus(t, h)
 	corpus.home.Nodes = append(corpus.home.Nodes,
-		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 20},
-		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "w1", Order: 0},
-		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
+		legacyNode{ID: "u1", Kind: legacyNodeKindFolder, ParentID: "r1", Order: 20},
+		legacyNode{ID: "u2", Kind: legacyNodeKindFolder, ParentID: "w1", Order: 0},
+		legacyNode{ID: "u3", Kind: legacyNodeKindFolder, ParentID: "u1", Order: 0},
 	)
 	corpus.home.Folders = append(corpus.home.Folders,
-		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
-		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
-		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+		legacyTreeFolder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		legacyTreeFolder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		legacyTreeFolder{ID: "u3", Name: "Under that", HomeID: "home1"},
 	)
 	written := newRecordedFolders()
 	written.failAt, written.failOnce = "u3", true

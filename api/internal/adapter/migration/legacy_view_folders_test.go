@@ -10,7 +10,6 @@ import (
 	gormdb "gorm.io/gorm"
 
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func openView(
@@ -33,18 +32,18 @@ func TestLegacyViewFolders_ReadsEveryFolderRow(t *testing.T) {
 	tests := []struct {
 		name string
 		ddl  string
-		want []tree.Folder
+		want []legacyTreeFolder
 	}{
 		{
 			"with the home column",
 			"CREATE TABLE folders (id TEXT, name TEXT, repo_id TEXT, home_id TEXT);" +
 				"INSERT INTO folders VALUES ('b','Beta','r1',''),('a','Alpha','','h1')",
-			[]tree.Folder{{ID: "a", Name: "Alpha", HomeID: "h1"}, {ID: "b", Name: "Beta", RepoID: "r1"}},
+			[]legacyTreeFolder{{ID: "a", Name: "Alpha", HomeID: "h1"}, {ID: "b", Name: "Beta", RepositoryID: "r1"}},
 		},
 		{
 			"before the home column",
 			"CREATE TABLE folders (id TEXT, name TEXT, repo_id TEXT);INSERT INTO folders VALUES ('a','Alpha','r1')",
-			[]tree.Folder{{ID: "a", Name: "Alpha", RepoID: "r1"}},
+			[]legacyTreeFolder{{ID: "a", Name: "Alpha", RepositoryID: "r1"}},
 		},
 		{"without the table", "CREATE TABLE other (id TEXT)", nil},
 	}

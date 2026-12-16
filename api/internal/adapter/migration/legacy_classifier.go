@@ -4,13 +4,11 @@ import (
 	"cmp"
 	"path/filepath"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type legacyClassifier struct {
 	pl       *legacyPlacer
-	nodes    map[string]tree.Node
+	nodes    map[string]legacyNode
 	projects map[string]legacyProject
 	rows     []LegacyRow
 }
@@ -22,7 +20,7 @@ func Classify(
 ) {
 	pl := newLegacyPlacer(h)
 	trees, tally := convertLegacy(pl, h)
-	c := &legacyClassifier{pl: pl, nodes: map[string]tree.Node{}, projects: map[string]legacyProject{}}
+	c := &legacyClassifier{pl: pl, nodes: map[string]legacyNode{}, projects: map[string]legacyProject{}}
 	for _, n := range h.Nodes {
 		c.nodes[n.ID] = n
 	}
@@ -43,7 +41,7 @@ func (c *legacyClassifier) add(
 	class LegacyClass,
 	fate LegacyFate,
 ) {
-	project := cmp.Or(c.pl.projectFor(id), tree.Unplaced)
+	project := cmp.Or(c.pl.projectFor(id), legacyUnplaced)
 	c.rows = append(c.rows, LegacyRow{ID: id, Class: class, Fate: fate, ProjectID: project})
 }
 
@@ -106,7 +104,7 @@ func (c *legacyClassifier) repoClass(
 		return ClassDeletingRepo
 	case outsideProject(c.projects[r.ProjectID], r):
 		return ClassRepoOutsidePath
-	case c.nodes[parent].Kind == tree.KindFolder:
+	case c.nodes[parent].Kind == legacyNodeKindFolder:
 		return ClassRepoInUserFolder
 	default:
 		return ClassRepo
@@ -161,7 +159,7 @@ func (c *legacyClassifier) workspaceClass(
 }
 
 func (c *legacyClassifier) folderRows(
-	folders []tree.Folder,
+	folders []legacyTreeFolder,
 ) {
 	for _, f := range folders {
 		if _, live := c.pl.folders[f.ID]; !live {
@@ -184,7 +182,7 @@ func (c *legacyClassifier) chatRows(
 }
 
 func (c *legacyClassifier) nodeRows(
-	nodes []tree.Node,
+	nodes []legacyNode,
 ) {
 	for _, n := range nodes {
 		switch {
@@ -197,10 +195,10 @@ func (c *legacyClassifier) nodeRows(
 }
 
 func isKnownKind(
-	kind tree.Kind,
+	kind legacyNodeKind,
 ) (
 	known bool,
 ) {
-	_, err := tree.KindOf(string(kind))
+	_, err := legacyNodeKindOf(string(kind))
 	return err == nil
 }

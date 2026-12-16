@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type chatDoc struct {
@@ -85,7 +84,7 @@ func TestLegacyEventPlacements_Chats(t *testing.T) {
 				{ID: "c1", Workspace: "w1"},
 				{ID: "c1", Workspace: "w1", ParentID: "f1", Order: 2},
 			}},
-			want: []LegacyChat{{ID: "c1", Workspace: "w1", Placement: tree.Placement{ParentID: "f1", Order: 2}}},
+			want: []LegacyChat{{ID: "c1", Workspace: "w1", Placement: legacyPlacement{ParentID: "f1", Order: 2}}},
 		},
 		{
 			name: "no history",
@@ -107,15 +106,15 @@ func TestLegacyEventPlacements_Chats(t *testing.T) {
 }
 
 func TestLegacyEventPlacements_NodesAndFolders(t *testing.T) {
-	docs := map[string][]tree.Tree{
-		"p2": {{ProjectID: "p2", Nodes: map[string]tree.Node{"r1": {ID: "r1", Kind: tree.KindRepo}}}},
+	docs := map[string][]legacyTree{
+		"p2": {{ProjectID: "p2", Nodes: map[string]legacyNode{"r1": {ID: "r1", Kind: legacyNodeKindRepo}}}},
 		"p1": {{
 			ProjectID: "p1",
-			Nodes: map[string]tree.Node{
-				"f1": {ID: "f1", Kind: tree.KindFolder},
-				"w1": {ID: "w1", Kind: tree.KindWorkspace, ParentID: "f1", Order: 1},
+			Nodes: map[string]legacyNode{
+				"f1": {ID: "f1", Kind: legacyNodeKindFolder},
+				"w1": {ID: "w1", Kind: legacyNodeKindWorkspace, ParentID: "f1", Order: 1},
 			},
-			Folders: map[string]tree.Folder{"f1": {ID: "f1", Name: "Docs", RepoID: "r1"}},
+			Folders: map[string]legacyTreeFolder{"f1": {ID: "f1", Name: "Docs", RepositoryID: "r1"}},
 		}},
 	}
 	placements := NewLegacyEventPlacements(filepath.Join(t.TempDir(), "none.db"), writeLog(t, docs))
@@ -125,10 +124,10 @@ func TestLegacyEventPlacements_NodesAndFolders(t *testing.T) {
 
 	require.NoError(t, nodeErr)
 	require.NoError(t, folderErr)
-	assert.Equal(t, []tree.Node{
-		{ID: "f1", Kind: tree.KindFolder},
-		{ID: "r1", Kind: tree.KindRepo},
-		{ID: "w1", Kind: tree.KindWorkspace, ParentID: "f1", Order: 1},
+	assert.Equal(t, []legacyNode{
+		{ID: "f1", Kind: legacyNodeKindFolder},
+		{ID: "r1", Kind: legacyNodeKindRepo},
+		{ID: "w1", Kind: legacyNodeKindWorkspace, ParentID: "f1", Order: 1},
 	}, nodes)
-	assert.Equal(t, []tree.Folder{{ID: "f1", Name: "Docs", RepoID: "r1"}}, folders)
+	assert.Equal(t, []legacyTreeFolder{{ID: "f1", Name: "Docs", RepositoryID: "r1"}}, folders)
 }

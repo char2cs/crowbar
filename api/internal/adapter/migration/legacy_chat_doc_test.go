@@ -7,8 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func TestLegacyChatDoc_TurnStateFromAnOlderSchemaDoesNotBlockReading(t *testing.T) {
@@ -22,5 +20,5 @@ func TestLegacyChatDoc_TurnStateFromAnOlderSchemaDoesNotBlockReading(t *testing.
 
 	require.NoError(t, err)
 	assert.Empty(t, unread)
-	assert.Equal(t, []LegacyChat{{ID: "c1", Workspace: "w1", Placement: tree.Placement{ParentID: "f1", Order: 3}}}, chats)
+	assert.Equal(t, []LegacyChat{{ID: "c1", Workspace: "w1", Placement: legacyPlacement{ParentID: "f1", Order: 3}}}, chats)
 }

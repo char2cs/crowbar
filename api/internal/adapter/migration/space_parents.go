@@ -1,11 +1,7 @@
 package migration
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
-)
-
 type spaceParents struct {
-	nodes      map[string]tree.Node
+	nodes      map[string]legacyNode
 	workspaces map[string]legacyWorkspace
 	repos      map[string]legacyRepository
 	outside    map[string]legacyRepository
@@ -14,7 +10,7 @@ type spaceParents struct {
 
 func newSpaceParents(
 	home LegacyHome,
-	nodes map[string]tree.Node,
+	nodes map[string]legacyNode,
 	outside map[string]legacyRepository,
 	owner map[string]string,
 ) (
@@ -37,7 +33,7 @@ func newSpaceParents(
 }
 
 func (p spaceParents) of(
-	n tree.Node,
+	n legacyNode,
 	space string,
 ) (
 	parent string,

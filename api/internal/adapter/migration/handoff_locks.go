@@ -2,7 +2,6 @@ package migration
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
 )
 
 func handoffLockRecords(
@@ -51,8 +50,8 @@ func handoffLockOf(
 		held := true
 		lock.LockOverride = &held
 	}
-	if ws.MergeStrategy != "" && ws.MergeStrategy != gitdomain.MergeStrategyMerge {
-		lock.MergeStrategy = string(ws.MergeStrategy)
+	if ws.MergeStrategy != "" && ws.MergeStrategy != legacyMergeStrategyMerge {
+		lock.MergeStrategy = ws.MergeStrategy
 	}
 	return lock
 }

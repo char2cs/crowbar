@@ -100,7 +100,7 @@ func (w legacyWorld) impls(
 	impls[legacy.StepSplitViewDB] = legacy.SplitImpl()
 	impls[legacy.StepThreadData] = legacy.ThreadDataImpl()
 	impls[legacy.StepHandOff] = chain(
-		legacy.HandoffImpl(legacy.HandoffSources{Records: w.records, Placements: cachedPlacements{w.snapshot.Home}, Ledger: w, Store: r}),
+		legacy.HandoffImpl(legacy.HandoffSources{Records: w.records, Placements: legacy.NewLegacyHomePlacements(w.snapshot.Home), Ledger: w, Store: r}),
 		legacy.MoveImpl(w, w, w, r),
 	)
 	impls[legacy.StepDrop] = legacy.DropImpl(w, opener[legacy.DropSession]{r})

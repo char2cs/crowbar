@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -17,8 +16,8 @@ const (
 )
 
 type spaceFolders struct {
-	nodes   map[string]tree.Node
-	folders map[string]tree.Folder
+	nodes   map[string]legacyNode
+	folders map[string]legacyTreeFolder
 	outside map[string]legacyRepository
 }
 
@@ -45,7 +44,7 @@ func planUserFolders(
 	plan userFolderPlan,
 	err error,
 ) {
-	sf := spaceFolders{nodes: map[string]tree.Node{}, folders: map[string]tree.Folder{}, outside: outside}
+	sf := spaceFolders{nodes: map[string]legacyNode{}, folders: map[string]legacyTreeFolder{}, outside: outside}
 	for _, t := range snapshot.Trees {
 		for id, n := range t.Nodes {
 			sf.nodes[id] = n
