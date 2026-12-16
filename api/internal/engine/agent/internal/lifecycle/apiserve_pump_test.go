@@ -28,3 +28,20 @@ func TestApiservePumpRunReportsALostConnection(t *testing.T) {
 		return conn.LostReason() == model.AgentExitConnectionLost
 	}, testWait, testTick)
 }
+
+func TestApiservePumpRefusalKey(t *testing.T) {
+	tests := []struct {
+		name  string
+		event string
+		want  string
+	}{
+		{name: "elicitation declines", event: model.HookElicitation, want: "decline"},
+		{name: "permission denies", event: model.HookPermission, want: "deny"},
+		{name: "other events deny", event: "other", want: "deny"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, lifecycle.RefusalKeyFor(tc.event))
+		})
+	}
+}
