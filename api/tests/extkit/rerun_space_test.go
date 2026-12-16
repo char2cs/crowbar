@@ -61,6 +61,7 @@ type fakeWorld struct {
 	Threads   []fakeThread
 	Pending   []fakePending
 	Keys      map[string]string
+	Roots     map[string]string
 }
 
 type fakeEngine struct {
@@ -115,6 +116,9 @@ func (e *fakeEngine) load() {
 	}
 	if e.world.Keys == nil {
 		e.world.Keys = map[string]string{}
+	}
+	if e.world.Roots == nil {
+		e.world.Roots = map[string]string{}
 	}
 }
 
@@ -391,9 +395,15 @@ func (e *fakeEngine) spaces(
 
 func (e *fakeEngine) openSpace(
 	w http.ResponseWriter,
-	_ *http.Request,
+	r *http.Request,
 ) {
+	var body struct{ Path string }
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	id := e.nextID("s")
+	e.world.Roots[id] = body.Path
 	e.world.Spaces = append(e.world.Spaces, id)
 	e.emit("space.opened", id, "")
 	e.send(w, map[string]string{"id": id})
@@ -561,4 +571,84 @@ func TestSeedSurfacesRefusedAction(t *testing.T) {
 	ctx, session, subject := fakeSubject(t, "")
 	subject.Seed = []extkit.HarnessAction{{ID: "sample.refused", Origin: extkit.OriginUser}}
 	require.Error(t, session.OffOn(ctx, subject))
+}
+
+func readWorld(
+	t *testing.T,
+	session *extkit.HarnessSession,
+) (
+	world fakeWorld,
+) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(session.Home().Root, stateFile))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &world))
+	return world
+}
+
+func ownerKeys(
+	world fakeWorld,
+) (
+	keys []string,
+) {
+	for _, folder := range world.Folders {
+		keys = append(keys, folder.OwnerKey)
+	}
+	return keys
+}
+
+func TestSeedResolvesTokens(t *testing.T) {
+	tests := []struct {
+		name    string
+		pending []string
+		values  string
+		want    func(world fakeWorld) string
+	}{
+		{
+			name:   "space id",
+			values: `{"name":"{space.id}"}`,
+			want:   func(world fakeWorld) string { return "board-" + world.Spaces[0] },
+		},
+		{
+			name:   "space root",
+			values: `{"name":"{space.root}"}`,
+			want:   func(world fakeWorld) string { return "board-" + world.Roots[world.Spaces[0]] },
+		},
+		{
+			name:    "pending thread id",
+			pending: []string{"first", "second"},
+			values:  `{"name":"{thread.id}"}`,
+			want:    func(world fakeWorld) string { return "board-" + world.Threads[1].ID },
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, session, subject := fakeSubject(t, "")
+			subject.Pending = tt.pending
+			subject.Seed = []extkit.HarnessAction{{ID: "sample.make", Values: json.RawMessage(tt.values), Origin: extkit.OriginUser}}
+			require.NoError(t, session.OffOn(ctx, subject))
+			world := readWorld(t, session)
+			require.Contains(t, ownerKeys(world), tt.want(world))
+		})
+	}
+}
+
+func TestSeedRefusesUnknownToken(t *testing.T) {
+	tests := []struct {
+		name   string
+		values string
+		token  string
+	}{
+		{name: "unbound thread", values: `{"name":"{thread.id}"}`, token: "{thread.id}"},
+		{name: "misspelled", values: `{"name":"{space.rot}"}`, token: "{space.rot}"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, session, subject := fakeSubject(t, "")
+			subject.Seed = []extkit.HarnessAction{{ID: "sample.make", Values: json.RawMessage(tt.values), Origin: extkit.OriginUser}}
+			err := session.OffOn(ctx, subject)
+			require.ErrorIs(t, err, extkit.ErrUnknownToken)
+			require.ErrorContains(t, err, tt.token)
+		})
+	}
 }

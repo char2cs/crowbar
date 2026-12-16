@@ -27,6 +27,7 @@ ROOT := $(abspath ../..)
 ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
 CROWBAR ?= $(ROOT)/api/crowbar
 SUBJECT := tests/extkit-subject.json
+EXTKIT_BINARY = $(or $(EXTKIT),$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION)))
 UI_LOCK := $(UI_DIR)/bun.lock
 PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
 export ARTIFACT_DIR := $(or $(ARTIFACT_DIR),$(ROOT)/.artifacts)
@@ -99,7 +100,7 @@ pack: build ui ui-lock-verify
 
 extkit: pack
 	mkdir -p $(WORK)/extkit
-	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(WORK)/extkit/extkit.test
+	cp "$(EXTKIT_BINARY)" $(WORK)/extkit/extkit.test
 	chmod +x $(WORK)/extkit/extkit.test
 	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext -crowbar=$(CROWBAR) -subject=$(SUBJECT)
 

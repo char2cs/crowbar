@@ -2,11 +2,16 @@ package extkit
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -14,7 +19,14 @@ const (
 	spaceDirTag = "space-"
 	nameKey     = "name"
 	pathKey     = "path"
+	idKey       = "id"
+
+	tokenSpaceRoot = "{space.root}"
+	tokenSpaceID   = "{space.id}"
+	tokenThreadID  = "{thread.id}"
 )
+
+var ErrUnknownToken = errors.New("extkit: unknown seed token")
 
 func (s *HarnessSession) createSpace(
 	ctx context.Context,
@@ -22,18 +34,50 @@ func (s *HarnessSession) createSpace(
 	space string,
 	err error,
 ) {
-	dir, err := os.MkdirTemp(s.home.Root, spaceDirTag+"*")
+	space, _, err = s.openSpaceDir(ctx)
+	return space, err
+}
+
+func (s *HarnessSession) openSpaceDir(
+	ctx context.Context,
+) (
+	space string,
+	root string,
+	err error,
+) {
+	root, err = os.MkdirTemp(s.home.Root, spaceDirTag+"*")
 	if err != nil {
-		return "", fmt.Errorf("create space: %w", err)
+		return "", "", fmt.Errorf("create space: %w", err)
 	}
-	body := map[string]string{nameKey: filepath.Base(dir), pathKey: dir}
+	body := map[string]string{nameKey: filepath.Base(root), pathKey: root}
 	var created struct {
 		ID string `json:"id"`
 	}
 	if err = s.client.Call(ctx, http.MethodPost, spacesPath, body, &created); err != nil {
-		return "", fmt.Errorf("create space: %w", err)
+		return "", "", fmt.Errorf("create space: %w", err)
 	}
-	return created.ID, nil
+	return created.ID, root, nil
+}
+
+func (s *HarnessSession) pendThreads(
+	ctx context.Context,
+	space string,
+	prompts []string,
+) (
+	last string,
+	err error,
+) {
+	for _, prompt := range prompts {
+		body := map[string]string{idKey: uuid.NewString(), promptKey: prompt}
+		var created struct {
+			ID string `json:"id"`
+		}
+		if err = s.client.Call(ctx, http.MethodPost, fmt.Sprintf(threadsPathFormat, space), body, &created); err != nil {
+			return "", fmt.Errorf("pend thread in %s: %w", space, err)
+		}
+		last = created.ID
+	}
+	return last, nil
 }
 
 func (s *HarnessSession) seedSpace(
@@ -43,17 +87,70 @@ func (s *HarnessSession) seedSpace(
 	space string,
 	err error,
 ) {
-	space, err = s.createSpace(ctx)
+	space, root, err := s.openSpaceDir(ctx)
 	if err != nil {
 		return "", err
 	}
+	bound := map[string]string{tokenSpaceID: space, tokenSpaceRoot: root}
+	thread, err := s.pendThreads(ctx, space, subject.Pending)
+	if err != nil {
+		return "", err
+	}
+	if thread != "" {
+		bound[tokenThreadID] = thread
+	}
 	for _, seed := range subject.Seed {
 		seed.SpaceID = space
+		if seed, err = resolveSeed(seed, bound); err != nil {
+			return "", fmt.Errorf("seed space %s: %w", space, err)
+		}
 		if _, err = s.Act(ctx, subject.ID, seed); err != nil {
 			return "", fmt.Errorf("seed space %s: %w", space, err)
 		}
 	}
 	return space, nil
+}
+
+func resolveSeed(
+	seed HarnessAction,
+	bound map[string]string,
+) (
+	resolved HarnessAction,
+	err error,
+) {
+	values, err := substituteTokens(string(seed.Values), bound)
+	if err != nil {
+		return HarnessAction{}, fmt.Errorf("values of %s: %w", seed.ID, err)
+	}
+	if len(seed.Values) > 0 {
+		seed.Values = json.RawMessage(values)
+	}
+	if seed.ThreadID, err = substituteTokens(seed.ThreadID, bound); err != nil {
+		return HarnessAction{}, fmt.Errorf("thread of %s: %w", seed.ID, err)
+	}
+	return seed, nil
+}
+
+func substituteTokens(
+	text string,
+	bound map[string]string,
+) (
+	resolved string,
+	err error,
+) {
+	var pairs []string
+	for _, token := range placeholderTokens(text) {
+		value, known := bound[token]
+		if !known {
+			return "", fmt.Errorf("token %s: %w", token, ErrUnknownToken)
+		}
+		quoted, marshalErr := json.Marshal(value)
+		if marshalErr != nil {
+			return "", fmt.Errorf("token %s: %w", token, marshalErr)
+		}
+		pairs = append(pairs, token, strings.Trim(string(quoted), `"`))
+	}
+	return strings.NewReplacer(pairs...).Replace(text), nil
 }
 
 func (s *HarnessSession) ensureOn(
@@ -98,4 +195,40 @@ func (s *HarnessSession) actionFor(
 		FolderID: folder,
 		ThreadID: thread,
 	}, nil
+}
+
+func placeholderTokens(
+	text string,
+) (
+	tokens []string,
+) {
+	for start := strings.IndexByte(text, '{'); start >= 0; start = strings.IndexByte(text, '{') {
+		text = text[start:]
+		end := strings.IndexByte(text, '}')
+		if end < 0 {
+			return tokens
+		}
+		if isPlaceholder(text[1:end]) {
+			tokens = append(tokens, text[:end+1])
+		}
+		text = text[1:]
+	}
+	return tokens
+}
+
+func isPlaceholder(
+	inner string,
+) (
+	ok bool,
+) {
+	head, tail, found := strings.Cut(inner, ".")
+	return found && isLowerWord(head) && isLowerWord(tail)
+}
+
+func isLowerWord(
+	word string,
+) (
+	ok bool,
+) {
+	return word != "" && strings.Trim(word, "abcdefghijklmnopqrstuvwxyz") == ""
 }
