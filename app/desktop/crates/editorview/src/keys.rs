@@ -29,7 +29,6 @@ const GO_TO_DEFINITION: &str = "f12";
 
 const INPUT_CONTEXT: &str = "Input";
 
-// PLATFORM: macos takes Monaco's mac chords; linux takes its linux chords.
 #[cfg(target_os = "macos")]
 mod chords {
     pub(super) const ADD_NEXT_OCCURRENCE: &str = "cmd-d";
