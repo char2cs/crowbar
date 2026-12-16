@@ -1,7 +1,6 @@
 package trace
 
 import (
-	"context"
 	"crypto/rand"
 
 	"github.com/gin-gonic/gin"
@@ -18,7 +17,7 @@ const (
 func Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := incoming(c.GetHeader(Header))
-		c.Request = c.Request.WithContext(WithTraceID(c.Request.Context(), id))
+		c.Request = c.Request.WithContext(domain.WithTraceID(c.Request.Context(), id))
 		c.Header(Header, id.String())
 		c.Next()
 	}
@@ -58,21 +57,4 @@ func isIDRune(
 
 func mint() domain.TraceID {
 	return domain.TraceID(rand.Text())
-}
-
-func WithTraceID(
-	ctx context.Context,
-	id domain.TraceID,
-) context.Context {
-	return context.WithValue(ctx, contextKey{}, id)
-}
-
-func FromContext(
-	ctx context.Context,
-) (
-	domain.TraceID,
-	bool,
-) {
-	id, ok := ctx.Value(contextKey{}).(domain.TraceID)
-	return id, ok
 }

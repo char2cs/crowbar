@@ -60,6 +60,7 @@ func (s *service) handOverIcon(
 	call.SpaceID = space
 	call.FolderID = stored.ID
 	call.FolderKey = extension.FolderKey(stored.OwnerKey)
+	call.TraceID, _ = domain.TraceIDFrom(ctx)
 	if _, err = s.iconExtensions.Action(ctx, owner, action, domain.UserOrigin(), call, string(values)); err != nil {
 		return fmt.Errorf("%s %s: %w", owner, action, err)
 	}

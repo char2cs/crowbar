@@ -87,6 +87,7 @@ func (a *Access) callOf(
 	call.FolderID = req.FolderID
 	call.ThreadID = domain.ThreadID(req.ThreadID)
 	call.Consent = req.Consent
+	call.TraceID, _ = domain.TraceIDFrom(ctx)
 	if req.SpaceID == "" {
 		return call, nil
 	}

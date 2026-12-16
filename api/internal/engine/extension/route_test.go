@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -92,6 +94,83 @@ func TestRoutes(t *testing.T) {
 			require.Equal(t, []string{"action"}, *calls)
 		})
 	}
+}
+
+type waitingInstance struct {
+	started chan struct{}
+}
+
+func (i waitingInstance) Call(
+	ctx context.Context,
+	_ string,
+	_ ...any,
+) (
+	[]any,
+	error,
+) {
+	i.started <- struct{}{}
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+func (waitingInstance) Usage() runtime.Usage {
+	return runtime.Usage{Held: true, Memory: 512}
+}
+
+func (waitingInstance) Close(
+	_ context.Context,
+) error {
+	return nil
+}
+
+type waitingOpener struct {
+	instance waitingInstance
+}
+
+func (o waitingOpener) Open(
+	_ context.Context,
+) (
+	pool.Instance,
+	error,
+) {
+	return o.instance, nil
+}
+
+func TestRoutesRegisterTheBoundTraceForFailCall(t *testing.T) {
+	tests := []struct {
+		name string
+		via  route
+	}{
+		{"call", callRoute(pool.User)},
+		{"serve", serveRoute(pool.User)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { requireFailCallEndsRoute(t, tt.via) })
+	}
+}
+
+func requireFailCallEndsRoute(
+	t *testing.T,
+	via route,
+) {
+	t.Helper()
+	started := make(chan struct{}, 1)
+	opener := waitingOpener{instance: waitingInstance{started: started}}
+	instances := pool.New(opener, newWallClock(), silentReporter{})
+	closeAfter(t, instances)
+	ctx := contract.Bind(context.Background(), model.Context{TraceID: "trace-1"})
+	errs := make(chan error, 1)
+	go func() {
+		_, err := via(ctx, instances, "action", nil)
+		errs <- err
+	}()
+	<-started
+
+	require.NoError(t, instances.FailCall(context.Background(), "trace-1", "needs approval"))
+
+	err := <-errs
+	require.ErrorIs(t, err, model.ErrFailed)
+	require.ErrorContains(t, err, "needs approval")
 }
 
 func closeAfter(
