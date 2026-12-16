@@ -98,7 +98,8 @@ func (s *HarnessSession) caused(
 	if err != nil {
 		return nil, err
 	}
-	fire := func(inner context.Context) error { return cause.fire(inner, s, subject, prepared) }
+	keys := newCauseKeys()
+	fire := func(inner context.Context) error { return cause.fire(inner, s, subject, prepared, keys) }
 	if fact == "" {
 		if err = fire(ctx); err != nil {
 			return nil, err
@@ -108,6 +109,11 @@ func (s *HarnessSession) caused(
 	killed, err := s.killAt(ctx, fact, fire)
 	if err != nil || !killed {
 		return nil, err
+	}
+	if !cause.opensSpace {
+		if err = fire(ctx); err != nil {
+			return nil, fmt.Errorf("fire again after the kill: %w", err)
+		}
 	}
 	return s.observed(ctx, cause, prepared, known)
 }

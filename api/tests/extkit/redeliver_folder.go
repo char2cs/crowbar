@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-
-	"github.com/google/uuid"
 )
 
 const (
@@ -25,16 +23,15 @@ var ErrNoOwnedFolder = errors.New("extkit: the subject owns no folder in the see
 func (s *HarnessSession) createUserFolder(
 	ctx context.Context,
 	space string,
-) (
 	folder string,
+) (
 	err error,
 ) {
-	folder = uuid.NewString()
 	body := map[string]string{idKey: folder, nameKey: userFolderName}
 	if err = s.client.Call(ctx, http.MethodPost, fmt.Sprintf(foldersPathFormat, space), body, nil); err != nil {
-		return "", fmt.Errorf("create folder in %s: %w", space, err)
+		return fmt.Errorf("create folder in %s: %w", space, err)
 	}
-	return folder, nil
+	return nil
 }
 
 func deleteFolder(
@@ -42,16 +39,25 @@ func deleteFolder(
 	s *HarnessSession,
 	subject RerunSubject,
 	space string,
+	keys *causeKeys,
 ) error {
 	tree, err := s.tree(ctx, space)
 	if err != nil {
 		return err
 	}
-	folder, _ := tree.firstOwned(subject.ID)
-	if folder == "" {
+	retried := keys.target != ""
+	if !retried {
+		keys.target, _ = tree.firstOwned(subject.ID)
+	}
+	if keys.target == "" {
 		return fmt.Errorf("delete folder in %s: %w", space, ErrNoOwnedFolder)
 	}
-	return s.client.Call(ctx, http.MethodDelete, fmt.Sprintf(folderPathFormat, space, folder), nil, nil)
+	err = s.client.Call(ctx, http.MethodDelete, fmt.Sprintf(folderPathFormat, space, keys.target), nil, nil)
+	var refused *HarnessCallError
+	if retried && errors.As(err, &refused) && refused.Status == http.StatusNotFound {
+		return nil
+	}
+	return err
 }
 
 func writeFile(
@@ -59,7 +65,8 @@ func writeFile(
 	s *HarnessSession,
 	_ RerunSubject,
 	space string,
+	keys *causeKeys,
 ) error {
-	body := map[string]string{pathKey: redeliverFilePrefix + uuid.NewString() + redeliverFileExtension, fileTypeKey: fileTypeFile}
+	body := map[string]string{pathKey: redeliverFilePrefix + keys.file + redeliverFileExtension, fileTypeKey: fileTypeFile}
 	return s.client.Call(ctx, http.MethodPost, fmt.Sprintf(filesPathFormat, space), body, nil)
 }

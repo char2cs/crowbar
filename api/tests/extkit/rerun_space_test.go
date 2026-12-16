@@ -476,17 +476,25 @@ func (e *fakeEngine) createThread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	var body struct{ Folder string }
+	var body struct{ ID, Folder string }
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	made := e.addThread(r.PathValue("space"), body.Folder)
+	if body.ID != "" && e.holds(body.ID) {
+		e.send(w, map[string]string{"id": body.ID})
+		return
+	}
+	made := e.addThread(r.PathValue("space"), body.Folder, body.ID)
 	e.send(w, map[string]string{"id": made})
 }
 
 func (e *fakeEngine) addThread(
 	space string,
 	folder string,
+	id string,
 ) string {
-	made := fakeThread{ID: e.nextID("t"), Space: space, Folder: folder}
+	if id == "" {
+		id = e.nextID("t")
+	}
+	made := fakeThread{ID: id, Space: space, Folder: folder}
 	e.world.Threads = append(e.world.Threads, made)
 	e.emit("thread.created", space, made.ID)
 	return made.ID
@@ -544,7 +552,7 @@ func (e *fakeEngine) make(
 	if e.holdsThread(fakeFolder{ID: folder}) && e.bug != "nokey" {
 		return
 	}
-	e.addThread(space, folder)
+	e.addThread(space, folder, "")
 }
 
 func runFakeCLI(

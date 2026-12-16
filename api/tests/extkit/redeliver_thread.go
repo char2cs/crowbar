@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-
-	"github.com/google/uuid"
 )
 
 const (
@@ -23,12 +21,13 @@ const (
 )
 
 func threadBody(
+	id string,
 	folder string,
 	prompt string,
 ) (
 	body map[string]string,
 ) {
-	body = map[string]string{idKey: uuid.NewString(), surfaceKey: surfaceChat}
+	body = map[string]string{idKey: id, surfaceKey: surfaceChat}
 	if folder != "" {
 		body[folderKey] = folder
 	}
@@ -41,6 +40,7 @@ func threadBody(
 func (s *HarnessSession) createBare(
 	ctx context.Context,
 	space string,
+	id string,
 	folder string,
 ) (
 	thread string,
@@ -50,7 +50,7 @@ func (s *HarnessSession) createBare(
 		ID string `json:"id"`
 	}
 	path := fmt.Sprintf(threadsPathFormat, space)
-	if err = s.client.Call(ctx, http.MethodPost, path, threadBody(folder, ""), &created); err != nil {
+	if err = s.client.Call(ctx, http.MethodPost, path, threadBody(id, folder, ""), &created); err != nil {
 		return "", fmt.Errorf("create thread in %s: %w", space, err)
 	}
 	thread = created.ID
@@ -61,6 +61,7 @@ func (s *HarnessSession) ownedThread(
 	ctx context.Context,
 	subject RerunSubject,
 	space string,
+	id string,
 ) (
 	thread string,
 	err error,
@@ -70,7 +71,7 @@ func (s *HarnessSession) ownedThread(
 		return "", err
 	}
 	folder, _ := tree.firstOwned(subject.ID)
-	return s.createBare(ctx, space, folder)
+	return s.createBare(ctx, space, id, folder)
 }
 
 func createThread(
@@ -78,8 +79,9 @@ func createThread(
 	s *HarnessSession,
 	subject RerunSubject,
 	space string,
+	keys *causeKeys,
 ) error {
-	_, err := s.ownedThread(ctx, subject, space)
+	_, err := s.ownedThread(ctx, subject, space, keys.thread)
 	return err
 }
 
@@ -88,8 +90,9 @@ func renameThread(
 	s *HarnessSession,
 	subject RerunSubject,
 	space string,
+	keys *causeKeys,
 ) error {
-	thread, err := s.ownedThread(ctx, subject, space)
+	thread, err := s.ownedThread(ctx, subject, space, keys.thread)
 	if err != nil {
 		return err
 	}
@@ -102,16 +105,16 @@ func moveThread(
 	s *HarnessSession,
 	subject RerunSubject,
 	space string,
+	keys *causeKeys,
 ) error {
-	thread, err := s.ownedThread(ctx, subject, space)
+	thread, err := s.ownedThread(ctx, subject, space, keys.thread)
 	if err != nil {
 		return err
 	}
-	destination, err := s.createUserFolder(ctx, space)
-	if err != nil {
+	if err = s.createUserFolder(ctx, space, keys.folder); err != nil {
 		return err
 	}
-	body := map[string]any{parentKey: destination, indexKey: 0, requestKey: uuid.NewString()}
+	body := map[string]any{parentKey: keys.folder, indexKey: 0, requestKey: keys.request}
 	path := fmt.Sprintf(threadPlacementPathFormat, space, thread)
 	return s.client.Call(ctx, http.MethodPatch, path, body, nil)
 }
@@ -121,10 +124,11 @@ func openThread(
 	s *HarnessSession,
 	subject RerunSubject,
 	space string,
+	keys *causeKeys,
 ) (
 	err error,
 ) {
-	thread, err := s.ownedThread(ctx, subject, space)
+	thread, err := s.ownedThread(ctx, subject, space, keys.thread)
 	if err != nil {
 		return err
 	}

@@ -3,11 +3,30 @@ package extkit
 import (
 	"context"
 	"fmt"
+
+	"github.com/google/uuid"
 )
+
+type causeKeys struct {
+	thread  string
+	folder  string
+	request string
+	file    string
+	target  string
+}
+
+func newCauseKeys() *causeKeys {
+	return &causeKeys{
+		thread:  uuid.NewString(),
+		folder:  uuid.NewString(),
+		request: uuid.NewString(),
+		file:    uuid.NewString(),
+	}
+}
 
 type redeliverCause struct {
 	opensSpace bool
-	fire       func(context.Context, *HarnessSession, RerunSubject, string) error
+	fire       func(context.Context, *HarnessSession, RerunSubject, string, *causeKeys) error
 }
 
 func causeOf(
@@ -41,6 +60,7 @@ func openSpace(
 	s *HarnessSession,
 	_ RerunSubject,
 	_ string,
+	_ *causeKeys,
 ) error {
 	_, err := s.createSpace(ctx)
 	return err
