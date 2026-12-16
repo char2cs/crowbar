@@ -13,6 +13,7 @@ import (
 
 const (
 	nogitRule         = 17
+	errorPrefix       = "nogit"
 	internalDir       = "internal"
 	forbiddenImport   = "engine/git"
 	quoteChars        = "\"`"
@@ -28,11 +29,11 @@ func Run(
 	err error,
 ) {
 	for _, root := range roots {
-		found, err := inspectRoot(root, allowed)
-		if err != nil {
-			return nil, err
+		inspected, inspectErr := inspectRoot(root, allowed)
+		if inspectErr != nil {
+			return nil, inspectErr
 		}
-		findings = append(findings, found...)
+		findings = append(findings, inspected...)
 	}
 	return finding.Unique(findings), nil
 }
@@ -48,18 +49,18 @@ func inspectRoot(
 		return inspectSources(root, allowed)
 	}
 	if _, err := gomod.Module(root); err != nil {
-		return nil, fmt.Errorf("nogit: %w", err)
+		return nil, fmt.Errorf("%s: %w", errorPrefix, err)
 	}
 	packages, err := source.Load([]string{filepath.Join(root, internalDir)})
 	if err != nil {
-		return nil, fmt.Errorf("nogit: %w", err)
+		return nil, fmt.Errorf("%s: %w", errorPrefix, err)
 	}
 	for _, pkg := range packages {
-		found, err := inspectPackage(root, pkg, allowed)
-		if err != nil {
-			return nil, err
+		inspected, inspectErr := inspectPackage(root, pkg, allowed)
+		if inspectErr != nil {
+			return nil, inspectErr
 		}
-		findings = append(findings, found...)
+		findings = append(findings, inspected...)
 	}
 	return findings, nil
 }
@@ -73,11 +74,11 @@ func inspectPackage(
 	err error,
 ) {
 	for _, file := range pkg.Files {
-		found, err := inspectFile(root, file, allowed)
-		if err != nil {
-			return nil, err
+		inspected, inspectErr := inspectFile(root, file, allowed)
+		if inspectErr != nil {
+			return nil, inspectErr
 		}
-		findings = append(findings, found...)
+		findings = append(findings, inspected...)
 	}
 	return findings, nil
 }
@@ -95,7 +96,7 @@ func inspectFile(
 	}
 	relative, err := filepath.Rel(root, file.Path)
 	if err != nil {
-		return nil, fmt.Errorf("nogit: relative %s: %w", file.Path, err)
+		return nil, fmt.Errorf("%s: relative %s: %w", errorPrefix, file.Path, err)
 	}
 	findings = append(findings, importFindings(file)...)
 	findings = append(findings, identifierFindings(file, filepath.ToSlash(relative), allowed)...)

@@ -10,10 +10,9 @@ import (
 )
 
 const (
-	goModFile    = "go.mod"
-	tsSuffix     = ".ts"
-	tsxSuffix    = ".tsx"
-	foreignLabel = "nogit"
+	goModFile = "go.mod"
+	tsSuffix  = ".ts"
+	tsxSuffix = ".tsx"
 )
 
 func isGoRoot(root string) bool {
@@ -30,14 +29,14 @@ func inspectSources(
 ) {
 	paths, err := walk.Files([]string{root}, walk.Suffix(rustSuffix, tsSuffix, tsxSuffix))
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", foreignLabel, err)
+		return nil, fmt.Errorf("%s: %w", errorPrefix, err)
 	}
 	for _, path := range paths {
-		found, err := inspectSource(root, path, allowed)
-		if err != nil {
-			return nil, err
+		inspected, inspectErr := inspectSource(root, path, allowed)
+		if inspectErr != nil {
+			return nil, inspectErr
 		}
-		findings = append(findings, found...)
+		findings = append(findings, inspected...)
 	}
 	return findings, nil
 }
@@ -52,11 +51,11 @@ func inspectSource(
 ) {
 	src, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", foreignLabel, err)
+		return nil, fmt.Errorf("%s: %w", errorPrefix, err)
 	}
 	relative, err := filepath.Rel(root, path)
 	if err != nil {
-		return nil, fmt.Errorf("%s: relative %s: %w", foreignLabel, path, err)
+		return nil, fmt.Errorf("%s: relative %s: %w", errorPrefix, path, err)
 	}
 	for _, found := range words(src, path) {
 		term := forbiddenTerm(found.name)
