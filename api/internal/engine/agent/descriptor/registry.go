@@ -69,15 +69,6 @@ func (r *Registry) Sources() (
 	return listSources(r.homeDir)
 }
 
-func (r *Registry) SourceFor(
-	id string,
-) (
-	Source,
-	bool,
-) {
-	return sourceFor(r.homeDir, id)
-}
-
 func (r *Registry) EmbeddedSource(id string) (
 	Source,
 	bool,

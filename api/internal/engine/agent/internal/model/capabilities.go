@@ -1,7 +1,5 @@
 package model
 
-import "slices"
-
 type Capabilities struct {
 	PromptSubmit bool
 
@@ -31,8 +29,4 @@ type Capabilities struct {
 	TerminalStartHere bool
 
 	Observes []string
-}
-
-func (c Capabilities) Declares(kind string) bool {
-	return slices.Contains(c.Observes, kind)
 }

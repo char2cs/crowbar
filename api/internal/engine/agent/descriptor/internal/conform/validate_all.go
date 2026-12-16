@@ -25,10 +25,6 @@ func ValidateAll(
 	return reports, nil
 }
 
-func AcceptOverride(raw []byte) bool {
-	return Validate(raw).OK()
-}
-
 func fallsBack(
 	catalog Catalog,
 	source Source,

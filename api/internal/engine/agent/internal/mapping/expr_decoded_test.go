@@ -3,7 +3,6 @@ package mapping_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
@@ -26,7 +25,7 @@ func TestDecoded_ReadsAKeyFromAnObjectOrFromJSONTextAtThePath(t *testing.T) {
 		{name: "a missing path", path: "absent", want: ""},
 	}
 	for _, tc := range cases {
-		paths := descriptor.Expr{descriptor.Decoded(tc.path, "inner.text")}
+		paths := exprOf(t, "{json: "+tc.path+", path: inner.text}")
 		if got := mapping.String(doc, paths); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}

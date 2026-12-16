@@ -36,12 +36,6 @@ func ResumeArg(
 	return d.Session.Resume.Arg, true
 }
 
-func SessionPersists(
-	d *descriptor.Descriptor,
-) string {
-	return d.Session.Persists
-}
-
 func SessionPinsRelay(
 	d *descriptor.Descriptor,
 ) bool {

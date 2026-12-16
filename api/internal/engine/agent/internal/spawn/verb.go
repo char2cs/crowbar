@@ -3,7 +3,6 @@ package spawn
 import (
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -15,12 +14,6 @@ const (
 )
 
 var ErrUnknownVerb = errors.New("agents: unknown inject verb")
-
-func KnownVerb(
-	verb string,
-) bool {
-	return slices.Contains([]string{verbSetEnv, verbWriteFile, verbPassArg}, verb)
-}
 
 func applyStep(
 	step Step,

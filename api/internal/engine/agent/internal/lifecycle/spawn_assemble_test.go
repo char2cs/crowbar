@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -74,7 +75,7 @@ func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 	_, err = h.assemble.Run(context.Background(), prepared)
 	require.ErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
 	require.ErrorIs(t, err, protocol.ErrApidriverSessionLost)
-	require.Equal(t, model.ProblemSessionLost, model.ProblemOf(err).Code)
+	require.Equal(t, model.ProblemSessionLost, problem.Of(err).Code)
 }
 
 func TestSpawnAssembleRun(t *testing.T) {

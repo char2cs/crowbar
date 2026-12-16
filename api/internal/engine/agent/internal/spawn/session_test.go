@@ -76,11 +76,6 @@ func TestResumeArg(t *testing.T) {
 	assert.False(t, ok)
 }
 
-func TestSessionPersists(t *testing.T) {
-	assert.Equal(t, "turn_end", spawn.SessionPersists(shipped(t, "codex")))
-	assert.Equal(t, "turn_start", spawn.SessionPersists(shipped(t, "claude")))
-}
-
 func hermesWith(
 	t *testing.T,
 	rewrite func(raw string) string,

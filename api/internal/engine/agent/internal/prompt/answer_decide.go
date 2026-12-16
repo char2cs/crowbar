@@ -8,10 +8,8 @@ import (
 )
 
 const (
-	refusalKeyDecline = "decline"
-	refusalKeyDeny    = "deny"
-	denialPreface     = "The user denied this request and said: "
-	denialSaid        = " and said: "
+	denialPreface = "The user denied this request and said: "
+	denialSaid    = " and said: "
 )
 
 func Decide(
@@ -40,15 +38,6 @@ func Decide(
 		return model.AnswerDecision{}, err
 	}
 	return shaped(decision, answers, optionIDs), nil
-}
-
-func RefusalKey(
-	event string,
-) string {
-	if event == model.HookElicitation {
-		return refusalKeyDecline
-	}
-	return refusalKeyDeny
 }
 
 func shaped(

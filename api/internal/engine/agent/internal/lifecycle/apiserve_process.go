@@ -56,10 +56,6 @@ func reapApiserve(
 	return process
 }
 
-func (p *ApiserveProcess) Exited() <-chan struct{} {
-	return p.exited
-}
-
 func (p *ApiserveProcess) Kill() {
 	if p.cmd.Process == nil {
 		return

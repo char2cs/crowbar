@@ -12,6 +12,9 @@ import (
 const (
 	refusalNoRecord = "Crowbar could not record this request."
 	refusalNoAnswer = "No answer from Crowbar in time."
+
+	refusalKeyDecline = "decline"
+	refusalKeyDeny    = "deny"
 )
 
 type ApiservePump struct {
@@ -145,7 +148,7 @@ func refusalKey(
 	event string,
 ) string {
 	if event == model.HookElicitation {
-		return "decline"
+		return refusalKeyDecline
 	}
-	return "deny"
+	return refusalKeyDeny
 }

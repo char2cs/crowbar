@@ -23,9 +23,20 @@ func newConn(
 	t *testing.T,
 ) *lifecycle.RunnerConn {
 	t.Helper()
+	return newConnServing(t, func(*testutil.LinePeer) {})
+}
+
+func newConnServing(
+	t *testing.T,
+	serve func(peer *testutil.LinePeer),
+) *lifecycle.RunnerConn {
+	t.Helper()
 	d := shippedDescriptor(t, "codex")
 	in, out, peer := testutil.StdioPipe(t)
-	go serveHandshake(peer)
+	go func() {
+		serveHandshake(peer)
+		serve(peer)
+	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
 	return thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
@@ -43,7 +54,6 @@ func serveHandshake(
 	if peer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
 		return
 	}
-	_, _ = peer.Read()
 	_, _ = peer.Read()
 }
 
