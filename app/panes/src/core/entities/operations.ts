@@ -109,39 +109,6 @@ export function putLocalOperation(op: Operation): void {
   })
 }
 
-function failedOpFor(s: OperationsState, entityId: string): Operation | null {
-  const op = s.ops[s.latestFor[entityId]]
-  return op && op.state === 'failed' && !op.dismissed ? op : null
-}
-
-function problemIn(op: Operation, entityId: string): Problem | null {
-  const item = op.items.find((i) => i.ref.id === entityId)
-  if (item && op.subject.id !== entityId) return item.error ?? null
-  return op.error ?? null
-}
-
-export function selectFailedOps(s: OperationsState): Record<string, Operation> {
-  const failed: Record<string, Operation> = {}
-  for (const entityId of Object.keys(s.latestFor)) {
-    const op = failedOpFor(s, entityId)
-    if (op) failed[entityId] = op
-  }
-  return failed
-}
-
-export function newestProblem(
-  failed: Readonly<Record<string, Operation>>,
-  entityIds: readonly (string | null | undefined)[],
-): Problem | null {
-  let newest: { op: Operation; id: string } | null = null
-  for (const id of entityIds) {
-    const op = id ? failed[id] : undefined
-    if (!op || !id) continue
-    if (!newest || Date.parse(newest.op.createdAt) < Date.parse(op.createdAt)) newest = { op, id }
-  }
-  return newest ? problemIn(newest.op, newest.id) : null
-}
-
 export function selectEntityBusy(s: OperationsState, entityId: string): boolean {
   for (const op of Object.values(s.ops)) {
     if (op.state !== 'accepted' && op.state !== 'running') continue

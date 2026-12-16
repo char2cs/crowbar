@@ -4,8 +4,6 @@ import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import {
   putLocalOperation,
   selectEntityBusy,
-  selectFailedOps,
-  newestProblem,
   operationsState,
   type Operation,
 } from '@/core/entities/operations'
@@ -28,7 +26,6 @@ function op(over: Partial<Operation>): Operation {
 }
 
 const state = () => operationsState()
-const problemOf = (entityId: string) => newestProblem(selectFailedOps(state()), [entityId])
 
 beforeEach(() => resetOperations())
 
@@ -75,66 +72,6 @@ describe('operations store', () => {
     expect(state().ops.mine.local).toBe(true)
   })
 
-  it('newestProblem answers the newest failed operation naming the entity, cleared by a later success', () => {
-    const held = { code: 'conflict' as const, message: 'held' }
-    streamOperation(op({ state: 'failed', error: held }))
-    expect(problemOf('ws1')).toEqual(held)
-
-    streamOperation(op({ id: 'op2', state: 'succeeded', createdAt: '2026-10-28T12:01:00Z' }))
-    expect(problemOf('ws1')).toBeNull()
-  })
-
-  it('selectFailedOps keys each failing entity to its operation, by reference', () => {
-    const held = { code: 'conflict' as const, message: 'held' }
-    streamOperation(op({ state: 'failed', error: held }))
-    const before = selectFailedOps(state())
-    expect(before.ws1?.error).toEqual(held)
-
-    streamOperation(op({ id: 'op9', subject: { kind: 'workspace', id: 'ws2' }, state: 'running' }))
-    expect(selectFailedOps(state()).ws1).toBe(before.ws1)
-    expect(selectFailedOps(state())).not.toHaveProperty('ws2')
-  })
-
-  it('newestProblem picks the newer failure among the ids a row names', () => {
-    const imported = { code: 'internal' as const, message: 'not a directory' }
-    const retried = { code: 'conflict' as const, message: 'still held' }
-    streamOperation(
-      op({
-        id: 'imp',
-        kind: 'branch.import',
-        subject: { kind: 'repo', id: 'r1' },
-        state: 'failed',
-        error: { code: 'partial', message: '1 of 1 failed' },
-        items: [{ ref: { kind: 'chat', id: 'c1' }, label: 'b', state: 'failed', error: imported }],
-        createdAt: '2026-10-28T12:00:00Z',
-      }),
-    )
-    expect(newestProblem(selectFailedOps(state()), ['c1', 'ws1'])).toEqual(imported)
-    streamOperation(
-      op({ id: 'retry', state: 'failed', error: retried, createdAt: '2026-10-28T12:05:00Z' }),
-    )
-    expect(newestProblem(selectFailedOps(state()), ['c1', 'ws1'])).toEqual(retried)
-    expect(newestProblem(selectFailedOps(state()), [null, undefined])).toBeNull()
-  })
-
-  it('newestProblem answers a failed item error for the item ref', () => {
-    const taken = { code: 'id_conflict' as const, message: 'taken' }
-    streamOperation(
-      op({
-        state: 'failed',
-        error: { code: 'partial', message: '1 of 2 failed' },
-        items: [
-          { ref: { kind: 'chat', id: 'c1' }, label: 'a', state: 'succeeded' },
-          { ref: { kind: 'chat', id: 'c2' }, label: 'b', state: 'failed', error: taken },
-        ],
-      }),
-    )
-
-    expect(problemOf('c2')).toEqual(taken)
-    expect(problemOf('c1')).toBeNull()
-    expect(problemOf('ws1')?.code).toBe('partial')
-  })
-
   it('selectEntityBusy is true only while an operation naming the entity is accepted or running', () => {
     streamOperation(op({ state: 'accepted' }))
     expect(selectEntityBusy(state(), 'ws1')).toBe(true)
@@ -156,18 +93,5 @@ describe('operations store', () => {
 
     streamOperation(op({ id: 'newest', state: 'succeeded', createdAt: '2026-10-28T12:30:00.1Z' }))
     expect(state().latestFor.ws1).toBe('newest')
-  })
-
-  it('a dismissed failure no longer names its entity a problem', () => {
-    streamOperation(op({ state: 'failed', error: { code: 'internal', message: 'gone' } }))
-    streamOperation(
-      op({
-        state: 'failed',
-        version: 2,
-        dismissed: true,
-        error: { code: 'internal', message: 'gone' },
-      }),
-    )
-    expect(problemOf('ws1')).toBeNull()
   })
 })
