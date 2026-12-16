@@ -36,6 +36,9 @@ func treatmentFor(
 	if step, found := strings.CutPrefix(string(variant), kill9Prefix); found {
 		return kill9Treatment(session, step)
 	}
+	if step, found := strings.CutPrefix(string(variant), shutdownPrefix); found {
+		return shutdownTreatment(session, step)
+	}
 	construct, treated := constructors()[variant]
 	if !treated {
 		return steadyTreatment()

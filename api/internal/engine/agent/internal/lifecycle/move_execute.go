@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	asynxmodels "github.com/char2cs/asynx/models"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -122,6 +124,9 @@ func (e *MoveExecute) settle(
 	}
 	if err == nil {
 		return true, nil
+	}
+	if errors.Is(err, asynxmodels.ErrShuttingDown) {
+		return false, err
 	}
 	failed := e.applier.FailMove(ctx, threadID, move.RequestID, err.Error())
 	return true, errors.Join(err, failed)

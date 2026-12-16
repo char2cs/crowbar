@@ -122,7 +122,7 @@ func (c turnChat) replaySession(t *testing.T, source, recorded string, from, to 
 		require.NoError(t, os.WriteFile(filepath.Join(dir, e.Name()), raw, 0o600))
 	}
 	session := argAfter(c.launch.Argv, "--session-id")
-	responses, skipped := c.launch.ReplayHooks(t, c.h.url+repoBase(c.imported), "claude", dir, //nolint:bodyclose // PostHook closes each body and returns a buffered copy
+	responses, skipped := c.launch.ReplayHooks(t, c.h.url+repoBase(c.imported), "claude", dir,
 		kit.ClaudeHookRoutes, map[string]string{recorded: session})
 	require.Empty(t, skipped)
 	for _, resp := range responses {

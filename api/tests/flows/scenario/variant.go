@@ -7,7 +7,10 @@ import (
 	"strings"
 )
 
-const variantKill9StepPrefix = "engine-kill9-"
+const (
+	variantKill9StepPrefix    = "engine-kill9-"
+	variantShutdownStepPrefix = "engine-shutdown-"
+)
 
 var ErrUnknownVariant = errors.New("scenario: unknown variant")
 
@@ -48,7 +51,10 @@ func (v Variant) Validate() error {
 	if _, found := v.Kill9Step(); found {
 		return nil
 	}
-	return fmt.Errorf("validate variant: %q, allowed %s or %s<step id>: %w", string(v), joinNames(fixedVariants()), variantKill9StepPrefix, ErrUnknownVariant)
+	if _, found := v.ShutdownStep(); found {
+		return nil
+	}
+	return fmt.Errorf("validate variant: %q, allowed %s, %s<step id> or %s<step id>: %w", string(v), joinNames(fixedVariants()), variantKill9StepPrefix, variantShutdownStepPrefix, ErrUnknownVariant)
 }
 
 func (v Variant) Kill9Step() (
@@ -56,6 +62,17 @@ func (v Variant) Kill9Step() (
 	found bool,
 ) {
 	step, found = strings.CutPrefix(string(v), variantKill9StepPrefix)
+	if !found || step == "" {
+		return "", false
+	}
+	return step, true
+}
+
+func (v Variant) ShutdownStep() (
+	step string,
+	found bool,
+) {
+	step, found = strings.CutPrefix(string(v), variantShutdownStepPrefix)
 	if !found || step == "" {
 		return "", false
 	}
