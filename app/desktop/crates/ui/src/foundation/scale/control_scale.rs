@@ -1,6 +1,6 @@
 use gpui::{Pixels, Window, px};
 
-use crate::foundation::breakpoint::Breakpoint;
+use crate::foundation::scale::Breakpoint;
 use crate::foundation::tokens::text_size;
 
 const GROWTH: f32 = 4.0;

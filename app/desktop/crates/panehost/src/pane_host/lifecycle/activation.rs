@@ -1,3 +1,5 @@
+mod routing;
+
 use protocol::{Lifecycle, PaneId};
 
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;

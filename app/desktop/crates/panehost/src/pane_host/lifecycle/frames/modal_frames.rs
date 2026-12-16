@@ -1,6 +1,6 @@
 use protocol::{PaneFrame, PaneId};
 
-use crate::pane_host::lifecycle::toast_frames::toast_events;
+use super::toast_frames::toast_events;
 use crate::slot::HostEvent;
 
 pub(crate) fn modal_events(

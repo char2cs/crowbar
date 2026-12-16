@@ -1,9 +1,9 @@
 use layout::Layout;
 use protocol::PaneId;
 
+use super::{lifecycle_for, wanted_stage};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::lifecycle::activation::{lifecycle_for, wanted_stage};
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::reconcile::Keyboard;

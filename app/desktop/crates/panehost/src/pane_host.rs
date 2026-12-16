@@ -1,7 +1,7 @@
 mod browser;
 mod context;
 mod desktop;
-mod ide_tab_types;
+mod extension_types;
 mod ipc;
 mod lifecycle;
 mod modal_page;
@@ -10,7 +10,6 @@ mod probe;
 mod reconcile;
 mod refusals;
 mod sidebar_panel;
-mod view_types;
 
 pub use browser::BrowseAction;
 pub use modal_page::ModalPage;

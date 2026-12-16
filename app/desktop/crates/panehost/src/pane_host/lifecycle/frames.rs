@@ -1,11 +1,15 @@
+mod modal_frames;
+mod slot_frames;
+mod toast_frames;
+
 use layout::Layout;
 use protocol::{PaneFrame, PaneId};
 
+use self::modal_frames::modal_events;
+use self::slot_frames::slot_events;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
-use crate::pane_host::lifecycle::modal_frames::modal_events;
-use crate::pane_host::lifecycle::slot_frames::slot_events;
 use crate::slot::HostEvent;
 
 impl PaneHost {
