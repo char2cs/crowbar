@@ -56,6 +56,10 @@ func refuseStep(
 ) error {
 	call := callOf(step)
 	to := destination{host: step.Host, as: step.As}
+	before, err := readTree(ctx, session)
+	if err != nil {
+		return fmt.Errorf("refuse %q: tree before: %w", call.Action, err)
+	}
 	next, err := prepareAs(ctx, session, to, *call)
 	if err != nil {
 		return fmt.Errorf("refuse %q: %w", call.Action, err)
@@ -66,6 +70,9 @@ func refuseStep(
 	}
 	if err = expectRefusal(response); err != nil {
 		return fmt.Errorf("refuse %q: %w", call.Action, err)
+	}
+	if err = requireSameTree(ctx, session, before); err != nil {
+		return fmt.Errorf("refuse %q: tree after: %w", call.Action, err)
 	}
 	return errRefused
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
@@ -45,12 +46,23 @@ func TestExtOffKeepsTheTreeListedAndOpenable(t *testing.T) {
 			sequence: []string{spaces, `{"data":{"rows":1}}`, threads, spaces, `{"data":{"rows":1}}`, threads, spaces, `{"data":{"rows":3}}`, threads},
 			wantErr:  variant.ErrTreeChanged,
 		},
+		{
+			name:     "a refused call that changed the tree",
+			variant:  scenario.VariantExtOff,
+			sequence: []string{spaces, `{"data":{"rows":1}}`, threads, `{"data":{}}`, spaces, `{"data":{"rows":1}}`, threads, `{"data":{}}`, spaces, `{"data":{"rows":1}}`, threads},
+			wantErr:  variant.ErrTreeChanged,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
 			r.sequence = tc.sequence
-			job := jobOf(tc.variant, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}})
+			action := "a"
+			if tc.variant == scenario.VariantExtOff {
+				action = "git.a"
+				r.replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
+			}
+			job := jobOf(tc.variant, []scenario.Step{post(action)}, []scenario.Check{{Stream: "x"}})
 			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Subset(t, r.ops(), tc.wantOps)
