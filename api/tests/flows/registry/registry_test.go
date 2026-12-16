@@ -119,15 +119,15 @@ func TestShippedRegistry(t *testing.T) {
 	}
 	wantAreas := map[string]int{
 		"ONB": 9, "SPC": 7, "TRE": 13, "THR": 27, "PRV": 13, "CMP": 9, "TOL": 9, "GIT": 20,
-		"REV": 7, "WRK": 19, "SET": 6, "HST": 5, "LIF": 8, "NTF": 2, "WIN": 5, "CLI": 4, "EXT": 9,
+		"REV": 7, "WRK": 19, "SET": 6, "HST": 5, "LIF": 8, "NTF": 2, "WIN": 5, "CLI": 4, "EXT": 9, "APR": 1, "VER": 3,
 	}
 	gotAreas := map[string]int{}
 	for _, entry := range loaded.Flows {
 		gotAreas[entry.Area]++
 	}
-	require.Len(t, loaded.Flows, 172)
+	require.Len(t, loaded.Flows, 176)
 	require.Equal(t, wantAreas, gotAreas)
-	require.Len(t, loaded.Live(), 159)
+	require.Len(t, loaded.Live(), 163)
 	for _, id := range retired {
 		entry, found := loaded.Find(id)
 		require.True(t, found, id)

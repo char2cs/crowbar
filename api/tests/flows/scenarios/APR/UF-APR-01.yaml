@@ -1,0 +1,12 @@
+id: UF-APR-01
+surfaces: [cli]
+variants: [steady]
+given:
+  - engine: {listen: [unix]}
+when:
+  - cli: {args: [ext, install, "${fixture.extensions/sample.crowbar-ext}"], exit: 0}
+  - cli: {args: [ext, enable, workflow], exit: 0, stdout: Available Commands}
+  - cli: {args: [ext, approve, workflow], exit: 0, stdout: Available Commands}
+  - cli: {args: [ext, on, workflow], exit: 0, stdout: Available Commands}
+then:
+  - cli: {args: [ext, list], exit: 0, stdout: off}
