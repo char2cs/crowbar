@@ -235,7 +235,7 @@ func runHookTurn(t *testing.T, h *harness, l kit.Launch, hookBase, provider stri
 func assertTurnRecorded(t *testing.T, h *harness, imported importedRepo, chatID string) {
 	t.Helper()
 	roles, texts := []string{}, []string{}
-	for _, m := range readRecordedMessages(t, h, imported, chatID) {
+	for _, m := range readRecordedMessages(t, h, chatID) {
 		roles = append(roles, m.Role)
 		texts = append(texts, m.Text)
 	}
@@ -265,7 +265,7 @@ func TestFakeProvider_ReplaysTheRecordedClaudeSubagentSession(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(raw, &first))
 	var userTexts []string
-	for _, m := range readRecordedMessages(t, h, imported, chatID) {
+	for _, m := range readRecordedMessages(t, h, chatID) {
 		if m.Role == "user" {
 			userTexts = append(userTexts, m.Text)
 		}
@@ -379,7 +379,7 @@ func TestFakeProvider_AnAppServerChatLaunchesOnItsFirstPrompt(t *testing.T) {
 
 	l := promptLaunch(t, h, imported, fake, chatID, "Reply with exactly: OK", "")
 	require.Eventually(t, func() bool {
-		return slices.Contains(assistantTexts(readRecordedMessages(t, h, imported, chatID)), "OK")
+		return slices.Contains(assistantTexts(readRecordedMessages(t, h, chatID)), "OK")
 	}, 10*time.Second, 5*time.Millisecond, "the replayed reply never reached the chat")
 
 	assert.Equal(t, "app-server", l.Argv[0], "the launch is the app-server, not a TUI")

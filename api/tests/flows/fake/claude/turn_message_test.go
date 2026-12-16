@@ -28,6 +28,18 @@ func deltasOf(
 	return deltas
 }
 
+func finalsOf(
+	h *harness,
+) (
+	finals []bool,
+) {
+	for _, body := range h.named("MessageDisplay") {
+		final, _ := body["final"].(bool)
+		finals = append(finals, final)
+	}
+	return finals
+}
+
 func TestTurnMessageSteps(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -98,6 +110,14 @@ func assertChunk(
 	require.Equal(t, index, number(t, body["index"]))
 	require.Equal(t, index == 2, body["final"])
 	require.Equal(t, "m1", body["message_id"])
+}
+
+func TestTurnTextLiveOnlyNeverClosesTheMessage(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: text, text: hello world, chunk: 4, complete: false}\n", nil, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "go"))
+	require.Equal(t, []string{"hell", "o wo", "rld"}, deltasOf(h))
+	require.Equal(t, []bool{false, false, false}, finalsOf(h))
+	require.Equal(t, "hello world", h.named("Stop")[0]["last_assistant_message"])
 }
 
 func TestTurnTextNumbersChunksAndMarksTheLast(t *testing.T) {

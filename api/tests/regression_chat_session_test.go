@@ -164,7 +164,7 @@ func TestRegression_Symptom2_HooksBeforeTheAnnouncementNeverUnbindTheSession(t *
 	h.QuiesceReactors()
 
 	var users []string
-	for _, m := range readRecordedMessages(t, h, imported, chatID) {
+	for _, m := range readRecordedMessages(t, h, chatID) {
 		if m.Role == "user" {
 			users = append(users, m.Text)
 		}

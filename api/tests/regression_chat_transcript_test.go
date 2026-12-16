@@ -69,7 +69,7 @@ func fixtureField(t *testing.T, name, field string) string {
 
 func (c turnChat) messages(t *testing.T) []recordedMessage {
 	t.Helper()
-	return readRecordedMessages(t, c.h, c.imported, c.chatID)
+	return readRecordedMessages(t, c.h, c.chatID)
 }
 
 func (c turnChat) scopedToolIDs(t *testing.T, scope string) []string {

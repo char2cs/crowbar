@@ -1,0 +1,14 @@
+description: says one thing, runs a command, then starts a second message it never closes
+steps:
+  - do: text
+    text: MESSAGE ONE
+    message_id: msg-one
+  - do: tool
+    name: Bash
+    kind: execute
+    target: ls
+    title: list
+  - do: text
+    text: MESSAGE TWO
+    message_id: msg-two
+    complete: false
