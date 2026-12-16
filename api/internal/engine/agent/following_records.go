@@ -19,23 +19,27 @@ func (f followingRecords) Get(
 	ctx context.Context,
 	id string,
 ) (
-	record thread.Record,
-	err error,
+	thread.Record,
+	error,
 ) {
-	record, err = f.records.Get(ctx, id)
+	record, err := f.records.Get(ctx, id)
 	if err != nil || record.PermissionLevelExplicit {
 		return record, err
 	}
-	level, levelErr := f.defaults.Get(ctx)
-	if levelErr != nil {
-		slog.WarnContext(ctx, "agent: default permission level (keeping the seeded level)", "thread", id, "err", levelErr)
-		if record.PermissionLevel == "" {
-			record.PermissionLevel = "guarded"
-		}
-		return record, nil
-	}
-	record.PermissionLevel = level
+	record.PermissionLevel = f.followedLevel(ctx, record)
 	return record, nil
+}
+
+func (f followingRecords) followedLevel(
+	ctx context.Context,
+	record thread.Record,
+) string {
+	level, err := f.defaults.Get(ctx)
+	if err != nil {
+		slog.WarnContext(ctx, "agent: default permission level (keeping the seeded level)", "thread", record.ID, "err", err)
+		return record.PermissionLevel
+	}
+	return level
 }
 
 func (f followingRecords) Apply(
