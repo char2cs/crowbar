@@ -1,4 +1,7 @@
-use protocol::{Chip, Notice, SlotItems};
+use protocol::{AttachmentType, BlockRenderer, Chip, ComposerAction, Notice, SlotItems};
+use slotview::ActionState;
+
+use crate::extensions::commands::{attachment_slots, block_renderer_slots, composer_actions};
 
 use crate::extensions::follow::pushed::Pushed;
 use crate::live::State;
@@ -12,6 +15,9 @@ const NOTICES_SURFACE: &str = "thread.notices";
 pub struct ThreadSlots {
     pub chips: SlotItems<Chip>,
     pub notices: SlotItems<Notice>,
+    pub composer_actions: SlotItems<ComposerAction>,
+    pub attachment_types: SlotItems<AttachmentType>,
+    pub block_renderers: SlotItems<BlockRenderer>,
 }
 
 impl Store {
@@ -30,9 +36,15 @@ fn of(
     let space = crate::live::chat_project::of(state, thread)?;
     let slot = crate::sidebar_model::reads::host_of(state, &space)?;
     let pushed = Pushed::new(slot, &space, thread);
+    let entries = pushed.entries();
+    let states: SlotItems<Vec<ActionState>> =
+        pushed.on(composer_actions::SURFACE, DecorationKind::Actions);
     Some(ThreadSlots {
         chips: pushed.on(CHIPS_SURFACE, DecorationKind::Chip),
         notices: pushed.on(NOTICES_SURFACE, DecorationKind::Notice),
+        composer_actions: composer_actions::resolve(&entries, &states),
+        attachment_types: attachment_slots::declared(&entries),
+        block_renderers: block_renderer_slots::declared(&entries),
     })
 }
 
@@ -86,7 +98,13 @@ mod tests {
             "extensions": [{"id": "git", "desired": git, "state": "running", "version": "1"}],
             "safeMode": {"active": false, "blamed": []},
         });
-        let contributions = json!({"extensions": [{"id": "git", "name": "Git"}]});
+        let attachment = json!({"id": "diff", "title": "Diff", "open": "git.open-diff"});
+        let renderer = json!({"lang": "diff", "entry": "ui/diff.html"});
+        let stash = json!({"id": "git.stash", "surface": "composer.actions",
+            "placement": "menu", "on": "always", "label": "Stash"});
+        let git_entry = json!({"id": "git", "name": "Git", "attachmentTypes": [attachment],
+            "blockRenderers": [renderer], "actions": [stash]});
+        let contributions = json!({"extensions": [git_entry]});
         let answers = [
             ("/v1/extensions/contributions", contributions),
             ("/v1/extensions", records),
@@ -147,5 +165,27 @@ mod tests {
             ("enabled", "t") => Some((json!([]), json!([])));
         an_unknown_thread_has_no_slots:
             ("enabled", "gone") => None;
+    }
+
+    async fn declared(git: &str) -> Value {
+        let slots = of(&pushed_state(git).await, "hc").expect("slots");
+        json!([
+            slots.composer_actions,
+            slots.attachment_types,
+            slots.block_renderers
+        ])
+    }
+
+    #[tokio::test]
+    async fn what_an_enabled_extension_declares_reaches_its_threads_and_goes_when_it_is_off() {
+        let on = declared("enabled").await;
+        let counts: Vec<usize> = on
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_array().unwrap().len())
+            .collect();
+        assert_eq!(counts, [1, 1, 1]);
+        assert_eq!(declared("disabled").await, json!([[], [], []]));
     }
 }

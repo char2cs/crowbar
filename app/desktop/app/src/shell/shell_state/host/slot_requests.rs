@@ -72,6 +72,6 @@ mod tests {
             params: params.into(),
         };
         assert_eq!(requests.actions, [(pane.clone(), action)]);
-        assert_eq!(requests.footer_retries, [pane]);
+        assert_eq!(requests.footer_retries, std::slice::from_ref(&pane));
     }
 }

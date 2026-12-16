@@ -11,5 +11,9 @@
   "{\"kind\":\"slot.thread-header.chips\",\"items\":[{\"extensionId\":\"git\",\"icon\":\"git-pull-request\",\"segments\":[{\"text\":\"+4\",\"tone\":\"positive\",\"mono\":true}],\"action\":\"git.openReview\"}]}",
   "{\"kind\":\"slot.thread.notices\",\"items\":[{\"extensionId\":\"git\",\"text\":\"Needs approval\",\"tone\":\"warning\",\"params\":{\"branch\":\"feat/x\"}}]}",
   "{\"kind\":\"slot.new-thread.footer\",\"items\":[{\"extensionId\":\"git\",\"fields\":[{\"id\":\"mode\",\"label\":\"Mode\",\"kind\":{\"kind\":\"toggle\",\"value\":false},\"required\":false}],\"submit\":\"git.create\"}]}",
-  "{\"kind\":\"slot.new-thread.footer.state\",\"waiting\":[\"git\"],\"didNotAnswer\":[{\"extensionId\":\"jira\",\"name\":\"Jira\"}]}"
+  "{\"kind\":\"slot.new-thread.footer.state\",\"waiting\":[\"git\"],\"didNotAnswer\":[{\"extensionId\":\"jira\",\"name\":\"Jira\"}]}",
+  "{\"kind\":\"slot.composer.actions\",\"items\":[{\"extensionId\":\"draw\",\"id\":\"draw.new\",\"label\":\"New drawing\",\"icon\":\"pencil\",\"enabled\":true,\"checked\":false,\"params\":{\"kind\":\"sketch\"}}]}",
+  "{\"kind\":\"slot.attachment-types\",\"items\":[{\"extensionId\":\"draw\",\"id\":\"drawing\",\"title\":\"Drawing\",\"icon\":\"pencil\",\"mime\":[\"image/svg+xml\"],\"open\":\"draw.open\"}]}",
+  "{\"kind\":\"slot.block-renderers\",\"items\":[{\"extensionId\":\"draw\",\"lang\":\"drawing\",\"entry\":\"ui/block.html\"}]}",
+  "{\"kind\":\"slot.composer.attach\",\"typeId\":\"drawing\",\"blobKey\":\"blob-1\"}"
 ]

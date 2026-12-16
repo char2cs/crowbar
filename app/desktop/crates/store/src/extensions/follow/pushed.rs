@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use protocol::{Contribution, ExtensionId, SlotItems};
 use serde::de::DeserializeOwned;
 
+use crate::extensions::views::entry_view::EntryView;
 use crate::live::HostSlot;
 use crate::slots::{Decoration, DecorationKind, Target, TargetKind};
 
@@ -30,6 +31,14 @@ impl<'a> Pushed<'a> {
                 .map(|row| row.id)
                 .collect(),
         }
+    }
+
+    pub(crate) fn entries(&self) -> Vec<EntryView> {
+        let entries = self.slot.extensions.entries();
+        entries
+            .into_iter()
+            .filter(|entry| !self.off.contains(&entry.id))
+            .collect()
     }
 
     pub(crate) fn on<T: DeserializeOwned>(

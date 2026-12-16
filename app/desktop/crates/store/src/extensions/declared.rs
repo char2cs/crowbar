@@ -1,4 +1,6 @@
 pub(crate) mod action_decl;
+pub(crate) mod attachment_type_decl;
+pub(crate) mod block_renderer_decl;
 pub(crate) mod command_decl;
 pub(crate) mod confirm_decl;
 pub(crate) mod folders_decl;

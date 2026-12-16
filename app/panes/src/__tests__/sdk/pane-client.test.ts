@@ -19,6 +19,23 @@ beforeEach(() => {
   pane = fakeChannel()
 })
 
+type Listen = (heard: (value: unknown) => void) => () => void
+type FeedCase = [string, object, unknown, Listen, () => unknown]
+
+function observeFeed([kind, body, , subscribe, read]: FeedCase) {
+  const heard = vi.fn()
+  const stop = subscribe(heard)
+  pane.deliver({ sdk: 1, kind, ...body })
+  const held = read()
+  stop()
+  pane.deliver({ sdk: 1, kind, ...body })
+  return { heard: heard.mock.calls, held }
+}
+
+function feedsAs(cases: FeedCase[]) {
+  return cases.map(([, , pushed]) => ({ heard: [[pushed]], held: pushed }))
+}
+
 describe('PaneClient', () => {
   it.each([
     [
@@ -138,47 +155,74 @@ describe('PaneClient', () => {
     const notice = { extensionId: 'git', text: 'Moved', tone: 'muted' }
     const footer = { extensionId: 'git', fields: [], submit: 'git.create' }
     const state = { waiting: ['git'], didNotAnswer: [] }
-    type Listen = (heard: (value: unknown) => void) => () => void
-    const cases: [string, object, unknown, Listen, () => unknown][] = [
+    const cases: FeedCase[] = [
       [
         'slot.thread-header.chips',
         { items: [chip] },
         [chip],
-        (heard) => client.onThreadChips(heard),
+        (h) => client.onThreadChips(h),
         () => client.threadChips(),
       ],
       [
         'slot.thread.notices',
         { items: [notice] },
         [notice],
-        (heard) => client.onThreadNotices(heard),
+        (h) => client.onThreadNotices(h),
         () => client.threadNotices(),
       ],
       [
         'slot.new-thread.footer',
         { items: [footer] },
         [footer],
-        (heard) => client.onNewThreadFooters(heard),
+        (h) => client.onNewThreadFooters(h),
         () => client.newThreadFooters(),
       ],
       [
         'slot.new-thread.footer.state',
         state,
         state,
-        (heard) => client.onNewThreadFooterState(heard),
+        (h) => client.onNewThreadFooterState(h),
         () => client.newThreadFooterState(),
       ],
     ]
-    for (const [kind, body, pushed, subscribe, read] of cases) {
-      const heard = vi.fn()
-      const stop = subscribe(heard)
-      pane.deliver({ sdk: 1, kind, ...body })
-      expect(heard, kind).toHaveBeenCalledWith(pushed)
-      expect(read(), kind).toEqual(pushed)
-      stop()
-      pane.deliver({ sdk: 1, kind, ...body })
-      expect(heard, kind).toHaveBeenCalledTimes(1)
+    expect(cases.map(observeFeed)).toEqual(feedsAs(cases))
+  })
+
+  it('holds and announces the composer actions, attachment types and block renderers', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const action = { extensionId: 'draw', id: 'draw.new', label: 'New drawing', enabled: true }
+    const attachment = {
+      extensionId: 'draw',
+      id: 'drawing',
+      title: 'Drawing',
+      mime: ['image/svg+xml'],
+      open: 'draw.open',
     }
+    const renderer = { extensionId: 'draw', lang: 'drawing', entry: 'ui/block.html' }
+    const cases: FeedCase[] = [
+      [
+        'slot.composer.actions',
+        { items: [action] },
+        [action],
+        (h) => client.onComposerActions(h),
+        () => client.composerActionItems(),
+      ],
+      [
+        'slot.attachment-types',
+        { items: [attachment] },
+        [attachment],
+        (h) => client.onAttachmentTypes(h),
+        () => client.attachmentTypeItems(),
+      ],
+      [
+        'slot.block-renderers',
+        { items: [renderer] },
+        [renderer],
+        (h) => client.onBlockRenderers(h),
+        () => client.blockRendererItems(),
+      ],
+    ]
+    expect(cases.map(observeFeed)).toEqual(feedsAs(cases))
   })
 
   it('starts every slot empty', () => {
@@ -186,6 +230,9 @@ describe('PaneClient', () => {
     expect(client.threadChips()).toEqual([])
     expect(client.threadNotices()).toEqual([])
     expect(client.newThreadFooters()).toEqual([])
+    expect(client.composerActionItems()).toEqual([])
+    expect(client.attachmentTypeItems()).toEqual([])
+    expect(client.blockRendererItems()).toEqual([])
     expect(client.newThreadFooterState()).toEqual({ waiting: [], didNotAnswer: [] })
   })
 
@@ -203,6 +250,16 @@ describe('PaneClient', () => {
       },
       { sdk: 1, kind: 'slot.action', extensionId: 'git', action: 'git.openReview', params: {} },
     ])
+  })
+
+  it('announces the blob of an attachment type the shell attaches to its composer', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    const stop = client.onComposerAttach(heard)
+    pane.deliver({ sdk: 1, kind: 'slot.composer.attach', typeId: 'drawing', blobKey: 'blob-1' })
+    stop()
+    pane.deliver({ sdk: 1, kind: 'slot.composer.attach', typeId: 'drawing', blobKey: 'blob-2' })
+    expect(heard.mock.calls).toEqual([[{ typeId: 'drawing', blobKey: 'blob-1' }]])
   })
 
   it('asks the shell to pull the new-thread footer again', () => {

@@ -1,4 +1,7 @@
+pub(crate) mod attachment_slots;
+pub(crate) mod block_renderer_slots;
 pub(crate) mod command;
+pub(crate) mod composer_actions;
 pub(crate) mod keymap_commands;
 #[cfg(feature = "fake")]
 pub(crate) mod seeding;

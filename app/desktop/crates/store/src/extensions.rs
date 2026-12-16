@@ -22,6 +22,8 @@ pub use commands::command::Command;
 pub use commands::slot_action::SlotAction;
 pub use commands::thread_slots::ThreadSlots;
 pub use declared::action_decl::ActionDecl;
+pub use declared::attachment_type_decl::AttachmentTypeDecl;
+pub use declared::block_renderer_decl::BlockRendererDecl;
 pub use declared::command_decl::CommandDecl;
 pub use declared::confirm_decl::ConfirmDecl;
 pub use declared::folders_decl::FoldersDecl;
