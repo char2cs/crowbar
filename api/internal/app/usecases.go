@@ -57,7 +57,7 @@ func newUsecases(
 		in.Engines.Agents.Providers(), in.Engines.Agents.Providers(), in.Engines.Agents.Providers())
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
 	cases.Permissions = permissionusecase.New(host, in.Registry, in.Clock)
-	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensionusecase.New(flows.Extension.life, host, in.Registry, host)
+	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensionusecase.New(flows.Extension.life, flows.Extension.life, in.Registry, host)
 	cases.Slots = extensionusecase.NewSlots(flows.Extension.slot)
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host, nil); err != nil {
 		return cases, fmt.Errorf("app: setting usecase: %w", err)
