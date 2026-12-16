@@ -21,11 +21,22 @@ type Client struct {
 
 const DefaultTimeout = 5 * time.Second
 
-func NewClient(host string) (*Client, error) {
+func NewClient(
+	host string,
+) (
+	*Client,
+	error,
+) {
 	return NewClientWithTimeout(host, DefaultTimeout)
 }
 
-func NewClientWithTimeout(host string, timeout time.Duration) (*Client, error) {
+func NewClientWithTimeout(
+	host string,
+	timeout time.Duration,
+) (
+	*Client,
+	error,
+) {
 	network, addr := "tcp", strings.TrimPrefix(host, "tcp://")
 	if addr == host {
 		sock, err := transports.SocketPath(host)
@@ -37,14 +48,28 @@ func NewClientWithTimeout(host string, timeout time.Duration) (*Client, error) {
 	return &Client{http: &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
-			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			DialContext: func(
+				ctx context.Context,
+				_ string,
+				_ string,
+			) (
+				net.Conn,
+				error,
+			) {
 				return (&net.Dialer{}).DialContext(ctx, network, addr)
 			},
 		},
 	}}, nil
 }
 
-func (c *Client) Get(ctx context.Context, path string) (_ int, _ []byte, err error) {
+func (c *Client) Get(
+	ctx context.Context,
+	path string,
+) (
+	_ int,
+	_ []byte,
+	err error,
+) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://unix"+path, nil)
 	if err != nil {
 		return 0, nil, fmt.Errorf("ipc: request: %w", err)
@@ -53,15 +78,34 @@ func (c *Client) Get(ctx context.Context, path string) (_ int, _ []byte, err err
 	if err != nil {
 		return 0, nil, fmt.Errorf("ipc: do: %w", err)
 	}
-	defer func() { err = errors.Join(err, resp.Body.Close()) }()
+	defer func() {
+		err = errors.Join(err, resp.Body.Close())
+	}()
 	return readResponse(resp)
 }
 
-func (c *Client) PostJSON(ctx context.Context, path string, body any) (int, []byte, error) {
+func (c *Client) PostJSON(
+	ctx context.Context,
+	path string,
+	body any,
+) (
+	int,
+	[]byte,
+	error,
+) {
 	return c.doJSON(ctx, http.MethodPost, path, body)
 }
 
-func (c *Client) doJSON(ctx context.Context, method, path string, body any) (_ int, _ []byte, err error) {
+func (c *Client) doJSON(
+	ctx context.Context,
+	method string,
+	path string,
+	body any,
+) (
+	_ int,
+	_ []byte,
+	err error,
+) {
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return 0, nil, fmt.Errorf("ipc: marshal: %w", err)
@@ -75,11 +119,19 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any) (_ i
 	if err != nil {
 		return 0, nil, fmt.Errorf("ipc: do: %w", err)
 	}
-	defer func() { err = errors.Join(err, resp.Body.Close()) }()
+	defer func() {
+		err = errors.Join(err, resp.Body.Close())
+	}()
 	return readResponse(resp)
 }
 
-func readResponse(resp *http.Response) (int, []byte, error) {
+func readResponse(
+	resp *http.Response,
+) (
+	int,
+	[]byte,
+	error,
+) {
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return 0, nil, fmt.Errorf("ipc: read body: %w", err)

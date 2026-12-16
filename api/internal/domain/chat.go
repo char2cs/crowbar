@@ -32,8 +32,3 @@ type Chat struct {
 	ParentID string `json:"-"`
 	Order    int    `json:"-"`
 }
-
-type ChatSelection struct {
-	Model  string
-	Effort string
-}

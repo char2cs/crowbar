@@ -10,27 +10,7 @@ var ErrHostDocumentNeedsLocalTransport = problem.New(problem.HostDocumentRequire
 var ErrDaemonStateDocument = problem.New(problem.DaemonStateDocument,
 	"the daemon's own state cannot be opened as a document")
 
-type DocumentAuthority string
-
-const (
-	DocumentAuthorityWorkspace DocumentAuthority = "workspace"
-	DocumentAuthorityHost      DocumentAuthority = "host"
-)
-
-type DocumentRef struct {
-	Authority   DocumentAuthority `json:"authority"`
-	WorkspaceID string            `json:"workspaceId,omitempty"`
-	Path        string            `json:"path"`
-}
-
 type Document struct {
 	DocumentRef
 	FileContent
 }
-
-type Transport int
-
-const (
-	TransportRemote Transport = iota
-	TransportLocal
-)
