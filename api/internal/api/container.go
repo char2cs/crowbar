@@ -99,7 +99,7 @@ func newEngine(
 	router.Use(
 		middleware.PreAuthReadDeadline(options.PreAuthReadTimeout),
 		middleware.Logger(),
-		middleware.Timing(),
+		middleware.Timing(options.Perf),
 		middleware.Recovery(),
 		middleware.CORS(),
 		middleware.BodyLimit(maxRequestBodyBytes),

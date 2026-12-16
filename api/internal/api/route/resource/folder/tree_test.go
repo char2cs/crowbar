@@ -58,6 +58,15 @@ func TestTreeAnswers(t *testing.T) {
 	}
 }
 
+func TestTreeReadsOncePerRequest(t *testing.T) {
+	fake := &fakeEngine{}
+
+	rec := serve(t, newEngine(t, fake), http.MethodGet, "/spaces/s1/tree", "")
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, 1, fake.treeReads)
+}
+
 func requireContainsAll(
 	t *testing.T,
 	body string,

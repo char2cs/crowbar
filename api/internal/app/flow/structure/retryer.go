@@ -98,7 +98,7 @@ func (r *Retryer) rerun(
 	if !declared {
 		return fmt.Errorf("structure: retry folder %s: %w", stored.ID, ErrRetryNotOffered)
 	}
-	call := folderCall(space, stored)
+	call := folderCall(ctx, space, stored)
 	call.RetryOf = extension.FolderKey(stored.OwnerKey)
 	failed, found := failedFor(operations, stored.ID)
 	if !found {

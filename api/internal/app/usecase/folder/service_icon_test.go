@@ -78,6 +78,17 @@ func (c refusalCase) run(
 	require.ErrorIs(t, err, c.want)
 }
 
+func TestChangeIcon_CarriesTheRequestTrace(t *testing.T) {
+	w := newWorld([]domainfolder.Folder{ownedFolder()}, nil)
+	w.extensions.iconAction = declaredIcon
+	ctx := domain.WithTraceID(context.Background(), "trace-9")
+
+	err := w.usecase().Writer.ChangeIcon(ctx, spaceID, "repo", usecase.IconChoice{Icon: "github"})
+
+	require.NoError(t, err)
+	assert.Equal(t, domain.TraceID("trace-9"), w.extensions.calls[0].call.TraceID)
+}
+
 func TestChangeIcon_Refusals(t *testing.T) {
 	icon := usecase.IconChoice{Icon: "x"}
 	on := catalogueOn()

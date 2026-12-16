@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/core/readonce"
 )
 
 type fakeEngine struct {
@@ -24,6 +25,7 @@ type fakeEngine struct {
 	deleted   []string
 	retried   []string
 	treeErr   error
+	treeReads int
 	createErr error
 	renameErr error
 	moveErr   error
@@ -46,13 +48,24 @@ func (f *fakeEngine) Icon(
 	return f.image, f.iconErr
 }
 
+func (f *fakeEngine) countRead() (
+	read struct{},
+	err error,
+) {
+	f.treeReads++
+	return read, nil
+}
+
 func (f *fakeEngine) Tree(
-	_ context.Context,
+	ctx context.Context,
 	space string,
 ) (
 	snapshot usecase.Snapshot,
 	err error,
 ) {
+	for range 2 {
+		_, _ = readonce.Do(ctx, "tree", f.countRead)
+	}
 	return f.snapshot, f.treeErr
 }
 

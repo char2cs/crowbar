@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/core/readonce"
 )
 
 func tree(
@@ -13,7 +14,9 @@ func tree(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		snapshot, err := reader.Tree(c.Request.Context(), c.Param(spaceParam))
+		ctx, end := readonce.Begin(c.Request.Context())
+		defer end()
+		snapshot, err := reader.Tree(ctx, c.Param(spaceParam))
 		if err != nil {
 			response.Fail(c, err)
 			return
