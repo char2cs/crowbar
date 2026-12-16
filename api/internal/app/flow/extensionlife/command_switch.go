@@ -11,6 +11,9 @@ func (l *Extensionlife) Enable(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
+	if err := l.cancel.Cancel(ctx, id); err != nil {
+		return fmt.Errorf("extensionlife: enable %s: %w", id, err)
+	}
 	if err := l.power.Enable(ctx, id); err != nil {
 		return fmt.Errorf("extensionlife: enable %s: %w", id, err)
 	}

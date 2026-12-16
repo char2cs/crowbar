@@ -85,6 +85,19 @@ func (f *fakePower) Restart(
 	f.journal.add("restart " + id.String())
 }
 
+type fakeCancel struct {
+	journal *journal
+	fail    error
+}
+
+func (f *fakeCancel) Cancel(
+	_ context.Context,
+	id domain.ExtensionID,
+) error {
+	f.journal.add("cancel " + id.String())
+	return f.fail
+}
+
 type fakeSpaces struct {
 	spaces []space.Space
 	fail   error
@@ -174,6 +187,7 @@ func (f *fakePurger) Purge(
 type rig struct {
 	journal  *journal
 	packages *fakePackages
+	cancel   *fakeCancel
 	power    *fakePower
 	spaces   *fakeSpaces
 	folders  *fakeFolders
@@ -186,7 +200,8 @@ func newRig() *rig {
 	steps := &journal{}
 	return &rig{
 		journal:  steps,
-		packages: &fakePackages{journal: steps, record: &registry.Record{}},
+		packages: &fakePackages{journal: steps, record: &registry.Record{ID: extensionID}},
+		cancel:   &fakeCancel{journal: steps},
 		power:    &fakePower{journal: steps},
 		spaces:   &fakeSpaces{spaces: []space.Space{{ID: "s1"}, {ID: "s2"}}},
 		folders:  &fakeFolders{journal: steps},
@@ -197,5 +212,5 @@ func newRig() *rig {
 }
 
 func (r *rig) life() *extensionlife.Extensionlife {
-	return extensionlife.New(r.packages, r.power, r.spaces, r.folders, r.settings, r.storage, r.secrets)
+	return extensionlife.New(r.packages, r.cancel, r.power, r.spaces, r.folders, r.settings, r.storage, r.secrets)
 }

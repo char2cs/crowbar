@@ -16,7 +16,7 @@ func TestInstallReturnsTheRecord(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Same(t, setup.packages.record, got)
-	assert.Equal(t, []string{"install a.crowbar-ext"}, setup.journal.steps)
+	assert.Equal(t, []string{"install a.crowbar-ext", "cancel flow"}, setup.journal.steps)
 }
 
 func TestInstallWrapsTheEngineFailure(t *testing.T) {
@@ -28,4 +28,16 @@ func TestInstallWrapsTheEngineFailure(t *testing.T) {
 
 	require.ErrorIs(t, err, errBoom)
 	assert.Nil(t, got)
+	assert.Equal(t, []string{"install a.crowbar-ext"}, setup.journal.steps)
+}
+
+func TestInstallReportsACancelFailure(t *testing.T) {
+	t.Parallel()
+	setup := newRig()
+	setup.cancel.fail = errBoom
+
+	got, err := setup.life().Install(context.Background(), "a.crowbar-ext")
+
+	require.ErrorIs(t, err, errBoom)
+	assert.Same(t, setup.packages.record, got)
 }
