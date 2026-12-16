@@ -1,10 +1,5 @@
 import { lazy, type ReactNode } from 'react'
-import type {
-  BrowserContent,
-  EditorContent,
-  PaneContent,
-  TerminalContent,
-} from '../types/pane-content'
+import type { RegisteredContent } from '../types/registered-content'
 import { NewTabView } from './new-tab-view'
 import { windowPaneStore } from '../stores/window-pane-store'
 
@@ -23,11 +18,6 @@ const HtmlPreview = lazy(() =>
     default: m.HtmlPreview,
   })),
 )
-
-export type RegisteredContent = Exclude<
-  PaneContent,
-  EditorContent | TerminalContent | BrowserContent
->
 
 interface SurfaceContext {
   isActivePane: boolean

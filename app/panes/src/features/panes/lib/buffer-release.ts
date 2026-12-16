@@ -3,11 +3,11 @@ import type { BufferOwnershipState } from './buffer-ownership-state'
 import {
   isEditorContent,
   isPersistableContent,
-  type ClosedBuffer,
-  type EditorContent,
   type PaneContent,
-  type TerminalContent,
 } from '@/features/panes/types/pane-content'
+import type { ClosedBuffer } from '@/features/panes/types/closed-buffer'
+import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { TerminalContent } from '@/features/panes/types/terminal-content'
 import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { clearDraft } from '@/features/editor/documents/draft-store'

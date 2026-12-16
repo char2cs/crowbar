@@ -20,8 +20,8 @@ const openContent = vi.hoisted(() => vi.fn())
 const openBranchReviewForWorkspace = vi.hoisted(() => vi.fn())
 const platform = vi.hoisted(() => ({ mobile: false }))
 
-vi.mock('@/features/panes/utils/pane-command-actions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/panes/utils/pane-command-actions')>()),
+vi.mock('@/features/panes/lib/pane-command-actions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/panes/lib/pane-command-actions')>()),
   ensurePaneChatThenOpen,
   openBranchReviewForWorkspace,
 }))

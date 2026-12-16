@@ -1,11 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'
-import type {
-  BrowserContent,
-  EditorContent,
-  PaneContent,
-  TerminalContent,
-} from '../types/pane-content'
+import type { BrowserContent } from '../types/browser-content'
+import type { EditorContent } from '../types/editor-content'
+import type { PaneContent } from '../types/pane-content'
+import type { TerminalContent } from '../types/terminal-content'
 import { clearEditorPortalEntry, setEditorPortalEntry } from '../lib/editor-portal-registry'
 import { NewTabView } from './new-tab-view'
 import { renderPaneContent } from './pane-content-registry'

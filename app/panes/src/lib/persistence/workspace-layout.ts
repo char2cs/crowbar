@@ -1,5 +1,5 @@
 import { getDB } from './idb'
-import type { WorkspaceLayout } from './schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 const WINDOW_SESSION_ID = 'window'
 

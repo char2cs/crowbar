@@ -1,6 +1,6 @@
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { openBranchReviewForWorkspace } from '@/features/panes/utils/pane-command-actions'
+import { openBranchReviewForWorkspace } from '@/features/panes/lib/pane-command-actions'
 import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
 import type { OpenBuffer } from './open-buffer'
 

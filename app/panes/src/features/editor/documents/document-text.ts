@@ -6,7 +6,8 @@ import {
   type EditorHost,
 } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { isEditorContent, type EditorContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { documentRefOf, documentUri, sameDocument } from './document-ref'
 
 type DiskFlags = Partial<Pick<EditorContent, 'hasExternalChange' | 'unavailable'>>

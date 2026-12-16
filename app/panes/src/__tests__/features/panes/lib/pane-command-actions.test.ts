@@ -15,7 +15,7 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('runs openTab directly when the pane already has a chat — never consults the owning chat', async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/utils/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     windowPaneStore.getState().paneActions.openChat('existing-chat', { runnerId: 'runner-1' })
     const openTab = vi.fn()
 
@@ -27,7 +27,7 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it("attaches the workspace's real owning chat to a chatless pane, then opens", async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/utils/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     vi.mocked(getOwningChatId).mockReturnValue('owning-chat-1')
     const openTab = vi.fn()
 
@@ -39,7 +39,7 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('does nothing — no chat attached, openTab never runs — when no owning chat resolves', async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/utils/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     vi.mocked(getOwningChatId).mockReturnValue(null)
     const openTab = vi.fn()
 
@@ -50,7 +50,7 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('reveals a pane already showing the owning chat rather than duplicating it into this one', async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/utils/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     const paneActions = windowPaneStore.getState().paneActions
     const otherPaneId = paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!otherPaneId) throw new Error('split failed')
@@ -74,7 +74,7 @@ describe('openBranchReviewForWorkspace', () => {
 
   it('opens into the given paneId, not whichever pane was active before the call', async () => {
     const { openBranchReviewForWorkspace } =
-      await import('@/features/panes/utils/pane-command-actions')
+      await import('@/features/panes/lib/pane-command-actions')
     const paneActions = windowPaneStore.getState().paneActions
     const otherPaneId = paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!otherPaneId) throw new Error('split failed')
@@ -92,7 +92,7 @@ describe('openBranchReviewForWorkspace', () => {
 
   it('with no paneId, keeps opening into whichever pane is already active (a caller with no pane of its own)', async () => {
     const { openBranchReviewForWorkspace } =
-      await import('@/features/panes/utils/pane-command-actions')
+      await import('@/features/panes/lib/pane-command-actions')
     const paneActions = windowPaneStore.getState().paneActions
     const otherPaneId = paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!otherPaneId) throw new Error('split failed')
@@ -106,7 +106,7 @@ describe('openBranchReviewForWorkspace', () => {
 
   it('returns null and touches nothing when wsId is null', async () => {
     const { openBranchReviewForWorkspace } =
-      await import('@/features/panes/utils/pane-command-actions')
+      await import('@/features/panes/lib/pane-command-actions')
     const before = windowPaneStore.getState().activePaneId
     expect(openBranchReviewForWorkspace(null, 'some-pane')).toBeNull()
     expect(windowPaneStore.getState().activePaneId).toBe(before)

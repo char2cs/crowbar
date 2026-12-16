@@ -1,10 +1,5 @@
 import { AnimatePresence, domAnimation, LazyMotion, m } from 'framer-motion'
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  type WheelEvent as ReactWheelEvent,
-} from 'react'
+import type { CSSProperties, ReactNode, RefObject, WheelEvent as ReactWheelEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { dropdownRootVariants } from '@/components/ui/dropdown-styles'
 import type { AnchorAlign, AnchorSide } from '@/components/ui/use-dropdown-position'

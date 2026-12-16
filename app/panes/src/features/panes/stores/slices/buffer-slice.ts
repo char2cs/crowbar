@@ -1,12 +1,10 @@
 import type { StateCreator } from 'zustand'
 import type { WindowPaneState } from '../window-pane-store.types'
-import type {
-  PaneContent,
-  OpenEditorTabSpec,
-  BranchReviewView,
-  ClosedBuffer,
-  PendingClose,
-} from '@/features/panes/types/pane-content'
+import type { BrowserContent } from '@/features/panes/types/browser-content'
+import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { ClosedBuffer } from '@/features/panes/types/closed-buffer'
+import type { PendingClose } from '@/features/panes/types/pending-close'
+import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
 import { disposeBuffers, releaseUnreferencedBuffers } from '@/features/panes/lib/buffer-release'
@@ -15,48 +13,16 @@ import { findOpenBuffer, ownerOf, specWorkspaceId } from './find-open-buffer'
 import { newBuffer } from './new-buffer'
 import { useSettingsStore } from '@/features/settings/store'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
-import type { DocumentRef } from '@/lib/api/documents'
 import { nanoid } from 'nanoid'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
+import type { BufferActions } from './buffer-actions'
+import type { BranchReviewView } from '@/features/panes/types/branch-review-view'
+import type { DocumentRef } from '@/lib/api/documents'
 
-const AUTO_EVICTION_PROTECTED = new Set<PaneContent['type']>(['terminal'])
-
-interface OpenContentOptions {
-  paneId?: string
-  replaceTabId?: string
-}
-
-export interface BufferActions {
-  openContent(spec: OpenEditorTabSpec, opts?: OpenContentOptions): string
-  closeBuffer(id: string): void
-  renameBuffer(id: string, name: string): void
-  rebindEditorBuffer(id: string, doc: DocumentRef, name: string): void
-  setBranchReviewView(id: string, view: BranchReviewView): void
-  setBrowserLocation(id: string, patch: { url?: string; title?: string; loading?: boolean }): void
-  setPinned(id: string, pinned: boolean): void
-  setPreview(id: string, preview: boolean): void
-  promotePreview(id: string): void
-  getBufferById(id: string): PaneContent | undefined
-  reopenLastClosedBuffer(): void
-  setPendingClose(pc: PendingClose | null): void
-  confirmPendingClose(): void
-}
-
-export function syncSoleEditorTabCloseability(
-  state: { buffers?: PaneContent[]; panes?: Record<string, { editorTabIds: string[] }> },
-  paneId: string,
-  canSafelyEmpty: boolean,
-): void {
-  const pane = state.panes?.[paneId]
-  if (!pane || !Array.isArray(state.buffers)) return
-  const sole = pane.editorTabIds.length === 1 && !canSafelyEmpty
-  const byId = new Map(state.buffers.map((b) => [b.id, b]))
-  for (const id of pane.editorTabIds) {
-    const buf = byId.get(id)
-    if (buf) buf.isUncloseable = sole
-  }
-}
+const TERMINAL = 'terminal'
+const BRANCH_REVIEW = 'branchReview'
+const AUTO_EVICTION_PROTECTED = new Set<PaneContent['type']>([TERMINAL])
 
 export interface BufferSlice {
   buffers: PaneContent[]
@@ -66,195 +32,235 @@ export interface BufferSlice {
   bufferActions: BufferActions
 }
 
-export const createBufferSlice: StateCreator<
-  WindowPaneState,
-  [['zustand/immer', never]],
-  [],
-  BufferSlice
-> = (set, get) => {
-  return {
-    buffers: [],
-    closedBuffersHistory: [],
-    pendingClose: null,
-    maxOpenTabs: EDITOR_CONSTANTS.MAX_OPEN_TABS,
+type SliceCreator = StateCreator<WindowPaneState, [['zustand/immer', never]], [], BufferSlice>
+type SliceSet = Parameters<SliceCreator>[0]
+type SliceGet = Parameters<SliceCreator>[1]
+type OpenOptions = { paneId?: string; replaceTabId?: string }
 
-    bufferActions: {
-      openContent(spec, opts = {}) {
-        const paneId = opts.paneId ?? get().activePaneId
-        const workspaceId = specWorkspaceId(spec)
-        const existing = findOpenBuffer(
-          get().buffers,
-          spec,
-          get().panes[paneId]?.editorTabIds ?? [],
-        )
+function replaceExistingTab(
+  set: SliceSet,
+  existing: PaneContent,
+  paneId: string,
+  replaceTabId: string,
+): string {
+  let released: PaneContent[] = []
+  set((state) => {
+    placeTab(state, paneId, existing.id, false, replaceTabId)
+    released = releaseUnreferencedBuffers(state)
+  })
+  disposeBuffers(released)
+  return existing.id
+}
 
-        if (existing && opts.replaceTabId && existing.type !== 'terminal') {
-          let released: PaneContent[] = []
-          set((state) => {
-            placeTab(state, paneId, existing.id, false, opts.replaceTabId)
-            released = releaseUnreferencedBuffers(state)
-          })
-          disposeBuffers(released)
-          return existing.id
-        }
+function focusExistingTab(get: SliceGet, existing: PaneContent, paneId: string): string {
+  const { paneActions } = get()
+  const owner =
+    existing.type === TERMINAL ? paneActions.getPaneByEditorTabId(existing.id) : undefined
+  if (!owner) {
+    paneActions.addEditorTabToPane(paneId, existing)
+    return existing.id
+  }
+  paneActions.setActivePane(owner.id)
+  paneActions.activateEditorTabInPane(owner.id, existing.id)
+  return existing.id
+}
 
-        if (existing) {
-          if (existing.type === 'terminal') {
-            const pane = get().paneActions.getPaneByEditorTabId(existing.id)
-            if (pane) {
-              get().paneActions.setActivePane(pane.id)
-              get().paneActions.activateEditorTabInPane(pane.id, existing.id)
-              return existing.id
-            }
-          }
-          get().paneActions.addEditorTabToPane(paneId, existing)
-          return existing.id
-        }
+function isEvictable(buffer: PaneContent): boolean {
+  const unsavedEditor = isEditorContent(buffer) && buffer.isDirty
+  return !buffer.isPinned && !AUTO_EVICTION_PROTECTED.has(buffer.type) && !unsavedEditor
+}
 
-        const settingCap = useSettingsStore.getState().settings.maxOpenTabs
-        const cap = settingCap > 0 ? Math.min(get().maxOpenTabs, settingCap) : get().maxOpenTabs
-        const workspaceBuffers = get().buffers.filter((b) => b.workspaceId === workspaceId)
-        if (workspaceBuffers.length >= cap) {
-          const evictee = workspaceBuffers.find(
-            (b) =>
-              !b.isPinned &&
-              !AUTO_EVICTION_PROTECTED.has(b.type) &&
-              !(isEditorContent(b) && b.isDirty),
-          )
-          if (evictee) {
-            for (const pane of Object.values(get().panes)) {
-              if (pane.editorTabIds.includes(evictee.id)) {
-                get().paneActions.removeEditorTabFromPane(pane.id, evictee.id)
-              }
-            }
-          }
-        }
+function removeFromEveryPane(get: SliceGet, bufferId: string): void {
+  const holders = Object.values(get().panes).filter((pane) => pane.editorTabIds.includes(bufferId))
+  for (const pane of holders) get().paneActions.removeEditorTabFromPane(pane.id, bufferId)
+}
 
-        const id = nanoid()
+function evictOverCap(get: SliceGet, workspaceId: string): void {
+  const settingCap = useSettingsStore.getState().settings.maxOpenTabs
+  const cap = settingCap > 0 ? Math.min(get().maxOpenTabs, settingCap) : get().maxOpenTabs
+  const workspaceBuffers = get().buffers.filter((b) => b.workspaceId === workspaceId)
+  if (workspaceBuffers.length < cap) return
+  const evictee = workspaceBuffers.find(isEvictable)
+  if (evictee) removeFromEveryPane(get, evictee.id)
+}
 
-        const terminalCount = get().buffers.filter((b) => b.type === 'terminal').length
-        const buf = newBuffer(spec, id, workspaceId, terminalCount)
+function insertBuffer(
+  set: SliceSet,
+  buffer: PaneContent,
+  placement: { paneId: string; preview: boolean; replaceTabId?: string },
+): boolean {
+  let placed = false
+  let released: PaneContent[] = []
+  set((state) => {
+    state.buffers.push(buffer)
+    placed = placeTab(state, placement.paneId, buffer.id, placement.preview, placement.replaceTabId)
+    if (!placed) state.buffers.pop()
+    if (placed && placement.replaceTabId) released = releaseUnreferencedBuffers(state)
+  })
+  disposeBuffers(released)
+  return placed
+}
 
-        let placed = false
-        let released: PaneContent[] = []
-        set((state) => {
-          state.buffers.push(buf)
-          const preview = spec.type === 'editor' && !!spec.isPreview
-          placed = placeTab(state, paneId, id, preview, opts.replaceTabId)
-          if (!placed) state.buffers.pop()
-          else if (opts.replaceTabId) released = releaseUnreferencedBuffers(state)
-        })
-        disposeBuffers(released)
-        if (!placed) return ''
+function replacementTarget(
+  existing: PaneContent | undefined,
+  replaceTabId: string | undefined,
+): string | undefined {
+  if (existing?.type === TERMINAL) return undefined
+  return existing ? replaceTabId : undefined
+}
 
-        return id
-      },
+function openContent(
+  set: SliceSet,
+  get: SliceGet,
+  spec: OpenEditorTabSpec,
+  opts: OpenOptions,
+): string {
+  const paneId = opts.paneId ?? get().activePaneId
+  const workspaceId = specWorkspaceId(spec)
+  const existing = findOpenBuffer(get().buffers, spec, get().panes[paneId]?.editorTabIds ?? [])
+  const replaceTabId = replacementTarget(existing, opts.replaceTabId)
+  if (existing && replaceTabId) return replaceExistingTab(set, existing, paneId, replaceTabId)
+  if (existing) return focusExistingTab(get, existing, paneId)
 
-      closeBuffer(id) {
-        if (Object.values(get().panes).some((pane) => pane.editorTabIds.includes(id))) return
-        let released: PaneContent[] = []
-        set((state) => {
-          released = releaseUnreferencedBuffers(state)
-        })
-        disposeBuffers(released)
-      },
+  evictOverCap(get, workspaceId)
+  const id = nanoid()
+  const terminalCount = get().buffers.filter((b) => b.type === TERMINAL).length
+  const buffer = newBuffer(spec, id, workspaceId, terminalCount)
+  const preview = spec.type === 'editor' && !!spec.isPreview
+  const placed = insertBuffer(set, buffer, { paneId, preview, replaceTabId: opts.replaceTabId })
+  return placed ? id : ''
+}
 
-      renameBuffer(id, name) {
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (buf) buf.name = name
-        })
-      },
+function patchBuffer(set: SliceSet, id: string, patch: (buffer: PaneContent) => void): void {
+  set((state) => {
+    const buffer = state.buffers.find((b) => b.id === id)
+    if (buffer) patch(buffer)
+  })
+}
 
-      rebindEditorBuffer(id, doc, name) {
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (!buf || !isEditorContent(buf)) return
-          buf.authority = doc.authority
-          buf.path = doc.path
-          buf.workspaceId = ownerOf(doc)
-          buf.name = name
-          buf.isVirtual = false
-        })
-      },
-
-      setBranchReviewView(id, view) {
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (buf?.type === 'branchReview') buf.view = view
-        })
-      },
-
-      setBrowserLocation(id, patch) {
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (!buf || buf.type !== 'browser') return
-          if (patch.url !== undefined && patch.url !== buf.url) {
-            buf.url = patch.url
-            buf.title = undefined
-          }
-          if (patch.title !== undefined) buf.title = patch.title
-          if (patch.loading !== undefined) buf.loading = patch.loading
-          buf.name = browserTabName(buf.title, buf.url)
-        })
-      },
-
-      setPinned(id, pinned) {
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (buf) buf.isPinned = pinned
-        })
-      },
-
-      setPreview(id, preview) {
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (buf) buf.isPreview = preview
-        })
-      },
-
-      promotePreview(id) {
-        let found = false
-        set((state) => {
-          const buf = state.buffers.find((b) => b.id === id)
-          if (buf) {
-            buf.isPreview = false
-            found = true
-          }
-        })
-        if (found) get().paneActions.clearEditorTabPreviewEverywhere()
-      },
-
-      getBufferById(id) {
-        return get().buffers.find((b) => b.id === id)
-      },
-
-      reopenLastClosedBuffer() {
-        const entry = get().closedBuffersHistory[0]
-        if (!entry) return
-        set((state) => {
-          state.closedBuffersHistory.shift()
-        })
-        void import('@/features/editor/documents/open-document')
-          .then(({ openDocument }) => openDocument(documentRefOf(entry)))
-          .catch((err: unknown) => report(err, { action: 'Reopen the closed tab' }))
-      },
-
-      setPendingClose(pc) {
-        set((state) => {
-          state.pendingClose = pc
-        })
-      },
-
-      confirmPendingClose() {
-        const pc = get().pendingClose
-        if (!pc) return
-        set((state) => {
-          state.pendingClose = null
-        })
-        get().paneActions.removeEditorTabFromPane(pc.paneId, pc.bufferId)
-        get().bufferActions.closeBuffer(pc.bufferId)
-      },
-    },
+function renamedTo(name: string) {
+  return (buffer: PaneContent): void => {
+    buffer.name = name
   }
 }
+
+function reboundTo(doc: DocumentRef, name: string) {
+  return (buffer: PaneContent): void => {
+    if (!isEditorContent(buffer)) return
+    buffer.authority = doc.authority
+    buffer.path = doc.path
+    buffer.workspaceId = ownerOf(doc)
+    buffer.name = name
+    buffer.isVirtual = false
+  }
+}
+
+function showingReviewView(view: BranchReviewView) {
+  return (buffer: PaneContent): void => {
+    if (buffer.type === BRANCH_REVIEW) buffer.view = view
+  }
+}
+
+function navigateTo(buffer: BrowserContent, url: string | undefined): void {
+  if (url === undefined || url === buffer.url) return
+  buffer.url = url
+  buffer.title = undefined
+}
+
+function locatedAt(patch: { url?: string; title?: string; loading?: boolean }) {
+  return (buffer: PaneContent): void => {
+    if (buffer.type !== 'browser') return
+    navigateTo(buffer, patch.url)
+    if (patch.title !== undefined) buffer.title = patch.title
+    if (patch.loading !== undefined) buffer.loading = patch.loading
+    buffer.name = browserTabName(buffer.title, buffer.url)
+  }
+}
+
+const pin = (buffer: PaneContent): void => {
+  buffer.isPinned = true
+}
+
+const unpin = (buffer: PaneContent): void => {
+  buffer.isPinned = false
+}
+
+const settled = (buffer: PaneContent): void => {
+  buffer.isPreview = false
+}
+
+function pendingCloseOf(pc: PendingClose | null) {
+  return (state: WindowPaneState): void => {
+    state.pendingClose = pc
+  }
+}
+
+function clearPendingClose(state: WindowPaneState): void {
+  state.pendingClose = null
+}
+
+function dropOldestClosed(state: WindowPaneState): void {
+  state.closedBuffersHistory.shift()
+}
+
+function releaseAll(set: SliceSet): void {
+  let released: PaneContent[] = []
+  set((state) => {
+    released = releaseUnreferencedBuffers(state)
+  })
+  disposeBuffers(released)
+}
+
+function reopenLastClosedBuffer(set: SliceSet, get: SliceGet): void {
+  const entry = get().closedBuffersHistory[0]
+  if (!entry) return
+  set(dropOldestClosed)
+  void import('@/features/editor/documents/open-document')
+    .then(({ openDocument }) => openDocument(documentRefOf(entry)))
+    .catch((err: unknown) => report(err, { action: 'Reopen the closed tab' }))
+}
+
+function confirmPendingClose(set: SliceSet, get: SliceGet): void {
+  const pc = get().pendingClose
+  if (!pc) return
+  set(clearPendingClose)
+  get().paneActions.removeEditorTabFromPane(pc.paneId, pc.bufferId)
+  get().bufferActions.closeBuffer(pc.bufferId)
+}
+
+function closeBuffer(set: SliceSet, get: SliceGet, id: string): void {
+  const stillShown = Object.values(get().panes).some((pane) => pane.editorTabIds.includes(id))
+  if (!stillShown) releaseAll(set)
+}
+
+function promotePreview(set: SliceSet, get: SliceGet, id: string): void {
+  if (!get().buffers.some((b) => b.id === id)) return
+  patchBuffer(set, id, settled)
+  get().paneActions.clearEditorTabPreviewEverywhere()
+}
+
+function createBufferActions(set: SliceSet, get: SliceGet): BufferActions {
+  return {
+    openContent: (spec, opts = {}) => openContent(set, get, spec, opts),
+    closeBuffer: (id) => closeBuffer(set, get, id),
+    renameBuffer: (id, name) => patchBuffer(set, id, renamedTo(name)),
+    rebindEditorBuffer: (id, doc, name) => patchBuffer(set, id, reboundTo(doc, name)),
+    setBranchReviewView: (id, view) => patchBuffer(set, id, showingReviewView(view)),
+    setBrowserLocation: (id, patch) => patchBuffer(set, id, locatedAt(patch)),
+    pinBuffer: (id) => patchBuffer(set, id, pin),
+    unpinBuffer: (id) => patchBuffer(set, id, unpin),
+    promotePreview: (id) => promotePreview(set, get, id),
+    getBufferById: (id) => get().buffers.find((b) => b.id === id),
+    reopenLastClosedBuffer: () => reopenLastClosedBuffer(set, get),
+    setPendingClose: (pc) => set(pendingCloseOf(pc)),
+    confirmPendingClose: () => confirmPendingClose(set, get),
+  }
+}
+
+export const createBufferSlice: SliceCreator = (set, get) => ({
+  buffers: [],
+  closedBuffersHistory: [],
+  pendingClose: null,
+  maxOpenTabs: EDITOR_CONSTANTS.MAX_OPEN_TABS,
+  bufferActions: createBufferActions(set, get),
+})

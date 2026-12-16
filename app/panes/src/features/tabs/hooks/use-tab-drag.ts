@@ -1,4 +1,4 @@
-import { type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
 import { useCallback, useState } from 'react'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 

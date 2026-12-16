@@ -7,7 +7,7 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 import { saveWorkspaceLayout } from '@/lib/persistence/workspace-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { WorkspaceLayout } from '@/lib/persistence/schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 const mockSave = saveWorkspaceLayout as ReturnType<typeof vi.fn>
 

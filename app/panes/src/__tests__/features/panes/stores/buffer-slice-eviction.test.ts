@@ -40,7 +40,7 @@ describe('buffer slice auto-eviction', () => {
       doc: workspaceRef('test-ws', '/a.ts'),
       name: 'a.ts',
     })
-    store.getState().bufferActions.setPinned(idA, true)
+    store.getState().bufferActions.pinBuffer(idA)
     store.getState().bufferActions.openContent({
       type: 'editor',
       doc: workspaceRef('test-ws', '/b.ts'),

@@ -8,7 +8,7 @@ import {
   activateEditorBuffer,
   resetWindowPaneStoreForTests,
 } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 
 vi.mock('@/features/editor/monaco/define-theme', () => ({
   defineMonacoTheme: (name: string) => name,

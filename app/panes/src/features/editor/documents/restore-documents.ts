@@ -9,11 +9,9 @@ import {
 } from '@/features/editor/host/editor-host'
 import { markDocumentClean, markDocumentDirty } from '@/features/editor/lib/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import {
-  isEditorContent,
-  type DocumentUnavailable,
-  type EditorContent,
-} from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/pane-content'
+import type { DocumentUnavailable } from '@/features/panes/types/document-unavailable'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { toast } from '@/features/window/stores/toast-store'
 import {
   flagExternalChange,

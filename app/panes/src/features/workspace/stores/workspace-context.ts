@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { useStore } from 'zustand'
 import type { WorkspaceStore } from './workspace-store'
-import type { WorkspaceState } from './workspace-store.types'
+import type { WorkspaceState } from './workspace-state'
 
 export const WorkspaceStoreContext = createContext<WorkspaceStore | null>(null)
 

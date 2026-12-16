@@ -1,21 +1,20 @@
 import '@/lib/transport/polyfill'
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import { enableMapSet } from 'immer'
-import { MotionConfig } from 'framer-motion'
-import { RouterProvider, createRouter, createHashHistory } from '@tanstack/react-router'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
+import { createRouter, createHashHistory } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
+import { startApp } from '@/app-root'
+import { disposeOnHotReload } from '@/lib/hot-reload'
 import { connectDaemonEvents } from '@/lib/events/connect'
+import { markGitStatusChanged } from '@/features/git/stores/git-refresh'
 import { initializeSettingsStore } from '@/features/settings/store'
 import { startSettingsStorageSync } from '@/features/settings/lib/settings-storage-sync'
 import { initializeIconThemes } from '@/extensions/icon-themes/icon-theme-initializer'
-import { installPerfObserver, perfEnabled, pushPerfEntry } from '@/lib/perf/instrumentation'
+import { installPerfObserver } from '@/lib/perf/instrumentation'
+import { observeInteractions } from '@/lib/perf/observe-interactions'
+import { enableReactScan } from '@/lib/perf/enable-react-scan'
 import { prefetchEditorChunks } from '@/features/panes/components/prefetch-editor-chunks'
-import { hydrateCriticalStores } from '@/lib/boot'
 import { startHostStatus } from '@/features/hosts/lib/host-status'
-import { installGlobalReporting, report } from '@/lib/errors/report'
+import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { followWorkspaceScopes } from '@/lib/follow-workspace-scopes'
@@ -29,73 +28,25 @@ installAppEditor()
 
 installPerfObserver()
 
-const uninstallGlobalReporting = installGlobalReporting()
-import.meta.hot?.dispose(uninstallGlobalReporting)
+disposeOnHotReload(import.meta.hot, installGlobalReporting())
 
-const stopStream = startStream()
-const stopFollowingChats = followChatLifecycle()
-const stopFollowingScopes = followWorkspaceScopes()
-if (import.meta.hot) {
-  import.meta.hot.dispose(() => {
-    stopFollowingChats()
-    stopFollowingScopes()
-    stopStream()
-  })
-}
+disposeOnHotReload(import.meta.hot, startStream())
+disposeOnHotReload(import.meta.hot, followChatLifecycle())
+disposeOnHotReload(import.meta.hot, followWorkspaceScopes())
 
 enableMapSet()
 
-const stopHostStatus = startHostStatus()
-if (import.meta.hot) import.meta.hot.dispose(() => stopHostStatus())
-
-const disconnectDaemonEvents = connectDaemonEvents()
-import.meta.hot?.dispose(disconnectDaemonEvents)
+disposeOnHotReload(import.meta.hot, startHostStatus())
+disposeOnHotReload(import.meta.hot, connectDaemonEvents({ onGitChanged: markGitStatusChanged }))
 
 initializeIconThemes()
 
 void initializeSettingsStore()
 
-const stopSettingsStorageSync = startSettingsStorageSync()
-if (import.meta.hot) import.meta.hot.dispose(() => stopSettingsStorageSync())
+disposeOnHotReload(import.meta.hot, startSettingsStorageSync())
 
 prefetchEditorChunks()
+enableReactScan()
+observeInteractions()
 
-if (import.meta.env.DEV && localStorage.getItem('crowbar:react-scan') === '1') {
-  void import('react-scan').then(({ scan }) => scan({ enabled: true, log: false }))
-}
-
-if (perfEnabled()) {
-  void import('web-vitals').then(({ onINP }) => {
-    onINP(
-      (m) => {
-        pushPerfEntry({
-          name: `INP:${m.rating}`,
-          startTime: m.entries[0]?.startTime ?? 0,
-          duration: m.value,
-          entryType: 'inp',
-        })
-      },
-      { reportAllChanges: true },
-    )
-  })
-}
-
-const router = createRouter({ routeTree, history: createHashHistory() })
-
-function renderApp() {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <MotionConfig reducedMotion="user">
-        <TooltipProvider>
-          <PrimitiveDialogProvider>
-            <RouterProvider router={router} />
-          </PrimitiveDialogProvider>
-        </TooltipProvider>
-      </MotionConfig>
-    </StrictMode>,
-  )
-}
-
-hydrateCriticalStores()
-  .catch((err: unknown) => report(err, { action: 'Restore the last session' }))
-  .finally(renderApp)
+void startApp(createRouter({ routeTree, history: createHashHistory() }))

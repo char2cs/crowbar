@@ -7,7 +7,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   nativeConfirm: native.confirm,
 }))
 import { RemovalConfirmDialog } from '@/components/layout/removal-confirm-dialog'
-import { type RemovalEntry } from '@/features/workspace/tree/tree-ui-store'
+import type { RemovalEntry } from '@/features/workspace/tree/tree-ui-store'
 
 function entry(over: Partial<RemovalEntry> = {}): RemovalEntry {
   return {

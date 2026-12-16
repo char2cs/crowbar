@@ -1,5 +1,6 @@
 import type { PaneGroup } from '@/features/panes/types/pane'
-import type { ClosedBuffer, PaneContent } from '@/features/panes/types/pane-content'
+import type { ClosedBuffer } from '@/features/panes/types/closed-buffer'
+import type { PaneContent } from '@/features/panes/types/pane-content'
 
 export interface BufferOwnershipState {
   panes: Record<string, Pick<PaneGroup, 'editorTabIds'>>

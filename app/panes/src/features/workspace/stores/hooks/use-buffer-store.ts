@@ -2,7 +2,7 @@ import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-store.types'
-import type { BufferActions } from '@/features/panes/stores/slices/buffer-slice'
+import type { BufferActions } from '@/features/panes/stores/slices/buffer-actions'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 
 function useBufferStore<T>(selector: (state: WindowPaneState) => T): T {

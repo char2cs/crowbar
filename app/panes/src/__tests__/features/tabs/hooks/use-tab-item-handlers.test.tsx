@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { useTabItemHandlers } from '@/features/tabs/hooks/use-tab-item-handlers'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 
 const buffer: EditorContent = {
   id: 'b1',

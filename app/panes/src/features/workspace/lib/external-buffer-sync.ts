@@ -32,9 +32,9 @@ import { useFileWatcherStore } from '@/features/file-system/controllers/file-wat
 import {
   isEditorContent,
   isPersistableContent,
-  type EditorContent,
   type PaneContent,
 } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { toast } from '@/features/window/stores/toast-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 

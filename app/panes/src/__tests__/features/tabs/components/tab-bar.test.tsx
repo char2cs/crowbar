@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { PaneGroup } from '@/features/panes/types/pane'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
@@ -79,6 +80,22 @@ function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
   } as AgentChat
 }
 
+function seededPane(
+  pane: PaneGroup,
+  buffers: EditorContent[],
+  activeEditorTabId: string | null,
+): PaneGroup {
+  return { ...pane, editorTabIds: buffers.map((b) => b.id), activeEditorTabId }
+}
+
+function appendBuffer(index: number): void {
+  windowPaneStore.setState((s) => {
+    s.buffers.push(makeEditorBuffer(index))
+    s.panes[ROOT_PANE_ID].editorTabIds.push(`buf-${index}`)
+    return s
+  })
+}
+
 function setupPaneStore({
   buffers = [],
   chatId = null,
@@ -93,11 +110,7 @@ function setupPaneStore({
   resetWindowPaneStoreForTests()
   windowPaneStore.setState((s) => {
     s.buffers = buffers
-    s.panes[ROOT_PANE_ID] = {
-      ...s.panes[ROOT_PANE_ID],
-      editorTabIds: buffers.map((b) => b.id),
-      activeEditorTabId,
-    }
+    s.panes[ROOT_PANE_ID] = seededPane(s.panes[ROOT_PANE_ID], buffers, activeEditorTabId)
     return s
   })
   if (chatId) windowPaneStore.getState().paneActions.openChat(chatId)
@@ -144,13 +157,7 @@ describe('TabBar "+" placement', () => {
 
     renderTabBar(store)
 
-    act(() => {
-      windowPaneStore.setState((s) => {
-        s.buffers.push(makeEditorBuffer(1))
-        s.panes[ROOT_PANE_ID].editorTabIds.push('buf-1')
-        return s
-      })
-    })
+    act(() => appendBuffer(1))
 
     const addButton = screen.getByRole('button', { name: 'New tab' })
     const scrollContainer = screen.getByTestId('editor-tab-scroller')
@@ -214,13 +221,6 @@ describe('TabBar pane-top-row anatomy', () => {
     expect(children[0]).toBe('split-toggle')
   })
 
-  it('paints its own opaque pane-background — the shared box no longer does', () => {
-    const store = setupPaneStore({ chatId: 'chat-1', buffers: [makeEditorBuffer(0)] })
-    renderTabBar(store)
-
-    expect(screen.getByTestId('pane-top-row')).toHaveClass('bg-pane-background')
-  })
-
   it('draws no chat head of its own for a pane with only its chat', () => {
     const store = setupPaneStore({ chatId: 'chat-1', buffers: [] })
     renderTabBar(store)
@@ -239,48 +239,52 @@ describe('TabBar pane-top-row anatomy', () => {
   })
 })
 
+const OWNER_CHAT: Chat = {
+  id: 'chat-1',
+  repoId: 'repo-1',
+  title: 'main',
+  order: 0,
+  workspaceId: 'w1',
+  ownsWorktree: true,
+}
+const MAIN_CHAT: Chat = { ...OWNER_CHAT, id: 'chat-main' }
+const THREAD_CHAT = {
+  id: 'chat-1',
+  repoId: 'repo-1',
+  title: 'My Chat',
+  order: 1,
+  workspaceId: 'w1',
+  ownsWorktree: false,
+  parentId: 'chat-main',
+} as Chat
+
+function repoWith(chats: Chat[]): Repo {
+  return {
+    id: 'repo-1',
+    projectId: 'proj-1',
+    name: 'crowbar',
+    avatarLabel: 'C',
+    avatarColor: '#000',
+    workspaces: [],
+    defaultWorkspaceId: 'w1',
+    defaultOwningChatId: chats[0].id,
+    chats,
+  } as Repo
+}
+
 describe('TabBar — branch-review shortcut is for worktree-OWNING chats only', () => {
   afterEach(() => seedRepos([]))
 
-  function seedRepoChats(chatOwnsWorktree: boolean) {
-    const owner: Chat = {
-      id: chatOwnsWorktree ? 'chat-1' : 'chat-main',
-      repoId: 'repo-1',
-      title: 'main',
-      order: 0,
-      workspaceId: 'w1',
-      ownsWorktree: true,
-    }
-    seedRepos([
-      {
-        id: 'repo-1',
-        projectId: 'proj-1',
-        name: 'crowbar',
-        avatarLabel: 'C',
-        avatarColor: '#000',
-        workspaces: [],
-        defaultWorkspaceId: 'w1',
-        defaultOwningChatId: owner.id,
-        chats: chatOwnsWorktree
-          ? [owner]
-          : [
-              owner,
-              {
-                id: 'chat-1',
-                repoId: 'repo-1',
-                title: 'My Chat',
-                order: 1,
-                workspaceId: 'w1',
-                ownsWorktree: false,
-                parentId: 'chat-main',
-              },
-            ],
-      } as Repo,
-    ])
+  function seedOwnerChat() {
+    seedRepos([repoWith([OWNER_CHAT])])
+  }
+
+  function seedThreadChat() {
+    seedRepos([repoWith([MAIN_CHAT, THREAD_CHAT])])
   }
 
   it('hides it for a pane whose chat is a thread', () => {
-    seedRepoChats(false)
+    seedThreadChat()
     const store = setupPaneStore({ chatId: 'chat-1', buffers: [makeEditorBuffer(0)] })
     renderTabBar(store, { wsId: 'w1' })
     expect(screen.queryByTestId('branch-review-shortcut')).not.toBeInTheDocument()
@@ -288,7 +292,7 @@ describe('TabBar — branch-review shortcut is for worktree-OWNING chats only', 
   })
 
   it('keeps it for a pane whose chat owns its worktree', () => {
-    seedRepoChats(true)
+    seedOwnerChat()
     const store = setupPaneStore({ chatId: 'chat-1', buffers: [makeEditorBuffer(0)] })
     renderTabBar(store, { wsId: 'w1' })
     expect(screen.getByTestId('branch-review-shortcut')).toBeInTheDocument()

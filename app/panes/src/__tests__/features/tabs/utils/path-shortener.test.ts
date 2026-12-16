@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calculateDisplayNames } from '@/features/tabs/utils/path-shortener'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 
 function tab(id: string, workspaceId: string, path: string): EditorContent {
   return {

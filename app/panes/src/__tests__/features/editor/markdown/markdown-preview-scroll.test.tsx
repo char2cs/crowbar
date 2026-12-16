@@ -22,11 +22,9 @@ import { installPreviewOpener } from '@/features/editor/documents/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import type {
-  EditorContent,
-  MarkdownPreviewContent,
-  PaneContent,
-} from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { MarkdownPreviewContent } from '@/features/panes/types/markdown-preview-content'
+import type { PaneContent } from '@/features/panes/types/pane-content'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

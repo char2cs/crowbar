@@ -1,14 +1,17 @@
 import type { SidebarTab } from '@/features/workspace/tree/tree-ui-store'
 import type { PaneContent } from '../types/pane-content'
 
+const FILES: SidebarTab = 'files'
+const CHATS: SidebarTab = 'chats'
+
 const SURFACE_BY_TYPE: Record<PaneContent['type'], SidebarTab> = {
-  editor: 'files',
-  markdownPreview: 'files',
-  htmlPreview: 'files',
+  editor: FILES,
+  markdownPreview: FILES,
+  htmlPreview: FILES,
   branchReview: 'git',
-  terminal: 'chats',
-  browser: 'chats',
-  newTabPage: 'chats',
+  terminal: CHATS,
+  browser: CHATS,
+  newTabPage: CHATS,
 }
 
 export function sidebarSurfaceOf(type: PaneContent['type']): SidebarTab {

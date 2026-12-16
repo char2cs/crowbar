@@ -1,13 +1,10 @@
-import {
-  PANE_CONTENT_TYPES,
-  hasUnsavedEdits,
-  type EditorContent,
-  type PaneContent,
-} from '@/features/panes/types/pane-content'
+import { PANE_CONTENT_TYPES } from '@/features/panes/types/editor-tab-content-type'
+import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef } from '@/lib/api/documents'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import type { EditorDraft } from '@/features/editor/documents/draft-store'
-import type { WorkspaceLayout } from '@/lib/persistence/schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 const WEBVIEW_ID = /^[A-Za-z0-9_-]+$/
 

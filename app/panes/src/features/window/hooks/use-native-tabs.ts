@@ -9,23 +9,35 @@ import {
   onNativeChromeIntent,
   setNativeTabs,
 } from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
 
 type NativeTab = NativeTabs['tabs'][number]
 
-const TERMINAL_ACTION = { id: 'terminal', title: 'New Terminal', icon: 'TerminalWindow' }
-const REVIEW_ACTION = { id: 'review', title: 'Review Branch', icon: 'GitPullRequest' }
+const TERMINAL = 'terminal'
+const REVIEW = 'review'
+const NEW_TAB = 'newTab'
+const TERMINAL_ACTION = { id: TERMINAL, title: 'New Terminal', icon: 'TerminalWindow' }
+const REVIEW_ACTION = { id: REVIEW, title: 'Review Branch', icon: 'GitPullRequest' }
+const ACTIONS_WITH_REVIEW = [TERMINAL_ACTION, REVIEW_ACTION]
+const ACTIONS_WITHOUT_REVIEW = [TERMINAL_ACTION]
+
+interface NewTabHandlers {
+  canReview: boolean
+  onNewTerminal: () => void
+  onReviewBranch: () => void
+}
 
 function kindOf(buffer: PaneContent): Pick<NativeTab, 'kind' | 'path'> {
   switch (buffer.type) {
-    case 'terminal':
-      return { kind: 'terminal', path: null }
+    case TERMINAL:
+      return { kind: TERMINAL, path: null }
     case 'branchReview':
-      return { kind: 'review', path: null }
+      return { kind: REVIEW, path: null }
     case 'browser':
       return { kind: 'browser', path: null }
     case 'newTabPage':
-      return { kind: 'newTab', path: null }
+      return { kind: NEW_TAB, path: null }
     case 'markdownPreview':
     case 'htmlPreview':
       return { kind: 'preview', path: buffer.source.path }
@@ -41,6 +53,40 @@ function closeTab(paneId: string, bufferId: string) {
   bufferActions.closeBuffer(bufferId)
 }
 
+function snapshotOf(
+  buffers: readonly PaneContent[],
+  activeId: string | null,
+  newTabActions: NativeTabs['newTabActions'],
+): NativeTabs {
+  const tabs = buffers.map((buffer) => ({
+    id: buffer.id,
+    title: buffer.name,
+    ...kindOf(buffer),
+    active: buffer.id === activeId,
+    dirty: hasUnsavedEdits(buffer),
+    closable: !buffer.isUncloseable,
+  }))
+  return { tabs, newTabActions }
+}
+
+function runNewTabAction(actionId: string, handlers: NewTabHandlers): void {
+  if (actionId === TERMINAL) handlers.onNewTerminal()
+  if (actionId === REVIEW && handlers.canReview) handlers.onReviewBranch()
+}
+
+function handleIntent(intent: NativeChromeIntent, paneId: string, handlers: NewTabHandlers): void {
+  switch (intent.type) {
+    case 'selectTab':
+      windowPaneStore.getState().paneActions.activateEditorTabInPane(paneId, intent.id)
+      return
+    case 'closeTab':
+      closeTab(paneId, intent.id)
+      return
+    case NEW_TAB:
+      runNewTabAction(intent.actionId, handlers)
+  }
+}
+
 export function useNativeTabs(paneId: string, wsId: string) {
   const tabIds = useStore(windowPaneStore, (s) => s.panes[paneId]?.editorTabIds)
   const activeId = useStore(windowPaneStore, (s) => s.panes[paneId]?.activeEditorTabId ?? null)
@@ -49,17 +95,7 @@ export function useNativeTabs(paneId: string, wsId: string) {
   const canReview = usePaneCanReviewBranch(paneId, wsId)
 
   const snapshot = useMemo<NativeTabs>(
-    () => ({
-      tabs: buffers.map((buffer) => ({
-        id: buffer.id,
-        title: buffer.name,
-        ...kindOf(buffer),
-        active: buffer.id === activeId,
-        dirty: hasUnsavedEdits(buffer),
-        closable: !buffer.isUncloseable,
-      })),
-      newTabActions: canReview ? [TERMINAL_ACTION, REVIEW_ACTION] : [TERMINAL_ACTION],
-    }),
+    () => snapshotOf(buffers, activeId, canReview ? ACTIONS_WITH_REVIEW : ACTIONS_WITHOUT_REVIEW),
     [buffers, activeId, canReview],
   )
   useEffect(() => {
@@ -74,15 +110,9 @@ export function useNativeTabs(paneId: string, wsId: string) {
 
   useEffect(
     () =>
-      onNativeChromeIntent((intent) => {
-        if (intent.type === 'selectTab') {
-          windowPaneStore.getState().paneActions.activateEditorTabInPane(paneId, intent.id)
-        } else if (intent.type === 'closeTab') closeTab(paneId, intent.id)
-        else if (intent.type === 'newTab' && intent.actionId === 'terminal') onNewTerminal()
-        else if (intent.type === 'newTab' && intent.actionId === 'review' && canReview) {
-          onReviewBranch()
-        }
-      }),
+      onNativeChromeIntent((intent) =>
+        handleIntent(intent, paneId, { canReview, onNewTerminal, onReviewBranch }),
+      ),
     [paneId, onNewTerminal, onReviewBranch, canReview],
   )
 }

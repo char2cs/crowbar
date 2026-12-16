@@ -1,4 +1,4 @@
-import type { WorkspaceSnapshot } from './workspace-store'
+import type { WorkspaceSnapshot } from './workspace-snapshot'
 import { readLocal } from '@/lib/local-storage'
 
 function storageKey(wsId: string): string {

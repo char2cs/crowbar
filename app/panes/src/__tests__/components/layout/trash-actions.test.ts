@@ -28,7 +28,7 @@ import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entit
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { editorTab, seatTab } from '@/__tests__/__fixtures__/view-state'
-import type { EditorTabBase } from '@/features/panes/types/pane-content'
+import type { EditorTabBase } from '@/features/panes/types/editor-tab-base'
 
 const repo = (over: Partial<Repo> = {}): Repo => ({
   id: 'r1',

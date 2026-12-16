@@ -3,7 +3,7 @@ import {
   ensurePaneChatThenOpen,
   openBranchReviewForWorkspace,
   openNewTabPage,
-} from '@/features/panes/utils/pane-command-actions'
+} from '@/features/panes/lib/pane-command-actions'
 import { openUntitledDocument } from '@/features/editor/documents/open-document'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { browserHomepage } from '@/features/browser/lib/homepage'

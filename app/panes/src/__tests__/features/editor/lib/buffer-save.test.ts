@@ -34,7 +34,7 @@ import { toast } from '@/features/window/stores/toast-store'
 import * as reports from '@/__tests__/__fixtures__/reports'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
 
