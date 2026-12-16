@@ -1,62 +1,76 @@
 id: UF-TOL-03
 surfaces: [api]
-variants: [steady, ext-off, ext-crash, engine-kill9-branch]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-branch]
 given:
+  - provider: claude-git-tool
   - space: main
-  - repo: {name: app, commits: 2, origin: true}
-  - provider: claude-echo
+  - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
-    capture: {rootWorkspaceId: /0/id}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-000000000903
-        workspaceId: "${rootWorkspaceId}"
+        folder: "${repoFolder}"
         provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
       expect: {status: 201}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-000000000003
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-000000000903
         provider: claude
-        ownWorktree: true
-        branch: feature/tools
-        parentId: 7a130000-0000-4000-8000-000000000903
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/tools}}]
       expect: {status: 201}
-    capture: {workspaceId: /workspaceId}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000000000003, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000000003]/id", wsKey: "/folders/[forThread=7a130000-0000-4000-8000-000000000003]/ownerKey"}
   - post:
       action: document.put
-      args: {workspaceId: "${workspaceId}", path: notes.txt, content: alpha}
+      args: {workspaceId: 7a130000-0000-4000-8000-000000000003, path: notes.txt, content: alpha}
       expect: {status: 200}
   - id: branch
     post:
-      action: thread.branch
+      action: thread.prompt
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-000000000003
-        branch: widget-refactor
+        text: rename the branch
+        clientRequestId: 7a130000-0000-4000-8000-a00000000003
       expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: ready}}
 then:
   - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-      expect: {status: 200, /2/branch: widget-refactor}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a130000-0000-4000-8000-000000000003]/style/label": flows/renamed
