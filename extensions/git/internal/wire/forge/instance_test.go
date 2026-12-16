@@ -191,3 +191,23 @@ func TestReviewAvatarsView(t *testing.T) {
 		})
 	}
 }
+
+func TestPullsViewSharesTheForgeInstance(t *testing.T) {
+	r := newRig()
+	r.githubSignedIn()
+	r.ok(ghBranches, "release\n")
+	r.ok(ghPRList, `[{"number":3,"state":"MERGED","baseRefName":"main"}]`)
+	state, err := r.forge.Pulls().PollOnView(repo, "feature")
+	requireEqual(t, err, nil)
+	requireEqual(t, state.PR != nil && state.PR.Status == "merged", true)
+	requireEqual(t, r.forge.RepoImport().ProtectedBranches(repo), []string{"release"})
+	requireEqual(t, len(r.requests), 4)
+}
+
+func TestIdentitiesViewReadsTheSignedInUser(t *testing.T) {
+	r := newRig()
+	r.ok("gh api user", `{"login":"ana","name":"Ana"}`)
+	r.image(anaAvatar, "img")
+	identity := r.forge.Identities().Current(repo)
+	requireEqual(t, identity.Login, "ana")
+}

@@ -16,7 +16,7 @@ func (s *Service) open(
 	if err != nil {
 		return nil, fmt.Errorf("integrate: start %s: %w", j.kind, err)
 	}
-	saved, err := retryState{Folders: j.keys}.encode()
+	saved, err := retryState{Kind: RetryKind, Folders: j.keys}.encode()
 	if err != nil {
 		return nil, s.conclude(operation, "", err)
 	}

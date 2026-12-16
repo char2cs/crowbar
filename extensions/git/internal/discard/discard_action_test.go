@@ -51,7 +51,7 @@ func TestDiscardActionsReachDiscardWithConsentRetryStateAndBranchChoice(t *testi
 		{
 			name:      "a checked retry state removes without checking again",
 			id:        discard.ActionDiscard,
-			call:      guest.Call{Consent: guest.ConsentKeep, RetryState: `{"checked":true}`},
+			call:      guest.Call{Consent: guest.ConsentKeep, RetryState: checkedJSON},
 			wantCalls: []string{"folder.remove wt:a"},
 		},
 		{

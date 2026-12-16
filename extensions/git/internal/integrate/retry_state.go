@@ -5,7 +5,10 @@ import (
 	"fmt"
 )
 
+const RetryKind = "integrate"
+
 type retryState struct {
+	Kind    string   `json:"kind"`
 	Folders []string `json:"folders"`
 }
 
