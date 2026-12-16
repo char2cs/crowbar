@@ -1,0 +1,1 @@
+permission.approve: {method: POST, path: "/v1/permissions"}

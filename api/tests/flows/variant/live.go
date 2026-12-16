@@ -69,7 +69,7 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	if placement.Host, err = l.mainHostFlag(ctx, job.Scenario.Given); err != nil {
+	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if placement.Path, err = isolatedPath(workdir, job.Scenario, placement.Missing); err != nil {
@@ -157,11 +157,16 @@ func (l Live) connect(
 		version:  l.config.Version,
 		fixtures: l.config.Fixtures,
 	}
+	device, err := deviceLinkTo(placement.DeviceURL)
+	if err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
+	}
 	return Session{
 		Version:    l.config.Version,
 		Root:       placement.Root(),
 		Resolver:   l.config.Resolver,
 		Link:       link,
+		Device:     device,
 		Streams:    link,
 		Commands:   cli,
 		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), fault.NewEngineError(locateEngine(host))),

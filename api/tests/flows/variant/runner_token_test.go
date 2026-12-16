@@ -53,7 +53,8 @@ func TestRunnerStepFailures(t *testing.T) {
 	}{
 		{name: "no chat argument", action: runnerAction, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNoRunnerChat},
 		{name: "mcp route without a space", action: mcpAction, args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNoRunnerSpace},
-		{name: "not a runner route", action: "thread/get", args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNotRunnerCall},
+		{name: "off the runner routes without a device listener", action: "permission.approve", args: map[string]any{"chat": "c1", "space": "sp-1"}, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNoDeviceLink},
+		{name: "off the runner routes without a space", action: "permission.approve", args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":"t"}`, wantErr: variant.ErrNoRunnerSpace},
 		{name: "engine refuses the token", action: runnerAction, args: map[string]any{"chat": "c1"}, status: 404, body: `Not Found`, wantErr: variant.ErrNoRunnerToken},
 		{name: "empty token", action: runnerAction, args: map[string]any{"chat": "c1"}, status: 200, body: `{"token":""}`, wantErr: variant.ErrNoRunnerToken},
 	}
@@ -75,4 +76,23 @@ func TestStepsWithoutAsKeepTheDefaultTransport(t *testing.T) {
 
 	require.Len(t, r.requests, 1)
 	require.Empty(t, r.requests[0].Header.Get("X-Crowbar-Runner-Token"))
+}
+
+func TestRunnerStepOffTheRunnerRoutesSendsTheTokenAsBearerOverTheDeviceLink(t *testing.T) {
+	r := newRig()
+	r.sequence = []string{`{"token":"tok-1"}`}
+	device := newRig()
+	r.device = device
+	step := runnerStep("permission.approve", map[string]any{"chat": "c1", "space": "sp-1"})
+	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
+
+	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+
+	require.Len(t, r.requests, 1)
+	require.Equal(t, "/testhooks/token", r.requests[0].Path)
+	require.Equal(t, "/v1/spaces/sp-1/threads/c1", r.requests[0].Query.Get("chat"))
+	require.Len(t, device.requests, 1)
+	require.Equal(t, "/permission.approve", device.requests[0].Path)
+	require.Equal(t, "Bearer tok-1", device.requests[0].Header.Get("Authorization"))
+	require.Empty(t, device.requests[0].Header.Get("X-Crowbar-Runner-Token"))
 }

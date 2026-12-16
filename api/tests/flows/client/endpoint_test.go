@@ -24,6 +24,7 @@ func TestNewEndpoint(t *testing.T) {
 	}{
 		{name: "unix socket", address: "unix:///tmp/s", wantURL: "http://crowbar.local/v0/x", wantWS: "ws://crowbar.local/v0/x"},
 		{name: "http", address: "http://127.0.0.1:9/", wantURL: "http://127.0.0.1:9/v0/x", wantWS: "ws://127.0.0.1:9/v0/x"},
+		{name: "https", address: "https://127.0.0.1:9/", wantURL: "https://127.0.0.1:9/v0/x", wantWS: "wss://127.0.0.1:9/v0/x"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

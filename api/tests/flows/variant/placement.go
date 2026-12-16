@@ -30,6 +30,7 @@ type Placement struct {
 	Path         string
 	ClaudeConfig string
 	Host         string
+	DeviceURL    string
 }
 
 func place(

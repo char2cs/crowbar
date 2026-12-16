@@ -18,6 +18,8 @@ const (
 	argSpace       = "space"
 	chatQuery      = "chat"
 	runnerHeader   = "X-Crowbar-Runner-Token"
+	authHeader     = "Authorization"
+	bearerPrefix   = "Bearer "
 	tokenPath      = "/testhooks/token"
 	spacesPrefix   = "/v1/spaces/"
 	threadsSegment = "/threads/"
@@ -27,7 +29,7 @@ const (
 var (
 	ErrNoRunnerChat  = errors.New("variant: a runner step needs the chat argument")
 	ErrNoRunnerSpace = errors.New("variant: a runner step off a space path needs the space argument")
-	ErrNotRunnerCall = errors.New("variant: the action is not a runner route")
+	ErrNoDeviceLink  = errors.New("variant: the scenario declares no device listener for a runner request off the runner routes")
 	ErrNoRunnerToken = errors.New("variant: the engine issued no runner token")
 )
 
@@ -50,42 +52,63 @@ func prepareAs(
 	if next, err = prepareCall(session, to, stripped); err != nil {
 		return attempt{}, err
 	}
-	if next.request, err = authorizeRunner(ctx, next.link, next.request, target); err != nil {
+	token, err := runnerTokenFor(ctx, next.link, next.request, target)
+	if err != nil {
 		return attempt{}, err
 	}
+	next.request = withToken(next.request, token)
+	if isRunnerRoute(next.request) {
+		return next, nil
+	}
+	if session.Device == nil {
+		return attempt{}, fmt.Errorf("prepare runner request %s: %w", next.request.Path, ErrNoDeviceLink)
+	}
+	next.link = session.Device
 	return next, nil
 }
 
-func authorizeRunner(
-	ctx context.Context,
-	link Link,
+func isRunnerRoute(
 	request binding.Request,
-	target runnerTarget,
+) bool {
+	return strings.Contains(request.Path, runnersSegment)
+}
+
+func withToken(
+	request binding.Request,
+	token string,
 ) (
 	authorized binding.Request,
-	err error,
 ) {
-	if !strings.Contains(request.Path, runnersSegment) {
-		return binding.Request{}, fmt.Errorf("authorize runner %s: %w", request.Path, ErrNotRunnerCall)
-	}
-	space := target.space
-	if onSpace, isSpacePath := strings.CutPrefix(request.Path, spacesPrefix); isSpacePath {
-		space, _, _ = strings.Cut(onSpace, "/")
-	}
-	if space == "" {
-		return binding.Request{}, fmt.Errorf("authorize runner %s: %w", request.Path, ErrNoRunnerSpace)
-	}
-	token, err := issueToken(ctx, link, spacesPrefix+space+threadsSegment+target.chat)
-	if err != nil {
-		return binding.Request{}, err
-	}
 	authorized = request
 	authorized.Header = request.Header.Clone()
 	if authorized.Header == nil {
 		authorized.Header = http.Header{}
 	}
-	authorized.Header.Set(runnerHeader, token)
-	return authorized, nil
+	if isRunnerRoute(request) {
+		authorized.Header.Set(runnerHeader, token)
+		return authorized
+	}
+	authorized.Header.Set(authHeader, bearerPrefix+token)
+	return authorized
+}
+
+func runnerTokenFor(
+	ctx context.Context,
+	link Link,
+	request binding.Request,
+	target runnerTarget,
+) (
+	token string,
+	err error,
+) {
+	space := target.space
+	if onSpace, isSpacePath := strings.CutPrefix(request.Path, spacesPrefix); isSpacePath {
+		space, _, _ = strings.Cut(onSpace, "/")
+	}
+	if space == "" {
+		return "", fmt.Errorf("authorize runner %s: %w", request.Path, ErrNoRunnerSpace)
+	}
+	return issueToken(ctx, link, spacesPrefix+space+threadsSegment+target.chat)
 }
 
 func issueToken(
