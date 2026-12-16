@@ -38,6 +38,111 @@ when:
         projectId: "${space.main.id}"
         id: 7a130000-0000-4000-8000-000000000008
       expect: {working: false}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-0000000008b1
+        text: tail chunk after stop
+        clientRequestId: 7a130000-0000-4000-8000-a000000008b1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b1, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: turn_ended}, {kind: assistant_text, body: {text: THE TAIL.}}]}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b1}
+      deadline: 30s
+      expect: {working: false}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-0000000008b1
+        text: then another
+        clientRequestId: 7a130000-0000-4000-8000-b000000008b1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b1, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: assistant_text, body: {text: SECOND}}, {kind: turn_ended}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b2, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-0000000008b2
+        text: reply after its text
+        clientRequestId: 7a130000-0000-4000-8000-a000000008b2
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b2, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: turn_ended}, {kind: assistant_text, body: {final: true, text: ONE REPLY}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b3, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-0000000008b3
+        text: said before exiting
+        clientRequestId: 7a130000-0000-4000-8000-a000000008b3
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b3, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: assistant_text, body: {text: KEPT}}]}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b3}
+      expect: {status: 204}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b3, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: turn_ended}, {kind: runner_exited}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b4, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-0000000008b4
+        text: final text on the way down
+        clientRequestId: 7a130000-0000-4000-8000-a000000008b4
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-0000000008b4, /data/state: running}}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b4}
+      expect: {status: 204}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b4, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: turn_ended}, {kind: runner_exited}, {kind: assistant_text, body: {text: LATE}}]}
+  - capture: {stopMessage: /rows/4/body/messageId}
+    get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b2, before: 1000, bytes: 262144}
+      expect: {status: 200}
 then:
   - get:
       action: home.thread.get
@@ -65,3 +170,67 @@ then:
         /rows/8/body/text: MESSAGE TWO
         /rows/8/body/index: -1
         /rows/9/kind: turn_ended
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b1, before: 1000, bytes: 262144}
+      expect:
+        /rows/4/kind: assistant_text
+        /rows/4/body/messageId: msg-reply
+        /rows/4/body/text: "THE REPLY. "
+        /rows/5/kind: assistant_text
+        /rows/5/body/messageId: msg-reply
+        /rows/5/body/index: -1
+        /rows/5/body/text: THE REPLY. THE TAIL.
+        /rows/6/kind: turn_ended
+        /rows/7/kind: assistant_text
+        /rows/7/body/messageId: msg-reply
+        /rows/7/body/final: true
+        /rows/7/body/index: 1
+        /rows/7/body/text: THE TAIL.
+        /rows/13/kind: assistant_text
+        /rows/13/body/text: SECOND
+        /rows/14/kind: turn_ended
+        /rows/15: null
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b2, before: 1000, bytes: 262144}
+      expect:
+        status: 200
+        /rows/4/kind: assistant_text
+        /rows/4/body/index: -1
+        /rows/4/body/text: ONE REPLY
+        /rows/5/kind: turn_ended
+        /rows/6/kind: assistant_text
+        /rows/6/body/text: ONE REPLY
+        /rows/7: null
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b2, before: 1000, bytes: 262144}
+      expect:
+        /rows/6/body/reply: "${stopMessage}"
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b3, before: 1000, bytes: 262144}
+      expect:
+        /rows/4/kind: assistant_text
+        /rows/4/body/messageId: msg-kept
+        /rows/4/body/text: KEPT
+        /rows/5/kind: turn_ended
+        /rows/5/body/status: interrupted
+        /rows/7/kind: runner_exited
+        /rows/8: null
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b4, before: 1000, bytes: 262144}
+      expect:
+        /rows/4/kind: turn_ended
+        /rows/4/body/status: interrupted
+        /rows/6/kind: assistant_text
+        /rows/6/body/text: LATE
+        /rows/6/body/index: -1
+        /rows/7/kind: runner_exited
+        /rows/8: null
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b4}
+      expect: {working: false}

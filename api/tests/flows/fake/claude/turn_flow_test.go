@@ -115,6 +115,19 @@ func TestTurnFlowSteps(t *testing.T) {
 				require.Equal(t, "11111111-2222-4333-8444-555555555555", body["session_id"])
 			},
 		},
+		{
+			name:       "post names the open turn when asked to",
+			steps:      "steps:\n  - {do: post, event: telemetry, turn: true, body: {used: 4}}\n  - {do: post, event: telemetry, turn: true, body: {prompt_id: other}}\n",
+			wantEvents: []string{"SessionStart", "UserPromptSubmit", "telemetry", "telemetry", "Stop"},
+			check: func(
+				t *testing.T,
+				h *harness,
+			) {
+				t.Helper()
+				require.Equal(t, h.named("UserPromptSubmit")[0]["prompt_id"], h.all()[2].Body["prompt_id"])
+				require.Equal(t, "other", h.all()[3].Body["prompt_id"])
+			},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -182,4 +195,15 @@ func TestTurnHangHoldsUntilTheContextEnds(t *testing.T) {
 	err := h.promptUntilHeld("go")
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotContains(t, h.events(), "Stop")
+}
+
+func TestTurnQuitStopSaysItsFinalTextOnTheWayDown(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: quit-stop, message: LATE}\n  - {do: hang}\n", nil, "")
+	require.ErrorIs(t, h.promptUntilHeld("go"), context.Canceled)
+	require.NotContains(t, h.events(), "Stop")
+
+	h.session.Close(context.Background())
+
+	require.Equal(t, []string{"SessionStart", "UserPromptSubmit", "Stop", "SessionEnd"}, h.events())
+	require.Equal(t, "LATE", h.named("Stop")[0]["last_assistant_message"])
 }

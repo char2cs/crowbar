@@ -7,6 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,7 +22,11 @@ import (
 	"github.com/char2cs/crowbar/api/tests/kit"
 )
 
-const composerPrefix = "❯ "
+const (
+	composerPrefix          = "❯ "
+	subagentSessionDir      = "testdata/hooks/claude-subagent-session"
+	recordedSubagentSession = "68a2773c-78c5-4edd-b4fe-bf5bd1309895"
+)
 
 type typedChat struct {
 	h        *harness
@@ -92,4 +100,33 @@ func untilSettled(t *testing.T, h *harness, chatID, requestID string) ledger.Pro
 		return len(settled) > 0
 	}, 10*time.Second, 10*time.Millisecond, "the prompt was never settled")
 	return settled[0]
+}
+
+func (c turnChat) replayRange(t *testing.T, from, to int) {
+	t.Helper()
+	c.replaySession(t, subagentSessionDir, recordedSubagentSession, from, to)
+}
+
+func (c turnChat) replaySession(t *testing.T, source, recorded string, from, to int) {
+	t.Helper()
+	entries, err := os.ReadDir(source)
+	require.NoError(t, err)
+	dir := t.TempDir()
+	for _, e := range entries {
+		n, err := strconv.Atoi(strings.SplitN(e.Name(), "-", 2)[0])
+		if err != nil || n < from || n >= to {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(source, e.Name()))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(dir, e.Name()), raw, 0o600))
+	}
+	session := argAfter(c.launch.Argv, "--session-id")
+	responses, skipped := c.launch.ReplayHooks(t, c.h.url+repoBase(c.imported), "claude", dir, //nolint:bodyclose // PostHook closes each body and returns a buffered copy
+		kit.ClaudeHookRoutes, map[string]string{recorded: session})
+	require.Empty(t, skipped)
+	for _, resp := range responses {
+		require.Less(t, resp.StatusCode, http.StatusInternalServerError, resp.Request.URL.Path)
+	}
+	c.h.Quiesce()
 }

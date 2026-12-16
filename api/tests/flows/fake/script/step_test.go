@@ -46,6 +46,7 @@ func TestStepUnmarshal(t *testing.T) {
 		{name: "draft", source: "{do: draft, text: half, caret_home: true}", wantKind: script.KindDraft},
 		{name: "join", source: "{do: join}", wantKind: script.KindJoin, wantNil: true},
 		{name: "ignore", source: "{do: ignore, on: nobody}", wantKind: script.KindIgnore, wantNil: true},
+		{name: "quit stop", source: "{do: quit-stop, message: LATE}", wantKind: script.KindQuitStop},
 		{name: "unknown kind", source: "{do: dance}", wantErr: script.ErrUnknownKind},
 		{name: "missing do", source: "{text: hi}", wantErr: script.ErrMissingField},
 		{name: "not a mapping", source: "[a]", wantErr: script.ErrNotMapping},

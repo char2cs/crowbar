@@ -151,7 +151,11 @@ func (t *turn) post(
 	_ Scope,
 ) error {
 	action := actionOf[script.Post](step)
-	body, err := json.Marshal(Payload{keySessionID: t.wire().SessionID}.With(action.Body))
+	frame := Payload{keySessionID: t.wire().SessionID}
+	if action.Turn {
+		frame[keyPromptID] = t.wire().PromptID
+	}
+	body, err := json.Marshal(frame.With(action.Body))
 	if err != nil {
 		return fmt.Errorf("post %s: %w", action.Event, err)
 	}
@@ -194,5 +198,15 @@ func (t *turn) ignore(
 	_ Scope,
 ) error {
 	t.ended = true
+	return nil
+}
+
+func (t *turn) quitStop(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	reply := actionOf[script.QuitStop](step).Message
+	t.session.quitReply = &reply
 	return nil
 }

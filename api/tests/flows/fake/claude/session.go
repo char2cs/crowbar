@@ -30,6 +30,7 @@ type Session struct {
 	exitDelayMS int
 	drafted     script.Draft
 	joining     bool
+	quitReply   *string
 }
 
 func NewSession(
@@ -87,6 +88,9 @@ func (s *Session) Close(
 	ctx context.Context,
 ) {
 	s.config.Sleeper(ctx, s.exitDelayMS)
+	if s.quitReply != nil {
+		s.config.Emitter.Emit(ctx, eventStop, "", s.wire.Stop(*s.quitReply, nil))
+	}
 	s.config.Emitter.Emit(ctx, eventSessionEnd, "", s.wire.SessionEnd(endReason))
 	s.closeMCP()
 }
