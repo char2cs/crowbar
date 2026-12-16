@@ -67,3 +67,26 @@ func TestRunMissingInternalDirectory(t *testing.T) {
 		t.Error("expected error")
 	}
 }
+
+func TestRunShellSources(t *testing.T) {
+	root := filepath.Join("testdata", "shell")
+	allowed, err := allowlist.Parse("web/src/view.tsx PRUrlValue\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings, err := nogitrule.Run([]string{root}, allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := findingtest.Lines(findings, root)
+	want := []string{
+		"crates/layout/src/lib.rs:1  rule 17  identifier Branch names the git concept Branch" + suffix,
+		"crates/layout/src/lib.rs:9  rule 17  identifier ForkParentName names the git concept ForkParent" + suffix,
+		"crates/layout/src/lib.rs:10  rule 17  identifier ForkParentName names the git concept ForkParent" + suffix,
+		"web/src/view.ts:2  rule 17  identifier BranchName names the git concept Branch" + suffix,
+		"web/src/view.ts:5  rule 17  identifier RepoIDValue names the git concept RepoID" + suffix,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

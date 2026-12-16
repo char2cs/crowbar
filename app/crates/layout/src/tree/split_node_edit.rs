@@ -2,8 +2,8 @@ use protocol::PaneId;
 
 use crate::ide::pane_group::PaneGroup;
 use crate::tree::axis::Axis;
-use crate::tree::branch::Branch;
 use crate::tree::edge::Edge;
+use crate::tree::half::Half;
 use crate::tree::split_node::{EQUAL_SHARE, SplitNode};
 
 impl SplitNode {
@@ -150,7 +150,7 @@ impl SplitNode {
 
     pub(crate) fn split_at_mut(
         &mut self,
-        path: &[Branch],
+        path: &[Half],
     ) -> Option<&mut Self> {
         let Some((step, rest)) = path.split_first() else {
             return matches!(self, Self::Split { .. }).then_some(self);
@@ -159,8 +159,8 @@ impl SplitNode {
             return None;
         };
         match step {
-            Branch::First => first.split_at_mut(rest),
-            Branch::Second => second.split_at_mut(rest),
+            Half::First => first.split_at_mut(rest),
+            Half::Second => second.split_at_mut(rest),
         }
     }
 }
@@ -283,13 +283,10 @@ mod tests {
             "nest"
         );
         assert!(tree.split_at_mut(&[]).is_some(), "root split");
+        assert!(tree.split_at_mut(&[Half::Second]).is_some(), "inner split");
+        assert!(tree.split_at_mut(&[Half::First]).is_none(), "leaf");
         assert!(
-            tree.split_at_mut(&[Branch::Second]).is_some(),
-            "inner split"
-        );
-        assert!(tree.split_at_mut(&[Branch::First]).is_none(), "leaf");
-        assert!(
-            tree.split_at_mut(&[Branch::First, Branch::First]).is_none(),
+            tree.split_at_mut(&[Half::First, Half::First]).is_none(),
             "past a leaf"
         );
     }

@@ -1,9 +1,9 @@
-use layout::{Axis, Branch, Command, PaneSlot, Rect, Sash, SplitNode, Tab, TabId};
+use layout::{Axis, Command, Half, PaneSlot, Rect, Sash, SplitNode, Tab, TabId};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SashGrab {
     tab: TabId,
-    path: Vec<Branch>,
+    path: Vec<Half>,
     axis: Axis,
     bounds: Rect,
     first_extent: f32,
@@ -80,14 +80,14 @@ fn first_extent(
 
 fn child(
     node: &SplitNode,
-    step: Branch,
+    step: Half,
 ) -> Option<&SplitNode> {
     let SplitNode::Split { first, second, .. } = node else {
         return None;
     };
     Some(match step {
-        Branch::First => first,
-        Branch::Second => second,
+        Half::First => first,
+        Half::Second => second,
     })
 }
 

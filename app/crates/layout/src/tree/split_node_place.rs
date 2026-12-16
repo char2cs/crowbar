@@ -1,17 +1,17 @@
 use crate::ide::pane_group::PaneGroup;
 use crate::tree::axis::Axis;
-use crate::tree::branch::Branch;
 use crate::tree::geometry::division::Division;
 use crate::tree::geometry::pane_slot::PaneSlot;
 use crate::tree::geometry::rect::Rect;
 use crate::tree::geometry::sash::Sash;
+use crate::tree::half::Half;
 use crate::tree::split_extent::{extent_of, first_extent};
 use crate::tree::split_node::{SASH_THICKNESS, SplitNode};
 
 impl SplitNode {
     pub(crate) fn split_rect(
         &self,
-        path: &[Branch],
+        path: &[Half],
         bounds: Rect,
     ) -> Option<(Axis, Rect)> {
         let Self::Split {
@@ -28,8 +28,8 @@ impl SplitNode {
         };
         let parts = divide(bounds, *axis, *ratio);
         match step {
-            Branch::First => first.split_rect(rest, parts.first),
-            Branch::Second => second.split_rect(rest, parts.second),
+            Half::First => first.split_rect(rest, parts.first),
+            Half::Second => second.split_rect(rest, parts.second),
         }
     }
 
@@ -87,7 +87,7 @@ impl SplitNode {
     pub(crate) fn place_sashes(
         &self,
         bounds: Rect,
-        path: &[Branch],
+        path: &[Half],
     ) -> Vec<Sash> {
         let Self::Split {
             axis,
@@ -106,8 +106,8 @@ impl SplitNode {
         };
         [
             vec![here],
-            first.place_sashes(parts.first, &[path, &[Branch::First]].concat()),
-            second.place_sashes(parts.second, &[path, &[Branch::Second]].concat()),
+            first.place_sashes(parts.first, &[path, &[Half::First]].concat()),
+            second.place_sashes(parts.second, &[path, &[Half::Second]].concat()),
         ]
         .concat()
     }
@@ -186,7 +186,7 @@ mod tests {
     use crate::tree::edge::Edge;
     use crate::tree::split_node::MIN_PANE_EXTENT;
 
-    type SashFacts = (Vec<Branch>, Axis, [f32; 4]);
+    type SashFacts = (Vec<Half>, Axis, [f32; 4]);
 
     #[test]
     fn place_leaves_room_for_the_sash_and_divides_nested_splits_by_axis() {
@@ -275,7 +275,7 @@ mod tests {
             [
                 (vec![], Axis::Horizontal, [500.0, 0.0, 6.0, 1006.0]),
                 (
-                    vec![Branch::Second],
+                    vec![Half::Second],
                     Axis::Vertical,
                     [506.0, 500.0, 500.0, 6.0]
                 ),
@@ -292,7 +292,7 @@ mod tests {
             "nest"
         );
         let (axis, rect) = tree
-            .split_rect(&[Branch::Second], bounds(1006.0, 1006.0))
+            .split_rect(&[Half::Second], bounds(1006.0, 1006.0))
             .unwrap();
         assert_eq!(axis, Axis::Vertical, "inner axis");
         assert_eq!(
@@ -301,8 +301,7 @@ mod tests {
             "the space the inner split owns"
         );
         assert!(
-            tree.split_rect(&[Branch::First], bounds(1.0, 1.0))
-                .is_none(),
+            tree.split_rect(&[Half::First], bounds(1.0, 1.0)).is_none(),
             "leaf"
         );
     }

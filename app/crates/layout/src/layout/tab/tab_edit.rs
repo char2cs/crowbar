@@ -4,8 +4,8 @@ use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
-use crate::tree::branch::Branch;
 use crate::tree::geometry::rect::Rect;
+use crate::tree::half::Half;
 use crate::tree::placement::Placement;
 use crate::tree::split_extent::{extent_of, ratio_for};
 use crate::tree::split_node::{EQUAL_SHARE, SplitNode};
@@ -77,7 +77,7 @@ impl Tab {
 
     pub(crate) fn resize(
         &mut self,
-        path: &[Branch],
+        path: &[Half],
         bounds: Rect,
         first_extent: f32,
     ) -> Result<()> {
@@ -97,7 +97,7 @@ impl Tab {
 
     pub(crate) fn equalize(
         &mut self,
-        path: &[Branch],
+        path: &[Half],
     ) -> Result<()> {
         let node = self
             .tree
@@ -354,7 +354,7 @@ mod tests {
             ("bounds", &[], nan_bounds, 10.0, Error::InvalidGeometry),
             (
                 "leaf path",
-                &[Branch::First],
+                &[Half::First],
                 bounds,
                 300.0,
                 Error::NoSuchSplit,
@@ -382,7 +382,7 @@ mod tests {
         let widths: Vec<f32> = tab.layout(bounds).iter().map(|s| s.rect.width).collect();
         assert_eq!(widths, [500.0, 500.0], "equal");
         assert_eq!(
-            tab.equalize(&[Branch::Second]),
+            tab.equalize(&[Half::Second]),
             Err(Error::NoSuchSplit),
             "leaf"
         );
