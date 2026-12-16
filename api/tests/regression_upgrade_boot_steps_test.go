@@ -265,7 +265,7 @@ func writeLegacyChat(t *testing.T, h crowbarhome.Home, chatID string, at time.Ti
 func messageTexts(t *testing.T, h *harness, imported importedRepo, chatID string) []string {
 	t.Helper()
 	var texts []string
-	for _, m := range readRecordedMessages(t, h, imported, chatID) {
+	for _, m := range readRecordedMessages(t, h, chatID) {
 		texts = append(texts, m.Text)
 	}
 	return texts

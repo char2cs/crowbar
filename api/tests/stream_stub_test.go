@@ -101,7 +101,7 @@ func createStubChat(t *testing.T, h *harness, imported importedRepo, provider st
 
 type recordedMessage = kit.Message
 
-func readRecordedMessages(t *testing.T, h *harness, _ importedRepo, chatID string) []recordedMessage {
+func readRecordedMessages(t *testing.T, h *harness, chatID string) []recordedMessage {
 	t.Helper()
 	return kit.Said(ledgerRows(t, h, chatID))
 }
