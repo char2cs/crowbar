@@ -44,3 +44,15 @@ func TestRestartFaultReportsALinkThatCannotReconnect(t *testing.T) {
 	require.ErrorIs(t, session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultRestart}), client.ErrPairRefused)
 	require.NoError(t, session.Close(ctx))
 }
+
+func TestCorruptLedgerFaultIsWiredAndSkipsReopenOnFailure(t *testing.T) {
+	rig := newLiveRig(t)
+	rig.successor = newLiveRig(t)
+	ctx := context.Background()
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	err := session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultCorruptLedger, On: "7a110000-0000-4000-8000-000000000022"})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "corrupt ledger of 7a110000-0000-4000-8000-000000000022")
+	require.Empty(t, rig.successor.pairings())
+	require.NoError(t, session.Close(ctx))
+}
