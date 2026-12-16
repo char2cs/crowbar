@@ -6,7 +6,6 @@ describe('sidebar surface', () => {
     ['editor', 'files'],
     ['markdownPreview', 'files'],
     ['htmlPreview', 'files'],
-    ['branchReview', 'git'],
     ['terminal', 'chats'],
     ['browser', 'chats'],
     ['newTabPage', 'chats'],

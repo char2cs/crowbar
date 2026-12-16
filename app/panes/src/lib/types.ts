@@ -100,7 +100,7 @@ interface AgentAttribution {
   chatId?: string
 }
 
-export interface ThreadReplyDTO extends AgentAttribution {
+interface ThreadReplyDTO extends AgentAttribution {
   id: string
   threadId: string
   body: string

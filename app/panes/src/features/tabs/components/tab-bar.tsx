@@ -1,6 +1,5 @@
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable'
-import { openBranchReviewForWorkspace } from '@/features/panes/lib/pane-command-actions'
 import { BuildReadout } from '@/components/layout/build-readout'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import TabBarItem from './tab-bar-item'
@@ -11,7 +10,6 @@ import TabNavigationButtons from './tab-navigation-buttons'
 import TabAddButton from './tab-add-button'
 import SortableEditorTab from './sortable-editor-tab'
 import { SplitToggleButton } from './split-toggle-button'
-import { BranchReviewShortcutButton } from './branch-review-shortcut-button'
 import { ChatTabItem } from './chat-tab-item'
 import { PaneTopRow } from './pane-top-row'
 import { TabOverflowMenu } from './tab-overflow-menu'
@@ -123,9 +121,8 @@ function TabStrip(props: ModelProps) {
 }
 
 function TabBarRow(props: ModelProps) {
-  const { model, paneId, wsId } = props
+  const { model, paneId } = props
   const { pane } = model
-  const canShortcut = paneId && pane && !model.isEmptyPane && model.canReview
   return (
     <PaneTopRow
       rowRef={model.tabBarRef}
@@ -141,12 +138,6 @@ function TabBarRow(props: ModelProps) {
       <NavigationToggle show={model.showToggleLeft} model={model} />
       <ReadoutSlot show={model.showReadoutLeft} className="left-2" />
       {model.hasEditorTabs && <TabStrip {...props} />}
-      {canShortcut && (
-        <BranchReviewShortcutButton
-          isBottomPane={model.isBottomPane}
-          onOpen={() => openBranchReviewForWorkspace(wsId, paneId)}
-        />
-      )}
       <ReadoutSlot show={model.showReadoutRight} className="right-2" />
       <NavigationToggle show={model.showToggleRight} model={model} />
     </PaneTopRow>

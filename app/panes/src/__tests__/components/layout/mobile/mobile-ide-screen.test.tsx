@@ -42,7 +42,6 @@ describe('MobileIdeScreen', () => {
   it('greets an empty workspace with what the phone can open', () => {
     render(<MobileIdeScreen hidden={false} />)
     expect(screen.getByRole('button', { name: /new terminal/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /review branch/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /new browser/i })).not.toBeInTheDocument()
   })
 

@@ -3,10 +3,6 @@ import { openDB, type IDBPDatabase } from 'idb'
 import { IDBFactory } from 'fake-indexeddb'
 import { getDB } from '@/lib/persistence/idb'
 import { SCHEMA_VERSION } from '@/lib/persistence/idb-schema'
-import {
-  loadBranchReviewViewed,
-  saveBranchReviewViewed,
-} from '@/lib/persistence/branch-review-viewed'
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -24,7 +20,8 @@ const RETIRED_V12 = [
   'crowbar_threads',
 ]
 const RETIRED_V10 = ['ui-preferences', 'workspace-hierarchy']
-const RETIRED = [...RETIRED_V10, ...RETIRED_V12]
+const RETIRED_V17 = ['branch-review']
+const RETIRED = [...RETIRED_V10, ...RETIRED_V12, ...RETIRED_V17]
 const KEYED_STORES = ['projects-data', 'chat-history', 'crowbar_chats']
 
 type StoreSeed = [string, IDBObjectStoreParameters | undefined, unknown, IDBValidKey?]
@@ -178,6 +175,17 @@ describe('upgrading an older database', () => {
     expect((await db.get('projects-data', 'k'))?.data).toBe(2)
   })
 
+  it('drops the branch-review store from a v16 database and keeps the stores still in use', async () => {
+    const v16 = await seedStoresAt(16, [...RETIRED_V17, ...KEYED_STORES])
+    await v16.put('branch-review', { key: 'ws1', viewed: {} })
+    await v16.put('projects-data', { key: 'k', data: 2, fetchedAt: 1 })
+    v16.close()
+    const db = await getDB()
+    expect(db.version).toBe(SCHEMA_VERSION)
+    for (const name of RETIRED_V17) expect(storeNames(db)).not.toContain(name)
+    expect((await db.get('projects-data', 'k'))?.data).toBe(2)
+  })
+
   it('drops the retired stores from a v11 database and keeps the stores still in use', async () => {
     const v11 = await seedStoresAt(11, [...RETIRED_V12, ...KEYED_STORES])
     await v11.put('git-data', { key: 'k', data: 1, fetchedAt: 1 })
@@ -188,25 +196,5 @@ describe('upgrading an older database', () => {
     for (const name of RETIRED_V12) expect(storeNames(db)).not.toContain(name)
     expect((await db.get('projects-data', 'k'))?.data).toBe(2)
     expect(await db.get('crowbar_chats', 'c1')).toEqual({ id: 'c1' })
-  })
-})
-
-describe('branch-review viewed state', () => {
-  it('round-trips a workspace viewed map and keeps workspaces apart', async () => {
-    await saveBranchReviewViewed('ws1', { 'a.ts': 'M|3|1' })
-    await saveBranchReviewViewed('ws2', {})
-    expect(await loadBranchReviewViewed('ws1')).toEqual({ 'a.ts': 'M|3|1' })
-    expect(await loadBranchReviewViewed('ws2')).toEqual({})
-    expect(await loadBranchReviewViewed('ws3')).toBeNull()
-  })
-
-  it('treats a row from before the reshape as having nothing viewed', async () => {
-    const db = await getDB()
-    await (db as unknown as IDBPDatabase).put('branch-review', {
-      wsId: 'ws1',
-      description: 'old',
-      threads: [],
-    })
-    expect(await loadBranchReviewViewed('ws1')).toBeNull()
   })
 })

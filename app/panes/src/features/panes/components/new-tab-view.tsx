@@ -1,7 +1,7 @@
-import { FilePlusIcon, GitPullRequest, GlobeIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
+import { FilePlusIcon, GlobeIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { CrowbarWordmark } from '@/components/ui/crowbar-wordmark'
-import { usePaneCanReviewBranch } from '@/features/panes/hooks/use-pane-can-review-branch'
 import { usePaneNewTabActions } from '@/features/tabs/hooks/use-pane-new-tab-actions'
 import { IS_MOBILE } from '@/utils/platform'
 
@@ -20,6 +20,71 @@ const VARIANTS = {
   },
 } as const
 
+type Variant = (typeof VARIANTS)[keyof typeof VARIANTS]
+
+function ActionButton({
+  variant,
+  onClick,
+  children,
+}: {
+  variant: Variant
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Button variant="ghost" size={variant.size} className={variant.action} onClick={onClick}>
+      {children}
+    </Button>
+  )
+}
+
+function DesktopActions({
+  variant,
+  onNewBrowser,
+  onNewFile,
+}: {
+  variant: Variant
+  onNewBrowser: () => void
+  onNewFile: () => void
+}) {
+  return (
+    <>
+      <ActionButton variant={variant} onClick={onNewBrowser}>
+        <GlobeIcon />
+        New Browser
+      </ActionButton>
+      <ActionButton variant={variant} onClick={onNewFile}>
+        <FilePlusIcon />
+        New File
+      </ActionButton>
+    </>
+  )
+}
+
+function Actions({
+  variant,
+  onNewTerminal,
+  onNewBrowser,
+  onNewFile,
+}: {
+  variant: Variant
+  onNewTerminal: () => void
+  onNewBrowser: () => void
+  onNewFile: () => void
+}) {
+  return (
+    <div className="flex flex-col items-stretch gap-0.5 in-data-[variant=phone]:gap-1">
+      <ActionButton variant={variant} onClick={onNewTerminal}>
+        <TerminalWindowIcon />
+        New Terminal
+      </ActionButton>
+      {!IS_MOBILE && (
+        <DesktopActions variant={variant} onNewBrowser={onNewBrowser} onNewFile={onNewFile} />
+      )}
+    </div>
+  )
+}
+
 export function NewTabView({
   paneId,
   wsId,
@@ -29,12 +94,7 @@ export function NewTabView({
   wsId: string | null
   replaceTabId?: string
 }) {
-  const { onNewTerminal, onNewBrowser, onNewFile, onReviewBranch } = usePaneNewTabActions(
-    wsId,
-    paneId,
-    replaceTabId,
-  )
-  const canReview = usePaneCanReviewBranch(paneId, wsId)
+  const actions = usePaneNewTabActions(wsId, paneId, replaceTabId)
   const v = VARIANTS[IS_MOBILE ? 'phone' : 'desktop']
   return (
     <div
@@ -44,30 +104,12 @@ export function NewTabView({
     >
       <CrowbarWordmark aria-hidden="true" width={v.logoWidth} className={v.logo} />
       {wsId && (
-        <div className="flex flex-col items-stretch gap-0.5 in-data-[variant=phone]:gap-1">
-          <Button variant="ghost" size={v.size} className={v.action} onClick={onNewTerminal}>
-            <TerminalWindowIcon />
-            New Terminal
-          </Button>
-          {!IS_MOBILE && (
-            <>
-              <Button variant="ghost" size={v.size} className={v.action} onClick={onNewBrowser}>
-                <GlobeIcon />
-                New Browser
-              </Button>
-              <Button variant="ghost" size={v.size} className={v.action} onClick={onNewFile}>
-                <FilePlusIcon />
-                New File
-              </Button>
-            </>
-          )}
-          {canReview && (
-            <Button variant="ghost" size={v.size} className={v.action} onClick={onReviewBranch}>
-              <GitPullRequest />
-              Review Branch
-            </Button>
-          )}
-        </div>
+        <Actions
+          variant={v}
+          onNewTerminal={actions.onNewTerminal}
+          onNewBrowser={actions.onNewBrowser}
+          onNewFile={actions.onNewFile}
+        />
       )}
     </div>
   )

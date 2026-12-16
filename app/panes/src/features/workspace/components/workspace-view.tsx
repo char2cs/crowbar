@@ -37,7 +37,7 @@ export const WorkspaceView = memo(function WorkspaceView({
 })
 
 function WorkspaceDataFeeds({ wsId, active }: Pick<WorkspaceViewProps, 'wsId' | 'active'>) {
-  useWorkspaceEffects(wsId, active)
+  useWorkspaceEffects({ wsId, active })
   return null
 }
 

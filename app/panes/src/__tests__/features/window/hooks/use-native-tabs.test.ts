@@ -4,7 +4,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/n
 import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
 import { workspaceRef } from '@/lib/api/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
@@ -46,32 +46,23 @@ beforeEach(() => {
 })
 
 describe('useNativeTabs', () => {
-  it('offers a terminal and the branch review from +, and pushes an empty strip when it goes', () => {
+  it('offers a terminal from +, and pushes an empty strip when it goes', () => {
     const { unmount } = mount()
     expect(last()).toEqual({
       tabs: [],
-      newTabActions: [
-        { id: 'terminal', title: 'New Terminal', icon: 'TerminalWindow' },
-        { id: 'review', title: 'Review Branch', icon: 'GitPullRequest' },
-      ],
+      newTabActions: [{ id: 'terminal', title: 'New Terminal', icon: 'TerminalWindow' }],
     })
     unmount()
     expect(last()).toEqual({ tabs: [], newTabActions: [] })
   })
 
-  it('offers the branch review only for a chat on a branch', () => {
-    seedHomeTree('p1', { chats: [{ id: 'c1', repoId: '', title: '', order: 0 }] })
-    mount()
-    expect(last().newTabActions.map((a) => a.id)).toEqual(['terminal'])
-  })
-
   it('opens what + picks as the active tab, and marks each tab’s kind', () => {
     mount()
     send({ type: 'newTab', actionId: 'terminal' })
-    send({ type: 'newTab', actionId: 'review' })
+    send({ type: 'newTab', actionId: 'terminal' })
     expect(last().tabs.map((t) => [t.kind, t.active, t.closable])).toEqual([
       ['terminal', false, true],
-      ['review', true, true],
+      ['terminal', true, true],
     ])
   })
 

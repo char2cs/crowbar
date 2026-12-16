@@ -10,7 +10,6 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-con
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Chat, Repo } from '@/core/entities/repo-types'
 import { useSettingsStore } from '@/features/settings/store'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
@@ -38,7 +37,6 @@ vi.mock('@/features/tabs/components/tab-context-menu', () => ({
 
 import TabBar from '@/features/tabs/components/tab-bar'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 
 beforeEach(resetChatStore)
 afterEach(() => vi.clearAllMocks())
@@ -236,72 +234,6 @@ describe('TabBar pane-top-row anatomy', () => {
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.editorOpen).toBe(false)
     fireEvent.click(screen.getByTestId('split-toggle'))
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.editorOpen).toBe(true)
-  })
-})
-
-const OWNER_CHAT: Chat = {
-  id: 'chat-1',
-  repoId: 'repo-1',
-  title: 'main',
-  order: 0,
-  workspaceId: 'w1',
-  ownsWorktree: true,
-}
-const MAIN_CHAT: Chat = { ...OWNER_CHAT, id: 'chat-main' }
-const THREAD_CHAT = {
-  id: 'chat-1',
-  repoId: 'repo-1',
-  title: 'My Chat',
-  order: 1,
-  workspaceId: 'w1',
-  ownsWorktree: false,
-  parentId: 'chat-main',
-} as Chat
-
-function repoWith(chats: Chat[]): Repo {
-  return {
-    id: 'repo-1',
-    projectId: 'proj-1',
-    name: 'crowbar',
-    avatarLabel: 'C',
-    avatarColor: '#000',
-    workspaces: [],
-    defaultWorkspaceId: 'w1',
-    defaultOwningChatId: chats[0].id,
-    chats,
-  } as Repo
-}
-
-describe('TabBar — branch-review shortcut is for worktree-OWNING chats only', () => {
-  afterEach(() => seedRepos([]))
-
-  function seedOwnerChat() {
-    seedRepos([repoWith([OWNER_CHAT])])
-  }
-
-  function seedThreadChat() {
-    seedRepos([repoWith([MAIN_CHAT, THREAD_CHAT])])
-  }
-
-  it('hides it for a pane whose chat is a thread', () => {
-    seedThreadChat()
-    const store = setupPaneStore({ chatId: 'chat-1', buffers: [makeEditorBuffer(0)] })
-    renderTabBar(store, { wsId: 'w1' })
-    expect(screen.queryByTestId('branch-review-shortcut')).not.toBeInTheDocument()
-    expect(screen.getByTestId('editor-tab-scroller')).toBeInTheDocument()
-  })
-
-  it('keeps it for a pane whose chat owns its worktree', () => {
-    seedOwnerChat()
-    const store = setupPaneStore({ chatId: 'chat-1', buffers: [makeEditorBuffer(0)] })
-    renderTabBar(store, { wsId: 'w1' })
-    expect(screen.getByTestId('branch-review-shortcut')).toBeInTheDocument()
-  })
-
-  it('hides it for an editor-only pane that holds no chat', () => {
-    const store = setupPaneStore({ chatId: null, buffers: [makeEditorBuffer(0)] })
-    renderTabBar(store, { wsId: null })
-    expect(screen.queryByTestId('branch-review-shortcut')).not.toBeInTheDocument()
   })
 })
 

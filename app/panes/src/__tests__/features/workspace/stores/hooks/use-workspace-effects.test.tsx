@@ -16,18 +16,11 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 
-const { fetchFileTree, fetchGitData } = vi.hoisted(() => ({
-  fetchFileTree: vi.fn(),
-  fetchGitData: vi.fn(),
-}))
+const { fetchFileTree } = vi.hoisted(() => ({ fetchFileTree: vi.fn() }))
 
 vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/files/lib/file-tree-api')>()
   return { ...actual, fetchFileTree }
-})
-vi.mock('@/features/git/api/git-data-api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/git/api/git-data-api')>()
-  return { ...actual, fetchGitData }
 })
 
 const held = () => heldScopes('')
@@ -42,7 +35,7 @@ function Feeds({ store, active }: { store: WorkspaceStore; active: boolean }) {
 }
 
 function FeedsInner({ wsId, active }: { wsId: string; active: boolean }): ReactNode {
-  useWorkspaceEffects(wsId, active)
+  useWorkspaceEffects({ wsId, active })
   return null
 }
 
@@ -56,7 +49,6 @@ function pairView(a: WorkspaceStore, b: WorkspaceStore) {
 }
 
 const treeOf = (ws: string) => [{ name: `${ws}.ts`, path: `${ws}.ts`, isDir: false }]
-const statusOf = (ws: string) => ({ branch: ws, ahead: 0, behind: 0, files: [] })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -64,7 +56,6 @@ beforeEach(() => {
     setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: ws, owningChatId: `chat-${ws}` })
   }
   fetchFileTree.mockImplementation(async (ws: string) => treeOf(ws))
-  fetchGitData.mockImplementation(async (ws: string) => ({ status: statusOf(ws), commits: [] }))
 })
 
 describe('useWorkspaceEffects across a workspace switch', () => {
@@ -76,56 +67,48 @@ describe('useWorkspaceEffects across a workspace switch', () => {
       const view = pairView(a, b)
 
       const { rerender } = render(view('ws-A'))
-      await waitFor(() => expect(a.getState().gitLoad).toBe('ready'))
+      await waitFor(() => expect(a.getState().fileTreeStatus).toBe('ready'))
       rerender(view('ws-B'))
-      await waitFor(() => expect(b.getState().gitLoad).toBe('ready'))
+      await waitFor(() => expect(b.getState().fileTreeStatus).toBe('ready'))
 
       const treeA = a.getState().files
       fetchFileTree.mockClear()
-      fetchGitData.mockClear()
 
       for (const next of flips) rerender(view(next))
 
       expect(fetchFileTree).not.toHaveBeenCalled()
-      expect(fetchGitData).not.toHaveBeenCalled()
-      expect(held()).toEqual(
-        expect.arrayContaining(['files:ws-A', 'git:ws-A', 'files:ws-B', 'git:ws-B']),
-      )
+      expect(held()).toEqual(expect.arrayContaining(['files:ws-A', 'files:ws-B']))
       expect(unsubs()).toEqual([])
       expect(a.getState().files).toBe(treeA)
       expect(a.getState().fileTreeStatus).toBe('ready')
     },
   )
 
-  it('never lets one workspace’s tree or git status reach another’s store', async () => {
+  it('never lets one workspace’s tree reach another’s store', async () => {
     const a = createWorkspaceStore('ws-A')
     const b = createWorkspaceStore('ws-B')
     const view = pairView(a, b)
 
     const { rerender } = render(view('ws-A'))
-    await waitFor(() => expect(a.getState().gitLoad).toBe('ready'))
+    await waitFor(() => expect(a.getState().fileTreeStatus).toBe('ready'))
 
     expect(a.getState().files).toEqual(treeOf('ws-A'))
-    expect(a.getState().gitStatus?.branch).toBe('ws-A')
     expect(b.getState().files).toEqual([])
-    expect(b.getState().gitStatus).toBeNull()
     expect(fetchFileTree).not.toHaveBeenCalledWith('ws-B')
 
     rerender(view('ws-B'))
-    await waitFor(() => expect(b.getState().gitLoad).toBe('ready'))
+    await waitFor(() => expect(b.getState().fileTreeStatus).toBe('ready'))
     expect(b.getState().files).toEqual(treeOf('ws-B'))
-    expect(b.getState().gitStatus?.branch).toBe('ws-B')
-    expect(a.getState().gitStatus?.branch).toBe('ws-A')
   })
 
-  it('holds ws: while mounted, and files: and git: once shown, keeping them while hidden', async () => {
+  it('holds ws: while mounted, and files: once shown, keeping them while hidden', async () => {
     const a = createWorkspaceStore('ws-A')
     const { rerender, unmount } = render(<Feeds store={a} active={false} />)
     await waitFor(() => expect(held()).toEqual(['ws:ws-A']))
 
     rerender(<Feeds store={a} active />)
-    await waitFor(() => expect(a.getState().gitLoad).toBe('ready'))
-    await waitFor(() => expect(held().sort()).toEqual(['files:ws-A', 'git:ws-A', 'ws:ws-A']))
+    await waitFor(() => expect(a.getState().fileTreeStatus).toBe('ready'))
+    await waitFor(() => expect(held().sort()).toEqual(['files:ws-A', 'ws:ws-A']))
 
     rerender(<Feeds store={a} active={false} />)
     expect(unsubs()).toEqual([])
@@ -133,15 +116,13 @@ describe('useWorkspaceEffects across a workspace switch', () => {
     expect(held()).toEqual([])
   })
 
-  it('skips the git feed for the home workspace but keeps its files stream', async () => {
+  it('holds the files stream for the home workspace', async () => {
     setWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'home-ws' })
     const home = createWorkspaceStore('home-ws')
     render(<Feeds store={home} active />)
     await waitFor(() => expect(home.getState().fileTreeStatus).toBe('ready'))
 
     expect(held()).toContain('files:home-ws')
-    expect(held().some((scope) => scope.startsWith('git:'))).toBe(false)
-    expect(fetchGitData).not.toHaveBeenCalled()
   })
 
   it('waits for the owning chat id before loading anything', async () => {
@@ -150,7 +131,6 @@ describe('useWorkspaceEffects across a workspace switch', () => {
     render(<Feeds store={race} active />)
 
     expect(fetchFileTree).not.toHaveBeenCalled()
-    expect(fetchGitData).not.toHaveBeenCalled()
     expect(held().filter((scope) => !scope.startsWith('ws:'))).toEqual([])
 
     recordWorkspaceScope({
@@ -160,9 +140,9 @@ describe('useWorkspaceEffects across a workspace switch', () => {
       owningChatId: 'chat-race',
     })
 
-    await waitFor(() => expect(race.getState().gitLoad).toBe('ready'))
+    await waitFor(() => expect(race.getState().fileTreeStatus).toBe('ready'))
     expect(fetchFileTree).toHaveBeenCalledWith('ws-race')
-    await waitFor(() => expect(held()).toContain('git:ws-race'))
+    await waitFor(() => expect(held()).toContain('files:ws-race'))
   })
 })
 
@@ -179,12 +159,7 @@ it('holds no scope of a workspace until the project list says whose it is', asyn
   act(() => loadProjects(projectOn('p-remote', 'host-1')))
 
   await waitFor(() =>
-    expect(heldScopes('', 'host-1').sort()).toEqual([
-      'files:ws-R',
-      'git:ws-R',
-      'projects',
-      'ws:ws-R',
-    ]),
+    expect(heldScopes('', 'host-1').sort()).toEqual(['files:ws-R', 'projects', 'ws:ws-R']),
   )
   expect(held()).toEqual([])
 })

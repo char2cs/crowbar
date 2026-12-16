@@ -1,7 +1,7 @@
 import type { IDBPDatabase } from 'idb'
 import type { CrowbarDB } from './crowbar-db'
 
-export const SCHEMA_VERSION = 16
+export const SCHEMA_VERSION = 17
 
 const EDITOR_STATE = 'editor-state'
 const QUERY_CACHE = 'query-cache'
@@ -67,7 +67,7 @@ function addSidebarAndHierarchy(db: Schema): void {
 }
 
 function addBranchReview(db: Schema): void {
-  db.createObjectStore('branch-review', { keyPath: 'wsId' })
+  rawOf(db).createObjectStore('branch-review', { keyPath: 'wsId' })
 }
 
 function addKeyedCaches(db: Schema): void {
@@ -97,6 +97,10 @@ function dropRetiredV10(db: Schema): void {
 
 function dropRetiredV12(db: Schema): void {
   for (const name of RETIRED_V12) dropStoreIfPresent(db, name)
+}
+
+function dropBranchReview(db: Schema): void {
+  dropStoreIfPresent(db, 'branch-review')
 }
 
 function swapEditorStateForDrafts(db: Schema): void {
@@ -135,6 +139,7 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 14, apply: swapEditorStateForDrafts },
   { version: 15, apply: addChatFeeds },
   { version: 16, apply: addHostPlacements },
+  { version: 17, apply: dropBranchReview },
 ]
 
 export function upgradeSchema(db: Schema, oldVersion: number): void {

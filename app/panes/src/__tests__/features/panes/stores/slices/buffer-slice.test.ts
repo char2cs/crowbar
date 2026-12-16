@@ -383,27 +383,6 @@ describe('buffer-slice', () => {
     expect(store.getState().bufferActions.getBufferById(id)?.isPinned).toBe(false)
   })
 
-  describe('setBranchReviewView', () => {
-    it('stores the chosen view on the review buffer and survives re-opening it', () => {
-      const { bufferActions } = store.getState()
-      const spec = { type: 'branchReview' as const, wsId: 'w1', name: 'Branch Review' }
-      const id = bufferActions.openContent(spec)
-      expect(bufferActions.getBufferById(id)).not.toHaveProperty('view')
-
-      bufferActions.setBranchReviewView(id, 'conversation')
-
-      expect(bufferActions.openContent(spec)).toBe(id)
-      expect(bufferActions.getBufferById(id)).toMatchObject({ view: 'conversation' })
-    })
-
-    it('ignores buffers that are not a branch review', () => {
-      const { bufferActions } = store.getState()
-      const id = bufferActions.openContent(editor('/src/a.ts'))
-      bufferActions.setBranchReviewView(id, 'files')
-      expect(bufferActions.getBufferById(id)).not.toHaveProperty('view')
-    })
-  })
-
   describe('promotePreview', () => {
     it('clears the preview flag on every buffer', () => {
       const { bufferActions } = store.getState()

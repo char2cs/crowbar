@@ -22,7 +22,7 @@ const SPLIT_PANE = { id: 'split', editorTabIds: ['nt-2'], activeEditorTabId: 'nt
 const RETIRED_DIFF = { id: 'old-1', type: 'diff', path: 'diff://commit/abc/all-files' }
 const COMMIT_DIFF = { id: 'old-1', type: 'commitDiff', wsId: 'w1', sha: 'abc1234' }
 const TERMINAL = { id: 't-1', type: 'terminal', sessionId: 's', name: 'Terminal 1' }
-const REVIEW = { id: 'br-1', type: 'branchReview', wsId: 'w1', view: 'conversation' }
+const SAVED_REVIEW = { id: 'br-1', type: 'branchReview', wsId: 'w1', view: 'conversation' }
 const NEW_TAB_PAGE = {
   id: 'p-1',
   type: 'newTabPage',
@@ -160,13 +160,14 @@ describe('validateLoadedBuffers', () => {
     expect(out.panes.root.activeEditorTabId).toBe('e-1')
   })
 
-  it('keeps a branch review beside a dropped commit diff', () => {
-    const saved = snapshotOf([COMMIT_DIFF, REVIEW], rootPane(['old-1', 'br-1'], 'old-1'))
+  it('drops a saved branch review, which no build opens any more, and keeps what it knows', () => {
+    const saved = snapshotOf([SAVED_REVIEW, FILE], rootPane(['br-1', 'e-1'], 'br-1'))
 
     const out = validateLoadedBuffers(saved, ROOT)
 
-    expect(out.buffers.map((b) => b.id)).toEqual(['br-1'])
-    expect(out.panes.root.activeEditorTabId).toBe('br-1')
+    expect(out.buffers.map((b) => b.id)).toEqual(['e-1'])
+    expect(out.panes.root.editorTabIds).toEqual(['e-1'])
+    expect(out.panes.root.activeEditorTabId).toBe('e-1')
   })
 
   it('restores a New Tab page where it was, beside the layouts that predate it', () => {

@@ -5,7 +5,6 @@ import type { PaneContent } from '@/features/panes/types/pane-content'
 
 vi.mock('@phosphor-icons/react', () => ({
   Globe: () => <i data-testid="globe" />,
-  GitPullRequest: () => <i data-testid="review" />,
   Package: () => <i data-testid="package" />,
   Plus: () => <i data-testid="plus" />,
   TerminalWindow: () => <i data-testid="terminal" />,
@@ -19,7 +18,6 @@ const buffer = (content: Record<string, unknown>) =>
 
 describe('TabBufferIcon', () => {
   it.each([
-    ['a branch review', buffer({ type: 'branchReview' }), 'review'],
     ['a terminal', buffer({ type: 'terminal' }), 'terminal'],
     ['a browser', buffer({ type: 'browser' }), 'globe'],
     ['a new tab page', buffer({ type: 'newTabPage' }), 'plus'],

@@ -1,4 +1,3 @@
-import type { BranchReviewContent } from './branch-review-content'
 import type { BrowserContent } from './browser-content'
 import type { EditorContent } from './editor-content'
 import type { HtmlPreviewContent } from './html-preview-content'
@@ -11,16 +10,10 @@ export type PaneContent =
   | TerminalContent
   | MarkdownPreviewContent
   | HtmlPreviewContent
-  | BranchReviewContent
   | BrowserContent
   | NewTabPageContent
 
-const VIRTUAL_TYPES: readonly PaneContent['type'][] = [
-  'terminal',
-  'branchReview',
-  'browser',
-  'newTabPage',
-]
+const VIRTUAL_TYPES: readonly PaneContent['type'][] = ['terminal', 'browser', 'newTabPage']
 
 export function isEditorContent(c: PaneContent): c is EditorContent {
   return c.type === 'editor'

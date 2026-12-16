@@ -5,7 +5,6 @@ import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-s
 
 const MARKDOWN_PREVIEW = 'markdownPreview'
 const HTML_PREVIEW = 'htmlPreview'
-const BRANCH_REVIEW = 'branchReview'
 
 export const ownerOf = (ref: DocumentRef) => (ref.authority === 'workspace' ? ref.workspaceId : '')
 
@@ -16,8 +15,6 @@ export function specWorkspaceId(spec: OpenEditorTabSpec): string {
     case MARKDOWN_PREVIEW:
     case HTML_PREVIEW:
       return ownerOf(spec.source)
-    case BRANCH_REVIEW:
-      return spec.wsId
     default:
       return spec.workspaceId
   }
@@ -54,8 +51,6 @@ export function findOpenBuffer(
     case MARKDOWN_PREVIEW:
     case HTML_PREVIEW:
       return findPreview(buffers, spec)
-    case BRANCH_REVIEW:
-      return buffers.find((b) => b.type === BRANCH_REVIEW && b.wsId === spec.wsId)
     case 'terminal':
       if (!spec.sessionId) return undefined
       return buffers.find((b) => b.type === 'terminal' && b.sessionId === spec.sessionId)

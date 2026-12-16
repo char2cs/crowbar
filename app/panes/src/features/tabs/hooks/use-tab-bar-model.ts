@@ -8,7 +8,6 @@ import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-s
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { togglePaneEditor } from '@/features/panes/lib/pane-command-actions'
-import { usePaneCanReviewBranch } from '@/features/panes/hooks/use-pane-can-review-branch'
 import { useHasViewStrip } from '@/features/panes/hooks/use-tab-view-ids'
 import { useSettingsStore } from '@/features/settings/store'
 import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-content'
@@ -277,11 +276,10 @@ function useTabBarChrome({ paneId, wsId }: TabBarModelOptions, draggedBufferId: 
     }),
   )
   const { onNewTab } = usePaneNewTabActions(wsId, paneId ?? '')
-  const canReview = usePaneCanReviewBranch(paneId ?? '', wsId ?? null)
   const handleToggleSplit = useCallback(() => {
     if (paneId) togglePaneEditor(paneId)
   }, [paneId])
-  return { ...scroll, ...reopen, isBottomPane, sensors, onNewTab, canReview, handleToggleSplit }
+  return { ...scroll, ...reopen, isBottomPane, sensors, onNewTab, handleToggleSplit }
 }
 
 function useTabBarItems(

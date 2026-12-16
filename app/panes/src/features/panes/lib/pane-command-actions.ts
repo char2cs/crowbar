@@ -2,23 +2,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { getOwningChatId } from '@/lib/workspace-scope'
 
-export function openBranchReviewForWorkspace(
-  wsId: string | null | undefined,
-  paneId?: string,
-  replaceTabId?: string,
-): string | null {
-  if (!wsId) {
-    return null
-  }
-
-  return windowPaneStore
-    .getState()
-    .bufferActions.openContent(
-      { type: 'branchReview', wsId, name: 'Branch Review' },
-      { paneId, replaceTabId },
-    )
-}
-
 export function ensurePaneChatThenOpen(
   wsId: string,
   paneId: string,

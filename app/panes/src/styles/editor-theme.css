@@ -13,12 +13,6 @@ diffs-container {
   --diffs-fg: var(--foreground);
 }
 
-[data-review-code-view-scroller] diffs-container {
-  border-radius: var(--radius-xl);
-  box-shadow: 0 0 0 1px var(--border);
-  overflow: clip;
-}
-
 .monaco-editor-shell {
   will-change: transform;
 }
