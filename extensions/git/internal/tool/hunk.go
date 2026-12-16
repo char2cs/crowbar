@@ -1,10 +1,10 @@
 package tool
 
 type Hunk struct {
-	OldStart int
-	OldLines int
-	NewStart int
-	NewLines int
+	OldStart int `json:"oldStart"`
+	OldLines int `json:"oldLines"`
+	NewStart int `json:"newStart"`
+	NewLines int `json:"newLines"`
 }
 
 func (h Hunk) on(side Side) span {

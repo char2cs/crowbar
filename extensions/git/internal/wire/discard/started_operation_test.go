@@ -7,7 +7,7 @@ import (
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 )
 
-const checkedState = `{"checked":true}`
+const checkedState = `{"kind":"discard","checked":true}`
 
 type finishCase struct {
 	name       string

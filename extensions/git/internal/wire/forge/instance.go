@@ -10,14 +10,18 @@ import (
 )
 
 type Instance struct {
-	forge   *forge.Forge
-	avatars *forge.Avatars
+	forge      *forge.Forge
+	avatars    *forge.Avatars
+	identities *forge.Identities
 }
 
 func New(deps Deps) *Instance {
+	avatars := forge.NewAvatars(deps.Fetcher)
+	exec := runnerExec{runner: deps.Exec}
 	return &Instance{
-		forge:   forge.New(forge.Deps{Exec: runnerExec{runner: deps.Exec}, Clock: deps.Clock, Debug: deps.Debug}),
-		avatars: forge.NewAvatars(deps.Fetcher),
+		forge:      forge.New(forge.Deps{Exec: exec, Clock: deps.Clock, Debug: deps.Debug}),
+		avatars:    avatars,
+		identities: forge.NewIdentities(exec, avatars),
 	}
 }
 
@@ -46,4 +50,12 @@ func (i *Instance) ReviewAvatars() review.Avatars {
 
 func (i *Instance) RepoAvatars() repoimport.Avatars {
 	return repoAvatars{forge: i.forge, avatars: i.avatars}
+}
+
+func (i *Instance) Pulls() *forge.Forge {
+	return i.forge
+}
+
+func (i *Instance) Identities() *forge.Identities {
+	return i.identities
 }

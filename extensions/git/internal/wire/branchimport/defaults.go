@@ -1,6 +1,10 @@
 package branchimport
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+)
 
 const (
 	fallbackBranch = "main"
@@ -9,6 +13,10 @@ const (
 
 type defaults struct {
 	git Git
+}
+
+func NewDefaults(git Git) branchimport.Defaults {
+	return defaults{git: git}
 }
 
 func (d defaults) DefaultBranch(repo string) string {

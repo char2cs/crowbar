@@ -23,7 +23,7 @@ const (
 	userKey     = "user:u"
 	defaultKey  = "wt:d"
 	otherWtKey  = "wt:q1"
-	checkedJSON = `{"checked":true}`
+	checkedJSON = `{"kind":"discard","checked":true}`
 )
 
 type world struct {
