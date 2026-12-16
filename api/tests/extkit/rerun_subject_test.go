@@ -120,13 +120,14 @@ func TestApplySubjectFile(t *testing.T) {
 	}{
 		{
 			name:    "seed inputs update and migrate",
-			content: `{"seed":[{"id":"sample.make","origin":"user"}],"inputs":{"sample.make":{"name":"x"}},"update":"u.crowbar-ext","migrate":"m.crowbar-ext"}`,
+			content: `{"seed":[{"id":"sample.make","origin":"user"}],"pending":["hello"],"inputs":{"sample.make":{"name":"x"}},"update":"u.crowbar-ext","migrate":"m.crowbar-ext"}`,
 			want: extkit.RerunSubject{
 				Package: "p.crowbar-ext",
 				ID:      "sample",
 				Version: "1.0.0",
 				Actions: []string{"sample.make"},
 				Seed:    []extkit.HarnessAction{{ID: "sample.make", Origin: extkit.OriginUser}},
+				Pending: []string{"hello"},
 				Inputs:  map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"x"}`)},
 				Update:  "u.crowbar-ext",
 				Migrate: "m.crowbar-ext",

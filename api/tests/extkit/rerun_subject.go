@@ -21,6 +21,7 @@ type RerunSubject struct {
 	Actions []string `json:"-"`
 	Events  []string `json:"-"`
 	Seed    []HarnessAction
+	Pending []string
 	Inputs  map[string]json.RawMessage
 	Update  string
 	Migrate string
