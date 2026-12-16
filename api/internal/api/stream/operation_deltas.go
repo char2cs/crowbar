@@ -27,7 +27,7 @@ func (o *OperationDeltas) Deltas(
 	deltas []ReadDelta,
 	err error,
 ) {
-	if fact.Name != event.OperationLapsed {
+	if fact.Name != event.OperationLapsed && fact.Name != event.OperationChanged {
 		return nil, nil
 	}
 	held, err := o.operations.Get(ctx, fact.Target)
