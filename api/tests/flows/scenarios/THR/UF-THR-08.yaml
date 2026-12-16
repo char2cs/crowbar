@@ -4,6 +4,7 @@ variants: [steady]
 given:
   - space: main
   - provider: claude-shell
+  - descriptor: claude-no-shell-stop
 when:
   - post:
       action: home.thread.create
@@ -35,10 +36,31 @@ when:
       action: home.thread.shell-stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: dev-server}
       expect: {status: 409}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008c1, provider: claude-no-shell-stop}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000008c1
+        text: start a background server
+        clientRequestId: 7a110000-0000-4000-8000-a000000008c1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008c1, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: shell, body: {shellId: dev-server, phase: start}}]}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008c1, shellId: dev-server}
+      expect: {status: 404}
   - get:
       action: home.thread.providers
       args: {projectId: "${space.main.id}"}
-      expect: {status: 200, /0/id: claude, /0/shellStop: true, /1/id: codex, /1/shellStop: false}
+      expect: {status: 200, /0/id: claude, /0/shellStop: true, /1/id: claude-no-shell-stop, /1/shellStop: false, /2/id: codex, /2/shellStop: false}
   - post:
       action: home.thread.shell-stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: nope}

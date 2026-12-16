@@ -69,6 +69,9 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
+	if err = engine.InstallDescriptors(home, placement.Descriptors); err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
+	}
 	if placement.Host, err = l.mainHostFlag(ctx, job.Scenario.Given); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}

@@ -17,6 +17,8 @@ func TestFixtureValidate(t *testing.T) {
 		{name: "space", fixture: scenario.Fixture{Space: "main"}},
 		{name: "repo", fixture: scenario.Fixture{Repo: &scenario.RepoFixture{Commits: 2}}},
 		{name: "provider", fixture: scenario.Fixture{Provider: "claude.yaml"}},
+		{name: "descriptor", fixture: scenario.Fixture{Descriptor: "acme"}},
+		{name: "descriptor with a path", fixture: scenario.Fixture{Descriptor: "a/b"}, wantErr: scenario.ErrInvalidName},
 		{name: "missing cli", fixture: scenario.Fixture{MissingCLI: "claude"}},
 		{name: "missing cli with a path", fixture: scenario.Fixture{MissingCLI: "bin/claude"}, wantErr: scenario.ErrInvalidName},
 		{name: "thread", fixture: scenario.Fixture{Thread: "seed"}},
