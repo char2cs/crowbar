@@ -329,15 +329,21 @@ func (fakeLedgerOwners) RunnerStart(
 	return "", ledger.RunnerStarted{}, false, nil
 }
 
-type fakeLedgerSweep struct{}
+type fakeLedgerSweep struct{ ledger *fakeLedger }
 
-func (fakeLedgerSweep) OpenChats(
+func (s fakeLedgerSweep) OpenChats(
 	context.Context,
 ) (
 	[]string,
 	error,
 ) {
-	return nil, nil
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	ids := make([]string, 0, len(s.ledger.rows))
+	for id := range s.ledger.rows {
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 func (fakeLedgerSweep) CompactingChats(

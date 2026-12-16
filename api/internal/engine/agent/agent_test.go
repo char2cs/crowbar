@@ -413,7 +413,7 @@ func newWorldWith(
 		PlacementOwner:      w.placement,
 		Ledger:              w.ledger,
 		LedgerReader:        w.ledger,
-		LedgerSweep:         fakeLedgerSweep{},
+		LedgerSweep:         fakeLedgerSweep{ledger: w.ledger},
 		LedgerOwners:        fakeLedgerOwners{},
 		LedgerWindow:        fakeLedgerWindow{},
 		LedgerDeadLetters:   w.letters,

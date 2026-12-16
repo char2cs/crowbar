@@ -64,6 +64,15 @@ when:
         provider: claude
         footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/target}}]
       expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000000705
+        folder: "${repoFolder}"
+        parentThreadId: 7a120000-0000-4000-8000-000000000701
+        provider: claude
+      expect: {status: 201}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a120000-0000-4000-8000-000000000703, /data/state: succeeded}}
   - get-until:
       action: home.folder.list
@@ -189,3 +198,4 @@ then:
         status: 200
         "/threads/[thread=7a120000-0000-4000-8000-000000000701]/folderId": "${targetFolder}"
         "/threads/[thread=7a120000-0000-4000-8000-000000000702]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000000705]/parentThreadId": 7a120000-0000-4000-8000-000000000701
