@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"slices"
@@ -646,6 +647,59 @@ func TestSeedRefusesUnknownToken(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx, session, subject := fakeSubject(t, "")
 			subject.Seed = []extkit.HarnessAction{{ID: "sample.make", Values: json.RawMessage(tt.values), Origin: extkit.OriginUser}}
+			err := session.OffOn(ctx, subject)
+			require.ErrorIs(t, err, extkit.ErrUnknownToken)
+			require.ErrorContains(t, err, tt.token)
+		})
+	}
+}
+
+func TestSeedCreatesRepos(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	subject.Repos = []string{"alpha", "nested/beta"}
+	require.NoError(t, session.OffOn(ctx, subject))
+	world := readWorld(t, session)
+	root := world.Roots[world.Spaces[0]]
+	for _, repo := range subject.Repos {
+		out, err := exec.CommandContext(ctx, "git", "-C", filepath.Join(root, repo), "rev-list", "--count", "HEAD").Output()
+		require.NoError(t, err)
+		require.Equal(t, "1\n", string(out))
+	}
+}
+
+func TestSeedRefusesEscapingRepo(t *testing.T) {
+	for _, repo := range []string{"../outside", "/abs/path", "a/../../out"} {
+		t.Run(repo, func(t *testing.T) {
+			ctx, session, subject := fakeSubject(t, "")
+			subject.Repos = []string{repo}
+			require.ErrorIs(t, session.OffOn(ctx, subject), extkit.ErrRepoEscape)
+		})
+	}
+}
+
+func TestSeedRebindsFolderID(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	subject.Seed = []extkit.HarnessAction{
+		{ID: "sample.make", Values: json.RawMessage(`{"name":"first"}`), Origin: extkit.OriginUser},
+		{ID: "sample.make", Values: json.RawMessage(`{"name":"{folder.id}"}`), Origin: extkit.OriginUser},
+	}
+	require.NoError(t, session.OffOn(ctx, subject))
+	require.Contains(t, ownerKeys(readWorld(t, session)), "board-f2")
+}
+
+func TestSeedRefusesUnboundFolderTokens(t *testing.T) {
+	tests := []struct {
+		name  string
+		token string
+		prior []extkit.HarnessAction
+	}{
+		{name: "before the first seed", token: "{folder.id}"},
+		{name: "folder without a thread", token: "{folder.thread}", prior: []extkit.HarnessAction{{ID: "sample.noop", Origin: extkit.OriginUser}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, session, subject := fakeSubject(t, "")
+			subject.Seed = append(tt.prior, extkit.HarnessAction{ID: "sample.make", Values: json.RawMessage(`{"name":"` + tt.token + `"}`), Origin: extkit.OriginUser})
 			err := session.OffOn(ctx, subject)
 			require.ErrorIs(t, err, extkit.ErrUnknownToken)
 			require.ErrorContains(t, err, tt.token)

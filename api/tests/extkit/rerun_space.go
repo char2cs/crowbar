@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,9 +25,80 @@ const (
 	tokenSpaceRoot = "{space.root}"
 	tokenSpaceID   = "{space.id}"
 	tokenThreadID  = "{thread.id}"
+	tokenFolderID  = "{folder.id}"
+	tokenFolderTid = "{folder.thread}"
+
+	repoDirMode = 0o700
+
+	gitName  = "extkit"
+	gitEmail = "extkit@crowbar.invalid"
 )
 
-var ErrUnknownToken = errors.New("extkit: unknown seed token")
+var (
+	ErrUnknownToken = errors.New("extkit: unknown seed token")
+	ErrRepoEscape   = errors.New("extkit: repo path leaves the space root")
+)
+
+func gitEnv() []string {
+	return append(os.Environ(),
+		"GIT_CONFIG_GLOBAL="+os.DevNull,
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_AUTHOR_NAME="+gitName,
+		"GIT_AUTHOR_EMAIL="+gitEmail,
+		"GIT_COMMITTER_NAME="+gitName,
+		"GIT_COMMITTER_EMAIL="+gitEmail,
+	)
+}
+
+func createRepos(
+	ctx context.Context,
+	root string,
+	repos []string,
+) error {
+	for _, repo := range repos {
+		if !filepath.IsLocal(repo) {
+			return fmt.Errorf("repo %s: %w", repo, ErrRepoEscape)
+		}
+		if err := createRepo(ctx, filepath.Join(root, repo)); err != nil {
+			return fmt.Errorf("repo %s: %w", repo, err)
+		}
+	}
+	return nil
+}
+
+func createRepo(
+	ctx context.Context,
+	dir string,
+) error {
+	if err := os.MkdirAll(dir, repoDirMode); err != nil {
+		return err
+	}
+	initial := exec.CommandContext(ctx, "git", "init", "-q", "-b", "main")
+	commit := exec.CommandContext(ctx, "git", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "init")
+	for _, command := range []*exec.Cmd{initial, commit} {
+		command.Dir, command.Env = dir, gitEnv()
+		if output, err := command.CombinedOutput(); err != nil {
+			return fmt.Errorf("git: %w: %s", err, strings.TrimSpace(string(output)))
+		}
+	}
+	return nil
+}
+
+func rebindFolder(
+	bound map[string]string,
+	tree rerunTree,
+	owner string,
+) {
+	folder, thread := tree.firstOwned(owner)
+	delete(bound, tokenFolderID)
+	delete(bound, tokenFolderTid)
+	if folder != "" {
+		bound[tokenFolderID] = folder
+	}
+	if thread != "" {
+		bound[tokenFolderTid] = thread
+	}
+}
 
 func (s *HarnessSession) createSpace(
 	ctx context.Context,
@@ -91,6 +163,9 @@ func (s *HarnessSession) seedSpace(
 	if err != nil {
 		return "", err
 	}
+	if err = createRepos(ctx, root, subject.Repos); err != nil {
+		return "", fmt.Errorf("seed space %s: %w", space, err)
+	}
 	bound := map[string]string{tokenSpaceID: space, tokenSpaceRoot: root}
 	thread, err := s.pendThreads(ctx, space, subject.Pending)
 	if err != nil {
@@ -107,6 +182,11 @@ func (s *HarnessSession) seedSpace(
 		if _, err = s.Act(ctx, subject.ID, seed); err != nil {
 			return "", fmt.Errorf("seed space %s: %w", space, err)
 		}
+		tree, treeErr := s.tree(ctx, space)
+		if treeErr != nil {
+			return "", fmt.Errorf("seed space %s: %w", space, treeErr)
+		}
+		rebindFolder(bound, tree, subject.ID)
 	}
 	return space, nil
 }
