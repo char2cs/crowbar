@@ -1,6 +1,9 @@
 package agent_test
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -19,4 +22,31 @@ func TestDescriptorLookup_ResolvesKnownProvidersAndRefusesUnknownOnes(t *testing
 	require.NoError(t, err)
 	assert.Equal(t, claude, d.ID)
 	require.Error(t, unknown)
+}
+
+func TestDescriptorLookup_AcceptsOnlyErrorFreeOverrides(t *testing.T) {
+	shipped, err := os.ReadFile(filepath.Join("descriptor", "descriptors", claude+".yaml"))
+	require.NoError(t, err)
+	overridden := strings.Replace(string(shipped), "display_name: Claude", "display_name: Overridden", 1)
+	tests := []struct {
+		name     string
+		override string
+		want     string
+	}{
+		{name: "a clean override is accepted", override: overridden, want: "Overridden"},
+		{name: "an override with validation errors is refused", override: strings.Replace(overridden, "channel: hooks, start_here: true }", "channel: bogus }", 1), want: "Claude"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			dir := filepath.Join(w.home, "descriptors")
+			require.NoError(t, os.MkdirAll(dir, 0o700))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, claude+".yaml"), []byte(tc.override), 0o600))
+
+			d, err := agent.NewDescriptorLookup(w.agent).Get(t.Context(), claude)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, d.DisplayName)
+		})
+	}
 }
