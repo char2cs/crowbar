@@ -12,6 +12,7 @@ type fakeState struct {
 	Spaces     []*fakeSpace    `json:"spaces"`
 	Extensions []fakeExtension `json:"extensions"`
 	Serial     int             `json:"serial"`
+	Migrated   int             `json:"migrated"`
 }
 
 func (s *fakeState) space(

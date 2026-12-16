@@ -30,6 +30,9 @@ func serveFake(
 	if err != nil {
 		return err
 	}
+	if err = store.migrateBoot(); err != nil {
+		return err
+	}
 	block := make(chan os.Signal, 1)
 	signal.Notify(block, syscall.SIGTERM)
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", filepath.Join(os.TempDir(), fmt.Sprintf(fakeSocketFmt, os.Getpid())))

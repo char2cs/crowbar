@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"syscall"
+
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
 )
 
 const (
@@ -13,6 +16,7 @@ const (
 	fakeStateMode    = 0o600
 	fakeKilledStatus = 137
 	fakeCrashStatus  = 3
+	fakeBootSteps    = 3
 )
 
 type fakeStore struct {
@@ -40,6 +44,30 @@ func loadStore(
 		return nil, fmt.Errorf("load store: %w", err)
 	}
 	return store, nil
+}
+
+func (s *fakeStore) migrateBoot() error {
+	if raw := os.Getenv(killwrite.EnvExitAt); raw != "" {
+		armed, err := strconv.Atoi(raw)
+		if err != nil {
+			return fmt.Errorf("migrate boot: %w", err)
+		}
+		s.armed, s.count = armed, 0
+	}
+	for s.state.Migrated < fakeBootSteps {
+		s.state.Spaces = append(s.state.Spaces, &fakeSpace{ID: s.state.next(spacePrefix)})
+		if !s.behaviour.Torn {
+			s.state.Migrated++
+		}
+		if err := s.commit(); err != nil {
+			return err
+		}
+		if s.behaviour.Torn {
+			s.state.Migrated++
+		}
+	}
+	s.armed = 0
+	return nil
 }
 
 func (s *fakeStore) commit() error {
