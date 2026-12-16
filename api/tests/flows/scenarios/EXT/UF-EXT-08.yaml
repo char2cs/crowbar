@@ -7,7 +7,7 @@ given:
 when:
   - post:
       action: extension.action
-      args: {id: sample, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
+      args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
       expect: {status: 200}
     capture: {folderId: /value}
   - click: {target: "row-${folderId}"}

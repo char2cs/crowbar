@@ -6,9 +6,9 @@ given:
   - extension: sample
 when:
   - click: {target: sidebar-settings}
-  - click: {target: rail-extension-sample}
+  - click: {target: rail-extension-workflow}
   - click: {target: record-action-mcp-revoke}
   - click: {target: record-action-mcp-approve}
 then:
-  - shell: {id: settings, text: extension-sample, deadline: 10s}
+  - shell: {id: settings, text: extension-workflow, deadline: 10s}
   - shell: {id: modal, present: false, deadline: 10s}

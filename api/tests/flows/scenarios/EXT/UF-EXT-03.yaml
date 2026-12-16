@@ -6,8 +6,8 @@ given:
   - extension: sample
 when:
   - click: {target: sidebar-settings}
-  - click: {target: rail-extension-sample}
+  - click: {target: rail-extension-workflow}
   - click: {target: switch-workflow.showBadges}
 then:
-  - shell: {id: settings, text: extension-sample, deadline: 10s}
+  - shell: {id: settings, text: extension-workflow, deadline: 10s}
   - shell: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
