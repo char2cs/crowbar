@@ -30,6 +30,15 @@ func TestRust(t *testing.T) {
 		{Name: "lifetime is not a literal", Src: "fn a<'a>(x: &'a str) {} // yes\n", Want: []int{1}},
 		{Name: "identifier ending in r before string", Src: "bar\"// no\"; // yes\n", Want: []int{1}},
 		{Name: "attribute is not a comment", Src: "#[allow(dead_code, reason = \"x\")]\nfn a() {}\n"},
+		{Name: "safety directive is not a comment", Src: "// SAFETY: x\nunsafe {}\n"},
+		{Name: "indented safety directive is not a comment", Src: "\t  // SAFETY: x\nunsafe {}\n"},
+		{Name: "comment after safety directive is reported", Src: "// SAFETY: x\n// y\nunsafe {}\n", Want: []int{2}},
+		{Name: "trailing safety is a comment", Src: "let a = 1; // SAFETY: x\n", Want: []int{1}},
+		{Name: "safety without space is a comment", Src: "//SAFETY: x\n", Want: []int{1}},
+		{Name: "safety without colon is a comment", Src: "// SAFETY x\n", Want: []int{1}},
+		{Name: "lowercase safety is a comment", Src: "// safety: x\n", Want: []int{1}},
+		{Name: "safety block is a comment", Src: "/* SAFETY: x */\n", Want: []int{1}},
+		{Name: "safety doc comment is a comment", Src: "/// SAFETY: x\n", Want: []int{1}},
 		{Name: "no comments", Src: "fn a() {}\n"},
 	})
 }

@@ -25,8 +25,7 @@ func (state *rustState) token() {
 	current := state.cursor.Byte()
 	switch {
 	case state.cursor.HasPrefix("//"):
-		state.lines = append(state.lines, state.cursor.Line())
-		state.cursor.SkipLine()
+		state.lineComment()
 	case state.cursor.HasPrefix(blockOpen):
 		state.block()
 	case current == '"':
@@ -37,6 +36,28 @@ func (state *rustState) token() {
 		state.word()
 	default:
 		state.cursor.Step()
+	}
+}
+
+func (state *rustState) lineComment() {
+	if !state.safetyDirective() {
+		state.lines = append(state.lines, state.cursor.Line())
+	}
+	state.cursor.SkipLine()
+}
+
+func (state *rustState) safetyDirective() bool {
+	if !state.cursor.HasPrefix("// SAFETY:") {
+		return false
+	}
+	for offset := -1; ; offset-- {
+		switch state.cursor.Ahead(offset) {
+		case ' ', '\t':
+		case '\n', 0:
+			return true
+		default:
+			return false
+		}
 	}
 }
 
