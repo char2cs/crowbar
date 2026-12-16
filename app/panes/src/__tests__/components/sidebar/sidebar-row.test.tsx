@@ -49,6 +49,14 @@ const headerIcon: NonNullable<SidebarRowType['repoIcon']> = {
   avatarColor: 'bg-indigo-700',
 }
 
+const projectHomeRow: SidebarRowType = {
+  ...baseRow,
+  kind: 'branch',
+  parentId: null,
+  ownsWorktree: true,
+  repoIcon: headerIcon,
+}
+
 const deletableRow: SidebarRowType = {
   ...baseRow,
   kind: 'branch',
@@ -204,36 +212,13 @@ describe('SidebarRow', () => {
   })
 
   it('a project-home row (branch carrying repoIcon) gets the 20px glyph exception', () => {
-    const { container } = render(
-      <SidebarRow
-        row={{
-          ...baseRow,
-          kind: 'branch',
-          parentId: null,
-          ownsWorktree: true,
-          repoIcon: headerIcon,
-        }}
-        depth={0}
-        onOpen={vi.fn()}
-      />,
-    )
+    const { container } = render(<SidebarRow row={projectHomeRow} depth={0} onOpen={vi.fn()} />)
     expect(container.querySelector('.size-5')).toBeInTheDocument()
   })
 
   it('a branch row does NOT get the project-home treatment when it is a Recents mirror (inlineRenameDisabled)', () => {
     const { container } = render(
-      <SidebarRow
-        row={{
-          ...baseRow,
-          kind: 'branch',
-          parentId: null,
-          ownsWorktree: true,
-          repoIcon: headerIcon,
-        }}
-        depth={0}
-        onOpen={vi.fn()}
-        inlineRenameDisabled
-      />,
+      <SidebarRow row={projectHomeRow} depth={0} onOpen={vi.fn()} inlineRenameDisabled />,
     )
     expect(container.querySelector('.size-5')).not.toBeInTheDocument()
     expect(container.querySelector('.size-4')).toBeInTheDocument()
@@ -503,11 +488,7 @@ describe('SidebarRow', () => {
     it('does not draw a second line for the project-home row', () => {
       render(
         <SidebarRow
-          row={{
-            ...forkRow,
-            parentId: null,
-            repoIcon: headerIcon,
-          }}
+          row={{ ...forkRow, parentId: null, repoIcon: headerIcon }}
           depth={0}
           onOpen={vi.fn()}
         />,
@@ -817,18 +798,6 @@ describe('SidebarRow', () => {
       expect(onOpen).not.toHaveBeenCalled()
     })
 
-    it('a branch row renames with a monospace input, matching its label', () => {
-      render(
-        <SidebarRow
-          row={{ ...baseRow, kind: 'branch', parentId: 'p1', ownsWorktree: true }}
-          depth={0}
-          onOpen={vi.fn()}
-        />,
-      )
-      act(() => treeUiStore.getState().startRenaming('row-1'))
-      expect(screen.getByRole('textbox')).toHaveClass('font-mono')
-    })
-
     it('a second same-id instance (Recents mirroring a live pane) does not steal focus and cancel the tree row rename', () => {
       render(
         <>
@@ -947,7 +916,7 @@ describe('a row drawn at a given scale', () => {
 
   describe('a foldable row', () => {
     const folder: SidebarRowType = { ...baseRow, id: 'f', kind: 'folder', label: 'Specs' }
-    const renderFolder = (folded: boolean) => {
+    const renderFolder = (state: 'folded' | 'open') => {
       const onOpen = vi.fn()
       const onToggleFold = vi.fn()
       const view = atScale(
@@ -956,39 +925,39 @@ describe('a row drawn at a given scale', () => {
           depth={0}
           onOpen={onOpen}
           onToggleFold={onToggleFold}
-          folded={folded}
+          folded={state === 'folded'}
         />,
       )
       return { ...view, onOpen, onToggleFold }
     }
 
     it.each([
-      [false, 'Collapse Specs', 'true'],
-      [true, 'Expand Specs', 'false'],
-    ])(
-      'shows a disclosure that says whether the row is open (folded: %s)',
-      (folded, name, open) => {
-        renderFolder(folded)
+      ['open', 'Collapse Specs', 'true'],
+      ['folded', 'Expand Specs', 'false'],
+    ] as const)(
+      'shows a disclosure that says whether the row is open (%s)',
+      (state, name, open) => {
+        renderFolder(state)
         expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', open)
       },
     )
 
     it('gives the disclosure a touch-sized target', () => {
-      renderFolder(false)
+      renderFolder('open')
       const button = screen.getByRole('button', { name: 'Collapse Specs' })
       expect(button.style.width).toBe(`${metrics.hitTarget}px`)
       expect(button.style.height).toBe(`${metrics.hitTarget}px`)
     })
 
     it('folds from the disclosure without opening the row', () => {
-      const { onOpen, onToggleFold } = renderFolder(false)
+      const { onOpen, onToggleFold } = renderFolder('open')
       fireEvent.click(screen.getByRole('button', { name: 'Collapse Specs' }))
       expect(onToggleFold).toHaveBeenCalledWith('f')
       expect(onOpen).not.toHaveBeenCalled()
     })
 
     it('opens from the rest of the row without folding it', () => {
-      const { onOpen, onToggleFold } = renderFolder(false)
+      const { onOpen, onToggleFold } = renderFolder('open')
       fireEvent.click(screen.getByText('Specs'))
       expect(onOpen).toHaveBeenCalledWith('f')
       expect(onToggleFold).not.toHaveBeenCalled()

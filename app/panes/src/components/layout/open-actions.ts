@@ -1,7 +1,7 @@
-import type { useNavigate } from '@tanstack/react-router'
-import type { Chat, Repo } from '@/core/entities/repo-types'
+import type { Chat, Folder, Repo, Workspace } from '@/core/entities/repo-types'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import type { DragSubject } from './removal-plan'
+import type { NavigateFn } from './navigate-fn'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { workspaceIdOfBranchRow } from '@/components/sidebar/lib/branch-row-id'
 import { toast } from '@/features/window/stores/toast-store'
@@ -11,9 +11,9 @@ import { renderedProjectRows } from '@/components/sidebar/lib/rendered-rows'
 import { chatNotLoadedYet } from '@/components/sidebar/lib/row-actions'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 
-export type NavigateFn = ReturnType<typeof useNavigate>
+const FOLDER_KIND = 'folder'
 
-export interface ResolvedRow {
+interface ResolvedRow {
   repo: Repo
   subject: DragSubject
 }
@@ -36,29 +36,29 @@ function isOpenableWorkspaceOfRepo(repo: Repo, wsId: string | null): string | nu
   return repo.workspaces.some((w) => w.id === wsId) ? wsId : null
 }
 
+function workspaceSubject(repo: Repo, ws: Workspace, id: string): DragSubject {
+  const locked = ws.status === 'locked'
+  return { kind: 'workspace', id, repoId: repo.id, locked, parentId: ws.parentId }
+}
+
+function folderSubject(repo: Repo, folder: Folder, id: string): DragSubject {
+  return { kind: FOLDER_KIND, id, repoId: repo.id, parentId: folder.parentId }
+}
+
+function resolveRepoRow(repo: Repo, id: string, rowId: string): ResolvedRow | null {
+  const ws = repo.workspaces.find((w) => w.id === rowId)
+  if (ws) return { repo, subject: workspaceSubject(repo, ws, rowId) }
+  const folder = repo.folders?.find((f) => f.id === id)
+  if (folder) return { repo, subject: folderSubject(repo, folder, id) }
+  if (repo.defaultWorkspaceId !== rowId) return null
+  return { repo, subject: { kind: 'workspace', id: rowId, repoId: repo.id } }
+}
+
 export function resolveRow(repos: readonly Repo[], id: string): ResolvedRow | null {
   const rowId = workspaceIdOfBranchRow(repos, id) ?? id
   for (const repo of repos) {
-    const ws = repo.workspaces.find((w) => w.id === rowId)
-    if (ws) {
-      return {
-        repo,
-        subject: {
-          kind: 'workspace',
-          id: rowId,
-          repoId: repo.id,
-          locked: ws.status === 'locked',
-          parentId: ws.parentId,
-        },
-      }
-    }
-    const folder = repo.folders?.find((f) => f.id === id)
-    if (folder) {
-      return { repo, subject: { kind: 'folder', id, repoId: repo.id, parentId: folder.parentId } }
-    }
-    if (repo.defaultWorkspaceId === rowId) {
-      return { repo, subject: { kind: 'workspace', id: rowId, repoId: repo.id } }
-    }
+    const row = resolveRepoRow(repo, id, rowId)
+    if (row) return row
   }
   return null
 }
@@ -114,6 +114,55 @@ export function openChatRoute(
   return true
 }
 
+interface OpenContext {
+  repos: readonly Repo[]
+  navigate: NavigateFn
+  toggle: () => void
+}
+
+type HomeRowScope = NonNullable<ReturnType<typeof resolveHomeRowScope>>
+
+function openHomeRow(homeRow: HomeRowScope, id: string, ctx: OpenContext): boolean {
+  if (homeRow.kind === FOLDER_KIND) {
+    ctx.toggle()
+    return false
+  }
+  return openChatRoute(ctx.repos, id, homeRow.homeWorkspaceId, ctx.navigate)
+}
+
+function openChatRow(chatRow: { repo: Repo }, id: string, ctx: OpenContext): boolean {
+  const { projectId } = chatRow.repo
+  const rowWsId = projectId
+    ? (renderedProjectRows(projectId, ctx.repos).find((r) => r.id === id)?.workspaceId ?? null)
+    : null
+  const wsId = isOpenableWorkspaceOfRepo(chatRow.repo, rowWsId)
+  if (!wsId || !chatRow.repo.projectId) {
+    ctx.toggle()
+    return false
+  }
+  return openChatRoute(ctx.repos, id, wsId, ctx.navigate)
+}
+
+function openBranchRow(found: ResolvedRow, ctx: OpenContext): boolean {
+  const { repo, subject } = found
+  if (subject.kind === FOLDER_KIND) {
+    ctx.toggle()
+    return false
+  }
+  if (!repo.projectId) return false
+  const isRepoHome = subject.id === repo.defaultWorkspaceId
+  if (isRepoHome || subject.locked) {
+    ctx.toggle()
+    return false
+  }
+  const workspace = repo.workspaces.find((w) => w.id === subject.id)
+  if (workspace?.owningChatId) {
+    return openChatRoute(ctx.repos, workspace.owningChatId, subject.id, ctx.navigate)
+  }
+  toast.error(chatNotLoadedYet('open', workspace?.branch))
+  return false
+}
+
 export function handleOpen(
   id: string,
   repos: readonly Repo[],
@@ -123,48 +172,13 @@ export function handleOpen(
   const toggle = () => {
     if (fold) treeUiStore.getState().toggleChatRow(id)
   }
+  const ctx = { repos, navigate, toggle }
   const homeRow = resolveHomeRowScope(id)
-  if (homeRow) {
-    if (homeRow.kind === 'folder') {
-      toggle()
-      return false
-    }
-    return openChatRoute(repos, id, homeRow.homeWorkspaceId, navigate)
-  }
-
+  if (homeRow) return openHomeRow(homeRow, id, ctx)
   const chatRow = resolveChatRow(repos, id)
-  if (chatRow) {
-    const { projectId } = chatRow.repo
-    const rowWsId = projectId
-      ? (renderedProjectRows(projectId, repos).find((r) => r.id === id)?.workspaceId ?? null)
-      : null
-    const wsId = isOpenableWorkspaceOfRepo(chatRow.repo, rowWsId)
-    if (!wsId || !chatRow.repo.projectId) {
-      toggle()
-      return false
-    }
-    return openChatRoute(repos, id, wsId, navigate)
-  }
-
+  if (chatRow) return openChatRow(chatRow, id, ctx)
   const found = resolveRow(repos, id)
-  if (!found) return false
-  if (found.subject.kind === 'folder') {
-    toggle()
-    return false
-  }
-  if (!found.repo.projectId) return false
-  const isRepoHome = found.subject.id === found.repo.defaultWorkspaceId
-  if (isRepoHome || found.subject.locked) {
-    toggle()
-    return false
-  }
-  const owningChatId = found.repo.workspaces.find((w) => w.id === found.subject.id)?.owningChatId
-  if (owningChatId) {
-    return openChatRoute(repos, owningChatId, found.subject.id, navigate)
-  }
-  const branch = found.repo.workspaces.find((w) => w.id === found.subject.id)?.branch
-  toast.error(chatNotLoadedYet('open', branch))
-  return false
+  return found ? openBranchRow(found, ctx) : false
 }
 
 export async function openHomeChat(

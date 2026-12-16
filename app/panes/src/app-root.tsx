@@ -5,7 +5,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import type { AnyRouter } from '@tanstack/react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
-import { hydrateCriticalStores } from '@/lib/boot'
+import { hydrateCriticalStores } from '@/features/window/lib/boot'
 import { report } from '@/lib/errors/report'
 
 const ROOT_ELEMENT_ID = 'root'

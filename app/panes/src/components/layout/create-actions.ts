@@ -12,13 +12,8 @@ import { toast } from '@/features/window/stores/toast-store'
 import { resolveHomeRowScope } from '@/core/entities/home-rows'
 import { renderedProjectRows } from '@/components/sidebar/lib/rendered-rows'
 import { resolveHomeOwnerId } from '@/components/sidebar/lib/workspace-owners'
-import {
-  navigateThenOpenChat,
-  openChatInOwnView,
-  resolveChatRow,
-  resolveRow,
-  type NavigateFn,
-} from './open-actions'
+import { navigateThenOpenChat, openChatInOwnView, resolveChatRow, resolveRow } from './open-actions'
+import type { NavigateFn } from './navigate-fn'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { newDraftChatId } from '@/features/agent/lib/draft-chat'
 import { startHomeRowThread } from './home-actions'

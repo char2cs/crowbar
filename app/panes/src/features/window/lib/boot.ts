@@ -2,7 +2,7 @@ import {
   hydrateSidebar,
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
-} from '@/lib/persistence/hydrate'
+} from '@/features/window/lib/hydrate'
 import { preloadAgentChatPane } from '@/features/panes/lib/chat-surface-loader'
 import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
 import { showingLayout } from '@/features/panes/lib/view-state'

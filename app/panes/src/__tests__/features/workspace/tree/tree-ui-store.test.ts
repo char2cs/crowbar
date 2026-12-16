@@ -7,7 +7,7 @@ import {
   type RemovalDraft,
 } from '@/features/workspace/tree/tree-ui-store'
 import { loadSidebarUI, saveSidebarUI } from '@/lib/persistence/sidebar-ui'
-import { hydrateSidebar } from '@/lib/persistence/hydrate'
+import { hydrateSidebar } from '@/features/window/lib/hydrate'
 
 const state = () => treeUiStore.getState()
 const DRAIN_MS = 8_000

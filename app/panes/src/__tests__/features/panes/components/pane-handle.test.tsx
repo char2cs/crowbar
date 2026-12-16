@@ -35,13 +35,14 @@ describe('PaneHandle', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('offers drag, own-tab and close on a split pane', () => {
-    openSplit()
-    render(<PaneHandle pane={pane('chat-2')} />)
-    expect(screen.getByRole('button', { name: 'Drag this chat' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Open in its own tab' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Close this chat' })).toBeInTheDocument()
-  })
+  it.each(['Drag this chat', 'Open in its own tab', 'Close this chat'])(
+    'offers %s on a split pane',
+    (name) => {
+      openSplit()
+      render(<PaneHandle pane={pane('chat-2')} />)
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    },
+  )
 
   it('"own tab" detaches the pane into a view of its own', async () => {
     openSplit()

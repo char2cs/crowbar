@@ -3,7 +3,7 @@ import { openDB } from 'idb'
 import { IDBFactory } from 'fake-indexeddb'
 import { commit, getDB } from '@/lib/persistence/idb'
 import { SCHEMA_VERSION } from '@/lib/persistence/idb-schema'
-import { hydrateCriticalStores } from '@/lib/boot'
+import { hydrateCriticalStores } from '@/features/window/lib/boot'
 
 const ENTITY_STORES = [
   'crowbar_projects',

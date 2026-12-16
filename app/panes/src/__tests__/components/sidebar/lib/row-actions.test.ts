@@ -32,6 +32,7 @@ import {
 } from '@/__tests__/__fixtures__/reports'
 import { resetEntities, seedHomeTree, seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 import { readSelect, selectRepos } from '@/core/entities/select'
+import type { Chat, Repo, Workspace } from '@/core/entities/repo-types'
 
 vi.mock('@/features/agent/api/agent-chat-commands', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-commands')>()),
@@ -50,27 +51,39 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 
 vi.mock('@/lib/api/sidebar-placement', async (importOriginal) => ({
   ...(await importOriginal<typeof sidebarPlacement>()),
-  createFolder: vi.fn().mockResolvedValue({
-    folder: {
-      id: 'folder-new',
-      repoId: 'repo-1',
-      projectId: 'proj-1',
-      name: 'New folder',
-      order: 0,
-    },
-    shifted: [],
-  }),
-  placeFolder: vi.fn().mockResolvedValue({
-    folder: { id: 'folder-1', repoId: 'repo-1', projectId: 'proj-1', name: 'Fixes', order: 0 },
-    shifted: [],
-  }),
-  placeHomeFolder: vi.fn().mockResolvedValue({
-    folder: { id: 'home-folder-1', repoId: '', projectId: 'proj-1', name: 'Renamed', order: 0 },
-    shifted: [],
-  }),
+  createFolder: vi.fn().mockResolvedValue(placement('folder-new', 'New folder')),
+  placeFolder: vi.fn().mockResolvedValue(placement('folder-1', 'Fixes')),
+  placeHomeFolder: vi.fn().mockResolvedValue(placement('home-folder-1', 'Renamed', '')),
 }))
 
+function placement(id: string, name: string, repoId = 'repo-1') {
+  const folder = { id, repoId, projectId: 'proj-1', name, order: 0 }
+  return { folder, shifted: [] }
+}
+
 vi.spyOn(homeWorkspaceResolver, 'getHomeWorkspaceId').mockReturnValue('home-ws-1')
+
+function repoOf(over: Partial<Repo>): Repo {
+  return {
+    id: 'repo-1',
+    projectId: 'proj-1',
+    name: 'repo',
+    avatarLabel: 'R',
+    avatarColor: 'bg-indigo-700',
+    defaultWorkspaceId: 'ws-home',
+    defaultBranch: 'main',
+    workspaces: [],
+    ...over,
+  }
+}
+
+function workspaceOf(id: string, branch: string, over: Partial<Workspace> = {}): Workspace {
+  return { id, branch, age: '', ...over }
+}
+
+function chatOf(id: string, over: Partial<Chat> = {}): Chat {
+  return { id, repoId: 'repo-1', title: '', order: 0, ...over }
+}
 
 describe('row-actions', () => {
   beforeEach(() => {
@@ -78,19 +91,12 @@ describe('row-actions', () => {
     resetChatStore()
     resetEntities()
     seedRepos([
-      {
-        id: 'repo-1',
-        projectId: 'proj-1',
-        name: 'repo',
-        avatarLabel: 'R',
-        avatarColor: 'bg-indigo-700',
-        defaultWorkspaceId: 'ws-home',
-        defaultBranch: 'main',
+      repoOf({
         defaultWorking: false,
         workspaces: [{ id: 'ws-1', branch: 'feature-x', age: '' }],
         folders: [{ id: 'folder-1', repoId: 'repo-1', name: 'Bugs', order: 0 }],
-        chats: [{ id: 'chat-1', repoId: 'repo-1', title: 'Fix the parser', order: 0 }],
-      },
+        chats: [chatOf('chat-1', { title: 'Fix the parser' })],
+      }),
     ])
   })
 
@@ -138,31 +144,14 @@ describe('row-actions', () => {
   })
 
   it('submitting an untitled chat’s placeholder label unedited is a no-op', async () => {
-    seedRepos([
-      {
-        ...readSelect(selectRepos)[0],
-        chats: [{ id: 'chat-1', repoId: 'repo-1', title: '', order: 0 }],
-      },
-    ])
+    seedRepos([{ ...readSelect(selectRepos)[0], chats: [chatOf('chat-1')] }])
     await performRenameRow('chat-1', 'Untitled chat')
     expect(agentApi.renameChat).not.toHaveBeenCalled()
   })
 
   it('builds the repo-scoped URL from the repo’s own workspace, not the chat’s', async () => {
-    seedRepos([
-      {
-        ...readSelect(selectRepos)[0],
-        chats: [
-          {
-            id: 'chat-1',
-            repoId: 'repo-1',
-            title: 'Fix the parser',
-            order: 0,
-            workspaceId: 'ws-in-another-repo',
-          },
-        ],
-      },
-    ])
+    const chat = chatOf('chat-1', { title: 'Fix the parser', workspaceId: 'ws-in-another-repo' })
+    seedRepos([{ ...readSelect(selectRepos)[0], chats: [chat] }])
     await performRenameRow('chat-1', 'Parser rewrite')
     expect(agentApi.renameChat).toHaveBeenCalledWith('ws-home', 'chat-1', 'Parser rewrite')
   })
@@ -209,51 +198,17 @@ describe('row-actions', () => {
 describe('performRenameRow — a branch row is not a chat', () => {
   beforeEach(() => {
     seedRepos([
-      {
-        id: 'repo-1',
-        projectId: 'proj-1',
-        name: 'repo',
-        avatarLabel: 'R',
-        avatarColor: 'bg-indigo-700',
-        defaultWorkspaceId: 'ws-home',
-        defaultBranch: 'main',
+      repoOf({
         workspaces: [
-          {
-            id: 'ws-locked',
-            branch: 'develop',
-            age: '',
-            status: 'locked',
-            owningChatId: 'locked-row',
-          },
-          { id: 'ws-1', branch: 'feature-x', age: '', owningChatId: 'ws-1-row' },
+          workspaceOf('ws-locked', 'develop', { status: 'locked', owningChatId: 'locked-row' }),
+          workspaceOf('ws-1', 'feature-x', { owningChatId: 'ws-1-row' }),
         ],
         chats: [
-          {
-            id: 'home-row',
-            repoId: 'repo-1',
-            ownsWorktree: true,
-            workspaceId: 'ws-home',
-            title: '',
-            order: 0,
-          },
-          {
-            id: 'locked-row',
-            repoId: 'repo-1',
-            ownsWorktree: true,
-            workspaceId: 'ws-locked',
-            title: '',
-            order: 1,
-          },
-          {
-            id: 'ws-1-row',
-            repoId: 'repo-1',
-            type: 'chat',
-            workspaceId: 'ws-1',
-            title: 'Fix the parser',
-            order: 2,
-          },
+          chatOf('home-row', { ownsWorktree: true, workspaceId: 'ws-home' }),
+          chatOf('locked-row', { ownsWorktree: true, workspaceId: 'ws-locked', order: 1 }),
+          chatOf('ws-1-row', { workspaceId: 'ws-1', title: 'Fix the parser', order: 2 }),
         ],
-      },
+      }),
     ])
   })
 
@@ -280,37 +235,16 @@ describe('a branch row addressed by its owning chat id — lock and create-folde
   beforeEach(() => {
     vi.clearAllMocks()
     seedRepos([
-      {
-        id: 'repo-1',
-        projectId: 'proj-1',
-        name: 'repo',
-        avatarLabel: 'R',
-        avatarColor: 'bg-indigo-700',
-        defaultWorkspaceId: 'ws-home',
-        defaultBranch: 'main',
+      repoOf({
         workspaces: [
           { id: 'ws-1', branch: 'develop', age: '', status: 'locked', owningChatId: 'ws-1-row' },
         ],
         folders: [],
         chats: [
-          {
-            id: 'home-row',
-            repoId: 'repo-1',
-            ownsWorktree: true,
-            workspaceId: 'ws-home',
-            title: '',
-            order: 0,
-          },
-          {
-            id: 'ws-1-row',
-            repoId: 'repo-1',
-            ownsWorktree: true,
-            workspaceId: 'ws-1',
-            title: '',
-            order: 1,
-          },
+          chatOf('home-row', { ownsWorktree: true, workspaceId: 'ws-home' }),
+          chatOf('ws-1-row', { ownsWorktree: true, workspaceId: 'ws-1', order: 1 }),
         ],
-      },
+      }),
     ])
   })
 
@@ -346,15 +280,8 @@ describe('performRenameRow — a project-home row', () => {
     seedRepos([])
     seedHomeTree('proj-1', {
       chats: [
-        {
-          id: 'home-branch-chat',
-          repoId: '',
-          ownsWorktree: true,
-          workspaceId: 'home-ws-1',
-          title: '',
-          order: 0,
-        },
-        { id: 'home-chat-1', repoId: '', title: 'Old title', order: 1 },
+        chatOf('home-branch-chat', { repoId: '', ownsWorktree: true, workspaceId: 'home-ws-1' }),
+        chatOf('home-chat-1', { repoId: '', title: 'Old title', order: 1 }),
       ],
       folders: [{ id: 'home-folder-1', repoId: '', name: 'Old name', order: 0 }],
     })

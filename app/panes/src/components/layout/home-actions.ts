@@ -1,5 +1,6 @@
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
-import { openHomeChat, type NavigateFn } from './open-actions'
+import { openHomeChat } from './open-actions'
+import type { NavigateFn } from './navigate-fn'
 import { newDraftChatId } from '@/features/agent/lib/draft-chat'
 import { createSurfaceFor } from '@/features/agent/api/agent-providers-api'
 import { IS_MOBILE } from '@/utils/platform'

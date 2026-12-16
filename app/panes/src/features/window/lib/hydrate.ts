@@ -3,7 +3,7 @@ import {
   loadWindowPaneLayout,
   saveWorkspaceLayout,
   WINDOW_LAYOUT_VERSION,
-} from './workspace-layout'
+} from '@/lib/persistence/workspace-layout'
 import { entityOf, entityStore, type EntityState } from '@/core/entities/entity-store'
 import { chatHostOf } from '@/lib/host-resolve'
 import type { PaneGroup } from '@/features/panes/types/pane'
@@ -17,7 +17,7 @@ import {
 import { getFirstLeafId } from '@/features/panes/utils/pane-layout'
 import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/restore-documents'
-import { loadSidebarUI } from './sidebar-ui'
+import { loadSidebarUI } from '@/lib/persistence/sidebar-ui'
 import { parseSidebarTab, treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 
@@ -73,12 +73,13 @@ function placeFrom(s: EntityState): boolean {
   const gone = new Set<string>()
   for (const pane of Object.values(panes)) {
     const inView = pane.viewId ? views[pane.viewId]?.projectId !== undefined : false
-    if (!pane.chatId || pane.workspaceId || !inView) continue
-    const hostId = chatHostOf(pane.chatId)
+    const chatId = !pane.workspaceId && inView ? pane.chatId : null
+    if (!chatId) continue
+    const hostId = chatHostOf(chatId)
     if (!hostId) continue
-    const chat = entityOf(s, 'chat', hostId, pane.chatId)
-    if (chat?.workspaceId) placed.set(pane.chatId, chat.workspaceId)
-    else if (!chat && definitive) gone.add(pane.chatId)
+    const chat = entityOf(s, 'chat', hostId, chatId)
+    if (chat?.workspaceId) placed.set(chatId, chat.workspaceId)
+    if (!chat && definitive) gone.add(chatId)
   }
   if (placed.size > 0 || gone.size > 0) {
     windowPaneStore.getState().paneActions.placeRestoredMembers(placed, gone)
@@ -86,11 +87,15 @@ function placeFrom(s: EntityState): boolean {
   return definitive
 }
 
+function projectsUnchanged(s: EntityState, prev: EntityState): boolean {
+  return prev.loaded.projects && s.unread === prev.unread
+}
+
 export function placeRestoredPanesOnceSynced(): void {
   const now = entityStore.getState()
   if (now.loaded.projects && placeFrom(now)) return
   const stop = entityStore.subscribe((s, prev) => {
-    if (!s.loaded.projects || (prev.loaded.projects && s.unread === prev.unread)) return
+    if (!s.loaded.projects || projectsUnchanged(s, prev)) return
     if (placeFrom(s)) stop()
   })
 }

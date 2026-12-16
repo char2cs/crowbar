@@ -35,6 +35,19 @@ function recordOwnerOfWs1(chatId: string): void {
   )
 }
 
+function addFolder(id: string, parentId: string, name: string, order = 0): void {
+  const folder = { id, repoId: 'repo-1', name, parentId, order }
+  seedRepos(
+    readSelect(selectRepos).map((r) =>
+      r.id === 'repo-1' ? { ...r, folders: [...(r.folders ?? []), folder] } : r,
+    ),
+  )
+}
+
+function folderRow(id: string, parentId: string | null = null): SidebarRow {
+  return makeRow({ id, kind: 'folder', workspaceId: null, parentId })
+}
+
 function makeRow(over: Partial<SidebarRow> & { id: string }): SidebarRow {
   return {
     kind: 'branch',
@@ -153,93 +166,26 @@ describe('SIDEBAR_DROP_POLICY', () => {
 
   describe('a folder may not cross into a different branch’s own context', () => {
     beforeEach(() => {
-      seedRepos(
-        readSelect(selectRepos).map((r) =>
-          r.id === 'repo-1'
-            ? {
-                ...r,
-                folders: [
-                  ...(r.folders ?? []),
-                  {
-                    id: 'folder-in-ws-1',
-                    repoId: 'repo-1',
-                    name: 'Notes',
-                    parentId: 'ws-1',
-                    order: 0,
-                  },
-                  {
-                    id: 'folder-in-locked',
-                    repoId: 'repo-1',
-                    name: 'Fixes',
-                    parentId: 'ws-locked',
-                    order: 0,
-                  },
-                ],
-              }
-            : r,
-        ),
-      )
+      addFolder('folder-in-ws-1', 'ws-1', 'Notes')
+      addFolder('folder-in-locked', 'ws-locked', 'Fixes')
     })
 
     it('refuses a folder filed under one branch dropped onto a folder filed under a DIFFERENT branch', () => {
-      const subject = makeRow({
-        id: 'folder-in-ws-1',
-        kind: 'folder',
-        workspaceId: null,
-        parentId: 'ws-1',
-      })
-      const target = makeRow({
-        id: 'folder-in-locked',
-        kind: 'folder',
-        workspaceId: null,
-        parentId: 'ws-locked',
-      })
+      const subject = folderRow('folder-in-ws-1', 'ws-1')
+      const target = folderRow('folder-in-locked', 'ws-locked')
       expect(SIDEBAR_DROP_POLICY.allowedModes([subject], target)).toEqual(NO_MODES)
     })
 
     it('refuses nesting a branch-anchored folder INTO a different branch directly', () => {
-      const subject = makeRow({
-        id: 'folder-in-ws-1',
-        kind: 'folder',
-        workspaceId: null,
-        parentId: 'ws-1',
-      })
+      const subject = folderRow('folder-in-ws-1', 'ws-1')
       const target = makeRow({ id: 'ws-locked' })
       expect(SIDEBAR_DROP_POLICY.allowedModes([subject], target)).toEqual(NO_MODES)
     })
 
     it('allows reordering a folder among siblings that share its own branch context', () => {
-      seedRepos(
-        readSelect(selectRepos).map((r) =>
-          r.id === 'repo-1'
-            ? {
-                ...r,
-                folders: [
-                  ...(r.folders ?? []),
-                  {
-                    id: 'folder-2-in-ws-1',
-                    repoId: 'repo-1',
-                    name: 'More',
-                    parentId: 'ws-1',
-                    order: 1,
-                  },
-                ],
-              }
-            : r,
-        ),
-      )
-      const subject = makeRow({
-        id: 'folder-in-ws-1',
-        kind: 'folder',
-        workspaceId: null,
-        parentId: 'ws-1',
-      })
-      const target = makeRow({
-        id: 'folder-2-in-ws-1',
-        kind: 'folder',
-        workspaceId: null,
-        parentId: 'ws-1',
-      })
+      addFolder('folder-2-in-ws-1', 'ws-1', 'More', 1)
+      const subject = folderRow('folder-in-ws-1', 'ws-1')
+      const target = folderRow('folder-2-in-ws-1', 'ws-1')
       expect(SIDEBAR_DROP_POLICY.allowedModes([subject], target)).toEqual(ALL_MODES)
     })
   })
@@ -270,61 +216,37 @@ describe('SIDEBAR_DROP_POLICY', () => {
     expect(SIDEBAR_DROP_POLICY.allowedModes([], target)).toEqual(NO_MODES)
   })
 
-  it('a locked (protected-branch) row reorders among its own siblings but cannot re-parent', () => {
-    const subject = makeRow({ id: 'ws-locked', workspaceId: 'ws-locked', parentId: 'home-1' })
-    const sibling = makeRow({ id: 'ws-1', workspaceId: 'ws-1', parentId: 'home-1' })
-    seedRepos(
-      readSelect(selectRepos).map((r) =>
-        r.id === 'repo-1'
-          ? {
-              ...r,
-              folders: [
-                ...(r.folders ?? []),
-                {
-                  id: 'folder-nested',
-                  repoId: 'repo-1',
-                  name: 'Nested',
-                  parentId: 'ws-1',
-                  order: 0,
-                },
-              ],
-            }
-          : r,
-      ),
-    )
-    const otherLineage = makeRow({
-      id: 'folder-nested',
-      kind: 'folder',
-      workspaceId: null,
-      parentId: 'ws-1',
-    })
+  it.each([
+    ['a locked (protected-branch) row', 'ws-locked', 'ws-1'],
+    ['a fork with no owning chat recorded', 'ws-1', 'ws-locked'],
+  ])('%s reorders among its own siblings but cannot re-parent', (_name, subjectId, siblingId) => {
+    const subject = makeRow({ id: subjectId, workspaceId: subjectId, parentId: 'home-1' })
+    const sibling = makeRow({ id: siblingId, workspaceId: siblingId, parentId: 'home-1' })
+    addFolder('folder-nested', siblingId, 'Nested')
+    const otherLineage = folderRow('folder-nested', siblingId)
 
     expect(SIDEBAR_DROP_POLICY.allowedModes([subject], sibling)).toEqual(REORDER_MODES)
     expect(SIDEBAR_DROP_POLICY.allowedModes([subject], otherLineage)).toEqual(NO_MODES)
   })
 
-  it('a locked row may be filed into ANY same-anchor folder, not just its current neighbour', () => {
-    const subject = makeRow({ id: 'ws-locked', workspaceId: 'ws-locked', parentId: 'home-1' })
-    const sameAnchorFolder = makeRow({
-      id: 'folder-1',
-      kind: 'folder',
-      workspaceId: null,
-      parentId: null,
-    })
+  it.each([
+    ['a locked row', 'ws-locked'],
+    ['a fork with no owning chat recorded', 'ws-1'],
+  ])('%s may be filed into ANY same-anchor folder, not just its current neighbour', (_name, id) => {
+    const subject = makeRow({ id, workspaceId: id, parentId: 'home-1' })
 
-    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], sameAnchorFolder)).toEqual(ALL_MODES)
+    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], folderRow('folder-1'))).toEqual(ALL_MODES)
   })
 
-  it('a locked row may still be filed INTO a folder sitting right beside it — no lineage change', () => {
-    const subject = makeRow({ id: 'ws-locked', workspaceId: 'ws-locked', parentId: 'home-1' })
-    const siblingFolder = makeRow({
-      id: 'folder-1',
-      kind: 'folder',
-      workspaceId: null,
-      parentId: 'home-1',
-    })
+  it.each([
+    ['a locked row', 'ws-locked'],
+    ['a fork with no owning chat recorded', 'ws-1'],
+  ])('%s may still be filed INTO a folder sitting right beside it', (_name, id) => {
+    const subject = makeRow({ id, workspaceId: id, parentId: 'home-1' })
 
-    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], siblingFolder)).toEqual(ALL_MODES)
+    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], folderRow('folder-1', 'home-1'))).toEqual(
+      ALL_MODES,
+    )
   })
 
   it('a locked row never gets "after" on an already-expanded target (that slot re-parents)', () => {
@@ -341,63 +263,6 @@ describe('SIDEBAR_DROP_POLICY', () => {
       after: false,
       into: false,
     })
-  })
-
-  it('a fork with no owning chat recorded reorders among its siblings but cannot re-parent', () => {
-    const subject = makeRow({ id: 'ws-1', workspaceId: 'ws-1', parentId: 'home-1' })
-    const sibling = makeRow({ id: 'ws-locked', workspaceId: 'ws-locked', parentId: 'home-1' })
-    seedRepos(
-      readSelect(selectRepos).map((r) =>
-        r.id === 'repo-1'
-          ? {
-              ...r,
-              folders: [
-                ...(r.folders ?? []),
-                {
-                  id: 'folder-nested',
-                  repoId: 'repo-1',
-                  name: 'Nested',
-                  parentId: 'ws-locked',
-                  order: 0,
-                },
-              ],
-            }
-          : r,
-      ),
-    )
-    const otherLineage = makeRow({
-      id: 'folder-nested',
-      kind: 'folder',
-      workspaceId: null,
-      parentId: 'ws-locked',
-    })
-
-    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], sibling)).toEqual(REORDER_MODES)
-    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], otherLineage)).toEqual(NO_MODES)
-  })
-
-  it('a fork with no owning chat recorded may be filed into ANY same-anchor folder', () => {
-    const subject = makeRow({ id: 'ws-1', workspaceId: 'ws-1', parentId: 'home-1' })
-    const sameAnchorFolder = makeRow({
-      id: 'folder-1',
-      kind: 'folder',
-      workspaceId: null,
-      parentId: null,
-    })
-
-    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], sameAnchorFolder)).toEqual(ALL_MODES)
-  })
-
-  it('a fork with no owning chat recorded may still be filed INTO a folder sitting right beside it', () => {
-    const subject = makeRow({ id: 'ws-1', workspaceId: 'ws-1', parentId: 'home-1' })
-    const siblingFolder = makeRow({
-      id: 'folder-1',
-      kind: 'folder',
-      workspaceId: null,
-      parentId: 'home-1',
-    })
-
-    expect(SIDEBAR_DROP_POLICY.allowedModes([subject], siblingFolder)).toEqual(ALL_MODES)
   })
 
   it('a fork whose owning chat IS recorded may still re-parent', () => {
@@ -747,12 +612,7 @@ describe('SIDEBAR_DROP_POLICY', () => {
           { id: 'home-folder-1', repoId: '', name: 'Notes', parentId: 'home-chat-1', order: 0 },
         ],
       })
-      const nestedFolderRow = makeRow({
-        id: 'home-folder-1',
-        kind: 'folder',
-        workspaceId: null,
-        parentId: 'home-chat-1',
-      })
+      const nestedFolderRow = folderRow('home-folder-1', 'home-chat-1')
 
       expect(
         SIDEBAR_DROP_POLICY.allowedModes([repoRow('home-1', 'proj-1', 'repo-1')], nestedFolderRow),

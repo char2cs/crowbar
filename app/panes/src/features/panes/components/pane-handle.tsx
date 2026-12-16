@@ -1,7 +1,8 @@
-import { useRef } from 'react'
+import { useRef, type ComponentProps, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { ArrowsOutSimpleIcon, DotsSixVerticalIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { DragGhost } from '@/components/layout/drag-ghost'
 import { DropIndicator } from '@/components/layout/drop-indicator'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
@@ -10,7 +11,9 @@ import { performSidebarDrop } from '@/components/sidebar/lib/drop-actions'
 import { performSidebarPaneDrop } from '@/components/sidebar/lib/pane-drop-actions'
 import { closeRecentChat } from '@/components/sidebar/lib/recents-actions'
 import { recentsRowOf } from '@/components/sidebar/lib/recents-row-registry'
-import { useMemberRow, ViewTabPreview } from '@/components/sidebar/view-row'
+import { useMemberRow } from '@/components/sidebar/recents-view-row'
+import { ViewTabPreview } from '@/components/sidebar/view-tab-preview'
+import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { viewMembers } from '../lib/view-state'
 import { usePaneChatWorkspaceId } from '../hooks/use-pane-workspace'
 import { windowPaneStore } from '../stores/window-pane-store'
@@ -26,6 +29,59 @@ export function PaneHandle({ pane }: { pane: PaneGroup }) {
   return <PaneHandleBody paneId={pane.id} chatId={pane.chatId} workspaceId={workspaceId} />
 }
 
+const HANDLE_CLASS =
+  'pointer-events-none absolute left-1/2 top-0 z-30 flex -translate-x-1/2 items-center gap-[9px] rounded-b-md bg-primary px-[7.5px] pb-[4px] pt-[5px] text-primary-foreground opacity-0 shadow-[0_0_5px_1px_rgba(0,0,0,0.1)] transition-opacity group-hover/pane:pointer-events-auto group-hover/pane:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
+const BUTTON_CLASS =
+  'size-3! min-h-0! min-w-0! border-0! p-0! text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+const GLYPH_SIZE = 10
+const CLOSE_GLYPH_SIZE = 8
+
+type DragState = ReturnType<typeof useSidebarDrag>
+
+interface HandleButtonProps extends Pick<
+  ComponentProps<typeof Button>,
+  'onClick' | 'onPointerDown' | 'className'
+> {
+  label: string
+  children: ReactNode
+}
+
+function HandleButton({ label, className, children, ...handlers }: HandleButtonProps) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      aria-label={label}
+      tooltip={label}
+      tooltipSide="bottom"
+      className={cn(BUTTON_CLASS, className)}
+      {...handlers}
+    >
+      {children}
+    </Button>
+  )
+}
+
+function subjectsOf(id: string, row: SidebarRow): SidebarRow[] {
+  const other = id === row.id ? row : recentsRowOf(id)
+  return other ? [other] : []
+}
+
+function useHandleDrag(row: SidebarRow): DragState {
+  const scrollRef = useRef<HTMLElement | null>(null)
+  return useSidebarDrag({
+    scrollRef,
+    subjectsFor: (id) => subjectsOf(id, row),
+    strip: () => document.querySelector<HTMLElement>('[data-view-tab-strip]'),
+    onDrop: performSidebarDrop,
+    onPaneDrop: performSidebarPaneDrop,
+  })
+}
+
+function ghostWidthOf(rows: NonNullable<DragState['ghostRows']>): number {
+  return rows.nodes.length === 0 ? rows.width : FALLBACK_TAB_PX
+}
+
 function PaneHandleBody({
   paneId,
   chatId,
@@ -35,64 +91,31 @@ function PaneHandleBody({
   chatId: string
   workspaceId: string | null | undefined
 }) {
-  const row = useMemberRow(chatId, workspaceId ?? '', false)
-  const scrollRef = useRef<HTMLElement | null>(null)
-  const drag = useSidebarDrag({
-    scrollRef,
-    subjectsFor: (id) => {
-      const other = id === row.id ? row : recentsRowOf(id)
-      return other ? [other] : []
-    },
-    strip: () => document.querySelector<HTMLElement>('[data-view-tab-strip]'),
-    onDrop: performSidebarDrop,
-    onPaneDrop: performSidebarPaneDrop,
-  })
+  const row = useMemberRow(chatId, workspaceId ?? '')
+  const drag = useHandleDrag(row)
 
   return (
-    <div
-      data-testid="pane-handle"
-      className="pointer-events-none absolute left-1/2 top-0 z-30 flex -translate-x-1/2 items-center gap-[9px] rounded-b-md bg-primary px-[7.5px] pb-[4px] pt-[5px] text-primary-foreground opacity-0 shadow-[0_0_5px_1px_rgba(0,0,0,0.1)] transition-opacity group-hover/pane:pointer-events-auto group-hover/pane:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
-    >
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Drag this chat"
-        tooltip="Drag this chat"
-        tooltipSide="bottom"
+    <div data-testid="pane-handle" className={HANDLE_CLASS}>
+      <HandleButton
+        label="Drag this chat"
+        className="cursor-grab touch-none"
         onPointerDown={(e) => drag.onPointerDownDrag(row, e)}
-        className="size-3! min-h-0! min-w-0! border-0! p-0! cursor-grab touch-none text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
       >
-        <DotsSixVerticalIcon size={10} className="rotate-90" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Open in its own tab"
-        tooltip="Open in its own tab"
-        tooltipSide="bottom"
-        className="size-3! min-h-0! min-w-0! border-0! p-0! text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
+        <DotsSixVerticalIcon size={GLYPH_SIZE} className="rotate-90" />
+      </HandleButton>
+      <HandleButton
+        label="Open in its own tab"
         onClick={() => windowPaneStore.getState().paneActions.detachPane(paneId)}
       >
-        <ArrowsOutSimpleIcon size={10} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Close this chat"
-        tooltip="Close this chat"
-        tooltipSide="bottom"
-        className="size-3! min-h-0! min-w-0! border-0! p-0! text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
-        onClick={() => closeRecentChat(chatId)}
-      >
-        <XIcon size={8} />
-      </Button>
+        <ArrowsOutSimpleIcon size={GLYPH_SIZE} />
+      </HandleButton>
+      <HandleButton label="Close this chat" onClick={() => closeRecentChat(chatId)}>
+        <XIcon size={CLOSE_GLYPH_SIZE} />
+      </HandleButton>
       {drag.dragging && <DropIndicator ref={drag.attachDropLine} />}
       {drag.ghostRows && (
         <DragGhost ref={drag.ghostRef} origin={drag.ghostOrigin}>
-          <ViewTabPreview
-            row={row}
-            width={drag.ghostRows.nodes.length === 0 ? drag.ghostRows.width : FALLBACK_TAB_PX}
-          />
+          <ViewTabPreview row={row} width={ghostWidthOf(drag.ghostRows)} />
         </DragGhost>
       )}
     </div>
