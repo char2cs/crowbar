@@ -9,8 +9,8 @@ use crate::shell::shell_view::ShellView;
 mod dialogs;
 mod new_chats;
 use crate::panes::tracking::group_focus;
-use crate::shell::shell_view::commands::direction::Direction;
-use crate::shell::shell_view::commands::focus_neighbour::focus_neighbour;
+use crate::shell::shell_view::commands::navigation::direction::Direction;
+use crate::shell::shell_view::commands::navigation::focus_neighbour::focus_neighbour;
 use crate::shell::shell_view::commands::project_slot::project_at;
 
 const UNIT_EXTENT: f32 = 1000.0;

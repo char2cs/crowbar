@@ -204,12 +204,12 @@ mod tests {
             include_str!("../../../app/src/panes/editor/editor_panes/load/unavailable_panel.rs"),
         ),
         (
-            "app/src/shell/dialogs/file_prompt.rs",
-            include_str!("../../../app/src/shell/dialogs/file_prompt.rs"),
+            "app/src/shell/dialogs/prompts/file_prompt.rs",
+            include_str!("../../../app/src/shell/dialogs/prompts/file_prompt.rs"),
         ),
         (
-            "app/src/shell/dialogs/name_prompt.rs",
-            include_str!("../../../app/src/shell/dialogs/name_prompt.rs"),
+            "app/src/shell/dialogs/prompts/name_prompt.rs",
+            include_str!("../../../app/src/shell/dialogs/prompts/name_prompt.rs"),
         ),
         (
             "app/src/shell/dialogs/new_thread_modal.rs",

@@ -1,15 +1,12 @@
 mod closing;
-mod direction;
-mod enter_folder;
 mod extension_commands;
-mod focus_neighbour;
 mod ide_menu;
 mod modal_commands;
+pub(crate) mod navigation;
 mod new_thread;
 mod new_thread_card;
 mod pane_commands;
 mod pane_modal_card;
 mod project_slot;
 mod renaming;
-mod reveal_target;
 mod shell_commands;

@@ -1,6 +1,6 @@
 use gpui::{Entity, Subscription};
 
-use crate::shell::shell_view::spaces::theme_editor::ThemeEditor;
+use crate::shell::shell_view::navigation::spaces::theme_editor::ThemeEditor;
 
 pub(crate) struct FirstRunStage {
     pub(crate) view: Entity<oobe::View>,

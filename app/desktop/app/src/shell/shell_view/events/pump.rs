@@ -187,7 +187,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        use crate::shell::shell_view::sidebar::sidebar_action::{SidebarAction, action_for};
+        use crate::shell::shell_view::navigation::sidebar::sidebar_action::{
+            SidebarAction, action_for,
+        };
         match action_for(command) {
             Ok(SidebarAction::Open(type_id, params)) => {
                 self.open_from_sidebar((type_id, params), cx);

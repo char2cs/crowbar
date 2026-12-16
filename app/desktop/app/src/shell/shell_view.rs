@@ -14,40 +14,35 @@ use viewtabs::TabBar;
 pub(crate) mod assembly;
 #[cfg(feature = "automation")]
 mod automation;
-mod browser;
 mod commands;
-mod editing;
 mod events;
-mod layers;
+mod hosts;
 mod lifecycle;
-mod native_alert;
+mod navigation;
+mod overlays;
 mod render;
 pub(crate) mod settings;
-mod sidebar;
-mod spaces;
-mod swipe;
 mod sync;
-mod terminals;
 #[cfg(test)]
 pub(crate) mod test_support;
 
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
-use crate::shell::dialogs::file_prompt;
 use crate::shell::dialogs::modal_runner::ModalRunner;
-use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::pane_modal::PaneModal;
+use crate::shell::dialogs::prompts::file_prompt;
+use crate::shell::dialogs::prompts::name_prompt;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
-use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
+use crate::shell::shell_view::assembly::tabs::tab_inputs::TabInputs;
 use crate::shell::shell_view::assembly::watches::Watches;
 use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
-use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
-use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
+use crate::shell::shell_view::navigation::spaces::theme_memory::ThemeMemory;
+use crate::shell::shell_view::navigation::spaces::theme_popover::ThemePopover;
 use crate::shell::window::backdrop::Backdrop;
 use crate::shell::window::readout::readout_state;
 

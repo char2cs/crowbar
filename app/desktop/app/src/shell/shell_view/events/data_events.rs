@@ -10,7 +10,7 @@ use crate::panes::kinds::core_panes::{chat_params, chat_type};
 use crate::shell::inbox::logged::closed_view;
 use crate::shell::ports::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::events::notices::show_alert;
+use crate::shell::shell_view::events::toasts::notices::show_alert;
 use crate::shell::window::notice_key::NoticeKey;
 
 const DESCRIPTOR_CHOICE: ui::FileChoice = ui::FileChoice {

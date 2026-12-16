@@ -4,39 +4,16 @@ use std::rc::Rc;
 
 use gpui::{App, Entity, Window};
 use layout::{Layout, Tab};
-use protocol::{PaneId, PaneTypeId};
+use protocol::PaneId;
 use settings::PageId;
 use settingsview::SettingsView;
 
-use crate::error::Result;
+use crate::panes::content::settings_lookup::is_settings;
 use crate::shell::shell_view::settings::settings_webviews::SettingsWebviews;
-
-pub(crate) const SETTINGS: &str = PaneTypeId::SETTINGS;
 
 pub(crate) type BuildSettings = Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<SettingsView>>>;
 
 type Views = BTreeMap<PaneId, Option<Entity<SettingsView>>>;
-
-pub(crate) fn settings_type() -> Result<PaneTypeId> {
-    Ok(PaneTypeId::new(SETTINGS)?)
-}
-
-pub(crate) fn settings_of(
-    layout: &Layout,
-    space: &str,
-) -> Option<PaneId> {
-    let tabs = layout.tabs().iter().filter(|tab| tab.space() == space);
-    let mut panes = tabs.flat_map(Tab::pane_ids);
-    panes.find(|pane| is_settings(layout, pane))
-}
-
-pub(crate) fn is_settings(
-    layout: &Layout,
-    pane: &PaneId,
-) -> bool {
-    let found = layout.pane(pane);
-    found.is_some_and(|instance| instance.type_id.is_settings())
-}
 
 pub(crate) struct SettingsPanes {
     build: BuildSettings,
@@ -180,6 +157,8 @@ mod tests {
     use settingsview::ViewConfig;
 
     use super::*;
+    use crate::panes::content::settings_lookup::SETTINGS;
+    use protocol::PaneTypeId;
 
     fn counting(built: &Rc<Cell<u32>>) -> BuildSettings {
         let built = Rc::clone(built);

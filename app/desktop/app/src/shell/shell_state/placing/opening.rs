@@ -1,7 +1,7 @@
 use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
-use crate::panes::content::settings_panes::{settings_of, settings_type};
+use crate::panes::content::settings_lookup::{settings_of, settings_type};
 use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::panes::kinds::pane_opener::{focus_commands, open_view_commands};
 use crate::panes::kinds::pane_spec::PaneSpec;

@@ -6,7 +6,7 @@ use super::events::first_run::first_run_state::FirstRunState;
 use crate::shell::dialogs::modal_runner::ModalRunner;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::inbox::shell_request::ShellRequest;
-use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
+use crate::shell::shell_view::navigation::spaces::theme_memory::ThemeMemory;
 use crate::shell::window::readout::readout_state;
 use gpui::Context;
 use gpui::FocusHandle;

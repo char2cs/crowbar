@@ -11,7 +11,7 @@ use crate::shell::inbox::logged::emit;
 use crate::shell::window::notice_key::NoticeKey;
 
 mod reveal_event;
-use crate::shell::shell_view::commands::reveal_target;
+use crate::shell::shell_view::commands::navigation::reveal_target;
 use reveal_event::RevealEvent;
 
 const A_FILE: &str = "a file";

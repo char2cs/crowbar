@@ -3,7 +3,7 @@ use protocol::{PaneTypeId, Params};
 use store::footer::Mode;
 
 use crate::error::Result;
-use crate::panes::content::settings_panes::SETTINGS;
+use crate::panes::content::settings_lookup::SETTINGS;
 use crate::panes::kinds::core_type::CoreType;
 
 pub(crate) const CHAT: &str = PaneTypeId::CHAT;

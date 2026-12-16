@@ -4,7 +4,7 @@ use keymap::ShellCommand;
 use crate::daemon::startup::startup_action::StartupAction;
 use crate::daemon::startup::startup_command;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::layers::layer;
+use crate::shell::shell_view::overlays::layers::layer;
 
 impl ShellView {
     pub(crate) fn gated(

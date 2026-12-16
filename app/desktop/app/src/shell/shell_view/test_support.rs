@@ -12,7 +12,7 @@ use super::ShellView;
 use crate::panes::kinds::core_panes::TERMINAL;
 use crate::shell::ports::Ports;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
-use crate::shell::shell_view::assembly::tab_strip::TAB_LIST_SCOPE;
+use crate::shell::shell_view::assembly::tabs::tab_strip::TAB_LIST_SCOPE;
 
 pub(super) const OTHER: &str = "p2";
 

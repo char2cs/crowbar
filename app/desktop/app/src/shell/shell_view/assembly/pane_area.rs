@@ -1,7 +1,7 @@
 use gpui::{App, Entity, Pixels, Size, Window};
 
 use crate::panes::frozen::frozen_layer::FrozenLayer;
-use crate::shell::shell_view::swipe::ide_swipe_driver::IdeSwipeDriver;
+use crate::shell::shell_view::hosts::swipe::ide_swipe_driver::IdeSwipeDriver;
 
 pub(crate) struct PaneArea {
     pub(crate) placement: Option<(webview::ParentWindow, webview::Bounds)>,
