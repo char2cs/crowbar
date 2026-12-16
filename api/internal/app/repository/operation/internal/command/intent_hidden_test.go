@@ -15,6 +15,7 @@ func TestHiddenTargets(t *testing.T) {
 		{name: "none while no unfinished operation stores an action"},
 		{name: "names the target of an unfinished stored action", store: []string{runningID}, want: []Subject{{Space: testSpace, Folder: "folder-a"}}},
 		{name: "a lapsed stored action stays hidden", store: []string{lapsedID}, want: []Subject{{Space: testSpace, Folder: "folder-b"}}},
+		{name: "a stored thread.create action hides nothing", store: []string{lapsedNew, createID}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)

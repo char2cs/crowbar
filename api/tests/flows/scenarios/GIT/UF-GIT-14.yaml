@@ -72,7 +72,7 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-001400000002
         values: {message: refused, paths: [file-1.txt]}
-      expect: {status: 409}
+      expect: {status: 403}
   - post:
       action: git.action
       args:

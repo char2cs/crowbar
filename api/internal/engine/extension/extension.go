@@ -48,6 +48,7 @@ type Extension struct {
 	reporter      *pool.SlogReporter
 	logger        *slog.Logger
 	spaces        port.SpaceReader
+	folders       port.FolderLister
 	ignores       ignoreClearer
 	stop          context.CancelFunc
 	stopped       chan struct{}
@@ -93,6 +94,7 @@ func New(
 		reporter:      pool.NewSlogReporter(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
+		folders:       ports.Folders.Lister,
 		ignores:       ignoreClearer{spaces: ports.Spaces, lister: ports.Folders.Lister, ignore: ports.Folders.Ignore},
 		stop:          stop,
 		stopped:       make(chan struct{}),
