@@ -1,15 +1,22 @@
 {
-  "Pending": ["seeded branch thread"],
+  "Repos": [
+    "repo"
+  ],
+  "Pending": [
+    "seeded branch thread"
+  ],
   "Seed": [
     {
       "id": "git.add-repo",
       "origin": "user",
-      "values": { "path": "{space.root}", "name": "extkit" }
+      "values": {
+        "path": "{space.root}/repo",
+        "name": "extkit"
+      }
     },
     {
       "id": "git.review-post",
       "origin": "user",
-      "threadId": "{thread.id}",
       "values": {
         "workspace": "{thread.id}",
         "filePath": "README.md",
@@ -22,9 +29,15 @@
     }
   ],
   "Inputs": {
-    "git.rename": { "name": "extkit renamed" },
-    "git.change-icon": { "icon": "repo" },
-    "git.set-merge-strategy": { "strategy": "squash" },
+    "git.rename": {
+      "name": "extkit renamed"
+    },
+    "git.change-icon": {
+      "icon": "repo"
+    },
+    "git.set-merge-strategy": {
+      "strategy": "squash"
+    },
     "git.review-post": {
       "workspace": "extkit-branch",
       "filePath": "README.md",
