@@ -26,9 +26,14 @@ when:
       action: home.thread.switch
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000014, provider: codex}
       expect: {status: 200}
+  - id: switch-back
+    post:
+      action: home.thread.switch
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000014, provider: claude}
+      expect: {status: 200}
 then:
   - get:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000014, before: 1000, bytes: 262144}
       expect: {status: 200}
-      contains: {/rows: [{kind: marker, body: {kind: provider_switched, detail: codex}}]}
+      contains: {/rows: [{kind: marker, body: {kind: provider_switched, detail: codex}}, {kind: marker, body: {kind: provider_switched, detail: claude}}]}
