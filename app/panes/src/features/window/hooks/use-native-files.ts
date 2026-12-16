@@ -10,13 +10,11 @@ import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
 import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
-import { isHostResolved } from '@/lib/host-resolve'
-import { projectAssetURL } from '@/lib/project-url'
-import type { Project } from '@/lib/types'
 import { useIconDataUris } from '@/lib/icon-data-uri'
 import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
+import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
@@ -27,13 +25,6 @@ import {
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
-
-const isImageUrl = (url: string | undefined): url is string => !!url && !url.startsWith('emoji:')
-
-function projectIconUrl(project: Pick<Project, 'id' | 'avatarUrl'>): string | undefined {
-  if (!project.avatarUrl || !isHostResolved({ projectId: project.id })) return undefined
-  return projectAssetURL(project.id, project.avatarUrl)
-}
 
 const EMPTY: NativeFiles = {
   header: null,

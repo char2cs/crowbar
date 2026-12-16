@@ -14,6 +14,7 @@ import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/host-s
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST, type HostDotState } from '@/features/hosts/types'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { toast } from '@/features/window/stores/toast-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -27,9 +28,7 @@ import type { NativeSidebar } from '@/features/window/native-chrome/types/native
 import { useActiveSessionList } from '@/core/entities/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection-store'
 import type { Project } from '@/lib/types'
-import { isHostResolved } from '@/lib/host-resolve'
 import { useIconDataUris } from '@/lib/icon-data-uri'
-import { projectAssetURL } from '@/lib/project-url'
 
 interface NativeSidebarProps {
   activeProjectId: string | undefined
@@ -80,13 +79,6 @@ function homeRows(
     hasView: chat.id === focusedChatId,
   }))
   return [...folders, ...chats]
-}
-
-const isImageUrl = (url: string | undefined): url is string => !!url && !url.startsWith('emoji:')
-
-function projectIconUrl(project: Pick<Project, 'id' | 'avatarUrl'>): string | undefined {
-  if (!project.avatarUrl || !isHostResolved({ projectId: project.id })) return undefined
-  return projectAssetURL(project.id, project.avatarUrl)
 }
 
 function useProjectIconsAsData(projects: readonly Project[]) {
