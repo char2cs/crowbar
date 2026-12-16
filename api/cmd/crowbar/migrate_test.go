@@ -120,3 +120,20 @@ func TestMigrateCmd_APreflightHaltExitsNonZero(t *testing.T) {
 	assert.Empty(t, out)
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h))
 }
+
+func TestMigrateCmd_PlanShowsTheViewDBSplitWithItsDeletions(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	t.Setenv(home.EnvVar, h.Root())
+	testutil.WriteFile(t, h, "state/view.db", "rows")
+	testutil.WriteFile(t, h, "state/store/chat_ledger.db", "rows")
+	testutil.WriteFile(t, h, "state/events/agent_chat.db", "rows")
+	before := testutil.TreeSnapshot(t, h)
+
+	out, err := runMigrate(t, "--plan")
+
+	require.NoError(t, err)
+	assert.Contains(t, out, "#17 split-view-db   post-open   layout 2")
+	assert.Contains(t, out, "state/view.db and the agent stores → one store per owner")
+	assert.Contains(t, out, "merged agent stores, kept in the backup")
+	assert.Equal(t, before, testutil.TreeSnapshot(t, h))
+}
