@@ -2,64 +2,81 @@ id: UF-GIT-21
 surfaces: [api]
 variants: [steady, engine-kill9-dismiss]
 given:
-  - space: main
   - provider: claude-echo
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
-    capture: {rootWorkspaceId: /0/id}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: /folders/0/id, holderFolder: /folders/1/id}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-002100000001
-        workspaceId: "${rootWorkspaceId}"
+        folder: "${repoFolder}"
         provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
       expect: {status: 201}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-002100000002
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-002100000001
         provider: claude
-        ownWorktree: true
-        branch: feature/failed
-        parentId: 7a130000-0000-4000-8000-002100000001
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/failed}}]
       expect: {status: 201}
-    capture: {workspaceId: /workspaceId}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-002100000002, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {worktreeFolder: /folders/2/id}
+  - post:
+      action: document.put
+      args:
+        workspaceId: 7a130000-0000-4000-8000-002100000002
+        path: unsaved.txt
+        content: unsaved
+      expect: {status: 200}
   - id: failure
     post:
-      action: thread.reparent
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-002100000002
-        newParentId: "${workspaceId}"
-      expect: {status: 202}
-    capture: {operationId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: failed}}
+        actionId: git.discard
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-002100000002
+      headers: {Idempotency-Key: 7a130000-0000-4000-8000-002100000099}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/actionId: git.discard, /data/state: failed}}
   - id: dismiss
     get:
       action: operation.delete
-      args: {id: "${operationId}"}
-      expect: {id: "${operationId}"}
+      args: {id: 7a130000-0000-4000-8000-002100000099}
+      expect: {id: 7a130000-0000-4000-8000-002100000099}
 then:
   - get:
       action: operation.delete
-      args: {id: "${operationId}"}
-      expect: {id: "${operationId}", dismissed: true}
+      args: {id: 7a130000-0000-4000-8000-002100000099}
+      expect: {id: 7a130000-0000-4000-8000-002100000099, dismissed: true}

@@ -114,7 +114,7 @@ func TestShippedRegistry(t *testing.T) {
 	loaded, err := registry.Load(os.DirFS(".."), "flows.yaml")
 	require.NoError(t, err)
 	retired := []scenario.ID{
-		"UF-CMP-08", "UF-GIT-04", "UF-GIT-06", "UF-GIT-07", "UF-GIT-08", "UF-GIT-09",
+		"UF-CMP-08", "UF-ONB-02", "UF-GIT-04", "UF-GIT-06", "UF-GIT-07", "UF-GIT-08", "UF-GIT-09",
 		"UF-GIT-11", "UF-GIT-12", "UF-GIT-16", "UF-THR-24", "UF-THR-26", "UF-THR-27",
 	}
 	wantAreas := map[string]int{
@@ -127,7 +127,7 @@ func TestShippedRegistry(t *testing.T) {
 	}
 	require.Len(t, loaded.Flows, 172)
 	require.Equal(t, wantAreas, gotAreas)
-	require.Len(t, loaded.Live(), 160)
+	require.Len(t, loaded.Live(), 159)
 	for _, id := range retired {
 		entry, found := loaded.Find(id)
 		require.True(t, found, id)

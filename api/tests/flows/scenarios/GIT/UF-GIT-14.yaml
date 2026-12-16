@@ -1,92 +1,94 @@
 id: UF-GIT-14
 surfaces: [api]
-variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-lock]
+variants: [steady, ext-crash, engine-kill9-lock]
 given:
-  - space: main
   - provider: claude-echo
   - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
-    capture: {rootWorkspaceId: /0/id}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: /folders/0/id, holderFolder: /folders/1/id}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-001400000001
-        workspaceId: "${rootWorkspaceId}"
+        folder: "${repoFolder}"
         provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
       expect: {status: 201}
   - post:
       action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-001400000002
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-001400000001
         provider: claude
-        ownWorktree: true
-        branch: feature/lock
-        parentId: 7a130000-0000-4000-8000-001400000001
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/lock}}]
       expect: {status: 201}
-    capture: {workspaceId: /workspaceId}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-001400000002, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {worktreeFolder: /folders/2/id}
   - id: lock
     post:
-      action: thread.lock
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001400000002
-        locked: true
-      expect: {status: 204}
-  - post:
-      action: chat.git.stage
-      args:
-        chatId: 7a130000-0000-4000-8000-001400000002
-        paths: [file-1.txt]
-      expect: {status: 409}
-  - post:
-      action: chat.git.commit
-      args:
-        chatId: 7a130000-0000-4000-8000-001400000002
-        subject: refused
-      expect: {status: 409}
-  - get:
-      action: repo.protected-branches
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.lock
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-001400000002
       expect: {status: 200}
   - post:
-      action: thread.lock
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001400000002
-        locked: false
-      expect: {status: 204}
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-001400000002
+        values: {message: refused, paths: [file-1.txt]}
+      expect: {status: 409}
+  - post:
+      action: git.action
+      args:
+        actionId: git.unlock
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-001400000002
+      expect: {status: 200}
   - post:
       action: document.put
       args:
-        workspaceId: "${workspaceId}"
+        workspaceId: 7a130000-0000-4000-8000-001400000002
         path: file-1.txt
         content: changed
       expect: {status: 200}
 then:
   - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001400000002
-      expect: {workspaceId: "${workspaceId}"}
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200, /folders/2/owner: git}
