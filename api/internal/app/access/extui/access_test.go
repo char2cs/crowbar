@@ -193,8 +193,8 @@ type fileCase struct {
 func TestFile(t *testing.T) {
 	cases := []fileCase{
 		{name: "served at its manifest digest", id: gitID, rel: indexPage},
-		{name: "refused when off", id: gitID, off: []domain.ExtensionID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Conflict},
-		{name: "off without a name shows the id", id: otherID, off: []domain.ExtensionID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Conflict},
+		{name: "refused when off", id: gitID, off: []domain.ExtensionID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Unavailable},
+		{name: "off without a name shows the id", id: otherID, off: []domain.ExtensionID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Unavailable},
 		{name: "file absent from the manifest", id: gitID, rel: "other.js", wantErr: "not in the manifest", code: problem.NotFound},
 		{
 			name:    "digest read fails",

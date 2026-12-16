@@ -19,6 +19,7 @@ type ledgerSubscriber struct {
 	threads  *snapshot.Threads
 	feed     *snapshot.Feed
 	unviewed *lifecycle.UnviewedEnd
+	moves    *lifecycle.DueWatch
 	running  *thread.LiveRunning
 	emitter  port.Emitter
 	db       *sql.DB
@@ -33,6 +34,7 @@ func newLedgerSubscriber(
 		threads:  stage.snapshot,
 		feed:     stage.feeds.feed,
 		unviewed: stage.unviewed,
+		moves:    stage.moves.watch,
 		running:  stage.live.running,
 		emitter:  emitter,
 		db:       db,
@@ -53,6 +55,9 @@ func (s ledgerSubscriber) Changed(
 	s.track(threadID, state)
 	s.feed.Appended(threadID, rows)
 	s.unviewed.Changed(threadID, state)
+	if !movedRows(rows) {
+		s.moves.Changed(threadID, state)
+	}
 }
 
 func (s ledgerSubscriber) announceBusy(
@@ -102,6 +107,17 @@ func movedTurn(
 ) bool {
 	for _, row := range rows {
 		if state.MovedTurn(row) && turnEdge(row.Kind) {
+			return true
+		}
+	}
+	return false
+}
+
+func movedRows(
+	rows []ledger.Row,
+) bool {
+	for _, row := range rows {
+		if row.Kind == ledger.KindMove {
 			return true
 		}
 	}

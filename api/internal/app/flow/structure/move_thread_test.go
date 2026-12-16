@@ -48,14 +48,14 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 			"waits for the running turn",
 			"elsewhere",
 			false,
-			ledger.Move{RequestID: "r1", To: "elsewhere", ParentID: "elsewhere", By: domain.OriginKindUser},
+			ledger.Move{RequestID: "r1", To: "elsewhere", By: domain.OriginKindUser},
 			nil,
 		},
 		{
 			"applies at once when the thread is quiet",
 			"elsewhere",
 			true,
-			ledger.Move{RequestID: "r1", To: "elsewhere", ParentID: "elsewhere", By: domain.OriginKindUser},
+			ledger.Move{RequestID: "r1", To: "elsewhere", By: domain.OriginKindUser},
 			[]string{"r1"},
 		},
 		{

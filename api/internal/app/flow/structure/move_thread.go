@@ -118,7 +118,7 @@ func (m *Mover) requestMove(
 	ready, err := m.threads.Move(ctx, req.ID, ledger.Move{
 		RequestID: req.RequestID,
 		To:        at.Folder,
-		ParentID:  at.Parent(),
+		ParentID:  at.ParentThread.String(),
 		Order:     &order,
 		By:        domain.OriginKindUser,
 	})

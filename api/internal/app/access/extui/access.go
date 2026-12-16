@@ -74,7 +74,7 @@ func (a *Access) requireOn(
 	if enabled {
 		return nil
 	}
-	return problem.New(problem.Conflict, fmt.Sprintf(offMessage, labelOf(name, id)))
+	return problem.New(problem.Unavailable, fmt.Sprintf(offMessage, labelOf(name, id)))
 }
 
 func labelOf(

@@ -71,7 +71,7 @@ func TestAction(t *testing.T) {
 			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
 			off:      []domain.ExtensionID{gitID},
 			wantErr:  "Git is off",
-			wantCode: problem.Conflict,
+			wantCode: problem.Unavailable,
 		},
 		{
 			name:      "needs approval maps to the Settings message",

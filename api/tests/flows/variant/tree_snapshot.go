@@ -18,6 +18,8 @@ const (
 
 var ErrEmptyTree = errors.New("variant: the tree has no space to compare while the extension is off")
 
+const offsetsField = "offsets"
+
 var ErrTreeChanged = errors.New("variant: the tree differs from the tree before the extension went off")
 
 type spaceTree struct {
@@ -60,6 +62,7 @@ func readSpace(
 	if space.Folders, err = fetch(ctx, session, folderListAction, args); err != nil {
 		return spaceTree{}, err
 	}
+	withoutOffsets(space.Folders)
 	if space.Threads, err = fetch(ctx, session, threadListAction, args); err != nil {
 		return spaceTree{}, err
 	}
@@ -138,4 +141,12 @@ func identities(
 		}
 	}
 	return ids
+}
+
+func withoutOffsets(
+	listing any,
+) {
+	if fields, isObject := listing.(map[string]any); isObject {
+		delete(fields, offsetsField)
+	}
 }
