@@ -87,7 +87,7 @@ func steps() (
 		importStepOf(StepSpaces, "spaces", "projects → spaces", shellFiles()),
 		importStepOf(StepFolders, "folders", "repos and workspaces → owned folders", nil),
 		importStepOf(StepThreads, "threads", "chats → threads and placements", nil),
-		importStepOf(StepSplitViewDB, "split-view-db", "state/view.db → one store per owner", nil),
+		importStepWith(StepSplitViewDB, "split-view-db", PlanSplit),
 		importStepOf(StepThreadData, "thread-data", "chats/<id> and terminal buffers → threads/<id>", threadFiles()),
 		importStepOf(StepHandOff, "hand-off", "git facts → hand-off records for owner git", nil),
 		importStepOf(StepDrop, "drop", "git-only fields and review tables dropped", nil),
@@ -110,13 +110,23 @@ func importStepOf(
 ) (
 	step migrate.Step,
 ) {
+	return importStepWith(number, name, importPlan(subject, backsUp))
+}
+
+func importStepWith(
+	number int,
+	name string,
+	plan planFunc,
+) (
+	step migrate.Step,
+) {
 	return migrate.Step{
 		Number: number,
 		Name:   name,
 		Phase:  migrate.PostOpen,
 		From:   currentLayout,
 		To:     currentLayout,
-		Plan:   importPlan(subject, backsUp),
+		Plan:   plan,
 	}
 }
 
