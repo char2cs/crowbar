@@ -49,6 +49,10 @@ func (r *Registry) ValidateAll() (
 	return conform.ValidateAll(r)
 }
 
+func (r *Registry) LogAll(ctx context.Context) {
+	conform.LogAll(ctx, r)
+}
+
 func (r *Registry) Conform(
 	ctx context.Context,
 	factory RuntimeFactory,

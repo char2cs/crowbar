@@ -24,8 +24,8 @@ type Agent struct {
 	retries     *CreateRetries
 	moves       *DueMoves
 	importer    *Importer
-	background  context.Context
 	warm        sync.WaitGroup
+	warmStop    context.CancelFunc
 	stop        context.CancelFunc
 }
 
@@ -62,7 +62,7 @@ func New(
 		retries:     newCreateRetries(threads),
 		moves:       newDueMoves(ports, stage),
 		importer:    newImporter(stage),
-		background:  background,
+		warmStop:    func() {},
 		stop:        stop,
 	}, nil
 }
@@ -115,18 +115,27 @@ func (a *Agent) Importer() *Importer {
 	return a.importer
 }
 
-func (a *Agent) WarmCatalog() {
+func (a *Agent) WarmCatalog(
+	ctx context.Context,
+) {
+	warm, stop := context.WithCancel(context.WithoutCancel(ctx))
+	a.warmStop = stop
 	a.warm.Go(func() {
-		if _, err := a.providers.List(a.background); err != nil && a.background.Err() == nil {
-			slog.WarnContext(a.background, "agent: model discovery warmup", "err", err)
+		if _, err := a.providers.List(warm); err != nil && warm.Err() == nil {
+			slog.WarnContext(warm, "agent: model discovery warmup", "err", err)
 		}
 	})
+}
+
+func (a *Agent) LogDescriptorFindings(ctx context.Context) {
+	a.stages.descriptors.LogAll(ctx)
 }
 
 func (a *Agent) Shutdown(
 	ctx context.Context,
 ) error {
 	a.stop()
+	a.warmStop()
 	a.warm.Wait()
 	a.stages.live.table.ExitAll(model.AgentExitDaemonRestart)
 	a.stages.live.background.Stop()

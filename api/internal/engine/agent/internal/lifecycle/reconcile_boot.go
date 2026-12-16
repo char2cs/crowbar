@@ -9,6 +9,7 @@ import (
 )
 
 type ReconcileBoot struct {
+	leftovers   Leftovers
 	sweep       port.LedgerSweep
 	runners     *ReconcileRunner
 	moves       *ReconcileMoves
@@ -16,19 +17,20 @@ type ReconcileBoot struct {
 }
 
 func NewReconcileBoot(
+	leftovers Leftovers,
 	sweep port.LedgerSweep,
 	runners *ReconcileRunner,
 	moves *ReconcileMoves,
 	compactions *ReconcileCompactions,
 ) *ReconcileBoot {
-	return &ReconcileBoot{sweep: sweep, runners: runners, moves: moves, compactions: compactions}
+	return &ReconcileBoot{leftovers: leftovers, sweep: sweep, runners: runners, moves: moves, compactions: compactions}
 }
 
 func (b *ReconcileBoot) Run(
 	ctx context.Context,
 ) error {
 	threads, err := b.sweep.OpenChats(ctx)
-	var errs []error
+	errs := []error{b.leftovers.Sweep(ctx)}
 	if err != nil {
 		errs = append(errs, fmt.Errorf("lifecycle: boot reconcile: open threads: %w", err))
 	}

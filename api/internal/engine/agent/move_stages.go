@@ -33,6 +33,7 @@ func newMoveStages(
 		cancel:  root.stop.moves,
 		watch:   lifecycle.NewDueWatch(execute, lifecycle.NewMoveWaiting(ports.LedgerSweep, ports.Ledger), live.background),
 		reconcile: lifecycle.NewReconcileBoot(
+			mcpLeftovers{registry: root.descriptors, accept: root.lookup.acceptsOverride, home: ports.Home},
 			ports.LedgerSweep,
 			lifecycle.NewReconcileRunner(ports.Ledger, root.stop.stale, root.runner.dirs, ports.Paths, ports.Home),
 			lifecycle.NewReconcileMoves(ports.Ledger, root.thread),
