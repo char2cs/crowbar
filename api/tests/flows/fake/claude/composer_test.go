@@ -15,11 +15,11 @@ func TestPaintComposer(t *testing.T) {
 		composer script.Composer
 		want     string
 	}{
-		{name: "empty box", want: "❯ "},
-		{name: "draft with the cursor after it", composer: script.Composer{Draft: "half"}, want: "❯ half"},
-		{name: "draft behind the cursor", composer: script.Composer{Draft: "half", CaretHome: true}, want: "❯ half\x1b[4D"},
-		{name: "faint suggestion", composer: script.Composer{Ghost: "run"}, want: "❯ \x1b[2mrun\x1b[0m\x1b[3D"},
-		{name: "wide draft behind the cursor", composer: script.Composer{Draft: "日本", CaretHome: true}, want: "❯ 日本\x1b[4D"},
+		{name: "empty box", want: "\r\x1b[2K❯\u00a0"},
+		{name: "draft with the cursor after it", composer: script.Composer{Draft: "half"}, want: "\r\x1b[2K❯\u00a0half"},
+		{name: "draft behind the cursor", composer: script.Composer{Draft: "half", CaretHome: true}, want: "\r\x1b[2K❯\u00a0half\x1b[4D"},
+		{name: "faint suggestion", composer: script.Composer{Ghost: "run"}, want: "\r\x1b[2K❯\u00a0\x1b[2mrun\x1b[0m\x1b[3D"},
+		{name: "wide draft behind the cursor", composer: script.Composer{Draft: "日本", CaretHome: true}, want: "\r\x1b[2K❯\u00a0日本\x1b[4D"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

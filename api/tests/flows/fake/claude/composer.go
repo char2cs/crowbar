@@ -9,24 +9,25 @@ import (
 )
 
 const (
-	composerPrefix  = "❯ "
+	composerPrefix  = "❯\u00a0"
 	enableBracketed = "\x1b[?2004h"
 	faintOn         = "\x1b[2m"
 	faintOff        = "\x1b[0m"
 	cursorBackFmt   = "\x1b[%dD"
+	clearRow        = "\r\x1b[2K"
 )
 
 func paintComposer(
 	screen *Screen,
 	composer script.Composer,
 ) {
-	screen.Print(composerPrefix + composer.Draft)
+	screen.Paint(clearRow + composerPrefix + composer.Draft)
 	if composer.Ghost != "" {
-		screen.Print(faintOn + composer.Ghost + faintOff)
+		screen.Paint(faintOn + composer.Ghost + faintOff)
 	}
 	back := composerBack(composer)
 	if back > 0 {
-		screen.Print(fmt.Sprintf(cursorBackFmt, back))
+		screen.Paint(fmt.Sprintf(cursorBackFmt, back))
 	}
 }
 

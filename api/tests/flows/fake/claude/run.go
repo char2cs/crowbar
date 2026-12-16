@@ -52,8 +52,9 @@ func converse(
 	screen.Line(readyNotice)
 	startSession(ctx, launch)
 	if launch.Typing != nil {
-		screen.Print(enableBracketed)
+		screen.Paint(enableBracketed)
 		paintComposer(screen, *launch.Typing)
+		screen.Mute()
 	}
 	err := serve(ctx, launch, screen)
 	var exit ExitError

@@ -16,6 +16,7 @@ type Screen struct {
 	out     io.Writer
 	err     error
 	lineEnd string
+	muted   bool
 }
 
 func NewScreen(
@@ -29,6 +30,23 @@ func (s *Screen) Print(
 ) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	if s.muted {
+		return
+	}
+	s.write(text)
+}
+
+func (s *Screen) Paint(
+	text string,
+) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.write(text)
+}
+
+func (s *Screen) write(
+	text string,
+) {
 	_, err := io.WriteString(s.out, text)
 	s.err = errors.Join(s.err, err)
 }
@@ -46,6 +64,12 @@ func (s *Screen) UseRawLines() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.lineEnd = rawLineEnd
+}
+
+func (s *Screen) Mute() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.muted = true
 }
 
 func (s *Screen) Err() error {
