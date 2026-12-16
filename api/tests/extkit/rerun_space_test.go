@@ -2,6 +2,8 @@ package extkit_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -29,6 +31,7 @@ const (
 	stateFile     = "world.json"
 	addressFile   = "world.sock"
 	ownerID       = "sample"
+	bundledBug    = "bundled="
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
 )
@@ -56,6 +59,7 @@ type fakeWorld struct {
 	Installed bool
 	Enabled   bool
 	Version   string
+	Digest    string
 	Seq       int
 	Spaces    []string
 	Folders   []fakeFolder
@@ -92,6 +96,7 @@ func serveFake() int {
 	home := os.Getenv("CROWBAR_HOME")
 	engine := &fakeEngine{home: home, bug: os.Getenv(bugEnv)}
 	engine.load()
+	engine.bundle()
 	engine.boot()
 	socket := filepath.Join(home, "crowbar.sock")
 	if os.RemoveAll(socket) != nil {
@@ -121,6 +126,38 @@ func (e *fakeEngine) load() {
 	if e.world.Roots == nil {
 		e.world.Roots = map[string]string{}
 	}
+}
+
+func (e *fakeEngine) bundle() {
+	path, bundled := strings.CutPrefix(e.bug, bundledBug)
+	if !bundled {
+		return
+	}
+	version, digest, readable := readPackage(path)
+	if !readable {
+		os.Exit(1)
+	}
+	e.world.Installed, e.world.Version, e.world.Digest = true, version, digest
+}
+
+func readPackage(
+	path string,
+) (
+	version string,
+	digest string,
+	readable bool,
+) {
+	subject, err := extkit.LoadSubject(path)
+	raw, readErr := os.ReadFile(path)
+	sum := sha256.Sum256(raw)
+	return subject.Version, hex.EncodeToString(sum[:]), err == nil && readErr == nil
+}
+
+func (e *fakeEngine) listedID() string {
+	if strings.HasPrefix(e.bug, bundledBug) {
+		return "git"
+	}
+	return ownerID
 }
 
 func (e *fakeEngine) commit(
@@ -329,11 +366,11 @@ func (e *fakeEngine) list(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) {
-	held := []extkit.HarnessInstalled{}
+	held := []map[string]string{}
 	if e.world.Installed {
-		held = append(held, extkit.HarnessInstalled{ID: ownerID, Version: e.world.Version, State: e.state()})
+		held = append(held, map[string]string{"id": e.listedID(), "version": e.world.Version, "state": e.state(), "digest": e.world.Digest})
 	}
-	e.send(w, held)
+	e.send(w, map[string]any{"extensions": held})
 }
 
 func (e *fakeEngine) install(
@@ -342,12 +379,12 @@ func (e *fakeEngine) install(
 ) {
 	var body struct{ Path string }
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	subject, err := extkit.LoadSubject(body.Path)
-	if err != nil {
+	version, digest, readable := readPackage(body.Path)
+	if !readable || e.listedID() != ownerID {
 		e.refuse(w, http.StatusBadRequest)
 		return
 	}
-	e.world.Installed, e.world.Version = true, subject.Version
+	e.world.Installed, e.world.Version, e.world.Digest = true, version, digest
 	e.commit("extension.changed")
 	e.reclaim()
 	e.send(w, extkit.HarnessInstalled{ID: ownerID, Version: e.world.Version, State: e.state()})
@@ -536,8 +573,19 @@ func runFakeCLI(
 	if json.NewDecoder(response.Body).Decode(&env) != nil || response.StatusCode >= http.StatusBadRequest {
 		return 1
 	}
-	_, _ = fmt.Fprintln(os.Stdout, string(env.Data))
+	_, _ = fmt.Fprintln(os.Stdout, string(cliData(args[0], env.Data)))
 	return 0
+}
+
+func cliData(
+	command string,
+	data json.RawMessage,
+) json.RawMessage {
+	var listed struct{ Extensions json.RawMessage }
+	if command != "list" || json.Unmarshal(data, &listed) != nil {
+		return data
+	}
+	return listed.Extensions
 }
 
 func dialer(
@@ -705,4 +753,67 @@ func TestSeedRefusesUnboundFolderTokens(t *testing.T) {
 			require.ErrorContains(t, err, tt.token)
 		})
 	}
+}
+
+func TestBundledSubject(t *testing.T) {
+	bundled := samplePackage(t, "1.0.0")
+	tests := []struct {
+		name    string
+		offered string
+		wantErr []string
+	}{
+		{name: "same version and digest", offered: bundled},
+		{name: "other version", offered: samplePackage(t, "1.1.0"), wantErr: []string{"installed version 1.0.0", "package version 1.1.0"}},
+		{name: "other digest", offered: storagePackage(t, "1.0.0", 1), wantErr: []string{"installed version 1.0.0", "package version 1.0.0"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, session, subject := fakeSubject(t, bundledBug+bundled)
+			subject.ID, subject.Package, subject.Version, subject.Actions = "git", tt.offered, packageVersion(t, tt.offered), nil
+			requireBundledOutcome(t, session.Rerun(ctx, subject), tt.wantErr)
+		})
+	}
+}
+
+func requireBundledOutcome(
+	t *testing.T,
+	err error,
+	wantErr []string,
+) {
+	t.Helper()
+	if wantErr == nil {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorIs(t, err, extkit.ErrBundledMismatch)
+	for _, text := range wantErr {
+		require.ErrorContains(t, err, text)
+	}
+}
+
+func packageVersion(
+	t *testing.T,
+	path string,
+) string {
+	t.Helper()
+	subject, err := extkit.LoadSubject(path)
+	require.NoError(t, err)
+	return subject.Version
+}
+
+func TestSeedResolvesFolderIDInFolderField(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	subject.Seed = []extkit.HarnessAction{
+		{ID: "sample.make", Values: json.RawMessage(`{"name":"first"}`), Origin: extkit.OriginUser},
+		{ID: "sample.noop", FolderID: "{folder.id}", Origin: extkit.OriginUser},
+	}
+	require.NoError(t, session.OffOn(ctx, subject))
+}
+
+func TestSeedRefusesUnboundFolderField(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	subject.Seed = []extkit.HarnessAction{{ID: "sample.noop", FolderID: "{folder.id}", Origin: extkit.OriginUser}}
+	err := session.OffOn(ctx, subject)
+	require.ErrorIs(t, err, extkit.ErrUnknownToken)
+	require.ErrorContains(t, err, "{folder.id}")
 }
