@@ -2,8 +2,6 @@ package migration
 
 import (
 	"path/filepath"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func (b *corpusBuilder) addProject(
@@ -39,7 +37,7 @@ func (b *corpusBuilder) addSpaceFolder(
 	name string,
 	parent string,
 ) string {
-	return b.putFolder(project.ID, tree.Folder{Name: name, HomeID: home.ID}, parent)
+	return b.putFolder(project.ID, legacyTreeFolder{Name: name, HomeID: home.ID}, parent)
 }
 
 func (b *corpusBuilder) addRepoFolder(
@@ -48,20 +46,20 @@ func (b *corpusBuilder) addRepoFolder(
 	name string,
 	parent string,
 ) string {
-	return b.putFolder(project.ID, tree.Folder{Name: name, RepoID: repo.ID}, parent)
+	return b.putFolder(project.ID, legacyTreeFolder{Name: name, RepositoryID: repo.ID}, parent)
 }
 
 func (b *corpusBuilder) putFolder(
 	treeKey string,
-	folder tree.Folder,
+	folder legacyTreeFolder,
 	parent string,
 ) string {
 	folder.ID = b.id("folder")
 	t := b.treeFor(treeKey)
 	t.Folders[folder.ID] = folder
-	t.Nodes[folder.ID] = tree.Node{
+	t.Nodes[folder.ID] = legacyNode{
 		ID:       folder.ID,
-		Kind:     tree.KindFolder,
+		Kind:     legacyNodeKindFolder,
 		ParentID: parent,
 		Order:    b.order(parent),
 		Name:     folder.Name,

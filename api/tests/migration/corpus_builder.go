@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -34,7 +33,7 @@ func newCorpusBuilder(
 		spec: spec,
 		home: home,
 		world: corpusWorld{
-			trees:  map[string]tree.Tree{},
+			trees:  map[string]legacyTree{},
 			ledger: map[string][]ledger.Row{},
 			absent: map[string]bool{},
 		},
@@ -68,10 +67,10 @@ func (b *corpusBuilder) order(parent string) int {
 	return b.serials[key]
 }
 
-func (b *corpusBuilder) treeFor(key string) tree.Tree {
+func (b *corpusBuilder) treeFor(key string) legacyTree {
 	t, ok := b.world.trees[key]
 	if !ok {
-		t = tree.Empty(key)
+		t = emptyLegacyTree(key)
 		b.world.trees[key] = t
 	}
 	return t

@@ -3,8 +3,6 @@ package migration
 import (
 	"cmp"
 	"fmt"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -39,7 +37,7 @@ func (b *corpusBuilder) addChat(
 	}
 	order := b.order(spec.ParentID)
 	b.world.chats = append(b.world.chats, corpusChat{legacyChatRecord: chat, ParentID: spec.ParentID, Order: order})
-	b.treeFor(cmp.Or(spec.Tree, spec.Workspace.ProjectID)).Chats[id] = tree.Placement{
+	b.treeFor(cmp.Or(spec.Tree, spec.Workspace.ProjectID)).Chats[id] = legacyPlacement{
 		ParentID: spec.ParentID,
 		Order:    order,
 	}

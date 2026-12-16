@@ -1,9 +1,5 @@
 package migration
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
-)
-
 func (b *corpusBuilder) addDeletingSpace() {
 	project, home := b.addProject(legacyProject{Name: "retiring", Deleting: true})
 	b.addChat(corpusChatSpec{Workspace: home})
@@ -19,7 +15,7 @@ func (b *corpusBuilder) addScratchSpace() {
 
 func (b *corpusBuilder) addUnplaced() {
 	stray := legacyWorkspace{ID: b.id("workspace"), Provisioning: legacyProvisioned}
-	b.addChat(corpusChatSpec{Workspace: stray, Tree: tree.Unplaced})
+	b.addChat(corpusChatSpec{Workspace: stray, Tree: legacyUnplaced})
 	dropped := b.id("dropped")
-	b.treeFor(tree.Unplaced).Nodes[dropped] = tree.Node{ID: dropped, Kind: tree.KindWorkspace, Order: b.order("")}
+	b.treeFor(legacyUnplaced).Nodes[dropped] = legacyNode{ID: dropped, Kind: legacyNodeKindWorkspace, Order: b.order("")}
 }

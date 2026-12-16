@@ -5,17 +5,16 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func tallyTrees(
 	counts *CorpusCounts,
 	world corpusWorld,
 ) {
-	known := []tree.Kind{tree.KindFolder, tree.KindRepo, tree.KindWorkspace, tree.KindChat}
+	known := []legacyNodeKind{legacyNodeKindFolder, legacyNodeKindRepo, legacyNodeKindWorkspace, legacyNodeKindChat}
 	for key, t := range world.trees {
 		counts.UserFolders += len(t.Folders)
-		if key == tree.Unplaced {
+		if key == legacyUnplaced {
 			counts.DroppedOrphans += len(t.Nodes)
 			counts.Unplaced += len(t.Chats)
 			continue
@@ -29,7 +28,7 @@ func tallyTrees(
 
 func tallyPlacements(
 	counts *CorpusCounts,
-	t tree.Tree,
+	t legacyTree,
 ) {
 	for _, p := range t.Chats {
 		if hangsOffNothing(t, p.ParentID) {
@@ -40,9 +39,9 @@ func tallyPlacements(
 
 func tallyNode(
 	counts *CorpusCounts,
-	t tree.Tree,
-	n tree.Node,
-	known []tree.Kind,
+	t legacyTree,
+	n legacyNode,
+	known []legacyNodeKind,
 ) {
 	if !slices.Contains(known, n.Kind) {
 		counts.UnknownShapes++
@@ -51,13 +50,13 @@ func tallyNode(
 		counts.Rehung++
 	}
 	_, underChat := t.Chats[n.ParentID]
-	if underChat && n.Kind == tree.KindWorkspace {
+	if underChat && n.Kind == legacyNodeKindWorkspace {
 		counts.Flattened++
 	}
 }
 
 func hangsOffNothing(
-	t tree.Tree,
+	t legacyTree,
 	parent string,
 ) bool {
 	_, node := t.Nodes[parent]
