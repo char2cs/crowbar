@@ -2,4 +2,3 @@ extension.action: {method: POST, path: "/v1/ext/{id}/action", fields: {actionId:
 extension.list: {method: GET, path: "/v1/extensions"}
 extension.enable: {method: POST, path: "/v1/extensions/{id}/enable"}
 extension.disable: {method: POST, path: "/v1/extensions/{id}/disable"}
-permission.list: {method: GET, path: "/v1/permissions"}
