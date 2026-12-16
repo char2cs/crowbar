@@ -2,29 +2,37 @@ package decoration
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (s *Store) announce(
-	ctx context.Context,
-	session Session,
+type announcements []event.Signal
+
+func (a *announcements) add(
 	space string,
-	change Change,
+	revision uint64,
+) {
+	*a = append(*a, event.Signal{
+		Name:     event.DecorationsChanged,
+		Target:   space,
+		Revision: revision,
+	})
+}
+
+func (s *Store) transact(
+	ctx context.Context,
+	fn func(session Session, announced *announcements) error,
 ) error {
-	payload, err := json.Marshal(change)
+	var announced announcements
+	err := s.atomic.Atomically(ctx, func(session Session) error {
+		announced = nil
+		return fn(session, &announced)
+	})
 	if err != nil {
-		return fmt.Errorf("decoration: encode change: %w", err)
+		return err
 	}
-	fact := event.Fact{
-		Name:    event.DecorationsChanged,
-		Space:   space,
-		Payload: payload,
-	}
-	if err = s.emitter.Emit(ctx, session.Native, fact); err != nil {
-		return fmt.Errorf("decoration: emit change %s: %w", space, err)
+	for _, sig := range announced {
+		s.signals.Signal(sig)
 	}
 	return nil
 }

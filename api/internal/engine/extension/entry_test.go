@@ -84,6 +84,13 @@ func (emitter) Emit(
 	return nil
 }
 
+type signaler struct{}
+
+func (signaler) Signal(
+	_ event.Signal,
+) {
+}
+
 type entryReader struct{}
 
 func (entryReader) Get(
@@ -445,6 +452,7 @@ var (
 	_ port.BlobReader                           = blobReader{}
 	_ port.BlobWriter                           = blobWriter{}
 	_ port.Emitter                              = emitter{}
+	_ port.Signaler                             = signaler{}
 	_ port.EntryReader                          = entryReader{}
 	_ port.EntryWriter                          = entryWriter{}
 	_ port.FolderLister                         = folderLister{}

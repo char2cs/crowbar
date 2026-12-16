@@ -573,6 +573,7 @@ func newRig(
 		Spaces:   spaces,
 		Settings: settingReader{},
 		Emitter:  emitter{},
+		Signals:  signaler{},
 	}
 	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, books: books, rules: rules, home: home}
 	r.restart(t, nil)

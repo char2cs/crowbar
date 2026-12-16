@@ -34,7 +34,7 @@ func TestSetRejectsInvalid(t *testing.T) {
 
 			require.ErrorIs(t, err, model.ErrInvalid)
 			require.Empty(t, backing.entries)
-			require.Empty(t, backing.facts)
+			require.Empty(t, backing.signals)
 		})
 	}
 }

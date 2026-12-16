@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
-func TestChangesAreWrittenThroughTheEmitterInTheSameTransaction(t *testing.T) {
+func TestChangesAreSignalledOnlyAfterTheyCommit(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(store *decoration.Store) error
@@ -36,15 +36,15 @@ func TestChangesAreWrittenThroughTheEmitterInTheSameTransaction(t *testing.T) {
 			seed(t, store)
 			entries := len(backing.entries)
 			revisions := backing.revisions[spaceOne]
-			facts := len(backing.facts)
-			backing.emitErr = errEmit
+			signals := len(backing.signals)
+			backing.commitErr = errCommit
 
 			err := tt.run(store)
 
-			require.ErrorIs(t, err, errEmit)
+			require.ErrorIs(t, err, errCommit)
 			require.Len(t, backing.entries, entries)
 			require.Equal(t, revisions, backing.revisions[spaceOne])
-			require.Len(t, backing.facts, facts)
+			require.Len(t, backing.signals, signals)
 		})
 	}
 }

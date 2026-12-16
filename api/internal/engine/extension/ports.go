@@ -25,4 +25,5 @@ type Ports struct {
 	Spaces     port.SpaceReader
 	Settings   port.SettingReader
 	Emitter    port.Emitter
+	Signals    port.Signaler
 }

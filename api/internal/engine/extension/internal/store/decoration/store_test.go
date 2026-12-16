@@ -23,14 +23,14 @@ const (
 	other    = domain.ExtensionID("other")
 )
 
-var errEmit = errors.New("emit failed")
+var errCommit = errors.New("commit failed")
 
 type memory struct {
 	mu        sync.Mutex
 	entries   map[decoration.Key]decoration.Entry
 	revisions map[string]uint64
-	facts     []event.Fact
-	emitErr   error
+	signals   []event.Signal
+	commitErr error
 }
 
 func newMemory() *memory {
@@ -48,7 +48,7 @@ func (m *memory) Atomically(
 	defer m.mu.Unlock()
 	entries := maps.Clone(m.entries)
 	revisions := maps.Clone(m.revisions)
-	facts := slices.Clone(m.facts)
+	signals := slices.Clone(m.signals)
 	err := fn(decoration.Session{
 		Entries:   m,
 		Counter:   m,
@@ -56,8 +56,11 @@ func (m *memory) Atomically(
 		Revisions: m,
 		Native:    m,
 	})
+	if err == nil {
+		err = m.commitErr
+	}
 	if err != nil {
-		m.entries, m.revisions, m.facts = entries, revisions, facts
+		m.entries, m.revisions, m.signals = entries, revisions, signals
 	}
 	return err
 }
@@ -142,19 +145,12 @@ func (m *memory) Bump(
 	return nil
 }
 
-type recorder struct{}
-
-func (recorder) Emit(
-	_ context.Context,
-	tx any,
-	fact event.Fact,
-) error {
-	store, _ := tx.(*memory)
-	if store.emitErr != nil {
-		return store.emitErr
-	}
-	store.facts = append(store.facts, fact)
-	return nil
+func (m *memory) Signal(
+	sig event.Signal,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.signals = append(m.signals, sig)
 }
 
 func newStore() (
@@ -162,7 +158,7 @@ func newStore() (
 	*memory,
 ) {
 	backing := newMemory()
-	return decoration.New(backing, recorder{}), backing
+	return decoration.New(backing, backing), backing
 }
 
 func keyOf(
@@ -187,20 +183,9 @@ func itemsOf(
 	return []decoration.Item{{Kind: kind, Data: json.RawMessage(data)}}
 }
 
-func changeOf(
-	t *testing.T,
-	fact event.Fact,
-) (
-	change decoration.Change,
-) {
-	t.Helper()
-	require.NoError(t, json.Unmarshal(fact.Payload, &change))
-	return change
-}
-
 func TestStoreAtomicity(t *testing.T) {
 	store, backing := newStore()
-	backing.emitErr = errEmit
+	backing.commitErr = errCommit
 
 	err := store.Set(
 		context.Background(),
@@ -208,10 +193,10 @@ func TestStoreAtomicity(t *testing.T) {
 		itemsOf(decoration.KindBadge, `{"text":"M"}`),
 	)
 
-	require.ErrorIs(t, err, errEmit)
+	require.ErrorIs(t, err, errCommit)
 	require.Empty(t, backing.entries)
 	require.Zero(t, backing.revisions[spaceOne])
-	require.Empty(t, backing.facts)
+	require.Empty(t, backing.signals)
 }
 
 func scopeMatches(

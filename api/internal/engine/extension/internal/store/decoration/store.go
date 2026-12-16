@@ -4,12 +4,12 @@ import "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 
 type Store struct {
 	atomic  Atomic
-	emitter port.Emitter
+	signals port.Signaler
 }
 
 func New(
 	atomic Atomic,
-	emitter port.Emitter,
+	signals port.Signaler,
 ) *Store {
-	return &Store{atomic: atomic, emitter: emitter}
+	return &Store{atomic: atomic, signals: signals}
 }
