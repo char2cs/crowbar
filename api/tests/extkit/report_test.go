@@ -34,9 +34,7 @@ func TestReportRecord(t *testing.T) {
 			var report extkit.Report
 			skip, skipped := extkit.SkipOf("OffOn", tt.err)
 			require.Equal(t, tt.wantSkipped, skipped)
-			if skipped {
-				report.Record(skip)
-			}
+			recordIf(&report, skipped, skip)
 			require.Equal(t, tt.wantLine, report.Line())
 			require.Len(t, report.Skipped(), tt.wantCount)
 		})
@@ -54,4 +52,14 @@ func TestReportListsEverySkippedStep(t *testing.T) {
 		{Step: "KillWrite", Reason: extkit.ErrNotApplicable.Error()},
 	}, report.Skipped())
 	require.Equal(t, "skipped: OffOn ("+extkit.ErrNotApplicable.Error()+"); KillWrite ("+extkit.ErrNotApplicable.Error()+")", report.Line())
+}
+
+func recordIf(
+	report *extkit.Report,
+	skipped bool,
+	skip extkit.SkippedStep,
+) {
+	if skipped {
+		report.Record(skip)
+	}
 }

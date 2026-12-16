@@ -85,27 +85,18 @@ describe('starting a thread on a remote host with no provider enabled', () => {
 })
 
 describe('starting a thread on a real workspace', () => {
-  it('creates a chat with the first enabled provider', async () => {
-    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-
-    await createThread('ws-a', vi.fn())
-
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'ws-a', 'chat')
-  })
-
-  it('passes over an enabled provider that is not installed', async () => {
-    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [
+  it.each([
+    ['creates a chat with the first enabled provider', [{ id: 'claude', enabled: true }]],
+    [
+      'passes over an enabled provider that is not installed',
+      [
         { id: 'missing', enabled: true, connected: false },
         { id: 'claude', enabled: true, connected: true },
-      ] as never,
-    })
+      ],
+    ],
+  ])('%s', async (_name, providers) => {
+    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
+    useAgentProvidersStore.setState({ status: 'ready', providers: providers as never })
 
     await createThread('ws-a', vi.fn())
 

@@ -75,20 +75,14 @@ describe('row-actions', () => {
   })
 
   it('builds the repo-scoped URL from the repo’s own workspace, not the chat’s', async () => {
-    seedRepos([
-      {
-        ...readSelect(selectRepos)[0],
-        chats: [
-          {
-            id: 'chat-1',
-            repoId: 'repo-1',
-            title: 'Fix the parser',
-            order: 0,
-            workspaceId: 'ws-in-another-repo',
-          },
-        ],
-      },
-    ])
+    const chat = {
+      id: 'chat-1',
+      repoId: 'repo-1',
+      title: 'Fix the parser',
+      order: 0,
+      workspaceId: 'ws-in-another-repo',
+    }
+    seedRepos([{ ...readSelect(selectRepos)[0], chats: [chat] }])
     await performRenameChat('chat-1', 'Parser rewrite')
     expect(agentApi.renameChat).toHaveBeenCalledWith('ws-home', 'chat-1', 'Parser rewrite')
   })

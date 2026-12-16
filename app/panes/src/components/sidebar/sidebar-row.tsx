@@ -24,6 +24,42 @@ interface SidebarRowProps {
   tab?: 'tab' | 'tab-member'
 }
 
+function rowClassName({
+  isNestTarget,
+  hasViewIdle,
+  hasView,
+  isDragging,
+}: Pick<SidebarRowProps, 'isNestTarget' | 'hasViewIdle' | 'isDragging'> & {
+  hasView: boolean
+}) {
+  return cn(
+    ROW_BASE,
+    isNestTarget ? ROW_NEST_TARGET : ROW_INACTIVE,
+    !isNestTarget && hasViewIdle && hasView && ROW_HAS_VIEW_IDLE,
+    isDragging && 'opacity-40',
+    'group mx-0 my-0 h-8 px-1',
+  )
+}
+
+function isActivation(e: React.KeyboardEvent<HTMLDivElement>) {
+  return e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')
+}
+
+function RowGlyph({ row, tab }: Pick<SidebarRowProps, 'tab'> & { row: SidebarRowType }) {
+  const metrics = useRowMetrics()
+  const Glyph = row.kind === 'folder' ? Folder : ChatsCircle
+  if (tab === 'tab-member' && !row.working) return null
+  return (
+    <span className={ROW_GLYPH_BOX} style={rowGlyphStyle(metrics)}>
+      {row.working ? (
+        <FlickerSpinner className="size-3.5" />
+      ) : (
+        <Glyph aria-hidden="true" className="size-4" weight="regular" />
+      )}
+    </span>
+  )
+}
+
 export function SidebarRow({
   row,
   onOpen,
@@ -36,7 +72,6 @@ export function SidebarRow({
   tab,
 }: SidebarRowProps) {
   const metrics = useRowMetrics()
-  const Glyph = row.kind === 'folder' ? Folder : ChatsCircle
   return (
     <div className={ROW_INDENT_TRANSITION}>
       <div
@@ -48,35 +83,19 @@ export function SidebarRow({
         data-sidebar-row-id={row.id}
         style={rowBoxStyle(metrics)}
         {...dragProps}
-        className={cn(
-          ROW_BASE,
-          isNestTarget ? ROW_NEST_TARGET : ROW_INACTIVE,
-          !isNestTarget && hasViewIdle && row.hasView && ROW_HAS_VIEW_IDLE,
-          isDragging && 'opacity-40',
-          'group mx-0 my-0 h-8 px-1',
-        )}
+        className={rowClassName({ isNestTarget, hasViewIdle, hasView: row.hasView, isDragging })}
         onClick={(e) => {
           e.currentTarget.blur()
           onOpen(row.id)
         }}
         onPointerDown={onPointerDownDrag}
         onKeyDown={(e) => {
-          if (e.target !== e.currentTarget) return
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            onOpen(row.id)
-          }
+          if (!isActivation(e)) return
+          e.preventDefault()
+          onOpen(row.id)
         }}
       >
-        {(tab !== 'tab-member' || row.working) && (
-          <span className={ROW_GLYPH_BOX} style={rowGlyphStyle(metrics)}>
-            {row.working ? (
-              <FlickerSpinner className="size-3.5" />
-            ) : (
-              <Glyph aria-hidden="true" className="size-4" weight="regular" />
-            )}
-          </span>
-        )}
+        <RowGlyph row={row} tab={tab} />
         <span
           data-sidebar-row-label=""
           className={cn(

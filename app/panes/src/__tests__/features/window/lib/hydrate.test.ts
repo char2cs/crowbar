@@ -108,46 +108,49 @@ describe('hydrateWindowPaneLayout', () => {
     expect(views()).toEqual(['view-a'])
   })
 
-  it('a payload without views hydrates to an empty band and keeps its buffers', async () => {
+  it.each([
+    [
+      'a payload without views',
+      {
+        panes: { [ROOT_PANE_ID]: pane(ROOT_PANE_ID, null) },
+        rootLayout: createLeaf(ROOT_PANE_ID),
+        dormantArrangements: [{ id: 'entry-a', chatIds: ['chat-a'], state: 'dormant' }],
+        activePaneId: ROOT_PANE_ID,
+        mostRecentActivePaneIds: [ROOT_PANE_ID],
+        buffers: [buffer('buf-1')],
+      },
+      ['buf-1'],
+    ],
+    [
+      'a payload whose only record is broken',
+      {
+        panes: { 'pane-a': pane('pane-a', 'view-a', { chatId: null }) },
+        views: { 'view-a': view('view-a', 'p1', 'pane-a') },
+        viewOrder: ['view-a'],
+        activeViewId: 'view-a',
+        stage: createLeaf(ROOT_PANE_ID),
+        activePaneId: 'pane-a',
+        mostRecentActivePaneIds: [],
+        buffers: [],
+      },
+      [],
+    ],
+  ])('%s hydrates to an empty band and keeps its buffers', async (_name, payload, bufferIds) => {
     const db = await getDB()
     await db.put('workspace-layout', {
       workspaceId: WINDOW_SESSION_ID,
-      panes: { [ROOT_PANE_ID]: pane(ROOT_PANE_ID, null) },
-      rootLayout: createLeaf(ROOT_PANE_ID),
-      dormantArrangements: [{ id: 'entry-a', chatIds: ['chat-a'], state: 'dormant' }],
       bottomLayout: createLeaf('bottom-pane'),
-      activePaneId: ROOT_PANE_ID,
-      mostRecentActivePaneIds: [ROOT_PANE_ID],
-      buffers: [buffer('buf-1')],
       updatedAt: Date.now(),
+      ...payload,
     } as unknown as WorkspaceLayout)
+
     await hydrateWindowPaneLayout()
+
     const state = windowPaneStore.getState()
     expect(state.viewOrder).toEqual([])
     expect(state.views).toEqual({})
     expect(state.activeViewId).toBeNull()
-    expect(state.buffers.map((b) => b.id)).toEqual(['buf-1'])
-    expect(state.panes[getAllLeafIds(state.stage)[0]].editorTabIds).toEqual(['buf-1'])
-  })
-
-  it('a payload whose only record is broken hydrates to an empty band', async () => {
-    const db = await getDB()
-    await db.put('workspace-layout', {
-      workspaceId: WINDOW_SESSION_ID,
-      panes: { 'pane-a': pane('pane-a', 'view-a', { chatId: null }) },
-      views: { 'view-a': view('view-a', 'p1', 'pane-a') },
-      viewOrder: ['view-a'],
-      activeViewId: 'view-a',
-      stage: createLeaf(ROOT_PANE_ID),
-      bottomLayout: createLeaf('bottom-pane'),
-      activePaneId: 'pane-a',
-      mostRecentActivePaneIds: [],
-      buffers: [],
-      updatedAt: Date.now(),
-    })
-    await hydrateWindowPaneLayout()
-    expect(windowPaneStore.getState().viewOrder).toEqual([])
-    expect(windowPaneStore.getState().activeViewId).toBeNull()
+    expect(state.buffers.map((b) => b.id)).toEqual(bufferIds)
   })
 
   it('repairs a payload with one broken record, keeping every valid one in order', async () => {

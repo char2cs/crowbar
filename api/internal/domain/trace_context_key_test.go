@@ -12,16 +12,16 @@ import (
 func TestTraceIDFrom(t *testing.T) {
 	tests := []struct {
 		name  string
-		ctx   context.Context
+		ctx   func() context.Context
 		want  domain.TraceID
 		found bool
 	}{
-		{"stored", domain.WithTraceID(context.Background(), "abc"), "abc", true},
-		{"absent", context.Background(), "", false},
+		{"stored", func() context.Context { return domain.WithTraceID(context.Background(), "abc") }, "abc", true},
+		{"absent", context.Background, "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, found := domain.TraceIDFrom(tt.ctx)
+			got, found := domain.TraceIDFrom(tt.ctx())
 
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.found, found)

@@ -108,25 +108,34 @@ func TestApiservePumpRefusesAnUnrecordedAskWithTheEventsRefusalKey(t *testing.T)
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			replies := make(chan []byte, 1)
-			conn := newConnServing(t, func(peer *testutil.LinePeer) {
-				if peer.WriteJSON(map[string]any{"id": 7, "method": tc.wire, "params": map[string]string{"reason": "why"}}) != nil {
-					return
-				}
-				msg, _ := peer.Read()
-				replies <- msg
-			})
-			answers := keyRecorder{keys: make(chan string, 1)}
-			pump := lifecycle.NewApiservePump(
-				refusingHooks{}, fakeAnswers{}, recordingAgents{answers: answers}, lifecycle.NewConnlossHandler(newConns()),
-			)
-
-			pump.Run(context.Background(), "r1", "codex", conn)
-
-			require.Equal(t, tc.want, <-answers.keys)
-			var reply map[string]json.RawMessage
-			require.NoError(t, json.Unmarshal(<-replies, &reply))
-			require.JSONEq(t, `{"refused":true}`, string(reply["result"]))
+			assertRefusalReply(t, tc.wire, tc.want)
 		})
 	}
+}
+
+func assertRefusalReply(
+	t *testing.T,
+	wire string,
+	want string,
+) {
+	t.Helper()
+	replies := make(chan []byte, 1)
+	conn := newConnServing(t, func(peer *testutil.LinePeer) {
+		if peer.WriteJSON(map[string]any{"id": 7, "method": wire, "params": map[string]string{"reason": "why"}}) != nil {
+			return
+		}
+		msg, _ := peer.Read()
+		replies <- msg
+	})
+	answers := keyRecorder{keys: make(chan string, 1)}
+	pump := lifecycle.NewApiservePump(
+		refusingHooks{}, fakeAnswers{}, recordingAgents{answers: answers}, lifecycle.NewConnlossHandler(newConns()),
+	)
+
+	pump.Run(context.Background(), "r1", "codex", conn)
+
+	require.Equal(t, want, <-answers.keys)
+	var reply map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(<-replies, &reply))
+	require.JSONEq(t, `{"refused":true}`, string(reply["result"]))
 }

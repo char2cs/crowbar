@@ -84,24 +84,27 @@ describe('hydrateCriticalStores', () => {
     expect(localStorage.getItem('crowbar:settings:editorEngine')).toBeNull()
   })
 
-  it('registers nothing with the desktop proxy where no remote host was ever paired', async () => {
+  it.each([
+    ['registers nothing where no remote host was ever paired', undefined, 'booted', 1],
+    [
+      'fails as it did when the layout read fails where no remote host was ever paired',
+      new Error(LAYOUT_FAILURE),
+      LAYOUT_FAILURE,
+      0,
+    ],
+  ])('%s', async (_name, layoutFailure, outcome, placed) => {
     const invoke = vi.fn(async () => undefined)
     installDesktopProxy(invoke)
+    if (layoutFailure) hydrateWindowPaneLayout.mockRejectedValueOnce(layoutFailure)
 
-    await hydrateCriticalStores()
+    const settled = await hydrateCriticalStores().then(
+      () => 'booted',
+      (error: Error) => error.message,
+    )
 
+    expect(settled).toBe(outcome)
     expect(invoke).not.toHaveBeenCalled()
-  })
-
-  it('fails as it did when the layout read fails where no remote host was ever paired', async () => {
-    const invoke = vi.fn(async () => undefined)
-    installDesktopProxy(invoke)
-    hydrateWindowPaneLayout.mockRejectedValueOnce(new Error(LAYOUT_FAILURE))
-
-    await expect(hydrateCriticalStores()).rejects.toThrow(LAYOUT_FAILURE)
-
-    expect(invoke).not.toHaveBeenCalled()
-    expect(placeRestoredPanesOnceSynced).not.toHaveBeenCalled()
+    expect(placeRestoredPanesOnceSynced).toHaveBeenCalledTimes(placed)
   })
 })
 

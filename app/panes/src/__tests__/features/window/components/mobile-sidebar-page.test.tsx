@@ -98,11 +98,14 @@ describe('MobileSidebarPage', () => {
     expect(tree.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('counts every running chat in the divider’s label', () => {
+  it.each([
+    [[{ id: 'c-thread' }], 'Active · 1'],
+    [[{ id: 'c-thread' }, { id: 'c-pricing' }], 'Active · 2'],
+  ])('counts every running chat in the divider’s label: %j', (active, label) => {
     render(<MobileSidebarPage />)
-    push({ ...snapshot, active: [{ id: 'c-thread' }, { id: 'c-pricing' }] })
+    push({ ...snapshot, active })
     const section = screen.getByRole('region', { name: 'Active' })
-    expect(section.firstElementChild).toHaveTextContent('Active · 2')
+    expect(section.firstElementChild).toHaveTextContent(label)
   })
 
   it('draws no Active section while nothing runs', () => {

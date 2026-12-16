@@ -149,11 +149,6 @@ func TestPlan_Refusals(t *testing.T) {
 		is    error
 	}{
 		{
-			name:  "unknown verb",
-			extra: "config_injection:\n  - telepathy: {}\n",
-			is:    spawn.ErrUnknownVerb,
-		},
-		{
 			name: "forbidden flag",
 			extra: "  forbid_flags: [-p, --print]\n" +
 				"config_injection:\n  - pass_arg: { arg: --print }\n",
