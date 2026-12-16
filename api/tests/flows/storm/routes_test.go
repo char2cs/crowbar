@@ -1,0 +1,53 @@
+package storm_test
+
+import (
+	"os"
+	"testing"
+	"testing/fstest"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
+)
+
+func TestMutatingRoutes(t *testing.T) {
+	tests := []struct {
+		name    string
+		files   fstest.MapFS
+		want    []storm.Route
+		wantErr bool
+	}{
+		{
+			name: "keeps the methods the idempotency guard keys and sorts by action",
+			files: fstest.MapFS{
+				"v1/a.yaml": {Data: []byte("b.delete: {method: DELETE, path: /v1/b}\na.get: {method: GET, path: /v1/a}\nz.put: {method: PUT, path: /v1/z}\n")},
+				"v1/b.yaml": {Data: []byte("a.post: {method: POST, path: /v1/a}\nc.patch: {method: PATCH, path: \"/v1/c/{id}\"}\n")},
+				"v0/c.yaml": {Data: []byte("old.post: {method: POST, path: /old}\n")},
+			},
+			want: []storm.Route{
+				{Action: "a.post", Method: "POST", Path: "/v1/a"},
+				{Action: "b.delete", Method: "DELETE", Path: "/v1/b"},
+				{Action: "c.patch", Method: "PATCH", Path: "/v1/c/{id}"},
+			},
+		},
+		{name: "a table without a path is refused", files: fstest.MapFS{"v1/a.yaml": {Data: []byte("a.post: {method: POST}\n")}}, wantErr: true},
+		{name: "no tables give no routes", files: fstest.MapFS{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := storm.MutatingRoutes(tc.files)
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestTheShippedBindingTablesHaveMutatingRoutes(t *testing.T) {
+	routes, err := storm.MutatingRoutes(os.DirFS("../binding"))
+	require.NoError(t, err)
+	require.NotEmpty(t, routes)
+}

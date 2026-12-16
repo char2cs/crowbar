@@ -1,0 +1,106 @@
+package storm_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
+	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
+)
+
+type actionResolver struct{ err error }
+
+func (r actionResolver) Resolve(
+	_ engine.APIVersion,
+	action string,
+	_ map[string]any,
+) (
+	binding.Request,
+	error,
+) {
+	return binding.Request{Method: "GET", Path: "/" + action}, r.err
+}
+
+type listingCaller struct {
+	replies map[string]client.Response
+	err     error
+}
+
+func (c listingCaller) Do(
+	_ context.Context,
+	request binding.Request,
+) (
+	client.Response,
+	error,
+) {
+	return c.replies[request.Path], c.err
+}
+
+func TestIdentities(t *testing.T) {
+	replies := map[string]client.Response{
+		"/space.list":       {Status: 200, Body: []byte(`{"data":[{"id":"s2","name":"x","folders":[{"id":"f1"}]},{"id":"s1"}]}`)},
+		"/home.thread.list": {Status: 200, Body: []byte(`{"data":{"items":[{"id":"t1"},{"id":"t1"}]}}`)},
+		"/home.folder.list": {Status: 404, Body: []byte(`not json`)},
+	}
+	tests := []struct {
+		name     string
+		caller   listingCaller
+		resolver actionResolver
+		want     []string
+		wantErr  error
+	}{
+		{
+			name:     "ids of every listing, sorted and unique, with each status",
+			caller:   listingCaller{replies: replies},
+			resolver: actionResolver{},
+			want: []string{
+				"space.list:200", "space.list f1", "space.list s1", "space.list s2",
+				"home.thread.list:200", "home.thread.list t1",
+				"home.folder.list:404",
+			},
+		},
+		{name: "a call that fails is an error", caller: listingCaller{err: errors.New("down")}, resolver: actionResolver{}, wantErr: errors.New("down")},
+		{name: "an unresolvable action is an error", caller: listingCaller{replies: replies}, resolver: actionResolver{err: binding.ErrUnknownAction}, wantErr: binding.ErrUnknownAction},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env := storm.Env{Caller: tc.caller, Resolver: tc.resolver}
+			got, err := storm.Identities(context.Background(), env, storm.World{SpaceID: "s1"})
+			if tc.wantErr != nil {
+				require.ErrorContains(t, err, tc.wantErr.Error())
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestNamed(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		want    int
+		wantErr bool
+	}{
+		{name: "counts every object with the name", body: `{"data":[{"name":"a"},{"name":"b","folders":[{"name":"a"}]}]}`, want: 2},
+		{name: "none", body: `{"data":[]}`},
+		{name: "not json", body: `nope`, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := storm.Named([]byte(tc.body), "a")
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}

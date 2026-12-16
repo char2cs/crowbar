@@ -25,6 +25,7 @@ jobs:
       tools: ${{ steps.filter.outputs.tools }}
       migration: ${{ steps.filter.outputs.migration }}
       durable: ${{ steps.filter.outputs.durable }}
+      storm: ${{ steps.filter.outputs.storm }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,6 +80,15 @@ jobs:
               - 'api/internal/engine/extension/**'
               - 'api/internal/engine/bus/**'
               - 'api/tests/flows/killwrite/**'
+              - '.github/workflows/ci.yml'
+            storm:
+              - 'api/internal/api/middleware/idempotency/**'
+              - 'api/internal/adapter/**'
+              - 'api/internal/app/flow/**'
+              - 'api/internal/engine/**'
+              - 'api/tests/flows/storm/**'
+              - 'api/tests/flows/fake/git/**'
+              - 'api/tests/flows/flows.mk'
               - '.github/workflows/ci.yml'
 
   validate-branch:
@@ -354,6 +364,19 @@ jobs:
       - name: SIGKILL at every durable write
         run: cd api && go test -tags 'testhooks noEmbed' -count=1 -timeout 30m ./tests/flows/killwrite/...
 
+  storm:
+    needs: changes
+    if: needs.changes.outputs.storm == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Retry storms, hanging git, silent provider, disk full, slow fs, kill -9 chaos
+        run: make -C api flows-chaos
+
   frontend-checks:
     needs: changes
     if: needs.changes.outputs.web == 'true'
@@ -452,6 +475,7 @@ jobs:
       - fuzz-short
       - migration
       - kill-at-every-write
+      - storm
       - frontend-checks
       - website-checks
       - ios-checks
