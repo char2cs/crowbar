@@ -5,24 +5,39 @@ import {
   upgradeLegacyBuffers,
   validateLoadedBuffers,
   type Snapshot,
-} from '@/features/panes/utils/persisted-layout'
+} from '@/features/panes/lib/persisted-layout'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
-import type { WorkspaceLayout } from '@/lib/persistence/schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
+
+function snapshotOf(buffers: object[], panes: Record<string, object>): Snapshot {
+  return { buffers, panes } as unknown as Snapshot
+}
+
+const NEW_TAB = { id: 'nt-1', type: 'newTab', path: '', name: 'New Tab' }
+const FILE = { id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' }
+const ROOT_WITH_NEW_TAB = { id: 'root', editorTabIds: ['nt-1', 'e-1'], activeEditorTabId: 'nt-1' }
+const SPLIT_PANE = { id: 'split', editorTabIds: ['nt-2'], activeEditorTabId: 'nt-2' }
+const RETIRED_DIFF = { id: 'old-1', type: 'diff', path: 'diff://commit/abc/all-files' }
+const COMMIT_DIFF = { id: 'old-1', type: 'commitDiff', wsId: 'w1', sha: 'abc1234' }
+const TERMINAL = { id: 't-1', type: 'terminal', sessionId: 's', name: 'Terminal 1' }
+const REVIEW = { id: 'br-1', type: 'branchReview', wsId: 'w1', view: 'conversation' }
+const NEW_TAB_PAGE = {
+  id: 'p-1',
+  type: 'newTabPage',
+  path: 'new-tab://p-1',
+  name: 'New Tab',
+  workspaceId: 'w1',
+}
+
+function rootPane(editorTabIds: string[], activeEditorTabId: string | null) {
+  return { root: { id: 'root', editorTabIds, activeEditorTabId } }
+}
 
 describe('validateLoadedBuffers', () => {
   const ROOT = { adoptInto: 'root' }
-  const snapshot = {
-    buffers: [
-      { id: 'nt-1', type: 'newTab', path: '', name: 'New Tab' },
-      { id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' },
-    ],
-    panes: {
-      root: { id: 'root', editorTabIds: ['nt-1', 'e-1'], activeEditorTabId: 'nt-1' },
-      split: { id: 'split', editorTabIds: ['nt-2'], activeEditorTabId: 'nt-2' },
-    },
-  } as unknown as Snapshot
+  const snapshot = snapshotOf([NEW_TAB, FILE], { root: ROOT_WITH_NEW_TAB, split: SPLIT_PANE })
 
   it('drops buffers whose content type no longer exists (e.g. the retired New Tab placeholder)', () => {
     expect(validateLoadedBuffers(snapshot, ROOT).buffers.map((b) => b.id)).toEqual(['e-1'])
@@ -39,12 +54,7 @@ describe('validateLoadedBuffers', () => {
   })
 
   it("drops a buffer that is a pane's only tab, leaving it empty", () => {
-    const soleUnknown = {
-      buffers: [{ id: 'nt-only', type: 'newTab', path: '', name: 'New Tab' }],
-      panes: {
-        root: { id: 'root', editorTabIds: ['nt-only'], activeEditorTabId: 'nt-only' },
-      },
-    } as unknown as Snapshot
+    const soleUnknown = snapshotOf([NEW_TAB], rootPane(['nt-1'], 'nt-1'))
 
     const out = validateLoadedBuffers(soleUnknown, ROOT)
     expect(out.buffers.map((b) => b.id)).toEqual([])
@@ -64,23 +74,15 @@ describe('validateLoadedBuffers', () => {
       ...extra,
     })
     const layoutOf = (...ids: string[]) =>
-      ({
-        buffers: [...ids.map((id) => browser(id)), { id: 'e-1', type: 'editor', path: '/a.ts' }],
-        panes: {
-          root: { id: 'root', editorTabIds: [...ids, 'e-1'], activeEditorTabId: ids[0] },
-        },
-      }) as unknown as Snapshot
+      snapshotOf([...ids.map((id) => browser(id)), FILE], rootPane([...ids, 'e-1'], ids[0]))
 
     it('round-trips url and title, and never carries a page load across a restart', () => {
-      const live = {
-        ...layoutOf('b-1'),
-        buffers: [browser('b-1', { loading: true }), { id: 'e-1', type: 'editor', path: '/a.ts' }],
-      } as unknown as Snapshot
+      const live = { ...layoutOf('b-1'), buffers: [browser('b-1', { loading: true }), FILE] }
 
-      const saved = toPersistedBuffers(live.buffers)
+      const saved = toPersistedBuffers(live.buffers as unknown as PaneContent[])
       expect(saved[0]).not.toHaveProperty('loading')
 
-      const out = validateLoadedBuffers({ ...live, buffers: saved }, ROOT)
+      const out = validateLoadedBuffers({ ...live, buffers: saved } as unknown as Snapshot, ROOT)
       expect(out.buffers[0]).toMatchObject({
         id: 'b-1',
         url: 'https://a.com',
@@ -90,11 +92,9 @@ describe('validateLoadedBuffers', () => {
     })
 
     it('restores as not loading even from a record that stored loading: true', () => {
-      const stored = {
-        ...layoutOf('b-1'),
-        buffers: [browser('b-1', { loading: true })],
-      } as unknown as Snapshot
-      expect(validateLoadedBuffers(stored, ROOT).buffers[0]).not.toHaveProperty('loading')
+      const stored = { ...layoutOf('b-1'), buffers: [browser('b-1', { loading: true })] }
+      const out = validateLoadedBuffers(stored as unknown as Snapshot, ROOT)
+      expect(out.buffers[0]).not.toHaveProperty('loading')
     })
 
     it('drops a tab whose id could not name a native webview, repairing its pane', () => {
@@ -111,12 +111,7 @@ describe('validateLoadedBuffers', () => {
   })
 
   it('heals a pre-existing stranded id even when nothing was dropped (Finding 1)', () => {
-    const strandedOnly = {
-      buffers: [{ id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' }],
-      panes: {
-        root: { id: 'root', editorTabIds: ['e-1', 'ghost'], activeEditorTabId: 'ghost' },
-      },
-    } as unknown as Snapshot
+    const strandedOnly = snapshotOf([FILE], rootPane(['e-1', 'ghost'], 'ghost'))
 
     const out = validateLoadedBuffers(strandedOnly, ROOT)
     expect(out.panes.root.editorTabIds).toEqual(['e-1'])
@@ -124,31 +119,17 @@ describe('validateLoadedBuffers', () => {
   })
 
   it('drops a buffer no pane lists — a leak from before C2 held is not restored', () => {
-    const leaked = {
-      buffers: [
-        { id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' },
-        { id: 't-1', type: 'terminal', sessionId: 's', name: 'Terminal 1' },
-      ],
-      panes: {
-        root: { id: 'root', editorTabIds: ['e-1'], activeEditorTabId: 'e-1' },
-      },
-    } as unknown as Snapshot
+    const leaked = snapshotOf([FILE, TERMINAL], rootPane(['e-1'], 'e-1'))
 
     expect(validateLoadedBuffers(leaked, ROOT).buffers.map((b) => b.id)).toEqual(['e-1'])
   })
 
   it('re-homes an unsaved buffer no pane lists instead of dropping it', () => {
-    const leaked = {
-      buffers: [
-        { id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' },
-        { id: 'e-2', type: 'editor', path: '/b.ts', isDirty: true },
-        { id: 'e-3', type: 'editor', path: '/c.ts', isDirty: true },
-      ],
-      panes: {
-        root: { id: 'root', editorTabIds: [], activeEditorTabId: null },
-        other: { id: 'other', editorTabIds: ['e-1'], activeEditorTabId: 'e-1' },
-      },
-    } as unknown as Snapshot
+    const dirty = (id: string, path: string) => ({ id, type: 'editor', path, isDirty: true })
+    const leaked = snapshotOf([FILE, dirty('e-2', '/b.ts'), dirty('e-3', '/c.ts')], {
+      ...rootPane([], null),
+      other: { id: 'other', editorTabIds: ['e-1'], activeEditorTabId: 'e-1' },
+    })
 
     const out = validateLoadedBuffers(leaked, ROOT)
 
@@ -158,10 +139,7 @@ describe('validateLoadedBuffers', () => {
   })
 
   it('keeps every unlisted buffer when asked to (a layout saved without views)', () => {
-    const unlisted = {
-      buffers: [{ id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' }],
-      panes: { root: { id: 'root', editorTabIds: [], activeEditorTabId: null } },
-    } as unknown as Snapshot
+    const unlisted = snapshotOf([FILE], rootPane([], null))
 
     const out = validateLoadedBuffers(unlisted, { adoptInto: 'root', keepUnlisted: true })
 
@@ -169,16 +147,11 @@ describe('validateLoadedBuffers', () => {
     expect(out.panes.root.editorTabIds).toEqual(['e-1'])
   })
 
-  it('drops a buffer whose content type this build no longer has', () => {
-    const stale = {
-      buffers: [
-        { id: 'old-1', type: 'diff', path: 'diff://commit/abc/all-files', name: 'Commit abc' },
-        { id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' },
-      ],
-      panes: {
-        root: { id: 'root', editorTabIds: ['old-1', 'e-1'], activeEditorTabId: 'old-1' },
-      },
-    } as unknown as Snapshot
+  it.each([
+    ['a type this build no longer has', RETIRED_DIFF],
+    ['a persisted commit diff, which no build opens any more', COMMIT_DIFF],
+  ])('drops %s and keeps what it knows', (_, retired) => {
+    const stale = snapshotOf([retired, FILE], rootPane(['old-1', 'e-1'], 'old-1'))
 
     const out = validateLoadedBuffers(stale, ROOT)
 
@@ -187,49 +160,20 @@ describe('validateLoadedBuffers', () => {
     expect(out.panes.root.activeEditorTabId).toBe('e-1')
   })
 
-  it('drops a persisted commit diff, which no build opens any more, and keeps what it knows', () => {
-    const saved = {
-      buffers: [
-        { id: 'c-1', type: 'commitDiff', wsId: 'w1', sha: 'abc1234', name: 'Commit abc1234' },
-        {
-          id: 'br-1',
-          type: 'branchReview',
-          wsId: 'w1',
-          name: 'Branch Review',
-          view: 'conversation',
-        },
-      ],
-      panes: {
-        root: { id: 'root', editorTabIds: ['c-1', 'br-1'], activeEditorTabId: 'c-1' },
-      },
-    } as unknown as Snapshot
+  it('keeps a branch review beside a dropped commit diff', () => {
+    const saved = snapshotOf([COMMIT_DIFF, REVIEW], rootPane(['old-1', 'br-1'], 'old-1'))
 
     const out = validateLoadedBuffers(saved, ROOT)
 
     expect(out.buffers.map((b) => b.id)).toEqual(['br-1'])
-    expect(out.panes.root.editorTabIds).toEqual(['br-1'])
     expect(out.panes.root.activeEditorTabId).toBe('br-1')
   })
 
   it('restores a New Tab page where it was, beside the layouts that predate it', () => {
-    const live = {
-      buffers: [
-        {
-          id: 'p-1',
-          type: 'newTabPage',
-          path: 'new-tab://p-1',
-          name: 'New Tab',
-          workspaceId: 'w1',
-        },
-        { id: 'nt-1', type: 'newTab', path: '', name: 'New Tab' },
-        { id: 'e-1', type: 'editor', path: '/a.ts', name: 'a.ts' },
-      ],
-      panes: {
-        root: { id: 'root', editorTabIds: ['e-1', 'p-1', 'nt-1'], activeEditorTabId: 'p-1' },
-      },
-    } as unknown as Snapshot
+    const live = snapshotOf([NEW_TAB_PAGE, NEW_TAB, FILE], rootPane(['e-1', 'p-1', 'nt-1'], 'p-1'))
 
-    const out = validateLoadedBuffers({ ...live, buffers: toPersistedBuffers(live.buffers) }, ROOT)
+    const saved = toPersistedBuffers(live.buffers)
+    const out = validateLoadedBuffers({ ...live, buffers: saved }, ROOT)
 
     expect(out.buffers.map((b) => b.id)).toEqual(['p-1', 'e-1'])
     expect(out.buffers[0]).toEqual(live.buffers[0])
@@ -265,6 +209,16 @@ describe('upgradeLegacyBuffers', () => {
   })
 })
 
+const LEGACY_BASE = { id: 'e-1', type: 'editor', authority: 'workspace', workspaceId: 'w1' }
+const UNSAVED_LEGACY_BUFFER = {
+  ...LEGACY_BASE,
+  path: 'a.ts',
+  content: 'a',
+  savedContent: 'b',
+  tokens: [],
+  fileMissing: true,
+}
+
 describe('splitLegacyEditorContent', () => {
   const legacyLayout = (buffer: object) =>
     ({
@@ -273,19 +227,10 @@ describe('splitLegacyEditorContent', () => {
       buffers: [buffer],
       updatedAt: 7,
     }) as unknown as WorkspaceLayout
-  const legacyBuffer = { id: 'e-1', type: 'editor', authority: 'workspace', workspaceId: 'w1' }
+  const legacyBuffer = LEGACY_BASE
 
   it('moves legacy unsaved buffer text into drafts', () => {
-    const { layout, drafts } = splitLegacyEditorContent(
-      legacyLayout({
-        ...legacyBuffer,
-        path: 'a.ts',
-        content: 'a',
-        savedContent: 'b',
-        tokens: [],
-        fileMissing: true,
-      }),
-    )
+    const { layout, drafts } = splitLegacyEditorContent(legacyLayout(UNSAVED_LEGACY_BUFFER))
 
     expect(drafts).toEqual([
       { uri: documentUri(workspaceRef('w1', 'a.ts')), text: 'a', savedText: 'b', updatedAt: 7 },

@@ -1,5 +1,5 @@
 import { toast } from '@/features/window/stores/toast-store'
-import { type DropMode } from '@/components/tree-dnd/drop-core'
+import type { DropMode } from '@/components/tree-dnd/drop-core'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import {
   applyChatPlacement,

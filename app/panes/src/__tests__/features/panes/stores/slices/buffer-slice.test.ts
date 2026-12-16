@@ -217,18 +217,16 @@ describe('buffer-slice', () => {
     expect(store.getState().buffers[0]).toMatchObject({ type: 'browser', url: '', name: 'Browser' })
   })
 
-  it('openContent opens a browser tab on the given page, named for its host', () => {
-    const { bufferActions } = store.getState()
-    bufferActions.openContent({
-      type: 'browser',
-      url: 'https://example.com/home',
-      workspaceId: 'ws-test',
-    })
-    expect(store.getState().buffers[0]).toMatchObject({
-      type: 'browser',
-      url: 'https://example.com/home',
-      name: 'example.com',
-    })
+  it.each([
+    ['without a page', undefined, { url: '', name: 'Browser' }],
+    [
+      'on the given page, named for its host',
+      'https://example.com/home',
+      { url: 'https://example.com/home', name: 'example.com' },
+    ],
+  ])('openContent opens a browser tab %s', (_, url, expected) => {
+    store.getState().bufferActions.openContent({ type: 'browser', url, workspaceId: 'ws-test' })
+    expect(store.getState().buffers[0]).toMatchObject({ type: 'browser', ...expected })
   })
 
   it('setBrowserLocation keeps the stored url and the tab name in step', () => {
@@ -298,7 +296,7 @@ describe('buffer-slice', () => {
     killTerminalSession.mockClear()
     const id = store.getState().bufferActions.openContent(editor('/x.ts'))
     closeTab(store, ROOT_PANE_ID, id)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await vi.dynamicImportSettled()
     expect(killTerminalSession).not.toHaveBeenCalled()
   })
 
@@ -379,9 +377,9 @@ describe('buffer-slice', () => {
 
   it('pin toggles isPinned on the buffer', () => {
     const id = store.getState().bufferActions.openContent(editor('/c.ts'))
-    store.getState().bufferActions.setPinned(id, true)
+    store.getState().bufferActions.pinBuffer(id)
     expect(store.getState().bufferActions.getBufferById(id)?.isPinned).toBe(true)
-    store.getState().bufferActions.setPinned(id, false)
+    store.getState().bufferActions.unpinBuffer(id)
     expect(store.getState().bufferActions.getBufferById(id)?.isPinned).toBe(false)
   })
 

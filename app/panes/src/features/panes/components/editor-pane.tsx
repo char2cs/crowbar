@@ -8,11 +8,9 @@ import {
   loadEditorSurface,
   loadMarkdownEditorPane,
 } from '@/features/panes/lib/editor-surface-loader'
-import {
-  isEditorContent,
-  type DocumentUnavailable,
-  type EditorContent,
-} from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/pane-content'
+import type { DocumentUnavailable } from '@/features/panes/types/document-unavailable'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { retryLoad } from '@/features/editor/documents/open-document'
 import { useDocumentOpen } from '@/features/editor/documents/use-document-open'

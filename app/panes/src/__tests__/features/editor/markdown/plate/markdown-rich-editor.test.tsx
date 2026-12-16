@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MarkdownRichEditor } from '@/features/editor/markdown/plate/markdown-rich-editor'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef } from '@/lib/api/documents'
 
 InputEvent.prototype.getTargetRanges = () => []

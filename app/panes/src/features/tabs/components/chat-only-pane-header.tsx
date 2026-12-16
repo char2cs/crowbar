@@ -4,7 +4,7 @@ import { useSettingsStore } from '@/features/settings/store'
 import type { PaneGroup } from '@/features/panes/types/pane'
 import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
 import { ChatBranchHeader } from './chat-branch-header'
-import { togglePaneEditor } from '@/features/panes/utils/pane-command-actions'
+import { togglePaneEditor } from '@/features/panes/lib/pane-command-actions'
 import { OpenEditorButton } from './open-editor-button'
 import { PaneTopRow } from './pane-top-row'
 

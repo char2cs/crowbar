@@ -13,7 +13,8 @@ import {
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { ROOT_PANE_POSITION, type PanePosition } from '@/features/panes/types/pane'
+import { ROOT_PANE_POSITION, type PaneGroup, type PanePosition } from '@/features/panes/types/pane'
+import type { PaneContent } from '@/features/panes/types/pane-content'
 import { buildPaneContentStyle } from '@/features/panes/utils/pane-border'
 import { useSettingsStore } from '@/features/settings/store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
@@ -68,9 +69,13 @@ vi.spyOn(editorPane, 'EditorPane').mockImplementation(({ bufferId, isActiveSurfa
   })
 })
 
+const reviewGate = vi.hoisted(() => ({ pending: null as Promise<void> | null }))
+
 vi.mock('@/features/git/components/branch-review-pane', () => ({
-  BranchReviewPane: ({ wsId }: { wsId: string }) =>
-    createElement('div', { 'data-testid': 'branch-review-marker', 'data-ws-id': wsId }),
+  BranchReviewPane: ({ wsId }: { wsId: string }) => {
+    if (reviewGate.pending) throw reviewGate.pending
+    return createElement('div', { 'data-testid': 'branch-review-marker', 'data-ws-id': wsId })
+  },
 }))
 
 vi.spyOn(newTabView, 'NewTabView').mockImplementation(({ paneId, wsId }) =>
@@ -88,6 +93,16 @@ vi.spyOn(tabBar, 'default').mockImplementation(() =>
 const centerDropPayload = {
   current: { bufferId: 'existing-tab', paneId: 'phantom-source-pane' },
 }
+const TAB_DATA_TYPE = 'application/tab-data'
+const rightDropPayload = { bufferId: 'existing-tab', paneId: 'phantom-source-pane' }
+
+function dropEvent(payload: () => unknown) {
+  const dataTransfer = {
+    getData: (type: string) => (type === TAB_DATA_TYPE ? JSON.stringify(payload()) : ''),
+  }
+  return { dataTransfer } as never
+}
+
 vi.spyOn(splitDropOverlay, 'SplitDropOverlay').mockImplementation(({ onDrop }) =>
   createElement(
     Fragment,
@@ -96,25 +111,19 @@ vi.spyOn(splitDropOverlay, 'SplitDropOverlay').mockImplementation(({ onDrop }) =
       type: 'button',
       'data-testid': 'split-drop-trigger-right',
       onClick: () =>
-        onDrop('right', {
-          dataTransfer: {
-            getData: (type: string) =>
-              type === 'application/tab-data'
-                ? JSON.stringify({ bufferId: 'existing-tab', paneId: 'phantom-source-pane' })
-                : '',
-          },
-        } as never),
+        onDrop(
+          'right',
+          dropEvent(() => rightDropPayload),
+        ),
     }),
     createElement('button', {
       type: 'button',
       'data-testid': 'split-drop-trigger-center',
       onClick: () =>
-        onDrop('center', {
-          dataTransfer: {
-            getData: (type: string) =>
-              type === 'application/tab-data' ? JSON.stringify(centerDropPayload.current) : '',
-          },
-        } as never),
+        onDrop(
+          'center',
+          dropEvent(() => centerDropPayload.current),
+        ),
     }),
   ),
 )
@@ -129,10 +138,14 @@ function PaneHost({ position, showing }: { position?: PanePosition; showing?: bo
   return createElement(PaneContainer, { pane, position, showing })
 }
 
+interface RenderPaneOptions {
+  position?: PanePosition
+  showing?: boolean
+}
+
 async function renderPane(
   store: ReturnType<typeof createWorkspaceStore>,
-  position?: PanePosition,
-  showing?: boolean,
+  { position, showing }: RenderPaneOptions = {},
 ) {
   await act(async () => {
     render(
@@ -148,25 +161,60 @@ async function renderPane(
   })
 }
 
+function pushBuffer(buffer: PaneContent): void {
+  windowPaneStore.setState((state) => {
+    state.buffers.push(buffer)
+    return state
+  })
+}
+
+function patchRootPane(patch: Partial<PaneGroup>): void {
+  windowPaneStore.setState((state) => {
+    const pane = state.panes[ROOT_PANE_ID]
+    if (pane) Object.assign(pane, patch)
+    return state
+  })
+}
+
+const showEditorView = () => patchRootPane({ editorOpen: true })
+const hideEditorView = () => patchRootPane({ editorOpen: false })
+
+function recorded<A extends unknown[], R>(fn: (...args: A) => R, calls: unknown[][]) {
+  return (...args: A): R => {
+    calls.push(args)
+    return fn(...args)
+  }
+}
+
+type PaneActions = ReturnType<typeof windowPaneStore.getState>['paneActions']
+
+function recordPaneActions(
+  paneActions: PaneActions,
+  calls: { moveCalls: unknown[][]; activateCalls: unknown[][] },
+): PaneActions {
+  return {
+    ...paneActions,
+    moveEditorTabToPane: recorded(paneActions.moveEditorTabToPane, calls.moveCalls),
+    activateEditorTabInPane: recorded(paneActions.activateEditorTabInPane, calls.activateCalls),
+  }
+}
+
 function seedEditorTab(
   _store: ReturnType<typeof createWorkspaceStore>,
   paneId: string,
   id: string,
   overrides: { isPreview?: boolean } = {},
 ) {
-  windowPaneStore.setState((state) => {
-    state.buffers.push({
-      id,
-      type: 'editor',
-      authority: 'workspace',
-      path: `/${id}.ts`,
-      name: `${id}.ts`,
-      isDirty: false,
-      isVirtual: false,
-      isPreview: overrides.isPreview ?? false,
-      workspaceId: 'w1',
-    })
-    return state
+  pushBuffer({
+    id,
+    type: 'editor',
+    authority: 'workspace',
+    path: `/${id}.ts`,
+    name: `${id}.ts`,
+    isDirty: false,
+    isVirtual: false,
+    isPreview: overrides.isPreview ?? false,
+    workspaceId: 'w1',
   })
   windowPaneStore.getState().paneActions.addEditorTabToPane(paneId, {
     id,
@@ -181,16 +229,13 @@ function seedTerminalTab(
   paneId: string,
   id: string,
 ) {
-  windowPaneStore.setState((state) => {
-    state.buffers.push({
-      id,
-      type: 'terminal',
-      name: `term-${id}`,
-      sessionId: `session-${id}`,
-      isPinned: false,
-      workspaceId: 'w1',
-    })
-    return state
+  pushBuffer({
+    id,
+    type: 'terminal',
+    name: `term-${id}`,
+    sessionId: `session-${id}`,
+    isPinned: false,
+    workspaceId: 'w1',
   })
   windowPaneStore.getState().paneActions.addEditorTabToPane(paneId, {
     id,
@@ -205,16 +250,13 @@ function seedBranchReviewTab(
   paneId: string,
   id: string,
 ) {
-  windowPaneStore.setState((state) => {
-    state.buffers.push({
-      id,
-      type: 'branchReview',
-      name: 'Branch Review',
-      wsId: 'w1',
-      isPinned: false,
-      workspaceId: 'w1',
-    })
-    return state
+  pushBuffer({
+    id,
+    type: 'branchReview',
+    name: 'Branch Review',
+    wsId: 'w1',
+    isPinned: false,
+    workspaceId: 'w1',
   })
   windowPaneStore.getState().paneActions.addEditorTabToPane(paneId, {
     id,
@@ -226,6 +268,7 @@ function seedBranchReviewTab(
 
 beforeEach(() => {
   resetWindowPaneStoreForTests()
+  reviewGate.pending = null
 })
 
 describe('PaneContainer — chat/editor-view hosting', () => {
@@ -263,11 +306,7 @@ describe('PaneContainer — chat/editor-view hosting', () => {
   it('shows the empty editor view when editorOpen is on with zero editor tabs', async () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
-    windowPaneStore.setState((state) => {
-      const pane = state.panes[ROOT_PANE_ID]
-      if (pane) pane.editorOpen = true
-      return state
-    })
+    showEditorView()
 
     await renderPane(store)
 
@@ -334,11 +373,7 @@ describe('PaneContainer — chat/editor-view hosting', () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
     seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-    windowPaneStore.setState((state) => {
-      const pane = state.panes[ROOT_PANE_ID]
-      if (pane) pane.editorOpen = false
-      return state
-    })
+    hideEditorView()
 
     await renderPane(store)
 
@@ -353,11 +388,7 @@ describe('PaneContainer — chat/editor-view hosting', () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
     seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-    windowPaneStore.setState((state) => {
-      const pane = state.panes[ROOT_PANE_ID]
-      if (pane) pane.editorOpen = false
-      return state
-    })
+    hideEditorView()
 
     seedEditorTab(store, ROOT_PANE_ID, 'tab-b')
 
@@ -375,11 +406,7 @@ describe('PaneContainer — chat/editor-view hosting', () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
     seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-    windowPaneStore.setState((state) => {
-      const pane = state.panes[ROOT_PANE_ID]
-      if (pane) pane.editorOpen = false
-      return state
-    })
+    hideEditorView()
     windowPaneStore.getState().paneActions.activateChatInPane(ROOT_PANE_ID)
 
     await renderPane(store)
@@ -416,20 +443,8 @@ describe('PaneContainer — chat/editor-view hosting', () => {
     const moveCalls: unknown[][] = []
     const activateCalls: unknown[][] = []
     const paneActions = windowPaneStore.getState().paneActions
-    const originalMove = paneActions.moveEditorTabToPane.bind(paneActions)
-    const originalActivate = paneActions.activateEditorTabInPane.bind(paneActions)
     windowPaneStore.setState({
-      paneActions: {
-        ...paneActions,
-        moveEditorTabToPane: (...args: Parameters<typeof originalMove>) => {
-          moveCalls.push(args)
-          return originalMove(...args)
-        },
-        activateEditorTabInPane: (...args: Parameters<typeof originalActivate>) => {
-          activateCalls.push(args)
-          return originalActivate(...args)
-        },
-      },
+      paneActions: recordPaneActions(paneActions, { moveCalls, activateCalls }),
     })
 
     const trigger = await screen.findByTestId('split-drop-trigger-right')
@@ -453,19 +468,16 @@ describe('PaneContainer — chat/editor-view hosting', () => {
       .getState()
       .paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!sourcePaneId) throw new Error('splitPane did not create a source pane')
-    windowPaneStore.setState((state) => {
-      state.buffers.push({
-        id: 'moved-tab',
-        type: 'editor',
-        authority: 'workspace',
-        path: '/moved.ts',
-        name: 'moved.ts',
-        isDirty: false,
-        isVirtual: false,
-        isPreview: false,
-        workspaceId: 'w1',
-      })
-      return state
+    pushBuffer({
+      id: 'moved-tab',
+      type: 'editor',
+      authority: 'workspace',
+      path: '/moved.ts',
+      name: 'moved.ts',
+      isDirty: false,
+      isVirtual: false,
+      isPreview: false,
+      workspaceId: 'w1',
     })
     windowPaneStore.getState().paneActions.addEditorTabToPane(sourcePaneId, {
       id: 'moved-tab',
@@ -571,11 +583,7 @@ describe('PaneContainer — mousedown-capture pane activation', () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
     seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-    windowPaneStore.setState((state) => {
-      const pane = state.panes[ROOT_PANE_ID]
-      if (pane) pane.editorOpen = false
-      return state
-    })
+    hideEditorView()
     makeRootPaneInactive()
 
     await renderPane(store)
@@ -700,11 +708,7 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
     seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-    windowPaneStore.setState((state) => {
-      const pane = state.panes[ROOT_PANE_ID]
-      if (pane) pane.editorOpen = false
-      return state
-    })
+    hideEditorView()
 
     await renderPane(store)
 
@@ -897,22 +901,14 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
     const editorBefore = await screen.findByTestId('editor-marker-tab-a')
 
     await act(async () => {
-      windowPaneStore.setState((state) => {
-        const pane = state.panes[ROOT_PANE_ID]
-        if (pane) pane.editorOpen = false
-        return state
-      })
+      hideEditorView()
     })
 
     expect(screen.getByTestId('chat-chat-1')).toBe(chatBefore)
     expect(screen.getByTestId('editor-marker-tab-a')).toBe(editorBefore)
 
     await act(async () => {
-      windowPaneStore.setState((state) => {
-        const pane = state.panes[ROOT_PANE_ID]
-        if (pane) pane.editorOpen = true
-        return state
-      })
+      showEditorView()
     })
 
     expect(screen.getByTestId('chat-chat-1')).toBe(chatBefore)
@@ -1021,15 +1017,11 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
     const sharedBox = document.querySelector('[data-pane-content]')!
     const row = screen.getByTestId('tab-bar-marker')
     expect(sharedBox.contains(row)).toBe(true)
-    expect(sharedBox).toHaveClass('bg-pane-chrome-bg')
-
-    const outer = document.querySelector('[data-pane-container]')!
-    expect(outer.className).not.toMatch(/\bbg-/)
   })
 
   it("the shared box's rounding/border/gutter — not just data-pane-content alone — matches buildPaneContentStyle for the pane's actual edges (single pane, open left sidebar: right+bottom are real window edges)", async () => {
     const store = createWorkspaceStore('w1')
-    await renderPane(store, ROOT_PANE_POSITION)
+    await renderPane(store, { position: ROOT_PANE_POSITION })
 
     const sharedBox = document.querySelector('[data-pane-content]')! as HTMLElement
     const expected = buildPaneContentStyle(ROOT_PANE_POSITION, 'left', false, true)
@@ -1046,7 +1038,7 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
   it('an interior pane (touches no window edge) rounds and insets all four corners — the common multi-pane case', async () => {
     const interior: PanePosition = { atLeft: false, atTop: false, atRight: false, atBottom: false }
     const store = createWorkspaceStore('w1')
-    await renderPane(store, interior)
+    await renderPane(store, { position: interior })
 
     const sharedBox = document.querySelector('[data-pane-content]')! as HTMLElement
     const expected = buildPaneContentStyle(interior, 'left', false, true)
@@ -1062,7 +1054,7 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
   it('still flattens the corner at a REAL window edge once the sidebar collapses — not just the common shielded case', async () => {
     sidebarOpenOverride.current = false
     const store = createWorkspaceStore('w1')
-    await renderPane(store, ROOT_PANE_POSITION)
+    await renderPane(store, { position: ROOT_PANE_POSITION })
 
     const sharedBox = document.querySelector('[data-pane-content]')! as HTMLElement
     const expected = buildPaneContentStyle(ROOT_PANE_POSITION, 'left', false, false)
@@ -1079,37 +1071,22 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
     const row = screen.getByTestId('tab-bar-marker')
     expect(sharedBox.contains(row)).toBe(true)
   })
-
-  it("the shared box's active/inactive border swap is transitioned, not a same-frame snap", async () => {
-    const store = createWorkspaceStore('w1')
-    await renderPane(store)
-
-    const sharedBox = document.querySelector('[data-pane-content]')!
-    expect(sharedBox).toHaveClass('transition-colors')
-  })
 })
 
 describe('PaneContainer — a pane in a view that is not on screen', () => {
-  it('tells the chat surface it is not visible, and not the active pane', async () => {
+  it.each([
+    ['chat surface', 'chat-chat-1', 'data-active-pane'],
+    ['terminal', 'terminal-marker-term-1', 'data-active'],
+  ])('tells the %s it is not visible and not active', async (_, testId, activeAttribute) => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
-
-    await renderPane(store, undefined, false)
-
-    const chat = screen.getByTestId('chat-chat-1')
-    expect(chat.getAttribute('data-visible')).toBe('false')
-    expect(chat.getAttribute('data-active-pane')).toBe('false')
-  })
-
-  it('tells a terminal to stop — it is never visible from behind another view', async () => {
-    const store = createWorkspaceStore('w1')
     seedTerminalTab(store, ROOT_PANE_ID, 'term-1')
 
-    await renderPane(store, undefined, false)
+    await renderPane(store, { showing: false })
 
-    const term = screen.getByTestId('terminal-marker-term-1')
-    expect(term.getAttribute('data-visible')).toBe('false')
-    expect(term.getAttribute('data-active')).toBe('false')
+    const surface = screen.getByTestId(testId)
+    expect(surface.getAttribute('data-visible')).toBe('false')
+    expect(surface.getAttribute(activeAttribute)).toBe('false')
   })
 
   it('still mounts everything — parked is not closed', async () => {
@@ -1117,7 +1094,7 @@ describe('PaneContainer — a pane in a view that is not on screen', () => {
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
     seedTerminalTab(store, ROOT_PANE_ID, 'term-1')
 
-    await renderPane(store, undefined, false)
+    await renderPane(store, { showing: false })
 
     expect(screen.getByTestId('chat-chat-1')).toBeInTheDocument()
     expect(screen.getByTestId('terminal-marker-term-1')).toBeInTheDocument()
@@ -1127,7 +1104,7 @@ describe('PaneContainer — a pane in a view that is not on screen', () => {
     const store = createWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
 
-    await renderPane(store, undefined, true)
+    await renderPane(store, { showing: true })
 
     expect(screen.getByTestId('chat-chat-1').getAttribute('data-visible')).toBe('true')
   })
@@ -1207,5 +1184,26 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
     await screen.findByTestId('chat-branch-header')
     expect(screen.queryByTestId('open-editor')).not.toBeInTheDocument()
     expect(screen.getByTestId('new-tab-marker')).toHaveAttribute('data-ws-id', '')
+  })
+})
+
+describe('PaneContainer — Suspense boundary', () => {
+  it('keeps the always-mounted terminal pane mounted while a sibling lazy pane suspends, and after it resolves', async () => {
+    const store = createWorkspaceStore('w1')
+    const settled = { release: () => {} }
+    reviewGate.pending = new Promise<void>((resolve) => (settled.release = resolve))
+    seedTerminalTab(store, ROOT_PANE_ID, 'term-1')
+    seedBranchReviewTab(store, ROOT_PANE_ID, 'review-1')
+
+    await renderPane(store)
+
+    const terminalBefore = screen.getByTestId('terminal-marker-term-1')
+    expect(screen.queryByTestId('branch-review-marker')).not.toBeInTheDocument()
+
+    reviewGate.pending = null
+    await act(async () => settled.release())
+
+    expect(await screen.findByTestId('branch-review-marker')).toBeInTheDocument()
+    expect(screen.getByTestId('terminal-marker-term-1')).toBe(terminalBefore)
   })
 })

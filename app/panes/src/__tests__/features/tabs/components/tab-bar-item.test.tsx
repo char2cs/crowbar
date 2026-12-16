@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import TabBarItem from '@/features/tabs/components/tab-bar-item'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { bufferSession } from '@/entries/buffer-session'
 
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({

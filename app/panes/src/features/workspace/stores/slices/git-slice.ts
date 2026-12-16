@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand'
 import { frontendTrace } from '@/utils/frontend-trace'
 import type { GitCommit, GitDiff, GitStatus } from '@/features/git/types/git-types'
-import type { WorkspaceState } from '../workspace-store.types'
+import type { WorkspaceState } from '../workspace-state'
 
 const MAX_WORKSPACE_GIT_STATUS_FILES = 200
 

@@ -3,6 +3,7 @@ import '@/styles/shell-crossfade.css'
 import '@/lib/transport/polyfill'
 import { enableMapSet } from 'immer'
 import { connectDaemonEvents } from '@/lib/events/connect'
+import { markGitStatusChanged } from '@/features/git/stores/git-refresh'
 import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance-bootstrap'
 import { initializeIconThemes } from '@/extensions/icon-themes/icon-theme-initializer'
 import { installGlobalReporting } from '@/lib/errors/report'
@@ -36,7 +37,7 @@ export function bootPane(typeId: string): BootedPane {
   installGlobalReporting()
   followWorkspaceScopes()
   startStream()
-  connectDaemonEvents()
+  connectDaemonEvents({ onGitChanged: markGitStatusChanged })
   initializeIconThemes()
 
   const client = new PaneClient(channel, typeId)
@@ -64,7 +65,10 @@ function suppressStockMenu(event: MouseEvent): void {
   const hit = document.elementFromPoint(event.clientX, event.clientY)
   if (event.target.closest(EDITABLE) || hit?.closest(EDITABLE)) return
   const selection = window.getSelection()
-  if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(event.target))
-    return
+  const selectedHere =
+    selection !== null &&
+    !selection.isCollapsed &&
+    selection.getRangeAt(0).intersectsNode(event.target)
+  if (selectedHere) return
   event.preventDefault()
 }

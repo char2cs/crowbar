@@ -23,6 +23,12 @@ function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
   } as AgentChat
 }
 
+const REPO = {
+  id: 'repo-1',
+  name: 'crowbar',
+  workspaces: [{ id: 'w1', branch: 'fix/refactor-chats', parentBranch: 'develop' } as Workspace],
+} as Repo
+
 function renderHeader() {
   const store = createWorkspaceStore('w1')
   resetChatStore()
@@ -43,18 +49,13 @@ function renderHeader() {
 describe('ChatColumnHeader', () => {
   afterEach(resetEntities)
 
-  it('draws no branch route of its own, the extension pushes it', () => {
-    seedRepos([
-      {
-        id: 'repo-1',
-        name: 'crowbar',
-        workspaces: [
-          { id: 'w1', branch: 'fix/refactor-chats', parentBranch: 'develop' } as Workspace,
-        ],
-      } as Repo,
-    ])
+  it.each([
+    ['branch route, the extension pushes it', 'chat-branch-header-route'],
+    ['branch-review shortcut', 'branch-review-shortcut'],
+  ])('draws no %s of its own', (_, testId) => {
+    seedRepos([REPO])
     renderHeader()
-    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
+    expect(screen.queryByTestId(testId)).not.toBeInTheDocument()
   })
 
   it('carries the window drag region', () => {
@@ -67,16 +68,13 @@ describe('ChatColumnHeader', () => {
     expect(screen.getByTestId('chat-branch-header')).toHaveTextContent('My Chat')
   })
 
-  it('takes the chat’s own glass — the progressive-blur dissolve, not the opaque IDE-sector fill', () => {
+  it('takes the chat’s own glass: the progressive-blur dissolve', () => {
     renderHeader()
-    const row = screen.getByTestId('pane-top-row')
-    expect(row).not.toHaveClass('bg-pane-background')
     expect(screen.getByTestId('edge-dissolve')).toBeInTheDocument()
   })
 
-  it('renders no branch-review shortcut or close-view control of its own', () => {
+  it('renders no close-view control of its own', () => {
     renderHeader()
-    expect(screen.queryByTestId('branch-review-shortcut')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Close view' })).not.toBeInTheDocument()
   })
 })

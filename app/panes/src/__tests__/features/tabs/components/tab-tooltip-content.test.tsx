@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import { TabTooltipContent } from '@/features/tabs/components/tab-tooltip-content'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 
 const editor: EditorContent = {
   id: 'b1',

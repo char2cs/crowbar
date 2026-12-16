@@ -3,7 +3,7 @@ import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { LayoutNode, PaneGroup, ViewRecord } from '@/features/panes/types/pane'
 import { createLeaf, getAllLeafIds } from '@/features/panes/utils/pane-layout'
 import { settlePinnedOrder } from './view-pins'
-import type { WorkspaceLayout } from '@/lib/persistence/schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import { makePane, settleFocus, type ViewState } from './view-state'
 
 function pruneLayout(node: LayoutNode, keep: (paneId: string) => boolean): LayoutNode | null {

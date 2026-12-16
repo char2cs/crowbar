@@ -46,6 +46,15 @@ function FeedsInner({ wsId, active }: { wsId: string; active: boolean }): ReactN
   return null
 }
 
+function pairView(a: WorkspaceStore, b: WorkspaceStore) {
+  return (active: 'ws-A' | 'ws-B') => (
+    <>
+      <Feeds store={a} active={active === 'ws-A'} />
+      <Feeds store={b} active={active === 'ws-B'} />
+    </>
+  )
+}
+
 const treeOf = (ws: string) => [{ name: `${ws}.ts`, path: `${ws}.ts`, isDir: false }]
 const statusOf = (ws: string) => ({ branch: ws, ahead: 0, behind: 0, files: [] })
 
@@ -59,46 +68,39 @@ beforeEach(() => {
 })
 
 describe('useWorkspaceEffects across a workspace switch', () => {
-  it('keeps warm data and refetches nothing when the active workspace flips A to B to A', async () => {
-    const a = createWorkspaceStore('ws-A')
-    const b = createWorkspaceStore('ws-B')
-    const view = (active: 'ws-A' | 'ws-B') => (
-      <>
-        <Feeds store={a} active={active === 'ws-A'} />
-        <Feeds store={b} active={active === 'ws-B'} />
-      </>
-    )
+  it.each([[['ws-A', 'ws-B', 'ws-A']], [['ws-B', 'ws-A', 'ws-B']]] as const)(
+    'keeps warm data and refetches nothing when the active workspace flips %j',
+    async (flips) => {
+      const a = createWorkspaceStore('ws-A')
+      const b = createWorkspaceStore('ws-B')
+      const view = pairView(a, b)
 
-    const { rerender } = render(view('ws-A'))
-    await waitFor(() => expect(a.getState().gitLoad).toBe('ready'))
-    rerender(view('ws-B'))
-    await waitFor(() => expect(b.getState().gitLoad).toBe('ready'))
+      const { rerender } = render(view('ws-A'))
+      await waitFor(() => expect(a.getState().gitLoad).toBe('ready'))
+      rerender(view('ws-B'))
+      await waitFor(() => expect(b.getState().gitLoad).toBe('ready'))
 
-    const treeA = a.getState().files
-    fetchFileTree.mockClear()
-    fetchGitData.mockClear()
+      const treeA = a.getState().files
+      fetchFileTree.mockClear()
+      fetchGitData.mockClear()
 
-    for (const next of ['ws-A', 'ws-B', 'ws-A'] as const) rerender(view(next))
+      for (const next of flips) rerender(view(next))
 
-    expect(fetchFileTree).not.toHaveBeenCalled()
-    expect(fetchGitData).not.toHaveBeenCalled()
-    expect(held()).toEqual(
-      expect.arrayContaining(['files:ws-A', 'git:ws-A', 'files:ws-B', 'git:ws-B']),
-    )
-    expect(unsubs()).toEqual([])
-    expect(a.getState().files).toBe(treeA)
-    expect(a.getState().fileTreeStatus).toBe('ready')
-  })
+      expect(fetchFileTree).not.toHaveBeenCalled()
+      expect(fetchGitData).not.toHaveBeenCalled()
+      expect(held()).toEqual(
+        expect.arrayContaining(['files:ws-A', 'git:ws-A', 'files:ws-B', 'git:ws-B']),
+      )
+      expect(unsubs()).toEqual([])
+      expect(a.getState().files).toBe(treeA)
+      expect(a.getState().fileTreeStatus).toBe('ready')
+    },
+  )
 
   it('never lets one workspace’s tree or git status reach another’s store', async () => {
     const a = createWorkspaceStore('ws-A')
     const b = createWorkspaceStore('ws-B')
-    const view = (active: 'ws-A' | 'ws-B') => (
-      <>
-        <Feeds store={a} active={active === 'ws-A'} />
-        <Feeds store={b} active={active === 'ws-B'} />
-      </>
-    )
+    const view = pairView(a, b)
 
     const { rerender } = render(view('ws-A'))
     await waitFor(() => expect(a.getState().gitLoad).toBe('ready'))

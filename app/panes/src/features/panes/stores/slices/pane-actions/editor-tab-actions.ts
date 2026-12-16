@@ -1,11 +1,13 @@
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { removePane } from '@/features/panes/lib/view-ops'
-import { focusPane, homeOf, layoutOf, touchPane } from '@/features/panes/lib/view-state'
+import { focusPane, touchPane } from '@/features/panes/lib/view-state'
 import { isPaneEmpty } from '@/features/panes/lib/view-selectors'
-import { syncSoleEditorTabCloseability } from '../buffer-slice'
+import {
+  paneCanSafelyLoseLastTab,
+  syncSoleEditorTabCloseability,
+} from '../sole-editor-tab-closeability'
 import type { WindowPaneState } from '../../window-pane-store.types'
 import type { PaneActions } from '../pane-slice'
 import type { PaneGet, PaneSet } from './context'
@@ -26,12 +28,6 @@ type EditorTabActions = Pick<
   | 'switchToNextEditorTab'
   | 'switchToPreviousEditorTab'
 >
-
-function paneCanSafelyLoseLastTab(state: WindowPaneState, paneId: string): boolean {
-  if (state.panes[paneId]?.chatId) return true
-  const home = homeOf(state, paneId)
-  return !!home && getAllLeafIds(layoutOf(state, home)).length > 1
-}
 
 export function placeTab(
   state: WindowPaneState,
@@ -57,7 +53,7 @@ export function placeTab(
     const inPane = new Set(pane.editorTabIds)
     for (const buf of state.buffers) if (inPane.has(buf.id)) buf.isPreview = buf.id === tabId
   }
-  syncSoleEditorTabCloseability(state, paneId, paneCanSafelyLoseLastTab(state, paneId))
+  syncSoleEditorTabCloseability(state, paneId)
   return true
 }
 
@@ -113,7 +109,7 @@ export function createEditorTabActions(set: PaneSet, get: PaneGet): EditorTabAct
             null
         }
         if (pane.editorTabIds.length === 0) pane.editorOpen = false
-        syncSoleEditorTabCloseability(state, paneId, paneCanSafelyLoseLastTab(state, paneId))
+        syncSoleEditorTabCloseability(state, paneId)
         if (isPaneEmpty(pane) && paneCanSafelyLoseLastTab(state, paneId)) removePane(state, paneId)
       })
     },
@@ -134,12 +130,8 @@ export function createEditorTabActions(set: PaneSet, get: PaneGet): EditorTabAct
         toPane.editorOpen = true
 
         focusPane(state, toPaneId)
-        syncSoleEditorTabCloseability(
-          state,
-          fromPaneId,
-          paneCanSafelyLoseLastTab(state, fromPaneId),
-        )
-        syncSoleEditorTabCloseability(state, toPaneId, paneCanSafelyLoseLastTab(state, toPaneId))
+        syncSoleEditorTabCloseability(state, fromPaneId)
+        syncSoleEditorTabCloseability(state, toPaneId)
       })
       if (!get().panes[fromPaneId]?.editorTabIds.includes(tabId)) {
         releaseEditorTabModel(fromPaneId, tabId)
@@ -157,7 +149,7 @@ export function createEditorTabActions(set: PaneSet, get: PaneGet): EditorTabAct
           if (pane.editorTabIds.includes(toId)) pane.editorTabIds.splice(index, 1)
           else pane.editorTabIds[index] = toId
           if (pane.activeEditorTabId === fromId) pane.activeEditorTabId = toId
-          syncSoleEditorTabCloseability(state, pane.id, paneCanSafelyLoseLastTab(state, pane.id))
+          syncSoleEditorTabCloseability(state, pane.id)
         }
       })
     },

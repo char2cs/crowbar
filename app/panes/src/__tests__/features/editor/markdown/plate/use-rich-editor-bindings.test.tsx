@@ -4,7 +4,7 @@ import { documentUri } from '@/features/editor/documents/document-ref'
 import { useRichEditorBindings } from '@/features/editor/markdown/plate/use-rich-editor-bindings'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef } from '@/lib/api/documents'
 
 const workspaceBuffer: EditorContent = {

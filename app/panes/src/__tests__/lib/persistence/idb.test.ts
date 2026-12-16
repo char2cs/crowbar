@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { openDB } from 'idb'
 import { IDBFactory } from 'fake-indexeddb'
-import { getDB } from '@/lib/persistence/idb'
+import { commit, getDB } from '@/lib/persistence/idb'
 import { hydrateCriticalStores } from '@/lib/boot'
 
 const ENTITY_STORES = [
@@ -13,33 +13,37 @@ const ENTITY_STORES = [
 ] as const
 
 beforeEach(() => {
-  globalThis.indexedDB = new IDBFactory()
+  vi.stubGlobal('indexedDB', new IDBFactory())
 })
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+async function openAhead() {
+  const ahead = await openDB('crowbar', 99, {
+    upgrade(db) {
+      for (const name of ENTITY_STORES) db.createObjectStore(name, { keyPath: 'id' })
+    },
+  })
+  ahead.close()
+}
 
 describe('a database newer than this build', () => {
   it('opens it as it is instead of throwing VersionError', async () => {
-    const ahead = await openDB('crowbar', 99, {
-      upgrade(db) {
-        for (const name of ENTITY_STORES) db.createObjectStore(name, { keyPath: 'id' })
-      },
-    })
-    ahead.close()
-
+    await openAhead()
     const db = await getDB()
     expect(db.version).toBe(99)
-    for (const name of ENTITY_STORES) {
-      expect(Array.from(db.objectStoreNames), `lost ${name}`).toContain(name)
-    }
+  })
+
+  it.each(ENTITY_STORES)('keeps the %s store it inherited', async (name) => {
+    await openAhead()
+    const db = await getDB()
+    expect(Array.from(db.objectStoreNames)).toContain(name)
   })
 
   it('still reads and writes through the cache it inherited', async () => {
-    const ahead = await openDB('crowbar', 99, {
-      upgrade(db) {
-        for (const name of ENTITY_STORES) db.createObjectStore(name, { keyPath: 'id' })
-      },
-    })
-    ahead.close()
-
+    await openAhead()
     const db = await getDB()
     await db.put('crowbar_folders', {
       id: 'f1',
@@ -95,5 +99,28 @@ describe('another window upgrading', () => {
     const reopened = await getDB()
     expect(reopened).not.toBe(held)
     expect(reopened.version).toBe(99)
+  })
+})
+
+describe('the connection', () => {
+  it('fails with a plain message when the browser has no IndexedDB', async () => {
+    vi.stubGlobal('indexedDB', undefined)
+    await expect(getDB()).rejects.toThrow('IndexedDB is unavailable')
+  })
+})
+
+describe('commit', () => {
+  it('resolves once the write and its transaction are done', async () => {
+    const db = await getDB()
+    const tx = db.transaction('crowbar_chats', 'readwrite')
+    await commit(tx, () => tx.store.put({ id: 'c1', title: 'kept' } as never))
+    expect(await db.get('crowbar_chats', 'c1')).toEqual({ id: 'c1', title: 'kept' })
+  })
+
+  it('rejects with the failure of the write', async () => {
+    const db = await getDB()
+    const tx = db.transaction('crowbar_chats', 'readwrite')
+    const failing = () => Promise.reject(new Error('write refused'))
+    await expect(commit(tx, failing)).rejects.toThrow('write refused')
   })
 })

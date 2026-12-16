@@ -1,6 +1,6 @@
 import { enableMapSet } from 'immer'
 import type { StateCreator } from 'zustand'
-import type { WorkspaceState } from '../workspace-store.types'
+import type { WorkspaceState } from '../workspace-state'
 
 enableMapSet()
 

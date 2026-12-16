@@ -1,6 +1,6 @@
 import type { StateCreator } from 'zustand'
 import type { WindowPaneState } from '../window-pane-store.types'
-import type { EditorTabBase } from '@/features/panes/types/pane-content'
+import type { EditorTabBase } from '@/features/panes/types/editor-tab-base'
 import type { PaneGroup, SplitDirection, SplitPlacement } from '@/features/panes/types/pane'
 import { initialViewState, type ViewState } from '@/features/panes/lib/view-state'
 import { createViewActions } from './pane-actions/view-actions'

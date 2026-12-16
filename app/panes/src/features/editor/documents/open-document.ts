@@ -13,11 +13,9 @@ import { isTauri } from '@/lib/crowbar-bridge'
 import { openNativeDialog } from '@/lib/native-dialog'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { homeOf } from '@/features/panes/lib/view-state'
-import {
-  isEditorContent,
-  type DocumentUnavailable,
-  type EditorContent,
-} from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/pane-content'
+import type { DocumentUnavailable } from '@/features/panes/types/document-unavailable'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { toast } from '@/features/window/stores/toast-store'
 import { hostFailureRefusal, toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import {

@@ -1,5 +1,5 @@
 import { getDB } from './idb'
-import type { SidebarUI } from './schemas'
+import type { SidebarUI } from './types/sidebar-ui'
 
 export type SidebarCollapse = Omit<SidebarUI, 'updatedAt'>
 

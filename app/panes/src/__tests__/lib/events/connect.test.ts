@@ -1,13 +1,13 @@
 import '@/lib/transport/polyfill'
 import { connectDaemonEvents } from '@/lib/events/connect'
-import { useGitRefreshStore } from '@/features/git/stores/git-refresh'
+import { markGitStatusChanged, useGitRefreshStore } from '@/features/git/stores/git-refresh'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 describe('connectDaemonEvents', () => {
   let disconnect: () => void
 
   beforeEach(() => {
-    disconnect = connectDaemonEvents()
+    disconnect = connectDaemonEvents({ onGitChanged: markGitStatusChanged })
   })
 
   afterEach(() => {

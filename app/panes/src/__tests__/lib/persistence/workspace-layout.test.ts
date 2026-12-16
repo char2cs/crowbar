@@ -1,6 +1,6 @@
 import { saveWorkspaceLayout, WINDOW_LAYOUT_VERSION } from '@/lib/persistence/workspace-layout'
 import { loadWindowPaneLayout } from '@/lib/persistence/workspace-layout'
-import type { WorkspaceLayout } from '@/lib/persistence/schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import { IDBFactory } from 'fake-indexeddb'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { createLeaf } from '@/features/panes/utils/pane-layout'

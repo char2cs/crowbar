@@ -1,4 +1,4 @@
-import type { WorkspaceLayout } from './schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import {
   loadWindowPaneLayout,
   saveWorkspaceLayout,
@@ -13,7 +13,7 @@ import {
   splitLegacyEditorContent,
   upgradeLegacyBuffers,
   validateLoadedBuffers,
-} from '@/features/panes/utils/persisted-layout'
+} from '@/features/panes/lib/persisted-layout'
 import { getFirstLeafId } from '@/features/panes/utils/pane-layout'
 import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/restore-documents'

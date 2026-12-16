@@ -1,5 +1,5 @@
 import type { StateCreator } from 'zustand'
-import type { WorkspaceState } from '../workspace-store.types'
+import type { WorkspaceState } from '../workspace-state'
 
 const MAX_RECENT_FILES = 50
 

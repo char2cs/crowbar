@@ -4,7 +4,7 @@ import type { WindowPaneState } from './window-pane-store.types'
 import { createPaneSlice } from './slices/pane-slice'
 import { createBufferSlice } from './slices/buffer-slice'
 import { saveWorkspaceLayout } from '@/lib/persistence/workspace-layout'
-import { toPersistedBuffers } from '@/features/panes/utils/persisted-layout'
+import { toPersistedBuffers } from '@/features/panes/lib/persisted-layout'
 import { viewIntegrityViolations } from '@/features/panes/lib/view-integrity'
 
 export type WindowPaneStore = StoreApi<WindowPaneState>

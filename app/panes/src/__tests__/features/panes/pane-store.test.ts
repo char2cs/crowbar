@@ -4,7 +4,7 @@ import {
   createWindowPaneStore,
   type WindowPaneStore,
 } from '@/features/panes/stores/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 
 function makeStore(): WindowPaneStore {
   return createWindowPaneStore()

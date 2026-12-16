@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { TabTrigger } from '@/features/tabs/components/tab-trigger'
-import type { EditorContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
 import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({

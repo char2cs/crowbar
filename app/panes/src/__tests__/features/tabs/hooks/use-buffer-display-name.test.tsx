@@ -2,11 +2,9 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useBufferDisplayName } from '@/features/tabs/hooks/use-buffer-display-name'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import type {
-  EditorContent,
-  PaneContent,
-  TerminalContent,
-} from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { TerminalContent } from '@/features/panes/types/terminal-content'
 
 const editorBuffer: EditorContent = {
   id: 'buf-editor',

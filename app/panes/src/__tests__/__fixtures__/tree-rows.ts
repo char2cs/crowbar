@@ -1,6 +1,6 @@
 import type { Chat, Folder, Repo, Workspace } from '@/core/entities/repo-types'
 import type { EntityRef, Operation } from '@/core/entities/operations'
-import { type CreateDraft, type RemovalEntry } from '@/features/workspace/tree/tree-ui-store'
+import type { CreateDraft, RemovalEntry } from '@/features/workspace/tree/tree-ui-store'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { legacyTreeIndex, type LegacyHome } from '@/features/workspace/tree/legacy-tree-index'
 import { viewsFromStores, type ProblemLookup } from '@/features/workspace/tree/views'

@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
-import type { WorkspaceState } from './workspace-store.types'
+import type { WorkspaceState } from './workspace-state'
+import type { WorkspaceSnapshot } from './workspace-snapshot'
 import { createTerminalSlice } from './slices/terminal-slice'
 import { createFileWatcherSlice } from './slices/file-watcher-slice'
 import { createRecentFilesSlice } from './slices/recent-files-slice'
@@ -9,8 +10,6 @@ import { createFileTreeSlice } from './slices/file-tree-slice'
 import { createGitSlice } from './slices/git-slice'
 
 export type WorkspaceStore = StoreApi<WorkspaceState>
-
-export type WorkspaceSnapshot = Partial<Pick<WorkspaceState, 'recentFiles' | 'terminalLayout'>>
 
 export function createWorkspaceStore(wsId: string, snapshot?: WorkspaceSnapshot): WorkspaceStore {
   return createStore<WorkspaceState>()(

@@ -17,7 +17,7 @@ import {
   editorTab,
   makePaneOnlyStore,
 } from '@/__tests__/__fixtures__/view-state'
-import type { WorkspaceLayout } from '@/lib/persistence/schemas'
+import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import {
   commitViewWrite,
   fillPane,

@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { render, fireEvent, screen, waitFor } from '@testing-library/react'
 import TabContextMenu from '@/features/tabs/components/tab-context-menu'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
-import type { EditorContent, PaneContent } from '@/features/panes/types/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { PaneContent } from '@/features/panes/types/pane-content'
 
 const terminal = {
   id: 'buf-term',
