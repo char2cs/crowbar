@@ -257,14 +257,6 @@ export const settingsSearchIndex: SettingSearchRecord[] = [
     keywords: words('format, save, automatic, formatting, lsp'),
   },
   {
-    id: 'language-inline-blame',
-    tab: TAB.EDITOR,
-    section: SECTION.CODE_FORMATTING,
-    label: 'Inline Blame',
-    description: "Show who last changed the cursor's line, and when",
-    keywords: words('blame, git, author, annotate'),
-  },
-  {
     id: 'language-auto-completion',
     tab: TAB.EDITOR,
     section: SECTION.INTELLISENSE,

@@ -26,17 +26,18 @@ export class BufferPaneMount {
   }
 
   private handle({ event, params, state }: LifecycleMessage): void {
-    if (event === 'mount') this.mount(params.threadId, state)
-    if (event === 'activate') bufferSession.setState({ active: true })
-    if (event === 'deactivate') bufferSession.setState({ active: false })
+    const readOnlyReason = params.readOnlyReason ?? null
+    if (event === 'mount') this.mount(params.threadId, state, readOnlyReason)
+    if (event === 'activate') bufferSession.setState({ active: true, readOnlyReason })
+    if (event === 'deactivate') bufferSession.setState({ active: false, readOnlyReason })
     if (event === 'park' || event === 'destroy') this.unmount()
   }
 
-  private mount(chatId: string | undefined, saved: unknown): void {
+  private mount(chatId: string | undefined, saved: unknown, readOnlyReason: string | null): void {
     if (!chatId) throw new Error('the pane was opened without a threadId')
     const { panes } = windowPaneStore.getState()
     windowPaneStore.setState({ panes: { ...panes, [ROOT_PANE_ID]: makePane(ROOT_PANE_ID, null) } })
-    bufferSession.setState({ chatId, saved, active: false })
+    bufferSession.setState({ chatId, saved, active: false, readOnlyReason })
     this.root ??= createRoot(this.container)
     this.root.render(
       <StrictMode>
@@ -55,6 +56,6 @@ export class BufferPaneMount {
   private unmount(): void {
     this.root?.unmount()
     this.root = null
-    bufferSession.setState({ chatId: null, saved: null, active: false })
+    bufferSession.setState({ chatId: null, saved: null, active: false, readOnlyReason: null })
   }
 }

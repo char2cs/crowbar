@@ -19,7 +19,7 @@ function startedMount(host: ReactNode = null, container = document.createElement
 }
 
 afterEach(() => {
-  bufferSession.setState({ chatId: null, saved: null, active: false })
+  bufferSession.setState({ chatId: null, saved: null, active: false, readOnlyReason: null })
 })
 
 describe('BufferPaneMount', () => {
@@ -30,11 +30,21 @@ describe('BufferPaneMount', () => {
       chatId: 't1',
       saved: { path: 'a.ts' },
       active: false,
+      readOnlyReason: null,
     })
     send('activate')
     expect(bufferSession.getState().active).toBe(true)
     send('deactivate')
     expect(bufferSession.getState().active).toBe(false)
+  })
+
+  it('follows the reason the shell passes on activate and deactivate', () => {
+    const send = startedMount()
+    send('mount', { threadId: 't1' })
+    send('activate', { threadId: 't1', readOnlyReason: 'Read-only: this branch is locked' })
+    expect(bufferSession.getState().readOnlyReason).toBe('Read-only: this branch is locked')
+    send('deactivate', { threadId: 't1' })
+    expect(bufferSession.getState().readOnlyReason).toBeNull()
   })
 
   it.each(['park', 'destroy'] as const)('forgets the pane on %s', (event) => {

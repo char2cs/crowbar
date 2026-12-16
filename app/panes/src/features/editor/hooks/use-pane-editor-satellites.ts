@@ -2,24 +2,14 @@ import { useEffect, useState } from 'react'
 import { KeyCode, KeyMod } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import { useStore } from 'zustand'
-import type {
-  ActiveEditorContext,
-  ActiveEditorRegistry,
-} from '@/features/editor/lib/active-editor-context'
-import { documentRefOf, documentUri, refFromUri } from '@/features/editor/documents/document-ref'
+import type { ActiveEditorContext } from '@/features/editor/lib/active-editor-context'
+import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/pane-content'
+import type { PaneEditorSatelliteDeps } from './pane-editor-satellite-deps'
 import { useEditorOptions, useEditorTheme, useModelOptions } from './use-editor-appearance'
-import { useInlineBlame } from './use-inline-blame'
 
 type StandaloneEditor = Monaco.editor.IStandaloneCodeEditor
-
-export interface PaneEditorSatelliteDeps {
-  registry: ActiveEditorRegistry
-  readOnly?: boolean
-  scrollable?: boolean
-  isActiveSurface?: boolean
-}
 
 interface BoundEditor {
   editor: StandaloneEditor | null
@@ -46,8 +36,6 @@ export function usePaneEditorSatellites(paneId: string, deps: PaneEditorSatellit
   const [bound, setBound] = useState<BoundEditor>(() => toBound(registry.get(paneId)))
   useEffect(() => registry.subscribe(paneId, (ctx) => setBound(toBound(ctx))), [paneId, registry])
   const { editor, model, uri, filePath } = bound
-  const doc = refFromUri(uri)
-  const workspaceId = doc?.authority === 'workspace' ? doc.workspaceId : null
 
   const languageOverride = useStore(windowPaneStore, (state) => {
     const own = state.buffers.find(
@@ -59,18 +47,28 @@ export function usePaneEditorSatellites(paneId: string, deps: PaneEditorSatellit
   useEditorTheme(editor)
   useEditorOptions(editor, { readOnly, scrollable })
   useModelOptions(model, filePath, languageOverride)
-  useInlineBlame(editor, model, workspaceId, filePath)
 
+  useSelectAllCommand(editor)
+  useFocusOnActivation(editor, model, isActiveSurface && !readOnly)
+}
+
+function selectAll(editor: StandaloneEditor): void {
+  const model = editor.getModel()
+  if (model) editor.setSelection(model.getFullModelRange())
+}
+
+function useSelectAllCommand(editor: StandaloneEditor | null): void {
   useEffect(() => {
-    if (!editor) return
-    editor.addCommand(KeyMod.CtrlCmd | KeyCode.KeyA, () => {
-      const m = editor.getModel()
-      if (m) editor.setSelection(m.getFullModelRange())
-    })
+    editor?.addCommand(KeyMod.CtrlCmd | KeyCode.KeyA, () => selectAll(editor))
   }, [editor])
+}
 
+function useFocusOnActivation(
+  editor: StandaloneEditor | null,
+  model: Monaco.editor.ITextModel | null,
+  wanted: boolean,
+): void {
   useEffect(() => {
-    if (!editor || !model || !isActiveSurface || readOnly) return
-    editor.focus()
-  }, [editor, model, isActiveSurface, readOnly])
+    if (editor && model && wanted) editor.focus()
+  }, [editor, model, wanted])
 }

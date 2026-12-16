@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   usePaneActiveBufferId,
-  usePaneActiveWorkspaceId,
   usePaneDocumentSelector,
 } from '@/features/editor/hooks/use-pane-active-buffer'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
@@ -34,12 +33,10 @@ describe('use-pane-active-buffer', () => {
   })
 
   it('follows the active editor tab of the pane', () => {
-    const workspace = renderHook(() => usePaneActiveWorkspaceId(ROOT_PANE_ID))
     const id = renderHook(() => usePaneActiveBufferId(ROOT_PANE_ID))
 
     act(() => activateEditorBuffer(buffer, ROOT_PANE_ID))
 
-    expect(workspace.result.current).toBe('ws-1')
     expect(id.result.current).toBe('b1')
   })
 

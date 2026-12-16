@@ -22,11 +22,6 @@ export function EditorBehaviourRows() {
         description="Format with the language server when saving (manual saves only)"
       />
       <SwitchSettingRow
-        setting="inlineBlame"
-        label="Inline Blame"
-        description="Show who last changed the cursor's line, and when"
-      />
-      <SwitchSettingRow
         setting="autoCompletion"
         label="Auto Completion"
         description="Show completion suggestions while typing"

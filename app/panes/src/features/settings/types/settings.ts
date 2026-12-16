@@ -48,7 +48,6 @@ export interface Settings {
   windowTransparency: boolean
   sidebarWidth: number
   formatOnSave: boolean
-  inlineBlame: boolean
   autoCompletion: boolean
   parameterHints: boolean
   coreFeatures: CoreFeaturesState

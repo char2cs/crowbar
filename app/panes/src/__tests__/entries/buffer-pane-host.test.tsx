@@ -28,7 +28,7 @@ const { BufferPaneHost } = await import('@/entries/buffer-pane-host')
 
 afterEach(() => {
   cleanup()
-  bufferSession.setState({ chatId: null, saved: null, active: false })
+  bufferSession.setState({ chatId: null, saved: null, active: false, readOnlyReason: null })
   windowPaneStore.setState(windowPaneStore.getInitialState(), true)
 })
 

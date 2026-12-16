@@ -3,11 +3,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, onTestFinished,
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useWorkspaceGit } from '@/features/workspace/stores/hooks/use-workspace-git'
 import { useReviewFilesSummary } from '@/features/git/hooks/use-review-files-summary'
-import {
-  markGitStatusChanged,
-  requestGitRefresh,
-  useGitRefreshStore,
-} from '@/features/git/stores/git-refresh'
+import { markGitStatusChanged, useGitRefreshStore } from '@/features/git/stores/git-refresh'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import {
@@ -208,18 +204,6 @@ describe('useWorkspaceGit', () => {
         kind: 'file_change',
         data: { type: 'modified', path: 'calc.py' },
       })
-      await vi.advanceTimersByTimeAsync(500)
-      expect(reloadStatusAndLog).toHaveBeenCalledTimes(1)
-    })
-
-    it('reloads on an editor-save refresh request for this workspace only', async () => {
-      const { reloadStatusAndLog } = await ready()
-
-      requestGitRefresh('ws-other')
-      await vi.advanceTimersByTimeAsync(500)
-      expect(reloadStatusAndLog).not.toHaveBeenCalled()
-
-      act(() => requestGitRefresh('ws-test'))
       await vi.advanceTimersByTimeAsync(500)
       expect(reloadStatusAndLog).toHaveBeenCalledTimes(1)
     })

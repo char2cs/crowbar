@@ -17,8 +17,6 @@ import {
 import { clearDraft, noteDraftChanged, writeDraft } from '@/features/editor/documents/draft-store'
 import { documentModelOpener, findDocumentBuffer } from '@/features/editor/documents/open-document'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { clearBlame } from '@/features/git/stores/git-blame-store'
-import { requestGitRefresh } from '@/features/git/stores/git-refresh'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent, type EditorContent } from '@/features/panes/types/pane-content'
 import { useSettingsStore } from '@/features/settings/store'
@@ -187,7 +185,6 @@ async function saveAsUntitled(buffer: PathedBuffer, content: string): Promise<bo
     reportFailedSave(error)
     return false
   }
-  if (isWorkspaceRef(ref)) clearBlame(ref.workspaceId, ref.path)
   const holder = findDocumentBuffer(ref)
   if (holder) return adoptSavedAs(buffer, holder, content)
   const untitled = documentUri(documentRefOf(buffer))
@@ -225,8 +222,6 @@ function textToWrite(plan: WritePlan, reason: SaveReason): Promise<string | null
 async function afterWorkspaceWrite(workspaceId: string, path: string): Promise<void> {
   const { LspClient } = await import('@/features/editor/lsp/lsp-client')
   void LspClient.getInstance().documentSave(workspaceId, path)
-  requestGitRefresh(workspaceId)
-  clearBlame(workspaceId, path)
 }
 
 async function persist(buffer: PathedBuffer, ref: DocumentRef, written: string): Promise<boolean> {

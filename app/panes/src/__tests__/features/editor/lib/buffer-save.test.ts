@@ -36,9 +36,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/pane-content'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
-import { onGitRefreshRequested } from '@/features/git/stores/git-refresh'
-import { blameKey, useGitBlameStore } from '@/features/git/stores/git-blame-store'
-import { success } from '@/lib/loadable'
 import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
 
 const mockFetch = apiFetch as ReturnType<typeof vi.fn>
@@ -122,8 +119,6 @@ describe("buffer-save — Critical 1: saves target the BUFFER's own workspace, n
 
 describe('buffer-save — a document outside every workspace', () => {
   it('writes to its own path and touches no workspace', async () => {
-    const refreshed = vi.fn()
-    const stop = onGitRefreshRequested('', refreshed)
     await openDirtyBuffer({ authority: 'host', path: '/tmp/notes.md' }, 'notes.md', 'edited')
 
     expect(await saveActiveBuffer()).toBe(true)
@@ -131,9 +126,7 @@ describe('buffer-save — a document outside every workspace', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1)
     const [, init] = mockFetch.mock.calls[0] as [string, RequestInit]
     expect(JSON.parse(init.body as string)).toEqual({ path: '/tmp/notes.md', content: 'edited' })
-    expect(refreshed).not.toHaveBeenCalled()
     expect(useFileWatcherStore.getState().pendingSaves.has('/tmp/notes.md')).toBe(false)
-    stop()
   })
 })
 
@@ -262,8 +255,8 @@ describe('buffer-save — the text a save writes', () => {
     expect(await saveBuffer(id)).toBe(true)
 
     expect(writesFor('a.ts')).toEqual(['typed, not flushed'])
-    expect(bufferById(id).isDirty).toBe(false)
     stop()
+    expect(bufferById(id).isDirty).toBe(false)
   })
 
   it('format on save writes the formatted text and leaves the buffer clean', async () => {
@@ -337,7 +330,6 @@ describe('buffer-save — Save As onto a document that is already open', () => {
     const untitled = await openIn(ROOT_PANE_ID, UNTITLED, 'new text', { isVirtual: true })
     const after = await openIn(ROOT_PANE_ID, B, 'b')
     windowPaneStore.getState().paneActions.activateEditorTabInPane(ROOT_PANE_ID, untitled)
-    useGitBlameStore.setState({ blame: { [blameKey('ws-owner', 'foo.ts')]: success([]) } })
 
     expect(await saveActiveBuffer()).toBe(true)
 
@@ -347,7 +339,6 @@ describe('buffer-save — Save As onto a document that is already open', () => {
     expect(bufferById(target).isDirty).toBe(false)
     expect(tabsOf(ROOT_PANE_ID)).toEqual({ tabs: [before, target, after], active: target })
     expect(bufferById(untitled)).toBeUndefined()
-    expect(useGitBlameStore.getState().blame).toEqual({})
   })
 
   it('refuses a target with unsaved edits and writes nothing', async () => {

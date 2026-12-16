@@ -21,14 +21,6 @@ export function usePaneDocumentSelector(paneId: string) {
   )
 }
 
-export function usePaneActiveWorkspaceId(paneId: string): string | null {
-  const select = useCallback(
-    (state: WindowPaneState) => activeEditorBuffer(state, paneId)?.workspaceId ?? null,
-    [paneId],
-  )
-  return useStore(windowPaneStore, select)
-}
-
 export function usePaneActiveBufferId(paneId: string): string | null {
   const select = useCallback(
     (state: WindowPaneState) => state.panes[paneId]?.activeEditorTabId ?? null,

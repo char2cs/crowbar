@@ -7,7 +7,7 @@ import {
   registerPendingWriter,
   replaceDocumentText,
 } from '@/features/editor/documents/document-text'
-import { useWorkspaceReadOnly } from '@/features/editor/hooks/use-workspace-read-only'
+import { useReadOnlyReason } from '@/features/editor/hooks/use-read-only-reason'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { useBufferById } from '@/features/workspace/stores/hooks/use-buffer-store'
 import type { MarkdownAssetInfo } from './markdown-asset'
@@ -21,7 +21,7 @@ type Bindings = Omit<RichMarkdownDocument, 'content'>
 export function useRichEditorBindings(bufferId: string, doc: DocumentRef | null): Bindings {
   const buffer = useBufferById(bufferId)
   const editor = buffer && isEditorContent(buffer) ? buffer : null
-  const readOnly = useWorkspaceReadOnly(editor?.workspaceId ?? null)
+  const readOnly = useReadOnlyReason() !== null
   const assetUri = editor && !editor.isVirtual ? documentUri(documentRefOf(editor)) : null
   const asset = useMemo(() => assetOf(assetUri), [assetUri])
   const isHostFile = editor?.authority === HOST_AUTHORITY

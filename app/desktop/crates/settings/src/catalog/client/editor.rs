@@ -134,12 +134,6 @@ fn saving(section: Section) -> Section {
 fn assist(section: Section) -> Section {
     section
         .row(row(
-            ("inlineBlame", "Inline Blame"),
-            "Show who last changed the cursor's line, and when",
-            Control::switch(),
-            Value::Bool(true),
-        ))
-        .row(row(
             ("autoCompletion", "Auto Completion"),
             "Show completion suggestions while typing",
             Control::switch(),
@@ -171,8 +165,8 @@ mod tests {
         let page = page();
         assert_eq!(
             page.rows().count(),
-            17,
-            "develop's rows without the minimap (plan D4)"
+            16,
+            "develop's rows without the minimap (plan D4) or inline blame"
         );
         assert!(
             page.rows().all(|row| row.default.is_some()),

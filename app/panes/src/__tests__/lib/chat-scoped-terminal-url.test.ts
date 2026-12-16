@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { terminalCreate, terminalKill } from '@/lib/crowbar-bridge'
 import {
-  chatBase,
   filesBaseForWorkspace,
   gitBaseForWorkspace,
   terminalsBaseForWorkspace,
@@ -35,16 +34,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-})
-
-describe('chatBase', () => {
-  it('builds the flat chat prefix with no project/repo nesting', () => {
-    expect(chatBase('chat-1')).toBe('/v1/threads/chat-1')
-  })
-
-  it('encodes a chat id so a stray slash cannot forge extra path segments', () => {
-    expect(chatBase('a/b')).toBe('/v1/threads/a%2Fb')
-  })
 })
 
 describe('terminalsBaseForWorkspace', () => {
@@ -248,7 +237,7 @@ describe('worktreeVerbBaseForWorkspace', () => {
       owningChatId: 'chat-1',
     })
     const base = worktreeVerbBaseForWorkspace('ws-1')
-    expect(base).not.toBe(chatBase('chat-1'))
+    expect(base).not.toBe('/v1/threads/chat-1')
     expect(base).toContain('/repos/r1/')
   })
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useStore } from 'zustand'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { useWorkspaceReadOnly } from '@/features/editor/hooks/use-workspace-read-only'
+import { useReadOnlyReason } from '@/features/editor/hooks/use-read-only-reason'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset'
 import { FallbackToSource } from '@/features/editor/markdown/plate/fallback-to-source'
 import { RichMarkdownEditor } from '@/features/editor/markdown/plate/rich-markdown-editor'
@@ -60,7 +60,7 @@ function useSaveChord(save: () => void) {
 
 export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
   const content = useStore(documentSession, (s) => s.text)
-  const readOnly = useWorkspaceReadOnly(doc.authority === 'workspace' ? wsId : null)
+  const readOnly = useReadOnlyReason() !== null
   const { hold, flush } = usePendingEdit()
   const write = useCallback((text: string) => client.editDocument(text), [client])
   const asset = useMemo<MarkdownAssetInfo>(() => ({ doc }), [doc])

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { editor as monacoEditor, languages, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
@@ -11,8 +11,6 @@ import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
 import { usePaneEditorSatellites } from '@/features/editor/hooks/use-pane-editor-satellites'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-
-vi.mock('@/features/editor/hooks/use-inline-blame', () => ({ useInlineBlame: () => {} }))
 
 const PATH = 'package.json'
 const A = documentUri(workspaceRef('ws-a', PATH))
