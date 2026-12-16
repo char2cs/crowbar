@@ -50,23 +50,6 @@ func deletePending() Point {
 	}
 }
 
-func (w *World) pending(
-	ctx context.Context,
-	scenario Scenario,
-) (
-	Scenario,
-	error,
-) {
-	snap, err := w.settle(ctx, scenario.Space)
-	if err != nil {
-		return Scenario{}, fmt.Errorf("pending: %w", err)
-	}
-	if record, found := snap.Record(scenario.Thread); !found || !record.Pending() {
-		return Scenario{}, fmt.Errorf("thread %s phase %q: %w", scenario.Thread, record.Phase, ErrNotPending)
-	}
-	return w.remember(ctx, scenario)
-}
-
 func threadMove() Point {
 	return Point{
 		Name: PointThreadMove,

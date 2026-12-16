@@ -3,7 +3,6 @@ package killwrite
 import (
 	"context"
 	"fmt"
-	"net/http"
 
 	"github.com/google/uuid"
 )
@@ -18,19 +17,6 @@ const (
 	folderIDKey    = "folder"
 	killPrompt     = "kill write"
 )
-
-func (w *World) createThread(
-	ctx context.Context,
-	space string,
-	thread string,
-	folder string,
-) error {
-	body := map[string]string{idKey: thread, surfaceKey: surfaceChat, promptKey: killPrompt}
-	if folder != "" {
-		body[folderIDKey] = folder
-	}
-	return w.session.send(ctx, http.MethodPost, fmt.Sprintf(threadsPathFmt, space), body, nil)
-}
 
 func hasThread(
 	scenario Scenario,
@@ -55,12 +41,7 @@ func newThread() Point {
 			return w.createThread(ctx, scenario.Space, scenario.Thread, "")
 		},
 		Applied: hasThread,
-		Intact: func(scenario Scenario, snap Snapshot) error {
-			if len(snap.Threads) > scenario.Threads+1 {
-				return fmt.Errorf("%d threads for one new thread: %w", len(snap.Threads)-scenario.Threads, ErrDuplicate)
-			}
-			return nil
-		},
+		Intact:  oneNewThread,
 	}
 }
 
@@ -78,11 +59,16 @@ func newOwnedThread() Point {
 			return w.act(ctx, scenario.Space, newBranchAction(scenario.Repo))
 		},
 		Applied: func(scenario Scenario, snap Snapshot) bool { return len(snap.Threads) > scenario.Threads },
-		Intact: func(scenario Scenario, snap Snapshot) error {
-			if len(snap.Threads) > scenario.Threads+1 {
-				return fmt.Errorf("%d threads for one new thread: %w", len(snap.Threads)-scenario.Threads, ErrDuplicate)
-			}
-			return nil
-		},
+		Intact:  oneNewThread,
 	}
+}
+
+func oneNewThread(
+	scenario Scenario,
+	snap Snapshot,
+) error {
+	if len(snap.Threads) > scenario.Threads+1 {
+		return fmt.Errorf("%d threads for one new thread: %w", len(snap.Threads)-scenario.Threads, ErrDuplicate)
+	}
+	return nil
 }

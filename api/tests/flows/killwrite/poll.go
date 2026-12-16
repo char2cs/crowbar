@@ -10,7 +10,7 @@ const (
 	pollDeadline = 60 * time.Second
 )
 
-func until(
+func Until(
 	ctx context.Context,
 	check func(context.Context) (bool, error),
 ) error {

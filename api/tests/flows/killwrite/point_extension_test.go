@@ -56,6 +56,7 @@ func TestUpdateAndMigrate_JudgeTheRestart(t *testing.T) {
 
 func TestDisableAndUninstall_JudgeTheRestart(t *testing.T) {
 	scenario, folders, placed, recorded := survivor()
+	detached := []killwrite.Folder{{ID: "f", Owner: "x", Detached: true}}
 	busy := []killwrite.Folder{{ID: "f", Owner: "x"}}
 	busy[0].State.Kind = "busy"
 	held := func(desired string) killwrite.Snapshot {
@@ -76,16 +77,20 @@ func TestDisableAndUninstall_JudgeTheRestart(t *testing.T) {
 		},
 	})
 	judge(t, killwrite.PointUninstall, []judgement{
-		{name: "uninstalled, thread kept", scenario: scenario, applied: true, snap: killwrite.Snapshot{Folders: folders, Threads: placed, Records: recorded}},
+		{name: "uninstalled, thread kept", scenario: scenario, applied: true, snap: killwrite.Snapshot{Folders: detached, Threads: placed, Records: recorded}},
 		{name: "kept", scenario: scenario, snap: held("enabled")},
 		{
 			name: "thread orphaned", scenario: scenario, applied: true, intact: killwrite.ErrOrphan,
 			snap: killwrite.Snapshot{Threads: placed, Records: recorded},
+		},
+		{
+			name: "folder brought back", scenario: scenario, applied: true, intact: killwrite.ErrBroughtBack,
+			snap: killwrite.Snapshot{Folders: folders, Threads: placed, Records: recorded},
 		},
 	})
 }
 
 func TestExtensionPoints_RefuseASeedWithoutAnOwnedFolder(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointUpdate, "nofolder"), killwrite.ErrNoOwnedFolder)
+	require.ErrorIs(t, runPoint(t, killwrite.PointUpdate, flagNoFolder), killwrite.ErrNoOwnedFolder)
 }

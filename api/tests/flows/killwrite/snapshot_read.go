@@ -66,7 +66,7 @@ func (s *session) settled(
 ) {
 	var previous Snapshot
 	seen := false
-	err = until(ctx, func(ctx context.Context) (bool, error) {
+	err = Until(ctx, func(ctx context.Context) (bool, error) {
 		current, err := s.snapshot(ctx, space)
 		if err != nil {
 			return false, err

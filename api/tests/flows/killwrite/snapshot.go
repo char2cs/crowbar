@@ -38,68 +38,60 @@ func (s Snapshot) HasSpace(
 func (s Snapshot) Folder(
 	id string,
 ) (
-	folder Folder,
-	found bool,
+	Folder,
+	bool,
 ) {
-	index := slices.IndexFunc(s.Folders, func(candidate Folder) bool { return candidate.ID == id })
-	if index < 0 {
-		return Folder{}, false
-	}
-	return s.Folders[index], true
+	return find(s.Folders, func(candidate Folder) bool { return candidate.ID == id })
 }
 
 func (s Snapshot) Thread(
 	id string,
 ) (
-	placement Placement,
-	found bool,
+	Placement,
+	bool,
 ) {
-	index := slices.IndexFunc(s.Threads, func(candidate Placement) bool { return candidate.Thread == id })
-	if index < 0 {
-		return Placement{}, false
-	}
-	return s.Threads[index], true
+	return find(s.Threads, func(candidate Placement) bool { return candidate.Thread == id })
 }
 
 func (s Snapshot) Extension(
 	id string,
 ) (
-	extension Extension,
-	found bool,
+	Extension,
+	bool,
 ) {
-	index := slices.IndexFunc(s.Extensions, func(candidate Extension) bool { return candidate.ID == id })
-	if index < 0 {
-		return Extension{}, false
-	}
-	return s.Extensions[index], true
+	return find(s.Extensions, func(candidate Extension) bool { return candidate.ID == id })
 }
 
 func (s Snapshot) Record(
 	id string,
 ) (
-	record Record,
-	found bool,
+	Record,
+	bool,
 ) {
-	index := slices.IndexFunc(s.Records, func(candidate Record) bool { return candidate.ID == id })
-	if index < 0 {
-		return Record{}, false
-	}
-	return s.Records[index], true
+	return find(s.Records, func(candidate Record) bool { return candidate.ID == id })
 }
 
 func (s Snapshot) OwnedFolder(
 	owner string,
 ) (
-	folder Folder,
-	found bool,
+	Folder,
+	bool,
 ) {
-	index := slices.IndexFunc(s.Folders, func(candidate Folder) bool {
-		return candidate.Owner == owner && !candidate.Detached
-	})
+	return find(s.Folders, func(candidate Folder) bool { return candidate.Owner == owner && !candidate.Detached })
+}
+
+func find[T any](
+	items []T,
+	match func(T) bool,
+) (
+	found T,
+	ok bool,
+) {
+	index := slices.IndexFunc(items, match)
 	if index < 0 {
-		return Folder{}, false
+		return found, false
 	}
-	return s.Folders[index], true
+	return items[index], true
 }
 
 func (s Snapshot) OwnedFolders(

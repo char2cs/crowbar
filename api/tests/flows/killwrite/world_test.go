@@ -16,8 +16,8 @@ func TestWorld_RefusesASeedItCannotBuild(t *testing.T) {
 		flag  string
 		want  error
 	}{
-		{name: "space without a repository", point: killwrite.PointDeleteRepo, flag: "norepo", want: killwrite.ErrNoRepo},
-		{name: "branch without a thread", point: killwrite.PointBranchOut, flag: "nothread", want: killwrite.ErrNoThread},
+		{name: "space without a repository", point: killwrite.PointDeleteRepo, flag: flagNoRepo, want: killwrite.ErrNoRepo},
+		{name: "branch without a thread", point: killwrite.PointBranchOut, flag: flagNoThread, want: killwrite.ErrNoThread},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

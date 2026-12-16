@@ -10,5 +10,5 @@ import (
 
 func TestSnapshot_ReportsAnUnreadableTree(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointNewThread, "badtree"), killwrite.ErrStatus)
+	require.ErrorIs(t, runPoint(t, killwrite.PointNewThread, flagBadTree), killwrite.ErrStatus)
 }

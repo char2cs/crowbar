@@ -48,5 +48,5 @@ func TestDiscard_JudgesTheRestart(t *testing.T) {
 
 func TestDeleteSpace_RunsAgainstADaemon(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, "torn"), killwrite.ErrHalfDeleted)
+	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, flagTorn), killwrite.ErrHalfDeleted)
 }

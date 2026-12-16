@@ -10,5 +10,5 @@ import (
 
 func TestAct_ReportsARefusedAction(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointNewOwnedThread, "refuse"), killwrite.ErrStatus)
+	require.ErrorIs(t, runPoint(t, killwrite.PointNewOwnedThread, flagRefuse), killwrite.ErrStatus)
 }

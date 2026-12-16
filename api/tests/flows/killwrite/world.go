@@ -7,6 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/tests/extkit"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
@@ -134,4 +137,117 @@ func (w *World) quiesce(
 		return err
 	}
 	return nil
+}
+
+func (w *World) act(
+	ctx context.Context,
+	space string,
+	request action,
+) error {
+	request.Origin, request.SpaceID = originUser, space
+	if err := w.session.send(ctx, http.MethodPost, actionPath, request, nil); err != nil {
+		return fmt.Errorf("act %s: %w", request.ID, err)
+	}
+	return nil
+}
+
+func (w *World) installPackage(
+	ctx context.Context,
+	subject extkit.RerunSubject,
+) error {
+	body := map[string]string{pathKey: subject.Package}
+	return w.session.send(ctx, http.MethodPost, extensionsPath, body, nil)
+}
+
+func (w *World) ensureOn(
+	ctx context.Context,
+	subject extkit.RerunSubject,
+) (
+	err error,
+) {
+	snap, err := w.session.snapshot(ctx, "")
+	if err != nil {
+		return err
+	}
+	if _, installed := snap.Extension(subject.ID); !installed {
+		if err = w.installPackage(ctx, subject); err != nil {
+			return fmt.Errorf("ensure on %s: %w", subject.ID, err)
+		}
+	}
+	return w.session.send(ctx, http.MethodPost, fmt.Sprintf(enablePathFmt, subject.ID), nil, nil)
+}
+
+func (w *World) ensureOff(
+	ctx context.Context,
+	subject extkit.RerunSubject,
+) (
+	err error,
+) {
+	snap, err := w.session.snapshot(ctx, "")
+	if err != nil {
+		return err
+	}
+	if _, installed := snap.Extension(subject.ID); !installed {
+		return nil
+	}
+	return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(extensionPathFmt, subject.ID), nil, nil)
+}
+
+func (w *World) ownedThread(
+	ctx context.Context,
+	subject extkit.RerunSubject,
+) (
+	Scenario,
+	error,
+) {
+	scenario, err := w.plainSpace(ctx)
+	if err != nil {
+		return Scenario{}, err
+	}
+	if err = w.ensureOn(ctx, subject); err != nil {
+		return Scenario{}, err
+	}
+	snap, err := w.settle(ctx, scenario.Space)
+	if err != nil {
+		return Scenario{}, fmt.Errorf("owned thread: %w", err)
+	}
+	owned, found := snap.OwnedFolder(subject.ID)
+	if !found {
+		return Scenario{}, fmt.Errorf("owned thread: %s in %s: %w", subject.ID, scenario.Space, ErrNoOwnedFolder)
+	}
+	scenario.Source, scenario.Thread = owned.ID, uuid.NewString()
+	if err = w.createThread(ctx, scenario.Space, scenario.Thread, owned.ID); err != nil {
+		return Scenario{}, err
+	}
+	return w.remember(ctx, scenario)
+}
+
+func (w *World) createThread(
+	ctx context.Context,
+	space string,
+	thread string,
+	folder string,
+) error {
+	body := map[string]string{idKey: thread, surfaceKey: surfaceChat, promptKey: killPrompt}
+	if folder != "" {
+		body[folderIDKey] = folder
+	}
+	return w.session.send(ctx, http.MethodPost, fmt.Sprintf(threadsPathFmt, space), body, nil)
+}
+
+func (w *World) pending(
+	ctx context.Context,
+	scenario Scenario,
+) (
+	Scenario,
+	error,
+) {
+	snap, err := w.settle(ctx, scenario.Space)
+	if err != nil {
+		return Scenario{}, fmt.Errorf("pending: %w", err)
+	}
+	if record, found := snap.Record(scenario.Thread); !found || !record.Pending() {
+		return Scenario{}, fmt.Errorf("thread %s phase %q: %w", scenario.Thread, record.Phase, ErrNotPending)
+	}
+	return w.remember(ctx, scenario)
 }

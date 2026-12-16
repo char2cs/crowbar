@@ -1,10 +1,7 @@
 package killwrite
 
 import (
-	"context"
 	"errors"
-	"fmt"
-	"net/http"
 )
 
 const (
@@ -45,16 +42,4 @@ func folderAction(
 	folder string,
 ) action {
 	return action{ID: id, FolderID: folder, Values: map[string]string{folderKey: folder}}
-}
-
-func (w *World) act(
-	ctx context.Context,
-	space string,
-	request action,
-) error {
-	request.Origin, request.SpaceID = originUser, space
-	if err := w.session.send(ctx, http.MethodPost, actionPath, request, nil); err != nil {
-		return fmt.Errorf("act %s: %w", request.ID, err)
-	}
-	return nil
 }

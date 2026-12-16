@@ -11,18 +11,25 @@ import (
 
 func TestSession_ReapsAKillByTheHook(t *testing.T) {
 	t.Parallel()
-	for _, flag := range []string{"exit137", "sigkill"} {
-		t.Run(flag, func(t *testing.T) {
+	tests := []struct {
+		name  string
+		flags []string
+	}{
+		{name: "exit 137"},
+		{name: "sigkill", flags: []string{flagSigKill}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.NoError(t, runPoint(t, killwrite.PointNewThread, flag))
+			require.NoError(t, runPoint(t, killwrite.PointNewThread, tc.flags...))
 		})
 	}
 }
 
 func TestSession_RefusesADeathTheHookDidNotCause(t *testing.T) {
 	t.Parallel()
-	err := runPoint(t, killwrite.PointNewThread, "crash")
+	err := runPoint(t, killwrite.PointNewThread, flagCrash)
 	var exit *exec.ExitError
 	require.ErrorAs(t, err, &exit)
-	require.Equal(t, 3, exit.ExitCode())
+	require.Equal(t, fakeCrashStatus, exit.ExitCode())
 }

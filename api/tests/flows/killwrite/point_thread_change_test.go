@@ -47,9 +47,9 @@ func TestThreadChange_RunsAgainstADaemon(t *testing.T) {
 		flag  string
 		want  error
 	}{
-		{name: "a torn move", point: killwrite.PointThreadMove, flag: "torn", want: killwrite.ErrNoThread},
-		{name: "a torn delete", point: killwrite.PointDeletePending, flag: "torn", want: killwrite.ErrHalfDeleted},
-		{name: "a thread already running", point: killwrite.PointDeletePending, flag: "live", want: killwrite.ErrNotPending},
+		{name: "a torn move", point: killwrite.PointThreadMove, flag: flagTorn, want: killwrite.ErrNoThread},
+		{name: "a torn delete", point: killwrite.PointDeletePending, flag: flagTorn, want: killwrite.ErrHalfDeleted},
+		{name: "a thread already running", point: killwrite.PointDeletePending, flag: flagLive, want: killwrite.ErrNotPending},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

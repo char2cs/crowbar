@@ -22,13 +22,6 @@ var (
 	ErrMissedKill   = errors.New("killwrite: an armed commit hook missed a commit of the write")
 )
 
-type reply string
-
-const (
-	replyAcked reply = "acked"
-	replyLost  reply = "lost"
-)
-
 func Run(
 	ctx context.Context,
 	config Config,
@@ -113,30 +106,53 @@ func strike(
 	killed bool,
 	err error,
 ) {
-	scenario, err := point.Seed(ctx, world)
+	scenario, err := prime(ctx, world, point, commits)
 	if err != nil {
-		return false, fmt.Errorf("seed: %w", err)
-	}
-	if err = world.session.arm(ctx, commits); err != nil {
-		return false, fmt.Errorf("arm: %w", err)
+		return false, err
 	}
 	fireErr := point.Fire(ctx, world, scenario)
-	answer := replyAcked
-	if fireErr != nil {
-		answer = replyLost
-	}
-	if answer == replyLost && world.session.alive(ctx) {
-		return false, fmt.Errorf("fire: %w", fireErr)
-	}
-	if answer == replyAcked {
-		if err = awaitApplied(ctx, world, point, scenario); err != nil {
-			return false, err
-		}
+	if err = await(ctx, world, point, scenario, fireErr); err != nil {
+		return false, err
 	}
 	if killed, err = world.session.reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, world, point, scenario, answer)
+	return killed, verify(ctx, world, point, scenario, fireErr == nil)
+}
+
+func prime(
+	ctx context.Context,
+	world *World,
+	point Point,
+	commits int,
+) (
+	Scenario,
+	error,
+) {
+	scenario, err := point.Seed(ctx, world)
+	if err != nil {
+		return Scenario{}, fmt.Errorf("seed: %w", err)
+	}
+	if err = world.session.arm(ctx, commits); err != nil {
+		return Scenario{}, fmt.Errorf("arm: %w", err)
+	}
+	return scenario, nil
+}
+
+func await(
+	ctx context.Context,
+	world *World,
+	point Point,
+	scenario Scenario,
+	fireErr error,
+) error {
+	if fireErr == nil {
+		return awaitApplied(ctx, world, point, scenario)
+	}
+	if world.session.alive(ctx) {
+		return fmt.Errorf("fire: %w", fireErr)
+	}
+	return nil
 }
 
 func awaitApplied(
@@ -146,7 +162,7 @@ func awaitApplied(
 	scenario Scenario,
 ) error {
 	applied := false
-	err := until(ctx, func(ctx context.Context) (bool, error) {
+	err := Until(ctx, func(ctx context.Context) (bool, error) {
 		snap, err := world.session.snapshot(ctx, scenario.Space)
 		if err != nil && !world.session.alive(ctx) {
 			return true, nil
@@ -168,7 +184,7 @@ func verify(
 	world *World,
 	point Point,
 	scenario Scenario,
-	answer reply,
+	acked bool,
 ) error {
 	if err := world.session.restart(ctx); err != nil {
 		return fmt.Errorf("restart: %w", err)
@@ -178,7 +194,7 @@ func verify(
 		return err
 	}
 	err = errors.Join(after.Faults(), point.Intact(scenario, after))
-	if answer == replyAcked && !point.Applied(scenario, after) {
+	if acked && !point.Applied(scenario, after) {
 		err = errors.Join(err, ErrNotDurable)
 	}
 	return err

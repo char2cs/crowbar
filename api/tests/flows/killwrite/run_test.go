@@ -1,9 +1,9 @@
 package killwrite_test
 
 import (
+	"fmt"
 	"os"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -12,13 +12,17 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/fakedaemon"
 )
+
+const fakeServeFailed = 6
 
 func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == "serve" {
-		fakedaemon.Serve(strings.Split(os.Getenv(script.EnvScript), ","))
-		syscall.Exit(0)
+		if err := serveFake(os.Getenv(script.EnvScript)); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(fakeServeFailed)
+		}
+		os.Exit(0)
 	}
 	os.Exit(m.Run())
 }
@@ -47,7 +51,7 @@ func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
 
 func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, "twice", "skip1"), killwrite.ErrMissedKill)
+	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, flagTwice, flagSkipFirst), killwrite.ErrMissedKill)
 }
 
 func fakeConfig(
@@ -59,7 +63,7 @@ func fakeConfig(
 	require.NoError(t, err)
 	return killwrite.Config{
 		Binary:          engine.Binary{Path: exe},
-		BranchOutScript: strings.Join(append([]string{"fake"}, flags...), ","),
+		BranchOutScript: strings.Join(append([]string{fakeScriptName}, flags...), fakeScriptSplit),
 		Subject:         extkit.RerunSubject{ID: "ext", Version: "1", Package: "ext@1"},
 		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},
 		Migrate:         extkit.RerunSubject{ID: "ext", Version: "3", Package: "ext@3"},
