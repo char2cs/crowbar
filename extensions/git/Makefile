@@ -27,12 +27,16 @@ ROOT := $(abspath ../..)
 ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
 CROWBAR ?= $(ROOT)/api/crowbar
 SUBJECT := tests/extkit-subject.json
+SUBJECT_SCRIPT := scripts/extkit-subject.sh
 UI_LOCK := $(UI_DIR)/bun.lock
 PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
 export ARTIFACT_DIR := $(or $(ARTIFACT_DIR),$(ROOT)/.artifacts)
 WORK := $(ARTIFACT_DIR)/.work/git
 STAGE := $(WORK)/stage
 PACKAGES := $(WORK)/package
+EXTKIT_DIR := $(WORK)/extkit
+EXTKIT_REPO := $(EXTKIT_DIR)/repo
+EXTKIT_SUBJECT := $(EXTKIT_DIR)/extkit-subject.json
 
 check-tools:
 	tinygo version | grep -q '^tinygo version $(TINYGO_VERSION) '
@@ -98,10 +102,11 @@ pack: build ui ui-lock-verify
 	scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
 
 extkit: pack
-	mkdir -p $(WORK)/extkit
-	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(WORK)/extkit/extkit.test
-	chmod +x $(WORK)/extkit/extkit.test
-	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext -crowbar=$(CROWBAR) -subject=$(SUBJECT)
+	mkdir -p $(EXTKIT_DIR)
+	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(EXTKIT_DIR)/extkit.test
+	chmod +x $(EXTKIT_DIR)/extkit.test
+	$(SUBJECT_SCRIPT) $(SUBJECT) $(EXTKIT_REPO) $(EXTKIT_SUBJECT)
+	$(EXTKIT_DIR)/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext -crowbar=$(CROWBAR) -subject=$(EXTKIT_SUBJECT)
 
 clean:
 	rm -rf $(WORK) $(BINDINGS)

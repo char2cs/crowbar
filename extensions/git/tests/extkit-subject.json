@@ -1,0 +1,36 @@
+{
+  "Seed": [
+    {
+      "id": "git.add-repo",
+      "origin": "user",
+      "values": { "path": "@EXTKIT_REPO@", "name": "extkit" }
+    },
+    {
+      "id": "git.review-post",
+      "origin": "user",
+      "values": {
+        "workspace": "extkit-branch",
+        "filePath": "README.md",
+        "lineNumber": 1,
+        "side": "right",
+        "author": "extkit",
+        "isAgent": false,
+        "body": "seeded review comment"
+      }
+    }
+  ],
+  "Inputs": {
+    "git.rename": { "name": "extkit renamed" },
+    "git.change-icon": { "icon": "repo" },
+    "git.set-merge-strategy": { "strategy": "squash" },
+    "git.review-post": {
+      "workspace": "extkit-branch",
+      "filePath": "README.md",
+      "lineNumber": 1,
+      "side": "right",
+      "author": "extkit",
+      "isAgent": false,
+      "body": "rerun review comment"
+    }
+  }
+}
