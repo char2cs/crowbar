@@ -7,7 +7,3 @@ const (
 	WorkspacePlaceholder WorkspaceProvisioning = "placeholder"
 	WorkspaceShared      WorkspaceProvisioning = "shared"
 )
-
-func (p WorkspaceProvisioning) HasWorktree() bool {
-	return p == WorkspaceProvisioned || p == WorkspaceShared
-}
