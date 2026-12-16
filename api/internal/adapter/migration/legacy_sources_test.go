@@ -7,8 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 var errBroken = errors.New("broken source")
@@ -69,7 +67,7 @@ func (f fakeSources) Chats(
 func (f fakeSources) Nodes(
 	context.Context,
 ) (
-	[]tree.Node,
+	[]legacyNode,
 	error,
 ) {
 	return f.home.Nodes, f.fail("nodes")
@@ -78,7 +76,7 @@ func (f fakeSources) Nodes(
 func (f fakeSources) Folders(
 	context.Context,
 ) (
-	[]tree.Folder,
+	[]legacyTreeFolder,
 	error,
 ) {
 	return f.home.Folders, f.fail("folders")

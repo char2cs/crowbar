@@ -5,8 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func TestHandoffSnapshot_ServesTheSnapshotItWasMadeFrom(t *testing.T) {
@@ -16,7 +14,7 @@ func TestHandoffSnapshot_ServesTheSnapshotItWasMadeFrom(t *testing.T) {
 		Repos:       []legacyRepository{{ID: "r1"}},
 		Chats:       []LegacyChat{{ID: "c1"}},
 		UnreadChats: []string{"c2"},
-		Nodes:       []tree.Node{{ID: "n1"}},
+		Nodes:       []legacyNode{{ID: "n1"}},
 	}
 	snapshot := handoffSnapshot{home: legacy}
 

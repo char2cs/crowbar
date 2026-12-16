@@ -1,10 +1,8 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain/tree"
-
 type LegacySnapshot struct {
 	Home  LegacyHome
-	Trees []tree.Tree
+	Trees []legacyTree
 	Rows  []LegacyRow
 	Tally map[string]map[LegacyFate]int
 }

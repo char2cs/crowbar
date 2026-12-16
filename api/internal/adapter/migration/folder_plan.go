@@ -9,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -107,11 +106,11 @@ func (p *folderPlan) assign() {
 func treeIndex(
 	snapshot LegacySnapshot,
 ) (
-	nodes map[string]tree.Node,
-	folders map[string]tree.Folder,
+	nodes map[string]legacyNode,
+	folders map[string]legacyTreeFolder,
 ) {
-	nodes = map[string]tree.Node{}
-	folders = map[string]tree.Folder{}
+	nodes = map[string]legacyNode{}
+	folders = map[string]legacyTreeFolder{}
 	for _, t := range snapshot.Trees {
 		for id, n := range t.Nodes {
 			nodes[id] = n

@@ -2,27 +2,25 @@ package migration
 
 import (
 	"slices"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type folderParents struct {
 	parents spaceParents
-	nodes   map[string]tree.Node
-	chats   map[string]tree.Placement
+	nodes   map[string]legacyNode
+	chats   map[string]legacyPlacement
 }
 
 func newFolderParents(
 	parents spaceParents,
 	snapshot LegacySnapshot,
-	nodes map[string]tree.Node,
+	nodes map[string]legacyNode,
 ) (
 	placed folderParents,
 ) {
-	placed = folderParents{parents: parents, nodes: nodes, chats: map[string]tree.Placement{}}
+	placed = folderParents{parents: parents, nodes: nodes, chats: map[string]legacyPlacement{}}
 	for id, n := range nodes {
-		if n.Kind == tree.KindChat {
-			placed.chats[id] = tree.Placement{ParentID: n.ParentID, Order: n.Order}
+		if n.Kind == legacyNodeKindChat {
+			placed.chats[id] = legacyPlacement{ParentID: n.ParentID, Order: n.Order}
 		}
 	}
 	for _, t := range snapshot.Trees {
@@ -52,7 +50,7 @@ func (p folderParents) flattened(
 	order int,
 ) {
 	above, order := p.beside(p.nodes[id].ParentID)
-	return p.parents.of(tree.Node{ParentID: above}, space), order
+	return p.parents.of(legacyNode{ParentID: above}, space), order
 }
 
 func (p folderParents) beside(

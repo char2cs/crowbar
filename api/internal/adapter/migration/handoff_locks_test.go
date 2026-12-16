@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
 )
 
 func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
@@ -31,8 +30,8 @@ func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
 		},
 		"only non-default merge strategies are carried": {
 			workspaces: []legacyWorkspace{
-				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", MergeStrategy: gitdomain.MergeStrategySquash},
-				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", MergeStrategy: gitdomain.MergeStrategyMerge},
+				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", MergeStrategy: "squash"},
+				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", MergeStrategy: legacyMergeStrategyMerge},
 				{ID: "w3", RepositoryID: "r1", CheckoutPath: "/wt/c"},
 			},
 			want:   map[string]string{"locks/repo:/repo/wt:/wt/a": `{"mergeStrategy":"squash"}`},
@@ -40,7 +39,7 @@ func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
 		},
 		"a lock and a strategy share one record": {
 			workspaces: []legacyWorkspace{
-				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: legacyStatusLocked, MergeStrategy: gitdomain.MergeStrategyRebase},
+				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: legacyStatusLocked, MergeStrategy: "rebase"},
 			},
 			want:   map[string]string{"locks/repo:/repo/wt:/wt/a": `{"lockOverride":true,"mergeStrategy":"rebase"}`},
 			counts: migrate.Counts{"lock-overrides": 1, "merge-strategies": 1},

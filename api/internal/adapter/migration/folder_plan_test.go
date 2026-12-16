@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -52,7 +51,7 @@ func TestFoldersImpl_SkipsWhatTheLegacyTreeNeverShowed(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := newFoldersCorpus(t, h)
 	corpus.home.Repos = append(corpus.home.Repos, legacyRepository{ID: "r9", ProjectID: "ghost", Name: "stray", Path: "/x/stray"})
-	corpus.home.Nodes = append(corpus.home.Nodes, tree.Node{ID: "r9", Kind: tree.KindRepo})
+	corpus.home.Nodes = append(corpus.home.Nodes, legacyNode{ID: "r9", Kind: legacyNodeKindRepo})
 
 	written := writeFolders(t, h, corpus)
 

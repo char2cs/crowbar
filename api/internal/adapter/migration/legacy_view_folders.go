@@ -6,8 +6,6 @@ import (
 	"slices"
 
 	gormdb "gorm.io/gorm"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -29,7 +27,7 @@ func NewLegacyViewFolders(
 func (v *legacyViewFolders) Folders(
 	ctx context.Context,
 ) (
-	folders []tree.Folder,
+	folders []legacyTreeFolder,
 	err error,
 ) {
 	columns, err := v.columns(ctx)
@@ -45,9 +43,9 @@ func (v *legacyViewFolders) Folders(
 	if err = v.db.WithContext(ctx).Raw(query).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("migration: read folders: %w", err)
 	}
-	folders = make([]tree.Folder, len(rows))
+	folders = make([]legacyTreeFolder, len(rows))
 	for i, row := range rows {
-		folders[i] = tree.Folder{ID: row.ID, Name: row.Name, RepoID: row.RepoID, HomeID: row.HomeID}
+		folders[i] = legacyTreeFolder{ID: row.ID, Name: row.Name, RepositoryID: row.RepoID, HomeID: row.HomeID}
 	}
 	return folders, nil
 }

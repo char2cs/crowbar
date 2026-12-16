@@ -12,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -113,19 +112,19 @@ func spacesHome() LegacyHome {
 			{ID: "r1", ProjectID: "p1", Name: "inside", Path: "/code/p1/inside"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 		},
-		Nodes: []tree.Node{
-			{ID: "r1", Kind: tree.KindRepo, ParentID: "f1", Order: 0},
-			{ID: "r2", Kind: tree.KindRepo, Order: 1},
-			{ID: "f1", Kind: tree.KindFolder, Order: 4},
-			{ID: "f2", Kind: tree.KindFolder, ParentID: "f1", Order: 2},
-			{ID: "f3", Kind: tree.KindFolder, ParentID: "r2", Order: 0},
-			{ID: "f4", Kind: tree.KindFolder, ParentID: "gone", Order: 7},
-			{ID: "w1", Kind: tree.Kind("whiteboard"), ParentID: "f1", Name: "Board", Order: 3},
+		Nodes: []legacyNode{
+			{ID: "r1", Kind: legacyNodeKindRepo, ParentID: "f1", Order: 0},
+			{ID: "r2", Kind: legacyNodeKindRepo, Order: 1},
+			{ID: "f1", Kind: legacyNodeKindFolder, Order: 4},
+			{ID: "f2", Kind: legacyNodeKindFolder, ParentID: "f1", Order: 2},
+			{ID: "f3", Kind: legacyNodeKindFolder, ParentID: "r2", Order: 0},
+			{ID: "f4", Kind: legacyNodeKindFolder, ParentID: "gone", Order: 7},
+			{ID: "w1", Kind: legacyNodeKind("whiteboard"), ParentID: "f1", Name: "Board", Order: 3},
 		},
-		Folders: []tree.Folder{
+		Folders: []legacyTreeFolder{
 			{ID: "f1", Name: "Docs", HomeID: "home1"},
 			{ID: "f2", Name: "Specs", HomeID: "home1"},
-			{ID: "f3", Name: "Notes", RepoID: "r2"},
+			{ID: "f3", Name: "Notes", RepositoryID: "r2"},
 			{ID: "f4", Name: "Strays", HomeID: "home2"},
 		},
 	}
@@ -206,15 +205,15 @@ func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.
 		legacyWorkspace{ID: "wk1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: "/code/p1/w1", Provisioning: legacyProvisioned},
 	)
 	legacy.Nodes = append(legacy.Nodes,
-		tree.Node{ID: "wk1", Kind: tree.KindWorkspace, ParentID: "r1", Order: 1},
-		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 2},
-		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "wk1", Order: 0},
-		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
+		legacyNode{ID: "wk1", Kind: legacyNodeKindWorkspace, ParentID: "r1", Order: 1},
+		legacyNode{ID: "u1", Kind: legacyNodeKindFolder, ParentID: "r1", Order: 2},
+		legacyNode{ID: "u2", Kind: legacyNodeKindFolder, ParentID: "wk1", Order: 0},
+		legacyNode{ID: "u3", Kind: legacyNodeKindFolder, ParentID: "u1", Order: 0},
 	)
 	legacy.Folders = append(legacy.Folders,
-		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
-		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
-		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+		legacyTreeFolder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		legacyTreeFolder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		legacyTreeFolder{ID: "u3", Name: "Under that", HomeID: "home1"},
 	)
 	written := newRecordedSpaces()
 

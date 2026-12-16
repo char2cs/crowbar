@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func (p threadPlan) ground(
@@ -48,7 +47,7 @@ func (p threadPlan) placementOf(
 	if nearest >= 0 {
 		placement.ParentThread = domain.ThreadID(above[nearest])
 	}
-	placement.Folder = p.folders.placed.parents.of(tree.Node{ParentID: ground}, space)
+	placement.Folder = p.folders.placed.parents.of(legacyNode{ParentID: ground}, space)
 	placement.Order = p.folders.placed.chats[id].Order
 	return placement
 }

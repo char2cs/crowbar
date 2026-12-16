@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -23,20 +22,20 @@ func parentsHome() LegacyHome {
 			{ID: "r1", ProjectID: "p1", Name: "inside", Path: "/code/p1/inside"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 		},
-		Nodes: []tree.Node{
-			{ID: "r1", Kind: tree.KindRepo},
-			{ID: "r2", Kind: tree.KindRepo},
-			{ID: "wcheck", Kind: tree.KindWorkspace, ParentID: "r1"},
-			{ID: "wtree", Kind: tree.KindWorkspace, ParentID: "wcheck"},
-			{ID: "wgone", Kind: tree.KindWorkspace, ParentID: "r1"},
-			{ID: "under-home", Kind: tree.KindFolder, ParentID: "home1"},
-			{ID: "under-repo", Kind: tree.KindFolder, ParentID: "r1"},
-			{ID: "under-checkout", Kind: tree.KindFolder, ParentID: "wcheck"},
-			{ID: "under-worktree", Kind: tree.KindFolder, ParentID: "wtree"},
-			{ID: "under-deleted", Kind: tree.KindFolder, ParentID: "wgone"},
-			{ID: "under-outside", Kind: tree.KindFolder, ParentID: "r2"},
+		Nodes: []legacyNode{
+			{ID: "r1", Kind: legacyNodeKindRepo},
+			{ID: "r2", Kind: legacyNodeKindRepo},
+			{ID: "wcheck", Kind: legacyNodeKindWorkspace, ParentID: "r1"},
+			{ID: "wtree", Kind: legacyNodeKindWorkspace, ParentID: "wcheck"},
+			{ID: "wgone", Kind: legacyNodeKindWorkspace, ParentID: "r1"},
+			{ID: "under-home", Kind: legacyNodeKindFolder, ParentID: "home1"},
+			{ID: "under-repo", Kind: legacyNodeKindFolder, ParentID: "r1"},
+			{ID: "under-checkout", Kind: legacyNodeKindFolder, ParentID: "wcheck"},
+			{ID: "under-worktree", Kind: legacyNodeKindFolder, ParentID: "wtree"},
+			{ID: "under-deleted", Kind: legacyNodeKindFolder, ParentID: "wgone"},
+			{ID: "under-outside", Kind: legacyNodeKindFolder, ParentID: "r2"},
 		},
-		Folders: []tree.Folder{
+		Folders: []legacyTreeFolder{
 			{ID: "under-home", Name: "a", HomeID: "home1"},
 			{ID: "under-repo", Name: "b", HomeID: "home1"},
 			{ID: "under-checkout", Name: "c", HomeID: "home1"},

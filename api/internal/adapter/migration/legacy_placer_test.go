@@ -5,8 +5,6 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func twoProjects(
@@ -21,8 +19,8 @@ func twoProjects(
 			{ID: "home-b", ProjectID: "pb", Kind: legacyKindHome, CreatedAt: madeB},
 			{ID: "home-a", ProjectID: "pa", Kind: legacyKindHome, CreatedAt: madeA},
 		},
-		Folders: []tree.Folder{{ID: "loose", Name: "Loose"}},
-		Nodes:   []tree.Node{{ID: "loose", Kind: tree.KindFolder}},
+		Folders: []legacyTreeFolder{{ID: "loose", Name: "Loose"}},
+		Nodes:   []legacyNode{{ID: "loose", Kind: legacyNodeKindFolder}},
 	}
 }
 
@@ -48,7 +46,7 @@ func TestClassify_ALooseFolderGoesToTheOldestProject(t *testing.T) {
 
 func TestClassify_ALooseFolderTakesTheHomeOfItsNeighbour(t *testing.T) {
 	h := twoProjects(epoch(), epoch().Add(time.Hour))
-	h.Chats = []LegacyChat{{ID: "c1", Workspace: "home-b", Placement: tree.Placement{ParentID: "loose"}}}
+	h.Chats = []LegacyChat{{ID: "c1", Workspace: "home-b", Placement: legacyPlacement{ParentID: "loose"}}}
 
 	got := Classify(h)
 
@@ -57,10 +55,10 @@ func TestClassify_ALooseFolderTakesTheHomeOfItsNeighbour(t *testing.T) {
 
 func TestClassify_AParentCycleTerminates(t *testing.T) {
 	h := twoProjects(epoch(), epoch().Add(time.Hour))
-	h.Folders = []tree.Folder{{ID: "x", Name: "X"}, {ID: "y", Name: "Y"}}
-	h.Nodes = []tree.Node{
-		{ID: "x", Kind: tree.KindFolder, ParentID: "y"},
-		{ID: "y", Kind: tree.KindFolder, ParentID: "x"},
+	h.Folders = []legacyTreeFolder{{ID: "x", Name: "X"}, {ID: "y", Name: "Y"}}
+	h.Nodes = []legacyNode{
+		{ID: "x", Kind: legacyNodeKindFolder, ParentID: "y"},
+		{ID: "y", Kind: legacyNodeKindFolder, ParentID: "x"},
 	}
 
 	got := Classify(h)
@@ -72,12 +70,12 @@ func treeOf(
 	snapshot LegacySnapshot,
 	project string,
 ) (
-	found tree.Tree,
+	found legacyTree,
 ) {
 	for _, candidate := range snapshot.Trees {
 		if candidate.ProjectID == project {
 			return candidate
 		}
 	}
-	return tree.Empty(project)
+	return emptyLegacyTree(project)
 }

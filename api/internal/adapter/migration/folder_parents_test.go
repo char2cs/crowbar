@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -64,14 +63,14 @@ func TestFoldersImpl_FlattensAWorkspaceUnderAChatRightAfterThatChat(t *testing.T
 func nestedChatHome(
 	legacy LegacyHome,
 ) LegacyHome {
-	legacy.Nodes = slices.DeleteFunc(legacy.Nodes, func(n tree.Node) bool { return n.ID == "c4" })
+	legacy.Nodes = slices.DeleteFunc(legacy.Nodes, func(n legacyNode) bool { return n.ID == "c4" })
 	legacy.Nodes = append(legacy.Nodes,
-		tree.Node{ID: "c5", Kind: tree.KindChat, ParentID: "dw1", Order: 20},
-		tree.Node{ID: "c4", Kind: tree.KindChat, ParentID: "c5", Order: 8},
+		legacyNode{ID: "c5", Kind: legacyNodeKindChat, ParentID: "dw1", Order: 20},
+		legacyNode{ID: "c4", Kind: legacyNodeKindChat, ParentID: "c5", Order: 8},
 	)
 	legacy.Chats = []LegacyChat{
-		{ID: "c5", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 20}},
-		{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "c5", Order: 8}},
+		{ID: "c5", Workspace: "dw1", Placement: legacyPlacement{ParentID: "dw1", Order: 20}},
+		{ID: "c4", Workspace: "dw1", Placement: legacyPlacement{ParentID: "c5", Order: 8}},
 	}
 	return legacy
 }

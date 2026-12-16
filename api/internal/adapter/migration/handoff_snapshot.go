@@ -2,8 +2,6 @@ package migration
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 type handoffSnapshot struct {
@@ -50,7 +48,7 @@ func (s handoffSnapshot) Chats(
 func (s handoffSnapshot) Nodes(
 	context.Context,
 ) (
-	nodes []tree.Node,
+	nodes []legacyNode,
 	err error,
 ) {
 	return s.home.Nodes, nil
