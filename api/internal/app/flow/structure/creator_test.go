@@ -13,7 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var created = []string{"create:new"}
+func created() []string {
+	return []string{"create:new"}
+}
 
 func createWorld() *moveWorld {
 	return newMoveWorld(
@@ -35,10 +37,10 @@ func TestCreate_NewUserFolder(t *testing.T) {
 		wantCode  problem.Code
 		wantTrace []string
 	}{
-		{"at Space level", "", []domain.ExtensionID{gitOwner}, nil, "", created},
-		{"inside a user folder", "plain", []domain.ExtensionID{gitOwner}, nil, "", created},
-		{"inside an owned folder whose owner is on", "repo", []domain.ExtensionID{gitOwner}, nil, "", created},
-		{"inside a user folder of an owned folder whose owner is on", "inside", []domain.ExtensionID{gitOwner}, nil, "", created},
+		{"at Space level", "", []domain.ExtensionID{gitOwner}, nil, "", created()},
+		{"inside a user folder", "plain", []domain.ExtensionID{gitOwner}, nil, "", created()},
+		{"inside an owned folder whose owner is on", "repo", []domain.ExtensionID{gitOwner}, nil, "", created()},
+		{"inside a user folder of an owned folder whose owner is on", "inside", []domain.ExtensionID{gitOwner}, nil, "", created()},
 		{"inside an owned folder whose owner is off", "repo", nil, structure.ErrOwnerOff, problem.Unavailable, nil},
 		{"inside a user folder of an owned folder whose owner is off", "inside", nil, structure.ErrOwnerOff, problem.Unavailable, nil},
 		{"under a thread", "t1", []domain.ExtensionID{gitOwner}, nil, problem.TreeNotAContainer, nil},
@@ -69,11 +71,11 @@ func TestCreate_TheFolderIsTheUsersWithATrimmedLabel(t *testing.T) {
 	)
 
 	require.NoError(t, err)
-	created, found := tree.Folder("new")
+	made, found := tree.Folder("new")
 	require.True(t, found)
-	assert.True(t, created.Owner().IsUser())
-	assert.Equal(t, "Group", created.Style.Label)
-	assert.Equal(t, "plain", created.Parent)
+	assert.True(t, made.Owner().IsUser())
+	assert.Equal(t, "Group", made.Style.Label)
+	assert.Equal(t, "plain", made.Parent)
 }
 
 func TestCreate_RepositoryErrorSurfaces(t *testing.T) {

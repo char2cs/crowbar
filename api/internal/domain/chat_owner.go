@@ -2,9 +2,10 @@ package domain
 
 func ResolveOwningChat(
 	rows []Chat,
-) (Chat, bool) {
-	var owner Chat
-	found := false
+) (
+	owner Chat,
+	found bool,
+) {
 	for _, row := range rows {
 		if !row.OwnsWorkspace {
 			continue
