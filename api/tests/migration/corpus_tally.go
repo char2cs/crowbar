@@ -3,8 +3,6 @@ package migration
 import (
 	"path/filepath"
 	"strings"
-
-	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
 )
 
 const marksPerViewedWorkspace = 2
@@ -88,7 +86,7 @@ func tallyLive(
 	ws legacyWorkspace,
 ) {
 	locked := ws.Status == legacyStatusLocked
-	nonDefaultStrategy := ws.MergeStrategy == gitdomain.MergeStrategySquash || ws.MergeStrategy == gitdomain.MergeStrategyRebase
+	nonDefaultStrategy := ws.MergeStrategy == legacyMergeStrategySquash || ws.MergeStrategy == legacyMergeStrategyRebase
 	handedOff := locked || nonDefaultStrategy
 	if handedOff || ws.LockOverride != nil {
 		counts.HandOffs++

@@ -1,9 +1,5 @@
 package migration
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
-)
-
 func (b *corpusBuilder) addCheckoutThreads(
 	project legacyProject,
 	repo legacyRepository,
@@ -43,5 +39,5 @@ func (b *corpusBuilder) addOrphans(
 	b.addBranch(spec)
 	b.addChat(corpusChatSpec{Workspace: checkout, ParentID: missingNode})
 	unknown := b.id("unknown")
-	b.treeFor(project.ID).Nodes[unknown] = tree.Node{ID: unknown, Kind: tree.Kind("widget"), Order: b.order("")}
+	b.treeFor(project.ID).Nodes[unknown] = legacyNode{ID: unknown, Kind: legacyNodeKind("widget"), Order: b.order("")}
 }

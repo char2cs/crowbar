@@ -10,8 +10,6 @@ import (
 	"slices"
 
 	"gorm.io/gorm"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -162,7 +160,7 @@ func chatEvents(
 }
 
 func treeEvents(
-	t tree.Tree,
+	t legacyTree,
 ) (
 	rows [][]any,
 	err error,
@@ -209,7 +207,7 @@ func writeTreeStreams(
 	world corpusWorld,
 ) error {
 	keys := slices.Sorted(maps.Keys(world.trees))
-	trees := make([]tree.Tree, 0, len(keys))
+	trees := make([]legacyTree, 0, len(keys))
 	for _, key := range keys {
 		trees = append(trees, world.trees[key])
 	}

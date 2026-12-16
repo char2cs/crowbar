@@ -3,8 +3,6 @@ package migration
 import (
 	"cmp"
 	"path/filepath"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 const (
@@ -39,9 +37,9 @@ func (b *corpusBuilder) addRepo(
 	}
 	b.world.repos = append(b.world.repos, repo)
 	b.mkdir(repo.Path)
-	b.treeFor(spec.Project.ID).Nodes[repo.ID] = tree.Node{
+	b.treeFor(spec.Project.ID).Nodes[repo.ID] = legacyNode{
 		ID:       repo.ID,
-		Kind:     tree.KindRepo,
+		Kind:     legacyNodeKindRepo,
 		ParentID: spec.NodeParent,
 		Order:    b.order(spec.NodeParent),
 	}

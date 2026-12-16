@@ -1,20 +1,16 @@
 package migration
 
-import (
-	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
-)
-
 func (b *corpusBuilder) addBranchShapes(
 	project legacyProject,
 	repo legacyRepository,
 ) {
 	plain := b.addProvisioned(project, repo, "feature/plain")
-	plain.Strategy = gitdomain.MergeStrategySquash
+	plain.Strategy = legacyMergeStrategySquash
 	plainWS, plainOwner := b.addBranch(plain)
 	b.addChat(corpusChatSpec{Workspace: plainWS, ParentID: plainOwner.ID})
 
 	rebase := b.addProvisioned(project, repo, "feature/rebase")
-	rebase.Strategy = gitdomain.MergeStrategyRebase
+	rebase.Strategy = legacyMergeStrategyRebase
 	b.addBranch(rebase)
 
 	fork := b.addProvisioned(project, repo, "feature/fork")

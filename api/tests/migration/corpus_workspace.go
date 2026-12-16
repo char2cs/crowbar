@@ -3,8 +3,6 @@ package migration
 import (
 	"cmp"
 	"path/filepath"
-
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func (b *corpusBuilder) addWorkspace(
@@ -33,9 +31,9 @@ func (b *corpusBuilder) addWorkspace(
 	}
 	b.world.workspaces = append(b.world.workspaces, ws)
 	parent := cmp.Or(spec.NodeParent, spec.Repo.ID)
-	b.treeFor(spec.Project.ID).Nodes[ws.ID] = tree.Node{
+	b.treeFor(spec.Project.ID).Nodes[ws.ID] = legacyNode{
 		ID:       ws.ID,
-		Kind:     tree.KindWorkspace,
+		Kind:     legacyNodeKindWorkspace,
 		ParentID: parent,
 		Order:    b.order(parent),
 	}
