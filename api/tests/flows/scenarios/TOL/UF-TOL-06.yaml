@@ -1,93 +1,98 @@
 id: UF-TOL-06
 surfaces: [api]
-variants: [steady, ext-off, ext-crash, engine-kill9-thread]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-thread]
 tags: ["@real"]
 given:
-  - space: main
-  - repo: {name: app, commits: 2, origin: true}
   - provider: claude-echo
+  - space: main
+  - repo: {name: app, commits: 2}
 when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
   - id: repo
     post:
-      action: repo.import
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
       expect: {status: 200}
-    capture: {rootWorkspaceId: /0/id}
-  - post:
-      action: thread.create
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-000000000906
-        workspaceId: "${rootWorkspaceId}"
-        provider: claude
-      expect: {status: 201}
-  - post:
-      action: thread.create
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-000000000006
-        provider: claude
-        ownWorktree: true
-        branch: feature/tools
-        parentId: 7a130000-0000-4000-8000-000000000906
-      expect: {status: 201}
   - get:
-      action: thread.get
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000906
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
         id: 7a130000-0000-4000-8000-000000000006
-    capture: {workspaceId: /workspaceId}
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-000000000906
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/tools}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000000000006, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000000006]/id", wsKey: "/folders/[forThread=7a130000-0000-4000-8000-000000000006]/ownerKey"}
   - id: thread
     post:
-      action: review.thread.open
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        wsId: "${workspaceId}"
-        filePath: README.md
-        line: 1
-        side: new
-        author: reviewer
-        body: please explain this line
-      expect: {status: 201}
-    capture: {threadId: /id}
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: "${wsKey}", filePath: README.md, lineNumber: 1, side: right, author: reviewer, body: please explain this line}
+      expect: {status: 200, /value/@json/status: open}
+    capture: {threadId: /value/@json/id}
   - post:
-      action: review.thread.reply
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        wsId: "${workspaceId}"
-        threadId: "${threadId}"
-        author: reviewer
-        body: explained
+        actionId: git.review-reply
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: "${wsKey}", thread: "${threadId}", author: reviewer, body: explained}
       expect: {status: 200}
   - post:
-      action: review.thread.resolve
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        wsId: "${workspaceId}"
-        threadId: "${threadId}"
-        isResolved: true
+        actionId: git.review-resolve
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
       expect: {status: 200}
 then:
   - get:
-      action: review.thread.get
+      action: git.action
       args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        wsId: "${workspaceId}"
-        threadId: "${threadId}"
-      expect: {id: "${threadId}", resolved: true}
+        actionId: git.review-list
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: "${wsKey}"}
+      expect: {status: 200, /value/@json/0/id: "${threadId}", /value/@json/0/status: resolved}
