@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use super::badges::{is_ignored, is_marked};
 use crate::Badge;
-use crate::badges::{is_ignored, is_marked};
 
 #[derive(Clone, Debug, Default)]
 pub struct Ancestor {
