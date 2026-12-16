@@ -2,7 +2,7 @@ package agent
 
 import (
 	"context"
-	"log/slog"
+	"fmt"
 
 	asynxModels "github.com/char2cs/asynx/models"
 
@@ -26,20 +26,11 @@ func (f followingRecords) Get(
 	if err != nil || record.PermissionLevelExplicit {
 		return record, err
 	}
-	record.PermissionLevel = f.followedLevel(ctx, record)
-	return record, nil
-}
-
-func (f followingRecords) followedLevel(
-	ctx context.Context,
-	record thread.Record,
-) string {
-	level, err := f.defaults.Get(ctx)
+	record.PermissionLevel, err = f.defaults.Get(ctx)
 	if err != nil {
-		slog.WarnContext(ctx, "agent: default permission level (keeping the seeded level)", "thread", record.ID, "err", err)
-		return record.PermissionLevel
+		return thread.Record{}, fmt.Errorf("agent: followed permission level: thread %s: %w", id, err)
 	}
-	return level
+	return record, nil
 }
 
 func (f followingRecords) Apply(
