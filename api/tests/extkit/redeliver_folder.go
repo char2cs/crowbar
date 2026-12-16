@@ -28,7 +28,8 @@ func (s *HarnessSession) createUserFolder(
 	err error,
 ) {
 	body := map[string]string{idKey: folder, nameKey: userFolderName}
-	if err = s.client.Call(ctx, http.MethodPost, fmt.Sprintf(foldersPathFormat, space), body, nil); err != nil {
+	err = tolerate(s.client.Call(ctx, http.MethodPost, fmt.Sprintf(foldersPathFormat, space), body, nil), http.StatusConflict)
+	if err != nil {
 		return fmt.Errorf("create folder in %s: %w", space, err)
 	}
 	return nil
@@ -37,24 +38,23 @@ func (s *HarnessSession) createUserFolder(
 func deleteFolder(
 	ctx context.Context,
 	s *HarnessSession,
-	subject RerunSubject,
+	_ RerunSubject,
 	space string,
 	keys *causeKeys,
 ) error {
-	tree, err := s.tree(ctx, space)
-	if err != nil {
-		return err
-	}
-	retried := keys.target != ""
-	if !retried {
-		keys.target, _ = tree.firstOwned(subject.ID)
-	}
 	if keys.target == "" {
 		return fmt.Errorf("delete folder in %s: %w", space, ErrNoOwnedFolder)
 	}
-	err = s.client.Call(ctx, http.MethodDelete, fmt.Sprintf(folderPathFormat, space, keys.target), nil, nil)
+	err := s.client.Call(ctx, http.MethodDelete, fmt.Sprintf(folderPathFormat, space, keys.target), nil, nil)
+	return tolerate(err, http.StatusNotFound)
+}
+
+func tolerate(
+	err error,
+	status int,
+) error {
 	var refused *HarnessCallError
-	if retried && errors.As(err, &refused) && refused.Status == http.StatusNotFound {
+	if errors.As(err, &refused) && refused.Status == status {
 		return nil
 	}
 	return err
@@ -68,5 +68,6 @@ func writeFile(
 	keys *causeKeys,
 ) error {
 	body := map[string]string{pathKey: redeliverFilePrefix + keys.file + redeliverFileExtension, fileTypeKey: fileTypeFile}
-	return s.client.Call(ctx, http.MethodPost, fmt.Sprintf(filesPathFormat, space), body, nil)
+	err := s.client.Call(ctx, http.MethodPost, fmt.Sprintf(filesPathFormat, space), body, nil)
+	return tolerate(err, http.StatusConflict)
 }

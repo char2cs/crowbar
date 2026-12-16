@@ -18,10 +18,37 @@ func (e *fakeEngine) routeCauses(
 ) {
 	mux.HandleFunc("POST /v1/spaces/{space}/threads/{thread}/rename", e.locked(e.renameThread))
 	mux.HandleFunc("PATCH /v1/spaces/{space}/threads/{thread}/placement", e.locked(e.placeThread))
-	mux.HandleFunc("POST /v1/spaces/{space}/folders", e.locked(e.reply(`{}`)))
+	mux.HandleFunc("POST /v1/spaces/{space}/folders", e.locked(e.createFolder))
 	mux.HandleFunc("DELETE /v1/spaces/{space}/folders/{folder}", e.locked(e.deleteFolder))
 	mux.HandleFunc("POST /v1/spaces/{space}/files", e.locked(e.writeFile))
 	mux.HandleFunc("GET /v1/stream", e.openStream)
+}
+
+func (e *fakeEngine) createFolder(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	var body struct{ ID string }
+	if json.NewDecoder(r.Body).Decode(&body) != nil || body.ID == "" {
+		e.refuse(w, http.StatusBadRequest)
+		return
+	}
+	if !e.take(body.ID) {
+		e.refuse(w, http.StatusConflict)
+		return
+	}
+	e.send(w, map[string]string{"id": body.ID})
+}
+
+func (e *fakeEngine) take(
+	key string,
+) bool {
+	if slices.Contains(e.world.Taken, key) {
+		return false
+	}
+	e.world.Taken = append(e.world.Taken, key)
+	e.commit("")
+	return true
 }
 
 func (e *fakeEngine) renameThread(
@@ -74,7 +101,11 @@ func (e *fakeEngine) openStream(
 		return
 	}
 	e.viewed(sub["scope"])
-	_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"event":"snapshot"}`))
+	frame := `{"event":"snapshot"}`
+	if e.bug == refuseBug {
+		frame = `{"t":"closed"}`
+	}
+	_ = conn.WriteMessage(websocket.TextMessage, []byte(frame))
 }
 
 func (e *fakeEngine) viewed(
@@ -83,6 +114,9 @@ func (e *fakeEngine) viewed(
 	thread, chat := strings.CutPrefix(scope, chatScopePrefix)
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if e.bug == refuseBug {
+		return
+	}
 	index := slices.IndexFunc(e.world.Threads, func(held fakeThread) bool { return held.ID == thread })
 	if chat && index >= 0 {
 		e.emit("thread.opened", e.world.Threads[index].Space, thread)

@@ -15,8 +15,11 @@ type causeKeys struct {
 	target  string
 }
 
-func newCauseKeys() *causeKeys {
+func newCauseKeys(
+	target string,
+) *causeKeys {
 	return &causeKeys{
+		target:  target,
 		thread:  uuid.NewString(),
 		folder:  uuid.NewString(),
 		request: uuid.NewString(),

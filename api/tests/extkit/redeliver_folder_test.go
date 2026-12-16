@@ -32,6 +32,10 @@ func (e *fakeEngine) writeFile(
 		e.refuse(w, http.StatusBadRequest)
 		return
 	}
+	if !e.take(body.Path) {
+		e.refuse(w, http.StatusConflict)
+		return
+	}
 	e.emit("fs.changed", r.PathValue("space"), "")
 	e.send(w, map[string]string{"path": body.Path})
 }

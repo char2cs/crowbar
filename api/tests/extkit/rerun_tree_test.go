@@ -9,7 +9,7 @@ import (
 )
 
 func TestTreeFaultsAreReported(t *testing.T) {
-	ctx, session, subject := fakeSubject(t, "dup")
+	ctx, session, subject := fakeSubject(t, dupBug)
 	subject.Events = []string{"space.opened"}
 	err := session.Redeliver(ctx, subject)
 	require.ErrorIs(t, err, extkit.ErrDuplicate)

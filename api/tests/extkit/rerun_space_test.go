@@ -32,6 +32,9 @@ const (
 	addressFile   = "world.sock"
 	ownerID       = "sample"
 	bundledBug    = "bundled="
+	foreignBug    = "foreign"
+	dupBug        = "dup"
+	refuseBug     = "refuse"
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
 )
@@ -68,6 +71,7 @@ type fakeWorld struct {
 	Emitted   []string
 	Keys      map[string]string
 	Roots     map[string]string
+	Taken     []string
 }
 
 type fakeEngine struct {
@@ -155,7 +159,7 @@ func readPackage(
 }
 
 func (e *fakeEngine) treeOwner() string {
-	if e.bug == "foreign" {
+	if e.bug == foreignBug {
 		return "someone-else"
 	}
 	return ownerID
@@ -208,7 +212,7 @@ func (e *fakeEngine) upsertFolder(
 ) string {
 	for _, existing := range e.world.Folders {
 		sameKey := existing.Space == space && existing.OwnerKey == key
-		if sameKey && e.bug != "dup" {
+		if sameKey && e.bug != dupBug {
 			return existing.ID
 		}
 	}

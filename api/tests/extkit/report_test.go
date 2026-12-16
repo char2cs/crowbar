@@ -16,6 +16,7 @@ func TestReportRecord(t *testing.T) {
 		name        string
 		err         error
 		wantSkipped bool
+		wantCount   int
 		wantLine    string
 	}{
 		{name: "a passing step", wantLine: ""},
@@ -24,6 +25,7 @@ func TestReportRecord(t *testing.T) {
 			name:        "a step not applicable to a bundled subject",
 			err:         fmt.Errorf("off on: %w", extkit.ErrNotApplicable),
 			wantSkipped: true,
+			wantCount:   1,
 			wantLine:    "skipped: OffOn (off on: " + extkit.ErrNotApplicable.Error() + ")",
 		},
 	}
@@ -36,7 +38,7 @@ func TestReportRecord(t *testing.T) {
 				report.Record(skip)
 			}
 			require.Equal(t, tt.wantLine, report.Line())
-			require.Len(t, report.Skipped(), map[bool]int{true: 1, false: 0}[tt.wantSkipped])
+			require.Len(t, report.Skipped(), tt.wantCount)
 		})
 	}
 }

@@ -98,7 +98,12 @@ func (s *HarnessSession) caused(
 	if err != nil {
 		return nil, err
 	}
-	keys := newCauseKeys()
+	tree, err := s.tree(ctx, prepared)
+	if err != nil {
+		return nil, err
+	}
+	target, _ := tree.firstOwned(subject.ID)
+	keys := newCauseKeys(target)
 	fire := func(inner context.Context) error { return cause.fire(inner, s, subject, prepared, keys) }
 	if fact == "" {
 		if err = fire(ctx); err != nil {
