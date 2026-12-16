@@ -230,7 +230,7 @@ jobs:
     if: needs.changes.outputs.ext == 'true'
     runs-on: ubuntu-latest
     env:
-      TINYGO_VERSION: 0.40.1
+      TINYGO_VERSION: 0.44.0
       WASM_TOOLS_VERSION: 1.263.0
       WIT_BINDGEN_VERSION: 0.53.1
     steps:

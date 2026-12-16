@@ -32,6 +32,8 @@ const (
 	indexSuffix    = ".index"
 
 	instancesPerRound = 4
+	loweredCalls      = 1000
+	loweredHintBytes  = 24 << 10
 )
 
 func TestMain(m *testing.M) {
@@ -486,6 +488,25 @@ func requireAllocation(
 	require.Equal(t, failure != nil, result.Failed)
 	require.Equal(t, failure, result.Err)
 	require.Equal(t, want, strings.Trim(result.Ok.Value, `"`))
+}
+
+func TestGuestsKeepLoweredArgumentsAcrossCollections(t *testing.T) {
+	hint := strings.Repeat("h", loweredHintBytes)
+	for _, fixture := range guestFixtures() {
+		t.Run(fixture.name, func(t *testing.T) {
+			ctx := context.Background()
+			engine := defaultEngine(ctx, t)
+			host := benchHost()
+			host.Folders = checkFolders{}
+			instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
+			for call := range loweredCalls {
+				result, err := act(ctx, instance, "allocate", hint)
+				require.NoError(t, err, "call %d", call)
+				require.False(t, result.Failed, "call %d", call)
+				require.Equal(t, testSpace+"/"+hint, strings.Trim(result.Ok.Value, `"`), "call %d", call)
+			}
+		})
+	}
 }
 
 func TestCheck2ResourceHandlesAreReadAndDropped(t *testing.T) {

@@ -60,7 +60,7 @@ jobs:
           tool: wasm-tools@1.263.0,cargo-binstall
       - uses: acifani/setup-tinygo@v2
         with:
-          tinygo-version: 0.40.1
+          tinygo-version: 0.44.0
       - name: Install WIT toolchain
         run: cargo binstall --no-confirm --locked wasm-pkg-tools@0.16.3 wit-bindgen-cli@0.53.1
       - name: Build frontend

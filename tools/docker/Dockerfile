@@ -12,7 +12,7 @@ FROM golang:1.26-bookworm AS git-extension
 ARG WASM_TOOLS_VERSION=1.263.0
 ARG WKG_VERSION=0.16.3
 ARG WIT_BINDGEN_VERSION=0.53.1
-ARG TINYGO_VERSION=0.40.1
+ARG TINYGO_VERSION=0.44.0
 RUN apt-get update && apt-get install -y --no-install-recommends bash make curl ca-certificates nodejs npm python3 \
     && curl -fsSL "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_$(dpkg --print-architecture).deb" -o /tmp/tinygo.deb \
     && apt-get install -y /tmp/tinygo.deb \
