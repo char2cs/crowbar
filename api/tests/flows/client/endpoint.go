@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -14,17 +15,19 @@ import (
 const (
 	unixScheme   = "unix://"
 	httpScheme   = "http://"
+	httpsScheme  = "https://"
 	unixNetwork  = "unix"
 	unixBase     = "http://crowbar.local"
 	wsHTTPPrefix = "http"
 	wsPrefix     = "ws"
 )
 
-var ErrUnsupportedAddress = errors.New("client: address must be unix:// or http://")
+var ErrUnsupportedAddress = errors.New("client: address must be unix://, http:// or https://")
 
 type Endpoint struct {
 	socket string
 	base   string
+	secure bool
 }
 
 func NewEndpoint(
@@ -38,6 +41,9 @@ func NewEndpoint(
 	}
 	if strings.HasPrefix(address, httpScheme) {
 		return Endpoint{base: strings.TrimSuffix(address, "/")}, nil
+	}
+	if strings.HasPrefix(address, httpsScheme) {
+		return Endpoint{base: strings.TrimSuffix(address, "/"), secure: true}, nil
 	}
 	return Endpoint{}, fmt.Errorf("new endpoint: %q: %w", address, ErrUnsupportedAddress)
 }
@@ -53,7 +59,11 @@ func (e Endpoint) IsUnix() bool {
 }
 
 func (e Endpoint) HTTPClient() *http.Client {
-	return &http.Client{Transport: &http.Transport{DialContext: e.dial}}
+	transport := &http.Transport{DialContext: e.dial}
+	if e.secure {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: e.secure}
+	}
+	return &http.Client{Transport: transport}
 }
 
 func (e Endpoint) Dialer() *websocket.Dialer {

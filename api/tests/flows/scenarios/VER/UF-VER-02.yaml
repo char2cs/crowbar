@@ -1,0 +1,10 @@
+id: UF-VER-02
+surfaces: [api, shell]
+variants: [steady]
+given:
+  - hosts: [{name: old, build: develop-dev}]
+when:
+  - host: old
+    get: {action: hello.get, args: {client-revision: 1}, expect: {status: 404}}
+then:
+  - shell: {id: overview-host-note, text: Update Crowbar on this host, deadline: 30s}

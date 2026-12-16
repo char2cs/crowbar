@@ -42,6 +42,7 @@ type rig struct {
 	requests   []binding.Request
 	sequence   []string
 	replies    map[string]client.Response
+	device     variant.Link
 }
 
 func newRig() *rig {
@@ -337,6 +338,7 @@ func (r *rig) Open(
 		Scope:    variant.NewScope(r.testdata),
 		Hosts:    r.hosts,
 		Link:     r,
+		Device:   r.device,
 		Streams:  r,
 		Commands: r,
 		Faults:   r,

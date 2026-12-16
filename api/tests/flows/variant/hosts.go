@@ -145,18 +145,18 @@ func (l Live) hostEndpoint(
 	return url, err
 }
 
-func (l Live) mainHostFlag(
+func (l Live) mainDevice(
 	ctx context.Context,
 	declared []scenario.Fixture,
 ) (
 	flag string,
+	url string,
 	err error,
 ) {
 	if !listensOnDevice(declared) {
-		return "", nil
+		return "", "", nil
 	}
-	flag, _, err = deviceListener(ctx)
-	return flag, err
+	return deviceListener(ctx)
 }
 
 func deviceListener(
