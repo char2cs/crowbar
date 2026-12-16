@@ -13,7 +13,6 @@ import { ApiError } from '@/lib/errors/api-error'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
 import { DevicesSettings } from '@/features/settings/components/tabs/devices-settings'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 
 const FINGERPRINT = 'aaaa bbbb cccc dddd eeee ffff'
 
@@ -77,7 +76,6 @@ function renderTab() {
 
 beforeEach(() => {
   useHostConfigStore.setState({ hosts: [] })
-  treeUiStore.setState({ hostFilter: '' })
   vi.mocked(apiFetch).mockReset()
 })
 
@@ -97,7 +95,6 @@ async function pickInstance(label: string) {
 describe('DevicesSettings', () => {
   it('opens on this computer, not on the sidebar filter’s offline host, and lists the failing instance inline', async () => {
     useHostConfigStore.setState({ hosts: [lab] })
-    treeUiStore.setState({ hostFilter: 'lab' })
     vi.mocked(apiFetch).mockImplementation(async (path, _init, _retry, hostId = 'local') => {
       if (hostId === 'lab') throw new Error('homelab is unreachable')
       if (path === '/v1/access') return instance().access

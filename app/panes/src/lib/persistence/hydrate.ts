@@ -17,8 +17,6 @@ import {
 import { getFirstLeafId } from '@/features/panes/utils/pane-layout'
 import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/restore-documents'
-import { loadSidebarUI } from './sidebar-ui'
-import { parseSidebarTab, treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 
 export async function hydrateWindowPaneLayout(): Promise<void> {
@@ -92,16 +90,5 @@ export function placeRestoredPanesOnceSynced(): void {
   const stop = entityStore.subscribe((s, prev) => {
     if (!s.loaded.projects || (prev.loaded.projects && s.unread === prev.unread)) return
     if (placeFrom(s)) stop()
-  })
-}
-
-export async function hydrateSidebar(): Promise<void> {
-  const sidebarUI = await loadSidebarUI()
-  if (!sidebarUI) return
-  treeUiStore.setState({
-    collapsed: new Set(sidebarUI.collapsedChatRows ?? []),
-    activeTab: parseSidebarTab(sidebarUI.activeTab),
-    hostFilter: sidebarUI.hostFilter ?? '',
-    lastProjectByHost: sidebarUI.lastProjectByHost ?? {},
   })
 }

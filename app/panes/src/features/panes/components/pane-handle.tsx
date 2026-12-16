@@ -6,8 +6,10 @@ import { DragGhost } from '@/components/layout/drag-ghost'
 import { DropIndicator } from '@/components/layout/drop-indicator'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import { FALLBACK_TAB_PX } from '@/components/sidebar/lib/tab-strip-drag'
-import { performSidebarDrop } from '@/components/sidebar/lib/drop-actions'
-import { performSidebarPaneDrop } from '@/components/sidebar/lib/pane-drop-actions'
+import {
+  performRecentsDrop,
+  performSidebarPaneDrop,
+} from '@/components/sidebar/lib/pane-drop-actions'
 import { closeRecentChat } from '@/components/sidebar/lib/recents-actions'
 import { recentsRowOf } from '@/components/sidebar/lib/recents-row-registry'
 import { useMemberRow, ViewTabPreview } from '@/components/sidebar/view-row'
@@ -44,7 +46,7 @@ function PaneHandleBody({
       return other ? [other] : []
     },
     strip: () => document.querySelector<HTMLElement>('[data-view-tab-strip]'),
-    onDrop: performSidebarDrop,
+    onDrop: performRecentsDrop,
     onPaneDrop: performSidebarPaneDrop,
   })
 

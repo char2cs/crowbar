@@ -4,8 +4,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { useSidebar } from '@/components/ui/sidebar'
 import { RecentsViewRow } from '@/components/sidebar/view-row'
 import { focusRecent, closeRecent } from '@/components/sidebar/lib/recents-actions'
-import { performSidebarDrop } from '@/components/sidebar/lib/drop-actions'
-import { performSidebarPaneDrop } from '@/components/sidebar/lib/pane-drop-actions'
+import {
+  performRecentsDrop,
+  performSidebarPaneDrop,
+} from '@/components/sidebar/lib/pane-drop-actions'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import { DragGhost, DragGhostRows } from '@/components/layout/drag-ghost'
 import { DropIndicator } from '@/components/layout/drop-indicator'
@@ -40,7 +42,7 @@ export const ViewTabsRow = memo(function ViewTabsRow() {
       if (!viewId) return []
       return viewChatIds({ panes, views }, viewId).flatMap((id) => recentsRowOf(id) ?? [])
     },
-    onDrop: performSidebarDrop,
+    onDrop: performRecentsDrop,
     onPaneDrop: performSidebarPaneDrop,
   })
 

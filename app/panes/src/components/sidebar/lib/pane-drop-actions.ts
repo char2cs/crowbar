@@ -6,8 +6,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view-state'
 import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
-import { owningChatIdOfWorkspace } from '@/components/sidebar/lib/branch-row-id'
-import { readSelect, selectRepos } from '@/core/entities/select'
 
 function openRecentsEntryThenMerge(
   target: SidebarRow,
@@ -87,13 +85,8 @@ interface PaneChatSubject {
 }
 
 function paneChatSubject(row: SidebarRow): PaneChatSubject | null {
-  if (row.kind === 'chat') {
-    return row.workspaceId ? { chatId: row.id, workspaceId: row.workspaceId } : null
-  }
-  if (row.kind !== 'branch' || !row.workspaceId) return null
-  const owner = owningChatIdOfWorkspace(readSelect(selectRepos), row.workspaceId)
-  if (!owner) return null
-  return { chatId: owner, workspaceId: row.workspaceId }
+  if (row.kind !== 'chat' || !row.workspaceId) return null
+  return { chatId: row.id, workspaceId: row.workspaceId }
 }
 
 export function performSidebarPaneDrop(

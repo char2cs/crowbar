@@ -1,15 +1,13 @@
-import { useMemo } from 'react'
 import { getBuildInfo } from '@/lib/build-info'
 import type { BuildChannel, BuildInfo } from '@/lib/build-info'
 import { useSettingsStore } from '@/features/settings/store'
-import { useFrameStats, type FrameStats } from '@/lib/frame-stats'
+import type { FrameStats } from '@/lib/frame-stats'
 import { useConnectionStore } from '@/lib/ws/connection-store'
 import { useTerminalBufferCount } from '@/features/workspace/stores/hooks/use-buffer-store'
 import {
   useOpenWorkspaceCount,
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
-import type { NativeReadout } from '@/features/window/native-chrome/types/native-readout'
 import {
   formatReadout,
   netStateOf,
@@ -45,13 +43,4 @@ export function useReadoutLines(
   if (!info) return null
   const net = netStateOf(status, degraded)
   return { net, lines: formatReadout({ info, net, reconnects, frame, counts: { pty, ag, ws } }) }
-}
-
-export function useNativeReadout(): Pick<NativeReadout, 'lines' | 'net'> | null {
-  const info = useResolvedBuildInfo()
-  const visible = useSettingsStore((s) => s.settings.buildReadout)
-  const frame = useFrameStats(visible)
-  const parts = useReadoutLines(info, frame)
-  const key = visible && parts ? JSON.stringify(parts) : ''
-  return useMemo(() => (key ? (JSON.parse(key) as NonNullable<typeof parts>) : null), [key])
 }

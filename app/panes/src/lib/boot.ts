@@ -1,8 +1,4 @@
-import {
-  hydrateSidebar,
-  hydrateWindowPaneLayout,
-  placeRestoredPanesOnceSynced,
-} from '@/lib/persistence/hydrate'
+import { hydrateWindowPaneLayout, placeRestoredPanesOnceSynced } from '@/lib/persistence/hydrate'
 import { preloadAgentChatPane } from '@/features/panes/lib/chat-surface-loader'
 import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
 import { showingLayout } from '@/features/panes/lib/view-state'
@@ -32,7 +28,6 @@ export async function hydrateCriticalStores(): Promise<void> {
   if (chatSurface) markStart('chat:first-row')
   if (remoteHosts) await remoteHosts
   placeRestoredPanesOnceSynced()
-  await hydrateSidebar()
   try {
     await chatSurface
   } catch {

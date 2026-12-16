@@ -19,8 +19,7 @@ const configure = (settings: object) =>
   useSettingsStore.setState((state) => ({ settings: { ...state.settings, ...settings } }))
 
 const filter = () =>
-  renderHook(() => useFilteredFileTree({ workspaceId: null, files, rootFolderPath: '/r' })).result
-    .current
+  renderHook(() => useFilteredFileTree({ files, rootFolderPath: '/r' })).result.current
 
 beforeEach(() => {
   configure({

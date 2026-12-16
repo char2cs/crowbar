@@ -10,15 +10,11 @@ const remoteHost: Host = {
   clientId: 'client-h1',
 }
 
-const { hydrateSidebar, hydrateWindowPaneLayout, placeRestoredPanesOnceSynced } = vi.hoisted(
-  () => ({
-    hydrateSidebar: vi.fn().mockResolvedValue(undefined),
-    hydrateWindowPaneLayout: vi.fn().mockResolvedValue(undefined),
-    placeRestoredPanesOnceSynced: vi.fn(),
-  }),
-)
+const { hydrateWindowPaneLayout, placeRestoredPanesOnceSynced } = vi.hoisted(() => ({
+  hydrateWindowPaneLayout: vi.fn().mockResolvedValue(undefined),
+  placeRestoredPanesOnceSynced: vi.fn(),
+}))
 vi.mock('@/lib/persistence/hydrate', () => ({
-  hydrateSidebar,
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 }))
@@ -54,20 +50,6 @@ describe('hydrateCriticalStores', () => {
     await hydrateCriticalStores()
 
     expect(localStorage.getItem('crowbar:settings:editorEngine')).toBeNull()
-  })
-
-  it('hydrates the sidebar UI after the layout', async () => {
-    const order: string[] = []
-    hydrateWindowPaneLayout.mockImplementation(async () => {
-      order.push('layout')
-    })
-    hydrateSidebar.mockImplementation(async () => {
-      order.push('hydrateSidebar')
-    })
-
-    await hydrateCriticalStores()
-
-    expect(order).toEqual(['layout', 'hydrateSidebar'])
   })
 
   it('registers nothing with the desktop proxy where no remote host was ever paired', async () => {

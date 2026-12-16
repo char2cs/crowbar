@@ -1,5 +1,10 @@
 import { afterEach } from 'vitest'
-import { handleCreate } from '@/components/layout/create-actions'
+import {
+  navigateThenOpenChat,
+  openChatInOwnView,
+  type NavigateFn,
+} from '@/components/layout/open-actions'
+import { startThread } from '@/components/layout/thread-create'
 import type { DraftPrompt } from '@/components/layout/draft-prompt'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { forgetOutbox } from '@/features/agent/stores/chat-outbox'
@@ -17,9 +22,21 @@ export function draftPaneId(): string | undefined {
 }
 
 export async function createThread(
-  parentId: string,
-  navigate: Parameters<typeof handleCreate>[2],
+  workspaceId: string,
+  navigate: NavigateFn,
   presentation: 'chat' | 'terminal' = 'chat',
 ): Promise<void> {
-  await handleCreate(parentId, 'thread', navigate, presentation)
+  const projectId = 'p1'
+  await startThread({
+    inFlightKey: `thread:${workspaceId}`,
+    projectId,
+    workspaceId,
+    parentId: workspaceId,
+    presentation,
+    onCreated: (chatId) => {
+      if (!openChatInOwnView(chatId, workspaceId)) {
+        void navigateThenOpenChat(navigate, { projectId, repoId: 'r1', wsId: workspaceId }, chatId)
+      }
+    },
+  })
 }

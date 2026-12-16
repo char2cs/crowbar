@@ -1,5 +1,4 @@
-import { createContext, use, type CSSProperties } from 'react'
-import { ROW_INDENT_STEP } from '@/components/layout/workspace-row-base'
+import { createContext, use } from 'react'
 
 export interface RowMetrics {
   height: number
@@ -33,41 +32,4 @@ export const RowMetricsContext = createContext<RowMetrics | null>(null)
 
 export function useRowMetrics(): RowMetrics | null {
   return use(RowMetricsContext)
-}
-
-export function rowIndent(depth: number, metrics: RowMetrics | null): number {
-  return depth * (metrics?.indent ?? ROW_INDENT_STEP)
-}
-
-export function rowBoxStyle(metrics: RowMetrics | null): CSSProperties | undefined {
-  if (!metrics) return undefined
-  return {
-    height: metrics.height,
-    fontSize: metrics.titleSize,
-    gap: metrics.gap,
-    paddingInline: metrics.padX,
-  }
-}
-
-export function rowGlyphStyle(metrics: RowMetrics | null): CSSProperties | undefined {
-  return metrics ? { width: metrics.glyph, height: metrics.glyph } : undefined
-}
-
-export function rowHitStyle(metrics: RowMetrics | null): CSSProperties | undefined {
-  if (!metrics) return undefined
-  const bleed = (metrics.height - metrics.hitTarget) / 2
-  return {
-    width: metrics.hitTarget,
-    height: metrics.hitTarget,
-    marginBlock: bleed,
-    marginInlineEnd: -metrics.padX,
-  }
-}
-
-export function rowSubStyle(metrics: RowMetrics | null): CSSProperties | undefined {
-  return metrics ? { fontSize: metrics.subSize, lineHeight: `${metrics.subSize + 3}px` } : undefined
-}
-
-export function rowTitleStyle(metrics: RowMetrics | null): CSSProperties | undefined {
-  return metrics ? { lineHeight: `${metrics.titleSize + 4}px` } : undefined
 }

@@ -83,7 +83,7 @@ function stubHitTest() {
 
 const baseRow: SidebarRow = {
   id: 'a',
-  kind: 'branch',
+  kind: 'chat',
   parentId: null,
   order: 0,
   label: 'a',
@@ -240,7 +240,7 @@ describe('useSidebarDrag', () => {
   it('drops onto a row: onDrop fires with the subjects, the REAL target row, and the resolved mode', () => {
     const target: SidebarRow = {
       id: 'b',
-      kind: 'branch',
+      kind: 'chat',
       parentId: null,
       order: 7,
       label: 'b the real row',
@@ -772,7 +772,7 @@ describe('useSidebarDrag', () => {
       expanded: true,
       hasChildren: false,
     })
-    expect(props['data-sidebar-branch-drop']).toBe('a')
+    expect(props['data-sidebar-chat-drop']).toBe('a')
     expect(props['data-sidebar-drop-parent']).toBe('')
     expect(props['data-sidebar-path']).toBe('/a/')
     expect(props['data-sidebar-expanded']).toBe('')

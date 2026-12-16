@@ -10,7 +10,9 @@ import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
 import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
-import { isImageUrl, projectIconUrl } from '@/features/window/hooks/use-native-sidebar'
+import { isHostResolved } from '@/lib/host-resolve'
+import { projectAssetURL } from '@/lib/project-url'
+import type { Project } from '@/lib/types'
 import { useIconDataUris } from '@/lib/icon-data-uri'
 import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
@@ -25,6 +27,13 @@ import {
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
+
+const isImageUrl = (url: string | undefined): url is string => !!url && !url.startsWith('emoji:')
+
+function projectIconUrl(project: Pick<Project, 'id' | 'avatarUrl'>): string | undefined {
+  if (!project.avatarUrl || !isHostResolved({ projectId: project.id })) return undefined
+  return projectAssetURL(project.id, project.avatarUrl)
+}
 
 const EMPTY: NativeFiles = {
   header: null,
@@ -88,7 +97,6 @@ function useFilesSnapshot(wsId: string, chatId: string): NativeFiles {
   const compactFolders = useSettingsStore((s) => s.settings.compactFoldersInFileTree)
   const activePath = useActiveFilePath()
   const { filteredFiles } = useFilteredFileTree({
-    workspaceId: wsId,
     files,
     rootFolderPath: rootPath,
   })

@@ -6,18 +6,14 @@ import { Button } from '@/components/ui/button'
 import { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { TAB_IDLE } from '@/components/layout/workspace-row-base'
 import { useRecentsChat } from '@/components/sidebar/lib/use-recents-chat'
-import { recentsChatIcon } from '@/components/sidebar/lib/recents-for-project'
 import type { SidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
-import type { ChatIconFields } from '@/components/sidebar/lib/chat-icon-index'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewMembers } from '@/features/panes/lib/view-state'
 import type { ViewMember } from '@/features/panes/types/pane'
-import { selectRepos, useSelect } from '@/core/entities/select'
 
-const NO_ICON: Partial<ChatIconFields> = {}
 const LOADING_CHAT_LABEL = 'Loading…'
 const pendingLabel = (chatId: string) => (isDraftChatId(chatId) ? 'New thread' : LOADING_CHAT_LABEL)
 
@@ -26,7 +22,6 @@ export function useMemberRow(
   workspaceId: string,
   hasView: boolean,
 ): SidebarRowType {
-  const icon = useSelect(useShallow((s) => recentsChatIcon(selectRepos(s), chatId) ?? NO_ICON))
   const known = useRecentsChat(workspaceId, chatId)
   const chat = known ?? { id: chatId, title: '', workspaceId, working: false }
   return {
@@ -40,7 +35,6 @@ export function useMemberRow(
     hasView,
     kind: 'chat',
     ownsWorktree: false,
-    ...icon,
   }
 }
 
@@ -126,7 +120,7 @@ export function ViewTabPreview({ row, width }: { row: SidebarRowType; width: num
   return (
     <div className={cn(TAB_SHELL, TAB_ACTIVE, 'shadow-md shadow-black/15')} style={{ width }}>
       <div className="relative min-w-0 flex-1 [mask-image:linear-gradient(to_right,black_calc(100%_-_34px),transparent_calc(100%_-_24px))]">
-        <SidebarRow row={row} depth={0} onOpen={noop} tab="tab" />
+        <SidebarRow row={row} onOpen={noop} tab="tab" />
       </div>
       <span aria-hidden="true" className={TAB_CLOSE}>
         <XIcon size={12} />
@@ -181,13 +175,11 @@ function RecentsMemberRow({
     >
       <SidebarRow
         row={row}
-        depth={0}
         onOpen={onOpen}
         dragProps={drag.dragProps(row, { inRecents: true })}
         isDragging={drag.draggingIds.has(row.id)}
         isNestTarget={drag.nestTargetId === row.id}
         onPointerDownDrag={(e) => drag.onPointerDownDrag(row, e)}
-        inlineRenameDisabled
         tab={isSet ? 'tab-member' : 'tab'}
       />
       {separated && (

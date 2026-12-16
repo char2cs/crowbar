@@ -91,7 +91,6 @@ function FileExplorerTreeComponent({
   )
 
   const { filteredFiles, workspaceRootPaths, isVisible } = useFilteredFileTree({
-    workspaceId,
     files,
     rootFolderPath,
   })

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/active-project'
 import { selectProjects, useSelect } from '@/core/entities/select'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { recordWorkspaceScopeFromPath, setWorkspaceScope } from '@/lib/workspace-scope'
 import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -56,7 +55,6 @@ export function useShellRouteState() {
   )
   const handleCancelCreateSpace = useCallback(() => setCreatingSpace(false), [])
   const handleAddProject = useCallback(() => {
-    treeUiStore.getState().setActiveTab('chats')
     setCreatingSpace(true)
   }, [])
 
@@ -66,9 +64,7 @@ export function useShellRouteState() {
       useProjectStore.getState().setActiveProject(activeProjectId)
     }
     windowPaneStore.getState().paneActions.setActiveProject(activeProjectId)
-    const hostId = allProjects.find((p) => p.id === activeProjectId)?.hostId
-    if (hostId) treeUiStore.getState().rememberHostProject(hostId, activeProjectId)
-  }, [activeProjectId, allProjects])
+  }, [activeProjectId])
 
   useRedirectIfProjectMissing(activeProjectId, navigate)
 
