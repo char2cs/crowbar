@@ -29,3 +29,22 @@ func TestPaintComposer(t *testing.T) {
 		})
 	}
 }
+
+func TestRepaint(t *testing.T) {
+	tests := []struct {
+		name   string
+		typing *script.Composer
+		want   string
+	}{
+		{name: "no composer paints nothing"},
+		{name: "the draft is gone", typing: &script.Composer{Draft: "half"}, want: "\r\x1b[2K❯ "},
+		{name: "the suggestion stays", typing: &script.Composer{Draft: "half", Ghost: "run"}, want: "\r\x1b[2K❯ \x1b[2mrun\x1b[0m\x1b[3D"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var out strings.Builder
+			repaint(NewScreen(&out), Launch{Typing: tc.typing})
+			require.Equal(t, tc.want, out.String())
+		})
+	}
+}

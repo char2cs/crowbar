@@ -1,5 +1,5 @@
 description: a CLI with a composer that answers, then stays in its turn for a moment
-composer: {}
+composer: {ghost: run the tests}
 steps:
   - do: text
     text: ok

@@ -102,7 +102,7 @@ func repaint(
 	launch Launch,
 ) {
 	if launch.Typing != nil {
-		paintComposer(screen, script.Composer{})
+		paintComposer(screen, script.Composer{Ghost: launch.Typing.Ghost})
 	}
 }
 

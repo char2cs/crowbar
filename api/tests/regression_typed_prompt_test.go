@@ -108,15 +108,6 @@ func TestRegression_ATypedPromptAnotherPromptOvertookSettles(t *testing.T) {
 	assert.Equal(t, []string{"rename the helper", "next"}, c.launch.AwaitSubmitted(t, 2), "the chat takes the next send")
 }
 
-func TestRegression_AFaintSuggestionIsTypedOver(t *testing.T) {
-	c := newTypedChat(t, kit.Composer{Ghost: "run the tests"})
-
-	c.send(t, "rename the helper", uuid.NewString())
-
-	assert.Equal(t, []string{"rename the helper"}, c.launch.AwaitSubmitted(t, 1))
-	assert.Len(t, c.fake.LaunchedRunners(t), 1, "the CLI is not relaunched")
-}
-
 func TestRegression_ATypedAttachmentIsReceivedAsThePromptSent(t *testing.T) {
 	c := newTypedChat(t, kit.Composer{})
 	dir := worktreepath.AttachmentsDir(c.h.home, c.chatID)
