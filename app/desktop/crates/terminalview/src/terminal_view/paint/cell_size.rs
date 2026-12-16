@@ -1,6 +1,5 @@
 use crate::settings::Settings;
 
-// PLATFORM: linux WebKitGTK hands xterm whole hinted advances, ascents and descents.
 pub(crate) fn cell_size(
     (advance, ascent, descent): (f32, f32, f32),
     settings: &Settings,
