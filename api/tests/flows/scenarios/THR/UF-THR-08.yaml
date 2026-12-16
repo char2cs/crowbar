@@ -26,8 +26,21 @@ when:
         id: 7a110000-0000-4000-8000-000000000008
         shellId: dev-server
       expect: {status: 202}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: claude, /0/shellStop: true, /1/id: codex, /1/shellStop: false}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: nope}
+      expect: {status: 409}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008}
       expect: {id: 7a110000-0000-4000-8000-000000000008}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000008, before: 1000, bytes: 262144}
+      expect: {status: 200}
+      contains: {/rows: [{kind: shell, body: {shellId: dev-server, phase: start}}, {kind: user_message, body: {text: "Stop the background task dev-server now."}}]}

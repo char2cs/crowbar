@@ -112,22 +112,6 @@ func TestRegression_AProviderWithNoShellStopOffersNoStop(t *testing.T) {
 	}
 }
 
-func TestRegression_AProviderWithShellStopSaysSo(t *testing.T) {
-	f := newShellStopFixture(t, true)
-	var providers []struct {
-		ID        string `json:"id"`
-		ShellStop bool   `json:"shellStop"`
-	}
-	f.h.get(repoBase(f.imported)+"/chats/providers", &providers)
-	for _, p := range providers {
-		if p.ID == f.provider {
-			assert.True(t, p.ShellStop)
-			return
-		}
-	}
-	require.Fail(t, "provider not listed")
-}
-
 const (
 	backgroundSessionDir      = "testdata/hooks/claude-background-session"
 	recordedBackgroundSession = "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4"
