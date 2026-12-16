@@ -15,7 +15,7 @@ func TestLoaderModuleCloseStopsInstantiation(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, module.Close(ctx))
 	require.NoError(t, module.Close(ctx))
-	instance, err := loader.Instantiate(ctx, module, withHostBasics(Imports{}))
+	instance, err := loader.Instantiate(ctx, module, withHostBasics(Imports{}), testAccount(t))
 	require.Nil(t, instance)
 	require.ErrorIs(t, err, wacogo.ErrComponentClosed)
 }
