@@ -19,7 +19,7 @@ func (l *Extensionlife) Install(
 		return nil, fmt.Errorf("extensionlife: install %s: %w", path, err)
 	}
 	if err = l.cancel.Cancel(ctx, installed.ID); err != nil {
-		return nil, fmt.Errorf("extensionlife: install %s: %w", path, err)
+		return installed, fmt.Errorf("extensionlife: install %s: %w", path, err)
 	}
 	return installed, nil
 }

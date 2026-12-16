@@ -39,5 +39,5 @@ func TestInstallReportsACancelFailure(t *testing.T) {
 	got, err := setup.life().Install(context.Background(), "a.crowbar-ext")
 
 	require.ErrorIs(t, err, errBoom)
-	assert.Nil(t, got)
+	assert.Same(t, setup.packages.record, got)
 }
