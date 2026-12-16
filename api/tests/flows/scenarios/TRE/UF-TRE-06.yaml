@@ -4,75 +4,59 @@ variants: [steady, engine-kill9-place]
 given:
   - space: main
   - provider: claude-echo
-  - repo: {name: app, commits: 2}
 when:
-  - id: repo
-    post:
-      action: repo.import
-      args:
-        projectId: "${space.main.id}"
-        name: app
-        path: "${repo.app.path}"
-      expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for:
-      event: operation
-      deadline: 30s
-      match: {/data/kind: repo.create, /data/state: succeeded}
-  - get:
-      action: repo.workspace.list
-      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-      expect: {status: 200}
-    capture: {mainWorkspaceId: /0/id}
-  - id: folder
-    post:
-      action: repo.folder.create
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Ideas}
-      expect: {status: 201}
-    capture: {folderId: /folder/id}
   - post:
-      action: thread.create
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a120000-0000-4000-8000-000000000601
-        provider: claude
-        workspaceId: "${mainWorkspaceId}"
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000601, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.create
-      args:
-        projectId: "${space.main.id}"
-        id: 7a120000-0000-4000-8000-000000000602
-        provider: claude
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000602, provider: claude}
       expect: {status: 201}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-0000000006a1, name: first}
+      expect: {status: 201}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-0000000006a2, name: second}
+      expect: {status: 201}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/folders/[id=7a120000-0000-4000-8000-0000000006a1]/order": 2, "/folders/[id=7a120000-0000-4000-8000-0000000006a2]/order": 3}
+  - id: reorder
+    post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000006a2", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/folders/[id=7a120000-0000-4000-8000-0000000006a2]/order": 0, "/threads/[thread=7a120000-0000-4000-8000-000000000602]/order": 1, "/threads/[thread=7a120000-0000-4000-8000-000000000601]/order": 2, "/folders/[id=7a120000-0000-4000-8000-0000000006a1]/order": 3}
   - id: place
     post:
-      action: thread.placement
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a120000-0000-4000-8000-000000000601
-        parentId: "${folderId}"
-        order: 0
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000602, parentId: "", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a120000-0000-4000-8000-000000000602]/order": 0, "/folders/[id=7a120000-0000-4000-8000-0000000006a2]/order": 1, "/threads/[thread=7a120000-0000-4000-8000-000000000601]/order": 2, "/folders/[id=7a120000-0000-4000-8000-0000000006a1]/order": 3}
+  - post:
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000602, parentId: 7a120000-0000-4000-8000-000000000601, order: 0}
       expect: {status: 200}
   - post:
       action: home.thread.placement
-      args:
-        projectId: "${space.main.id}"
-        id: 7a120000-0000-4000-8000-000000000602
-        parentId: ""
-        order: 0
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000601, parentId: 7a120000-0000-4000-8000-000000000602, order: 0}
+      expect: {status: 409}
+  - post:
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000602, parentId: "7a120000-0000-4000-8000-0000000006a1", order: 0}
       expect: {status: 200}
 then:
   - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a120000-0000-4000-8000-000000000601
-      expect: {parentId: "${folderId}"}
-  - get:
-      action: home.thread.get
-      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000602}
-      expect: {parentId: ""}
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a120000-0000-4000-8000-000000000602]/folderId": "7a120000-0000-4000-8000-0000000006a1", "/threads/[thread=7a120000-0000-4000-8000-000000000601]/folderId": null}

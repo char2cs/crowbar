@@ -1,4 +1,5 @@
 home.folder.create: {method: POST, path: "/v1/spaces/{projectId}/folders"}
+home.folder.delete: {method: DELETE, path: "/v1/spaces/{projectId}/folders/{folderId}"}
 home.folder.list: {method: GET, path: "/v1/spaces/{projectId}/tree"}
 home.folder.update: {method: PATCH, path: "/v1/spaces/{projectId}/folders/{folderId}"}
 home.get: {method: GET, path: "/v1/spaces/{projectId}"}
