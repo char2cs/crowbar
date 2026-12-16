@@ -26,7 +26,7 @@ mod tests {
     #[test]
     fn a_stem_gives_its_plain_and_its_selected_weight() {
         let cases = [
-            ("git-branch", (IconName::GitBranch, IconName::GitBranchFill)),
+            ("git-branch", (IconName::GitFork, IconName::GitForkFill)),
             ("gear", (IconName::Gear, IconName::Gear)),
             ("no-such-icon", (FALLBACK, FALLBACK)),
         ];

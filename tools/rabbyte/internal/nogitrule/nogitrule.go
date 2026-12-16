@@ -44,6 +44,9 @@ func inspectRoot(
 	findings []finding.Finding,
 	err error,
 ) {
+	if !isGoRoot(root) {
+		return inspectSources(root, allowed)
+	}
 	if _, err := gomod.Module(root); err != nil {
 		return nil, fmt.Errorf("nogit: %w", err)
 	}

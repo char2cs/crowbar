@@ -10,9 +10,9 @@ use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::space_id::SpaceId;
 use crate::tab_id::TabId;
-use crate::tree::branch::Branch;
 use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
+use crate::tree::half::Half;
 use crate::tree::placement::Placement;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,13 +128,13 @@ pub enum Command {
     },
     ResizeSplit {
         tab: TabId,
-        path: Vec<Branch>,
+        path: Vec<Half>,
         bounds: Rect,
         first_extent: f32,
     },
     ResetSplit {
         tab: TabId,
-        path: Vec<Branch>,
+        path: Vec<Half>,
     },
     AdoptSpace {
         tab: TabId,

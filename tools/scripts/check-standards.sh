@@ -79,7 +79,8 @@ run_rabbyte go api extensions tools/rabbyte
 run_rabbyte comments api app extensions tools .github
 run_rabbyte tree api
 run_rabbyte layers api
-run_rabbyte nogit api
+run_rabbyte nogit api app/desktop app/crates
+[[ -n $base ]] && run_rabbyte nogit app/panes/src
 run_rabbyte crossfolder .
 run_script check-rust-rules.sh ${changed_args[@]+"${changed_args[@]}"}
 run_script check-ts-rules.sh ${changed_args[@]+"${changed_args[@]}"} "$repo/app/panes/src" "$repo/extensions/git/ui"

@@ -31,7 +31,7 @@ impl RowGlyph {
             "lock" => IconName::LockFill,
             "lock-open" => IconName::LockOpen,
             "warning" => IconName::Warning,
-            "git-branch" => IconName::GitBranchFill,
+            "git-branch" => IconName::GitForkFill,
             _ => return None,
         };
         Some(Self::Lead(icon, badge.tone))

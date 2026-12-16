@@ -504,7 +504,7 @@ mod tests {
                 "path",
                 Command::ResetSplit {
                     tab: TabId(1),
-                    path: vec![crate::tree::branch::Branch::First],
+                    path: vec![crate::tree::half::Half::First],
                 },
                 Error::NoSuchSplit,
             ),
