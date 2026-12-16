@@ -51,7 +51,7 @@ func newSpawnLifecycle(
 		abandon,
 	)
 	prepare := lifecycle.NewSpawnPrepare(
-		lifecycle.NewSpawnChecks(root.provider.choices, threadContexts{handoff: root.feeds.handoff}, root.records, ports.Ledger),
+		lifecycle.NewSpawnChecks(root.provider.choices, threadContexts{handoff: root.feeds.handoff}, root.following, ports.Ledger),
 		lifecycle.NewSpawnSite(ports.Home, root.runner.dirs, ports.Paths),
 		lookup,
 		ports.Ledger,
