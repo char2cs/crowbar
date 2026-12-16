@@ -128,6 +128,48 @@ when:
         threadId: 7a140000-0000-4000-8000-000000000003
         values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
       expect: {status: 200, /value/@json/status: resolved}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-reply
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", author: reviewer, body: doomed reply}
+      expect: {status: 200}
+    capture: {doomedId: /value/@json/messages/2/id}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-delete-message
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", message: "${doomedId}"}
+      expect: {status: 200, /value/@json/messages/0/body: first comment edited, /value/@json/messages/1/body: a reply}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, lineNumber: 2, side: right, author: reviewer, body: doomed thread}
+      expect: {status: 200, /value/@json/status: open}
+    capture: {doomedThread: /value/@json/id}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-delete-thread
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${doomedThread}"}
+      expect: {status: 200}
 then:
   - get:
       action: git.action
