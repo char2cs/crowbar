@@ -12,4 +12,5 @@ type rootOpts struct {
 	migrateLog *slog.Logger
 	clock      Clock
 	commitHook func(fact string)
+	bindLeases func(count ExpiredLeases)
 }

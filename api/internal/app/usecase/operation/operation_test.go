@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -50,6 +51,16 @@ func (f *fake) Snapshot(
 	error,
 ) {
 	return append([]domainoperation.Operation(nil), f.ops...), f.err
+}
+
+func (f *fake) CountExpired(
+	_ context.Context,
+	_ time.Time,
+) (
+	int,
+	error,
+) {
+	return 0, f.err
 }
 
 func (f *fake) Cancel(

@@ -56,6 +56,14 @@ func WithCommitHook(
 	}
 }
 
+func WithExpiredLeases(
+	bind func(count ExpiredLeases),
+) Option {
+	return func(o *rootOpts) {
+		o.bindLeases = bind
+	}
+}
+
 func New(
 	ctx context.Context,
 	host string,

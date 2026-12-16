@@ -2,6 +2,7 @@ package operation
 
 import (
 	"context"
+	"time"
 
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -15,4 +16,11 @@ type Reader interface {
 		error,
 	)
 	Snapshot(ctx context.Context) ([]domainoperation.Operation, error)
+	CountExpired(
+		ctx context.Context,
+		now time.Time,
+	) (
+		int,
+		error,
+	)
 }
