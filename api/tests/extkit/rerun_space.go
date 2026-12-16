@@ -139,7 +139,7 @@ func (s *HarnessSession) pendThreads(
 	err error,
 ) {
 	for _, prompt := range prompts {
-		body := map[string]string{idKey: uuid.NewString(), promptKey: prompt}
+		body := threadBody(uuid.NewString(), "", prompt)
 		var created struct {
 			ID string `json:"id"`
 		}

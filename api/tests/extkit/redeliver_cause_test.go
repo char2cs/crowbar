@@ -10,6 +10,6 @@ import (
 
 func TestRedeliverRefusesAnEventItCannotCause(t *testing.T) {
 	ctx, session, subject := fakeSubject(t, "")
-	subject.Events = []string{"fs.changed"}
+	subject.Events = []string{"setting.changed"}
 	require.ErrorIs(t, session.Redeliver(ctx, subject), extkit.ErrNoCause)
 }

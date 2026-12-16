@@ -56,7 +56,7 @@ contributes:
       schema: tools/wait_task.schema.json
       read-only: true
 events:
-  subscribe: [space.opened, thread.created]
+  subscribe: [space.opened, thread.created, thread.changed, thread.moved, thread.opened, folder.deleted, fs.changed]
   emit: [workflow.changed]
 provides: []
 uses: []
