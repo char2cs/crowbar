@@ -72,7 +72,8 @@ func (c IgnoreSet) permitted(
 		return err
 	}
 	reachable := stored.Path != "" && c.Paths != nil && c.Paths.Allows(stored.Path)
-	if !reachable {
+	clearing := len(c.Patterns) == 0
+	if !reachable && !clearing {
 		return ErrIgnoreNeedsPath
 	}
 	return checkIgnoreLimits(c.Patterns)

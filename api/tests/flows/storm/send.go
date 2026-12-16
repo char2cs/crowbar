@@ -7,10 +7,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 )
+
+const idempotencyHeader = "Idempotency-Key"
 
 var (
 	ErrDiverged = errors.New("storm: the same key answered differently")
@@ -31,7 +32,7 @@ func Send(
 	if keyed.Header == nil {
 		keyed.Header = http.Header{}
 	}
-	keyed.Header.Set(idempotency.Header, key)
+	keyed.Header.Set(idempotencyHeader, key)
 	response, err = caller.Do(ctx, keyed)
 	if err != nil {
 		return client.Response{}, fmt.Errorf("send %s %s: %w", request.Method, request.Path, err)

@@ -209,7 +209,9 @@ func systemCases() map[string]Args {
 		},
 		"client.delete":                    func(w World) map[string]any { return map[string]any{"id": w.ClientID} },
 		"operation.delete":                 func(World) map[string]any { return map[string]any{"id": fresh("operation")} },
+		"legacy.thread.send":               func(w World) map[string]any { return map[string]any{"id": w.ThreadID} },
 		"perf.post":                        func(World) map[string]any { return map[string]any{} },
+		"permission.approve":               func(World) map[string]any { return map[string]any{"extension": "git", "grant": "process:git"} },
 		"pair.code":                        func(World) map[string]any { return map[string]any{} },
 		"pair.redeem":                      func(World) map[string]any { return map[string]any{"code": "000000", "name": "storm"} },
 		"settings.chat.descriptor.add":     func(World) map[string]any { return descriptor() },
@@ -226,6 +228,7 @@ func fresh(
 func Rejections() map[string]int {
 	return map[string]int{
 		"git.folder.retry":   http.StatusNotFound,
+		"legacy.thread.send": http.StatusUpgradeRequired,
 		"operation.delete":   http.StatusNotFound,
 		"perf.post":          http.StatusBadRequest,
 		"pair.redeem":        http.StatusUnauthorized,

@@ -45,6 +45,15 @@ func TestSetIgnorePatterns_AnEmptyListClearsThePatterns(t *testing.T) {
 	assert.Empty(t, got.Ignore)
 }
 
+func TestSetIgnorePatterns_AnEmptyListClearsAFolderWithNoPath(t *testing.T) {
+	current := ownedFixture(t)
+	current.Folders[0].Path = ""
+
+	got := applied(t, setIgnoreOf(t, func(c *command.IgnoreSet) { c.Patterns = nil }), &current)
+
+	assert.Empty(t, got.Ignore)
+}
+
 func TestSetIgnorePatterns_TheListIsCopiedNotShared(t *testing.T) {
 	current := ownedFixture(t)
 	cmd := setIgnoreOf(t, func(*command.IgnoreSet) {})
