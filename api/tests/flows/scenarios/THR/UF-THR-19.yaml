@@ -94,4 +94,7 @@ then:
         /rows/16/kind: ask_resolved
         /rows/16/body/askId: "${late}"
         /rows/16/body/resolution: answered
-        /rows/17: null
+        /rows/17/kind: subagent
+        /rows/17/scope: review-agent
+        /rows/17/body/phase: stop
+        /rows/18: null

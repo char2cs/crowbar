@@ -25,7 +25,6 @@ steps:
       - do: subagent
         id: review-agent
         type: general-purpose
-        status: open
         steps:
           - do: ask
             message: Allow touching late?
