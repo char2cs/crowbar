@@ -12,7 +12,13 @@ when:
   - post:
       action: extension.action
       args: {id: consumer, actionId: consumer.pull-request, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
-      expect: {status: 200}
+      expect: {/value: '{"some":{"number":7,"title":"Add forge sample","url":"https://forge.test/pull/7","status":"open","head":"feature","base":"main"}}'}
+  - post: {action: extension.disable, args: {id: forge}, expect: {status: 200}}
+  - post:
+      action: extension.action
+      args: {id: consumer, actionId: consumer.available, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
+      expect: {/value: "false"}
+  - post: {action: extension.enable, args: {id: forge}, expect: {status: 200}}
   - post:
       action: extension.action
       args: {id: forge, actionId: forge.change-pr, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
@@ -21,6 +27,10 @@ when:
       action: extension.action
       args: {id: consumer, actionId: consumer.last-event, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
       expect: {status: 200}
+  - post:
+      action: extension.action
+      args: {id: consumer, actionId: consumer.available, origin: user, spaceId: "${space.main.id}", values: {space-id: "${space.main.id}", folder-id: live}}
+      expect: {/value: "true"}
 then:
   - get:
       action: extension.list

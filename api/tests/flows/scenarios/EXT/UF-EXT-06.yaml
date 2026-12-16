@@ -4,6 +4,7 @@ variants: [steady, ext-off, ext-crash]
 given:
   - space: main
   - provider: claude-echo
+  - extension: sample
 when:
   - post:
       action: home.thread.create

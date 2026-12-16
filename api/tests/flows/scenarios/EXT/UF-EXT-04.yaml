@@ -8,7 +8,9 @@ when:
   - click: {target: sidebar-settings}
   - click: {target: rail-extension-workflow}
   - click: {target: record-action-mcp-revoke}
+  - shell-wait: {id: settings, text: Needs approval, deadline: 10s}
   - click: {target: record-action-mcp-approve}
+  - shell-wait: {id: settings, text: Approved, deadline: 10s}
 then:
   - shell: {id: settings, text: extension-workflow, deadline: 10s}
   - shell: {id: modal, present: false, deadline: 10s}
