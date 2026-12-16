@@ -12,7 +12,6 @@ import { parseAttachmentLang } from '@/features/agent/composer/plate/attachments
 
 const LINE = 'p'
 const FENCE = 'code_block'
-const IMAGE = 'img'
 
 export function blankParagraph(node: Descendant): boolean {
   const markup = Object.keys(node).filter((key) => key !== 'id' && key !== 'children')
@@ -37,13 +36,6 @@ const fenceLang = (node: TElement | undefined): string | undefined =>
 function isAttachmentBlock(editor: PlateEditor, node: TElement | undefined): boolean {
   if (!node) return false
   return editor.api.isVoid(node) || !!parseAttachmentLang(fenceLang(node))
-}
-
-function attachmentStart(editor: PlateEditor, index: number): number {
-  const isPngSibling =
-    editor.children[index]?.type === IMAGE &&
-    parseAttachmentLang(fenceLang(editor.children[index - 1]))?.kind === 'excalidraw'
-  return isPngSibling ? index - 1 : index
 }
 
 type Transforms = PlateEditor['tf']
@@ -73,10 +65,7 @@ function attachmentBefore(editor: PlateEditor): number | null {
 }
 
 function removeAttachmentBefore(editor: PlateEditor, index: number) {
-  const first = attachmentStart(editor, index - 1)
-  editor.tf.withoutNormalizing(() => {
-    for (let at = index - 1; at >= first; at--) editor.tf.removeNodes({ at: [at] })
-  })
+  editor.tf.removeNodes({ at: [index - 1] })
 }
 
 function overrideDeleteBackward(

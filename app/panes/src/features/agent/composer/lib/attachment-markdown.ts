@@ -32,3 +32,7 @@ export function markdownForUpload(result: {
     ? imageMarkdown(result.filename, result.ref)
     : fileMarkdown(result.filename, result.ref)
 }
+
+export function extensionAttachmentMarkdown(typeId: string, blobKey: string): string {
+  return `\`\`\`attachment:${typeId}:${blobKey}\n${blobKey}\n\`\`\``
+}

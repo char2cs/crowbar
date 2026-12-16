@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
+import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
+import type { SlotComposerAction } from '@/sdk/slot-composer-action'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/utils/platform', async (importOriginal) => ({
@@ -34,6 +36,7 @@ afterEach(() => {
   platform.mobile = false
   chrome.native = false
   chrome.show.mockClear()
+  useSlotFeed.setState({ actions: [], run: () => undefined })
 })
 
 function draw(overrides: Partial<Parameters<typeof ComposerPlusButton>[0]> = {}) {
@@ -116,6 +119,71 @@ describe('ComposerPlusButton on a desktop', () => {
     await user.click(trigger)
     await screen.findByRole('menuitem', { name: /paste image/i })
     expect(trigger).toHaveAttribute('data-open')
+  })
+})
+
+const SKETCH: SlotComposerAction = {
+  extensionId: 'draw',
+  id: 'draw.new',
+  label: 'New sketch',
+  icon: 'pencil',
+  enabled: true,
+  params: { mode: 'blank' },
+}
+
+describe('ComposerPlusButton with composer actions', () => {
+  it('lists the core entries first and then each declared action', async () => {
+    useSlotFeed.setState({ actions: [SKETCH, { ...SKETCH, id: 'draw.grid', label: 'Grid' }] })
+    const user = userEvent.setup()
+    draw()
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    expect(names(await screen.findAllByRole('menuitem'))).toEqual([
+      'Attach files…',
+      'Paste image',
+      'Mention a file',
+      'Run a command',
+      'New sketch',
+      'Grid',
+    ])
+  })
+
+  it('runs the action with its params when it is clicked', async () => {
+    const run = vi.fn()
+    useSlotFeed.setState({ actions: [SKETCH], run })
+    const user = userEvent.setup()
+    draw()
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await user.click(await screen.findByRole('menuitem', { name: /new sketch/i }))
+    expect(run).toHaveBeenCalledWith(SKETCH)
+  })
+
+  it('shows a disabled action as disabled and runs nothing', async () => {
+    const run = vi.fn()
+    useSlotFeed.setState({ actions: [{ ...SKETCH, enabled: false }], run })
+    const user = userEvent.setup()
+    draw()
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    const item = await screen.findByRole('menuitem', { name: /new sketch/i })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    await user.click(item)
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('offers only the enabled actions to the phone sheet, marking checked ones', async () => {
+    platform.mobile = true
+    chrome.native = true
+    useSlotFeed.setState({
+      actions: [
+        { ...SKETCH, checked: true },
+        { ...SKETCH, id: 'draw.off', label: 'Hidden', enabled: false },
+      ],
+    })
+    draw()
+    await userEvent.setup().click(screen.getByRole('button', { name: /add to this message/i }))
+    const sent = chrome.show.mock.calls.at(-1)![0] as { items: { id: string; title: string }[] }
+    expect(sent.items.slice(-1)).toEqual([
+      expect.objectContaining({ id: 'draw/draw.new', title: '✓ New sketch', icon: 'PencilSimple' }),
+    ])
   })
 })
 

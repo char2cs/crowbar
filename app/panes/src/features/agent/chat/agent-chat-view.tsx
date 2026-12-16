@@ -339,7 +339,7 @@ export function AgentChatView({
 
   return (
     <DndScope>
-      <ChatMarkdownAssetProvider wsId={wsId} chatId={chatId}>
+      <ChatMarkdownAssetProvider wsId={wsId}>
         <section
           ref={setChatSurfaceEl}
           className="agent-chat chat"

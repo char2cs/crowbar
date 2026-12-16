@@ -2,12 +2,12 @@
 
 import type { TCodeBlockElement } from 'platejs'
 import { PlateElement, type PlateElementProps } from 'platejs/react'
-import { renderDiagram, resolveCodeBlockPreview, useDiagramTarget } from './chat-code-block-node'
+import { renderDiagram, useCodeBlockPreview, useDiagramTarget } from './chat-code-block-node'
 
 export function ChatCodeBlockElementStatic(props: PlateElementProps<TCodeBlockElement>) {
   const diagram = useDiagramTarget(props)
+  const { codeBody, preview } = useCodeBlockPreview(props)
   if (diagram) return renderDiagram(props, diagram)
-  const { codeBody, preview } = resolveCodeBlockPreview(props)
 
   return (
     <PlateElement {...props} className="my-2">
