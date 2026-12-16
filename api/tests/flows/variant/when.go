@@ -111,6 +111,9 @@ func waitFor(
 	if err = subscribeTo(session, wait.Scope); err != nil {
 		return fmt.Errorf("wait for %q: %w", wait.Event, err)
 	}
+	if wait.Until != "" {
+		return waitExactly(ctx, session, wait, match, deadline)
+	}
 	for time.Now().Before(deadline) {
 		frame, readErr := session.Link.ReadUntil(ctx, wait.Event, deadline)
 		if readErr != nil {
@@ -125,6 +128,69 @@ func waitFor(
 		}
 	}
 	return fmt.Errorf("wait for %q: %w", wait.Event, client.ErrEventNotSeen)
+}
+
+func waitExactly(
+	ctx context.Context,
+	session Session,
+	wait scenario.WaitFor,
+	match map[string]any,
+	deadline time.Time,
+) error {
+	untilMatch, err := session.Scope.ExpandMap(wait.UntilMatch)
+	if err != nil {
+		return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, err)
+	}
+	want := max(wait.Exactly, 1)
+	seen := 0
+	for {
+		frame, readErr := session.Link.Read(ctx, deadline)
+		if readErr != nil {
+			return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, readErr)
+		}
+		if frame.Is(wait.Until) {
+			ended, matchErr := frameHolds(frame, untilMatch)
+			if matchErr != nil {
+				return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, matchErr)
+			}
+			if ended {
+				return countMatches(wait, seen, want)
+			}
+			continue
+		}
+		counted, matchErr := countsFrame(frame, wait.Event, match)
+		if matchErr != nil {
+			return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, matchErr)
+		}
+		if counted {
+			seen++
+		}
+	}
+}
+
+func countsFrame(
+	frame client.Frame,
+	event string,
+	match map[string]any,
+) (
+	bool,
+	error,
+) {
+	if !frame.Is(event) {
+		return false, nil
+	}
+	return frameHolds(frame, match)
+}
+
+func countMatches(
+	wait scenario.WaitFor,
+	seen int,
+	want int,
+) error {
+	if seen == want {
+		return nil
+	}
+	return fmt.Errorf("wait for %q until %q: saw %d matching frames, want %d: %w", wait.Event, wait.Until, seen, want, ErrUnexpected)
 }
 
 func subscribeTo(

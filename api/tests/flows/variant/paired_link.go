@@ -84,6 +84,19 @@ func (l *pairedLink) ReadUntil(
 	return stream.ReadUntil(ctx, event, deadline)
 }
 
+func (l *pairedLink) Read(
+	ctx context.Context,
+	deadline time.Time,
+) (
+	client.Frame,
+	error,
+) {
+	l.guard.RLock()
+	stream := l.stream
+	l.guard.RUnlock()
+	return stream.Read(ctx, deadline)
+}
+
 func (l *pairedLink) Reopen(
 	ctx context.Context,
 ) error {

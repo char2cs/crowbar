@@ -169,8 +169,7 @@ when:
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008f1, before: 1000, bytes: 262144}
       deadline: 30s
       ordered: {/rows: [{kind: turn_ended}, {kind: turn_ended}, {kind: turn_ended}, {kind: turn_ended}]}
-  - wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-0000000008f1", deadline: 30s, match: {/scope: "chat:7a110000-0000-4000-8000-0000000008f1", /row/kind: shell, /row/body/shellId: dev-server, /row/body/phase: start}}
-  - wait-for: {event: synced, deadline: 30s, match: {/scope: "chat:7a110000-0000-4000-8000-0000000008f1"}}
+  - wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-0000000008f1", deadline: 30s, exactly: 1, match: {/scope: "chat:7a110000-0000-4000-8000-0000000008f1", /row/kind: shell, /row/body/shellId: dev-server, /row/body/phase: start}, until: synced, until-match: {/scope: "chat:7a110000-0000-4000-8000-0000000008f1"}}
 then:
   - get:
       action: home.thread.get

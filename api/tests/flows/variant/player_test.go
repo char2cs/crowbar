@@ -2,6 +2,7 @@ package variant_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -39,6 +40,7 @@ type rig struct {
 	testdata   string
 	hosts      map[string]variant.Host
 	frames     map[string][]string
+	feed       []client.Frame
 	requests   []binding.Request
 	sequence   []string
 	replies    map[string]client.Response
@@ -115,6 +117,26 @@ func (r *rig) ReadUntil(
 	}
 	r.mu.Unlock()
 	return frame, r.record("read:" + event)
+}
+
+func (r *rig) Read(
+	_ context.Context,
+	_ time.Time,
+) (
+	frame client.Frame,
+	err error,
+) {
+	r.mu.Lock()
+	drained := len(r.feed) == 0
+	if !drained {
+		frame, r.feed = r.feed[0], r.feed[1:]
+	}
+	r.mu.Unlock()
+	err = r.record("read:any")
+	if drained {
+		return client.Frame{}, errors.Join(client.ErrEventNotSeen, err)
+	}
+	return frame, err
 }
 
 func (r *rig) Subscribe(

@@ -12,16 +12,16 @@ import (
 )
 
 const (
-	ProvidersDir   = "providers"
-	SpacesDir      = "spaces"
-	DescriptorsDir = "descriptors"
-	ScriptSuffix   = ".yaml"
-	hangFixture    = "hang"
-	providerNeeded = "provider "
-	spaceNeeded    = "space "
-	descriptorNeed = "descriptor "
-	labelFormat    = "%s: %s"
-	scenarioGlob   = "*/*" + ScriptSuffix
+	ProvidersDir     = "providers"
+	SpacesDir        = "spaces"
+	DescriptorsDir   = "descriptors"
+	ScriptSuffix     = ".yaml"
+	hangFixture      = "hang"
+	providerNeeded   = "provider "
+	spaceNeeded      = "space "
+	descriptorNeeded = "descriptor "
+	labelFormat      = "%s: %s"
+	scenarioGlob     = "*/*" + ScriptSuffix
 )
 
 func ProviderScript(
@@ -112,7 +112,7 @@ func needsOf(
 			needs = append(needs, providerNeed(fixture.Provider))
 		}
 		if fixture.Descriptor != "" {
-			needs = append(needs, need{label: descriptorNeed + fixture.Descriptor, location: DescriptorFile(fixture.Descriptor)})
+			needs = append(needs, need{label: descriptorNeeded + fixture.Descriptor, location: DescriptorFile(fixture.Descriptor)})
 		}
 		if fixture.Space != "" {
 			needs = append(needs, need{label: spaceNeeded + fixture.Space, location: SpaceDir(fixture.Space)})
