@@ -71,6 +71,18 @@ beforeEach(() => {
 
 const ANY = expect.any(String)
 
+function repoWithChat(chatId: string): Repo {
+  const chat = {
+    id: chatId,
+    repoId: 'r1',
+    workspaceId: 'ws-a',
+    title: '',
+    order: 0,
+    parentId: 'ws-a',
+  }
+  return repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }], chats: [chat] })
+}
+
 function confirmArmedBranchName(name = 'typed-branch'): void {
   if (!treeUiStore.getState().draft) throw new Error('no draft is open')
   confirmCreateDraft(name, vi.fn())
@@ -216,21 +228,7 @@ describe('starting a thread on a real workspace', () => {
     )
     expect(opRows()).toHaveLength(1)
 
-    seedRepos([
-      repo({
-        workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }],
-        chats: [
-          {
-            id: chatId,
-            repoId: 'r1',
-            workspaceId: 'ws-a',
-            title: '',
-            order: 0,
-            parentId: 'ws-a',
-          },
-        ],
-      }),
-    ])
+    seedRepos([repoWithChat(chatId)])
     expect(opRows()).toEqual([])
   })
 
@@ -349,45 +347,33 @@ describe('a bubble chat row resolves Fork/Thread through its GROUND workspace', 
     expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'c1', undefined)
   })
 
-  it("Thread derives Terminal from the user's default when the caller names no surface", async () => {
+  it.each([
+    [
+      'derives Terminal from the user’s default when the caller names no surface',
+      { id: 'codex', enabled: true, hasTerminal: true, terminalStartHere: true },
+      'terminal',
+    ],
+    [
+      'still names no surface for a provider that cannot start on its terminal',
+      { id: 'claude', enabled: true, hasTerminal: true },
+      undefined,
+    ],
+  ])('Thread %s', async (_name, provider, surface) => {
     useSettingsStore.setState((state) => ({
       settings: { ...state.settings, chatIsDefaultPresentation: false },
     }))
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [
-        { id: 'codex', enabled: true, hasTerminal: true, terminalStartHere: true },
-      ] as never,
-    })
+    useAgentProvidersStore.setState({ status: 'ready', providers: [provider] as never })
     seedRepos([forkRepo()])
 
     handleCreate('c1', 'thread', vi.fn())
     await Promise.resolve()
 
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'codex', 'c1', 'terminal')
+    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', provider.id, 'c1', surface)
     await vi.waitFor(() =>
-      expect(presetChatLandingPresentation).toHaveBeenCalledExactlyOnceWith(
-        mintedChatId(),
-        'terminal',
+      expect(presetChatLandingPresentation.mock.calls).toEqual(
+        surface ? [[mintedChatId(), surface]] : [],
       ),
     )
-  })
-
-  it('Thread still names no surface for a provider that cannot start on its terminal', async () => {
-    useSettingsStore.setState((state) => ({
-      settings: { ...state.settings, chatIsDefaultPresentation: false },
-    }))
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true, hasTerminal: true }] as never,
-    })
-    seedRepos([forkRepo()])
-
-    handleCreate('c1', 'thread', vi.fn())
-    await Promise.resolve()
-
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'c1', undefined)
-    expect(presetChatLandingPresentation).not.toHaveBeenCalled()
   })
 
   it('Fork forks the ground workspace’s OWNING BRANCH, never the bubble’s own id', async () => {

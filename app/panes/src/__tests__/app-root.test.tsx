@@ -10,7 +10,7 @@ import { startApp } from '@/app-root'
 
 const boot = vi.hoisted(() => ({ hydrate: vi.fn<() => Promise<void>>() }))
 const reporting = vi.hoisted(() => ({ report: vi.fn() }))
-vi.mock('@/lib/boot', () => ({ hydrateCriticalStores: boot.hydrate }))
+vi.mock('@/features/window/lib/boot', () => ({ hydrateCriticalStores: boot.hydrate }))
 vi.mock('@/lib/errors/report', () => reporting)
 
 function pageRouter() {

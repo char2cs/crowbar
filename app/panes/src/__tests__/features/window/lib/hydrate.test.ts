@@ -9,7 +9,7 @@ import {
   hydrateSidebar,
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
-} from '@/lib/persistence/hydrate'
+} from '@/features/window/lib/hydrate'
 import { loadDrafts } from '@/features/editor/documents/draft-store'
 import { getDB } from '@/lib/persistence/idb'
 import { entityStore } from '@/core/entities/entity-store'
@@ -18,7 +18,7 @@ import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor-content'
-import type { PaneGroup } from '@/features/panes/types/pane'
+import type { PaneGroup, ViewRecord } from '@/features/panes/types/pane'
 import { IDBFactory } from 'fake-indexeddb'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { createLeaf, getAllLeafIds } from '@/features/panes/utils/pane-layout'
@@ -73,7 +73,7 @@ const HYDRATE_TEST_REPOS: Repo[] = [
 
 describe('hydrateWindowPaneLayout', () => {
   beforeEach(() => {
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
     resetWindowPaneStoreForTests()
   })
 
@@ -96,16 +96,13 @@ describe('hydrateWindowPaneLayout', () => {
     const layout: WorkspaceLayout = {
       version: 2,
       workspaceId: WINDOW_SESSION_ID,
-      panes: {
-        [ROOT_PANE_ID]: pane(ROOT_PANE_ID, null, { editorTabIds: ['buf-1'] }),
-        'pane-a': pane('pane-a', 'view-a', { chatId: 'chat-a' }),
-        'pane-b': pane('pane-b', 'view-b', { chatId: 'chat-b' }),
-        'bottom-pane': pane('bottom-pane', null),
-      },
-      views: {
-        'view-a': { id: 'view-a', projectId: 'p1', layout: createLeaf('pane-a') },
-        'view-b': { id: 'view-b', projectId: 'p1', layout: createLeaf('pane-b') },
-      },
+      panes: records(
+        pane(ROOT_PANE_ID, null, { editorTabIds: ['buf-1'] }),
+        pane('pane-a', 'view-a', { chatId: 'chat-a' }),
+        pane('pane-b', 'view-b', { chatId: 'chat-b' }),
+        pane('bottom-pane', null),
+      ),
+      views: records(view('view-a', 'p1', 'pane-a'), view('view-b', 'p1', 'pane-b')),
       viewOrder: ['view-b', 'view-a'],
       activeViewId: 'view-a',
       activeViewByProject: { p1: 'view-a' },
@@ -135,31 +132,7 @@ describe('hydrateWindowPaneLayout', () => {
   it('upgrades a v1 layout: members gain their workspace once the projects scope answers', async () => {
     resetEntities()
     const db = await getDB()
-    const v1 = (id: string, viewId: string, chatId: string) => {
-      const p = pane(id, viewId, { chatId })
-      delete p.workspaceId
-      return p
-    }
-    await db.put('workspace-layout', {
-      workspaceId: WINDOW_SESSION_ID,
-      panes: {
-        'pane-a': v1('pane-a', 'view-a', 'chat-a'),
-        'pane-x': v1('pane-x', 'view-x', 'chat-unknown'),
-        'bottom-pane': pane('bottom-pane', null),
-      },
-      views: {
-        'view-a': { id: 'view-a', projectId: 'p1', layout: createLeaf('pane-a') },
-        'view-x': { id: 'view-x', projectId: 'p1', layout: createLeaf('pane-x') },
-      },
-      viewOrder: ['view-a', 'view-x'],
-      activeViewId: 'view-a',
-      stage: createLeaf(ROOT_PANE_ID),
-      bottomLayout: createLeaf('bottom-pane'),
-      activePaneId: 'pane-a',
-      mostRecentActivePaneIds: ['pane-a'],
-      buffers: [],
-      updatedAt: Date.now(),
-    } as WorkspaceLayout)
+    await db.put('workspace-layout', v1Layout())
     await hydrateWindowPaneLayout()
     placeRestoredPanesOnceSynced()
     const placed = () => windowPaneStore.getState().panes
@@ -201,7 +174,7 @@ describe('hydrateWindowPaneLayout', () => {
     await db.put('workspace-layout', {
       workspaceId: WINDOW_SESSION_ID,
       panes: { 'pane-a': pane('pane-a', 'view-a', { chatId: null }) },
-      views: { 'view-a': { id: 'view-a', projectId: 'p1', layout: createLeaf('pane-a') } },
+      views: { 'view-a': view('view-a', 'p1', 'pane-a') },
       viewOrder: ['view-a'],
       activeViewId: 'view-a',
       stage: createLeaf(ROOT_PANE_ID),
@@ -220,18 +193,18 @@ describe('hydrateWindowPaneLayout', () => {
     const db = await getDB()
     await db.put('workspace-layout', {
       workspaceId: WINDOW_SESSION_ID,
-      panes: {
-        [ROOT_PANE_ID]: pane(ROOT_PANE_ID, null),
-        'pane-a': pane('pane-a', 'view-a', { chatId: 'chat-a' }),
-        'pane-x': pane('pane-x', 'view-x', { chatId: null }),
-        'pane-b': pane('pane-b', 'view-b', { chatId: 'chat-b' }),
-        'bottom-pane': pane('bottom-pane', null),
-      },
-      views: {
-        'view-a': { id: 'view-a', projectId: 'p1', layout: createLeaf('pane-a') },
-        'view-x': { id: 'view-x', projectId: 'p1', layout: createLeaf('pane-x') },
-        'view-b': { id: 'view-b', projectId: 'p1', layout: createLeaf('pane-b') },
-      },
+      panes: records(
+        pane(ROOT_PANE_ID, null),
+        pane('pane-a', 'view-a', { chatId: 'chat-a' }),
+        pane('pane-x', 'view-x', { chatId: null }),
+        pane('pane-b', 'view-b', { chatId: 'chat-b' }),
+        pane('bottom-pane', null),
+      ),
+      views: records(
+        view('view-a', 'p1', 'pane-a'),
+        view('view-x', 'p1', 'pane-x'),
+        view('view-b', 'p1', 'pane-b'),
+      ),
       viewOrder: ['view-b', 'view-x', 'view-a', 'view-gone'],
       activeViewId: 'view-x',
       activeViewByProject: { p1: 'view-x' },
@@ -255,7 +228,7 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
   const P = 'p1'
 
   beforeEach(() => {
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
     resetWindowPaneStoreForTests()
     resetEntities()
   })
@@ -264,6 +237,28 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
     const p = pane(id, viewId, over)
     delete p.workspaceId
     return p
+  }
+
+  function baseChatPane(id: string, viewId: string, chatId: string): PaneGroup {
+    return basePane(id, viewId, { chatId })
+  }
+
+  function baseTabsPane(id: string, tabs: string[]): PaneGroup {
+    return basePane(id, null, { editorTabIds: tabs })
+  }
+
+  function baseEditingPane(
+    id: string,
+    viewId: string | null,
+    chatId: string | null,
+    tabs: string[],
+  ): PaneGroup {
+    return basePane(id, viewId, {
+      chatId,
+      editorTabIds: tabs,
+      activeEditorTabId: tabs[0],
+      editorOpen: true,
+    })
   }
 
   function dirty(id: string, workspaceId: string): EditorContent {
@@ -298,23 +293,15 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
     } as unknown as WorkspaceLayout)
   }
 
-  it('keeps an unplaced chat pane with its dirty buffer until the projects scope places it', async () => {
+  async function seedHomeAndRepoLayout() {
     await seedBaseLayout({
-      panes: {
-        [ROOT_PANE_ID]: basePane(ROOT_PANE_ID, null),
-        'pane-home': basePane('pane-home', 'view-home', {
-          chatId: 'chat-home',
-          editorTabIds: ['buf-dirty'],
-          activeEditorTabId: 'buf-dirty',
-          editorOpen: true,
-        }),
-        'pane-repo': basePane('pane-repo', 'view-repo', { chatId: 'chat-repo' }),
-        'bottom-pane': basePane('bottom-pane', null),
-      },
-      views: {
-        'view-home': { id: 'view-home', projectId: P, layout: createLeaf('pane-home') },
-        'view-repo': { id: 'view-repo', projectId: P, layout: createLeaf('pane-repo') },
-      },
+      panes: records(
+        basePane(ROOT_PANE_ID, null),
+        baseEditingPane('pane-home', 'view-home', 'chat-home', ['buf-dirty']),
+        baseChatPane('pane-repo', 'view-repo', 'chat-repo'),
+        basePane('bottom-pane', null),
+      ),
+      views: records(view('view-home', P, 'pane-home'), view('view-repo', P, 'pane-repo')),
       viewOrder: ['view-home', 'view-repo'],
       activeViewId: 'view-home',
       activeViewByProject: { [P]: 'view-home' },
@@ -322,6 +309,10 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
       mostRecentActivePaneIds: ['pane-home'],
       buffers: [dirty('buf-dirty', 'ws-home'), dirty('buf-orphan', 'ws-repo')],
     })
+  }
+
+  it('keeps an unplaced chat pane with its dirty buffer until the projects scope places it', async () => {
+    await seedHomeAndRepoLayout()
 
     await hydrateWindowPaneLayout()
 
@@ -359,21 +350,13 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
 
   it('drops a member the projects scope does not carry, re-homing its unsaved buffer', async () => {
     await seedBaseLayout({
-      panes: {
-        [ROOT_PANE_ID]: basePane(ROOT_PANE_ID, null),
-        'pane-gone': basePane('pane-gone', 'view-gone', {
-          chatId: 'chat-gone',
-          editorTabIds: ['buf-dirty', 'buf-clean'],
-          activeEditorTabId: 'buf-dirty',
-          editorOpen: true,
-        }),
-        'pane-kept': basePane('pane-kept', 'view-kept', { chatId: 'chat-kept' }),
-        'bottom-pane': basePane('bottom-pane', null),
-      },
-      views: {
-        'view-gone': { id: 'view-gone', projectId: P, layout: createLeaf('pane-gone') },
-        'view-kept': { id: 'view-kept', projectId: P, layout: createLeaf('pane-kept') },
-      },
+      panes: records(
+        basePane(ROOT_PANE_ID, null),
+        baseEditingPane('pane-gone', 'view-gone', 'chat-gone', ['buf-dirty', 'buf-clean']),
+        baseChatPane('pane-kept', 'view-kept', 'chat-kept'),
+        basePane('bottom-pane', null),
+      ),
+      views: records(view('view-gone', P, 'pane-gone'), view('view-kept', P, 'pane-kept')),
       viewOrder: ['view-gone', 'view-kept'],
       activeViewId: 'view-kept',
       activeViewByProject: { [P]: 'view-kept' },
@@ -397,11 +380,8 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
 
   it('keeps an unknown member unplaced until the projects scope answers', async () => {
     await seedBaseLayout({
-      panes: {
-        'pane-a': basePane('pane-a', 'view-a', { chatId: 'chat-a' }),
-        'bottom-pane': basePane('bottom-pane', null),
-      },
-      views: { 'view-a': { id: 'view-a', projectId: P, layout: createLeaf('pane-a') } },
+      panes: records(baseChatPane('pane-a', 'view-a', 'chat-a'), basePane('bottom-pane', null)),
+      views: { 'view-a': view('view-a', P, 'pane-a') },
       viewOrder: ['view-a'],
       activeViewId: 'view-a',
       activePaneId: 'pane-a',
@@ -417,11 +397,8 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
 
   it('stamps the upgraded layout once; a second load does not upgrade again', async () => {
     await seedBaseLayout({
-      panes: {
-        'pane-a': basePane('pane-a', 'view-a', { chatId: 'chat-a' }),
-        'bottom-pane': basePane('bottom-pane', null),
-      },
-      views: { 'view-a': { id: 'view-a', projectId: P, layout: createLeaf('pane-a') } },
+      panes: records(baseChatPane('pane-a', 'view-a', 'chat-a'), basePane('bottom-pane', null)),
+      views: { 'view-a': view('view-a', P, 'pane-a') },
       viewOrder: ['view-a'],
       activeViewId: 'view-a',
       activePaneId: 'pane-a',
@@ -442,7 +419,7 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
     await seedBaseLayout({
       views: undefined,
       viewOrder: undefined,
-      panes: { [ROOT_PANE_ID]: basePane(ROOT_PANE_ID, null, { editorTabIds: ['buf-1'] }) },
+      panes: { [ROOT_PANE_ID]: baseTabsPane(ROOT_PANE_ID, ['buf-1']) },
       buffers: [dirty('buf-1', 'ws-a'), { ...buffer('buf-2'), workspaceId: 'ws-a' }],
     })
 
@@ -455,6 +432,40 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
     expect((await loadDrafts()).size).toBe(1)
   })
 })
+
+function unplacedChatPane(id: string, viewId: string, chatId: string): PaneGroup {
+  const p = pane(id, viewId, { chatId })
+  delete p.workspaceId
+  return p
+}
+
+function v1Layout(): WorkspaceLayout {
+  return {
+    workspaceId: WINDOW_SESSION_ID,
+    panes: records(
+      unplacedChatPane('pane-a', 'view-a', 'chat-a'),
+      unplacedChatPane('pane-x', 'view-x', 'chat-unknown'),
+      pane('bottom-pane', null),
+    ),
+    views: records(view('view-a', 'p1', 'pane-a'), view('view-x', 'p1', 'pane-x')),
+    viewOrder: ['view-a', 'view-x'],
+    activeViewId: 'view-a',
+    stage: createLeaf(ROOT_PANE_ID),
+    bottomLayout: createLeaf('bottom-pane'),
+    activePaneId: 'pane-a',
+    mostRecentActivePaneIds: ['pane-a'],
+    buffers: [],
+    updatedAt: Date.now(),
+  } as WorkspaceLayout
+}
+
+function records<T extends { id: string }>(...items: T[]): Record<string, T> {
+  return Object.fromEntries(items.map((item) => [item.id, item]))
+}
+
+function view(id: string, projectId: string, paneId: string): ViewRecord {
+  return { id, projectId, layout: createLeaf(paneId) }
+}
 
 function pane(
   id: string,
@@ -494,7 +505,7 @@ function buffer(id: string): EditorContent {
 
 describe('hydrateSidebar', () => {
   beforeEach(async () => {
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
     seedRepos(HYDRATE_TEST_REPOS.map((r) => ({ ...r, workspaces: [...r.workspaces] })))
     treeUiStore.setState(treeUiStore.getInitialState(), true)
   })

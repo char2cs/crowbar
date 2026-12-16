@@ -29,37 +29,50 @@ function openRecentsEntryThenMerge(
   }
 }
 
+interface RecentsReorder {
+  subjects: ReadonlySet<string>
+  targetViewId: string
+  mode: 'before' | 'after'
+  moved: Set<string>
+}
+
+function viewOfChat(chatId: string): string | null | undefined {
+  const { panes } = windowPaneStore.getState()
+  const paneId = chatPaneIndex(panes).get(chatId)
+  return paneId ? panes[paneId]?.viewId : null
+}
+
+function reorderChatView(chatId: string, reorder: RecentsReorder): void {
+  const state = windowPaneStore.getState()
+  const paneId = chatPaneIndex(state.panes).get(chatId)
+  const sourceViewId = paneId ? state.panes[paneId]?.viewId : null
+  if (!paneId || !sourceViewId) return
+  if (reorder.moved.has(sourceViewId)) return
+  const viewChats = viewChatIds(state, sourceViewId)
+  const sharedWithOthers =
+    viewChats.length > 1 && !viewChats.every((id) => reorder.subjects.has(id))
+  if (sharedWithOthers) state.paneActions.detachPane(paneId)
+  if (!sharedWithOthers && sourceViewId === reorder.targetViewId) return
+  const viewId = viewOfChat(chatId)
+  if (!viewId || viewId === reorder.targetViewId) return
+  reorder.moved.add(viewId)
+  windowPaneStore.getState().paneActions.reorderView(viewId, reorder.targetViewId, reorder.mode)
+}
+
 function reorderRecentsEntries(
   subjectChatIds: readonly string[],
   targetChatId: string,
   mode: 'before' | 'after',
 ): void {
-  const viewOfChat = (chatId: string) => {
-    const { panes } = windowPaneStore.getState()
-    const paneId = chatPaneIndex(panes).get(chatId)
-    return paneId ? panes[paneId]?.viewId : null
-  }
   const targetViewId = viewOfChat(targetChatId)
   if (!targetViewId) return
-
-  const moved = new Set<string>()
-  const subjectSet = new Set(subjectChatIds)
-  for (const chatId of subjectChatIds) {
-    const state = windowPaneStore.getState()
-    const paneId = chatPaneIndex(state.panes).get(chatId)
-    const sourceViewId = paneId ? state.panes[paneId]?.viewId : null
-    if (!paneId || !sourceViewId || moved.has(sourceViewId)) continue
-    const viewChats = viewChatIds(state, sourceViewId)
-    if (viewChats.length > 1 && !viewChats.every((id) => subjectSet.has(id))) {
-      state.paneActions.detachPane(paneId)
-    } else if (sourceViewId === targetViewId) {
-      continue
-    }
-    const viewId = viewOfChat(chatId)
-    if (!viewId || viewId === targetViewId) continue
-    moved.add(viewId)
-    windowPaneStore.getState().paneActions.reorderView(viewId, targetViewId, mode)
+  const reorder = {
+    subjects: new Set(subjectChatIds),
+    targetViewId,
+    mode,
+    moved: new Set<string>(),
   }
+  for (const chatId of subjectChatIds) reorderChatView(chatId, reorder)
 }
 
 export function performRecentsDrop(
@@ -124,7 +137,8 @@ function openChatIntoPane(subject: SidebarRow, paneId: string, zone: SidebarPane
 
   const targetProject = target.viewId ? views[target.viewId]?.projectId : undefined
   const subjectProject = resolveChatProjectId(resolved.chatId, resolved.workspaceId)
-  if (targetProject && subjectProject && targetProject !== subjectProject) {
+  const projectsKnown = targetProject && subjectProject
+  if (projectsKnown && targetProject !== subjectProject) {
     toast.error('That chat belongs to a different space')
     return
   }

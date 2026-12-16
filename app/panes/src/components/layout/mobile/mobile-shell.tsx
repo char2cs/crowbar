@@ -34,12 +34,52 @@ const IDE = {
   onClick: () => useMobileScreenStore.getState().open('ide'),
 }
 
+type ShownHost = ReturnType<typeof useNativeSidebar>['shownHost']
+
+interface NativeSettingsFeedsProps {
+  agentsHostId: string | undefined
+  shownHost: ShownHost
+}
+
+function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsProps) {
+  const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
+  const isHostPickerOpen = useUIState((s) => s.isHostPickerOpen)
+  if (!hasNativeChrome()) return null
+  return (
+    <>
+      {isSettingsOpen && agentsHostId && (
+        <AgentsSettingsFeed key={agentsHostId} hostId={agentsHostId} />
+      )}
+      {isSettingsOpen && <NativeHostsSettingsFeed shownHost={shownHost} />}
+      {isHostPickerOpen && <NativeHostPickerFeed shownHost={shownHost} />}
+    </>
+  )
+}
+
+function ShellChrome({
+  importRepoRowId,
+  closeImport,
+}: {
+  importRepoRowId: string | null
+  closeImport: () => void
+}) {
+  return (
+    <>
+      <FontStyleInjector />
+      <DetachHolderModal />
+      <ImportDialog repoRowId={importRepoRowId} onClose={closeImport} />
+      <PlaceholderToastWatcher />
+      <RemovalTray />
+      <SidebarToastOverlay sidebarOpen={false} sidebarSide="left" />
+    </>
+  )
+}
+
 export function MobileShell() {
   const route = useShellRouteState()
   const navigate = useNavigate()
   const screen = useMobileScreenStore((s) => s.screen)
   const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
-  const isHostPickerOpen = useUIState((s) => s.isHostPickerOpen)
   const agentsHostId = route.allProjects.find((p) => p.id === route.activeProjectId)?.hostId
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
@@ -66,21 +106,12 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
-      {isSettingsOpen && hasNativeChrome() && agentsHostId && (
-        <AgentsSettingsFeed key={agentsHostId} hostId={agentsHostId} />
-      )}
-      {isSettingsOpen && hasNativeChrome() && <NativeHostsSettingsFeed shownHost={shownHost} />}
-      {isHostPickerOpen && hasNativeChrome() && <NativeHostPickerFeed shownHost={shownHost} />}
+      <NativeSettingsFeeds agentsHostId={agentsHostId} shownHost={shownHost} />
       <SettingsDialog
         isOpen={isSettingsOpen && !hasNativeChrome()}
         onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
       />
-      <FontStyleInjector />
-      <DetachHolderModal />
-      <ImportDialog repoRowId={importRepoRowId} onClose={closeImport} />
-      <PlaceholderToastWatcher />
-      <RemovalTray />
-      <SidebarToastOverlay sidebarOpen={false} sidebarSide="left" />
+      <ShellChrome importRepoRowId={importRepoRowId} closeImport={closeImport} />
     </SidebarProvider>
   )
 }

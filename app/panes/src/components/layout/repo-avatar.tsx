@@ -1,37 +1,14 @@
-import { useState } from 'react'
+import { RepoAvatarImg } from './repo-avatar-img'
 import { cn } from '@/lib/utils'
 
-export type RepoAvatarData = { url?: string; label: string; color: string }
+const EMOJI_PREFIX = 'emoji:'
+
+type RepoAvatarData = { url?: string; label: string; color: string }
 
 const sizeClasses = {
   sm: { box: 'h-4 w-4', text: 'text-[10px]', emoji: 'text-xs' },
   lg: { box: 'h-5 w-5', text: 'text-[11px]', emoji: 'text-sm' },
   xl: { box: 'h-6 w-6', text: 'text-[13px]', emoji: 'text-lg' },
-}
-
-interface RepoAvatarImgProps {
-  src: string
-  alt: string
-  className?: string
-  fallback: React.ReactNode
-}
-
-function RepoAvatarImgAttempt({ src, alt, className, fallback }: RepoAvatarImgProps) {
-  const [errored, setErrored] = useState(false)
-  if (errored) return <>{fallback}</>
-  return (
-    <img
-      src={src}
-      alt={alt}
-      draggable={false}
-      className={cn('block', className)}
-      onError={() => setErrored(true)}
-    />
-  )
-}
-
-export function RepoAvatarImg(props: RepoAvatarImgProps) {
-  return <RepoAvatarImgAttempt key={props.src} {...props} />
 }
 
 export function RepoAvatar({
@@ -44,12 +21,12 @@ export function RepoAvatar({
   size?: 'sm' | 'lg' | 'xl'
 }) {
   const { box, text, emoji } = sizeClasses[size]
-  if (avatar.url?.startsWith('emoji:')) {
+  if (avatar.url?.startsWith(EMOJI_PREFIX)) {
     return (
       <span
         className={cn('inline-flex shrink-0 items-center justify-center leading-none', box, emoji)}
       >
-        {avatar.url.slice(6)}
+        {avatar.url.slice(EMOJI_PREFIX.length)}
       </span>
     )
   }

@@ -1,4 +1,4 @@
-import { RepoAvatarImg } from './repo-avatar'
+import { RepoAvatarImg } from './repo-avatar-img'
 import { IconPopover } from './icon-popover'
 import { useHostResolved } from '@/lib/host-resolve'
 import { repoBase } from '@/lib/project-url'

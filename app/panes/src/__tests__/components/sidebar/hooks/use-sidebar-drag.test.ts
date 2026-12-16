@@ -56,6 +56,11 @@ function makeRow(
   return el
 }
 
+function rowRect(index: number, scrollTop: number): DOMRect {
+  const top = index * ROW_H - scrollTop
+  return { top, bottom: top + ROW_H, left: 0, right: 200, width: 200, height: ROW_H } as DOMRect
+}
+
 function paneBox(left: number): Partial<DOMRect> {
   return { top: 100, bottom: 300, left, right: left + 200, width: 200, height: 200 }
 }
@@ -68,17 +73,25 @@ function makePane(paneId: string, rect: Partial<DOMRect>) {
   return el
 }
 
+function containsPoint(r: DOMRect, x: number, y: number): boolean {
+  const inside = x >= r.left && x <= r.right && y >= r.top && y < r.bottom
+  return r.width > 0 && inside
+}
+
+function elementsAt(x: number, y: number): Element[] {
+  const selector = `[${Object.values(ROW_KIND_ATTR).join('],[')}],[${PANE_DROP_ATTR}]`
+  return [...document.querySelectorAll<HTMLElement>(selector)]
+    .filter((el) => containsPoint(el.getBoundingClientRect(), x, y))
+    .reverse()
+}
+
 function stubHitTest() {
-  document.elementsFromPoint = ((x: number, y: number) => {
-    const hits: Element[] = []
-    for (const el of document.querySelectorAll<HTMLElement>(
-      `[${Object.values(ROW_KIND_ATTR).join('],[')}],[${PANE_DROP_ATTR}]`,
-    )) {
-      const r = el.getBoundingClientRect()
-      if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y < r.bottom) hits.push(el)
-    }
-    return hits.reverse()
-  }) as typeof document.elementsFromPoint
+  document.elementsFromPoint = elementsAt as typeof document.elementsFromPoint
+}
+
+function registeredSubjects(rowId: string): SidebarRow[] {
+  const row = rowRegistry.get(rowId)
+  return row ? [row] : []
 }
 
 const baseRow: SidebarRow = {
@@ -111,12 +124,7 @@ function renderDrag(
   const view = renderHook(() =>
     useSidebarDrag({
       scrollRef,
-      subjectsFor:
-        overrides.subjectsFor ??
-        ((rowId) => {
-          const row = rowRegistry.get(rowId)
-          return row ? [row] : []
-        }),
+      subjectsFor: overrides.subjectsFor ?? registeredSubjects,
       onDrop,
       onPaneDrop,
     }),
@@ -124,22 +132,24 @@ function renderDrag(
   return { ...view, onDrop, onPaneDrop }
 }
 
+const PRESS_AT = 10
+
+function pressEvent(target: HTMLElement): React.PointerEvent {
+  return {
+    button: 0,
+    clientX: PRESS_AT,
+    clientY: PRESS_AT,
+    pointerId: 1,
+    currentTarget: target,
+  } as unknown as React.PointerEvent
+}
+
 function press(
   hook: { current: ReturnType<typeof useSidebarDrag> },
   row: SidebarRow,
   target: HTMLElement,
-  x = 10,
-  y = 10,
 ) {
-  act(() => {
-    hook.current.onPointerDownDrag(row, {
-      button: 0,
-      clientX: x,
-      clientY: y,
-      pointerId: 1,
-      currentTarget: target,
-    } as unknown as React.PointerEvent)
-  })
+  act(() => hook.current.onPointerDownDrag(row, pressEvent(target)))
 }
 
 function move(x: number, y: number, buttons = 1) {
@@ -189,23 +199,15 @@ afterEach(() => {
 })
 
 describe('useSidebarDrag', () => {
-  it('a press under 5px does not start a drag', () => {
+  it.each([
+    ['under the threshold', SIDEBAR_DRAG_THRESHOLD_PX - 1],
+    ['EXACTLY the threshold — it is a strict "greater than"', SIDEBAR_DRAG_THRESHOLD_PX],
+  ])('a press %s does not start a drag', (_name, distance) => {
     const rowA = makeRow(baseRow, 0)
     const { result, onDrop } = renderDrag()
 
     press(result, baseRow, rowA)
-    move(10 + SIDEBAR_DRAG_THRESHOLD_PX - 1, 10)
-
-    expect(result.current.dragging).toBe(false)
-    expect(onDrop).not.toHaveBeenCalled()
-  })
-
-  it('a press of EXACTLY the threshold does not start a drag — it is a strict "greater than"', () => {
-    const rowA = makeRow(baseRow, 0)
-    const { result, onDrop } = renderDrag()
-
-    press(result, baseRow, rowA)
-    move(10 + SIDEBAR_DRAG_THRESHOLD_PX, 10)
+    move(PRESS_AT + distance, PRESS_AT)
 
     expect(result.current.dragging).toBe(false)
     expect(onDrop).not.toHaveBeenCalled()
@@ -827,17 +829,7 @@ describe('useSidebarDrag', () => {
     const ids = ['a', 'b', 'ab', 'grandchild']
     const els = ids.map((id, i) => makeRow({ ...baseRow, id, label: id, order: i }, i))
     els.forEach((el, i) => {
-      el.getBoundingClientRect = () => {
-        const top = i * ROW_H - scrollTop
-        return {
-          top,
-          bottom: top + ROW_H,
-          left: 0,
-          right: 200,
-          width: 200,
-          height: ROW_H,
-        } as DOMRect
-      }
+      el.getBoundingClientRect = () => rowRect(i, scrollTop)
     })
     const { result, onDrop } = renderDrag({ scroller })
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { BooksIcon } from '@phosphor-icons/react'
-import { RepoAvatarImg } from './repo-avatar'
+import { RepoAvatarImg } from './repo-avatar-img'
 import { IconPopover } from './icon-popover'
 import { useHostResolved } from '@/lib/host-resolve'
 import { projectAssetURL, projectBase } from '@/lib/project-url'

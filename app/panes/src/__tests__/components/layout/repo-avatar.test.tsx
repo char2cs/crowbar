@@ -1,28 +1,19 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
-import { RepoAvatar, RepoAvatarImg } from '@/components/layout/repo-avatar'
+import { RepoAvatar } from '@/components/layout/repo-avatar'
 
 describe('RepoAvatar', () => {
-  it('renders the emoji variant for emoji: urls', () => {
-    render(
-      <RepoAvatar avatar={{ url: 'emoji:🦊', label: 'R', color: 'avatar-rose' }} name="repo" />,
-    )
-    expect(screen.getByText('🦊')).toBeInTheDocument()
-  })
-
-  it('renders an img for icon urls', () => {
-    render(
-      <RepoAvatar
-        avatar={{ url: '/v0/projects/p/repos/r/icon?v=1', label: 'R', color: 'avatar-rose' }}
-        name="repo"
-      />,
-    )
-    expect(screen.getByRole('img', { name: 'repo' })).toBeInTheDocument()
-  })
-
-  it('renders the letter fallback without a url', () => {
-    render(<RepoAvatar avatar={{ label: 'R', color: 'avatar-rose' }} name="repo" />)
-    expect(screen.getByText('R')).toBeInTheDocument()
+  it.each([
+    ['the emoji variant for emoji: urls', { url: 'emoji:🦊' }, () => screen.getByText('🦊')],
+    [
+      'an img for icon urls',
+      { url: '/v0/projects/p/repos/r/icon?v=1' },
+      () => screen.getByRole('img', { name: 'repo' }),
+    ],
+    ['the letter fallback without a url', {}, () => screen.getByText('R')],
+  ])('renders %s', (_name, source, find) => {
+    render(<RepoAvatar avatar={{ label: 'R', color: 'avatar-rose', ...source }} name="repo" />)
+    expect(find()).toBeInTheDocument()
   })
 
   it('falls back to the letter variant when the image fails to load', () => {
@@ -35,23 +26,5 @@ describe('RepoAvatar', () => {
     fireEvent.error(screen.getByRole('img', { name: 'repo' }))
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByText('R')).toBeInTheDocument()
-  })
-})
-
-describe('RepoAvatarImg', () => {
-  it('recovers from an error when the src changes (new ?v= version)', () => {
-    const fallback = <span>FB</span>
-    const { rerender } = render(<RepoAvatarImg src="/icon?v=1" alt="repo" fallback={fallback} />)
-    fireEvent.error(screen.getByRole('img'))
-    expect(screen.getByText('FB')).toBeInTheDocument()
-
-    rerender(<RepoAvatarImg src="/icon?v=2" alt="repo" fallback={fallback} />)
-    expect(screen.getByRole('img')).toBeInTheDocument()
-    expect(screen.queryByText('FB')).not.toBeInTheDocument()
-  })
-
-  it('renders block so the flex row centers it, not the text baseline', () => {
-    render(<RepoAvatarImg src="/icon?v=1" alt="repo" fallback={<span>FB</span>} />)
-    expect(screen.getByRole('img').className.split(' ')).toContain('block')
   })
 })

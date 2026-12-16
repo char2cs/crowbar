@@ -10,7 +10,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { RepoAvatarImg } from './repo-avatar'
+import { RepoAvatarImg } from './repo-avatar-img'
 import { apiFetch } from '@/lib/api/fetch'
 import { toast } from '@/features/window/stores/toast-store'
 import { putIconFile } from './icon-upload'

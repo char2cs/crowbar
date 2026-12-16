@@ -22,36 +22,55 @@ interface Instance {
   clients: { id: string; name: string; pairedAt: string; lastSeen: string; revokedAt?: string }[]
 }
 
+type AccessBody = { enabled: boolean; address?: string }
+
+function setAccess(inst: Instance, body: AccessBody): Instance['access'] {
+  const port = inst.access.address.split(':')[1]
+  inst.access = {
+    ...inst.access,
+    enabled: body.enabled,
+    address: body.address ?? inst.access.address,
+    reachable: body.enabled ? [`192.168.1.20:${port}`] : [],
+  }
+  return inst.access
+}
+
+function revokeClient(inst: Instance, path: string): { revoked: boolean } {
+  const id = path.slice('/v1/clients/'.length)
+  inst.clients = inst.clients.map((c) => (c.id === id ? { ...c, revokedAt: 'now' } : c))
+  return { revoked: true }
+}
+
+function pairCode(inst: Instance) {
+  return {
+    code: '482913',
+    serverFingerprint: FINGERPRINT,
+    addresses: inst.access.reachable,
+    expiresAt: '2026-11-18T10:42:00Z',
+  }
+}
+
+function respond(inst: Instance, path: string, init: RequestInit | undefined) {
+  const method = init?.method ?? 'GET'
+  if (path === '/v1/access' && method === 'GET') return inst.access
+  if (path === '/v1/access') return setAccess(inst, JSON.parse(String(init?.body)) as AccessBody)
+  if (path === '/v1/clients' && method === 'GET') return inst.clients
+  if (path.startsWith('/v1/clients/') && method === 'DELETE') return revokeClient(inst, path)
+  if (path === '/v1/pair/code') return pairCode(inst)
+  throw new Error(`unexpected ${method} ${path}`)
+}
+
 function answerAs(instances: Record<string, Instance>) {
-  vi.mocked(apiFetch).mockImplementation(async (path, init, _retry, hostId = 'local') => {
-    const inst = instances[hostId]
-    const method = init?.method ?? 'GET'
-    if (path === '/v1/access' && method === 'GET') return inst.access
-    if (path === '/v1/access') {
-      const body = JSON.parse(String(init?.body)) as { enabled: boolean; address?: string }
-      inst.access = {
-        ...inst.access,
-        enabled: body.enabled,
-        address: body.address ?? inst.access.address,
-        reachable: body.enabled ? [`192.168.1.20:${inst.access.address.split(':')[1]}`] : [],
-      }
-      return inst.access
-    }
-    if (path === '/v1/clients' && method === 'GET') return inst.clients
-    if (path.startsWith('/v1/clients/') && method === 'DELETE') {
-      const id = path.slice('/v1/clients/'.length)
-      inst.clients = inst.clients.map((c) => (c.id === id ? { ...c, revokedAt: 'now' } : c))
-      return { revoked: true }
-    }
-    if (path === '/v1/pair/code') {
-      return {
-        code: '482913',
-        serverFingerprint: FINGERPRINT,
-        addresses: inst.access.reachable,
-        expiresAt: '2026-11-18T10:42:00Z',
-      }
-    }
-    throw new Error(`unexpected ${method} ${path}`)
+  vi.mocked(apiFetch).mockImplementation(async (path, init, _retry, hostId = 'local') =>
+    respond(instances[hostId], path, init),
+  )
+}
+
+function refuseAccessChange(error: ApiError) {
+  const answer = vi.mocked(apiFetch).getMockImplementation()!
+  vi.mocked(apiFetch).mockImplementation(async (path, init, ...rest) => {
+    if (path === '/v1/access' && init?.method === 'PUT') throw error
+    return answer(path, init, ...rest)
   })
 }
 
@@ -257,43 +276,30 @@ describe('DevicesSettings', () => {
     expect(screen.getByRole('button', { name: 'Revoke iPhone' })).toBeVisible()
   })
 
-  it('says why when the instance refuses the change', async () => {
+  it.each([
+    [
+      'says why when the instance refuses the change',
+      new ApiError('forbidden', 403, 'forbidden'),
+      '0.0.0.0:3737',
+      /only be changed on the computer/i,
+    ],
+    [
+      'words a port another program holds, and leaves the address to edit',
+      new ApiError('That port is already in use. Pick another.', 400, 'invalid_argument'),
+      '0.0.0.0:3941',
+      'That port is already in use. Pick another.',
+    ],
+  ])('%s', async (_name, error, address, alertText) => {
     answerAs({ local: instance() })
-    const answer = vi.mocked(apiFetch).getMockImplementation()!
-    vi.mocked(apiFetch).mockImplementation(async (path, init, ...rest) => {
-      if (path === '/v1/access' && init?.method === 'PUT') {
-        throw new ApiError('forbidden', 403, 'forbidden')
-      }
-      return answer(path, init, ...rest)
-    })
+    refuseAccessChange(error)
     renderTab()
 
-    fireEvent.click(await screen.findByRole('switch', { name: 'Allow device connections' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/only be changed on the computer/i)
-    expect(screen.getByRole('switch', { name: 'Allow device connections' })).not.toBeChecked()
-  })
-
-  it('words a port another program holds, and leaves the address to edit', async () => {
-    answerAs({ local: instance() })
-    const answer = vi.mocked(apiFetch).getMockImplementation()!
-    vi.mocked(apiFetch).mockImplementation(async (path, init, ...rest) => {
-      if (path === '/v1/access' && init?.method === 'PUT') {
-        throw new ApiError('That port is already in use. Pick another.', 400, 'invalid_argument')
-      }
-      return answer(path, init, ...rest)
-    })
-    renderTab()
-
-    fireEvent.change(await screen.findByLabelText('Listen address'), {
-      target: { value: '0.0.0.0:3941' },
-    })
+    fireEvent.change(await screen.findByLabelText('Listen address'), { target: { value: address } })
     fireEvent.click(screen.getByRole('switch', { name: 'Allow device connections' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That port is already in use. Pick another.',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(alertText)
+    expect(screen.getByRole('switch', { name: 'Allow device connections' })).not.toBeChecked()
     expect(screen.getByLabelText('Listen address')).toBeEnabled()
-    expect(screen.getByLabelText('Listen address')).toHaveValue('0.0.0.0:3941')
+    expect(screen.getByLabelText('Listen address')).toHaveValue(address)
   })
 })

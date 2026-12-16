@@ -23,6 +23,22 @@ export function chatNotLoadedYet(verb: string, branch: string | undefined): stri
 }
 
 const NEW_FOLDER_NAME = 'New folder'
+const CREATE_FOLDER_FAILED = 'Failed to create folder'
+const RENAME_FOLDER_FAILED = 'Failed to rename folder'
+const RENAME_CHAT_FAILED = 'Failed to rename chat'
+
+function reportBranchFailure(
+  err: unknown,
+  verb: string,
+  branch: string | undefined,
+  action: string,
+): void {
+  if (err instanceof OwningChatNotRecordedError) {
+    toast.error(chatNotLoadedYet(verb, branch))
+    return
+  }
+  report(err, { action })
+}
 
 function nameNewFolder(folderId: string): void {
   treeUiStore.getState().startRenaming(folderId, 'tree')
@@ -31,18 +47,14 @@ function nameNewFolder(folderId: string): void {
 async function performRenameWorkspaceBranch(wsId: string, branch: string): Promise<void> {
   const repo = readSelect(selectRepos).find((r) => r.workspaces.some((w) => w.id === wsId))
   const ws = repo?.workspaces.find((w) => w.id === wsId)
-  if (!repo || !ws || ws.status === 'locked') return
-  if (ws.branch === branch) return
+  if (!repo || !ws) return
+  if (ws.status === 'locked' || ws.branch === branch) return
   const projectId = repo.projectId
   if (!projectId) return
   try {
     await renameWorkspaceBranch(projectId, repo.id, wsId, branch)
   } catch (err) {
-    if (err instanceof OwningChatNotRecordedError) {
-      toast.error(chatNotLoadedYet('rename', ws.branch))
-      return
-    }
-    report(err, { action: 'Failed to rename branch' })
+    reportBranchFailure(err, 'rename', ws.branch, 'Failed to rename branch')
   }
 }
 
@@ -52,18 +64,14 @@ async function performRenameFolder(folderId: string, name: string): Promise<void
   if (!repo?.projectId || !folder) return
   if (folder.name === name) return
   try {
-    const {
-      folder: updated,
-      shifted,
-      shiftedRows,
-    } = await placeFolder(repo.projectId, repo.id, folderId, { name })
+    const placed = await placeFolder(repo.projectId, repo.id, folderId, { name })
     await applyFolderPlacements(
       hostIdForProject(repo.projectId),
-      [updated, ...shifted],
-      shiftedRows,
+      [placed.folder, ...placed.shifted],
+      placed.shiftedRows,
     )
   } catch (err) {
-    report(err, { action: 'Failed to rename folder' })
+    report(err, { action: RENAME_FOLDER_FAILED })
   }
 }
 
@@ -78,7 +86,7 @@ async function performRenameHomeFolder(
     const { folder: updated, shifted } = await placeHomeFolder(projectId, folderId, { name })
     await applyFolderPlacements(hostIdForProject(projectId), [updated, ...shifted])
   } catch (err) {
-    report(err, { action: 'Failed to rename folder' })
+    report(err, { action: RENAME_FOLDER_FAILED })
   }
 }
 
@@ -96,7 +104,7 @@ export async function performRenameChat(chatId: string, title: string): Promise<
   try {
     await renameChat(wsId, chatId, title)
   } catch (err) {
-    report(err, { action: 'Failed to rename chat' })
+    report(err, { action: RENAME_CHAT_FAILED })
   }
 }
 
@@ -112,7 +120,7 @@ async function performRenameHomeChat(
   try {
     await renameChat(homeWorkspaceId, chatId, title)
   } catch (err) {
-    report(err, { action: 'Failed to rename chat' })
+    report(err, { action: RENAME_CHAT_FAILED })
   }
 }
 
@@ -171,12 +179,23 @@ export async function performSetWorkspaceLock(
   try {
     await setWorkspaceLock(wsId, locked)
   } catch (err) {
-    if (err instanceof OwningChatNotRecordedError) {
-      const branch = repo.workspaces.find((w) => w.id === wsId)?.branch
-      toast.error(chatNotLoadedYet(locked === false ? 'unlock' : 'lock', branch))
-      return
-    }
-    report(err, { action: 'Failed to update lock' })
+    const branch = repo.workspaces.find((w) => w.id === wsId)?.branch
+    reportBranchFailure(err, locked === false ? 'unlock' : 'lock', branch, 'Failed to update lock')
+  }
+}
+
+async function createFolderIn(projectId: string, repoId: string, parentId: string): Promise<void> {
+  try {
+    const { folder, shifted, shiftedRows } = await createFolder(
+      projectId,
+      repoId,
+      NEW_FOLDER_NAME,
+      parentId,
+    )
+    await applyFolderPlacements(hostIdForProject(projectId), [folder, ...shifted], shiftedRows)
+    nameNewFolder(folder.id)
+  } catch (err) {
+    report(err, { action: CREATE_FOLDER_FAILED })
   }
 }
 
@@ -192,36 +211,14 @@ export async function performCreateFolder(rowId: string): Promise<void> {
   const projectId = repo?.projectId
   if (!repo || !projectId) return
   const folderParentId = wsId === repo.defaultWorkspaceId ? '' : rowId
-  try {
-    const { folder, shifted, shiftedRows } = await createFolder(
-      projectId,
-      repo.id,
-      NEW_FOLDER_NAME,
-      folderParentId,
-    )
-    await applyFolderPlacements(hostIdForProject(projectId), [folder, ...shifted], shiftedRows)
-    nameNewFolder(folder.id)
-  } catch (err) {
-    report(err, { action: 'Failed to create folder' })
-  }
+  await createFolderIn(projectId, repo.id, folderParentId)
 }
 
 export async function performCreateFolderFromChat(chatId: string): Promise<void> {
   const repo = readSelect(selectRepos).find((r) => r.chats?.some((c) => c.id === chatId))
   const projectId = repo?.projectId
   if (!repo || !projectId) return
-  try {
-    const { folder, shifted, shiftedRows } = await createFolder(
-      projectId,
-      repo.id,
-      NEW_FOLDER_NAME,
-      '',
-    )
-    await applyFolderPlacements(hostIdForProject(projectId), [folder, ...shifted], shiftedRows)
-    nameNewFolder(folder.id)
-  } catch (err) {
-    report(err, { action: 'Failed to create folder' })
-  }
+  await createFolderIn(projectId, repo.id, '')
 }
 
 export async function performCreateHomeFolder(projectId: string, parentId = ''): Promise<void> {
@@ -230,6 +227,6 @@ export async function performCreateHomeFolder(projectId: string, parentId = ''):
     await applyFolderPlacements(hostIdForProject(projectId), [folder, ...shifted])
     nameNewFolder(folder.id)
   } catch (err) {
-    report(err, { action: 'Failed to create folder' })
+    report(err, { action: CREATE_FOLDER_FAILED })
   }
 }

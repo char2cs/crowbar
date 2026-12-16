@@ -2,7 +2,7 @@ import { act, useRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { recentsRowOf, registerRecentsRow } from '@/components/sidebar/lib/recents-row-registry'
-import { RecentsViewRow } from '@/components/sidebar/view-row'
+import { RecentsViewRow } from '@/components/sidebar/recents-view-row'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
@@ -62,20 +62,21 @@ interface BandProps {
   registerRow?: (row: SidebarRowType) => () => void
 }
 
+function trackRow(rows: Map<string, SidebarRowType>, row: SidebarRowType): () => void {
+  rows.set(row.id, row)
+  return () => void rows.delete(row.id)
+}
+
+function subjectsIn(rows: Map<string, SidebarRowType>, rowId: string): SidebarRowType[] {
+  const row = rows.get(rowId)
+  return row ? [row] : []
+}
+
 function Band({ viewIds, onFocus, onClose, registerRow }: BandProps) {
   const rows = useRef(new Map<string, SidebarRowType>())
-  const track = (row: SidebarRowType) => {
-    rows.current.set(row.id, row)
-    return () => {
-      rows.current.delete(row.id)
-    }
-  }
   const drag = useSidebarDrag({
     ...DRAG_PROPS,
-    subjectsFor: (rowId) => {
-      const row = rows.current.get(rowId)
-      return row ? [row] : []
-    },
+    subjectsFor: (rowId) => subjectsIn(rows.current, rowId),
   })
   return (
     <div>
@@ -86,7 +87,7 @@ function Band({ viewIds, onFocus, onClose, registerRow }: BandProps) {
           onFocus={onFocus}
           onClose={onClose}
           drag={drag}
-          registerRow={registerRow ?? track}
+          registerRow={registerRow ?? ((row) => trackRow(rows.current, row))}
         />
       ))}
     </div>
@@ -101,6 +102,10 @@ function renderBand(overrides: Partial<BandProps> = {}) {
     ...overrides,
   }
   return { ...render(<Band {...props} />), props }
+}
+
+function openSolo() {
+  actions().openChat('chat-1', { workspaceId: 'ws-1' })
 }
 
 function groupAndSolo() {
@@ -128,27 +133,24 @@ describe('RecentsViewRow', () => {
     expect(screen.getAllByTestId(/^recents-row-/)).toHaveLength(3)
   })
 
-  it('a pinned row keeps its title and shows a pin where the × was; the pin unpins', () => {
-    actions().openChat('chat-1', { workspaceId: 'ws-1' })
-    actions().setViewPinned(viewOf('chat-1'), true)
-    renderBand()
-    expect(screen.getByTestId('recents-row-chat-1')).toHaveTextContent('Chat One')
-    expect(screen.queryByRole('button', { name: 'Close view' })).not.toBeInTheDocument()
-    screen.getByRole('button', { name: 'Unpin tab' }).click()
-    expect(windowPaneStore.getState().views[viewOf('chat-1')].pinned).toBeUndefined()
-  })
-
-  it('a pinned group keeps every member and its titles, with one pin and no ×', () => {
-    groupAndSolo()
-    actions().setViewPinned(viewOf('chat-1'), true)
-    renderBand()
-    const shell = screen.getByTestId(`recents-set-${viewOf('chat-1')}`)
-    expect(within(shell).getAllByTestId(/^recents-row-/)).toHaveLength(2)
-    expect(within(shell).queryByRole('button', { name: 'Close view' })).not.toBeInTheDocument()
-    expect(within(shell).getAllByRole('button', { name: 'Unpin tab' })).toHaveLength(1)
-    expect(shell).toHaveTextContent('Chat One')
-    expect(shell).toHaveTextContent('Chat Two')
-  })
+  it.each([
+    ['row', openSolo, ['Chat One']],
+    ['group', groupAndSolo, ['Chat One', 'Chat Two']],
+  ])(
+    'a pinned %s keeps every member and its titles, with one pin and no ×',
+    (_kind, setup, titles) => {
+      setup()
+      actions().setViewPinned(viewOf('chat-1'), true)
+      renderBand()
+      const shell = screen.getByTestId('recents-row-chat-1').parentElement!
+      expect(within(shell).getAllByTestId(/^recents-row-/)).toHaveLength(titles.length)
+      expect(within(shell).queryByRole('button', { name: 'Close view' })).not.toBeInTheDocument()
+      expect(within(shell).getAllByRole('button', { name: 'Unpin tab' })).toHaveLength(1)
+      titles.forEach((title) => expect(shell).toHaveTextContent(title))
+      within(shell).getByRole('button', { name: 'Unpin tab' }).click()
+      expect(windowPaneStore.getState().views[viewOf('chat-1')].pinned).toBeUndefined()
+    },
+  )
 
   it('rows render flat, no indent', () => {
     actions().openChat('chat-1', { workspaceId: 'ws-1' })

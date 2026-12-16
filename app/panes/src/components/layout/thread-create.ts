@@ -15,7 +15,7 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 import { runOperation } from '@/core/entities/run-operation'
-import type { OperationItem } from '@/core/entities/operations'
+import type { EntityRef, OperationItem } from '@/core/entities/operations'
 import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
 
@@ -33,39 +33,66 @@ export interface ThreadCreate {
 
 const THREAD_LABEL = 'New thread'
 
-export async function startThread(spec: ThreadCreate): Promise<void> {
-  if (createInFlight.has(spec.inFlightKey)) return
-  createInFlight.add(spec.inFlightKey)
-  const read = readUnreadHostProviders(spec.projectId)
-  const provider = read && !(await read) ? null : enabledProvider(spec.projectId, spec.providerId)
-  if (!provider) {
-    createInFlight.delete(spec.inFlightKey)
-    return
-  }
+const UNREACHABLE_HOST_FALLBACK = 'that host'
+
+function entityRef(kind: EntityRef['kind'], id: string): EntityRef {
+  return { kind, id }
+}
+
+function threadItem(
+  chatId: string,
+  parentId: string,
+  state: OperationItem['state'],
+): OperationItem {
+  return { ref: entityRef('chat', chatId), label: THREAD_LABEL, state, parentId }
+}
+
+async function providerOnceHostsRead(
+  spec: ThreadCreate,
+  read: Promise<boolean>,
+): Promise<AgentProvider | null> {
+  const hostsReady = await read
+  return hostsReady ? enabledProvider(spec.projectId, spec.providerId) : null
+}
+
+function createThreadChat(
+  spec: ThreadCreate,
+  provider: AgentProvider,
+  chatId: string,
+  surface: LandingChatPresentation | undefined,
+): Promise<string> | undefined {
   const { projectId, workspaceId, parentId } = spec
-  const surface = createSurfaceFor(provider, spec.presentation)
-  const chatId = crypto.randomUUID()
-  const item = (state: OperationItem['state']): OperationItem => ({
-    ref: { kind: 'chat', id: chatId },
-    label: THREAD_LABEL,
-    state,
-    parentId,
-  })
   let created: Promise<string> | undefined
   runOperation(
     {
       kind: 'chat.create',
-      subject: { kind: 'workspace', id: workspaceId },
+      subject: entityRef('workspace', workspaceId),
       projectId,
       label: THREAD_LABEL,
-      items: [item('accepted')],
+      items: [threadItem(chatId, parentId, 'accepted')],
     },
     (opId) => {
       created = createChat(chatId, opId, workspaceId, provider.id, parentId, surface)
-      return created.then(() => ({ items: [item('succeeded')] }))
+      return created.then(() => ({ items: [threadItem(chatId, parentId, 'succeeded')] }))
     },
   )
-  const ok = await created?.then(
+  return created
+}
+
+export async function startThread(spec: ThreadCreate): Promise<void> {
+  if (createInFlight.has(spec.inFlightKey)) return
+  createInFlight.add(spec.inFlightKey)
+  const read = readUnreadHostProviders(spec.projectId)
+  const provider = read
+    ? await providerOnceHostsRead(spec, read)
+    : enabledProvider(spec.projectId, spec.providerId)
+  if (!provider) {
+    createInFlight.delete(spec.inFlightKey)
+    return
+  }
+  const surface = createSurfaceFor(provider, spec.presentation)
+  const chatId = crypto.randomUUID()
+  const ok = await createThreadChat(spec, provider, chatId, surface)?.then(
     () => true,
     () => false,
   )
@@ -73,6 +100,25 @@ export async function startThread(spec: ThreadCreate): Promise<void> {
   if (!ok) return
   if (surface) presetChatLandingPresentation(chatId, surface)
   await spec.onCreated?.(chatId)
+}
+
+function hostNameOf(hostId: string): string | undefined {
+  return useHostConfigStore.getState().hosts.find((h) => h.id === hostId)?.name
+}
+
+function toastNoProvider(hostId: string): void {
+  if (hostId === LOCAL_HOST.id) {
+    toast.error(
+      'No agent provider is enabled',
+      'Enable one in Settings → Providers to start a chat or fork a workspace.',
+    )
+    return
+  }
+  const host = hostNameOf(hostId) ?? UNREACHABLE_HOST_FALLBACK
+  toast.error(
+    `No agent provider is enabled on ${host}`,
+    `Enable one on ${host} itself: Settings → Providers sets up only this computer.`,
+  )
 }
 
 export function enabledProvider(projectId: string, preferred = ''): AgentProvider | null {
@@ -83,19 +129,7 @@ export function enabledProvider(projectId: string, preferred = ''): AgentProvide
   }
   const provider = startingProvider(projectId, preferred)
   if (provider) return provider
-  if (hostId === LOCAL_HOST.id) {
-    toast.error(
-      'No agent provider is enabled',
-      'Enable one in Settings → Providers to start a chat or fork a workspace.',
-    )
-  } else {
-    const name = useHostConfigStore.getState().hosts.find((h) => h.id === hostId)?.name
-    const host = name ?? 'that host'
-    toast.error(
-      `No agent provider is enabled on ${host}`,
-      `Enable one on ${host} itself: Settings → Providers sets up only this computer.`,
-    )
-  }
+  toastNoProvider(hostId)
   return null
 }
 
@@ -105,24 +139,27 @@ export function startingProvider(projectId: string, preferred = ''): AgentProvid
   return defaultProvider(providersOf(useAgentProvidersStore.getState(), hostId), preferred)
 }
 
+function adoptHostProviders(hostId: string, providers: AgentProvider[]): boolean {
+  useAgentProvidersStore.getState().setHostProviders(hostId, providers)
+  return true
+}
+
+function reportUnreachableHost(name: string | undefined, err: unknown): boolean {
+  if (toastHostFailure(err)) return false
+  toast.error(
+    `Couldn’t reach ${name ?? UNREACHABLE_HOST_FALLBACK}`,
+    'Check that it is online in Settings → Hosts.',
+  )
+  return false
+}
+
 export function readUnreadHostProviders(projectId: string): Promise<boolean> | null {
   const hostId = resolvedHostOf({ projectId })
-  const state = useAgentProvidersStore.getState()
-  if (hostId === null || hostId === LOCAL_HOST.id || state.remote[hostId] !== undefined) return null
-  const name = useHostConfigStore.getState().hosts.find((h) => h.id === hostId)?.name
+  if (hostId === null || hostId === LOCAL_HOST.id) return null
+  if (useAgentProvidersStore.getState().remote[hostId] !== undefined) return null
+  const name = hostNameOf(hostId)
   return listGlobalProviders(hostId).then(
-    (providers) => {
-      useAgentProvidersStore.getState().setHostProviders(hostId, providers)
-      return true
-    },
-    (err: unknown) => {
-      if (!toastHostFailure(err)) {
-        toast.error(
-          `Couldn’t reach ${name ?? 'that host'}`,
-          'Check that it is online in Settings → Hosts.',
-        )
-      }
-      return false
-    },
+    (providers) => adoptHostProviders(hostId, providers),
+    (err: unknown) => reportUnreachableHost(name, err),
   )
 }

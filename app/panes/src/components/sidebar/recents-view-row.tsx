@@ -7,6 +7,13 @@ import { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { TAB_IDLE } from '@/components/layout/workspace-row-base'
 import { useRecentsChat } from '@/components/sidebar/lib/use-recents-chat'
 import { recentsChatIcon } from '@/components/sidebar/lib/recents-for-project'
+import {
+  TAB_ACTIVE,
+  TAB_CLOSE,
+  TAB_CLOSE_ICON_SIZE,
+  TAB_FADE,
+  TAB_SHELL,
+} from '@/components/sidebar/lib/view-tab-classes'
 import type { SidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import type { ChatIconFields } from '@/components/sidebar/lib/chat-icon-index'
@@ -21,11 +28,7 @@ const NO_ICON: Partial<ChatIconFields> = {}
 const LOADING_CHAT_LABEL = 'Loading…'
 const pendingLabel = (chatId: string) => (isDraftChatId(chatId) ? 'New thread' : LOADING_CHAT_LABEL)
 
-export function useMemberRow(
-  chatId: string,
-  workspaceId: string,
-  hasView: boolean,
-): SidebarRowType {
+export function useMemberRow(chatId: string, workspaceId: string): SidebarRowType {
   const icon = useSelect(useShallow((s) => recentsChatIcon(selectRepos(s), chatId) ?? NO_ICON))
   const known = useRecentsChat(workspaceId, chatId)
   const chat = known ?? { id: chatId, title: '', workspaceId, working: false }
@@ -37,11 +40,76 @@ export function useMemberRow(
     labelProvisional: !chat.title,
     workspaceId: chat.workspaceId,
     working: chat.working,
-    hasView,
+    hasView: false,
     kind: 'chat',
     ownsWorktree: false,
     ...icon,
   }
+}
+
+const memberKey = (m: ViewMember): string => `${m.chatId}\x00${m.workspaceId ?? ''}`
+const parseMemberKey = (key: string): ViewMember => {
+  const [chatId, workspaceId] = key.split('\x00')
+  return { chatId, workspaceId: workspaceId || null }
+}
+
+interface ViewCloseControlProps {
+  viewId: string
+  pinned: boolean
+  onClose: (viewId: string) => void
+}
+
+function ViewCloseControl({ viewId, pinned, onClose }: ViewCloseControlProps) {
+  if (pinned) {
+    return (
+      <Button
+        variant="ghost"
+        data-no-dnd
+        aria-label="Unpin tab"
+        tooltip="Unpin tab"
+        tooltipSide="bottom"
+        onClick={() => windowPaneStore.getState().paneActions.setViewPinned(viewId, false)}
+        className={cn(TAB_CLOSE, '!min-h-0 !min-w-0 !p-0 opacity-60')}
+        tabIndex={-1}
+        draggable={false}
+      >
+        <PushPinIcon className="pointer-events-none size-3.5 select-none fill-current text-secondary" />
+      </Button>
+    )
+  }
+  return (
+    <button
+      type="button"
+      aria-label="Close view"
+      onClick={() => onClose(viewId)}
+      className={cn(TAB_CLOSE, 'hover:bg-sidebar-element-hover hover:text-foreground')}
+    >
+      <XIcon size={TAB_CLOSE_ICON_SIZE} />
+    </button>
+  )
+}
+
+interface ViewMemberRowsProps {
+  members: string[]
+  isShowing: boolean
+  onOpen: () => void
+  drag: SidebarDrag
+  registerRow: (row: SidebarRowType) => () => void
+}
+
+function ViewMemberRows({ members, isShowing, onOpen, drag, registerRow }: ViewMemberRowsProps) {
+  return members.map((member, i) => (
+    <RecentsMemberRow
+      key={parseMemberKey(member).chatId}
+      member={parseMemberKey(member)}
+      isShowing={isShowing}
+      isSet={members.length >= 2}
+      isLast={i === members.length - 1}
+      onOpen={onOpen}
+      drag={drag}
+      registerRow={registerRow}
+    />
+  ))
 }
 
 export function RecentsViewRow({
@@ -72,102 +140,39 @@ export function RecentsViewRow({
       data-testid={isSet ? `recents-set-${viewId}` : undefined}
       className={cn(TAB_SHELL, isShowing ? TAB_ACTIVE : TAB_IDLE)}
     >
-      {members.map((member, i) => {
-        const { chatId, workspaceId } = parseMemberKey(member)
-        const isLast = i === members.length - 1
-        return (
-          <RecentsMemberRow
-            key={chatId}
-            chatId={chatId}
-            workspaceId={workspaceId ?? ''}
-            hasView={!isShowing}
-            isSet={isSet}
-            fadesForClose={isLast}
-            separated={!isLast && !isShowing}
-            onOpen={() => onFocus(viewId)}
-            drag={drag}
-            registerRow={registerRow}
-          />
-        )
-      })}
-      {pinned ? (
-        <Button
-          variant="ghost"
-          data-no-dnd
-          aria-label="Unpin tab"
-          tooltip="Unpin tab"
-          tooltipSide="bottom"
-          onClick={() => windowPaneStore.getState().paneActions.setViewPinned(viewId, false)}
-          className={cn(TAB_CLOSE, '!min-h-0 !min-w-0 !p-0 opacity-60')}
-          tabIndex={-1}
-          draggable={false}
-        >
-          <PushPinIcon className="pointer-events-none size-3.5 select-none fill-current text-secondary" />
-        </Button>
-      ) : (
-        <button
-          type="button"
-          aria-label="Close view"
-          onClick={() => onClose(viewId)}
-          className={cn(TAB_CLOSE, 'hover:bg-sidebar-element-hover hover:text-foreground')}
-        >
-          <XIcon size={12} />
-        </button>
-      )}
+      <ViewMemberRows
+        members={members}
+        isShowing={isShowing}
+        onOpen={() => onFocus(viewId)}
+        drag={drag}
+        registerRow={registerRow}
+      />
+      <ViewCloseControl viewId={viewId} pinned={pinned} onClose={onClose} />
     </div>
   )
 }
 
-const TAB_SHELL = 'group/tab relative mx-0.5 flex h-8 items-center rounded-full border'
-const TAB_CLOSE =
-  'absolute right-1.5 top-1/2 z-10 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground'
-
-export function ViewTabPreview({ row, width }: { row: SidebarRowType; width: number }) {
-  return (
-    <div className={cn(TAB_SHELL, TAB_ACTIVE, 'shadow-md shadow-black/15')} style={{ width }}>
-      <div className="relative min-w-0 flex-1 [mask-image:linear-gradient(to_right,black_calc(100%_-_34px),transparent_calc(100%_-_24px))]">
-        <SidebarRow row={row} depth={0} onOpen={noop} tab="tab" />
-      </div>
-      <span aria-hidden="true" className={TAB_CLOSE}>
-        <XIcon size={12} />
-      </span>
-    </div>
-  )
-}
-
-const noop = () => {}
-
-const TAB_ACTIVE =
-  'control-surface outline outline-1 shadow-xs shadow-black/10 ' +
-  'inset-shadow-[0_1px_var(--elevated-highlight)] active:inset-shadow-[0_1px_--theme(--color-black/8%)] active:shadow-none'
-const memberKey = (m: ViewMember): string => `${m.chatId}\x00${m.workspaceId ?? ''}`
-const parseMemberKey = (key: string): ViewMember => {
-  const [chatId, workspaceId] = key.split('\x00')
-  return { chatId, workspaceId: workspaceId || null }
-}
-
-function RecentsMemberRow({
-  chatId,
-  workspaceId,
-  hasView,
-  isSet,
-  fadesForClose,
-  separated,
-  onOpen,
-  drag,
-  registerRow,
-}: {
-  chatId: string
-  workspaceId: string
-  hasView: boolean
+interface RecentsMemberRowProps {
+  member: ViewMember
+  isShowing: boolean
   isSet: boolean
-  fadesForClose: boolean
-  separated: boolean
+  isLast: boolean
   onOpen: () => void
   drag: SidebarDrag
   registerRow: (row: SidebarRowType) => () => void
-}) {
-  const row = useMemberRow(chatId, workspaceId, hasView)
+}
+
+function RecentsMemberRow({
+  member,
+  isShowing,
+  isSet,
+  isLast,
+  onOpen,
+  drag,
+  registerRow,
+}: RecentsMemberRowProps) {
+  const row = { ...useMemberRow(member.chatId, member.workspaceId ?? ''), hasView: !isShowing }
+  const separated = !isLast && !isShowing
 
   return (
     <div
@@ -175,8 +180,7 @@ function RecentsMemberRow({
       ref={(el) => (el ? registerRow(row) : undefined)}
       className={cn(
         'relative min-w-0 flex-1 [&_[role=tab]]:hover:bg-transparent',
-        fadesForClose &&
-          '[mask-image:linear-gradient(to_right,black_calc(100%_-_34px),transparent_calc(100%_-_24px))]',
+        isLast && TAB_FADE,
       )}
     >
       <SidebarRow
