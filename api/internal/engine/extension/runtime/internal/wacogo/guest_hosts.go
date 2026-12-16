@@ -19,6 +19,12 @@ func (loader *Loader) openHosts(
 	hosts *guestHosts,
 	err error,
 ) {
+	select {
+	case loader.building <- struct{}{}:
+		defer func() { <-loader.building }()
+	case <-ctx.Done():
+		return nil, fmt.Errorf(loaderBindFailure, context.Cause(ctx))
+	}
 	stub, err := newInstanceStub(ctx, loader.engine, loader.log)
 	if err != nil {
 		return nil, fmt.Errorf(loaderBindFailure, err)

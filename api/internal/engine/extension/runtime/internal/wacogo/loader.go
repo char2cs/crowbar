@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"sync"
 
 	"github.com/partite-ai/wacogo"
 )
@@ -20,7 +19,7 @@ type Loader struct {
 	engine   *wacogo.Engine
 	bindings *Bindings
 	log      io.Writer
-	assembly sync.Mutex
+	building chan struct{}
 }
 
 func NewLoader(
@@ -35,7 +34,7 @@ func NewLoader(
 	if err != nil {
 		return nil, fmt.Errorf(loaderBindFailure, err)
 	}
-	return &Loader{engine: engine, bindings: bindings, log: log}, nil
+	return &Loader{engine: engine, bindings: bindings, log: log, building: make(chan struct{}, 1)}, nil
 }
 
 func (loader *Loader) Close(ctx context.Context) (err error) {
@@ -72,7 +71,5 @@ func (loader *Loader) Instantiate(
 	instance *Instance,
 	err error,
 ) {
-	loader.assembly.Lock()
-	defer loader.assembly.Unlock()
 	return newInstance(ctx, loader, module, imports, memory)
 }
