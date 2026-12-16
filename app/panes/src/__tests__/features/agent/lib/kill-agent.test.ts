@@ -4,7 +4,7 @@ vi.mock('@/features/agent/api/agent-chat-commands', () => ({ killChat: vi.fn() }
 vi.mock('@/components/ui/primitive-dialog-service', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
 
-import { confirmAndKillAgent, killAgentConfirmation } from '@/features/agent/lib/kill-agent'
+import { confirmAndKillAgent } from '@/features/agent/lib/kill-agent'
 import { killChat } from '@/features/agent/api/agent-chat-commands'
 import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
 import { report } from '@/lib/errors/report'
@@ -44,6 +44,17 @@ describe('confirmAndKillAgent', () => {
     )
   })
 
+  it('names the chat and who is attached when asking', async () => {
+    vi.mocked(primitiveConfirm).mockResolvedValue(false)
+
+    await confirmAndKillAgent({ ...session, viewers: 1 })
+
+    expect(primitiveConfirm).toHaveBeenCalledWith(
+      expect.stringContaining('One client is attached'),
+      expect.objectContaining({ title: 'Kill the agent on \u201cFix login\u201d?' }),
+    )
+  })
+
   it('says so when the kill is refused', async () => {
     vi.mocked(primitiveConfirm).mockResolvedValue(true)
     const refusal = new Error('daemon unreachable')
@@ -52,14 +63,5 @@ describe('confirmAndKillAgent', () => {
     await expect(confirmAndKillAgent(session)).resolves.toBe(false)
 
     expect(report).toHaveBeenCalledWith(refusal, { action: expect.stringContaining('Fix login') })
-  })
-})
-
-describe('killAgentConfirmation', () => {
-  it('names the chat and who is attached', () => {
-    expect(killAgentConfirmation({ ...session, viewers: 1 })).toEqual({
-      title: 'Kill the agent on \u201cFix login\u201d?',
-      message: expect.stringContaining('One client is attached'),
-    })
   })
 })

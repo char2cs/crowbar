@@ -69,48 +69,4 @@ describe('agent-chat-creates', () => {
     const body = JSON.parse((apiFetch.mock.calls[0][1] as RequestInit).body as string)
     expect('surface' in body).toBe(false)
   })
-
-  it('createChatWithOwnWorktree POSTs ownWorktree:true with no workspaceId, and returns the chat and its workspace', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9', workspaceId: 'ws9' })
-    const created = await api.createChatWithOwnWorktree('c9', 'op1', 'p1', 'r1', 'codex', 'home-1')
-    expect(created).toEqual({ id: 'c9', workspaceId: 'ws9' })
-    const [url, init] = apiFetch.mock.calls[0]
-    expect(url).toBe('/v0/projects/p1/repos/r1/chats')
-    expect(init).toMatchObject({
-      method: 'POST',
-      body: JSON.stringify({ id: 'c9', provider: 'codex', parentId: 'home-1', ownWorktree: true }),
-    })
-    const body = JSON.parse((init as RequestInit).body as string)
-    expect(body).not.toHaveProperty('workspaceId')
-  })
-
-  it('createChatWithOwnWorktree defaults parentId to the panel root', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChatWithOwnWorktree('c9', 'op1', 'p1', 'r1', 'codex')
-    expect(apiFetch.mock.calls[0][1]).toMatchObject({
-      body: JSON.stringify({ id: 'c9', provider: 'codex', parentId: '', ownWorktree: true }),
-    })
-  })
-
-  it('createChatWithOwnWorktree sends the caller-supplied branch name', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChatWithOwnWorktree(
-      'c9',
-      'op1',
-      'p1',
-      'r1',
-      'codex',
-      'home-1',
-      'feature/typed-name',
-    )
-    const body = JSON.parse((apiFetch.mock.calls[0][1] as RequestInit).body as string)
-    expect(body).toMatchObject({ branch: 'feature/typed-name' })
-  })
-
-  it('createChatWithOwnWorktree omits branch entirely when not given', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChatWithOwnWorktree('c9', 'op1', 'p1', 'r1', 'codex', 'home-1')
-    const body = JSON.parse((apiFetch.mock.calls[0][1] as RequestInit).body as string)
-    expect(body).not.toHaveProperty('branch')
-  })
 })

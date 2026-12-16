@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { forgetEntities } from '@/core/entities/entity-store'
 import { followWorkspaceScopes } from '@/lib/follow-workspace-scopes'
 import { getWorkspaceScope } from '@/lib/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
-import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  forgetEntities,
+  putEntities,
+  resetEntities,
+  workspaceDTO,
+} from '@/__tests__/__fixtures__/sidebar-entities'
 
 let stop = () => {}
 

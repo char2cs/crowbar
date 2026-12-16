@@ -10,15 +10,11 @@ const remoteHost: Host = {
   clientId: 'client-h1',
 }
 
-const { hydrateSidebar, hydrateWindowPaneLayout, placeRestoredPanesOnceSynced } = vi.hoisted(
-  () => ({
-    hydrateSidebar: vi.fn().mockResolvedValue(undefined),
-    hydrateWindowPaneLayout: vi.fn().mockResolvedValue(undefined),
-    placeRestoredPanesOnceSynced: vi.fn(),
-  }),
-)
+const { hydrateWindowPaneLayout, placeRestoredPanesOnceSynced } = vi.hoisted(() => ({
+  hydrateWindowPaneLayout: vi.fn().mockResolvedValue(undefined),
+  placeRestoredPanesOnceSynced: vi.fn(),
+}))
 vi.mock('@/features/window/lib/hydrate', () => ({
-  hydrateSidebar,
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 }))
@@ -70,17 +66,14 @@ describe('hydrateCriticalStores', () => {
     expect(hydrateWindowPaneLayout).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
-    ['arms placing restored chat members', placeRestoredPanesOnceSynced, 'place'],
-    ['hydrates the sidebar UI', hydrateSidebar, 'hydrateSidebar'],
-  ])('%s after the layout', async (_name, step, label) => {
+  it('arms placing restored chat members after the layout', async () => {
     const order: string[] = []
     hydrateWindowPaneLayout.mockImplementation(async () => order.push('layout'))
-    step.mockImplementation(async () => order.push(label))
+    placeRestoredPanesOnceSynced.mockImplementation(() => order.push('place'))
 
     await hydrateCriticalStores()
 
-    expect(order).toEqual(['layout', label])
+    expect(order).toEqual(['layout', 'place'])
   })
 
   it('retires the storage earlier builds left behind', async () => {

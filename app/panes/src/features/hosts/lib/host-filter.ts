@@ -24,13 +24,7 @@ export function projectsOnHost(projects: Project[], shown: string | undefined): 
   return shown === undefined ? projects : projects.filter((p) => p.hostId === shown)
 }
 
-export function landingProject(
-  projects: readonly Project[],
-  hostId: string,
-  rememberedId?: string,
-): Project | undefined {
-  const remembered = projects.find((p) => p.id === rememberedId && p.hostId === hostId)
-  if (remembered) return remembered
+export function landingProject(projects: readonly Project[], hostId: string): Project | undefined {
   const time = (p: Project) => new Date(p.lastActivity).getTime() || 0
   return projects
     .filter((p) => p.hostId === hostId)

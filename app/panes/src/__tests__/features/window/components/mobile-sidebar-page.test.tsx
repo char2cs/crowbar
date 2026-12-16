@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileSidebarPage } from '@/features/window/components/mobile-sidebar-page'
-import { ROW_HAS_VIEW_IDLE } from '@/components/layout/workspace-row-base'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import type { Project } from '@/lib/types'
@@ -14,7 +13,6 @@ const row = (over: Partial<SidebarRow> & { id: string; label: string }): Sidebar
   kind: 'chat',
   parentId: null,
   order: 0,
-  ownsWorktree: false,
   workspaceId: 'ws-1',
   working: false,
   hasView: false,
@@ -22,41 +20,18 @@ const row = (over: Partial<SidebarRow> & { id: string; label: string }): Sidebar
 })
 
 const snapshot: NativeSidebar = {
-  focusedChatId: 'c-branch',
+  focusedChatId: 'c-pricing',
   activeProjectId: 'p1',
   projects: [{ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' } as Project],
   hosts: [{ id: 'h1', name: 'dockerlab', state: 'up' }],
   rows: [
-    row({
-      id: 'c-repo',
-      kind: 'branch',
-      label: 'checkout',
-      ownsWorktree: true,
-      repoIcon: {
-        repoId: 'r1',
-        projectId: 'p1',
-        name: 'checkout',
-        avatarLabel: 'C',
-        avatarColor: '',
-      },
-    }),
-    row({
-      id: 'c-branch',
-      kind: 'branch',
-      parentId: 'c-repo',
-      label: 'Fix pricing',
-      branchName: 'feature/pricing',
-      ownsWorktree: true,
-      added: 12,
-      deleted: 3,
-      hasView: true,
-    }),
-    row({ id: 'c-thread', parentId: 'c-branch', label: 'Ask about tax' }),
+    row({ id: 'f-ideas', kind: 'folder', label: 'Ideas' }),
+    row({ id: 'c-pricing', parentId: 'f-ideas', label: 'Fix pricing', hasView: true }),
+    row({ id: 'c-thread', parentId: 'f-ideas', label: 'Ask about tax', order: 1 }),
+    row({ id: 'c-root', label: 'Standalone', order: 1 }),
   ],
   active: [],
   collapsed: [],
-  actions: {},
-  drop: null,
   readout: null,
 }
 
@@ -74,26 +49,18 @@ describe('MobileSidebarPage', () => {
   it('draws every row at the same height and title size', () => {
     render(<MobileSidebarPage />)
     push(snapshot)
-    const items = screen.getAllByRole('treeitem')
+    const items = screen.getAllByRole('button').filter((el) => el.dataset.sidebarRowId)
+    expect(items).toHaveLength(4)
     expect(new Set(items.map((el) => el.style.height))).toEqual(new Set(['40px']))
     expect(new Set(items.map((el) => el.style.fontSize))).toEqual(new Set(['16px']))
-  })
-
-  it('draws a repository header without its branch line', () => {
-    render(<MobileSidebarPage />)
-    push({
-      ...snapshot,
-      rows: snapshot.rows.map((r) => (r.id === 'c-repo' ? { ...r, branchName: 'develop' } : r)),
-    })
-    expect(screen.queryByText('develop')).not.toBeInTheDocument()
-    expect(screen.getByText('feature/pricing')).toBeInTheDocument()
   })
 
   it('draws every row’s mark at one size', () => {
     render(<MobileSidebarPage />)
     push(snapshot)
     const marks = screen
-      .getAllByRole('treeitem')
+      .getAllByRole('button')
+      .filter((el) => el.dataset.sidebarRowId)
       .map((el) => el.querySelector<HTMLElement>('span[class*="inline-flex"]')!)
     expect(new Set(marks.map((el) => el.style.width)).size).toBe(1)
   })
@@ -104,8 +71,19 @@ describe('MobileSidebarPage', () => {
     const header = screen.getByTestId('sidebar-project-switcher')
     expect(parseInt(header.style.height)).toBeGreaterThanOrEqual(44)
     expect(parseInt(header.style.height)).toBeGreaterThan(
-      parseInt(screen.getAllByRole('treeitem')[0].style.height),
+      parseInt(screen.getByRole('button', { name: 'Ideas' }).style.height),
     )
+  })
+
+  it('indents a folder’s children one touch step', () => {
+    render(<MobileSidebarPage />)
+    push(snapshot)
+    const indent = (label: string) =>
+      screen.getByRole('button', { name: label }).parentElement!.parentElement!.style
+        .marginInlineStart
+    expect(indent('Ideas')).toBe('0px')
+    expect(indent('Fix pricing')).toBe('16px')
+    expect(indent('Standalone')).toBe('0px')
   })
 
   it('appends the running chats below the tree, under a divider that counts them', () => {
@@ -116,13 +94,13 @@ describe('MobileSidebarPage', () => {
     expect(within(section).queryByRole('heading')).not.toBeInTheDocument()
     expect(section.firstElementChild).toHaveAttribute('role', 'separator')
     expect(section.firstElementChild).toHaveTextContent('Active · 1')
-    const tree = screen.getByText('checkout')
+    const tree = screen.getByText('Ideas')
     expect(tree.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('counts every running chat in the divider’s label', () => {
     render(<MobileSidebarPage />)
-    push({ ...snapshot, active: [{ id: 'c-thread' }, { id: 'c-branch' }] })
+    push({ ...snapshot, active: [{ id: 'c-thread' }, { id: 'c-pricing' }] })
     const section = screen.getByRole('region', { name: 'Active' })
     expect(section.firstElementChild).toHaveTextContent('Active · 2')
   })
@@ -160,67 +138,40 @@ describe('MobileSidebarPage', () => {
     expect(posted).toHaveBeenCalledWith({ type: 'sidebarReady' })
   })
 
-  it('draws the pushed project, its host and its tree with the desktop rows', () => {
+  it('draws the pushed project, its host and its tree', () => {
     render(<MobileSidebarPage />)
     push(snapshot)
     expect(screen.getByTestId('active-project-name')).toHaveTextContent('Crowbar Seed')
     expect(screen.getByRole('button', { name: /host settings: dockerlab, online/i })).toBeVisible()
     const tree = screen.getByRole('navigation', { name: 'Chats' })
-    for (const label of ['checkout', 'Fix pricing', 'Ask about tax'])
+    for (const label of ['Ideas', 'Fix pricing', 'Ask about tax', 'Standalone'])
       expect(within(tree).getByText(label)).toBeInTheDocument()
-    expect(within(tree).getByText('feature/pricing')).toBeInTheDocument()
   })
 
-  it('leaves a folded row’s children out', () => {
+  it('leaves a folded folder’s children out', () => {
     render(<MobileSidebarPage />)
-    push({ ...snapshot, collapsed: ['c-branch'] })
+    push({ ...snapshot, collapsed: ['f-ideas'] })
     expect(screen.queryByText('Ask about tax')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ideas' })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('sends what the user picks back to the shell', () => {
+  it('opens a thread and folds a folder from the row, and opens Settings from the header', () => {
     render(<MobileSidebarPage />)
     push(snapshot)
     fireEvent.click(screen.getByText('Ask about tax'))
     expect(posted).toHaveBeenCalledWith({ type: 'selectRow', id: 'c-thread' })
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Fix pricing' }))
-    expect(posted).toHaveBeenCalledWith({ type: 'toggleFold', id: 'c-branch' })
+    fireEvent.click(screen.getByRole('button', { name: 'Ideas' }))
+    expect(posted).toHaveBeenCalledWith({ type: 'toggleFold', id: 'f-ideas' })
+    expect(posted).not.toHaveBeenCalledWith({ type: 'selectRow', id: 'f-ideas' })
     fireEvent.click(screen.getByRole('button', { name: /host settings/i }))
     expect(posted).toHaveBeenCalledWith({ type: 'openSettings' })
   })
 
-  it('folds a row only from its disclosure', () => {
-    render(<MobileSidebarPage />)
-    push(snapshot)
-    fireEvent.click(screen.getByText('checkout'))
-    expect(posted).toHaveBeenCalledWith({ type: 'selectRow', id: 'c-repo' })
-    expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'toggleFold' }))
-    const disclosure = screen.getByRole('button', { name: 'Collapse checkout' })
-    expect(disclosure).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(disclosure)
-    expect(posted).toHaveBeenCalledWith({ type: 'toggleFold', id: 'c-repo' })
-  })
-
-  it('shows a folded row’s disclosure as closed', () => {
-    render(<MobileSidebarPage />)
-    push({ ...snapshot, collapsed: ['c-branch'] })
-    expect(screen.getByRole('button', { name: 'Expand Fix pricing' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    )
-  })
-
-  it('draws the project and repo icons it is handed', () => {
+  it('draws the project icon it is handed', () => {
     const icon = 'data:image/png;base64,iVBORw=='
     render(<MobileSidebarPage />)
-    push({
-      ...snapshot,
-      projects: [{ ...snapshot.projects[0], avatarUrl: icon }],
-      rows: snapshot.rows.map((r) =>
-        r.repoIcon ? { ...r, repoIcon: { ...r.repoIcon, avatarURL: icon } } : r,
-      ),
-    })
-    const images = document.querySelectorAll(`img[src="${icon}"]`)
-    expect(images.length).toBe(2)
+    push({ ...snapshot, projects: [{ ...snapshot.projects[0], avatarUrl: icon }] })
+    expect(document.querySelectorAll(`img[src="${icon}"]`).length).toBe(1)
   })
 
   it('has no host control, even with two hosts', () => {
@@ -233,233 +184,5 @@ describe('MobileSidebarPage', () => {
       ],
     })
     expect(screen.queryByTestId('sidebar-host-picker')).toBeNull()
-  })
-
-  describe('dragging a row', () => {
-    const OPEN = { before: true, after: true, into: true }
-    const SHUT = { before: false, after: false, into: false }
-    const rowEl = (label: string) =>
-      screen.getAllByText(label)[0].closest<HTMLElement>('[role="treeitem"]')!
-    const touch = (y: number) => ({ touches: [{ clientX: 40, clientY: y }] })
-
-    const dragOnto = (target: HTMLElement, y: number, targets: Record<string, typeof OPEN>) => {
-      const held = rowEl('Ask about tax')
-      fireEvent.touchStart(held, touch(10))
-      act(() => vi.advanceTimersByTime(260))
-      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-        DOMRect.fromRect({ x: 0, y: 100, width: 300, height: 34 }),
-      )
-      document.elementsFromPoint = () => [target]
-      fireEvent.touchMove(held, touch(y))
-      expect(posted).toHaveBeenCalledWith({ type: 'rowDrag', active: true })
-      expect(posted).toHaveBeenCalledWith({ type: 'dragRow', rowId: 'c-thread' })
-      push({
-        ...snapshot,
-        drop: {
-          subjectId: 'c-thread',
-          targets: Object.fromEntries(
-            Object.entries(targets).map(([id, modes]) => [id, { modes, band: 0.3 }]),
-          ),
-        },
-      })
-      fireEvent.touchMove(held, touch(y + 1))
-      fireEvent.touchEnd(held, { changedTouches: [{ clientX: 40, clientY: y + 1 }] })
-      expect(posted).toHaveBeenCalledWith({ type: 'rowDrag', active: false })
-    }
-
-    beforeEach(() => vi.useFakeTimers())
-    afterEach(() => vi.useRealTimers())
-
-    it('moves a held row to where it is dropped', () => {
-      render(<MobileSidebarPage />)
-      push(snapshot)
-      dragOnto(rowEl('checkout'), 131, { 'c-repo': OPEN })
-      expect(posted).toHaveBeenCalledWith({
-        type: 'moveRow',
-        rowId: 'c-thread',
-        targetId: 'c-repo',
-        position: 'after',
-      })
-    })
-
-    it('asks the shell for the row’s menu when the finger is held still', () => {
-      const rename = {
-        id: 'rename',
-        title: 'Rename',
-        icon: 'PencilSimpleLine',
-        destructive: false,
-        confirm: null,
-      }
-      render(<MobileSidebarPage />)
-      push({ ...snapshot, actions: { 'c-thread': [rename] } })
-      const held = rowEl('Ask about tax')
-      fireEvent.touchStart(held, touch(10))
-      act(() => vi.advanceTimersByTime(260))
-      expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'rowMenu' }))
-      act(() => vi.advanceTimersByTime(260))
-      fireEvent.touchMove(held, touch(13))
-      fireEvent.touchEnd(held, { changedTouches: [{ clientX: 40, clientY: 13 }] })
-      const menus = posted.mock.calls.filter(([m]) => m.type === 'rowMenu')
-      expect(menus).toEqual([
-        [
-          {
-            type: 'rowMenu',
-            rowId: 'c-thread',
-            rect: { x: 0, y: 0, width: 0, height: 0 },
-            actions: [rename],
-          },
-        ],
-      ])
-      expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'rowDrag' }))
-      expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'dragRow' }))
-    })
-
-    describe('an Active row', () => {
-      const kill = {
-        id: 'kill',
-        title: 'Kill agent',
-        icon: 'X',
-        destructive: true,
-        confirm: null,
-      }
-      const pushActive = () => {
-        render(<MobileSidebarPage />)
-        push({ ...snapshot, active: [{ id: 'c-thread' }], actions: { 'c-thread': [kill] } })
-        return within(screen.getByRole('region', { name: 'Active' })).getByText('Ask about tax')
-      }
-
-      it('asks for the same menu as its tree row when held still', () => {
-        const held = pushActive()
-        fireEvent.touchStart(held, touch(10))
-        act(() => vi.advanceTimersByTime(260))
-        act(() => vi.advanceTimersByTime(260))
-        fireEvent.touchEnd(held, { changedTouches: [{ clientX: 40, clientY: 10 }] })
-        expect(posted).toHaveBeenCalledWith(
-          expect.objectContaining({ type: 'rowMenu', rowId: 'c-thread', actions: [kill] }),
-        )
-      })
-
-      it('never lifts: a moving hold opens no menu and drags nothing', () => {
-        const held = pushActive()
-        fireEvent.touchStart(held, touch(10))
-        act(() => vi.advanceTimersByTime(260))
-        fireEvent.touchMove(held, touch(40))
-        act(() => vi.advanceTimersByTime(600))
-        expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'rowMenu' }))
-        expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'rowDrag' }))
-      })
-    })
-
-    it('opens no menu for a hold that moved into a drag', () => {
-      render(<MobileSidebarPage />)
-      push(snapshot)
-      const held = rowEl('Ask about tax')
-      fireEvent.touchStart(held, touch(10))
-      act(() => vi.advanceTimersByTime(260))
-      fireEvent.touchMove(held, touch(40))
-      act(() => vi.advanceTimersByTime(600))
-      expect(posted).toHaveBeenCalledWith({ type: 'rowDrag', active: true })
-      expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'rowMenu' }))
-    })
-
-    it('opens no menu for a tap released before the hold', () => {
-      render(<MobileSidebarPage />)
-      push(snapshot)
-      const held = rowEl('Ask about tax')
-      fireEvent.touchStart(held, touch(10))
-      act(() => vi.advanceTimersByTime(100))
-      fireEvent.touchEnd(held, { changedTouches: [{ clientX: 40, clientY: 10 }] })
-      act(() => vi.advanceTimersByTime(600))
-      expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'rowMenu' }))
-    })
-
-    it('lifts the held row onto the opaque control surface', () => {
-      render(<MobileSidebarPage />)
-      push(snapshot)
-      fireEvent.touchStart(rowEl('Ask about tax'), touch(10))
-      act(() => vi.advanceTimersByTime(260))
-      fireEvent.touchMove(rowEl('Ask about tax'), touch(40))
-      const overlay = document.querySelector('[data-drag-overlay]')!
-      const lifted = overlay.querySelector<HTMLElement>('[data-sidebar-row-id]')!
-      expect(overlay.classList.contains('control-surface')).toBe(true)
-      expect(overlay.classList.contains('bg-chrome-bg')).toBe(false)
-      for (const cls of ROW_HAS_VIEW_IDLE.split(/\s+/)) {
-        expect(lifted.classList.contains(cls)).toBe(false)
-      }
-    })
-
-    it('drops onto the row under the lifted copy, not onto the copy', () => {
-      render(<MobileSidebarPage />)
-      push(snapshot)
-      const held = rowEl('Ask about tax')
-      fireEvent.touchStart(held, touch(10))
-      act(() => vi.advanceTimersByTime(260))
-      const target = rowEl('checkout')
-      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-        DOMRect.fromRect({ x: 0, y: 100, width: 300, height: 34 }),
-      )
-      fireEvent.touchMove(held, touch(131))
-      push({
-        ...snapshot,
-        drop: { subjectId: 'c-thread', targets: { 'c-repo': { modes: OPEN, band: 0.3 } } },
-      })
-      const lifted = document
-        .querySelector('[data-drag-overlay]')!
-        .querySelector<HTMLElement>('[data-sidebar-row-id]')!
-      const wrapper = document.querySelector('[data-drag-overlay]')!.parentElement!
-      document.elementsFromPoint = () => [wrapper, lifted, target]
-      fireEvent.touchMove(held, touch(132))
-      fireEvent.touchEnd(held, { changedTouches: [{ clientX: 40, clientY: 132 }] })
-      expect(posted).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'moveRow', rowId: 'c-thread', targetId: 'c-repo' }),
-      )
-    })
-
-    it.each([
-      ['above', 104, 'before'],
-      ['below', 136, 'after'],
-    ])('reorders a chat %s its sibling', (_, finger, position) => {
-      const siblings = {
-        ...snapshot,
-        rows: [
-          ...snapshot.rows,
-          row({ id: 'c-other', parentId: 'c-branch', label: 'Looking around', order: 1 }),
-        ],
-      }
-      render(<MobileSidebarPage />)
-      push(siblings)
-      const held = rowEl('Looking around')
-      const target = rowEl('Ask about tax')
-      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-        DOMRect.fromRect({ x: 0, y: 100, width: 300, height: 40 }),
-      )
-      document.elementsFromPoint = () => [target]
-      fireEvent.touchStart(held, touch(300))
-      act(() => vi.advanceTimersByTime(260))
-      fireEvent.touchMove(held, touch(280))
-      fireEvent.touchMove(held, touch(finger))
-      push({
-        ...siblings,
-        drop: {
-          subjectId: 'c-other',
-          targets: { 'c-thread': { modes: { before: true, after: true, into: true }, band: 0.3 } },
-        },
-      })
-      fireEvent.touchEnd(held, { changedTouches: [{ clientX: 40, clientY: finger }] })
-      expect(posted).toHaveBeenCalledWith({
-        type: 'moveRow',
-        rowId: 'c-other',
-        targetId: 'c-thread',
-        position,
-      })
-    })
-
-    it('moves nothing where the drop rules refuse it', () => {
-      render(<MobileSidebarPage />)
-      push(snapshot)
-      dragOnto(rowEl('checkout'), 131, { 'c-repo': SHUT })
-      expect(posted).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'moveRow' }))
-      expect(posted).toHaveBeenCalledWith({ type: 'dragRow', rowId: null })
-    })
   })
 })

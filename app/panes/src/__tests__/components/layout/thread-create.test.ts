@@ -1,15 +1,13 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 
-const { createChat, createChatWithOwnWorktree, toastError } = vi.hoisted(() => ({
+const { createChat, toastError } = vi.hoisted(() => ({
   createChat: vi.fn((id: string) => Promise.resolve(id)),
-  createChatWithOwnWorktree: vi.fn((id: string) => Promise.resolve({ id, workspaceId: 'ws-new' })),
   toastError: vi.fn(),
 }))
 
 vi.mock('@/features/agent/api/agent-chat-creates', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-creates')>()),
   createChat,
-  createChatWithOwnWorktree,
 }))
 vi.mock('@/features/window/stores/toast-store', () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
@@ -19,15 +17,11 @@ const presetChatLandingPresentation = vi
   .spyOn(chatPresentation, 'presetChatLandingPresentation')
   .mockImplementation(() => {})
 
-import { handleCreate, confirmCreateDraft } from '@/components/layout/create-actions'
 import type { Repo } from '@/core/entities/repo-types'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { createThread } from '@/__tests__/__fixtures__/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
 import { resetOperations } from '@/__tests__/__fixtures__/operations'
-import { operationRows } from '@/__tests__/__fixtures__/tree-rows'
-import { ApiError } from '@/lib/errors/api-error'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -64,71 +58,15 @@ beforeEach(() => {
   vi.clearAllMocks()
   resetEntities()
   resetWindowPaneStoreForTests()
-  treeUiStore.setState(treeUiStore.getInitialState(), true)
   resetOperations()
   useAgentProvidersStore.setState({ status: 'ready', providers: [], remote: {} })
 })
 
 const ANY = expect.any(String)
 
-function repoWithChat(chatId: string): Repo {
-  const chat = {
-    id: chatId,
-    repoId: 'r1',
-    workspaceId: 'ws-a',
-    title: '',
-    order: 0,
-    parentId: 'ws-a',
-  }
-  return repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }], chats: [chat] })
-}
-
-function confirmArmedBranchName(name = 'typed-branch'): void {
-  if (!treeUiStore.getState().draft) throw new Error('no draft is open')
-  confirmCreateDraft(name, vi.fn())
-}
-
 function mintedChatId(): string {
   return (createChat.mock.calls.at(-1) as unknown as [string])[0]
 }
-
-const opRows = () => operationRows('p1')
-
-describe('a refused thread create', () => {
-  it('keeps its row with the daemon’s own reason', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
-    createChat.mockImplementationOnce(() =>
-      Promise.reject(new ApiError('parent ws-a not found', 404, 'not_found')),
-    )
-
-    await createThread('ws-a', vi.fn())
-
-    await vi.waitFor(() =>
-      expect(opRows()).toMatchObject([
-        {
-          kind: 'chat',
-          parentId: 'ws-a',
-          operation: { state: 'failed', problem: { message: 'parent ws-a not found' } },
-        },
-      ]),
-    )
-  })
-})
-
-describe('starting a thread on an empty folder', () => {
-  it('says why instead of silently doing nothing', () => {
-    seedRepos([repo({ folders: [{ id: 'f1', repoId: 'r1', name: 'spikes', order: 0 }] })])
-
-    handleCreate('f1', 'thread', vi.fn())
-
-    expect(toastError).toHaveBeenCalledOnce()
-    expect(createChat).not.toHaveBeenCalled()
-  })
-})
 
 describe('starting a thread on a remote host with no provider enabled', () => {
   afterEach(() => resetHostWorld())
@@ -210,28 +148,6 @@ describe('starting a thread on a real workspace', () => {
     )
   })
 
-  it('a thread create draws its row from the operation and opens at once', async () => {
-    resetWindowPaneStoreForTests()
-    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    setActiveWorkspaceId('ws-a')
-
-    await createThread('ws-a', vi.fn())
-    const chatId = mintedChatId()
-    expect(opRows()).toMatchObject([{ id: chatId, kind: 'chat', parentId: 'ws-a', working: true }])
-
-    await vi.waitFor(() =>
-      expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(chatId),
-    )
-    expect(opRows()).toHaveLength(1)
-
-    seedRepos([repoWithChat(chatId)])
-    expect(opRows()).toEqual([])
-  })
-
   it('opens the new thread into a pane immediately when its workspace is already active', async () => {
     resetWindowPaneStoreForTests()
     seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
@@ -287,7 +203,7 @@ describe('starting a thread on a real workspace', () => {
     expect(activePane?.chatId).toBe(mintedChatId())
   })
 
-  it('navigates to the workspace first when it is not yet the active one, then opens the new thread', async () => {
+  it('navigates to the project home first when its workspace is not yet the active one, then opens the new thread', async () => {
     resetWindowPaneStoreForTests()
     seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
     useAgentProvidersStore.setState({
@@ -302,136 +218,11 @@ describe('starting a thread on a real workspace', () => {
     await Promise.resolve()
 
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/$repoId/$wsId',
-      params: { projectId: 'p1', repoId: 'r1', wsId: 'ws-a' },
+      to: '/ide/$projectId/home',
+      params: { projectId: 'p1' },
     })
     await vi.waitFor(() =>
       expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId()),
-    )
-  })
-})
-
-describe('a bubble chat row resolves Fork/Thread through its GROUND workspace', () => {
-  const forkRepo = () =>
-    repo({
-      workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0, owningChatId: 'c-owner' }],
-      chats: [
-        {
-          id: 'c-owner',
-          repoId: 'r1',
-          ownsWorktree: true,
-          workspaceId: 'ws-a',
-          title: '',
-          order: 0,
-        },
-        {
-          id: 'c1',
-          repoId: 'r1',
-          workspaceId: 'ws-a',
-          parentId: 'c-owner',
-          title: 'a thread',
-          order: 0,
-        },
-      ],
-    })
-
-  it('Thread runs in the ground workspace, nested under the bubble itself', () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    seedRepos([forkRepo()])
-
-    handleCreate('c1', 'thread', vi.fn())
-
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'c1', undefined)
-  })
-
-  it.each([
-    [
-      'derives Terminal from the user’s default when the caller names no surface',
-      { id: 'codex', enabled: true, hasTerminal: true, terminalStartHere: true },
-      'terminal',
-    ],
-    [
-      'still names no surface for a provider that cannot start on its terminal',
-      { id: 'claude', enabled: true, hasTerminal: true },
-      undefined,
-    ],
-  ])('Thread %s', async (_name, provider, surface) => {
-    useSettingsStore.setState((state) => ({
-      settings: { ...state.settings, chatIsDefaultPresentation: false },
-    }))
-    useAgentProvidersStore.setState({ status: 'ready', providers: [provider] as never })
-    seedRepos([forkRepo()])
-
-    handleCreate('c1', 'thread', vi.fn())
-    await Promise.resolve()
-
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', provider.id, 'c1', surface)
-    await vi.waitFor(() =>
-      expect(presetChatLandingPresentation.mock.calls).toEqual(
-        surface ? [[mintedChatId(), surface]] : [],
-      ),
-    )
-  })
-
-  it('Fork forks the ground workspace’s OWNING BRANCH, never the bubble’s own id', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    seedRepos([forkRepo()])
-
-    handleCreate('c1', 'workspace', vi.fn())
-    expect(treeUiStore.getState().draft).toMatchObject({ parentId: 'c-owner' })
-    confirmArmedBranchName()
-    await Promise.resolve()
-
-    expect(createChatWithOwnWorktree).toHaveBeenCalledExactlyOnceWith(
-      ANY,
-      ANY,
-      'p1',
-      'r1',
-      'claude',
-      'c-owner',
-      'typed-branch',
-      undefined,
-    )
-  })
-
-  it('a bubble grounded in the repo HOME workspace resolves through the home row’s own id', async () => {
-    useAgentProvidersStore.setState({
-      status: 'ready',
-      providers: [{ id: 'claude', enabled: true }] as never,
-    })
-    seedRepos([
-      repo({ chats: [{ id: 'c1', repoId: 'r1', workspaceId: 'home-1', title: 't', order: 0 }] }),
-    ])
-
-    handleCreate('c1', 'thread', vi.fn())
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(
-      ANY,
-      ANY,
-      'home-1',
-      'claude',
-      'c1',
-      undefined,
-    )
-
-    handleCreate('c1', 'workspace', vi.fn())
-    confirmArmedBranchName()
-    await Promise.resolve()
-
-    expect(createChatWithOwnWorktree).toHaveBeenCalledExactlyOnceWith(
-      ANY,
-      ANY,
-      'p1',
-      'r1',
-      'claude',
-      'home-1',
-      'typed-branch',
-      undefined,
     )
   })
 })

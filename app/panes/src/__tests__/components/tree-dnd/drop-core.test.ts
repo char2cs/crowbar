@@ -1,63 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import {
   ALL_MODES,
-  EDGE_BAND_CONTAINER,
   EDGE_BAND_HEAVY,
   NO_MODES,
-  REORDER_MODES,
   anyModeAllowed,
   dropModeAt,
-  resolvesToFirstChild,
   sameDrop,
   type AllowedModes,
   type DropMode,
-  type DropTargetBase,
 } from '@/components/tree-dnd/drop-core'
 
-const target = (over: Partial<DropTargetBase> = {}): DropTargetBase => ({
-  kind: 'note',
-  id: 'n1',
-  parentId: '',
-  ...over,
-})
+const REORDER_MODES: AllowedModes = { before: true, after: true, into: false }
+const EDGE_BAND_CONTAINER = 0.2
 
 const modes = (over: Partial<AllowedModes> = {}): AllowedModes => ({ ...ALL_MODES, ...over })
 
-describe('the four answers a matrix gives', () => {
+describe('the answers a matrix gives', () => {
   it('spells each refusal and permission exactly once', () => {
     expect(NO_MODES).toEqual({ before: false, after: false, into: false })
-    expect(REORDER_MODES).toEqual({ before: true, after: true, into: false })
     expect(ALL_MODES).toEqual({ before: true, after: true, into: true })
   })
 
-  it('offers two bands, so two trees cannot drift into different geometry', () => {
-    expect(EDGE_BAND_CONTAINER).toBe(0.2)
+  it('offers the heavy band at a third of the row', () => {
     expect(EDGE_BAND_HEAVY).toBe(0.3)
-    expect(EDGE_BAND_CONTAINER).toBeLessThan(EDGE_BAND_HEAVY)
-  })
-})
-
-describe('resolvesToFirstChild', () => {
-  it('is true under an expanded row that has children', () => {
-    expect(resolvesToFirstChild(target({ expanded: true, hasChildren: true }), 'after')).toBe(true)
-  })
-
-  it('is false when the row is collapsed — the gap is then its own', () => {
-    expect(resolvesToFirstChild(target({ expanded: false, hasChildren: true }), 'after')).toBe(
-      false,
-    )
-  })
-
-  it('is false when the row has nothing to be the first child of', () => {
-    expect(resolvesToFirstChild(target({ expanded: true, hasChildren: false }), 'after')).toBe(
-      false,
-    )
-  })
-
-  it('is false for before and into, which name their own slot', () => {
-    const t = target({ expanded: true, hasChildren: true })
-    expect(resolvesToFirstChild(t, 'before')).toBe(false)
-    expect(resolvesToFirstChild(t, 'into')).toBe(false)
   })
 })
 

@@ -17,8 +17,8 @@ export interface HomeTree {
   folders: Folder[]
 }
 
-export const EMPTY_CHATS: Chat[] = []
-export const EMPTY_FOLDERS: Folder[] = []
+const EMPTY_CHATS: Chat[] = []
+const EMPTY_FOLDERS: Folder[] = []
 export const EMPTY_HOME_TREE: HomeTree = { chats: EMPTY_CHATS, folders: EMPTY_FOLDERS }
 
 export interface SidebarViews {

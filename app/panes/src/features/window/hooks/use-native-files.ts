@@ -10,11 +10,11 @@ import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
 import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
-import { isImageUrl, projectIconUrl } from '@/features/window/hooks/use-native-sidebar'
 import { useIconDataUris } from '@/lib/icon-data-uri'
 import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
+import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
@@ -88,7 +88,6 @@ function useFilesSnapshot(wsId: string, chatId: string): NativeFiles {
   const compactFolders = useSettingsStore((s) => s.settings.compactFoldersInFileTree)
   const activePath = useActiveFilePath()
   const { filteredFiles } = useFilteredFileTree({
-    workspaceId: wsId,
     files,
     rootFolderPath: rootPath,
   })

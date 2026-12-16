@@ -1,5 +1,6 @@
-import type { SidebarTab } from '@/features/workspace/tree/tree-ui-store'
 import type { PaneContent } from '../types/pane-content'
+
+type SidebarTab = 'chats' | 'files'
 
 const FILES: SidebarTab = 'files'
 const CHATS: SidebarTab = 'chats'

@@ -14,7 +14,6 @@ import {
   filesBaseForWorkspace,
   lspBaseForWorkspace,
   isHomeWorkspace,
-  workspaceBase,
   worktreeVerbBaseForWorkspace,
 } from '@/lib/workspace-scope-url'
 import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
@@ -71,12 +70,6 @@ const BUILDERS: Case[] = [
     call: (u, w) => u.worktreeVerbBaseForWorkspace(w),
     repo: '/v0/projects/p1/repos/r1/chats/chat-1',
     home: THROWS,
-  },
-  {
-    name: 'workspaceBase',
-    call: (u, w) => u.workspaceBase(w),
-    repo: '/v0/projects/p1/repos/r1/workspaces/ws-1',
-    home: '/v0/projects/p1/home',
   },
 ]
 const REPO_URLS: [string, (u: Urls) => string, string][] = [
@@ -151,9 +144,7 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
 
   it('encodes scope ids and keeps the existing errors for an unrecorded scope', () => {
     recordWorkspaceScope({ projectId: 'p/1', repoId: 'r 1', wsId: 'w/1', owningChatId: 'c/1' })
-    expect(workspaceBase('w/1')).toBe('/v0/projects/p%2F1/repos/r%201/workspaces/w%2F1')
     expect(worktreeVerbBaseForWorkspace('w/1')).toBe('/v0/projects/p%2F1/repos/r%201/chats/c%2F1')
-    expect(() => workspaceBase('nope')).toThrow('no project/repo scope recorded for workspace nope')
     expect(() => lspBaseForWorkspace('nope')).toThrow(OwningChatNotRecordedError)
     recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'no-chat' })
     expect(() => filesBaseForWorkspace('no-chat')).toThrow('no owning chat recorded')

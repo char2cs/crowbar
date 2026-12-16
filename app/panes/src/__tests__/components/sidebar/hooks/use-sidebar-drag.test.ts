@@ -96,11 +96,10 @@ function registeredSubjects(rowId: string): SidebarRow[] {
 
 const baseRow: SidebarRow = {
   id: 'a',
-  kind: 'branch',
+  kind: 'chat',
   parentId: null,
   order: 0,
   label: 'a',
-  ownsWorktree: true,
   workspaceId: 'a',
   working: false,
   hasView: false,
@@ -242,11 +241,10 @@ describe('useSidebarDrag', () => {
   it('drops onto a row: onDrop fires with the subjects, the REAL target row, and the resolved mode', () => {
     const target: SidebarRow = {
       id: 'b',
-      kind: 'branch',
+      kind: 'chat',
       parentId: null,
       order: 7,
       label: 'b the real row',
-      ownsWorktree: false,
       workspaceId: 'ws-b',
       working: false,
       hasView: true,
@@ -274,7 +272,6 @@ describe('useSidebarDrag', () => {
       parentId: null,
       order: 0,
       label: 'chat a',
-      ownsWorktree: false,
       workspaceId: 'ws-1',
       working: false,
       hasView: false,
@@ -285,7 +282,6 @@ describe('useSidebarDrag', () => {
       parentId: null,
       order: 1,
       label: 'Notes',
-      ownsWorktree: false,
       workspaceId: null,
       working: false,
       hasView: false,
@@ -774,7 +770,7 @@ describe('useSidebarDrag', () => {
       expanded: true,
       hasChildren: false,
     })
-    expect(props['data-sidebar-branch-drop']).toBe('a')
+    expect(props['data-sidebar-chat-drop']).toBe('a')
     expect(props['data-sidebar-drop-parent']).toBe('')
     expect(props['data-sidebar-path']).toBe('/a/')
     expect(props['data-sidebar-expanded']).toBe('')

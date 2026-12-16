@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostNotResolvedError } from '@/lib/host-path'
-import { projectAssetURL, projectBase, repoBase } from '@/lib/project-url'
+import { projectAssetURL, projectBase } from '@/lib/project-url'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace-scope'
 import * as api from '@/lib/api'
 import { apiUrl } from '@/lib/api/fetch'
-import * as placement from '@/lib/api/sidebar-placement'
-import * as agent from '@/features/agent/api/agent-chat-creates'
 import type { Host } from '@/features/hosts/types'
 import type { Project } from '@/lib/types'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
@@ -16,7 +14,6 @@ const P = 'p1'
 const R = 'r1'
 const W = 'ws-1'
 const C = 'c1'
-const F = 'f1'
 const SCOPE: WorkspaceScope = { projectId: P, repoId: R, wsId: W, owningChatId: C }
 
 const host = (id: string): Host => ({
@@ -62,14 +59,12 @@ afterEach(() => {
 })
 
 describe('golden: no remote ever paired — the bare strings the literals produced', () => {
-  it('projectBase and repoBase', () => {
+  it('projectBase', () => {
     expect(projectBase(P)).toBe('/v1/spaces/p1')
-    expect(repoBase(P, R)).toBe('/v0/projects/p1/repos/r1')
   })
 
   it('encodes the ids it embeds, as the workspace builders do', () => {
     expect(projectBase('p/1')).toBe('/v1/spaces/p%2F1')
-    expect(repoBase('p/1', 'r 1')).toBe('/v0/projects/p%2F1/repos/r%201')
   })
 
   it('does not consult the project list before it loads, even with a local row held', () => {
@@ -91,12 +86,10 @@ describe('a remote project', () => {
 
   it('qualifies both builders with the project’s own host', () => {
     expect(projectBase(P)).toBe('crowbar://host-2/v1/spaces/p1')
-    expect(repoBase(P, R)).toBe('crowbar://host-2/v0/projects/p1/repos/r1')
   })
 
   it('stays bare for a local project while a remote is configured', () => {
     expect(projectBase('p-local')).toBe('/v1/spaces/p-local')
-    expect(repoBase('p-local', 'r9')).toBe('/v0/projects/p-local/repos/r9')
   })
 
   it('projectAssetURL resolves a DTO icon path against the project’s host, never local', () => {
@@ -112,7 +105,6 @@ describe('a remote project', () => {
 describe('hosts paired but the host cannot be determined: HostNotResolvedError, never local', () => {
   const everyBuilder: [string, () => unknown][] = [
     ['projectBase', () => projectBase(P)],
-    ['repoBase', () => repoBase(P, R)],
     ['projectAssetURL', () => projectAssetURL(P, '/v1/spaces/p1/icon')],
   ]
 
@@ -145,75 +137,16 @@ describe('hosts paired but the host cannot be determined: HostNotResolvedError, 
     loadProjects(project(P, 'host-1'))
     useHostConfigStore.getState().removeHost('host-1')
     loadProjects(project('p-local', 'local'))
-    expect(resolution(() => repoBase(P, R)).message).toMatch(/not in the project list/)
+    expect(resolution(() => projectBase(P)).message).toMatch(/not in the project list/)
   })
 })
 
 interface Mods {
   api: typeof api
-  placement: typeof placement
-  agent: typeof agent
 }
 type Call = (m: Mods) => Promise<unknown>
 const CALLS: [name: string, call: Call, method: string, path: string][] = [
-  ['renameRepo', (m) => m.api.renameRepo(P, R, 'n'), 'PATCH', `/v0/projects/${P}/repos/${R}`],
   ['renameProject', (m) => m.api.renameProject(P, 'n'), 'PATCH', `/v1/spaces/${P}`],
-  ['deleteProject', (m) => m.api.deleteProject(P, 'op'), 'DELETE', `/v1/spaces/${P}`],
-  [
-    'getRepoPullRequests',
-    (m) => m.api.getRepoPullRequests(P, R),
-    'GET',
-    `/v0/projects/${P}/repos/${R}/pull-requests`,
-  ],
-  [
-    'importBranches',
-    (m) => m.api.importBranches(P, R, [{ name: 'b', chatId: 'c-b', lock: false }], 'op'),
-    'POST',
-    `/v0/projects/${P}/repos/${R}/chats/import-batch`,
-  ],
-  ['deleteRepo', (m) => m.api.deleteRepo(P, R, 'op'), 'DELETE', `/v0/projects/${P}/repos/${R}`],
-  [
-    'createFolder',
-    (m) => m.placement.createFolder(P, R, 'n', ''),
-    'POST',
-    `/v0/projects/${P}/repos/${R}/chats/folders`,
-  ],
-  [
-    'createHomeFolder',
-    (m) => m.placement.createHomeFolder(P, 'n', ''),
-    'POST',
-    `/v1/spaces/${P}/folders`,
-  ],
-  [
-    'placeFolder',
-    (m) => m.placement.placeFolder(P, R, F, { order: 1 }),
-    'PATCH',
-    `/v0/projects/${P}/repos/${R}/chats/folders/${F}`,
-  ],
-  [
-    'deleteFolder',
-    (m) => m.placement.deleteFolder(P, R, F),
-    'DELETE',
-    `/v0/projects/${P}/repos/${R}/chats/folders/${F}`,
-  ],
-  [
-    'deleteHomeFolder',
-    (m) => m.placement.deleteHomeFolder(P, F),
-    'DELETE',
-    `/v1/spaces/${P}/folders/${F}`,
-  ],
-  [
-    'placeRepo',
-    (m) => m.placement.placeRepo(P, R, { order: 1 }),
-    'PATCH',
-    `/v0/projects/${P}/repos/${R}`,
-  ],
-  [
-    'createChatWithOwnWorktree',
-    (m) => m.agent.createChatWithOwnWorktree('c-new', 'op', P, R, 'claude'),
-    'POST',
-    `/v0/projects/${P}/repos/${R}/chats`,
-  ],
 ]
 
 const fetchMock = vi.fn()
@@ -239,11 +172,7 @@ describe.each([
   it.each(CALLS)('%s', async (_n, call, method, path) => {
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: base }
-    const mods: Mods = {
-      api: await import('@/lib/api'),
-      placement: await import('@/lib/api/sidebar-placement'),
-      agent: await import('@/features/agent/api/agent-chat-creates'),
-    }
+    const mods: Mods = { api: await import('@/lib/api') }
     ;(await import('@/lib/workspace-scope')).recordWorkspaceScope(SCOPE)
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(base)
     expect(await requested(() => call(mods))).toEqual([`${base}${path}`, method])
@@ -251,7 +180,7 @@ describe.each([
 })
 
 describe('a remote project: every project-scoped call lands on its own host', () => {
-  const mods: Mods = { api, placement, agent }
+  const mods: Mods = { api }
   beforeEach(() => {
     stubFetch()
     ;(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {}
@@ -270,7 +199,7 @@ describe('a remote project: every project-scoped call lands on its own host', ()
 })
 
 describe('hosts paired but the project list not loaded: a rejection, no request, never local', () => {
-  const mods: Mods = { api, placement, agent }
+  const mods: Mods = { api }
   beforeEach(() => {
     stubFetch()
     pair('host-2')
@@ -300,7 +229,6 @@ describe.each([
     const urls = await import('@/lib/project-url')
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(apiBase)
     expect(urls.projectBase(P)).toBe('/v1/spaces/p1')
-    expect(urls.repoBase(P, R)).toBe('/v0/projects/p1/repos/r1')
     expect(urls.projectAssetURL(P, '/v1/spaces/p1/icon')).toBe(`${apiBase}/v1/spaces/p1/icon`)
   })
 })

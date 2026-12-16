@@ -9,7 +9,6 @@ const row: SidebarRow = {
   parentId: null,
   order: 0,
   label: 'Chat One',
-  ownsWorktree: false,
   workspaceId: 'ws-1',
   working: false,
   hasView: false,

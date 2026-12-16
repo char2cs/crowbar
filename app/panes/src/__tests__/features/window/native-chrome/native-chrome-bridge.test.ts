@@ -21,7 +21,6 @@ vi.mock('@/utils/platform', () => ({
 import {
   hasNativeChrome,
   nativeConfirm,
-  nativePrompt,
   onNativeChromeIntent,
   setNativeChrome,
   setNativeHostPicker,
@@ -170,7 +169,7 @@ describe('setNativeModelPicker', () => {
   })
 })
 
-describe('nativeConfirm and nativePrompt', () => {
+describe('nativeConfirm', () => {
   const confirm = {
     title: 'Revoke host?',
     message: 'It must be paired again.',
@@ -178,28 +177,16 @@ describe('nativeConfirm and nativePrompt', () => {
     cancelLabel: 'Cancel',
     destructive: true,
   }
-  const prompt = {
-    title: 'Rename chat',
-    message: null,
-    value: 'Untitled',
-    placeholder: 'Name',
-    confirmLabel: 'Rename',
-  }
 
   it('asks the plugin and answers with the user’s choice', async () => {
     host.invoke.mockResolvedValueOnce({ confirmed: true })
     await expect(nativeConfirm(confirm)).resolves.toBe(true)
     expect(host.invoke).toHaveBeenCalledWith('plugin:crowbar-chrome|confirm', confirm)
-
-    host.invoke.mockResolvedValueOnce({ value: 'Renamed' })
-    await expect(nativePrompt(prompt)).resolves.toBe('Renamed')
-    expect(host.invoke).toHaveBeenCalledWith('plugin:crowbar-chrome|prompt', prompt)
   })
 
   it('answers no without the phone’s chrome', async () => {
     host.mobile = false
     await expect(nativeConfirm(confirm)).resolves.toBe(false)
-    await expect(nativePrompt(prompt)).resolves.toBeNull()
     expect(host.invoke).not.toHaveBeenCalled()
   })
 })

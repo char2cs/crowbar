@@ -23,13 +23,6 @@ type ConfirmOptions = {
   cancelLabel: string
   destructive: boolean
 }
-type PromptOptions = {
-  title: string
-  message: string | null
-  value: string
-  placeholder: string
-  confirmLabel: string
-}
 
 export const hasNativeChrome = () => IS_MOBILE && isTauri()
 
@@ -92,12 +85,6 @@ export async function nativeConfirm(options: ConfirmOptions): Promise<boolean> {
   if (!hasNativeChrome()) return false
   const answer = await invoke<{ confirmed: boolean }>(`plugin:${PLUGIN}|confirm`, options)
   return answer.confirmed
-}
-
-export async function nativePrompt(options: PromptOptions): Promise<string | null> {
-  if (!hasNativeChrome()) return null
-  const answer = await invoke<{ value: string | null }>(`plugin:${PLUGIN}|prompt`, options)
-  return answer.value
 }
 
 export function onNativeChromeIntent(cb: (intent: NativeChromeIntent) => void): () => void {

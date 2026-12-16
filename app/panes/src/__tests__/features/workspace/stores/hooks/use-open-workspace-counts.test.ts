@@ -9,7 +9,7 @@ import {
   useOpenWorkspaceCount,
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
-import { forgetEntities } from '@/core/entities/entity-store'
+import { forgetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { resetChatStore, setChatWorking } from '@/__tests__/__fixtures__/agent-chat'
 
 vi.mock('@/lib/persistence/workspace-layout', () => ({

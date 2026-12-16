@@ -159,28 +159,6 @@ export async function renameChat(wsId: string, id: string, title: string): Promi
   })
 }
 
-export async function cancelChatMove(wsId: string, chatId: string): Promise<void> {
-  await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(chatId)}/move/cancel`, {
-    method: 'POST',
-  })
-}
-
-export async function branchOutChat(wsId: string, chatId: string, branch = ''): Promise<void> {
-  await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(chatId)}/branch-out`, {
-    method: 'POST',
-    body: JSON.stringify({ branch }),
-  })
-}
-
-export async function deleteChat(wsId: string, id: string, init?: RequestInit): Promise<string[]> {
-  const raw = await apiFetch<{ takenChatIds?: unknown } | undefined>(
-    `${chatBase(wsId)}/${encodeURIComponent(id)}`,
-    { method: 'DELETE', ...init },
-  )
-  const taken = raw?.takenChatIds
-  return Array.isArray(taken) ? taken.filter((id): id is string => typeof id === 'string') : []
-}
-
 export async function setChatPlacement(
   wsId: string,
   chatId: string,

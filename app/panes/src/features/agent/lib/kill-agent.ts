@@ -5,7 +5,7 @@ import type { ActiveSession } from '@/core/entities/active-sessions'
 
 type KillableAgent = Pick<ActiveSession, 'hostId' | 'chatId' | 'title' | 'viewers'>
 
-export function killAgentConfirmation(session: KillableAgent): { title: string; message: string } {
+function killAgentConfirmation(session: KillableAgent): { title: string; message: string } {
   const viewers =
     session.viewers > 0
       ? ` ${session.viewers === 1 ? 'One client is' : `${session.viewers} clients are`} attached to it.`
@@ -16,7 +16,7 @@ export function killAgentConfirmation(session: KillableAgent): { title: string; 
   }
 }
 
-export async function killAgent(session: KillableAgent): Promise<boolean> {
+async function killAgent(session: KillableAgent): Promise<boolean> {
   try {
     await killChat(session.hostId, session.chatId)
     return true

@@ -3,7 +3,7 @@ import { registerScopeKind } from '@/core/stream/stream'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/host-scope'
 import type { Frame } from '@/core/stream/frames'
 import { forgetLocalOperation, forgetUnstreamedReplies } from '@/lib/store/local-operations'
-import type { EntityRef, Operation } from '@/core/entities/operations'
+import type { Operation } from '@/core/entities/operations'
 import type { FolderDTO, Project, RepoDTO, ThreadDTO, WorkspaceDTO } from '@/lib/types'
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
 import { chatEntityOf, type ChatEntity, type ChatFrameData } from '@/core/entities/chat-entity'
@@ -301,32 +301,4 @@ export function patchEntities<K extends StoredKind>(
       }
       return { byKind: { ...s.byKind, [kind]: next } }
     })
-}
-
-export function placeEntities<K extends StoredKind>(
-  kind: K,
-  rows: Readonly<Record<string, EntityData[K]>>,
-): void {
-  if (Object.keys(rows).length === 0) return
-  entityStore.setState((s) => {
-    const held = s.byKind[kind] as Record<string, Versioned<EntityData[K]>>
-    const next = { ...held }
-    for (const [key, data] of Object.entries(rows)) next[key] = { v: held[key]?.v ?? 0, data }
-    return { byKind: { ...s.byKind, [kind]: next } }
-  })
-}
-
-export function forgetEntities(kind: StoredKind, keys: readonly string[]): void {
-  const held = entityStore.getState().byKind[kind]
-  const gone = keys.filter((key) => key in held)
-  if (gone.length === 0) return
-  entityStore.setState((s) => {
-    let byKind = s.byKind
-    for (const key of gone) byKind = withoutEntity(byKind, kind, key)
-    return { byKind }
-  })
-}
-
-export function holdsEntity(s: EntityState, ref: EntityRef): boolean {
-  return ref.id in s.byKind[ref.kind]
 }

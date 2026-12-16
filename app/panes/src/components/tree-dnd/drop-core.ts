@@ -3,7 +3,6 @@ export type DropMode = 'before' | 'after' | 'into'
 export type AllowedModes = Record<DropMode, boolean>
 
 export const NO_MODES: AllowedModes = { before: false, after: false, into: false }
-export const REORDER_MODES: AllowedModes = { before: true, after: true, into: false }
 export const ALL_MODES: AllowedModes = { before: true, after: true, into: true }
 
 export interface DragSubjectBase {
@@ -17,13 +16,7 @@ export interface DropTargetBase extends DragSubjectBase {
   hasChildren?: boolean
 }
 
-export const EDGE_BAND_CONTAINER = 0.2
-
 export const EDGE_BAND_HEAVY = 0.3
-
-export function resolvesToFirstChild(target: DropTargetBase, mode: DropMode): boolean {
-  return mode === 'after' && !!target.expanded && !!target.hasChildren
-}
 
 export function anyModeAllowed(allowed: AllowedModes): boolean {
   return allowed.before || allowed.after || allowed.into

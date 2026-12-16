@@ -33,19 +33,6 @@ export class ApiError extends Error {
   }
 }
 
-export interface WorkAtRisk {
-  workspaceId: string
-  branch: string
-  uncommittedFiles: number
-  unmergedCommits: number
-}
-
-export function workAtRiskOf(err: unknown): WorkAtRisk[] | null {
-  if (!(err instanceof ApiError) || err.problem.code !== 'work_at_risk') return null
-  const list = (err.data as { workAtRisk?: WorkAtRisk[] } | undefined)?.workAtRisk
-  return Array.isArray(list) ? list : []
-}
-
 export function isNotFoundError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404
 }

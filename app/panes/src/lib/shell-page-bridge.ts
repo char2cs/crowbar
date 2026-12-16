@@ -1,5 +1,4 @@
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-import type { NativeRowAction } from '@/features/window/native-chrome/types/native-row-action'
 
 type PageIntent = Extract<
   NativeChromeIntent,
@@ -15,24 +14,13 @@ type PageIntent = Extract<
       | 'setDefaultPermission'
       | 'toggleDir'
       | 'openFile'
-      | 'dragRow'
-      | 'moveRow'
   }
 >
-type RowMenu = {
-  type: 'rowMenu'
-  rowId: string
-  rect: { x: number; y: number; width: number; height: number }
-  actions: NativeRowAction[]
-}
-type RowDrag = { type: 'rowDrag'; active: boolean }
 type PageMessage =
   | { type: 'sidebarReady' }
-  | RowDrag
   | { type: 'agentsSettingsReady' }
   | { type: 'settingsTabReady' }
   | { type: 'filesReady' }
-  | RowMenu
   | PageIntent
 
 const CHANNELS = {

@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ALL_MODES,
-  EDGE_BAND_CONTAINER,
   EDGE_BAND_HEAVY,
   NO_MODES,
-  REORDER_MODES,
   type AllowedModes,
   type DragSubjectBase,
   type DropPolicy,
@@ -16,6 +14,9 @@ import {
   type DropRowSpec,
   type DropZone,
 } from '@/components/tree-dnd/drop-dom'
+
+const REORDER_MODES: AllowedModes = { before: true, after: true, into: false }
+const EDGE_BAND_CONTAINER = 0.2
 
 interface NoteRow extends DropTargetBase {
   kind: 'note' | 'group'

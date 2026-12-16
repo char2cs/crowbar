@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { forgetEntities } from '@/core/entities/entity-store'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatStore, expand } from '@/features/agent/stores/chat-store'
 import { openFeed } from '@/features/agent/stores/feed-folds'
@@ -7,7 +6,11 @@ import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { markProjectsSynced, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  forgetEntities,
+  markProjectsSynced,
+  resetEntities,
+} from '@/__tests__/__fixtures__/sidebar-entities'
 
 const panes = () => windowPaneStore.getState().panes
 const actions = () => windowPaneStore.getState().paneActions

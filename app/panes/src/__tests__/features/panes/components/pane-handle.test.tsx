@@ -5,7 +5,6 @@ import { PaneHandle } from '@/features/panes/components/pane-handle'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 
 vi.mock('@/features/panes/lib/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
@@ -18,7 +17,6 @@ const pane = (chatId: string) => {
 }
 
 beforeEach(() => {
-  treeUiStore.setState({ activeTab: 'chats' })
   resetWindowPaneStoreForTests()
   actions().setActiveProject('p1')
 })

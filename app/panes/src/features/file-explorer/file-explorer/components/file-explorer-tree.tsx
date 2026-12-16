@@ -326,9 +326,9 @@ function useExplorerModel(
   props: FileExplorerTreeProps,
   containerRef: RefObject<HTMLDivElement | null>,
 ) {
-  const { workspaceId, files, rootFolderPath, activePath } = props
+  const { files, rootFolderPath, activePath } = props
   const focus = useTreeFocus(activePath)
-  const filtering = useFilteredFileTree({ workspaceId, files, rootFolderPath })
+  const filtering = useFilteredFileTree({ files, rootFolderPath })
   const dialogs = useExplorerDialogs(props, filtering)
   const drag = useExplorerDrag(props, dialogs)
   const tree = useExplorerSearch(props, filtering, containerRef, focus)

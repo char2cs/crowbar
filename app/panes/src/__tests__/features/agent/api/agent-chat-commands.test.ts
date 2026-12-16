@@ -103,7 +103,7 @@ describe('agent-chat-commands', () => {
     expect(apiFetch.mock.calls[0]).toEqual(['/v1/spaces/p1/threads/c1/resume', { method: 'POST' }])
   })
 
-  it('renameChat POSTs the title; deleteChat DELETEs; listProviders GETs', async () => {
+  it('renameChat POSTs the title; listProviders GETs', async () => {
     apiFetch.mockResolvedValue(undefined)
     await api.renameChat('w1', 'c1', 'New')
     expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads/c1/rename')
@@ -111,21 +111,10 @@ describe('agent-chat-commands', () => {
       method: 'POST',
       body: JSON.stringify({ title: 'New' }),
     })
-    await api.deleteChat('w1', 'c1')
-    expect(apiFetch.mock.calls[1]).toEqual(['/v1/spaces/p1/threads/c1', { method: 'DELETE' }])
     apiFetch.mockResolvedValue([{ id: 'provider-a', displayName: 'Provider A', icon: '<svg/>' }])
     const p = await providersApi.listProviders('w1')
-    expect(apiFetch.mock.calls[2][0]).toBe('/v1/spaces/p1/threads/providers')
+    expect(apiFetch.mock.calls[1][0]).toBe('/v1/spaces/p1/threads/providers')
     expect(p[0]).toMatchObject({ id: 'provider-a', displayName: 'Provider A' })
-  })
-
-  it('deleteChat answers the chats its cascade took, and none for a reply without a list', async () => {
-    apiFetch.mockResolvedValueOnce({ takenChatIds: ['c2', 'c3'] })
-    expect(await api.deleteChat('w1', 'c1')).toEqual(['c2', 'c3'])
-    for (const reply of [undefined, {}, { takenChatIds: 'c2' }, { takenChatIds: null }]) {
-      apiFetch.mockResolvedValueOnce(reply)
-      expect(await api.deleteChat('w1', 'c1')).toEqual([])
-    }
   })
 
   it('answerChoice POSTs the picked options to the prompt’s own route', async () => {

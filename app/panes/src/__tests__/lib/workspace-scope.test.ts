@@ -15,7 +15,6 @@ import {
   forgetWorkspaceScope,
   subscribeToWorkspaceScope,
 } from '@/lib/workspace-scope'
-import { workspaceBase } from '@/lib/workspace-scope-url'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
@@ -24,7 +23,7 @@ beforeEach(() => {
 })
 
 describe('recordWorkspaceScopeFromPath', () => {
-  it('records the hierarchical scope for an /ide/:p/:r/:w path so workspaceBase resolves synchronously', () => {
+  it('records the hierarchical scope for an /ide/:p/:r/:w path', () => {
     const scope = recordWorkspaceScopeFromPath('/ide/proj-1/repo-2/ws-3')
     expect(scope).toEqual({ projectId: 'proj-1', repoId: 'repo-2', wsId: 'ws-3' })
     expect(getWorkspaceScope('ws-3')).toEqual({
@@ -32,13 +31,11 @@ describe('recordWorkspaceScopeFromPath', () => {
       repoId: 'repo-2',
       wsId: 'ws-3',
     })
-    expect(workspaceBase('ws-3')).toBe('/v0/projects/proj-1/repos/repo-2/workspaces/ws-3')
   })
 
   it('captures exactly the three /ide segments, ignoring deeper path parts', () => {
     const scope = recordWorkspaceScopeFromPath('/ide/p/r/w/some/deeper/route')
     expect(scope).toEqual({ projectId: 'p', repoId: 'r', wsId: 'w' })
-    expect(workspaceBase('w')).toBe('/v0/projects/p/repos/r/workspaces/w')
   })
 
   it('answers nothing for an empty id, whichever workspace is in view', () => {

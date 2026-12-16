@@ -16,7 +16,7 @@ export function ViewTabPreview({ row, width }: { row: SidebarRowType; width: num
   return (
     <div className={cn(TAB_SHELL, TAB_ACTIVE, 'shadow-md shadow-black/15')} style={{ width }}>
       <div className={cn('relative min-w-0 flex-1', TAB_FADE)}>
-        <SidebarRow row={row} depth={0} onOpen={noop} tab="tab" />
+        <SidebarRow row={row} onOpen={noop} tab="tab" />
       </div>
       <span aria-hidden="true" className={TAB_CLOSE}>
         <XIcon size={TAB_CLOSE_ICON_SIZE} />

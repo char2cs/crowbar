@@ -1,5 +1,4 @@
 import {
-  hydrateSidebar,
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
@@ -32,7 +31,6 @@ export async function hydrateCriticalStores(): Promise<void> {
   if (chatSurface) markStart('chat:first-row')
   if (remoteHosts) await remoteHosts
   placeRestoredPanesOnceSynced()
-  await hydrateSidebar()
   try {
     await chatSurface
   } catch {

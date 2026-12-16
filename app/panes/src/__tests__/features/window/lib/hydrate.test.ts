@@ -6,7 +6,6 @@ vi.mock('@/features/editor/documents/restore-documents', () => ({
 }))
 
 import {
-  hydrateSidebar,
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
@@ -23,15 +22,11 @@ import { IDBFactory } from 'fake-indexeddb'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { createLeaf, getAllLeafIds } from '@/features/panes/utils/pane-layout'
 import { viewIntegrityViolations } from '@/features/panes/lib/view-integrity'
-import { saveSidebarUI } from '@/lib/persistence/sidebar-ui'
-import type { Repo } from '@/core/entities/repo-types'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import {
   chatEntity,
   markProjectsSynced,
   putEntities,
   resetEntities,
-  seedRepos,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const WINDOW_SESSION_ID = 'window'
@@ -44,44 +39,10 @@ function syncChats(chats: Array<{ id: string; workspaceId: string }>): void {
   markProjectsSynced()
 }
 
-const HYDRATE_TEST_REPOS: Repo[] = [
-  {
-    id: 'crowbar',
-    name: 'crowbar',
-    avatarLabel: 'C',
-    avatarColor: 'bg-indigo-700',
-    workspaces: [
-      { id: 'ws-develop', branch: 'develop', status: 'locked', age: '—' },
-      {
-        id: 'ws3',
-        branch: 'feature/app-design',
-        parentId: 'ws-develop',
-        status: 'pr-open',
-        age: '16h ago',
-      },
-      {
-        id: 'ws1',
-        branch: 'enhancement/scaffold',
-        parentId: 'ws3',
-        status: 'new',
-        working: true,
-        age: '3d ago',
-      },
-    ],
-  },
-]
-
 describe('hydrateWindowPaneLayout', () => {
   beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory())
     resetWindowPaneStoreForTests()
-  })
-
-  it('restores the host filter and each host’s last open project', async () => {
-    const host = { hostFilter: 'h1', lastProjectByHost: { h1: 'p9' } }
-    await saveSidebarUI({ collapsedChatRows: [], ...host })
-    await hydrateSidebar()
-    expect(treeUiStore.getState()).toMatchObject(host)
   })
 
   it('does nothing when IDB is empty', async () => {
@@ -502,55 +463,3 @@ function buffer(id: string): EditorContent {
     workspaceId: 'ws-test',
   } as EditorContent
 }
-
-describe('hydrateSidebar', () => {
-  beforeEach(async () => {
-    vi.stubGlobal('indexedDB', new IDBFactory())
-    seedRepos(HYDRATE_TEST_REPOS.map((r) => ({ ...r, workspaces: [...r.workspaces] })))
-    treeUiStore.setState(treeUiStore.getInitialState(), true)
-  })
-
-  it.each([
-    ['files', 'files'],
-    ['workspaces', 'chats'],
-    [undefined, 'chats'],
-  ])('replays the persisted sidebar mode %s as %s', async (activeTab, mode) => {
-    treeUiStore.setState({ activeTab: 'git' })
-    await saveSidebarUI({ collapsedChatRows: [], activeTab })
-    await hydrateSidebar()
-    expect(treeUiStore.getState().activeTab).toBe(mode)
-  })
-
-  it('does nothing when IDB is empty', async () => {
-    await hydrateSidebar()
-    expect(treeUiStore.getState().collapsed.size).toBe(0)
-  })
-
-  it('ignores the retired collapsedRepos, -Workspaces and -Projects keys', async () => {
-    await saveSidebarUI({
-      collapsedRepos: ['crowbar', 'quiver-core'],
-      collapsedWorkspaces: ['ws3', 'ws1'],
-      collapsedProjects: ['p2', 'p3'],
-      collapsedChatRows: ['f1'],
-    })
-    await hydrateSidebar()
-    const state = treeUiStore.getState() as unknown as Record<string, unknown>
-    expect(state.collapsedRepos ?? state.collapsedWorkspaces ?? state.collapsedProjects).toBe(
-      undefined,
-    )
-    expect([...treeUiStore.getState().collapsed]).toEqual(['f1'])
-  })
-
-  it('restores collapsedChatRows from IDB', async () => {
-    await saveSidebarUI({ collapsedRepos: [], collapsedChatRows: ['f1', 'c7'] })
-    await hydrateSidebar()
-    expect([...treeUiStore.getState().collapsed]).toEqual(['f1', 'c7'])
-  })
-
-  it('replays a record written before the Chats panel was collapsible as "all open"', async () => {
-    treeUiStore.setState({ collapsed: new Set(['stale']) })
-    await saveSidebarUI({ collapsedRepos: ['crowbar'], collapsedWorkspaces: [] })
-    await hydrateSidebar()
-    expect(treeUiStore.getState().collapsed.size).toBe(0)
-  })
-})

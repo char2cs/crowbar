@@ -11,8 +11,6 @@ import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { selectRepos, useSelect } from '@/core/entities/select'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { NativeAgentsSettingsFeed } from '@/features/settings/components/native-agents-settings-feed'
 import { NativeHostsSettingsFeed } from '@/features/settings/components/native-hosts-settings-feed'
 import { NativeHostPickerFeed } from '@/features/hosts/components/native-host-picker-feed'
@@ -20,8 +18,6 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { IdeShellWorkspaceContent } from '../ide-shell-workspace-content'
 import { DetachHolderModal } from '../detach-holder-modal'
 import { PlaceholderToastWatcher } from '../placeholder-toast-watcher'
-import { RemovalTray } from '../removal-tray'
-import { RowBranchImportDialog } from '../sidebar-tree-chrome'
 import { SidebarToastOverlay } from '../sidebar-toast-overlay'
 import { useShellRouteState } from '../use-shell-route-state'
 import { MobileIdeScreen } from './mobile-ide-screen'
@@ -56,20 +52,12 @@ function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsPro
   )
 }
 
-function ShellChrome({
-  importRepoRowId,
-  closeImport,
-}: {
-  importRepoRowId: string | null
-  closeImport: () => void
-}) {
+function ShellChrome() {
   return (
     <>
       <FontStyleInjector />
       <DetachHolderModal />
-      <ImportDialog repoRowId={importRepoRowId} onClose={closeImport} />
       <PlaceholderToastWatcher />
-      <RemovalTray />
       <SidebarToastOverlay sidebarOpen={false} sidebarSide="left" />
     </>
   )
@@ -85,7 +73,7 @@ export function MobileShell() {
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
   useLaunchDraft(route.activeProjectId, route.homeWorkspaceId, navigate)
   useCloseChatListOnNavigation()
-  const { importRepoRowId, closeImport, shownHost } = useNativeSidebar({
+  const { shownHost } = useNativeSidebar({
     activeProjectId: route.activeProjectId,
     projects: route.allProjects,
     onSelectProject: route.handleSelectProject,
@@ -111,7 +99,7 @@ export function MobileShell() {
         isOpen={isSettingsOpen && !hasNativeChrome()}
         onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
       />
-      <ShellChrome importRepoRowId={importRepoRowId} closeImport={closeImport} />
+      <ShellChrome />
     </SidebarProvider>
   )
 }
@@ -121,23 +109,14 @@ function AgentsSettingsFeed({ hostId }: { hostId: string }) {
   return <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
 }
 
-function ImportDialog({ repoRowId, onClose }: { repoRowId: string | null; onClose: () => void }) {
-  const repos = useSelect(selectRepos)
-  return <RowBranchImportDialog repoRowId={repoRowId} repos={repos} onClose={onClose} />
-}
-
 function useCloseChatListOnNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const chatId = useStore(windowPaneStore, (s) => s.panes[s.activePaneId]?.chatId ?? null)
   const shown = `${pathname}\n${chatId}`
   const lastShown = useRef(shown)
-  const lastChat = useRef(chatId)
   useEffect(() => {
     if (lastShown.current === shown) return
-    const left = lastChat.current
     lastShown.current = shown
-    lastChat.current = chatId
-    if (left && treeUiStore.getState().hiddenIds.has(left)) return
     useMobileScreenStore.getState().setChatListOpen(false)
-  }, [shown, chatId])
+  }, [shown])
 }

@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react'
-import { collectGitIgnoreFileReferences } from '@/features/file-explorer/lib/file-tree-gitignore'
 import type { FileEntry } from '@/features/file-system/types/app'
 import { useSettingsStore } from '@/features/settings/store'
 import { pathStartsWithRoot } from '@/utils/path-helpers'
@@ -10,10 +9,8 @@ import {
   isUserHiddenPath,
 } from '../lib/file-tree-filters'
 import { isHiddenFileTreeName } from '../lib/open-all'
-import { useFileExplorerGitignore } from './use-file-explorer-gitignore'
 
 interface FilteredFileTreeInput {
-  workspaceId: string | null
   files: FileEntry[]
   rootFolderPath?: string
 }
@@ -39,7 +36,7 @@ function useWorkspaceRoots(files: FileEntry[], rootFolderPath?: string) {
   return { workspaceRootPaths, getWorkspaceRootForPath }
 }
 
-export function useFilteredFileTree({ workspaceId, files, rootFolderPath }: FilteredFileTreeInput) {
+export function useFilteredFileTree({ files, rootFolderPath }: FilteredFileTreeInput) {
   const showHidden = useSettingsStore((s) => s.settings.showHiddenFilesInFileTree)
   const showGitignored = useSettingsStore((s) => s.settings.showGitignoredFilesInFileTree)
 
@@ -50,26 +47,14 @@ export function useFilteredFileTree({ workspaceId, files, rootFolderPath }: Filt
       isUserHiddenPath({ userIgnore, root: getWorkspaceRootForPath(path), path, isDir }),
     [getWorkspaceRootForPath, userIgnore],
   )
-  const gitIgnoreFileReferences = useMemo(
-    () => collectGitIgnoreFileReferences(files, rootFolderPath),
-    [files, rootFolderPath],
-  )
-  const { isGitIgnored } = useFileExplorerGitignore(
-    workspaceId,
-    rootFolderPath,
-    gitIgnoreFileReferences,
-    getWorkspaceRootForPath,
-  )
   const isVisible = useCallback(
     (path: string, name: string, isDir: boolean): boolean =>
-      !isUserHidden(path, isDir) &&
-      (showHidden || !isHiddenFileTreeName(name)) &&
-      (showGitignored || !isGitIgnored(path, isDir)),
-    [isUserHidden, isGitIgnored, showHidden, showGitignored],
+      !isUserHidden(path, isDir) && (showHidden || !isHiddenFileTreeName(name)),
+    [isUserHidden, showHidden],
   )
   const filteredFiles = useMemo(
-    () => filterFileTree(files, { isGitIgnored, isUserHidden, showHidden, showGitignored }),
-    [files, isGitIgnored, isUserHidden, showGitignored, showHidden],
+    () => filterFileTree(files, { isUserHidden, showHidden, showGitignored }),
+    [files, isUserHidden, showGitignored, showHidden],
   )
 
   return { filteredFiles, workspaceRootPaths, isVisible }

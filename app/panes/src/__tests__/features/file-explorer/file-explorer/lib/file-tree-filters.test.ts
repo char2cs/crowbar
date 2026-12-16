@@ -51,12 +51,17 @@ describe('filterFileTree', () => {
   const files: FileEntry[] = [
     { name: '.DS_Store', path: '/r/.DS_Store', isDir: false },
     { name: '.env', path: '/r/.env', isDir: false },
-    { name: 'build', path: '/r/build', isDir: true, children: [{ name: 'o', path: '/r/build/o' }] },
+    {
+      name: 'build',
+      path: '/r/build',
+      isDir: true,
+      ignored: true,
+      children: [{ name: 'o', path: '/r/build/o' }],
+    },
     { name: 'a.ts', path: '/r/a.ts', isDir: false },
     { name: 'x.log', path: '/r/x.log', isDir: false },
   ]
   const rules = {
-    isGitIgnored: (path: string) => path.startsWith('/r/build'),
     isUserHidden: (path: string) => path.endsWith('.log'),
     showHidden: false,
     showGitignored: false,

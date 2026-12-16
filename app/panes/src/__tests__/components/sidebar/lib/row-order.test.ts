@@ -7,7 +7,6 @@ function row(over: Partial<SidebarRow> & { id: string; kind: SidebarRow['kind'] 
     parentId: null,
     order: 0,
     label: over.id,
-    ownsWorktree: false,
     workspaceId: null,
     working: false,
     hasView: false,
@@ -16,24 +15,12 @@ function row(over: Partial<SidebarRow> & { id: string; kind: SidebarRow['kind'] 
 }
 
 describe('compareSidebarRows', () => {
-  it('breaks an order tie by kind: folders, branches, chats, then repo headers', () => {
+  it('breaks an order tie by kind: folders, then chats', () => {
     const rows = [
       row({ id: 'chat', kind: 'chat', createdAt: '2026-01-01T00:00:01Z' }),
-      row({
-        id: 'repo',
-        kind: 'branch',
-        createdAt: '2026-01-01T00:00:02Z',
-        repoIcon: { repoId: 'r', projectId: 'p', name: 'r', avatarLabel: 'R', avatarColor: '' },
-      }),
-      row({ id: 'branch', kind: 'branch', createdAt: '2026-01-01T00:00:03Z' }),
       row({ id: 'folder', kind: 'folder', createdAt: '2026-01-01T00:00:04Z' }),
     ]
-    expect([...rows].sort(compareSidebarRows).map((r) => r.id)).toEqual([
-      'folder',
-      'branch',
-      'chat',
-      'repo',
-    ])
+    expect([...rows].sort(compareSidebarRows).map((r) => r.id)).toEqual(['folder', 'chat'])
   })
 
   it('breaks a same-kind tie by creation time, then id — never by arrival', () => {
@@ -43,26 +30,6 @@ describe('compareSidebarRows', () => {
       row({ id: 'c-m', kind: 'chat', createdAt: '2026-01-01T00:00:01Z' }),
     ]
     expect([...rows].sort(compareSidebarRows).map((r) => r.id)).toEqual(['c-m', 'c-a', 'c-z'])
-  })
-
-  it('breaks a tie between two repo headers on the REPO id, not the owning-chat row id', () => {
-    const header = (id: string, repoId: string) =>
-      row({
-        id,
-        kind: 'branch',
-        repoIcon: { repoId, projectId: 'p', name: repoId, avatarLabel: 'R', avatarColor: '' },
-      })
-    const rows = [header('zz-owner', '0a-alpha'), header('aa-owner', 'f9-beta')]
-    expect([...rows].sort(compareSidebarRows).map((r) => r.repoIcon?.repoId)).toEqual([
-      '0a-alpha',
-      'f9-beta',
-    ])
-    expect(
-      [...rows]
-        .reverse()
-        .sort(compareSidebarRows)
-        .map((r) => r.repoIcon?.repoId),
-    ).toEqual(['0a-alpha', 'f9-beta'])
   })
 
   it('breaks a creation-time tie on the instant, not the ISO string', () => {
@@ -95,12 +62,7 @@ describe('compareSidebarRows', () => {
     const rows = [
       row({ id: 'folder', kind: 'folder', order: 2, createdAt: '2026-01-01T00:00:01Z' }),
       row({ id: 'chat', kind: 'chat', order: 0, createdAt: '2026-01-01T00:00:09Z' }),
-      row({ id: 'branch', kind: 'branch', order: 1 }),
     ]
-    expect([...rows].sort(compareSidebarRows).map((r) => r.id)).toEqual([
-      'chat',
-      'branch',
-      'folder',
-    ])
+    expect([...rows].sort(compareSidebarRows).map((r) => r.id)).toEqual(['chat', 'folder'])
   })
 })

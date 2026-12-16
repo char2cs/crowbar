@@ -1,10 +1,7 @@
-import { apiFetch } from '@/lib/api/fetch'
-import { OperationFailedError } from '@/lib/errors/operation-failed'
-import { problemOf, type Problem } from '@/lib/errors/problem'
+import { problemOf } from '@/lib/errors/problem'
 import {
   putLocalOperation,
   operationsState,
-  subscribeOperations,
   type EntityRef,
   type Operation,
   type OperationItem,
@@ -55,47 +52,4 @@ export function runOperation(
     (err: unknown) => settleLocal(local.id, { state: 'failed', error: problemOf(err) }),
   )
   return local
-}
-
-function failureOf(op: Operation): Problem {
-  return (
-    op.error ??
-    op.items.find((item) => item.error)?.error ?? {
-      code: 'internal',
-      message: `${op.label} failed`,
-    }
-  )
-}
-
-export function whenSettled(opId: string): Promise<Operation> {
-  return new Promise((resolve, reject) => {
-    const stops: (() => void)[] = []
-    let done = false
-    const check = () => {
-      if (done) return
-      const op = operationsState().ops[opId]
-      if (!op) return
-      if (op.state === 'failed') {
-        done = true
-        reject(new OperationFailedError(failureOf(op), opId))
-      } else if (op.state === 'succeeded') {
-        done = true
-        resolve(op)
-      }
-      if (done) stops.forEach((stop) => stop())
-    }
-    stops.push(subscribeOperations(check))
-    check()
-  })
-}
-
-export async function dismissOperation(opId: string): Promise<void> {
-  const { ops, hostOf } = operationsState()
-  const held = ops[opId]
-  if (held?.local) {
-    putLocalOperation({ ...held, dismissed: true })
-    return
-  }
-  const path = `/v1/operations/${opId}`
-  putLocalOperation(await apiFetch<Operation>(path, { method: 'DELETE' }, undefined, hostOf[opId]))
 }

@@ -7,10 +7,7 @@ import {
   TOUCH_ROW_METRICS,
   rowBoxStyle,
   rowGlyphStyle,
-  rowHitStyle,
   rowIndent,
-  rowSubStyle,
-  rowTitleStyle,
   useRowMetrics,
 } from '@/components/sidebar/lib/row-metrics'
 
@@ -18,9 +15,6 @@ describe('row metrics', () => {
   it.each([
     ['rowBoxStyle', rowBoxStyle],
     ['rowGlyphStyle', rowGlyphStyle],
-    ['rowHitStyle', rowHitStyle],
-    ['rowSubStyle', rowSubStyle],
-    ['rowTitleStyle', rowTitleStyle],
   ])('%s leaves a desktop row unstyled', (_name, style) => {
     expect(style(null)).toBeUndefined()
   })
@@ -42,22 +36,6 @@ describe('row metrics', () => {
     expect(rowGlyphStyle(TOUCH_ROW_METRICS)).toEqual({
       width: TOUCH_ROW_METRICS.glyph,
       height: TOUCH_ROW_METRICS.glyph,
-    })
-    expect(rowSubStyle(TOUCH_ROW_METRICS)).toEqual({
-      fontSize: TOUCH_ROW_METRICS.subSize,
-      lineHeight: `${TOUCH_ROW_METRICS.subSize + 3}px`,
-    })
-    expect(rowTitleStyle(TOUCH_ROW_METRICS)).toEqual({
-      lineHeight: `${TOUCH_ROW_METRICS.titleSize + 4}px`,
-    })
-  })
-
-  it('grows the hit target past the row and bleeds it back into the padding', () => {
-    expect(rowHitStyle(TOUCH_ROW_METRICS)).toEqual({
-      width: TOUCH_ROW_METRICS.hitTarget,
-      height: TOUCH_ROW_METRICS.hitTarget,
-      marginBlock: (TOUCH_ROW_METRICS.height - TOUCH_ROW_METRICS.hitTarget) / 2,
-      marginInlineEnd: -TOUCH_ROW_METRICS.padX,
     })
   })
 

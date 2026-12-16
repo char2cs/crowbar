@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { getHomeTree, resolveHomeRowScope } from '@/core/entities/home-rows'
+import { resolveHomeRowScope } from '@/core/entities/home-rows'
 import {
   chatEntity,
   putEntities,
@@ -66,11 +66,5 @@ describe('a project-home row', () => {
     seedHome('p1', 'ws-home')
     expect(resolveHomeRowScope('c-repo')).toBeNull()
     expect(resolveHomeRowScope('nowhere')).toBeNull()
-  })
-
-  it("reads a project's home chats and folders, and an empty home for one it never saw", () => {
-    expect(getHomeTree('p1').chats.map((c) => c.id)).toEqual(['c-home'])
-    expect(getHomeTree('p1').folders.map((f) => f.id)).toEqual(['f-home'])
-    expect(getHomeTree('p9')).toEqual({ chats: [], folders: [] })
   })
 })

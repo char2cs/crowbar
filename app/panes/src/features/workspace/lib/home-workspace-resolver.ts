@@ -54,14 +54,6 @@ export function getHomeWorkspaceId(projectId: string): string | null {
   return read(projectId).wsId
 }
 
-export function getHomeOwningChatId(projectId: string): string | null {
-  return read(projectId).owningChatId
-}
-
-export function useHomeWorkspaceStates(): ReadonlyMap<string, HomeWorkspaceState> {
-  return useSyncExternalStore(entityStore.subscribe, () => homesOf(entityStore.getState()))
-}
-
 export function useHomeWorkspaceState(projectId: string | null): HomeWorkspaceState {
   return useSyncExternalStore(entityStore.subscribe, () =>
     stateOf(entityStore.getState(), projectId),
