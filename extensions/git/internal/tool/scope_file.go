@@ -1,9 +1,9 @@
 package tool
 
 type ScopeFile struct {
-	Path      string
-	OldPath   string
-	Status    string
-	Additions int
-	Deletions int
+	Path      string `json:"path"`
+	OldPath   string `json:"oldPath"`
+	Status    string `json:"status"`
+	Additions int    `json:"additions"`
+	Deletions int    `json:"deletions"`
 }

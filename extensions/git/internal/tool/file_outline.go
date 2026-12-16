@@ -1,10 +1,10 @@
 package tool
 
 type FileOutline struct {
-	Path      string
-	OldPath   string
-	Hunks     []Hunk
-	IsPartial bool
+	Path      string `json:"path"`
+	OldPath   string `json:"oldPath"`
+	Hunks     []Hunk `json:"hunks"`
+	IsPartial bool   `json:"isPartial"`
 }
 
 func (f FileOutline) named(path string) bool {

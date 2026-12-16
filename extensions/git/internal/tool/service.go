@@ -11,6 +11,7 @@ const (
 	NameList         = "list_review_threads"
 	NameScope        = "get_review_scope"
 	NameWaitComments = "wait_for_review_comments"
+	ActionScope      = "git.review-scope"
 )
 
 type Service struct {

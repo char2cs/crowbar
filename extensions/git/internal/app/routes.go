@@ -31,6 +31,7 @@ func assemble(
 		q.identities.Actions(),
 		c.diff.Actions(q.refs, c.sides),
 		c.search.Actions(q.refs),
+		q.tool.Actions(),
 		map[string]guest.ActionFunc{ActionRetry: retry.Retry},
 	)
 	if err != nil {
