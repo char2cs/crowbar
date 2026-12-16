@@ -1,0 +1,13 @@
+id: UF-EXT-09
+surfaces: [api]
+variants: [steady, ext-off, ext-crash]
+given:
+  - extension: sample
+when:
+  - get:
+      action: extension.list
+      expect: {/extensions/1/id: sample}
+then:
+  - get:
+      action: extension.list
+      expect: {/extensions/1/id: sample}

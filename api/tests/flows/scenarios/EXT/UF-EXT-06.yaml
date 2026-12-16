@@ -1,0 +1,12 @@
+id: UF-EXT-06
+surfaces: [shell]
+variants: [steady, ext-off, ext-crash]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-new-thread-worktree}
+  - click: {target: new-thread-card}
+  - type: feature
+  - key: Return
+then:
+  - shell: {id: chat-row-subtitle, text: feature, deadline: 20s}

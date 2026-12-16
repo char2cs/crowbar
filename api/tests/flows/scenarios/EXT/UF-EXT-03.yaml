@@ -1,0 +1,13 @@
+id: UF-EXT-03
+surfaces: [shell]
+variants: [steady, ext-off]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-extension-sample}
+  - click: {target: switch-sample.greeting}
+then:
+  - shell: {id: "settings-row:sample.greeting", text: "off", deadline: 10s}
+  - shell: {id: "extension-activity:sample", text: setting.changed, deadline: 10s}

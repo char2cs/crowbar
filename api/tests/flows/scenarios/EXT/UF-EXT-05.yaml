@@ -1,0 +1,11 @@
+id: UF-EXT-05
+surfaces: [api, cli]
+variants: [steady, ext-uninstall-reinstall]
+given:
+  - extension: sample
+when:
+  - cli: {args: [ext, uninstall, sample], exit: 0}
+then:
+  - get:
+      action: extension.list
+      expect: {/extensions/1/id: {not: sample}}

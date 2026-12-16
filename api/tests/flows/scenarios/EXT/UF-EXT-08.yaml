@@ -1,0 +1,10 @@
+id: UF-EXT-08
+surfaces: [shell]
+variants: [steady, ext-off, ext-on-after-off]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: folder-row}
+then:
+  - shell: {id: tab-body, text: sample, deadline: 10s}

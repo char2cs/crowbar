@@ -1,0 +1,13 @@
+id: UF-EXT-04
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-extension-sample}
+  - click: {target: permission-revoke-sample}
+then:
+  - shell: {id: "extension-permissions:sample", text: Needs approval, deadline: 10s}
+  - shell: {id: permission-dialog, present: false, deadline: 10s}

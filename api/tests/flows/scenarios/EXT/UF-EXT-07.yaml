@@ -1,0 +1,10 @@
+id: UF-EXT-07
+surfaces: [shell]
+variants: [steady, ext-off]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: pane-command-sample}
+then:
+  - shell: {id: "tab-label:sample", present: true, deadline: 10s}
