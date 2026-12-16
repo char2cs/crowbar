@@ -3,9 +3,9 @@ package wacogo
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
+	"sync"
 
 	"github.com/partite-ai/wacogo"
 )
@@ -19,8 +19,8 @@ const (
 type Loader struct {
 	engine   *wacogo.Engine
 	bindings *Bindings
-	stub     *instanceStub
-	linked   *Linked
+	log      io.Writer
+	assembly sync.Mutex
 }
 
 func NewLoader(
@@ -35,19 +35,11 @@ func NewLoader(
 	if err != nil {
 		return nil, fmt.Errorf(loaderBindFailure, err)
 	}
-	stub, err := newInstanceStub(ctx, engine, log)
-	if err != nil {
-		return nil, errors.Join(fmt.Errorf(loaderBindFailure, err), bindings.Close(ctx))
-	}
-	linked, err := bindings.Link(ctx, dispatchImports())
-	if err != nil {
-		return nil, errors.Join(fmt.Errorf(loaderBindFailure, err), stub.Close(ctx), bindings.Close(ctx))
-	}
-	return &Loader{engine: engine, bindings: bindings, stub: stub, linked: linked}, nil
+	return &Loader{engine: engine, bindings: bindings, log: log}, nil
 }
 
 func (loader *Loader) Close(ctx context.Context) (err error) {
-	return errors.Join(loader.linked.Close(ctx), loader.stub.Close(ctx), loader.bindings.Close(ctx))
+	return loader.bindings.Close(ctx)
 }
 
 func (loader *Loader) Compile(
@@ -75,9 +67,12 @@ func (loader *Loader) Instantiate(
 	ctx context.Context,
 	module *LoaderModule,
 	imports Imports,
+	memory *MemoryAccount,
 ) (
 	instance *Instance,
 	err error,
 ) {
-	return newInstance(ctx, loader, module, imports)
+	loader.assembly.Lock()
+	defer loader.assembly.Unlock()
+	return newInstance(ctx, loader, module, imports, memory)
 }
