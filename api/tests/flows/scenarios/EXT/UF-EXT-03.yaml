@@ -1,0 +1,13 @@
+id: UF-EXT-03
+surfaces: [shell]
+variants: [steady, ext-off]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-extension-workflow}
+  - click: {target: switch-workflow.showBadges}
+then:
+  - shell: {id: settings, text: extension-workflow, deadline: 10s}
+  - shell: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}

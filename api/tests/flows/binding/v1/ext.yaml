@@ -1,2 +1,4 @@
-extension.action: {method: POST, path: "/v1/ext/{id}/action"}
+extension.action: {method: POST, path: "/v1/ext/{id}/action", fields: {actionId: id}}
 extension.list: {method: GET, path: "/v1/extensions"}
+extension.enable: {method: POST, path: "/v1/extensions/{id}/enable"}
+extension.disable: {method: POST, path: "/v1/extensions/{id}/disable"}

@@ -1,0 +1,16 @@
+id: UF-EXT-08
+surfaces: [shell, api]
+variants: [steady, ext-off, ext-on-after-off]
+given:
+  - space: main
+  - extension: sample
+when:
+  - post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
+      expect: {status: 200}
+    capture: {folderId: /value}
+  - click: {target: "row-${folderId}"}
+then:
+  - shell: {id: "tab:1", state: selected, deadline: 10s}
+  - shell: {id: "tree:${folderId}", present: true, deadline: 10s}
