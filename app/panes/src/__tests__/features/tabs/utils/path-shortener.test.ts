@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 import { calculateDisplayNames } from '@/features/tabs/utils/path-shortener'
 import type { EditorContent } from '@/features/panes/types/editor-content'
