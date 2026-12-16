@@ -398,7 +398,10 @@ func (e *fakeEngine) openSpace(
 	r *http.Request,
 ) {
 	var body struct{ Path string }
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	id := e.nextID("s")
 	e.world.Roots[id] = body.Path
 	e.world.Spaces = append(e.world.Spaces, id)

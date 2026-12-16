@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -22,10 +21,9 @@ const (
 	pathKey     = "path"
 	idKey       = "id"
 
-	tokenSpaceRoot  = "{space.root}"
-	tokenSpaceID    = "{space.id}"
-	tokenThreadID   = "{thread.id}"
-	placeholderExpr = `\{[a-z]+\.[a-z]+\}`
+	tokenSpaceRoot = "{space.root}"
+	tokenSpaceID   = "{space.id}"
+	tokenThreadID  = "{thread.id}"
 )
 
 var ErrUnknownToken = errors.New("extkit: unknown seed token")
@@ -141,7 +139,7 @@ func substituteTokens(
 	err error,
 ) {
 	var pairs []string
-	for _, token := range regexp.MustCompile(placeholderExpr).FindAllString(text, -1) {
+	for _, token := range placeholderTokens(text) {
 		value, known := bound[token]
 		if !known {
 			return "", fmt.Errorf("token %s: %w", token, ErrUnknownToken)
@@ -197,4 +195,40 @@ func (s *HarnessSession) actionFor(
 		FolderID: folder,
 		ThreadID: thread,
 	}, nil
+}
+
+func placeholderTokens(
+	text string,
+) (
+	tokens []string,
+) {
+	for start := strings.IndexByte(text, '{'); start >= 0; start = strings.IndexByte(text, '{') {
+		text = text[start:]
+		end := strings.IndexByte(text, '}')
+		if end < 0 {
+			return tokens
+		}
+		if isPlaceholder(text[1:end]) {
+			tokens = append(tokens, text[:end+1])
+		}
+		text = text[1:]
+	}
+	return tokens
+}
+
+func isPlaceholder(
+	inner string,
+) (
+	ok bool,
+) {
+	head, tail, found := strings.Cut(inner, ".")
+	return found && isLowerWord(head) && isLowerWord(tail)
+}
+
+func isLowerWord(
+	word string,
+) (
+	ok bool,
+) {
+	return word != "" && strings.Trim(word, "abcdefghijklmnopqrstuvwxyz") == ""
 }
