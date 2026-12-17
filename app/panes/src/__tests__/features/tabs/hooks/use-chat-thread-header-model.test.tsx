@@ -8,7 +8,7 @@ import {
   seedProjects,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 
 function seedChat(title: string) {
   resetChatStore()
@@ -17,12 +17,12 @@ function seedChat(title: string) {
 
 afterEach(resetEntities)
 
-describe('useChatBranchHeaderModel', () => {
+describe('useChatThreadHeaderModel', () => {
   it('names the chat and the project it lives under', () => {
     seedChat('Fix pricing')
     seedProjects([projectDTO({ id: 'p1', name: 'Rabbyte' })])
     seedHomeTree('p1', { chats: [{ id: 'chat-1', repoId: '', title: 'Fix pricing', order: 0 }] })
-    const { result } = renderHook(() => useChatBranchHeaderModel('chat-1'))
+    const { result } = renderHook(() => useChatThreadHeaderModel('chat-1'))
     expect(result.current.title).toBe('Fix pricing')
     expect(result.current.route).toEqual({ kind: 'project', name: 'Rabbyte' })
     expect(result.current.lead?.project.id).toBe('p1')
@@ -30,7 +30,7 @@ describe('useChatBranchHeaderModel', () => {
 
   it('has no place for a chat that lives under no project', () => {
     seedChat('Fix pricing')
-    const { result } = renderHook(() => useChatBranchHeaderModel('chat-1'))
+    const { result } = renderHook(() => useChatThreadHeaderModel('chat-1'))
     expect(result.current.route).toBeNull()
     expect(result.current.lead).toBeNull()
   })

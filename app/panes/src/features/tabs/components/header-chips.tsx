@@ -1,7 +1,7 @@
 import {
-  GitBranchIcon,
+  GitForkIcon,
   GitMergeIcon,
-  GitPullRequestIcon,
+  GitDiffIcon,
   LockIcon,
   WarningIcon,
   type Icon,
@@ -13,9 +13,9 @@ import type { SlotTone } from '@/sdk/slot-tone'
 import { cn } from '@/lib/utils'
 
 const CHIP_ICONS: Record<string, Icon> = {
-  'git-branch': GitBranchIcon,
+  'git-branch': GitForkIcon,
   'git-merge': GitMergeIcon,
-  'git-pull-request': GitPullRequestIcon,
+  'git-pull-request': GitDiffIcon,
   lock: LockIcon,
   warning: WarningIcon,
 }
@@ -57,7 +57,7 @@ function ChipIcon({ name }: { name: string | undefined }) {
 
 export function ChipRoute({ chip }: { chip: SlotChip }) {
   return (
-    <span data-testid="chat-branch-header-route" className="min-w-0 truncate">
+    <span data-testid="chat-thread-header-route" className="min-w-0 truncate">
       <Segments segments={chip.segments} />
     </span>
   )

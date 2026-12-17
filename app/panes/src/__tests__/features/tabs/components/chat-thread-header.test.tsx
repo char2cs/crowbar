@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
-import { ChatBranchHeader } from '@/features/tabs/components/chat-branch-header'
+import { ChatThreadHeader } from '@/features/tabs/components/chat-thread-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { Project } from '@/lib/types'
@@ -54,7 +54,7 @@ function renderHeader({
     createElement(
       WorkspaceStoreContext.Provider,
       { value: store },
-      createElement(ChatBranchHeader, { chatId: 'chat-1', wsId }),
+      createElement(ChatThreadHeader, { chatId: 'chat-1', wsId }),
     ),
   )
 }
@@ -67,7 +67,7 @@ function renderHeaderWithoutChatRecord() {
     createElement(
       WorkspaceStoreContext.Provider,
       { value: store },
-      createElement(ChatBranchHeader, { chatId: 'chat-1', wsId: 'w1' }),
+      createElement(ChatThreadHeader, { chatId: 'chat-1', wsId: 'w1' }),
     ),
   )
 }
@@ -76,7 +76,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('ChatBranchHeader', () => {
+describe('ChatThreadHeader', () => {
   it('renders the chat title', () => {
     renderHeader()
     expect(screen.getByText('Seeding test')).toBeInTheDocument()
@@ -89,10 +89,10 @@ describe('ChatBranchHeader', () => {
 
   it('shows no title, not UNTITLED_CHAT_LABEL, for a chat the store has no record of', () => {
     renderHeaderWithoutChatRecord()
-    const title = screen.getByTestId('chat-branch-header-title')
+    const title = screen.getByTestId('chat-thread-header-title')
     expect(title).toHaveAttribute('data-title-pending', 'true')
     expect(title).toBeEmptyDOMElement()
-    expect(screen.getByTestId('chat-branch-header')).not.toHaveTextContent('—')
+    expect(screen.getByTestId('chat-thread-header')).not.toHaveTextContent('—')
     expect(screen.queryByText(UNTITLED_CHAT_LABEL)).not.toBeInTheDocument()
   })
 
@@ -102,16 +102,16 @@ describe('ChatBranchHeader', () => {
       createElement(
         WorkspaceStoreContext.Provider,
         { value: store },
-        createElement(ChatBranchHeader, { chatId: 'draft', wsId: null }),
+        createElement(ChatThreadHeader, { chatId: 'draft', wsId: null }),
       ),
     )
-    expect(screen.queryByTestId('chat-branch-header-glyph')).not.toBeInTheDocument()
-    expect(screen.getByTestId('chat-branch-header')).not.toHaveTextContent('—')
+    expect(screen.queryByTestId('chat-thread-header-glyph')).not.toBeInTheDocument()
+    expect(screen.getByTestId('chat-thread-header')).not.toHaveTextContent('—')
   })
 
   it('offers no rename for a chat the store has no record of — there is no title to edit', () => {
     renderHeaderWithoutChatRecord()
-    fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
+    fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
@@ -119,30 +119,30 @@ describe('ChatBranchHeader', () => {
     renderHeader()
     expect(screen.getByText('Seeding test')).toBeInTheDocument()
     expect(screen.queryByText(/feature\/pricing-rounding/)).not.toBeInTheDocument()
-    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('chat-branch-header-repo-icon')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('chat-thread-header-route')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('chat-thread-header-repo-icon')).not.toBeInTheDocument()
   })
 
   it('shows a working spinner in place of the chat glyph while the chat is working', () => {
     renderHeader({ working: true })
-    expect(screen.getByTestId('chat-branch-header-glyph').querySelector('svg')).toBeTruthy()
-    expect(screen.queryByTestId('chat-branch-header-chat-icon')).not.toBeInTheDocument()
+    expect(screen.getByTestId('chat-thread-header-glyph').querySelector('svg')).toBeTruthy()
+    expect(screen.queryByTestId('chat-thread-header-chat-icon')).not.toBeInTheDocument()
   })
 
   it('shows the chat glyph when the chat is not working', () => {
     renderHeader({ working: false })
-    expect(screen.getByTestId('chat-branch-header-chat-icon')).toBeInTheDocument()
+    expect(screen.getByTestId('chat-thread-header-chat-icon')).toBeInTheDocument()
   })
 
   it('carries none of the sidebar row hover/selection chrome', () => {
     renderHeader()
-    const header = screen.getByTestId('chat-branch-header')
+    const header = screen.getByTestId('chat-thread-header')
     expect(header.className).not.toMatch(/hover:bg-sidebar-element-hover/)
   })
 
   it('has no fixed height/padding of its own — the caller controls sizing via className', () => {
     renderHeader()
-    const header = screen.getByTestId('chat-branch-header')
+    const header = screen.getByTestId('chat-thread-header')
     expect(header.className).not.toMatch(/\bh-8\b/)
     expect(header.className).not.toMatch(/\bpx-2\.5\b/)
   })
@@ -155,20 +155,20 @@ describe('ChatBranchHeader', () => {
       createElement(
         WorkspaceStoreContext.Provider,
         { value: store },
-        createElement(ChatBranchHeader, {
+        createElement(ChatThreadHeader, {
           chatId: 'chat-1',
           wsId: null,
           className: 'h-full min-w-0 flex-1',
         }),
       ),
     )
-    const header = screen.getByTestId('chat-branch-header')
+    const header = screen.getByTestId('chat-thread-header')
     expect(header).toHaveClass('h-full', 'min-w-0', 'flex-1')
   })
 
   it('double-click enters rename mode with the current title pre-filled', () => {
     renderHeader()
-    fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
+    fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
     expect(screen.getByDisplayValue('Seeding test')).toBeInTheDocument()
   })
 
@@ -184,35 +184,35 @@ describe('ChatBranchHeader', () => {
     it('shows the project icon on the left and the project name as the path', () => {
       renderHeader({ wsId: null })
       act(() => seedHomeChat())
-      const header = screen.getByTestId('chat-branch-header')
-      const icon = screen.getByTestId('chat-branch-header-project-icon')
+      const header = screen.getByTestId('chat-thread-header')
+      const icon = screen.getByTestId('chat-thread-header-project-icon')
       expect(icon.parentElement).toBe(header)
-      const route = screen.getByTestId('chat-branch-header-route')
+      const route = screen.getByTestId('chat-thread-header-route')
       expect(route).toHaveTextContent(/^Crowbar Seed$/)
-      expect(route.previousElementSibling).toBe(screen.getByTestId('chat-branch-header-glyph'))
+      expect(route.previousElementSibling).toBe(screen.getByTestId('chat-thread-header-glyph'))
     })
 
     it('keeps the project route in place while the title is edited', () => {
       renderHeader({ wsId: null })
       act(() => seedHomeChat())
-      fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
+      fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
       const input = screen.getByDisplayValue('Seeding test')
-      expect(input.parentElement).toContainElement(screen.getByTestId('chat-branch-header-route'))
-      expect(screen.getByTestId('chat-branch-header-project-icon')).toBeInTheDocument()
+      expect(input.parentElement).toContainElement(screen.getByTestId('chat-thread-header-route'))
+      expect(screen.getByTestId('chat-thread-header-project-icon')).toBeInTheDocument()
     })
 
     it('keeps the plain fallback until the project resolves', () => {
       renderHeader({ wsId: null })
       act(() => seedHomeChat([]))
-      expect(screen.queryByTestId('chat-branch-header-project-icon')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('chat-thread-header-project-icon')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('chat-thread-header-route')).not.toBeInTheDocument()
     })
   })
 
   it('confirming a changed name renames the chat', async () => {
     const { performRenameChat } = await import('@/components/sidebar/lib/row-actions')
     renderHeader()
-    fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
+    fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
     const input = screen.getByDisplayValue('Seeding test')
     fireEvent.change(input, { target: { value: 'Renamed chat' } })
     fireEvent.keyDown(input, { key: 'Enter' })
@@ -223,7 +223,7 @@ describe('ChatBranchHeader', () => {
   it('cancelling a rename leaves the title untouched', async () => {
     const { performRenameChat } = await import('@/components/sidebar/lib/row-actions')
     renderHeader()
-    fireEvent.doubleClick(screen.getByTestId('chat-branch-header'))
+    fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
     fireEvent.keyDown(screen.getByDisplayValue('Seeding test'), { key: 'Escape' })
     expect(performRenameChat).not.toHaveBeenCalled()
     expect(screen.getByText('Seeding test')).toBeInTheDocument()

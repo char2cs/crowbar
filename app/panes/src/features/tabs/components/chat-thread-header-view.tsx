@@ -7,19 +7,19 @@ import { ROW_GLYPH_BOX, ROW_SUBLABEL } from '@/components/layout/workspace-row-b
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import { cn } from '@/lib/utils'
 
-interface ChatBranchHeaderViewProps {
+interface ChatThreadHeaderViewProps {
   model: ChatHeaderModel
   titleSlot?: ReactNode
   className?: string
   onDoubleClick?: () => void
 }
 
-export function ChatBranchHeaderView({
+export function ChatThreadHeaderView({
   model,
   titleSlot,
   className,
   onDoubleClick,
-}: ChatBranchHeaderViewProps) {
+}: ChatThreadHeaderViewProps) {
   const { title, working, lead, route } = model
   const glyph = (size: string) => (
     <KindGlyph
@@ -31,12 +31,12 @@ export function ChatBranchHeaderView({
 
   return (
     <div
-      data-testid="chat-branch-header"
+      data-testid="chat-thread-header"
       className={cn('flex items-center gap-2 text-[13px]', className)}
       onDoubleClick={onDoubleClick}
     >
       {lead ? (
-        <span data-testid="chat-branch-header-project-icon" className="flex shrink-0 items-center">
+        <span data-testid="chat-thread-header-project-icon" className="flex shrink-0 items-center">
           <ProjectIconMark project={lead.project} size="xl" />
         </span>
       ) : (
@@ -48,7 +48,7 @@ export function ChatBranchHeaderView({
         {route && (
           <span className={cn(ROW_SUBLABEL, 'flex items-center gap-1')}>
             {glyph('sm')}
-            <span data-testid="chat-branch-header-route" className="min-w-0 truncate">
+            <span data-testid="chat-thread-header-route" className="min-w-0 truncate">
               {route.name}
             </span>
           </span>
@@ -68,12 +68,12 @@ function KindGlyph({
   iconClassName: string
 }) {
   return (
-    <span data-testid="chat-branch-header-glyph" className={cn(ROW_GLYPH_BOX, className)}>
+    <span data-testid="chat-thread-header-glyph" className={cn(ROW_GLYPH_BOX, className)}>
       {working ? (
         <FlickerSpinner className={iconClassName} />
       ) : (
         <ChatsCircle
-          data-testid="chat-branch-header-chat-icon"
+          data-testid="chat-thread-header-chat-icon"
           className={cn(iconClassName, 'text-muted-foreground')}
           weight="regular"
         />
@@ -85,7 +85,7 @@ function KindGlyph({
 function ChatTitle({ title, className }: { title: string | null; className: string }) {
   return (
     <span
-      data-testid="chat-branch-header-title"
+      data-testid="chat-thread-header-title"
       data-title-pending={title === null ? 'true' : undefined}
       className={cn(CHAT_TITLE_TEXT, className)}
     >

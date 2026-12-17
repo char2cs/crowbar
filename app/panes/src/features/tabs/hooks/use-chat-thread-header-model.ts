@@ -35,7 +35,7 @@ export function useChatPlace(chatId: string): ChatPlace {
   return project ? placeOf(project) : NO_PLACE
 }
 
-export function useChatBranchHeaderModel(chatId: string): ChatHeaderModel {
+export function useChatThreadHeaderModel(chatId: string): ChatHeaderModel {
   const title = useChatTitle(chatId)
   const working = useChatWorking(chatId)
   return { title, working, ...useChatPlace(chatId) }

@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
 import { performRenameChat } from '@/components/sidebar/lib/row-actions'
 import { InlineRenameInput } from '@/components/sidebar/inline-rename-input'
-import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
-import { ChatBranchHeaderView } from './chat-branch-header-view'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
+import { ChatThreadHeaderView } from './chat-thread-header-view'
 
-interface ChatBranchHeaderProps {
+interface ChatThreadHeaderProps {
   chatId: string
   wsId: string | null
   className?: string
@@ -32,8 +32,8 @@ function TitleEditor({ chatId, title, onDone }: TitleEditorProps) {
   )
 }
 
-export function ChatBranchHeader({ chatId, className }: ChatBranchHeaderProps) {
-  const model = useChatBranchHeaderModel(chatId)
+export function ChatThreadHeader({ chatId, className }: ChatThreadHeaderProps) {
+  const model = useChatThreadHeaderModel(chatId)
   const [renaming, setRenaming] = useState(false)
   const { title } = model
   const editor =
@@ -42,7 +42,7 @@ export function ChatBranchHeader({ chatId, className }: ChatBranchHeaderProps) {
     ) : undefined
 
   return (
-    <ChatBranchHeaderView
+    <ChatThreadHeaderView
       model={model}
       className={className}
       onDoubleClick={() => setRenaming(title !== null)}

@@ -21,7 +21,7 @@ export interface Chat {
   type?: ChatType
   parentId?: string
   workspaceId?: string
-  ownsWorktree?: boolean
+  ownsFolder?: boolean
   title: string
   order: number
   createdAt?: string
@@ -41,7 +41,6 @@ export interface Workspace {
   working?: boolean
   canMergeLocally?: boolean
   mergeConflicts?: boolean
-  parentBranch?: string
   prUrl?: string
   localPath?: string
   heldByPath?: string
@@ -62,7 +61,7 @@ export interface Repo {
   folders?: Folder[]
   chats?: Chat[]
   defaultWorkspaceId?: string
-  defaultBranch?: string
+  defaultWorkspaceName?: string
   defaultWorkspaceStatus?: WorkspaceStatus
   defaultOwningChatId?: string
   defaultWorking?: boolean
@@ -126,10 +125,8 @@ export function workspaceDTO(over: Partial<WorkspaceDTO> & { id: string }): Work
     mergeStrategy: '',
     canMergeLocally: false,
     mergeConflicts: false,
-    parentBranch: '',
     prUrl: '',
     prTitle: '',
-    prTargetBranch: '',
     provisioning: 'provisioned',
     ...over,
   }
@@ -167,7 +164,6 @@ function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDTO {
     deleted: ws.deleted ?? 0,
     canMergeLocally: ws.canMergeLocally ?? false,
     mergeConflicts: ws.mergeConflicts ?? false,
-    parentBranch: ws.parentBranch ?? '',
     prUrl: ws.prUrl ?? '',
     ...(ws.provisioning && { provisioning: ws.provisioning }),
     ...(ws.localPath && { localPath: ws.localPath }),
@@ -219,7 +215,7 @@ function fromRepo(repo: Repo): {
         id: repo.defaultWorkspaceId,
         repoId: repo.id,
         projectId,
-        branch: repo.defaultBranch ?? 'main',
+        branch: repo.defaultWorkspaceName ?? 'main',
         isDefault: true,
         status: (repo.defaultWorkspaceStatus ?? '') as WorkspaceDTO['status'],
         working: repo.defaultWorking ?? false,
@@ -229,7 +225,7 @@ function fromRepo(repo: Repo): {
   }
   for (const c of repo.chats ?? []) {
     const ws = workspaces.find((w) => w.id === c.workspaceId)
-    if (c.ownsWorktree && ws && !ws.owningChatId) ws.owningChatId = c.id
+    if (c.ownsFolder && ws && !ws.owningChatId) ws.owningChatId = c.id
   }
   return {
     repo: {
@@ -237,7 +233,6 @@ function fromRepo(repo: Repo): {
       projectId,
       name: repo.name ?? repo.id,
       path: repo.localPath ?? '',
-      defaultBranch: repo.defaultBranch ?? '',
       avatarLabel: repo.avatarLabel ?? '',
       avatarColor: repo.avatarColor ?? '',
       avatarUrl: '',
@@ -307,7 +302,7 @@ export function seedHomeTree(
     row.projectId === projectId && !row.repoId
   const held = entityStore.getState().byKind.workspace
   const owned = (tree.chats ?? [])
-    .filter((c) => c.ownsWorktree && c.workspaceId)
+    .filter((c) => c.ownsFolder && c.workspaceId)
     .map((c) => ({
       ...(held[c.workspaceId!]?.data ??
         workspaceDTO({ id: c.workspaceId!, projectId, kind: 'home' })),

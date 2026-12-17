@@ -11,9 +11,9 @@ import type { SlotChip } from '@/sdk/slot-chip'
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())
 
-vi.mock('@/features/tabs/hooks/use-chat-branch-header-model', async (importOriginal) => ({
+vi.mock('@/features/tabs/hooks/use-chat-thread-header-model', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useChatBranchHeaderModel: () => header.model,
+  useChatThreadHeaderModel: () => header.model,
 }))
 
 vi.mock('@/components/sidebar/lib/row-actions', () => ({ performRenameChat: rename }))
@@ -90,7 +90,7 @@ describe('ChatPaneHeader', () => {
 
   it('draws the pushed route in place of the project, one segment after another', () => {
     renderHeader({ chips: [ROUTE, REVIEW], onChip: vi.fn() })
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent('shop/main')
+    expect(screen.getByTestId('chat-thread-header-route')).toHaveTextContent('shop/main')
     expect(screen.queryByText('Rabbyte')).not.toBeInTheDocument()
   })
 
@@ -116,7 +116,7 @@ describe('ChatPaneHeader', () => {
 
   it('leaves only the title and the project when the extension is off', () => {
     renderHeader({ chips: [], onChip: vi.fn() })
-    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('chat-thread-header-route')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Review changes' })).not.toBeInTheDocument()
     expect(screen.getByText('Rabbyte')).toBeInTheDocument()
   })
@@ -130,7 +130,7 @@ describe('ChatPaneHeader', () => {
 
   it('offers no action chip without the way to run it', () => {
     renderHeader({ chips: [ROUTE, REVIEW] })
-    expect(screen.getByTestId('chat-branch-header-route')).toBeInTheDocument()
+    expect(screen.getByTestId('chat-thread-header-route')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Review changes' })).not.toBeInTheDocument()
   })
 

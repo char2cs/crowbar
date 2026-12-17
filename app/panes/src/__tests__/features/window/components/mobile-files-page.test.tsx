@@ -53,7 +53,7 @@ describe('MobileFilesPage', () => {
   it('draws the expanded tree and the open file selected', () => {
     render(<MobileFilesPage />)
     push(snapshot)
-    expect(screen.getByTestId('chat-branch-header-title')).toHaveTextContent(
+    expect(screen.getByTestId('chat-thread-header-title')).toHaveTextContent(
       'Quiver nightly resolution bug',
     )
     expect(names()).toEqual(['src', 'pricing.ts', 'docs', 'README.md'])
@@ -66,9 +66,9 @@ describe('MobileFilesPage', () => {
   it('heads the tree with the desktop chat header: project mark, title, chat mark and project', () => {
     render(<MobileFilesPage />)
     push(snapshot)
-    expect(screen.getByTestId('chat-branch-header-project-icon')).toBeVisible()
-    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent('Rabbyte Local')
-    expect(screen.getByTestId('chat-branch-header-chat-icon')).toBeVisible()
+    expect(screen.getByTestId('chat-thread-header-project-icon')).toBeVisible()
+    expect(screen.getByTestId('chat-thread-header-route')).toHaveTextContent('Rabbyte Local')
+    expect(screen.getByTestId('chat-thread-header-chat-icon')).toBeVisible()
   })
 
   it('explains itself, and offers no search, when no chat is open', () => {

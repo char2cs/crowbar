@@ -279,7 +279,7 @@ describe('PaneContainer — chat/editor-view hosting', () => {
     expect(screen.queryByTestId('tab-bar-marker')).not.toBeInTheDocument()
     const row = screen.getByTestId('pane-top-row')
     expect(row).toHaveAttribute('data-tauri-drag-region')
-    expect(screen.getByTestId('chat-branch-header')).toBeInTheDocument()
+    expect(screen.getByTestId('chat-thread-header')).toBeInTheDocument()
   })
 
   it('shows the empty editor view when editorOpen is on with zero editor tabs', async () => {
@@ -674,7 +674,7 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
     expect(chatView.contains(tabBar)).toBe(false)
     expect(editorView.contains(chat)).toBe(false)
 
-    expect(chatView.contains(screen.getByTestId('chat-branch-header'))).toBe(true)
+    expect(chatView.contains(screen.getByTestId('chat-thread-header'))).toBe(true)
 
     expect(editorView.style.borderLeft).toBe('1px solid var(--border)')
     expect(editorView.style.borderTopLeftRadius).toBe('0px')
@@ -746,7 +746,7 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
       expect(editorView.contains(tabBar)).toBe(true)
       expect(chatView.contains(tabBar)).toBe(false)
       expect(editorView.contains(chat)).toBe(false)
-      expect(chatView.contains(screen.getByTestId('chat-branch-header'))).toBe(true)
+      expect(chatView.contains(screen.getByTestId('chat-thread-header'))).toBe(true)
 
       const outerRef = document.createElement('div')
       Object.assign(outerRef.style, buildPaneContentStyle(ROOT_PANE_POSITION, 'left', false, true))
@@ -1139,7 +1139,7 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
 
     await renderPane(createWorkspaceStore('w-onscreen'))
 
-    expect(await screen.findByTestId('chat-branch-header')).toHaveTextContent('chat-1')
+    expect(await screen.findByTestId('chat-thread-header')).toHaveTextContent('chat-1')
   })
 
   it("hands the editor area's actions the CHAT's own workspace, not the ambient one", async () => {
@@ -1160,7 +1160,7 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
 
     await renderPane(createWorkspaceStore('w-onscreen'))
 
-    await screen.findByTestId('chat-branch-header')
+    await screen.findByTestId('chat-thread-header')
     expect(screen.queryByTestId('open-editor')).not.toBeInTheDocument()
     expect(screen.getByTestId('new-tab-marker')).toHaveAttribute('data-ws-id', '')
   })

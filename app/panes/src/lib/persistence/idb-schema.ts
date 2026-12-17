@@ -66,7 +66,7 @@ function addSidebarAndHierarchy(db: Schema): void {
   rawOf(db).createObjectStore('workspace-hierarchy', { keyPath: 'repoId' })
 }
 
-function addBranchReview(db: Schema): void {
+function addLegacyReviewStore(db: Schema): void {
   rawOf(db).createObjectStore('branch-review', { keyPath: 'wsId' })
 }
 
@@ -99,7 +99,7 @@ function dropRetiredV12(db: Schema): void {
   for (const name of RETIRED_V12) dropStoreIfPresent(db, name)
 }
 
-function dropBranchReview(db: Schema): void {
+function dropLegacyReviewStore(db: Schema): void {
   dropStoreIfPresent(db, 'branch-review')
 }
 
@@ -128,7 +128,7 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 1, apply: createBaseStores },
   { version: 2, apply: recreateWorkspaceLayout },
   { version: 3, apply: addSidebarAndHierarchy },
-  { version: 4, apply: addBranchReview },
+  { version: 4, apply: addLegacyReviewStore },
   { version: 5, apply: addKeyedCaches },
   { version: 6, apply: addChatsData },
   { version: 7, apply: addEntityMirrors },
@@ -139,7 +139,7 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 14, apply: swapEditorStateForDrafts },
   { version: 15, apply: addChatFeeds },
   { version: 16, apply: addHostPlacements },
-  { version: 17, apply: dropBranchReview },
+  { version: 17, apply: dropLegacyReviewStore },
 ]
 
 export function upgradeSchema(db: Schema, oldVersion: number): void {

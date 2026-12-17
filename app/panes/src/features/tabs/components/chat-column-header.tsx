@@ -1,7 +1,7 @@
 import { usePaneTopRowEdges } from '../hooks/use-pane-top-row-edges'
 import { useSettingsStore } from '@/features/settings/store'
 import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
-import { ChatBranchHeader } from './chat-branch-header'
+import { ChatThreadHeader } from './chat-thread-header'
 import { PaneTopRow } from './pane-top-row'
 
 interface ChatColumnHeaderProps {
@@ -23,7 +23,7 @@ export function ChatColumnHeader({ chatId, wsId, isBottomPane }: ChatColumnHeade
       variant="chat-blur"
       overlay
     >
-      <ChatBranchHeader chatId={chatId} wsId={wsId} className="h-full min-w-0 flex-1" />
+      <ChatThreadHeader chatId={chatId} wsId={wsId} className="h-full min-w-0 flex-1" />
       <ChatHeaderSlot />
     </PaneTopRow>
   )

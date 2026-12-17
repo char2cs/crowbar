@@ -17,7 +17,7 @@ import {
   ComposerSlashPicker,
   type PickerItem,
 } from '@/features/agent/composer/composer-slash-picker'
-import { useChatPlace } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { ComposerStashPicker } from '@/features/agent/composer/composer-stash-picker'
 import type {
   CaretEdges,

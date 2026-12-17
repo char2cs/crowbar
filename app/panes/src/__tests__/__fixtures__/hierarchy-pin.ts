@@ -18,10 +18,8 @@ const workspace = (over: Partial<WorkspaceDTO> & Pick<WorkspaceDTO, 'id'>): Work
   mergeStrategy: '',
   canMergeLocally: false,
   mergeConflicts: false,
-  parentBranch: '',
   prUrl: '',
   prTitle: '',
-  prTargetBranch: '',
   provisioning: 'provisioned',
   localPath: `/wt/${over.id}`,
   ...over,
@@ -31,7 +29,6 @@ const chat = (over: Partial<ChatDTO> & Pick<ChatDTO, 'id' | 'title' | 'order'>):
   repoId: 'r-alpha',
   projectId: 'p1',
   workspaceId: '',
-  ownsWorktree: false,
   ...over,
 })
 
@@ -40,7 +37,6 @@ const repo = (id: string, name: string, over: Partial<RepoDTO>): RepoDTO => ({
   projectId: 'p1',
   name,
   path: `/repos/${name}`,
-  defaultBranch: 'main',
   avatarLabel: '',
   avatarColor: '',
   avatarUrl: '',
@@ -80,14 +76,13 @@ export const PIN = {
     }),
   ],
   chats: [
-    chat({ id: 'oc-alpha', title: '', order: 0, workspaceId: 'home-alpha', ownsWorktree: true }),
+    chat({ id: 'oc-alpha', title: '', order: 0, workspaceId: 'home-alpha' }),
     chat({ id: 'c-alpha-q', title: 'Repo question', order: 0, workspaceId: 'home-alpha' }),
     chat({
       id: 'oc-feat',
       title: 'Feature A',
       order: 0,
       workspaceId: 'ws-feat',
-      ownsWorktree: true,
     }),
     chat({
       id: 'c-follow',
@@ -101,7 +96,6 @@ export const PIN = {
       title: 'Fork of A',
       order: 0,
       workspaceId: 'ws-fork',
-      ownsWorktree: true,
     }),
     chat({ id: 'c-try', title: 'Try X', order: 0, workspaceId: 'home-alpha', parentId: 'f-alpha' }),
     chat({
@@ -110,7 +104,6 @@ export const PIN = {
       title: '',
       order: 0,
       workspaceId: 'home-beta',
-      ownsWorktree: true,
     }),
   ],
   folders: [{ id: 'f-alpha', repoId: 'r-alpha', projectId: 'p1', name: 'Experiments', order: 3 }],
@@ -121,7 +114,6 @@ export const PIN = {
       title: '',
       order: 0,
       workspaceId: 'home-p1',
-      ownsWorktree: true,
     }),
     chat({ id: 'c-notes', repoId: '', title: 'Notes', order: 0, workspaceId: 'home-p1' }),
     chat({

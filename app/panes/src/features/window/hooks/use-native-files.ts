@@ -9,7 +9,7 @@ import type { FileEntry } from '@/features/file-system/types/app'
 import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-workspace'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
-import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { useIconDataUris } from '@/lib/icon-data-uri'
 import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
@@ -61,7 +61,7 @@ function withInlinedAvatar(model: FilesHeader, avatarUrl: string | undefined): F
 }
 
 function useDrawerHeader(chatId: string): FilesHeader {
-  const model = useChatBranchHeaderModel(chatId)
+  const model = useChatThreadHeaderModel(chatId)
   const { lead } = model
   const url = lead ? projectIconUrl(lead.project) : undefined
   const icons = useIconDataUris(isImageUrl(url) ? [url] : [])

@@ -48,16 +48,16 @@ function makePane(overrides: Partial<PaneGroup> = {}): PaneGroup {
   }
 }
 
-function seedRepoChats(chatOwnsWorktree: boolean) {
+function seedRepoChats(chatOwnsFolder: boolean) {
   const owner: Chat = {
-    id: chatOwnsWorktree ? 'chat-1' : 'chat-main',
+    id: chatOwnsFolder ? 'chat-1' : 'chat-main',
     repoId: 'repo-1',
     title: 'main',
     order: 0,
     workspaceId: 'w1',
-    ownsWorktree: true,
+    ownsFolder: true,
   }
-  const chats: Chat[] = chatOwnsWorktree
+  const chats: Chat[] = chatOwnsFolder
     ? [owner]
     : [
         owner,
@@ -67,7 +67,7 @@ function seedRepoChats(chatOwnsWorktree: boolean) {
           title: 'My Chat',
           order: 1,
           workspaceId: 'w1',
-          ownsWorktree: false,
+          ownsFolder: false,
           parentId: 'chat-main',
         },
       ]
@@ -123,7 +123,7 @@ describe('ChatOnlyPaneHeader', () => {
 
   it("renders the chat's own identity header", () => {
     renderHeader(makePane())
-    expect(screen.getByTestId('chat-branch-header')).toHaveTextContent('My Chat')
+    expect(screen.getByTestId('chat-thread-header')).toHaveTextContent('My Chat')
   })
 
   it('draws no branch route of its own, the extension pushes it', () => {
@@ -131,13 +131,11 @@ describe('ChatOnlyPaneHeader', () => {
       {
         id: 'repo-1',
         name: 'crowbar',
-        workspaces: [
-          { id: 'w1', branch: 'fix/refactor-chats', parentBranch: 'develop' } as Workspace,
-        ],
+        workspaces: [{ id: 'w1', branch: 'fix/refactor-chats' } as Workspace],
       } as Repo,
     ])
     renderHeader(makePane())
-    expect(screen.queryByTestId('chat-branch-header-route')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('chat-thread-header-route')).not.toBeInTheDocument()
   })
 
   it('offers no branch review, even for a chat that owns its worktree', () => {

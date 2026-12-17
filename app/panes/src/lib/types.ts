@@ -27,10 +27,8 @@ export interface WorkspaceDTO {
   mergeStrategy: string
   canMergeLocally: boolean
   mergeConflicts: boolean
-  parentBranch: string
   prUrl: string
   prTitle: string
-  prTargetBranch: string
   localPath?: string
   heldByPath?: string
   provisioning: WorkspaceProvisioning
@@ -48,7 +46,6 @@ export interface RepoDTO {
   projectId: string
   name: string
   path: string
-  defaultBranch: string
   avatarLabel: string
   avatarColor: string
   avatarUrl: string
@@ -77,7 +74,6 @@ export interface ChatDTO {
   projectId: string
   type?: ChatType
   workspaceId: string
-  ownsWorktree?: boolean
   parentId?: string
   title: string
   order: number

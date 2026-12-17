@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Check, Eye, Funnel, GitBranch } from '@phosphor-icons/react'
+import { Check, Eye, Funnel, EyeSlash } from '@phosphor-icons/react'
 import { useMemo, useRef, useState } from 'react'
 import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/settings'
@@ -28,7 +28,7 @@ const FILTER_ENTRIES: {
   {
     id: 'gitignored-files',
     label: 'Gitignored Files',
-    icon: <GitBranch />,
+    icon: <EyeSlash />,
     setting: 'showGitignoredFilesInFileTree',
   },
 ]

@@ -46,7 +46,7 @@ function click(chatId: string, workspaceId: string): void {
     parentId: null,
     order: 0,
     label: '',
-    ownsWorktree: false,
+    ownsFolder: false,
     workspaceId,
     working: false,
     hasView: false,
