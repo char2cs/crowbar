@@ -95,13 +95,13 @@ function createItems(ctx: ExplorerMenuContext): ContextMenuItem[] {
       id: 'new-file',
       label: 'New File',
       icon: <FilePlus />,
-      onClick: () => ctx.onStartInlineEditing(dir, false),
+      onClick: () => ctx.onStartInlineEditing(dir, 'file'),
     },
     {
       id: 'new-folder',
       label: 'New Folder',
       icon: <FolderPlus />,
-      onClick: () => ctx.onStartInlineEditing(dir, true),
+      onClick: () => ctx.onStartInlineEditing(dir, 'directory'),
     },
   ]
 }
@@ -220,7 +220,7 @@ function fileItems(ctx: ExplorerMenuContext): ContextMenuItem[] {
       id: 'open',
       label: 'Open',
       icon: <FolderOpen />,
-      onClick: () => ctx.onFileSelect(ctx.path, false),
+      onClick: () => ctx.onFileSelect(ctx.path, 'file'),
     },
     ...copyContentItems(ctx),
     ...envTemplateItems(ctx),

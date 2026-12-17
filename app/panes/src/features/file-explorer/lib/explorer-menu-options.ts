@@ -1,10 +1,10 @@
-type IsDirectory = boolean
+export type EntryKind = 'file' | 'directory'
 
 export interface ExplorerMenuOptions {
   workspaceId: string | null
   rootFolderPath?: string
   isLocked?: boolean
-  onFileSelect(path: string, isDir: IsDirectory): void | Promise<void>
+  onFileSelect: (path: string, kind: EntryKind) => void | Promise<void>
   onCreateNewFileInDirectory?(
     directoryPath: string,
     fileName: string,
@@ -20,6 +20,6 @@ export interface ExplorerMenuOptions {
   isWorkspaceRootPath?(path: string): boolean
   canRemoveWorkspaceRootPath?(path: string): boolean
   onDeleteRequested(candidate: { path: string; isDir: boolean }): void
-  onStartInlineEditing(path: string, isFolder: IsDirectory): void
+  onStartInlineEditing: (path: string, kind: EntryKind) => void
   onOpenAllFilesInDirectory(directoryPath: string): Promise<void>
 }

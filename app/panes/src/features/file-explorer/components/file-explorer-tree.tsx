@@ -170,7 +170,7 @@ function useExplorerMenu(
     workspaceId,
     rootFolderPath,
     isLocked,
-    onFileSelect: props.onFileSelect,
+    onFileSelect: (path, kind) => props.onFileSelect(path, kind === 'directory'),
     onCreateNewFileInDirectory: props.onCreateNewFileInDirectory,
     onGenerateImage: props.onGenerateImage,
     onRefreshDirectory: props.onRefreshDirectory,
@@ -182,7 +182,7 @@ function useExplorerMenu(
     canRemoveWorkspaceRootPath: (path) =>
       path !== rootFolderPath && filtering.workspaceRootPaths.includes(path),
     onDeleteRequested: dialogs.requestDelete,
-    onStartInlineEditing: startInlineEditing,
+    onStartInlineEditing: (path, kind) => startInlineEditing(path, kind === 'directory'),
     onOpenAllFilesInDirectory: dialogs.openAllFilesInDirectory,
   })
 }

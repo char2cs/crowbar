@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useEnvTemplateFile } from '@/features/file-explorer/hooks/use-env-template-file'
 import { FilePropertiesDialog } from '@/features/file-explorer/components/file-properties-dialog'
 import type { ExplorerMenuContext } from '@/features/file-explorer/lib/explorer-menu-context'
@@ -137,20 +137,31 @@ export function useFileExplorerContextMenu(options: ExplorerMenuOptions) {
     flashFeedback,
   )
 
-  const menuContext =
-    contextMenu &&
-    createMenuContext(options, contextMenu, {
-      clipboardActions,
-      flashFeedback,
-      createEnvTemplateFile,
-      showProperties: (path) => setPropertiesDialog(fileProperties(path)),
-    })
+  const showProperties = useCallback(
+    (path: string) => setPropertiesDialog(fileProperties(path)),
+    [],
+  )
+
+  const contextMenuItems = useMemo(
+    () =>
+      contextMenu
+        ? buildExplorerMenuItems(
+            createMenuContext(options, contextMenu, {
+              clipboardActions,
+              flashFeedback,
+              createEnvTemplateFile,
+              showProperties,
+            }),
+          )
+        : [],
+    [options, contextMenu, clipboardActions, flashFeedback, createEnvTemplateFile, showProperties],
+  )
 
   const hasLayer = contextMenu || envOverwriteDialog || propertiesDialog
   const contextMenuElement = hasLayer
     ? contextMenuLayer({
         contextMenu,
-        contextMenuItems: menuContext ? buildExplorerMenuItems(menuContext) : [],
+        contextMenuItems,
         closeContextMenu,
         envOverwriteDialog,
         propertiesDialog,

@@ -12,11 +12,7 @@ type FileTreeRecipe = (state: FileTreeState) => void
 type SetFileTree = (recipe: FileTreeRecipe) => void
 type GetFileTree = () => FileTreeState
 
-function createEmptyPaths(): ReadonlySet<string> {
-  return new Set()
-}
-
-const EMPTY_EXPANDED_PATHS = createEmptyPaths()
+const EMPTY_EXPANDED_PATHS: ReadonlySet<string> = new Set()
 
 function normalizeTreePath(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/+$/, '')
