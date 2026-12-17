@@ -1,14 +1,32 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { killChat, stopChat } from '@/features/agent/api/agent-chat-commands'
+import {
+  destroyWorkspaceStore,
+  getAllActiveWorkspaceIds,
+  setActiveWorkspaceId,
+} from '@/features/workspace/stores/workspace-store-registry'
+import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { showingLayout, viewChatIds } from '@/features/panes/lib/view-state'
+import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex, isPaneEmpty } from '@/features/panes/lib/view-selectors'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
-import { buildViewState, editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/view-state'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import {
+  editorTab,
+  makePaneOnlyStore,
+  storeHolding,
+  threeViewsState,
+} from '@/__tests__/__fixtures__/view-state'
 
-vi.mock('@/features/panes/lib/release-closed-chat', () => ({
-  releaseClosedChat: vi.fn(async () => {}),
+vi.mock('@/lib/persistence/workspace-layout', () => ({
+  saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
-
+vi.mock('@/features/agent/api/agent-chat-commands', () => ({
+  killChat: vi.fn().mockResolvedValue(undefined),
+  stopChat: vi.fn().mockResolvedValue(undefined),
+}))
 function expectEmptyStage(store: ReturnType<typeof makePaneOnlyStore>): void {
   const state = store.getState()
   expect(state.activeViewId).toBeNull()
@@ -19,8 +37,10 @@ function expectEmptyStage(store: ReturnType<typeof makePaneOnlyStore>): void {
 
 type Store = ReturnType<typeof makePaneOnlyStore>
 
+const actionsOf = (store: Store | WindowPaneStore) => store.getState().paneActions
+
 function open(store: Store, chatId: string, projectId?: string) {
-  store.getState().paneActions.openChat(chatId, { projectId })
+  actionsOf(store).openChat(chatId, { projectId })
   const paneId = chatPaneIndex(store.getState().panes).get(chatId)!
   return { paneId, viewId: store.getState().panes[paneId].viewId! }
 }
@@ -28,7 +48,7 @@ function open(store: Store, chatId: string, projectId?: string) {
 describe('openChat', () => {
   it('the first chat promotes the showing stage into a row', () => {
     const store = makePaneOnlyStore()
-    store.getState().paneActions.setActiveProject('p1')
+    actionsOf(store).setActiveProject('p1')
     const { paneId, viewId } = open(store, 'chat-1')
     const state = store.getState()
     expect(paneId).toBe(ROOT_PANE_ID)
@@ -51,7 +71,7 @@ describe('openChat', () => {
   it('never replaces what a pane shows — even the active one', () => {
     const store = makePaneOnlyStore()
     const first = open(store, 'chat-1')
-    store.getState().paneActions.setActivePane(first.paneId)
+    actionsOf(store).setActivePane(first.paneId)
     open(store, 'chat-2')
     expect(store.getState().panes[first.paneId].chatId).toBe('chat-1')
   })
@@ -60,7 +80,7 @@ describe('openChat', () => {
     const store = makePaneOnlyStore()
     const first = open(store, 'chat-1')
     open(store, 'chat-2')
-    store.getState().paneActions.openChat('chat-1')
+    actionsOf(store).openChat('chat-1')
     const state = store.getState()
     expect(state.activeViewId).toBe(first.viewId)
     expect(state.activePaneId).toBe(first.paneId)
@@ -69,13 +89,13 @@ describe('openChat', () => {
 
   it('carries the runner it was given', () => {
     const store = makePaneOnlyStore()
-    store.getState().paneActions.openChat('chat-1', { runnerId: 'r1' })
+    actionsOf(store).openChat('chat-1', { runnerId: 'r1' })
     expect(store.getState().panes[ROOT_PANE_ID].runnerId).toBe('r1')
   })
 
   it('the stage keeps its editor tabs when a chat lands in it', () => {
     const store = makePaneOnlyStore()
-    store.getState().paneActions.addEditorTabToPane(ROOT_PANE_ID, editorTab('file-1'))
+    actionsOf(store).addEditorTabToPane(ROOT_PANE_ID, editorTab('file-1'))
     const { paneId } = open(store, 'chat-1')
     expect(paneId).toBe(ROOT_PANE_ID)
     expect(store.getState().panes[ROOT_PANE_ID].editorTabIds).toEqual(['file-1'])
@@ -86,7 +106,7 @@ describe('closePane / closeView', () => {
   it('closing a view’s only chat removes its row — no leftover row, no second close', () => {
     const store = makePaneOnlyStore()
     const { paneId } = open(store, 'chat-1')
-    store.getState().paneActions.closePane(paneId)
+    actionsOf(store).closePane(paneId)
     expect(store.getState().viewOrder).toEqual([])
     expectEmptyStage(store)
   })
@@ -95,7 +115,7 @@ describe('closePane / closeView', () => {
     const store = makePaneOnlyStore()
     const first = open(store, 'chat-1')
     const second = open(store, 'chat-2')
-    store.getState().paneActions.closeView(second.viewId)
+    actionsOf(store).closeView(second.viewId)
     expect(store.getState().activeViewId).toBe(first.viewId)
   })
 
@@ -110,7 +130,7 @@ describe('closePane / closeView', () => {
         chatPaneIndex(store.getState().panes).get('chat-1')!,
         'right',
       )
-    store.getState().paneActions.closeView(viewId)
+    actionsOf(store).closeView(viewId)
     const state = store.getState()
     expect(state.views[viewId]).toBeUndefined()
     expect(chatPaneIndex(state.panes).has('chat-1')).toBe(false)
@@ -121,9 +141,9 @@ describe('closePane / closeView', () => {
   it('closing one member of a group leaves the rest showing and grouped', () => {
     const store = makePaneOnlyStore()
     const { paneId, viewId } = open(store, 'chat-1')
-    store.getState().paneActions.dropChatOnPane('chat-2', paneId, 'right')
-    store.getState().paneActions.dropChatOnPane('chat-3', paneId, 'bottom')
-    store.getState().paneActions.closePane(chatPaneIndex(store.getState().panes).get('chat-2')!)
+    actionsOf(store).dropChatOnPane('chat-2', paneId, 'right')
+    actionsOf(store).dropChatOnPane('chat-3', paneId, 'bottom')
+    actionsOf(store).closePane(chatPaneIndex(store.getState().panes).get('chat-2')!)
     expect(viewChatIds(store.getState(), viewId)).toEqual(['chat-1', 'chat-3'])
     expect(store.getState().activeViewId).toBe(viewId)
   })
@@ -168,11 +188,11 @@ describe('detachPane', () => {
     const store = makePaneOnlyStore()
     const other = open(store, 'chat-0')
     const { paneId, viewId } = open(store, 'chat-1')
-    store.getState().paneActions.reorderView(viewId, other.viewId, 'before')
-    store.getState().paneActions.dropChatOnPane('chat-2', paneId, 'right')
+    actionsOf(store).reorderView(viewId, other.viewId, 'before')
+    actionsOf(store).dropChatOnPane('chat-2', paneId, 'right')
     const member = chatPaneIndex(store.getState().panes).get('chat-2')!
 
-    store.getState().paneActions.detachPane(member)
+    actionsOf(store).detachPane(member)
 
     const state = store.getState()
     const detached = state.panes[member].viewId!
@@ -186,45 +206,44 @@ describe('detachPane', () => {
     const store = makePaneOnlyStore()
     const { paneId } = open(store, 'chat-1')
     const before = store.getState().views
-    store.getState().paneActions.detachPane(paneId)
+    actionsOf(store).detachPane(paneId)
     expect(store.getState().views).toBe(before)
   })
 })
 
 describe('reorderView / activateView', () => {
-  function three() {
-    const store = makePaneOnlyStore()
-    store.setState(
-      buildViewState({
-        views: ['v1', 'v2', 'v3'].map((id) => ({
-          id,
-          panes: [{ id: `p-${id}`, chatId: `c-${id}` }],
-        })),
-        activeProjectId: 'p1',
-      }),
-    )
-    return store
-  }
+  const three = () => storeHolding(threeViewsState())
 
-  it('moves an id before / after another in viewOrder', () => {
+  it.each([
+    ['moves an id before another', [['v3', 'v1', 'before']], ['v3', 'v1', 'v2']],
+    [
+      'moves an id after another',
+      [
+        ['v3', 'v1', 'before'],
+        ['v3', 'v2', 'after'],
+      ],
+      ['v1', 'v2', 'v3'],
+    ],
+    [
+      'never adds or removes a row',
+      [
+        ['v1', 'missing', 'after'],
+        ['v1', 'v1', 'after'],
+      ],
+      ['v1', 'v2', 'v3'],
+    ],
+  ] as const)('reordering %s', (_, moves, expected) => {
     const store = three()
-    store.getState().paneActions.reorderView('v3', 'v1', 'before')
-    expect(store.getState().viewOrder).toEqual(['v3', 'v1', 'v2'])
-    store.getState().paneActions.reorderView('v3', 'v2', 'after')
-    expect(store.getState().viewOrder).toEqual(['v1', 'v2', 'v3'])
-  })
-
-  it('reordering never adds or removes a row', () => {
-    const store = three()
-    store.getState().paneActions.reorderView('v1', 'missing', 'after')
-    store.getState().paneActions.reorderView('v1', 'v1', 'after')
-    expect(store.getState().viewOrder).toEqual(['v1', 'v2', 'v3'])
+    for (const [id, target, placement] of moves) {
+      actionsOf(store).reorderView(id, target, placement)
+    }
+    expect(store.getState().viewOrder).toEqual(expected)
   })
 
   it('activateView is a pointer write: the showing layout is the record’s', () => {
     const store = three()
     const layout = store.getState().views.v2.layout
-    store.getState().paneActions.activateView('v2')
+    actionsOf(store).activateView('v2')
     expect(store.getState().activeViewId).toBe('v2')
     expect(showingLayout(store.getState())).toBe(layout)
     expect(store.getState().activePaneId).toBe('p-v2')
@@ -232,36 +251,24 @@ describe('reorderView / activateView', () => {
 
   it('a switched-to view restores the pane last focused in it', () => {
     const store = three()
-    store.getState().paneActions.dropChatOnPane('c-new', 'p-v2', 'right')
-    store.getState().paneActions.setActivePane('p-v2')
-    store.getState().paneActions.activateView('v1')
-    store.getState().paneActions.activateView('v2')
+    actionsOf(store).dropChatOnPane('c-new', 'p-v2', 'right')
+    actionsOf(store).setActivePane('p-v2')
+    actionsOf(store).activateView('v1')
+    actionsOf(store).activateView('v2')
     expect(store.getState().activePaneId).toBe('p-v2')
   })
 })
 
-describe('setViewPinned', () => {
-  function three() {
-    const store = makePaneOnlyStore()
-    store.setState(
-      buildViewState({
-        views: ['v1', 'v2', 'v3'].map((id) => ({
-          id,
-          panes: [{ id: `p-${id}`, chatId: `c-${id}` }],
-        })),
-        activeProjectId: 'p1',
-      }),
-    )
-    return store
-  }
+describe('pinView and unpinView', () => {
+  const three = () => storeHolding(threeViewsState())
 
   it('moves a pinned view to the end of the pinned group, and back to the start of the rest', () => {
     const store = three()
-    store.getState().paneActions.setViewPinned('v3', true)
+    actionsOf(store).pinView('v3')
     expect(store.getState().viewOrder).toEqual(['v3', 'v1', 'v2'])
-    store.getState().paneActions.setViewPinned('v2', true)
+    actionsOf(store).pinView('v2')
     expect(store.getState().viewOrder).toEqual(['v3', 'v2', 'v1'])
-    store.getState().paneActions.setViewPinned('v3', false)
+    actionsOf(store).unpinView('v3')
     expect(store.getState().viewOrder).toEqual(['v2', 'v3', 'v1'])
     expect(store.getState().views.v3.pinned).toBeUndefined()
     expect(store.getState().views.v2.pinned).toBe(true)
@@ -269,24 +276,267 @@ describe('setViewPinned', () => {
 
   it('reordering never crosses the pinned boundary', () => {
     const store = three()
-    store.getState().paneActions.setViewPinned('v3', true)
-    store.getState().paneActions.setViewPinned('v2', true)
-    store.getState().paneActions.reorderView('v1', 'v3', 'before')
+    actionsOf(store).pinView('v3')
+    actionsOf(store).pinView('v2')
+    actionsOf(store).reorderView('v1', 'v3', 'before')
     expect(store.getState().viewOrder).toEqual(['v3', 'v2', 'v1'])
-    store.getState().paneActions.reorderView('v2', 'v1', 'after')
+    actionsOf(store).reorderView('v2', 'v1', 'after')
     expect(store.getState().viewOrder).toEqual(['v3', 'v2', 'v1'])
-    store.getState().paneActions.reorderView('v3', 'v2', 'after')
+    actionsOf(store).reorderView('v3', 'v2', 'after')
     expect(store.getState().viewOrder).toEqual(['v2', 'v3', 'v1'])
   })
 
   it('a chat detached from a pinned group becomes an unpinned view behind the pinned ones', () => {
     const store = three()
-    store.getState().paneActions.setViewPinned('v1', true)
-    store.getState().paneActions.dropChatOnPane('c-new', 'p-v1', 'right')
-    store.getState().paneActions.detachPane(chatPaneIndex(store.getState().panes).get('c-new')!)
+    actionsOf(store).pinView('v1')
+    actionsOf(store).dropChatOnPane('c-new', 'p-v1', 'right')
+    actionsOf(store).detachPane(chatPaneIndex(store.getState().panes).get('c-new')!)
     const { viewOrder, views } = store.getState()
     expect(viewOrder[0]).toBe('v1')
     expect(views.v1.pinned).toBe(true)
     expect(viewOrder.slice(1).every((id) => !views[id].pinned)).toBe(true)
+  })
+})
+
+describe('law 1 — a record belongs to one project, fixed at creation', () => {
+  it('a new record takes the project the screen is in', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const { viewId } = open(store, 'chat-a')
+    expect(store.getState().views[viewId].projectId).toBe('project-a')
+  })
+
+  it('a split stays in the record it was carved from', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const { paneId, viewId } = open(store, 'chat-a')
+    const split = actionsOf(store).splitPane(paneId, 'horizontal')!
+    expect(store.getState().panes[split].viewId).toBe(viewId)
+  })
+
+  it("a detached member keeps its group's project, not the active one", () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const { paneId } = open(store, 'chat-a')
+    actionsOf(store).dropChatOnPane('chat-b', paneId, 'right')
+    actionsOf(store).setActiveProject('project-b')
+    actionsOf(store).detachPane(chatPaneIndex(store.getState().panes).get('chat-b')!)
+    const detached = store.getState().panes[chatPaneIndex(store.getState().panes).get('chat-b')!]
+    expect(store.getState().views[detached.viewId!].projectId).toBe('project-a')
+  })
+
+  it("opening another project's chat files it there without taking this screen", () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const a = open(store, 'chat-a')
+    const b = open(store, 'chat-b', 'project-b')
+    expect(store.getState().views[b.viewId].projectId).toBe('project-b')
+    expect(store.getState().activeViewId).toBe(a.viewId)
+    actionsOf(store).setActiveProject('project-b')
+    expect(store.getState().activeViewId).toBe(b.viewId)
+  })
+})
+
+describe("law 2 — the screen shows one project's view", () => {
+  it('switching to a project with nothing open shows the empty stage', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const a = open(store, 'chat-a')
+    actionsOf(store).setActiveProject('project-b')
+    expectEmptyStage(store)
+    expect(getAllLeafIds(showingLayout(store.getState()))).not.toContain(a.paneId)
+  })
+
+  it("activateView and setActivePane refuse another project's view", () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const a = open(store, 'chat-a')
+    actionsOf(store).setActiveProject('project-b')
+    const b = open(store, 'chat-b')
+    actionsOf(store).activateView(a.viewId)
+    actionsOf(store).setActivePane(a.paneId)
+    expect(store.getState().activeViewId).toBe(b.viewId)
+    expect(store.getState().activeViewByProject['project-a']).toBe(a.viewId)
+  })
+
+  it("closing this project's last view never reveals another project's", () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    open(store, 'chat-a')
+    actionsOf(store).setActiveProject('project-b')
+    const b = open(store, 'chat-b')
+    actionsOf(store).closeView(b.viewId)
+    expect(store.getState().activeViewId).toBeNull()
+  })
+})
+
+describe('law 3 — off screen is not closed', () => {
+  it('switching back is a RETURN to the view you left', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    open(store, 'chat-a1')
+    const a2 = open(store, 'chat-a2')
+    actionsOf(store).setActiveProject('project-b')
+    open(store, 'chat-b')
+    actionsOf(store).setActiveProject('project-a')
+    expect(store.getState().activeViewId).toBe(a2.viewId)
+    expect(store.getState().panes[a2.paneId].chatId).toBe('chat-a2')
+  })
+
+  it('a refused cross-project reveal lands ON that pane after the switch', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const a = open(store, 'chat-a')
+    open(store, 'chat-a2')
+    actionsOf(store).setActiveProject('project-b')
+    actionsOf(store).openChat('chat-a')
+    actionsOf(store).setActiveProject('project-a')
+    expect(store.getState().activeViewId).toBe(a.viewId)
+    expect(store.getState().activePaneId).toBe(a.paneId)
+  })
+
+  it('a project switch changes no rows', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    open(store, 'chat-a')
+    actionsOf(store).setActiveProject('project-b')
+    open(store, 'chat-b')
+    const rows = store.getState().viewOrder
+    actionsOf(store).setActiveProject('project-a')
+    actionsOf(store).setActiveProject('project-b')
+    expect(store.getState().viewOrder).toBe(rows)
+  })
+})
+
+describe('boot — records minted before the window knew its project', () => {
+  it('the FIRST setActiveProject files records with no project', () => {
+    const store = makePaneOnlyStore()
+    const { viewId } = open(store, 'chat-early')
+    expect(store.getState().views[viewId].projectId).toBe('')
+    actionsOf(store).setActiveProject('project-a')
+    expect(store.getState().views[viewId].projectId).toBe('project-a')
+    expect(store.getState().activeViewId).toBe(viewId)
+  })
+
+  it('an already-showing view survives the bootstrap over a stale remembered pointer', () => {
+    const store = makePaneOnlyStore()
+    const old = open(store, 'chat-old')
+    store.setState((s) => {
+      s.views[old.viewId].projectId = 'project-a'
+      s.activeViewByProject['project-a'] = old.viewId
+    })
+    const fresh = open(store, 'chat-new-thread')
+    actionsOf(store).setActiveProject('project-a')
+    expect(store.getState().activeViewId).toBe(fresh.viewId)
+  })
+
+  it('a LATER switch re-files nothing', () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const a = open(store, 'chat-a')
+    actionsOf(store).setActiveProject('project-b')
+    expect(store.getState().views[a.viewId].projectId).toBe('project-a')
+  })
+})
+
+describe('closing a project', () => {
+  it("closeViewsForProject closes that project's records and their pointer", () => {
+    const store = makePaneOnlyStore()
+    actionsOf(store).setActiveProject('project-a')
+    const a1 = open(store, 'chat-a1')
+    const a2 = open(store, 'chat-a2')
+    actionsOf(store).setActiveProject('project-b')
+    const b = open(store, 'chat-b')
+
+    actionsOf(store).closeViewsForProject('project-a')
+
+    const state = store.getState()
+    expect(state.panes[a1.paneId]).toBeUndefined()
+    expect(state.panes[a2.paneId]).toBeUndefined()
+    expect(state.viewOrder).toEqual([b.viewId])
+    expect(viewChatIds(state, b.viewId)).toEqual(['chat-b'])
+    expect(state.activeViewByProject['project-a']).toBeUndefined()
+  })
+})
+
+function openRunnerChat(chatId: string, workspaceId: string) {
+  windowPaneStore.getState().paneActions.openChat(chatId, { runnerId: 'runner-1', workspaceId })
+}
+
+function expectNoAgentWasEnded() {
+  expect(killChat).not.toHaveBeenCalled()
+  expect(stopChat).not.toHaveBeenCalled()
+}
+
+describe('closing a chat view detaches without ending the agent', () => {
+  let evicted: string[]
+  let unsubscribe: () => void
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    resetWindowPaneStoreForTests()
+    evicted = []
+    unsubscribe = subscribeWorkspaceEviction((wsId) => evicted.push(wsId))
+  })
+
+  afterEach(() => {
+    unsubscribe()
+    getAllActiveWorkspaceIds().forEach((id) => destroyWorkspaceStore(id))
+    resetWindowPaneStoreForTests()
+    setActiveWorkspaceId('')
+  })
+
+  it.each([
+    [
+      'closePane drops the workspace store outside the keep-alive window and kills nothing',
+      'chat',
+      null,
+      ['ws-1'],
+    ],
+    ['closing a CHATLESS pane releases nothing', 'chatless', null, []],
+    [
+      'keeps the workspace the route is currently on, whose view is still mounted',
+      'chat',
+      'ws-1',
+      [],
+    ],
+  ])('%s', (_, pane, routeWs, expected) => {
+    if (routeWs) setActiveWorkspaceId(routeWs)
+    if (pane === 'chat') openRunnerChat('chat-1', 'ws-1')
+    const { paneActions } = windowPaneStore.getState()
+    const closing =
+      pane === 'chat' ? ROOT_PANE_ID : paneActions.splitPane(ROOT_PANE_ID, 'horizontal')!
+
+    paneActions.closePane(closing)
+
+    expectNoAgentWasEnded()
+    expect(evicted).toEqual(expected)
+  })
+
+  it('removing ONE pane from a merged view keeps the workspace its sibling still uses', () => {
+    const { paneActions } = windowPaneStore.getState()
+    openRunnerChat('chat-1', 'ws-1')
+    paneActions.dropChatOnPane('chat-2', ROOT_PANE_ID, 'right', 'ws-1')
+    const merged = windowPaneStore
+      .getState()
+      .paneActions.getAllPaneGroups()
+      .find((p) => p.chatId === 'chat-2')!.id
+
+    windowPaneStore.getState().paneActions.closePane(merged)
+
+    expectNoAgentWasEnded()
+    expect(evicted).toEqual([])
+  })
+
+  it('closeView on a merged view spanning TWO workspaces releases both', () => {
+    const { paneActions } = windowPaneStore.getState()
+    openRunnerChat('chat-1', 'ws-1')
+    paneActions.dropChatOnPane('chat-2', ROOT_PANE_ID, 'right', 'ws-2')
+    const view = windowPaneStore.getState().panes[ROOT_PANE_ID].viewId!
+
+    windowPaneStore.getState().paneActions.closeView(view)
+
+    expectNoAgentWasEnded()
+    expect([...evicted].sort()).toEqual(['ws-1', 'ws-2'])
   })
 })

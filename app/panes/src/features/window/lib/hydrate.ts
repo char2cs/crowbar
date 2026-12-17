@@ -6,7 +6,7 @@ import {
 } from '@/lib/persistence/workspace-layout'
 import { entityOf, entityStore, type EntityState } from '@/core/entities/entity-store'
 import { chatHostOf } from '@/lib/host-resolve'
-import type { PaneGroup } from '@/features/panes/types/pane'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { restoreWindowPaneState } from '@/features/panes/lib/view-repair'
 import {
@@ -14,7 +14,7 @@ import {
   upgradeLegacyBuffers,
   validateLoadedBuffers,
 } from '@/features/panes/lib/persisted-layout'
-import { getFirstLeafId } from '@/features/panes/utils/pane-layout'
+import { getFirstLeafId } from '@/features/panes/lib/pane-layout'
 import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/restore-documents'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'

@@ -63,15 +63,12 @@ describe('useViewWorkspaceIds', () => {
     expect(result.current).toEqual([])
   })
 
-  it('includes the workspace a chat was opened with', () => {
+  it.each([
+    ['opened with', () => paneActions().openChat('c1', { workspaceId: 'ws-a' })],
+    ['adopted as a background record', () => paneActions().adoptBackgroundChat('c1', 'p1', 'ws-a')],
+  ])('includes the workspace a chat was %s', (_, addChat) => {
     const { result } = renderHook(() => useViewWorkspaceIds())
-    act(() => paneActions().openChat('c1', { workspaceId: 'ws-a' }))
-    expect(result.current).toEqual(['ws-a'])
-  })
-
-  it('includes the workspace of a chat adopted as a background record', () => {
-    const { result } = renderHook(() => useViewWorkspaceIds())
-    act(() => paneActions().adoptBackgroundChat('c1', 'p1', 'ws-a'))
+    act(addChat)
     expect(result.current).toEqual(['ws-a'])
   })
 
@@ -100,23 +97,46 @@ describe('useViewWorkspaceIds', () => {
       return useViewWorkspaceIds()
     })
     const before = renders
-    act(() => {
-      for (let i = 0; i < 20; i++) {
-        paneActions().setPaneRunner(windowPaneStore.getState().activePaneId, `r-${i}`)
-      }
-    })
+    act(() => streamRunnerFrames(20))
     expect(renders).toBe(before)
   })
 })
 
+function streamRunnerFrames(count: number) {
+  for (let i = 0; i < count; i++) {
+    paneActions().setPaneRunner(windowPaneStore.getState().activePaneId, `r-${i}`)
+  }
+}
+
+function addEditorTabs(...tabs: ReturnType<typeof editorTab>[]) {
+  windowPaneStore.setState((state) => ({ buffers: [...state.buffers, ...tabs] }))
+}
+
+function rootHoldsTabs(editorTabIds: string[]) {
+  windowPaneStore.setState((state) => ({
+    panes: { ...state.panes, [ROOT_PANE_ID]: { ...state.panes[ROOT_PANE_ID]!, editorTabIds } },
+  }))
+}
+
+function seedEditorOnlyPane() {
+  addEditorTabs(editorTab('tab-1', 'ws-a'))
+  windowPaneStore.getState().paneActions.splitPane(ROOT_PANE_ID, 'horizontal', 'tab-1')
+}
+
+function seedTwoEditorPanes(): string {
+  addEditorTabs(editorTab('tab-a', 'ws-a'), editorTab('tab-b', 'ws-b'))
+  rootHoldsTabs(['tab-a', 'tab-b'])
+  const { paneActions } = windowPaneStore.getState()
+  const paneA = paneActions.splitPane(ROOT_PANE_ID, 'horizontal', 'tab-a') ?? ''
+  paneActions.splitPane(ROOT_PANE_ID, 'vertical', 'tab-b')
+  paneActions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-a')
+  paneActions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-b')
+  return paneA
+}
+
 describe('usePaneEditorWorkspaceIds', () => {
   it('names the workspace an editor-only pane (no chat) holds a file for', () => {
-    act(() => {
-      windowPaneStore.setState((state) => ({
-        buffers: [...state.buffers, editorTab('tab-1', 'ws-a')],
-      }))
-      windowPaneStore.getState().paneActions.splitPane(ROOT_PANE_ID, 'horizontal', 'tab-1')
-    })
+    act(seedEditorOnlyPane)
 
     const { result } = renderHook(() => usePaneEditorWorkspaceIds())
 
@@ -125,26 +145,11 @@ describe('usePaneEditorWorkspaceIds', () => {
 
   it('unions across every pane and drops a workspace once its tab closes', () => {
     let paneA = ''
-    act(() => {
-      windowPaneStore.setState((state) => ({
-        buffers: [...state.buffers, editorTab('tab-a', 'ws-a'), editorTab('tab-b', 'ws-b')],
-        panes: {
-          ...state.panes,
-          [ROOT_PANE_ID]: { ...state.panes[ROOT_PANE_ID]!, editorTabIds: ['tab-a', 'tab-b'] },
-        },
-      }))
-      const { paneActions } = windowPaneStore.getState()
-      paneA = paneActions.splitPane(ROOT_PANE_ID, 'horizontal', 'tab-a')!
-      paneActions.splitPane(ROOT_PANE_ID, 'vertical', 'tab-b')
-      paneActions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-a')
-      paneActions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-b')
-    })
+    act(() => void (paneA = seedTwoEditorPanes()))
     const { result, rerender } = renderHook(() => usePaneEditorWorkspaceIds())
     expect([...result.current].sort()).toEqual(['ws-a', 'ws-b'])
 
-    act(() => {
-      windowPaneStore.getState().paneActions.removeEditorTabFromPane(paneA, 'tab-a')
-    })
+    act(() => windowPaneStore.getState().paneActions.removeEditorTabFromPane(paneA, 'tab-a'))
     rerender()
 
     expect(result.current).toEqual(['ws-b'])

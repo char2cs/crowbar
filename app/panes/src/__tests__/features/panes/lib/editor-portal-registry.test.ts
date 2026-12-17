@@ -4,8 +4,8 @@ import {
   getEditorPortalEntry,
   setEditorPortalEntry,
   subscribeEditorPortalEntry,
-  type EditorPortalEntry,
 } from '@/features/panes/lib/editor-portal-registry'
+import type { EditorPortalEntry } from '@/features/panes/types/editor-portal-entry'
 
 afterEach(() => {
   clearEditorPortalEntry('p1')
@@ -49,18 +49,14 @@ describe('editor-portal-registry', () => {
     expect(cb).toHaveBeenLastCalledWith(undefined)
   })
 
-  it('isolates panes: publishing p2 does not notify p1 subscribers', () => {
-    const cb1 = vi.fn()
-    subscribeEditorPortalEntry('p1', cb1)
-    setEditorPortalEntry('p2', entry())
-    expect(cb1).toHaveBeenCalledTimes(1)
-  })
-
-  it('unsubscribe stops further calls', () => {
+  it.each([
+    ['isolates panes: publishing p2 does not notify p1 subscribers', 'p2', 'subscribed'],
+    ['unsubscribe stops further calls', 'p1', 'unsubscribed'],
+  ])('%s', (_, publishedPane, subscription) => {
     const cb = vi.fn()
     const off = subscribeEditorPortalEntry('p1', cb)
-    off()
-    setEditorPortalEntry('p1', entry())
+    if (subscription === 'unsubscribed') off()
+    setEditorPortalEntry(publishedPane, entry())
     expect(cb).toHaveBeenCalledTimes(1)
   })
 

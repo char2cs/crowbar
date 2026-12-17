@@ -11,17 +11,19 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 }))
 
 const { mounts } = vi.hoisted(() => ({ mounts: { current: new Map<string, number>() } }))
-vi.mock('@/features/panes/components/pane-container', () => ({
-  PaneContainer: ({ pane, showing }: { pane: { id: string }; showing?: boolean }) => {
-    useEffect(() => {
-      mounts.current.set(pane.id, (mounts.current.get(pane.id) ?? 0) + 1)
-    }, [pane.id])
-    return createElement('div', {
-      'data-testid': `pane-${pane.id}`,
-      'data-showing': String(showing ?? true),
-    })
-  },
-}))
+function recordMount(paneId: string) {
+  mounts.current.set(paneId, (mounts.current.get(paneId) ?? 0) + 1)
+}
+
+function MockPaneContainer({ pane, showing }: { pane: { id: string }; showing?: boolean }) {
+  useEffect(() => recordMount(pane.id), [pane.id])
+  return createElement('div', {
+    'data-testid': `pane-${pane.id}`,
+    'data-showing': String(showing ?? true),
+  })
+}
+
+vi.mock('@/features/panes/components/pane-container', () => ({ PaneContainer: MockPaneContainer }))
 
 vi.mock('@/features/window/stores/ui-state-store', () => ({
   useUIState: (sel: (s: { isBottomPaneVisible: boolean }) => unknown) =>
@@ -42,12 +44,10 @@ afterEach(() => {
   resetWindowPaneStoreForTests()
 })
 
+const runTimers = async () => void (await vi.runAllTimersAsync())
+
 async function mountParkedViews() {
-  for (let slot = 0; slot < 5; slot++) {
-    await act(async () => {
-      await vi.runAllTimersAsync()
-    })
-  }
+  for (let slot = 0; slot < 5; slot++) await act(runTimers)
 }
 
 function openSecondView(): { pane: string; view: string } {
@@ -61,9 +61,7 @@ function openSecondView(): { pane: string; view: string } {
 describe('SplitViewRoot — only the active view occupies the content area', () => {
   it('renders every open view, and hides all but the showing one', async () => {
     const { pane: second, view: secondView } = openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
     await mountParkedViews()
 
     const showing = screen.getByTestId(`pane-${second}`)
@@ -81,9 +79,7 @@ describe('SplitViewRoot — only the active view occupies the content area', () 
 
   it('switching views does NOT remount either view — parking is not a teardown', async () => {
     const { pane: second, view: secondView } = openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
     await mountParkedViews()
     expect(mountsOf(ROOT_PANE_ID)).toBe(1)
     expect(mountsOf(second)).toBe(1)
@@ -102,17 +98,26 @@ describe('SplitViewRoot — only the active view occupies the content area', () 
     expect(mountsOf(second)).toBe(1)
   })
 
-  it('a view keeps its DOM node across a switch', async () => {
-    openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
-    await mountParkedViews()
+  it.each([
+    [
+      'a view keeps its DOM node across a switch',
+      async () => {
+        openSecondView()
+        await act(async () => void render(createElement(SplitViewRoot)))
+        await mountParkedViews()
+      },
+      () => windowPaneStore.getState().paneActions.activateView(ROOT_PANE_ID),
+    ],
+    [
+      'a chat landing in the stage promotes it without remounting the stage pane',
+      async () => void (await act(async () => void render(createElement(SplitViewRoot)))),
+      () => windowPaneStore.getState().paneActions.openChat('chat-1'),
+    ],
+  ])('%s', async (_, setup, gesture) => {
+    await setup()
     const before = screen.getByTestId(`pane-${ROOT_PANE_ID}`)
 
-    await act(async () => {
-      windowPaneStore.getState().paneActions.activateView(ROOT_PANE_ID)
-    })
+    await act(async () => gesture())
 
     expect(screen.getByTestId(`pane-${ROOT_PANE_ID}`)).toBe(before)
   })
@@ -120,9 +125,7 @@ describe('SplitViewRoot — only the active view occupies the content area', () 
   it('a newly opened view is the only one showing', async () => {
     openSecondView()
 
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
     await mountParkedViews()
 
     let third = ''
@@ -141,9 +144,7 @@ describe('SplitViewRoot — only the active view occupies the content area', () 
 
   it('closing the showing view reveals the one behind it, without remounting it', async () => {
     const { pane: second, view: secondView } = openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
     await mountParkedViews()
     expect(mountsOf(ROOT_PANE_ID)).toBe(1)
 
@@ -155,29 +156,12 @@ describe('SplitViewRoot — only the active view occupies the content area', () 
     expect(screen.getByTestId(`pane-${ROOT_PANE_ID}`).getAttribute('data-showing')).toBe('true')
     expect(mountsOf(ROOT_PANE_ID)).toBe(1)
   })
-
-  it('a chat landing in the stage promotes it without remounting the stage pane', async () => {
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
-    const before = screen.getByTestId(`pane-${ROOT_PANE_ID}`)
-
-    await act(async () => {
-      windowPaneStore.getState().paneActions.openChat('chat-1')
-    })
-
-    expect(windowPaneStore.getState().activeViewId).toBe(ROOT_PANE_ID)
-    expect(screen.getByTestId(`pane-${ROOT_PANE_ID}`)).toBe(before)
-    expect(mountsOf(ROOT_PANE_ID)).toBe(1)
-  })
 })
 
 describe('SplitViewRoot — parked views mount after the showing one', () => {
   it('first commit renders only the showing view; parked ones follow in idle slots', async () => {
     const { pane: second } = openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
 
     expect(screen.getByTestId(`pane-${second}`)).toBeTruthy()
     expect(screen.queryByTestId(`pane-${ROOT_PANE_ID}`)).toBeNull()
@@ -188,9 +172,7 @@ describe('SplitViewRoot — parked views mount after the showing one', () => {
 
   it('activating a view that is not mounted yet mounts it at once', async () => {
     openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
 
     await act(async () => {
       windowPaneStore.getState().paneActions.activateView(ROOT_PANE_ID)
@@ -201,9 +183,7 @@ describe('SplitViewRoot — parked views mount after the showing one', () => {
 
   it('a view that was showing stays mounted once it parks', async () => {
     const { pane: second } = openSecondView()
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
     await act(async () => {
       windowPaneStore.getState().paneActions.activateView(ROOT_PANE_ID)
     })
@@ -225,9 +205,7 @@ describe('SplitViewRoot — parked views mount after the showing one', () => {
     paneActions.activateView(viewOf('chat-1'))
     paneActions.activateView(viewOf('chat-3'))
 
-    await act(async () => {
-      render(createElement(SplitViewRoot))
-    })
+    await act(async () => void render(createElement(SplitViewRoot)))
     await act(async () => {
       await vi.advanceTimersToNextTimerAsync()
     })

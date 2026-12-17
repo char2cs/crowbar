@@ -4,7 +4,7 @@ import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 import { showingLayout } from '@/features/panes/lib/view-state'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/view-state'
 
 type Buf = { id: string; type: string; workspaceId: string; [k: string]: unknown }
@@ -112,22 +112,24 @@ describe('editor tabs in a pane', () => {
     expect(store.getState().panes[ROOT_PANE_ID].activeEditorTabId).toBe('b')
   })
 
-  it('losing the last tab collapses a chatless split pane out of the layout', () => {
+  it.each([
+    ['losing the last tab collapses a chatless split pane out of the layout', null],
+    ['a pane holding a chat keeps its place when its last tab closes', 'chat-1'],
+  ])('%s', (_, chatId) => {
     const store = makePaneOnlyStore()
     const actions = store.getState().paneActions
-    const split = actions.splitPane(ROOT_PANE_ID, 'horizontal', 'tab-1')!
-    actions.removeEditorTabFromPane(split, 'tab-1')
-    expect(actions.getPaneById(split)).toBeNull()
-    expect(getAllLeafIds(showingLayout(store.getState()))).toEqual([ROOT_PANE_ID])
-  })
+    if (chatId) actions.openChat(chatId)
+    const paneId = chatId ? ROOT_PANE_ID : actions.splitPane(ROOT_PANE_ID, 'horizontal', 'tab-1')!
+    if (chatId) actions.addEditorTabToPane(paneId, editorTab('tab-1'))
 
-  it('a pane holding a chat keeps its place when its last tab closes', () => {
-    const store = makePaneOnlyStore()
-    const actions = store.getState().paneActions
-    actions.openChat('chat-1')
-    actions.addEditorTabToPane(ROOT_PANE_ID, editorTab('tab-1'))
-    actions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-1')
-    expect(actions.getPaneById(ROOT_PANE_ID)?.chatId).toBe('chat-1')
+    actions.removeEditorTabFromPane(paneId, 'tab-1')
+
+    if (chatId) {
+      expect(actions.getPaneById(paneId)?.chatId).toBe(chatId)
+      return
+    }
+    expect(actions.getPaneById(paneId)).toBeNull()
+    expect(getAllLeafIds(showingLayout(store.getState()))).toEqual([ROOT_PANE_ID])
   })
 })
 
@@ -180,7 +182,7 @@ describe('reorder / preview / pinned / cycling', () => {
     expect([preview('a'), preview('b')]).toEqual([false, true])
   })
 
-  it('setEditorTabPinned sets isPinned; clearEditorTabPreviewEverywhere clears every pane', () => {
+  it('pinEditorTab sets isPinned; clearEditorTabPreviewEverywhere clears every pane', () => {
     const store = withBuffers([
       {
         id: 'a',
@@ -195,7 +197,7 @@ describe('reorder / preview / pinned / cycling', () => {
     const actions = store.getState().paneActions
     actions.addEditorTabToPane(ROOT_PANE_ID, editorTab('a'))
     actions.addEditorTabToPane(BOTTOM_PANE_ID, editorTab('b'))
-    actions.setEditorTabPinned(ROOT_PANE_ID, 'a', true)
+    actions.pinEditorTab(ROOT_PANE_ID, 'a')
     expect(store.getState().buffers.find((b) => b.id === 'a')?.isPinned).toBe(true)
     actions.clearEditorTabPreviewEverywhere()
     expect(store.getState().buffers.every((b) => b.isPreview === false)).toBe(true)
@@ -272,26 +274,12 @@ describe('editor model release', () => {
   it('a moved tab keeps its model, which is disposed once its last holder closes it', async () => {
     const { loadEditorHost } = await import('@/features/editor/host/editor-host')
     const { manager, documents } = await loadEditorHost()
-    const store = withBuffers([
-      {
-        id: 'tab-ed',
-        type: 'editor',
-        authority: 'workspace',
-        path: '/src/a.ts',
-        workspaceId: 'ws-test',
-      },
-    ])
+    const store = withBuffers([TAB_ED_BUFFER])
     const uri = documentUri(workspaceRef('ws-test', '/src/a.ts'))
     documents.open(workspaceRef('ws-test', '/src/a.ts'), 'typescript', 'a')
     const panes = [ROOT_PANE_ID, BOTTOM_PANE_ID]
     for (const paneId of panes) manager.mountPane(paneId, document.createElement('div'))
-    const showActive = () => {
-      for (const paneId of panes) {
-        if (store.getState().panes[paneId]?.activeEditorTabId === 'tab-ed') {
-          manager.showBuffer(paneId, uri)
-        }
-      }
-    }
+    const showActive = () => showActiveTab(store, manager, panes, uri)
     showActive()
     const unsubscribe = store.subscribe(showActive)
     try {
@@ -311,3 +299,22 @@ describe('editor model release', () => {
     }
   }, 120000)
 })
+
+const TAB_ED_BUFFER: Buf = {
+  id: 'tab-ed',
+  type: 'editor',
+  authority: 'workspace',
+  path: '/src/a.ts',
+  workspaceId: 'ws-test',
+}
+
+function showActiveTab(
+  store: ReturnType<typeof withBuffers>,
+  manager: { showBuffer: (paneId: string, uri: string) => void },
+  panes: string[],
+  uri: string,
+) {
+  const isActive = (paneId: string) =>
+    store.getState().panes[paneId]?.activeEditorTabId === 'tab-ed'
+  for (const paneId of panes.filter(isActive)) manager.showBuffer(paneId, uri)
+}

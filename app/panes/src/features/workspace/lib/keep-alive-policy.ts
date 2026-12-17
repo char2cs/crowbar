@@ -1,5 +1,4 @@
-import type { PaneGroup } from '@/features/panes/types/pane'
-
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 export interface RetentionEntry {
   wsId: string
   hasViewChat: boolean

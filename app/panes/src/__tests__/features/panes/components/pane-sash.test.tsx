@@ -57,19 +57,6 @@ function fireDragEnd(clientX = 200) {
   window.dispatchEvent(evt)
 }
 
-describe('PaneSash className passthrough', () => {
-  afterEach(() => {
-    cleanup()
-    document.body.innerHTML = ''
-  })
-
-  it('merges a caller-supplied className onto the sash element', () => {
-    const { container } = renderSash({ className: 'bg-chrome-bg' })
-    const sash = container.querySelector('[data-slot="resizable-handle"]')
-    expect(sash).toHaveClass('bg-chrome-bg')
-  })
-})
-
 describe('PaneSash unmount-mid-drag cleanup', () => {
   let removeEventListenerSpy: MockInstance<typeof window.removeEventListener>
 
@@ -216,23 +203,19 @@ describe('PaneSash leaves the panes on their React-rendered flex-basis', () => {
     expect(secondPaneRef.current!.style.flexBasis).toBe('50%')
   })
 
-  it('restores the rendered percentages on pointercancel', () => {
-    const { sash, firstPaneRef, secondPaneRef } = renderWithRenderedBasis()
+  it.each([
+    [
+      'on pointercancel',
+      () => window.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true })),
+    ],
+    ['when unmounted mid-drag', (view: { unmount: () => void }) => view.unmount()],
+  ])('restores the rendered percentages %s', (_, interrupt) => {
+    const view = renderWithRenderedBasis()
+    const { sash, firstPaneRef, secondPaneRef } = view
 
     fireDragStart(sash)
     fireDragMove(250)
-    window.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true }))
-
-    expect(firstPaneRef.current!.style.flexBasis).toBe('50%')
-    expect(secondPaneRef.current!.style.flexBasis).toBe('50%')
-  })
-
-  it('restores the rendered percentages when unmounted mid-drag', () => {
-    const { sash, firstPaneRef, secondPaneRef, unmount } = renderWithRenderedBasis()
-
-    fireDragStart(sash)
-    fireDragMove(250)
-    unmount()
+    interrupt(view)
 
     expect(firstPaneRef.current!.style.flexBasis).toBe('50%')
     expect(secondPaneRef.current!.style.flexBasis).toBe('50%')

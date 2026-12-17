@@ -116,7 +116,7 @@ describe('buffer preview pane integration', () => {
     })
 
     bufferActions.promotePreview(previewId)
-    paneActions.setEditorTabPinned(ROOT_PANE_ID, previewId, true)
+    paneActions.pinEditorTab(ROOT_PANE_ID, previewId)
 
     expect(bufferById(previewId)?.isPreview).toBe(false)
     expect(bufferById(previewId)?.isPinned).toBe(true)

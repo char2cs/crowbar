@@ -19,8 +19,7 @@ import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewMembers } from '@/features/panes/lib/view-state'
-import type { ViewMember } from '@/features/panes/types/pane'
-
+import type { ViewMember } from '@/features/panes/types/view-member'
 const LOADING_CHAT_LABEL = 'Loading…'
 const pendingLabel = (chatId: string) => (isDraftChatId(chatId) ? 'New thread' : LOADING_CHAT_LABEL)
 
@@ -61,7 +60,7 @@ function ViewCloseControl({ viewId, pinned, onClose }: ViewCloseControlProps) {
         aria-label="Unpin tab"
         tooltip="Unpin tab"
         tooltipSide="bottom"
-        onClick={() => windowPaneStore.getState().paneActions.setViewPinned(viewId, false)}
+        onClick={() => windowPaneStore.getState().paneActions.unpinView(viewId)}
         className={cn(TAB_CLOSE, '!min-h-0 !min-w-0 !p-0 opacity-60')}
         tabIndex={-1}
         draggable={false}

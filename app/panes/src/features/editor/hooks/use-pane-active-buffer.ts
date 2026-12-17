@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import type { WindowPaneState } from '@/features/panes/stores/window-pane-store.types'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
 

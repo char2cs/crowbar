@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMountedViews } from '@/features/panes/hooks/use-mounted-views'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
-import { createLeaf } from '@/features/panes/utils/pane-layout'
+import { createLeaf } from '@/features/panes/lib/pane-layout'
 
 const views = [
   { id: 'showing', showing: true, layout: createLeaf('p1') },

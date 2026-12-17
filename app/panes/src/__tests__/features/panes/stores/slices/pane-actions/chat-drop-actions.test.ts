@@ -1,29 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { showingLayout, viewChatIds } from '@/features/panes/lib/view-state'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
-import { buildViewState, editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/view-state'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import {
+  editorTab,
+  makePaneOnlyStore,
+  storeHolding,
+  twoViewsState,
+} from '@/__tests__/__fixtures__/view-state'
 
-const twoViews = () => {
-  const store = makePaneOnlyStore()
-  store.setState(
-    buildViewState({
-      views: [
-        { id: 'v1', panes: [{ id: 'a', chatId: 'chat-a' }] },
-        {
-          id: 'v2',
-          panes: [
-            { id: 'b', chatId: 'chat-b' },
-            { id: 'c', chatId: 'chat-c' },
-          ],
-        },
-      ],
-      active: 'v1',
-      activeProjectId: 'p1',
-    }),
-  )
-  return store
-}
+const twoViews = () => storeHolding(twoViewsState())
 
 describe('dropChatOnPane', () => {
   it('the middle of the empty stage fills it in place and makes it a row', () => {
@@ -57,10 +43,25 @@ describe('dropChatOnPane', () => {
     expect(state.panes[state.activePaneId].chatId).toBe('chat-new')
   })
 
-  it('the middle of an occupied pane never swaps it — it adds on the right', () => {
+  it.each([
+    [
+      'the middle of an occupied pane never swaps it — it adds on the right',
+      'chat-new',
+      'center',
+      { v1: ['chat-a', 'chat-new'] },
+    ],
+    [
+      'a move keeps a multi-chat source view standing, minus the pane that left',
+      'chat-c',
+      'bottom',
+      { v2: ['chat-b'], v1: ['chat-a', 'chat-c'] },
+    ],
+  ] as const)('%s', (_, chat, zone, expected) => {
     const store = twoViews()
-    store.getState().paneActions.dropChatOnPane('chat-new', 'a', 'center')
-    expect(viewChatIds(store.getState(), 'v1')).toEqual(['chat-a', 'chat-new'])
+    store.getState().paneActions.dropChatOnPane(chat, 'a', zone)
+    for (const [view, chats] of Object.entries(expected)) {
+      expect(viewChatIds(store.getState(), view)).toEqual(chats)
+    }
   })
 
   it('an already-open chat is MOVED; its old view goes when it held nothing else', () => {
@@ -72,13 +73,6 @@ describe('dropChatOnPane', () => {
     expect(state.panes.a.viewId).toBe('v2')
     expect(state.activeViewId).toBe('v2')
     expect(state.activePaneId).toBe('a')
-  })
-
-  it('a move keeps a multi-chat source view standing, minus the pane that left', () => {
-    const store = twoViews()
-    store.getState().paneActions.dropChatOnPane('chat-c', 'a', 'bottom')
-    expect(viewChatIds(store.getState(), 'v2')).toEqual(['chat-b'])
-    expect(viewChatIds(store.getState(), 'v1')).toEqual(['chat-a', 'chat-c'])
   })
 
   it('carries the moved pane’s own state across — no close, no reopen', () => {

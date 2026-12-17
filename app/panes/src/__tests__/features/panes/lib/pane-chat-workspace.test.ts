@@ -21,29 +21,48 @@ beforeEach(() => {
   resetChatStore()
 })
 
+const openOnScreen = () => paneActions().openChat('c1', { workspaceId: 'ws-a' })
+const openThenMoved = () => {
+  openOnScreen()
+  writeChat({ id: 'c1', workspaceId: 'ws-b' })
+}
+const nothingOpen = () => {}
+
 describe('resolveChatWorkspaceId', () => {
-  it('answers from the pane record the opening gesture wrote', () => {
-    paneActions().openChat('c1', { workspaceId: 'ws-a' })
-    expect(resolveChatWorkspaceId('c1')).toBe('ws-a')
-  })
+  it.each([
+    [
+      'answers from the pane record the opening gesture wrote',
+      openOnScreen,
+      'c1',
+      undefined,
+      'ws-a',
+    ],
+    [
+      'prefers the record over the caller’s hint when the two disagree',
+      openOnScreen,
+      'c1',
+      'ws-other',
+      'ws-a',
+    ],
+    [
+      'answers with the workspace the chat moved to, not the pane record',
+      openThenMoved,
+      'c1',
+      'ws-a',
+      'ws-b',
+    ],
+    ['falls back to the hint for a chat not on screen', nothingOpen, 'c1', 'ws-a', 'ws-a'],
+    [
+      'is null when nothing can name a workspace for the chat',
+      nothingOpen,
+      'c-ghost',
+      undefined,
+      null,
+    ],
+  ])('%s', (_, setup, chatId, hint, expected) => {
+    setup()
 
-  it('prefers the record over the caller’s hint when the two disagree', () => {
-    paneActions().openChat('c1', { workspaceId: 'ws-a' })
-    expect(resolveChatWorkspaceId('c1', 'ws-other')).toBe('ws-a')
-  })
-
-  it('answers with the workspace the chat moved to, not the pane record', () => {
-    paneActions().openChat('c1', { workspaceId: 'ws-a' })
-    writeChat({ id: 'c1', workspaceId: 'ws-b' })
-    expect(resolveChatWorkspaceId('c1', 'ws-a')).toBe('ws-b')
-  })
-
-  it('falls back to the hint for a chat not on screen', () => {
-    expect(resolveChatWorkspaceId('c1', 'ws-a')).toBe('ws-a')
-  })
-
-  it('is null when nothing can name a workspace for the chat', () => {
-    expect(resolveChatWorkspaceId('c-ghost')).toBeNull()
+    expect(resolveChatWorkspaceId(chatId, hint)).toBe(expected)
   })
 })
 

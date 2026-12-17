@@ -1,4 +1,4 @@
-import type { ViewState } from './view-state'
+import type { ViewState } from '../types/view-state'
 
 type Order = Pick<ViewState, 'views' | 'viewOrder'>
 
@@ -9,13 +9,23 @@ export function settlePinnedOrder(state: Order): void {
   if (next.some((id, i) => id !== state.viewOrder[i])) state.viewOrder = next
 }
 
-export function setViewPinned(state: Order, viewId: string, pinned: boolean): void {
-  const view = state.views[viewId]
-  if (!view || !!view.pinned === pinned) return
-  if (pinned) view.pinned = true
-  else delete view.pinned
+function moveBehindPinned(state: Order, viewId: string): void {
   const rest = state.viewOrder.filter((id) => id !== viewId)
   const at = rest.filter((id) => state.views[id]?.pinned).length
   rest.splice(at, 0, viewId)
   state.viewOrder = rest
+}
+
+export function pinView(state: Order, viewId: string): void {
+  const view = state.views[viewId]
+  if (!view || view.pinned) return
+  view.pinned = true
+  moveBehindPinned(state, viewId)
+}
+
+export function unpinView(state: Order, viewId: string): void {
+  const view = state.views[viewId]
+  if (!view || !view.pinned) return
+  delete view.pinned
+  moveBehindPinned(state, viewId)
 }

@@ -1,5 +1,5 @@
 import type { StateCreator } from 'zustand'
-import type { WindowPaneState } from '../window-pane-store.types'
+import type { WindowPaneState } from '../window-pane-state'
 import type { BrowserContent } from '@/features/panes/types/browser-content'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import type { ClosedBuffer } from '@/features/panes/types/closed-buffer'
@@ -43,7 +43,7 @@ function replaceExistingTab(
 ): string {
   let released: PaneContent[] = []
   set((state) => {
-    placeTab(state, paneId, existing.id, false, replaceTabId)
+    placeTab(state, paneId, existing.id, { replaces: replaceTabId })
     released = releaseUnreferencedBuffers(state)
   })
   disposeBuffers(released)
@@ -89,9 +89,10 @@ function insertBuffer(
 ): boolean {
   let placed = false
   let released: PaneContent[] = []
+  const options = { preview: placement.preview, replaces: placement.replaceTabId }
   set((state) => {
     state.buffers.push(buffer)
-    placed = placeTab(state, placement.paneId, buffer.id, placement.preview, placement.replaceTabId)
+    placed = placeTab(state, placement.paneId, buffer.id, options)
     if (!placed) state.buffers.pop()
     if (placed && placement.replaceTabId) released = releaseUnreferencedBuffers(state)
   })

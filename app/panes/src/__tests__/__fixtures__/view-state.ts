@@ -1,11 +1,13 @@
 import { createStore } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
-import { initialViewState, makePane, type ViewState } from '@/features/panes/lib/view-state'
+import { initialViewState, makePane } from '@/features/panes/lib/view-state'
+import type { ViewState } from '@/features/panes/types/view-state'
 import { viewIntegrityViolations } from '@/features/panes/lib/view-integrity'
 import { createPaneSlice, type PaneSlice } from '@/features/panes/stores/slices/pane-slice'
 import type { EditorTabBase } from '@/features/panes/types/editor-tab-base'
-import type { LayoutNode, PaneGroup } from '@/features/panes/types/pane'
-import { createLeaf } from '@/features/panes/utils/pane-layout'
+import type { LayoutNode } from '@/features/panes/types/layout-node'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
+import { createLeaf } from '@/features/panes/lib/pane-layout'
 import { createSplit } from '@/__tests__/__fixtures__/pane-layout'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { placeTab } from '@/features/panes/stores/slices/pane-actions/editor-tab-actions'
@@ -89,6 +91,37 @@ export function makePaneOnlyStore<E extends object = object>(extra?: E) {
     })),
   )
   store.subscribe((state) => assertViewIntegrity(state))
+  return store
+}
+
+export const twoViewsState = () =>
+  buildViewState({
+    views: [
+      { id: 'v1', panes: [{ id: 'a', chatId: 'chat-a' }] },
+      {
+        id: 'v2',
+        panes: [
+          { id: 'b', chatId: 'chat-b' },
+          { id: 'c', chatId: 'chat-c' },
+        ],
+      },
+    ],
+    active: 'v1',
+    activeProjectId: 'p1',
+  })
+
+export const threeViewsState = () =>
+  buildViewState({
+    views: ['v1', 'v2', 'v3'].map((id) => ({
+      id,
+      panes: [{ id: `p-${id}`, chatId: `c-${id}` }],
+    })),
+    activeProjectId: 'p1',
+  })
+
+export function storeHolding(state: ViewState) {
+  const store = makePaneOnlyStore()
+  store.setState(state)
   return store
 }
 

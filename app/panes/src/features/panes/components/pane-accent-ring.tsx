@@ -1,6 +1,8 @@
 import { useMemo, type CSSProperties } from 'react'
-import type { PanePosition } from '../types/pane'
-import { buildPaneContentStyle } from '../utils/pane-border'
+import type { PanePosition } from '../types/pane-position'
+import { buildPaneAccentStyle } from '../lib/pane-border'
+
+type Sidebar = { side: 'left' | 'right'; open: boolean }
 
 interface PaneAccentRingProps {
   position: PanePosition
@@ -9,30 +11,35 @@ interface PaneAccentRingProps {
   visible: boolean
 }
 
+function ringStyleOf(position: PanePosition, sidebar: Sidebar): CSSProperties {
+  const accent = buildPaneAccentStyle(position, sidebar)
+  return {
+    position: 'absolute',
+    left: accent.marginLeft,
+    top: accent.marginTop,
+    right: accent.marginRight,
+    bottom: accent.marginBottom,
+    borderTop: accent.borderTop,
+    borderLeft: accent.borderLeft,
+    borderRight: accent.borderRight,
+    borderBottom: accent.borderBottom,
+    borderTopLeftRadius: accent.borderTopLeftRadius,
+    borderTopRightRadius: accent.borderTopRightRadius,
+    borderBottomLeftRadius: accent.borderBottomLeftRadius,
+    borderBottomRightRadius: accent.borderBottomRightRadius,
+  }
+}
+
 export function PaneAccentRing({
   position,
   sidebarPosition,
   sidebarOpen,
   visible,
 }: PaneAccentRingProps) {
-  const ringStyle = useMemo<CSSProperties>(() => {
-    const accent = buildPaneContentStyle(position, sidebarPosition, true, sidebarOpen)
-    return {
-      position: 'absolute',
-      left: accent.marginLeft,
-      top: accent.marginTop,
-      right: accent.marginRight,
-      bottom: accent.marginBottom,
-      borderTop: accent.borderTop,
-      borderLeft: accent.borderLeft,
-      borderRight: accent.borderRight,
-      borderBottom: accent.borderBottom,
-      borderTopLeftRadius: accent.borderTopLeftRadius,
-      borderTopRightRadius: accent.borderTopRightRadius,
-      borderBottomLeftRadius: accent.borderBottomLeftRadius,
-      borderBottomRightRadius: accent.borderBottomRightRadius,
-    }
-  }, [position, sidebarPosition, sidebarOpen])
+  const ringStyle = useMemo<CSSProperties>(
+    () => ringStyleOf(position, { side: sidebarPosition, open: sidebarOpen }),
+    [position, sidebarPosition, sidebarOpen],
+  )
 
   return (
     <div

@@ -1,16 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import {
-  makePane,
-  showingLayout,
-  viewChatIds,
-  type ViewState,
-} from '@/features/panes/lib/view-state'
+import { makePane, showingLayout, viewChatIds } from '@/features/panes/lib/view-state'
+import type { PaneActions } from '@/features/panes/types/pane-actions'
+import type { ViewState } from '@/features/panes/types/view-state'
 import { restoreWindowPaneState } from '@/features/panes/lib/view-repair'
 import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
 } from '@/features/workspace/stores/workspace-store-registry'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import {
   assertViewIntegrity,
   buildViewState,
@@ -42,6 +39,33 @@ const twoViews = () =>
     ],
     active: 'v1',
     activeProjectId: 'p1',
+  })
+
+const chatlessSibling = (tab: string, activeProjectId?: string) =>
+  buildViewState({
+    views: [
+      {
+        id: 'v1',
+        panes: [
+          { id: 'a', chatId: 'chat-a' },
+          { id: 'e', editorTabIds: [tab] },
+        ],
+      },
+    ],
+    activeProjectId,
+  })
+
+const twoTabbedChats = () =>
+  buildViewState({
+    views: [
+      {
+        id: 'v1',
+        panes: [
+          { id: 'a', chatId: 'chat-a', editorTabIds: ['t1'] },
+          { id: 'b', chatId: 'chat-b', editorTabIds: ['t2'] },
+        ],
+      },
+    ],
   })
 
 describe('insertPane', () => {
@@ -156,18 +180,7 @@ describe('removePane', () => {
   })
 
   it('a view left with only chatless panes is removed with them', () => {
-    const state = buildViewState({
-      views: [
-        {
-          id: 'v1',
-          panes: [
-            { id: 'a', chatId: 'chat-a' },
-            { id: 'e', editorTabIds: ['tab-1'] },
-          ],
-        },
-      ],
-      activeProjectId: 'p1',
-    })
+    const state = chatlessSibling('tab-1', 'p1')
     removePane(state, 'a')
     expect(state.views.v1).toBeUndefined()
     expect(state.panes.e).toBeUndefined()
@@ -176,17 +189,7 @@ describe('removePane', () => {
   })
 
   it('hands the leaving pane’s tabs to the survivor', () => {
-    const state = buildViewState({
-      views: [
-        {
-          id: 'v1',
-          panes: [
-            { id: 'a', chatId: 'chat-a', editorTabIds: ['t1'] },
-            { id: 'b', chatId: 'chat-b', editorTabIds: ['t2'] },
-          ],
-        },
-      ],
-    })
+    const state = twoTabbedChats()
     removePane(state, 'b')
     expect(state.panes.a.editorTabIds).toEqual(['t1', 't2'])
   })
@@ -280,7 +283,11 @@ describe('movePane', () => {
 describe('fillPane', () => {
   it('filling the stage promotes it — its layout becomes the record’s', () => {
     const state = buildViewState({ views: [], active: null, activeProjectId: 'p1' })
-    const viewId = fillPane(state, 'root-pane', 'chat-a', null, 'p1')
+    const viewId = fillPane(state, 'root-pane', {
+      chatId: 'chat-a',
+      runnerId: null,
+      projectId: 'p1',
+    })
     expect(viewId).toBe('root-pane')
     expect(state.views['root-pane'].layout).toEqual({ type: 'pane', id: 'root-pane' })
     expect(state.activeViewId).toBe('root-pane')
@@ -289,24 +296,16 @@ describe('fillPane', () => {
   })
 
   it('filling a chatless pane in a view joins that view', () => {
-    const state = buildViewState({
-      views: [
-        {
-          id: 'v1',
-          panes: [
-            { id: 'a', chatId: 'chat-a' },
-            { id: 'e', editorTabIds: ['t'] },
-          ],
-        },
-      ],
-    })
-    expect(fillPane(state, 'e', 'chat-e', null, 'p1')).toBe('v1')
+    const state = chatlessSibling('t')
+    expect(fillPane(state, 'e', { chatId: 'chat-e', runnerId: null, projectId: 'p1' })).toBe('v1')
     expect(viewChatIds(state, 'v1')).toEqual(['chat-a', 'chat-e'])
   })
 
   it('never replaces a chat (invariant 5)', () => {
     const state = twoViews()
-    expect(fillPane(state, 'a', 'chat-z', null, 'p1')).toBeUndefined()
+    expect(
+      fillPane(state, 'a', { chatId: 'chat-z', runnerId: null, projectId: 'p1' }),
+    ).toBeUndefined()
     expect(state.panes.a.chatId).toBe('chat-a')
   })
 })
@@ -399,25 +398,22 @@ function rowSet(state: ViewState): string {
 }
 
 function snapshot(s: ViewState): WorkspaceLayout {
-  // react-doctor-disable-next-line no-json-parse-stringify-clone -- the JSON round trip is the behaviour under test
-  return JSON.parse(
-    JSON.stringify({
-      workspaceId: 'window',
-      panes: s.panes,
-      views: s.views,
-      viewOrder: s.viewOrder,
-      activeViewId: s.activeViewId,
-      activeViewByProject: s.activeViewByProject,
-      stage: s.stage,
-      bottomLayout: s.bottomLayout,
-      activePaneId: s.activePaneId,
-      mostRecentActivePaneIds: s.mostRecentActivePaneIds,
-      buffers: [],
-      sidebarWidth: 0,
-      rightSidebarWidth: 0,
-      updatedAt: 0,
-    }),
-  ) as WorkspaceLayout
+  return structuredClone({
+    workspaceId: 'window',
+    panes: s.panes,
+    views: s.views,
+    viewOrder: s.viewOrder,
+    activeViewId: s.activeViewId,
+    activeViewByProject: s.activeViewByProject,
+    stage: s.stage,
+    bottomLayout: s.bottomLayout,
+    activePaneId: s.activePaneId,
+    mostRecentActivePaneIds: s.mostRecentActivePaneIds,
+    buffers: [],
+    sidebarWidth: 0,
+    rightSidebarWidth: 0,
+    updatedAt: 0,
+  }) as WorkspaceLayout
 }
 
 function corruptRoundTrip(store: Store, rand: () => number): void {
@@ -448,17 +444,18 @@ function roundTrip(store: Store): void {
   store.setState({ ...state, activeProjectId: s.activeProjectId })
 }
 
-function steps(store: Store, rand: () => number): Step[] {
-  const pick = <T>(xs: readonly T[]): T | undefined => xs[Math.floor(rand() * xs.length)]
-  const s = store.getState()
-  const a = s.paneActions
-  const paneIds = Object.keys(s.panes)
-  const chatPanes = paneIds.filter((id) => s.panes[id].chatId)
-  const chat = pick(CHATS)!
-  const pane = pick(paneIds)!
-  const chatPane = pick(chatPanes)
-  const view = pick(s.viewOrder)
-  const project = pick(PROJECTS)!
+interface StepContext {
+  a: PaneActions
+  chat: string
+  pane: string
+  project: string
+  chatPane: string | undefined
+  view: string | undefined
+  rand: () => number
+  pick: <T>(xs: readonly T[]) => T | undefined
+}
+
+function rowSteps({ a, chat, pane, project, chatPane, view }: StepContext): Step[] {
   return [
     {
       name: `openChat ${chat} ${project}`,
@@ -466,15 +463,10 @@ function steps(store: Store, rand: () => number): Step[] {
       run: () => a.openChat(chat, { projectId: project }),
     },
     { name: `openChat ${chat}`, row: true, run: () => a.openChat(chat) },
-    {
-      name: `dropChatOnPane ${chat} ${pane}`,
-      row: true,
-      run: () => a.dropChatOnPane(chat, pane, pick(ZONES)!),
-    },
-    { name: `detachPane ${chatPane}`, row: true, run: () => chatPane && a.detachPane(chatPane) },
     { name: `closePane ${pane}`, row: true, run: () => a.closePane(pane) },
     { name: `closeView ${view}`, row: true, run: () => view && a.closeView(view) },
     { name: `forgetChat ${chat}`, row: true, run: () => a.forgetChat(chat) },
+    { name: `detachPane ${chatPane}`, row: true, run: () => chatPane && a.detachPane(chatPane) },
     {
       name: `retargetPane ${chatPane} ${chat}`,
       row: true,
@@ -485,11 +477,28 @@ function steps(store: Store, rand: () => number): Step[] {
       row: true,
       run: () => a.adoptBackgroundChat(chat, project),
     },
-    {
-      name: `reorderView ${view}`,
-      row: false,
-      run: () => view && a.reorderView(view, pick(s.viewOrder)!, rand() < 0.5 ? 'before' : 'after'),
-    },
+  ]
+}
+
+function dropStep({ a, chat, pane, pick }: StepContext): Step {
+  return {
+    name: `dropChatOnPane ${chat} ${pane}`,
+    row: true,
+    run: () => a.dropChatOnPane(chat, pane, pick(ZONES)!),
+  }
+}
+
+function reorderStep({ a, view, pick, rand }: StepContext, order: string[]): Step {
+  return {
+    name: `reorderView ${view}`,
+    row: false,
+    run: () => view && a.reorderView(view, pick(order)!, rand() < 0.5 ? 'before' : 'after'),
+  }
+}
+
+function quietSteps({ a, pane, project, view, pick }: StepContext, store: Store): Step[] {
+  const tabs = store.getState().panes[pane].editorTabIds
+  return [
     { name: `setPaneRunner ${pane}`, row: false, run: () => a.setPaneRunner(pane, 'r2') },
     { name: `setActiveProject ${project}`, row: false, run: () => a.setActiveProject(project) },
     { name: `setActivePane ${pane}`, row: false, run: () => a.setActivePane(pane) },
@@ -503,20 +512,71 @@ function steps(store: Store, rand: () => number): Step[] {
     {
       name: `removeEditorTab ${pane}`,
       row: false,
-      run: () => a.removeEditorTabFromPane(pane, pick(s.panes[pane].editorTabIds) ?? 'none'),
+      run: () => a.removeEditorTabFromPane(pane, pick(tabs) ?? 'none'),
     },
-    {
-      name: 'workspace unmount',
-      row: false,
-      run: () => {
-        getOrCreateWorkspaceStore('ws-seq')
-        destroyWorkspaceStore('ws-seq')
-      },
-    },
+  ]
+}
+
+function lifecycleSteps(store: Store, rand: () => number): Step[] {
+  return [
+    { name: 'workspace unmount', row: false, run: remountWorkspace },
     { name: 'reconnect seed', row: false, run: () => {} },
     { name: 'hydrate round-trip', row: false, run: () => roundTrip(store) },
     { name: 'corrupt hydrate', row: true, run: () => corruptRoundTrip(store, rand) },
   ]
+}
+
+function remountWorkspace() {
+  getOrCreateWorkspaceStore('ws-seq')
+  destroyWorkspaceStore('ws-seq')
+}
+
+function steps(store: Store, rand: () => number): Step[] {
+  const pick = <T>(xs: readonly T[]): T | undefined => xs[Math.floor(rand() * xs.length)]
+  const s = store.getState()
+  const paneIds = Object.keys(s.panes)
+  const ctx: StepContext = {
+    a: s.paneActions,
+    chat: pick(CHATS)!,
+    pane: pick(paneIds)!,
+    project: pick(PROJECTS)!,
+    chatPane: pick(paneIds.filter((id) => s.panes[id].chatId)),
+    view: pick(s.viewOrder),
+    rand,
+    pick,
+  }
+  return [
+    ...rowSteps(ctx),
+    dropStep(ctx),
+    reorderStep(ctx, s.viewOrder),
+    ...quietSteps(ctx, store),
+    ...lifecycleSteps(store, rand),
+  ]
+}
+
+function assertStepInvariants(label: string, step: Step, before: ViewState, after: ViewState) {
+  assertViewIntegrity(after)
+  expect(after.panes[after.activePaneId], label).toBeDefined()
+  if (!step.row) expect(rowSet(after), label).toBe(rowSet(before))
+  if (!step.name.startsWith('retargetPane')) assertChatsKept(label, before, after)
+  for (const viewId of after.viewOrder) {
+    expect(viewChatIds(after, viewId).length, label).toBeGreaterThan(0)
+  }
+}
+
+function assertChatsKept(label: string, before: ViewState, after: ViewState) {
+  for (const [id, pane] of Object.entries(after.panes)) {
+    const prior = before.panes[id]?.chatId
+    if (prior && pane.chatId) expect(pane.chatId, label).toBe(prior)
+  }
+}
+
+function runStep(step: Step, label: string) {
+  try {
+    step.run()
+  } catch (err) {
+    throw new Error(`${label} threw: ${(err as Error).message}`, { cause: err })
+  }
 }
 
 function runSequence(seed: number, length: number): void {
@@ -527,32 +587,14 @@ function runSequence(seed: number, length: number): void {
     const step = options[Math.floor(rand() * options.length)]
     const before = store.getState()
     const label = `seed ${seed} step ${i}: ${step.name}`
-    try {
-      step.run()
-    } catch (err) {
-      throw new Error(`${label} threw: ${(err as Error).message}`, { cause: err })
-    }
-    const after = store.getState()
-    assertViewIntegrity(after)
-    expect(after.panes[after.activePaneId], label).toBeDefined()
-    if (!step.row) expect(rowSet(after), label).toBe(rowSet(before))
-    if (!step.name.startsWith('retargetPane')) {
-      for (const [id, pane] of Object.entries(after.panes)) {
-        const prior = before.panes[id]?.chatId
-        if (prior && pane.chatId) expect(pane.chatId, label).toBe(prior)
-      }
-    }
-    for (const viewId of after.viewOrder) {
-      expect(viewChatIds(after, viewId).length, label).toBeGreaterThan(0)
-    }
+    runStep(step, label)
+    assertStepInvariants(label, step, before, store.getState())
   }
 }
 
 describe('view actions — seeded sequences', () => {
-  const SEEDS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]
-  for (const seed of SEEDS) {
-    it(`seed ${seed}: invariants hold and only row actions move rows`, () => {
-      runSequence(seed, 400)
-    })
-  }
+  it.each([1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233])(
+    'seed %i: invariants hold and only row actions move rows',
+    (seed) => runSequence(seed, 400),
+  )
 })

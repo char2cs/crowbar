@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
@@ -23,30 +23,28 @@ export function useActivePaneWorkspaceId(): string | null {
   return useSyncExternalStore(subscribePanesAndChats, activePaneWorkspaceId, activePaneWorkspaceId)
 }
 
+function workspaceIdsKey(ids: Iterable<string | null | undefined>): string {
+  return [...new Set([...ids].filter(Boolean))].sort().join(ID_DELIM)
+}
+
 function viewWorkspaceIdsKey(): string {
-  const ids = new Set<string>()
-  for (const pane of Object.values(windowPaneStore.getState().panes)) {
-    const wsId = pane.viewId ? paneChatWorkspaceId(pane) : null
-    if (wsId) ids.add(wsId)
-  }
-  return [...ids].sort().join(ID_DELIM)
+  const panes = Object.values(windowPaneStore.getState().panes)
+  return workspaceIdsKey(panes.map((pane) => (pane.viewId ? paneChatWorkspaceId(pane) : null)))
+}
+
+function subscribePanes(onChange: () => void): () => void {
+  return windowPaneStore.subscribe(onChange)
+}
+
+function editorWorkspaceIdsKey(): string {
+  const { panes, buffers } = windowPaneStore.getState()
+  const bufferWorkspace = new Map(buffers.map((b) => [b.id, b.workspaceId]))
+  const tabIds = Object.values(panes).flatMap((pane) => pane.editorTabIds)
+  return workspaceIdsKey(tabIds.map((tabId) => bufferWorkspace.get(tabId)))
 }
 
 export function usePaneEditorWorkspaceIds(): string[] {
-  const subscribe = useCallback((onChange: () => void) => windowPaneStore.subscribe(onChange), [])
-  const snapshot = useCallback(() => {
-    const { panes, buffers } = windowPaneStore.getState()
-    const bufferWorkspace = new Map(buffers.map((b) => [b.id, b.workspaceId]))
-    const ids = new Set<string>()
-    for (const pane of Object.values(panes)) {
-      for (const tabId of pane.editorTabIds) {
-        const wsId = bufferWorkspace.get(tabId)
-        if (wsId) ids.add(wsId)
-      }
-    }
-    return [...ids].sort().join(ID_DELIM)
-  }, [])
-  const key = useSyncExternalStore(subscribe, snapshot, snapshot)
+  const key = useSyncExternalStore(subscribePanes, editorWorkspaceIdsKey, editorWorkspaceIdsKey)
   return useMemo(() => (key ? key.split(ID_DELIM) : []), [key])
 }
 

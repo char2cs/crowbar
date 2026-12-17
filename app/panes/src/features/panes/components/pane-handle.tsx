@@ -19,8 +19,7 @@ import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { viewMembers } from '../lib/view-state'
 import { usePaneChatWorkspaceId } from '../hooks/use-pane-workspace'
 import { windowPaneStore } from '../stores/window-pane-store'
-import type { PaneGroup } from '../types/pane'
-
+import type { PaneGroup } from '../types/pane-group'
 export function PaneHandle({ pane }: { pane: PaneGroup }) {
   const inSplit = useStore(
     windowPaneStore,

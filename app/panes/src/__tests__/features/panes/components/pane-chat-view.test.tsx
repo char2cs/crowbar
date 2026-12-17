@@ -30,8 +30,10 @@ async function freshModule(): Promise<Module> {
   return { ...view, ...loader }
 }
 
+type Active = 'active' | 'inactive'
+
 function renderView({ PaneChatView }: Module) {
-  const view = (isActivePane: boolean) =>
+  const view = (isActivePane: Active) =>
     createElement(PaneChatView, {
       ref: null,
       paneId: 'p1',
@@ -45,11 +47,11 @@ function renderView({ PaneChatView }: Module) {
       alongsideEditor: false,
       chatFillsPane: true,
       isBottomPane: false,
-      isActivePane,
+      isActivePane: isActivePane === 'active',
       isVisible: true,
     })
-  const { rerender } = render(view(true))
-  return { blur: () => rerender(view(false)) }
+  const { rerender } = render(view('active'))
+  return { blur: () => rerender(view('inactive')) }
 }
 
 describe('PaneChatView chat surface loading', () => {
@@ -59,11 +61,17 @@ describe('PaneChatView chat surface loading', () => {
     mod = await freshModule()
   })
 
-  it('waits for the chat surface chunk when it was not preloaded', async () => {
-    renderView(mod)
-    expect(screen.queryByTestId('chat-surface')).toBeNull()
+  it.each([
+    ['waits for the chat surface chunk when it was not preloaded', 'cold'],
+    ['renders the chat surface in the first commit once it was preloaded', 'preloaded'],
+  ])('%s', async (_, preload) => {
+    if (preload === 'preloaded') await mod.preloadAgentChatPane()
 
-    await act(async () => {})
+    renderView(mod)
+    if (preload === 'cold') {
+      expect(screen.queryByTestId('chat-surface')).toBeNull()
+      await act(async () => {})
+    }
 
     expect(screen.getByTestId('chat-surface')).toBeTruthy()
   })
@@ -77,13 +85,5 @@ describe('PaneChatView chat surface loading', () => {
     blur()
 
     expect(screen.getByTestId('chat-surface')).toBe(surface)
-  })
-
-  it('renders the chat surface in the first commit once it was preloaded', async () => {
-    await mod.preloadAgentChatPane()
-
-    renderView(mod)
-
-    expect(screen.getByTestId('chat-surface')).toBeTruthy()
   })
 })

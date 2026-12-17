@@ -49,29 +49,27 @@ describe('usePaneWorkspace', () => {
     expect(renders).toBe(before)
   })
 
-  it('follows its chat to the workspace a move took it to', () => {
-    const { b, wrapper } = setup()
-    writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
-    const { result } = renderHook(
-      () => usePaneWorkspace({ chatId: 'chat-1', workspaceId: 'ws-a' }),
-      { wrapper },
-    )
-
-    act(() => writeChat({ id: 'chat-1', workspaceId: 'ws-b' }))
-
-    expect(result.current.wsId).toBe('ws-b')
-    expect(result.current.chatStore).toBe(b)
-  })
-
-  it('makes a chatless pane follow the active workspace', () => {
+  it.each([
+    [
+      'follows its chat to the workspace a move took it to',
+      { chatId: 'chat-1', workspaceId: 'ws-a' },
+      () => writeChat({ id: 'chat-1', workspaceId: 'ws-b' }),
+      'ws-a',
+    ],
+    [
+      'makes a chatless pane follow the active workspace',
+      { chatId: null, workspaceId: null },
+      () => setActiveWorkspaceId('ws-b'),
+      'ws-a',
+    ],
+  ])('%s', (_, pane, move, initial) => {
     const { a, b, wrapper } = setup()
-    const { result } = renderHook(() => usePaneWorkspace({ chatId: null, workspaceId: null }), {
-      wrapper,
-    })
-    expect(result.current.wsId).toBe('ws-a')
+    writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
+    const { result } = renderHook(() => usePaneWorkspace(pane), { wrapper })
+    expect(result.current.wsId).toBe(initial)
     expect(result.current.chatStore).toBe(a)
 
-    act(() => setActiveWorkspaceId('ws-b'))
+    act(move)
 
     expect(result.current.wsId).toBe('ws-b')
     expect(result.current.chatStore).toBe(b)

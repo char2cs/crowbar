@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react'
 import { cn } from '@/utils/cn'
-import { getPaneDropZoneFromRect, type PaneDropZone } from '../utils/pane-drop-zones'
-
-export type DropZone = PaneDropZone
+import { getPaneDropZoneFromRect } from '../lib/pane-drop-zones'
+import type { PaneDropZone } from '../types/pane-drop-zone'
 
 interface SplitDropOverlayProps {
-  activeZoneOverride?: DropZone
-  onDrop: (zone: DropZone, e: React.DragEvent) => void
+  activeZoneOverride?: PaneDropZone
+  onDrop: (zone: PaneDropZone, e: React.DragEvent) => void
   visible: boolean
 }
 
@@ -18,23 +17,32 @@ const zoneStyles: Record<string, string> = {
   center: 'inset-1 rounded-lg',
 }
 
-export function SplitDropOverlay({ activeZoneOverride, onDrop, visible }: SplitDropOverlayProps) {
-  const [activeZone, setActiveZone] = useState<DropZone>(null)
+function zoneAt(e: React.DragEvent): PaneDropZone {
+  const rect = e.currentTarget.getBoundingClientRect()
+  return getPaneDropZoneFromRect({ x: e.clientX, y: e.clientY }, rect)
+}
+
+function leftOverlay(e: React.DragEvent): boolean {
+  const relatedTarget = e.relatedTarget as HTMLElement | null
+  const currentTarget = e.currentTarget as HTMLElement
+  return !relatedTarget || !currentTarget.contains(relatedTarget)
+}
+
+function useOverlayHandlers(onDrop: SplitDropOverlayProps['onDrop']) {
+  const [activeZone, setActiveZone] = useState<PaneDropZone>(null)
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
     e.dataTransfer.dropEffect = 'move'
-    const rect = e.currentTarget.getBoundingClientRect()
-    setActiveZone(getPaneDropZoneFromRect({ x: e.clientX, y: e.clientY }, rect))
+    setActiveZone(zoneAt(e))
   }, [])
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault()
       e.stopPropagation()
-      const rect = e.currentTarget.getBoundingClientRect()
-      const zone = getPaneDropZoneFromRect({ x: e.clientX, y: e.clientY }, rect)
+      const zone = zoneAt(e)
       setActiveZone(null)
       onDrop(zone, e)
     },
@@ -42,13 +50,25 @@ export function SplitDropOverlay({ activeZoneOverride, onDrop, visible }: SplitD
   )
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
-    const relatedTarget = e.relatedTarget as HTMLElement | null
-    const currentTarget = e.currentTarget as HTMLElement
-    if (!relatedTarget || !currentTarget.contains(relatedTarget)) {
-      setActiveZone(null)
-    }
+    if (leftOverlay(e)) setActiveZone(null)
   }, [])
 
+  return { activeZone, handleDragOver, handleDrop, handleDragLeave }
+}
+
+function ZoneHighlight({ zone }: { zone: keyof typeof zoneStyles }) {
+  return (
+    <div
+      className={cn(
+        'pointer-events-none absolute border-2 border-secondary bg-secondary/14 shadow-[0_0_0_1px_color-mix(in_oklch,var(--color-secondary)_25%,transparent)] transition-all duration-100',
+        zoneStyles[zone],
+      )}
+    />
+  )
+}
+
+export function SplitDropOverlay({ activeZoneOverride, onDrop, visible }: SplitDropOverlayProps) {
+  const { activeZone, handleDragOver, handleDrop, handleDragLeave } = useOverlayHandlers(onDrop)
   const effectiveZone = activeZoneOverride ?? activeZone
 
   if (!visible) return null
@@ -64,14 +84,7 @@ export function SplitDropOverlay({ activeZoneOverride, onDrop, visible }: SplitD
       onDrop={handleDrop}
       onDragLeave={handleDragLeave}
     >
-      {effectiveZone && (
-        <div
-          className={cn(
-            'pointer-events-none absolute border-2 border-secondary bg-secondary/14 shadow-[0_0_0_1px_color-mix(in_oklch,var(--color-secondary)_25%,transparent)] transition-all duration-100',
-            zoneStyles[effectiveZone],
-          )}
-        />
-      )}
+      {effectiveZone && <ZoneHighlight zone={effectiveZone} />}
     </div>
   )
 }

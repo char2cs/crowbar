@@ -6,7 +6,8 @@ import {
   type DropRowSpec,
   type DropZone,
 } from '@/components/tree-dnd/drop-dom'
-import { getPaneDropZoneFromRect, type PaneDropZone } from '@/features/panes/utils/pane-drop-zones'
+import { getPaneDropZoneFromRect } from '@/features/panes/lib/pane-drop-zones'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 import { setDropHover } from '@/features/panes/stores/drag-store'
 import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/lib/sidebar-drop-policy'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'

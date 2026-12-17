@@ -104,7 +104,7 @@ function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surfa
 function seedPane(chatId: string): void {
   windowPaneStore.setState((state) => {
     Object.assign(state, initialViewState())
-    fillPane(state, ROOT_PANE_ID, chatId, null, '')
+    fillPane(state, ROOT_PANE_ID, { chatId, runnerId: null, projectId: '' })
     return state
   })
 }
