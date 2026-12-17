@@ -40,7 +40,9 @@ type CardState = {
 }
 
 type UpdateCard = (patch: Partial<CardState>) => void
-type KeySource = 'card' | 'page'
+const KEY_SOURCE = { card: 'card', page: 'page' } as const
+
+type KeySource = (typeof KEY_SOURCE)[keyof typeof KEY_SOURCE]
 
 function freshCard(choiceId: string): CardState {
   return {
@@ -191,7 +193,7 @@ function ignoresKey(scope: KeyScope, event: globalThis.KeyboardEvent, source: Ke
   const idle = !scope.active || scope.busy
   const held = event.repeat || event.isComposing
   const modified = event.metaKey || event.ctrlKey || event.altKey
-  const pageEnter = source === 'page' && event.key === ENTER
+  const pageEnter = source === KEY_SOURCE.page && event.key === ENTER
   return idle || held || modified || pageEnter
 }
 
@@ -217,18 +219,20 @@ function answerForm(scope: KeyScope, fields: FormField[], event: KeyboardEvent<H
 }
 
 function handleCardKey(scope: KeyScope, event: KeyboardEvent<HTMLDivElement>) {
-  if (event.target === event.currentTarget) return pickByKey(scope, event.nativeEvent, 'card')
+  if (event.target === event.currentTarget)
+    return pickByKey(scope, event.nativeEvent, KEY_SOURCE.card)
   const { fields } = scope
   const inert = !scope.active || scope.busy || scope.state.unsupportedHere
-  if (inert || !fields || isImeKey(event.nativeEvent)) return
+  if (inert || !fields) return
+  if (isImeKey(event.nativeEvent)) return
   answerForm(scope, fields, event)
 }
 
 function useChoiceKeys(scope: KeyScope) {
   const onPageKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    const nothingFocused =
-      event.target === document.body && document.activeElement === document.body
-    if (nothingFocused) pickByKey(scope, event, 'page')
+    const onBody = event.target === document.body
+    const nothingFocused = onBody && document.activeElement === document.body
+    if (nothingFocused) pickByKey(scope, event, KEY_SOURCE.page)
   })
   useEffect(() => {
     window.addEventListener('keydown', onPageKey)

@@ -4,10 +4,8 @@ import { Dropdown } from '@/components/ui/dropdown'
 import { Input } from '@/components/ui/input'
 import { ProviderIcon } from '@/components/ui/provider-icon'
 import type { AgentProvider, PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import {
-  usePermissionLevel,
-  type PermissionTarget,
-} from '@/features/agent/composer/permission-level-switcher'
+import type { PermissionTarget } from '@/features/agent/composer/permission-target'
+import { usePermissionLevel } from '@/features/agent/composer/use-permission-level'
 import { useModelPickerOpen } from '@/features/agent/controls/model-picker-open'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'
 import { isImeKey } from '@/lib/is-ime-key'

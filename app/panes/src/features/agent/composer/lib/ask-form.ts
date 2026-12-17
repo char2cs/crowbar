@@ -31,12 +31,13 @@ function choices(prop: Raw): FormField['options'] {
 
 function fieldKind(type: unknown, options: FormField['options']): FormField['kind'] | undefined {
   const textual = type === TEXT_TYPE
-  if (options && (textual || type === undefined)) return FIELD_KIND.choice
+  const mayBeChoice = textual || type === undefined
+  if (options && mayBeChoice) return FIELD_KIND.choice
   if (textual) return FIELD_KIND.text
   return SCALAR_KINDS.find((kind) => kind === type)
 }
 
-function parseField(key: string, prop: unknown, required: boolean): FormField | null {
+function parseField(key: string, prop: unknown, required: Set<string>): FormField | null {
   if (!isRaw(prop)) return null
   const options = choices(prop)
   const kind = fieldKind(prop.type, options)
@@ -45,7 +46,7 @@ function parseField(key: string, prop: unknown, required: boolean): FormField | 
   return {
     key,
     kind,
-    required,
+    required: required.has(key),
     options,
     label: isString(prop.title) ? prop.title : key,
     description: isString(prop.description) ? prop.description : undefined,
@@ -71,7 +72,7 @@ export function parseForm(schema: string | undefined): FormField[] | null {
   if (!isRaw(root) || !isRaw(root.properties)) return null
   const required = new Set(Array.isArray(root.required) ? root.required : [])
   const fields = Object.entries(root.properties).map(([key, prop]) =>
-    parseField(key, prop, required.has(key)),
+    parseField(key, prop, required),
   )
   if (fields.length === 0 || fields.some((field) => field === null)) return null
   return fields as FormField[]

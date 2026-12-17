@@ -45,14 +45,15 @@ function nothingFocused(): boolean {
   return !document.activeElement || document.activeElement === document.body
 }
 
-function useClaimFocus(
-  cardRef: RefObject<HTMLDivElement | null>,
-  choiceId: string,
-  active: boolean,
-) {
+function useClaimFocus(scope: {
+  cardRef: RefObject<HTMLDivElement | null>
+  choiceId: string
+  active: boolean
+}) {
+  const { cardRef, choiceId, active } = scope
   useEffect(() => {
     if (active && nothingFocused()) cardRef.current?.focus({ preventScroll: true })
-  }, [choiceId, active])
+  }, [cardRef, choiceId, active])
 }
 
 function KeyHint({ children }: { children: ReactNode }) {
@@ -134,7 +135,8 @@ function QuestionPane({ card }: CardProps) {
 
 function FormPane({ card }: CardProps) {
   const { fields, values, busy, state, update } = card
-  if (!card.canAnswerHere || !fields || state.unsupportedHere) return null
+  const hidden = !card.canAnswerHere || state.unsupportedHere
+  if (hidden || !fields) return null
   return (
     <ChoiceForm
       fields={fields}
@@ -148,7 +150,8 @@ function FormPane({ card }: CardProps) {
 }
 
 function TerminalNote({ card }: CardProps) {
-  if (!card.needsTerminal || !card.canAnswerHere || card.state.unsupportedHere) return null
+  const formUnavailable = !card.canAnswerHere || card.state.unsupportedHere
+  if (!card.needsTerminal || formUnavailable) return null
   return <p className="rq-note">This form can only be filled in the terminal.</p>
 }
 
@@ -342,7 +345,7 @@ export function ComposerChoice(props: ComposerChoiceProps) {
   const { choice, providerLabel, request, family, onOpenTerminal, position, active = true } = props
   const frameRef = useRef<HTMLDivElement>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  useClaimFocus(frameRef, choice.id, active)
+  useClaimFocus({ cardRef: frameRef, choiceId: choice.id, active })
   const card = useChoiceCard({ wsId: props.wsId, chatId: props.chatId, choice, active })
   const goToStep = (step: number) => card.update({ step })
   const questionCount = card.questions.length

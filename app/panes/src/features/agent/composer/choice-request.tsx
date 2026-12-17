@@ -20,14 +20,13 @@ interface BodyProps {
 }
 
 function argRows(code: CodeLine[]): ArgRow[] {
-  return code.reduce<ArgRow[]>((rows, line) => {
-    const last = rows.at(-1)
-    if (line.key === undefined && last) {
-      last.lines.push(line)
-      return rows
-    }
-    return [...rows, { key: line.key ?? '', lines: [line] }]
-  }, [])
+  const starts = code.flatMap((line, index) =>
+    line.key !== undefined || index === 0 ? [index] : [],
+  )
+  return starts.map((start, row) => ({
+    key: code[start].key ?? '',
+    lines: code.slice(start, starts[row + 1]),
+  }))
 }
 
 function Cut({ line }: { line: CodeLine }) {
