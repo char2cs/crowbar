@@ -209,18 +209,19 @@ function useDraftKeeper(editor: PlateEditor, persistAs: string | undefined) {
   }, [editor, persistAs])
 }
 
-type EditedFlag = boolean
-type ShapeReporter = (edited?: EditedFlag) => void
-
-function useLoader(editor: PlateEditor, loadedRef: RefObject<Value | null>, report: ShapeReporter) {
+function useLoader(
+  editor: PlateEditor,
+  loadedRef: RefObject<Value | null>,
+  reportLoaded: () => void,
+) {
   return useCallback(
     (markdown: string) => {
       loadValue(editor, chatMarkdownToValue(markdown))
       loadedRef.current = editor.children as Value
       editor.tf.focus()
-      report(false)
+      reportLoaded()
     },
-    [editor, loadedRef, report],
+    [editor, loadedRef, reportLoaded],
   )
 }
 
@@ -228,35 +229,35 @@ function useEditorActions(editor: PlateEditor, props: ChatMarkdownEditorProps) {
   const shapeHandlerRef = useRef(props.onShapeChange)
   shapeHandlerRef.current = props.onShapeChange
   const loadedRef = useRef<Value | null>(null)
-  const report = useCallback(
-    (edited = true) => shapeHandlerRef.current(shapeOf(editor), edited),
-    [editor],
-  )
+  const report = useCallback(() => shapeHandlerRef.current(shapeOf(editor), true), [editor])
+  const reportLoaded = useCallback(() => shapeHandlerRef.current(shapeOf(editor), false), [editor])
   const keepRewrite = useDraftKeeper(editor, props.persistAs)
   const handleChange = useCallback(() => {
     const ops = editor.operations
     if (ops.length > 0 && ops.every((op) => op.type === 'set_selection')) return
     keepRewrite()
-    report(editor.children !== loadedRef.current)
-  }, [editor, keepRewrite, report])
+    if (editor.children !== loadedRef.current) report()
+    else reportLoaded()
+  }, [editor, keepRewrite, report, reportLoaded])
   const focusAtEnd = useCallback(() => focusEnd(editor), [editor])
   const focusAndReport = useCallback(() => {
     editor.tf.focus()
     report()
   }, [editor, report])
-  const load = useLoader(editor, loadedRef, report)
+  const load = useLoader(editor, loadedRef, reportLoaded)
   return useMemo(
     () => ({
       editor,
       loadedRef,
       report,
+      reportLoaded,
       keepRewrite,
       handleChange,
       focusAtEnd,
       focusAndReport,
       load,
     }),
-    [editor, report, keepRewrite, handleChange, focusAtEnd, focusAndReport, load],
+    [editor, report, reportLoaded, keepRewrite, handleChange, focusAtEnd, focusAndReport, load],
   )
 }
 
@@ -356,10 +357,10 @@ function buildHandle(actions: Actions): ChatMarkdownEditorHandle {
 }
 
 function adoptStoredDraft(actions: Actions) {
-  const { editor, loadedRef, report } = actions
+  const { editor, loadedRef, reportLoaded } = actions
   if (shapeOf(editor).empty) return
   loadedRef.current = editor.children as Value
-  report(false)
+  reportLoaded()
 }
 
 function afterBoth(first: () => void, second: () => void) {

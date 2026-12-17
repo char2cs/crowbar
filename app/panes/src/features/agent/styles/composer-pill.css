@@ -260,7 +260,7 @@
   --pill-pad-y: var(--touch-pad-y);
   --pill-pad-x: var(--touch-pad-x);
 }
-.agent-chat .pill[data-touch].multi {
+.agent-chat .pill[data-touch][data-multiline] {
   border-radius: 22px;
 }
 .agent-chat .pill[data-touch] .field {
@@ -271,7 +271,7 @@
     var(--touch-inset) + 2 * var(--touch-circle) + var(--touch-gap) - var(--touch-pad-x) + 9px
   );
 }
-.agent-chat .pill[data-touch].multi .field {
+.agent-chat .pill[data-touch][data-multiline] .field {
   --reach: calc(var(--touch-pad-x) - var(--touch-inset));
   width: calc(100% - var(--reach));
   padding-right: calc(
@@ -303,16 +303,16 @@
   width: 19px;
   height: 19px;
 }
-.agent-chat .pill[data-touch].multi {
+.agent-chat .pill[data-touch][data-multiline] {
   min-height: calc(2 * var(--touch-circle) + 14px + 2 * var(--touch-inset) + 2px);
 }
-.agent-chat .pill[data-touch].multi .handle {
+.agent-chat .pill[data-touch][data-multiline] .handle {
   top: auto;
   bottom: var(--touch-inset);
   height: var(--touch-circle);
   transform: none !important;
 }
-.agent-chat .pill[data-touch].multi .plusbtn {
+.agent-chat .pill[data-touch][data-multiline] .plusbtn {
   position: absolute;
   right: 0;
   bottom: calc(100% + 14px);

@@ -9,7 +9,7 @@ export interface ChatMarkdownEditorProps {
   onAttachFiles?(files: File[]): void
   placeholder: string
   ariaLabel: string
-  onShapeChange: { (shape: ComposerShape, edited: boolean): void }
+  onShapeChange: (shape: ComposerShape, edited: boolean) => void
   onKeyDown(
     event: KeyboardEvent<HTMLDivElement>,
     readMarkdown: ChatMarkdownEditorHandle['getMarkdown'],

@@ -13,7 +13,7 @@ describe('ChatParagraphElement', () => {
     expect(() => render(<Message>{'just some text'}</Message>)).not.toThrow()
     const paragraph = screen.getByText('just some text').closest('.slate-p')
     expect(paragraph).not.toBeNull()
-    expect(paragraph!.querySelector('.-top-px, .-bottom-px')).toBeNull()
+    expect(paragraph!.querySelector('[data-line]')).toBeNull()
   })
 })
 

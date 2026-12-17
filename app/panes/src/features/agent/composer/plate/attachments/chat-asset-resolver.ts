@@ -94,9 +94,10 @@ interface ChatAssetScope {
   hostResolved: boolean
 }
 
-export function chatMarkdownAssetInfo({ wsId }: ChatAssetScope): MarkdownAssetInfo {
+export function chatMarkdownAssetInfo({ wsId, hostResolved }: ChatAssetScope): MarkdownAssetInfo {
   return {
     wsId,
-    resolve: (src, signal) => fetchChatAttachmentDataUrl(wsId, src, signal),
+    resolve: (src, signal) =>
+      hostResolved ? fetchChatAttachmentDataUrl(wsId, src, signal) : Promise.resolve(null),
   }
 }
