@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
-import { effortLabel } from './agent-selection-efforts'
+import { effortLabel } from '@/features/agent/controls/agent-selection-efforts'
 
 const PERCENT = 100
 const EFFORT_UP_KEYS = ['ArrowRight', 'ArrowUp']
@@ -76,6 +76,7 @@ function EffortThumb({ pct }: { pct: number }) {
   return (
     <>
       <div
+        data-slot="effort-thumb"
         className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-primary transition-[width]"
         style={{ width: `${pct}%` }}
       />

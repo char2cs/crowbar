@@ -1,8 +1,8 @@
 import { ProviderIcon } from '@/components/ui/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { cn } from '@/lib/utils'
-import { MENU_ITEM_CLASS, MenuTick } from './menu-tick'
-import type { ProviderSection } from './provider-section'
+import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
+import type { ProviderSection } from '@/features/agent/controls/provider-section'
 
 type ModelRow = ProviderSection['rows'][number]
 

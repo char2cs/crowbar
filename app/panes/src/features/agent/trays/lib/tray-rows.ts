@@ -1,4 +1,4 @@
-import type { TrayRow } from './tray-row'
+import type { TrayRow } from '@/features/agent/trays/lib/tray-row'
 
 type TrayEntry = { type: 'label'; id: string; text: string } | { type: 'row'; row: TrayRow }
 

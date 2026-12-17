@@ -1,5 +1,5 @@
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import { fuzzyScore } from './agent-selection-search'
+import { fuzzyScore } from '@/features/agent/controls/agent-selection-search'
 
 interface ModelRow {
   model: string

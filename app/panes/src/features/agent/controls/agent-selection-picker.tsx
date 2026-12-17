@@ -14,17 +14,24 @@ import { isImeKey } from '@/lib/is-ime-key'
 import { cn } from '@/lib/utils'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/utils/platform'
-import { effortLabel, effortLevelsFor, resolveEffort } from './agent-selection-efforts'
-import { EffortSlider } from './effort-slider'
-import { MENU_ITEM_CLASS, MenuTick } from './menu-tick'
-import { ModelSections } from './model-sections'
-import { NativeModelPicker } from './native-model-picker'
-import { buildSections, type ProviderSection } from './provider-section'
+import {
+  effortLabel,
+  effortLevelsFor,
+  resolveEffort,
+} from '@/features/agent/controls/agent-selection-efforts'
+import { EffortSlider } from '@/features/agent/controls/effort-slider'
+import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
+import { ModelSections } from '@/features/agent/controls/model-sections'
+import { NativeModelPicker } from '@/features/agent/controls/native-model-picker'
+import { buildSections, type ProviderSection } from '@/features/agent/controls/provider-section'
 import { WithTooltip } from '@/components/ui/tooltip'
 
 const MENU_WIDTH_PX = 280
 const CHEVRON_PX = 12
 const SEARCH_ESCAPE = 'Escape'
+const SEARCH_DOWN = 'ArrowDown'
+const SEARCH_UP = 'ArrowUp'
+const SEARCH_ENTER = 'Enter'
 
 interface AgentSelectionPickerProps {
   provider?: AgentProvider
@@ -118,9 +125,9 @@ function useSearchKeys({
   }
   const actions = new Map<string, () => void>([
     [SEARCH_ESCAPE, close],
-    ['ArrowDown', () => setHighlight(Math.min(highlight + 1, lastRow))],
-    ['ArrowUp', () => setHighlight(Math.max(highlight - 1, 0))],
-    ['Enter', pickHighlighted],
+    [SEARCH_DOWN, () => setHighlight(Math.min(highlight + 1, lastRow))],
+    [SEARCH_UP, () => setHighlight(Math.max(highlight - 1, 0))],
+    [SEARCH_ENTER, pickHighlighted],
   ])
   return (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (isImeKey(event.nativeEvent)) return

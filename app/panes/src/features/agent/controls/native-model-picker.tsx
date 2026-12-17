@@ -6,7 +6,7 @@ import {
 } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/types/native-model-picker'
-import { effortLevelsFor, resolveEffort } from './agent-selection-efforts'
+import { effortLevelsFor, resolveEffort } from '@/features/agent/controls/agent-selection-efforts'
 
 const ICON_PX = 60
 

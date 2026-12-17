@@ -222,7 +222,7 @@ describe('AgentSelectionPicker', () => {
     openMenu()
     const slider = screen.getByRole('slider', { name: /Reasoning effort/ })
     expect(slider).not.toHaveAttribute('aria-valuenow')
-    expect(slider.querySelector('.bg-primary')).not.toBeInTheDocument()
+    expect(slider.querySelector('[data-slot="effort-thumb"]')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Low' })).toBeInTheDocument()
   })
 
