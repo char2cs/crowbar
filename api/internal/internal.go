@@ -57,6 +57,11 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("internal: home: %w", err)
 	}
+	report := &bootReport{}
+	gate, err := bootgate.New(metadata.GetVersion(), report.report, middleware.CORSHandler)
+	if err != nil {
+		return nil, fmt.Errorf("internal: gate: %w", err)
+	}
 	bootExposed := ""
 	if gateway.Exposed(host) {
 		bootExposed, host = host, "unix://"
@@ -65,9 +70,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("internal: gateway: %w", err)
 	}
-	c = &Container{home: h, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
-	report := &bootReport{}
-	c.gate = bootgate.New(metadata.GetVersion(), report.report, middleware.CORSHandler)
+	c = &Container{home: h, gate: gate, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
 	c.server = newHTTPServer(c.gate, idleConnTimeout)
 	for _, ln := range listeners {
 		c.serve(func() error { return c.server.Serve(ln) })
@@ -153,7 +156,9 @@ func (c *Container) boot(
 		return err
 	}
 	c.stack = s
-	c.gate.Open(s.layers.api.Handler())
+	if err := c.gate.Open(s.layers.api.Handler()); err != nil {
+		return fmt.Errorf("internal: open gate: %w", err)
+	}
 	return nil
 }
 

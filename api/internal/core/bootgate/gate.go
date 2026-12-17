@@ -1,6 +1,7 @@
 package bootgate
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -10,6 +11,12 @@ import (
 const (
 	healthPath        = "/v1/health"
 	refusalCodePrefix = "daemon_"
+)
+
+var (
+	ErrNoReporter   = errors.New("bootgate: New requires a Reporter")
+	ErrNoMiddleware = errors.New("bootgate: New requires a Middleware")
+	ErrNoHandler    = errors.New("bootgate: Open requires a handler")
 )
 
 type Gate struct {
@@ -25,25 +32,27 @@ func New(
 	mw Middleware,
 ) (
 	g *Gate,
+	err error,
 ) {
 	if report == nil {
-		panic("bootgate: New requires a Reporter")
+		return nil, ErrNoReporter
 	}
 	if mw == nil {
-		panic("bootgate: New requires a Middleware")
+		return nil, ErrNoMiddleware
 	}
 	g = &Gate{version: version, report: report}
 	g.own = mw(http.HandlerFunc(g.answer))
-	return g
+	return g, nil
 }
 
 func (g *Gate) Open(
 	h http.Handler,
-) {
+) error {
 	if h == nil {
-		panic("bootgate: Open requires a handler")
+		return ErrNoHandler
 	}
 	g.real.Store(&h)
+	return nil
 }
 
 func (g *Gate) ServeHTTP(

@@ -1,9 +1,6 @@
 package svgicon
 
-import (
-	"regexp"
-	"sync"
-)
+import "regexp"
 
 type rules struct {
 	elements            map[string]bool
@@ -16,8 +13,6 @@ type rules struct {
 	cssFunction         *regexp.Regexp
 	sameDocumentURL     *regexp.Regexp
 }
-
-var loadRules = sync.OnceValue(buildRules)
 
 func buildRules() *rules {
 	return &rules{

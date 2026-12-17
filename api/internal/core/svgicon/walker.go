@@ -70,7 +70,7 @@ func (w *walker) finish() error {
 }
 
 func newWalker() *walker {
-	return &walker{rules: loadRules()}
+	return &walker{rules: buildRules()}
 }
 
 func (w *walker) checkAttribute(

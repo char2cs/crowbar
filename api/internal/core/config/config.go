@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sync"
 
 	yaml "gopkg.in/yaml.v3"
 
@@ -19,28 +18,33 @@ type Config struct {
 	Config Data `yaml:"config"`
 }
 
-var get = sync.OnceValue(compute)
-
-func Get() *Config {
-	return get()
-}
-
-func compute() (
+func Load() (
 	cfg *Config,
+	err error,
 ) {
-	cfg = defaults()
+	cfg, err = defaults()
+	if err != nil {
+		return nil, err
+	}
 	userBytes, err := readUserConfig()
 	if err != nil {
-		return cfg
+		return cfg, nil
 	}
 	if err := yaml.Unmarshal(userBytes, cfg); err != nil {
 		return defaults()
 	}
-	return cfg
+	return cfg, nil
 }
 
-func GetPrompts() Prompts {
-	return Get().Config.Prompts
+func LoadPrompts() (
+	Prompts,
+	error,
+) {
+	cfg, err := Load()
+	if err != nil {
+		return Prompts{}, err
+	}
+	return cfg.Config.Prompts, nil
 }
 
 func readUserConfig() (
@@ -60,10 +64,11 @@ func readUserConfig() (
 
 func defaults() (
 	cfg *Config,
+	err error,
 ) {
 	cfg = &Config{}
 	if err := yaml.Unmarshal(defaultConfigBytes, cfg); err != nil {
-		panic("config: failed to parse embedded default.yaml: " + err.Error())
+		return nil, fmt.Errorf("config: parse embedded default.yaml: %w", err)
 	}
-	return cfg
+	return cfg, nil
 }

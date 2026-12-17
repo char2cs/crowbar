@@ -2,7 +2,6 @@ package metadata
 
 import (
 	_ "embed"
-	"sync"
 
 	yaml "gopkg.in/yaml.v3"
 )
@@ -15,9 +14,7 @@ type Metadata struct {
 	Metadata Info    `yaml:"metadata"`
 }
 
-var Get = sync.OnceValue(parse)
-
-func parse() (
+func Get() (
 	m *Metadata,
 ) {
 	m = &Metadata{}

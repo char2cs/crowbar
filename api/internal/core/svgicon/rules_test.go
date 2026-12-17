@@ -6,10 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadRules_IsSharedAndComplete(t *testing.T) {
-	r := loadRules()
+func TestBuildRules_IsComplete(t *testing.T) {
+	r := buildRules()
 
-	assert.Same(t, r, loadRules())
 	assert.True(t, r.elements["svg"])
 	assert.True(t, r.textOnly["title"])
 	assert.True(t, r.attributes["viewBox"])

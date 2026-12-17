@@ -55,7 +55,10 @@ func agentPorts(
 	if err != nil {
 		return ports, fmt.Errorf("agents database: %w", err)
 	}
-	ports = agentCore(e, in)
+	ports, err = agentCore(e, in)
+	if err != nil {
+		return ports, err
+	}
 	ports.DB = db
 	events, ok := in.adapters.EventStore(adapter.Agents)
 	if !ok {
@@ -77,8 +80,15 @@ func agentPorts(
 func agentCore(
 	e env,
 	in layers,
-) agent.Ports {
-	texts := config.NewTexts(config.GetPrompts())
+) (
+	agent.Ports,
+	error,
+) {
+	prompts, err := config.LoadPrompts()
+	if err != nil {
+		return agent.Ports{}, fmt.Errorf("agent prompts: %w", err)
+	}
+	texts := config.NewTexts(prompts)
 	return agent.Ports{
 		Home:             e.home.Root(),
 		Emitter:          in.bus,
@@ -101,7 +111,7 @@ func agentCore(
 		CrowbarBin:       e.crowbarBin,
 		AnswerAfter:      e.clock.After,
 		Now:              e.clock.Now,
-	}
+	}, nil
 }
 
 func agentFolders(
