@@ -22,10 +22,10 @@ var (
 )
 
 func New(homeDir string) *Registry {
-	return &Registry{homeDir: homeDir}
+	return &Registry{homeDir: homeDir, icons: svgicon.NewValidator()}
 }
 
-func load(raw []byte) (
+func (r *Registry) load(raw []byte) (
 	*Descriptor,
 	error,
 ) {
@@ -33,7 +33,7 @@ func load(raw []byte) (
 	if err != nil {
 		return nil, err
 	}
-	if d.Icon != "" && svgicon.Validate(d.Icon) != nil {
+	if d.Icon != "" && r.icons.Validate(d.Icon) != nil {
 		d.Icon = ""
 	}
 	if err := rule.Apply(d); err != nil {
@@ -42,9 +42,8 @@ func load(raw []byte) (
 	return d, nil
 }
 
-func resolve(
+func (r *Registry) resolve(
 	ctx context.Context,
-	homeDir string,
 	id string,
 	accept func(raw []byte) bool,
 ) (
@@ -57,14 +56,14 @@ func resolve(
 	if !validID(id) {
 		return nil, fmt.Errorf("%w: %q", ErrUnknown, id)
 	}
-	if data, ok := acceptedOverride(homeDir, id, accept); ok {
-		return load(data)
+	if data, ok := acceptedOverride(r.homeDir, id, accept); ok {
+		return r.load(data)
 	}
 	data, err := embeddedFile(id)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %q", ErrUnknown, id)
 	}
-	return load(data)
+	return r.load(data)
 }
 
 func acceptedOverride(
@@ -86,9 +85,8 @@ func acceptedOverride(
 	return data, accept == nil || accept(data) || !hasEmbedded(id)
 }
 
-func resolveAll(
+func (r *Registry) resolveAll(
 	ctx context.Context,
-	homeDir string,
 	accept func(raw []byte) bool,
 ) (
 	out []*Descriptor,
@@ -97,13 +95,13 @@ func resolveAll(
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	ids, err := allIDs(homeDir)
+	ids, err := allIDs(r.homeDir)
 	if err != nil {
 		return nil, fmt.Errorf("agents: list embedded descriptors: %w", err)
 	}
 	out = make([]*Descriptor, 0, len(ids))
 	for id := range ids {
-		if d, err := resolve(ctx, homeDir, id, accept); err == nil {
+		if d, err := r.resolve(ctx, id, accept); err == nil {
 			out = append(out, d)
 		}
 	}

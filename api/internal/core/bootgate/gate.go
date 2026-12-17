@@ -1,7 +1,6 @@
 package bootgate
 
 import (
-	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -11,12 +10,6 @@ import (
 const (
 	healthPath        = "/v1/health"
 	refusalCodePrefix = "daemon_"
-)
-
-var (
-	ErrNoReporter   = errors.New("bootgate: New requires a Reporter")
-	ErrNoMiddleware = errors.New("bootgate: New requires a Middleware")
-	ErrNoHandler    = errors.New("bootgate: Open requires a handler")
 )
 
 type Gate struct {

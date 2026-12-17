@@ -9,15 +9,16 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/core/metadata"
 )
 
 type Hello struct {
 	engineVersion string
 }
 
-func New() *Hello {
-	return &Hello{engineVersion: metadata.GetVersion()}
+func New(
+	version string,
+) *Hello {
+	return &Hello{engineVersion: version}
 }
 
 func (h *Hello) Register(

@@ -69,8 +69,10 @@ func (w *walker) finish() error {
 	return nil
 }
 
-func newWalker() *walker {
-	return &walker{rules: buildRules()}
+func newWalker(
+	r *rules,
+) *walker {
+	return &walker{rules: r}
 }
 
 func (w *walker) checkAttribute(

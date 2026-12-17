@@ -20,9 +20,10 @@ func TestValidate_AcceptsPlainSVG(t *testing.T) {
 			`<clipPath id="c"><ellipse rx="1" ry="1"/></clipPath><mask id="m"><line x1="0" y1="0" x2="1" y2="1"/></mask></svg>`,
 		"a plain style": `<svg viewBox="0 0 1 1"><path style="fill:#fff;stroke-width:2" d="M0 0"/></svg>`,
 	}
+	validator := svgicon.NewValidator()
 	for name, icon := range cases {
 		t.Run(name, func(t *testing.T) {
-			assert.NoError(t, svgicon.Validate(icon))
+			assert.NoError(t, validator.Validate(icon))
 		})
 	}
 }
@@ -68,9 +69,10 @@ func TestValidate_RejectsAnythingThatCanRunOrFetch(t *testing.T) {
 		"empty":                       ``,
 		"bare text":                   `hello`,
 	}
+	validator := svgicon.NewValidator()
 	for name, icon := range cases {
 		t.Run(name, func(t *testing.T) {
-			assert.ErrorIs(t, svgicon.Validate(icon), svgicon.ErrUnsafe)
+			assert.ErrorIs(t, validator.Validate(icon), svgicon.ErrUnsafe)
 		})
 	}
 }

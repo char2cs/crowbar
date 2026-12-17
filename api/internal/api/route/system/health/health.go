@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/core/metadata"
 )
 
 const (
@@ -19,9 +18,10 @@ const (
 
 func Register(
 	rg *gin.RouterGroup,
+	version string,
 	deadLetters DeadLetters,
 ) {
-	rg.GET("/health", check(metadata.GetVersion(), deadLetters))
+	rg.GET("/health", check(version, deadLetters))
 }
 
 func check(

@@ -1,9 +1,14 @@
 package conform
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
+)
 
 func ValidateAll(
 	catalog Catalog,
+	icons *svgicon.Validator,
 ) (
 	reports []Report,
 	err error,
@@ -14,7 +19,7 @@ func ValidateAll(
 	}
 	reports = make([]Report, 0, len(sources))
 	for _, source := range sources {
-		report := Validate(source.Raw)
+		report := Validate(source.Raw, icons)
 		if report.ID == "" {
 			report.ID = source.ID
 		}

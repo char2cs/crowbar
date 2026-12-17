@@ -33,9 +33,10 @@ func isShell(command string) bool {
 func safetyRules(
 	doc document,
 	descriptor *spec.Descriptor,
+	icons *svgicon.Validator,
 ) []Finding {
 	return slices.Concat(
-		iconRules(doc, descriptor),
+		iconRules(doc, descriptor, icons),
 		shellCommandRules(doc, descriptor),
 		argvSafetyRules(doc, descriptor),
 		envRules(doc, descriptor),
@@ -46,11 +47,12 @@ func safetyRules(
 func iconRules(
 	doc document,
 	descriptor *spec.Descriptor,
+	icons *svgicon.Validator,
 ) []Finding {
 	if descriptor.Icon == "" {
 		return nil
 	}
-	err := svgicon.Validate(descriptor.Icon)
+	err := icons.Validate(descriptor.Icon)
 	if err == nil {
 		return nil
 	}

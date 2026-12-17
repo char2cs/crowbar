@@ -31,6 +31,7 @@ func openAPI(
 		StaticFS:           e.staticFS,
 		PreAuthReadTimeout: preAuthReadTimeout,
 		Home:               e.home.Root(),
+		Version:            e.version,
 		Now:                e.clock.Now,
 	})
 	return in, nil, nil

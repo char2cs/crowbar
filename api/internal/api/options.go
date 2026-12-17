@@ -22,5 +22,6 @@ type Options struct {
 	StaticFS           fs.FS
 	PreAuthReadTimeout time.Duration
 	Home               string
+	Version            string
 	Now                func() time.Time
 }

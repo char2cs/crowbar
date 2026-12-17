@@ -57,8 +57,13 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("internal: home: %w", err)
 	}
+	meta, err := metadata.Load()
+	if err != nil {
+		return nil, fmt.Errorf("internal: metadata: %w", err)
+	}
+	version := meta.Version.Number
 	report := &bootReport{}
-	gate, err := bootgate.New(metadata.GetVersion(), report.report, middleware.CORSHandler)
+	gate, err := bootgate.New(version, report.report, middleware.CORSHandler)
 	if err != nil {
 		return nil, fmt.Errorf("internal: gate: %w", err)
 	}
@@ -70,7 +75,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("internal: gateway: %w", err)
 	}
-	c = &Container{home: h, gate: gate, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
+	c = &Container{version: version, home: h, gate: gate, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
 	c.server = newHTTPServer(c.gate, idleConnTimeout)
 	for _, ln := range listeners {
 		c.serve(func() error { return c.server.Serve(ln) })
@@ -81,16 +86,16 @@ func New(
 		Listen:     exposure.NetListen,
 		Interfaces: net.InterfaceAddrs,
 	})
-	if err := c.exposure.Start(bootExposed); err != nil {
+	if err = c.exposure.Start(bootExposed); err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())
 	}
 
-	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: metadata.GetVersion(), Log: cfg.migrateLog})
+	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: version, Log: cfg.migrateLog})
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: migrate: %w", err), c.release())
 	}
 	report.session.Store(c.session)
-	if err := c.boot(ctx, cfg, staticFS); err != nil {
+	if err = c.boot(ctx, cfg, staticFS); err != nil {
 		if c.session.Halt() == nil {
 			return nil, errors.Join(err, c.release())
 		}
@@ -149,14 +154,14 @@ func (c *Container) boot(
 		return fmt.Errorf("internal: executable: %w", err)
 	}
 	s, err := openStack(ctx, env{
-		cfg: cfg, home: c.home, address: c.Address(), exposure: c.exposure, crowbarBin: crowbarBin,
+		cfg: cfg, home: c.home, address: c.Address(), version: c.version, exposure: c.exposure, crowbarBin: crowbarBin,
 		clock: cfg.clock, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
 	}, buildSteps())
 	if err != nil {
 		return err
 	}
 	c.stack = s
-	if err := c.gate.Open(s.layers.api.Handler()); err != nil {
+	if err = c.gate.Open(s.layers.api.Handler()); err != nil {
 		return fmt.Errorf("internal: open gate: %w", err)
 	}
 	return nil
@@ -173,6 +178,10 @@ func addressOf(
 
 func (c *Container) Address() string {
 	return addressOf(c.listeners[0])
+}
+
+func (c *Container) Version() string {
+	return c.version
 }
 
 func (c *Container) Home() string {

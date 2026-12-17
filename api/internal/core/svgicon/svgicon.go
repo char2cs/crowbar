@@ -15,14 +15,14 @@ const (
 	xlinkNamespace = "http://www.w3.org/1999/xlink"
 )
 
-func Validate(
+func (v *Validator) Validate(
 	icon string,
 ) error {
 	if strings.Contains(icon, "<!") || strings.Contains(icon, "<?") {
 		return fmt.Errorf("%w: comments, CDATA, doctypes and processing instructions are not allowed", ErrUnsafe)
 	}
 	decoder := xml.NewDecoder(strings.NewReader(icon))
-	w := newWalker()
+	w := newWalker(v.rules)
 	for {
 		tok, err := decoder.Token()
 		if errors.Is(err, io.EOF) {
