@@ -29,11 +29,18 @@ func TestAction_ChangesFoldersByActionID(t *testing.T) {
 			recorder := call(t, d, http.MethodPost, "/v1/ext/git/action", tc.body)
 
 			require.Equal(t, http.StatusOK, recorder.Code)
-			var got []string
-			for _, folder := range d.store.state.Spaces[0].Folders {
-				got = append(got, folder.ID)
-			}
-			require.Equal(t, tc.want, got)
+			require.Equal(t, tc.want, folderIDs(d.store.state.Spaces[0].Folders))
 		})
 	}
+}
+
+func folderIDs(
+	folders []fakeFolder,
+) (
+	ids []string,
+) {
+	for _, folder := range folders {
+		ids = append(ids, folder.ID)
+	}
+	return ids
 }

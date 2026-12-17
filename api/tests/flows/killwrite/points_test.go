@@ -60,12 +60,7 @@ func judge(
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			require.Equal(t, tc.applied, found.Applied(tc.scenario, tc.snap))
-			err := found.Intact(tc.scenario, tc.snap)
-			if tc.intact == nil {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorIs(t, err, tc.intact)
+			require.ErrorIs(t, found.Intact(tc.scenario, tc.snap), tc.intact)
 		})
 	}
 }

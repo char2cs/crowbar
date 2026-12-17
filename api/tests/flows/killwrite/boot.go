@@ -25,13 +25,6 @@ const (
 
 var ErrDiverged = errors.New("killwrite: a killed boot migration ended differently from an undisturbed one")
 
-type Totals struct {
-	Spaces  int
-	Folders int
-	Threads int
-	Records int
-}
-
 func RunBootMigration(
 	ctx context.Context,
 	config Config,

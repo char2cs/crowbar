@@ -20,10 +20,26 @@ func (s *fakeSpace) dropFolders(
 	kept := s.Threads[:0]
 	for _, placed := range s.Threads {
 		if dropped[placed.Folder] {
-			s.Records = slices.DeleteFunc(s.Records, func(candidate fakeRecord) bool { return candidate.ID == placed.Thread })
+			s.dropRecord(placed.Thread)
 			continue
 		}
 		kept = append(kept, placed)
 	}
 	s.Threads = kept
+}
+
+func (s *fakeSpace) dropRecord(
+	id string,
+) {
+	s.Records = slices.DeleteFunc(s.Records, func(candidate fakeRecord) bool { return candidate.ID == id })
+}
+
+func (s *fakeSpace) detach(
+	owner string,
+) {
+	for index := range s.Folders {
+		if s.Folders[index].Owner == owner {
+			s.Folders[index].Detached = true
+		}
+	}
 }

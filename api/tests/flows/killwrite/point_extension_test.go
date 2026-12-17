@@ -34,24 +34,34 @@ func TestInstall_JudgesTheRestart(t *testing.T) {
 
 func TestUpdateAndMigrate_JudgeTheRestart(t *testing.T) {
 	scenario, folders, placed, recorded := survivor()
-	at := func(version string, kept bool) killwrite.Snapshot {
-		snap := killwrite.Snapshot{Extensions: []killwrite.Extension{{ID: "x", Version: version}}}
-		if kept {
-			snap.Folders, snap.Threads, snap.Records = folders, placed, recorded
-		}
+	bare := func(
+		version string,
+	) (
+		snap killwrite.Snapshot,
+	) {
+		snap = killwrite.Snapshot{Extensions: []killwrite.Extension{{ID: "x", Version: version}}}
+		return snap
+	}
+	kept := func(
+		version string,
+	) (
+		snap killwrite.Snapshot,
+	) {
+		snap = bare(version)
+		snap.Folders, snap.Threads, snap.Records = folders, placed, recorded
 		return snap
 	}
 	judge(t, killwrite.PointUpdate, []judgement{
-		{name: "updated", scenario: scenario, applied: true, snap: at("2", true)},
-		{name: "still old", scenario: scenario, snap: at("1", true)},
-		{name: "lost its thread", scenario: scenario, applied: true, snap: at("2", false), intact: killwrite.ErrLost},
-		{name: "unknown version", scenario: scenario, snap: at("9", true), intact: killwrite.ErrWrongVersion},
+		{name: "updated", scenario: scenario, applied: true, snap: kept("2")},
+		{name: "still old", scenario: scenario, snap: kept("1")},
+		{name: "lost its thread", scenario: scenario, applied: true, snap: bare("2"), intact: killwrite.ErrLost},
+		{name: "unknown version", scenario: scenario, snap: kept("9"), intact: killwrite.ErrWrongVersion},
 		{name: "extension lost", scenario: scenario, snap: killwrite.Snapshot{Folders: folders, Threads: placed, Records: recorded}, intact: killwrite.ErrLost},
 	})
 	judge(t, killwrite.PointMigrate, []judgement{
-		{name: "migrated", scenario: scenario, applied: true, snap: at("3", true)},
-		{name: "still old", scenario: scenario, snap: at("1", true)},
-		{name: "lost its thread", scenario: scenario, applied: true, snap: at("3", false), intact: killwrite.ErrLost},
+		{name: "migrated", scenario: scenario, applied: true, snap: kept("3")},
+		{name: "still old", scenario: scenario, snap: kept("1")},
+		{name: "lost its thread", scenario: scenario, applied: true, snap: bare("3"), intact: killwrite.ErrLost},
 	})
 }
 

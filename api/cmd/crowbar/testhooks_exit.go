@@ -22,8 +22,10 @@ func newHookExit() hookExit {
 func armedFromEnv(
 	raw string,
 	exit func(),
-) *exitTrigger {
-	trigger := &exitTrigger{exit: exit}
+) (
+	trigger *exitTrigger,
+) {
+	trigger = &exitTrigger{exit: exit}
 	if raw == "" {
 		return trigger
 	}

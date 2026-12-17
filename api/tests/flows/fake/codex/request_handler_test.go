@@ -25,9 +25,21 @@ func TestRequestThreadResume(t *testing.T) {
 		wantCode   any
 		wantThread any
 	}{
-		{name: "a thread nobody wrote", prepare: func(*testing.T, codex.Sessions) {}, wantCode: float64(-32600)},
-		{name: "a thread that was recorded", prepare: func(t *testing.T, s codex.Sessions) { require.NoError(t, s.Remember("old")) }, wantThread: "old"},
-		{name: "a thread whose session was lost", prepare: func(t *testing.T, s codex.Sessions) {
+		{name: "a thread nobody wrote", prepare: func(
+			*testing.T,
+			codex.Sessions,
+		) {
+		}, wantCode: float64(-32600)},
+		{name: "a thread that was recorded", prepare: func(
+			t *testing.T,
+			s codex.Sessions,
+		) {
+			require.NoError(t, s.Remember("old"))
+		}, wantThread: "old"},
+		{name: "a thread whose session was lost", prepare: func(
+			t *testing.T,
+			s codex.Sessions,
+		) {
 			require.NoError(t, s.Remember("old"))
 			require.NoError(t, s.Refuse("old"))
 		}, wantCode: float64(-32600)},

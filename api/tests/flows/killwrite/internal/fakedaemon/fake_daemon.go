@@ -21,12 +21,13 @@ type fakeDaemon struct {
 	store     *fakeStore
 }
 
-type fakeHandler func(http.ResponseWriter, *http.Request) error
-
 func (d *fakeDaemon) serve(
 	handler fakeHandler,
 ) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+	return func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
 		err := handler(w, r)
 		switch {
 		case err == nil:
@@ -43,7 +44,10 @@ func (d *fakeDaemon) serve(
 func (d *fakeDaemon) locked(
 	handler fakeHandler,
 ) http.HandlerFunc {
-	return d.serve(func(w http.ResponseWriter, r *http.Request) error {
+	return d.serve(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) error {
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		return handler(w, r)
@@ -52,11 +56,17 @@ func (d *fakeDaemon) locked(
 
 func (d *fakeDaemon) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc(routeHealth, d.serve(func(w http.ResponseWriter, _ *http.Request) error {
+	mux.HandleFunc(routeHealth, d.serve(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) error {
 		return reply(w, map[string]string{"status": healthOK})
 	}))
 	mux.HandleFunc(routeExit, d.locked(d.arm))
-	mux.HandleFunc(routeOperations, d.locked(func(w http.ResponseWriter, _ *http.Request) error {
+	mux.HandleFunc(routeOperations, d.locked(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) error {
 		return reply(w, []any{})
 	}))
 	d.spaceRoutes(mux)

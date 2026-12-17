@@ -26,7 +26,10 @@ var (
 func atVersion(
 	subject extkit.RerunSubject,
 ) func(Scenario, Snapshot) bool {
-	return func(_ Scenario, snap Snapshot) bool {
+	return func(
+		_ Scenario,
+		snap Snapshot,
+	) bool {
 		held, found := snap.Extension(subject.ID)
 		return found && held.Version == subject.Version
 	}
@@ -35,7 +38,13 @@ func atVersion(
 func seedOwned(
 	subject extkit.RerunSubject,
 ) func(context.Context, *World) (Scenario, error) {
-	return func(ctx context.Context, w *World) (Scenario, error) {
+	return func(
+		ctx context.Context,
+		w *World,
+	) (
+		Scenario,
+		error,
+	) {
 		return w.ownedThread(ctx, subject)
 	}
 }
@@ -43,7 +52,13 @@ func seedOwned(
 func seedDisabled(
 	subject extkit.RerunSubject,
 ) func(context.Context, *World) (Scenario, error) {
-	return func(ctx context.Context, w *World) (Scenario, error) {
+	return func(
+		ctx context.Context,
+		w *World,
+	) (
+		Scenario,
+		error,
+	) {
 		scenario, err := w.ownedThread(ctx, subject)
 		if err != nil {
 			return Scenario{}, err
@@ -90,7 +105,10 @@ func restsAt(
 func intactAt(
 	check func(Snapshot) error,
 ) func(Scenario, Snapshot) error {
-	return func(scenario Scenario, snap Snapshot) error {
+	return func(
+		scenario Scenario,
+		snap Snapshot,
+	) error {
 		return errors.Join(survives(scenario, snap), check(snap))
 	}
 }
@@ -111,15 +129,30 @@ func install(
 ) Point {
 	return Point{
 		Name: PointInstall,
-		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+		Seed: func(
+			ctx context.Context,
+			w *World,
+		) (
+			Scenario,
+			error,
+		) {
 			if err := w.ensureOff(ctx, config.Subject); err != nil {
 				return Scenario{}, err
 			}
 			return w.remember(ctx, Scenario{})
 		},
-		Fire:    func(ctx context.Context, w *World, _ Scenario) error { return w.installPackage(ctx, config.Subject) },
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			_ Scenario,
+		) error {
+			return w.installPackage(ctx, config.Subject)
+		},
 		Applied: atVersion(config.Subject),
-		Intact: func(_ Scenario, snap Snapshot) error {
+		Intact: func(
+			_ Scenario,
+			snap Snapshot,
+		) error {
 			return restsAt(config.Subject.ID, config.Subject.Version)(snap)
 		},
 	}
@@ -143,9 +176,15 @@ func reinstall(
 	target extkit.RerunSubject,
 ) Point {
 	return Point{
-		Name:    name,
-		Seed:    seedOwned(subject),
-		Fire:    func(ctx context.Context, w *World, _ Scenario) error { return w.installPackage(ctx, target) },
+		Name: name,
+		Seed: seedOwned(subject),
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			_ Scenario,
+		) error {
+			return w.installPackage(ctx, target)
+		},
 		Applied: atVersion(target),
 		Intact: intactAt(func(snap Snapshot) error {
 			return errors.Join(present(subject.ID)(snap), restsAt(subject.ID, subject.Version, target.Version)(snap))
@@ -159,10 +198,17 @@ func disable(
 	return Point{
 		Name: PointDisable,
 		Seed: seedOwned(config.Subject),
-		Fire: func(ctx context.Context, w *World, _ Scenario) error {
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			_ Scenario,
+		) error {
 			return w.session.send(ctx, http.MethodPost, fmt.Sprintf(disablePathFmt, config.Subject.ID), nil, nil)
 		},
-		Applied: func(_ Scenario, snap Snapshot) bool {
+		Applied: func(
+			_ Scenario,
+			snap Snapshot,
+		) bool {
 			held, found := snap.Extension(config.Subject.ID)
 			return found && held.Desired == desiredDisabled
 		},
@@ -176,14 +222,24 @@ func uninstall(
 	return Point{
 		Name: PointUninstall,
 		Seed: seedDisabled(config.Subject),
-		Fire: func(ctx context.Context, w *World, _ Scenario) error {
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			_ Scenario,
+		) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(extensionPathFmt, config.Subject.ID), nil, nil)
 		},
-		Applied: func(_ Scenario, snap Snapshot) bool {
+		Applied: func(
+			_ Scenario,
+			snap Snapshot,
+		) bool {
 			_, found := snap.Extension(config.Subject.ID)
 			return !found
 		},
-		Intact: func(scenario Scenario, snap Snapshot) error {
+		Intact: func(
+			scenario Scenario,
+			snap Snapshot,
+		) error {
 			return errors.Join(survives(scenario, snap), notBroughtBack(config.Subject.ID, snap))
 		},
 	}

@@ -188,12 +188,20 @@ func TestArmedFromEnv(
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			exits := 0
-			trigger := armedFromEnv(tc.raw, func() { exits++ })
-			for range tc.commits {
-				trigger.observe("commit")
-			}
-			assert.Equal(t, tc.exits, exits)
+			assert.Equal(t, tc.exits, exitsAfter(tc.raw, tc.commits))
 		})
 	}
+}
+
+func exitsAfter(
+	raw string,
+	commits int,
+) (
+	exits int,
+) {
+	trigger := armedFromEnv(raw, func() { exits++ })
+	for range commits {
+		trigger.observe("commit")
+	}
+	return exits
 }

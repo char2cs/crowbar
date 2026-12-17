@@ -29,10 +29,10 @@ type fakeStore struct {
 func loadStore(
 	behaviour fakeBehaviour,
 ) (
-	*fakeStore,
-	error,
+	store *fakeStore,
+	err error,
 ) {
-	store := &fakeStore{behaviour: behaviour}
+	store = &fakeStore{behaviour: behaviour}
 	data, err := os.ReadFile(fakeStateFile)
 	if errors.Is(err, os.ErrNotExist) {
 		return store, nil
@@ -72,7 +72,9 @@ func (s *fakeStore) migrateBoot() error {
 
 func (s *fakeStore) commit() error {
 	s.count++
-	if s.armed > 0 && s.count == s.armed && !(s.behaviour.SkipFirst && s.armed == 1) {
+	reached := s.armed > 0 && s.count == s.armed
+	skipped := s.behaviour.SkipFirst && s.armed == 1
+	if reached && !skipped {
 		s.die()
 	}
 	data, err := json.Marshal(s.state)

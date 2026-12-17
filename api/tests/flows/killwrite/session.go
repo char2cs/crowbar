@@ -130,7 +130,10 @@ func (s *session) reap(
 	}
 	var leftover *engine.LeftoverError
 	var exit *exec.ExitError
-	if errors.As(err, &leftover) || !errors.As(err, &exit) || !diedByHook(exit) {
+	if errors.As(err, &leftover) {
+		return false, err
+	}
+	if !errors.As(err, &exit) || !diedByHook(exit) {
 		return false, err
 	}
 	return true, nil

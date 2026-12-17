@@ -95,11 +95,13 @@ func startProcess(
 	t *testing.T,
 	script string,
 	pid int,
-) *process {
+) (
+	p *process,
+) {
 	t.Helper()
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()
-	p := &process{stdin: inWriter, lines: bufio.NewScanner(outReader), exited: make(chan int, 1)}
+	p = &process{stdin: inWriter, lines: bufio.NewScanner(outReader), exited: make(chan int, 1)}
 	go func() {
 		code := Run(context.Background(), Environment{
 			Args:   []string{"app-server"},

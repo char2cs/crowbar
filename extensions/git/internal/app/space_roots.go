@@ -39,7 +39,8 @@ func withWorktreeDir(
 	spec hostfolder.Spec,
 ) []string {
 	owner, owned := folder.ParseKey(spec.Key)
-	if !owned || owner.Kind != folder.KindWorktree || spec.Path == nil {
+	notWorktree := !owned || owner.Kind != folder.KindWorktree
+	if notWorktree || spec.Path == nil {
 		return roots
 	}
 	dir := filepath.Dir(*spec.Path)

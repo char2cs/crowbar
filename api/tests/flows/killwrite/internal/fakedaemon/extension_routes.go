@@ -20,14 +20,23 @@ const (
 func (d *fakeDaemon) extensionRoutes(
 	mux *http.ServeMux,
 ) {
-	mux.HandleFunc(routeExtensions, d.locked(func(w http.ResponseWriter, _ *http.Request) error {
+	mux.HandleFunc(routeExtensions, d.locked(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) error {
 		return reply(w, map[string]any{"extensions": d.store.state.Extensions})
 	}))
 	mux.HandleFunc(routeExtensionInstall, d.locked(d.install))
-	mux.HandleFunc(routeExtensionEnable, d.locked(func(w http.ResponseWriter, r *http.Request) error {
+	mux.HandleFunc(routeExtensionEnable, d.locked(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) error {
 		return d.setDesired(w, r, desiredEnabled)
 	}))
-	mux.HandleFunc(routeExtensionDisable, d.locked(func(w http.ResponseWriter, r *http.Request) error {
+	mux.HandleFunc(routeExtensionDisable, d.locked(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) error {
 		return d.setDesired(w, r, desiredDisabled)
 	}))
 	mux.HandleFunc(routeExtensionRemove, d.locked(d.uninstall))
@@ -85,11 +94,7 @@ func (d *fakeDaemon) uninstall(
 	state := &d.store.state
 	state.Extensions = slices.DeleteFunc(state.Extensions, func(candidate fakeExtension) bool { return candidate.ID == id })
 	for _, held := range state.Spaces {
-		for index := range held.Folders {
-			if held.Folders[index].Owner == id {
-				held.Folders[index].Detached = true
-			}
-		}
+		held.detach(id)
 	}
 	if err := d.store.commit(); err != nil {
 		return err

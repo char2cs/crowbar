@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
 )
 
@@ -18,7 +19,7 @@ func TestConfigFromEnv_RefusesWhatIsMissing(t *testing.T) {
 		env  map[string]string
 		want error
 	}{
-		{name: "nothing set", env: map[string]string{}},
+		{name: "nothing set", env: map[string]string{}, want: engine.ErrNoBinary},
 		{name: "no branch-out script", env: map[string]string{"CROWBAR_FLOWS_BIN": binary}, want: killwrite.ErrNotConfigured},
 		{name: "no package", env: map[string]string{
 			"CROWBAR_FLOWS_BIN":          binary,
@@ -27,11 +28,14 @@ func TestConfigFromEnv_RefusesWhatIsMissing(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := killwrite.ConfigFromEnv(func(name string) string { return tc.env[name] })
-			require.Error(t, err)
-			if tc.want != nil {
-				require.ErrorIs(t, err, tc.want)
-			}
+			_, err := killwrite.ConfigFromEnv(lookupIn(tc.env))
+			require.ErrorIs(t, err, tc.want)
 		})
 	}
+}
+
+func lookupIn(
+	env map[string]string,
+) func(string) string {
+	return func(name string) string { return env[name] }
 }

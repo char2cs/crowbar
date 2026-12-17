@@ -62,12 +62,7 @@ func TestVerify(t *testing.T) {
 
 			err := soak.Verify(series, window)
 
-			if tt.wantErr == "" {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorIs(t, err, soak.ErrBar)
-			assert.ErrorContains(t, err, tt.wantErr)
+			requireBar(t, err, tt.wantErr)
 		})
 	}
 }
@@ -82,10 +77,10 @@ func TestVerifyScalesTheRSSAllowanceWithTheWindow(t *testing.T) {
 	tests := []struct {
 		name    string
 		growth  int64
-		wantErr bool
+		wantErr error
 	}{
 		{name: "inside one MiB an hour", growth: 30 * 1024},
-		{name: "past one MiB an hour", growth: 41 * 1024, wantErr: true},
+		{name: "past one MiB an hour", growth: 41 * 1024, wantErr: soak.ErrBar},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -94,11 +89,7 @@ func TestVerifyScalesTheRSSAllowanceWithTheWindow(t *testing.T) {
 
 			err := soak.Verify(series, soak.Window{Duration: 40 * time.Hour})
 
-			if tt.wantErr {
-				require.ErrorIs(t, err, soak.ErrBar)
-				return
-			}
-			require.NoError(t, err)
+			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
 }
@@ -107,11 +98,11 @@ func TestVerifyMeasuresRSSOnlyAfterTheFullWarmup(t *testing.T) {
 	tests := []struct {
 		name    string
 		window  soak.Window
-		wantErr bool
+		wantErr error
 	}{
 		{name: "smoke run is inside the warm-up", window: soak.PlanWindow(8 * time.Minute)},
 		{name: "just under the threshold", window: soak.PlanWindow(119 * time.Minute)},
-		{name: "nightly", window: soak.PlanWindow(8 * time.Hour), wantErr: true},
+		{name: "nightly", window: soak.PlanWindow(8 * time.Hour), wantErr: soak.ErrBar},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -120,11 +111,21 @@ func TestVerifyMeasuresRSSOnlyAfterTheFullWarmup(t *testing.T) {
 
 			err := soak.Verify(series, tt.window)
 
-			if tt.wantErr {
-				require.ErrorIs(t, err, soak.ErrBar)
-				return
-			}
-			require.NoError(t, err)
+			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+func requireBar(
+	t *testing.T,
+	err error,
+	want string,
+) {
+	t.Helper()
+	if want == "" {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorIs(t, err, soak.ErrBar)
+	assert.ErrorContains(t, err, want)
 }

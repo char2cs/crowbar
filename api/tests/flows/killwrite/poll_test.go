@@ -33,12 +33,24 @@ func TestUntil(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			calls := 0
-			err := killwrite.Until(t.Context(), func(context.Context) (bool, error) {
-				calls++
-				return tc.steps[calls-1].done, tc.steps[calls-1].err
-			})
+			err := killwrite.Until(t.Context(), scripted(tc.steps, &calls))
 			require.ErrorIs(t, err, tc.want)
 			require.Equal(t, tc.calls, calls)
 		})
+	}
+}
+
+func scripted(
+	steps []pollStep,
+	calls *int,
+) func(context.Context) (bool, error) {
+	return func(
+		context.Context,
+	) (
+		bool,
+		error,
+	) {
+		*calls++
+		return steps[*calls-1].done, steps[*calls-1].err
 	}
 }

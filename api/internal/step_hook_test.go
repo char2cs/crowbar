@@ -15,30 +15,51 @@ func TestObserveSteps(t *testing.T) {
 	errBoom := errors.New("boom")
 	tests := []struct {
 		name  string
-		hook  bool
 		apply error
 		facts []string
 	}{
-		{name: "applied step is observed", hook: true, facts: []string{"migrate step 7"}},
-		{name: "failed step is not observed", hook: true, apply: errBoom},
-		{name: "no hook leaves the step alone", hook: false},
+		{name: "applied step is observed", facts: []string{"migrate step 7"}},
+		{name: "failed step is not observed", apply: errBoom},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var facts []string
-			var hook func(string)
-			if tc.hook {
-				hook = func(fact string) { facts = append(facts, fact) }
-			}
-			impls := migrate.Impls{7: {Apply: func(context.Context, migrate.Env, *migrate.Checkpoints) (migrate.Counts, error) {
-				return nil, tc.apply
-			}}}
 
-			observed := observeSteps(hook, impls)
+			observed := observeSteps(recorder(&facts), stepImpls(tc.apply))
 			_, err := observed[7].Apply(t.Context(), migrate.Env{}, nil)
 
 			require.ErrorIs(t, err, tc.apply)
 			assert.Equal(t, tc.facts, facts)
 		})
 	}
+}
+
+func TestObserveStepsWithoutAHookLeavesTheStepAlone(t *testing.T) {
+	impls := stepImpls(nil)
+
+	observed := observeSteps(nil, impls)
+
+	_, err := observed[7].Apply(t.Context(), migrate.Env{}, nil)
+	require.NoError(t, err)
+}
+
+func stepImpls(
+	apply error,
+) migrate.Impls {
+	return migrate.Impls{7: {Apply: func(
+		context.Context,
+		migrate.Env,
+		*migrate.Checkpoints,
+	) (
+		migrate.Counts,
+		error,
+	) {
+		return nil, apply
+	}}}
+}
+
+func recorder(
+	facts *[]string,
+) func(string) {
+	return func(fact string) { *facts = append(*facts, fact) }
 }

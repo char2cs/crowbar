@@ -57,11 +57,7 @@ func (d *fakeDaemon) createThread(
 	if err != nil {
 		return err
 	}
-	if len(body.Footers) > 0 {
-		d.branchThread(held, body.ID)
-	} else {
-		d.addThread(held, body.ID, body.Folder)
-	}
+	d.createIn(held, body.ID, body.Folder, body.Footers)
 	if err = d.store.commit(); err != nil {
 		return err
 	}
@@ -81,6 +77,19 @@ func (d *fakeDaemon) prompt(
 		return err
 	}
 	return ack(w)
+}
+
+func (d *fakeDaemon) createIn(
+	held *fakeSpace,
+	id string,
+	folder string,
+	footers []json.RawMessage,
+) {
+	if len(footers) > 0 {
+		d.branchThread(held, id)
+		return
+	}
+	d.addThread(held, id, folder)
 }
 
 func (d *fakeDaemon) addThread(

@@ -118,7 +118,10 @@ func (e *ExtensionThreads) moveTarget(
 	spaceID string,
 	key folder.Key,
 	prepare string,
-) (string, error) {
+) (
+	string,
+	error,
+) {
 	if prepare != "" {
 		return e.owned.TargetID(ctx, owner, spaceID, key)
 	}

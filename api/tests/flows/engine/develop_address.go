@@ -12,10 +12,6 @@ const pathsCommand = "paths"
 
 var ErrNoSocket = errors.New("develop address: paths reported no socket")
 
-type pathsReport struct {
-	Socket string `json:"socket"`
-}
-
 func developAddress(
 	ctx context.Context,
 	spec Spec,

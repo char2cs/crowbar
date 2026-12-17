@@ -10,11 +10,13 @@ import (
 func observeSteps(
 	hook func(string),
 	impls migrate.Impls,
-) migrate.Impls {
+) (
+	observed migrate.Impls,
+) {
 	if hook == nil {
 		return impls
 	}
-	observed := make(migrate.Impls, len(impls))
+	observed = make(migrate.Impls, len(impls))
 	for number, impl := range impls {
 		observed[number] = observedImpl(hook, number, impl)
 	}

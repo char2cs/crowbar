@@ -162,7 +162,12 @@ func awaitApplied(
 	scenario Scenario,
 ) error {
 	applied := false
-	err := Until(ctx, func(ctx context.Context) (bool, error) {
+	err := Until(ctx, func(
+		ctx context.Context,
+	) (
+		bool,
+		error,
+	) {
 		snap, err := world.session.snapshot(ctx, scenario.Space)
 		if err != nil && !world.session.alive(ctx) {
 			return true, nil

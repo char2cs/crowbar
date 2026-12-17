@@ -49,15 +49,26 @@ func TestDevelopAddress(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			process, err := startDevelopFake(t, tc.mode, socket, quick())
-			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
-				require.Nil(t, process)
-				return
-			}
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = process.Stop(context.Background()) })
-			require.Equal(t, "unix://"+socket, process.Address())
-			require.NoError(t, process.WaitHealthy(context.Background()))
+			requireDevelopStart(t, process, err, tc.wantErr, socket)
 		})
 	}
+}
+
+func requireDevelopStart(
+	t *testing.T,
+	process *engine.Process,
+	err error,
+	wantErr string,
+	socket string,
+) {
+	t.Helper()
+	if wantErr != "" {
+		require.ErrorContains(t, err, wantErr)
+		require.Nil(t, process)
+		return
+	}
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = process.Stop(context.Background()) })
+	require.Equal(t, "unix://"+socket, process.Address())
+	require.NoError(t, process.WaitHealthy(context.Background()))
 }

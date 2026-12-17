@@ -334,12 +334,12 @@ type fakeLedgerSweep struct{ ledger *fakeLedger }
 func (s fakeLedgerSweep) OpenChats(
 	context.Context,
 ) (
-	[]string,
-	error,
+	ids []string,
+	err error,
 ) {
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
-	ids := make([]string, 0, len(s.ledger.rows))
+	ids = make([]string, 0, len(s.ledger.rows))
 	for id := range s.ledger.rows {
 		ids = append(ids, id)
 	}

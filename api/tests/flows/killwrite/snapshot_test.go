@@ -54,12 +54,7 @@ func TestSnapshot_Faults(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := tc.snap.Faults()
-			if tc.want == nil {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorIs(t, err, tc.want)
+			require.ErrorIs(t, tc.snap.Faults(), tc.want)
 		})
 	}
 }

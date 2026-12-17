@@ -33,7 +33,13 @@ func hasThread(
 func newThread() Point {
 	return Point{
 		Name: PointNewThread,
-		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+		Seed: func(
+			ctx context.Context,
+			w *World,
+		) (
+			Scenario,
+			error,
+		) {
 			scenario, err := w.plainSpace(ctx)
 			if err != nil {
 				return Scenario{}, err
@@ -41,7 +47,11 @@ func newThread() Point {
 			scenario.Thread = uuid.NewString()
 			return w.remember(ctx, scenario)
 		},
-		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			scenario Scenario,
+		) error {
 			return w.createThread(ctx, scenario.Space, scenario.Thread, "")
 		},
 		Applied: hasThread,
@@ -52,7 +62,13 @@ func newThread() Point {
 func newOwnedThread() Point {
 	return Point{
 		Name: PointNewOwnedThread,
-		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+		Seed: func(
+			ctx context.Context,
+			w *World,
+		) (
+			Scenario,
+			error,
+		) {
 			scenario, err := w.repoSpace(ctx)
 			if err != nil {
 				return Scenario{}, err
@@ -60,11 +76,20 @@ func newOwnedThread() Point {
 			scenario.Thread = uuid.NewString()
 			return w.remember(ctx, scenario)
 		},
-		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			scenario Scenario,
+		) error {
 			return w.startBranch(ctx, scenario.Space, scenario.Repo, scenario.Thread)
 		},
-		Applied: func(scenario Scenario, snap Snapshot) bool { return len(snap.Threads) > scenario.Threads },
-		Intact:  oneNewThread,
+		Applied: func(
+			scenario Scenario,
+			snap Snapshot,
+		) bool {
+			return len(snap.Threads) > scenario.Threads
+		},
+		Intact: oneNewThread,
 	}
 }
 

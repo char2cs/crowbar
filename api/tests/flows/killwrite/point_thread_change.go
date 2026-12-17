@@ -26,7 +26,13 @@ var ErrHalfMoved = errors.New("killwrite: a thread sits neither where it was nor
 func deletePending() Point {
 	return Point{
 		Name: PointDeletePending,
-		Seed: func(ctx context.Context, w *World) (Scenario, error) {
+		Seed: func(
+			ctx context.Context,
+			w *World,
+		) (
+			Scenario,
+			error,
+		) {
 			scenario, err := w.repoSpace(ctx)
 			if err != nil {
 				return Scenario{}, err
@@ -37,11 +43,23 @@ func deletePending() Point {
 			}
 			return w.pending(ctx, scenario)
 		},
-		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			scenario Scenario,
+		) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(threadPathFmt, scenario.Space, scenario.Thread), nil, nil)
 		},
-		Applied: func(scenario Scenario, snap Snapshot) bool { return !hasThread(scenario, snap) },
-		Intact: func(scenario Scenario, snap Snapshot) error {
+		Applied: func(
+			scenario Scenario,
+			snap Snapshot,
+		) bool {
+			return !hasThread(scenario, snap)
+		},
+		Intact: func(
+			scenario Scenario,
+			snap Snapshot,
+		) error {
 			if _, recorded := snap.Record(scenario.Thread); recorded != hasThread(scenario, snap) {
 				return fmt.Errorf("thread %s record %t, placement %t: %w", scenario.Thread, recorded, hasThread(scenario, snap), ErrHalfDeleted)
 			}
@@ -54,15 +72,25 @@ func threadMove() Point {
 	return Point{
 		Name: PointThreadMove,
 		Seed: seedMove,
-		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
+		Fire: func(
+			ctx context.Context,
+			w *World,
+			scenario Scenario,
+		) error {
 			body := map[string]any{parentKey: scenario.Target, indexKey: 0, requestKey: uuid.NewString()}
 			return w.session.send(ctx, http.MethodPatch, fmt.Sprintf(placementPathFmt, scenario.Space, scenario.Thread), body, nil)
 		},
-		Applied: func(scenario Scenario, snap Snapshot) bool {
+		Applied: func(
+			scenario Scenario,
+			snap Snapshot,
+		) bool {
 			placement, found := snap.Thread(scenario.Thread)
 			return found && placement.Folder == scenario.Target
 		},
-		Intact: func(scenario Scenario, snap Snapshot) error {
+		Intact: func(
+			scenario Scenario,
+			snap Snapshot,
+		) error {
 			placement, found := snap.Thread(scenario.Thread)
 			if !found {
 				return fmt.Errorf("thread %s: %w", scenario.Thread, ErrNoThread)

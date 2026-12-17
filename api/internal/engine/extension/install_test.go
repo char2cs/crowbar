@@ -120,8 +120,8 @@ func TestBeginRemoval(t *testing.T) {
 		prepare func(t *testing.T, r *rig)
 		wantErr error
 	}{
-		{"refuses while the extension is on", func(t *testing.T, r *rig) { t.Helper(); r.turnOn(t) }, registry.ErrStillOn},
-		{"keeps an extension that is off recorded as uninstalling", func(t *testing.T, r *rig) { t.Helper(); r.install(t) }, nil},
+		{"refuses while the extension is on", turnOnRig, registry.ErrStillOn},
+		{"keeps an extension that is off recorded as uninstalling", installRig, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -131,11 +131,37 @@ func TestBeginRemoval(t *testing.T) {
 			err := r.ext.BeginRemoval(t.Context(), demoID)
 
 			require.ErrorIs(t, err, tt.wantErr)
-			if tt.wantErr == nil {
-				require.NoError(t, r.ext.Remove(t.Context(), demoID))
-			}
+			requireRemovableUnless(t, r, tt.wantErr)
 		})
 	}
+}
+
+func turnOnRig(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+}
+
+func installRig(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.install(t)
+}
+
+func requireRemovableUnless(
+	t *testing.T,
+	r *rig,
+	refused error,
+) {
+	t.Helper()
+	if refused != nil {
+		return
+	}
+	require.NoError(t, r.ext.Remove(t.Context(), demoID))
 }
 
 func TestRemoveCleansUp(t *testing.T) {
