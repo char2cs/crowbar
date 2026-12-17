@@ -1,0 +1,51 @@
+package variant_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+type copyBuilder struct {
+	guests []string
+}
+
+func (b *copyBuilder) Build(
+	_ context.Context,
+	guest string,
+	out string,
+) (
+	string,
+	error,
+) {
+	b.guests = append(b.guests, filepath.Base(guest))
+	built := filepath.Join(out, filepath.Base(guest)+"-1.0.0.crowbar-ext")
+	return built, os.WriteFile(built, []byte("package"), 0o600)
+}
+
+func TestBuildSamplesNamesEachPackageAfterItsFixtureFile(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "extensions")
+	builder := &copyBuilder{}
+	require.NoError(t, variant.BuildSamples(context.Background(), builder, "guests", out))
+	require.Equal(t, []string{"workflow", "provider", "consumer"}, builder.guests)
+	entries, err := os.ReadDir(out)
+	require.NoError(t, err)
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	require.Equal(t, []string{"consumer.crowbar-ext", "forge.crowbar-ext", "sample.crowbar-ext"}, names)
+}
+
+func TestNeedsSamplesOnlyForJobsGivingTheSampleExtension(t *testing.T) {
+	plain := liveJob(scenario.SurfaceAPI, scenario.VariantSteady)
+	sample := liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Extension: "sample"})
+	require.False(t, variant.NeedsSamples([]variant.Job{plain}))
+	require.True(t, variant.NeedsSamples([]variant.Job{plain, sample}))
+}

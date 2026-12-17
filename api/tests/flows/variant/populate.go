@@ -47,6 +47,9 @@ func (l Live) populate(
 	if session.Hosts, err = l.startHosts(ctx, job.Scenario.Given, placement.Workdir, session.Scope, stack); err != nil {
 		return Session{}, fmt.Errorf("populate: %w", err)
 	}
+	if err = installSamples(ctx, session, job.Scenario.Given); err != nil {
+		return Session{}, fmt.Errorf("populate: %w", err)
+	}
 	if err = registerSpaces(ctx, session, placement.Spaces); err != nil {
 		return Session{}, fmt.Errorf("populate: %w", err)
 	}

@@ -73,6 +73,7 @@ type liveRig struct {
 	t         *testing.T
 	scratch   string
 	fixtures  string
+	testdata  string
 	artifact  string
 	address   string
 	successor *liveRig
@@ -132,6 +133,12 @@ func (r *liveRig) seen() []string {
 	return append([]string(nil), r.routes...)
 }
 
+func (r *liveRig) extensionRoutes() []string {
+	return slices.DeleteFunc(r.seen(), func(route string) bool {
+		return !strings.HasPrefix(route, "enable:") && !strings.HasPrefix(route, "disable:") && !strings.HasPrefix(route, "approve:")
+	})
+}
+
 func (r *liveRig) check(
 	err error,
 ) {
@@ -174,6 +181,23 @@ func (r *liveRig) serveExtension(
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
+	r.reply(w, `{"data":{}}`)
+}
+
+func (r *liveRig) servePermissions(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	r.reply(w, `{"data":[{"extension":"workflow","capability":"mcp","state":"needs-approval"},{"extension":"workflow","capability":"secret","state":"approved"},{"extension":"forge","capability":"mcp","state":"needs-approval"}]}`)
+}
+
+func (r *liveRig) serveApproval(
+	w http.ResponseWriter,
+	req *http.Request,
+) {
+	var body map[string]string
+	r.check(json.NewDecoder(req.Body).Decode(&body))
+	r.route("approve:" + body["extension"] + ":" + body["grant"])
 	r.reply(w, `{"data":{}}`)
 }
 
@@ -236,19 +260,23 @@ func (r *liveRig) serve() http.Handler {
 	mux.HandleFunc("POST /spaces", r.serveSpace)
 	mux.HandleFunc("POST /spaces/{space}/threads", r.serveThread)
 	mux.HandleFunc("POST /ext/{id}/{verb}", r.serveExtension)
+	mux.HandleFunc("GET /permissions", r.servePermissions)
+	mux.HandleFunc("POST /permissions", r.serveApproval)
 	mux.HandleFunc("GET /stream", r.serveStream)
 	return mux
 }
 
 func tables() map[engine.APIVersion]binding.Table {
 	table := binding.Table{
-		variant.ActionPairRedeem:       {Method: "POST", Path: "/pair"},
-		variant.ActionSpaceCreate:      {Method: "POST", Path: "/spaces"},
-		variant.ActionThreadCreate:     {Method: "POST", Path: "/spaces/{projectId}/threads"},
-		variant.ActionStreamOpen:       {Method: "GET", Path: "/stream"},
-		variant.ActionExtensionDisable: {Method: "POST", Path: "/ext/{id}/disable"},
-		variant.ActionExtensionEnable:  {Method: "POST", Path: "/ext/{id}/enable"},
-		variant.ActionExtensionCrash:   {Method: "POST", Path: "/ext/{id}/crash"},
+		variant.ActionPairRedeem:        {Method: "POST", Path: "/pair"},
+		variant.ActionSpaceCreate:       {Method: "POST", Path: "/spaces"},
+		variant.ActionThreadCreate:      {Method: "POST", Path: "/spaces/{projectId}/threads"},
+		variant.ActionStreamOpen:        {Method: "GET", Path: "/stream"},
+		variant.ActionExtensionDisable:  {Method: "POST", Path: "/ext/{id}/disable"},
+		variant.ActionExtensionEnable:   {Method: "POST", Path: "/ext/{id}/enable"},
+		variant.ActionExtensionCrash:    {Method: "POST", Path: "/ext/{id}/crash"},
+		variant.ActionPermissionList:    {Method: "GET", Path: "/permissions"},
+		variant.ActionPermissionApprove: {Method: "POST", Path: "/permissions"},
 	}
 	return map[engine.APIVersion]binding.Table{engine.V1: table}
 }
@@ -264,6 +292,7 @@ func newLiveRig(
 		t:        t,
 		scratch:  filepath.Join(root, "scratch"),
 		fixtures: filepath.Join(root, "fixtures"),
+		testdata: filepath.Join(root, "testdata"),
 		artifact: filepath.Join(root, "artifacts"),
 	}
 	require.NoError(t, os.MkdirAll(rig.scratch, 0o700))
@@ -287,6 +316,7 @@ func (r *liveRig) config() variant.Config {
 		Timeouts:  engine.DefaultTimeouts(),
 		Scratch:   r.scratch,
 		Fixtures:  r.fixtures,
+		Testdata:  r.testdata,
 		Artifacts: engine.Artifacts{Dir: r.artifact},
 		Resolver:  binding.New(tables()),
 		Start:     r.start,

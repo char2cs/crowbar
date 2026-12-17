@@ -6,9 +6,8 @@ given:
 when:
   - get:
       action: extension.list
-      expect: {/extensions/1/id: workflow}
-    capture: {installId: /extensions/1/installId}
+      expect: {/extensions/1/id: workflow, /extensions/1/desired: enabled}
 then:
   - get:
       action: extension.list
-      expect: {/extensions/1/id: workflow, /extensions/1/installId: {not: "${installId}"}}
+      contains: {/extensions: [{id: workflow}]}

@@ -159,7 +159,7 @@ func (l Live) connect(
 		link:     link,
 		commands: cli,
 		version:  l.config.Version,
-		fixtures: l.config.Fixtures,
+		packages: filepath.Join(l.config.Testdata, ExtensionsDir),
 	}
 	device, err := deviceLinkTo(placement.DeviceURL)
 	if err != nil {

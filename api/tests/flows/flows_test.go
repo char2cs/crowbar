@@ -16,6 +16,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/extkit"
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -329,8 +330,7 @@ func runLive(
 	t.Helper()
 	fixtures, err := filepath.Abs("fixture")
 	require.NoError(t, err)
-	testdata, err := filepath.Abs(filepath.Join(scenariosDir, "testdata"))
-	require.NoError(t, err)
+	testdata := stageTestdata(t, jobs)
 	tables, err := binding.Load(os.DirFS("binding"))
 	require.NoError(t, err)
 	artifacts := config.Artifacts
@@ -386,4 +386,20 @@ func TestTheShippedScenariosLoad(t *testing.T) {
 	found, err := registry.LoadScenarios(scenarioFS)
 	require.NoError(t, err)
 	require.NotEmpty(t, found)
+}
+
+func stageTestdata(
+	t *testing.T,
+	jobs []variant.Job,
+) string {
+	t.Helper()
+	staged := t.TempDir()
+	require.NoError(t, os.CopyFS(staged, os.DirFS(filepath.Join(scenariosDir, "testdata"))))
+	if variant.NeedsSamples(jobs) {
+		guests, err := filepath.Abs(filepath.Join("..", "extkit", "testdata"))
+		require.NoError(t, err)
+		builder := extkit.NewHarnessBuilder(extkit.ExecRun)
+		require.NoError(t, variant.BuildSamples(context.Background(), builder, guests, filepath.Join(staged, variant.ExtensionsDir)))
+	}
+	return staged
 }

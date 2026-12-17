@@ -15,7 +15,6 @@ const (
 	reposDirName    = "repos"
 	providersDir    = "providers"
 	descriptorsDir  = "descriptors"
-	extensionsDir   = "extensions"
 	scriptExtension = ".yaml"
 	packageSuffix   = ".crowbar-ext"
 )
@@ -132,8 +131,8 @@ func providerScript(
 }
 
 func extensionPackage(
-	fixtures string,
+	packages string,
 	extension string,
 ) string {
-	return filepath.Join(fixtures, extensionsDir, extension+packageSuffix)
+	return filepath.Join(packages, packageFile(extension)+packageSuffix)
 }

@@ -94,6 +94,9 @@ func extReinstallTreatment(
 		ctx context.Context,
 		whenErr error,
 	) error {
+		if err := session.Extensions.Toggler.Disable(ctx, extension); err != nil {
+			return fmt.Errorf("disable %q: %w", extension, err)
+		}
 		if err := session.Extensions.Reinstaller.Uninstall(ctx, extension); err != nil {
 			return fmt.Errorf("uninstall %q: %w", extension, err)
 		}

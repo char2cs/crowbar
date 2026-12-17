@@ -45,7 +45,7 @@ func TestTreatmentsPerVariant(t *testing.T) {
 			name:    "ext-on-after-off turns it on again before when",
 			variant: scenario.VariantExtOnAfterOff,
 			given:   []scenario.Fixture{sample},
-			want:    append(append(append(append([]string{"open"}, offTree("sample")...), "enable:sample"), readOf()...), "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"),
+			want:    append(append(append(append([]string{"open"}, offTree("workflow")...), "enable:workflow"), readOf()...), "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"),
 		},
 		{
 			name:    "ext-crash crashes first and checks the engine after",
@@ -56,7 +56,7 @@ func TestTreatmentsPerVariant(t *testing.T) {
 			name:    "ext-uninstall-reinstall happens after when",
 			variant: scenario.VariantExtReinstall,
 			given:   []scenario.Fixture{sample},
-			want:    []string{"open", "resolve:first", "do:/first", "resolve:second", "do:/second", "uninstall:sample", "install:sample", "read:done", "close"},
+			want:    []string{"open", "resolve:first", "do:/first", "resolve:second", "do:/second", "disable:workflow", "uninstall:workflow", "install:workflow", "read:done", "close"},
 		},
 	}
 	for _, tc := range tests {
@@ -88,8 +88,9 @@ func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
 		{name: "disable", variant: scenario.VariantExtOff, failOn: "disable:git"},
 		{name: "enable", variant: scenario.VariantExtOnAfterOff, failOn: "enable:git"},
 		{name: "crash", variant: scenario.VariantExtCrash, failOn: "crash:git"},
-		{name: "uninstall", variant: scenario.VariantExtReinstall, failOn: "uninstall:sample", given: []scenario.Fixture{{Extension: "sample"}}},
-		{name: "install", variant: scenario.VariantExtReinstall, failOn: "install:sample", given: []scenario.Fixture{{Extension: "sample"}}},
+		{name: "disable before uninstall", variant: scenario.VariantExtReinstall, failOn: "disable:workflow", given: []scenario.Fixture{{Extension: "sample"}}},
+		{name: "uninstall", variant: scenario.VariantExtReinstall, failOn: "uninstall:workflow", given: []scenario.Fixture{{Extension: "sample"}}},
+		{name: "install", variant: scenario.VariantExtReinstall, failOn: "install:workflow", given: []scenario.Fixture{{Extension: "sample"}}},
 		{name: "restart", variant: scenario.VariantShellRestart, failOn: "restart"},
 		{name: "net drop", variant: scenario.VariantNetDrop, failOn: "inject:net-drop:"},
 	}

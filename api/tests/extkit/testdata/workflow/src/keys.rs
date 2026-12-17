@@ -11,6 +11,7 @@ pub const NOTE_TYPE: &str = "note";
 pub const MODE_TASK: &str = "task";
 pub const SURFACE_SUBTITLE: &str = "row.subtitle";
 pub const SURFACE_BADGES: &str = "row.badges";
+pub const SURFACE_ACTIONS: &str = "row.actions";
 pub const SURFACE_CHIPS: &str = "thread-header.chips";
 pub const SURFACE_NOTICES: &str = "thread.notices";
 pub const SURFACE_FOOTER: &str = "new-thread.footer";
