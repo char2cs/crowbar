@@ -57,7 +57,7 @@ then:
   - get:
       action: home.thread.list
       args: {projectId: "${space.main.id}"}
-      expect: {status: 200, /0: null}
+      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000001304, /1: null}
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000013}
