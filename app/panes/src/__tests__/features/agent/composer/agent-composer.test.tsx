@@ -194,7 +194,7 @@ describe('AgentComposer', () => {
     } as DOMRect)
     const { pill } = draw()
 
-    expect(pill()).toHaveClass('multi')
+    expect(pill()).toHaveAttribute('data-multiline', 'true')
   })
 
   it('places the same editor in the document with its own controls and banner', () => {

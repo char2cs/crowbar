@@ -247,14 +247,13 @@ interface ComposerPillProps extends ComposerBodyProps {
 function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
+  const multiline = !document && isMultiline(shape.fieldHeight)
   return (
     <div
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
-      className={cn(
-        document ? 'docwrap' : 'pill',
-        !document && isMultiline(shape.fieldHeight) && 'multi',
-      )}
+      className={cn(document ? 'docwrap' : 'pill', multiline && 'multi')}
+      data-multiline={multiline || undefined}
       data-touch={IS_MOBILE || undefined}
       onKeyDown={pill.onAttachShortcut}
       onDragOver={drops.onDragOver}
