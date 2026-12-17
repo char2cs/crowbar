@@ -1,7 +1,6 @@
 package exposure_test
 
 import (
-	"errors"
 	"fmt"
 	"testing"
 
@@ -17,5 +16,5 @@ func TestPortInUseError_ReadsAsTheUserFacingText(t *testing.T) {
 func TestPortInUseError_MatchesThroughWrapping(t *testing.T) {
 	wrapped := fmt.Errorf("enable: %w", exposure.ErrPortInUse)
 
-	assert.True(t, errors.Is(wrapped, exposure.ErrPortInUse))
+	assert.ErrorIs(t, wrapped, exposure.ErrPortInUse)
 }

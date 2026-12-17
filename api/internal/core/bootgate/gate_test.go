@@ -65,12 +65,12 @@ func bare(
 }
 
 func newGate(
-	t testing.TB,
+	tb testing.TB,
 	report bootgate.Reporter,
 ) *bootgate.Gate {
-	t.Helper()
+	tb.Helper()
 	g, err := bootgate.New(testVersion, report, bare)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	return g
 }
 
@@ -182,6 +182,7 @@ func openWhenStarted(
 	start <-chan struct{},
 	g *bootgate.Gate,
 ) {
+	t.Helper()
 	defer wg.Done()
 	<-start
 	assert.NoError(t, g.Open(realAPI()))
