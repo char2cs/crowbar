@@ -276,6 +276,26 @@ func TestGate_OpenIsSafeUnderConcurrentRequests(
 	}
 }
 
+func TestGate_OpenRejectsNilHandler(
+	t *testing.T,
+) {
+	g := newGate(migrating)
+
+	assert.Panics(t, func() { g.Open(nil) })
+}
+
+func TestNew_RejectsNilReporter(
+	t *testing.T,
+) {
+	assert.Panics(t, func() { bootgate.New(testVersion, nil, bare) })
+}
+
+func TestNew_RejectsNilMiddleware(
+	t *testing.T,
+) {
+	assert.Panics(t, func() { bootgate.New(testVersion, migrating, nil) })
+}
+
 func TestGate_AnUnencodableReportAnswers500(
 	t *testing.T,
 ) {

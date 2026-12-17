@@ -26,6 +26,12 @@ func New(
 ) (
 	g *Gate,
 ) {
+	if report == nil {
+		panic("bootgate: New requires a Reporter")
+	}
+	if mw == nil {
+		panic("bootgate: New requires a Middleware")
+	}
 	g = &Gate{version: version, report: report}
 	g.own = mw(http.HandlerFunc(g.answer))
 	return g
@@ -34,6 +40,9 @@ func New(
 func (g *Gate) Open(
 	h http.Handler,
 ) {
+	if h == nil {
+		panic("bootgate: Open requires a handler")
+	}
 	g.real.Store(&h)
 }
 

@@ -2,6 +2,7 @@ package metadata
 
 import (
 	_ "embed"
+	"sync"
 
 	yaml "gopkg.in/yaml.v3"
 )
@@ -14,26 +15,20 @@ type Metadata struct {
 	Metadata Info    `yaml:"metadata"`
 }
 
-var parsed = parse()
-
-func Get() (
-	m *Metadata,
-) {
-	copied := parsed
-	return &copied
-}
+var Get = sync.OnceValue(parse)
 
 func parse() (
-	m Metadata,
+	m *Metadata,
 ) {
-	if err := yaml.Unmarshal(metadataBytes, &m); err != nil {
-		return *defaultMetadata()
+	m = &Metadata{}
+	if err := yaml.Unmarshal(metadataBytes, m); err != nil {
+		return defaultMetadata()
 	}
 	return m
 }
 
 func GetVersion() string {
-	return parsed.Version.Number
+	return Get().Version.Number
 }
 
 func defaultMetadata() *Metadata {
