@@ -21,7 +21,10 @@ func (s *Store) Set(
 	if err != nil {
 		return fmt.Errorf("decoration: set %s: %w", key, err)
 	}
-	return s.transact(ctx, func(session Session, announced *announcements) error {
+	return s.transact(ctx, func(
+		session Session,
+		announced *announcements,
+	) error {
 		return write(ctx, session, announced, key, payload)
 	})
 }

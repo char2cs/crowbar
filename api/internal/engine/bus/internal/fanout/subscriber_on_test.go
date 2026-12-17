@@ -33,18 +33,29 @@ func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
 	}{
 		{
 			name: "closed with queued events", capacity: 5, publish: 3,
-			act: func(_ *testing.T, s *fanout.Subscriber) { s.Close() },
+			act: func(
+				_ *testing.T,
+				s *fanout.Subscriber,
+			) {
+				s.Close()
+			},
 		},
 		{
 			name: "overflowed", capacity: 2, publish: 3,
-			act: func(t *testing.T, s *fanout.Subscriber) {
+			act: func(
+				t *testing.T,
+				s *fanout.Subscriber,
+			) {
 				_, err := s.Next(t.Context())
 				require.ErrorIs(t, err, fanout.ErrResync)
 			},
 		},
 		{
 			name: "delivered then settled", capacity: 5, publish: 2,
-			act: func(t *testing.T, s *fanout.Subscriber) {
+			act: func(
+				t *testing.T,
+				s *fanout.Subscriber,
+			) {
 				for range 2 {
 					_, err := s.Next(t.Context())
 					require.NoError(t, err)

@@ -121,7 +121,7 @@ func (s *Service) read(
 	ctx context.Context,
 	ref Ref,
 ) (
-	content workbench.FileContent,
+	content workbench.Content,
 	err error,
 ) {
 	if ref.Authority == AuthorityHost {
@@ -129,7 +129,7 @@ func (s *Service) read(
 	}
 	place, err := s.folders.Place(ctx, ref.ThreadID)
 	if err != nil {
-		return workbench.FileContent{}, fmt.Errorf("place of %s: %w", ref.ThreadID, err)
+		return workbench.Content{}, fmt.Errorf("place of %s: %w", ref.ThreadID, err)
 	}
 	return s.contents.ReadContent(place.Root, ref.Path)
 }

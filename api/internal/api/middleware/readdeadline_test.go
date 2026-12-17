@@ -27,14 +27,28 @@ func (r *deadlineRecorder) SetReadDeadline(
 func serveWithDeadlines(
 	t *testing.T,
 	r *gin.Engine,
-	overTLS bool,
+) *deadlineRecorder {
+	t.Helper()
+	return serveRequest(r, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/x", http.NoBody))
+}
+
+func serveWithDeadlinesOverTLS(
+	t *testing.T,
+	r *gin.Engine,
 ) *deadlineRecorder {
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/x", http.NoBody)
-	if overTLS {
-		req.TLS = &tls.ConnectionState{}
-	}
-	rec := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	req.TLS = &tls.ConnectionState{}
+	return serveRequest(r, req)
+}
+
+func serveRequest(
+	r *gin.Engine,
+	req *http.Request,
+) (
+	rec *deadlineRecorder,
+) {
+	rec = &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
 	r.ServeHTTP(rec, req)
 	return rec
 }
@@ -47,7 +61,7 @@ func TestPreAuthReadDeadline_BoundsATLSRequest(t *testing.T) {
 	r.POST("/x", func(c *gin.Context) { c.Status(http.StatusOK) })
 
 	before := time.Now()
-	rec := serveWithDeadlines(t, r, true)
+	rec := serveWithDeadlinesOverTLS(t, r)
 
 	require.Len(t, rec.deadlines, 1)
 	assert.WithinRange(t, rec.deadlines[0], before.Add(timeout), time.Now().Add(timeout))
@@ -60,7 +74,7 @@ func TestPreAuthReadDeadline_LeavesPlaintextUnbounded(t *testing.T) {
 	r.Use(PreAuthReadDeadline(time.Second))
 	r.POST("/x", func(c *gin.Context) { c.Status(http.StatusOK) })
 
-	rec := serveWithDeadlines(t, r, false)
+	rec := serveWithDeadlines(t, r)
 
 	assert.Empty(t, rec.deadlines)
 	assert.Equal(t, http.StatusOK, rec.Code)
@@ -78,7 +92,7 @@ func TestLiftReadDeadline_ClearsTheBound(t *testing.T) {
 		c.Status(http.StatusOK)
 	})
 
-	rec := serveWithDeadlines(t, r, true)
+	rec := serveWithDeadlinesOverTLS(t, r)
 
 	require.Len(t, rec.deadlines, 2)
 	assert.True(t, rec.deadlines[1].IsZero(), "the lift must clear the deadline, not move it")

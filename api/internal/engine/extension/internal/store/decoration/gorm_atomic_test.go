@@ -56,11 +56,10 @@ type foreignTx struct{ revisionTx }
 func (t revisionTx) FindAll(
 	_ context.Context,
 ) (
-	[]decoration.RevisionRecord,
-	error,
+	records []decoration.RevisionRecord,
+	err error,
 ) {
-	var records []decoration.RevisionRecord
-	err := t.db.Find(&records).Error
+	err = t.db.Find(&records).Error
 	return records, err
 }
 

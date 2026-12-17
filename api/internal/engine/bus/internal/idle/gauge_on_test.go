@@ -12,6 +12,35 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
+func beginUnits(
+	gauge *idle.Gauge,
+	count int,
+) {
+	for range count {
+		gauge.Begin()
+	}
+}
+
+func endUnits(
+	gauge *idle.Gauge,
+	units []int,
+) {
+	for _, n := range units {
+		gauge.End(n)
+	}
+}
+
+func waitInBackground(
+	ctx context.Context,
+	gauge *idle.Gauge,
+) (
+	woke <-chan error,
+) {
+	result := make(chan error, 1)
+	go func() { result <- gauge.Wait(ctx) }()
+	return result
+}
+
 func TestGaugeWaitReturnsOnceEveryBeganUnitEnded(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -26,14 +55,9 @@ func TestGaugeWaitReturnsOnceEveryBeganUnitEnded(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			gauge := idle.NewGauge()
-			for range tt.begin {
-				gauge.Begin()
-			}
-			woke := make(chan error, 1)
-			go func() { woke <- gauge.Wait(t.Context()) }()
-			for _, units := range tt.end {
-				gauge.End(units)
-			}
+			beginUnits(gauge, tt.begin)
+			woke := waitInBackground(t.Context(), gauge)
+			endUnits(gauge, tt.end)
 
 			require.NoError(t, <-woke)
 			assert.Equal(t, int64(tt.begin), gauge.Total())

@@ -15,44 +15,53 @@ func TestExitTrigger_Observe(
 		name   string
 		commit int64
 		fact   string
-		disarm bool
+		run    func(exitRequest, []string) []string
 		facts  []string
 		want   []string
 	}{
-		{name: "unarmed never exits", facts: []string{"a", "b"}},
-		{name: "exits at the nth commit", commit: 2, facts: []string{"a", "b", "c"}, want: []string{"b"}},
-		{name: "first commit", commit: 1, facts: []string{"a", "b"}, want: []string{"a"}},
-		{name: "exits at a fact type", fact: "b", facts: []string{"a", "b", "c"}, want: []string{"b"}},
-		{name: "a disarmed fact never exits", fact: "b", disarm: true, facts: []string{"a", "b"}},
-		{name: "a disarmed commit never exits", commit: 1, disarm: true, facts: []string{"a", "b"}},
-		{name: "unseen fact type never exits", fact: "z", facts: []string{"a", "b"}},
+		{name: "unarmed never exits", run: exitsOf, facts: []string{"a", "b"}},
+		{name: "exits at the nth commit", run: exitsOf, commit: 2, facts: []string{"a", "b", "c"}, want: []string{"b"}},
+		{name: "first commit", run: exitsOf, commit: 1, facts: []string{"a", "b"}, want: []string{"a"}},
+		{name: "exits at a fact type", run: exitsOf, fact: "b", facts: []string{"a", "b", "c"}, want: []string{"b"}},
+		{name: "a disarmed fact never exits", run: exitsAfterDisarm, fact: "b", facts: []string{"a", "b"}},
+		{name: "a disarmed commit never exits", run: exitsAfterDisarm, commit: 1, facts: []string{"a", "b"}},
+		{name: "unseen fact type never exits", run: exitsOf, fact: "z", facts: []string{"a", "b"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, exitsOf(tt.commit, tt.fact, tt.disarm, tt.facts))
+			assert.Equal(t, tt.want, tt.run(exitRequest{Commit: tt.commit, Fact: tt.fact}, tt.facts))
 		})
 	}
 }
 
 func exitsOf(
-	commit int64,
-	fact string,
-	disarm bool,
+	request exitRequest,
 	facts []string,
 ) (
 	exits []string,
 ) {
 	current := ""
 	trigger := &exitTrigger{exit: func() { exits = append(exits, current) }}
-	if commit > 0 {
-		trigger.armAtCommit(commit)
+	if request.Commit > 0 || request.Fact != "" {
+		trigger.arm(request)
 	}
-	if fact != "" {
-		trigger.armAtFact(fact)
+	for _, observed := range facts {
+		current = observed
+		trigger.observe(observed)
 	}
-	if disarm {
-		trigger.disarm()
-	}
+	return exits
+}
+
+func exitsAfterDisarm(
+	request exitRequest,
+	facts []string,
+) (
+	exits []string,
+) {
+	current := ""
+	trigger := &exitTrigger{exit: func() { exits = append(exits, current) }}
+	trigger.arm(request)
+	trigger.disarm()
 	for _, observed := range facts {
 		current = observed
 		trigger.observe(observed)

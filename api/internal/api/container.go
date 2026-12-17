@@ -130,7 +130,7 @@ func mountResources(
 	conns *auth.Conns,
 	options Options,
 ) {
-	pictures := spaceroute.Pictures{Files: icons{}, Uploads: icons{}, Emojis: icons{}, Home: options.Home}
+	pictures := spaceroute.Pictures{Files: newIcons(), Uploads: newIcons(), Emojis: newIcons(), Home: options.Home}
 	spaceroute.Register(
 		v1,
 		cases.SpaceReader,

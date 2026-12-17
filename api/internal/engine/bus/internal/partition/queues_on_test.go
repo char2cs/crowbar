@@ -12,6 +12,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
 )
 
+func failingHandler(
+	_ context.Context,
+	_ partition.Key,
+	_ string,
+) partition.Outcome {
+	return partition.Failed
+}
+
+func runDispatcher(
+	ctx context.Context,
+	d *partition.Dispatcher[string],
+) (
+	done <-chan error,
+) {
+	result := make(chan error, 1)
+	go func() { result <- d.Run(ctx) }()
+	return result
+}
+
+func submitEvents(
+	d *partition.Dispatcher[string],
+	count int,
+) {
+	for range count {
+		d.Submit(keyA(), "e")
+	}
+}
+
 func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 	t *testing.T,
 ) {
@@ -26,20 +54,10 @@ func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 		t.Run(tt.name, func(t *testing.T) {
 			gauge := idle.NewGauge()
 			clock := newFakeClock()
-			handler := func(
-				_ context.Context,
-				_ partition.Key,
-				_ string,
-			) partition.Outcome {
-				return partition.Failed
-			}
-			d := partition.NewDispatcher(handler, newSink(), clock, gauge)
+			d := partition.NewDispatcher(failingHandler, newSink(), clock, gauge)
 			ctx, cancel := context.WithCancel(t.Context())
-			done := make(chan error, 1)
-			go func() { done <- d.Run(ctx) }()
-			for range tt.submitted {
-				d.Submit(keyA(), "e")
-			}
+			done := runDispatcher(ctx, d)
+			submitEvents(d, tt.submitted)
 			<-clock.waited
 			stuck, stop := context.WithCancel(t.Context())
 			stop()

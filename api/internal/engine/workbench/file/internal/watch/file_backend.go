@@ -62,7 +62,11 @@ func (b *fileBackend) errors() <-chan error {
 	return b.fsw.Errors
 }
 
-func (b *fileBackend) created(context.Context, string) {}
+func (b *fileBackend) created(
+	context.Context,
+	string,
+) {
+}
 
 func (b *fileBackend) removed(string) {}
 
@@ -78,15 +82,16 @@ func (b *fileBackend) close() (err error) {
 func (b *fileBackend) relay() {
 	defer close(b.exited)
 	defer close(b.out)
-	for {
-		select {
-		case evt, ok := <-b.fsw.Events:
-			if !ok || !b.forward(evt) {
-				return
-			}
-		case <-b.done:
-			return
-		}
+	for b.step() {
+	}
+}
+
+func (b *fileBackend) step() bool {
+	select {
+	case evt, ok := <-b.fsw.Events:
+		return ok && b.forward(evt)
+	case <-b.done:
+		return false
 	}
 }
 

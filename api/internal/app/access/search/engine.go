@@ -10,10 +10,10 @@ type Engine interface {
 	Search(
 		ctx context.Context,
 		root string,
-		req workbench.SearchRequest,
+		req workbench.Request,
 		skipper workbench.Skipper,
 	) (
-		resp workbench.SearchResponse,
+		resp workbench.Response,
 		err error,
 	)
 	Replace(

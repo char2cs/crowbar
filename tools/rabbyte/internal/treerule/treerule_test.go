@@ -30,6 +30,7 @@ func fixture(t *testing.T) string {
 		"internal/engine/agent/internal/thread/x.go":        "package x\n",
 		"internal/engine/agent/internal/extra/x.go":         "package x\n",
 		"internal/engine/agent/descriptor/descriptors/x.go": "package x\n",
+		"internal/engine/agent/testdata/guests/tinygo/x.go": "package x\n",
 	}
 	for name, content := range files {
 		path := filepath.Join(root, filepath.FromSlash(name))

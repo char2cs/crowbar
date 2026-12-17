@@ -22,7 +22,11 @@ func (p *Prompt) Retract(
 		return RetractResult{}, fmt.Errorf("prompt: retract: %w", err)
 	}
 	view, live := p.deps.Settling.View(threadID)
-	_, _, err = p.deps.Ledger.Do(ctx, threadID, p.planInLedger(&plan, requestID, view.Runner.ID, live))
+	held := p.heldBy(view.Runner.ID)
+	if !live {
+		held = notHeld
+	}
+	_, _, err = p.deps.Ledger.Do(ctx, threadID, p.planInLedger(&plan, requestID, held))
 	carrierLive := live && plan.carrier != "" && view.Runner.ID == plan.carrier
 	retiring := err == nil && carrierLive && p.signal(ctx, view.Runner, plan)
 	hold.Release()
@@ -65,11 +69,20 @@ func (p *Prompt) cliHolds(
 	return false
 }
 
+func (p *Prompt) heldBy(runnerID string) func(prompt transcript.AliasLedgerPrompt) bool {
+	return func(prompt transcript.AliasLedgerPrompt) bool {
+		return p.cliHolds(runnerID, prompt)
+	}
+}
+
+func notHeld(transcript.AliasLedgerPrompt) bool {
+	return false
+}
+
 func (p *Prompt) planInLedger(
 	plan *retraction,
 	requestID string,
-	runnerID string,
-	live bool,
+	held func(prompt transcript.AliasLedgerPrompt) bool,
 ) func(
 	st transcript.AliasLedgerState,
 ) (
@@ -82,7 +95,6 @@ func (p *Prompt) planInLedger(
 		rows []transcript.AliasLedgerRow,
 		err error,
 	) {
-		held := func(prompt transcript.AliasLedgerPrompt) bool { return live && p.cliHolds(runnerID, prompt) }
 		*plan, err = planRetraction(st, requestID, held)
 		return plan.rows, err
 	}

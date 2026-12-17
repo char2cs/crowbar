@@ -118,10 +118,11 @@ func embeddedStaticFS() (
 	staticFS fs.FS,
 	err error,
 ) {
-	if _, err = embeddedWeb.Open("."); err != nil {
+	web := embeddedWeb()
+	if _, err = web.Open("."); err != nil {
 		return nil, nil
 	}
-	staticFS, err = fs.Sub(embeddedWeb, "web/dist")
+	staticFS, err = fs.Sub(web, "web/dist")
 	if err != nil {
 		return nil, fmt.Errorf("embedded web assets: %w", err)
 	}

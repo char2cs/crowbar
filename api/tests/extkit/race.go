@@ -20,11 +20,6 @@ var (
 	ErrRaceRevision   = errors.New("extkit: the stored revision did not advance by exactly one write")
 )
 
-type raceWrite struct {
-	IfRevision uint64 `json:"if-revision"`
-	Value      string `json:"value"`
-}
-
 func (s *HarnessSession) StorageRace(
 	ctx context.Context,
 	subject RerunSubject,

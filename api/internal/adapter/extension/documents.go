@@ -7,20 +7,9 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
+
+	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 )
-
-type documentRow struct {
-	Key  string `gorm:"primaryKey"`
-	Body []byte
-}
-
-type DocumentTx[T any, K ~string] = interface {
-	FindByKey(ctx context.Context, id K) (*T, error)
-	Save(ctx context.Context, item T) error
-	Delete(ctx context.Context, id K) error
-	FindAll(ctx context.Context) ([]T, error)
-	Native() any
-}
 
 type Documents[T any, K ~string] struct {
 	db    *gorm.DB
@@ -67,18 +56,18 @@ func (d *Documents[T, K]) FindByKey(
 func (d *Documents[T, K]) FindAll(
 	ctx context.Context,
 ) (
-	[]T,
-	error,
+	items []T,
+	err error,
 ) {
 	var rows []documentRow
 	if err := d.db.WithContext(ctx).Table(d.table).Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("documents %s: list: %w", d.table, err)
 	}
-	items := make([]T, 0, len(rows))
+	items = make([]T, 0, len(rows))
 	for _, row := range rows {
-		item, err := decodeDocument[T](row)
-		if err != nil {
-			return nil, err
+		item, decodeErr := decodeDocument[T](row)
+		if decodeErr != nil {
+			return nil, decodeErr
 		}
 		items = append(items, *item)
 	}
@@ -112,7 +101,7 @@ func (d *Documents[T, K]) Delete(
 
 func (d *Documents[T, K]) Atomically(
 	ctx context.Context,
-	fn func(tx DocumentTx[T, K]) error,
+	fn func(tx adapterstore.Tx[T, K]) error,
 ) error {
 	return d.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(&Documents[T, K]{db: tx, table: d.table, key: d.key})
@@ -122,11 +111,11 @@ func (d *Documents[T, K]) Atomically(
 func decodeDocument[T any](
 	row documentRow,
 ) (
-	*T,
-	error,
+	item *T,
+	err error,
 ) {
-	item := new(T)
-	if err := json.Unmarshal(row.Body, item); err != nil {
+	item = new(T)
+	if err = json.Unmarshal(row.Body, item); err != nil {
 		return nil, fmt.Errorf("documents: decode %s: %w", row.Key, err)
 	}
 	return item, nil

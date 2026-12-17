@@ -13,7 +13,10 @@ import (
 
 type failingWriter struct{ calls int }
 
-func (f *failingWriter) Write([]byte) (int, error) {
+func (f *failingWriter) Write([]byte) (
+	int,
+	error,
+) {
 	f.calls++
 	return 0, errors.New("disk full")
 }

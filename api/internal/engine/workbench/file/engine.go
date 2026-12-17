@@ -29,7 +29,7 @@ func (e *Engine) Tree(
 	root string,
 	dir string,
 ) (
-	nodes []FileNode,
+	nodes []Node,
 	err error,
 ) {
 	return tree.List(root, dir)
@@ -39,7 +39,7 @@ func (e *Engine) ReadContent(
 	root string,
 	path string,
 ) (
-	fileContent FileContent,
+	fileContent Content,
 	err error,
 ) {
 	return content.Read(root, path)
@@ -57,7 +57,7 @@ func (e *Engine) WriteContent(
 func (e *Engine) ReadHostContent(
 	absPath string,
 ) (
-	fileContent FileContent,
+	fileContent Content,
 	err error,
 ) {
 	return content.ReadAbs(absPath)

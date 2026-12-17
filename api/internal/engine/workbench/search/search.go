@@ -32,10 +32,10 @@ const (
 func (e *Engine) Search(
 	ctx context.Context,
 	root string,
-	req SearchRequest,
+	req Request,
 	skipper Skipper,
 ) (
-	resp SearchResponse,
+	resp Response,
 	err error,
 ) {
 	re, err := match.BuildPattern(req.Query, match.PatternOptions{
@@ -44,15 +44,15 @@ func (e *Engine) Search(
 		Regex:         req.Regex,
 	})
 	if err != nil {
-		return SearchResponse{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
+		return Response{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
 
 	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, req.Include, req.Exclude)
 	if errors.Is(err, walk.ErrBadGlob) {
-		return SearchResponse{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
+		return Response{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
 	if err != nil {
-		return SearchResponse{}, fmt.Errorf("search: walk: %w", err)
+		return Response{}, fmt.Errorf("search: walk: %w", err)
 	}
 
 	return collect(paths, root, re, e.maxResults), nil
@@ -91,13 +91,13 @@ func collect(
 	root string,
 	re *regexp.Regexp,
 	maxResults int,
-) SearchResponse {
-	var results []SearchResult
+) Response {
+	var results []Result
 
 	for absPath := range paths {
 		if len(results) >= maxResults {
 			drainChannel(paths)
-			return SearchResponse{Results: results, Truncated: true}
+			return Response{Results: results, Truncated: true}
 		}
 
 		fileResults, err := searchFile(absPath, root, re)
@@ -109,12 +109,12 @@ func collect(
 		if len(fileResults) > remaining {
 			results = append(results, fileResults[:remaining]...)
 			drainChannel(paths)
-			return SearchResponse{Results: results, Truncated: true}
+			return Response{Results: results, Truncated: true}
 		}
 		results = append(results, fileResults...)
 	}
 
-	return SearchResponse{Results: results}
+	return Response{Results: results}
 }
 
 func searchFile(
@@ -122,7 +122,7 @@ func searchFile(
 	root string,
 	re *regexp.Regexp,
 ) (
-	results []SearchResult,
+	results []Result,
 	err error,
 ) {
 	f, err := os.Open(filepath.Clean(absPath))
@@ -152,7 +152,7 @@ func scanLines(
 	relPath string,
 	re *regexp.Regexp,
 ) (
-	results []SearchResult,
+	results []Result,
 	err error,
 ) {
 	lineNum := 0
@@ -163,7 +163,7 @@ func scanLines(
 		lineNum++
 		line := scanner.Text()
 		for _, sp := range match.FindMatches(re, line) {
-			results = append(results, SearchResult{
+			results = append(results, Result{
 				FilePath:   relPath,
 				LineNumber: lineNum,
 				LineText:   line,

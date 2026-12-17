@@ -16,9 +16,11 @@ func New(
 	profileWriter ProfileWriter,
 	themes ThemeStore,
 	opts Options,
-) *Engine {
+) (
+	e *Engine,
+) {
 	ticks, release := maintenanceTicks(opts)
-	e := &Engine{
+	e = &Engine{
 		profileReader: profileReader,
 		profileWriter: profileWriter,
 		themes:        themes,
