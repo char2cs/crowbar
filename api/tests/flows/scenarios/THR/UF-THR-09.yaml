@@ -20,10 +20,18 @@ when:
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000009, /data/working: false, /data/title: hello}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000009, /data/state: ready, /data/title: hello}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
+    capture: {session: /conversation/sessionId}
   - post:
       action: thread.kill
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000009}
       expect: {status: 204}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
+      expect: {liveRunnerId: "", terminalSessionId: "", /conversation/sessionId: "${session}"}
   - post:
       action: home.thread.resume
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
@@ -301,6 +309,10 @@ when:
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
     capture: {sessionB2: /conversation/sessionId}
 then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
+      expect: {id: 7a110000-0000-4000-8000-000000000009, activeProviderId: claude, /conversation/sessionId: "${session}"}
   - get:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000093, before: 1000, bytes: 262144}

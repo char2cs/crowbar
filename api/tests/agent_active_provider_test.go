@@ -10,35 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRegression_AgentChatActiveProviderID(t *testing.T) {
-	h := newHarness(t)
-	writeLiveStubProviderDescriptor(t, h)
-	imported := importWritableWorkspace(t, h)
-
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post(repoBase(imported)+"/chats",
-		map[string]string{"provider": "livestub", "workspaceId": imported.workspaceID},
-		http.StatusCreated, &created)
-	require.NotEmpty(t, created.ID, "create must respond with the new chat's id")
-	h.QuiesceReactors()
-	chatID := created.ID
-
-	var listed []agentChatDTO
-	h.get(repoBase(imported)+"/chats", &listed)
-	list := conversationsOnly(listed)
-	require.Len(t, list, 1)
-	assert.Equal(t, chatID, list[0].ID)
-	assert.Equal(t, "livestub", list[0].ActiveProviderID)
-
-	var detail struct {
-		ActiveProviderID string `json:"activeProviderId"`
-	}
-	h.get(repoBase(imported)+"/chats/"+chatID, &detail)
-	assert.Equal(t, "livestub", detail.ActiveProviderID)
-}
-
 func TestRegression_AgentChatActiveProviderID_ProviderThatNeverBoundAConversation(t *testing.T) {
 	h := newHarness(t)
 	writeProviderDescriptor(t, h, "streamstub", streamStubProviderDescriptorYAML)
