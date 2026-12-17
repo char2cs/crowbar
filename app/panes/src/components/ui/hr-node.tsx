@@ -4,7 +4,7 @@ import type { PlateElementProps } from 'platejs/react'
 
 import { PlateElement, useFocused, useReadOnly, useSelected } from 'platejs/react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function HrElement(props: PlateElementProps) {
   const readOnly = useReadOnly()

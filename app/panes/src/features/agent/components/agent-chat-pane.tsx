@@ -5,7 +5,7 @@ import { CHAT_VIEW } from '@/features/agent/components/pane-views'
 import { usePaneActions } from '@/features/agent/components/use-pane-actions'
 import { usePaneSignpost } from '@/features/agent/components/use-pane-signpost'
 import { usePaneState } from '@/features/agent/components/use-pane-state'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/utils/platform'
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {

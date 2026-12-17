@@ -4,7 +4,7 @@ import { RepoAvatarImg } from './repo-avatar-img'
 import { IconPopover } from './icon-popover'
 import { useHostResolved } from '@/lib/host-resolve'
 import { projectAssetURL, projectBase } from '@/lib/project-url'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 type ProjectIconSource = {
   name: string

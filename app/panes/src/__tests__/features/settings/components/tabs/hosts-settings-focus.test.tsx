@@ -72,7 +72,7 @@ describe('focus while revoking a host', () => {
 
   it('returns to the trash button when the user keeps a host whose revoke failed', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
-      new ApiError('database is locked', 500, undefined, undefined, 'h1'),
+      new ApiError('database is locked', 500, undefined, { hostId: 'h1' }),
     )
     const user = userEvent.setup()
     renderSettings()

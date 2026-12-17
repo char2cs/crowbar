@@ -7,7 +7,7 @@ import {
   WarningIcon,
 } from '@phosphor-icons/react'
 import type React from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { buttonVariants } from '@/components/ui/button-variants'
 
 const TOAST_ICONS = {

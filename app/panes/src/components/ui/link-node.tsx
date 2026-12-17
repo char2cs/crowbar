@@ -6,7 +6,7 @@ import type { PlateElementProps } from 'platejs/react'
 import { getLinkAttributes } from '@platejs/link'
 import { PlateElement } from 'platejs/react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
 import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown-link'
 import { inlineSuggestionVariants } from '@/lib/suggestion'

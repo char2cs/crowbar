@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HostNotResolvedError } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
 import { projectAssetURL, projectBase } from '@/lib/project-url'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

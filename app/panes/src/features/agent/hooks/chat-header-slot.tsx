@@ -1,5 +1,5 @@
 import { IS_MOBILE } from '@/utils/platform'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { createContext, use, useMemo, useState, type ReactNode } from 'react'
 
 interface ChatHeaderSlot {

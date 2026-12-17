@@ -13,7 +13,7 @@ import {
 } from '@/features/agent/hooks/use-chat-presentation'
 import { PaneSash } from '@/features/panes/components/pane-sash'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 interface PaneSplitAreaProps {
   props: AgentChatPaneBodyProps

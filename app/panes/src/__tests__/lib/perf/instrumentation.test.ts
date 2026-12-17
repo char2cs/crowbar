@@ -30,15 +30,15 @@ async function loadFreshInstrumentation(): Promise<void> {
   performance.clearMeasures()
 }
 
-function observeMeasures(isDone: (names: string[]) => boolean): Promise<void> {
-  return new Promise<void>((resolve) => {
-    const probe = new PerformanceObserver((list) => {
-      if (!isDone(list.getEntries().map((entry) => entry.name))) return
-      probe.disconnect()
-      resolve()
-    })
-    probe.observe({ entryTypes: ['measure'] })
+function watchMeasures(isDone: (names: string[]) => boolean, resolve: (value: void) => void): void {
+  const probe = new PerformanceObserver((list) => {
+    if (isDone(list.getEntries().map((entry) => entry.name))) resolve(probe.disconnect())
   })
+  probe.observe({ entryTypes: ['measure'] })
+}
+
+function observeMeasures(isDone: (names: string[]) => boolean): Promise<void> {
+  return new Promise<void>((resolve) => watchMeasures(isDone, resolve))
 }
 
 function armPerf(): void {

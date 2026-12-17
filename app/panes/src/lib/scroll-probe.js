@@ -1,4 +1,5 @@
-function scrollProbe(x, y) {
+Object.freeze((x, y) => {
+  const { document, getComputedStyle } = globalThis
   const SLACK = 1
   const EITHER_WAY = { back: true, ahead: true }
 
@@ -43,4 +44,4 @@ function scrollProbe(x, y) {
     down = join(down, keeps ?? reach(node, 'overflowY', tall, node.scrollTop))
   }
   return { handle, x: across, y: down }
-}
+})

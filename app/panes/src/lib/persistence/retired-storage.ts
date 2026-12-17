@@ -16,13 +16,15 @@ export async function retireOrphanedStorage(): Promise<void> {
   await Promise.all(RETIRED_DATABASES.map(deleteDatabase))
 }
 
+function requestDelete(name: string, done: () => void): void {
+  try {
+    const request = indexedDB.deleteDatabase(name)
+    request.onsuccess = request.onerror = request.onblocked = done
+  } catch {
+    done()
+  }
+}
+
 function deleteDatabase(name: string): Promise<void> {
-  return new Promise((resolve) => {
-    try {
-      const request = indexedDB.deleteDatabase(name)
-      request.onsuccess = request.onerror = request.onblocked = () => resolve()
-    } catch {
-      resolve()
-    }
-  })
+  return new Promise((resolve) => requestDelete(name, () => resolve()))
 }

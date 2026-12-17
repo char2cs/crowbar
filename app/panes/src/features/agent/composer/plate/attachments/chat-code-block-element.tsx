@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { TCodeBlockElement } from 'platejs'
 import { PlateElement, type PlateElementProps, useComposedRef } from 'platejs/react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/use-redecorate-when-grammar-ready'
 import {
   AttachmentControls,

@@ -1,14 +1,13 @@
 import { nanoid } from 'nanoid'
+import type { UploadLimit } from '@/lib/upload-limit'
 import { convertFileSrc, isTauri } from '@/lib/tauri-runtime'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { shellConfig } from '@/sdk/shell-config'
 
-export interface UploadLimit {
-  bytes: number
-  label: string
-}
+const TOO_LARGE = 'too-large'
+const HTTP_PAYLOAD_TOO_LARGE = 413
 
-type Read = Response | 'too-large'
+type Read = Response | typeof TOO_LARGE
 
 const DROPPED_FILE_PATH = '/__crowbar/dropped-file'
 
@@ -22,7 +21,7 @@ export async function readDesktopFile(path: string, limit: UploadLimit): Promise
   const read = await (isTauri() ? readAsset : readDropped)(path, limit).catch((err: unknown) => {
     throw unreadable(err)
   })
-  if (read === 'too-large') throw tooLarge()
+  if (read === TOO_LARGE) throw tooLarge()
   if (!read.ok) throw unreadable()
   const blob = await read.blob()
   if (blob.size > limit.bytes) throw tooLarge()
@@ -37,13 +36,13 @@ async function readDropped(path: string, limit: UploadLimit): Promise<Read> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ path, limit: limit.bytes }),
   })
-  return res.status === 413 ? 'too-large' : res
+  return res.status === HTTP_PAYLOAD_TOO_LARGE ? TOO_LARGE : res
 }
 
 async function readAsset(path: string, limit: UploadLimit): Promise<Read> {
   const src = convertFileSrc(path)
   const size = await sizeOf(src)
-  if (size !== null && size > limit.bytes) return 'too-large'
+  if (size !== null && size > limit.bytes) return TOO_LARGE
   return fetch(src)
 }
 

@@ -6,7 +6,7 @@ import { useRender } from '@base-ui/react/use-render'
 import { XIcon } from '@phosphor-icons/react'
 import type React from 'react'
 import { useState } from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 
 export const Dialog: typeof DialogPrimitive.Root = DialogPrimitive.Root

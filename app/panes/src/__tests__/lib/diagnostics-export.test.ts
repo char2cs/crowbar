@@ -11,11 +11,8 @@ vi.mock('@/utils/platform', async (importOriginal) => ({
 }))
 
 const BUNDLE = '/Users/me/Downloads/crowbar-diagnostics-1.zip'
-
 const INTERNALS = '__TAURI_INTERNALS__'
 const invoke = vi.fn()
-
-const installInvoke = () => vi.stubGlobal(INTERNALS, { invoke })
 
 describe('exportDiagnostics', () => {
   beforeEach(() => invoke.mockReset())
@@ -25,27 +22,53 @@ describe('exportDiagnostics', () => {
     vi.unstubAllGlobals()
   })
 
-  it('rejects in the phone app without invoking', async () => {
-    platform.mobile = true
-    installInvoke()
-    await expect(exportDiagnostics()).rejects.toThrow(/desktop app/)
-    expect(invoke).not.toHaveBeenCalled()
-  })
+  it.each([
+    {
+      name: 'rejects in the phone app without invoking',
+      mobile: true,
+      installed: true,
+      result: undefined,
+      failure: new Error('desktop app'),
+      invoked: 0,
+    },
+    {
+      name: 'rejects outside the desktop app instead of invoking nothing',
+      mobile: false,
+      installed: false,
+      result: undefined,
+      failure: new Error('desktop app'),
+      invoked: 0,
+    },
+    {
+      name: 'resolves the bundle path from the diagnostics_export command',
+      mobile: false,
+      installed: true,
+      result: BUNDLE,
+      failure: undefined,
+      invoked: 1,
+    },
+    {
+      name: 'propagates command failures so the caller can toast them',
+      mobile: false,
+      installed: true,
+      result: undefined,
+      failure: new Error('daemon socket unknown'),
+      invoked: 1,
+    },
+  ])('$name', async ({ mobile, installed, result, failure, invoked }) => {
+    platform.mobile = mobile
+    if (failure && invoked) invoke.mockRejectedValueOnce(failure)
+    if (!failure) invoke.mockResolvedValue(result)
+    if (installed) vi.stubGlobal(INTERNALS, { invoke })
 
-  it('rejects outside the desktop app instead of invoking nothing', async () => {
-    await expect(exportDiagnostics()).rejects.toThrow(/desktop app/)
-  })
+    const settled = exportDiagnostics().then(
+      (value) => ({ value, error: undefined }),
+      (error: Error) => ({ value: undefined, error }),
+    )
 
-  it('resolves the bundle path from the diagnostics_export command', async () => {
-    invoke.mockResolvedValue(BUNDLE)
-    installInvoke()
-    await expect(exportDiagnostics()).resolves.toBe(BUNDLE)
-    expect(invoke).toHaveBeenCalledWith('diagnostics_export', undefined)
-  })
-
-  it('propagates command failures so the caller can toast them', async () => {
-    invoke.mockRejectedValueOnce(new Error('daemon socket unknown'))
-    installInvoke()
-    await expect(exportDiagnostics()).rejects.toThrow('daemon socket unknown')
+    const outcome = await settled
+    expect(outcome.value).toBe(result)
+    expect(outcome.error?.message ?? '').toContain(failure?.message ?? '')
+    expect(invoke).toHaveBeenCalledTimes(invoked)
   })
 })

@@ -10,7 +10,7 @@ import {
 import { type Path, PathApi, type TElement } from 'platejs'
 import { type PlateEditor, useComposedRef, useEditorRef } from 'platejs/react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 const ATTACHMENT_BUTTON_OPAQUE_BG = cn(
   'bg-popover dark:bg-popover',

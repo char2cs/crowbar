@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { PencilIcon } from '@/features/agent/shared/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'

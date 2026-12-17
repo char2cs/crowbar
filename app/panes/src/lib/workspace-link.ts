@@ -3,8 +3,15 @@ import { resolvedHostOf } from '@/lib/host-resolve'
 import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 import { postShellFrame } from '@/sdk/post-shell-frame'
 
-const LOOPBACK_HOSTNAME =
-  /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])\.?$/i
+const LOOPBACK_ALTERNATIVES = [
+  'localhost',
+  '.+\\.localhost',
+  '127(?:\\.\\d{1,3}){3}',
+  '0\\.0\\.0\\.0',
+  '\\[::1?\\]',
+  '\\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\\]',
+]
+const LOOPBACK_HOSTNAME = new RegExp(`^(?:${LOOPBACK_ALTERNATIVES.join('|')})\\.?$`, 'i')
 
 function isLoopbackUrl(url: string): boolean {
   try {

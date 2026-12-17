@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HostNotResolvedError } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
 import {
   isProjectGone,
   hostIdForProject,

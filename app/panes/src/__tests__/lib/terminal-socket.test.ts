@@ -4,7 +4,7 @@ const tauri = vi.hoisted(() => ({
   instances: [] as Array<{ path: string; options?: { idleTimeoutMs?: number; hostId?: string } }>,
 }))
 
-vi.mock('@/lib/ws/tauri-transport', () => ({
+vi.mock('@/lib/ws/tauri-web-socket', () => ({
   TauriWebSocket: class {
     constructor(path: string, options?: { idleTimeoutMs?: number; hostId?: string }) {
       tauri.instances.push({ path, options })

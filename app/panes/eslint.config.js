@@ -234,7 +234,7 @@ export default tseslint.config(
     files: [
       'src/lib/tauri-runtime.ts',
       'src/lib/native-context-menu.ts',
-      'src/lib/ws/tauri-transport.ts',
+      'src/lib/ws/tauri-web-socket.ts',
       'src/lib/native-dialog.ts',
       'src/lib/external-open.ts',
       'src/lib/browser-bridge.ts',
@@ -266,11 +266,6 @@ export default tseslint.config(
         },
       ],
     },
-  },
-  {
-    files: ['src/lib/scroll-probe.js'],
-    languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
-    rules: { '@typescript-eslint/no-unused-vars': ['error', { vars: 'local' }] },
   },
   ...BASELINES.filter(({ files }) => files.length > 0).map(({ rule, files }) => ({
     name: `baseline/${rule}`,

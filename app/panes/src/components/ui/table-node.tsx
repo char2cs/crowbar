@@ -28,7 +28,7 @@ import {
 } from 'platejs/react'
 
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 import { blockSelectionVariants } from './block-selection'
 import { TableFloatingToolbar } from './table-floating-toolbar'

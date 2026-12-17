@@ -2,7 +2,7 @@ import { DragOverlay } from '@dnd-kit/core'
 import { createPortal } from 'react-dom'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { LIFTED } from '@/components/layout/drag-ghost'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function TabDragPreview({ buffer }: { buffer: PaneContent | null }) {
   return createPortal(

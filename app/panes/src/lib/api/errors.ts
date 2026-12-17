@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/errors/api-error'
-import type { ProblemCode } from '@/lib/errors/problem'
+import type { ProblemCode } from '@/lib/errors/problem-code'
 
 const HTTP_UNAUTHORIZED = 401
 const HTTP_BAD_GATEWAY = 502
@@ -61,7 +61,7 @@ export function proxyMarkerError(
 ): ApiError | null {
   const failure = marker ? proxyFailures().get(marker) : undefined
   if (!failure) return null
-  return new ApiError(failure.message, status ?? failure.status, failure.code, undefined, hostId)
+  return new ApiError(failure.message, status ?? failure.status, failure.code, { hostId })
 }
 
 const STREAM_MARKERS = ['host-unreachable', 'host-identity-changed']

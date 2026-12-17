@@ -23,7 +23,7 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { WithTooltip } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 import { EmojiPickerContent } from './emoji-picker-grid'
 

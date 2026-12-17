@@ -7,7 +7,7 @@ import {
   unreadHosts,
   type HostKey,
 } from '@/lib/host-resolve'
-import type { HostUnavailable } from '@/lib/host-path'
+import type { HostUnavailable } from '@/lib/host-unavailable'
 
 function paneUnavailability(key: HostKey): HostUnavailable | null {
   const final = hostUnavailability(key)

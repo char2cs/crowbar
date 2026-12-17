@@ -4,7 +4,7 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 type SegmentedControlSize = 'default' | 'lg' | 'sm'
 

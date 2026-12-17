@@ -1,10 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Operation } from '@/core/entities/operations'
-import {
-  mergeRunsOn,
-  shouldRedirectUnknownWorkspace,
-  type WorkspaceRouteKnowledge,
-} from '@/lib/store/workspace-route-guard'
+import type { WorkspaceRouteKnowledge } from '@/lib/store/workspace-route-knowledge'
+import { mergeRunsOn, shouldRedirectUnknownWorkspace } from '@/lib/store/workspace-route-guard'
 
 const READ: WorkspaceRouteKnowledge = {
   workspaceIds: ['ws-base', 'ws-child', 'ws-default'],

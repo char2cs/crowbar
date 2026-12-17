@@ -1,7 +1,7 @@
 import { daemonChanges, noteDaemonChange } from '@/lib/transport/daemon-changes'
 import { ApiError } from '@/lib/errors/api-error'
 import { UNREACHED } from '@/lib/errors/report'
-import { UnreachableError } from '@/lib/errors/user-facing-error'
+import { UnreachableError } from '@/lib/errors/unreachable-error'
 import { reportDaemonRefusal } from '@/lib/ws/connection-store'
 import { isTauri } from '@/lib/tauri-runtime'
 import { inShell } from '@/lib/ws/in-shell'
@@ -80,20 +80,13 @@ async function refusalOf(res: Response, hostId: string): Promise<ApiError> {
   if (proxied) return proxied
   const errorBody = await parseBody(res)
   if (errorBody === null) {
-    return new ApiError(
-      `${res.status} ${res.statusText}`,
-      res.status,
-      'internal',
-      undefined,
-      hostId,
-    )
+    return new ApiError(`${res.status} ${res.statusText}`, res.status, 'internal', { hostId })
   }
   const refusal = new ApiError(
     errorBody.error ?? `${res.status} ${res.statusText}`,
     res.status,
     typeof errorBody.code === 'string' ? errorBody.code : undefined,
-    errorBody.data,
-    hostId,
+    { data: errorBody.data, hostId },
   )
   reportDaemonRefusal(refusal.problem)
   return refusal
@@ -116,8 +109,7 @@ export async function apiFetchRaw(
       'this install has no local daemon',
       HTTP_SERVICE_UNAVAILABLE,
       'daemon_unavailable',
-      undefined,
-      target.hostId,
+      { hostId: target.hostId },
     )
   }
   if (!isIdempotentRead(init)) noteDaemonChange()
@@ -200,8 +192,7 @@ export async function apiFetch<T>(
       body.error ?? `${status} ${statusText}`,
       status,
       typeof body.code === 'string' ? body.code : undefined,
-      body.data,
-      target.hostId,
+      { data: body.data, hostId: target.hostId },
     )
   }
   return body.data as T

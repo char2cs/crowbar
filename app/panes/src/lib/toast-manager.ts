@@ -2,45 +2,64 @@ import { Toast } from '@base-ui/react/toast'
 
 type ToastManager = ReturnType<typeof Toast.createToastManager>
 type ToastOptions = Parameters<ToastManager['add']>[0]
+const SUBSCRIBE = ' subscribe'
+
+type Listener = Parameters<ToastManager[typeof SUBSCRIBE]>[0]
+
+class HeldToasts {
+  private readonly held = new Map<string, ToastOptions>()
+  private readonly heldPromises: (() => void)[] = []
+  private listening = 0
+
+  constructor(private readonly manager: ToastManager) {}
+
+  subscribe(listener: Listener): () => void {
+    const stop = this.manager[SUBSCRIBE](listener)
+    this.listening++
+    this.held.forEach((options) => this.manager.add(options))
+    this.held.clear()
+    this.heldPromises.splice(0).forEach((replay) => replay())
+    return () => {
+      this.listening--
+      stop()
+    }
+  }
+
+  add(options: ToastOptions): string {
+    if (this.listening > 0) return this.manager.add(options)
+    const id = options.id || crypto.randomUUID()
+    this.held.set(id, { ...options, id })
+    return id
+  }
+
+  close(id?: string) {
+    if (id === undefined) this.held.clear()
+    if (id !== undefined) this.held.delete(id)
+    this.manager.close(id)
+  }
+
+  promise: ToastManager['promise'] = (value, options) => {
+    if (this.listening > 0) return this.manager.promise(value, options)
+    this.heldPromises.push(() => void this.manager.promise(value, options))
+    return value
+  }
+
+  update: ToastManager['update'] = (id, updates) => {
+    const options = this.held.get(id)
+    if (options) this.held.set(id, { ...options, ...updates })
+    this.manager.update(id, updates)
+  }
+}
 
 function heldUntilShown(manager: ToastManager): ToastManager {
-  const held = new Map<string, ToastOptions>()
-  const heldPromises: (() => void)[] = []
-  let listening = 0
+  const held = new HeldToasts(manager)
   return {
     ...manager,
-    ' subscribe'(listener) {
-      const stop = manager[' subscribe'](listener)
-      listening++
-      for (const options of held.values()) manager.add(options)
-      held.clear()
-      for (const replay of heldPromises.splice(0)) replay()
-      return () => {
-        listening--
-        stop()
-      }
-    },
-    add(options) {
-      if (listening > 0) return manager.add(options)
-      const id = options.id || crypto.randomUUID()
-      held.set(id, { ...options, id })
-      return id
-    },
-    close(id) {
-      if (id === undefined) held.clear()
-      else held.delete(id)
-      manager.close(id)
-    },
-    promise(value, options) {
-      if (listening > 0) return manager.promise(value, options)
-      heldPromises.push(() => void manager.promise(value, options))
-      return value
-    },
-    update(id, updates) {
-      const options = held.get(id)
-      if (options) held.set(id, { ...options, ...updates })
-      manager.update(id, updates)
-    },
+    [SUBSCRIBE]: (listener) => held.subscribe(listener),
+    add: (options) => held.add(options),
+    close: (id) => held.close(id),
+    promise: held.promise,
+    update: held.update,
   }
 }
 

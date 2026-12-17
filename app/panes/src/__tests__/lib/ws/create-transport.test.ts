@@ -21,7 +21,7 @@ class FakeNative {
 vi.stubGlobal('WebSocket', FakeNative)
 
 const { createTransport } = await import('@/lib/ws/create-transport')
-const { TauriWebSocket } = await import('@/lib/ws/tauri-transport')
+const { TauriWebSocket } = await import('@/lib/ws/tauri-web-socket')
 
 const isLocal = (hostId: string) => hostId === 'local'
 

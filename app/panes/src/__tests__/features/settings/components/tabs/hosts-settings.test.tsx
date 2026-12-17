@@ -262,7 +262,9 @@ describe('revoking a host the app is using', () => {
   it('a revoke that cannot reach the host asks first, and kept, changes nothing here', async () => {
     vi.mocked(apiFetch).mockImplementation(async (path) => {
       if (String(path).startsWith('/v1/clients/')) {
-        throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', null, 'h1')
+        throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', {
+          hostId: 'h1',
+        })
       }
     })
 
@@ -426,7 +428,7 @@ describe('revoking a host when something fails', () => {
 
   it('keeps a host whose revoke failed unless told otherwise: Keep it is first, Enter keeps', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
-      new ApiError('database is locked', 500, undefined, undefined, 'h1'),
+      new ApiError('database is locked', 500, undefined, { hostId: 'h1' }),
     )
     const user = userEvent.setup()
 

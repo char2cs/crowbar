@@ -6,7 +6,8 @@ import { toast } from '@/features/window/stores/toast-store'
 import { hostFailureKind, streamFailureOf } from '@/lib/api/errors'
 import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { ApiError } from '@/lib/errors/api-error'
-import { HostNotResolvedError, type HostUnavailable } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
+import type { HostUnavailable } from '@/lib/host-unavailable'
 
 interface HostFailureNotice {
   message: string

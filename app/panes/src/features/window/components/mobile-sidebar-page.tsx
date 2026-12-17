@@ -10,7 +10,7 @@ import {
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { NativeReadoutView } from '@/components/layout/build-readout'
 import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'

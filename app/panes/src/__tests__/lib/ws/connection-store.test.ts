@@ -3,7 +3,7 @@ import { tauriInstances } from '@/__tests__/__fixtures__/mock-tauri-websocket'
 
 const isTauri = vi.hoisted(() => vi.fn(() => false))
 vi.mock('@/lib/tauri-runtime', () => ({ isTauri }))
-vi.mock('@/lib/ws/tauri-transport', async () => ({
+vi.mock('@/lib/ws/tauri-web-socket', async () => ({
   TauriWebSocket: (await import('@/__tests__/__fixtures__/mock-tauri-websocket'))
     .MockTauriWebSocket,
 }))

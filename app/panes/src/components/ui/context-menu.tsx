@@ -4,7 +4,7 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 

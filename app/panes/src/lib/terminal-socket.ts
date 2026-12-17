@@ -1,6 +1,6 @@
 import { splitHostPath } from '@/lib/host-path'
 import { wsUrl } from '@/lib/ws/url'
-import { TauriWebSocket } from '@/lib/ws/tauri-transport'
+import { TauriWebSocket } from '@/lib/ws/tauri-web-socket'
 import { inShell } from '@/lib/ws/in-shell'
 import { ShellWebSocket } from '@/lib/ws/shell-web-socket'
 import { isTauri } from '@/lib/tauri-runtime'

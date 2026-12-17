@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.stubGlobal('crypto', { randomUUID: () => 'conn-fixed-id' })
 })
 
-const { TauriWebSocket } = await import('@/lib/ws/tauri-transport')
+const { TauriWebSocket } = await import('@/lib/ws/tauri-web-socket')
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
 const { hostPorts } = await import('@/features/hosts/lib/ws-host-ports')
 const { useConnectionStore } = await import('@/lib/ws/connection-store')

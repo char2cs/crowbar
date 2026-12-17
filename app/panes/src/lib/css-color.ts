@@ -48,6 +48,8 @@ function expandShortHex(hex: string): string {
   return `#${r}${r}${g}${g}${b}${b}`
 }
 
+const CUBE_EXPONENT = 3
+
 function gammaEncode(c: number): number {
   const encoded =
     c <= LINEAR_CUTOFF ? LINEAR_SLOPE * c : GAMMA_SCALE * c ** (1 / GAMMA_EXPONENT) - GAMMA_OFFSET
@@ -57,7 +59,7 @@ function gammaEncode(c: number): number {
 function oklchToHex(l: number, c: number, hDeg: number, alpha: number): string {
   const h = (hDeg * Math.PI) / HALF_TURN_DEGREES
   const lab: Triple = [l, c * Math.cos(h), c * Math.sin(h)]
-  const [lc, mc, sc] = LMS_FROM_LAB.map((row) => dot(row, lab) ** 3)
+  const [lc, mc, sc] = LMS_FROM_LAB.map((row) => dot(row, lab) ** CUBE_EXPONENT)
   const lms: Triple = [lc, mc, sc]
   const channels = LINEAR_RGB_FROM_LMS.map((row) => toHexByte(gammaEncode(dot(row, lms))))
   return withAlphaByte(`#${channels.join('')}`, alpha)

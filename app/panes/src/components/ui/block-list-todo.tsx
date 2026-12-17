@@ -6,7 +6,7 @@ import { type PlateElementProps, useReadOnly } from 'platejs/react'
 import { useTodoListElement, useTodoListElementState } from '@platejs/list/react'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function TodoMarker(props: PlateElementProps) {
   const state = useTodoListElementState({ element: props.element })
