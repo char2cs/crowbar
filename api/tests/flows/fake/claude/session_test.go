@@ -346,8 +346,11 @@ func TestSessionReceiptOverridesTheWordsTheHookCarries(t *testing.T) {
 	}
 }
 
-func submittedPrompts(h *harness) []any {
-	var got []any
+func submittedPrompts(
+	h *harness,
+) (
+	got []any,
+) {
 	for _, body := range h.named("UserPromptSubmit") {
 		got = append(got, body["prompt"])
 	}

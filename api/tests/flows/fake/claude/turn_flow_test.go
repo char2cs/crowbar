@@ -142,35 +142,39 @@ func TestTurnFlowSteps(t *testing.T) {
 
 func TestTurnPostChecksTheReplyItExpects(t *testing.T) {
 	tests := []struct {
-		name     string
-		steps    string
-		status   int
-		wantExit bool
+		name   string
+		steps  string
+		status int
+		check  func(*testing.T, *harness, error)
 	}{
-		{name: "matching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 422},
-		{name: "mismatching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 200, wantExit: true},
-		{name: "accepted by default", steps: "steps:\n  - {do: post, event: telemetry, reply: 200}\n", status: 0},
+		{name: "matching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 422, check: requireReplyAccepted},
+		{name: "mismatching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 200, check: requireReplyMismatch},
+		{name: "accepted by default", steps: "steps:\n  - {do: post, event: telemetry, reply: 200}\n", status: 0, check: requireReplyAccepted},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarness(t, tc.steps, nil, "")
 			h.receiver.status = tc.status
-			requireReplyOutcome(t, h, h.session.Prompt(context.Background(), "go"), tc.wantExit)
+			tc.check(t, h, h.session.Prompt(context.Background(), "go"))
 		})
 	}
 }
 
-func requireReplyOutcome(
+func requireReplyAccepted(
+	t *testing.T,
+	_ *harness,
+	err error,
+) {
+	t.Helper()
+	require.NoError(t, err)
+}
+
+func requireReplyMismatch(
 	t *testing.T,
 	h *harness,
 	err error,
-	wantExit bool,
 ) {
 	t.Helper()
-	if !wantExit {
-		require.NoError(t, err)
-		return
-	}
 	var exit ExitError
 	require.ErrorAs(t, err, &exit)
 	require.Equal(t, exitReplyMismatch, exit.Code)
