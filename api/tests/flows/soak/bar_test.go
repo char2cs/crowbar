@@ -102,3 +102,29 @@ func TestVerifyScalesTheRSSAllowanceWithTheWindow(t *testing.T) {
 		})
 	}
 }
+
+func TestVerifyMeasuresRSSOnlyAfterTheFullWarmup(t *testing.T) {
+	tests := []struct {
+		name    string
+		window  soak.Window
+		wantErr bool
+	}{
+		{name: "smoke run is inside the warm-up", window: soak.PlanWindow(8 * time.Minute)},
+		{name: "just under the threshold", window: soak.PlanWindow(119 * time.Minute)},
+		{name: "nightly", window: soak.PlanWindow(8 * time.Hour), wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			series := steady(21, tt.window.Duration/20)
+			lift(series, 20*1024)
+
+			err := soak.Verify(series, tt.window)
+
+			if tt.wantErr {
+				require.ErrorIs(t, err, soak.ErrBar)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}

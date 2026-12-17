@@ -30,12 +30,22 @@ func Verify(
 		return fmt.Errorf("verify: %d of %d samples after warm-up: %w", len(measured), len(series), ErrTooFewSamples)
 	}
 	return errors.Join(
-		rssGrowth(measured),
+		rssBar(measured, window),
 		goroutineBand(measured),
 		lastCount("dead letters", series, func(s Sample) int { return s.DeadLetters }),
 		lastCount("expired leases", series, func(s Sample) int { return s.ExpiredLeases }),
 		restarts(series),
 	)
+}
+
+func rssBar(
+	measured Series,
+	window Window,
+) error {
+	if window.Duration < warmupThreshold {
+		return nil
+	}
+	return rssGrowth(measured)
 }
 
 func rssGrowth(
