@@ -1,26 +1,45 @@
 import { create } from 'zustand'
 
 interface OverlayWatchState {
-  listeners: Set<() => void>
+  listeners: ReadonlySet<() => void>
   observer: MutationObserver | null
   subscribe: (notify: () => void) => () => void
 }
 
-export const useOverlayWatchStore = create<OverlayWatchState>((_set, get) => ({
-  listeners: new Set(),
-  observer: null,
-  subscribe: (notify) => {
-    const state = get()
-    state.listeners.add(notify)
-    if (!state.observer) {
-      state.observer = new MutationObserver(() => state.listeners.forEach((l) => l()))
-      state.observer.observe(document.body, { childList: true })
-    }
-    return () => {
-      state.listeners.delete(notify)
-      if (state.listeners.size > 0) return
-      state.observer?.disconnect()
-      state.observer = null
-    }
-  },
-}))
+function attachObserver(onMutate: () => void): MutationObserver {
+  const observer = new MutationObserver(onMutate)
+  observer.observe(document.body, { childList: true })
+  return observer
+}
+
+function detachObserver(observer: MutationObserver | null): null {
+  observer?.disconnect()
+  return null
+}
+
+function withListener(listeners: ReadonlySet<() => void>, notify: () => void) {
+  return new Set(listeners).add(notify)
+}
+
+function withoutListener(listeners: ReadonlySet<() => void>, notify: () => void) {
+  const next = new Set(listeners)
+  next.delete(notify)
+  return next
+}
+
+export const useOverlayWatchStore = create<OverlayWatchState>((set, get) => {
+  const notifyAll = () => get().listeners.forEach((listener) => listener())
+  const release = (notify: () => void) => {
+    const listeners = withoutListener(get().listeners, notify)
+    const observer = listeners.size > 0 ? get().observer : detachObserver(get().observer)
+    set({ listeners, observer })
+  }
+  const subscribe = (notify: () => void) => {
+    const current = get()
+    const listeners = withListener(current.listeners, notify)
+    const observer = current.observer ?? attachObserver(notifyAll)
+    set({ listeners, observer })
+    return release.bind(null, notify)
+  }
+  return { listeners: new Set(), observer: null, subscribe }
+})

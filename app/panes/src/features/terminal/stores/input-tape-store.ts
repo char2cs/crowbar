@@ -1,25 +1,27 @@
 import { create } from 'zustand'
-import type { InputTapeDump, InputTapeEntry } from '@/features/terminal/lib/input-tape'
+import type { InputTapeDump } from '@/features/terminal/lib/input-tape-dump'
+import type { InputTapeEntry } from '@/features/terminal/lib/input-tape-entry'
+import { InputTapeRing } from '@/features/terminal/lib/input-tape-ring'
 
-const MAX_ENTRIES = 20_000
-
-interface InputTapeState extends InputTapeDump {
+interface InputTapeState {
+  tape: InputTapeRing
+  dropped: number
   record: (entry: InputTapeEntry) => void
   dump: () => InputTapeDump
   clear: () => void
 }
 
 export const useInputTapeStore = create<InputTapeState>((set, get) => ({
+  tape: new InputTapeRing(),
   dropped: 0,
-  entries: [],
-  record: (entry) => {
-    const { entries } = get()
-    if (entries.length >= MAX_ENTRIES) {
-      entries.shift()
-      set((state) => ({ dropped: state.dropped + 1 }))
-    }
-    entries.push(entry)
+  record: (entry) =>
+    set((state) => {
+      state.tape.push(entry)
+      return { dropped: state.tape.dropped }
+    }),
+  dump: () => get().tape.dump(),
+  clear: () => {
+    get().tape.clear()
+    set({ dropped: 0 })
   },
-  dump: () => ({ dropped: get().dropped, entries: get().entries.slice() }),
-  clear: () => set({ dropped: 0, entries: [] }),
 }))

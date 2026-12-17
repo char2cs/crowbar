@@ -1,4 +1,5 @@
-function pointerAgent(base) {
+export function pointerAgent(base) {
+  const { window, document, getComputedStyle, location } = globalThis
   const { roleOf, nameOf, hidden, refOf } = base.helpers
   const PICK_KEY = Symbol.for('crowbar.pick')
   const MAX_ITEMS = 10

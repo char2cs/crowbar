@@ -1,3 +1,5 @@
+import type { InputTapeKind } from '@/features/terminal/lib/input-tape-kind'
+import type { TapeMeta } from '@/features/terminal/lib/tape-meta'
 import { useInputTapeStore } from '@/features/terminal/stores/input-tape-store'
 
 const C0_MAX = 0x1f
@@ -5,23 +7,6 @@ const DELETE = 0x7f
 const HEX_RADIX = 16
 const HEX_WIDTH = 2
 const DOM: InputTapeKind = 'dom'
-
-type InputTapeKind = 'dom' | 'write' | 'send'
-
-type TapeMeta = Record<string, string | number | boolean>
-
-export interface InputTapeEntry {
-  t: number
-  kind: InputTapeKind
-  label: string
-  data?: string
-  meta?: TapeMeta
-}
-
-export interface InputTapeDump {
-  dropped: number
-  entries: InputTapeEntry[]
-}
 
 const NAMED_CONTROLS: Record<string, string> = {
   '\u001b': '\\e',

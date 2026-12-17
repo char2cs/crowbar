@@ -139,16 +139,6 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/features/browser/lib/*.js'],
-    languageOptions: { globals: { ...globals.browser } },
-    rules: {
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { args: 'after-used', varsIgnorePattern: '^(pageAgent|pointerAgent)$' },
-      ],
-    },
-  },
-  {
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',

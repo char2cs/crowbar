@@ -1,4 +1,17 @@
-function pageAgent() {
+export function pageAgent() {
+  const {
+    window,
+    document,
+    getComputedStyle,
+    location,
+    Node,
+    MouseEvent,
+    KeyboardEvent,
+    Event,
+    clearTimeout,
+    MutationObserver,
+    setTimeout,
+  } = globalThis
   const VERSION = 1
   const STATE_KEY = Symbol.for('crowbar.browserAgent')
   const state = (window[STATE_KEY] ??= { next: 1, ids: new WeakMap(), refs: new Map() })
