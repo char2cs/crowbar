@@ -3,7 +3,7 @@ import {
   isCsvFile,
   resolveCsv,
   rowsToMarkdownTable,
-} from '@/features/agent/composer/plate/attachments/resolve-csv'
+} from '@/features/agent/composer/plate/attachments/csv-resolution'
 
 const CSV_MAX_ROWS = 200
 const CSV_MAX_COLUMNS = 20

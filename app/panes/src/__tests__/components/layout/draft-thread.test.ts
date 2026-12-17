@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
-import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-file'
 import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
 import {
   ChatMarkdownEditor,

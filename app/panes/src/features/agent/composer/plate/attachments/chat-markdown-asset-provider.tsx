@@ -11,8 +11,7 @@ interface ChatMarkdownAssetProviderProps {
 
 export function ChatMarkdownAssetProvider({ wsId, children }: ChatMarkdownAssetProviderProps) {
   const hostResolved = useHostResolved({ wsId })
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- hostResolved only re-keys the value, see above
-  const value = useMemo(() => chatMarkdownAssetInfo(wsId), [wsId, hostResolved])
+  const value = useMemo(() => chatMarkdownAssetInfo({ wsId, hostResolved }), [wsId, hostResolved])
   return (
     <MarkdownAssetContext.Provider value={value}>
       <LinkWorkspaceContext value={wsId}>{children}</LinkWorkspaceContext>

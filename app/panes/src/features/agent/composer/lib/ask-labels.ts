@@ -31,16 +31,20 @@ const ASKED: Partial<Record<ToolFamily, string>> = {
   mcp: 'Use a tool',
 }
 
+function describeQuestion(choice: AgentChoice): string {
+  const headline = choice.question || choice.title
+  if (headline) return headline
+  const asked = choice.questions?.length ?? 0
+  return asked > 1 ? `The agent has ${asked} questions` : 'The agent has a question'
+}
+
 export function describeChoice(choice: AgentChoice, family?: ToolFamily): string {
   switch (choice.kind) {
     case 'tool_permission':
       if (family && ASKED[family]) return ASKED[family]
       return choice.toolName ? `Run ${choice.toolName}` : 'The agent is asking for permission'
-    case 'question': {
-      if (choice.question || choice.title) return choice.question || choice.title || ''
-      const asked = choice.questions?.length ?? 0
-      return asked > 1 ? `The agent has ${asked} questions` : 'The agent has a question'
-    }
+    case 'question':
+      return describeQuestion(choice)
     case 'elicitation':
       return choice.question || 'A tool is asking for some details'
     default:

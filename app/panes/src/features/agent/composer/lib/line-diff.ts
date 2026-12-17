@@ -1,5 +1,5 @@
 import { parseDiffFromFile } from '@pierre/diffs'
-import type { CodeLine } from '@/features/agent/composer/lib/ask-request'
+import type { CodeLine } from '@/features/agent/composer/lib/code-line'
 
 const DIFF_BUDGET = 200_000
 

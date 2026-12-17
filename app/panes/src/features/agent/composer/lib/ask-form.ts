@@ -1,23 +1,20 @@
-export interface FormField {
-  key: string
-  label: string
-  description?: string
-  required: boolean
-  kind: 'text' | 'number' | 'integer' | 'boolean' | 'choice'
-  options?: { value: string; label: string }[]
-  initial?: string | boolean
-  min?: number
-  max?: number
-  minLength?: number
-  maxLength?: number
-}
+import { FIELD_KIND, type FormField } from '@/features/agent/composer/lib/form-field'
+import type { FormValues } from '@/features/agent/composer/lib/form-values'
 
-export type FormValues = Record<string, string | boolean>
+export const DECLINE_OPTION = 'decline'
+export const ACCEPT_OPTION = 'accept'
+
+const TEXT_TYPE = 'string'
+const SCALAR_KINDS = [FIELD_KIND.number, FIELD_KIND.integer, FIELD_KIND.boolean] as const
 
 type Raw = Record<string, unknown>
 const isRaw = (value: unknown): value is Raw =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+const isString = (value: unknown): value is string => typeof value === 'string'
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
 const num = (value: unknown) => (typeof value === 'number' ? value : undefined)
+const isNumeric = (field: FormField) =>
+  field.kind === FIELD_KIND.number || field.kind === FIELD_KIND.integer
 
 function choices(prop: Raw): FormField['options'] {
   if (Array.isArray(prop.enum)) {
@@ -28,27 +25,30 @@ function choices(prop: Raw): FormField['options'] {
   if (rows.length === 0 || rows.length !== prop.oneOf.length) return undefined
   return rows.map((row) => ({
     value: String(row.const),
-    label: typeof row.title === 'string' ? row.title : String(row.const),
+    label: isString(row.title) ? row.title : String(row.const),
   }))
+}
+
+function fieldKind(type: unknown, options: FormField['options']): FormField['kind'] | undefined {
+  const textual = type === TEXT_TYPE
+  if (options && (textual || type === undefined)) return FIELD_KIND.choice
+  if (textual) return FIELD_KIND.text
+  return SCALAR_KINDS.find((kind) => kind === type)
 }
 
 function parseField(key: string, prop: unknown, required: boolean): FormField | null {
   if (!isRaw(prop)) return null
   const options = choices(prop)
-  const type = prop.type
-  let kind: FormField['kind']
-  if (options && (type === 'string' || type === undefined)) kind = 'choice'
-  else if (type === 'string') kind = 'text'
-  else if (type === 'number' || type === 'integer' || type === 'boolean') kind = type
-  else return null
-  const hasDefault = typeof prop.default === 'string' || typeof prop.default === 'boolean'
+  const kind = fieldKind(prop.type, options)
+  if (!kind) return null
+  const hasDefault = isString(prop.default) || isBoolean(prop.default)
   return {
     key,
     kind,
     required,
     options,
-    label: typeof prop.title === 'string' ? prop.title : key,
-    description: typeof prop.description === 'string' ? prop.description : undefined,
+    label: isString(prop.title) ? prop.title : key,
+    description: isString(prop.description) ? prop.description : undefined,
     initial: hasDefault ? (prop.default as string | boolean) : undefined,
     min: num(prop.minimum),
     max: num(prop.maximum),
@@ -57,14 +57,17 @@ function parseField(key: string, prop: unknown, required: boolean): FormField | 
   }
 }
 
-export function parseForm(schema: string | undefined): FormField[] | null {
-  if (!schema) return null
-  let root: unknown
+function parseJson(text: string): unknown {
   try {
-    root = JSON.parse(schema)
+    return JSON.parse(text)
   } catch {
     return null
   }
+}
+
+export function parseForm(schema: string | undefined): FormField[] | null {
+  if (!schema) return null
+  const root = parseJson(schema)
   if (!isRaw(root) || !isRaw(root.properties)) return null
   const required = new Set(Array.isArray(root.required) ? root.required : [])
   const fields = Object.entries(root.properties).map(([key, prop]) =>
@@ -76,14 +79,17 @@ export function parseForm(schema: string | undefined): FormField[] | null {
 
 export function initialValues(fields: FormField[]): FormValues {
   return Object.fromEntries(
-    fields.map((field) => [field.key, field.initial ?? (field.kind === 'boolean' ? false : '')]),
+    fields.map((field) => [
+      field.key,
+      field.initial ?? (field.kind === FIELD_KIND.boolean ? false : ''),
+    ]),
   )
 }
 
 function numberError(field: FormField, text: string): string {
   const value = Number(text)
   if (Number.isNaN(value)) return `${field.label} must be a number`
-  if (field.kind === 'integer' && !Number.isInteger(value))
+  if (field.kind === FIELD_KIND.integer && !Number.isInteger(value))
     return `${field.label} must be a whole number`
   if (field.min !== undefined && value < field.min)
     return `${field.label} must be at least ${field.min}`
@@ -92,26 +98,37 @@ function numberError(field: FormField, text: string): string {
   return ''
 }
 
-export function fieldError(field: FormField, value: string | boolean, short = false): string {
-  if (typeof value === 'boolean') return ''
-  const text = value.trim()
-  if (text === '') return field.required ? (short ? 'Required' : `${field.label} is required`) : ''
-  if (field.kind === 'number' || field.kind === 'integer') return numberError(field, text)
-  if (field.minLength !== undefined && text.length < field.minLength)
-    return `${field.label} needs at least ${field.minLength} characters`
-  if (field.maxLength !== undefined && text.length > field.maxLength)
-    return `${field.label} takes at most ${field.maxLength} characters`
+function textError(field: FormField, text: string): string {
+  if (isNumeric(field)) return numberError(field, text)
+  const { minLength, maxLength } = field
+  if (minLength !== undefined && text.length < minLength)
+    return `${field.label} needs at least ${minLength} characters`
+  if (maxLength !== undefined && text.length > maxLength)
+    return `${field.label} takes at most ${maxLength} characters`
   return ''
 }
 
+function fieldIssue(field: FormField, value: string | boolean, requiredMessage: string): string {
+  if (isBoolean(value)) return ''
+  const text = value.trim()
+  if (text === '') return field.required ? requiredMessage : ''
+  return textError(field, text)
+}
+
+export function fieldError(field: FormField, value: string | boolean): string {
+  return fieldIssue(field, value, `${field.label} is required`)
+}
+
+export function shortFieldError(field: FormField, value: string | boolean): string {
+  return fieldIssue(field, value, 'Required')
+}
+
+function contentEntry(field: FormField, value: string | boolean): [string, unknown][] {
+  if (isBoolean(value)) return [[field.key, value]]
+  if (value.trim() === '') return []
+  return [[field.key, isNumeric(field) ? Number(value) : value]]
+}
+
 export function formContent(fields: FormField[], values: FormValues): Record<string, unknown> {
-  const content: Record<string, unknown> = {}
-  for (const field of fields) {
-    const value = values[field.key]
-    if (typeof value === 'boolean') content[field.key] = value
-    else if (value.trim() !== '')
-      content[field.key] =
-        field.kind === 'number' || field.kind === 'integer' ? Number(value) : value
-  }
-  return content
+  return Object.fromEntries(fields.flatMap((field) => contentEntry(field, values[field.key])))
 }

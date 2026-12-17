@@ -91,9 +91,15 @@ export async function fetchChatAttachmentMetadata(
   }
 }
 
-export function chatMarkdownAssetInfo(wsId: string): MarkdownAssetInfo {
+interface ChatAssetScope {
+  wsId: string
+  hostResolved: boolean
+}
+
+export function chatMarkdownAssetInfo({ wsId, hostResolved }: ChatAssetScope): MarkdownAssetInfo {
   return {
     wsId,
-    resolve: (src, signal) => fetchChatAttachmentDataUrl(wsId, src, signal),
+    resolve: async (src, signal) =>
+      hostResolved ? fetchChatAttachmentDataUrl(wsId, src, signal) : null,
   }
 }

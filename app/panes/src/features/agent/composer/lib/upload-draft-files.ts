@@ -1,5 +1,5 @@
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/lib/attachment-upload'
-import type { DraftFile } from '@/features/agent/composer/lib/draft-files'
+import type { DraftFile } from '@/features/agent/composer/lib/draft-file'
 
 export function uploadDraftFiles(
   wsId: string,

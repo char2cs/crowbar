@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { ChoiceRequest, ChoiceRequestHead } from '@/features/agent/composer/composer-choice-request'
+import { ChoiceRequest } from '@/features/agent/composer/choice-request'
+import { ChoiceRequestHead } from '@/features/agent/composer/choice-request-head'
 import { requestView, type AskRequest } from '@/features/agent/composer/lib/ask-request'
 
 function show({ request, expanded = false }: { request: AskRequest; expanded?: boolean }) {

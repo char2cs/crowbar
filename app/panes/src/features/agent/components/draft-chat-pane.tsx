@@ -24,7 +24,7 @@ import {
   holdDraftFiles,
   useDraftFilesStore,
   type DraftFile,
-} from '@/features/agent/composer/lib/draft-files'
+} from '@/features/agent/composer/lib/draft-file'
 import {
   NO_PICK,
   pickForDraft,
