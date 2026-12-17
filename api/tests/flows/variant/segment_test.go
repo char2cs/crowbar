@@ -11,9 +11,12 @@ func TestSegmentPredicates(t *testing.T) {
 	tests := []captureCase{
 		{name: "a predicate selects the first element whose field equals", document: document, pointers: map[string]string{"seq": "/rows[kind=ask]/seq"}, want: map[string]any{"seq": "2"}},
 		{name: "a predicate on a number field", document: document, pointers: map[string]string{"kind": "/rows[seq=3]/kind"}, want: map[string]any{"kind": "ask"}},
+		{name: "a predicate on a nested field", document: `{"rows":[{"seq":1,"body":{"server":"a"}},{"seq":2,"body":{"server":"echo"}}]}`, pointers: map[string]string{"seq": "/rows[body.server=echo]/seq"}, want: map[string]any{"seq": "2"}},
 		{name: "a predicate with nothing equal", document: document, pointers: map[string]string{"x": "/rows[kind=none]/seq"}, wantErr: variant.ErrNoPointerTarget},
 		{name: "a predicate on a non-array", document: document, pointers: map[string]string{"x": "/id[kind=ask]"}, wantErr: variant.ErrNoPointerTarget},
 		{name: "a predicate on a missing key", document: document, pointers: map[string]string{"x": "/nope[kind=ask]"}, wantErr: variant.ErrNoPointerTarget},
+		{name: "an absent field equals <nil>", document: `{"rows":[{"id":"a","parentId":"p"},{"id":"b"}]}`, pointers: map[string]string{"x": "/rows[parentId=<nil>]/id"}, want: map[string]any{"x": "b"}},
+		{name: "an absent nested path never equals <nil>", document: `{"rows":[{"id":"a","body":{}},{"id":"b"}]}`, pointers: map[string]string{"x": "/rows[body.server.name=<nil>]/id"}, wantErr: variant.ErrNoPointerTarget},
 		{name: "a malformed predicate is a plain key", document: document, pointers: map[string]string{"x": "/odd[x"}, want: map[string]any{"x": "1"}},
 		{name: "the root document", document: `"v"`, pointers: map[string]string{"x": "/"}, want: map[string]any{"x": "v"}},
 		{name: "a top-level array with a predicate", document: `[{"id":"a","k":1},{"id":"b","k":2}]`, pointers: map[string]string{"x": "/[k=2]/id"}, want: map[string]any{"x": "b"}},

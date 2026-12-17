@@ -5,6 +5,7 @@ tags: ["@real"]
 given:
   - space: main
   - provider: claude-long
+  - provider: codex
 when:
   - post:
       action: home.thread.create
@@ -21,10 +22,23 @@ when:
   - id: tool-started
     wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000006, /data/working: true, /data/title: count to ten}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000006, /data/state: running, /data/title: count to ten}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
+    capture: {session: /conversation/sessionId}
   - post:
       action: home.thread.stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
+      deadline: 30s
+      expect: {id: 7a110000-0000-4000-8000-000000000006, working: false, liveRunnerId: "", terminalSessionId: "", /conversation/sessionId: "${session}"}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: 7a110000-0000-4000-8000-000000000006, /0/working: false, /0/liveRunnerId: "", /0/spaceId: "${space.main.id}"}
   - post:
       action: home.thread.prompt
       args:
@@ -33,8 +47,158 @@ when:
         text: say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000006
       expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {liveRunnerId: {not: ""}, /conversation/sessionId: {not: ""}}
+      deadline: 30s
+    capture: {runnerX: /liveRunnerId, sessionX: /conversation/sessionId}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: user_prompt, session_id: "${sessionX}", prompt: typed A, prompt_id: A}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: true}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: idle, session_id: "${sessionX}", message: "Claude is waiting for your input"}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: false}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: user_prompt, session_id: "${sessionX}", prompt: typed B, prompt_id: B}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: true}
+  - post:
+      action: home.thread.switch
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061, provider: codex}
+      expect: {status: 409}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: true, liveRunnerId: "${runnerX}", activeProviderId: claude}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: turn_stop, session_id: "${sessionX}", prompt_id: A, last_assistant_message: ""}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: true}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: turn_stop, session_id: "${sessionX}", prompt_id: B, last_assistant_message: ""}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: false}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: tool_pre, session_id: "${sessionX}", tool_use_id: tool-0, tool_name: Bash, tool_input: {command: ls}}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: tool_post, session_id: "${sessionX}", tool_use_id: tool-0, tool_name: Bash, tool_input: {command: ls}}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: tool_pre, session_id: "${sessionX}", tool_use_id: tool-1, tool_name: Bash, tool_input: {command: ls}}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: tool_post, session_id: "${sessionX}", tool_use_id: tool-1, tool_name: Bash, tool_input: {command: ls}}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: tool_pre, session_id: "${sessionX}", tool_use_id: tool-2, tool_name: Bash, tool_input: {command: ls}}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: tool_post, session_id: "${sessionX}", tool_use_id: tool-2, tool_name: Bash, tool_input: {command: ls}}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: user_prompt, session_id: "${sessionX}", prompt: readable on the reply, prompt_id: R}
+      expect: {status: 200}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000061, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: user_message, body: {text: readable on the reply}}]}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000061, projectId: "${space.main.id}", segid: "${runnerX}", provider: claude, event: idle, session_id: "${sessionX}", message: "Claude is waiting for your input"}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
+      expect: {working: false}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000061
+        text: next
+        clientRequestId: 7a110000-0000-4000-8000-a00000000061
+      expect: {status: 200}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {id: 7a110000-0000-4000-8000-000000000006}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
+      ordered: {/rows: [{kind: turn_ended}, {kind: runner_exited}]}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000061, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: turn_ended
+            body: {reason: provider_idle}
+          - kind: turn_ended
+            body: {providerTurnId: B, status: done}
+          - kind: tool_call
+            body: {toolId: tool-0, phase: post, status: ok}
+          - kind: tool_call
+            body: {toolId: tool-1, phase: post, status: ok}
+          - kind: tool_call
+            body: {toolId: tool-2, phase: post, status: ok}
+          - kind: user_message
+            body: {text: readable on the reply}
+      ordered:
+        /rows:
+          - kind: turn_started
+            body: {providerTurnId: B}
+          - kind: turn_ended
+            body: {providerTurnId: B}

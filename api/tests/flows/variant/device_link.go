@@ -58,3 +58,13 @@ func (d deviceLink) Reopen(
 ) error {
 	return nil
 }
+
+func (d deviceLink) Read(
+	context.Context,
+	time.Time,
+) (
+	client.Frame,
+	error,
+) {
+	return client.Frame{}, ErrDeviceNoStream
+}

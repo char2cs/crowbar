@@ -8,6 +8,7 @@ type Fixture struct {
 	Space      string         `yaml:"space"`
 	Repo       *RepoFixture   `yaml:"repo"`
 	Provider   string         `yaml:"provider"`
+	Descriptor string         `yaml:"descriptor"`
 	MissingCLI string         `yaml:"missing-cli"`
 	Extension  string         `yaml:"extension"`
 	Thread     string         `yaml:"thread"`
@@ -24,6 +25,7 @@ func (f Fixture) members() []member {
 		{name: "space", set: f.Space != "", validate: f.validateSpace},
 		{name: "repo", set: f.Repo != nil, validate: f.Repo.Validate},
 		{name: "provider", set: f.Provider != "", validate: accept},
+		{name: "descriptor", set: f.Descriptor != "", validate: f.validateDescriptor},
 		{name: "missing-cli", set: f.MissingCLI != "", validate: f.validateMissingCLI},
 		{name: "extension", set: f.Extension != "", validate: accept},
 		{name: "thread", set: f.Thread != "", validate: f.validateThread},
@@ -38,6 +40,10 @@ func (f Fixture) validateSpace() error {
 
 func (f Fixture) validateThread() error {
 	return validateName("thread name", f.Thread)
+}
+
+func (f Fixture) validateDescriptor() error {
+	return validateName("descriptor name", f.Descriptor)
 }
 
 func (f Fixture) validateMissingCLI() error {

@@ -13,6 +13,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/stream"
 )
 
+type threadDTO struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"projectId"`
+	Body      string `json:"body"`
+}
+
 func createProjectForHome(t *testing.T, h *harness) string {
 	t.Helper()
 	dir := gitRepoWithCommit(t)

@@ -108,6 +108,160 @@ when:
         threadId: 7a140000-0000-4000-8000-000000000003
         values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
       expect: {status: 200, /value/@json/status: resolved}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-resolve
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", resolved: false}
+      expect: {status: 200, /value/@json/status: open}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-resolve
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
+      expect: {status: 200, /value/@json/status: resolved}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-reply
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", author: reviewer, body: doomed reply}
+      expect: {status: 200}
+    capture: {doomedId: /value/@json/messages/2/id}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-delete-message
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${threadId}", message: "${doomedId}"}
+      expect: {status: 200, /value/@json/messages/0/body: first comment edited, /value/@json/messages/1/body: a reply}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, lineNumber: 2, side: right, author: reviewer, body: doomed thread}
+      expect: {status: 200, /value/@json/status: open}
+    capture: {doomedThread: /value/@json/id}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-delete-thread
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${doomedThread}"}
+      expect: {status: 200}
+  - id: range
+    post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, lineNumber: 2, startLine: 1, endLine: 2, side: right, author: reviewer, body: guard this range}
+      expect: {status: 200, /value/@json/lineNumber: 2, /value/@json/startLine: 1, /value/@json/endLine: 2}
+    capture: {rangeId: /value/@json/id}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, lineNumber: 2, side: right, author: reviewer, body: single-line invariant}
+      expect: {status: 200, /value/@json/lineNumber: 2, /value/@json/startLine: 2, /value/@json/endLine: 2}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-reply
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", thread: "${rangeId}", author: claude, isAgent: true, body: on it}
+      expect: {status: 200, /value/@json/messages/0/author: reviewer, /value/@json/messages/0/isAgent: false, /value/@json/messages/1/author: claude, /value/@json/messages/1/isAgent: true}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: "", lineNumber: 0, startLine: 0, endLine: 0, side: new, author: reviewer, body: overall this needs a changelog entry}
+      expect: {status: 200, /value/@json/filePath: "", /value/@json/lineNumber: 0, /value/@json/startLine: 0, /value/@json/endLine: 0}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, side: right, body: path without a line}
+      expect: {status: 400}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", lineNumber: 4, side: right, body: line without a path}
+      expect: {status: 400}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", startLine: 2, endLine: 3, side: right, body: range without a path}
+      expect: {status: 400}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, lineNumber: 3, startLine: 5, endLine: 3, side: right, body: end before start}
+      expect: {status: 400}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000003
+        values: {workspace: "${wsKey}", filePath: notes.txt, lineNumber: -1, side: right, body: negative line}
+      expect: {status: 400}
 then:
   - get:
       action: git.action
@@ -118,4 +272,4 @@ then:
         folderId: "${worktreeFolder}"
         threadId: 7a140000-0000-4000-8000-000000000003
         values: {workspace: "${wsKey}"}
-      expect: {status: 200, /value/@json/0/id: "${threadId}", /value/@json/0/status: resolved, /value/@json/0/messages/0/body: first comment edited, /value/@json/0/messages/1/body: a reply}
+      expect: {status: 200, /value/@json/0/id: "${threadId}", /value/@json/0/status: resolved, /value/@json/0/messages/0/body: first comment edited, /value/@json/0/messages/1/body: a reply, /value/@json/1/startLine: 1, /value/@json/1/endLine: 2, /value/@json/1/messages/1/isAgent: true, /value/@json/2/startLine: 2, /value/@json/3/filePath: "", /value/@json/4: null}

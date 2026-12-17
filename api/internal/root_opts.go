@@ -14,4 +14,5 @@ type rootOpts struct {
 	clock      Clock
 	commitHook func(fact string)
 	crashBind  func(run func(ctx context.Context, id string) error)
+	bindLeases func(count ExpiredLeases)
 }

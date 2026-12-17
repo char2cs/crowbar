@@ -284,3 +284,24 @@ func TestGetUnknownIsNil(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got)
 }
+
+func TestCountExpired(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, _ := newRepo(t)
+	started, err := repo.Start(ctx, spec(firstID, "folder-1"))
+	require.NoError(t, err)
+	_, err = repo.Start(ctx, spec(secondID, "folder-2"))
+	require.NoError(t, err)
+	_, err = repo.Finish(ctx, secondID)
+	require.NoError(t, err)
+
+	live, err := repo.CountExpired(ctx, started.CreatedAt)
+	require.NoError(t, err)
+	late, err := repo.CountExpired(ctx, started.CreatedAt.Add(domainoperation.DefaultLeaseTerm+time.Hour))
+	require.NoError(t, err)
+
+	assert.Equal(t, 0, live)
+	assert.Equal(t, 1, late)
+}

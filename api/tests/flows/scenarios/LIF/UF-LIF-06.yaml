@@ -1,7 +1,33 @@
 id: UF-LIF-06
 surfaces: [api]
 variants: []
+given:
+  - space: main
+  - provider: claude-housekeeping
 when:
-  - get: {action: health.get, expect: {status: 200}}
-then:
   - get: {action: health.get, expect: {status: 200, chatDeadLetters: 0}}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000f0006, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000f0006
+        text: plain
+        clientRequestId: 7a110000-0000-4000-8000-a0000000f006
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000f0006, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: turn_ended
+      deadline: 30s
+then:
+  - get: {action: health.get, expect: {status: 200, chatDeadLetters: 1}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000f0006, before: 1000, bytes: 262144}
+      expect: {"/rows/[kind=marker]/body/kind": dead_letter, "/rows/[kind=marker]/body/detail": 'user_prompt: agents: required field resolved to nothing: descriptor "claude" event "user_prompt" channel "hooks" field "message"'}

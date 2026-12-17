@@ -80,9 +80,21 @@ func TestFolderDeletedEventCleansTheCallsFolder(t *testing.T) {
 	}
 }
 
+func TestFolderDeletedEventLeavesAFolderWithoutAKeyAlone(t *testing.T) {
+	w := newWorld()
+	w.storage.keys = []string{"locks/"}
+	call := guest.Call{SpaceID: space, FolderID: "id-a"}
+	if err := w.service().Events()["folder.deleted"](call, guest.Event{Name: "folder.deleted"}); err != nil {
+		t.Fatalf("deleted = %v", err)
+	}
+	if len(w.storage.deleted) != 0 {
+		t.Fatalf("deleted = %v", w.storage.deleted)
+	}
+}
+
 func TestEventsWithoutContextAreInvalid(t *testing.T) {
 	cases := map[string]guest.Call{
-		"folder.deleted":    {SpaceID: space, FolderID: "id-a"},
+		"folder.deleted":    {SpaceID: space},
 		"thread.created":    {SpaceID: space},
 		"thread.opened":     {ThreadID: "t1"},
 		"thread.moved":      {},

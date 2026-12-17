@@ -12,6 +12,7 @@ const (
 	envClaudeHome    = "CLAUDE_CONFIG_DIR"
 	projectsDir      = "projects"
 	refusedDir       = "fake-claude-refused"
+	launchDir        = "fake-claude-launches"
 	transcriptSuffix = ".jsonl"
 	transcriptSeed   = "{}\n"
 	directoryMode    = 0o750
@@ -84,6 +85,29 @@ func (h Home) WriteSession(
 	}
 	if err := os.WriteFile(filepath.Clean(transcript), []byte(transcriptSeed), fileMode); err != nil {
 		return fmt.Errorf("write session: %w", err)
+	}
+	return nil
+}
+
+func (h Home) RecordLaunch(
+	sessionID string,
+	args []string,
+	cwd string,
+	pid int,
+) (
+	err error,
+) {
+	file := filepath.Join(h.dir, launchDir, filepath.Base(sessionID))
+	if err = os.MkdirAll(filepath.Dir(file), directoryMode); err != nil {
+		return fmt.Errorf("record launch: %w", err)
+	}
+	record, err := os.OpenFile(filepath.Clean(file), os.O_APPEND|os.O_CREATE|os.O_WRONLY, fileMode)
+	if err != nil {
+		return fmt.Errorf("record launch: %w", err)
+	}
+	defer func() { err = errors.Join(err, record.Close()) }()
+	if _, err = fmt.Fprintf(record, "argv: %s\ncwd: %s\npid: %d\n", strings.Join(args, " "), cwd, pid); err != nil {
+		return fmt.Errorf("record launch: %w", err)
 	}
 	return nil
 }

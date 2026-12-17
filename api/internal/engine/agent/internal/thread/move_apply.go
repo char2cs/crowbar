@@ -38,7 +38,10 @@ func (t *Thread) place(
 	record Record,
 	applying ledger.Move,
 ) error {
-	placement := folder.Placement{Folder: applying.To, ParentThread: domain.ThreadID(applying.ParentID)}
+	placement := folder.Placement{Folder: applying.To}
+	if applying.ParentID != applying.To {
+		placement.ParentThread = domain.ThreadID(applying.ParentID)
+	}
 	if applying.Order != nil {
 		placement.Order = *applying.Order
 	}

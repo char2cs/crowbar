@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -257,10 +259,14 @@ func TestSessionAnswersAQueuedMessageRidingTheStopHook(t *testing.T) {
 }
 
 func TestSessionManualCompaction(t *testing.T) {
-	h := newHarness(t, "steps:\n  - {do: text, text: nope}\n", nil, "")
-	require.NoError(t, h.session.Prompt(context.Background(), " /compact "))
-	require.Equal(t, []string{"SessionStart", "PreCompact", "PostCompact"}, h.events())
-	require.Equal(t, "manual", h.named("PreCompact")[0]["trigger"])
+	for _, prompt := range []string{" /compact ", "/compact keep the tests"} {
+		t.Run(prompt, func(t *testing.T) {
+			h := newHarness(t, "steps:\n  - {do: text, text: nope}\n", nil, "")
+			require.NoError(t, h.session.Prompt(context.Background(), prompt))
+			require.Equal(t, []string{"SessionStart", "PreCompact", "PostCompact"}, h.events())
+			require.Equal(t, "manual", h.named("PreCompact")[0]["trigger"])
+		})
+	}
 }
 
 func TestSessionCloseEndsTheSessionAfterTheExitDelay(t *testing.T) {
@@ -315,4 +321,102 @@ func TestSessionPlaysEveryRigScenario(t *testing.T) {
 			require.True(t, slices.Contains(h.events(), "UserPromptSubmit"))
 		})
 	}
+}
+
+func TestSessionReceiptOverridesTheWordsTheHookCarries(t *testing.T) {
+	tests := []struct {
+		name       string
+		receipt    string
+		prompt     string
+		wantPrompt []any
+	}{
+		{name: "words as typed", receipt: "{do: sleep, ms: 1}", prompt: "rename it", wantPrompt: []any{"rename it"}},
+		{name: "overtaken by a draft", receipt: "{do: receipt, on: rename, prefix: half}", prompt: "rename it", wantPrompt: []any{"halfrename it"}},
+		{name: "another prompt is untouched", receipt: "{do: receipt, on: rename, prefix: half}", prompt: "hello", wantPrompt: []any{"hello"}},
+		{name: "no words echoed", receipt: "{do: receipt, blank: true}", prompt: "rename it", wantPrompt: []any{""}},
+		{name: "no receipt", receipt: "{do: receipt, none: true}", prompt: "rename it"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, "steps:\n  - "+tc.receipt+"\n", nil, "")
+			require.NoError(t, h.session.Prompt(context.Background(), tc.prompt))
+			var got []any
+			for _, body := range h.named("UserPromptSubmit") {
+				got = append(got, body["prompt"])
+			}
+			require.Equal(t, tc.wantPrompt, got)
+			require.Len(t, h.named("Stop"), 1)
+		})
+	}
+}
+
+func TestSessionPlaysAStepOnlyForItsPrompt(t *testing.T) {
+	tests := []struct {
+		name       string
+		prompt     string
+		wantSleeps []int
+	}{
+		{name: "prompt that holds the condition", prompt: "count to ten", wantSleeps: []int{7}},
+		{name: "prompt that lacks it", prompt: "say hi"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, "steps:\n  - {do: sleep, ms: 7, on: ten}\n", nil, "")
+			require.NoError(t, h.session.Prompt(context.Background(), tc.prompt))
+			require.Equal(t, tc.wantSleeps, h.sleeper.slept)
+		})
+	}
+}
+
+func TestSessionDraftSurvivesTheTurnItWasLeftIn(t *testing.T) {
+	h := newHarness(t, "composer: {ghost: run}\nsteps:\n  - {do: draft, text: half, caret_home: true, on: leave}\n", nil, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "leave a draft"))
+	require.Equal(t, script.Draft{Text: "half", CaretHome: true}, h.session.drafted)
+	require.Contains(t, h.out.String(), "\r\x1b[2K❯\u00a0half\x1b[4D")
+	require.NoError(t, h.session.Prompt(context.Background(), "hello"))
+	require.Equal(t, script.Draft{}, h.session.drafted)
+}
+
+func TestSessionJoiningHoldsOnlyAfterAJoinStepUntilTheNextPrompt(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: join, on: compact}\n", nil, "")
+	require.False(t, h.session.Joining())
+	require.NoError(t, h.session.Prompt(context.Background(), "compact now"))
+	require.True(t, h.session.Joining())
+	require.NoError(t, h.session.Prompt(context.Background(), "other"))
+	require.False(t, h.session.Joining())
+}
+
+func TestSessionInterruptEndsTheRunningTurnWithoutAStop(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: hang}\n", nil, "")
+	reader, writer := io.Pipe()
+	t.Cleanup(func() { require.NoError(t, writer.Close()) })
+	h.session.config.Input = NewComposerInput(reader)
+	done := make(chan error, 1)
+	go func() { done <- h.session.Prompt(context.Background(), "count to 600") }()
+	<-h.out.held
+	_, err := io.WriteString(writer, "\x1b")
+	require.NoError(t, err)
+	require.NoError(t, <-done)
+	require.Equal(t, []string{"SessionStart", "UserPromptSubmit"}, h.events())
+	require.Contains(t, h.out.String(), interruptNotice)
+}
+
+func TestSessionIgnoredPromptPlaysNoFurtherStep(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: ignore, on: nobody}\n  - {do: text, text: hello}\n", nil, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "are you there nobody"))
+	require.Equal(t, []string{"SessionStart", "UserPromptSubmit"}, h.events())
+}
+
+func TestSessionIdleEscapeDoesNotInterruptTheNextTurn(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: text, text: hello}\n", nil, "")
+	reader, writer := io.Pipe()
+	t.Cleanup(func() { require.NoError(t, writer.Close()) })
+	input := NewComposerInput(reader)
+	h.session.config.Input = input
+	_, err := io.WriteString(writer, "\x1b")
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return len(input.Interrupts()) == 1 }, time.Second, time.Millisecond)
+	require.NoError(t, h.session.Prompt(context.Background(), "hi"))
+	require.Contains(t, h.events(), "Stop")
+	require.NotContains(t, h.out.String(), interruptNotice)
 }

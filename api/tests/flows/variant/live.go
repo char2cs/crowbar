@@ -69,6 +69,9 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
+	if err = engine.InstallDescriptors(home, placement.Descriptors); err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
+	}
 	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -149,8 +152,8 @@ func (l Live) connect(
 	if drop != nil {
 		drop.link = link
 	}
-	restart := &reopenAfter{restart: fault.NewRestart(host), link: link}
-	corrupt := &reopenAfter{restart: fault.NewCorruptLedger(host, home.Root), link: link}
+	restart := &reopenAfter{fault: fault.NewRestart(host), link: link}
+	corrupt := &reopenAfter{fault: fault.NewCorruptLedger(host, home.Root), link: link}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,

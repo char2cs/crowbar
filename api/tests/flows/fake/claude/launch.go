@@ -3,13 +3,17 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
-var ErrNoConversation = errors.New("no conversation found")
+var (
+	ErrNoConversation = errors.New("no conversation found")
+	ErrLaunchRefused  = errors.New("launch refused")
+)
 
 type Launch struct {
 	Session *Session
@@ -31,6 +35,9 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
+	if selected.Refuses(invocation.Prompt) {
+		return Launch{}, fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
+	}
 	scriptPath, _ := env.Lookup(script.EnvScript)
 	home, err := OpenHome(env.Lookup, scriptPath)
 	if err != nil {
@@ -44,6 +51,10 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
+	id := sessionID(invocation)
+	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid()); err != nil {
+		return Launch{}, err
+	}
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
 		return Launch{}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
 	}
@@ -52,7 +63,7 @@ func OpenLaunch(
 		return Launch{}, err
 	}
 	session := NewSession(SessionConfig{
-		ID:      sessionID(invocation),
+		ID:      id,
 		Cwd:     env.Cwd,
 		Home:    home,
 		Script:  selected,

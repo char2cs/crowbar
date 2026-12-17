@@ -8,6 +8,665 @@ given:
 when:
   - post:
       action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004a1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004a1
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004a1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004a1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004a1, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004a1, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004a1
+        text: tidy the helper
+        clientRequestId: 7a110000-0000-4000-8000-b000000004a1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004a1, /data/state: running}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004a1
+        text: then say hi
+        clientRequestId: 7a110000-0000-4000-8000-c000000004a1
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004a1
+        text: /cost
+        clientRequestId: 7a110000-0000-4000-8000-d000000004a1
+      expect: {status: 409}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004a1}
+      expect: {liveRunnerId: "${runner}"}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004a1
+        text: then say bye
+        clientRequestId: 7a110000-0000-4000-8000-e000000004a1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004a1, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004a1, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: start up, delivery: restart, requestId: 7a110000-0000-4000-8000-a000000004a1, runnerId: "${runner}"}}, {kind: user_message, body: {text: tidy the helper, delivery: type, requestId: 7a110000-0000-4000-8000-b000000004a1, runnerId: "${runner}"}}, {kind: user_message, body: {text: then say hi, delivery: type, requestId: 7a110000-0000-4000-8000-c000000004a1, runnerId: "${runner}"}}, {kind: user_message, body: {text: then say bye, delivery: type, requestId: 7a110000-0000-4000-8000-e000000004a1, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-a000000004a1, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-b000000004a1, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c000000004a1, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-e000000004a1, runnerId: "${runner}"}}, {kind: assistant_text, body: {text: tidy the helper}}, {kind: assistant_text, body: {text: then say hi}}, {kind: assistant_text, body: {text: then say bye}}]}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004a1}
+      expect: {liveRunnerId: "${runner}"}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004b1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004b1
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-a000000004b1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004b1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004b1, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004b1, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004b1
+        text: rename the helper
+        clientRequestId: 7a110000-0000-4000-8000-b000000004b1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004b1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004b1, /data/state: ready}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004b1
+        text: next
+        clientRequestId: 7a110000-0000-4000-8000-c000000004b1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004b1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004b1, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004b1, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: rename the helper, delivery: type, requestId: 7a110000-0000-4000-8000-b000000004b1, runnerId: "${runner}"}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-b000000004b1, reason: not_acknowledged, consumed: false}}, {kind: user_message, body: {origin: provider, text: halfrename the helper}}, {kind: user_message, body: {text: next, delivery: type, requestId: 7a110000-0000-4000-8000-c000000004b1, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c000000004b1, runnerId: "${runner}"}}, {kind: assistant_text, body: {text: rename the helper}}, {kind: assistant_text, body: {text: next}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004c1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004c1
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004c1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004c1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004c1, /data/state: ready}}
+  - post:
+      action: home.thread.attachment.upload
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004c1
+        attachmentId: 7a110000-0000-4000-8000-a0000000c1c1
+        path: "${fixture.icon.png}"
+      expect: {status: 201}
+    capture: {ref: /ref}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004c1
+        text: "see ${ref}"
+        clientRequestId: 7a110000-0000-4000-8000-b000000004c1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004c1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004c1, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004c1, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: assistant_text, body: {text: "see ${ref}"}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004d1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004d1
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004d1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004d1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004d1, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004d1, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004d1
+        text: leave a draft
+        clientRequestId: 7a110000-0000-4000-8000-b000000004d1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004d1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004d1, /data/state: ready}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004d1
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-c000000004d1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004d1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004d1, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004d1, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: hello, delivery: restart, requestId: 7a110000-0000-4000-8000-c000000004d1}}, {kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c000000004d1}}, {kind: assistant_text, body: {text: hello}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004e1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004e1
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004e1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004e1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004e1, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004e1, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004e1
+        text: leave a caret draft
+        clientRequestId: 7a110000-0000-4000-8000-b000000004e1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004e1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004e1, /data/state: ready}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004e1
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-c000000004e1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004e1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004e1, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004e1, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: hello, delivery: restart, requestId: 7a110000-0000-4000-8000-c000000004e1}}, {kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c000000004e1}}, {kind: assistant_text, body: {text: hello}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004f1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004f1
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004f1
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004f1, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004f1, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004f1, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004f1
+        text: /compact
+        clientRequestId: 7a110000-0000-4000-8000-b000000004f1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004f1, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: /compact, delivery: restart, requestId: 7a110000-0000-4000-8000-b000000004f1}}, {kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: marker, body: {kind: compaction_started, detail: manual}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-b000000004f1, reason: provider_builtin, consumed: true}}, {kind: marker, body: {kind: compaction_ended, detail: manual}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000004f2, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004f2
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a000000004f2
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004f2, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-0000000004f2, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004f2, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000004f2
+        text: /compact keep the tests
+        clientRequestId: 7a110000-0000-4000-8000-b000000004f2
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000004f2, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: /compact keep the tests, delivery: restart, requestId: 7a110000-0000-4000-8000-b000000004f2}}, {kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: marker, body: {kind: compaction_started, detail: manual}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-b000000004f2, reason: provider_builtin, consumed: true}}, {kind: marker, body: {kind: compaction_ended, detail: manual}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000471, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000471
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000471
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000471, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000471, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000471, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000471
+        text: "line 1 of a long multi-line message, with words\nline 2 of a long multi-line message, with words\n\nline 4 of a long multi-line message, with words\nline 5 of a long multi-line message, with words\n\nline 7 of a long multi-line message, with words\nline 8 of a long multi-line message, with words\n\nline 10 of a long multi-line message, with words\nline 11 of a long multi-line message, with words\n\nline 13 of a long multi-line message, with words\nline 14 of a long multi-line message, with words\n\nline 16 of a long multi-line message, with words\nline 17 of a long multi-line message, with words\n\nline 19 of a long multi-line message, with words\nline 20 of a long multi-line message, with words\n\nline 22 of a long multi-line message, with words\nline 23 of a long multi-line message, with words\n\nline 25 of a long multi-line message, with words\nline 26 of a long multi-line message, with words\n\nline 28 of a long multi-line message, with words\nline 29 of a long multi-line message, with words\n\nline 31 of a long multi-line message, with words\nline 32 of a long multi-line message, with words\n\nline 34 of a long multi-line message, with words\nline 35 of a long multi-line message, with words\n\nline 37 of a long multi-line message, with words\nline 38 of a long multi-line message, with words\n\nline 40 of a long multi-line message, with words\nline 41 of a long multi-line message, with words\n\nline 43 of a long multi-line message, with words\nline 44 of a long multi-line message, with words\n\nline 46 of a long multi-line message, with words\nline 47 of a long multi-line message, with words\n\nline 49 of a long multi-line message, with words\nline 50 of a long multi-line message, with words\n\nline 52 of a long multi-line message, with words\nline 53 of a long multi-line message, with words\n\nline 55 of a long multi-line message, with words\nline 56 of a long multi-line message, with words\n\nline 58 of a long multi-line message, with words\nline 59 of a long multi-line message, with words\n\nline 61 of a long multi-line message, with words\nline 62 of a long multi-line message, with words\n\nline 64 of a long multi-line message, with words\nline 65 of a long multi-line message, with words\n\nline 67 of a long multi-line message, with words\nline 68 of a long multi-line message, with words\n\nline 70 of a long multi-line message, with words\nline 71 of a long multi-line message, with words\n\nline 73 of a long multi-line message, with words\nline 74 of a long multi-line message, with words\n\nline 76 of a long multi-line message, with words\nline 77 of a long multi-line message, with words\n\nline 79 of a long multi-line message, with words\nline 80 of a long multi-line message, with words\n\nline 82 of a long multi-line message, with words\nline 83 of a long multi-line message, with words\n\nline 85 of a long multi-line message, with words\nline 86 of a long multi-line message, with words\n\nline 88 of a long multi-line message, with words\nline 89 of a long multi-line message, with words\n\nline 91 of a long multi-line message, with words\nline 92 of a long multi-line message, with words\n\nline 94 of a long multi-line message, with words\nline 95 of a long multi-line message, with words\n\nline 97 of a long multi-line message, with words\nline 98 of a long multi-line message, with words\n\nline 100 of a long multi-line message, with words\nline 101 of a long multi-line message, with words\n\nline 103 of a long multi-line message, with words\nline 104 of a long multi-line message, with words\n\nline 106 of a long multi-line message, with words\nline 107 of a long multi-line message, with words\n\nline 109 of a long multi-line message, with words\nline 110 of a long multi-line message, with words\n\nline 112 of a long multi-line message, with words\nline 113 of a long multi-line message, with words\n\nline 115 of a long multi-line message, with words\nline 116 of a long multi-line message, with words\n\nline 118 of a long multi-line message, with words\nline 119 of a long multi-line message, with words\n\nthe end"
+        clientRequestId: 7a110000-0000-4000-8000-b00000000471
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000471, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000471, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000471, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: "line 1 of a long multi-line message, with words\nline 2 of a long multi-line message, with words\n\nline 4 of a long multi-line message, with words\nline 5 of a long multi-line message, with words\n\nline 7 of a long multi-line message, with words\nline 8 of a long multi-line message, with words\n\nline 10 of a long multi-line message, with words\nline 11 of a long multi-line message, with words\n\nline 13 of a long multi-line message, with words\nline 14 of a long multi-line message, with words\n\nline 16 of a long multi-line message, with words\nline 17 of a long multi-line message, with words\n\nline 19 of a long multi-line message, with words\nline 20 of a long multi-line message, with words\n\nline 22 of a long multi-line message, with words\nline 23 of a long multi-line message, with words\n\nline 25 of a long multi-line message, with words\nline 26 of a long multi-line message, with words\n\nline 28 of a long multi-line message, with words\nline 29 of a long multi-line message, with words\n\nline 31 of a long multi-line message, with words\nline 32 of a long multi-line message, with words\n\nline 34 of a long multi-line message, with words\nline 35 of a long multi-line message, with words\n\nline 37 of a long multi-line message, with words\nline 38 of a long multi-line message, with words\n\nline 40 of a long multi-line message, with words\nline 41 of a long multi-line message, with words\n\nline 43 of a long multi-line message, with words\nline 44 of a long multi-line message, with words\n\nline 46 of a long multi-line message, with words\nline 47 of a long multi-line message, with words\n\nline 49 of a long multi-line message, with words\nline 50 of a long multi-line message, with words\n\nline 52 of a long multi-line message, with words\nline 53 of a long multi-line message, with words\n\nline 55 of a long multi-line message, with words\nline 56 of a long multi-line message, with words\n\nline 58 of a long multi-line message, with words\nline 59 of a long multi-line message, with words\n\nline 61 of a long multi-line message, with words\nline 62 of a long multi-line message, with words\n\nline 64 of a long multi-line message, with words\nline 65 of a long multi-line message, with words\n\nline 67 of a long multi-line message, with words\nline 68 of a long multi-line message, with words\n\nline 70 of a long multi-line message, with words\nline 71 of a long multi-line message, with words\n\nline 73 of a long multi-line message, with words\nline 74 of a long multi-line message, with words\n\nline 76 of a long multi-line message, with words\nline 77 of a long multi-line message, with words\n\nline 79 of a long multi-line message, with words\nline 80 of a long multi-line message, with words\n\nline 82 of a long multi-line message, with words\nline 83 of a long multi-line message, with words\n\nline 85 of a long multi-line message, with words\nline 86 of a long multi-line message, with words\n\nline 88 of a long multi-line message, with words\nline 89 of a long multi-line message, with words\n\nline 91 of a long multi-line message, with words\nline 92 of a long multi-line message, with words\n\nline 94 of a long multi-line message, with words\nline 95 of a long multi-line message, with words\n\nline 97 of a long multi-line message, with words\nline 98 of a long multi-line message, with words\n\nline 100 of a long multi-line message, with words\nline 101 of a long multi-line message, with words\n\nline 103 of a long multi-line message, with words\nline 104 of a long multi-line message, with words\n\nline 106 of a long multi-line message, with words\nline 107 of a long multi-line message, with words\n\nline 109 of a long multi-line message, with words\nline 110 of a long multi-line message, with words\n\nline 112 of a long multi-line message, with words\nline 113 of a long multi-line message, with words\n\nline 115 of a long multi-line message, with words\nline 116 of a long multi-line message, with words\n\nline 118 of a long multi-line message, with words\nline 119 of a long multi-line message, with words\n\nthe end", delivery: type, requestId: 7a110000-0000-4000-8000-b00000000471, runnerId: "${runner}"}}, {kind: assistant_text, body: {text: "line 1 of a long multi-line message, with words\nline 2 of a long multi-line message, with words\n\nline 4 of a long multi-line message, with words\nline 5 of a long multi-line message, with words\n\nline 7 of a long multi-line message, with words\nline 8 of a long multi-line message, with words\n\nline 10 of a long multi-line message, with words\nline 11 of a long multi-line message, with words\n\nline 13 of a long multi-line message, with words\nline 14 of a long multi-line message, with words\n\nline 16 of a long multi-line message, with words\nline 17 of a long multi-line message, with words\n\nline 19 of a long multi-line message, with words\nline 20 of a long multi-line message, with words\n\nline 22 of a long multi-line message, with words\nline 23 of a long multi-line message, with words\n\nline 25 of a long multi-line message, with words\nline 26 of a long multi-line message, with words\n\nline 28 of a long multi-line message, with words\nline 29 of a long multi-line message, with words\n\nline 31 of a long multi-line message, with words\nline 32 of a long multi-line message, with words\n\nline 34 of a long multi-line message, with words\nline 35 of a long multi-line message, with words\n\nline 37 of a long multi-line message, with words\nline 38 of a long multi-line message, with words\n\nline 40 of a long multi-line message, with words\nline 41 of a long multi-line message, with words\n\nline 43 of a long multi-line message, with words\nline 44 of a long multi-line message, with words\n\nline 46 of a long multi-line message, with words\nline 47 of a long multi-line message, with words\n\nline 49 of a long multi-line message, with words\nline 50 of a long multi-line message, with words\n\nline 52 of a long multi-line message, with words\nline 53 of a long multi-line message, with words\n\nline 55 of a long multi-line message, with words\nline 56 of a long multi-line message, with words\n\nline 58 of a long multi-line message, with words\nline 59 of a long multi-line message, with words\n\nline 61 of a long multi-line message, with words\nline 62 of a long multi-line message, with words\n\nline 64 of a long multi-line message, with words\nline 65 of a long multi-line message, with words\n\nline 67 of a long multi-line message, with words\nline 68 of a long multi-line message, with words\n\nline 70 of a long multi-line message, with words\nline 71 of a long multi-line message, with words\n\nline 73 of a long multi-line message, with words\nline 74 of a long multi-line message, with words\n\nline 76 of a long multi-line message, with words\nline 77 of a long multi-line message, with words\n\nline 79 of a long multi-line message, with words\nline 80 of a long multi-line message, with words\n\nline 82 of a long multi-line message, with words\nline 83 of a long multi-line message, with words\n\nline 85 of a long multi-line message, with words\nline 86 of a long multi-line message, with words\n\nline 88 of a long multi-line message, with words\nline 89 of a long multi-line message, with words\n\nline 91 of a long multi-line message, with words\nline 92 of a long multi-line message, with words\n\nline 94 of a long multi-line message, with words\nline 95 of a long multi-line message, with words\n\nline 97 of a long multi-line message, with words\nline 98 of a long multi-line message, with words\n\nline 100 of a long multi-line message, with words\nline 101 of a long multi-line message, with words\n\nline 103 of a long multi-line message, with words\nline 104 of a long multi-line message, with words\n\nline 106 of a long multi-line message, with words\nline 107 of a long multi-line message, with words\n\nline 109 of a long multi-line message, with words\nline 110 of a long multi-line message, with words\n\nline 112 of a long multi-line message, with words\nline 113 of a long multi-line message, with words\n\nline 115 of a long multi-line message, with words\nline 116 of a long multi-line message, with words\n\nline 118 of a long multi-line message, with words\nline 119 of a long multi-line message, with words\n\nthe end"}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000411, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000411
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000411
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000411, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000411, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000411, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000411
+        text: compact now
+        clientRequestId: 7a110000-0000-4000-8000-b00000000411
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000411, /data/state: running}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000411
+        text: say PEAR
+        clientRequestId: 7a110000-0000-4000-8000-c00000000411
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000411
+        text: say PLUM
+        clientRequestId: 7a110000-0000-4000-8000-d00000000411
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000411, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000411, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: say PEAR, delivery: type, requestId: 7a110000-0000-4000-8000-c00000000411, runnerId: "${runner}"}}, {kind: user_message, body: {text: say PLUM, delivery: type, requestId: 7a110000-0000-4000-8000-d00000000411, runnerId: "${runner}"}}, {kind: marker, body: {kind: compaction_started, detail: manual}}, {kind: marker, body: {kind: compaction_ended, detail: manual}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c00000000411, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-d00000000411, runnerId: "${runner}"}}, {kind: assistant_text, body: {text: say PEAR}}, {kind: assistant_text, body: {text: say PLUM}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000412, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000412
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000412
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000412, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000412, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000412, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000412
+        text: compact and join
+        clientRequestId: 7a110000-0000-4000-8000-b00000000412
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000412, /data/state: running}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000412
+        text: Say CHERRY.
+        clientRequestId: 7a110000-0000-4000-8000-c00000000412
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000412
+        text: Then say MELON.
+        clientRequestId: 7a110000-0000-4000-8000-d00000000412
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000412, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000412, before: 80}
+      deadline: 60s
+      expect:
+        /rows/20/kind: turn_ended
+        /rows/21: null
+      contains: {/rows: [{kind: user_message, body: {text: Say CHERRY., delivery: type, requestId: 7a110000-0000-4000-8000-c00000000412, runnerId: "${runner}"}}, {kind: user_message, body: {text: Then say MELON., delivery: type, requestId: 7a110000-0000-4000-8000-d00000000412, runnerId: "${runner}"}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c00000000412, runnerId: "${runner}"}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-d00000000412, reason: joined_turn, consumed: true}}, {kind: assistant_text, body: {text: Say CHERRY.Then say MELON.}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000413, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000413
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000413
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000413, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000413, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000413, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000413
+        text: count to 600
+        clientRequestId: 7a110000-0000-4000-8000-b00000000413
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000413, /data/state: running}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000413
+        text: then say LEMON
+        clientRequestId: 7a110000-0000-4000-8000-c00000000413
+      expect: {status: 200}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000413}
+      expect: {status: 204}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000413, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000413, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: then say LEMON, delivery: type, requestId: 7a110000-0000-4000-8000-c00000000413, runnerId: "${runner}"}}, {kind: turn_ended, body: {status: interrupted, reason: stopped, runnerId: "${runner}"}}, {kind: marker, body: {kind: stopped}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c00000000413, runnerId: "${runner}"}}, {kind: assistant_text, body: {text: then say LEMON}}]}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000413}
+      expect: {liveRunnerId: "${runner}", working: false}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000414, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000414
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000414
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000414, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000414, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000414, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000414
+        text: count to three
+        clientRequestId: 7a110000-0000-4000-8000-b00000000414
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000414, /data/state: running}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000414
+        text: then say MANGO
+        clientRequestId: 7a110000-0000-4000-8000-c00000000414
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000414, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000414, before: 80}
+      deadline: 60s
+      expect:
+        /rows/8/kind: turn_started
+        /rows/13/kind: turn_started
+        /rows/13/body/requestId: null
+        /rows/17/kind: assistant_text
+        /rows/18: null
+      contains: {/rows: [{kind: user_message, body: {text: then say MANGO, delivery: type, requestId: 7a110000-0000-4000-8000-c00000000414, runnerId: "${runner}"}}, {kind: assistant_text, body: {text: count to three}}, {kind: assistant_text, body: {text: then say MANGO}}, {kind: assistant_text, body: {text: a late answer}}]}
+    capture: {firstTurn: /rows/8/turnId, mangoTurn: /rows/13/turnId}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000414, before: 80}
+      deadline: 60s
+      expect:
+        /rows/13/turnId: {not: "${firstTurn}"}
+      contains: {/rows: [{kind: assistant_text, turnId: "${firstTurn}", body: {text: count to three}}, {kind: assistant_text, turnId: "${mangoTurn}", body: {text: then say MANGO}}, {kind: assistant_text, turnId: "${mangoTurn}", body: {text: a late answer}}]}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000414}
+      expect: {working: false}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000415, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000415
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000415
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000415, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000415, /data/state: ready}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000415
+        text: leave a draft
+        clientRequestId: 7a110000-0000-4000-8000-b00000000415
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000415, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000415, /data/state: ready}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000415
+        text: a prompt no CLI will ever see
+        clientRequestId: 7a110000-0000-4000-8000-c00000000415
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000415, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: runner_exited, body: {exitCode: 2, reason: exited}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-c00000000415, consumed: false, reason: runner_exited}}]}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000415
+        text: "and now?"
+        clientRequestId: 7a110000-0000-4000-8000-d00000000415
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000415, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000415, /data/state: ready}}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000416, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000416
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000416
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000416, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000416, /data/state: ready}}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {runner: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000416
+        text: leave a draft
+        clientRequestId: 7a110000-0000-4000-8000-b00000000416
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000416, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000416, /data/state: ready}}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000416
+        text: are you there
+        clientRequestId: 7a110000-0000-4000-8000-c00000000416
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000416
+        text: /cost
+        clientRequestId: 7a110000-0000-4000-8000-d00000000416
+      expect: {status: 409}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: are you there, delivery: restart, requestId: 7a110000-0000-4000-8000-c00000000416}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-c00000000416, consumed: false, reason: not_acknowledged}}]}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000416
+        text: "and now?"
+        clientRequestId: 7a110000-0000-4000-8000-e00000000416
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000416, /data/state: running}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000416, /data/state: ready}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: "and now?", delivery: type, requestId: 7a110000-0000-4000-8000-e00000000416}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-e00000000416}}]}
+  - post:
+      action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000004, provider: claude}
       expect: {status: 201}
   - post:
@@ -18,85 +677,20 @@ when:
         text: count to ten
         clientRequestId: 7a110000-0000-4000-8000-a00000000004
       expect: {status: 200}
-  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: running}}
-  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: ready}}
-  - post:
-      action: home.thread.prompt
-      args:
-        projectId: "${space.main.id}"
-        id: 7a110000-0000-4000-8000-000000000004
-        text: rename the helper
-        clientRequestId: 7a110000-0000-4000-8000-b00000000004
-      expect: {status: 200}
-  - post:
-      action: home.thread.prompt
-      args:
-        projectId: "${space.main.id}"
-        id: 7a110000-0000-4000-8000-000000000004
-        text: rename the helper
-        clientRequestId: 7a110000-0000-4000-8000-b00000000004
-      expect: {status: 200}
   - id: tool-started
-    wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: running}}
+    wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000004, /data/working: true, /data/title: count to ten}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: running, /data/title: count to ten}}}}
   - post:
       action: home.thread.prompt
       args:
         projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000004
         text: then say hi
-        clientRequestId: 7a110000-0000-4000-8000-c00000000004
-      expect: {status: 200}
-  - post:
-      action: home.thread.prompt
-      args:
-        projectId: "${space.main.id}"
-        id: 7a110000-0000-4000-8000-000000000004
-        text: then say bye
-        clientRequestId: 7a110000-0000-4000-8000-d00000000004
-      expect: {status: 200, variants: {engine-kill9-tool-started: {status: 409}}}
-  - capture: {runner: /rows/2/body/runnerId}
-    get-until:
-      action: thread.row.list
-      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000004, before: 80}
-      deadline: 60s
-      expect:
-        /rows/0/body/delivery: restart
-        /rows/2/kind: runner_started
-        /rows/6/kind: turn_ended
-        /rows/7/kind: user_message
-        /rows/7/body/delivery: type
-        /rows/7/body/requestId: 7a110000-0000-4000-8000-b00000000004
-        /rows/8/kind: turn_started
-        /rows/8/body/requestId: 7a110000-0000-4000-8000-b00000000004
-        /rows/10/kind: user_message
-        /rows/10/body/delivery: type
-        /rows/10/body/requestId: 7a110000-0000-4000-8000-c00000000004
-        /rows/11/kind: user_message
-        /rows/11/body/delivery: type
-        /rows/11/body/requestId: 7a110000-0000-4000-8000-d00000000004
-        /rows/14/kind: turn_started
-        /rows/14/body/requestId: 7a110000-0000-4000-8000-c00000000004
-        /rows/18/kind: turn_started
-        /rows/18/body/requestId: 7a110000-0000-4000-8000-d00000000004
-        /rows/21/kind: turn_ended
-        /rows/22: null
-        variants:
-          engine-kill9-tool-started:
-            /rows/10/kind: turn_ended
-            /rows/10/body/delivery: null
-            /rows/10/body/requestId: null
-            /rows/11/kind: runner_exited
-            /rows/11/body/delivery: null
-            /rows/11/body/requestId: null
-            /rows/18/kind: null
-            /rows/18/body/requestId: null
-            /rows/21/kind: null
+        clientRequestId: 7a110000-0000-4000-8000-b00000000004
+      expect: {status: 409, variants: {engine-kill9-tool-started: {status: 200}}}
+  - wait-for: {event: chat, deadline: 60s, match: {/data/id: 7a110000-0000-4000-8000-000000000004, /data/working: false, /data/title: count to ten}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000004, /data/state: ready, /data/title: count to ten}}}}
 then:
-  - get:
-      action: thread.row.list
-      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000004, before: 80}
-      expect:
-        /rows/7/body/runnerId: "${runner}"
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000004}

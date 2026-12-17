@@ -73,6 +73,22 @@ func TestStream_ReadUntil(t *testing.T) {
 	}
 }
 
+func TestStream_ReadReturnsFramesInOrder(t *testing.T) {
+	stream := openStream(t, streamServer(t, `{"t":"ready"}`, `{"event":"turn.finished"}`), filepath.Join(t.TempDir(), "cap.jsonl"))
+	first, err := stream.Read(context.Background(), time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	require.True(t, first.Is("ready"))
+	second, err := stream.Read(context.Background(), time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	require.True(t, second.Is("turn.finished"))
+}
+
+func TestStream_ReadDeadline(t *testing.T) {
+	stream := openStream(t, streamServer(t), filepath.Join(t.TempDir(), "cap.jsonl"))
+	_, err := stream.Read(context.Background(), time.Now().Add(eventWindow))
+	require.ErrorIs(t, err, client.ErrEventNotSeen)
+}
+
 func TestStream_ReadUntilDeadline(t *testing.T) {
 	stream := openStream(t, streamServer(t, `{"t":"ready"}`), filepath.Join(t.TempDir(), "cap.jsonl"))
 	_, err := stream.ReadUntil(context.Background(), "never", time.Now().Add(eventWindow))

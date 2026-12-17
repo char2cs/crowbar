@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -80,6 +81,38 @@ func TestOpenLaunch(t *testing.T) {
 	}
 }
 
+func TestOpenLaunchRecordsItsArgvCwdAndPid(t *testing.T) {
+	root := t.TempDir()
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
+	env := Environment{
+		Args:   []string{"--session-id", "fixed"},
+		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: Sleep,
+	}
+	_, err := OpenLaunch(env, Invocation{SessionID: "fixed"}, NewScreen(&strings.Builder{}))
+	require.NoError(t, err)
+	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "fixed"))
+	require.NoError(t, err)
+	require.Contains(t, string(recorded), "argv: --session-id fixed\ncwd: "+root+"\npid: "+strconv.Itoa(os.Getpid())+"\n")
+}
+
+func TestOpenLaunchRecordsARefusedResume(t *testing.T) {
+	root := t.TempDir()
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
+	env := Environment{
+		Args:   []string{"--resume", "unknown"},
+		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: Sleep,
+	}
+	_, err := OpenLaunch(env, Invocation{Resume: "unknown"}, NewScreen(&strings.Builder{}))
+	require.ErrorIs(t, err, ErrNoConversation)
+	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "unknown"))
+	require.NoError(t, err)
+	require.Contains(t, string(recorded), "argv: --resume unknown\ncwd: "+root+"\n")
+}
+
 func TestOpenLaunchGeneratesASessionId(t *testing.T) {
 	root := t.TempDir()
 	scriptPath := filepath.Join(root, "script.yaml")
@@ -94,4 +127,28 @@ func TestOpenLaunchGeneratesASessionId(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, first.Session.wire.SessionID, 36)
 	require.NotEqual(t, first.Session.wire.SessionID, second.Session.wire.SessionID)
+}
+
+func TestOpenLaunchRefusesAPromptItCannotLaunchWith(t *testing.T) {
+	root := t.TempDir()
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: refuse-launch, on: no CLI}\n"), 0o600))
+	lookup := lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": filepath.Join(root, "home")})
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "home"), 0o700))
+	tests := []struct {
+		name    string
+		prompt  string
+		wantErr error
+	}{
+		{name: "a prompt the CLI refuses", prompt: "a prompt no CLI will see", wantErr: ErrLaunchRefused},
+		{name: "another prompt", prompt: "hello"},
+		{name: "no prompt at all"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env := Environment{Lookup: lookup, Cwd: root, Stdin: strings.NewReader(""), Sleeper: Sleep}
+			_, err := OpenLaunch(env, Invocation{Prompt: tc.prompt}, NewScreen(&strings.Builder{}))
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
 }

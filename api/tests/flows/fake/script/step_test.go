@@ -41,6 +41,12 @@ func TestStepUnmarshal(t *testing.T) {
 		{name: "screen", source: "{do: screen, text: banner}", wantKind: script.KindScreen},
 		{name: "exit", source: "{do: exit, code: 2}", wantKind: script.KindExit},
 		{name: "mcp", source: "{do: mcp, tool: browser_open}", wantKind: script.KindMCP},
+		{name: "receipt", source: "{do: receipt, prefix: half}", wantKind: script.KindReceipt},
+		{name: "refuse launch", source: "{do: refuse-launch, on: nope}", wantKind: script.KindRefuse, wantNil: true},
+		{name: "draft", source: "{do: draft, text: half, caret_home: true}", wantKind: script.KindDraft},
+		{name: "join", source: "{do: join}", wantKind: script.KindJoin, wantNil: true},
+		{name: "ignore", source: "{do: ignore, on: nobody}", wantKind: script.KindIgnore, wantNil: true},
+		{name: "quit stop", source: "{do: quit-stop, message: LATE}", wantKind: script.KindQuitStop},
 		{name: "unknown kind", source: "{do: dance}", wantErr: script.ErrUnknownKind},
 		{name: "missing do", source: "{text: hi}", wantErr: script.ErrMissingField},
 		{name: "not a mapping", source: "[a]", wantErr: script.ErrNotMapping},
@@ -83,6 +89,8 @@ func TestStepValidate(t *testing.T) {
 		{name: "nested step", source: "{do: subagent, steps: [{do: tool}]}", wantErr: script.ErrMissingField},
 		{name: "negative sleep", source: "{do: sleep, ms: -1}", wantErr: script.ErrNegativeCount},
 		{name: "valid tool", source: "{do: tool, name: Read}"},
+		{name: "conflicting receipt", source: "{do: receipt, blank: true, none: true}", wantErr: script.ErrConflictingReceipt},
+		{name: "draft without text", source: "{do: draft}", wantErr: script.ErrMissingField},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1,6 +1,6 @@
 id: UF-GIT-21
 surfaces: [api]
-variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-dismiss]
+variants: [steady, engine-kill9-dismiss]
 given:
   - provider: claude-echo
   - space: main

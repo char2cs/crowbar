@@ -3,8 +3,11 @@ package main
 import (
 	"context"
 	"strings"
+	"sync/atomic"
 
 	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
@@ -15,6 +18,7 @@ const (
 	sourceResume          = "resume"
 	endReason             = "other"
 	compactCommand        = "/compact"
+	interruptNotice       = "[interrupted]"
 )
 
 type Session struct {
@@ -24,6 +28,9 @@ type Session struct {
 	pending     []string
 	started     bool
 	exitDelayMS int
+	drafted     script.Draft
+	joining     bool
+	quitReply   *string
 }
 
 func NewSession(
@@ -81,6 +88,9 @@ func (s *Session) Close(
 	ctx context.Context,
 ) {
 	s.config.Sleeper(ctx, s.exitDelayMS)
+	if s.quitReply != nil {
+		s.config.Emitter.Emit(ctx, eventStop, "", s.wire.Stop(*s.quitReply, nil))
+	}
 	s.config.Emitter.Emit(ctx, eventSessionEnd, "", s.wire.SessionEnd(endReason))
 	s.closeMCP()
 }
@@ -104,20 +114,70 @@ func (s *Session) runTurn(
 	if err := s.config.Home.WriteSession(s.config.Cwd, s.config.ID); err != nil {
 		return err
 	}
+	s.joining = false
 	s.wire.PromptID = uuid.NewString()
+	s.drafted = script.Draft{}
 	s.config.Screen.Line("> " + prompt)
 	current := &turn{session: s, id: uuid.NewString(), prompt: prompt}
-	if strings.TrimSpace(prompt) == compactCommand {
+	if isCompactCommand(prompt) {
 		return current.compactManually(ctx)
 	}
-	s.config.Emitter.Emit(ctx, eventUserPromptSubmit, "", s.wire.UserPrompt(prompt))
-	if err := current.play(ctx, s.config.Script.Steps, Scope{}); err != nil {
+	s.acknowledge(ctx, prompt)
+	return s.perform(ctx, current)
+}
+
+func isCompactCommand(
+	prompt string,
+) bool {
+	fields := strings.Fields(prompt)
+	return len(fields) > 0 && fields[0] == compactCommand
+}
+
+func (s *Session) acknowledge(
+	ctx context.Context,
+	prompt string,
+) {
+	words, sent := prompt, true
+	if receipt, found := s.config.Script.ReceiptFor(prompt); found {
+		words, sent = receipt.Words(prompt)
+	}
+	if sent {
+		s.config.Emitter.Emit(ctx, eventUserPromptSubmit, "", s.wire.UserPrompt(words))
+	}
+}
+
+func (s *Session) perform(
+	ctx context.Context,
+	current *turn,
+) error {
+	s.config.Input.DiscardInterrupt()
+	turnCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var interrupted atomic.Bool
+	go func() {
+		select {
+		case <-s.config.Input.Interrupts():
+			interrupted.Store(true)
+			cancel()
+		case <-turnCtx.Done():
+		}
+	}()
+	err := current.play(turnCtx, s.config.Script.Steps, Scope{})
+	if interrupted.Load() {
+		s.config.Screen.Line(interruptNotice)
+		return nil
+	}
+	if err != nil {
 		return err
 	}
 	if !current.ended {
 		current.stop(ctx, current.lastText)
 	}
 	return nil
+}
+
+func (s *Session) Joining() bool {
+	return s.joining
 }
 
 func (s *Session) queue(

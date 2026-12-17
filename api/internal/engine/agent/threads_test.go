@@ -195,6 +195,19 @@ func TestThreadsApplyMove_PlacesTheThreadAndSetsItsCwd(t *testing.T) {
 	assert.False(t, open)
 }
 
+func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	order := 0
+	move := ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, ParentID: targetKey, Order: &order, ToDir: targetDir}
+	_, err := w.agent.Threads().Move(t.Context(), "t1", move)
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Threads().ApplyMove(t.Context(), "t1", requestID, ""))
+
+	assert.Equal(t, folder.Placement{Folder: targetKey}, w.placement.placed[len(w.placement.placed)-1].placement)
+}
+
 func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")

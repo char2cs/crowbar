@@ -16,6 +16,8 @@ func TestPostValidate(t *testing.T) {
 	}{
 		{name: "event", action: script.Post{Event: "telemetry"}},
 		{name: "no event", action: script.Post{}, wantErr: script.ErrMissingField},
+		{name: "expected reply", action: script.Post{Event: "telemetry", Reply: 422}},
+		{name: "negative reply", action: script.Post{Event: "telemetry", Reply: -1}, wantErr: script.ErrNegativeCount},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

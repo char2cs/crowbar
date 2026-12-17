@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	asynxmodels "github.com/char2cs/asynx/models"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -159,6 +161,10 @@ func TestMoveExecuteExecute(t *testing.T) {
 		{
 			name: "a refused move ends failed", phase: ledger.MoveRequested, applyErr: errors.New("target gone"),
 			wantRan: true, wantErr: "target gone", wantApplied: []string{"t1/m1"}, wantNotes: []string{""}, wantFailed: []string{"t1/m1/target gone"},
+		},
+		{
+			name: "a move cut short by the engine shutting down stays pending", phase: ledger.MoveRequested,
+			applyErr: asynxmodels.ErrShuttingDown, wantErr: "shutting down", wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
 			name: "an agent that will not end blocks the move", phase: ledger.MoveRequested, runner: true,

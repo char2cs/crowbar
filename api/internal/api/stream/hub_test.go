@@ -122,7 +122,7 @@ type hubClient struct {
 }
 
 func newHubRig(
-	t *testing.T,
+	t testing.TB,
 	chat stream.FollowAttacher,
 ) (
 	rig *hubRig,
@@ -162,7 +162,7 @@ func newHubRig(
 }
 
 func (r *hubRig) connect(
-	t *testing.T,
+	t testing.TB,
 ) (
 	client *hubClient,
 ) {
@@ -176,7 +176,7 @@ func (r *hubRig) connect(
 }
 
 func (c *hubClient) sub(
-	t *testing.T,
+	t testing.TB,
 	scope string,
 ) {
 	t.Helper()
@@ -192,7 +192,7 @@ func (c *hubClient) unsub(
 }
 
 func (c *hubClient) synced(
-	t *testing.T,
+	t testing.TB,
 	scope string,
 ) {
 	t.Helper()
@@ -261,6 +261,15 @@ func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 	assert.Equal(t, event.FrameReady, one.T)
 	assert.NotEmpty(t, one.Epoch)
 	assert.Equal(t, one.Epoch, two.Epoch)
+}
+
+func TestHub_AnotherHubSaysReadyWithAnotherEpoch(t *testing.T) {
+	first, second := newHubRig(t, nil), newHubRig(t, nil)
+	one, two := newFakeSocket(), newFakeSocket()
+	go func() { _ = stream.Serve(t.Context(), one, first.hub) }()
+	go func() { _ = stream.Serve(t.Context(), two, second.hub) }()
+
+	assert.NotEqual(t, one.frame(t).Epoch, two.frame(t).Epoch)
 }
 
 func TestHub_OpenRefusesAfterShutdown(t *testing.T) {

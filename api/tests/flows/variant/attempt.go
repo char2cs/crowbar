@@ -13,6 +13,7 @@ type attempt struct {
 	request  binding.Request
 	expect   map[string]any
 	contains map[string]any
+	ordered  map[string]any
 }
 
 func (a attempt) run(
@@ -24,5 +25,9 @@ func (a attempt) run(
 	if response, err = a.link.Do(ctx, a.request); err != nil {
 		return client.Response{}, err
 	}
-	return response, errors.Join(expectResponse(response, a.expect), expectContains(response, a.contains))
+	return response, errors.Join(
+		expectResponse(response, a.expect),
+		expectContains(response, a.contains),
+		expectOrdered(response, a.ordered),
+	)
 }

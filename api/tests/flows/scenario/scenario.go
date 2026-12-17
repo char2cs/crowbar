@@ -123,7 +123,7 @@ func (s Scenario) validateVariants() error {
 	if restarts && !slices.Contains(s.Surfaces, SurfaceShell) {
 		return fmt.Errorf("validate variant %q: %w", string(VariantShellRestart), ErrSurfaceNotDeclared)
 	}
-	return s.validateKill9Steps()
+	return s.validateRestartSteps()
 }
 
 func (s Scenario) validateBody() error {

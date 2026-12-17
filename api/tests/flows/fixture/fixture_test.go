@@ -2,6 +2,7 @@ package fixture_test
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -263,6 +264,7 @@ func start(
 	binary string,
 	name string,
 	blocked string,
+	text string,
 ) *play {
 	t.Helper()
 	root := t.TempDir()
@@ -276,7 +278,7 @@ func start(
 	hooks, document := hookServer(t, blocked)
 	settings := filepath.Join(root, "settings.json")
 	require.NoError(t, os.WriteFile(settings, document, fileMode))
-	command := exec.CommandContext(ctx, binary, "--settings", settings, "--session-id", "fixture-session", "--", prompt)
+	command := exec.CommandContext(ctx, binary, "--settings", settings, "--session-id", "fixture-session", "--", text)
 	command.Dir = cwd
 	command.Env = append(os.Environ(), "CROWBAR_FAKE_SCRIPT="+scriptPath, "CLAUDE_CONFIG_DIR="+filepath.Join(root, "home"))
 	return launch(t, command, hooks, cwd)
@@ -320,6 +322,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		name    string
 		until   string
 		blocked string
+		text    string
 		want    []string
 		absent  string
 	}{
@@ -328,11 +331,12 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		{name: "claude-telemetry", until: "Stop", want: []string{"MessageDisplay"}},
 		{name: "claude-compact", until: "Stop", want: []string{"PreCompact", "PostCompact"}},
 		{name: "claude-fail", until: "StopFailure", want: []string{"UserPromptSubmit", "StopFailure"}, absent: "Stop"},
-		{name: "claude-shell", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
+		{name: "claude-shell", text: "start a background server", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-subagent", until: "Stop", want: []string{"SubagentStart", "SubagentStop"}},
 		{name: "claude-output", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
-		{name: "claude-narrate", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
+		{name: "claude-narrate", text: "say one, work, say two", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-tool", until: "Stop", want: []string{"PostToolUseFailure", "PreToolUse", "PostToolUse"}},
+		{name: "claude-mcp-tool", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-git-tool", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-branch-out", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-context", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
@@ -340,14 +344,14 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		{name: "claude-review-wait", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-browser", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-ask", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"UserPromptSubmit", "PermissionRequest"}, absent: "Stop"},
-		{name: "claude-subagent-ask", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"SubagentStart", "PermissionRequest"}, absent: "Stop"},
+		{name: "claude-subagent-ask", text: "review the diff", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"SubagentStart", "PermissionRequest"}, absent: "Stop"},
 		{name: "claude-plan", until: "Stop", want: []string{"TaskCreated", "TaskCompleted", "PostToolUse"}},
 		{name: "hang", until: "UserPromptSubmit", want: []string{"UserPromptSubmit"}, absent: "Stop"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := deadline(t)
-			p := start(ctx, t, binary, tc.name, tc.blocked)
+			p := start(ctx, t, binary, tc.name, tc.blocked, cmp.Or(tc.text, prompt))
 			p.awaitHook(ctx, t, tc.until)
 			require.Equal(t, killedStatus, p.terminate(t))
 			require.Subset(t, p.seen, tc.want)
@@ -358,7 +362,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 
 func TestClaudeToolWritesTheReadme(t *testing.T) {
 	ctx := deadline(t)
-	p := start(ctx, t, buildFake(t), "claude-tool", "")
+	p := start(ctx, t, buildFake(t), "claude-tool", "", prompt)
 	p.awaitHook(ctx, t, "Stop")
 	require.Equal(t, killedStatus, p.terminate(t))
 	written, err := os.ReadFile(filepath.Join(p.cwd, "README.md"))
@@ -368,7 +372,7 @@ func TestClaudeToolWritesTheReadme(t *testing.T) {
 
 func TestClaudeTrustWaitsForTheAnswer(t *testing.T) {
 	ctx := deadline(t)
-	p := start(ctx, t, buildFake(t), "claude-trust", "")
+	p := start(ctx, t, buildFake(t), "claude-trust", "", prompt)
 	p.awaitLine(ctx, t, "I trust this folder")
 	_, err := io.WriteString(p.stdin, "\n")
 	require.NoError(t, err)

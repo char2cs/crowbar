@@ -53,11 +53,14 @@ func (s Scenario) validateStepLinks() error {
 	return nil
 }
 
-func (s Scenario) validateKill9Steps() error {
+func (s Scenario) validateRestartSteps() error {
 	ids := s.stepIDs()
 	for _, variant := range s.Variants {
-		step, isKill9 := variant.Kill9Step()
-		if isKill9 && !slices.Contains(ids, step) {
+		step, atStep := variant.Kill9Step()
+		if !atStep {
+			step, atStep = variant.ShutdownStep()
+		}
+		if atStep && !slices.Contains(ids, step) {
 			return fmt.Errorf("validate variant %q: steps are %s: %w", string(variant), strings.Join(ids, listSeparator), ErrUnknownStep)
 		}
 	}

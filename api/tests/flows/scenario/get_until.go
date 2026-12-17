@@ -20,7 +20,8 @@ func (g *GetUntil) Validate() error {
 	if g.Deadline <= 0 {
 		return fmt.Errorf("validate get-until %q: %w", g.Action, ErrNoDeadline)
 	}
-	if len(g.baseExpect()) == 0 && len(g.Contains) == 0 {
+	conditions := len(g.baseExpect()) + len(g.Contains) + len(g.Ordered)
+	if conditions == 0 {
 		return fmt.Errorf("validate get-until %q: %w", g.Action, ErrNoCondition)
 	}
 	return nil

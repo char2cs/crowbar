@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/google/uuid"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
@@ -68,7 +70,7 @@ func (s ledgerSubscriber) announceBusy(
 	if !flip.Flipped {
 		return
 	}
-	if err := s.emit(ctx, event.Fact{Name: event.ThreadChanged, Target: threadID, Space: flip.SpaceID}); err != nil {
+	if err := s.emit(ctx, event.Fact{ID: uuid.NewString(), Name: event.ThreadChanged, Target: threadID, Space: flip.SpaceID}); err != nil {
 		slog.WarnContext(ctx, "agent: announce a thread's working state", "thread_id", threadID, "err", err)
 	}
 }

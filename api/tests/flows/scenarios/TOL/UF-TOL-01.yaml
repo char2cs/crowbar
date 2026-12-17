@@ -4,7 +4,7 @@ variants: [steady, engine-kill9-turn]
 tags: ["@real"]
 given:
   - space: main
-  - provider: claude-tool
+  - provider: claude-mcp-tool
 when:
   - post:
       action: home.thread.create
@@ -52,4 +52,6 @@ then:
       contains:
         /rows:
           - kind: tool_call
-            body: {kind: mcp, mcpTool: set_chat_title, phase: post, status: ok}
+            body: {kind: mcp, mcpServer: crw, mcpTool: set_chat_title, phase: post, status: ok}
+          - kind: tool_call
+            body: {kind: mcp, mcpServer: echo, mcpTool: shout, phase: post, status: ok}

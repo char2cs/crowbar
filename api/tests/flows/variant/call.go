@@ -47,11 +47,11 @@ func prepareCall(
 	if err != nil {
 		return attempt{}, err
 	}
-	expect, contains, err := expectationsOf(session.Scope, call)
+	expect, contains, ordered, err := expectationsOf(session.Scope, call)
 	if err != nil {
 		return attempt{}, err
 	}
-	return attempt{link: target.Link, request: request, expect: expect, contains: contains}, nil
+	return attempt{link: target.Link, request: request, expect: expect, contains: contains, ordered: ordered}, nil
 }
 
 func requestOf(
@@ -87,15 +87,19 @@ func expectationsOf(
 ) (
 	expect map[string]any,
 	contains map[string]any,
+	ordered map[string]any,
 	err error,
 ) {
 	if expect, err = scope.ExpandMap(call.Expect); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if contains, err = scope.ExpandMap(call.Contains); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return expect, contains, nil
+	if ordered, err = scope.ExpandMap(call.Ordered); err != nil {
+		return nil, nil, nil, err
+	}
+	return expect, contains, ordered, nil
 }
 
 func captureResponse(

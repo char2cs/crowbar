@@ -33,6 +33,11 @@ when:
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000020, /data/working: false, /data/title: hello}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000020, /data/state: ready, /data/title: hello}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
+      expect: {/conversation/providerId: claude, /conversation/state: bound}
+    capture: {session: /conversation/sessionId}
 then:
   - get:
       action: home.thread.get
@@ -41,4 +46,14 @@ then:
   - get:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000020, before: 1000, bytes: 262144}
-      expect: {from: 0, more: false}
+      contains:
+        /rows:
+          - kind: session_bound
+            body: {cause: assigned, sessionId: "${session}"}
+          - kind: turn_failed
+            body: {kind: limit, reason: rate_limit, detail: usage limit reached}
+          - kind: runner_started
+            body: {resumeSessionId: "${session}"}
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${session}"
+      contains: "--session-id ${session}"

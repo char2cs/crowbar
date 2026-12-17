@@ -1,0 +1,10 @@
+description: runs a housekeeping subagent, sends a prompt hook without its prompt, then answers
+steps:
+  - do: subagent
+    id: a-housekeeping
+    type: general-purpose
+  - do: post
+    event: user_prompt
+    reply: 422
+  - do: text
+    text: done

@@ -4,7 +4,7 @@ variants: [steady]
 tags: ["@real"]
 given:
   - space: main
-  - provider: claude-echo
+  - provider: claude-lost-session
 when:
   - post:
       action: home.thread.create
@@ -20,16 +20,394 @@ when:
       expect: {status: 200}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000009, /data/working: false, /data/title: hello}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000009, /data/state: ready, /data/title: hello}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
+    capture: {session: /conversation/sessionId}
   - post:
       action: thread.kill
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000009}
       expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
+      expect: {liveRunnerId: "", terminalSessionId: "", /conversation/sessionId: "${session}"}
+      deadline: 30s
   - post:
       action: home.thread.resume
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
       expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {status: 204}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {activeProviderId: claude, liveRunnerId: "", terminalSessionId: "", conversation: null}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000a0009, before: 80}
+      expect: {/rows/0: null}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {/1/id: {not: null}, /2: null}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {activeProviderId: claude}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {/1/id: {not: null}, /2: null}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {status: 201}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {status: 404, /error: "lifecycle: this thread no longer records which provider it ran"}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {activeProviderId: ""}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000b0009, before: 80}
+      expect: {/rows/0: null}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {/2/id: {not: null}, /3: null}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000091
+        text: hello A
+        clientRequestId: 7a110000-0000-4000-8000-a00000000091
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000091, /data/working: false, /data/title: hello A}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000091, /data/state: ready, /data/title: hello A}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000091}
+    capture: {sessionA: /conversation/sessionId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000091
+        text: forget this
+        clientRequestId: 7a110000-0000-4000-8000-b00000000091
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000091, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: forget this"}}, {kind: turn_ended}]}
+      deadline: 30s
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000091}
+      expect: {status: 204}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000091
+        text: two
+        clientRequestId: 7a110000-0000-4000-8000-c00000000091
+      expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000092
+        text: hello B
+        clientRequestId: 7a110000-0000-4000-8000-a00000000092
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000092, /data/working: false, /data/title: hello B}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000092, /data/state: ready, /data/title: hello B}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+    capture: {sessionB: /conversation/sessionId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000092
+        text: forget this
+        clientRequestId: 7a110000-0000-4000-8000-b00000000092
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000092, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: forget this"}}, {kind: turn_ended}]}
+      deadline: 30s
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000092}
+      expect: {status: 204}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000092, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: session_lost}]}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000092
+        text: four
+        clientRequestId: 7a110000-0000-4000-8000-c00000000092
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000092, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: four"}}]}
+      deadline: 30s
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000093, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000093
+        text: first D
+        clientRequestId: 7a110000-0000-4000-8000-a00000000093
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000093, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: first D"}}, {kind: turn_ended}]}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000093
+        text: hold on D
+        clientRequestId: 7a110000-0000-4000-8000-b00000000093
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000093, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: hold on D"}}]}
+      deadline: 30s
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000093}
+    capture: {sessionD: /conversation/sessionId, runnerD: /liveRunnerId}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000093, projectId: "${space.main.id}", segid: "${runnerD}", provider: claude, event: user_prompt, session_id: "${sessionD}", prompt: typed two, prompt_id: T2}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000093, projectId: "${space.main.id}", segid: "${runnerD}", provider: claude, event: message_delta, session_id: "${sessionD}", turn_id: t-2, message_id: m-2, index: 0, final: false, delta: partial}
+      expect: {status: 200}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000093, projectId: "${space.main.id}", segid: "${runnerD}", provider: claude, event: session_start, session_id: "${sessionD}", source: resume}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000093, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: user_message, body: {text: typed two}}]}
+      deadline: 30s
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000093}
+      expect: {/conversation/sessionId: "${sessionD}", /conversation/state: bound, liveRunnerId: "${runnerD}"}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000093, projectId: "${space.main.id}", segid: "${runnerD}", provider: claude, event: session_start, session_id: 5e550000-0000-4000-8000-000000000002, source: clear}
+      expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000093}
+      expect: {/conversation/sessionId: 5e550000-0000-4000-8000-000000000002}
+      deadline: 30s
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000095, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000095
+        text: first F
+        clientRequestId: 7a110000-0000-4000-8000-a00000000095
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000095, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: first F"}}, {kind: turn_ended}]}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000095
+        text: hold on F
+        clientRequestId: 7a110000-0000-4000-8000-b00000000095
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000095, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: hold on F"}}]}
+      deadline: 30s
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000095}
+    capture: {sessionF: /conversation/sessionId, runnerF: /liveRunnerId}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000094, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000094
+        text: first E
+        clientRequestId: 7a110000-0000-4000-8000-a00000000094
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000094, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: first E"}}, {kind: turn_ended}]}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000094
+        text: hold on E
+        clientRequestId: 7a110000-0000-4000-8000-b00000000094
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000094, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: assistant_text, body: {text: "you said: hold on E"}}]}
+      deadline: 30s
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000094}
+    capture: {sessionE: /conversation/sessionId, runnerE: /liveRunnerId}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000094, projectId: "${space.main.id}", segid: "${runnerE}", provider: claude, event: session_start, session_id: "${sessionF}", source: resume}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000094, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: marker, body: {kind: session_conflict, detail: "${sessionF}"}}, {kind: runner_exited, body: {reason: displaced}}]}
+      deadline: 30s
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000095}
+      expect: {liveRunnerId: "${runnerF}", /conversation/sessionId: "${sessionF}"}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000094}
+      expect: {liveRunnerId: "", /conversation/sessionId: "${sessionE}", /conversation/state: bound}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000094
+        text: again
+        clientRequestId: 7a110000-0000-4000-8000-c00000000094
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000094, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: runner_started, body: {resumeSessionId: "${sessionE}"}}, {kind: assistant_text, body: {text: "you said: again"}}]}
+      deadline: 30s
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
+    capture: {sessionB2: /conversation/sessionId}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000009}
-      expect: {id: 7a110000-0000-4000-8000-000000000009}
+      expect: {id: 7a110000-0000-4000-8000-000000000009, activeProviderId: claude, /conversation/sessionId: "${session}"}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000093, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: user_message
+            body: {text: typed two}
+          - kind: session_bound
+            body: {cause: cleared, previous: "${sessionD}", sessionId: 5e550000-0000-4000-8000-000000000002}
+          - kind: marker
+            body: {kind: session_changed, detail: 5e550000-0000-4000-8000-000000000002}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000091, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: runner_started
+            body: {resumeSessionId: "${sessionA}"}
+          - kind: session_lost
+            body: {sessionId: "${sessionA}"}
+          - kind: prompt_settled
+            body: {requestId: 7a110000-0000-4000-8000-c00000000091, consumed: false, reason: session_lost}
+          - kind: runner_exited
+            body: {reason: resume_failed}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000092, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: session_lost
+            body: {sessionId: "${sessionB}"}
+          - kind: runner_exited
+            body: {reason: resume_failed}
+          - kind: session_bound
+            body: {cause: fresh, previous: "${sessionB}", sessionId: "${sessionB2}"}
+          - kind: marker
+            body: {kind: from_record}
+          - kind: runner_started
+            body: {resumeSessionId: ""}
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${sessionB2}"
+      contains: "--session-id ${sessionB2}"
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${sessionB2}"
+      contains: "--append-system-prompt"

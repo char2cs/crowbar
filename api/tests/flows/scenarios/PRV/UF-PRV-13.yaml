@@ -34,3 +34,7 @@ then:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000013}
       expect: {activeProviderId: hermes}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: 7a120000-0000-4000-8000-000000000013, /0/activeProviderId: hermes, /1: null}

@@ -8,14 +8,15 @@ import (
 )
 
 const (
-	exitKilled    = 143
-	exitRefused   = 1
-	exitFailure   = 2
-	exitClean     = 0
-	versionText   = "2.1.281 (Claude Code)"
-	pluginListing = "[]"
-	readyNotice   = "claude ready"
-	refusedNotice = "No conversation found with session ID: "
+	exitKilled        = 143
+	exitRefused       = 1
+	exitFailure       = 2
+	exitReplyMismatch = 3
+	exitClean         = 0
+	versionText       = "2.1.281 (Claude Code)"
+	pluginListing     = "[]"
+	readyNotice       = "claude ready"
+	refusedNotice     = "No conversation found with session ID: "
 )
 
 func Run(
@@ -53,7 +54,7 @@ func converse(
 	startSession(ctx, launch)
 	if launch.Typing != nil {
 		screen.Paint(enableBracketed)
-		paintComposer(screen, *launch.Typing)
+		paintComposer(screen, launch.Typing.Ghost, script.Draft{})
 		screen.Mute()
 	}
 	err := serve(ctx, launch, screen)
@@ -88,6 +89,9 @@ func serve(
 		if line == "" {
 			continue
 		}
+		if launch.Session.Joining() {
+			line += launch.Input.Drain()
+		}
 		if err := launch.Session.Prompt(ctx, line); err != nil {
 			return err
 		}
@@ -102,7 +106,7 @@ func repaint(
 	launch Launch,
 ) {
 	if launch.Typing != nil {
-		paintComposer(screen, script.Composer{})
+		paintComposer(screen, launch.Typing.Ghost, launch.Session.drafted)
 	}
 }
 

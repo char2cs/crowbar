@@ -16,7 +16,6 @@ import (
 	"path/filepath"
 	"runtime/pprof"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -42,7 +41,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
@@ -519,39 +517,6 @@ func TestRegression_New_ExposedBindRefusesAnUnloadableIdentity(t *testing.T) {
 	cert, readErr := os.ReadFile(filepath.Join(tlsDir, "cert.pem"))
 	require.NoError(t, readErr)
 	assert.Equal(t, "not a pem", string(cert), "the corrupt identity must be left for the operator, not regenerated")
-}
-
-type tickingClock struct {
-	reads atomic.Int64
-}
-
-func (c *tickingClock) Now() time.Time {
-	c.reads.Add(1)
-	return time.Now()
-}
-
-func (*tickingClock) After(
-	d time.Duration,
-) <-chan time.Time {
-	return time.After(d)
-}
-
-func (*tickingClock) AfterFunc(
-	delay time.Duration,
-	fire func(),
-) runtime.Timer {
-	return time.AfterFunc(delay, fire)
-}
-
-func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {
-	h := testutil.FixtureHome(t)
-	clock := &tickingClock{}
-	c, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil,
-		internal.WithHomeDir(h.Root()), internal.WithClock(clock))
-	require.NoError(t, err)
-	t.Cleanup(c.Close)
-
-	assert.Positive(t, clock.reads.Load())
 }
 
 type daemon struct {

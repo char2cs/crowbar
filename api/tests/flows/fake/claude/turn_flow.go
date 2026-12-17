@@ -151,10 +151,73 @@ func (t *turn) post(
 	_ Scope,
 ) error {
 	action := actionOf[script.Post](step)
-	body, err := json.Marshal(Payload{keySessionID: t.wire().SessionID}.With(action.Body))
+	frame := Payload{keySessionID: t.wire().SessionID}
+	if action.Turn {
+		frame[keyPromptID] = t.wire().PromptID
+	}
+	body, err := json.Marshal(frame.With(action.Body))
 	if err != nil {
 		return fmt.Errorf("post %s: %w", action.Event, err)
 	}
-	t.session.config.Emitter.EmitRoute(ctx, action.Event, body)
+	if action.Reply == 0 {
+		t.session.config.Emitter.EmitRoute(ctx, action.Event, body)
+		return nil
+	}
+	status := t.session.config.Emitter.RouteStatus(ctx, action.Event, body)
+	if status == action.Reply {
+		return nil
+	}
+	t.screen().Line(fmt.Sprintf("[post %s answered %d, wanted %d]", action.Event, status, action.Reply))
+	return ExitError{Code: exitReplyMismatch}
+}
+
+func (t *turn) draft(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	t.session.drafted = actionOf[script.Draft](step)
+	if composer := t.session.config.Script.Composer; composer != nil {
+		paintComposer(t.screen(), composer.Ghost, t.session.drafted)
+	}
+	return nil
+}
+
+func (t *turn) join(
+	_ context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	t.session.joining = true
+	return nil
+}
+
+func (t *turn) ignore(
+	_ context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	t.ended = true
+	return nil
+}
+
+func (t *turn) quitStop(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	reply := actionOf[script.QuitStop](step).Message
+	t.session.quitReply = &reply
+	return nil
+}
+
+func (t *turn) release(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	for _, id := range actionOf[script.Release](step).Shells {
+		t.session.background.Finish(id)
+	}
 	return nil
 }

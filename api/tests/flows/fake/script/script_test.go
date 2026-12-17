@@ -48,11 +48,6 @@ func TestParseComposer(t *testing.T) {
 	}{
 		{name: "absent", source: "steps: [{do: hang}]\n"},
 		{name: "empty box", source: "composer: {}\nsteps: [{do: hang}]\n", want: &script.Composer{}},
-		{
-			name:   "draft behind the cursor",
-			source: "composer: {draft: half, caret_home: true}\nsteps: [{do: hang}]\n",
-			want:   &script.Composer{Draft: "half", CaretHome: true},
-		},
 		{name: "faint suggestion", source: "composer: {ghost: run the tests}\nsteps: [{do: hang}]\n", want: &script.Composer{Ghost: "run the tests"}},
 	}
 	for _, tc := range tests {

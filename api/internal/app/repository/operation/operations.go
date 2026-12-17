@@ -2,6 +2,7 @@ package operation
 
 import (
 	"context"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -47,6 +48,16 @@ func (r *operations) Snapshot(
 	error,
 ) {
 	return r.rows.All(ctx)
+}
+
+func (r *operations) CountExpired(
+	ctx context.Context,
+	now time.Time,
+) (
+	int,
+	error,
+) {
+	return command.CountExpired(ctx, r.rows, now)
 }
 
 func (r *operations) Start(

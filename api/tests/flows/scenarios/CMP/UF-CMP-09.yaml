@@ -23,6 +23,11 @@ when:
       contains:
         /rows:
           - kind: plan
+            body: {op: upsert, items: [{id: "1", text: Read the code, status: pending}]}
+          - kind: plan
+            body: {op: upsert, items: [{id: "1", text: Read the code, status: done}]}
+          - kind: plan
+            body: {op: upsert, items: [{id: "2", text: Write the change, status: active}]}
       deadline: 30s
 then:
   - get:
@@ -31,3 +36,8 @@ then:
       contains:
         /rows:
           - kind: plan
+            body: {op: upsert, items: [{id: "1", text: Read the code, status: pending}]}
+          - kind: plan
+            body: {op: upsert, items: [{id: "1", text: Read the code, status: done}]}
+          - kind: plan
+            body: {op: upsert, items: [{id: "2", text: Write the change, status: active}]}

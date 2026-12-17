@@ -42,6 +42,20 @@ when:
         choiceId: "${choice}"
         optionIds: [allow]
       expect: {status: 200}
+  - capture: {mcpChoice: "/rows/[body.mcpServer=echo]/body/askId"}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
+      deadline: 30s
+      contains: {/rows: [{kind: ask, body: {kind: tool_permission, mcpServer: echo, answerable: true}}]}
+  - post:
+      action: home.thread.choice-answer
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000005
+        choiceId: "${mcpChoice}"
+        optionIds: [allow]
+      expect: {status: 200}
 then:
   - get:
       action: thread.row.list

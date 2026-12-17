@@ -51,6 +51,16 @@ func TestParseAssignsAndChecksStepIDs(t *testing.T) {
 			wantErr: scenario.ErrUnknownStep,
 		},
 		{
+			name:    "a shutdown variant naming no step lists the steps",
+			source:  head + "variants: [engine-shutdown-ghost]\nwhen:\n  - id: made\n    post: {action: a}\nthen:\n  - get: {action: c}\n",
+			wantErr: scenario.ErrUnknownStep,
+		},
+		{
+			name:    "a shutdown variant naming a step is accepted",
+			source:  head + "variants: [engine-shutdown-made]\nwhen:\n  - id: made\n    post: {action: a}\nthen:\n  - get: {action: c}\n",
+			wantIDs: []string{"made"},
+		},
+		{
 			name:    "an id used twice",
 			source:  head + "when:\n  - id: x\n    post: {action: a}\n  - id: x\n    get: {action: b}\nthen:\n  - get: {action: c}\n",
 			wantErr: scenario.ErrDuplicateStepID,

@@ -115,6 +115,19 @@ func TestTurnFlowSteps(t *testing.T) {
 				require.Equal(t, "11111111-2222-4333-8444-555555555555", body["session_id"])
 			},
 		},
+		{
+			name:       "post names the open turn when asked to",
+			steps:      "steps:\n  - {do: post, event: telemetry, turn: true, body: {used: 4}}\n  - {do: post, event: telemetry, turn: true, body: {prompt_id: other}}\n",
+			wantEvents: []string{"SessionStart", "UserPromptSubmit", "telemetry", "telemetry", "Stop"},
+			check: func(
+				t *testing.T,
+				h *harness,
+			) {
+				t.Helper()
+				require.Equal(t, h.named("UserPromptSubmit")[0]["prompt_id"], h.all()[2].Body["prompt_id"])
+				require.Equal(t, "other", h.all()[3].Body["prompt_id"])
+			},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -123,6 +136,34 @@ func TestTurnFlowSteps(t *testing.T) {
 			require.Equal(t, tc.wantEvents, h.events())
 			require.Equal(t, tc.wantSleeps, h.sleeper.slept)
 			verify(t, h, tc.check)
+		})
+	}
+}
+
+func TestTurnPostChecksTheReplyItExpects(t *testing.T) {
+	tests := []struct {
+		name     string
+		steps    string
+		status   int
+		wantExit bool
+	}{
+		{name: "matching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 422},
+		{name: "mismatching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 200, wantExit: true},
+		{name: "accepted by default", steps: "steps:\n  - {do: post, event: telemetry, reply: 200}\n", status: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, tc.steps, nil, "")
+			h.receiver.status = tc.status
+			err := h.session.Prompt(context.Background(), "go")
+			if !tc.wantExit {
+				require.NoError(t, err)
+				return
+			}
+			var exit ExitError
+			require.ErrorAs(t, err, &exit)
+			require.Equal(t, exitReplyMismatch, exit.Code)
+			require.Contains(t, h.out.String(), "wanted 422")
 		})
 	}
 }
@@ -154,4 +195,25 @@ func TestTurnHangHoldsUntilTheContextEnds(t *testing.T) {
 	err := h.promptUntilHeld("go")
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotContains(t, h.events(), "Stop")
+}
+
+func TestTurnQuitStopSaysItsFinalTextOnTheWayDown(t *testing.T) {
+	h := newHarness(t, "steps:\n  - {do: quit-stop, message: LATE}\n  - {do: hang}\n", nil, "")
+	require.ErrorIs(t, h.promptUntilHeld("go"), context.Canceled)
+	require.NotContains(t, h.events(), "Stop")
+
+	h.session.Close(context.Background())
+
+	require.Equal(t, []string{"SessionStart", "UserPromptSubmit", "Stop", "SessionEnd"}, h.events())
+	require.Equal(t, "LATE", h.named("Stop")[0]["last_assistant_message"])
+}
+
+func TestTurnRetryDeliversTheToolAndItsPermissionTwiceAndFinishesTheToolOnce(t *testing.T) {
+	h := newHarness(t, "steps:\n  - do: retry\n    name: Bash\n    kind: execute\n    target: touch X\n    ask: {message: Allow, tool_name: Bash, tool_target: touch X}\n    after:\n      - {do: text, text: landed, stream: false, every_ms: 1}\n", nil, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "go"))
+
+	require.ElementsMatch(t, []string{
+		"SessionStart", "UserPromptSubmit", "PreToolUse", "PreToolUse", "PermissionRequest", "PermissionRequest",
+		"MessageDisplay", "PostToolUse", "Stop",
+	}, h.events())
 }

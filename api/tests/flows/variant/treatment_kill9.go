@@ -11,6 +11,15 @@ func kill9Treatment(
 	session Session,
 	step string,
 ) Treatment {
+	return faultTreatment(session, step, "kill9", scenario.FaultKill9, scenario.FaultRestart)
+}
+
+func faultTreatment(
+	session Session,
+	step string,
+	label string,
+	kinds ...string,
+) Treatment {
 	treatment := steadyTreatment()
 	treatment.After = func(
 		ctx context.Context,
@@ -19,24 +28,25 @@ func kill9Treatment(
 		if done != step {
 			return nil
 		}
-		return killAndRecover(ctx, session, step)
+		return injectAfter(ctx, session, label, step, kinds)
 	}
 	return treatment
 }
 
-func killAndRecover(
+func injectAfter(
 	ctx context.Context,
 	session Session,
+	label string,
 	step string,
+	kinds []string,
 ) error {
 	if err := awaitSupervisor(ctx, session.Shell); err != nil {
-		return fmt.Errorf("kill9 after %q: %w", step, err)
+		return fmt.Errorf("%s after %q: %w", label, step, err)
 	}
-	if err := session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultKill9}); err != nil {
-		return fmt.Errorf("kill9 after %q: %w", step, err)
-	}
-	if err := session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultRestart}); err != nil {
-		return fmt.Errorf("kill9 after %q: restart: %w", step, err)
+	for _, kind := range kinds {
+		if err := session.Faults.Inject(ctx, scenario.Fault{Kind: kind}); err != nil {
+			return fmt.Errorf("%s after %q: %s: %w", label, step, kind, err)
+		}
 	}
 	return nil
 }

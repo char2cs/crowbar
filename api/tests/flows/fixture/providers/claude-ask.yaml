@@ -4,3 +4,8 @@ steps:
     message: Allow running ls?
     tool_name: Bash
     tool_target: ls
+  - do: ask
+    message: Allow calling the echo tool?
+    tool_name: say
+    tool_target: hello
+    mcp_server: echo

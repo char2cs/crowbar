@@ -5,18 +5,14 @@ package tests
 import (
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/tests/kit"
 )
 
@@ -92,13 +88,6 @@ func newRestartFixture(t *testing.T) restartFixture {
 	return f
 }
 
-func (f restartFixture) launchCount(t *testing.T) int {
-	t.Helper()
-	n, err := f.launched()
-	require.NoError(t, err)
-	return n
-}
-
 func (f restartFixture) launched() (int, error) {
 	raw, err := os.ReadFile(f.launches)
 	if errors.Is(err, os.ErrNotExist) {
@@ -117,57 +106,4 @@ func (f restartFixture) launchedTimes(n int) func() bool {
 func (f restartFixture) hook(t *testing.T, event, payload string) {
 	t.Helper()
 	postHook(t, f.h, repoBase(f.imported), f.provider, f.runnerID, event, payload)
-}
-
-func (f restartFixture) submit(t *testing.T, text, requestID string, want int) {
-	t.Helper()
-	f.submitBody(t, map[string]string{"text": text, "clientRequestId": requestID}, want)
-}
-
-func (f restartFixture) submitBody(t *testing.T, body map[string]string, want int) {
-	t.Helper()
-	_ = f.h.raw(http.MethodPost, repoBase(f.imported)+"/chats/"+f.chatID+"/prompts", body, want).Body.Close()
-}
-
-func (f restartFixture) liveRunner(t *testing.T) string {
-	t.Helper()
-	f.h.Quiesce()
-	return getAgentChat(t, f.h, repoBase(f.imported), f.chatID).LiveRunnerID
-}
-
-func TestRegression_TheCompactionCommandIsSettledByItsOwnCompaction(t *testing.T) {
-	for _, command := range []string{"/shrink", "/shrink keep the tests"} {
-		t.Run(command, func(t *testing.T) {
-			f := newRestartFixture(t)
-			f.hook(t, "session_start", `{"session_id":"sid-1"}`)
-			requestID := uuid.NewString()
-			f.submit(t, command, requestID, http.StatusOK)
-			require.Eventually(t, f.launchedTimes(2), 10*time.Second, 5*time.Millisecond)
-			f.runnerID = f.liveRunner(t)
-
-			f.hook(t, "compact_pre", `{"session_id":"sid-1","trigger":"manual"}`)
-
-			assert.Equal(t, []ledger.PromptSettled{{RequestID: requestID, Consumed: true, Reason: ledger.ReasonProviderBuiltin}},
-				settledAs(t, chatRows(t, f.h, f.chatID), requestID))
-		})
-	}
-}
-
-func TestRegression_CommandSentMidTurnIsRefused(t *testing.T) {
-	f := newRestartFixture(t)
-	f.hook(t, "session_start", `{"session_id":"sid-1"}`)
-	f.hook(t, "user_prompt", `{"prompt":"first"}`)
-
-	f.submit(t, "/compact", uuid.NewString(), http.StatusConflict)
-
-	assert.Equal(t, 1, f.launchCount(t))
-}
-
-func TestRegression_PromptSentWhileIdleStillRestartsTheCLI(t *testing.T) {
-	f := newRestartFixture(t)
-	f.hook(t, "session_start", `{"session_id":"sid-1"}`)
-
-	f.submit(t, "hello", uuid.NewString(), http.StatusOK)
-
-	require.Eventually(t, f.launchedTimes(2), 10*time.Second, 5*time.Millisecond)
 }

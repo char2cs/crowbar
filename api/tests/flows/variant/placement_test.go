@@ -26,10 +26,11 @@ func fixturesWithSpace(
 func TestPlaceRootPrecedence(t *testing.T) {
 	fixtures := fixturesWithSpace(t)
 	tests := []struct {
-		name     string
-		declared []scenario.Fixture
-		root     func(workdir string) string
-		provider string
+		name        string
+		declared    []scenario.Fixture
+		root        func(workdir string) string
+		provider    string
+		descriptors []string
 	}{
 		{name: "nothing declared", root: func(workdir string) string { return workdir }},
 		{name: "space", declared: []scenario.Fixture{{Space: "main"}}, root: func(workdir string) string { return filepath.Join(workdir, "spaces", "main") }},
@@ -40,6 +41,12 @@ func TestPlaceRootPrecedence(t *testing.T) {
 			root:     func(workdir string) string { return filepath.Join(workdir, "spaces", "main") },
 			provider: filepath.Join(fixtures, "providers", "scripted.yaml"),
 		},
+		{
+			name:        "descriptor is located",
+			declared:    []scenario.Fixture{{Descriptor: "acme"}},
+			root:        func(workdir string) string { return workdir },
+			descriptors: []string{filepath.Join(fixtures, "descriptors", "acme.yaml")},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -48,6 +55,7 @@ func TestPlaceRootPrecedence(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tc.root(workdir), placement.Root())
 			require.Equal(t, tc.provider, placement.Provider)
+			require.Equal(t, tc.descriptors, placement.Descriptors)
 			_, statErr := os.Stat(placement.Root())
 			require.NoError(t, statErr)
 		})
