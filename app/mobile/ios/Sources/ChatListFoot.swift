@@ -78,7 +78,7 @@ struct ChatListFoot: View {
 
   private var open: (String) -> Void {
     { intent in
-      Haptics.tap()
+      Haptics.system.tap()
       model.send(.of(intent))
     }
   }

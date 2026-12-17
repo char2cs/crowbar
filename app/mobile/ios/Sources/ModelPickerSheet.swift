@@ -153,7 +153,7 @@ struct ModelPickerSheet: View {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("setPermissionLevel", ["level": item.value]))
       }
     }
@@ -235,7 +235,7 @@ struct ModelPickerSheet: View {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("selectModel", ["providerId": providerId, "modelId": item.id]))
       }
     }

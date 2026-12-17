@@ -160,7 +160,7 @@ final class NavigationController: NSObject {
   }
 
   @objc private func tapStrip() {
-    Haptics.tap()
+    Haptics.system.tap()
     run(machine.closeDrawer())
     resume()
   }
@@ -183,7 +183,7 @@ final class NavigationController: NSObject {
         velocity: Double(gesture.velocity(in: host).x),
         ending: gesture.state == .ended ? .released : .cancelled
       )
-      if !commands.isEmpty { Haptics.tap() }
+      if !commands.isEmpty { Haptics.system.tap() }
       run(commands)
       resume()
     default:

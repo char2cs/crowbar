@@ -80,7 +80,7 @@ struct PlusMenuSheet: View {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         pick(item.id)
       }
     }

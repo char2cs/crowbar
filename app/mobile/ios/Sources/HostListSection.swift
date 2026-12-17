@@ -36,7 +36,7 @@ struct HostListSection: View {
 
   private var addHost: () -> Void {
     {
-      Haptics.select()
+      Haptics.system.select()
       send(.of("addHost"))
     }
   }
@@ -83,7 +83,7 @@ struct HostListSection: View {
 
     private var select: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("selectHost", ["id": host.id]))
       }
     }

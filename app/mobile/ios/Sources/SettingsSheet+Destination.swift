@@ -74,7 +74,7 @@ extension SettingsSheet {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("setTheme", ["id": theme.id]))
       }
     }

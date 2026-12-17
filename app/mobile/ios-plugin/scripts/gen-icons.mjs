@@ -134,8 +134,8 @@ groups.forEach(([group, from, to]) => {
   files.set(`CrowbarIconPaths${group}.swift`, `enum CrowbarIconPaths${group} {\n${body}\n}\n`)
 })
 
-const phosphor = entries.filter((e) => e.viewBox === 256)
 const groupOf = (index) => groups.find(([, from, to]) => index >= from && index < to)[0]
+const phosphor = entries.filter((e) => e.viewBox === 256)
 const phosphorRows = phosphor.map((e) => `    .${swiftName(e.name)}: CrowbarIconPaths${groupOf(entries.indexOf(e))}.${swiftName(e.name)},`)
 const custom = entries.filter((e) => e.viewBox !== 256)
 const customName = swiftName(custom[0].name)
@@ -160,8 +160,7 @@ files.set('CrowbarIcon.swift', [
   'extension CrowbarIcon {',
   '  var art: CrowbarIconArt {',
   `    if self == .${customName} { return chromeArt(CrowbarIconPaths${groupOf(entries.indexOf(custom[0]))}.${customName}) }`,
-  '    guard let path = Self.phosphorPaths[self] else { preconditionFailure("no art for \\(rawValue)") }',
-  '    return phosphorArt([path])',
+  '    return phosphorArt([Self.phosphorPaths[self, default: ""]])',
   '  }',
   '',
   '  private static let phosphorPaths: [CrowbarIcon: String] = [',

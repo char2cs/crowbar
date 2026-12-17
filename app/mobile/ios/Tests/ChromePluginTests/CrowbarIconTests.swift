@@ -8,6 +8,7 @@ final class CrowbarIconTests: XCTestCase {
   func testEveryIconHasPathsAndAViewBox() {
     for (icon, art) in artCases {
       XCTAssertFalse(art.paths.isEmpty, icon.rawValue)
+      XCTAssertFalse(art.paths.contains(""), icon.rawValue)
       XCTAssertGreaterThan(art.viewBox, 0, icon.rawValue)
     }
   }

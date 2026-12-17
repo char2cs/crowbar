@@ -62,7 +62,7 @@ final class RowMenu: NSObject {
   ) -> Bool {
     switch type {
     case "rowDrag":
-      (body["active"] as? Bool ?? false ? Haptics.lift : Haptics.tap)()
+      (body["active"] as? Bool ?? false ? Haptics.system.lift : Haptics.system.tap)()
       return true
     case "rowMenu":
       guard let rowId = body["rowId"] as? String else { return true }
@@ -113,7 +113,7 @@ final class RowMenu: NSObject {
       self?.menuGone()
     }
     host.addSubview(anchor)
-    Haptics.lift()
+    Haptics.system.lift()
     anchor.performPrimaryAction()
   }
 
