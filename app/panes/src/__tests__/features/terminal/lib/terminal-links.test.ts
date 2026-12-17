@@ -8,11 +8,8 @@ const { revealInEditor, showTerminalUrlMenu } = vi.hoisted(() => ({
 vi.mock('@/features/editor/lib/reveal', () => ({ revealInEditor }))
 vi.mock('@/features/terminal/lib/terminal-url-menu', () => ({ showTerminalUrlMenu }))
 
-import {
-  registerTerminalLinks,
-  terminalLinksFor,
-  type TerminalLinksOptions,
-} from '@/features/terminal/lib/terminal-links'
+import { registerTerminalLinks, terminalLinksFor } from '@/features/terminal/lib/terminal-links'
+import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links-options'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { toast } from '@/features/window/stores/toast-store'
 import wrappedLinksFixture from '@/__tests__/__fixtures__/xterm-wrapped-links.json'

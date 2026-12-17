@@ -11,7 +11,7 @@ import {
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { isEditorContent, isVirtualContent } from '@/features/panes/types/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { stripControlChars } from '@/features/terminal/utils/control-chars'
+import { stripControlChars } from '@/features/terminal/lib/control-chars'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { ContextMenu } from '@/components/ui/context-menu'
 import { type ContextMenuItem } from '@/components/ui/context-menu-item'

@@ -2,123 +2,114 @@ import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { SearchPopover } from '@/components/ui/search-popover'
 import { SEARCH_TOGGLE_ICONS } from '@/components/ui/search-toggle-icons'
+import type { TerminalSearchBarProps } from './terminal-search-bar-props'
+import type { TerminalSearchOptions } from './terminal-search-options'
 
-export interface TerminalSearchOptions {
-  caseSensitive: boolean
-  wholeWord: boolean
-  regex: boolean
+const DEFAULT_OPTIONS: TerminalSearchOptions = {
+  caseSensitive: false,
+  wholeWord: false,
+  regex: false,
 }
 
-interface TerminalSearchProps {
-  onSearch: (term: string, options: TerminalSearchOptions) => void
-  onNext: (term: string, options: TerminalSearchOptions) => void
-  onPrevious: (term: string, options: TerminalSearchOptions) => void
-  onClose: () => void
-  isVisible: boolean
-  currentMatch: number
-  totalMatches: number
+const OPTION_DEFS = [
+  { id: 'case-sensitive', key: 'caseSensitive', label: 'Match case' },
+  { id: 'whole-word', key: 'wholeWord', label: 'Match whole word' },
+  { id: 'regex', key: 'regex', label: 'Use regular expression' },
+] as const
+
+function toggleOptions(
+  searchOptions: TerminalSearchOptions,
+  toggleOption: (key: keyof TerminalSearchOptions) => void,
+) {
+  return OPTION_DEFS.map(({ id, key, label }) => ({
+    id,
+    label,
+    icon: SEARCH_TOGGLE_ICONS[key],
+    active: searchOptions[key],
+    onToggle: () => toggleOption(key),
+  }))
 }
 
-export const TerminalSearch: React.FC<TerminalSearchProps> = ({
-  onSearch,
-  onNext,
-  onPrevious,
-  onClose,
-  isVisible,
-  currentMatch,
-  totalMatches,
-}) => {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [searchOptions, setSearchOptions] = useState<TerminalSearchOptions>({
-    caseSensitive: false,
-    wholeWord: false,
-    regex: false,
-  })
+function matchLabel(term: string, current: number, total: number): string | null {
+  if (!term) return null
+  return total > 0 ? `${current}/${total}` : '0/0'
+}
+
+type SearchCallbacks = Pick<
+  TerminalSearchBarProps,
+  'isVisible' | 'onSearch' | 'onNext' | 'onPrevious' | 'onClose'
+>
+
+function useSelectOnShow({ isVisible }: Pick<SearchCallbacks, 'isVisible'>) {
   const inputRef = useRef<HTMLInputElement>(null)
-
   useEffect(() => {
-    if (isVisible && inputRef.current) {
-      inputRef.current.focus()
-      inputRef.current.select()
-    }
+    if (!isVisible) return
+    inputRef.current?.focus()
+    inputRef.current?.select()
   }, [isVisible])
+  return inputRef
+}
 
-  const handleNext = () => {
-    if (searchTerm) {
-      onNext(searchTerm, searchOptions)
-    }
+function useSearchModel(props: SearchCallbacks) {
+  const { onSearch, onNext, onPrevious, onClose } = props
+  const [searchTerm, setSearchTerm] = useState('')
+  const [searchOptions, setSearchOptions] = useState(DEFAULT_OPTIONS)
+  const inputRef = useSelectOnShow(props)
+
+  const step = (navigate: SearchCallbacks['onNext']) => () => {
+    if (searchTerm) navigate(searchTerm, searchOptions)
   }
-
-  const handlePrevious = () => {
-    if (searchTerm) {
-      onPrevious(searchTerm, searchOptions)
-    }
+  const next = step(onNext)
+  const previous = step(onPrevious)
+  const changeTerm = (term: string) => {
+    setSearchTerm(term)
+    onSearch(term, searchOptions)
   }
-
   const toggleOption = (key: keyof TerminalSearchOptions) => {
-    const next = { ...searchOptions, [key]: !searchOptions[key] }
-    setSearchOptions(next)
-    if (searchTerm) {
-      onSearch(searchTerm, next)
-    }
+    const updated = { ...searchOptions, [key]: !searchOptions[key] }
+    setSearchOptions(updated)
+    if (searchTerm) onSearch(searchTerm, updated)
   }
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      if (e.shiftKey) {
-        handlePrevious()
-      } else {
-        handleNext()
-      }
-    } else if (e.key === 'Escape') {
-      onClose()
-    }
+    if (e.key === 'Escape') return onClose()
+    if (e.key !== 'Enter') return
+    if (e.shiftKey) return previous()
+    next()
   }
+  return {
+    searchTerm,
+    searchOptions,
+    inputRef,
+    next,
+    previous,
+    changeTerm,
+    toggleOption,
+    handleKeyDown,
+  }
+}
 
+export function TerminalSearch(props: TerminalSearchBarProps) {
+  const { isVisible, onClose, currentMatch, totalMatches } = props
+  const model = useSearchModel(props)
   if (!isVisible) return null
+  const { searchTerm, searchOptions, toggleOption } = model
+  const options = toggleOptions(searchOptions, toggleOption)
 
   return (
     <div className="absolute top-2 right-2 z-30">
       <SearchPopover
         value={searchTerm}
-        onChange={(term) => {
-          setSearchTerm(term)
-          onSearch(term, searchOptions)
-        }}
-        onKeyDown={handleKeyDown}
+        onChange={model.changeTerm}
+        onKeyDown={model.handleKeyDown}
         onClose={onClose}
         placeholder="Find in terminal..."
         inputName="terminal-search"
-        inputRef={inputRef}
-        matchLabel={
-          searchTerm ? (totalMatches > 0 ? `${currentMatch}/${totalMatches}` : '0/0') : null
-        }
-        onNext={handleNext}
-        onPrevious={handlePrevious}
+        inputRef={model.inputRef}
+        matchLabel={matchLabel(searchTerm, currentMatch, totalMatches)}
+        onNext={model.next}
+        onPrevious={model.previous}
         canNavigate={Boolean(searchTerm) && totalMatches > 0}
-        options={[
-          {
-            id: 'case-sensitive',
-            label: 'Match case',
-            icon: SEARCH_TOGGLE_ICONS.caseSensitive,
-            active: searchOptions.caseSensitive,
-            onToggle: () => toggleOption('caseSensitive'),
-          },
-          {
-            id: 'whole-word',
-            label: 'Match whole word',
-            icon: SEARCH_TOGGLE_ICONS.wholeWord,
-            active: searchOptions.wholeWord,
-            onToggle: () => toggleOption('wholeWord'),
-          },
-          {
-            id: 'regex',
-            label: 'Use regular expression',
-            icon: SEARCH_TOGGLE_ICONS.regex,
-            active: searchOptions.regex,
-            onToggle: () => toggleOption('regex'),
-          },
-        ]}
+        options={options}
       />
     </div>
   )

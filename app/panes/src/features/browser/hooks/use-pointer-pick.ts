@@ -4,35 +4,46 @@ import { browserApi } from '@/lib/browser-bridge'
 import { toast } from '@/features/window/stores/toast-store'
 import { cancelPick, formatPointer, pickPointer } from '@/features/browser/lib/pointer'
 
-export function usePointerPick(bufferId: string, visible: boolean) {
+interface Options {
+  bufferId: string
+  visible: boolean
+}
+
+function cancelInFlight(bufferId: string) {
+  void cancelPick(bufferId).catch((err: unknown) => report(err, { action: 'Cancel the pick' }))
+}
+
+function reportPickFailure(err: unknown) {
+  report(err, { action: 'Could not pick', fallback: typeof err === 'string' ? err : undefined })
+}
+
+async function copyPick(bufferId: string) {
+  const result = await pickPointer(bufferId)
+  if (!result) return
+  await browserApi.copyText(formatPointer(result, bufferId))
+  const count = result.items.length + result.more
+  toast.success('Pointer copied', count > 1 ? `${count} items` : undefined)
+}
+
+export function usePointerPick({ bufferId, visible }: Options) {
   const [picking, setPicking] = useState(false)
   const inFlight = useRef(false)
 
   const stop = useCallback(() => {
-    if (inFlight.current)
-      void cancelPick(bufferId).catch((err: unknown) => report(err, { action: 'Cancel the pick' }))
+    if (inFlight.current) cancelInFlight(bufferId)
   }, [bufferId])
 
   const start = useCallback(async () => {
     inFlight.current = true
     setPicking(true)
-    try {
-      const result = await pickPointer(bufferId)
-      if (!result) return
-      await browserApi.copyText(formatPointer(result, bufferId))
-      const count = result.items.length + result.more
-      toast.success('Pointer copied', count > 1 ? `${count} items` : undefined)
-    } catch (err) {
-      report(err, { action: 'Could not pick', fallback: typeof err === 'string' ? err : undefined })
-    } finally {
-      inFlight.current = false
-      setPicking(false)
-    }
+    await copyPick(bufferId).catch(reportPickFailure)
+    inFlight.current = false
+    setPicking(false)
   }, [bufferId])
 
   const toggle = useCallback(() => {
-    if (inFlight.current) stop()
-    else void start()
+    if (inFlight.current) return stop()
+    void start()
   }, [start, stop])
 
   useEffect(() => {

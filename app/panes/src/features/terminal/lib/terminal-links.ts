@@ -1,15 +1,34 @@
-import type { IBuffer, IBufferCell, IBufferLine, IDisposable, ILink, Terminal } from '@xterm/xterm'
+import type {
+  IBuffer,
+  IBufferCell,
+  IBufferLine,
+  IDisposable,
+  ILink,
+  ILinkProvider,
+  Terminal,
+} from '@xterm/xterm'
 import { revealInEditor } from '@/features/editor/lib/reveal'
 import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { toast } from '@/features/window/stores/toast-store'
 import { IS_MAC } from '@/utils/platform'
 import { useTerminalStore } from '../stores/terminal-store'
-import { showTerminalUrlMenu, type TerminalView } from './terminal-url-menu'
+import { showTerminalUrlMenu } from './terminal-url-menu'
+import type { TerminalLinksOptions } from './terminal-links-options'
+import type { TerminalView } from './terminal-view'
+
+const LINK_KIND = { url: 'url', file: 'file' } as const
 
 type LinkToken =
-  | { kind: 'url'; text: string; start: number; end: number }
-  | { kind: 'file'; text: string; path: string; line?: number; start: number; end: number }
+  | { kind: typeof LINK_KIND.url; text: string; start: number; end: number }
+  | {
+      kind: typeof LINK_KIND.file
+      text: string
+      path: string
+      line?: number
+      start: number
+      end: number
+    }
 
 const URL_RE = /(https?|HTTPS?):[/]{2}[^\s"'!*(){}|\\^<>`]*[^\s"':,.!?{}|\\^~[\]`()<>]/g
 
@@ -36,7 +55,7 @@ function tokenizeLinks(text: string): LinkToken[] {
   const urls: LinkToken[] = []
   for (const m of text.matchAll(URL_RE)) {
     if (!isUrl(m[0])) continue
-    urls.push({ kind: 'url', text: m[0], start: m.index, end: m.index + m[0].length })
+    urls.push({ kind: LINK_KIND.url, text: m[0], start: m.index, end: m.index + m[0].length })
   }
   const addressRuns = [...text.matchAll(ADDRESS_RUN_RE)].map((m) => ({
     start: m.index,
@@ -51,25 +70,22 @@ function tokenizeLinks(text: string): LinkToken[] {
     const end = start + path.length + suffix.length
     if (addressRuns.some((run) => run.start <= start && start < run.end)) continue
     const line = suffix ? Number(suffix.slice(1).split(':')[0]) : undefined
-    files.push({ kind: 'file', text: path + suffix, path, line, start, end })
+    files.push({ kind: LINK_KIND.file, text: path + suffix, path, line, start, end })
   }
   return [...urls, ...files]
+}
+
+function applySegment(parts: string[], seg: string): string[] {
+  if (seg === '' || seg === '.') return parts
+  if (seg !== '..') return [...parts, seg]
+  return parts.length > 1 ? parts.slice(0, -1) : parts
 }
 
 function resolveFileLinkPath(path: string, root: string | undefined): string | null {
   if (path.startsWith('~')) return null
   if (path.startsWith('/')) return path
   if (!root || !root.startsWith('/')) return null
-  const parts: string[] = root.split('/')
-  for (const seg of path.split('/')) {
-    if (seg === '' || seg === '.') continue
-    if (seg === '..') {
-      if (parts.length > 1) parts.pop()
-      continue
-    }
-    parts.push(seg)
-  }
-  return parts.join('/')
+  return path.split('/').reduce(applySegment, root.split('/')).join('/')
 }
 
 interface CellRef {
@@ -83,46 +99,56 @@ interface LogicalLine {
   cells: CellRef[]
 }
 
-function logicalRows(buffer: IBuffer, y: number): { top: number; rows: IBufferLine[] } | undefined {
+interface CellRead {
+  x: number
+  width: number
+  chars: string
+}
+
+interface RowSpan {
+  top: number
+  rows: IBufferLine[]
+}
+
+function collectAbove(buffer: IBuffer, span: RowSpan, walked: number): RowSpan {
+  const wrapped = span.rows[0].isWrapped && walked < MAX_WALK_CELLS
+  const above = wrapped ? buffer.getLine(span.top - 1) : undefined
+  if (!above) return span
+  const grown = { top: span.top - 1, rows: [above, ...span.rows] }
+  return collectAbove(buffer, grown, walked + above.length)
+}
+
+function collectBelow(buffer: IBuffer, span: RowSpan, walked: number): RowSpan {
+  const below = walked < MAX_WALK_CELLS ? buffer.getLine(span.top + span.rows.length) : undefined
+  if (!below?.isWrapped) return span
+  const grown = { top: span.top, rows: [...span.rows, below] }
+  return collectBelow(buffer, grown, walked + below.length)
+}
+
+function logicalRows(buffer: IBuffer, y: number): RowSpan | undefined {
   const hovered = buffer.getLine(y)
   if (!hovered) return undefined
-  const rows = [hovered]
-  let top = y
-  for (let walked = 0; rows[0].isWrapped && walked < MAX_WALK_CELLS;) {
-    const above = buffer.getLine(top - 1)
-    if (!above) break
-    rows.unshift(above)
-    top--
-    walked += above.length
-  }
-  for (let walked = 0; walked < MAX_WALK_CELLS;) {
-    const below = buffer.getLine(top + rows.length)
-    if (!below?.isWrapped) break
-    rows.push(below)
-    walked += below.length
-  }
-  return { top, rows }
+  const upper = collectAbove(buffer, { top: y, rows: [hovered] }, 0)
+  return collectBelow(buffer, upper, 0)
+}
+
+function readCell(row: IBufferLine, x: number, cell: IBufferCell): CellRead | null {
+  if (!row.getCell(x, cell)) return null
+  return { x, width: cell.getWidth(), chars: cell.getChars() }
+}
+
+function appendRead(line: LogicalLine, read: CellRead, y: number): void {
+  const ref = { x: read.x, y, width: read.width }
+  const text = read.chars === '' ? ' ' : read.chars
+  line.text += text
+  line.cells.push(...Array.from({ length: text.length }, () => ({ ...ref })))
 }
 
 function appendRow(line: LogicalLine, row: IBufferLine, y: number, cell: IBufferCell): void {
-  let blanks: CellRef[] = []
-  for (let x = 0; x < row.length; x++) {
-    if (!row.getCell(x, cell)) break
-    const width = cell.getWidth()
-    if (width === 0) continue
-    const chars = cell.getChars()
-    if (chars === '') {
-      blanks.push({ x, y, width })
-      continue
-    }
-    for (const blank of blanks) {
-      line.text += ' '
-      line.cells.push(blank)
-    }
-    blanks = []
-    line.text += chars
-    for (let unit = 0; unit < chars.length; unit++) line.cells.push({ x, y, width })
-  }
+  const reads = Array.from({ length: row.length }, (_, x) => readCell(row, x, cell))
+  const visible = reads.filter((read): read is CellRead => read !== null && read.width !== 0)
+  const filledEnd = visible.reduce((end, read, i) => (read.chars === '' ? end : i + 1), 0)
+  visible.slice(0, filledEnd).forEach((read) => appendRead(line, read, y))
 }
 
 function readLogicalLine(buffer: IBuffer, y: number): LogicalLine | undefined {
@@ -143,127 +169,172 @@ function rangeOf(cells: CellRef[], token: LinkToken): ILink['range'] {
   }
 }
 
-export interface TerminalLinksOptions {
-  getRoot: () => string | undefined
-  openFile: (absolutePath: string, line?: number) => void
-  onUrl: (url: string, position: { x: number; y: number }) => void
-  onUnresolved?: (candidateText: string) => void
-}
-
 function isPrimaryModifier(event: { metaKey: boolean; ctrlKey: boolean }): boolean {
   return IS_MAC ? event.metaKey : event.ctrlKey
 }
 
 function activate(token: LinkToken, event: MouseEvent, options: TerminalLinksOptions): void {
   if (!isPrimaryModifier(event)) return
-  if (token.kind === 'url') {
+  if (token.kind === LINK_KIND.url) {
     options.onUrl(token.text, { x: event.clientX, y: event.clientY })
     return
   }
   const resolved = resolveFileLinkPath(token.path, options.getRoot())
-  if (resolved) options.openFile(resolved, token.line)
-  else options.onUnresolved?.(token.text)
+  if (!resolved) return options.onUnresolved?.(token.text)
+  options.openFile(resolved, token.line)
 }
 
-function trackModifier(element: HTMLElement | undefined) {
-  let held = false
-  let hovered: ILink | null = null
-  const set = (next: boolean) => {
-    held = next
-    if (!hovered?.decorations) return
-    hovered.decorations.underline = next
-    hovered.decorations.pointerCursor = next
+const MODIFIER_EVENTS = ['keydown', 'keyup', 'mousemove'] as const
+
+class ModifierTracker {
+  private held = false
+  private hovered: ILink | null = null
+
+  constructor(private readonly element: HTMLElement | undefined) {
+    for (const type of MODIFIER_EVENTS) element?.addEventListener(type, this.onModifierEvent)
+    window.addEventListener('blur', this.onBlur)
   }
-  const onModifierEvent = (event: KeyboardEvent | MouseEvent) => set(isPrimaryModifier(event))
-  const onBlur = () => set(false)
-  const events = ['keydown', 'keyup', 'mousemove'] as const
-  for (const type of events) element?.addEventListener(type, onModifierEvent)
-  window.addEventListener('blur', onBlur)
-  return {
-    decorations: () => ({ underline: held, pointerCursor: held }),
-    hover: (link: ILink, event: MouseEvent) => {
-      hovered = link
-      set(isPrimaryModifier(event))
-    },
-    leave: (link: ILink) => {
-      if (hovered === link) hovered = null
-    },
-    dispose: () => {
-      for (const type of events) element?.removeEventListener(type, onModifierEvent)
-      window.removeEventListener('blur', onBlur)
-    },
+
+  decorations(): { underline: boolean; pointerCursor: boolean } {
+    return { underline: this.held, pointerCursor: this.held }
   }
+
+  hover(link: ILink, event: MouseEvent): void {
+    this.hovered = link
+    this.held = isPrimaryModifier(event)
+    this.paint()
+  }
+
+  leave(link: ILink): void {
+    if (this.hovered === link) this.hovered = null
+  }
+
+  dispose(): void {
+    for (const type of MODIFIER_EVENTS)
+      this.element?.removeEventListener(type, this.onModifierEvent)
+    window.removeEventListener('blur', this.onBlur)
+  }
+
+  private readonly onModifierEvent = (event: KeyboardEvent | MouseEvent) => {
+    this.held = isPrimaryModifier(event)
+    this.paint()
+  }
+
+  private readonly onBlur = () => {
+    this.held = false
+    this.paint()
+  }
+
+  private paint(): void {
+    if (!this.hovered?.decorations) return
+    this.hovered.decorations.underline = this.held
+    this.hovered.decorations.pointerCursor = this.held
+  }
+}
+
+interface LinkContext {
+  terminal: Pick<Terminal, 'buffer'>
+  modifier: ModifierTracker
+  options: TerminalLinksOptions
+}
+
+function makeLink(token: LinkToken, range: ILink['range'], context: LinkContext): ILink {
+  const { modifier, options } = context
+  const link: ILink = {
+    text: token.text,
+    range,
+    decorations: modifier.decorations(),
+    activate: (event) => activate(token, event, options),
+    hover: (event) => modifier.hover(link, event),
+    leave: () => modifier.leave(link),
+  }
+  return link
+}
+
+function linksOnRow(line: LogicalLine, row: number, context: LinkContext): ILink[] {
+  return tokenizeLinks(line.text)
+    .map((token) => ({ token, range: rangeOf(line.cells, token) }))
+    .filter(({ range }) => range.start.y <= row && range.end.y >= row)
+    .map(({ token, range }) => makeLink(token, range, context))
+}
+
+function provideLinks(
+  context: LinkContext,
+  row: number,
+  callback: (links: ILink[] | undefined) => void,
+): void {
+  const line = readLogicalLine(context.terminal.buffer.active, row - 1)
+  const links = line ? linksOnRow(line, row, context) : []
+  callback(links.length > 0 ? links : undefined)
+}
+
+function activateUrl(event: MouseEvent, url: string, options: TerminalLinksOptions): void {
+  if (isPrimaryModifier(event)) options.onUrl(url, { x: event.clientX, y: event.clientY })
 }
 
 export function registerTerminalLinks(
   terminal: Pick<Terminal, 'buffer' | 'registerLinkProvider' | 'element' | 'options'>,
   options: TerminalLinksOptions,
 ): IDisposable {
-  const modifier = trackModifier(terminal.element)
-  terminal.options.linkHandler = {
-    activate: (event, url) => {
-      if (isPrimaryModifier(event)) options.onUrl(url, { x: event.clientX, y: event.clientY })
-    },
+  const modifier = new ModifierTracker(terminal.element)
+  const context: LinkContext = { terminal, modifier, options }
+  terminal.options.linkHandler = { activate: (event, url) => activateUrl(event, url, options) }
+  const provider: ILinkProvider = {
+    provideLinks: (row, callback) => provideLinks(context, row, callback),
   }
-  const provider = terminal.registerLinkProvider({
-    provideLinks(bufferLineNumber: number, callback: (links: ILink[] | undefined) => void) {
-      const line = readLogicalLine(terminal.buffer.active, bufferLineNumber - 1)
-      if (!line) {
-        callback(undefined)
-        return
-      }
-      const links: ILink[] = []
-      for (const token of tokenizeLinks(line.text)) {
-        const range = rangeOf(line.cells, token)
-        if (range.start.y > bufferLineNumber || range.end.y < bufferLineNumber) continue
-        const link: ILink = {
-          text: token.text,
-          range,
-          decorations: modifier.decorations(),
-          activate: (event) => activate(token, event, options),
-          hover: (event) => modifier.hover(link, event),
-          leave: () => modifier.leave(link),
-        }
-        links.push(link)
-      }
-      callback(links.length > 0 ? links : undefined)
-    },
-  })
-  return {
-    dispose() {
-      provider.dispose()
-      modifier.dispose()
-      terminal.options.linkHandler = null
-    },
+  const registration = terminal.registerLinkProvider(provider)
+  const dispose = () => {
+    registration.dispose()
+    modifier.dispose()
+    terminal.options.linkHandler = null
   }
+  return { dispose }
+}
+
+type ViewGetter = () => Partial<TerminalView>
+
+function resolveRoot(getSessionId: () => string, getView: ViewGetter): string | undefined {
+  const cwd = useTerminalStore.getState().getSession(getSessionId())?.currentDirectory
+  if (cwd?.startsWith('/')) return cwd
+  const { workspaceId } = getView()
+  return workspaceId ? workspaceRootPath(workspaceId) : undefined
+}
+
+function openLinkedFile(
+  absolutePath: string,
+  line: number | undefined,
+  view: Partial<TerminalView>,
+): void {
+  const doc = documentForPath(absolutePath, view.workspaceId)
+  if (!doc) {
+    toast.error('Cannot open file', `${absolutePath} is outside the current workspace.`)
+    return
+  }
+  const position = line ? { line: line - 1, character: 0 } : undefined
+  void revealInEditor({ doc, position })
+}
+
+function openLinkedUrl(
+  url: string,
+  position: { x: number; y: number },
+  view: Partial<TerminalView>,
+): void {
+  const { workspaceId, paneId } = view
+  if (workspaceId) void showTerminalUrlMenu(url, position, { workspaceId, paneId })
+}
+
+function reportUnresolved(candidateText: string): void {
+  toast.error('Cannot open file', `Could not resolve ${candidateText} to a path.`)
 }
 
 export function terminalLinksFor(
   getSessionId: () => string,
-  getView: () => Partial<TerminalView>,
+  getView: ViewGetter,
 ): TerminalLinksOptions {
   return {
-    getRoot: () => {
-      const cwd = useTerminalStore.getState().getSession(getSessionId())?.currentDirectory
-      if (cwd?.startsWith('/')) return cwd
-      const { workspaceId } = getView()
-      return workspaceId ? workspaceRootPath(workspaceId) : undefined
-    },
-    openFile: (absolutePath, line) => {
-      const doc = documentForPath(absolutePath, getView().workspaceId)
-      if (!doc) {
-        toast.error('Cannot open file', `${absolutePath} is outside the current workspace.`)
-        return
-      }
-      const position = line ? { line: line - 1, character: 0 } : undefined
-      void revealInEditor({ doc, position })
-    },
-    onUrl: (url, position) => {
-      const { workspaceId, paneId } = getView()
-      if (workspaceId) void showTerminalUrlMenu(url, position, { workspaceId, paneId })
-    },
-    onUnresolved: (candidateText) => {
-      toast.error('Cannot open file', `Could not resolve ${candidateText} to a path.`)
-    },
+    getRoot: () => resolveRoot(getSessionId, getView),
+    openFile: (absolutePath, line) => openLinkedFile(absolutePath, line, getView()),
+    onUrl: (url, position) => openLinkedUrl(url, position, getView()),
+    onUnresolved: reportUnresolved,
   }
 }

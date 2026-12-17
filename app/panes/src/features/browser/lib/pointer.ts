@@ -1,29 +1,11 @@
 import { browserApi } from '@/lib/browser-bridge'
 import { domAgentBody } from './dom-agent'
-
-interface PointerItem {
-  s: string
-  tag: string
-  role: string
-  name: string
-  text: string
-  r: number[]
-  h: string
-  i: number
-}
-
-export interface PickResult {
-  kind: 'element' | 'region' | 'text' | 'multi'
-  title: string
-  url: string
-  items: PointerItem[]
-  more: number
-  box: number[]
-  quote?: string
-}
+import type { PickResult } from './pick-result'
 
 const PICK_TIMEOUT_MS = 60_000
 const CANCEL_TIMEOUT_MS = 5_000
+const LABEL_MAX_CHARS = 40
+const ELEMENT = 'element'
 
 export async function pickPointer(tabId: string): Promise<PickResult | null> {
   const raw = await browserApi.evaluate(tabId, domAgentBody('pick', {}), PICK_TIMEOUT_MS)
@@ -36,26 +18,25 @@ export function cancelPick(tabId: string): Promise<unknown> {
 
 function label(result: PickResult): string {
   const [first] = result.items
-  if (result.kind === 'text') return result.quote?.slice(0, 40) ?? ''
+  if (result.kind === 'text') return result.quote?.slice(0, LABEL_MAX_CHARS) ?? ''
   return first?.name || first?.text || ''
 }
 
 function headline(result: PickResult, tab: string): string {
   const count = result.items.length + result.more
   const first = result.items[0]
-  const kind = result.kind === 'element' ? ((first?.role || first?.tag) ?? 'element') : result.kind
-  const tail = result.kind === 'element' ? '' : ` · ${count} item${count === 1 ? '' : 's'}`
+  const kind = result.kind === ELEMENT ? ((first?.role || first?.tag) ?? ELEMENT) : result.kind
+  const tail = result.kind === ELEMENT ? '' : ` · ${count} item${count === 1 ? '' : 's'}`
   return `⌖ ${kind} ${JSON.stringify(label(result))} · ${result.url} · tab ${tab}${tail}`
 }
 
+function itemLine(item: PickResult['items'][number], n: number): string {
+  const what = item.name || item.text
+  return ` ${n + 1} ${item.role || item.tag}${what ? ` ${JSON.stringify(what)}` : ''}`
+}
+
 export function formatPointer(result: PickResult, tab: string): string {
-  const lines = [headline(result, tab)]
-  if (result.kind !== 'element') {
-    result.items.forEach((item, n) => {
-      const what = item.name || item.text
-      lines.push(` ${n + 1} ${item.role || item.tag}${what ? ` ${JSON.stringify(what)}` : ''}`)
-    })
-  }
+  const itemLines = result.kind === ELEMENT ? [] : result.items.map(itemLine)
   const data = {
     v: 1,
     tab,
@@ -67,6 +48,5 @@ export function formatPointer(result: PickResult, tab: string): string {
     box: result.box,
     ...(result.quote ? { quote: result.quote } : {}),
   }
-  lines.push(`⌖data ${JSON.stringify(data)}`)
-  return lines.join('\n')
+  return [headline(result, tab), ...itemLines, `⌖data ${JSON.stringify(data)}`].join('\n')
 }

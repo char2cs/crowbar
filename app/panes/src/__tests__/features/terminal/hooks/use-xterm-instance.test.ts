@@ -7,13 +7,13 @@ const { mountXterm, revealInEditor } = vi.hoisted(() => ({
 }))
 vi.mock('@/features/terminal/lib/mount-xterm', () => ({ mountXterm }))
 vi.mock('@/features/editor/lib/reveal', () => ({ revealInEditor }))
-vi.mock('@/features/terminal/utils/resolve-font', () => ({
+vi.mock('@/features/terminal/lib/resolve-font', () => ({
   resolveTerminalFont: async () => 'monospace',
 }))
 
 import { useXtermInstance } from '@/features/terminal/hooks/use-xterm-instance'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links'
+import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links-options'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const repo = {
@@ -56,20 +56,24 @@ describe('useXtermInstance file links', () => {
     )[2].links
   }
 
-  it('opens a linked file in the terminal’s own workspace', async () => {
-    const links = await fileLinks()
-
-    links.openFile('/disk/worktrees/a/src/index.ts')
-
-    expect(revealInEditor).toHaveBeenCalledExactlyOnceWith({
-      doc: { authority: 'workspace', workspaceId: 'ws-terminal', path: 'src/index.ts' },
-      position: undefined,
-    })
-  })
-
-  it('resolves relative links against the terminal’s own workspace root', async () => {
-    const links = await fileLinks()
-
-    expect(links.getRoot()).toBe('/disk/worktrees/a')
+  it.each([
+    {
+      name: 'opens a linked file in the terminal’s own workspace',
+      check: (links: TerminalLinksOptions) => {
+        links.openFile('/disk/worktrees/a/src/index.ts')
+        expect(revealInEditor).toHaveBeenCalledExactlyOnceWith({
+          doc: { authority: 'workspace', workspaceId: 'ws-terminal', path: 'src/index.ts' },
+          position: undefined,
+        })
+      },
+    },
+    {
+      name: 'resolves relative links against the terminal’s own workspace root',
+      check: (links: TerminalLinksOptions) => {
+        expect(links.getRoot()).toBe('/disk/worktrees/a')
+      },
+    },
+  ])('$name', async ({ check }) => {
+    check(await fileLinks())
   })
 })

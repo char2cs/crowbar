@@ -5,7 +5,7 @@ import {
   type TerminalAnsiKey,
 } from '@/features/editor/theme/resolve-css-color'
 
-export interface TerminalTheme {
+interface TerminalTheme {
   background: string
   foreground: string
   cursor: string
@@ -33,7 +33,7 @@ export interface TerminalTheme {
   scrollbarSliderActiveBackground: string
 }
 
-export interface TerminalUiTokens {
+interface TerminalUiTokens {
   foreground: string
   cursor: string
   scrollbarThumb: string
@@ -41,17 +41,45 @@ export interface TerminalUiTokens {
 }
 
 const ANSI_FALLBACK = '#808080'
+const HEX_RADIX = 16
+const RGB_HEX_LENGTH = 6
+const HEX_PAIR = 2
+const FOREGROUND_VAR = '--foreground'
+
+const DARK_FALLBACK = { background: '#141413', foreground: '#f5f5f5' }
+const LIGHT_FALLBACK = { background: '#faf9f5', foreground: '#141413' }
+
+const ANSI_KEYS: TerminalAnsiKey[] = [
+  'black',
+  'red',
+  'green',
+  'yellow',
+  'blue',
+  'magenta',
+  'cyan',
+  'white',
+  'bright-black',
+  'bright-red',
+  'bright-green',
+  'bright-yellow',
+  'bright-blue',
+  'bright-magenta',
+  'bright-cyan',
+  'bright-white',
+]
 
 function camel(key: TerminalAnsiKey): keyof TerminalTheme {
   return key.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) as keyof TerminalTheme
 }
 
+function channel(hex: string, index: number): number {
+  const start = index * HEX_PAIR
+  return Number.parseInt(hex.slice(start, start + HEX_PAIR), HEX_RADIX)
+}
+
 function withAlpha(hex: string, alpha: number): string {
-  const h = hex.replace('#', '').slice(0, 6)
-  const r = Number.parseInt(h.slice(0, 2), 16)
-  const g = Number.parseInt(h.slice(2, 4), 16)
-  const b = Number.parseInt(h.slice(4, 6), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+  const h = hex.replace('#', '').slice(0, RGB_HEX_LENGTH)
+  return `rgba(${channel(h, 0)}, ${channel(h, 1)}, ${channel(h, 2)}, ${alpha})`
 }
 
 function buildTerminalTheme(
@@ -70,62 +98,38 @@ function buildTerminalTheme(
     scrollbarSliderActiveBackground: ui.scrollbarThumbHover,
   } as TerminalTheme
 
-  const keys: TerminalAnsiKey[] = [
-    'black',
-    'red',
-    'green',
-    'yellow',
-    'blue',
-    'magenta',
-    'cyan',
-    'white',
-    'bright-black',
-    'bright-red',
-    'bright-green',
-    'bright-yellow',
-    'bright-blue',
-    'bright-magenta',
-    'bright-cyan',
-    'bright-white',
-  ]
-  for (const key of keys) {
-    theme[camel(key)] = ansi[key] ?? ANSI_FALLBACK
-  }
+  for (const key of ANSI_KEYS) theme[camel(key)] = ansi[key] ?? ANSI_FALLBACK
   return theme
 }
 
+function isDarkTheme(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+}
+
 function readUiTokens(): TerminalUiTokens {
-  const isDark =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  const fallback = isDarkTheme() ? DARK_FALLBACK : LIGHT_FALLBACK
   return {
-    foreground: resolveCssVar('--foreground') ?? (isDark ? '#f5f5f5' : '#141413'),
-    cursor: resolveCssVar('--foreground') ?? (isDark ? '#f5f5f5' : '#141413'),
+    foreground: resolveCssVar(FOREGROUND_VAR) ?? fallback.foreground,
+    cursor: resolveCssVar(FOREGROUND_VAR) ?? fallback.foreground,
     scrollbarThumb: resolveCssVar('--app-scrollbar-thumb') ?? '#8080806b',
     scrollbarThumbHover: resolveCssVar('--app-scrollbar-thumb-hover') ?? '#80808094',
   }
 }
 
-export interface TerminalThemePayload {
+interface TerminalThemePayload {
   background: string
   foreground: string
   dark: boolean
 }
 
-function buildTerminalThemePayload(
-  resolve: (name: string) => string | null,
-  isDark: boolean,
-): TerminalThemePayload {
-  return {
-    background: resolve('--background') ?? (isDark ? '#141413' : '#faf9f5'),
-    foreground: resolve('--foreground') ?? (isDark ? '#f5f5f5' : '#141413'),
-    dark: isDark,
-  }
-}
-
 export function readTerminalThemePayload(): TerminalThemePayload {
-  const isDark =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-  return buildTerminalThemePayload((name) => resolveCssVar(name), isDark)
+  const dark = isDarkTheme()
+  const fallback = dark ? DARK_FALLBACK : LIGHT_FALLBACK
+  return {
+    background: resolveCssVar('--background') ?? fallback.background,
+    foreground: resolveCssVar(FOREGROUND_VAR) ?? fallback.foreground,
+    dark,
+  }
 }
 
 export function useTerminalTheme() {

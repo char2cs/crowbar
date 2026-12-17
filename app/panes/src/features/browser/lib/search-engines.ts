@@ -1,14 +1,16 @@
-export type SearchEngine = 'duckduckgo' | 'google' | 'bing' | 'brave' | 'custom'
+import type { SearchEngine } from './search-engine'
+
+const CUSTOM = 'custom'
 
 export const SEARCH_ENGINE_OPTIONS: ReadonlyArray<{ value: SearchEngine; label: string }> = [
   { value: 'duckduckgo', label: 'DuckDuckGo' },
   { value: 'google', label: 'Google' },
   { value: 'bing', label: 'Bing' },
   { value: 'brave', label: 'Brave Search' },
-  { value: 'custom', label: 'Custom' },
+  { value: CUSTOM, label: 'Custom' },
 ]
 
-const TEMPLATES: Record<Exclude<SearchEngine, 'custom'>, string> = {
+const TEMPLATES: Record<Exclude<SearchEngine, typeof CUSTOM>, string> = {
   duckduckgo: 'https://duckduckgo.com/?q=%s',
   google: 'https://www.google.com/search?q=%s',
   bing: 'https://www.bing.com/search?q=%s',
@@ -20,8 +22,8 @@ export function isUsableSearchTemplate(template: string): boolean {
 }
 
 export function searchTemplateFor(engine: SearchEngine, customTemplate: string): string {
-  if (engine === 'custom' && isUsableSearchTemplate(customTemplate.trim())) {
+  if (engine === CUSTOM && isUsableSearchTemplate(customTemplate.trim())) {
     return customTemplate.trim()
   }
-  return engine === 'custom' ? TEMPLATES.duckduckgo : TEMPLATES[engine]
+  return engine === CUSTOM ? TEMPLATES.duckduckgo : TEMPLATES[engine]
 }

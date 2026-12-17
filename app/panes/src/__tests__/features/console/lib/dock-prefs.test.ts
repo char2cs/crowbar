@@ -25,10 +25,12 @@ describe('dock prefs', () => {
     expect(loadDockPrefs().size).toBe(160)
   })
 
-  it('cycles top, right, bottom, left', () => {
-    expect(nextDock('top')).toBe('right')
-    expect(nextDock('right')).toBe('bottom')
-    expect(nextDock('bottom')).toBe('left')
-    expect(nextDock('left')).toBe('top')
+  it.each([
+    ['top', 'right'],
+    ['right', 'bottom'],
+    ['bottom', 'left'],
+    ['left', 'top'],
+  ] as const)('cycles %s to %s', (from, to) => {
+    expect(nextDock(from)).toBe(to)
   })
 })

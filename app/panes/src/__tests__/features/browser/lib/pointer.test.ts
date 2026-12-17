@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatPointer, type PickResult } from '@/features/browser/lib/pointer'
+import { formatPointer } from '@/features/browser/lib/pointer'
+import type { PickResult } from '@/features/browser/lib/pick-result'
 
 const item = (over: Partial<PickResult['items'][number]> = {}) => ({
   s: 'section.summary > h2',
@@ -48,15 +49,24 @@ describe('formatPointer', () => {
     })
   })
 
-  it('gives a single element only a header and the data line, without an item count', () => {
-    const text = formatPointer({ ...base, kind: 'element', items: [item()], more: 0 }, 'b-1')
-    expect(text.split('\n')).toHaveLength(2)
-    expect(text).toMatch(/^⌖ heading "Order summary" · https:\/\/stripe.com\/checkout · tab b-1\n/)
-  })
-
-  it('carries the quote of a text pick', () => {
-    const text = formatPointer({ ...base, kind: 'text', quote: 'pay "now"', more: 0 }, 'b-1')
-    expect(text.split('\n')[0]).toContain('⌖ text "pay \\"now\\""')
-    expect(dataOf(text).quote).toBe('pay "now"')
+  it.each([
+    [
+      'a single element is only a header and the data line, without an item count',
+      { kind: 'element' as const, items: [item()], more: 0 },
+      '⌖ heading "Order summary" · https://stripe.com/checkout · tab b-1',
+      2,
+    ],
+    [
+      'a text pick carries its quote',
+      { kind: 'text' as const, quote: 'pay "now"', more: 0 },
+      '⌖ text "pay \\"now\\"" · https://stripe.com/checkout · tab b-1 · 2 items',
+      4,
+    ],
+  ])('%s', (_case, over, header, lineCount) => {
+    const text = formatPointer({ ...base, ...over }, 'b-1')
+    const lines = text.split('\n')
+    expect(lines[0]).toBe(header)
+    expect(lines).toHaveLength(lineCount)
+    expect(dataOf(text).quote).toBe(over.kind === 'text' ? over.quote : undefined)
   })
 })

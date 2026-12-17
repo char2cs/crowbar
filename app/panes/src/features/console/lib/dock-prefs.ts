@@ -1,7 +1,6 @@
 import { readLocal, writeLocal } from '@/lib/local-storage'
-
-export type ConsoleDock = 'top' | 'right' | 'bottom' | 'left'
-export type ConsoleMode = 'overlay' | 'push'
+import type { ConsoleDock } from './console-dock'
+import { CONSOLE_MODE, type ConsoleMode } from './console-mode'
 
 export interface DockPrefs {
   dock: ConsoleDock
@@ -23,7 +22,7 @@ export function nextDock(dock: ConsoleDock): ConsoleDock {
 
 export function loadDockPrefs(): DockPrefs {
   const dock = DOCKS.find((d) => d === readLocal(KEY_DOCK)) ?? 'top'
-  const mode = readLocal(KEY_MODE) === 'push' ? 'push' : 'overlay'
+  const mode = readLocal(KEY_MODE) === CONSOLE_MODE.push ? CONSOLE_MODE.push : CONSOLE_MODE.overlay
   const stored = parseInt(readLocal(KEY_SIZE) ?? '', 10)
   const size = Number.isFinite(stored) ? Math.max(MIN_SIZE, stored) : DEFAULT_SIZE
   return { dock, mode, size }

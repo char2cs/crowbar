@@ -21,22 +21,16 @@ describe('terminal store updateSession no-op skip', () => {
     expect(useTerminalStore.getState().sessions).toBe(before)
   })
 
-  it('still reallocates and applies the update when a field actually changes', () => {
-    useTerminalStore.getState().updateSession('session-a', { title: 'zsh' })
+  it.each([
+    ['a field actually changes', 'session-a', 'zsh', 'bash'],
+    ['the session has no prior entry', 'session-new', undefined, 'zsh'],
+  ])('reallocates and applies the update when %s', (_case, id, prior, title) => {
+    if (prior) useTerminalStore.getState().updateSession(id, { title: prior })
     const before = useTerminalStore.getState().sessions
 
-    useTerminalStore.getState().updateSession('session-a', { title: 'bash' })
+    useTerminalStore.getState().updateSession(id, { title })
 
     expect(useTerminalStore.getState().sessions).not.toBe(before)
-    expect(useTerminalStore.getState().sessions.get('session-a')?.title).toBe('bash')
-  })
-
-  it('reallocates on the very first update for a session that has no prior entry', () => {
-    const before = useTerminalStore.getState().sessions
-
-    useTerminalStore.getState().updateSession('session-new', { title: 'zsh' })
-
-    expect(useTerminalStore.getState().sessions).not.toBe(before)
-    expect(useTerminalStore.getState().sessions.get('session-new')?.title).toBe('zsh')
+    expect(useTerminalStore.getState().sessions.get(id)?.title).toBe(title)
   })
 })

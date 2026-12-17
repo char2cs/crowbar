@@ -21,9 +21,57 @@ const ARROWS = [
   { Icon: ArrowRightIcon, name: 'Arrow right', bytes: '\x1b[C' },
 ] as const
 
+const CTRL_RANGE_START = 64
+const CTRL_RANGE_END = 95
+
 function ctrlChord(char: string): string | null {
   const code = char.toUpperCase().charCodeAt(0)
-  return code >= 64 && code <= 95 ? String.fromCharCode(code - 64) : null
+  const inRange = code >= CTRL_RANGE_START && code <= CTRL_RANGE_END
+  return inRange ? String.fromCharCode(code - CTRL_RANGE_START) : null
+}
+
+interface KeyRowProps {
+  ctrl: boolean
+  onToggleCtrl: () => void
+  onSend: (bytes: string) => void
+}
+
+function KeyRow({ ctrl, onToggleCtrl, onSend }: KeyRowProps) {
+  return (
+    <div className="flex items-center gap-1 overflow-x-auto">
+      {KEYS.map(({ label, name, bytes }) => (
+        <Button
+          key={name}
+          variant="outline"
+          size="sm"
+          aria-label={name}
+          onClick={() => onSend(bytes)}
+        >
+          {label}
+        </Button>
+      ))}
+      <Button
+        variant={ctrl ? 'default' : 'outline'}
+        size="sm"
+        aria-label="Control"
+        aria-pressed={ctrl}
+        onClick={onToggleCtrl}
+      >
+        Ctrl
+      </Button>
+      {ARROWS.map(({ Icon, name, bytes }) => (
+        <Button
+          key={name}
+          variant="outline"
+          size="icon-sm"
+          aria-label={name}
+          onClick={() => onSend(bytes)}
+        >
+          <Icon />
+        </Button>
+      ))}
+    </div>
+  )
 }
 
 export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) {
@@ -32,10 +80,7 @@ export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) 
 
   function handleChange(next: string) {
     const chord = ctrl ? ctrlChord(next.slice(-1)) : null
-    if (chord === null) {
-      setLine(next)
-      return
-    }
+    if (chord === null) return setLine(next)
     setCtrl(false)
     setLine('')
     onSend(chord)
@@ -49,39 +94,7 @@ export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) 
 
   return (
     <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-      <div className="flex items-center gap-1 overflow-x-auto">
-        {KEYS.map(({ label, name, bytes }) => (
-          <Button
-            key={name}
-            variant="outline"
-            size="sm"
-            aria-label={name}
-            onClick={() => onSend(bytes)}
-          >
-            {label}
-          </Button>
-        ))}
-        <Button
-          variant={ctrl ? 'default' : 'outline'}
-          size="sm"
-          aria-label="Control"
-          aria-pressed={ctrl}
-          onClick={() => setCtrl((on) => !on)}
-        >
-          Ctrl
-        </Button>
-        {ARROWS.map(({ Icon, name, bytes }) => (
-          <Button
-            key={name}
-            variant="outline"
-            size="icon-sm"
-            aria-label={name}
-            onClick={() => onSend(bytes)}
-          >
-            <Icon />
-          </Button>
-        ))}
-      </div>
+      <KeyRow ctrl={ctrl} onToggleCtrl={() => setCtrl((on) => !on)} onSend={onSend} />
       <form className="flex items-center gap-2" onSubmit={handleSubmit}>
         <Input
           aria-label="Terminal input"

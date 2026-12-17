@@ -2,49 +2,87 @@ import type { ISearchOptions } from '@xterm/addon-search'
 import type { Terminal } from '@xterm/xterm'
 import { useCallback, useEffect, useState } from 'react'
 import { resolveCssVar } from '@/features/editor/theme/resolve-css-color'
-import type { TerminalSearchOptions } from '../components/terminal-search'
-import type { TerminalAddons } from './use-terminal-addons'
+import type { TerminalSearchOptions } from '../components/terminal-search-options'
+import type { TerminalAddons } from './terminal-addons'
+import type { TerminalSearchState } from './terminal-search-state'
+
+const EMPTY_RESULTS = { current: 0, total: 0 }
+
+interface ResultsChange {
+  resultIndex: number
+  resultCount: number
+}
 
 function searchOptions(options: TerminalSearchOptions): ISearchOptions {
   const rootStyles = getComputedStyle(document.documentElement)
   const selected = resolveCssVar('--primary') ?? '#3b82f6'
   const accent = rootStyles.getPropertyValue('--color-accent').trim() || '#60a5fa'
   const border = rootStyles.getPropertyValue('--color-border').trim() || '#4b5563'
-  return {
-    caseSensitive: options.caseSensitive,
-    wholeWord: options.wholeWord,
-    regex: options.regex,
-    decorations: {
-      matchBackground: selected,
-      matchBorder: border,
-      matchOverviewRuler: selected,
-      activeMatchBackground: accent,
-      activeMatchBorder: border,
-      activeMatchColorOverviewRuler: accent,
-    },
+  const decorations = {
+    matchBackground: selected,
+    matchBorder: border,
+    matchOverviewRuler: selected,
+    activeMatchBackground: accent,
+    activeMatchBorder: border,
+    activeMatchColorOverviewRuler: accent,
   }
+  const { caseSensitive, wholeWord, regex } = options
+  return { caseSensitive, wholeWord, regex, decorations }
 }
 
-export function useTerminalSearch(terminal: Terminal | null, addons: TerminalAddons | null) {
-  const [isVisible, setIsVisible] = useState(false)
-  const [results, setResults] = useState({ current: 0, total: 0 })
+function incrementalOptions(options: TerminalSearchOptions): ISearchOptions {
+  return { ...searchOptions(options), incremental: true }
+}
 
+function resultsOf({ resultIndex, resultCount }: ResultsChange) {
+  const current = resultCount > 0 && resultIndex >= 0 ? resultIndex + 1 : 0
+  return { current, total: resultCount }
+}
+
+function useSearchResults(addons: TerminalAddons | null) {
+  const [results, setResults] = useState(EMPTY_RESULTS)
   useEffect(() => {
     if (!addons) return
-    const disposable = addons.searchAddon.onDidChangeResults(({ resultIndex, resultCount }) => {
-      setResults({
-        current: resultCount > 0 && resultIndex >= 0 ? resultIndex + 1 : 0,
-        total: resultCount,
-      })
-    })
+    const disposable = addons.searchAddon.onDidChangeResults((change) =>
+      setResults(resultsOf(change)),
+    )
     return () => disposable.dispose()
   }, [addons])
+  return [results, setResults] as const
+}
 
-  const clear = useCallback(() => {
+type SetResults = (results: typeof EMPTY_RESULTS) => void
+
+function useClearSearch(
+  terminal: Terminal | null,
+  addons: TerminalAddons | null,
+  setResults: SetResults,
+) {
+  return useCallback(() => {
     addons?.searchAddon.clearDecorations()
     terminal?.clearSelection()
-    setResults({ current: 0, total: 0 })
-  }, [addons, terminal])
+    setResults(EMPTY_RESULTS)
+  }, [addons, terminal, setResults])
+}
+
+function useStep(addons: TerminalAddons | null, direction: 'findNext' | 'findPrevious') {
+  return useCallback(
+    (term: string, options: TerminalSearchOptions) => {
+      if (!term || !addons) return
+      addons.searchAddon[direction](term, searchOptions(options))
+    },
+    [addons, direction],
+  )
+}
+
+export function useTerminalSearch(
+  terminal: Terminal | null,
+  addons: TerminalAddons | null,
+): TerminalSearchState {
+  const [isVisible, setIsVisible] = useState(false)
+  const [results, setResults] = useSearchResults(addons)
+
+  const clear = useClearSearch(terminal, addons, setResults)
 
   const open = useCallback(() => setIsVisible(true), [])
   const close = useCallback(() => {
@@ -55,47 +93,25 @@ export function useTerminalSearch(terminal: Terminal | null, addons: TerminalAdd
 
   const onSearch = useCallback(
     (term: string, options: TerminalSearchOptions) => {
-      if (!term || !addons) {
-        clear()
-        return
-      }
-      const found = addons.searchAddon.findNext(term, {
-        ...searchOptions(options),
-        incremental: true,
-      })
-      if (!found) setResults({ current: 0, total: 0 })
+      if (!term || !addons) return clear()
+      const found = addons.searchAddon.findNext(term, incrementalOptions(options))
+      if (!found) setResults(EMPTY_RESULTS)
     },
-    [addons, clear],
+    [addons, clear, setResults],
   )
-  const onNext = useCallback(
-    (term: string, options: TerminalSearchOptions) => {
-      if (!term || !addons) return
-      addons.searchAddon.findNext(term, searchOptions(options))
-    },
-    [addons],
-  )
-  const onPrevious = useCallback(
-    (term: string, options: TerminalSearchOptions) => {
-      if (!term || !addons) return
-      addons.searchAddon.findPrevious(term, searchOptions(options))
-    },
-    [addons],
-  )
+  const onNext = useStep(addons, 'findNext')
+  const onPrevious = useStep(addons, 'findPrevious')
 
-  return {
+  const currentMatch = results.current
+  const totalMatches = results.total
+  const barProps = {
     isVisible,
-    open,
-    close,
-    barProps: {
-      isVisible,
-      onSearch,
-      onNext,
-      onPrevious,
-      onClose: close,
-      currentMatch: results.current,
-      totalMatches: results.total,
-    },
+    onSearch,
+    onNext,
+    onPrevious,
+    onClose: close,
+    currentMatch,
+    totalMatches,
   }
+  return { isVisible, open, close, barProps }
 }
-
-export type TerminalSearchState = ReturnType<typeof useTerminalSearch>

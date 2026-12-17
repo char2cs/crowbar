@@ -1,4 +1,6 @@
-export interface ResizeSettlePollDeps {
+const DPR_CHANGE = 'change'
+
+interface ResizeSettlePollDeps {
   isResizing: () => boolean
   onSettled: () => void
   requestFrame: (cb: () => void) => number
@@ -12,10 +14,7 @@ export function pollUntilResizeSettles(deps: ResizeSettlePollDeps): () => void {
   const tick = () => {
     frame = null
     if (cancelled) return
-    if (deps.isResizing()) {
-      frame = deps.requestFrame(tick)
-      return
-    }
+    if (deps.isResizing()) return void (frame = deps.requestFrame(tick))
     deps.onSettled()
   }
 
@@ -23,10 +22,8 @@ export function pollUntilResizeSettles(deps: ResizeSettlePollDeps): () => void {
 
   return () => {
     cancelled = true
-    if (frame !== null) {
-      deps.cancelFrame(frame)
-      frame = null
-    }
+    if (frame !== null) deps.cancelFrame(frame)
+    frame = null
   }
 }
 
@@ -41,11 +38,11 @@ export function watchDevicePixelRatio(onChange: () => void): () => void {
     arm()
   }
   const arm = () => {
-    mql?.removeEventListener('change', onFlip)
+    mql?.removeEventListener(DPR_CHANGE, onFlip)
     const query = resolutionQuery(window.devicePixelRatio)
     mql = window.matchMedia(query)
-    mql.addEventListener('change', onFlip)
+    mql.addEventListener(DPR_CHANGE, onFlip)
   }
   arm()
-  return () => mql?.removeEventListener('change', onFlip)
+  return () => mql?.removeEventListener(DPR_CHANGE, onFlip)
 }

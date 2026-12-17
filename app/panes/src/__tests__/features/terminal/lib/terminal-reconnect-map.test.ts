@@ -12,11 +12,15 @@ describe('terminal-reconnect-map', () => {
     saveReconnect('ws-1', 'tab-1', 'conn-1')
     expect(loadReconnect('ws-1', 'tab-1')).toBe('conn-1')
   })
-  it('isolates by workspace and tab', () => {
+
+  it.each([
+    ['another workspace', 'ws-2', 'tab-1'],
+    ['another tab', 'ws-1', 'tab-2'],
+  ])('isolates %s', (_case, workspaceId, tabId) => {
     saveReconnect('ws-1', 'tab-1', 'conn-1')
-    expect(loadReconnect('ws-2', 'tab-1')).toBeNull()
-    expect(loadReconnect('ws-1', 'tab-2')).toBeNull()
+    expect(loadReconnect(workspaceId, tabId)).toBeNull()
   })
+
   it('clears a mapping', () => {
     saveReconnect('ws-1', 'tab-1', 'conn-1')
     clearReconnect('ws-1', 'tab-1')

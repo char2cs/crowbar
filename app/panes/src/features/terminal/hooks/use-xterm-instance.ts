@@ -1,14 +1,17 @@
-import type { Terminal } from '@xterm/xterm'
-import { useEffect, useRef, useState } from 'react'
+import type { ITerminalOptions, Terminal } from '@xterm/xterm'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useSettingsStore } from '@/features/settings/store'
+import type { Settings } from '@/features/settings/types/settings'
 import { useZoomStore } from '@/features/window/stores/zoom-store'
-import type { TerminalAddons } from './use-terminal-addons'
+import type { TerminalAddons } from './terminal-addons'
+import type { XtermInstance } from './xterm-instance'
 import { useTerminalTheme } from './use-terminal-theme'
 import { fitToContainer } from './use-pty-size-sync'
-import { mountXterm, type MountedXterm } from '../lib/mount-xterm'
+import { mountXterm } from '../lib/mount-xterm'
+import type { MountedXterm } from '../lib/mounted-xterm'
 import { terminalLinksFor } from '../lib/terminal-links'
-import type { TerminalView } from '../lib/terminal-url-menu'
-import { resolveTerminalFont } from '../utils/resolve-font'
+import type { TerminalView } from '../lib/terminal-view'
+import { resolveTerminalFont } from '../lib/resolve-font'
 
 interface UseXtermInstanceOptions {
   sessionId: string
@@ -19,29 +22,38 @@ interface UseXtermInstanceOptions {
   write: (data: string, origin: string) => void
 }
 
-export interface XtermInstance {
-  terminal: Terminal | null
-  addons: TerminalAddons | null
+interface LiveOptions {
+  fontFamily: string
+  lineHeight: number
+  scrollback: number
+  cursorStyle: Settings['terminalCursorStyle']
+  cursorBlink: boolean
+  fontSize: number
+  letterSpacing: number
+  cursorWidth: number
 }
 
-export function useXtermInstance({
-  sessionId,
-  workspaceId,
-  paneId,
-  container,
-  enabled,
-  write,
-}: UseXtermInstanceOptions): XtermInstance {
-  const [instance, setInstance] = useState<XtermInstance>({ terminal: null, addons: null })
-  const writeRef = useRef(write)
-  const sessionIdRef = useRef(sessionId)
-  const viewRef = useRef<TerminalView>({ workspaceId, paneId })
-  useEffect(() => {
-    writeRef.current = write
-    sessionIdRef.current = sessionId
-    viewRef.current = { workspaceId, paneId }
-  }, [write, sessionId, workspaceId, paneId])
+interface MountOptions extends LiveOptions {
+  getTerminalTheme: () => ITerminalOptions['theme']
+}
 
+interface Latest {
+  write: (data: string, origin: string) => void
+  sessionId: string
+  view: TerminalView
+}
+
+const emptyInstance = (): XtermInstance => ({ terminal: null, addons: null })
+
+function useLatest({ write, sessionId, workspaceId, paneId }: UseXtermInstanceOptions) {
+  const latest = useRef<Latest>({ write, sessionId, view: { workspaceId, paneId } })
+  useEffect(() => {
+    latest.current = { write, sessionId, view: { workspaceId, paneId } }
+  }, [write, sessionId, workspaceId, paneId])
+  return latest
+}
+
+function useLiveOptions(): LiveOptions {
   const fontFamily = useSettingsStore((state) => state.settings.terminalFontFamily)
   const baseFontSize = useSettingsStore((state) => state.settings.terminalFontSize)
   const lineHeight = useSettingsStore((state) => state.settings.terminalLineHeight)
@@ -51,117 +63,169 @@ export function useXtermInstance({
   const cursorBlink = useSettingsStore((state) => state.settings.terminalCursorBlink)
   const baseCursorWidth = useSettingsStore((state) => state.settings.terminalCursorWidth)
   const zoomLevel = useZoomStore.use.terminalZoomLevel()
-  const { getTerminalTheme } = useTerminalTheme()
   const fontSize = Math.round(baseFontSize * zoomLevel * 10) / 10
   const letterSpacing = baseLetterSpacing * zoomLevel
   const cursorWidth = Math.max(1, Math.round(baseCursorWidth * zoomLevel))
-  const settings = {
-    terminalFontFamily: fontFamily,
-    terminalLineHeight: lineHeight,
-    terminalScrollback: scrollback,
-    terminalCursorStyle: cursorStyle,
-    terminalCursorBlink: cursorBlink,
+  return useMemo(
+    () => ({
+      fontFamily,
+      lineHeight,
+      scrollback,
+      cursorStyle,
+      cursorBlink,
+      fontSize,
+      letterSpacing,
+      cursorWidth,
+    }),
+    [
+      fontFamily,
+      lineHeight,
+      scrollback,
+      cursorStyle,
+      cursorBlink,
+      fontSize,
+      letterSpacing,
+      cursorWidth,
+    ],
+  )
+}
+
+function observeBox(container: HTMLElement, onBox: () => void): () => void {
+  const measure = () => {
+    const rect = container.getBoundingClientRect()
+    if (rect.width > 0 && rect.height > 0) onBox()
   }
+  measure()
+  if (typeof ResizeObserver === 'undefined') return () => {}
+  const observer = new ResizeObserver(measure)
+  observer.observe(container)
+  return () => observer.disconnect()
+}
 
-  const optionsRef = useRef({ settings, fontSize, letterSpacing, cursorWidth, getTerminalTheme })
-  optionsRef.current = { settings, fontSize, letterSpacing, cursorWidth, getTerminalTheme }
+interface BoxOptions {
+  enabled: boolean
+  container: HTMLDivElement | null
+}
 
+function useHasBox({ enabled, container }: BoxOptions): boolean {
   const [hasBox, setHasBox] = useState(false)
   useEffect(() => {
-    if (!enabled || !container || hasBox) return
-    const measure = () => {
-      const rect = container.getBoundingClientRect()
-      if (rect.width > 0 && rect.height > 0) setHasBox(true)
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(container)
-    return () => observer.disconnect()
+    const idle = !enabled || hasBox
+    if (!container || idle) return
+    return observeBox(container, () => setHasBox(true))
   }, [enabled, container, hasBox])
+  return hasBox
+}
+
+function terminalOptions(fontFamily: string, o: MountOptions): ITerminalOptions {
+  return {
+    fontFamily,
+    fontSize: o.fontSize,
+    lineHeight: o.lineHeight,
+    letterSpacing: o.letterSpacing,
+    cursorBlink: o.cursorBlink,
+    cursorStyle: o.cursorStyle,
+    cursorWidth: o.cursorWidth,
+    allowTransparency: true,
+    theme: o.getTerminalTheme(),
+    scrollback: o.scrollback,
+    convertEol: false,
+    macOptionIsMeta: true,
+    rightClickSelectsWord: false,
+  }
+}
+
+function mountInto(
+  container: HTMLDivElement,
+  fontFamily: string,
+  o: MountOptions,
+  latest: RefObject<Latest>,
+): MountedXterm {
+  return mountXterm(container, terminalOptions(fontFamily, o), {
+    write: (data, origin) => latest.current.write(data, origin),
+    links: terminalLinksFor(
+      () => latest.current.sessionId,
+      () => latest.current.view,
+    ),
+  })
+}
+
+function reportInitFailure(error: unknown): void {
+  console.error('Failed to initialize terminal:', error)
+}
+
+function startMount(
+  container: HTMLDivElement,
+  o: MountOptions,
+  latest: RefObject<Latest>,
+  setInstance: (instance: XtermInstance) => void,
+): () => void {
+  let disposed = false
+  let mounted: MountedXterm | null = null
+  void resolveTerminalFont(o.fontFamily, o.fontSize)
+    .then((fontFamily) => {
+      if (disposed) return
+      mounted = mountInto(container, fontFamily, o, latest)
+      fitToContainer(mounted.addons.fitAddon, container)
+      setInstance({ terminal: mounted.terminal, addons: mounted.addons })
+    })
+    .catch(reportInitFailure)
+  return () => {
+    disposed = true
+    mounted?.dispose()
+    mounted = null
+    setInstance(emptyInstance())
+  }
+}
+
+function applyOptions(terminal: Terminal, fontFamily: string, live: LiveOptions): void {
+  terminal.options.fontFamily = fontFamily
+  terminal.options.fontSize = live.fontSize
+  terminal.options.lineHeight = live.lineHeight
+  terminal.options.letterSpacing = live.letterSpacing
+  terminal.options.scrollback = live.scrollback
+  terminal.options.cursorBlink = live.cursorBlink
+  terminal.options.cursorStyle = live.cursorStyle
+  terminal.options.cursorWidth = live.cursorWidth
+}
+
+function syncOptions(
+  terminal: Terminal,
+  addons: TerminalAddons,
+  container: HTMLDivElement | null,
+  live: LiveOptions,
+): () => void {
+  let cancelled = false
+  void resolveTerminalFont(live.fontFamily, live.fontSize).then((fontFamily) => {
+    if (cancelled) return
+    applyOptions(terminal, fontFamily, live)
+    fitToContainer(addons.fitAddon, container)
+  })
+  return () => {
+    cancelled = true
+  }
+}
+
+export function useXtermInstance(options: UseXtermInstanceOptions): XtermInstance {
+  const { container, enabled } = options
+  const [instance, setInstance] = useState<XtermInstance>(emptyInstance)
+  const latest = useLatest(options)
+  const live = useLiveOptions()
+  const { getTerminalTheme } = useTerminalTheme()
+  const optionsRef = useRef<MountOptions>({ ...live, getTerminalTheme })
+  optionsRef.current = { ...live, getTerminalTheme }
+  const hasBox = useHasBox({ enabled, container })
 
   useEffect(() => {
     if (!hasBox || !container) return
-    let disposed = false
-    let mounted: MountedXterm | null = null
-    const o = optionsRef.current
-
-    void resolveTerminalFont(o.settings.terminalFontFamily, o.fontSize)
-      .then((fontFamily) => {
-        if (disposed) return
-        mounted = mountXterm(
-          container,
-          {
-            fontFamily,
-            fontSize: o.fontSize,
-            lineHeight: o.settings.terminalLineHeight,
-            letterSpacing: o.letterSpacing,
-            cursorBlink: o.settings.terminalCursorBlink,
-            cursorStyle: o.settings.terminalCursorStyle,
-            cursorWidth: o.cursorWidth,
-            allowTransparency: true,
-            theme: o.getTerminalTheme(),
-            scrollback: o.settings.terminalScrollback,
-            convertEol: false,
-            macOptionIsMeta: true,
-            rightClickSelectsWord: false,
-          },
-          {
-            write: (data, origin) => writeRef.current(data, origin),
-            links: terminalLinksFor(
-              () => sessionIdRef.current,
-              () => viewRef.current,
-            ),
-          },
-        )
-        fitToContainer(mounted.addons.fitAddon, container)
-        setInstance({ terminal: mounted.terminal, addons: mounted.addons })
-      })
-      .catch((error: unknown) => {
-        console.error('Failed to initialize terminal:', error)
-      })
-
-    return () => {
-      disposed = true
-      mounted?.dispose()
-      mounted = null
-      setInstance({ terminal: null, addons: null })
-    }
-  }, [hasBox, container])
+    return startMount(container, optionsRef.current, latest, setInstance)
+  }, [hasBox, container, latest])
 
   const { terminal, addons } = instance
-
   useEffect(() => {
     if (!terminal || !addons) return
-    let cancelled = false
-    void resolveTerminalFont(settings.terminalFontFamily, fontSize).then((fontFamily) => {
-      if (cancelled) return
-      terminal.options.fontFamily = fontFamily
-      terminal.options.fontSize = fontSize
-      terminal.options.lineHeight = settings.terminalLineHeight
-      terminal.options.letterSpacing = letterSpacing
-      terminal.options.scrollback = settings.terminalScrollback
-      terminal.options.cursorBlink = settings.terminalCursorBlink
-      terminal.options.cursorStyle = settings.terminalCursorStyle
-      terminal.options.cursorWidth = cursorWidth
-      fitToContainer(addons.fitAddon, container)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [
-    terminal,
-    addons,
-    container,
-    settings.terminalFontFamily,
-    settings.terminalLineHeight,
-    settings.terminalScrollback,
-    settings.terminalCursorBlink,
-    settings.terminalCursorStyle,
-    fontSize,
-    letterSpacing,
-    cursorWidth,
-  ])
+    return syncOptions(terminal, addons, container, live)
+  }, [terminal, addons, container, live])
 
   return instance
 }

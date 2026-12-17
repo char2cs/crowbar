@@ -1,6 +1,5 @@
-/* global document, getComputedStyle, location, window -- runs in the page, not the app */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the host evaluates this file as text, so nothing here references the name
-function pointerAgent(base) {
+export function pointerAgent(base) {
+  const { window, document, getComputedStyle, location } = globalThis
   const { roleOf, nameOf, hidden, refOf } = base.helpers
   const PICK_KEY = Symbol.for('crowbar.pick')
   const MAX_ITEMS = 10
@@ -332,13 +331,15 @@ function pointerAgent(base) {
 
   const agrees = (el, item) => !item.text || flat(textOf(el), 80) === item.text
 
-  function locate(item) {
-    let bySelector = null
+  function selectorMatch(item) {
     try {
-      bySelector = item.s ? document.querySelector(item.s) : null
+      return item.s ? document.querySelector(item.s) : null
     } catch {
-      // A selector the page no longer parses is simply not found by selector.
+      return null
     }
+  }
+  function locate(item) {
+    const bySelector = selectorMatch(item)
     if (bySelector && tagOf(bySelector) === item.tag && agrees(bySelector, item)) {
       return { el: bySelector, matchedBy: 'selector' }
     }

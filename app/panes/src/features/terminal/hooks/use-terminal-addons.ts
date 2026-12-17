@@ -3,12 +3,7 @@ import { SearchAddon } from '@xterm/addon-search'
 import { SerializeAddon } from '@xterm/addon-serialize'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import type { Terminal } from '@xterm/xterm'
-
-export interface TerminalAddons {
-  fitAddon: FitAddon
-  searchAddon: SearchAddon
-  serializeAddon: SerializeAddon
-}
+import type { TerminalAddons } from './terminal-addons'
 
 export function createTerminalAddons(terminal: Terminal): TerminalAddons {
   const fitAddon = new FitAddon()

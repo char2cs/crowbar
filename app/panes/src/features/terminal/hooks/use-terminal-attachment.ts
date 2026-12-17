@@ -12,8 +12,15 @@ import { reportHostFailure } from '@/features/hosts/lib/host-failures'
 import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { onHostUp } from '@/features/hosts/lib/host-status'
 import { resolveTerminalSession } from '../components/resolve-terminal-connection'
+import type { ResolvedTerminal } from '../components/resolved-terminal'
 import { saveReconnect } from '../lib/terminal-reconnect-map'
 import { useTerminalStore } from '../stores/terminal-store'
+import type { Terminal } from '../types/terminal'
+import type { TerminalAttachment } from './terminal-attachment'
+
+const ATTACH_FAILED = '[terminal] attach failed:'
+const UNAVAILABLE_TITLE = 'Terminal unavailable'
+const UNAVAILABLE_DETAIL = 'Could not start the terminal. Try reopening the tab.'
 
 interface UseTerminalAttachmentOptions {
   sessionId: string
@@ -24,9 +31,174 @@ interface UseTerminalAttachmentOptions {
   onEnded: (sessionId: string) => void
 }
 
-export interface TerminalAttachment {
-  connection: TerminalConnection | null
-  created: boolean
+interface AttacherParams {
+  sessionId: string
+  workspaceId: string
+  chatId?: string
+  attachOnly: boolean
+  notifyEnded: () => void
+}
+
+interface Target {
+  hostId: string
+  base: string
+}
+
+type Existing = Partial<Terminal> | undefined
+
+const detached = (): TerminalAttachment => ({ connection: null, created: false })
+
+function reportUnavailable(): void {
+  toast.error(UNAVAILABLE_TITLE, UNAVAILABLE_DETAIL)
+}
+
+function failedResolve(err: unknown): null {
+  console.error(ATTACH_FAILED, err)
+  if (!toastHostFailure(err)) reportUnavailable()
+  return null
+}
+
+function listLiveSessions(base: string): Promise<string[]> {
+  return terminalListLive(base).catch((err: unknown) => {
+    reportHostFailure(err)
+    throw err
+  })
+}
+
+function openConnection(sessionId: string, base: string): TerminalConnection | null {
+  try {
+    return openTerminal(sessionId, base)
+  } catch (err) {
+    console.error(ATTACH_FAILED, err)
+    reportUnavailable()
+    return null
+  }
+}
+
+class TerminalAttacher {
+  private generation = 0
+  private current: TerminalConnection | null = null
+  private stopWatching: (() => void) | null = null
+
+  constructor(
+    private readonly params: AttacherParams,
+    private readonly publish: (attachment: TerminalAttachment) => void,
+  ) {}
+
+  start(): void {
+    void this.attach()
+  }
+
+  dispose(): void {
+    this.generation++
+    this.stopWatching?.()
+    this.current?.close()
+    this.current = null
+    this.publish(detached())
+  }
+
+  private release(): void {
+    this.stopWatching?.()
+    this.stopWatching = null
+  }
+
+  private resolved(): boolean {
+    return isHostResolved({ wsId: this.params.workspaceId })
+  }
+
+  private address(): Target | null {
+    const { workspaceId, chatId } = this.params
+    try {
+      const hostId = hostIdForWorkspace(workspaceId)
+      const base = chatId
+        ? chatTerminalsBaseForWorkspace(workspaceId, chatId)
+        : terminalsBaseForWorkspace(workspaceId)
+      return { hostId, base }
+    } catch (err) {
+      console.error('[terminal] cannot address the terminal:', err)
+      return null
+    }
+  }
+
+  private resolve(base: string, existing: Existing): Promise<ResolvedTerminal | null> {
+    const { workspaceId, sessionId, attachOnly } = this.params
+    return resolveTerminalSession({
+      workspaceId,
+      tabSessionId: sessionId,
+      storeConnectionId: existing?.connectionId,
+      listLiveSessions: () => listLiveSessions(base),
+      createTerminal: () => terminalCreate(base, existing?.profileId),
+      attachOnly,
+    }).catch(failedResolve)
+  }
+
+  private record(result: ResolvedTerminal, mine: number, existing: Existing): void {
+    if (!('sessionId' in result)) return
+    const { workspaceId, sessionId } = this.params
+    const recorded = useTerminalStore.getState().getSession(sessionId)?.connectionId
+    if (mine !== this.generation && recorded !== existing?.connectionId) return
+    useTerminalStore.getState().updateSession(sessionId, { connectionId: result.sessionId })
+    saveReconnect(workspaceId, sessionId, result.sessionId)
+  }
+
+  private async attach(): Promise<void> {
+    const mine = ++this.generation
+    this.release()
+    if (!this.resolved()) {
+      this.stopWatching = subscribeHostResolution(this.params.workspaceId, () =>
+        this.retryResolved(),
+      )
+      return
+    }
+    const target = this.address()
+    if (!target) return
+    const existing = useTerminalStore.getState().getSession(this.params.sessionId)
+    const result = await this.resolve(target.base, existing)
+    if (!result) return
+    this.record(result, mine, existing)
+    if (mine !== this.generation) return
+    this.settle(result, target)
+  }
+
+  private retryResolved(): void {
+    if (this.resolved()) void this.attach()
+  }
+
+  private settle(result: ResolvedTerminal, target: Target): void {
+    if (!this.resolved()) return void this.attach()
+    if ('unknown' in result) {
+      this.stopWatching = onHostUp(target.hostId, () => void this.attach())
+      return
+    }
+    if ('gone' in result) return this.params.notifyEnded()
+    this.connect(result, target.base)
+  }
+
+  private connect(result: { sessionId: string; created: boolean }, base: string): void {
+    const connection = openConnection(result.sessionId, base)
+    if (!connection) return
+    this.current = connection
+    connection.onDrop(() => this.reattach(connection))
+    this.stopWatching = subscribeHostResolution(this.params.workspaceId, () =>
+      this.hostLost(connection),
+    )
+    this.publish({ connection, created: result.created })
+  }
+
+  private reattach(connection: TerminalConnection): void {
+    if (this.current !== connection) return
+    this.current = null
+    this.publish(detached())
+    void this.attach()
+  }
+
+  private hostLost(connection: TerminalConnection): void {
+    if (this.current !== connection || this.resolved()) return
+    this.current = null
+    connection.close()
+    this.publish(detached())
+    void this.attach()
+  }
 }
 
 export function useTerminalAttachment({
@@ -37,120 +209,21 @@ export function useTerminalAttachment({
   enabled,
   onEnded,
 }: UseTerminalAttachmentOptions): TerminalAttachment {
-  const [attachment, setAttachment] = useState<TerminalAttachment>({
-    connection: null,
-    created: false,
-  })
+  const [attachment, setAttachment] = useState<TerminalAttachment>(detached)
   const onEndedRef = useRef(onEnded)
   useEffect(() => {
     onEndedRef.current = onEnded
   }, [onEnded])
 
-  // react-doctor-disable-next-line effect-needs-cleanup -- FP: the store subscriptions made inside attach() are held in stopWatching, which the returned cleanup calls (pinned by the "unmount while waiting" test).
   useEffect(() => {
     if (!enabled) return
-    let generation = 0
-    let current: TerminalConnection | null = null
-    let stopWatching: (() => void) | null = null
-
-    const attach = async () => {
-      const mine = ++generation
-      stopWatching?.()
-      stopWatching = null
-      const wsId = workspaceId
-      if (!isHostResolved({ wsId })) {
-        stopWatching = subscribeHostResolution(wsId, () => {
-          if (isHostResolved({ wsId })) void attach()
-        })
-        return
-      }
-      let hostId: string
-      let base: string
-      try {
-        hostId = hostIdForWorkspace(wsId)
-        base = chatId
-          ? chatTerminalsBaseForWorkspace(wsId, chatId)
-          : terminalsBaseForWorkspace(wsId)
-      } catch (err) {
-        console.error('[terminal] cannot address the terminal:', err)
-        return
-      }
-      const existing = useTerminalStore.getState().getSession(sessionId)
-      let result
-      try {
-        result = await resolveTerminalSession({
-          workspaceId: wsId,
-          tabSessionId: sessionId,
-          storeConnectionId: existing?.connectionId,
-          listLiveSessions: () =>
-            terminalListLive(base).catch((err: unknown) => {
-              reportHostFailure(err)
-              throw err
-            }),
-          createTerminal: () => terminalCreate(base, existing?.profileId),
-          attachOnly,
-        })
-      } catch (err) {
-        console.error('[terminal] attach failed:', err)
-        if (!toastHostFailure(err)) {
-          toast.error(
-            'Terminal unavailable',
-            'Could not start the terminal. Try reopening the tab.',
-          )
-        }
-        return
-      }
-      const recorded = useTerminalStore.getState().getSession(sessionId)?.connectionId
-      if ('sessionId' in result && (mine === generation || recorded === existing?.connectionId)) {
-        useTerminalStore.getState().updateSession(sessionId, { connectionId: result.sessionId })
-        saveReconnect(wsId, sessionId, result.sessionId)
-      }
-      if (mine !== generation) return
-      if (!isHostResolved({ wsId })) {
-        void attach()
-        return
-      }
-      if ('unknown' in result) {
-        stopWatching = onHostUp(hostId, () => void attach())
-        return
-      }
-      if ('gone' in result) {
-        onEndedRef.current(sessionId)
-        return
-      }
-      let connection: TerminalConnection
-      try {
-        connection = openTerminal(result.sessionId, base)
-      } catch (err) {
-        console.error('[terminal] attach failed:', err)
-        toast.error('Terminal unavailable', 'Could not start the terminal. Try reopening the tab.')
-        return
-      }
-      current = connection
-      connection.onDrop(() => {
-        if (current !== connection) return
-        current = null
-        setAttachment({ connection: null, created: false })
-        void attach()
-      })
-      stopWatching = subscribeHostResolution(wsId, () => {
-        if (current !== connection || isHostResolved({ wsId })) return
-        current = null
-        connection.close()
-        setAttachment({ connection: null, created: false })
-        void attach()
-      })
-      setAttachment({ connection, created: result.created })
-    }
-
-    void attach()
-    return () => {
-      generation++
-      stopWatching?.()
-      current?.close()
-      current = null
-      setAttachment({ connection: null, created: false })
-    }
+    const notifyEnded = () => onEndedRef.current(sessionId)
+    const attacher = new TerminalAttacher(
+      { sessionId, workspaceId, chatId, attachOnly, notifyEnded },
+      setAttachment,
+    )
+    attacher.start()
+    return () => attacher.dispose()
   }, [enabled, sessionId, workspaceId, chatId, attachOnly])
 
   return attachment
