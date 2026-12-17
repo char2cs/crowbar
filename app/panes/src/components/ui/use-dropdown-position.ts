@@ -4,40 +4,258 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 
-export type AnchorSide = 'top' | 'bottom'
-export type AnchorAlign = 'start' | 'end'
+import type { AnchorAlign } from './anchor-align'
+import type { AnchorSide } from './anchor-side'
 
 const VIEWPORT_PADDING = 8
 const RESIZE_REPOSITION_THRESHOLD = 2
+const MIN_MAX_HEIGHT = 120
+const ANCHOR_GAP = 6
+const TOP = 'top'
+const BOTTOM = 'bottom'
+const RESIZE = 'resize'
+const SCROLL = 'scroll'
+const PX_PATTERN = /^(\d+(?:\.\d+)?)px$/
 
-function getNumericMaxHeight(value: CSSProperties['maxHeight']) {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value
-  }
-  if (typeof value === 'string') {
-    const match = value.trim().match(/^(\d+(?:\.\d+)?)px$/)
-    if (match) {
-      return Number.parseFloat(match[1])
-    }
-  }
-  return null
+type CssWidth = CSSProperties['width']
+type Viewport = { left: number; top: number; width: number; height: number }
+type MenuSize = { width: number; height: number }
+type Spaces = { above: number; below: number }
+type Placement = { x: number; y: number; side: AnchorSide }
+
+type PlaceRequest = {
+  menu: HTMLDivElement
+  anchorRef: RefObject<HTMLElement | null> | null
+  point: { x: number; y: number } | null
+  anchorSide: AnchorSide
+  anchorAlign: AnchorAlign
+  maxHeight: CSSProperties['maxHeight']
+  width: CssWidth
+  lockedRef: RefObject<number | null>
 }
 
-function getViewportBounds() {
+function getNumericMaxHeight(value: CSSProperties['maxHeight']) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value !== 'string') return null
+
+  const match = PX_PATTERN.exec(value.trim())
+
+  return match ? Number.parseFloat(match[1]) : null
+}
+
+function finiteOr(value: number, fallback: number) {
+  return Number.isFinite(value) ? value : fallback
+}
+
+function isUsableViewport(vv: VisualViewport) {
+  return Number.isFinite(vv.width) && Number.isFinite(vv.height)
+}
+
+function getViewportBounds(): Viewport {
   const vv = window.visualViewport
-  if (!vv || !Number.isFinite(vv.width) || !Number.isFinite(vv.height)) {
-    return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
-  }
+  const windowBounds = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
+
+  if (!vv || !isUsableViewport(vv)) return windowBounds
+
   return {
-    left: Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0,
-    top: Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0,
+    left: finiteOr(vv.offsetLeft, 0),
+    top: finiteOr(vv.offsetTop, 0),
     width: vv.width,
     height: vv.height,
   }
+}
+
+function prepareMenu(request: PlaceRequest, maxHeight: number) {
+  const { lockedRef, maxHeight: styleMaxHeight, menu } = request
+  const userMaxHeight = getNumericMaxHeight(styleMaxHeight)
+
+  menu.style.maxHeight = `${userMaxHeight == null ? maxHeight : Math.min(maxHeight, userMaxHeight)}px`
+
+  if (request.width != null) return
+
+  lockedRef.current ??= menu.getBoundingClientRect().width
+  menu.style.width = `${lockedRef.current}px`
+}
+
+function chooseSide(preferred: AnchorSide, spaces: Spaces): AnchorSide {
+  if (preferred === BOTTOM) return spaces.below >= spaces.above ? BOTTOM : TOP
+
+  return spaces.above >= spaces.below ? TOP : BOTTOM
+}
+
+function resolveVertical(side: AnchorSide, menuHeight: number, spaces: Spaces, anchor: DOMRect) {
+  const fitsBelow = menuHeight <= spaces.below || spaces.below >= spaces.above
+  const fitsAbove = menuHeight <= spaces.above || spaces.above >= spaces.below
+  const placeBelow = side === BOTTOM ? fitsBelow : !fitsAbove
+
+  if (placeBelow) return { side: BOTTOM as AnchorSide, y: anchor.bottom + ANCHOR_GAP }
+
+  return { side: TOP as AnchorSide, y: anchor.top - menuHeight - ANCHOR_GAP }
+}
+
+function placeAnchored(request: PlaceRequest, anchor: HTMLElement, vp: Viewport): Placement {
+  const anchorRect = anchor.getBoundingClientRect()
+  const viewportMaxHeight = Math.max(MIN_MAX_HEIGHT, vp.height - VIEWPORT_PADDING * 2)
+  const below = vp.top + vp.height - anchorRect.bottom - VIEWPORT_PADDING
+  const spaces = { above: anchorRect.top - vp.top - VIEWPORT_PADDING, below }
+  const side = chooseSide(request.anchorSide, spaces)
+  const availableHeight = side === BOTTOM ? spaces.below : spaces.above
+
+  prepareMenu(request, Math.max(MIN_MAX_HEIGHT, Math.min(viewportMaxHeight, availableHeight)))
+
+  const menuRect = request.menu.getBoundingClientRect()
+  const x = request.anchorAlign === 'end' ? anchorRect.right - menuRect.width : anchorRect.left
+
+  return { x, ...resolveVertical(side, menuRect.height, spaces, anchorRect) }
+}
+
+function placeAtPoint(request: PlaceRequest, point: { x: number; y: number }, vp: Viewport) {
+  prepareMenu(request, Math.max(MIN_MAX_HEIGHT, vp.height - VIEWPORT_PADDING * 2))
+
+  const menuRect = request.menu.getBoundingClientRect()
+  const overflowsX = point.x + menuRect.width > vp.left + vp.width - VIEWPORT_PADDING
+  const overflowsY = point.y + menuRect.height > vp.top + vp.height - VIEWPORT_PADDING
+
+  return {
+    x: overflowsX ? point.x - menuRect.width : point.x,
+    y: overflowsY ? point.y - menuRect.height : point.y,
+    side: BOTTOM as AnchorSide,
+  }
+}
+
+function commitPlacement(menu: HTMLDivElement, vp: Viewport, placement: Placement) {
+  const menuRect = menu.getBoundingClientRect()
+  const maxX = vp.left + vp.width - menuRect.width - VIEWPORT_PADDING
+  const maxY = vp.top + vp.height - menuRect.height - VIEWPORT_PADDING
+  const x = Math.max(vp.left + VIEWPORT_PADDING, Math.min(placement.x, maxX))
+  const y = Math.max(vp.top + VIEWPORT_PADDING, Math.min(placement.y, maxY))
+
+  menu.style.left = `${Math.round(x)}px`
+  menu.style.top = `${Math.round(y)}px`
+
+  return placement.side
+}
+
+function placeMenu(request: PlaceRequest) {
+  const { menu, point } = request
+  const anchor = request.anchorRef?.current
+  const vp = getViewportBounds()
+
+  if (anchor) return commitPlacement(menu, vp, placeAnchored(request, anchor, vp))
+  if (point) return commitPlacement(menu, vp, placeAtPoint(request, point, vp))
+
+  return null
+}
+
+function hasMeaningfulResize(previous: MenuSize | null, next: MenuSize) {
+  if (!previous) return true
+
+  const widthDelta = Math.abs(next.width - previous.width)
+  const heightDelta = Math.abs(next.height - previous.height)
+
+  return widthDelta >= RESIZE_REPOSITION_THRESHOLD || heightDelta >= RESIZE_REPOSITION_THRESHOLD
+}
+
+function handleMenuResize(
+  entries: ResizeObserverEntry[],
+  sizeRef: RefObject<MenuSize | null>,
+  reposition: VoidFunction,
+) {
+  const entry = entries[0]
+
+  if (!entry) return
+
+  const { width, height } = entry.contentRect
+  const previous = sizeRef.current
+
+  sizeRef.current = { width, height }
+
+  if (hasMeaningfulResize(previous, { width, height })) reposition()
+}
+
+function subscribePositionEvents(reposition: VoidFunction) {
+  const viewport = window.visualViewport
+
+  window.addEventListener(RESIZE, reposition)
+  window.addEventListener(SCROLL, reposition, true)
+  viewport?.addEventListener(RESIZE, reposition)
+  viewport?.addEventListener(SCROLL, reposition)
+
+  return () => {
+    window.removeEventListener(RESIZE, reposition)
+    window.removeEventListener(SCROLL, reposition, true)
+    viewport?.removeEventListener(RESIZE, reposition)
+    viewport?.removeEventListener(SCROLL, reposition)
+  }
+}
+
+function observeMenu(
+  menu: HTMLDivElement | null,
+  sizeRef: RefObject<MenuSize | null>,
+  reposition: VoidFunction,
+) {
+  const observer = new ResizeObserver((entries) => handleMenuResize(entries, sizeRef, reposition))
+
+  if (menu) observer.observe(menu)
+
+  const unsubscribe = subscribePositionEvents(reposition)
+
+  return () => {
+    observer.disconnect()
+    unsubscribe()
+  }
+}
+
+type PositionState = {
+  lockedRef: RefObject<number | null>
+  setIsPositioned: (positioned: boolean) => void
+}
+
+type LifecycleInput = {
+  isOpen: boolean
+  menuRef: RefObject<HTMLDivElement | null>
+  positionMenu: VoidFunction
+  contentKey: unknown
+  width: CssWidth
+  state: PositionState
+}
+
+function releaseMenu(menu: HTMLDivElement | null, width: CssWidth, reset: VoidFunction) {
+  reset()
+
+  if (menu && width == null) menu.style.width = ''
+}
+
+function usePositionLifecycle(input: LifecycleInput) {
+  const { contentKey, isOpen, menuRef, positionMenu, state, width } = input
+  const { lockedRef, setIsPositioned } = state
+  const sizeRef = useRef<MenuSize | null>(null)
+  const reset = useCallback(() => {
+    lockedRef.current = null
+    sizeRef.current = null
+    setIsPositioned(false)
+  }, [lockedRef, setIsPositioned])
+
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    positionMenu()
+  }, [isOpen, positionMenu, contentKey])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const menu = menuRef.current
+    return () => releaseMenu(menu, width, reset)
+  }, [isOpen, width, menuRef, reset])
+
+  useEffect(() => {
+    if (!isOpen) return
+    return observeMenu(menuRef.current, sizeRef, positionMenu)
+  }, [isOpen, positionMenu, menuRef])
 }
 
 export function useDropdownPosition({
@@ -59,173 +277,28 @@ export function useDropdownPosition({
   style?: CSSProperties
   contentKey: unknown
 }) {
-  const lockedWidthRef = useRef<number | null>(null)
-  const lastMenuSizeRef = useRef<{ width: number; height: number } | null>(null)
-  const [resolvedSide, setResolvedSide] = useState<AnchorSide>('bottom')
+  const maxHeight = style?.maxHeight
+  const width = style?.width
+  const lockedRef = useRef<number | null>(null)
+  const [resolvedSide, setResolvedSide] = useState<AnchorSide>(BOTTOM)
   const [isPositioned, setIsPositioned] = useState(false)
 
+  const target = useMemo(
+    () => ({ anchorRef, anchorSide, anchorAlign, point, maxHeight, width }),
+    [anchorRef, anchorSide, anchorAlign, point, maxHeight, width],
+  )
   const positionMenu = useCallback(() => {
     const menu = menuRef.current
     if (!menu) return
-
-    const vp = getViewportBounds()
-    const userMaxHeight = getNumericMaxHeight(style?.maxHeight)
-    const hasExplicitWidth = style?.width != null
-
-    const applyMaxHeight = (height: number) => {
-      const nextHeight = userMaxHeight == null ? height : Math.min(height, userMaxHeight)
-      menu.style.maxHeight = `${nextHeight}px`
-    }
-
-    const applyLockedWidth = () => {
-      if (hasExplicitWidth) return
-
-      if (lockedWidthRef.current == null) {
-        lockedWidthRef.current = menu.getBoundingClientRect().width
-      }
-
-      if (lockedWidthRef.current != null) {
-        menu.style.width = `${lockedWidthRef.current}px`
-      }
-    }
-
-    let x: number
-    let y: number
-    let finalSide: AnchorSide = 'bottom'
-
-    if (anchorRef?.current) {
-      const anchorRect = anchorRef.current.getBoundingClientRect()
-      const viewportMaxHeight = Math.max(120, vp.height - VIEWPORT_PADDING * 2)
-      const spaceBelow = vp.top + vp.height - anchorRect.bottom - VIEWPORT_PADDING
-      const spaceAbove = anchorRect.top - vp.top - VIEWPORT_PADDING
-
-      if (anchorSide === 'bottom') {
-        finalSide = spaceBelow >= spaceAbove ? 'bottom' : 'top'
-      } else {
-        finalSide = spaceAbove >= spaceBelow ? 'top' : 'bottom'
-      }
-
-      const availableHeight = finalSide === 'bottom' ? spaceBelow : spaceAbove
-      applyMaxHeight(Math.max(120, Math.min(viewportMaxHeight, availableHeight)))
-      applyLockedWidth()
-
-      const menuRect = menu.getBoundingClientRect()
-
-      if (anchorAlign === 'end') {
-        x = anchorRect.right - menuRect.width
-      } else {
-        x = anchorRect.left
-      }
-
-      if (finalSide === 'bottom') {
-        if (menuRect.height <= spaceBelow || spaceBelow >= spaceAbove) {
-          y = anchorRect.bottom + 6
-          finalSide = 'bottom'
-        } else {
-          y = anchorRect.top - menuRect.height - 6
-          finalSide = 'top'
-        }
-      } else {
-        if (menuRect.height <= spaceAbove || spaceAbove >= spaceBelow) {
-          y = anchorRect.top - menuRect.height - 6
-          finalSide = 'top'
-        } else {
-          y = anchorRect.bottom + 6
-          finalSide = 'bottom'
-        }
-      }
-    } else if (point) {
-      const maxH = Math.max(120, vp.height - VIEWPORT_PADDING * 2)
-      applyMaxHeight(maxH)
-      applyLockedWidth()
-
-      const menuRect = menu.getBoundingClientRect()
-      x = point.x
-      y = point.y
-
-      if (x + menuRect.width > vp.left + vp.width - VIEWPORT_PADDING) {
-        x = point.x - menuRect.width
-      }
-      if (y + menuRect.height > vp.top + vp.height - VIEWPORT_PADDING) {
-        y = point.y - menuRect.height
-      }
-    } else {
-      return
-    }
-
-    const menuRect = menu.getBoundingClientRect()
-
-    const minX = vp.left + VIEWPORT_PADDING
-    const maxX = vp.left + vp.width - menuRect.width - VIEWPORT_PADDING
-    const minY = vp.top + VIEWPORT_PADDING
-    const maxY = vp.top + vp.height - menuRect.height - VIEWPORT_PADDING
-
-    x = Math.max(minX, Math.min(x, maxX))
-    y = Math.max(minY, Math.min(y, maxY))
-
-    menu.style.left = `${Math.round(x)}px`
-    menu.style.top = `${Math.round(y)}px`
-    setResolvedSide(finalSide)
+    const side = placeMenu({ ...target, menu, lockedRef })
+    if (!side) return
+    setResolvedSide(side)
     setIsPositioned(true)
-  }, [anchorRef, anchorSide, anchorAlign, point, style?.maxHeight, style?.width, menuRef])
+  }, [target, menuRef])
 
-  useLayoutEffect(() => {
-    if (!isOpen) return
-    positionMenu()
-  }, [isOpen, positionMenu, contentKey])
+  const state = { lockedRef, setIsPositioned }
 
-  useEffect(() => {
-    if (!isOpen) return
-    const menu = menuRef.current
-    return () => {
-      lockedWidthRef.current = null
-      lastMenuSizeRef.current = null
-      setIsPositioned(false)
-      if (menu && style?.width == null) {
-        menu.style.width = ''
-      }
-    }
-  }, [isOpen, style?.width, menuRef])
-
-  useEffect(() => {
-    if (!isOpen) return
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0]
-      if (!entry) return
-
-      const { width, height } = entry.contentRect
-      const previousSize = lastMenuSizeRef.current
-      lastMenuSizeRef.current = { width, height }
-
-      if (!previousSize) {
-        positionMenu()
-        return
-      }
-
-      const widthDelta = Math.abs(width - previousSize.width)
-      const heightDelta = Math.abs(height - previousSize.height)
-
-      if (widthDelta < RESIZE_REPOSITION_THRESHOLD && heightDelta < RESIZE_REPOSITION_THRESHOLD) {
-        return
-      }
-
-      positionMenu()
-    })
-    if (menuRef.current) resizeObserver.observe(menuRef.current)
-    window.addEventListener('resize', positionMenu)
-    window.addEventListener('scroll', positionMenu, true)
-    window.visualViewport?.addEventListener('resize', positionMenu)
-    window.visualViewport?.addEventListener('scroll', positionMenu)
-
-    return () => {
-      resizeObserver.disconnect()
-      window.removeEventListener('resize', positionMenu)
-      window.removeEventListener('scroll', positionMenu, true)
-      window.visualViewport?.removeEventListener('resize', positionMenu)
-      window.visualViewport?.removeEventListener('scroll', positionMenu)
-    }
-  }, [isOpen, positionMenu, menuRef])
+  usePositionLifecycle({ contentKey, isOpen, menuRef, positionMenu, state, width })
 
   return { resolvedSide, isPositioned }
 }

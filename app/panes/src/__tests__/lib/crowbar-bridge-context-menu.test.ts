@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/components/ui/context-menu-item'
 
 const MENU_RID = 42
 

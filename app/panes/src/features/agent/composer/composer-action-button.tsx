@@ -1,5 +1,5 @@
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { QueueIcon, StopIcon, UpIcon } from '@/features/agent/shared/agent-icons'
 import { cn } from '@/lib/utils'
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { TLinkElement } from 'platejs'
 import { PlateElement, type PlateElementProps, useComposedRef } from 'platejs/react'
-import { LinkElement } from '@/components/ui/link-node'
+import { LinkElement } from '@/components/ui/link-element'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/markdown-asset'
 import { useHostResolved } from '@/lib/host-resolve'

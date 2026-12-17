@@ -1,7 +1,7 @@
 import { memo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn-time'
 import { CopyIcon } from '@/features/agent/shared/agent-icons'

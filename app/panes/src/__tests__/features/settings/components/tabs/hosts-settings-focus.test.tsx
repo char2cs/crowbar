@@ -18,7 +18,7 @@ import { apiFetch } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
+import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
 import type { Host } from '@/features/hosts/types'
 
 const homelab: Host = {

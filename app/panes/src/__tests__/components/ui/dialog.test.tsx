@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { DialogContent } from '@/components/ui/dialog-content'
+import { DialogTitle } from '@/components/ui/dialog-title'
 
 function backdrops() {
   return document.querySelectorAll('[data-slot="dialog-backdrop"]')

@@ -1,6 +1,6 @@
 import { DeviceMobile, Plus, Trash } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'

@@ -5,7 +5,7 @@ import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/settings'
 import { Button } from '@/components/ui/button'
 import { Dropdown } from '@/components/ui/dropdown'
-import type { MenuItem } from '@/components/ui/menu-items-list'
+import type { MenuItem } from '@/components/ui/menu-item'
 import { cn } from '@/utils/cn'
 
 type FilterSetting = keyof Pick<

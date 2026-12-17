@@ -1,5 +1,6 @@
 import { act, render, renderHook as renderHookIn } from '@testing-library/react'
-import { DialogContent, DialogPrimitive } from '@/components/ui/dialog'
+import { DialogPrimitive } from '@/components/ui/dialog'
+import { DialogContent } from '@/components/ui/dialog-content'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useNativeOverlayActive } from '@/features/browser/hooks/use-native-overlay-active'
 

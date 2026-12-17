@@ -13,7 +13,7 @@ import { createPlatePlugin } from 'platejs/react'
 import { FloatingToolbar } from '@/components/ui/floating-toolbar'
 import { LinkToolbarButton } from '@/components/ui/link-toolbar-button'
 import { MarkToolbarButton } from '@/components/ui/mark-toolbar-button'
-import { ToolbarGroup } from '@/components/ui/toolbar'
+import { ToolbarGroup } from '@/components/ui/toolbar-group'
 
 export const MarkFloatingToolbarKit = [
   createPlatePlugin({

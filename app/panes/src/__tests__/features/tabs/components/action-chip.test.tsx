@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip-provider'
 import { ActionChip, isActionChip } from '@/features/tabs/components/action-chip'
 import type { SlotChip } from '@/sdk/slot-chip'
 

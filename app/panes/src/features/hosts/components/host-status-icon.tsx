@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { CloudIcon, DesktopIcon } from '@phosphor-icons/react'
 import { hostDotLabel, hostTone, type HostTone } from '@/features/hosts/lib/host-tone'
 import { LOCAL_HOST, type HostDotState } from '@/features/hosts/types'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { cn } from '@/utils/cn'
 
 const DOT_FILL: Record<HostTone, string> = {

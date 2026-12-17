@@ -1,11 +1,9 @@
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { DialogFooter } from '@/components/ui/dialog-footer'
+import { DialogHeader } from '@/components/ui/dialog-header'
+import { DialogContent } from '@/components/ui/dialog-content'
+import { DialogTitle } from '@/components/ui/dialog-title'
 import { Label } from '@/components/ui/label'
 import type { PairingOffer } from '@/features/hosts/lib/device-access'
 
@@ -78,7 +76,7 @@ function OfferBody({ offer }: { offer: PairingOffer }) {
 export function AddDeviceDialog({ minted, onNewCode, onClose }: AddDeviceDialogProps) {
   return (
     <Dialog open={minted !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogPopup className="max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Add a device</DialogTitle>
         </DialogHeader>
@@ -106,7 +104,7 @@ export function AddDeviceDialog({ minted, onNewCode, onClose }: AddDeviceDialogP
             Done
           </Button>
         </DialogFooter>
-      </DialogPopup>
+      </DialogContent>
     </Dialog>
   )
 }

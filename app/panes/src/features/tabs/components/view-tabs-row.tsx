@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useStore } from 'zustand'
 import { useNavigate } from '@tanstack/react-router'
-import { useSidebar } from '@/components/ui/sidebar'
+import { useSidebar } from '@/components/ui/sidebar-context'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { RecentsViewRow } from '@/components/sidebar/recents-view-row'
 import { focusRecent, closeRecent } from '@/components/sidebar/lib/recents-actions'

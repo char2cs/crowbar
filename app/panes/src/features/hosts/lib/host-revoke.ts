@@ -1,4 +1,4 @@
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
 import { actionErrorMessage, carriesOnlyStatus } from '@/features/hosts/lib/host-failure-notice'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

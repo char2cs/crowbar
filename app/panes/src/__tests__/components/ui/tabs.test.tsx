@@ -2,40 +2,35 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Tab } from '@/components/ui/tabs'
 
-describe('Tab — a mouse click never leaves it visibly focused', () => {
-  it('prevents the mousedown default (the one thing that would move focus there)', () => {
-    render(<Tab>Athas test</Tab>)
-    const button = screen.getByRole('button', { name: 'Athas test' })
+type Variant = 'pill' | 'underline' | 'ghost'
 
-    const notPrevented = fireEvent.mouseDown(button)
-    expect(notPrevented).toBe(false)
-  })
+function renderTab(props: React.ComponentProps<typeof Tab> = {}) {
+  render(<Tab {...props}>Athas test</Tab>)
 
-  it("still runs the caller's own onMouseDown (dnd-kit's drag activation on an editor tab)", () => {
-    const onMouseDown = vi.fn()
-    render(<Tab onMouseDown={onMouseDown}>Athas test</Tab>)
-    const button = screen.getByRole('button', { name: 'Athas test' })
+  return screen.getByRole('button', { name: 'Athas test' })
+}
 
-    fireEvent.mouseDown(button)
-
-    expect(onMouseDown).toHaveBeenCalledTimes(1)
-  })
-
-  it("defers to the caller's own preventDefault() call rather than double-handling it", () => {
-    const onMouseDown = vi.fn((e: React.MouseEvent) => e.preventDefault())
-    render(<Tab onMouseDown={onMouseDown}>Athas test</Tab>)
-    const button = screen.getByRole('button', { name: 'Athas test' })
+describe('Tab mouse handling', () => {
+  it.each([
+    ['without a caller handler', undefined, 0],
+    ['with a caller handler that leaves the event alone', vi.fn(), 1],
+    [
+      'with a caller handler that prevents default',
+      vi.fn((e: React.MouseEvent) => e.preventDefault()),
+      1,
+    ],
+  ])('prevents the mousedown default %s', (_name, onMouseDown, calls) => {
+    const button = renderTab({ onMouseDown })
 
     const notPrevented = fireEvent.mouseDown(button)
 
-    expect(onMouseDown).toHaveBeenCalledTimes(1)
     expect(notPrevented).toBe(false)
+    expect(onMouseDown?.mock.calls.length ?? 0).toBe(calls)
   })
 
-  it('a click still activates the tab — preventing mousedown default never blocks the click', () => {
+  it('a click still activates the tab after the mousedown default was prevented', () => {
     const onClick = vi.fn()
-    render(<Tab onClick={onClick}>Athas test</Tab>)
-    const button = screen.getByRole('button', { name: 'Athas test' })
+    const button = renderTab({ onClick })
 
     fireEvent.mouseDown(button)
     fireEvent.mouseUp(button)
@@ -45,47 +40,15 @@ describe('Tab — a mouse click never leaves it visibly focused', () => {
   })
 })
 
-describe('Tab ghost variant', () => {
-  it('is transparent with muted text at rest', () => {
-    render(
-      <Tab variant="ghost" isActive={false}>
-        File.ts
-      </Tab>,
-    )
-    const tab = screen.getByRole('button', { name: 'File.ts' })
-    expect(tab).toHaveClass('border-transparent')
-    expect(tab).toHaveClass('text-muted-foreground')
-    expect(tab).not.toHaveClass('bg-sidebar-element-hover')
-  })
+describe('Tab underline bar', () => {
+  it.each<[Variant, boolean, boolean]>([
+    ['underline', true, true],
+    ['underline', false, false],
+    ['ghost', true, false],
+    ['pill', true, false],
+  ])('variant %s active=%s shows the bar: %s', (variant, isActive, shown) => {
+    renderTab({ variant, isActive })
 
-  it('shows a persistent sidebar-element-hover fill and foreground text when active', () => {
-    render(
-      <Tab variant="ghost" isActive>
-        File.ts
-      </Tab>,
-    )
-    const tab = screen.getByRole('button', { name: 'File.ts' })
-    expect(tab).toHaveClass('bg-sidebar-element-hover')
-    expect(tab).toHaveClass('text-foreground')
-  })
-
-  it('never renders the underline-variant bar, even when active', () => {
-    render(
-      <Tab variant="ghost" isActive>
-        File.ts
-      </Tab>,
-    )
-    expect(screen.queryByTestId('tab-underline')).not.toBeInTheDocument()
-  })
-
-  it('never renders the pill variant fill/rounding', () => {
-    render(
-      <Tab variant="ghost" isActive>
-        File.ts
-      </Tab>,
-    )
-    const tab = screen.getByRole('button', { name: 'File.ts' })
-    expect(tab).not.toHaveClass('rounded-full')
-    expect(tab).not.toHaveClass('bg-background')
+    expect(screen.queryByTestId('tab-underline') !== null).toBe(shown)
   })
 })

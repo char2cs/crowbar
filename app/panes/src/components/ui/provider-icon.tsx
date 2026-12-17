@@ -115,32 +115,43 @@ const ALLOWED_ATTR = [
 
 const EXTERNAL_URL_REFERENCE = /url\(\s*['"]?\s*(?!#)/i
 
-let purifier: Purifier | null = null
+function stripUnsafeAttributes(node: Element) {
+  for (const attribute of Array.from(node.attributes)) {
+    const name = attribute.localName.toLowerCase()
+    const value = attribute.value.trim()
+    const offDocument =
+      name === 'href' ? !value.startsWith('#') : EXTERNAL_URL_REFERENCE.test(value)
+    if (name.startsWith('on') || offDocument) node.removeAttributeNode(attribute)
+  }
+}
 
-function iconPurifier(): Purifier {
-  if (purifier) return purifier
-  purifier = DOMPurify(window)
-  purifier.addHook('afterSanitizeAttributes', (node) => {
-    for (const attribute of Array.from(node.attributes)) {
-      const name = attribute.localName.toLowerCase()
-      const value = attribute.value.trim()
-      const offDocument =
-        name === 'href' ? !value.startsWith('#') : EXTERNAL_URL_REFERENCE.test(value)
-      if (name.startsWith('on') || offDocument) node.removeAttributeNode(attribute)
-    }
-  })
-  return purifier
+class IconPurifier {
+  private purifier: Purifier | null = null
+
+  get(): Purifier {
+    if (this.purifier) return this.purifier
+
+    const created = DOMPurify(window)
+    created.addHook('afterSanitizeAttributes', stripUnsafeAttributes)
+    this.purifier = created
+
+    return created
+  }
+}
+
+const iconPurifier = new IconPurifier()
+
+const SANITIZE_CONFIG = {
+  ALLOWED_TAGS,
+  ALLOWED_ATTR,
+  FORBID_TAGS,
+  FORBID_ATTR: ['style', 'class'],
+  RETURN_DOM_FRAGMENT: true as const,
 }
 
 function sanitizeIcon(svg: string): string {
   try {
-    const fragment = iconPurifier().sanitize(svg, {
-      ALLOWED_TAGS,
-      ALLOWED_ATTR,
-      FORBID_TAGS,
-      FORBID_ATTR: ['style', 'class'],
-      RETURN_DOM_FRAGMENT: true,
-    })
+    const fragment = iconPurifier.get().sanitize(svg, SANITIZE_CONFIG)
     const root = Array.from(fragment.children).find(
       (element) => element.localName === 'svg' && element.namespaceURI === SVG_NS,
     )

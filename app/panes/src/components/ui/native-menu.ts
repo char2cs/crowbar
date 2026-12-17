@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/components/ui/context-menu-item'
 import { isDesktopApp, showNativeContextMenu } from '@/lib/crowbar-bridge'
 import { canAskShellMenu, popShellMenu } from '@/sdk/shell-menu'
 import type { ShellMenuEntry } from '@/sdk/shell-menu-entry'

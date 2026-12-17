@@ -16,7 +16,7 @@ import type {
 } from '@/features/keymaps/types'
 import { getCommand } from '@/features/keymaps/registry'
 import { Button } from '@/components/ui/button'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { cn } from '@/utils/cn'
 import Section from '../settings-section'
 import { SettingSelect } from '@/features/settings/components/setting-select'

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject 
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { useSettingsStore } from '@/features/settings/store'
 import { buildInnerViewStyle, buildPaneContentStyle } from '../lib/pane-border'
-import { useSidebarOptional } from '@/components/ui/sidebar'
+import { useSidebarOptional } from '@/components/ui/sidebar-context'
 import { cn } from '@/lib/utils'
 import { ROOT_PANE_POSITION, type PanePosition } from '../types/pane-position'
 import TabBar from '@/features/tabs/components/tab-bar'

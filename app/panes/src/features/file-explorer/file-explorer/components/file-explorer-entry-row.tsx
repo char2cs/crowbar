@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactElement } from 'react'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import type { FileEntry } from '@/features/file-system/types/app'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { SIDEBAR_FILE_ROW_ICON_SIZE, SidebarFileRow } from '@/components/sidebar/sidebar-file-row'
 import { cn } from '@/utils/cn'
 import type { FileTreeRowState } from '../lib/file-tree-row-state'

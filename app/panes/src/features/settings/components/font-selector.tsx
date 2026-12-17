@@ -9,13 +9,10 @@ import {
 } from '@/features/settings/lib/font-family-resolution'
 import { useFontStore } from '@/features/settings/stores/font-store'
 import type { FontInfo } from '@/features/settings/stores/types/font'
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select'
+import { Select, SelectContent } from '@/components/ui/select'
+import { SelectTrigger } from '@/components/ui/select-trigger'
+import { SelectValue } from '@/components/ui/select-value'
+import { SelectItem } from '@/components/ui/select-item'
 
 const BUNDLED_FONTS: FontInfo[] = [
   {

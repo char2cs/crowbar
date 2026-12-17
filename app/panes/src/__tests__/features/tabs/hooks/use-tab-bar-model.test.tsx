@@ -9,8 +9,8 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { useTabBarModel } from '@/features/tabs/hooks/use-tab-bar-model'
 
-vi.mock('@/components/ui/sidebar', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/ui/sidebar')>()
+vi.mock('@/components/ui/sidebar-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/sidebar-context')>()
   return { ...actual, useSidebar: () => ({ open: true, toggleSidebar: () => {} }) }
 })
 

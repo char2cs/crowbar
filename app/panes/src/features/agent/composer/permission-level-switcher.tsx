@@ -12,7 +12,7 @@ import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { useChatHost } from '@/lib/host-resolve'
 import { Dropdown } from '@/components/ui/dropdown'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 
 function useInheritedLevel(hostId: string | null, inherits: boolean): PermissionLevel | null {
   const [known, setKnown] = useState<{ hostId: string; level: PermissionLevel } | null>(null)

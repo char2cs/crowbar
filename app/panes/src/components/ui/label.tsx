@@ -5,22 +5,20 @@ import { useRender } from '@base-ui/react/use-render'
 import type React from 'react'
 import { cn } from '@/lib/utils'
 
+const LABEL = 'label'
+const LABEL_CLASS =
+  'inline-flex items-center gap-2 font-medium text-base/4.5 text-foreground sm:text-sm/4'
+
 export function Label({
   className,
   render,
   ...props
-}: useRender.ComponentProps<'label'>): React.ReactElement {
-  const defaultProps = {
-    className: cn(
-      'inline-flex items-center gap-2 font-medium text-base/4.5 text-foreground sm:text-sm/4',
-      className,
-    ),
-    'data-slot': 'label',
-  }
+}: useRender.ComponentProps<typeof LABEL>): React.ReactElement {
+  const defaultProps = { className: cn(LABEL_CLASS, className), 'data-slot': LABEL }
 
   return useRender({
-    defaultTagName: 'label',
-    props: mergeProps<'label'>(defaultProps, props),
+    defaultTagName: LABEL,
+    props: mergeProps<typeof LABEL>(defaultProps, props),
     render,
   })
 }

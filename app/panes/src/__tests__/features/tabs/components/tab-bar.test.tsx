@@ -13,8 +13,8 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pa
 import { useSettingsStore } from '@/features/settings/store'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
-vi.mock('@/components/ui/sidebar', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/ui/sidebar')>()
+vi.mock('@/components/ui/sidebar-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/sidebar-context')>()
   return {
     ...actual,
     useSidebar: () => ({ open: sidebar.open, toggleSidebar: () => {} }),

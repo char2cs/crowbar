@@ -1,22 +1,23 @@
 import { cva } from 'class-variance-authority'
 import { buttonVariants } from '@/components/ui/button-variants'
+import type { DropdownTriggerVariant } from '@/components/ui/dropdown-trigger-variant'
 import { cn } from '@/utils/cn'
+
+const DEFAULT_VARIANT = 'default'
 
 const TRIGGER_SHARED = 'min-w-0 gap-1 rounded-lg px-2 text-muted-foreground'
 
 const dropdownTriggerVariants = cva('', {
   variants: {
     variant: {
-      default: cn(buttonVariants({ variant: 'default' }), TRIGGER_SHARED),
+      [DEFAULT_VARIANT]: cn(buttonVariants({ variant: DEFAULT_VARIANT }), TRIGGER_SHARED),
       ghost: cn(buttonVariants({ variant: 'ghost' }), TRIGGER_SHARED),
     },
   },
   defaultVariants: {
-    variant: 'default',
+    variant: DEFAULT_VARIANT,
   },
 })
-
-export type DropdownTriggerVariant = 'default' | 'ghost'
 
 export const dropdownRootVariants = cva(
   'pointer-events-auto fixed z-[10040] min-w-[240px] max-w-[min(480px,calc(100vw-16px))] select-none overflow-y-auto rounded-xl border border-border bg-card/95 p-1 shadow-[0_14px_30px_-24px_rgba(0,0,0,0.45)] backdrop-blur-sm [overscroll-behavior:contain]',
@@ -50,7 +51,7 @@ const DROPDOWN_ITEM_BASE = dropdownItemVariants()
 
 export function dropdownTriggerClassName(
   className?: string,
-  variant: DropdownTriggerVariant = 'default',
+  variant: DropdownTriggerVariant = DEFAULT_VARIANT,
 ) {
   return cn(dropdownTriggerVariants({ variant }), className)
 }

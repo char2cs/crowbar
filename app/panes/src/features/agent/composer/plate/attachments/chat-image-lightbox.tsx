@@ -1,13 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPortal,
-  DialogPrimitive,
-  DialogViewport,
-} from '@/components/ui/dialog'
+import { Dialog, DialogPortal, DialogPrimitive } from '@/components/ui/dialog'
+import { DialogBackdrop } from '@/components/ui/dialog-backdrop'
+import { DialogViewport } from '@/components/ui/dialog-viewport'
 import { CloseIcon } from '@/features/agent/shared/agent-icons'
 
 export function useChatImageLightbox() {

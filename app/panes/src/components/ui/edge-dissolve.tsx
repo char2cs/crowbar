@@ -1,10 +1,18 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 
+type DissolveEdge = 'top' | 'bottom'
+
 interface DissolveLayerSpec {
   blur: number
   stops: number[]
 }
+
+const TRANSPARENT = 'transparent'
+const OPAQUE = 'black'
+const FULL_STOP_COUNT = 4
+const FULL_COLORS = [TRANSPARENT, OPAQUE, OPAQUE, TRANSPARENT]
+const HALF_COLORS = [TRANSPARENT, OPAQUE]
 
 const LAYERS: DissolveLayerSpec[] = [
   { blur: 1, stops: [0, 0.1, 0.3, 0.4] },
@@ -17,33 +25,45 @@ const LAYERS: DissolveLayerSpec[] = [
 ]
 
 function layerStyle(layer: DissolveLayerSpec, height: number): CSSProperties {
-  const firstStop = layer.stops[0]!
-  const lastStop = layer.stops[layer.stops.length - 1]!
+  const [firstStop = 0] = layer.stops
+  const lastStop = layer.stops.at(-1) ?? firstStop
+  const isFull = layer.stops.length === FULL_STOP_COUNT
   const top = Math.max(0, height * firstStop - layer.blur)
-  const bottom = layer.stops.length === 4 ? Math.max(0, height * (1 - lastStop) - layer.blur) : 0
-  const colors =
-    layer.stops.length === 4
-      ? ['transparent', 'black', 'black', 'transparent']
-      : ['transparent', 'black']
+  const bottom = isFull ? Math.max(0, height * (1 - lastStop) - layer.blur) : 0
+  const colors = isFull ? FULL_COLORS : HALF_COLORS
   const stopsCss = layer.stops
     .map((s, i) => `${colors[i]} ${(height * s - top).toFixed(2)}px`)
     .join(', ')
   const mask = `linear-gradient(to bottom, ${stopsCss})`
+  const backdrop = `blur(${layer.blur}px)`
+
   return {
     position: 'absolute',
     left: 0,
     right: 0,
     top,
     bottom,
-    backdropFilter: `blur(${layer.blur}px)`,
-    WebkitBackdropFilter: `blur(${layer.blur}px)`,
+    backdropFilter: backdrop,
+    WebkitBackdropFilter: backdrop,
     maskImage: mask,
     WebkitMaskImage: mask,
   }
 }
 
+function edgeStyle(edge: DissolveEdge, height: number): CSSProperties {
+  const isTop = edge === 'top'
+
+  return {
+    height,
+    top: isTop ? 0 : undefined,
+    bottom: isTop ? undefined : 0,
+    transform: isTop ? 'scaleY(-1)' : undefined,
+    pointerEvents: 'none',
+  }
+}
+
 interface EdgeDissolveProps {
-  edge: 'top' | 'bottom'
+  edge: DissolveEdge
   height: number
   className?: string
 }
@@ -55,13 +75,7 @@ export function EdgeDissolve({ edge, height, className }: EdgeDissolveProps) {
       data-testid="edge-dissolve"
       data-edge={edge}
       className={cn('absolute inset-x-0 [contain:paint]', className)}
-      style={{
-        height,
-        top: edge === 'top' ? 0 : undefined,
-        bottom: edge === 'bottom' ? 0 : undefined,
-        transform: edge === 'top' ? 'scaleY(-1)' : undefined,
-        pointerEvents: 'none',
-      }}
+      style={edgeStyle(edge, height)}
     >
       {LAYERS.map((layer, i) => (
         <div key={i} style={layerStyle(layer, height)} />
