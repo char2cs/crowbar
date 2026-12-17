@@ -4,6 +4,7 @@ type Move struct {
 	Phase         string `json:"phase"`
 	RequestID     string `json:"requestId"`
 	To            string `json:"to,omitempty"`
+	ToKey         string `json:"toKey,omitempty"`
 	ParentID      string `json:"parentId,omitempty"`
 	Order         *int   `json:"order,omitempty"`
 	Label         string `json:"label,omitempty"`

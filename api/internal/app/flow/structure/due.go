@@ -260,5 +260,54 @@ func (d *Due) callOf(
 	call.SpaceRoot = held.Root
 	call.ThreadID = domain.ThreadID(move.Thread)
 	call.IdempotencyKey = key
+	return d.placed(ctx, space, move, call)
+}
+
+func (d *Due) placed(
+	ctx context.Context,
+	space string,
+	move DueMove,
+	call extension.CallContext,
+) (
+	placed extension.CallContext,
+	err error,
+) {
+	snapshot, err := d.folders.Tree(ctx, space)
+	if err != nil {
+		return call, fmt.Errorf("structure: due: read tree of %s: %w", space, err)
+	}
+	placement, found := snapshot.Tree.Placement(domain.ThreadID(move.Thread))
+	if !found {
+		return call, nil
+	}
+	held, found := snapshot.Tree.Folder(placement.Folder)
+	if !found {
+		return call, nil
+	}
+	call.FolderID = held.ID
+	call.Cwd = held.Path
+	if held.Owner() == domainfolder.ExtensionOwner(move.Owner) {
+		call.FolderKey = extension.FolderKey(held.OwnerKey)
+	}
+	call.OwnedFolder = ownedKeyOf(snapshot.Tree, held, move.Owner)
 	return call, nil
+}
+
+func ownedKeyOf(
+	tree domainfolder.Tree,
+	from domainfolder.Folder,
+	owner domain.ExtensionID,
+) extension.FolderKey {
+	current := from
+	for range len(tree.Folders()) {
+		if current.Owner() == domainfolder.ExtensionOwner(owner) {
+			return extension.FolderKey(current.OwnerKey)
+		}
+		parent, exists := tree.Folder(current.Parent)
+		if !exists {
+			return ""
+		}
+		current = parent
+	}
+	return ""
 }

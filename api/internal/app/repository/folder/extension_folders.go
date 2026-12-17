@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/google/uuid"
-
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -100,7 +98,7 @@ func upsertCommand(
 	if err != nil {
 		return command.OwnerUpsert{}, err
 	}
-	id := uuid.NewString()
+	id := domainfolder.ReservedID(owner, spec.SpaceID, spec.Key)
 	if stored, found := tree.Owned(owner, spec.Key); found {
 		id = stored.ID
 	}
