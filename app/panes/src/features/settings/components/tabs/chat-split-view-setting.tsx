@@ -1,38 +1,18 @@
-import { Switch } from '@/components/ui/switch'
-import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
-import Section, { SettingRow } from '../settings-section'
+import Section from '@/features/settings/components/settings-section'
+import { SwitchSettingRow } from '@/features/settings/components/tabs/switch-setting-row'
 
 export function ChatSplitViewSetting() {
-  const chatSplitPresentationEnabled = useSettingsStore(
-    (s) => s.settings.chatSplitPresentationEnabled,
-  )
-  const updateSetting = useSettingsStore((s) => s.updateSetting)
-
   return (
     <Section
       title="Agent chats"
       description="Diagnostics for the chat surface itself. Persisted across restarts."
     >
-      <SettingRow
+      <SwitchSettingRow
+        setting="chatSplitPresentationEnabled"
         label="Split view"
         description="Add a third surface to every chat's switcher, showing the reconstructed chat and its live terminal side by side — for spotting where the two disagree. Both surfaces render at once, so leave it off unless you are looking at something."
-        onReset={() =>
-          updateSetting(
-            'chatSplitPresentationEnabled',
-            getDefaultSetting('chatSplitPresentationEnabled'),
-          )
-        }
-        canReset={
-          chatSplitPresentationEnabled !== getDefaultSetting('chatSplitPresentationEnabled')
-        }
-      >
-        <Switch
-          data-testid="chat-split-view-toggle"
-          checked={chatSplitPresentationEnabled}
-          onChange={(checked) => updateSetting('chatSplitPresentationEnabled', checked)}
-          size="sm"
-        />
-      </SettingRow>
+        testId="chat-split-view-toggle"
+      />
     </Section>
   )
 }

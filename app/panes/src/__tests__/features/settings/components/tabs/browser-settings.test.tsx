@@ -32,17 +32,17 @@ describe('BrowserSettings', () => {
     expect(useSettingsStore.getState().settings.browserHomepage).toBe('example.com')
   })
 
-  it('shows the custom search url row only for the custom engine', () => {
-    render(<BrowserSettings />)
-    expect(screen.queryByText('Custom Search URL')).toBeNull()
-    cleanup()
+  it.each([
+    ['duckduckgo', false],
+    ['custom', true],
+  ] as const)('with the %s engine the custom search url row is shown: %s', (engine, shown) => {
     act(() =>
       useSettingsStore.setState({
-        settings: { ...getDefaultSettingsSnapshot(), browserSearchEngine: 'custom' },
+        settings: { ...getDefaultSettingsSnapshot(), browserSearchEngine: engine },
       }),
     )
     render(<BrowserSettings />)
-    expect(screen.getByText('Custom Search URL')).toBeTruthy()
+    expect(screen.queryByText('Custom Search URL') !== null).toBe(shown)
   })
 
   it('clears browsing data only after the user confirms', async () => {

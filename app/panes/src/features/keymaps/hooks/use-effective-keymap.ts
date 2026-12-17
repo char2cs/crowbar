@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useKeymapStore } from '@/features/keymaps/stores/store'
-import { getEffectiveChordMap } from '@/features/keymaps/utils/effective-keymaps'
+import { getEffectiveChordMap } from '@/features/keymaps/lib/effective-keymaps'
 
 export function useEffectiveChordMap(): Record<string, string> {
   const preset = useKeymapStore.use.preset()

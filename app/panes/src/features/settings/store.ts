@@ -18,26 +18,139 @@ import {
   persistSettingsDebounced,
 } from '@/features/settings/lib/settings-persistence'
 import { parseSettingsImportJson } from '@/features/settings/lib/settings-import-export'
-import { scoreSearchQuery } from '@/utils/search-match'
-import type { SearchResult, SearchState, SettingSearchRecord } from './types/search'
-import type { Settings } from './types/settings'
+import { SettingsInitialization } from '@/features/settings/lib/settings-initialization'
+import { searchSettingRecords } from '@/features/settings/lib/settings-search'
+import { SettingsSearchIndexCache } from '@/features/settings/lib/settings-search-index-cache'
+import type { SearchResult } from '@/features/settings/types/search-result'
+import type { SearchState } from '@/features/settings/types/search-state'
+import type { Settings } from '@/features/settings/types/settings'
 
-export type { Settings } from './types/settings'
+export type { Settings } from '@/features/settings/types/settings'
 
-let searchIndex: SettingSearchRecord[] | null = null
+interface SettingsStoreState {
+  settings: Settings
+  search: SearchState
+}
 
-let settingsStoreInitPromise: Promise<Settings> | null = null
+type SettingsSet = (recipe: (state: SettingsStoreState) => void) => void
+
+interface SettingsActions {
+  updateSettingsFromJSON: (jsonString: string) => boolean
+  initializeSettings: (loadedSettings: Settings) => void
+  applyShellSettings: (values: Readonly<Record<string, unknown>>) => void
+  resetToDefaults: () => Promise<void>
+  updateSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => Promise<void>
+  setSearchQuery: (query: string) => void
+  runSearch: () => void
+  clearSearch: () => void
+}
+
+const searchIndexCache = new SettingsSearchIndexCache()
+const initialization = new SettingsInitialization()
 
 export function initializeSettingsStore(): Promise<Settings> {
-  if (settingsStoreInitPromise) {
-    return settingsStoreInitPromise
-  }
+  return initialization.run(() =>
+    initializeSettingsState((loadedSettings) => {
+      useSettingsStore.getState().initializeSettings(loadedSettings)
+    }),
+  )
+}
 
-  settingsStoreInitPromise = initializeSettingsState((loadedSettings) => {
-    useSettingsStore.getState().initializeSettings(loadedSettings)
+function replaceSettings(set: SettingsSet, settings: Settings): void {
+  set((state) => {
+    state.settings = settings
+  })
+}
+
+function patchSearch(set: SettingsSet, patch: Partial<SearchState>): void {
+  set((state) => {
+    Object.assign(state.search, patch)
+  })
+}
+
+function applyImportedSettings(set: SettingsSet, jsonString: string): boolean {
+  const validatedSettings = parseSettingsImportJson(jsonString)
+  if (!validatedSettings) return false
+
+  replaceSettings(set, validatedSettings)
+  applySettingsSideEffects(validatedSettings)
+  persistSettings(validatedSettings)
+  return true
+}
+
+function importSettings(set: SettingsSet, jsonString: string): boolean {
+  try {
+    return applyImportedSettings(set, jsonString)
+  } catch (error) {
+    console.error('Error parsing settings JSON:', error)
+    return false
+  }
+}
+
+function applyShellSettings(set: SettingsSet, values: Readonly<Record<string, unknown>>): void {
+  const next = resolveShellSettings(useSettingsStore.getState().settings, values)
+  replaceSettings(set, next)
+  applyTypographySettings(next)
+}
+
+function resetSettings(set: SettingsSet): void {
+  const nextSettings = getDefaultSettingsSnapshot()
+  replaceSettings(set, nextSettings)
+  applySettingsSideEffects(nextSettings)
+  persistSettings(nextSettings)
+}
+
+function updateOneSetting<K extends keyof Settings>(
+  set: SettingsSet,
+  key: K,
+  value: Settings[K],
+): void {
+  const normalizedValue = normalizeSettingValue(key, value)
+  if (writeSettingToShell(key, normalizedValue)) return
+
+  set((state) => {
+    state.settings[key] = normalizedValue
   })
 
-  return settingsStoreInitPromise
+  applySettingSideEffect(key, normalizedValue, () => useSettingsStore.getState().settings)
+  persistSettingsDebounced({ [key]: normalizedValue })
+}
+
+function setSearchQuery(set: SettingsSet, query: string): void {
+  patchSearch(set, { query })
+  useSettingsStore.getState().runSearch()
+}
+
+function runSearch(set: SettingsSet): void {
+  const query = useSettingsStore.getState().search.query.trim().toLowerCase()
+
+  if (!query) {
+    patchSearch(set, { results: [], isSearching: false })
+    return
+  }
+
+  patchSearch(set, { isSearching: true })
+
+  const records = searchIndexCache.peek()
+  if (!records) {
+    void searchIndexCache.load().then(() => useSettingsStore.getState().runSearch())
+    return
+  }
+
+  patchSearch(set, { results: searchSettingRecords(records, query), isSearching: false })
+}
+
+function createSettingsActions(set: SettingsSet): SettingsActions {
+  return {
+    updateSettingsFromJSON: (jsonString) => importSettings(set, jsonString),
+    initializeSettings: (loadedSettings) => replaceSettings(set, loadedSettings),
+    applyShellSettings: (values) => applyShellSettings(set, values),
+    resetToDefaults: async () => resetSettings(set),
+    updateSetting: async (key, value) => updateOneSetting(set, key, value),
+    setSearchQuery: (query) => setSearchQuery(set, query),
+    runSearch: () => runSearch(set),
+    clearSearch: () => patchSearch(set, { query: '', results: [], isSearching: false }),
+  }
 }
 
 export const useSettingsStore = create(
@@ -51,121 +164,7 @@ export const useSettingsStore = create(
           isSearching: false,
         } as SearchState,
       },
-      (set) => ({
-        updateSettingsFromJSON: (jsonString: string): boolean => {
-          try {
-            const validatedSettings = parseSettingsImportJson(jsonString)
-
-            if (!validatedSettings) {
-              return false
-            }
-
-            set((state) => {
-              state.settings = validatedSettings
-            })
-
-            applySettingsSideEffects(validatedSettings)
-            persistSettings(validatedSettings)
-            return true
-          } catch (error) {
-            console.error('Error parsing settings JSON:', error)
-            return false
-          }
-        },
-
-        initializeSettings: (loadedSettings: Settings) => {
-          set((state) => {
-            state.settings = loadedSettings
-          })
-        },
-
-        applyShellSettings: (values: Readonly<Record<string, unknown>>) => {
-          const next = resolveShellSettings(useSettingsStore.getState().settings, values)
-          set((state) => {
-            state.settings = next
-          })
-          applyTypographySettings(next)
-        },
-
-        resetToDefaults: async () => {
-          const nextSettings = getDefaultSettingsSnapshot()
-
-          set((state) => {
-            state.settings = nextSettings
-          })
-
-          applySettingsSideEffects(nextSettings)
-          persistSettings(nextSettings)
-        },
-
-        updateSetting: async <K extends keyof Settings>(key: K, value: Settings[K]) => {
-          const normalizedValue = normalizeSettingValue(key, value)
-          if (writeSettingToShell(key, normalizedValue)) return
-
-          set((state) => {
-            state.settings[key] = normalizedValue
-          })
-
-          applySettingSideEffect(key, normalizedValue, () => useSettingsStore.getState().settings)
-          persistSettingsDebounced({ [key]: normalizedValue })
-        },
-
-        setSearchQuery: (query: string) => {
-          set((state) => {
-            state.search.query = query
-          })
-          useSettingsStore.getState().runSearch()
-        },
-
-        runSearch: () => {
-          const query = useSettingsStore.getState().search.query.trim().toLowerCase()
-
-          if (!query) {
-            set((state) => {
-              state.search.results = []
-              state.search.isSearching = false
-            })
-            return
-          }
-
-          set((state) => {
-            state.search.isSearching = true
-          })
-
-          if (!searchIndex) {
-            void import('./config/search-index').then((m) => {
-              searchIndex = m.settingsSearchIndex
-              useSettingsStore.getState().runSearch()
-            })
-            return
-          }
-
-          const results: SearchResult[] = []
-          for (const record of searchIndex) {
-            const score = scoreSearchQuery(query, [
-              { value: record.label, weight: 11 },
-              { value: record.description, weight: 1 },
-              { value: record.section, weight: 1 },
-              ...(record.keywords || []).map((keyword) => ({ value: keyword, weight: 6 })),
-            ])
-            if (score > 0) results.push({ ...record, score })
-          }
-          results.sort((a, b) => b.score - a.score)
-
-          set((state) => {
-            state.search.results = results
-            state.search.isSearching = false
-          })
-        },
-
-        clearSearch: () => {
-          set((state) => {
-            state.search.query = ''
-            state.search.results = []
-            state.search.isSearching = false
-          })
-        },
-      }),
+      (set): SettingsActions => createSettingsActions(set),
     ),
   ),
 )

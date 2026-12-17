@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { AddHostDialog } from '@/features/hosts/components/add-host-dialog'
 import { HostStatusIcon } from '@/features/hosts/components/host-status-icon'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
-import { revokeHost } from '@/features/hosts/lib/host-revoke'
+import { useRevokingHosts } from '@/features/settings/hooks/use-revoking-hosts'
 import { hostDotLabel, hostToneText } from '@/features/hosts/lib/host-tone'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST, type Host } from '@/features/hosts/types'
@@ -119,37 +119,21 @@ export function HostsSettings() {
   const [addOpen, setAddOpen] = useState(false)
   const [addAttempt, setAddAttempt] = useState(0)
   const addHostRef = useRef<HTMLButtonElement>(null)
-  const [revoking, setRevoking] = useState<ReadonlySet<string>>(() => new Set())
+  const focusAddHost = useCallback(() => focusUnlessCovered(addHostRef.current), [])
+  const { revoking, revoke } = useRevokingHosts(focusAddHost)
 
-  const handleRevoke = useCallback(
-    (host: Host) => {
-      if (revoking.has(host.id)) return
-      setRevoking((ids) => new Set(ids).add(host.id))
-      void revokeHost(host)
-        .then((removed) => {
-          if (removed) focusUnlessCovered(addHostRef.current)
-        })
-        .finally(() => {
-          setRevoking((ids) => {
-            const next = new Set(ids)
-            next.delete(host.id)
-            return next
-          })
-        })
-    },
-    [revoking],
-  )
+  const openAddDialog = () => {
+    setAddAttempt((n) => n + 1)
+    setAddOpen(true)
+  }
 
   return (
     <HostsSettingsView
       hosts={hosts}
       description="Crowbar always runs on this computer. Add another machine running its own daemon to reach it from here too."
       revoking={revoking}
-      onRevoke={handleRevoke}
-      onAdd={() => {
-        setAddAttempt((n) => n + 1)
-        setAddOpen(true)
-      }}
+      onRevoke={revoke}
+      onAdd={openAddDialog}
       addHostRef={addHostRef}
     >
       <AddHostDialog key={addAttempt} open={addOpen} onOpenChange={setAddOpen} />

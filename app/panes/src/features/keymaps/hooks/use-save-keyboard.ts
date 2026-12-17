@@ -2,28 +2,40 @@ import { useEffect } from 'react'
 import { APPLE_KEYBOARD } from '@/utils/platform'
 import { saveActiveBuffer, saveAllDirtyBuffers } from '@/features/editor/lib/buffer-save'
 
-function useSaveChord(shift: boolean, save: () => Promise<unknown>) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const modKey = APPLE_KEYBOARD ? e.metaKey : e.ctrlKey
+interface SaveBinding {
+  shift: boolean
+  save: () => Promise<unknown>
+}
 
-      if (e.defaultPrevented || !modKey || e.repeat) return
-      if (e.key !== 's' && e.key !== 'S') return
-      if (e.altKey || e.shiftKey !== shift) return
+const SAVE_ACTIVE: SaveBinding = { shift: false, save: saveActiveBuffer }
+const SAVE_ALL: SaveBinding = { shift: true, save: saveAllDirtyBuffers }
 
-      e.preventDefault()
-      void save()
-    }
+function isSaveEvent(e: KeyboardEvent, binding: SaveBinding): boolean {
+  const modKey = APPLE_KEYBOARD ? e.metaKey : e.ctrlKey
+  const ignored = e.defaultPrevented || !modKey || e.repeat
+  if (ignored) return false
+  if (e.key !== 's' && e.key !== 'S') return false
+  return !e.altKey && e.shiftKey === binding.shift
+}
 
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [shift, save])
+function listenForSave(binding: SaveBinding): () => void {
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!isSaveEvent(e, binding)) return
+    e.preventDefault()
+    void binding.save()
+  }
+  window.addEventListener('keydown', handleKeyDown)
+  return () => window.removeEventListener('keydown', handleKeyDown)
+}
+
+function useSaveChord(binding: SaveBinding) {
+  useEffect(() => listenForSave(binding), [binding])
 }
 
 export function useSaveKeyboard() {
-  useSaveChord(false, saveActiveBuffer)
+  useSaveChord(SAVE_ACTIVE)
 }
 
 export function useSaveAllKeyboard() {
-  useSaveChord(true, saveAllDirtyBuffers)
+  useSaveChord(SAVE_ALL)
 }

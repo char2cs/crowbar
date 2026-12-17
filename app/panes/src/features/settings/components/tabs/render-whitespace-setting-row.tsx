@@ -1,7 +1,7 @@
 import { SettingSelect } from '@/features/settings/components/setting-select'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import type { Settings } from '@/features/settings/types/settings'
-import { SettingRow } from '../settings-section'
+import { SettingRow } from '@/features/settings/components/setting-row'
 
 const RENDER_WHITESPACE_OPTIONS = [
   { value: 'none', label: 'None' },

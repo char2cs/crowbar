@@ -5,7 +5,7 @@ import { useWorkspaceStore } from '@/features/workspace/stores/workspace-context
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { showingLayout } from '@/features/panes/lib/view-state'
 import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-keymap'
-import { eventMatchesChord } from '@/features/keymaps/utils/chord'
+import { eventMatchesChord } from '@/features/keymaps/lib/chord'
 import { createChat } from '@/features/agent/api/agent-chat-creates'
 import {
   createSurfaceFor,

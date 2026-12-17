@@ -1,7 +1,5 @@
-import {
-  getDefaultChatPresentation,
-  type LandingChatPresentation,
-} from '@/features/settings/lib/chat-presentation'
+import { getDefaultChatPresentation } from '@/features/settings/lib/chat-presentation'
+import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { apiFetch } from '@/lib/api/fetch'
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 

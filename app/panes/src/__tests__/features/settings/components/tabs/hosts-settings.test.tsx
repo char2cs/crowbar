@@ -51,6 +51,20 @@ const homelab: Host = {
   pairedFingerprint: 'x',
   clientId: 'c1',
 }
+const office: Host = { ...homelab, id: 'h2', name: 'office', clientId: 'c2' }
+const trash = (name = 'homelab') => screen.getByRole('button', { name: `Revoke ${name}` })
+const addHost = () => screen.getByRole('button', { name: 'Add host' })
+
+async function askToRevoke(user: ReturnType<typeof userEvent.setup>, name = 'homelab') {
+  trash(name).focus()
+  await user.keyboard('{Enter}')
+  await screen.findByRole('dialog')
+}
+async function rejectClientRequests(path: string) {
+  if (!path.startsWith('/v1/clients/')) return
+  throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', null, 'h1')
+}
+
 const hosts = () => useHostConfigStore.getState().hosts.map((h) => h.id)
 const DELETE = ['/v1/clients/c1', { method: 'DELETE' }, undefined, 'h1']
 const deletes = () =>
@@ -256,11 +270,7 @@ describe('revoking a host the app is using', () => {
   })
 
   it('a revoke that cannot reach the host asks first, and kept, changes nothing here', async () => {
-    vi.mocked(apiFetch).mockImplementation(async (path) => {
-      if (String(path).startsWith('/v1/clients/')) {
-        throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', null, 'h1')
-      }
-    })
+    vi.mocked(apiFetch).mockImplementation(rejectClientRequests)
 
     renderSettings()
     await revoke('h1')
@@ -438,5 +448,92 @@ describe('revoking a host when something fails', () => {
     expect(unregisterRemoteHost).not.toHaveBeenCalled()
     expect(forgetHostToken).not.toHaveBeenCalled()
     expect(toastErrorFn).not.toHaveBeenCalled()
+  })
+})
+
+describe('focus while revoking a host', () => {
+  beforeEach(() => {
+    useHostConfigStore.setState({ hosts: [homelab, office] })
+    vi.mocked(apiFetch).mockReset().mockResolvedValue(undefined)
+  })
+
+  it.each(['{Enter}', '{Escape}'])(
+    'returns to the trash button when %s keeps the host',
+    async (key) => {
+      const user = userEvent.setup()
+      renderSettings()
+      await askToRevoke(user)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus())
+
+      await user.keyboard(key)
+
+      await dialogGone()
+      await waitFor(() => expect(trash()).toHaveFocus())
+      expect(apiFetch).not.toHaveBeenCalled()
+    },
+  )
+
+  it('returns to the trash button when the user keeps a host whose revoke failed', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(
+      new ApiError('database is locked', 500, undefined, undefined, 'h1'),
+    )
+    const user = userEvent.setup()
+    renderSettings()
+    await askToRevoke(user)
+    await user.click(screen.getByRole('button', { name: 'Revoke' }))
+    await screen.findByRole('button', { name: 'Remove anyway' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus())
+
+    await user.keyboard('{Enter}')
+
+    await dialogGone()
+    await waitFor(() => expect(trash()).toHaveFocus())
+    expect(useHostConfigStore.getState().hosts).toHaveLength(2)
+  })
+
+  it('moves to Add host once the revoked host’s row is gone', async () => {
+    const user = userEvent.setup()
+    renderSettings()
+    await askToRevoke(user)
+
+    await user.click(screen.getByRole('button', { name: 'Revoke' }))
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Revoke homelab' })).toBeNull())
+    await waitFor(() => expect(addHost()).toHaveFocus())
+  })
+
+  it('keeps a trash focusable but unavailable while its request is out, and asks nothing more of it', async () => {
+    vi.mocked(apiFetch).mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    renderSettings()
+    await askToRevoke(user)
+    await user.click(screen.getByRole('button', { name: 'Revoke' }))
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
+
+    await waitFor(() => expect(trash()).toHaveAttribute('aria-disabled', 'true'))
+    expect(trash()).toBeEnabled()
+    expect(trash('office')).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(trash())
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(apiFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not take focus from an Add host dialog opened while the request was out', async () => {
+    let answer!: () => void
+    vi.mocked(apiFetch).mockReturnValue(new Promise<void>((resolve) => (answer = resolve)))
+    const user = userEvent.setup()
+    renderSettings()
+    await askToRevoke(user)
+    await user.click(screen.getByRole('button', { name: 'Revoke' }))
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
+    await user.click(addHost())
+    const name = await screen.findByLabelText('Name')
+    await user.click(name)
+
+    answer()
+
+    await waitFor(() => expect(useHostConfigStore.getState().hosts).toHaveLength(1))
+    expect(name).toHaveFocus()
   })
 })

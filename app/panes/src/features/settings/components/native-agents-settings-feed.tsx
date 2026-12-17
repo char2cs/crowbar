@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
-import { useDefaultPermissionLevel } from '@/features/settings/components/tabs/default-permission-level-setting'
+import { useDefaultPermissionLevel } from '@/features/settings/hooks/use-default-permission-level'
 import { useProvidersSettings } from '@/features/settings/hooks/use-providers-settings'
 import {
   onNativeChromeIntent,

@@ -1,6 +1,6 @@
 import type { TabListScope } from './tab-list-scope'
 import type { ThemeMode } from './theme-mode'
-import type { CoreFeaturesState } from './feature'
+import type { CoreFeaturesState } from '@/features/settings/types/core-features-state'
 import type { BuildChannel } from '@/lib/build-info'
 import type { SearchEngine } from '@/features/browser/lib/search-engines'
 

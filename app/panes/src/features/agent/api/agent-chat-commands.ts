@@ -8,7 +8,7 @@ import {
   type FolderShift,
 } from '@/features/agent/api/agent-chat-reads'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { chatBaseOn } from '@/lib/workspace-scope-url'
 
 export interface AgentPromptResult {

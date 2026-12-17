@@ -37,24 +37,14 @@ describe('useZoomKeyboard', () => {
     vi.clearAllMocks()
   })
 
-  it('zooms in on Ctrl+=', () => {
+  it.each([
+    ['in', '=', zoomIn],
+    ['out', '-', zoomOut],
+    ['reset', '0', resetZoom],
+  ])('zooms %s on its chord and prevents default', (_label, key, action) => {
     renderHook(() => useZoomKeyboard())
-    const event = dispatchKeydown({ key: '=', ctrlKey: true })
-    expect(zoomIn).toHaveBeenCalledTimes(1)
-    expect(event.defaultPrevented).toBe(true)
-  })
-
-  it('zooms out on Ctrl+-', () => {
-    renderHook(() => useZoomKeyboard())
-    const event = dispatchKeydown({ key: '-', ctrlKey: true })
-    expect(zoomOut).toHaveBeenCalledTimes(1)
-    expect(event.defaultPrevented).toBe(true)
-  })
-
-  it('resets zoom on Ctrl+0', () => {
-    renderHook(() => useZoomKeyboard())
-    const event = dispatchKeydown({ key: '0', ctrlKey: true })
-    expect(resetZoom).toHaveBeenCalledTimes(1)
+    const event = dispatchKeydown({ key, ctrlKey: true })
+    expect(action).toHaveBeenCalledTimes(1)
     expect(event.defaultPrevented).toBe(true)
   })
 

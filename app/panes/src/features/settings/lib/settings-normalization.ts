@@ -10,17 +10,24 @@ import { normalizeConfiguredFontFamily } from '@/features/settings/lib/font-fami
 import { normalizeMarkdownFontSize } from '@/features/settings/lib/markdown-font-size'
 import { normalizeUiFontSize } from '@/features/settings/lib/ui-font-size'
 import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/search-engines'
+import { SYSTEM } from '@/features/settings/lib/system-theme'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { Settings } from '@/features/settings/types/settings'
+
+type RenderWhitespaceMode = Settings['renderWhitespace']
+type ThemeId = Settings['theme']
 
 const LEGACY_TERMINAL_LINE_HEIGHT_DEFAULT = 1.2
 const TERMINAL_LINE_HEIGHT_DEFAULT = 1
 const EDITOR_LINE_HEIGHT_MIN = 1
 const EDITOR_LINE_HEIGHT_MAX = 2
+const EDITOR_LINE_HEIGHT_FALLBACK = 1.4
+const FILE_TREE_INDENT_SIZE_FALLBACK = 20
 export const BROWSER_ZOOM_MIN = 50
 export const BROWSER_ZOOM_MAX = 300
 const FILE_TREE_INDENT_SIZE_MIN = 8
 const FILE_TREE_INDENT_SIZE_MAX = 32
-const RENDER_WHITESPACE_MODES = new Set<Settings['renderWhitespace']>([
+const RENDER_WHITESPACE_MODES = new Set<RenderWhitespaceMode>([
   'none',
   'boundary',
   'trailing',
@@ -36,41 +43,27 @@ function normalizeMonoFontFamily(fontFamily: string): string {
 }
 
 function normalizeEditorLineHeight(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 1.4
-  }
+  if (!Number.isFinite(value)) return EDITOR_LINE_HEIGHT_FALLBACK
 
   const snapped = Math.round(value * 10) / 10
   return Math.min(EDITOR_LINE_HEIGHT_MAX, Math.max(EDITOR_LINE_HEIGHT_MIN, snapped))
 }
 
 function normalizeFileTreeIndentSize(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 20
-  }
+  if (!Number.isFinite(value)) return FILE_TREE_INDENT_SIZE_FALLBACK
 
   const snapped = Math.round(value)
   return Math.min(FILE_TREE_INDENT_SIZE_MAX, Math.max(FILE_TREE_INDENT_SIZE_MIN, snapped))
 }
 
-function normalizeTheme(value: unknown): Settings['theme'] {
-  if (typeof value === 'string' && themeRegistry.getTheme(value)) {
-    return value
-  }
+function normalizeTheme(value: unknown): ThemeId {
+  if (typeof value === 'string' && themeRegistry.getTheme(value)) return value
 
   return getDefaultSetting('theme')
 }
 
-function normalizeChatIsDefaultPresentation(value: unknown): boolean {
-  return typeof value === 'boolean' ? value : getDefaultSetting('chatIsDefaultPresentation')
-}
-
-function normalizeChatSplitPresentationEnabled(value: unknown): boolean {
-  return typeof value === 'boolean' ? value : getDefaultSetting('chatSplitPresentationEnabled')
-}
-
-function normalizeSidebarFollowsFocus(value: unknown): boolean {
-  return typeof value === 'boolean' ? value : getDefaultSetting('sidebarFollowsFocus')
+function normalizeBooleanSetting(fallback: () => boolean): (value: unknown) => boolean {
+  return (value) => (typeof value === 'boolean' ? value : fallback())
 }
 
 function normalizeTabListScope(value: unknown): Settings['tabListScope'] {
@@ -87,155 +80,76 @@ function normalizeBrowserSearchEngine(value: unknown): Settings['browserSearchEn
   return known ? known.value : getDefaultSetting('browserSearchEngine')
 }
 
-function isRenderWhitespaceMode(value: unknown): value is Settings['renderWhitespace'] {
-  return (
-    typeof value === 'string' && RENDER_WHITESPACE_MODES.has(value as Settings['renderWhitespace'])
-  )
+function isRenderWhitespaceMode(value: unknown): value is RenderWhitespaceMode {
+  return typeof value === 'string' && RENDER_WHITESPACE_MODES.has(value as RenderWhitespaceMode)
 }
 
-function normalizeRenderWhitespace(value: unknown): Settings['renderWhitespace'] {
-  if (isRenderWhitespaceMode(value)) {
-    return value
-  }
-
-  return 'none'
+function normalizeRenderWhitespace(value: unknown): RenderWhitespaceMode {
+  return isRenderWhitespaceMode(value) ? value : 'none'
 }
+
+function normalizeTerminalLineHeight(value: unknown): unknown {
+  return value === LEGACY_TERMINAL_LINE_HEIGHT_DEFAULT ? TERMINAL_LINE_HEIGHT_DEFAULT : value
+}
+
+function normalizeThemeMode(value: unknown): ThemeMode {
+  const valid: string[] = ['light', 'dark', SYSTEM]
+  return (valid.includes(value as string) ? value : SYSTEM) as ThemeMode
+}
+
+const NORMALIZERS = {
+  uiFontSize: (value) => normalizeUiFontSize(value as number),
+  markdownFontSize: normalizeMarkdownFontSize,
+  fontFamily: (value) => normalizeMonoFontFamily(value as string),
+  terminalFontFamily: (value) => normalizeMonoFontFamily(value as string),
+  uiFontFamily: (value) => normalizeConfiguredFontFamily(value as string, DEFAULT_UI_FONT_FAMILY),
+  headingFontFamily: (value) =>
+    normalizeConfiguredFontFamily(value as string, DEFAULT_HEADING_FONT_FAMILY),
+  terminalLineHeight: normalizeTerminalLineHeight,
+  editorLineHeight: (value) => normalizeEditorLineHeight(value as number),
+  renderWhitespace: normalizeRenderWhitespace,
+  fileTreeIndentSize: (value) => normalizeFileTreeIndentSize(value as number),
+  fileTreeDensity: (value) => normalizeFileTreeDensity(value as string),
+  browserZoom: normalizeBrowserZoom,
+  browserSearchEngine: normalizeBrowserSearchEngine,
+  theme: normalizeTheme,
+  chatIsDefaultPresentation: normalizeBooleanSetting(() =>
+    getDefaultSetting('chatIsDefaultPresentation'),
+  ),
+  chatSplitPresentationEnabled: normalizeBooleanSetting(() =>
+    getDefaultSetting('chatSplitPresentationEnabled'),
+  ),
+  sidebarFollowsFocus: normalizeBooleanSetting(() => getDefaultSetting('sidebarFollowsFocus')),
+  tabListScope: normalizeTabListScope,
+} satisfies Partial<Record<keyof Settings, (value: unknown) => unknown>>
+
+type NormalizedKey = keyof typeof NORMALIZERS
+
+const NORMALIZED_KEYS = Object.keys(NORMALIZERS) as NormalizedKey[]
 
 export function normalizeSettings(settings: Settings): Settings {
-  const normalizedSettings = { ...settings }
-  normalizedSettings.uiFontSize = normalizeUiFontSize(normalizedSettings.uiFontSize)
-  normalizedSettings.markdownFontSize = normalizeMarkdownFontSize(
-    (normalizedSettings as { markdownFontSize?: unknown }).markdownFontSize,
-  )
-  normalizedSettings.fontFamily = normalizeMonoFontFamily(normalizedSettings.fontFamily)
-  normalizedSettings.terminalFontFamily = normalizeMonoFontFamily(
-    normalizedSettings.terminalFontFamily,
-  )
-  normalizedSettings.uiFontFamily = normalizeConfiguredFontFamily(
-    normalizedSettings.uiFontFamily,
-    DEFAULT_UI_FONT_FAMILY,
-  )
-  normalizedSettings.headingFontFamily = normalizeConfiguredFontFamily(
-    normalizedSettings.headingFontFamily,
-    DEFAULT_HEADING_FONT_FAMILY,
-  )
-  if (normalizedSettings.terminalLineHeight === LEGACY_TERMINAL_LINE_HEIGHT_DEFAULT) {
-    normalizedSettings.terminalLineHeight = TERMINAL_LINE_HEIGHT_DEFAULT
+  const normalizedSettings: Record<string, unknown> = { ...settings }
+  for (const key of NORMALIZED_KEYS) {
+    normalizedSettings[key] = NORMALIZERS[key](normalizedSettings[key])
   }
-  normalizedSettings.editorLineHeight = normalizeEditorLineHeight(
-    normalizedSettings.editorLineHeight,
-  )
-  normalizedSettings.renderWhitespace = normalizeRenderWhitespace(
-    (normalizedSettings as { renderWhitespace?: unknown }).renderWhitespace,
-  )
-  normalizedSettings.fileTreeIndentSize = normalizeFileTreeIndentSize(
-    normalizedSettings.fileTreeIndentSize,
-  )
-  normalizedSettings.fileTreeDensity = normalizeFileTreeDensity(normalizedSettings.fileTreeDensity)
-  normalizedSettings.browserZoom = normalizeBrowserZoom(normalizedSettings.browserZoom)
-  normalizedSettings.browserSearchEngine = normalizeBrowserSearchEngine(
-    normalizedSettings.browserSearchEngine,
-  )
-  normalizedSettings.theme = normalizeTheme((normalizedSettings as { theme?: unknown }).theme)
-  normalizedSettings.chatIsDefaultPresentation = normalizeChatIsDefaultPresentation(
-    (normalizedSettings as { chatIsDefaultPresentation?: unknown }).chatIsDefaultPresentation,
-  )
-  normalizedSettings.chatSplitPresentationEnabled = normalizeChatSplitPresentationEnabled(
-    (normalizedSettings as { chatSplitPresentationEnabled?: unknown }).chatSplitPresentationEnabled,
-  )
-  normalizedSettings.sidebarFollowsFocus = normalizeSidebarFollowsFocus(
-    (normalizedSettings as { sidebarFollowsFocus?: unknown }).sidebarFollowsFocus,
-  )
-  normalizedSettings.tabListScope = normalizeTabListScope(
-    (normalizedSettings as { tabListScope?: unknown }).tabListScope,
-  )
+  const result = normalizedSettings as unknown as Settings
 
-  if (!normalizedSettings.themeMode) {
-    normalizedSettings.themeMode = normalizedSettings.syncSystemTheme ? 'system' : 'light'
+  if (!result.themeMode) {
+    result.themeMode = result.syncSystemTheme ? SYSTEM : 'light'
   }
 
-  return normalizedSettings
+  return result
+}
+
+function isNormalizedKey(key: keyof Settings): key is NormalizedKey {
+  return key in NORMALIZERS
 }
 
 export function normalizeSettingValue<K extends keyof Settings>(
   key: K,
   value: Settings[K],
 ): Settings[K] {
-  if (key === 'uiFontSize') {
-    return normalizeUiFontSize(value as number) as Settings[K]
-  }
-
-  if (key === 'markdownFontSize') {
-    return normalizeMarkdownFontSize(value) as Settings[K]
-  }
-
-  if (key === 'fontFamily' || key === 'terminalFontFamily') {
-    return normalizeMonoFontFamily(value as string) as Settings[K]
-  }
-
-  if (key === 'uiFontFamily') {
-    return normalizeConfiguredFontFamily(value as string, DEFAULT_UI_FONT_FAMILY) as Settings[K]
-  }
-
-  if (key === 'headingFontFamily') {
-    return normalizeConfiguredFontFamily(
-      value as string,
-      DEFAULT_HEADING_FONT_FAMILY,
-    ) as Settings[K]
-  }
-
-  if (key === 'terminalLineHeight' && value === LEGACY_TERMINAL_LINE_HEIGHT_DEFAULT) {
-    return TERMINAL_LINE_HEIGHT_DEFAULT as Settings[K]
-  }
-
-  if (key === 'editorLineHeight') {
-    return normalizeEditorLineHeight(value as number) as Settings[K]
-  }
-
-  if (key === 'renderWhitespace') {
-    return normalizeRenderWhitespace(value) as Settings[K]
-  }
-
-  if (key === 'fileTreeIndentSize') {
-    return normalizeFileTreeIndentSize(value as number) as Settings[K]
-  }
-
-  if (key === 'fileTreeDensity') {
-    return normalizeFileTreeDensity(value as string) as Settings[K]
-  }
-
-  if (key === 'browserZoom') {
-    return normalizeBrowserZoom(value) as Settings[K]
-  }
-
-  if (key === 'browserSearchEngine') {
-    return normalizeBrowserSearchEngine(value) as Settings[K]
-  }
-
-  if (key === 'theme') {
-    return normalizeTheme(value) as Settings[K]
-  }
-
-  if (key === 'chatIsDefaultPresentation') {
-    return normalizeChatIsDefaultPresentation(value) as Settings[K]
-  }
-
-  if (key === 'chatSplitPresentationEnabled') {
-    return normalizeChatSplitPresentationEnabled(value) as Settings[K]
-  }
-
-  if (key === 'sidebarFollowsFocus') {
-    return normalizeSidebarFollowsFocus(value) as Settings[K]
-  }
-
-  if (key === 'tabListScope') {
-    return normalizeTabListScope(value) as Settings[K]
-  }
-
-  if (key === 'themeMode') {
-    const valid: string[] = ['light', 'dark', 'system']
-    return (valid.includes(value as string) ? value : 'system') as Settings[K]
-  }
-
-  return value
+  if (key === 'themeMode') return normalizeThemeMode(value) as Settings[K]
+  if (!isNormalizedKey(key)) return value
+  return NORMALIZERS[key](value) as Settings[K]
 }

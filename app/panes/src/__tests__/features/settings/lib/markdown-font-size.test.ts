@@ -7,31 +7,25 @@ import {
 } from '@/features/settings/lib/markdown-font-size'
 
 describe('normalizeMarkdownFontSize', () => {
-  it('keeps an in-range whole pixel value untouched', () => {
-    expect(normalizeMarkdownFontSize(18)).toBe(18)
-  })
-
   it('defaults to the size the stylesheet used to hardcode', () => {
     expect(MARKDOWN_FONT_SIZE_DEFAULT).toBe(16)
   })
 
-  it('clamps below the minimum and above the maximum', () => {
-    expect(normalizeMarkdownFontSize(2)).toBe(MARKDOWN_FONT_SIZE_MIN)
-    expect(normalizeMarkdownFontSize(999)).toBe(MARKDOWN_FONT_SIZE_MAX)
-  })
-
-  it('snaps fractional input to whole pixels', () => {
-    expect(normalizeMarkdownFontSize(17.4)).toBe(17)
-    expect(normalizeMarkdownFontSize(17.6)).toBe(18)
-  })
-
-  it('parses a numeric string, as a persisted or typed value can be', () => {
-    expect(normalizeMarkdownFontSize('20')).toBe(20)
-  })
-
-  it('falls back to the default for anything non-finite', () => {
-    for (const bad of [NaN, Infinity, null, undefined, 'huge', {}, []]) {
-      expect(normalizeMarkdownFontSize(bad)).toBe(MARKDOWN_FONT_SIZE_DEFAULT)
-    }
+  it.each([
+    ['an in-range whole pixel value', 18, 18],
+    ['a value below the minimum', 2, MARKDOWN_FONT_SIZE_MIN],
+    ['a value above the maximum', 999, MARKDOWN_FONT_SIZE_MAX],
+    ['a fraction rounded down', 17.4, 17],
+    ['a fraction rounded up', 17.6, 18],
+    ['a numeric string', '20', 20],
+    ['NaN', NaN, MARKDOWN_FONT_SIZE_DEFAULT],
+    ['Infinity', Infinity, MARKDOWN_FONT_SIZE_DEFAULT],
+    ['null', null, MARKDOWN_FONT_SIZE_DEFAULT],
+    ['undefined', undefined, MARKDOWN_FONT_SIZE_DEFAULT],
+    ['a non-numeric string', 'huge', MARKDOWN_FONT_SIZE_DEFAULT],
+    ['an object', {}, MARKDOWN_FONT_SIZE_DEFAULT],
+    ['an array', [], MARKDOWN_FONT_SIZE_DEFAULT],
+  ])('normalizes %s', (_name, input, expected) => {
+    expect(normalizeMarkdownFontSize(input)).toBe(expected)
   })
 })

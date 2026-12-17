@@ -60,14 +60,15 @@ afterEach(() => {
 })
 
 describe('Settings dialog — Agents tab registration', () => {
-  it('lists the tab under its `providers` id', () => {
-    expect(SETTINGS_TAB_ITEMS.map((t) => t.id)).toContain('providers')
+  it.each([
+    ['lists the tab under its providers id', (ids: string[]) => ids.includes('providers')],
+    ['never keys it as agents', (ids: string[]) => !ids.includes('agents')],
+  ])('%s', (_name, holds) => {
+    expect(holds(SETTINGS_TAB_ITEMS.map((t) => t.id))).toBe(true)
   })
 
-  it('reads "Agents" in the rail while staying keyed `providers`', () => {
-    const item = SETTINGS_TAB_ITEMS.find((t) => t.id === 'providers')
-    expect(item?.label).toBe('Agents')
-    expect(SETTINGS_TAB_ITEMS.map((t) => t.id)).not.toContain('agents')
+  it('reads "Agents" in the rail', () => {
+    expect(SETTINGS_TAB_ITEMS.find((t) => t.id === 'providers')?.label).toBe('Agents')
   })
 
   it('renders the real ProvidersSettings when opened on the providers tab', () => {

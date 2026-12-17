@@ -1,35 +1,25 @@
 import { defaultSettings } from '@/features/settings/config/default-settings'
+import { hasWindow } from '@/features/settings/lib/browser-environment'
 import { applySettingsSideEffects } from '@/features/settings/lib/settings-effects'
 import { normalizeSettings } from '@/features/settings/lib/settings-normalization'
 import {
   loadPersistedSettings,
   persistStoredSettings,
 } from '@/features/settings/lib/settings-persistence'
+import { DARK, getSystemThemePreference } from '@/features/settings/lib/system-theme'
 import type { Settings } from '@/features/settings/types/settings'
 
-function getSystemThemePreference(): 'light' | 'dark' {
-  if (typeof window !== 'undefined' && window.matchMedia) {
-    try {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-    } catch (error) {
-      console.warn('matchMedia not available:', error)
-    }
-  }
-
-  return 'dark'
+function resolveSystemTheme(settings: Settings): string {
+  return getSystemThemePreference() === DARK ? settings.autoThemeDark : settings.autoThemeLight
 }
 
 async function resolveInitialSettings(): Promise<Settings> {
-  if (typeof window === 'undefined') {
-    return defaultSettings
-  }
+  if (!hasWindow()) return defaultSettings
 
   const loadedSettings = loadPersistedSettings()
 
   if (loadedSettings.syncSystemTheme || !loadedSettings.theme) {
-    const systemPref = getSystemThemePreference()
-    loadedSettings.theme =
-      systemPref === 'dark' ? loadedSettings.autoThemeDark : loadedSettings.autoThemeLight
+    loadedSettings.theme = resolveSystemTheme(loadedSettings)
   }
 
   return normalizeSettings(loadedSettings)
