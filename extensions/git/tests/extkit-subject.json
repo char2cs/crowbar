@@ -1,6 +1,7 @@
 {
   "Repos": [
-    "repo"
+    "repo",
+    "second"
   ],
   "Seed": [
     {
@@ -9,6 +10,14 @@
       "values": {
         "path": "{space.root}/repo",
         "name": "extkit"
+      }
+    },
+    {
+      "id": "git.add-repo",
+      "origin": "user",
+      "values": {
+        "path": "{space.root}/second",
+        "name": "extkit second"
       }
     },
     {
