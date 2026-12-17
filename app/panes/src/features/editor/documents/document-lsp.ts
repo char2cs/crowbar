@@ -5,11 +5,18 @@ import { isHomeWorkspace } from '@/lib/workspace-scope-url'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-store.types'
 import { isEditorContent } from '@/features/panes/types/pane-content'
-import { scheduleIdleTask, type IdleTaskHandle } from '../lib/idle-task'
-import { LSP_MARKER_OWNER, LspClient } from '../lsp/lsp-client'
+import { scheduleIdleTask } from '../lib/idle-task'
+import { LSP_MARKER_OWNER, LspClient, type LspDiagnostic } from '../lsp/lsp-client'
 import { pathsMatch, toMonacoMarker } from '../monaco/editor-conversions'
-import { getLanguageIdFromPath } from '../utils/language-id'
-import { documentRefOf, isUntitledRef, sameDocument } from './document-ref'
+import { getLanguageIdFromPath } from '../lib/language-id'
+import {
+  documentRefOf,
+  HOST_AUTHORITY,
+  isUntitledRef,
+  sameDocument,
+} from '@/features/editor/documents/document-ref'
+
+const DEFAULT_LANGUAGE = 'plaintext'
 
 function pickedLanguage(state: WindowPaneState, ref: DocumentRef): string | null | undefined {
   const buffer = state.buffers.find(
@@ -19,54 +26,92 @@ function pickedLanguage(state: WindowPaneState, ref: DocumentRef): string | null
   return buffer.languageOverride ?? null
 }
 
-export function attachDocumentLsp(ref: DocumentRef, model: Monaco.editor.ITextModel): void {
-  if (ref.authority === 'host' || isUntitledRef(ref)) return
-  const { workspaceId, path } = ref
-  if (isHomeWorkspace(workspaceId)) return
-  const client = LspClient.getInstance()
-  const byPath = getLanguageIdFromPath(path) ?? 'plaintext'
-  let language = pickedLanguage(windowPaneStore.getState(), ref) || byPath
+class LspDocumentSession {
+  private readonly client = LspClient.getInstance()
+  private readonly byPath: string
+  private readonly stops: Array<() => void> = []
+  private language: string
+  private opened = false
+  private pending: ReturnType<typeof scheduleIdleTask> | null = null
 
-  const unsubscribe = client.onDiagnosticsUpdate(workspaceId, (filePath, diagnostics) => {
-    if (!pathsMatch(filePath, path) || model.isDisposed()) return
-    monacoEditor.setModelMarkers(model, LSP_MARKER_OWNER, diagnostics.map(toMonacoMarker))
-  })
+  constructor(
+    private readonly ref: DocumentRef,
+    private readonly workspaceId: string,
+    private readonly path: string,
+    private readonly model: Monaco.editor.ITextModel,
+  ) {
+    this.byPath = getLanguageIdFromPath(path) ?? DEFAULT_LANGUAGE
+    this.language = pickedLanguage(windowPaneStore.getState(), ref) || this.byPath
+  }
 
-  const read = () => (model.isDisposed() ? null : model.getValue())
-  let opened = false
-  let pending: IdleTaskHandle | null = null
-  const open = () => {
-    pending = scheduleIdleTask(() => {
-      pending = null
-      opened = true
-      void client.documentOpen(workspaceId, path, read, language)
+  start(): void {
+    const { client, model, workspaceId } = this
+    this.stops.push(
+      client.onDiagnosticsUpdate(workspaceId, (filePath, diagnostics) =>
+        this.showDiagnostics(filePath, diagnostics),
+      ),
+    )
+    this.open()
+    const changes = model.onDidChangeContent(() => this.forwardChange())
+    this.stops.push(
+      () => changes.dispose(),
+      windowPaneStore.subscribe((state) => this.followLanguage(state)),
+    )
+    const gone = model.onWillDispose(() => {
+      gone.dispose()
+      this.teardown()
     })
   }
-  const close = () => {
-    pending?.cancel()
-    pending = null
-    if (opened) void client.documentClose(workspaceId, path)
-    opened = false
+
+  private read(): string | null {
+    return this.model.isDisposed() ? null : this.model.getValue()
   }
-  open()
 
-  const changes = model.onDidChangeContent(() => {
-    if (opened) client.scheduleChange(workspaceId, path, read)
-  })
-  const stopFollowingLanguage = windowPaneStore.subscribe((state) => {
-    const picked = pickedLanguage(state, ref)
-    if (picked === undefined || (picked || byPath) === language) return
-    language = picked || byPath
-    close()
-    open()
-  })
+  private open(): void {
+    this.pending = scheduleIdleTask(() => {
+      this.pending = null
+      this.opened = true
+      void this.client.documentOpen(this.workspaceId, this.path, () => this.read(), this.language)
+    })
+  }
 
-  const gone = model.onWillDispose(() => {
-    close()
-    changes.dispose()
-    stopFollowingLanguage()
-    gone.dispose()
-    unsubscribe()
-    monacoEditor.setModelMarkers(model, LSP_MARKER_OWNER, [])
-  })
+  private close(): void {
+    this.pending?.cancel()
+    this.pending = null
+    if (this.opened) void this.client.documentClose(this.workspaceId, this.path)
+    this.opened = false
+  }
+
+  private showDiagnostics(filePath: string, diagnostics: LspDiagnostic[]): void {
+    if (!pathsMatch(filePath, this.path) || this.model.isDisposed()) return
+    monacoEditor.setModelMarkers(this.model, LSP_MARKER_OWNER, diagnostics.map(toMonacoMarker))
+  }
+
+  private forwardChange(): void {
+    if (!this.opened) return
+    this.client.scheduleChange(this.workspaceId, this.path, () => this.read())
+  }
+
+  private followLanguage(state: WindowPaneState): void {
+    const picked = pickedLanguage(state, this.ref)
+    const nextLanguage = picked || this.byPath
+    const unchanged = picked === undefined || nextLanguage === this.language
+    if (unchanged) return
+    this.language = nextLanguage
+    this.close()
+    this.open()
+  }
+
+  private teardown(): void {
+    this.close()
+    for (const stop of this.stops) stop()
+    monacoEditor.setModelMarkers(this.model, LSP_MARKER_OWNER, [])
+  }
+}
+
+export function attachDocumentLsp(ref: DocumentRef, model: Monaco.editor.ITextModel): void {
+  if (ref.authority === HOST_AUTHORITY || isUntitledRef(ref)) return
+  const { workspaceId, path } = ref
+  if (isHomeWorkspace(workspaceId)) return
+  new LspDocumentSession(ref, workspaceId, path, model).start()
 }

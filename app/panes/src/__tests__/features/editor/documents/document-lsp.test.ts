@@ -9,7 +9,7 @@ import { restoreDocuments, retryDocument } from '@/features/editor/documents/res
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { loadEditorHost, reopenDocument, type EditorHost } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor-registry'
 import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
 import type { LspDiagnostic } from '@/features/editor/lsp/lsp-client'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

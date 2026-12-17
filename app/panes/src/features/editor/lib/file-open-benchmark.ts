@@ -21,6 +21,11 @@ interface FileOpenBenchmarkMeta {
 const sessions = new Map<string, FileOpenBenchmarkSession>()
 const DEV_ENABLED = import.meta.env.DEV
 const BUILD_ENABLED = import.meta.env.VITE_FILE_OPEN_BENCHMARK === '1'
+const MS_PER_SECOND = 1000
+const ROUND_HUNDREDTHS = 100
+const UNKNOWN = 'unknown'
+const ERROR_THRESHOLD_MS = 800
+const WARN_THRESHOLD_MS = 250
 const STORAGE_KEY = 'crowbar:file-open-benchmark'
 
 function now(): number {
@@ -61,36 +66,76 @@ function pushMark(session: FileOpenBenchmarkSession, label: string, detail?: str
   })
 }
 
+interface Phase {
+  label: string
+  duration: number
+  detail?: string
+}
+
+function phasesOf(session: FileOpenBenchmarkSession): Phase[] {
+  const boundaries = [session.startedAt, ...session.marks.map((mark) => mark.at)]
+  return session.marks.map((mark, index) => ({
+    label: mark.label,
+    duration: mark.at - (boundaries[index] ?? session.startedAt),
+    detail: mark.detail,
+  }))
+}
+
+function describePhase(phase: Phase): string {
+  const detail = phase.detail ? ` (${phase.detail})` : ''
+  return `${phase.label}=${formatDuration(phase.duration)}${detail}`
+}
+
 function summarize(session: FileOpenBenchmarkSession) {
-  let previousAt = session.startedAt
-
-  const phases = session.marks.map((mark) => {
-    const duration = mark.at - previousAt
-    previousAt = mark.at
-    return {
-      label: mark.label,
-      duration,
-      detail: mark.detail,
-    }
-  })
-
-  const total = previousAt - session.startedAt
+  const phases = phasesOf(session)
+  const lastAt = session.marks.at(-1)?.at ?? session.startedAt
+  const total = lastAt - session.startedAt
+  const described = phases.map(describePhase).join(' | ')
   return {
     phases,
     total,
-    text: `${shortPath(session.path)} ${phases
-      .map(
-        (phase) =>
-          `${phase.label}=${formatDuration(phase.duration)}${phase.detail ? ` (${phase.detail})` : ''}`,
-      )
-      .join(' | ')} | total=${formatDuration(total)}`,
+    text: `${shortPath(session.path)} ${described} | total=${formatDuration(total)}`,
   }
 }
 
 function getBenchmarkLevel(total: number): 'info' | 'warn' | 'error' {
-  if (total >= 800) return 'error'
-  if (total >= 250) return 'warn'
+  if (total >= ERROR_THRESHOLD_MS) return 'error'
+  if (total >= WARN_THRESHOLD_MS) return 'warn'
   return 'info'
+}
+
+function roundTo(value: number, factor: number): number {
+  return Math.round(value * factor) / factor
+}
+
+function tracePhase(phase: Phase) {
+  return {
+    label: phase.label,
+    durationMs: roundTo(phase.duration, ROUND_HUNDREDTHS),
+    detail: phase.detail ?? null,
+  }
+}
+
+function reportFinished(
+  path: string,
+  summary: ReturnType<typeof summarize>,
+  meta: FileOpenBenchmarkMeta,
+): void {
+  const seconds = summary.total / MS_PER_SECOND
+  const fileType = meta.fileType ?? getFileType(path)
+  logger.info('FileOpenBenchmark', summary.text)
+  logger.metric(
+    `crowbar:file-open file=${shortPath(path)} type=${fileType} lines=${meta.lineCount ?? UNKNOWN} seconds=${seconds.toFixed(3)} chars=${meta.contentLength ?? UNKNOWN} large=${meta.largeContentMode ?? UNKNOWN}`,
+  )
+  frontendTrace(getBenchmarkLevel(summary.total), 'bench:file-open', shortPath(path), {
+    totalMs: roundTo(summary.total, ROUND_HUNDREDTHS),
+    seconds: roundTo(seconds, MS_PER_SECOND),
+    lineCount: meta.lineCount ?? null,
+    contentLength: meta.contentLength ?? null,
+    fileType,
+    largeContentMode: meta.largeContentMode ?? null,
+    phases: summary.phases.map(tracePhase),
+  })
 }
 
 export const fileOpenBenchmark = {
@@ -129,27 +174,7 @@ export const fileOpenBenchmark = {
     if (!session) return
 
     pushMark(session, label, detail)
-    const summary = summarize(session)
-    const level = getBenchmarkLevel(summary.total)
-    const seconds = summary.total / 1000
-    const fileType = meta.fileType ?? getFileType(path)
-    logger.info('FileOpenBenchmark', summary.text)
-    console.info(
-      `crowbar:file-open file=${shortPath(path)} type=${fileType} lines=${meta.lineCount ?? 'unknown'} seconds=${seconds.toFixed(3)} chars=${meta.contentLength ?? 'unknown'} large=${meta.largeContentMode ?? 'unknown'}`,
-    )
-    frontendTrace(level, 'bench:file-open', shortPath(path), {
-      totalMs: Math.round(summary.total * 100) / 100,
-      seconds: Math.round(seconds * 1000) / 1000,
-      lineCount: meta.lineCount ?? null,
-      contentLength: meta.contentLength ?? null,
-      fileType,
-      largeContentMode: meta.largeContentMode ?? null,
-      phases: summary.phases.map((phase) => ({
-        label: phase.label,
-        durationMs: Math.round(phase.duration * 100) / 100,
-        detail: phase.detail ?? null,
-      })),
-    })
+    reportFinished(path, summarize(session), meta)
     sessions.delete(path)
   },
 
@@ -160,7 +185,7 @@ export const fileOpenBenchmark = {
     if (!session) return
 
     pushMark(session, reason)
-    logger.debug('FileOpenBenchmark', `${path} -> ${summarize(session)}`)
+    logger.debug('FileOpenBenchmark', `${path} -> ${summarize(session).text}`)
     sessions.delete(path)
   },
 

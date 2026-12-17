@@ -1,4 +1,4 @@
-import type { SyntaxTokenKey } from '@/features/editor/theme/resolve-css-color'
+import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
 import type { ShikiToken } from './shiki-tokens'
 
 const SEMANTIC_TOKEN_TYPES = [

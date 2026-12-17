@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getLanguageIdFromPath } from '@/features/editor/utils/language-id'
+import { getLanguageIdFromPath } from '@/features/editor/lib/language-id'
 
 describe('getLanguageIdFromPath', () => {
   it('detects Angular templates by file name, ahead of plain html', () => {

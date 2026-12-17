@@ -1,13 +1,9 @@
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { report } from '@/lib/errors/report'
 import { commit, getDB } from '@/lib/persistence/idb'
+import type { EditorDraft } from '@/features/editor/documents/editor-draft'
 
-export interface EditorDraft {
-  uri: string
-  text: string
-  savedText: string
-  updatedAt: number
-}
+const DRAFT_STORE = 'editor-drafts'
 
 const unwritten = new Set<string>()
 
@@ -37,7 +33,7 @@ export function writeDraft(uri: string): void {
 export function clearDraft(uri: string): void {
   unwritten.delete(uri)
   void getDB()
-    .then((db) => db.delete('editor-drafts', uri))
+    .then((db) => db.delete(DRAFT_STORE, uri))
     .catch((err: unknown) => report(err, { action: 'Discard the saved draft' }))
 }
 
@@ -47,18 +43,18 @@ function flushDrafts(): void {
 
 export async function loadDrafts(): Promise<Map<string, EditorDraft>> {
   const db = await getDB()
-  const drafts = await db.getAll('editor-drafts')
+  const drafts = await db.getAll(DRAFT_STORE)
   return new Map(drafts.map((draft) => [draft.uri, draft]))
 }
 
 export async function loadDraft(uri: string): Promise<EditorDraft | undefined> {
-  return (await getDB()).get('editor-drafts', uri)
+  return (await getDB()).get(DRAFT_STORE, uri)
 }
 
 export async function putDrafts(drafts: readonly EditorDraft[]): Promise<void> {
   if (drafts.length === 0) return
   const db = await getDB()
-  const tx = db.transaction('editor-drafts', 'readwrite')
+  const tx = db.transaction(DRAFT_STORE, 'readwrite')
   await commit(tx, () => Promise.all(drafts.map((draft) => tx.store.put(draft))))
 }
 

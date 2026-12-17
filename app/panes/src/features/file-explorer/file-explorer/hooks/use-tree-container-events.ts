@@ -1,7 +1,7 @@
 import type { Virtualizer } from '@tanstack/react-virtual'
 import type React from 'react'
 import { useCallback, useMemo, useRef, type RefObject } from 'react'
-import { fileOpenBenchmark } from '@/features/editor/utils/file-open-benchmark'
+import { fileOpenBenchmark } from '@/features/editor/lib/file-open-benchmark'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-rows'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'

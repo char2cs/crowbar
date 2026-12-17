@@ -1,4 +1,4 @@
-import { logger } from '../../utils/logger'
+import { logger } from '../../lib/logger'
 
 const SYNTAX_HIGHLIGHTING_REFRESH_EVENT = 'syntax-highlighting-refresh'
 

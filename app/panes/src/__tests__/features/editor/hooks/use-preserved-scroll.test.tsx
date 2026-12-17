@@ -5,7 +5,10 @@ import { usePreservedScroll } from '@/features/editor/hooks/use-preserved-scroll
 
 function ScrollHost({ scrollKey, ready = true }: { scrollKey: string | null; ready?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
-  usePreservedScroll(ref, scrollKey === null ? null : `${testRun}:${scrollKey}`, ready)
+  usePreservedScroll(ref, {
+    key: scrollKey === null ? null : `${testRun}:${scrollKey}`,
+    isContentReady: ready,
+  })
   return (
     <div ref={ref} data-testid="scroller" style={{ overflow: 'auto', height: 100 }}>
       <div style={{ height: 1000 }} />
@@ -90,7 +93,7 @@ describe('usePreservedScroll', () => {
     useEffect(() => {
       setReady(true)
     }, [])
-    usePreservedScroll(ref, scrollKey, ready)
+    usePreservedScroll(ref, { key: scrollKey, isContentReady: ready })
     return (
       <div ref={ref} data-testid="scroller" style={{ overflow: 'auto', height: 100 }}>
         {ready && <div style={{ height: 1000 }} />}
@@ -175,7 +178,7 @@ describe('usePreservedScroll', () => {
 
     function ClampingScroller({ scrollKey }: { scrollKey: string }) {
       const ref = useRef<HTMLDivElement>(null)
-      usePreservedScroll(ref, scrollKey, true)
+      usePreservedScroll(ref, { key: scrollKey, isContentReady: true })
       return (
         <div
           data-testid="scroller"

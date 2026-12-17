@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-context'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-registry'
 
 const ctx = (uri: string, paneId = 'p1') => ({ paneId, uri, filePath: uri })
 
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active-editor-context')).activeEditors
+  freshRegistry = (await import('@/features/editor/lib/active-editor-registry')).activeEditors
 })
 
 describe('activeEditors', () => {

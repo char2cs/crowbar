@@ -12,8 +12,8 @@ import {
   grammarStateOf,
   onGrammarReady,
   regexEngineOptions,
-  type ShikiGrammar,
 } from '@/features/editor/lib/shiki-grammars'
+import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammar'
 
 const engine = vi.hoisted(() => ({
   failNextBuild: false,

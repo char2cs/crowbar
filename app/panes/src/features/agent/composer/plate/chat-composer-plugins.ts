@@ -36,13 +36,11 @@ import { CodeSyntaxLeaf } from '@/components/ui/code-block-node'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
 import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
 import { CodePlugin } from '@platejs/basic-nodes/react'
-import {
-  CommentCodeLineElement,
-  CommentTableCellElement,
-  CommentTableCellHeaderElement,
-  CommentTableElement,
-  CommentTableRowElement,
-} from '@/features/editor/markdown/plate/comment/comment-nodes'
+import { CommentCodeLineElement } from '@/features/editor/markdown/plate/comment/comment-code-line-element'
+import { CommentTableCellElement } from '@/features/editor/markdown/plate/comment/comment-table-cell-element'
+import { CommentTableCellHeaderElement } from '@/features/editor/markdown/plate/comment/comment-table-cell-header-element'
+import { CommentTableElement } from '@/features/editor/markdown/plate/comment/comment-table-element'
+import { CommentTableRowElement } from '@/features/editor/markdown/plate/comment/comment-table-row-element'
 import { ChatCodeBlockElement } from '@/features/agent/composer/plate/attachments/chat-code-block-element'
 import { ChatCodeBlockElementStatic } from '@/features/agent/composer/plate/attachments/chat-code-block-element-static'
 import { ChatMarkdownImageElement } from '@/features/agent/composer/plate/attachments/chat-markdown-image-element'

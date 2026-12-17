@@ -5,8 +5,8 @@ import {
   loadLocalImage,
   MarkdownAssetContext,
   useMarkdownAsset,
-  type MarkdownAssetInfo,
 } from '@/features/editor/markdown/plate/markdown-asset'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 
 const { readDisk } = vi.hoisted(() => ({ readDisk: vi.fn() }))

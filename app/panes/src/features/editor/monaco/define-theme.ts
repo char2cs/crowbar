@@ -3,9 +3,9 @@ import type * as Monaco from 'monaco-editor'
 import {
   readSyntaxPalette,
   resolveCssVar,
-  type SyntaxTokenKey,
   withAlpha,
 } from '@/features/editor/theme/resolve-css-color'
+import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
 import { SEMANTIC_TOKEN_RULES } from './semantic-tokens-legend'
 
 const TOKEN_MAP: Array<[monacoToken: string, syntaxKey: SyntaxTokenKey]> = [

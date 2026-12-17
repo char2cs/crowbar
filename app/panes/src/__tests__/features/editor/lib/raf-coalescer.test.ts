@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createRafCoalescer } from '@/features/editor/lib/raf-coalesce'
+import { createRafCoalescer } from '@/features/editor/lib/raf-coalescer'
 
 describe('createRafCoalescer', () => {
   let frame: (() => void) | null

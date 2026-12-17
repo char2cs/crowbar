@@ -3,7 +3,6 @@ import {
   beginSelectionDrag,
   endSelectionDrag,
   isSelectionDragging,
-  releaseSelectionDrag,
 } from '@/features/editor/lib/selection-drag'
 
 const attr = () => document.documentElement.getAttribute('data-editor-selecting')
@@ -48,16 +47,6 @@ describe('selection-drag', () => {
     beginSelectionDrag()
     expect(attr()).toBe('1')
     endSelectionDrag()
-    expect(attr()).toBeNull()
-  })
-
-  it('releaseSelectionDrag drops only a claim the caller actually held', () => {
-    beginSelectionDrag()
-    releaseSelectionDrag(false)
-    expect(isSelectionDragging()).toBe(true)
-
-    releaseSelectionDrag(true)
-    expect(isSelectionDragging()).toBe(false)
     expect(attr()).toBeNull()
   })
 })

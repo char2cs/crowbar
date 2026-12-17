@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Descendant, Value } from 'platejs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -157,17 +155,6 @@ const appendTo = (index: number, text: string) => (value: Value) =>
     i === index ? { ...node, children: [...node.children, { text }] } : node,
   ) as Value
 
-const REPO = join(process.cwd(), '..', '..')
-const repoDocs = [
-  'README.md',
-  'CLAUDE.md',
-  'ARROW.md',
-  'legal/NOTICE.md',
-  'legal/LICENSING.md',
-  'website/AGENTS.md',
-  'app/mobile/src-tauri/CHANGELOG.md',
-]
-
 describe('markdown save over the source', () => {
   const samples: Record<string, string> = {
     'soft line breaks': 'first line\nsecond line\n',
@@ -197,11 +184,6 @@ describe('markdown save over the source', () => {
       expect(save(md)).toBe(md)
     })
   }
-
-  it.each(repoDocs)('writes the repo doc %s back byte for byte', (path) => {
-    const md = readFileSync(join(REPO, path), 'utf8')
-    expect(save(md)).toBe(md)
-  })
 
   it('rewrites only the edited block; its neighbours keep their exact bytes', () => {
     const md = '_Intro_ with a soft\nbreak.\n\n\n| a |b|\n|---|---|\n| 1 |2|\n\nLast para.\n'

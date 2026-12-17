@@ -4,7 +4,7 @@ import { langForUri } from '@/features/editor/lib/monaco-adapters'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 import { toMonacoLanguageId } from '@/features/editor/monaco/language'
-import { getAllLanguages } from '@/features/editor/utils/language-id'
+import { getAllLanguages } from '@/features/editor/lib/language-id'
 
 describe('language contributions', () => {
   it('colours a model opened before its language was ever asked for', async () => {

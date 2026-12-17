@@ -2,15 +2,11 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { createStore } from 'zustand'
 import { createRef } from 'react'
-import {
-  usePaneEditorController,
-  type PaneEditorControllerDeps,
-} from '@/features/editor/hooks/use-pane-editor-controller'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-context'
-import type {
-  ActiveBufferInfo,
-  PaneSwitchManager,
-} from '@/features/editor/lib/pane-editor-controller'
+import { usePaneEditorController } from '@/features/editor/hooks/use-pane-editor-controller'
+import type { PaneEditorControllerDeps } from '@/features/editor/hooks/pane-editor-controller-deps'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-registry'
+import type { ActiveBufferInfo } from '@/features/editor/lib/active-buffer-info'
+import type { PaneSwitchManager } from '@/features/editor/lib/pane-switch-manager'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 
@@ -48,7 +44,7 @@ function makeEditor() {
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active-editor-context')).activeEditors
+  freshRegistry = (await import('@/features/editor/lib/active-editor-registry')).activeEditors
 })
 
 function makeDeps(store: ReturnType<typeof makeStore>, editor: ReturnType<typeof makeEditor>) {

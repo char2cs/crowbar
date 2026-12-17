@@ -1,9 +1,6 @@
 import type { StateStack } from 'shiki/textmate'
-import {
-  grammarFor,
-  readyLanguageIds,
-  type ShikiGrammar,
-} from '@/features/editor/lib/shiki-grammars'
+import { grammarFor, readyLanguageIds } from '@/features/editor/lib/shiki-grammars'
+import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammar'
 
 interface HastText {
   type: 'text'

@@ -1,21 +1,25 @@
 import type { MdRules } from '@platejs/markdown'
 
+const HTML = 'html'
+
+type HtmlRule = NonNullable<MdRules[typeof HTML]>
+type Deserialized = ReturnType<NonNullable<HtmlRule['deserialize']>>
+type Serialized = ReturnType<NonNullable<HtmlRule['serialize']>>
+
 export const htmlMarkdownRules: MdRules = {
   html: {
     deserialize(mdastNode) {
       return {
-        type: 'html',
+        type: HTML,
         html: (mdastNode as { value?: string }).value ?? '',
         children: [{ text: '' }],
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the rule's element shape is app-defined (html-node.tsx), wider than the lib's generic node type
-      } as any
+      } as unknown as Deserialized
     },
     serialize(node) {
       return {
-        type: 'html',
+        type: HTML,
         value: (node as { html?: string }).html ?? '',
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- returns an mdast `html` node, narrower than the lib's MdRootContent union
-      } as any
+      } as unknown as Serialized
     },
   },
 }

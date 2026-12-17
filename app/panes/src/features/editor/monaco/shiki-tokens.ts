@@ -1,5 +1,6 @@
 import type { StateStack } from 'shiki/textmate'
-import { grammarFor, type ShikiGrammar } from '@/features/editor/lib/shiki-grammars'
+import { grammarFor } from '@/features/editor/lib/shiki-grammars'
+import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammar'
 import { toMonacoLanguageId } from './language'
 
 export interface TokenizerModel {

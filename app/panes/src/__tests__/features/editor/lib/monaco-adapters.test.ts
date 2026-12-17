@@ -89,7 +89,7 @@ describe('monaco-adapters', () => {
     const model = realModelApi().createModel('hello', 'typescript', 'crowbar://editor/x')
     const raw = vi.mocked(monacoEditor.createModel).mock.results.at(-1)?.value
 
-    model.replaceAll('world', false)
+    model.replaceAll('world')
 
     expect(model.getValue()).toBe('world')
     expect(raw.pushStackElement).toHaveBeenCalledTimes(2)

@@ -7,7 +7,7 @@ import type { FolderDto } from '@/lib/dto/folder-dto'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 import type { CachedFeed } from '@/features/agent/stores/lib/cached-feed'
 import type { PlacementRecord } from '@/lib/persistence/placement-record'
-import type { EditorDraft } from '@/features/editor/documents/draft-store'
+import type { EditorDraft } from '@/features/editor/documents/editor-draft'
 import type { SidebarUI } from './types/sidebar-ui'
 
 interface CachedRecord<T> {

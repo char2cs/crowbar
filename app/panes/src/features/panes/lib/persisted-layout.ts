@@ -3,7 +3,7 @@ import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-c
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef } from '@/lib/api/documents'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
-import type { EditorDraft } from '@/features/editor/documents/draft-store'
+import type { EditorDraft } from '@/features/editor/documents/editor-draft'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 const WEBVIEW_ID = /^[A-Za-z0-9_-]+$/

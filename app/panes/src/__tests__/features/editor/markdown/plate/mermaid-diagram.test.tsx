@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
-import {
-  MermaidDiagram,
-  type MermaidRenderState,
-} from '@/features/editor/markdown/plate/mermaid-diagram'
+import { MermaidDiagram } from '@/features/editor/markdown/plate/mermaid-diagram'
+import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid-render-state'
 
 const INVALID_FLOWCHART = 'graph TD\n  A-->'
 const VALID_FLOWCHART = 'graph TD\n  A-->B'

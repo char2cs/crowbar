@@ -1,9 +1,6 @@
 import { useCallback } from 'react'
-import {
-  readTerminalPalette,
-  resolveCssVar,
-  type TerminalAnsiKey,
-} from '@/features/editor/theme/resolve-css-color'
+import { readTerminalPalette, resolveCssVar } from '@/features/editor/theme/resolve-css-color'
+import type { TerminalAnsiKey } from '@/features/editor/theme/terminal-ansi-key'
 
 export interface TerminalTheme {
   background: string
