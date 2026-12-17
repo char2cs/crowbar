@@ -19,13 +19,26 @@ const (
 type pinnedThread struct {
 	cpu  ThreadCPU
 	burn chan time.Duration
-	idle chan time.Duration
+	idle chan error
 	done chan struct{}
+}
+
+func burnThread(cpu ThreadCPU, spend time.Duration) (err error) {
+	start, err := cpu.Used()
+	if err != nil {
+		return err
+	}
+	for used := start; used-start < spend; {
+		if used, err = cpu.Used(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func startPinnedThread(t *testing.T) *pinnedThread {
 	t.Helper()
-	pinned := &pinnedThread{burn: make(chan time.Duration), idle: make(chan time.Duration), done: make(chan struct{})}
+	pinned := &pinnedThread{burn: make(chan time.Duration), idle: make(chan error), done: make(chan struct{})}
 	ready := make(chan error, 1)
 	go func() {
 		defer close(pinned.done)
@@ -38,10 +51,7 @@ func startPinnedThread(t *testing.T) *pinnedThread {
 			return
 		}
 		for spend := range pinned.burn {
-			start, _ := cpu.Used()
-			for used, _ := cpu.Used(); used-start < spend; used, _ = cpu.Used() {
-			}
-			pinned.idle <- spend
+			pinned.idle <- burnThread(cpu, spend)
 		}
 	}()
 	require.NoError(t, <-ready)
@@ -64,7 +74,7 @@ func TestThreadCPU(t *testing.T) {
 	require.Less(t, afterIdle-before, idleCeiling)
 
 	pinned.burn <- burnFor
-	<-pinned.idle
+	require.NoError(t, <-pinned.idle)
 	afterBurn, err := pinned.cpu.Used()
 	require.NoError(t, err)
 	require.GreaterOrEqual(t, afterBurn-afterIdle, burnFor)

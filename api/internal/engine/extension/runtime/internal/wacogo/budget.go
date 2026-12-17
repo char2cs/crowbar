@@ -33,11 +33,11 @@ func (budget *Budget) Run(
 	defer cancel(nil)
 	cpu, err := budget.clock.ThreadCPU()
 	if err != nil {
-		return fmt.Errorf("budget: %w", err)
+		return fmt.Errorf("budget: %w: %w", ErrThreadCPU, err)
 	}
 	meter, err := newBudgetMeter(budget.clock, cpu, limits.CPU, cancel)
 	if err != nil {
-		return fmt.Errorf("budget: %w", err)
+		return fmt.Errorf("budget: %w: %w", ErrThreadCPU, err)
 	}
 	defer meter.stop()
 	budget.attach(meter)

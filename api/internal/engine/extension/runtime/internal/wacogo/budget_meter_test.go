@@ -2,6 +2,7 @@ package wacogo
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -137,4 +138,15 @@ func verifyMeter(
 		return
 	}
 	require.NoError(t, ctx.Err())
+}
+
+func TestBudgetMeterThreadCPUFailure(t *testing.T) {
+	errRead := errors.New("clock read failed")
+	clock := newManualClock()
+	clock.usedErr = errRead
+	_, cancel := context.WithCancelCause(t.Context())
+	defer cancel(nil)
+	meter, err := newBudgetMeter(clock, clock, time.Second, cancel)
+	require.ErrorIs(t, err, errRead)
+	require.Nil(t, meter)
 }

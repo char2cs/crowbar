@@ -47,8 +47,9 @@ func (meter *budgetMeter) pause() {
 	if meter.pauses > 1 || meter.stopped {
 		return
 	}
-	used, ok := meter.read()
-	if !ok {
+	used, err := meter.cpu.Used()
+	if err != nil {
+		meter.fail(err)
 		return
 	}
 	meter.spent += used - meter.since
@@ -62,8 +63,9 @@ func (meter *budgetMeter) resume() {
 	if meter.pauses > 0 || meter.stopped {
 		return
 	}
-	used, ok := meter.read()
-	if !ok {
+	used, err := meter.cpu.Used()
+	if err != nil {
+		meter.fail(err)
 		return
 	}
 	meter.since = used
@@ -83,8 +85,9 @@ func (meter *budgetMeter) check() {
 	if meter.stopped || meter.pauses > 0 {
 		return
 	}
-	used, ok := meter.read()
-	if !ok {
+	used, err := meter.cpu.Used()
+	if err != nil {
+		meter.fail(err)
 		return
 	}
 	left := meter.limit - meter.spent - (used - meter.since)
@@ -95,15 +98,10 @@ func (meter *budgetMeter) check() {
 	meter.arm(left)
 }
 
-func (meter *budgetMeter) read() (used time.Duration, ok bool) {
-	used, err := meter.cpu.Used()
-	if err == nil {
-		return used, true
-	}
+func (meter *budgetMeter) fail(err error) {
 	meter.stopped = true
 	meter.disarm()
 	meter.cancel(fmt.Errorf("%w: %w", ErrThreadCPU, err))
-	return 0, false
 }
 
 func (meter *budgetMeter) arm(left time.Duration) {
