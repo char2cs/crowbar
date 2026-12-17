@@ -29,12 +29,14 @@ func TestFileSessions(t *testing.T) {
 			t *testing.T,
 			s codex.Sessions,
 		) {
+			t.Helper()
 			require.NoError(t, s.Remember("s"))
 		}, want: true},
 		{name: "refused", apply: func(
 			t *testing.T,
 			s codex.Sessions,
 		) {
+			t.Helper()
 			require.NoError(t, s.Remember("s"))
 			require.NoError(t, s.Refuse("s"))
 		}, want: false},
@@ -42,6 +44,7 @@ func TestFileSessions(t *testing.T) {
 			t *testing.T,
 			s codex.Sessions,
 		) {
+			t.Helper()
 			require.NoError(t, s.Refuse("s"))
 			require.NoError(t, s.Remember("s"))
 		}, want: false},

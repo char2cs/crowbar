@@ -64,17 +64,46 @@ func (d *paneDriver) Call(
 	return shell.Reply{Value: "ran in " + pane}, nil
 }
 
+type panesCase struct {
+	name         string
+	panes        []shell.PaneEntry
+	elements     map[string]string
+	wantElements string
+	wantEval     string
+	wantErr      error
+	wantQueried  []string
+}
+
+func (tt panesCase) run(
+	t *testing.T,
+) {
+	driver := &paneDriver{panes: tt.panes, elements: tt.elements}
+	panes := shell.NewPanes(driver, "")
+	ctx := context.Background()
+
+	elements, queryErr := panes.Query(ctx, "x")
+	queried := driver.queried()
+	value, evalErr := panes.Eval(ctx, "x", "1")
+
+	if tt.wantErr != nil && tt.panes == nil {
+		require.ErrorIs(t, queryErr, tt.wantErr)
+		require.ErrorIs(t, evalErr, tt.wantErr)
+		return
+	}
+	require.NoError(t, queryErr)
+	require.Equal(t, tt.wantElements, normalise(elements))
+	require.Equal(t, tt.wantQueried, queried)
+	if tt.wantErr != nil {
+		require.ErrorIs(t, evalErr, tt.wantErr)
+		return
+	}
+	require.NoError(t, evalErr)
+	require.Equal(t, tt.wantEval, value)
+}
+
 func TestPanesWithoutAConfiguredPane(t *testing.T) {
 	shown := []shell.PaneEntry{{ID: "p1"}, {ID: "p2", Focused: true}, {ID: "p3"}}
-	tests := []struct {
-		name         string
-		panes        []shell.PaneEntry
-		elements     map[string]string
-		wantElements string
-		wantEval     string
-		wantErr      error
-		wantQueried  []string
-	}{
+	tests := []panesCase{
 		{
 			name:         "focused pane first",
 			panes:        shown,
@@ -105,30 +134,7 @@ func TestPanesWithoutAConfiguredPane(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			driver := &paneDriver{panes: tt.panes, elements: tt.elements}
-			panes := shell.NewPanes(driver, "")
-			ctx := context.Background()
-
-			elements, queryErr := panes.Query(ctx, "x")
-			queried := driver.queried()
-			value, evalErr := panes.Eval(ctx, "x", "1")
-
-			if tt.wantErr != nil && tt.panes == nil {
-				require.ErrorIs(t, queryErr, tt.wantErr)
-				require.ErrorIs(t, evalErr, tt.wantErr)
-				return
-			}
-			require.NoError(t, queryErr)
-			require.Equal(t, tt.wantElements, normalise(elements))
-			require.Equal(t, tt.wantQueried, queried)
-			if tt.wantErr != nil {
-				require.ErrorIs(t, evalErr, tt.wantErr)
-				return
-			}
-			require.NoError(t, evalErr)
-			require.Equal(t, tt.wantEval, value)
-		})
+		t.Run(tt.name, tt.run)
 	}
 }
 

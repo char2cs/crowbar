@@ -31,18 +31,8 @@ func (s *session) snapshot(
 	for _, listed := range spaces {
 		snap.Spaces = append(snap.Spaces, listed.ID)
 	}
-	if snap.HasSpace(space) {
-		var tree struct {
-			Folders []Folder    `json:"folders"`
-			Threads []Placement `json:"threads"`
-		}
-		if err = s.send(ctx, http.MethodGet, fmt.Sprintf(treePathFmt, space), nil, &tree); err != nil {
-			return Snapshot{}, fmt.Errorf("snapshot: %w", err)
-		}
-		snap.Folders, snap.Threads = tree.Folders, tree.Threads
-		if err = s.send(ctx, http.MethodGet, fmt.Sprintf(threadsPathFmt, space), nil, &snap.Records); err != nil {
-			return Snapshot{}, fmt.Errorf("snapshot: %w", err)
-		}
+	if err = s.readSpace(ctx, space, &snap); err != nil {
+		return Snapshot{}, err
 	}
 	if err = s.send(ctx, http.MethodGet, operationsPath, nil, &snap.Operations); err != nil {
 		return Snapshot{}, fmt.Errorf("snapshot: %w", err)
@@ -55,6 +45,30 @@ func (s *session) snapshot(
 	}
 	snap.Extensions = installed.Extensions
 	return snap, nil
+}
+
+func (s *session) readSpace(
+	ctx context.Context,
+	space string,
+	snap *Snapshot,
+) (
+	err error,
+) {
+	if !snap.HasSpace(space) {
+		return nil
+	}
+	var tree struct {
+		Folders []Folder    `json:"folders"`
+		Threads []Placement `json:"threads"`
+	}
+	if err = s.send(ctx, http.MethodGet, fmt.Sprintf(treePathFmt, space), nil, &tree); err != nil {
+		return fmt.Errorf("snapshot: %w", err)
+	}
+	snap.Folders, snap.Threads = tree.Folders, tree.Threads
+	if err = s.send(ctx, http.MethodGet, fmt.Sprintf(threadsPathFmt, space), nil, &snap.Records); err != nil {
+		return fmt.Errorf("snapshot: %w", err)
+	}
+	return nil
 }
 
 func (s *session) settled(

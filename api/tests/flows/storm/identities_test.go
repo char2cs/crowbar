@@ -80,12 +80,7 @@ func TestIdentities(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			env := storm.Env{Caller: tc.caller, Resolver: tc.resolver}
 			got, err := storm.Identities(context.Background(), env, storm.World{SpaceID: "s1"})
-			if tc.wantErr != nil {
-				require.ErrorContains(t, err, tc.wantErr.Error())
-				return
-			}
-			require.NoError(t, err)
-			require.Equal(t, tc.want, got)
+			requireResultOrError(t, tc.want, got, err, tc.wantErr)
 		})
 	}
 }
@@ -95,21 +90,16 @@ func TestNamed(t *testing.T) {
 		name    string
 		body    string
 		want    int
-		wantErr bool
+		wantErr error
 	}{
 		{name: "counts every object with the name", body: `{"data":[{"name":"a"},{"name":"b","folders":[{"name":"a"}]}]}`, want: 2},
 		{name: "none", body: `{"data":[]}`},
-		{name: "not json", body: `nope`, wantErr: true},
+		{name: "not json", body: `nope`, wantErr: errFailure},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := storm.Named([]byte(tc.body), "a")
-			if tc.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
-			require.Equal(t, tc.want, got)
+			requireResultOrFailure(t, tc.want, got, err, tc.wantErr)
 		})
 	}
 }
@@ -119,21 +109,16 @@ func TestFolderStates(t *testing.T) {
 		name    string
 		body    string
 		want    []string
-		wantErr bool
+		wantErr error
 	}{
 		{name: "one kind per folder", body: `{"data":{"folders":[{"state":{"kind":"ready"}},{"state":{"kind":"failed"}}]}}`, want: []string{"ready", "failed"}},
 		{name: "no folders", body: `{"data":{"folders":[]}}`},
-		{name: "not json", body: `nope`, wantErr: true},
+		{name: "not json", body: `nope`, wantErr: errFailure},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := storm.FolderStates([]byte(tc.body))
-			if tc.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
-			require.Equal(t, tc.want, got)
+			requireResultOrFailure(t, tc.want, got, err, tc.wantErr)
 		})
 	}
 }
@@ -182,4 +167,38 @@ func TestObserveIgnoresTheVersionACleanReapplyBumps(t *testing.T) {
 	}
 
 	require.Equal(t, read("1"), read("2"))
+}
+
+var errFailure = errors.New("any failure")
+
+func requireResultOrError[T any](
+	t *testing.T,
+	want T,
+	got T,
+	err error,
+	wantErr error,
+) {
+	t.Helper()
+	if wantErr != nil {
+		require.ErrorContains(t, err, wantErr.Error())
+		return
+	}
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}
+
+func requireResultOrFailure[T any](
+	t *testing.T,
+	want T,
+	got T,
+	err error,
+	wantFailure error,
+) {
+	t.Helper()
+	if wantFailure != nil {
+		require.Error(t, err)
+		return
+	}
+	require.NoError(t, err)
+	require.Equal(t, want, got)
 }

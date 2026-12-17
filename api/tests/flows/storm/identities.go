@@ -122,20 +122,41 @@ func withoutVersions(
 
 func listFields(
 	fields ...string,
-) func(action string, body []byte) []string {
-	return func(action string, body []byte) []string {
+) func(
+	action string,
+	body []byte,
+) []string {
+	return func(
+		action string,
+		body []byte,
+	) (
+		entries []string,
+	) {
 		var decoded any
 		if json.Unmarshal(body, &decoded) != nil {
 			return nil
 		}
 		found := collectFields(decoded, fields, nil)
 		slices.Sort(found)
-		var entries []string
 		for _, value := range slices.Compact(found) {
 			entries = append(entries, action+" "+value)
 		}
 		return entries
 	}
+}
+
+func namedStrings(
+	object map[string]any,
+	fields []string,
+) (
+	texts []string,
+) {
+	for _, field := range fields {
+		if text, ok := object[field].(string); ok {
+			texts = append(texts, text)
+		}
+	}
+	return texts
 }
 
 func collectFields(
@@ -145,11 +166,7 @@ func collectFields(
 ) []string {
 	switch value := node.(type) {
 	case map[string]any:
-		for _, field := range fields {
-			if text, ok := value[field].(string); ok {
-				into = append(into, text)
-			}
-		}
+		into = append(into, namedStrings(value, fields)...)
 		for _, child := range value {
 			into = collectFields(child, fields, into)
 		}

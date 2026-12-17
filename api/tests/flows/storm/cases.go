@@ -136,7 +136,7 @@ func threadCases() map[string]Args {
 			return space(w, map[string]any{"chatId": w.ThreadID})
 		},
 		"home.thread.attachment.begin": func(w World) map[string]any {
-			return thread(w, map[string]any{"attachmentId": fresh("attachment"), "fileName": "big.txt", "size": 11})
+			return thread(w, map[string]any{"attachmentId": fresh("attachment"), "fileName": "big.txt", "size": len(uploadBody)})
 		},
 		"home.thread.attachment.abort": func(w World) map[string]any {
 			return thread(w, map[string]any{"uploadId": fresh("attachment")})

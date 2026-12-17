@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -11,26 +12,38 @@ import (
 func AwaitExit(
 	timeout time.Duration,
 	members []Member,
-) error {
+) (
+	err error,
+) {
 	deadline := time.Now().Add(timeout)
 	watched := make([]Member, 0, len(members))
 	fds := make([]unix.PollFd, 0, len(members))
-	defer func() {
-		for _, fd := range fds {
-			_ = unix.Close(int(fd.Fd))
-		}
-	}()
+	opened := make([]int, 0, len(members))
+	defer func() { err = errors.Join(err, closeAll(opened)) }()
 	for _, member := range members {
-		fd, err := unix.PidfdOpen(member.PID, 0)
-		if errors.Is(err, unix.ESRCH) {
+		fd, openErr := unix.PidfdOpen(member.PID, 0)
+		if errors.Is(openErr, unix.ESRCH) {
 			continue
 		}
-		if err != nil {
-			return fmt.Errorf("await exit %d: pidfd: %w", member.PID, err)
+		if openErr != nil {
+			return fmt.Errorf("await exit %d: pidfd: %w", member.PID, openErr)
+		}
+		opened = append(opened, fd)
+		pollFd, convertErr := pollDescriptor(fd)
+		if convertErr != nil {
+			return fmt.Errorf("await exit %d: %w", member.PID, convertErr)
 		}
 		watched = append(watched, member)
-		fds = append(fds, unix.PollFd{Fd: int32(fd), Events: unix.POLLIN})
+		fds = append(fds, pollFd)
 	}
+	return waitForExit(deadline, watched, fds)
+}
+
+func waitForExit(
+	deadline time.Time,
+	watched []Member,
+	fds []unix.PollFd,
+) error {
 	for len(watched) > 0 {
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
@@ -44,6 +57,28 @@ func AwaitExit(
 	return nil
 }
 
+func pollDescriptor(
+	fd int,
+) (
+	pollFd unix.PollFd,
+	err error,
+) {
+	if fd < 0 || fd > math.MaxInt32 {
+		return unix.PollFd{}, fmt.Errorf("pidfd %d out of range", fd)
+	}
+	return unix.PollFd{Fd: int32(fd), Events: unix.POLLIN}, nil
+}
+
+func closeAll(
+	fds []int,
+) error {
+	var errs []error
+	for _, fd := range fds {
+		errs = append(errs, unix.Close(fd))
+	}
+	return errors.Join(errs...)
+}
+
 func dropExited(
 	members []Member,
 	fds []unix.PollFd,
@@ -54,12 +89,11 @@ func dropExited(
 	liveMembers := members[:0]
 	liveFds := fds[:0]
 	for i, fd := range fds {
-		if fd.Revents == 0 {
-			liveMembers = append(liveMembers, members[i])
-			liveFds = append(liveFds, fd)
+		if fd.Revents != 0 {
 			continue
 		}
-		_ = unix.Close(int(fd.Fd))
+		liveMembers = append(liveMembers, members[i])
+		liveFds = append(liveFds, fd)
 	}
 	return liveMembers, liveFds
 }

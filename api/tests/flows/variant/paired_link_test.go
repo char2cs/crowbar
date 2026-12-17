@@ -43,7 +43,7 @@ func TestLinkReopenFailureKeepsTheCurrentConnection(t *testing.T) {
 	rig.mu.Lock()
 	rig.refuse = true
 	rig.mu.Unlock()
-	require.ErrorIs(t, session.Link.Reopen(ctx), client.ErrPairRefused)
+	require.ErrorIs(t, session.Streams.Reopen(ctx), client.ErrPairRefused)
 	_, err = session.Link.ReadUntil(ctx, "ready", time.Now().Add(time.Minute))
 	require.NoError(t, err)
 	require.NoError(t, session.Close(ctx))
@@ -86,7 +86,7 @@ func TestLinkSubscribesToEachScopeOnceAndAgainAfterAReopen(t *testing.T) {
 	require.NoError(t, session.Streams.Subscribe("chat:t1"))
 	require.NoError(t, session.Streams.Subscribe("chat:t1"))
 	require.Eventually(t, func() bool { return count() == 1 }, time.Minute, time.Millisecond)
-	require.NoError(t, session.Link.Reopen(ctx))
+	require.NoError(t, session.Streams.Reopen(ctx))
 	require.Eventually(t, func() bool { return count() == 2 }, time.Minute, time.Millisecond)
 	require.NoError(t, session.Close(ctx))
 }

@@ -92,24 +92,33 @@ func gitFolder(
 	err error,
 ) {
 	found := func(response client.Response) bool {
-		var tree struct {
-			Folders []struct {
-				ID    string `json:"id"`
-				Owner string `json:"owner"`
-			} `json:"folders"`
-		}
-		if response.Data(&tree) != nil {
-			return false
-		}
-		for _, candidate := range tree.Folders {
-			if candidate.Owner == gitOwner {
-				folder = candidate.ID
-			}
-		}
+		folder = gitFolderOf(response)
 		return folder != ""
 	}
 	if err = until(ctx, flow, "home.folder.list", map[string]any{"projectId": space}, found); err != nil {
 		return "", fmt.Errorf("prepare: git folder of %s: %w", space, err)
 	}
 	return folder, nil
+}
+
+func gitFolderOf(
+	response client.Response,
+) (
+	folder string,
+) {
+	var tree struct {
+		Folders []struct {
+			ID    string `json:"id"`
+			Owner string `json:"owner"`
+		} `json:"folders"`
+	}
+	if response.Data(&tree) != nil {
+		return ""
+	}
+	for _, candidate := range tree.Folders {
+		if candidate.Owner == gitOwner {
+			folder = candidate.ID
+		}
+	}
+	return folder
 }

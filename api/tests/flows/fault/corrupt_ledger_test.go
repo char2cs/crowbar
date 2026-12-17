@@ -71,6 +71,17 @@ func ledgerTimes(
 	return times
 }
 
+func requireOnlyBroken(
+	t *testing.T,
+	times map[string]string,
+	wantBroken string,
+) {
+	t.Helper()
+	for key, at := range times {
+		require.Equal(t, key == wantBroken, at == brokenAt, key)
+	}
+}
+
 func TestCorruptLedgerInject(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -95,10 +106,7 @@ func TestCorruptLedgerInject(t *testing.T) {
 
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.wantJournal, journal)
-			times := ledgerTimes(t, path)
-			for key, at := range times {
-				require.Equal(t, key == tc.wantBroken, at == brokenAt, key)
-			}
+			requireOnlyBroken(t, ledgerTimes(t, path), tc.wantBroken)
 		})
 	}
 }

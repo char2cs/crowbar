@@ -60,14 +60,14 @@ func measure(
 	defer cancel()
 	loaded := make(chan error, 1)
 	go func() { loaded <- load.Run(runCtx) }()
-	series, sampleErr := sampleUntilDone(ctx, runCtx, quiet, probe, window.Interval(), clock)
+	series, sampleErr := sampleUntilDone(ctx, runCtx.Done(), quiet, probe, window.Interval(), clock)
 	cancel()
 	return series, errors.Join(sampleErr, <-loaded)
 }
 
 func sampleUntilDone(
 	ctx context.Context,
-	runCtx context.Context,
+	finished <-chan struct{},
 	quiet *Quiet,
 	probe Probe,
 	every time.Duration,
@@ -86,7 +86,7 @@ func sampleUntilDone(
 		series = append(series, sample)
 		select {
 		case <-ticks:
-		case <-runCtx.Done():
+		case <-finished:
 			return finalSample(ctx, quiet, probe, series)
 		}
 	}

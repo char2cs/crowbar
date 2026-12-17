@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
@@ -55,21 +58,26 @@ func (tickingClock) Now() time.Time {
 func (tickingClock) Ticker(
 	time.Duration,
 ) (
-	<-chan time.Time,
-	func(),
+	ticks <-chan time.Time,
+	stop func(),
 ) {
-	ticks := make(chan time.Time)
+	channel := make(chan time.Time)
 	done := make(chan struct{})
-	go func() {
-		for {
-			select {
-			case ticks <- time.Unix(0, 0):
-			case <-done:
-				return
-			}
+	go tickUntil(channel, done)
+	return channel, func() { close(done) }
+}
+
+func tickUntil(
+	ticks chan<- time.Time,
+	done <-chan struct{},
+) {
+	for {
+		select {
+		case ticks <- time.Unix(0, 0):
+		case <-done:
+			return
 		}
-	}()
-	return ticks, func() { close(done) }
+	}
 }
 
 func flowOver(
@@ -88,4 +96,13 @@ func runCycle(
 		}
 	}
 	return nil
+}
+
+func TestCyclesListEveryFlowOfTheMix(t *testing.T) {
+	names := make([]string, 0, len(soak.Cycles()))
+	for _, cycle := range soak.Cycles() {
+		names = append(names, cycle.Name)
+	}
+
+	assert.Equal(t, []string{"thread", "terminal", "tree", "git", "reconnect"}, names)
 }
