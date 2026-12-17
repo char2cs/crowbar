@@ -26,8 +26,10 @@ describe('registrations cover every monaco id the app resolver can produce', () 
     expect(plain).toEqual([])
   })
 
-  it('.jsx and .erb resolve to loadable monaco grammars, not plaintext', () => {
-    expect(toMonacoLanguageId('javascriptreact')).toBe('javascript')
-    expect(toMonacoLanguageId('embedded_template')).toBe('html')
+  it.each([
+    ['javascriptreact', 'javascript'],
+    ['embedded_template', 'html'],
+  ])('%s resolves to the loadable monaco grammar %s, not plaintext', (languageId, expected) => {
+    expect(toMonacoLanguageId(languageId)).toBe(expected)
   })
 })

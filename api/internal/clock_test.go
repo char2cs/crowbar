@@ -60,3 +60,12 @@ func TestOSPaths(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), info.Size())
 }
+
+func TestWallClock_ThreadCPUReadsTheCallingThread(t *testing.T) {
+	cpu, err := wallClock{}.ThreadCPU()
+	require.NoError(t, err)
+
+	used, err := cpu.Used()
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, used, time.Duration(0))
+}

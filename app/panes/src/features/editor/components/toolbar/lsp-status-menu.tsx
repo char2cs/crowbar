@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lightning as Zap, LightningSlash as ZapOff } from '@phosphor-icons/react'
-import { LspClient, type LspServerStatus } from '@/features/editor/lsp/lsp-client'
+import { LspClient } from '@/features/editor/lsp/lsp-client'
+import type { LspServerStatus } from '@/features/editor/lsp/lsp-server-status'
 import { getLanguageIdFromPath } from '@/features/editor/utils/language-id'
 import { documentText } from '@/features/editor/documents/document-text'
 import { workspaceRef } from '@/lib/api/documents'

@@ -1,50 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
 
-const monaco = vi.hoisted(() => ({
-  commands: new Map<string, (...args: unknown[]) => void>(),
-  providers: new Map<string, Record<string, (...args: never[]) => unknown>>(),
-  models: new Map<string, { pushEditOperations: ReturnType<typeof vi.fn> }>(),
-}))
-
-vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => {
+const monaco = vi.hoisted(() => {
+  const commands = new Map<string, (...args: unknown[]) => void>()
+  const providers = new Map<string, Record<string, (...args: never[]) => unknown>>()
+  const models = new Map<string, { pushEditOperations: ReturnType<typeof vi.fn> }>()
   const register = (kind: string) => (_selector: unknown, provider: never) => {
-    monaco.providers.set(kind, provider)
+    providers.set(kind, provider)
     return { dispose() {} }
   }
-  return {
-    Uri: { parse: (value: string) => ({ toString: () => value }) },
-    editor: {
-      registerCommand: (id: string, handler: (...args: unknown[]) => void) => {
-        monaco.commands.set(id, handler)
-      },
-      registerEditorOpener: () => ({ dispose() {} }),
-      getModel: (uri: { toString(): string }) => {
-        const model = monaco.models.get(uri.toString())
-        return model ? { ...model, uri, pushStackElement() {} } : null
-      },
-      getEditors: () => [],
-    },
-    languages: {
-      getLanguages: () => [],
-      register: () => {},
-      setMonarchTokensProvider: () => {},
-      registerDocumentRangeSemanticTokensProvider: () => {},
-      CodeActionTriggerType: { Invoke: 1, Auto: 2 },
-      registerCompletionItemProvider: register('completion'),
-      registerHoverProvider: register('hover'),
-      registerSignatureHelpProvider: register('signatureHelp'),
-      registerDefinitionProvider: register('definition'),
-      registerReferenceProvider: register('references'),
-      registerRenameProvider: register('rename'),
-      registerCodeActionProvider: register('codeAction'),
-      registerDocumentSymbolProvider: register('documentSymbol'),
-      registerCodeLensProvider: register('codeLens'),
-      registerDocumentSemanticTokensProvider: register('semanticTokens'),
-      registerDocumentFormattingEditProvider: register('formatting'),
-    },
+  const registerCommand = (id: string, handler: (...args: unknown[]) => void) => {
+    commands.set(id, handler)
   }
+  const getModel = (uri: { toString(): string }) => {
+    const model = models.get(uri.toString())
+    return model ? { ...model, uri, pushStackElement() {} } : null
+  }
+  const registrations = {
+    registerCompletionItemProvider: register('completion'),
+    registerHoverProvider: register('hover'),
+    registerSignatureHelpProvider: register('signatureHelp'),
+    registerDefinitionProvider: register('definition'),
+    registerReferenceProvider: register('references'),
+    registerRenameProvider: register('rename'),
+    registerCodeActionProvider: register('codeAction'),
+    registerDocumentSymbolProvider: register('documentSymbol'),
+    registerCodeLensProvider: register('codeLens'),
+    registerDocumentSemanticTokensProvider: register('semanticTokens'),
+    registerDocumentFormattingEditProvider: register('formatting'),
+  }
+  return { commands, providers, models, registerCommand, getModel, registrations }
 })
+
+vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
+  Uri: { parse: (value: string) => ({ toString: () => value }) },
+  editor: {
+    registerCommand: monaco.registerCommand,
+    registerEditorOpener: () => ({ dispose() {} }),
+    getModel: monaco.getModel,
+    getEditors: () => [],
+  },
+  languages: {
+    getLanguages: () => [],
+    register: () => {},
+    setMonarchTokensProvider: () => {},
+    registerDocumentRangeSemanticTokensProvider: () => {},
+    CodeActionTriggerType: { Invoke: 1, Auto: 2 },
+    ...monaco.registrations,
+  },
+}))
 vi.mock('@/features/editor/lsp/lsp-query', () => ({ query: vi.fn() }))
 vi.mock('@/features/editor/lsp/lsp-client', () => {
   const request = vi.fn()
@@ -188,18 +192,23 @@ describe('LSP commands', () => {
     expect(texts).toEqual(['x', 'y'])
   })
 
-  it('a refused command reports the daemon’s reason', async () => {
+  it.each([
+    [
+      'a refused command reports the daemon’s reason',
+      () => refusal('gopls exited', 'failed_dependency'),
+      (toasts: ReturnType<typeof watchToasts>) =>
+        expectReported(toasts, 'Command failed', 'gopls exited'),
+    ],
+    [
+      'a command refused while the daemon migrates shows the migrating state, not a toast',
+      () => migratingRefusal(),
+      (toasts: ReturnType<typeof watchToasts>) => expectMigratingShown(toasts),
+    ],
+  ])('%s', async (_name, rejection, expectSurfaced) => {
     const toasts = watchToasts()
-    request.mockRejectedValue(refusal('gopls exited', 'failed_dependency'))
+    request.mockRejectedValue(rejection())
     await run({ id: 'crowbar.lsp.runCommand', title: 'x', arguments: ['ws1', 'main.go', null, {}] })
-    await vi.waitFor(() => expectReported(toasts, 'Command failed', 'gopls exited'))
-  })
-
-  it('a command refused while the daemon migrates shows the migrating state, not a toast', async () => {
-    const toasts = watchToasts()
-    request.mockRejectedValue(migratingRefusal())
-    await run({ id: 'crowbar.lsp.runCommand', title: 'x', arguments: ['ws1', 'main.go', null, {}] })
-    await vi.waitFor(() => expectMigratingShown(toasts))
+    await vi.waitFor(() => expectSurfaced(toasts))
   })
 })
 

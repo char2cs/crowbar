@@ -119,6 +119,7 @@ func (timer *fakeTimer) Reset(delay time.Duration) (wasActive bool) {
 type fakeClock struct {
 	mu      sync.Mutex
 	now     time.Time
+	cpu     time.Duration
 	timers  []*fakeTimer
 	created chan struct{}
 }
@@ -168,7 +169,32 @@ func (clock *fakeClock) disarm(timer *fakeTimer) (wasActive bool) {
 	return wasActive
 }
 
+func (clock *fakeClock) ThreadCPU() (
+	cpu wacogo.ThreadCPU,
+	err error,
+) {
+	return fakeThreadCPU{clock: clock}, nil
+}
+
+type fakeThreadCPU struct{ clock *fakeClock }
+
+func (cpu fakeThreadCPU) Used() (
+	used time.Duration,
+	err error,
+) {
+	cpu.clock.mu.Lock()
+	defer cpu.clock.mu.Unlock()
+	return cpu.clock.cpu, nil
+}
+
 func (clock *fakeClock) Advance(by time.Duration) {
+	clock.mu.Lock()
+	clock.cpu += by
+	clock.mu.Unlock()
+	clock.AdvanceWall(by)
+}
+
+func (clock *fakeClock) AdvanceWall(by time.Duration) {
 	clock.mu.Lock()
 	clock.now = clock.now.Add(by)
 	var due []*fakeTimer
@@ -616,6 +642,18 @@ func TestCheck4TimeBlockedInImportIsNotCharged(t *testing.T) {
 	instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
 	finished := startBlocked(ctx, instance, child)
 	clock.Advance(10 * cpuLimit)
+	close(child.release)
+	require.NoError(t, <-finished)
+}
+
+func TestCheck4WallTimeWithoutCPUDoesNotTrap(t *testing.T) {
+	ctx := context.Background()
+	clock := newFakeClock()
+	engine := newEngine(ctx, t, cpuConfig(sharedCache(), clock))
+	host, child := blockedHost()
+	instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
+	finished := startBlocked(ctx, instance, child)
+	clock.AdvanceWall(10 * cpuLimit)
 	close(child.release)
 	require.NoError(t, <-finished)
 }

@@ -1,12 +1,8 @@
 import type * as Monaco from 'monaco-editor'
 import { refFromUri } from '../documents/document-ref'
 import { LspClient } from './lsp-client'
+import type { ModelTarget } from './model-target'
 import { report } from '@/lib/errors/report'
-
-export interface ModelTarget {
-  wsId: string
-  path: string
-}
 
 function modelTarget(model: Monaco.editor.ITextModel): ModelTarget | null {
   const ref = refFromUri(model.uri.toString())
@@ -17,12 +13,16 @@ function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError'
 }
 
+interface LspRequest {
+  route: string
+  body: Record<string, unknown>
+  surface?: string
+}
+
 export async function query<T>(
   model: Monaco.editor.ITextModel,
-  route: string,
-  body: Record<string, unknown>,
+  { route, body, surface }: LspRequest,
   token: Monaco.CancellationToken,
-  surface?: string,
 ): Promise<{ target: ModelTarget; result: T | null } | null> {
   const target = modelTarget(model)
   if (!target || token.isCancellationRequested) return null
@@ -40,9 +40,7 @@ export async function query<T>(
     )
     return { target, result }
   } catch (error) {
-    if (!isAbort(error) && surface) {
-      report(error, { action: surface })
-    }
+    if (!isAbort(error) && surface) report(error, { action: surface })
     return null
   } finally {
     cancel.dispose()

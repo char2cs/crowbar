@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { CompletionItem } from 'vscode-languageserver-types'
 import {
   completionToMonaco,
   documentSymbolsToMonaco,
@@ -11,6 +12,22 @@ import {
 } from '@/features/editor/lsp/lsp-to-monaco'
 
 const DEFAULT_RANGE = { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 4 }
+const FMT_EDIT_RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 2 } }
+const MONACO_FMT_EDIT_RANGE = { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 3 }
+
+const completionRows: [string, CompletionItem, object][] = [
+  [
+    'a snippet',
+    { label: 'Println', kind: 3, insertText: 'Println(${1})', insertTextFormat: 2 },
+    { kind: 1, insertTextRules: 4, range: DEFAULT_RANGE },
+  ],
+  [
+    'a text edit',
+    { label: 'fmt', kind: 9, textEdit: { range: FMT_EDIT_RANGE, newText: 'fmt' } },
+    { kind: 8, insertText: 'fmt', range: MONACO_FMT_EDIT_RANGE },
+  ],
+  ['a plain label', { label: 'plain' }, { kind: 18, insertText: 'plain' }],
+]
 
 describe('lsp-to-monaco', () => {
   it('shifts positions between 0-based LSP and 1-based Monaco', () => {
@@ -20,33 +37,14 @@ describe('lsp-to-monaco', () => {
     expect(toLspPosition({ lineNumber: 10, column: 1 })).toEqual({ line: 9, character: 0 })
   })
 
-  it('maps completion kinds, snippets and text edits', () => {
-    const { suggestions, incomplete } = completionToMonaco(
-      {
-        isIncomplete: true,
-        items: [
-          { label: 'Println', kind: 3, insertText: 'Println(${1})', insertTextFormat: 2 },
-          {
-            label: 'fmt',
-            kind: 9,
-            textEdit: {
-              range: { start: { line: 0, character: 0 }, end: { line: 0, character: 2 } },
-              newText: 'fmt',
-            },
-          },
-          { label: 'plain' },
-        ],
-      },
-      DEFAULT_RANGE,
-    )
-    expect(incomplete).toBe(true)
-    expect(suggestions[0]).toMatchObject({ kind: 1, insertTextRules: 4, range: DEFAULT_RANGE })
-    expect(suggestions[1]).toMatchObject({
-      kind: 8,
-      insertText: 'fmt',
-      range: { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 3 },
-    })
-    expect(suggestions[2]).toMatchObject({ kind: 18, insertText: 'plain' })
+  it.each(completionRows)('maps a completion item with %s', (_name, item, expected) => {
+    const { suggestions } = completionToMonaco([item], DEFAULT_RANGE)
+    expect(suggestions[0]).toMatchObject(expected)
+  })
+
+  it('keeps the incompleteness of a completion list and answers empty for none', () => {
+    const list = { isIncomplete: true, items: [{ label: 'a' }] }
+    expect(completionToMonaco(list, DEFAULT_RANGE).incomplete).toBe(true)
     expect(completionToMonaco(null, DEFAULT_RANGE).suggestions).toEqual([])
   })
 

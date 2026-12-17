@@ -1,4 +1,5 @@
-import { hasGrammar, type LanguageId } from '@/features/editor/monaco/language'
+import { hasGrammar } from '@/features/editor/monaco/language'
+import type { LanguageId } from '@/features/editor/monaco/language-id'
 
 const ANGULAR_TEMPLATE_LANGUAGE_ID: LanguageId = 'angular'
 const PLAIN_TEXT_LANGUAGE_ID: LanguageId = 'text'
