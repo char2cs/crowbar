@@ -119,23 +119,40 @@ func TestLoaderLinksWASIImportsAtAnyPatchVersion(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			loader := newTestLoader(ctx, t)
-			tool, err := wasmtools.Default(ctx)
-			require.NoError(t, err)
-			wasm, err := tool.Parse(ctx, fmt.Appendf(nil, tt.source, tt.version))
-			require.NoError(t, err)
+			wasm := parseWASIImport(ctx, t, fmt.Appendf(nil, tt.source, tt.version))
 			module, err := loader.Compile(ctx, wasm)
-			if tt.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-			hosts, err := loader.openHosts(ctx)
-			require.NoError(t, err)
-			component, err := module.component.Instantiate(ctx, hosts.Options()...)
-			require.NoError(t, err)
-			require.NoError(t, component.Close(ctx))
-			require.NoError(t, hosts.Close(ctx))
+			require.Equal(t, tt.wantErr, err != nil)
+			closeInstantiated(ctx, t, loader, module)
 		})
 	}
+}
+
+func parseWASIImport(
+	ctx context.Context,
+	t *testing.T,
+	text []byte,
+) []byte {
+	tool, err := wasmtools.Default(ctx)
+	require.NoError(t, err)
+	wasm, err := tool.Parse(ctx, text)
+	require.NoError(t, err)
+	return wasm
+}
+
+func closeInstantiated(
+	ctx context.Context,
+	t *testing.T,
+	loader *Loader,
+	module *LoaderModule,
+) {
+	if module == nil {
+		return
+	}
+	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
+	hosts, err := loader.openHosts(ctx)
+	require.NoError(t, err)
+	component, err := module.component.Instantiate(ctx, hosts.Options()...)
+	require.NoError(t, err)
+	require.NoError(t, component.Close(ctx))
+	require.NoError(t, hosts.Close(ctx))
 }

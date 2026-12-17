@@ -1,6 +1,6 @@
 //go:build package
 
-package tests
+package report
 
 import (
 	"slices"
