@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	gitName   = "git"
-	exitNoGit = 127
+	executableBits = 0o111
+	gitName        = "git"
+	exitNoGit      = 127
 )
 
 func realGit(
@@ -49,7 +50,7 @@ func find(
 		if dir == "" || sameFile(candidate, self) {
 			continue
 		}
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&executableBits != 0 {
 			return candidate, nil
 		}
 	}
