@@ -115,7 +115,8 @@ describe('buffer ownership (invariant C2)', () => {
     const { paneActions, bufferActions } = store.getState()
     paneActions.openChat('chat-a')
     const id = bufferActions.openContent({ type: 'browser', workspaceId: 'ws-test' })
-    if (webview === 'has a webview') useWebviewRegistryStore.getState().register(id, Promise.resolve())
+    if (webview === 'has a webview')
+      useWebviewRegistryStore.getState().register(id, Promise.resolve())
 
     paneActions.closeView(store.getState().activeViewId!)
 

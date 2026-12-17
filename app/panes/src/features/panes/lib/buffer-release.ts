@@ -66,7 +66,8 @@ function stopTerminalOf(buf: PaneContent): void {
 }
 
 function closeBrowserOf(buf: PaneContent): void {
-  const webview = buf.type === 'browser' ? useWebviewRegistryStore.getState().unregister(buf.id) : undefined
+  const webview =
+    buf.type === 'browser' ? useWebviewRegistryStore.getState().unregister(buf.id) : undefined
   if (!webview) return
   void webview
     .then(() => browserApi.close(buf.id))

@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
 
 vi.mock('@/features/workspace/components/workspace-view', async () => ({
-  WorkspaceView: (await import('@/__tests__/__fixtures__/workspace-host-world')).FakeWorkspaceView,
+  WorkspaceView: (await import('@/__tests__/__fixtures__/fake-workspace-view')).FakeWorkspaceView,
 }))
 vi.mock(
   '@/features/workspace/stores/workspace-store-registry',
   async () => (await import('@/__tests__/__fixtures__/workspace-host-world')).fakeRegistryModule,
 )
 vi.mock('@/features/workspace/components/workspace-layout-root', async () => ({
-  WorkspaceLayoutRoot: (await import('@/__tests__/__fixtures__/workspace-host-world'))
+  WorkspaceLayoutRoot: (await import('@/__tests__/__fixtures__/fake-workspace-layout-root'))
     .FakeWorkspaceLayoutRoot,
 }))
 

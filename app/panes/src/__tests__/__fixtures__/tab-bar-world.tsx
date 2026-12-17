@@ -9,10 +9,17 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import TabBar from '@/features/tabs/components/tab-bar'
 
+const EDITOR_TYPE = 'editor'
+const SOLE_TAB_ID = 'nt-1'
+const FIVE_TAB_COUNT = 5
+const MULTI_PANE_EDITOR_COUNT = 3
+const DRAG_DISTANCE = 40
+const DRAG_START = 10
+
 export function makeEditorBuffer(i: number, overrides: Partial<EditorContent> = {}): EditorContent {
   return {
     id: `buf-${i}`,
-    type: 'editor',
+    type: EDITOR_TYPE,
     authority: 'workspace',
     path: `/project/file-${i}.ts`,
     name: `file-${i}.ts`,
@@ -38,7 +45,7 @@ export function mountBar(store: ReturnType<typeof createWorkspaceStore>, paneId 
 function makeUncloseableSoleTab(id: string): EditorContent {
   return {
     id,
-    type: 'editor',
+    type: EDITOR_TYPE,
     authority: 'workspace',
     path: `/project/${id}.ts`,
     name: `${id}.ts`,
@@ -74,13 +81,17 @@ export function setupStore(buffers: EditorContent[]) {
 
 export function patchEditor(id: string, patch: Partial<EditorContent>) {
   windowPaneStore.setState((s) => {
-    s.buffers = s.buffers.map((b) => (b.id === id && b.type === 'editor' ? { ...b, ...patch } : b))
+    s.buffers = s.buffers.map((b) =>
+      b.id === id && b.type === EDITOR_TYPE ? { ...b, ...patch } : b,
+    )
     return s
   })
 }
 
 export function mountFiveTabs(overrides: Partial<Record<number, Partial<EditorContent>>> = {}) {
-  const buffers = Array.from({ length: 5 }, (_, i) => makeEditorBuffer(i, overrides[i]))
+  const buffers = Array.from({ length: FIVE_TAB_COUNT }, (_, i) =>
+    makeEditorBuffer(i, overrides[i]),
+  )
   const store = setupStore(buffers)
   act(() => void mountBar(store))
 }
@@ -107,7 +118,7 @@ export function createProfiledTabBar(store: ReturnType<typeof createWorkspaceSto
 
 export function setupSoleTabStore() {
   const store = createWorkspaceStore('w1')
-  const nt = makeUncloseableSoleTab('nt-1')
+  const nt = makeUncloseableSoleTab(SOLE_TAB_ID)
   resetWindowPaneStoreForTests()
   windowPaneStore.setState((s) => {
     s.buffers = [nt]
@@ -119,8 +130,8 @@ export function setupSoleTabStore() {
 
 export function setupMultiPaneStore() {
   const store = createWorkspaceStore('w1')
-  const editors = [0, 1, 2].map((i) => makeEditorBuffer(i))
-  const nt = makeUncloseableSoleTab('nt-1')
+  const editors = Array.from({ length: MULTI_PANE_EDITOR_COUNT }, (_, i) => makeEditorBuffer(i))
+  const nt = makeUncloseableSoleTab(SOLE_TAB_ID)
   resetWindowPaneStoreForTests()
   windowPaneStore.setState((s) => {
     s.buffers = [...editors, nt]
@@ -132,8 +143,8 @@ export function setupMultiPaneStore() {
 }
 
 export function expectSoleTabSurvived() {
-  expect(windowPaneStore.getState().buffers.some((b) => b.id === 'nt-1')).toBe(true)
-  expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.editorTabIds).toContain('nt-1')
+  expect(windowPaneStore.getState().buffers.some((b) => b.id === SOLE_TAB_ID)).toBe(true)
+  expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.editorTabIds).toContain(SOLE_TAB_ID)
 }
 
 export function setupTwoPaneStore(bufferOrder: 'root-first' | 'bottom-first' = 'root-first') {
@@ -166,11 +177,20 @@ export const remainingIds = () => windowPaneStore.getState().buffers.map((b) => 
 export function dragFirstTab() {
   const pointer = { pointerId: 1, isPrimary: true, button: 0, buttons: 1 }
   act(() => {
-    fireEvent.pointerDown(screen.getAllByRole('tab')[0], { ...pointer, clientX: 10, clientY: 10 })
-    fireEvent.pointerMove(document, { ...pointer, clientX: 40, clientY: 10 })
+    fireEvent.pointerDown(screen.getAllByRole('tab')[0], {
+      ...pointer,
+      clientX: DRAG_START,
+      clientY: DRAG_START,
+    })
+    fireEvent.pointerMove(document, { ...pointer, clientX: DRAG_DISTANCE, clientY: DRAG_START })
   })
   return () =>
     act(() => {
-      fireEvent.pointerUp(document, { ...pointer, buttons: 0, clientX: 40, clientY: 10 })
+      fireEvent.pointerUp(document, {
+        ...pointer,
+        buttons: 0,
+        clientX: DRAG_DISTANCE,
+        clientY: DRAG_START,
+      })
     })
 }

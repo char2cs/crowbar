@@ -23,16 +23,13 @@ interface StickyScrollLayoutInput {
   containerInset: number
 }
 
-export function findTopVisibleItemIndex(
-  items: readonly VirtualRowExtent[],
-  scrollOffset: number,
-): number {
+function findTopVisibleItemIndex(items: readonly VirtualRowExtent[], scrollOffset: number): number {
   const topItem =
     items.find((item) => item.start + item.size > scrollOffset) ?? items[items.length - 1]
   return topItem ? topItem.index : -1
 }
 
-export function getStickyAncestorRows(
+function getStickyAncestorRows(
   rows: readonly VisibleFileTreeRow[],
   firstVisibleIndex: number,
 ): VisibleFileTreeRow[] {
@@ -41,7 +38,7 @@ export function getStickyAncestorRows(
   )
 }
 
-export function computeStickyScrollLayout({
+function computeStickyScrollLayout({
   items,
   stickyMarkerIndex,
   stickyAncestorCount,

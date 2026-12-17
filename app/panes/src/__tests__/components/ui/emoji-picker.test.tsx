@@ -17,12 +17,14 @@ function Harness({ onSelect }: { onSelect: (native: string) => void }) {
     emojiPickerState.onSelectEmoji(emoji)
   }
 
-  return <EmojiPicker
+  return (
+    <EmojiPicker
       {...emojiPickerState}
       isOpen={isOpen}
       setIsOpen={setIsOpen}
       onSelectEmoji={select}
     />
+  )
 }
 
 function renderPicker(onSelect = vi.fn()) {
