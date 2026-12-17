@@ -66,86 +66,73 @@ afterEach(() => {
   monaco.defineTheme.mockClear()
 })
 
+const FULL_SEMANTIC_SYNTAX = {
+  keyword: '#d97757',
+  function: '#6fb0e0',
+  type: '#c4a6dd',
+  property: '#cfc9bd',
+  operator: '#999999',
+  punctuation: '#999999',
+  attribute: '#d6a95c',
+}
+
+const READONLY_SYNTAX = { variable: '#aaaaaa', constant: '#bb5555' }
+
+function darkTheme(syntax: Record<string, string> = SYNTAX): ThemeData {
+  return buildMonacoThemeData({ isDark: true, syntax, ui: UI })
+}
+
+function foreground(rules: ThemeData['rules'], token: string): string | undefined {
+  return rules.find((r) => r.token === token)?.foreground
+}
+
 describe('defineMonacoTheme', () => {
-  it('uses vs-dark base in dark mode and vs in light', () => {
-    expect(buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI }).base).toBe('vs-dark')
-    expect(buildMonacoThemeData({ isDark: false, syntax: SYNTAX, ui: UI }).base).toBe('vs')
+  it.each([
+    [true, 'vs-dark'],
+    [false, 'vs'],
+  ])('with dark=%s uses the %s base', (isDark, base) => {
+    expect(buildMonacoThemeData({ isDark, syntax: SYNTAX, ui: UI }).base).toBe(base)
   })
 
-  it('maps syntax tokens to rules without the leading #', () => {
-    const { rules } = buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI })
-    const keyword = rules.find((r) => r.token === 'keyword')
-    expect(keyword?.foreground).toBe('d97757')
+  it.each([
+    ['keyword', SYNTAX, 'd97757'],
+    ['function', FULL_SEMANTIC_SYNTAX, '6fb0e0'],
+    ['type', FULL_SEMANTIC_SYNTAX, 'c4a6dd'],
+    ['property', FULL_SEMANTIC_SYNTAX, 'cfc9bd'],
+    ['method', FULL_SEMANTIC_SYNTAX, '6fb0e0'],
+    ['decorator', FULL_SEMANTIC_SYNTAX, 'd6a95c'],
+    ['attribute', FULL_SEMANTIC_SYNTAX, 'd6a95c'],
+    ['variable', READONLY_SYNTAX, 'aaaaaa'],
+    ['variable.readonly', READONLY_SYNTAX, 'bb5555'],
+    ['enumMember', READONLY_SYNTAX, 'bb5555'],
+  ])('gives the %s token its palette colour without the leading #', (token, syntax, expected) => {
+    expect(foreground(darkTheme(syntax).rules, token)).toBe(expected)
   })
 
   it('skips tokens that are missing from the palette (no crash)', () => {
-    const { rules } = buildMonacoThemeData({ isDark: true, syntax: { keyword: '#d97757' }, ui: UI })
-    expect(rules.some((r) => r.token === 'string')).toBe(false)
-    expect(rules.some((r) => r.token === 'keyword')).toBe(true)
+    const { rules } = darkTheme({ keyword: '#d97757' })
+    expect(foreground(rules, 'string')).toBeUndefined()
+    expect(foreground(rules, 'keyword')).toBe('d97757')
   })
 
-  it('sets editor background to transparent (CSS handles it) and foreground from UI tokens', () => {
-    const { colors } = buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI })
-    expect(colors['editor.background']).toBe('#00000000')
-    expect(colors['editor.foreground']).toBe('#f5f5f5')
-  })
-
-  it('sets find-match and focus colors from selection/ring', () => {
-    const { colors } = buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI })
-    expect(colors['editor.findMatchBackground']).toBe(UI.selection)
-    expect(colors['focusBorder']).toBe(UI.ring)
-  })
-
-  it('calms bracket pair colorization to the muted tone, flags unexpected brackets', () => {
-    const { colors } = buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI })
-    expect(colors['editorBracketHighlight.foreground1']).toBe(UI.subtle)
-    expect(colors['editorBracketHighlight.foreground6']).toBe(UI.subtle)
-    expect(colors['editorBracketHighlight.unexpectedBracket.foreground']).toBe(UI.error)
+  it.each([
+    ['editor.background', '#00000000'],
+    ['editor.foreground', UI.foreground],
+    ['editor.findMatchBackground', UI.selection],
+    ['focusBorder', UI.ring],
+    ['editorBracketHighlight.foreground1', UI.subtle],
+    ['editorBracketHighlight.foreground6', UI.subtle],
+    ['editorBracketHighlight.unexpectedBracket.foreground', UI.error],
+    ['editorStickyScroll.background', UI.widgetBackground],
+    ['editorStickyScrollGutter.background', UI.widgetBackground],
+  ])('sets %s from the UI tokens', (key, expected) => {
+    expect(darkTheme().colors[key]).toBe(expected)
   })
 
   it('makes the current-line highlight a subtle wash, not a solid block', () => {
-    const { colors } = buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI })
-    const lineHighlight = colors['editor.lineHighlightBackground']
+    const lineHighlight = darkTheme().colors['editor.lineHighlightBackground']
     expect(lineHighlight.slice(0, 7)).toBe(UI.border.slice(0, 7))
     expect(lineHighlight).toHaveLength(9)
     expect(lineHighlight.slice(7)).not.toBe('ff')
-  })
-
-  it('gives sticky scroll its own opaque background so scrolled text cannot show through it', () => {
-    const { colors } = buildMonacoThemeData({ isDark: true, syntax: SYNTAX, ui: UI })
-    expect(colors['editorStickyScroll.background']).toBe(UI.widgetBackground)
-    expect(colors['editorStickyScrollGutter.background']).toBe(UI.widgetBackground)
-  })
-
-  it('emits a rule for each semantic legend type from the syntax palette', () => {
-    const syntax = {
-      keyword: '#d97757',
-      function: '#6fb0e0',
-      type: '#c4a6dd',
-      property: '#cfc9bd',
-      operator: '#999999',
-      punctuation: '#999999',
-      attribute: '#d6a95c',
-    }
-    const { rules } = buildMonacoThemeData({ isDark: true, syntax, ui: UI })
-    const fg = (t: string) => rules.find((r) => r.token === t)?.foreground
-    expect(fg('function')).toBe('6fb0e0')
-    expect(fg('type')).toBe('c4a6dd')
-    expect(fg('property')).toBe('cfc9bd')
-    expect(fg('method')).toBe('6fb0e0')
-    expect(fg('decorator')).toBe('d6a95c')
-    expect(fg('attribute')).toBe('d6a95c')
-  })
-
-  it('colors readonly variables (and shiki constants) as constants', () => {
-    const { rules } = buildMonacoThemeData({
-      isDark: true,
-      syntax: { variable: '#aaaaaa', constant: '#bb5555' },
-      ui: UI,
-    })
-    const fg = (t: string) => rules.find((r) => r.token === t)?.foreground
-    expect(fg('variable')).toBe('aaaaaa')
-    expect(fg('variable.readonly')).toBe('bb5555')
-    expect(fg('enumMember')).toBe('bb5555')
   })
 })

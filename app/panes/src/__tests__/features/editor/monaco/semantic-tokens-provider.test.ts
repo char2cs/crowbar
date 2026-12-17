@@ -112,22 +112,20 @@ describe('viewportSemanticTokensProvider', () => {
     subscription?.dispose()
   })
 
-  it('colors identifiers from shiki once the grammar is warm', async () => {
-    shiki.ready.add('go')
-    const model = fakeModel('/warm.go', 'Widget thing # note\n')
+  it.each([
+    ['go', '/warm.go', 'Widget thing # note\n', [0, 0, 6, typeIndex('type'), 0]],
+    [
+      'nix',
+      '/flake.nix',
+      'Widget # note\n',
+      [0, 0, 6, typeIndex('type'), 0, 0, 7, 1, typeIndex('comment'), 0],
+    ],
+  ])('colors a warm %s grammar from shiki', async (languageId, path, source, expected) => {
+    shiki.ready.add(languageId)
+    const model = fakeModel(path, source)
     await warm(model)
 
-    const data = provide(model).data
-    expect(Array.from(data)).toEqual([0, 0, 6, typeIndex('type'), 0])
-  })
-
-  it('also colors comments where Monaco has no grammar at all', async () => {
-    shiki.ready.add('nix')
-    const model = fakeModel('/flake.nix', 'Widget # note\n')
-    await warm(model)
-
-    const types = Array.from(provide(model).data).filter((_, i) => i % 5 === 3)
-    expect(types).toEqual([typeIndex('type'), typeIndex('comment')])
+    expect(Array.from(provide(model).data)).toEqual(expected)
   })
 
   it("prefers the language server's tokens when it has them", () => {

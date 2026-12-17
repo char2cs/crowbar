@@ -75,22 +75,6 @@ describe('editor host', () => {
   )
 
   it(
-    'a pane keeps its model when the buffer’s workspace store is destroyed',
-    async () => {
-      const host = await loadEditorHost()
-      getOrCreateWorkspaceStore('ws-a')
-      await open('ws-a', 'src/x.ts', 'A')
-      show(host, 'p1', 'ws-a', 'src/x.ts')
-
-      destroyWorkspaceStore('ws-a')
-
-      expect(host.documents.text(documentUri(workspaceRef('ws-a', 'src/x.ts')))).toBe('A')
-      expect(shownModel(host, 'p1')?.isDisposed()).toBe(false)
-    },
-    MONACO_LOAD_MS,
-  )
-
-  it(
     'a hidden dirty document takes a workspace edit and shows it beside its own edits',
     async () => {
       const host = await loadEditorHost()
@@ -147,15 +131,29 @@ describe('editor host', () => {
     MONACO_LOAD_MS,
   )
 
-  it(
-    'a pane keeps its model when another pane closes the same file',
-    async () => {
+  it.each([
+    [
+      'the buffer’s workspace store is destroyed',
+      () => {
+        destroyWorkspaceStore('ws-a')
+      },
+    ],
+    [
+      'another pane closes the same file',
+      (host: EditorHost) => {
+        host.manager.closeBuffer('p2', documentUri(workspaceRef('ws-a', 'src/x.ts')))
+      },
+    ],
+  ])(
+    'a pane keeps its model when %s',
+    async (_disturbance, disturb) => {
       const host = await loadEditorHost()
+      getOrCreateWorkspaceStore('ws-a')
       await open('ws-a', 'src/x.ts', 'A')
       show(host, 'p1', 'ws-a', 'src/x.ts')
       show(host, 'p2', 'ws-a', 'src/x.ts')
 
-      host.manager.closeBuffer('p2', documentUri(workspaceRef('ws-a', 'src/x.ts')))
+      disturb(host)
 
       const model = shownModel(host, 'p1')
       expect(model?.isDisposed()).toBe(false)

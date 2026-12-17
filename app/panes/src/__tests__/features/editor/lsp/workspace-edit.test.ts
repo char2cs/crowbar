@@ -18,74 +18,47 @@ import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { applyTextEditsToContent, applyWorkspaceEdit } from '@/features/editor/lsp/workspace-edit'
 
-describe('workspace edit utilities', () => {
-  const editAt = (
-    start: { line: number; character: number },
-    end: { line: number; character: number },
-    newText: string,
-  ) => ({ range: { start, end }, newText })
+const pos = (line: number, character: number) => ({ line, character })
+const edit = (
+  start: { line: number; character: number },
+  end: { line: number; character: number },
+  newText: string,
+) => ({ range: { start, end }, newText })
 
-  it('converts LSP positions into string offsets', () => {
-    expect(
-      applyTextEditsToContent('one\ntwo\nthree', [
-        editAt({ line: 1, character: 2 }, { line: 1, character: 3 }, 'X'),
-      ]),
-    ).toBe('one\ntwX\nthree')
-  })
-
-  it('clamps LSP positions into the document', () => {
-    expect(
-      applyTextEditsToContent('one\ntwo', [
-        editAt({ line: 1, character: 50 }, { line: 10, character: 5 }, '!'),
-      ]),
-    ).toBe('one\ntwo!')
-    expect(
-      applyTextEditsToContent('one\ntwo', [
-        editAt({ line: -1, character: -3 }, { line: -1, character: -3 }, '>'),
-      ]),
-    ).toBe('>one\ntwo')
-  })
-
-  it('applies text edits from bottom to top', () => {
-    expect(
-      applyTextEditsToContent('const one = 1;\nconst two = 2;', [
-        {
-          range: {
-            start: { line: 0, character: 6 },
-            end: { line: 0, character: 9 },
-          },
-          newText: 'first',
-        },
-        {
-          range: {
-            start: { line: 1, character: 6 },
-            end: { line: 1, character: 9 },
-          },
-          newText: 'second',
-        },
-      ]),
-    ).toBe('const first = 1;\nconst second = 2;')
-  })
-
-  it('applies same-line text edits using original document offsets', () => {
-    expect(
-      applyTextEditsToContent('0123456789', [
-        {
-          range: {
-            start: { line: 0, character: 2 },
-            end: { line: 0, character: 4 },
-          },
-          newText: 'AA',
-        },
-        {
-          range: {
-            start: { line: 0, character: 6 },
-            end: { line: 0, character: 8 },
-          },
-          newText: 'BB',
-        },
-      ]),
-    ).toBe('01AA45BB89')
+describe('applyTextEditsToContent', () => {
+  it.each([
+    [
+      'converts LSP positions into string offsets',
+      'one\ntwo\nthree',
+      [edit(pos(1, 2), pos(1, 3), 'X')],
+      'one\ntwX\nthree',
+    ],
+    [
+      'clamps a position past the document',
+      'one\ntwo',
+      [edit(pos(1, 50), pos(10, 5), '!')],
+      'one\ntwo!',
+    ],
+    [
+      'clamps a position before the document',
+      'one\ntwo',
+      [edit(pos(-1, -3), pos(-1, -3), '>')],
+      '>one\ntwo',
+    ],
+    [
+      'applies text edits from bottom to top',
+      'const one = 1;\nconst two = 2;',
+      [edit(pos(0, 6), pos(0, 9), 'first'), edit(pos(1, 6), pos(1, 9), 'second')],
+      'const first = 1;\nconst second = 2;',
+    ],
+    [
+      'applies same-line text edits using original document offsets',
+      '0123456789',
+      [edit(pos(0, 2), pos(0, 4), 'AA'), edit(pos(0, 6), pos(0, 8), 'BB')],
+      '01AA45BB89',
+    ],
+  ])('%s', (_name, content, edits, expected) => {
+    expect(applyTextEditsToContent(content, edits)).toBe(expected)
   })
 })
 
@@ -93,15 +66,15 @@ describe('applyWorkspaceEdit', () => {
   beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
 
   const PATH = '/repo/src/a.ts'
-  const rename = {
-    changes: {
-      [`file://${PATH}`]: [
-        {
-          range: { start: { line: 0, character: 6 }, end: { line: 0, character: 9 } },
-          newText: 'uno',
-        },
-      ],
-    },
+  const rename = { changes: { [`file://${PATH}`]: [edit(pos(0, 6), pos(0, 9), 'uno')] } }
+  const helloEdit = {
+    changes: { 'file:///tmp/hello%20world.ts': [edit(pos(0, 0), pos(0, 1), 'b')] },
+  }
+  const mergedEdit = {
+    changes: { 'file:///tmp/a.ts': [edit(pos(0, 0), pos(0, 0), 'a')] },
+    documentChanges: [
+      { textDocument: { uri: 'file:///tmp/a.ts' }, edits: [edit(pos(1, 0), pos(1, 0), 'b')] },
+    ],
   }
 
   async function open(workspaceId: string, text: string): Promise<DocumentRef> {
@@ -151,39 +124,15 @@ describe('applyWorkspaceEdit', () => {
     const path = '/tmp/hello world.ts'
     readDocument.mockResolvedValueOnce({ ref: workspaceRef('ws-1', path), text: 'a' })
 
-    await applyWorkspaceEdit(
-      {
-        changes: {
-          'file:///tmp/hello%20world.ts': [
-            {
-              range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
-              newText: 'b',
-            },
-          ],
-        },
-      },
-      'ws-1',
-    )
+    await applyWorkspaceEdit(helloEdit, 'ws-1')
 
     expect(writeDocument).toHaveBeenCalledWith(workspaceRef('ws-1', path), 'b')
   })
 
   it('merges edits from changes and documentChanges into one write per file', async () => {
-    const at = (line: number, newText: string) => ({
-      range: { start: { line, character: 0 }, end: { line, character: 0 } },
-      newText,
-    })
     readDocument.mockResolvedValueOnce({ ref: workspaceRef('ws-1', '/tmp/a.ts'), text: 'x\ny' })
 
-    await expect(
-      applyWorkspaceEdit(
-        {
-          changes: { 'file:///tmp/a.ts': [at(0, 'a')] },
-          documentChanges: [{ textDocument: { uri: 'file:///tmp/a.ts' }, edits: [at(1, 'b')] }],
-        },
-        'ws-1',
-      ),
-    ).resolves.toEqual({ editedFiles: 1 })
+    await expect(applyWorkspaceEdit(mergedEdit, 'ws-1')).resolves.toEqual({ editedFiles: 1 })
 
     expect(writeDocument).toHaveBeenCalledWith(workspaceRef('ws-1', '/tmp/a.ts'), 'ax\nby')
   })
