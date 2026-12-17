@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	sampleFixture  = "sample"
-	ExtensionsDir  = "extensions"
-	samplesDirMode = 0o700
+	sampleFixture     = "sample"
+	sampleExtensionID = "workflow"
+	ExtensionsDir     = "extensions"
+	samplesDirMode    = 0o700
 )
 
 type samplePackage struct {
@@ -22,13 +23,11 @@ type samplePackage struct {
 	guest string
 }
 
-type Builder interface {
-	Build(ctx context.Context, guest string, out string) (string, error)
-}
+type Build func(ctx context.Context, guest string, out string) (string, error)
 
 func samplePackages() []samplePackage {
 	return []samplePackage{
-		{id: "workflow", file: sampleFixture, guest: "workflow"},
+		{id: sampleExtensionID, file: sampleFixture, guest: "workflow"},
 		{id: "forge", file: "forge", guest: "provider"},
 		{id: "consumer", file: "consumer", guest: "consumer"},
 	}
@@ -47,7 +46,7 @@ func packageFile(
 
 func BuildSamples(
 	ctx context.Context,
-	builder Builder,
+	build Build,
 	guests string,
 	out string,
 ) error {
@@ -55,7 +54,7 @@ func BuildSamples(
 		return fmt.Errorf("build samples: %w", err)
 	}
 	for _, pack := range samplePackages() {
-		built, err := builder.Build(ctx, filepath.Join(guests, pack.guest), out)
+		built, err := build(ctx, filepath.Join(guests, pack.guest), out)
 		if err != nil {
 			return fmt.Errorf("build sample %q: %w", pack.id, err)
 		}

@@ -4,8 +4,8 @@ use crate::crowbar::extension::types::{
 };
 use crate::crowbar::extension::{decorations, settings, threads};
 use crate::keys::{
-    ICON_BOARD, SETTING_BADGES, SURFACE_ACTIONS, SURFACE_BADGES, SURFACE_CHIPS, SURFACE_NOTICES, SURFACE_SUBTITLE,
-    TOOLTIP_TASKS,
+    ICON_BOARD, SETTING_BADGES, SURFACE_ACTIONS, SURFACE_BADGES, SURFACE_CHIPS, SURFACE_NOTICES,
+    SURFACE_SUBTITLE, TOOLTIP_TASKS,
 };
 
 const SUBTITLE_PRIORITY: i32 = 10;

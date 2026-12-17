@@ -9,6 +9,8 @@ import (
 
 const (
 	extensionArg       = "id"
+	grantExtensionArg  = "extension"
+	grantCapabilityArg = "grant"
 	grantNeedsApproval = "needs-approval"
 	extCommand         = "ext"
 	installCommand     = "install"
@@ -128,7 +130,11 @@ func (c extensionControl) approve(
 	ctx context.Context,
 	grant permission,
 ) error {
-	request, err := c.resolver.Resolve(c.version, ActionPermissionApprove, map[string]any{"extension": grant.Extension, "grant": grant.Capability})
+	request, err := c.resolver.Resolve(
+		c.version,
+		ActionPermissionApprove,
+		map[string]any{grantExtensionArg: grant.Extension, grantCapabilityArg: grant.Capability},
+	)
 	if err != nil {
 		return fmt.Errorf("approve %s %s: %w", grant.Extension, grant.Capability, err)
 	}

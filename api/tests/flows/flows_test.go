@@ -399,7 +399,7 @@ func stageTestdata(
 		guests, err := filepath.Abs(filepath.Join("..", "extkit", "testdata"))
 		require.NoError(t, err)
 		builder := extkit.NewHarnessBuilder(extkit.ExecRun)
-		require.NoError(t, variant.BuildSamples(context.Background(), builder, guests, filepath.Join(staged, variant.ExtensionsDir)))
+		require.NoError(t, variant.BuildSamples(context.Background(), builder.Build, guests, filepath.Join(staged, variant.ExtensionsDir)))
 	}
 	return staged
 }

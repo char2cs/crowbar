@@ -75,7 +75,7 @@ func extensionOf(
 ) string {
 	for _, fixture := range declared.Given {
 		if fixture.Extension == sampleFixture {
-			return samplePackages()[0].id
+			return sampleExtensionID
 		}
 		if fixture.Extension != "" {
 			return fixture.Extension
