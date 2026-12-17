@@ -29,6 +29,9 @@ func routes(
 	if fact.Space != "" {
 		scopes = append(scopes, Scope{Kind: ScopeSpace, Key: fact.Space})
 	}
+	if fact.Name == event.DecorationsChanged && fact.Space == "" {
+		scopes = append(scopes, Scope{Kind: ScopeSpace, Key: fact.Target})
+	}
 	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
 		scopes = append(scopes, Scope{Kind: ScopeChat, Key: fact.Target})
 	}
