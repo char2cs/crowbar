@@ -114,11 +114,12 @@ func websocketUpgrade() *http.Request {
 func decodeHealth(
 	t *testing.T,
 	rec *httptest.ResponseRecorder,
-) healthBody {
+) (
+	body healthBody,
+) {
 	t.Helper()
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
-	var body healthBody
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	return body
 }
@@ -316,7 +317,10 @@ func TestGate_AnswersThroughItsMiddlewareUntilOpen(
 	t *testing.T,
 ) {
 	through := func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		return http.HandlerFunc(func(
+			w http.ResponseWriter,
+			r *http.Request,
+		) {
 			w.Header().Set("X-Through", "middleware")
 			next.ServeHTTP(w, r)
 		})

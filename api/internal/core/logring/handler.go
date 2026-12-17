@@ -67,8 +67,10 @@ func (h *handler) WithGroup(
 
 func (h *handler) fieldsOf(
 	rec slog.Record,
-) map[string]any {
-	fields := make(map[string]any)
+) (
+	fields map[string]any,
+) {
+	fields = make(map[string]any)
 	for _, attr := range h.attrs {
 		h.flatten(fields, "", attr)
 	}

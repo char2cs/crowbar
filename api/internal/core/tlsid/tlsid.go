@@ -21,11 +21,6 @@ import (
 	"time"
 )
 
-type Identity struct {
-	Certificate tls.Certificate
-	Fingerprint string
-}
-
 const (
 	certName          = "cert.pem"
 	keyName           = "key.pem"
@@ -36,7 +31,10 @@ const (
 	serialBits        = 128
 )
 
-func Load(dir string) (*Identity, error) {
+func Load(dir string) (
+	*Identity,
+	error,
+) {
 	if err := os.MkdirAll(dir, privateDirMode); err != nil {
 		return nil, fmt.Errorf("tlsid: create dir: %w", err)
 	}
@@ -91,7 +89,10 @@ func FingerprintOf(der []byte) string {
 	return "SHA256:" + strings.Join(groups, " ")
 }
 
-func generate(certPath, keyPath string) error {
+func generate(
+	certPath string,
+	keyPath string,
+) error {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return fmt.Errorf("tlsid: generate key: %w", err)
@@ -135,7 +136,12 @@ func missing(path string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-func writePEM(path, blockType string, der []byte, mode os.FileMode) (err error) {
+func writePEM(
+	path string,
+	blockType string,
+	der []byte,
+	mode os.FileMode,
+) (err error) {
 	name := filepath.Base(path)
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+name+".tmp-*")
 	if err != nil {

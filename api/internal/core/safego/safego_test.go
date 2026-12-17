@@ -12,7 +12,7 @@ func TestGo_RecoversPanic(t *testing.T) {
 	wg.Add(1)
 	safego.Go("test.panic", func() {
 		defer wg.Done()
-		panic("boom")
+		triggerPanic()
 	})
 	wg.Wait()
 }
@@ -29,9 +29,9 @@ func TestRecoverFn_InvokesOnPanic(t *testing.T) {
 	var got any
 	func() {
 		defer safego.RecoverFn("test.recoverfn", func(r any) { got = r })
-		panic("surfaced")
+		triggerPanic()
 	}()
-	if got != "surfaced" {
+	if _, isErr := got.(error); !isErr {
 		t.Fatalf("onPanic not invoked with the recovered value; got %v", got)
 	}
 }
@@ -45,4 +45,15 @@ func TestRecover_NoPanic_NoOp(t *testing.T) {
 	if !ran {
 		t.Fatal("body did not run")
 	}
+}
+
+func triggerPanic() {
+	valueAt(nil, 1)
+}
+
+func valueAt(
+	values []int,
+	index int,
+) int {
+	return values[index]
 }

@@ -95,16 +95,18 @@ func TestNewSocket_Permissions(t *testing.T) {
 func TestNewSocket_StaleSocket_IsReclaimed(t *testing.T) {
 	sockPath := tempSocketPath(t)
 
-	stale, err := net.Listen("unix", sockPath)
+	stale, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", sockPath)
 	require.NoError(t, err)
-	stale.(*net.UnixListener).SetUnlinkOnClose(false)
+	staleUnix, isUnix := stale.(*net.UnixListener)
+	require.True(t, isUnix)
+	staleUnix.SetUnlinkOnClose(false)
 	require.NoError(t, stale.Close())
 
 	l, err := NewSocket("unix://" + sockPath)
 	require.NoError(t, err, "a stale socket should be reclaimed, not rejected")
 	t.Cleanup(func() { _ = l.Close() })
 
-	conn, err := net.Dial("unix", sockPath)
+	conn, err := (&net.Dialer{}).DialContext(t.Context(), "unix", sockPath)
 	require.NoError(t, err, "the reclaimed socket should accept connections")
 	_ = conn.Close()
 }
@@ -112,7 +114,7 @@ func TestNewSocket_StaleSocket_IsReclaimed(t *testing.T) {
 func TestNewSocket_DaemonAlreadyRunning(t *testing.T) {
 	sockPath := tempSocketPath(t)
 
-	active, err := net.Listen("unix", sockPath)
+	active, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", sockPath)
 	require.NoError(t, err)
 	defer func() { _ = active.Close() }()
 	go acceptAndClose(active)
@@ -141,7 +143,7 @@ func TestNewSocket_ChmodError_CleansUp(t *testing.T) {
 	sockPath := tempSocketPath(t)
 
 	_, err := listenSocket("unix://"+sockPath, denyChmod)
-	assert.ErrorIs(t, err, os.ErrPermission)
+	require.ErrorIs(t, err, os.ErrPermission)
 
 	_, statErr := os.Stat(sockPath)
 	assert.True(t, os.IsNotExist(statErr), "socket file should be cleaned up after chmod failure")

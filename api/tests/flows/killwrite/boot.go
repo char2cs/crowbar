@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
@@ -20,7 +21,6 @@ const (
 	bootCorpusSeed    = 1
 	bootCorpusThreads = 40
 	bootCommitsBound  = 512
-	crowbarDirName    = ".crowbar"
 )
 
 var ErrDiverged = errors.New("killwrite: a killed boot migration ended differently from an undisturbed one")
@@ -63,7 +63,7 @@ func bootRun(
 	if err != nil {
 		return Totals{}, bootCompleted, err
 	}
-	legacy := filepath.Join(home.Root, crowbarDirName)
+	legacy := corehome.DefaultRootIn(home.Root)
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}

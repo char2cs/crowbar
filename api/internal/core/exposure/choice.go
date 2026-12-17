@@ -14,6 +14,7 @@ import (
 const (
 	choiceFile      = "network.json"
 	privateFileMode = 0o600
+	minPort         = 1
 	maxPort         = 65535
 )
 
@@ -22,7 +23,12 @@ type choice struct {
 	Address string `json:"address"`
 }
 
-func load(root string) (choice, error) {
+func load(
+	root string,
+) (
+	c choice,
+	err error,
+) {
 	raw, err := os.ReadFile(filepath.Join(root, choiceFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
@@ -30,7 +36,6 @@ func load(root string) (choice, error) {
 	if err != nil {
 		return choice{}, fmt.Errorf("exposure: read %s: %w", choiceFile, err)
 	}
-	var c choice
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return choice{}, fmt.Errorf("exposure: %s is not valid: %w", choiceFile, err)
 	}
@@ -40,7 +45,10 @@ func load(root string) (choice, error) {
 	return c, nil
 }
 
-func save(root string, c choice) error {
+func save(
+	root string,
+	c choice,
+) error {
 	raw, err := json.Marshal(c)
 	if err != nil {
 		return fmt.Errorf("exposure: encode: %w", err)
@@ -56,16 +64,25 @@ func save(root string, c choice) error {
 	return nil
 }
 
-func validate(address string) error {
+func validate(
+	address string,
+) error {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return fmt.Errorf("exposure: %q is not a host:port address: %w", address, err)
 	}
-	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > maxPort {
+	if !validPort(port) {
 		return fmt.Errorf("exposure: the port in %q must be a number from 1 to %d", address, maxPort)
 	}
 	if !isExposed(host) {
 		return fmt.Errorf("exposure: %q binds loopback only; choose an address other devices can reach", address)
 	}
 	return nil
+}
+
+func validPort(
+	port string,
+) bool {
+	n, err := strconv.Atoi(port)
+	return err == nil && n >= minPort && n <= maxPort
 }

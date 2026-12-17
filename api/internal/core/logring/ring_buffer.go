@@ -39,12 +39,13 @@ func (r *ringBuffer) Stream(
 func (r *ringBuffer) replay(
 	since uint64,
 	level slog.Level,
-) []Record {
+) (
+	replay []Record,
+) {
 	limit := uint64(capacity)
 	if since == 0 {
 		limit = replayLast
 	}
-	var replay []Record
 	for seq := max(since+1, r.seq-min(r.seq, limit)+1); seq <= r.seq; seq++ {
 		replay = r.appendAtLevel(replay, seq, level)
 	}

@@ -74,6 +74,5 @@ func TestGetPrompts_UnresolvableHomeKeepsDefaults(t *testing.T) {
 }
 
 func resetForTesting() {
-	config = nil
-	once = sync.Once{}
+	get = sync.OnceValue(compute)
 }
