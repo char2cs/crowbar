@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migrations/chatledger"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/tests/kit"
@@ -195,8 +195,8 @@ func assertLegacyRunnerEnded(t *testing.T, providerStepMarked bool) {
 		require.NoError(t, os.WriteFile(marker, nil, 0o600))
 	}
 	store := homeAt(t, home).Store()
-	legacy := openSQLite(t, filepath.Join(store, chatledger.RunnerDB))
-	require.NoError(t, legacy.Exec(chatledger.RunnersDDL).Error)
+	legacy := openSQLite(t, filepath.Join(store, migration.RunnerDB))
+	require.NoError(t, legacy.Exec(migration.RunnersDDL).Error)
 	require.NoError(t, legacy.Exec(
 		"INSERT INTO agent_runners (id, provider_id, current_chat_id, started_at) VALUES (?, ?, ?, ?)",
 		"runner-old", "claude", chat.ID, now).Error)
