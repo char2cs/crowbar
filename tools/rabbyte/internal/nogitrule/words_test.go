@@ -111,10 +111,18 @@ func TestWords(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := scanSource(t, tt.file, tt.content)
-			if !slices.Equal(got, tt.want) {
-				t.Errorf("got %v want %v", got, tt.want)
-			}
+			requireFindings(t, scanSource(t, tt.file, tt.content), tt.want)
 		})
+	}
+}
+
+func requireFindings(
+	t *testing.T,
+	got []string,
+	want []string,
+) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v want %v", got, want)
 	}
 }
