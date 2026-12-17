@@ -14,6 +14,7 @@ import (
 const (
 	choiceFile      = "network.json"
 	privateFileMode = 0o600
+	maxPort         = 65535
 )
 
 type choice struct {
@@ -60,7 +61,7 @@ func validate(address string) error {
 	if err != nil {
 		return fmt.Errorf("exposure: %q is not a host:port address: %w", address, err)
 	}
-	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > maxPort {
 		return fmt.Errorf("exposure: the port in %q must be a number from 1 to 65535", address)
 	}
 	if !isExposed(host) {

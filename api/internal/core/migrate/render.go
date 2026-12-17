@@ -11,6 +11,8 @@ import (
 	"text/tabwriter"
 )
 
+const tableColumnGap = 2
+
 func (r Report) Render(
 	w io.Writer,
 ) error {
