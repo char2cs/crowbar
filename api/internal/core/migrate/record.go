@@ -1,6 +1,8 @@
 package migrate
 
 import (
+	"maps"
+	"slices"
 	"time"
 )
 
@@ -23,4 +25,35 @@ type record struct {
 	Error   string    `json:"error,omitempty"`
 	Path    string    `json:"path,omitempty"`
 	Bytes   int64     `json:"bytes,omitempty"`
+}
+
+func (r record) isCheckpointOf(
+	n int,
+	name string,
+) bool {
+	return r.Kind == kindCheckpoint && r.Step == n && r.Name == name
+}
+
+func (r record) isNoteOf(
+	n int,
+	name string,
+) bool {
+	return r.Kind == kindNote && r.Step == n && r.Name == name
+}
+
+func (r record) detached() record {
+	r.Counts = maps.Clone(r.Counts)
+	r.Pending = slices.Clone(r.Pending)
+	r.From, r.To = copyInt(r.From), copyInt(r.To)
+	return r
+}
+
+func copyInt(
+	p *int,
+) *int {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
 }

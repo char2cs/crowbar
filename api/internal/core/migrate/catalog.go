@@ -4,19 +4,32 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 )
+
+func isASCIIDigit(
+	r rune,
+) bool {
+	return r >= '0' && r <= '9'
+}
+
+func isLowerLetter(
+	r rune,
+) bool {
+	return r >= 'a' && r <= 'z'
+}
+
+func isStepNameRest(
+	r rune,
+) bool {
+	return isLowerLetter(r) || isASCIIDigit(r) || r == '-'
+}
 
 func validStepName(
 	name string,
 ) bool {
-	for i := 0; i < len(name); i++ {
-		c := name[i]
-		if c >= 'a' && c <= 'z' || i > 0 && (c >= '0' && c <= '9' || c == '-') {
-			continue
-		}
-		return false
-	}
-	return name != ""
+	notRest := func(r rune) bool { return !isStepNameRest(r) }
+	return name != "" && isLowerLetter(rune(name[0])) && strings.IndexFunc(name[1:], notRest) < 0
 }
 
 type Catalog struct {

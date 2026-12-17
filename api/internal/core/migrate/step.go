@@ -2,39 +2,7 @@ package migrate
 
 import (
 	"context"
-	"fmt"
 )
-
-const (
-	PreOpen Phase = iota + 1
-	PostOpen
-)
-
-func (p Phase) String() string {
-	switch p {
-	case PreOpen:
-		return "pre-open"
-	case PostOpen:
-		return "post-open"
-	default:
-		return fmt.Sprintf("phase(%d)", uint8(p))
-	}
-}
-
-func (m Marks) Done(
-	key string,
-) bool {
-	_, ok := m[key]
-	return ok
-}
-
-func (c Counts) Add(
-	o Counts,
-) {
-	for label, n := range o {
-		c[label] += n
-	}
-}
 
 type Step struct {
 	Number int
