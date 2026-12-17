@@ -43,7 +43,7 @@ describe('usePreviewSource', () => {
     expect(result.current.content).toBe('live one')
 
     await act(async () => replaceDocumentText(SOURCE, 'live two'))
-    await act(async () => new Promise((resolve) => requestAnimationFrame(resolve)))
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
 
     expect(result.current.content).toBe('live two')
   })
