@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	yaml "gopkg.in/yaml.v3"
 
@@ -18,8 +19,16 @@ type Config struct {
 	Config Data `yaml:"config"`
 }
 
+var get = sync.OnceValue(compute)
+
 func Get() *Config {
-	cfg := defaults()
+	return get()
+}
+
+func compute() (
+	cfg *Config,
+) {
+	cfg = defaults()
 	userBytes, err := readUserConfig()
 	if err != nil {
 		return cfg
@@ -54,7 +63,7 @@ func defaults() (
 ) {
 	cfg = &Config{}
 	if err := yaml.Unmarshal(defaultConfigBytes, cfg); err != nil {
-		return &Config{}
+		panic("config: failed to parse embedded default.yaml: " + err.Error())
 	}
 	return cfg
 }

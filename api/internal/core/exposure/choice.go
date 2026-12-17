@@ -29,7 +29,7 @@ func load(
 	c choice,
 	err error,
 ) {
-	raw, err := readChoice(root)
+	raw, err := os.ReadFile(filepath.Join(root, choiceFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
 	}
@@ -43,24 +43,6 @@ func load(
 		c.Address = DefaultAddress
 	}
 	return c, nil
-}
-
-func readChoice(
-	root string,
-) (
-	raw []byte,
-	err error,
-) {
-	dir, err := os.OpenRoot(root)
-	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", root, err)
-	}
-	defer func() { err = errors.Join(err, dir.Close()) }()
-	raw, err = dir.ReadFile(choiceFile)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", choiceFile, err)
-	}
-	return raw, nil
 }
 
 func save(

@@ -52,6 +52,6 @@ func TestNew_RecordsThroughWrappedHandlers(
 
 	stream := ring.Stream(0, slog.LevelInfo)
 	defer stream.Close()
-	require.Len(t, stream.Snapshot().Records, 1)
-	assert.Equal(t, "first", stream.Snapshot().Records[0].Msg)
+	require.Len(t, stream.Replay(), 1)
+	assert.Equal(t, "first", stream.Replay()[0].Msg)
 }

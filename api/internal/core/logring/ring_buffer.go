@@ -33,8 +33,7 @@ func (r *ringBuffer) Stream(
 	}
 	sub := newSubscriber(level)
 	r.subscribers[sub] = struct{}{}
-	snapshot := Snapshot{Records: r.replay(since, level), Seq: r.seq, Reset: reset}
-	return &openStream{ring: r, subscriber: sub, snapshot: snapshot}
+	return &openStream{ring: r, subscriber: sub, replay: r.replay(since, level), seq: r.seq, reset: reset}
 }
 
 func (r *ringBuffer) replay(

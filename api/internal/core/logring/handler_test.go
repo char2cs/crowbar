@@ -58,7 +58,7 @@ func TestRing_Wrap_Record_KeepsStructuredFieldsAndRedactsSensitiveKeys(
 
 	stream := ring.Stream(0, slog.LevelInfo)
 	defer stream.Close()
-	record := stream.Snapshot().Records[0]
+	record := stream.Replay()[0]
 	assert.Equal(t, "release", record.Component)
 	assert.Equal(t, "log", record.Type)
 	assert.Equal(t, "warn", record.Level)
@@ -84,7 +84,7 @@ func TestRing_Wrap_Record_KeepsAtMost32Fields(
 
 	stream := ring.Stream(0, slog.LevelInfo)
 	defer stream.Close()
-	assert.Len(t, stream.Snapshot().Records[0].Fields, 32)
+	assert.Len(t, stream.Replay()[0].Fields, 32)
 }
 
 func TestRing_Wrap_Enabled_FollowsTheWrappedHandler(
@@ -98,7 +98,7 @@ func TestRing_Wrap_Enabled_FollowsTheWrappedHandler(
 	stream := ring.Stream(0, slog.LevelDebug)
 	defer stream.Close()
 	assert.False(t, log.Handler().Enabled(context.Background(), slog.LevelInfo))
-	assert.Empty(t, stream.Snapshot().Records)
+	assert.Empty(t, stream.Replay())
 }
 
 func TestRing_Wrap_Handle_StoresTheRecordThenReturnsTheWrappedHandlersError(
@@ -113,8 +113,8 @@ func TestRing_Wrap_Handle_StoresTheRecordThenReturnsTheWrappedHandlersError(
 	stream := ring.Stream(0, slog.LevelDebug)
 	defer stream.Close()
 	require.ErrorIs(t, err, errWrapped)
-	require.Len(t, stream.Snapshot().Records, 1)
-	assert.Equal(t, "lost", stream.Snapshot().Records[0].Msg)
+	require.Len(t, stream.Replay(), 1)
+	assert.Equal(t, "lost", stream.Replay()[0].Msg)
 }
 
 func assertCut(
@@ -131,7 +131,7 @@ func assertCut(
 
 	stream := ring.Stream(0, slog.LevelInfo)
 	defer stream.Close()
-	record := stream.Snapshot().Records[0]
+	record := stream.Replay()[0]
 	assert.Len(t, record.Msg, wantLen)
 	assert.True(t, utf8.ValidString(record.Msg))
 	assert.Len(t, record.Fields["value"], wantLen)

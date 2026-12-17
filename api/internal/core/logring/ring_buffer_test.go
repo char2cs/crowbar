@@ -59,10 +59,10 @@ func assertReplay(
 	stream := ring.Stream(tc.since, tc.level)
 	defer stream.Close()
 
-	require.Len(t, stream.Snapshot().Records, tc.wantLen, label)
-	assert.Equal(t, tc.wantReset, stream.Snapshot().Reset, label)
-	assert.Equal(t, uint64(tc.total), stream.Snapshot().Seq, label)
+	require.Len(t, stream.Replay(), tc.wantLen, label)
+	assert.Equal(t, tc.wantReset, stream.Reset(), label)
+	assert.Equal(t, uint64(tc.total), stream.Seq(), label)
 	if tc.wantLen > 0 {
-		assert.Equal(t, tc.wantFirst, stream.Snapshot().Records[0].Seq, label)
+		assert.Equal(t, tc.wantFirst, stream.Replay()[0].Seq, label)
 	}
 }

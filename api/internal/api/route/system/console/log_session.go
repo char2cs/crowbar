@@ -48,20 +48,15 @@ func (s *logSession) release() {
 }
 
 func (s *logSession) replay() error {
-	snap := s.stream.Snapshot()
-	if err := s.sendAll(snap.Records); err != nil {
+	if err := s.sendAll(s.stream.Replay()); err != nil {
 		return err
 	}
-	return s.send(readyFrame(snap))
+	return s.send(s.readyFrame())
 }
 
-func readyFrame(
-	snap logring.Snapshot,
-) (
-	ready map[string]any,
-) {
-	ready = map[string]any{"type": readyType, "seq": snap.Seq}
-	if snap.Reset {
+func (s *logSession) readyFrame() (ready map[string]any) {
+	ready = map[string]any{"type": readyType, "seq": s.stream.Seq()}
+	if s.stream.Reset() {
 		ready[resetKey] = true
 	}
 	return ready
