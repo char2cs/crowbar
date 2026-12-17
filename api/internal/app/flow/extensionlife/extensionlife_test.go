@@ -50,6 +50,14 @@ func (f *fakePackages) Install(
 	return f.record, f.fail
 }
 
+func (f *fakePackages) BeginRemoval(
+	_ context.Context,
+	id domain.ExtensionID,
+) error {
+	f.journal.add("begin " + id.String())
+	return f.fail
+}
+
 func (f *fakePackages) Remove(
 	_ context.Context,
 	id domain.ExtensionID,

@@ -37,8 +37,7 @@ build_engine() {
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-out=$(flows_out_dir)
-bin="$out/crowbar"
+bin="$work/crowbar"
 build_engine "$bin" "$work/bundled-extensions.lock"
 packages="$work/packages"
 pack_workflow "$source_dir/crowbar.extension.yaml" "$work/base" "$packages/base"

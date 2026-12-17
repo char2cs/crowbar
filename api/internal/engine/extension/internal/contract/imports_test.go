@@ -20,6 +20,7 @@ type countingStarter struct{ started int }
 func (s *countingStarter) Start(
 	_ context.Context,
 	_ domain.ExtensionID,
+	_ string,
 	_ operation.Kind,
 	_ string,
 	_ model.FolderKey,

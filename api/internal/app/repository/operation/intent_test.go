@@ -126,5 +126,5 @@ func TestLapsedThreadCreateStaysOpen(t *testing.T) {
 	assert.Equal(t, domainoperation.Lapsed, byThread[0].State)
 	assert.Len(t, unfinished, 2)
 	assert.Nil(t, holder)
-	assert.Equal(t, []operation.Subject{{Space: space, Folder: "folder-2"}}, hidden)
+	assert.Empty(t, hidden)
 }

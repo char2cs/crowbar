@@ -42,8 +42,8 @@ func (b *Boot) Run(
 		named("leases", b.leases.Run(ctx)),
 		named("moves", b.moves.Run(ctx)),
 		named("placements", b.placements.Run(ctx)),
-		named("operations", b.operations.Run(ctx)),
 		named("extensions", b.extensions(ctx)),
+		named("operations", b.operations.Run(ctx)),
 		named("relay", b.outbox(ctx)),
 	)
 }

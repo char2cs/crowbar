@@ -38,6 +38,7 @@ func NewExtensionOperations(
 func (e *ExtensionOperations) Start(
 	ctx context.Context,
 	_ domain.ExtensionID,
+	space string,
 	kind domainoperation.Kind,
 	label string,
 	folder domainfolder.Key,
@@ -50,7 +51,7 @@ func (e *ExtensionOperations) Start(
 	started, err := command.Start(ctx, e.rows, e.clock, Spec{
 		Kind:    kind,
 		Label:   label,
-		Subject: Subject{Folder: string(folder), Thread: thread},
+		Subject: Subject{Space: space, Folder: string(folder), Thread: thread},
 		Origin:  origin,
 	})
 	if err != nil {

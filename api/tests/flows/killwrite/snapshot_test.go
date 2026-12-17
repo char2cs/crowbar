@@ -47,7 +47,7 @@ func TestSnapshot_Faults(t *testing.T) {
 		{name: "open create of a pending thread", snap: killwrite.Snapshot{
 			Operations: []killwrite.Operation{{ID: "o", Kind: "thread.create", State: "running", Thread: "t"}},
 			Records:    []killwrite.Record{{ID: "t"}},
-		}},
+		}, want: killwrite.ErrStuck},
 		{name: "finished operation", snap: killwrite.Snapshot{
 			Operations: []killwrite.Operation{{ID: "o", State: "succeeded"}},
 		}},
@@ -62,6 +62,14 @@ func TestSnapshot_Faults(t *testing.T) {
 			require.ErrorIs(t, err, tc.want)
 		})
 	}
+}
+
+func TestSnapshot_OpenIgnoresTheCreateOfAPendingThread(t *testing.T) {
+	create := killwrite.Operation{ID: "o", Kind: "thread.create", State: "running", Thread: "t"}
+	pending := killwrite.Snapshot{Operations: []killwrite.Operation{create}, Records: []killwrite.Record{{ID: "t"}}}
+	started := killwrite.Snapshot{Operations: []killwrite.Operation{create}, Records: []killwrite.Record{{ID: "t", Phase: "running"}}}
+	require.False(t, pending.Open())
+	require.True(t, started.Open())
 }
 
 func TestSnapshot_Lookups(t *testing.T) {

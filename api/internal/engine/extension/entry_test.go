@@ -288,6 +288,7 @@ type operationStarter struct{}
 func (operationStarter) Start(
 	_ context.Context,
 	_ domain.ExtensionID,
+	_ string,
 	_ operation.Kind,
 	_ string,
 	_ extension.FolderKey,

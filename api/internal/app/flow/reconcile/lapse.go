@@ -41,21 +41,23 @@ func (r *Reconcile) failFolder(
 	op domainoperation.Operation,
 	reason string,
 ) error {
-	if op.Folder == "" {
+	if op.Folder == "" || op.Space == "" {
 		return nil
 	}
 	snapshot, err := r.lapseFolders.Tree(ctx, op.Space)
 	if err != nil {
 		return fmt.Errorf("reconcile: lapse %s: read tree: %w", op.ID, err)
 	}
-	held, found := snapshot.Tree.Folder(op.Folder)
-	if !found || !busyOn(held, op.ID) {
-		return nil
+	var failures []error
+	for _, held := range snapshot.Tree.Folders() {
+		if !busyOn(held, op.ID) {
+			continue
+		}
+		if _, err := r.lapseFolders.Upsert(ctx, failedUpsert(held, reason)); err != nil {
+			failures = append(failures, fmt.Errorf("reconcile: lapse %s: fail folder %s: %w", op.ID, held.ID, err))
+		}
 	}
-	if _, err := r.lapseFolders.Upsert(ctx, failedUpsert(held, reason)); err != nil {
-		return fmt.Errorf("reconcile: lapse %s: fail folder %s: %w", op.ID, held.ID, err)
-	}
-	return nil
+	return errors.Join(failures...)
 }
 
 func (r *Reconcile) failThread(

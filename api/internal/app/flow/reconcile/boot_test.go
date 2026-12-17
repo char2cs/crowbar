@@ -130,8 +130,7 @@ func assertBootRun(
 	assert.Equal(t, 1, world.recovery.runs)
 	assert.Equal(t, []string{"recover"}, world.operations.steps)
 	assert.Equal(t, []string{"extensions", "relay"}, world.late)
-	ranFirst := bootEarlier{leases: 2, recoveries: 1, operations: 1}
-	assert.Equal(t, []bootEarlier{ranFirst, ranFirst}, world.earlier)
+	assert.Equal(t, []bootEarlier{{leases: 2, recoveries: 1}, {leases: 2, recoveries: 1, operations: 1}}, world.earlier)
 	if wantErr == "" {
 		require.NoError(t, err)
 		return

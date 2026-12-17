@@ -62,6 +62,16 @@ func (e *Extension) first(
 	return e.registry.Declare(offer)
 }
 
+func (e *Extension) BeginRemoval(
+	ctx context.Context,
+	id domain.ExtensionID,
+) error {
+	if err := e.registry.BeginRemoval(ctx, id); err != nil {
+		return fmt.Errorf(removeFailure, id, err)
+	}
+	return nil
+}
+
 func (e *Extension) Remove(
 	ctx context.Context,
 	id domain.ExtensionID,
