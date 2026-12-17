@@ -12,7 +12,10 @@ func (s *Store) Clear(
 	if err := validateKey(key); err != nil {
 		return fmt.Errorf("decoration: clear %s: %w", key, err)
 	}
-	return s.transact(ctx, func(session Session, announced *announcements) error {
+	return s.transact(ctx, func(
+		session Session,
+		announced *announcements,
+	) error {
 		return drop(ctx, session, announced, key)
 	})
 }

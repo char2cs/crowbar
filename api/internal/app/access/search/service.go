@@ -101,9 +101,9 @@ func (s *service) checkWritable(
 func searchRequest(
 	req model.SearchRequestView,
 ) (
-	out workbench.SearchRequest,
+	out workbench.Request,
 ) {
-	return workbench.SearchRequest{
+	return workbench.Request{
 		Query:         req.Query,
 		CaseSensitive: req.CaseSensitive,
 		WholeWord:     req.WholeWord,
@@ -129,7 +129,7 @@ func replaceRequest(
 }
 
 func resultView(
-	resp workbench.SearchResponse,
+	resp workbench.Response,
 ) (
 	view model.SearchResultView,
 ) {

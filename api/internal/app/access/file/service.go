@@ -246,7 +246,7 @@ func excludeGlobs() (
 }
 
 func nodesOf(
-	found []workbench.FileNode,
+	found []workbench.Node,
 ) (
 	nodes []Node,
 ) {

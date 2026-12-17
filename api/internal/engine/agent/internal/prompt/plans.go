@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type PromptPlans interface {
+type Plans interface {
 	FreshPromptSteps(
 		d *mapping.AliasDescriptor,
 	) (
@@ -18,30 +18,4 @@ type PromptPlans interface {
 		[]model.SpawnStep,
 		bool,
 	)
-}
-
-type SessionArgs interface {
-	ResumeArg(
-		d *mapping.AliasDescriptor,
-	) (
-		string,
-		bool,
-	)
-	SessionAssignArg(
-		d *mapping.AliasDescriptor,
-	) (
-		string,
-		bool,
-	)
-}
-
-type RestartPlans interface {
-	SessionPinsRelay(
-		d *mapping.AliasDescriptor,
-	) bool
-	RestartRequired(
-		d *mapping.AliasDescriptor,
-		launched model.Selection,
-		desired model.Selection,
-	) bool
 }

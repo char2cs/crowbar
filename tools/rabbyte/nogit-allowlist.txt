@@ -21,3 +21,5 @@ internal/adapter/migration/thread_plan.go WorktreePath
 internal/adapter/migration/thread_plan.go RepoID
 features/tabs/components/action-chip.tsx GitBranchIcon
 features/tabs/components/action-chip.tsx GitPullRequestIcon
+internal/adapter/migration/handoff_legacy_move.go Branch
+internal/adapter/migration/handoff_legacy_move.go BranchOut

@@ -8,8 +8,3 @@ type Diagnostic struct {
 	Source   string `json:"source,omitempty"`
 	Code     string `json:"code,omitempty"`
 }
-
-type DiagnosticsEvent struct {
-	WsID        string       `json:"wsId"`
-	Diagnostics []Diagnostic `json:"diagnostics"`
-}

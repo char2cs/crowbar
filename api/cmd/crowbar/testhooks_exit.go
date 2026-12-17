@@ -34,7 +34,7 @@ func armedFromEnv(
 		slog.Warn("testhooks: exit-at ignored", "env", exitAtEnv, "value", raw)
 		return trigger
 	}
-	trigger.armAtCommit(n)
+	trigger.arm(exitRequest{Commit: n})
 	return trigger
 }
 

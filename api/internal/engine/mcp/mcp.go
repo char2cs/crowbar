@@ -4,28 +4,11 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/image"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/result"
 )
 
 const ProtocolVersion = protocol.Version
-
-type (
-	Tool  = protocol.Tool
-	Image = image.Image
-)
-
-type Request struct {
-	Server       string
-	Version      string
-	Instructions string
-	Body         []byte
-}
-
-type Engine struct {
-	version string
-}
 
 func New(
 	version string,

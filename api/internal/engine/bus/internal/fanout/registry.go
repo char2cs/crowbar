@@ -3,17 +3,17 @@ package fanout
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 type Registry struct {
-	gauge       *idle.Gauge
+	gauge       *signal.Gauge
 	mu          sync.RWMutex
 	subscribers map[*Subscriber]struct{}
 }
 
 func NewRegistry(
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 ) *Registry {
 	return &Registry{gauge: gauge, subscribers: make(map[*Subscriber]struct{})}
 }

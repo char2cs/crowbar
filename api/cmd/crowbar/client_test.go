@@ -9,7 +9,10 @@ import (
 )
 
 func TestPostJSON_DecodesErrorEnvelope(t *testing.T) {
-	socket := unixTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+	socket := unixTestServer(t, func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
 		_ = json.NewEncoder(w).Encode(envelope[map[string]string]{Success: false, Error: "nope"})
 	})
 	if _, err := postJSON[map[string]string](socket, "/x"); err == nil {
@@ -17,7 +20,10 @@ func TestPostJSON_DecodesErrorEnvelope(t *testing.T) {
 	}
 }
 
-func unixTestServer(t *testing.T, handler http.HandlerFunc) string {
+func unixTestServer(
+	t *testing.T,
+	handler http.HandlerFunc,
+) string {
 	t.Helper()
 	f, err := os.CreateTemp("", "cb-*.sock")
 	if err != nil {

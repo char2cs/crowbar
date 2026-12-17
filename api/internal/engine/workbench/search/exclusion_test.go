@@ -16,7 +16,7 @@ func TestEngine_Replace_SkipsExcludedNames(t *testing.T) {
 	err := search.New([]string{".git"}, limit).Replace(context.Background(), root, search.ReplaceRequest{Query: "old", Replacement: "new"}, nameSkipper{})
 
 	require.NoError(t, err)
-	resp, err := search.New(nil, limit).Search(context.Background(), root, search.SearchRequest{Query: "new"}, nameSkipper{})
+	resp, err := search.New(nil, limit).Search(context.Background(), root, search.Request{Query: "new"}, nameSkipper{})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a.txt"}, paths(resp.Results))
 }

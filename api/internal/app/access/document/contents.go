@@ -7,7 +7,7 @@ type Contents interface {
 		root string,
 		path string,
 	) (
-		content workbench.FileContent,
+		content workbench.Content,
 		err error,
 	)
 	WriteContent(

@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 func settled(
 	t *testing.T,
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 ) bool {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -33,18 +33,29 @@ func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
 	}{
 		{
 			name: "closed with queued events", capacity: 5, publish: 3,
-			act: func(_ *testing.T, s *fanout.Subscriber) { s.Close() },
+			act: func(
+				_ *testing.T,
+				s *fanout.Subscriber,
+			) {
+				s.Close()
+			},
 		},
 		{
 			name: "overflowed", capacity: 2, publish: 3,
-			act: func(t *testing.T, s *fanout.Subscriber) {
+			act: func(
+				t *testing.T,
+				s *fanout.Subscriber,
+			) {
 				_, err := s.Next(t.Context())
 				require.ErrorIs(t, err, fanout.ErrResync)
 			},
 		},
 		{
 			name: "delivered then settled", capacity: 5, publish: 2,
-			act: func(t *testing.T, s *fanout.Subscriber) {
+			act: func(
+				t *testing.T,
+				s *fanout.Subscriber,
+			) {
 				for range 2 {
 					_, err := s.Next(t.Context())
 					require.NoError(t, err)
@@ -55,7 +66,7 @@ func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gauge := idle.NewGauge()
+			gauge := signal.NewGauge()
 			registry := fanout.NewRegistry(gauge)
 			s, err := registry.Subscribe(everything, tt.capacity)
 			require.NoError(t, err)

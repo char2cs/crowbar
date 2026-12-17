@@ -3,15 +3,11 @@ package domain
 import "time"
 
 type Chat struct {
-	ID            string    `json:"id"`
-	Type          ChatType  `json:"type"`
-	WorkspaceID   string    `json:"workspaceId"`
-	OwnsWorkspace bool      `json:"ownsWorkspace,omitempty"`
-	Title         string    `json:"title"`
-	TitleLocked   bool      `json:"titleLocked"`
-	CreatedAt     time.Time `json:"createdAt"`
-
-	RepoID string `json:"repoId,omitempty"`
+	ID          string    `json:"id"`
+	Type        ChatType  `json:"type"`
+	Title       string    `json:"title"`
+	TitleLocked bool      `json:"titleLocked"`
+	CreatedAt   time.Time `json:"createdAt"`
 
 	Model  string `json:"model,omitempty"`
 	Effort string `json:"effort,omitempty"`

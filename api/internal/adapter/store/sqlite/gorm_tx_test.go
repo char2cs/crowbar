@@ -141,16 +141,7 @@ func TestAtomically_ConcurrentReadThenWriteAllCommitOnPool(t *testing.T) {
 	errs := make([]error, writers)
 	var wg sync.WaitGroup
 	for i := range writers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			errs[i] = s.Atomically(ctx, func(tx store.Tx[project, string]) error {
-				if _, err := tx.FindByKey(ctx, "seed"); err != nil {
-					return err
-				}
-				return tx.Save(ctx, project{ID: fmt.Sprintf("p%d", i), Name: "n"})
-			})
-		}()
+		wg.Go(func() { errs[i] = saveAfterReading(ctx, s, i) })
 	}
 	wg.Wait()
 
@@ -160,4 +151,17 @@ func TestAtomically_ConcurrentReadThenWriteAllCommitOnPool(t *testing.T) {
 	all, err := s.FindAll(ctx)
 	require.NoError(t, err)
 	assert.Len(t, all, writers+1)
+}
+
+func saveAfterReading(
+	ctx context.Context,
+	s store.ScopedStore[project, string],
+	i int,
+) error {
+	return s.Atomically(ctx, func(tx store.Tx[project, string]) error {
+		if _, err := tx.FindByKey(ctx, "seed"); err != nil {
+			return err
+		}
+		return tx.Save(ctx, project{ID: fmt.Sprintf("p%d", i), Name: "n"})
+	})
 }

@@ -11,7 +11,10 @@ func (s *Store) removeScope(
 	ctx context.Context,
 	scope Scope,
 ) error {
-	return s.transact(ctx, func(session Session, announced *announcements) error {
+	return s.transact(ctx, func(
+		session Session,
+		announced *announcements,
+	) error {
 		entries, err := session.Scanner.Scan(ctx, scope)
 		if err != nil {
 			return fmt.Errorf("decoration: scan %v: %w", scope, err)
