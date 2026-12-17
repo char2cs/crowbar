@@ -17,6 +17,15 @@ type OwnedFolders interface {
 		string,
 		error,
 	)
+	TargetID(
+		ctx context.Context,
+		owner domain.ExtensionID,
+		space string,
+		key folder.Key,
+	) (
+		string,
+		error,
+	)
 	KeyOf(
 		ctx context.Context,
 		folderID string,

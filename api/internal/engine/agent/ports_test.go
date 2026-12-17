@@ -561,6 +561,21 @@ func (f *fakeOwnedFolders) FolderID(
 	return id, nil
 }
 
+func (f *fakeOwnedFolders) TargetID(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	space string,
+	key folder.Key,
+) (
+	string,
+	error,
+) {
+	if id, err := f.FolderID(ctx, owner, space, key); err == nil {
+		return id, nil
+	}
+	return folder.ReservedID(folder.ExtensionOwner(owner), space, key), nil
+}
+
 func (f *fakeOwnedFolders) KeyOf(
 	_ context.Context,
 	id string,

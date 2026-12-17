@@ -112,6 +112,19 @@ func (e *ExtensionThreads) Post(
 	return nil
 }
 
+func (e *ExtensionThreads) moveTarget(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	spaceID string,
+	key folder.Key,
+	prepare string,
+) (string, error) {
+	if prepare != "" {
+		return e.owned.TargetID(ctx, owner, spaceID, key)
+	}
+	return e.owned.FolderID(ctx, owner, spaceID, key)
+}
+
 func (e *ExtensionThreads) Move(
 	ctx context.Context,
 	owner domain.ExtensionID,
@@ -124,13 +137,14 @@ func (e *ExtensionThreads) Move(
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
-	target, err := e.owned.FolderID(ctx, owner, record.SpaceID, key)
+	target, err := e.moveTarget(ctx, owner, record.SpaceID, key, prepare)
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
 	move := ledger.Move{
 		RequestID:     uuid.NewString(),
 		To:            target,
+		ToKey:         toKey(key, prepare),
 		Prepare:       prepare,
 		PrepareValues: string(prepareValues),
 		Owner:         owner.String(),
@@ -206,7 +220,20 @@ func (e *ExtensionThreads) pendingKey(
 	if !pending {
 		return "", nil
 	}
+	if move.ToKey != "" {
+		return folder.Key(move.ToKey), nil
+	}
 	return e.owned.KeyOf(ctx, move.To)
+}
+
+func toKey(
+	key folder.Key,
+	prepare string,
+) string {
+	if prepare == "" {
+		return ""
+	}
+	return string(key)
 }
 
 func lastTurn(

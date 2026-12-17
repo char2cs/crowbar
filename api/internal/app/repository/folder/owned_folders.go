@@ -38,6 +38,26 @@ func (o *OwnedFolders) FolderID(
 	return stored.ID, nil
 }
 
+func (o *OwnedFolders) TargetID(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	space string,
+	key domainfolder.Key,
+) (
+	id string,
+	err error,
+) {
+	held, err := o.repo.rows.Get(ctx, space)
+	if err != nil {
+		return "", fmt.Errorf("folder repository: target of %s: %w", key, err)
+	}
+	extensionOwner := domainfolder.ExtensionOwner(owner)
+	if stored, found := held.Tree.Owned(extensionOwner, key); found {
+		return stored.ID, nil
+	}
+	return domainfolder.ReservedID(extensionOwner, space, key), nil
+}
+
 func (o *OwnedFolders) KeyOf(
 	ctx context.Context,
 	folderID string,
