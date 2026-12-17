@@ -10,11 +10,12 @@ import {
 } from '@/core/entities/active-sessions'
 import { entityKey } from '@/core/stream/host-scope'
 
+const SHORT_ID_LENGTH = 8
 const SECONDARY = 'ui-font ui-text-sm truncate text-muted-foreground'
 
 function SessionRow({ session }: { session: ActiveSession }) {
   const { route } = useChatPlace(session.chatId)
-  const where = route ? route.name : session.chatId.slice(0, 8)
+  const where = route ? route.name : session.chatId.slice(0, SHORT_ID_LENGTH)
   return (
     <div
       data-testid="active-session-row"
@@ -40,6 +41,18 @@ function SessionRow({ session }: { session: ActiveSession }) {
   )
 }
 
+function SessionList({ sessions }: { sessions: ActiveSession[] }) {
+  if (sessions.length === 0)
+    return <p className="ui-font ui-text-sm px-1 text-muted-foreground">No agents are running.</p>
+  return (
+    <div className="space-y-1">
+      {sessions.map((session) => (
+        <SessionRow key={entityKey(session.hostId, session.chatId)} session={session} />
+      ))}
+    </div>
+  )
+}
+
 export function ActiveSessionsSettings() {
   const sessions = useActiveSessionList()
 
@@ -52,15 +65,7 @@ export function ActiveSessionsSettings() {
         </p>
       </div>
 
-      {sessions.length === 0 ? (
-        <p className="ui-font ui-text-sm px-1 text-muted-foreground">No agents are running.</p>
-      ) : (
-        <div className="space-y-1">
-          {sessions.map((session) => (
-            <SessionRow key={entityKey(session.hostId, session.chatId)} session={session} />
-          ))}
-        </div>
-      )}
+      <SessionList sessions={sessions} />
     </div>
   )
 }

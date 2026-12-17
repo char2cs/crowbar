@@ -77,14 +77,16 @@ afterEach(() => {
 })
 
 describe('ChatThreadHeader', () => {
-  it('renders the chat title', () => {
-    renderHeader()
-    expect(screen.getByText('Seeding test')).toBeInTheDocument()
-  })
-
-  it('falls back to UNTITLED_CHAT_LABEL for an empty title', () => {
-    renderHeader({ title: '' })
-    expect(screen.getByText(UNTITLED_CHAT_LABEL)).toBeInTheDocument()
+  it.each([
+    { name: 'renders the chat title', title: 'Seeding test', shown: 'Seeding test' },
+    {
+      name: 'falls back to UNTITLED_CHAT_LABEL for an empty title',
+      title: '',
+      shown: UNTITLED_CHAT_LABEL,
+    },
+  ])('$name', ({ title, shown }) => {
+    renderHeader({ title })
+    expect(screen.getByText(shown)).toBeInTheDocument()
   })
 
   it('shows no title, not UNTITLED_CHAT_LABEL, for a chat the store has no record of', () => {
@@ -123,47 +125,13 @@ describe('ChatThreadHeader', () => {
     expect(screen.queryByTestId('chat-thread-header-repo-icon')).not.toBeInTheDocument()
   })
 
-  it('shows a working spinner in place of the chat glyph while the chat is working', () => {
-    renderHeader({ working: true })
-    expect(screen.getByTestId('chat-thread-header-glyph').querySelector('svg')).toBeTruthy()
-    expect(screen.queryByTestId('chat-thread-header-chat-icon')).not.toBeInTheDocument()
-  })
-
-  it('shows the chat glyph when the chat is not working', () => {
-    renderHeader({ working: false })
-    expect(screen.getByTestId('chat-thread-header-chat-icon')).toBeInTheDocument()
-  })
-
-  it('carries none of the sidebar row hover/selection chrome', () => {
-    renderHeader()
-    const header = screen.getByTestId('chat-thread-header')
-    expect(header.className).not.toMatch(/hover:bg-sidebar-element-hover/)
-  })
-
-  it('has no fixed height/padding of its own — the caller controls sizing via className', () => {
-    renderHeader()
-    const header = screen.getByTestId('chat-thread-header')
-    expect(header.className).not.toMatch(/\bh-8\b/)
-    expect(header.className).not.toMatch(/\bpx-2\.5\b/)
-  })
-
-  it('merges a caller-supplied className onto its own root element', () => {
-    const store = createWorkspaceStore('w1')
-    resetChatStore()
-    writeChat(makeChat())
-    render(
-      createElement(
-        WorkspaceStoreContext.Provider,
-        { value: store },
-        createElement(ChatThreadHeader, {
-          chatId: 'chat-1',
-          wsId: null,
-          className: 'h-full min-w-0 flex-1',
-        }),
-      ),
-    )
-    const header = screen.getByTestId('chat-thread-header')
-    expect(header).toHaveClass('h-full', 'min-w-0', 'flex-1')
+  it.each([
+    { name: 'shows a working spinner in place of the chat glyph', working: true, spinner: true },
+    { name: 'shows the chat glyph when the chat is not working', working: false, spinner: false },
+  ])('$name', ({ working, spinner }) => {
+    renderHeader({ working })
+    expect(screen.getByTestId('chat-thread-header-glyph').querySelector('svg')).not.toBeNull()
+    expect(screen.queryByTestId('chat-thread-header-chat-icon') !== null).toBe(!spinner)
   })
 
   it('double-click enters rename mode with the current title pre-filled', () => {

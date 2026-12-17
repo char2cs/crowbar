@@ -8,25 +8,28 @@ function model(over: Partial<ChatHeaderModel> = {}): ChatHeaderModel {
 }
 
 describe('ChatThreadHeaderView', () => {
-  it('names the chat and the project route under its icon', () => {
-    const project = { id: 'p1', name: 'Rabbyte' }
-    render(
-      <ChatThreadHeaderView
-        model={model({
-          lead: { kind: 'project', project },
-          route: { kind: 'project', name: 'Rabbyte' },
-        })}
-      />,
-    )
+  it.each([
+    {
+      name: 'names the chat and the project route under its icon',
+      over: {
+        lead: { kind: 'project' as const, project: { id: 'p1', name: 'Rabbyte' } },
+        route: { kind: 'project' as const, name: 'Rabbyte' },
+      },
+      icon: 'chat-thread-header-project-icon',
+      route: 'Rabbyte',
+    },
+    {
+      name: 'draws the chat glyph when the project is unknown',
+      over: {},
+      icon: 'chat-thread-header-chat-icon',
+      route: null,
+    },
+  ])('$name', ({ over, icon, route }) => {
+    render(<ChatThreadHeaderView model={model(over)} />)
     expect(screen.getByTestId('chat-thread-header-title')).toHaveTextContent('Fix pricing')
-    expect(screen.getByTestId('chat-thread-header-route')).toHaveTextContent('Rabbyte')
-    expect(screen.getByTestId('chat-thread-header-project-icon')).toBeInTheDocument()
-  })
-
-  it('draws the chat glyph when the project is unknown', () => {
-    render(<ChatThreadHeaderView model={model({})} />)
-    expect(screen.getByTestId('chat-thread-header-chat-icon')).toBeInTheDocument()
-    expect(screen.queryByTestId('chat-thread-header-route')).not.toBeInTheDocument()
+    expect(screen.getByTestId(icon)).toBeInTheDocument()
+    const routeEl = screen.queryByTestId('chat-thread-header-route')
+    expect(routeEl?.textContent ?? null).toBe(route)
   })
 
   it('leaves the glyph out while the title is pending, and passes a double click on', () => {

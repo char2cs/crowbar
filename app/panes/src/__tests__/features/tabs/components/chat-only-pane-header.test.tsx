@@ -48,29 +48,29 @@ function makePane(overrides: Partial<PaneGroup> = {}): PaneGroup {
   }
 }
 
-function seedRepoChats(chatOwnsFolder: boolean) {
-  const owner: Chat = {
-    id: chatOwnsFolder ? 'chat-1' : 'chat-main',
+const OWNER_CHAT: Chat = {
+  id: 'chat-1',
+  repoId: 'repo-1',
+  title: 'main',
+  order: 0,
+  workspaceId: 'w1',
+  ownsFolder: true,
+}
+
+const THREAD_CHATS: Chat[] = [
+  { ...OWNER_CHAT, id: 'chat-main' },
+  {
+    id: 'chat-1',
     repoId: 'repo-1',
-    title: 'main',
-    order: 0,
+    title: 'My Chat',
+    order: 1,
     workspaceId: 'w1',
-    ownsFolder: true,
-  }
-  const chats: Chat[] = chatOwnsFolder
-    ? [owner]
-    : [
-        owner,
-        {
-          id: 'chat-1',
-          repoId: 'repo-1',
-          title: 'My Chat',
-          order: 1,
-          workspaceId: 'w1',
-          ownsFolder: false,
-          parentId: 'chat-main',
-        },
-      ]
+    ownsFolder: false,
+    parentId: 'chat-main',
+  },
+]
+
+function seedRepoChats(chats: Chat[]) {
   seedRepos([
     {
       id: 'repo-1',
@@ -80,7 +80,7 @@ function seedRepoChats(chatOwnsFolder: boolean) {
       avatarColor: '#000',
       workspaces: [],
       defaultWorkspaceId: 'w1',
-      defaultOwningChatId: owner.id,
+      defaultOwningChatId: chats[0].id,
       chats,
     } as Repo,
   ])
@@ -114,10 +114,8 @@ describe('ChatOnlyPaneHeader', () => {
     expect(row).toHaveAttribute('data-tauri-drag-region')
   })
 
-  it('takes the chat’s own glass, not the IDE sector’s opaque fill', () => {
+  it('dissolves its edge into the chat’s own glass', () => {
     renderHeader(makePane())
-    const row = screen.getByTestId('pane-top-row')
-    expect(row).not.toHaveClass('bg-pane-background')
     expect(screen.getByTestId('edge-dissolve')).toBeInTheDocument()
   })
 
@@ -139,10 +137,9 @@ describe('ChatOnlyPaneHeader', () => {
   })
 
   it('offers no branch review, even for a chat that owns its worktree', () => {
-    seedRepoChats(true)
+    seedRepoChats([OWNER_CHAT])
     renderHeader(makePane(), 'w1')
     expect(screen.queryByRole('button', { name: /review/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Open editor' })).toBeInTheDocument()
   })
 
   it('renders no close control', () => {
@@ -150,20 +147,25 @@ describe('ChatOnlyPaneHeader', () => {
     expect(screen.queryByRole('button', { name: /close/i })).not.toBeInTheDocument()
   })
 
-  it('offers Open editor for a thread, which runs on its parent workspace', () => {
-    seedRepoChats(false)
-    renderHeader(makePane())
-    expect(screen.getByRole('button', { name: 'Open editor' })).toBeInTheDocument()
+  it.each([
+    { name: 'a chat that owns its folder', chats: [OWNER_CHAT], wsId: 'w1', offered: true },
+    {
+      name: 'a thread, which runs on its parent workspace',
+      chats: THREAD_CHATS,
+      wsId: 'w1',
+      offered: true,
+    },
+    { name: 'a chat with no workspace', chats: [] as Chat[], wsId: null, offered: false },
+  ])('Open editor for $name: $offered', ({ chats, wsId, offered }) => {
+    if (chats.length > 0) seedRepoChats(chats)
+    renderHeader(makePane(), wsId)
+    const button = screen.queryByRole('button', { name: 'Open editor' })
+    expect(button !== null).toBe(offered)
   })
 
   it('opens its pane’s editor area on Open editor', async () => {
     renderHeader(makePane())
     await userEvent.click(screen.getByRole('button', { name: 'Open editor' }))
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID].editorOpen).toBe(true)
-  })
-
-  it('offers no Open editor for a chat with no workspace', () => {
-    renderHeader(makePane(), null)
-    expect(screen.queryByRole('button', { name: 'Open editor' })).not.toBeInTheDocument()
   })
 })

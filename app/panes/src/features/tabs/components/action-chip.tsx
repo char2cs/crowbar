@@ -1,7 +1,7 @@
 import {
-  GitForkIcon,
+  ArrowsSplitIcon,
   GitMergeIcon,
-  GitDiffIcon,
+  ArrowsDownUpIcon,
   LockIcon,
   WarningIcon,
   type Icon,
@@ -13,9 +13,9 @@ import type { SlotTone } from '@/sdk/slot-tone'
 import { cn } from '@/lib/utils'
 
 const CHIP_ICONS: Record<string, Icon> = {
-  'git-branch': GitForkIcon,
+  'git-branch': ArrowsSplitIcon,
   'git-merge': GitMergeIcon,
-  'git-pull-request': GitDiffIcon,
+  'git-pull-request': ArrowsDownUpIcon,
   lock: LockIcon,
   warning: WarningIcon,
 }
@@ -37,7 +37,7 @@ function chipText(chip: SlotChip): string {
   return chip.segments.map((segment) => segment.text).join('')
 }
 
-function Segments({ segments }: { segments: SlotSegment[] }) {
+export function renderSegments(segments: SlotSegment[]) {
   let offset = 0
   return segments.map((segment) => {
     const at = offset
@@ -53,14 +53,6 @@ function Segments({ segments }: { segments: SlotSegment[] }) {
 function ChipIcon({ name }: { name: string | undefined }) {
   const Glyph = name ? CHIP_ICONS[name] : undefined
   return Glyph ? <Glyph className="size-3" /> : null
-}
-
-export function ChipRoute({ chip }: { chip: SlotChip }) {
-  return (
-    <span data-testid="chat-thread-header-route" className="min-w-0 truncate">
-      <Segments segments={chip.segments} />
-    </span>
-  )
 }
 
 export function ActionChip({
@@ -81,7 +73,7 @@ export function ActionChip({
       onClick={() => onRun(chip.action)}
     >
       <ChipIcon name={chip.icon} />
-      <Segments segments={chip.segments} />
+      {renderSegments(chip.segments)}
     </Button>
   )
 }

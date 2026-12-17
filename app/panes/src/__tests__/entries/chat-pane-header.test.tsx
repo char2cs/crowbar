@@ -94,24 +94,32 @@ describe('ChatPaneHeader', () => {
     expect(screen.queryByText('Rabbyte')).not.toBeInTheDocument()
   })
 
-  it('draws an action chip with its icon and tones, and runs its action', async () => {
+  it('draws an action chip with its tones, and runs its action', async () => {
     const onChip = vi.fn()
     renderHeader({ chips: [REVIEW], onChip })
     const review = screen.getByRole('button', { name: 'Review changes' })
     expect(review).toHaveTextContent('+1k-2')
-    expect(review.querySelector('svg')).not.toBeNull()
     await userEvent.click(review)
     expect(onChip).toHaveBeenCalledExactlyOnceWith('git.openReview')
   })
 
-  it('draws an action chip without an icon it does not know', () => {
-    renderHeader({ chips: [{ ...REVIEW, icon: 'sparkle' }], onChip: vi.fn() })
-    expect(screen.getByRole('button', { name: 'Review changes' }).querySelector('svg')).toBeNull()
-  })
-
-  it('labels an action chip by its text when it has no tooltip', () => {
-    renderHeader({ chips: [{ ...REVIEW, tooltip: undefined }], onChip: vi.fn() })
-    expect(screen.getByRole('button', { name: '+1k-2' })).toBeInTheDocument()
+  it.each([
+    { name: 'draws the icon it knows', chip: REVIEW, label: 'Review changes', icon: true },
+    {
+      name: 'draws none it does not know',
+      chip: { ...REVIEW, icon: 'sparkle' },
+      label: 'Review changes',
+      icon: false,
+    },
+    {
+      name: 'labels by text with no tooltip',
+      chip: { ...REVIEW, tooltip: undefined },
+      label: '+1k-2',
+      icon: true,
+    },
+  ])('an action chip $name', ({ chip, label, icon }) => {
+    renderHeader({ chips: [chip], onChip: vi.fn() })
+    expect(screen.getByRole('button', { name: label }).querySelector('svg') !== null).toBe(icon)
   })
 
   it('leaves only the title and the project when the extension is off', () => {
@@ -164,24 +172,31 @@ describe('ChatPaneHeader', () => {
   })
 })
 
+type ChipListener = (chips: SlotChip[]) => void
+
+function fakeClient(initial: SlotChip[]) {
+  let pushed = initial
+  const listeners = new Set<ChipListener>()
+  const onThreadChips = (listener: ChipListener) => {
+    listeners.add(listener)
+    return () => void listeners.delete(listener)
+  }
+  const push = (chips: SlotChip[]) => {
+    pushed = chips
+    listeners.forEach((listener) => listener(chips))
+  }
+  return { client: { threadChips: () => pushed, onThreadChips }, push }
+}
+
 describe('useThreadChips', () => {
   it('follows the chips the shell pushes', () => {
-    let pushed = [ROUTE]
-    const listeners = new Set<(chips: SlotChip[]) => void>()
-    const client = {
-      threadChips: () => pushed,
-      onThreadChips: (listener: (chips: SlotChip[]) => void) => {
-        listeners.add(listener)
-        return () => void listeners.delete(listener)
-      },
-    }
+    const { client, push } = fakeClient([ROUTE])
     function Probe() {
       return <p>{useThreadChips(client).length}</p>
     }
     const { rerender } = render(<Probe />)
     expect(screen.getByText('1')).toBeInTheDocument()
-    pushed = []
-    listeners.forEach((listener) => listener(pushed))
+    push([])
     rerender(<Probe />)
     expect(screen.getByText('0')).toBeInTheDocument()
   })

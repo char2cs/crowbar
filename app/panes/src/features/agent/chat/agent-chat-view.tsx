@@ -56,7 +56,7 @@ import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-se
 
 const NO_MOMENTS: readonly PromptMoment[] = []
 
-export interface AgentChatViewProps {
+interface AgentChatViewProps {
   wsId: string
   chatId: string
   providerId: string
@@ -89,68 +89,34 @@ export interface AgentChatViewProps {
   onSelectPresentation: (next: ChatPresentation) => void
 }
 
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the wiring between the view's hooks and parts is its one job
-export function AgentChatView({
-  wsId,
-  chatId,
-  providerId,
-  providers,
-  onTerminalSurface = false,
-  switchDisabled,
-  live,
-  canSend,
-  offline = false,
-  connecting,
-  active,
-  visible,
-  isActivePane,
-  onOpenTerminal,
-  terminalWaiting = false,
-  terminalWaitKind,
-  terminalWaitAnswers,
-  headerClearancePx = 0,
-  transcriptHeaderClearancePx = 0,
-  onBlankChange,
-  blankSignpost,
-  provider: effectiveProviderId,
-  model,
-  effort,
-  launchModel = '',
-  selectionKnown = true,
-  onSelectionChange,
-  presentation,
-  splitEnabled,
-  onSelectPresentation,
-}: AgentChatViewProps) {
+export function AgentChatView(props: AgentChatViewProps) {
+  const state = useChatState(props)
+  const input = useChatInput(props, state)
+  return <ChatSurface props={props} state={state} input={input} />
+}
+
+function useChatFeedState(chatId: string) {
   useChatFeed(chatId)
   const facts = useComposerFacts(chatId)
   const feedError = useFeedError(chatId)
+  const handingOver = useDraftSendingStore((s) => s[chatId] ?? false)
+  const telemetry = useChatTelemetry(chatId)
+  const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
+  useChatOpenMark(facts.status !== undefined && facts.status !== 'connecting')
   const unfollowed =
     facts.status === 'error'
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
       : undefined
-  const { working, compacting } = facts
-  const handingOver = useDraftSendingStore((s) => s[chatId] ?? false)
-  const telemetry = useChatTelemetry(chatId)
-  const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
-  const dock = useDock()
-  const [chatSurfaceEl, setChatSurfaceEl] = useState<HTMLElement | null>(null)
-  const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
-  const greeting = useNewThreadGreeting({ isVisible: visible })
-  const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live, launchModel)
+  return { facts, unfollowed, handingOver, telemetry, initialScrollPosition }
+}
 
-  useChatOpenMark(facts.status !== undefined && facts.status !== 'connecting')
-
+function useChatDraft(props: AgentChatViewProps) {
+  const { wsId, chatId, providerId, providers, active, visible } = props
   const readPrompts = useCallback(() => promptTexts(chatId), [chatId])
   const history = usePromptHistory(readPrompts)
-  const composer = useComposerDraft({
-    wsId,
-    chatId,
-    providerId,
-    catalogActive: active && visible,
-    history,
-  })
-  const { load, slash, mention, setError } = composer
+  const catalogActive = active && visible
+  const composer = useComposerDraft({ wsId, chatId, providerId, catalogActive, history })
+  const { load, setError } = composer
   const { reset: resetHistory } = history
   const editPrompt = useCallback(
     (text: string) => {
@@ -162,25 +128,60 @@ export function AgentChatView({
   )
   const acceptsDuring =
     providers.find((candidate) => candidate.id === providerId)?.promptAcceptsDuring ?? NO_MOMENTS
-  const place = useChatPlace(chatId)
   const prompts = useChatSend(wsId, chatId, acceptsDuring, editPrompt)
+  return { history, composer, editPrompt, prompts }
+}
 
-  const nothingYet = facts.empty && prompts.queued === 0
+function useProviderView(props: AgentChatViewProps, feed: ChatFeed) {
+  const { chatId, providerId, providers, live, model, effort, launchModel = '' } = props
+  const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live, launchModel)
+  const provider = providers.find((candidate) => candidate.id === providerId)
+  const effectiveProvider = providers.find((candidate) => candidate.id === props.provider)
+  const reportedModel = feed.telemetry?.model?.displayName || feed.telemetry?.model?.id || ''
+  return {
+    provider,
+    providerLabel: provider?.displayName ?? providerId,
+    effectiveProvider,
+    effectiveEffort: effort || feed.facts.latestEffort,
+    reportedModel,
+    shownModel: declaredModel(effectiveProvider, model) || (reportedModel ? '' : confirmedModel),
+  }
+}
+
+function useChatBlank(props: AgentChatViewProps, feed: ChatFeed, draft: ChatDraft) {
+  const { onBlankChange, visible } = props
+  const { facts } = feed
+  const dock = useDock()
+  const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
+  const greeting = useNewThreadGreeting({ isVisible: visible })
+  const nothingYet = facts.empty && draft.prompts.queued === 0
   const blank = nothingYet && facts.status === 'live'
   const settling = nothingYet && facts.status === 'connecting'
-  // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent -- the pane's signpost reads it
   useEffect(() => onBlankChange?.(blank), [blank, onBlankChange])
+  const noteArrival = () => {
+    if (blank) dock.noteArrivalOrigin(emptyDocRef.current?.getHandleRect() ?? null)
+  }
+  return { blank, settling, dock, emptyDocRef, greeting, noteArrival }
+}
 
-  const provider = providers.find((candidate) => candidate.id === providerId)
-  const providerLabel = provider?.displayName ?? providerId
-  const effectiveProvider = providers.find((candidate) => candidate.id === effectiveProviderId)
-  const effectiveEffort = effort || facts.latestEffort
-  const reportedModel = telemetry?.model?.displayName || telemetry?.model?.id || ''
-  const terminalWait = terminalWaiting
-    ? { kind: terminalWaitKind ?? '', answers: terminalWaitAnswers }
-    : undefined
-  const shownModel =
-    declaredModel(effectiveProvider, model) || (reportedModel ? '' : confirmedModel)
+function openChatIn(wsId: string) {
+  return (target: string) =>
+    windowPaneStore.getState().paneActions.openChat(target, {
+      projectId: resolveChatProjectId(target, wsId) ?? undefined,
+      workspaceId: wsId,
+    })
+}
+
+function useRowActions(
+  props: AgentChatViewProps,
+  feed: ChatFeed,
+  draft: ChatDraft,
+  view: ProviderView,
+) {
+  const { wsId, chatId, live, onOpenTerminal, onTerminalSurface } = props
+  const { provider, providerLabel } = view
+  const { working, compacting } = feed.facts
+  const actions = draft.prompts.actions
   const idle = !!provider?.compaction && live && !compacting && !working && !onTerminalSurface
   const onStopShell = useMemo(
     () => offeredStopShell(wsId, chatId, !!provider?.shellStop && live && !onTerminalSurface),
@@ -189,53 +190,90 @@ export function AgentChatView({
   const onCompact = useMemo(() => offeredCompact(wsId, chatId, idle), [wsId, chatId, idle])
   const rowActions = useMemo<RowActions>(
     () => ({
-      ...prompts.actions,
+      ...actions,
       openTerminal: onOpenTerminal,
       compact: onCompact,
-      openChat: (target: string) =>
-        windowPaneStore.getState().paneActions.openChat(target, {
-          projectId: resolveChatProjectId(target, wsId) ?? undefined,
-          workspaceId: wsId,
-        }),
+      openChat: openChatIn(wsId),
       newConversation: () =>
         void resumeChat(wsId, chatId).catch((err: unknown) =>
           toastSpawnFailure(err, providerLabel, 'start'),
         ),
     }),
-    [prompts.actions, wsId, chatId, onOpenTerminal, onCompact, providerLabel],
+    [actions, wsId, chatId, onOpenTerminal, onCompact, providerLabel],
   )
+  return { rowActions, onCompact, onStopShell }
+}
 
-  const agentNote =
-    !selectionKnown || effectiveProviderId
-      ? undefined
-      : providers.some((p) => p.connected && p.enabled)
-        ? 'This chat has no agent yet. Pick one, then send a message to start it.'
-        : 'No agent is installed. Add one in Settings → Agents to start this chat.'
-  const note = providerId ? undefined : agentNote
+function useChatState(props: AgentChatViewProps) {
+  const feed = useChatFeedState(props.chatId)
+  const draft = useChatDraft(props)
+  const view = useProviderView(props, feed)
+  const blank = useChatBlank(props, feed, draft)
+  const actions = useRowActions(props, feed, draft, view)
+  return { feed, draft, view, blank, actions }
+}
 
-  const enqueueDraft = (text?: string) => {
-    if (agentNote) return composer.setError(agentNote)
-    if (offline) return composer.setError(OFFLINE_SEND_REASON)
-    const stagedProvider = effectiveProviderId === providerId ? '' : effectiveProviderId
-    const result = prompts.send({
-      text: chatPromptToSend(text ?? composer.read()),
-      provider: stagedProvider,
-      model: selectionKnown ? model : undefined,
-      effort: selectionKnown ? effort : undefined,
-    })
-    if (!result.ok) {
-      composer.setError(result.error ?? '')
-      return
-    }
-    if (blank) dock.noteArrivalOrigin(emptyDocRef.current?.getHandleRect() ?? null)
-    composer.clear()
-    composer.setError('')
-    slash.reset()
-    history.reset()
+function missingAgentNote(props: AgentChatViewProps) {
+  const { selectionKnown = true, provider, providers } = props
+  if (!selectionKnown || provider) return undefined
+  if (providers.some((candidate) => candidate.connected && candidate.enabled))
+    return 'This chat has no agent yet. Pick one, then send a message to start it.'
+  return 'No agent is installed. Add one in Settings → Agents to start this chat.'
+}
+
+function enqueueDraft(
+  props: AgentChatViewProps,
+  draft: ChatDraft,
+  noteArrival: () => void,
+  text?: string,
+) {
+  const { composer, prompts, history } = draft
+  const { provider, providerId, selectionKnown = true, model, effort, offline } = props
+  const blocked = missingAgentNote(props) ?? (offline ? OFFLINE_SEND_REASON : undefined)
+  if (blocked) return composer.setError(blocked)
+  const result = prompts.send({
+    text: chatPromptToSend(text ?? composer.read()),
+    provider: provider === providerId ? '' : provider,
+    model: selectionKnown ? model : undefined,
+    effort: selectionKnown ? effort : undefined,
+  })
+  if (!result.ok) return composer.setError(result.error ?? '')
+  noteArrival()
+  composer.clear()
+  composer.setError('')
+  composer.slash.reset()
+  history.reset()
+}
+
+function keyHandler(props: AgentChatViewProps, state: ChatState, parts: InputParts) {
+  const { composer, history } = state.draft
+  const bindings = {
+    slash: parts.picker,
+    history,
+    canStop: state.feed.facts.working && props.live,
+    stop: parts.stop,
+    retract: parts.retract,
+    stashOrRestore: composer.stashOrRestore,
+    selectSlashItem: parts.selectSlashItem,
+    send: parts.send,
+    enterSends: !state.blank.blank,
+    recall: composer.load,
   }
+  return (
+    event: KeyboardEvent<HTMLDivElement>,
+    readMarkdown: () => string,
+    caret: CaretEdges,
+    shape: ComposerShape,
+  ) => handleComposerKey(bindings, event, readMarkdown, caret, shape)
+}
 
-  const canStop = working ? live : prompts.sending
-  const { stop: handleStop, retract } = usePromptTakeBack({
+function useChatInput(props: AgentChatViewProps, state: ChatState) {
+  const { wsId, chatId, live } = props
+  const { composer, prompts } = state.draft
+  const working = state.feed.facts.working
+  const scope = useChatPlace(chatId).route?.name
+  const send = (text?: string) => enqueueDraft(props, state.draft, state.blank.noteArrival, text)
+  const { stop, retract } = usePromptTakeBack({
     wsId,
     chatId,
     working,
@@ -243,188 +281,247 @@ export function AgentChatView({
     withdraw: prompts.withdraw,
     retract: prompts.retract,
   })
-
+  const { mention, slash } = composer
   const picker = mention.open ? mention : slash
   const selectSlashItem = (item: PickerItem) =>
     mention.open
       ? composer.completeMention(mention.accept(item))
       : composer.completeCommand(slash.accept(item))
+  const parts = { picker, stop, retract, selectSlashItem, send }
+  return {
+    ...parts,
+    scope,
+    pickerOpen: mention.open || slash.open,
+    canStop: working ? live : prompts.sending,
+    handleKeyDown: keyHandler(props, state, parts),
+  }
+}
 
-  const handleKeyDown = (
-    event: KeyboardEvent<HTMLDivElement>,
-    readMarkdown: () => string,
-    caret: CaretEdges,
-    shape: ComposerShape,
-  ) =>
-    handleComposerKey(
-      {
-        slash: picker,
-        history,
-        canStop: working && live,
-        stop: handleStop,
-        retract,
-        stashOrRestore: composer.stashOrRestore,
-        selectSlashItem,
-        send: enqueueDraft,
-        enterSends: !blank,
-        recall: load,
-      },
-      event,
-      readMarkdown,
-      caret,
-      shape,
-    )
+type ChatFeed = ReturnType<typeof useChatFeedState>
+type ChatDraft = ReturnType<typeof useChatDraft>
+type ProviderView = ReturnType<typeof useProviderView>
+type ChatState = ReturnType<typeof useChatState>
+type ChatComposer = ChatDraft['composer']
+type ChatInput = ReturnType<typeof useChatInput>
 
-  const permissionTarget = { wsId, chatId, levels: provider?.permissionLevels }
-  const selection = {
-    provider: effectiveProvider,
+interface InputParts {
+  picker: ChatComposer['mention'] | ChatComposer['slash']
+  stop: () => void
+  retract: () => boolean
+  selectSlashItem: (item: PickerItem) => void
+  send: (text?: string) => void
+}
+
+interface PartProps {
+  props: AgentChatViewProps
+  state: ChatState
+  input: ChatInput
+}
+
+function selectionProps(props: AgentChatViewProps, state: ChatState) {
+  const { wsId, chatId, providers, switchDisabled, onSelectionChange, onSelectPresentation } = props
+  const view = state.view
+  return {
+    provider: view.effectiveProvider,
     providers,
-    effort: effectiveEffort,
-    reportedModel,
+    effort: view.effectiveEffort,
+    reportedModel: view.reportedModel,
     switchDisabled,
-    permission: permissionTarget,
+    permission: { wsId, chatId, levels: view.provider?.permissionLevels },
     onSelectionChange,
     onSelectPresentation,
   }
+}
 
-  const transcript = (
-    <AgentTranscript
-      chatId={chatId}
-      providers={providers}
-      status={facts.status}
-      working={working}
-      tail={<ChatWorkingLine chatId={chatId} connecting={connecting} />}
-      onOpenTerminal={onOpenTerminal}
-      promptActions={rowActions}
-      dockHeight={dock.dockHeight}
-      dockTop={dock.dockTop}
-      visible={visible && active}
-      initialScrollPosition={initialScrollPosition}
-      onScrollPositionChange={(position) => setScrollPosition(chatId, position)}
-      headerClearancePx={transcriptHeaderClearancePx}
+function mobileViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
+  const { provider } = state.view
+  const offered = IS_MOBILE && props.presentation === 'chat' && provider?.hasTerminal !== false
+  if (!offered) return null
+  return (
+    <ViewSwitch
+      presentation={props.presentation}
+      handoverBlocked={!provider?.hotswap && state.feed.facts.working}
+      onSelect={props.onSelectPresentation}
     />
   )
+}
 
-  const headerClearanceStyle = {
-    '--agent-header-clearance': `${headerClearancePx}px`,
-    '--agent-transcript-header-clearance': `${transcriptHeaderClearancePx}px`,
-  } as CSSProperties
+function composerProps(props: AgentChatViewProps, state: ChatState, input: ChatInput) {
+  const { facts } = state.feed
+  const { composer, prompts } = state.draft
+  const model = state.view.shownModel
+  return {
+    greeting: state.blank.greeting,
+    editorRef: composer.editorRef,
+    focused: props.active && props.visible && props.isActivePane,
+    asks: facts.asks,
+    providerLabel: state.view.providerLabel,
+    live: props.canSend,
+    offline: props.offline ?? false,
+    working: facts.working,
+    compacting: facts.compacting,
+    sending: prompts.sending,
+    locked: state.feed.handingOver,
+    submitUnavailable: prompts.unsupported,
+    terminalWait: props.terminalWaiting
+      ? { kind: props.terminalWaitKind ?? '', answers: props.terminalWaitAnswers }
+      : undefined,
+    feedError: state.feed.unfollowed,
+    canStop: input.canStop,
+    slashOpen: input.picker.highlighted !== undefined,
+    onShapeChange: composer.noteShape,
+    onKeyDown: input.handleKeyDown,
+    onSend: () => input.send(),
+    onStop: input.stop,
+    onOpenTerminal: props.onOpenTerminal,
+    controls: (
+      <>
+        <SelectionCluster {...selectionProps(props, state)} model={model} />
+        {mobileViewSwitch(props, state)}
+      </>
+    ),
+    banner: props.blankSignpost,
+    headerClearancePx: props.headerClearancePx ?? 0,
+    documentRef: state.blank.emptyDocRef,
+  }
+}
 
-  const slashPicker = (mention.open || slash.open) && (
-    <ComposerSlashPicker
-      variant={mention.open ? 'files' : 'commands'}
-      scope={place.route?.name}
-      items={picker.items}
-      selected={picker.selected}
-      query={picker.query}
-      total={slash.total}
-      onSelect={selectSlashItem}
-    />
-  )
-  const stashPicker = composer.stashPickerOpen && (
+function StashPickerView({ composer }: { composer: ChatComposer }) {
+  if (!composer.stashPickerOpen) return null
+  return (
     <ComposerStashPicker
       items={composer.stashes}
       onSelect={composer.restoreStash}
       onClose={composer.closeStashPicker}
     />
   )
+}
 
-  const viewSwitch = IS_MOBILE && presentation === 'chat' && provider?.hasTerminal !== false && (
-    <ViewSwitch
-      presentation={presentation}
-      handoverBlocked={!provider?.hotswap && working}
-      onSelect={onSelectPresentation}
+function SlashPickerView({ composer, input }: { composer: ChatComposer; input: ChatInput }) {
+  if (!input.pickerOpen) return null
+  return (
+    <ComposerSlashPicker
+      variant={composer.mention.open ? 'files' : 'commands'}
+      scope={input.scope}
+      items={input.picker.items}
+      selected={input.picker.selected}
+      query={input.picker.query}
+      total={composer.slash.total}
+      onSelect={input.selectSlashItem}
     />
   )
+}
 
+function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
+  const { chatId, providers, active, visible, onOpenTerminal } = props
+  const { dock } = state.blank
+  return (
+    <AgentTranscript
+      chatId={chatId}
+      providers={providers}
+      status={state.feed.facts.status}
+      working={state.feed.facts.working}
+      tail={<ChatWorkingLine chatId={chatId} connecting={props.connecting} />}
+      onOpenTerminal={onOpenTerminal}
+      promptActions={state.actions.rowActions}
+      dockHeight={dock.dockHeight}
+      dockTop={dock.dockTop}
+      visible={visible && active}
+      initialScrollPosition={state.feed.initialScrollPosition}
+      onScrollPositionChange={(position) => setScrollPosition(chatId, position)}
+      headerClearancePx={props.transcriptHeaderClearancePx ?? 0}
+    />
+  )
+}
+
+function footerProps(props: AgentChatViewProps, state: ChatState) {
+  return {
+    ...selectionProps(props, state),
+    model: state.view.shownModel,
+    telemetry: state.feed.telemetry,
+    compacting: state.feed.facts.compacting,
+    onCompact: state.actions.onCompact,
+    viewSwitch: mobileViewSwitch(props, state),
+  }
+}
+
+function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLElement | null }) {
+  return (
+    <ChatDock
+      wsId={props.wsId}
+      chatId={props.chatId}
+      blank={state.blank.blank}
+      dockRef={state.blank.dock.dockRef}
+      plan={state.feed.facts.plan}
+      providers={props.providers}
+      failureActions={state.actions.rowActions}
+      onStopShell={state.actions.onStopShell}
+      onEditPrompt={state.draft.editPrompt}
+      pickers={
+        <>
+          <StashPickerView composer={state.draft.composer} />
+          <SlashPickerView composer={state.draft.composer} input={input} />
+        </>
+      }
+      note={props.providerId ? undefined : missingAgentNote(props)}
+      error={state.draft.composer.error}
+      composer={{ ...composerProps(props, state, input), surface }}
+      footer={footerProps(props, state)}
+    />
+  )
+}
+
+function ChatBody({ props, state, input, surface }: PartProps & { surface: HTMLElement | null }) {
+  const { blank, settling } = state.blank
+  const { composer } = state.draft
+  return (
+    <>
+      {!blank && <ChatTranscript props={props} state={state} />}
+      {!blank && !settling && <DockDissolve />}
+      {blank && composer.stashPickerOpen && (
+        <div className="blank-picker">
+          <StashPickerView composer={composer} />
+        </div>
+      )}
+      {blank && input.pickerOpen && (
+        <div className="blank-picker">
+          <SlashPickerView composer={composer} input={input} />
+        </div>
+      )}
+      {!settling && <DockPart props={props} state={state} input={input} surface={surface} />}
+    </>
+  )
+}
+
+function surfaceStyle(props: AgentChatViewProps, dock: ReturnType<typeof useDock>) {
+  return {
+    '--agent-header-clearance': `${props.headerClearancePx ?? 0}px`,
+    '--agent-transcript-header-clearance': `${props.transcriptHeaderClearancePx ?? 0}px`,
+    '--agent-dock-h': `${Math.round(dock.dockHeight)}px`,
+    '--agent-scrollbar-w': `${dock.scrollbarWidth}px`,
+  } as CSSProperties
+}
+
+function ChatSurface({ props, state, input }: PartProps) {
+  const [surface, setSurface] = useState<HTMLElement | null>(null)
+  const { provider } = state.view
   return (
     <DndScope>
-      <ChatMarkdownAssetProvider wsId={wsId}>
+      <ChatMarkdownAssetProvider wsId={props.wsId}>
         <section
-          ref={setChatSurfaceEl}
+          ref={setSurface}
           className="agent-chat chat"
           aria-label="Agent chat"
-          style={
-            {
-              ...headerClearanceStyle,
-              '--agent-dock-h': `${Math.round(dock.dockHeight)}px`,
-              '--agent-scrollbar-w': `${dock.scrollbarWidth}px`,
-            } as CSSProperties
-          }
+          style={surfaceStyle(props, state.blank.dock)}
         >
           <ChatViewSwitch
-            presentation={presentation}
-            splitEnabled={splitEnabled && provider?.hotswap === true}
-            handoverBlocked={!provider?.hotswap && working}
+            presentation={props.presentation}
+            splitEnabled={props.splitEnabled && provider?.hotswap === true}
+            handoverBlocked={!provider?.hotswap && state.feed.facts.working}
             hasTerminal={provider?.hasTerminal !== false}
-            onSelect={onSelectPresentation}
+            onSelect={props.onSelectPresentation}
           />
-          {!blank && transcript}
-          {!blank && !settling && <DockDissolve />}
-          {blank && stashPicker && <div className="blank-picker">{stashPicker}</div>}
-          {blank && slashPicker && <div className="blank-picker">{slashPicker}</div>}
-          {!settling && (
-            <ChatDock
-              wsId={wsId}
-              chatId={chatId}
-              blank={blank}
-              dockRef={dock.dockRef}
-              plan={facts.plan}
-              providers={providers}
-              failureActions={rowActions}
-              onStopShell={onStopShell}
-              onEditPrompt={editPrompt}
-              pickers={
-                <>
-                  {stashPicker}
-                  {slashPicker}
-                </>
-              }
-              note={note}
-              error={composer.error}
-              composer={{
-                greeting,
-                editorRef: composer.editorRef,
-                focused: active && visible && isActivePane,
-                asks: facts.asks,
-                providerLabel,
-                live: canSend,
-                offline,
-                working,
-                compacting,
-                sending: prompts.sending,
-                locked: handingOver,
-                submitUnavailable: prompts.unsupported,
-                terminalWait,
-                feedError: unfollowed,
-                canStop,
-                slashOpen: picker.highlighted !== undefined,
-                onShapeChange: composer.noteShape,
-                onKeyDown: handleKeyDown,
-                onSend: () => enqueueDraft(),
-                onStop: handleStop,
-                onOpenTerminal,
-                surface: chatSurfaceEl,
-                controls: (
-                  <>
-                    <SelectionCluster {...selection} model={shownModel} />
-                    {viewSwitch}
-                  </>
-                ),
-                banner: blankSignpost,
-                headerClearancePx,
-                documentRef: emptyDocRef,
-              }}
-              footer={{
-                ...selection,
-                model: shownModel,
-                telemetry,
-                compacting,
-                onCompact,
-                viewSwitch,
-              }}
-            />
-          )}
+          <ChatBody props={props} state={state} input={input} surface={surface} />
         </section>
       </ChatMarkdownAssetProvider>
     </DndScope>
