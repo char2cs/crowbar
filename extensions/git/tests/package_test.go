@@ -1,34 +1,13 @@
 //go:build package
 
-package acceptance
+package tests
 
 import (
-	"archive/zip"
 	"crypto/sha256"
 	"encoding/hex"
-	"io"
 	"os"
 	"testing"
-
-	"gopkg.in/yaml.v3"
 )
-
-const (
-	envPackage      = "GIT_PACKAGE"
-	manifestName    = "crowbar.extension.yaml"
-	maxPackageBytes = 32 << 20
-)
-
-type packedManifest struct {
-	ID          string            `yaml:"id"`
-	Version     string            `yaml:"version"`
-	Files       map[string]string `yaml:"files"`
-	Contributes struct {
-		Actions []struct {
-			ID string `yaml:"id"`
-		} `yaml:"actions"`
-	} `yaml:"contributes"`
-}
 
 func must(
 	t *testing.T,
@@ -40,66 +19,25 @@ func must(
 	}
 }
 
-func openPackage(t *testing.T) (
-	archive *zip.ReadCloser,
+func loadPackage(t *testing.T) (
+	manifest packedManifest,
+	entries map[string][]byte,
 	info os.FileInfo,
 ) {
 	t.Helper()
-	path := os.Getenv(envPackage)
-	if path == "" {
-		t.Fatalf("%s must name the built .crowbar-ext", envPackage)
-	}
-	info, err := os.Stat(path)
-	must(t, err)
-	archive, err = zip.OpenReader(path)
+	archive, info, err := openPackage()
 	must(t, err)
 	t.Cleanup(func() { must(t, archive.Close()) })
-	return archive, info
-}
-
-func readEntry(
-	t *testing.T,
-	file *zip.File,
-) []byte {
-	t.Helper()
-	handle, err := file.Open()
+	manifest, entries, err = packedEntries(archive)
 	must(t, err)
-	defer func() { must(t, handle.Close()) }()
-	data, err := io.ReadAll(handle)
-	must(t, err)
-	return data
-}
-
-func packedEntries(
-	t *testing.T,
-	archive *zip.ReadCloser,
-) (
-	manifest packedManifest,
-	entries map[string][]byte,
-) {
-	t.Helper()
-	entries = map[string][]byte{}
-	for _, file := range archive.File {
-		entries[file.Name] = readEntry(t, file)
-	}
-	raw, found := entries[manifestName]
-	if !found {
-		t.Fatalf("package has no %s", manifestName)
-	}
-	must(t, yaml.Unmarshal(raw, &manifest))
-	return manifest, entries
+	return manifest, entries, info
 }
 
 func TestPackageWithinSizeBudget(t *testing.T) {
-	_, info := openPackage(t)
+	_, _, info := loadPackage(t)
 	if info.Size() <= 0 || info.Size() > maxPackageBytes {
 		t.Fatalf("package size %d outside (0, %d]", info.Size(), maxPackageBytes)
 	}
-}
-
-func (manifest packedManifest) complete() bool {
-	hasIdentity := manifest.ID != "" && manifest.Version != ""
-	return hasIdentity && len(manifest.Files) > 0
 }
 
 func requireHash(
@@ -134,8 +72,7 @@ func requireListed(
 }
 
 func TestManifestHashesMatchPackedFiles(t *testing.T) {
-	archive, _ := openPackage(t)
-	manifest, entries := packedEntries(t, archive)
+	manifest, entries, _ := loadPackage(t)
 	if !manifest.complete() {
 		t.Fatalf("manifest lacks id, version or files: %+v", manifest)
 	}
