@@ -17,18 +17,31 @@ interface MarkdownMessageStaticProps {
   className?: string
 }
 
-const parsedValueCache = new Map<string, Value>()
-
-function parsedValue(md: string, grammarsReady: number): Value {
-  const key = `${grammarsReady}:${md}`
-  const cached = parsedValueCache.get(key)
-  if (cached) return structuredClone(cached)
-  const value = chatMarkdownToValue(md)
-  parsedValueCache.set(key, value)
-  return structuredClone(value)
+interface ParsedEntry {
+  value: Value
+  grammarsReady: number
 }
 
-const staticEditor = createStaticEditor({ plugins: chatComposerPluginsStatic })
+const parsedValueCache = new Map<string, ParsedEntry>()
+
+function parsedValue(md: string, grammarsReady: number): Value {
+  const cached = parsedValueCache.get(md)
+  if (!cached) {
+    const value = chatMarkdownToValue(md)
+    parsedValueCache.set(md, { value, grammarsReady })
+    return value
+  }
+  if (cached.grammarsReady !== grammarsReady) {
+    cached.value = structuredClone(cached.value)
+    cached.grammarsReady = grammarsReady
+  }
+  return cached.value
+}
+
+let staticEditor: ReturnType<typeof createStaticEditor> | null = null
+function sharedStaticEditor() {
+  return (staticEditor ??= createStaticEditor({ plugins: chatComposerPluginsStatic }))
+}
 
 export function MarkdownMessageStatic({
   children,
@@ -47,7 +60,7 @@ export function MarkdownMessageStatic({
   return (
     <StreamingFenceContext.Provider value={fence}>
       <PlateStatic
-        editor={staticEditor}
+        editor={sharedStaticEditor()}
         value={value}
         style={variant === 'chat' ? CHAT_PROSE_STYLE : undefined}
         className={cn('agent-prose', className)}

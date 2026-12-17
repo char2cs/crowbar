@@ -12,12 +12,9 @@ beforeEach(() => {
 })
 
 describe('ShowFull', () => {
-  it.each([
-    [undefined, false],
-    [9, true],
-  ])('with fullSeq %s it draws something: %s', (fullSeq, drawn) => {
-    const { container } = render(<ShowFull chatId="c1" id="t:x" fullSeq={fullSeq} what="diff" />)
-    expect(container.hasChildNodes()).toBe(drawn)
+  it('says nothing about an item that is whole', () => {
+    const { container } = render(<ShowFull chatId="c1" id="t:x" fullSeq={undefined} what="diff" />)
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('says the text is a preview and fetches the whole of it on request, once at a time', async () => {

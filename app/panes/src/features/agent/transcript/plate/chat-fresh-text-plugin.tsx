@@ -31,7 +31,7 @@ function settleFresh(editor: PlateLeafProps['editor'], marks: FreshMarks) {
 }
 
 function useDelayOncePerRun(leaf: PlateLeafProps['leaf'], run: string): number {
-  const [held, setHeld] = useState({ run, delay: resumedFadeDelay(leaf) ?? 0 })
+  const [held, setHeld] = useState(() => ({ run, delay: resumedFadeDelay(leaf) ?? 0 }))
   if (held.run === run) return held.delay
   const next = { run, delay: resumedFadeDelay(leaf) ?? 0 }
   setHeld(next)
