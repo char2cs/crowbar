@@ -292,7 +292,7 @@ func parseOn(
 	return mapping.NewInbound(d, noOrigin{}).Parse(canonical, raw, channel)
 }
 
-const fixtureRoot = "../../../agents/internal/protocol/testdata/fixtures"
+const fixtureRoot = "../protocol/testdata/fixtures"
 
 type declaredOrigin struct {
 	prompts []descriptor.InjectedPromptSpec

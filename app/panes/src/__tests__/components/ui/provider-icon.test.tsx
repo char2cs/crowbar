@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ProviderIcon } from '@/components/ui/provider-icon'
@@ -147,17 +149,18 @@ describe('ProviderIcon', () => {
   })
 })
 
-const DESCRIPTORS = import.meta.glob<string>('../../__fixtures__/descriptors-v3/*.yaml', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
+const DESCRIPTOR_DIR = resolve(
+  import.meta.dirname,
+  '../../../../../../api/internal/engine/agent/descriptor/descriptors',
+)
 
 function shippedIcons(): Array<[string, string]> {
-  return Object.entries(DESCRIPTORS).flatMap(([path, source]): Array<[string, string]> => {
-    const match = /^icon: '(.*)'$/m.exec(source)
-    return match?.[1] ? [[path.split('/').pop()!, match[1].replace(/''/g, "'")]] : []
-  })
+  return readdirSync(DESCRIPTOR_DIR)
+    .filter((name) => name.endsWith('.yaml'))
+    .flatMap((name): Array<[string, string]> => {
+      const match = /^icon: '(.*)'$/m.exec(readFileSync(resolve(DESCRIPTOR_DIR, name), 'utf8'))
+      return match?.[1] ? [[name, match[1].replace(/''/g, "'")]] : []
+    })
 }
 
 const SHAPES = 'path, circle, ellipse, line, polyline, polygon, rect'

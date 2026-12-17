@@ -261,8 +261,17 @@ func owningChatID(
 	h.Quiesce()
 	rows, err := h.app.Usecases.AgentChat.ListChatsByWorkspace(ctx, wsID)
 	require.NoError(t, err, "owningChatID: list the chats holding %s", wsID)
-	owner, ok := domain.ResolveOwningChat(rows)
-	require.Truef(t, ok, "workspace %s must be held by an owning chat", wsID)
+	var owner domain.Chat
+	found := false
+	for _, row := range rows {
+		if !row.OwnsWorkspace {
+			continue
+		}
+		if !found || row.CreatedAt.Before(owner.CreatedAt) || (row.CreatedAt.Equal(owner.CreatedAt) && row.ID < owner.ID) {
+			owner, found = row, true
+		}
+	}
+	require.Truef(t, found, "workspace %s must be held by an owning chat", wsID)
 	return owner.ID
 }
 

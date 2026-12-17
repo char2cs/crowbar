@@ -21,7 +21,7 @@ const (
 	frameBuffer = 4096
 	waitLimit   = 10 * time.Second
 	methodTurn  = "turn/completed"
-	fixtureDir  = "../../../../internal/engine/agents/internal/protocol/testdata/fixtures/codex"
+	fixtureDir  = "../../../../internal/engine/agent/internal/protocol/testdata/fixtures/codex"
 )
 
 type message struct {
