@@ -299,7 +299,7 @@ func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T
 			created, createErr := attempt(ctx, rig, "home.thread.create", map[string]any{
 				"projectId": world.SpaceID, "id": ids[i], "provider": "claude",
 			})
-			if createErr != nil || created.Status != http.StatusOK {
+			if createErr != nil || created.Status != http.StatusCreated {
 				answers[i], failures[i] = created, createErr
 				return
 			}
