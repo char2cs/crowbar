@@ -10,6 +10,5 @@ func checkOpenAPI_BuildsTheHandler(
 	t *testing.T,
 	built layers,
 ) {
-
 	assert.NotNil(t, built.api)
 }

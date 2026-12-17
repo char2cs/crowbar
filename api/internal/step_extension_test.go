@@ -14,7 +14,6 @@ func checkOpenExtension_BuildsTheExtensionHost(
 	t *testing.T,
 	built layers,
 ) {
-
 	assert.True(t, built.extension != nil && built.storage != nil)
 }
 
@@ -22,7 +21,6 @@ func checkOpenExtension_CreatesTheDecorationTables(
 	t *testing.T,
 	built layers,
 ) {
-
 	snapshot, err := built.extension.Decorations(context.Background(), "space")
 
 	require.NoError(t, err)

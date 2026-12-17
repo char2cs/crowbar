@@ -10,6 +10,5 @@ func checkOpenApp_AndReconcile_BuildAndBootTheApplication(
 	t *testing.T,
 	built layers,
 ) {
-
 	assert.NotNil(t, built.app)
 }

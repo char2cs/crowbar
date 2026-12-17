@@ -14,7 +14,6 @@ func checkOpenRows_OpensAScopedStoreOverTheDatabase(
 	t *testing.T,
 	built layers,
 ) {
-
 	rows, err := openRows[domain.AgentChatTelemetry](built.adapters.Store(adapter.Agents))
 
 	require.NoError(t, err)

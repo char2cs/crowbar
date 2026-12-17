@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -44,36 +45,37 @@ func tablePresent(
 	return db.Migrator().HasTable(legacyGitTable)
 }
 
-type dropCase struct {
-	withView bool
-}
-
-func (c dropCase) check(
+func openDropSession(
 	t *testing.T,
+) (
+	h home.Home,
+	session migration.DropSession,
 ) {
+	t.Helper()
 	h, err := home.At(t.TempDir())
 	require.NoError(t, err)
-	session, err := migrateDrop{}.Open(t.Context(), h)
+	session, err = migrateDrop{}.Open(t.Context(), h)
 	require.NoError(t, err)
-	path := filepath.Join(h.State(), legacyViewFile)
-	if c.withView {
-		path = legacyViewWith(t, h)
-	}
+	return h, session
+}
+
+func TestMigrateDrop_DropLegacy_ViewWithLegacyTable(t *testing.T) {
+	h, session := openDropSession(t)
+	path := legacyViewWith(t, h)
 
 	require.NoError(t, session.DropLegacy(t.Context()))
 
-	assert.False(t, c.withView && tablePresent(t, path))
+	assert.False(t, tablePresent(t, path))
 	assert.NoError(t, session.Close())
 }
 
-func TestMigrateDrop_DropLegacy(t *testing.T) {
-	tests := map[string]dropCase{
-		"view database absent":   {withView: false},
-		"view with legacy table": {withView: true},
-	}
-	for name, tc := range tests {
-		t.Run(name, tc.check)
-	}
+func TestMigrateDrop_DropLegacy_ViewDatabaseAbsent(t *testing.T) {
+	h, session := openDropSession(t)
+
+	require.NoError(t, session.DropLegacy(t.Context()))
+
+	assert.NoFileExists(t, filepath.Join(h.State(), legacyViewFile))
+	assert.NoError(t, session.Close())
 }
 
 func checkMigrateDrop_PutOperation(
