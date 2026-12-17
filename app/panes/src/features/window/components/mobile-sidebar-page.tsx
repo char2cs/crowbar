@@ -37,41 +37,10 @@ export function MobileSidebarPage() {
   useSurfaceThemeColor()
   const [snapshot, setSnapshot] = useState<NativeSidebar | null>(null)
   useEffect(() => receiveShellSnapshots<NativeSidebar>('sidebar', setSnapshot), [])
-  const hostViews = useMemo(
-    () => new Map(snapshot?.hosts.map((h) => [h.id, { name: h.name, state: h.state }])),
-    [snapshot?.hosts],
-  )
-
-  const running = useMemo(() => {
-    const byId = new Map(snapshot?.rows.map((r) => [r.id, r]))
-    return snapshot?.active.flatMap(({ id }) => byId.get(id) ?? []) ?? []
-  }, [snapshot?.rows, snapshot?.active])
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-chrome-bg pt-[env(safe-area-inset-top)] text-foreground">
-      {snapshot && (
-        <HostViewsContext value={hostViews}>
-          <RowMetricsContext value={TOUCH_ROW_METRICS}>
-            <SidebarProjectSwitcher
-              projects={snapshot.projects}
-              activeProjectId={snapshot.activeProjectId ?? undefined}
-              onSelectProject={selectProject}
-              onOpenHostSettings={openSettings}
-            />
-            <nav
-              aria-label="Chats"
-              className={cn(
-                'min-h-0 flex-1 overflow-y-auto select-none [-webkit-touch-callout:none]',
-                CLEAR_FLOATING_BUTTONS_PB,
-                running.length > 0 && 'pb-0',
-              )}
-            >
-              <SnapshotTree rows={snapshot.rows} collapsed={snapshot.collapsed} />
-            </nav>
-            <ActiveSection running={running} />
-          </RowMetricsContext>
-        </HostViewsContext>
-      )}
+      {snapshot && <SnapshotBody snapshot={snapshot} />}
       {snapshot?.readout && (
         <NativeReadoutView
           readout={snapshot.readout}
@@ -79,6 +48,39 @@ export function MobileSidebarPage() {
         />
       )}
     </div>
+  )
+}
+
+function SnapshotBody({ snapshot }: { snapshot: NativeSidebar }) {
+  const hostViews = useMemo(
+    () => new Map(snapshot.hosts.map((h) => [h.id, { name: h.name, state: h.state }])),
+    [snapshot.hosts],
+  )
+  const running = useMemo(() => {
+    const byId = new Map(snapshot.rows.map((r) => [r.id, r]))
+    return snapshot.active.flatMap(({ id }) => byId.get(id) ?? [])
+  }, [snapshot.rows, snapshot.active])
+  const navClassName = cn(
+    'min-h-0 flex-1 overflow-y-auto select-none [-webkit-touch-callout:none]',
+    CLEAR_FLOATING_BUTTONS_PB,
+    running.length > 0 && 'pb-0',
+  )
+
+  return (
+    <HostViewsContext value={hostViews}>
+      <RowMetricsContext value={TOUCH_ROW_METRICS}>
+        <SidebarProjectSwitcher
+          projects={snapshot.projects}
+          activeProjectId={snapshot.activeProjectId ?? undefined}
+          onSelectProject={selectProject}
+          onOpenHostSettings={openSettings}
+        />
+        <nav aria-label="Chats" className={navClassName}>
+          <SnapshotTree rows={snapshot.rows} collapsed={snapshot.collapsed} />
+        </nav>
+        <ActiveSection running={running} />
+      </RowMetricsContext>
+    </HostViewsContext>
   )
 }
 

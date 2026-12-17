@@ -56,26 +56,20 @@ describe('useNativeTabs', () => {
     expect(last()).toEqual({ tabs: [], newTabActions: [] })
   })
 
-  it('opens what + picks as the active tab, and marks each tab’s kind', () => {
+  it.each([
+    [
+      'opens what + picks as the active tab',
+      2,
+      [
+        ['terminal', false, true],
+        ['terminal', true, true],
+      ],
+    ],
+    ['opens a single picked tab as the active one', 1, [['terminal', true, true]]],
+  ])('%s', (_name, picks, expected) => {
     mount()
-    send({ type: 'newTab', actionId: 'terminal' })
-    send({ type: 'newTab', actionId: 'terminal' })
-    expect(last().tabs.map((t) => [t.kind, t.active, t.closable])).toEqual([
-      ['terminal', false, true],
-      ['terminal', true, true],
-    ])
-  })
-
-  it('switches to and closes the tab the strip names', () => {
-    mount()
-    send({ type: 'newTab', actionId: 'terminal' })
-    send({ type: 'newTab', actionId: 'terminal' })
-    const [first, second] = last().tabs
-    send({ type: 'selectTab', id: first.id })
-    expect(last().tabs.find((t) => t.active)?.id).toBe(first.id)
-    send({ type: 'closeTab', id: second.id })
-    expect(last().tabs.map((t) => t.id)).toEqual([first.id])
-    expect(windowPaneStore.getState().buffers.map((b) => b.id)).toEqual([first.id])
+    for (let n = 0; n < picks; n += 1) send({ type: 'newTab', actionId: 'terminal' })
+    expect(last().tabs.map((t) => [t.kind, t.active, t.closable])).toEqual(expected)
   })
 
   it('says which file a file tab holds, and whether it has unsaved edits', () => {

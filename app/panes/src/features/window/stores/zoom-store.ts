@@ -18,6 +18,8 @@ interface ZoomState {
 }
 
 const ZOOM_STEP = 0.1
+const MAX_ZOOM = 3
+const MIN_ZOOM = 0.3
 const roundToStep = (z: number) => Math.round(z * 10) / 10
 
 const useZoomStoreBase = create<ZoomState>((set) => ({
@@ -25,8 +27,8 @@ const useZoomStoreBase = create<ZoomState>((set) => ({
   editorZoomLevel: 1,
   terminalZoomLevel: 1,
   actions: {
-    zoomIn: () => set((s) => ({ zoom: Math.min(roundToStep(s.zoom + ZOOM_STEP), 3) })),
-    zoomOut: () => set((s) => ({ zoom: Math.max(roundToStep(s.zoom - ZOOM_STEP), 0.3) })),
+    zoomIn: () => set((s) => ({ zoom: Math.min(roundToStep(s.zoom + ZOOM_STEP), MAX_ZOOM) })),
+    zoomOut: () => set((s) => ({ zoom: Math.max(roundToStep(s.zoom - ZOOM_STEP), MIN_ZOOM) })),
     resetZoom: () => set({ zoom: 1, editorZoomLevel: 1, terminalZoomLevel: 1 }),
     setZoom: (z) => set({ zoom: z }),
     setEditorZoomLevel: (z) => set({ editorZoomLevel: z }),

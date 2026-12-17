@@ -1,0 +1,20 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const platform = vi.hoisted(() => ({ IS_MOBILE: false }))
+vi.mock('@/utils/platform', () => platform)
+
+import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
+
+describe('hasLocalDaemon', () => {
+  afterEach(() => {
+    platform.IS_MOBILE = false
+  })
+
+  it.each([
+    ['on a computer', false, true],
+    ['on a phone', true, false],
+  ])('is %s: %s -> %s', (_name, isMobile, expected) => {
+    platform.IS_MOBILE = isMobile
+    expect(hasLocalDaemon()).toBe(expected)
+  })
+})

@@ -40,6 +40,8 @@ function Probe({ buffers }: { buffers: PaneContent[] }) {
   return <div data-testid="probe">{buffers.map((b) => getBufferDisplayName(b)).join('|')}</div>
 }
 
+const OWN_TITLE_UPDATE = { title: 'my session', currentDirectory: '/Users/x/My Project' }
+
 describe('useBufferDisplayName session subscription', () => {
   afterEach(() => {
     act(() => {
@@ -48,27 +50,24 @@ describe('useBufferDisplayName session subscription', () => {
     renderCount = 0
   })
 
-  it('does not re-render when only non-terminal buffers are shown and an unrelated terminal session updates', () => {
-    render(<Probe buffers={[editorBuffer]} />)
+  it.each([
+    [
+      'only non-terminal buffers are shown and an unrelated terminal session updates',
+      [editorBuffer],
+      'unrelated-session',
+    ],
+    [
+      'a terminal-buffer consumer’s DIFFERENT session updates',
+      [terminalBuffer('buf-a', 'session-a')],
+      'session-b',
+    ],
+  ])('does not re-render when %s', (_name, buffers, updated) => {
+    render(<Probe buffers={buffers} />)
     const before = renderCount
 
     act(() => {
-      useTerminalStore.getState().updateSession('unrelated-session', { title: 'new title' })
+      useTerminalStore.getState().updateSession(updated, { title: 'other tab title' })
     })
-
-    expect(renderCount).toBe(before)
-  })
-
-  it('does not re-render a terminal-buffer consumer when a DIFFERENT session updates', () => {
-    const bufA = terminalBuffer('buf-a', 'session-a')
-    const bufB = terminalBuffer('buf-b', 'session-b')
-    render(<Probe buffers={[bufA]} />)
-    const before = renderCount
-
-    act(() => {
-      useTerminalStore.getState().updateSession('session-b', { title: 'other tab title' })
-    })
-    void bufB
 
     expect(renderCount).toBe(before)
   })
@@ -79,10 +78,7 @@ describe('useBufferDisplayName session subscription', () => {
     const before = renderCount
 
     act(() => {
-      useTerminalStore.getState().updateSession('session-a', {
-        title: 'my session',
-        currentDirectory: '/Users/x/My Project',
-      })
+      useTerminalStore.getState().updateSession('session-a', OWN_TITLE_UPDATE)
     })
 
     expect(renderCount).toBeGreaterThan(before)

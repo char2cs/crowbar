@@ -29,36 +29,11 @@ export const createFileWatcherSlice: StateCreator<
   pendingSaves: new Set<string>(),
 
   fileWatcherActions: {
-    watchPath(path) {
-      set((state) => {
-        state.watchedPaths.add(path)
-      })
-    },
-
-    unwatchPath(path) {
-      set((state) => {
-        state.watchedPaths.delete(path)
-      })
-    },
-
-    getWatchedPaths() {
-      return Array.from(get().watchedPaths)
-    },
-
-    markPendingSave(path) {
-      set((state) => {
-        state.pendingSaves.add(path)
-      })
-    },
-
-    clearPendingSave(path) {
-      set((state) => {
-        state.pendingSaves.delete(path)
-      })
-    },
-
-    isPendingSave(path) {
-      return get().pendingSaves.has(path)
-    },
+    watchPath: (path) => set((state) => void state.watchedPaths.add(path)),
+    unwatchPath: (path) => set((state) => void state.watchedPaths.delete(path)),
+    getWatchedPaths: () => Array.from(get().watchedPaths),
+    markPendingSave: (path) => set((state) => void state.pendingSaves.add(path)),
+    clearPendingSave: (path) => set((state) => void state.pendingSaves.delete(path)),
+    isPendingSave: (path) => get().pendingSaves.has(path),
   },
 })

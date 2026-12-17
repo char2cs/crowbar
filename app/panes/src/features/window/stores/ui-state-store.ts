@@ -1,122 +1,134 @@
 import { create } from 'zustand'
-import type { SidebarView } from '@/features/layout/utils/sidebar-pane-utils'
+import type { BottomPaneTab } from '@/features/window/stores/bottom-pane-tab'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
+import { TerminalFocusRegistry } from '@/features/window/stores/terminal-focus-registry'
+import type { UiState } from '@/features/window/stores/ui-state'
 
-const _terminalFocusRegistry = new Map<string, () => void>()
-const _registrationOrder: string[] = []
+const DEFAULT_SIDEBAR_WIDTH = 260
+const DEFAULT_BOTTOM_PANE_HEIGHT = 240
+const DEFAULT_SETTINGS_TAB: SettingsTab = 'appearance'
+const DEFAULT_BOTTOM_TAB: BottomPaneTab = 'terminal'
 
-export type SettingsTab =
-  | 'editor'
-  | 'appearance'
-  | 'terminal'
-  | 'browser'
-  | 'file-explorer'
-  | 'providers'
-  | 'keybindings'
-  | 'hosts'
-  | 'devices'
-  | 'active-sessions'
-  | 'developer'
+const terminalFocus = new TerminalFocusRegistry()
 
-export type BottomPaneTab = 'terminal' | 'buffers'
-type SidebarActivityItem = 'file-explorer' | 'git' | 'search' | 'extensions'
+type SetUIState = (partial: Partial<UiState>) => void
 
-export interface UIState {
-  sidebarWidth: number
-  bottomPaneHeight: number
-  setBottomPaneHeight: (h: number) => void
-  isSidebarVisible: boolean
-  setIsSidebarVisible: (v: boolean) => void
-  isBottomPaneVisible: boolean
-  setIsBottomPaneVisible: (v: boolean) => void
-  activeSidebarView: SidebarView | null
-  setActiveSidebarView: (view: SidebarView | null) => void
-  settingsInitialTab: SettingsTab
-  setSettingsInitialTab: (tab: SettingsTab) => void
-  isSettingsOpen: boolean
-  isHostPickerOpen: boolean
-  setIsHostPickerOpen: (open: boolean) => void
-  setIsSettingsOpen: (open: boolean) => void
-  activeBottomTab: BottomPaneTab
-  setActiveBottomTab: (tab: BottomPaneTab) => void
-  bottomPaneActiveTab: BottomPaneTab
-  setBottomPaneActiveTab: (tab: BottomPaneTab) => void
-  requestTerminalFocus: () => void
-  registerTerminalFocus: (id: string, fn: () => void) => void
-  clearTerminalFocus: (id: string) => void
-  sidebarActivityItem: SidebarActivityItem | null
-  setSidebarActivityItem: (item: SidebarActivityItem | null) => void
-  openSettingsDialog: (tab?: SettingsTab) => void
-  isSettingsDialogVisible: boolean
-  setIsSettingsDialogVisible: (v: boolean) => void
-  setActiveView: (view: string | null) => void
-  setActiveRightSidebarView: (view: string | null) => void
-  activeRightSidebarView: string | null
-  setIsQuickOpenVisible: (v: boolean) => void
-  setIsRightSidebarVisible: (v: boolean) => void
-  activeView: string | null
-  isRightSidebarVisible: boolean
-  isQuickOpenVisible: boolean
-  isAgentLauncherVisible: boolean
-  setIsAgentLauncherVisible: (v: boolean) => void
-  isGlobalSearchVisible: boolean
-  setIsGlobalSearchVisible: (v: boolean) => void
-  isProjectPickerVisible: boolean
-  setIsProjectPickerVisible: (v: boolean) => void
+function layoutSlice(
+  set: SetUIState,
+): Pick<
+  UiState,
+  | 'sidebarWidth'
+  | 'bottomPaneHeight'
+  | 'setBottomPaneHeight'
+  | 'isSidebarVisible'
+  | 'setIsSidebarVisible'
+  | 'isBottomPaneVisible'
+  | 'setIsBottomPaneVisible'
+  | 'activeSidebarView'
+  | 'setActiveSidebarView'
+  | 'sidebarActivityItem'
+  | 'setSidebarActivityItem'
+  | 'activeView'
+  | 'setActiveView'
+  | 'activeRightSidebarView'
+  | 'setActiveRightSidebarView'
+  | 'isRightSidebarVisible'
+  | 'setIsRightSidebarVisible'
+> {
+  return {
+    sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
+    bottomPaneHeight: DEFAULT_BOTTOM_PANE_HEIGHT,
+    setBottomPaneHeight: (h) => set({ bottomPaneHeight: h }),
+    isSidebarVisible: true,
+    setIsSidebarVisible: (v) => set({ isSidebarVisible: v }),
+    isBottomPaneVisible: false,
+    setIsBottomPaneVisible: (v) => set({ isBottomPaneVisible: v }),
+    activeSidebarView: null,
+    setActiveSidebarView: (view) => set({ activeSidebarView: view }),
+    sidebarActivityItem: null,
+    setSidebarActivityItem: (item) => set({ sidebarActivityItem: item }),
+    activeView: null,
+    setActiveView: (view) => set({ activeView: view }),
+    activeRightSidebarView: null,
+    setActiveRightSidebarView: (view) => set({ activeRightSidebarView: view }),
+    isRightSidebarVisible: false,
+    setIsRightSidebarVisible: (v) => set({ isRightSidebarVisible: v }),
+  }
 }
 
-export const useUIState = create<UIState>((set) => ({
-  sidebarWidth: 260,
-  bottomPaneHeight: 240,
-  setBottomPaneHeight: (h: number) => set({ bottomPaneHeight: h }),
-  isSidebarVisible: true,
-  setIsSidebarVisible: (v) => set({ isSidebarVisible: v }),
-  isBottomPaneVisible: false,
-  setIsBottomPaneVisible: (v) => set({ isBottomPaneVisible: v }),
-  activeSidebarView: null,
-  setActiveSidebarView: (view) => set({ activeSidebarView: view }),
-  settingsInitialTab: 'appearance' as SettingsTab,
-  setSettingsInitialTab: (tab) => set({ settingsInitialTab: tab }),
-  isSettingsOpen: false,
-  isHostPickerOpen: false,
-  setIsHostPickerOpen: (open) => set({ isHostPickerOpen: open }),
-  setIsSettingsOpen: (open) => set({ isSettingsOpen: open }),
-  activeBottomTab: 'terminal' as BottomPaneTab,
-  setActiveBottomTab: (tab) => set({ activeBottomTab: tab, bottomPaneActiveTab: tab }),
-  bottomPaneActiveTab: 'terminal' as BottomPaneTab,
-  setBottomPaneActiveTab: (tab) => set({ bottomPaneActiveTab: tab, activeBottomTab: tab }),
-  registerTerminalFocus: (id: string, fn: () => void) => {
-    _terminalFocusRegistry.set(id, fn)
-    const idx = _registrationOrder.indexOf(id)
-    if (idx !== -1) _registrationOrder.splice(idx, 1)
-    _registrationOrder.push(id)
-  },
-  clearTerminalFocus: (id: string) => {
-    _terminalFocusRegistry.delete(id)
-    const idx = _registrationOrder.indexOf(id)
-    if (idx !== -1) _registrationOrder.splice(idx, 1)
-  },
-  requestTerminalFocus: () => {
-    const lastId = _registrationOrder.at(-1)
-    if (lastId) _terminalFocusRegistry.get(lastId)?.()
-  },
-  sidebarActivityItem: null,
-  setSidebarActivityItem: (item) => set({ sidebarActivityItem: item }),
-  openSettingsDialog: (tab) =>
-    set({ isSettingsOpen: true, settingsInitialTab: tab ?? 'appearance' }),
-  isSettingsDialogVisible: false,
-  setIsSettingsDialogVisible: (v) => set({ isSettingsOpen: v, isSettingsDialogVisible: v }),
-  setActiveView: (view) => set({ activeView: view }),
-  setActiveRightSidebarView: (view) => set({ activeRightSidebarView: view }),
-  activeRightSidebarView: null,
-  setIsQuickOpenVisible: (v) => set({ isQuickOpenVisible: v }),
-  setIsRightSidebarVisible: (v) => set({ isRightSidebarVisible: v }),
-  activeView: null,
-  isRightSidebarVisible: false,
-  isQuickOpenVisible: false,
-  isAgentLauncherVisible: false,
-  setIsAgentLauncherVisible: (v) => set({ isAgentLauncherVisible: v }),
-  isGlobalSearchVisible: false,
-  setIsGlobalSearchVisible: (v) => set({ isGlobalSearchVisible: v }),
-  isProjectPickerVisible: false,
-  setIsProjectPickerVisible: (v) => set({ isProjectPickerVisible: v }),
+function settingsSlice(
+  set: SetUIState,
+): Pick<
+  UiState,
+  | 'settingsInitialTab'
+  | 'setSettingsInitialTab'
+  | 'isSettingsOpen'
+  | 'setIsSettingsOpen'
+  | 'isSettingsDialogVisible'
+  | 'setIsSettingsDialogVisible'
+  | 'openSettingsDialog'
+  | 'isHostPickerOpen'
+  | 'setIsHostPickerOpen'
+> {
+  return {
+    settingsInitialTab: DEFAULT_SETTINGS_TAB,
+    setSettingsInitialTab: (tab) => set({ settingsInitialTab: tab }),
+    isSettingsOpen: false,
+    setIsSettingsOpen: (open) => set({ isSettingsOpen: open }),
+    isSettingsDialogVisible: false,
+    setIsSettingsDialogVisible: (v) => set({ isSettingsOpen: v, isSettingsDialogVisible: v }),
+    openSettingsDialog: (tab) =>
+      set({ isSettingsOpen: true, settingsInitialTab: tab ?? DEFAULT_SETTINGS_TAB }),
+    isHostPickerOpen: false,
+    setIsHostPickerOpen: (open) => set({ isHostPickerOpen: open }),
+  }
+}
+
+function bottomTabSlice(
+  set: SetUIState,
+): Pick<
+  UiState,
+  'activeBottomTab' | 'setActiveBottomTab' | 'bottomPaneActiveTab' | 'setBottomPaneActiveTab'
+> {
+  return {
+    activeBottomTab: DEFAULT_BOTTOM_TAB,
+    setActiveBottomTab: (tab) => set({ activeBottomTab: tab, bottomPaneActiveTab: tab }),
+    bottomPaneActiveTab: DEFAULT_BOTTOM_TAB,
+    setBottomPaneActiveTab: (tab) => set({ bottomPaneActiveTab: tab, activeBottomTab: tab }),
+  }
+}
+
+function overlaySlice(
+  set: SetUIState,
+): Pick<
+  UiState,
+  | 'isQuickOpenVisible'
+  | 'setIsQuickOpenVisible'
+  | 'isAgentLauncherVisible'
+  | 'setIsAgentLauncherVisible'
+  | 'isGlobalSearchVisible'
+  | 'setIsGlobalSearchVisible'
+  | 'isProjectPickerVisible'
+  | 'setIsProjectPickerVisible'
+> {
+  return {
+    isQuickOpenVisible: false,
+    setIsQuickOpenVisible: (v) => set({ isQuickOpenVisible: v }),
+    isAgentLauncherVisible: false,
+    setIsAgentLauncherVisible: (v) => set({ isAgentLauncherVisible: v }),
+    isGlobalSearchVisible: false,
+    setIsGlobalSearchVisible: (v) => set({ isGlobalSearchVisible: v }),
+    isProjectPickerVisible: false,
+    setIsProjectPickerVisible: (v) => set({ isProjectPickerVisible: v }),
+  }
+}
+
+export const useUIState = create<UiState>((set) => ({
+  ...layoutSlice(set),
+  ...settingsSlice(set),
+  ...bottomTabSlice(set),
+  ...overlaySlice(set),
+  registerTerminalFocus: (id, fn) => terminalFocus.register(id, fn),
+  clearTerminalFocus: (id) => terminalFocus.clear(id),
+  requestTerminalFocus: () => terminalFocus.requestFocus(),
 }))

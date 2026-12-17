@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid'
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 import { CHUNK_BYTES, uploadInChunks } from '@/features/agent/api/upload-chunked'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { apiFetchRaw } from '@/lib/api/fetch'
 import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/desktop-file-upload'
 import { splitHostPath } from '@/lib/host-path'

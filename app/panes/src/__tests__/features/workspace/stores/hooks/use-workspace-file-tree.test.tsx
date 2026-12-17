@@ -44,10 +44,13 @@ function setup(wsId = 'ws-test', ready = true) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
   )
-  const hook = renderHook(({ active }) => useWorkspaceFileTree(wsId, active, ready), {
-    wrapper,
-    initialProps: { active: true },
-  })
+  const hook = renderHook(
+    ({ active }) => useWorkspaceFileTree({ wsId, active, chatScopeReady: ready }),
+    {
+      wrapper,
+      initialProps: { active: true },
+    },
+  )
   return { store, ...hook }
 }
 
@@ -63,7 +66,12 @@ beforeEach(() => {
 })
 
 describe('useWorkspaceFileTree', () => {
-  it('loads the root tree into the workspace’s own store when first shown', async () => {
+  it.each([
+    ['loads the root tree into the workspace’s own store when first shown', false],
+    ['loads the tree while the stream is down', true],
+  ])('%s', async (_name, streamDown) => {
+    if (streamDown) streamDaemon.drop()
+    onTestFinished(() => reconnectStream())
     const { store } = setup()
     await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
     expect(fetchFileTree).toHaveBeenCalledWith('ws-test')
@@ -73,11 +81,14 @@ describe('useWorkspaceFileTree', () => {
 
   it('does nothing while the workspace has never been shown', () => {
     const store = createWorkspaceStore('ws-test')
-    renderHook(() => useWorkspaceFileTree('ws-test', false, true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
-      ),
-    })
+    renderHook(
+      () => useWorkspaceFileTree({ wsId: 'ws-test', active: false, chatScopeReady: true }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     expect(fetchFileTree).not.toHaveBeenCalled()
     expect(store.getState().fileTreeStatus).toBe('idle')
   })
@@ -138,14 +149,6 @@ describe('useWorkspaceFileTree', () => {
     await waitFor(() => expect(store.getState().files).toEqual([rootTree[1]]))
     unmount()
     expect(held()).toEqual([])
-  })
-
-  it('loads the tree while the stream is down', async () => {
-    streamDaemon.drop()
-    onTestFinished(() => reconnectStream())
-    const { store } = setup()
-    await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
-    expect(store.getState().files).toEqual(rootTree)
   })
 
   it('a refused files: scope fails the tree in place, with no toast over it', async () => {
@@ -247,11 +250,14 @@ describe('useWorkspaceFileTree', () => {
     useFileTreeStore.setState({ expandedPathsByWorkspace: { 'ws-test': new Set(['src']) } })
     const store = createWorkspaceStore('ws-test')
     store.getState().fileTreeActions.setFiles(rootTree)
-    renderHook(() => useWorkspaceFileTree('ws-test', true, false), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
-      ),
-    })
+    renderHook(
+      () => useWorkspaceFileTree({ wsId: 'ws-test', active: true, chatScopeReady: false }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     expect(fetchFileTree).not.toHaveBeenCalled()
   })
 })
@@ -297,11 +303,14 @@ describe('on an install that has paired a remote host', () => {
     useFileTreeStore.setState({ expandedPathsByWorkspace: { 'ws-remote': new Set(['src']) } })
     const store = createWorkspaceStore('ws-remote')
     store.getState().fileTreeActions.setFiles(rootTree)
-    renderHook(() => useWorkspaceFileTree('ws-remote', true, true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
-      ),
-    })
+    renderHook(
+      () => useWorkspaceFileTree({ wsId: 'ws-remote', active: true, chatScopeReady: true }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     expect(fetchFileTree).not.toHaveBeenCalled()
   })
 
@@ -312,13 +321,16 @@ describe('on an install that has paired a remote host', () => {
       'ws-remote': createWorkspaceStore('ws-remote'),
     }
     let current: keyof typeof stores = 'ws-local'
-    const { rerender } = renderHook(() => useWorkspaceFileTree(current, true, true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={stores[current]}>
-          {children}
-        </WorkspaceStoreContext.Provider>
-      ),
-    })
+    const { rerender } = renderHook(
+      () => useWorkspaceFileTree({ wsId: current, active: true, chatScopeReady: true }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={stores[current]}>
+            {children}
+          </WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     await waitFor(() => expect(stores['ws-local'].getState().fileTreeStatus).toBe('ready'))
     await waitFor(() => expect(held()).toEqual(['files:ws-local']))
 

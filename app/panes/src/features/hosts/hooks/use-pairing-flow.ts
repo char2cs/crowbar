@@ -8,55 +8,28 @@ import {
 } from '@/features/hosts/lib/pairing'
 import { localDaemonFingerprint } from '@/features/hosts/lib/device-access'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-
-type PairingStage = 'address' | 'fingerprint' | 'code'
-
-export type PairingPending = 'probe' | 'pair' | null
-
-type CodeOutcome = 'busy' | 'invalid' | 'failed' | 'paired'
+import type { CodeOutcome } from '@/features/hosts/types/code-outcome'
+import type { PairingFlow } from '@/features/hosts/types/pairing-flow'
+import type { PairingFlowOptions } from '@/features/hosts/types/pairing-flow-options'
+import { PAIRING_STAGE } from '@/features/hosts/types/pairing-stage'
 
 export const CODE_SHAPE_NOTICE = 'A pairing code is exactly 6 digits.'
 
-export interface PairingFlow {
-  stage: PairingStage
-  name: string
-  address: string
-  fingerprint: string
-  code: string
-  turnedAway: boolean
-  error: string | null
-  pending: PairingPending
-  setName: (name: string) => void
-  setAddress: (address: string) => void
-  setCode: (code: string) => void
-  refuseCode: (code: string) => void
-  submitAddress: (fields?: { name: string; address: string }) => Promise<void>
-  confirmFingerprint: () => void
-  back: () => void
-  submitCode: (code?: string) => Promise<CodeOutcome>
-}
-
-interface PairingFlowOptions {
-  onPaired: (hostId: string) => void
-  pending: PairingPending
-  onPendingChange: (pending: PairingPending) => void
-}
+export const CODE_LENGTH = 6
+export const CODE_PATTERN = new RegExp(`^\\d{${CODE_LENGTH}}$`)
+const NON_SLUG_CHARACTERS = /[^a-z0-9]+/g
+const EDGE_DASHES = /^-+|-+$/g
+const HOST_ID_SUFFIX_LENGTH = 8
+const FALLBACK_SLUG = 'host'
+const INVALID: CodeOutcome = 'invalid'
 
 function makeHostId(name: string): string {
-  const slug = name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return `${slug || 'host'}-${crypto.randomUUID().slice(0, 8)}`
+  const slug = name.trim().toLowerCase().replace(NON_SLUG_CHARACTERS, '-').replace(EDGE_DASHES, '')
+  return `${slug || FALLBACK_SLUG}-${crypto.randomUUID().slice(0, HOST_ID_SUFFIX_LENGTH)}`
 }
 
-export function usePairingFlow({
-  onPaired,
-  pending,
-  onPendingChange: setPending,
-}: PairingFlowOptions): PairingFlow {
-  const [stage, setStage] = useState<PairingStage>('address')
+function usePairingFields() {
+  const [stage, setStage] = useState<PairingFlow['stage']>(PAIRING_STAGE.address)
   const [name, setName] = useState('')
   const [address, setAddressValue] = useState('')
   const [fingerprint, setFingerprint] = useState('')
@@ -65,92 +38,6 @@ export function usePairingFlow({
   const [error, setError] = useState<string | null>(null)
   const hostId = useRef('')
   const dialed = useRef('')
-
-  function setAddress(next: string) {
-    setAddressValue(next)
-    if (next !== address) setError(null)
-  }
-
-  async function submitAddress(fields = { name, address }) {
-    setName(fields.name)
-    setAddressValue(fields.address)
-    const trimmedName = fields.name.trim()
-    if (pending || !trimmedName || !fields.address.trim()) return
-    const normalized = normalizeEndpoint(fields.address)
-    if ('error' in normalized) {
-      setError(normalized.error)
-      return
-    }
-    const target = normalized.endpoint
-    setError(null)
-    setPending('probe')
-    try {
-      const fp = await probeRemoteFingerprint(target)
-      const paired = alreadyPairedReason(
-        useHostConfigStore.getState().hosts,
-        target,
-        fp,
-        await localDaemonFingerprint(),
-      )
-      if (paired) {
-        setError(paired)
-        return
-      }
-      hostId.current = makeHostId(trimmedName)
-      dialed.current = target
-      setFingerprint(fp)
-      setStage('fingerprint')
-    } catch (err) {
-      setError(pairingFailureText(err, target, trimmedName))
-    } finally {
-      setPending(null)
-    }
-  }
-
-  function confirmFingerprint() {
-    setError(null)
-    setStage('code')
-  }
-
-  function back() {
-    if (pending) return
-    setStage((current) => (current === 'code' ? 'fingerprint' : 'address'))
-  }
-
-  function setCode(next: string) {
-    setCodeValue(next)
-    setError(null)
-    setTurnedAway(false)
-  }
-
-  function refuseCode(next: string) {
-    setCodeValue(next)
-    setError(null)
-    setTurnedAway(true)
-  }
-
-  async function submitCode(entered = code): Promise<CodeOutcome> {
-    if (pending) return 'busy'
-    if (stage !== 'code') return 'invalid'
-    if (entered !== code) setCode(entered)
-    if (!/^\d{6}$/.test(entered)) {
-      setTurnedAway(true)
-      return 'invalid'
-    }
-    setError(null)
-    setPending('pair')
-    try {
-      await redeemPairingCode(hostId.current, dialed.current, fingerprint, entered, name.trim())
-      onPaired(hostId.current)
-      return 'paired'
-    } catch (err) {
-      setError(pairingFailureText(err, dialed.current, name.trim()))
-      return 'failed'
-    } finally {
-      setPending(null)
-    }
-  }
-
   return {
     stage,
     name,
@@ -159,14 +46,158 @@ export function usePairingFlow({
     code,
     turnedAway,
     error,
-    pending,
+    setStage,
     setName,
-    setAddress,
-    setCode,
-    refuseCode,
-    submitAddress,
-    confirmFingerprint,
-    back,
-    submitCode,
+    setAddressValue,
+    setFingerprint,
+    setCodeValue,
+    setTurnedAway,
+    setError,
+    hostId,
+    dialed,
+  }
+}
+
+type PairingFields = ReturnType<typeof usePairingFields>
+
+async function probeTarget(target: string) {
+  const fingerprint = await probeRemoteFingerprint(target)
+  const pairedReason = alreadyPairedReason(
+    useHostConfigStore.getState().hosts,
+    target,
+    fingerprint,
+    await localDaemonFingerprint(),
+  )
+  return { fingerprint, pairedReason }
+}
+
+async function dialTarget(
+  fields: PairingFields,
+  options: PairingFlowOptions,
+  target: string,
+  trimmedName: string,
+) {
+  fields.setError(null)
+  options.onPendingChange('probe')
+  try {
+    const probe = await probeTarget(target)
+    if (probe.pairedReason) return fields.setError(probe.pairedReason)
+    fields.hostId.current = makeHostId(trimmedName)
+    fields.dialed.current = target
+    fields.setFingerprint(probe.fingerprint)
+    fields.setStage(PAIRING_STAGE.fingerprint)
+  } catch (err) {
+    fields.setError(pairingFailureText(err, target, trimmedName))
+  } finally {
+    options.onPendingChange(null)
+  }
+}
+
+async function submitAddress(
+  fields: PairingFields,
+  options: PairingFlowOptions,
+  entered: { name: string; address: string },
+) {
+  fields.setName(entered.name)
+  fields.setAddressValue(entered.address)
+  const trimmedName = entered.name.trim()
+  const incomplete = !trimmedName || !entered.address.trim()
+  if (options.pending || incomplete) return
+  const normalized = normalizeEndpoint(entered.address)
+  if ('error' in normalized) return fields.setError(normalized.error)
+  await dialTarget(fields, options, normalized.endpoint, trimmedName)
+}
+
+function changeAddress(fields: PairingFields, next: string) {
+  fields.setAddressValue(next)
+  if (next !== fields.address) fields.setError(null)
+}
+
+function changeCode(fields: PairingFields, next: string) {
+  fields.setCodeValue(next)
+  fields.setError(null)
+  fields.setTurnedAway(false)
+}
+
+function refuseCode(fields: PairingFields, next: string) {
+  fields.setCodeValue(next)
+  fields.setError(null)
+  fields.setTurnedAway(true)
+}
+
+function confirmFingerprint(fields: PairingFields) {
+  fields.setError(null)
+  fields.setStage(PAIRING_STAGE.code)
+}
+
+function goBack(fields: PairingFields, options: PairingFlowOptions) {
+  if (options.pending) return
+  const previous =
+    fields.stage === PAIRING_STAGE.code ? PAIRING_STAGE.fingerprint : PAIRING_STAGE.address
+  fields.setStage(previous)
+}
+
+async function redeemCode(
+  fields: PairingFields,
+  options: PairingFlowOptions,
+  entered: string,
+): Promise<CodeOutcome> {
+  fields.setError(null)
+  options.onPendingChange('pair')
+  const name = fields.name.trim()
+  const redemption = {
+    hostId: fields.hostId.current,
+    endpoint: fields.dialed.current,
+    confirmedFingerprint: fields.fingerprint,
+    code: entered,
+    name,
+  }
+  try {
+    await redeemPairingCode(redemption)
+    options.onPaired(fields.hostId.current)
+    return 'paired'
+  } catch (err) {
+    fields.setError(pairingFailureText(err, fields.dialed.current, name))
+    return 'failed'
+  } finally {
+    options.onPendingChange(null)
+  }
+}
+
+async function submitCode(
+  fields: PairingFields,
+  options: PairingFlowOptions,
+  entered: string,
+): Promise<CodeOutcome> {
+  if (options.pending) return 'busy'
+  if (fields.stage !== PAIRING_STAGE.code) return INVALID
+  if (entered !== fields.code) changeCode(fields, entered)
+  if (!CODE_PATTERN.test(entered)) {
+    fields.setTurnedAway(true)
+    return INVALID
+  }
+  return redeemCode(fields, options, entered)
+}
+
+export function usePairingFlow(options: PairingFlowOptions): PairingFlow {
+  const fields = usePairingFields()
+  return {
+    stage: fields.stage,
+    name: fields.name,
+    address: fields.address,
+    fingerprint: fields.fingerprint,
+    code: fields.code,
+    turnedAway: fields.turnedAway,
+    error: fields.error,
+    pending: options.pending,
+    setName: fields.setName,
+    setAddress: (next) => changeAddress(fields, next),
+    setCode: (next) => changeCode(fields, next),
+    refuseCode: (next) => refuseCode(fields, next),
+    submitAddress: (entered = { name: fields.name, address: fields.address }) =>
+      submitAddress(fields, options, entered),
+    confirmFingerprint: () => confirmFingerprint(fields),
+    back: () => goBack(fields, options),
+    submitCode: (entered = fields.code) => submitCode(fields, options, entered),
   }
 }

@@ -26,53 +26,66 @@ beforeEach(() => {
   windowPaneStore.getState().paneActions.setActiveProject('p1')
 })
 
-function mountRow(initial: typeof BOX) {
-  FakeResizeObserver.instances = []
-  const edges: { left?: boolean; top?: boolean } = {}
-  let rect = initial
-  function Probe() {
-    const { rowRef, isAtLeftEdge, isAtTopEdge } = usePaneTopRowEdges()
-    edges.left = isAtLeftEdge
-    edges.top = isAtTopEdge
-    return (
-      <div
-        ref={(el) => {
-          if (el) el.getBoundingClientRect = () => rect as DOMRect
-          rowRef.current = el
-        }}
-      />
-    )
+type Box = typeof BOX
+
+class RowWorld {
+  edges: { left?: boolean; top?: boolean } = {}
+  rect: Box
+
+  constructor(initial: Box) {
+    this.rect = initial
+    FakeResizeObserver.instances = []
   }
-  render(<Probe />)
-  return {
-    edges,
-    moveRow(next: typeof BOX) {
-      rect = next
-    },
-    setRect(next: typeof BOX) {
-      rect = next
-      act(() => FakeResizeObserver.instances[0]!.trigger())
-    },
+
+  attach = (rowRef: { current: HTMLDivElement | null }, el: HTMLDivElement | null) => {
+    if (el) el.getBoundingClientRect = () => this.rect as DOMRect
+    rowRef.current = el
+  }
+
+  moveRow(next: Box) {
+    this.rect = next
+  }
+
+  setRect(next: Box) {
+    this.rect = next
+    const observer = FakeResizeObserver.instances[0]
+    if (!observer) throw new Error('no observer')
+    act(() => observer.trigger())
   }
 }
 
+function Probe({ world }: { world: RowWorld }) {
+  const { rowRef, isAtLeftEdge, isAtTopEdge } = usePaneTopRowEdges()
+  world.edges.left = isAtLeftEdge
+  world.edges.top = isAtTopEdge
+  return <div ref={(el) => world.attach(rowRef, el)} />
+}
+
+function mountRow(initial: Box) {
+  const world = new RowWorld(initial)
+  render(<Probe world={world} />)
+  return world
+}
+
 describe('usePaneTopRowEdges', () => {
-  it('keeps its last answer while the row has no box (a parked view)', () => {
+  it.each([
+    [
+      'keeps its last answer while the row has no box (a parked view)',
+      [],
+      { left: false, top: false },
+    ],
+    [
+      'measures again once the row has a box back',
+      [{ ...BOX, left: 4, top: 4 }],
+      { left: true, top: true },
+    ],
+  ])('%s', (_name, later, expected) => {
     const row = mountRow(BOX)
-    expect(row.edges).toEqual({ left: false, top: false })
-
     row.setRect(NO_BOX)
 
-    expect(row.edges).toEqual({ left: false, top: false })
-  })
+    later.forEach((box) => row.setRect(box))
 
-  it('measures again once the row has a box back', () => {
-    const row = mountRow(BOX)
-    row.setRect(NO_BOX)
-
-    row.setRect({ ...BOX, left: 4, top: 4 })
-
-    expect(row.edges).toEqual({ left: true, top: true })
+    expect(row.edges).toEqual(expected)
   })
 
   it('re-measures when the view strip opens above it and moves it without resizing it', () => {

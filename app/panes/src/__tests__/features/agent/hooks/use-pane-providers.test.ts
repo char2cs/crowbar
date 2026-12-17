@@ -14,7 +14,7 @@ vi.mock('@/features/agent/api/agent-providers-api', () => ({
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { ApiError } from '@/lib/errors/api-error'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { reconnectStream } from '@/__tests__/__fixtures__/stream-daemon'

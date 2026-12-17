@@ -17,7 +17,7 @@ import {
 } from '@/lib/workspace-scope-url'
 import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
 import * as urls from '@/lib/workspace-scope-url'
-import type { Host } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
 import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 

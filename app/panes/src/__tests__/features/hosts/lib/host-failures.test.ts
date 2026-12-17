@@ -37,20 +37,15 @@ afterEach(() => {
 })
 
 describe('followStreamFailures', () => {
-  it('marks a host whose stream met a changed identity as needing repair, at once', () => {
+  it.each([
+    ['met a changed identity as needing repair, at once', changed, 'needs-repair'],
+    ['could not reach it as down', unreachable, 'down'],
+  ])('marks a host whose stream %s', (_name, failure, expected) => {
     stop = followStreamFailures()
 
-    reportChannelFailure(STREAM, changed())
+    reportChannelFailure(STREAM, failure())
 
-    expect(statusOf('h1')).toBe('needs-repair')
-  })
-
-  it('marks a host whose stream could not reach it as down', () => {
-    stop = followStreamFailures()
-
-    reportChannelFailure(STREAM, unreachable())
-
-    expect(statusOf('h1')).toBe('down')
+    expect(statusOf('h1')).toBe(expected)
   })
 
   it('counts a failure recorded before it started', () => {

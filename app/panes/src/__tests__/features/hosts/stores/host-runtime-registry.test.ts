@@ -7,9 +7,19 @@ import {
 } from '@/features/hosts/stores/host-runtime-registry'
 
 describe('host runtime registry', () => {
-  it('getOrCreateHostRuntime mints a store with status "unknown"', () => {
-    const store = getOrCreateHostRuntime('h1')
-    expect(store.getState().status).toBe('unknown')
+  it.each([
+    [
+      'getOrCreateHostRuntime mints a store with status "unknown"',
+      () => getOrCreateHostRuntime('h1').getState().status,
+      'unknown',
+    ],
+    [
+      'getHostRuntime returns undefined for an unregistered id, without minting one',
+      () => getHostRuntime('never-created'),
+      undefined,
+    ],
+  ])('%s', (_name, read, expected) => {
+    expect(read()).toBe(expected)
     destroyHostRuntime('h1')
   })
 
@@ -18,10 +28,6 @@ describe('host runtime registry', () => {
     const b = getOrCreateHostRuntime('h1')
     expect(a).toBe(b)
     destroyHostRuntime('h1')
-  })
-
-  it('getHostRuntime returns undefined for an unregistered id, without minting one', () => {
-    expect(getHostRuntime('never-created')).toBeUndefined()
   })
 
   it('destroyHostRuntime removes it', () => {

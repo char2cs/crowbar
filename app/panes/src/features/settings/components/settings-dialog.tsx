@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSettingsStore } from '@/features/settings/store'
-import { type SettingsTab, useUIState } from '@/features/window/stores/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
+import { type SettingsTab } from '@/features/window/stores/settings-tab'
 import { AppDialog as Dialog } from '@/components/ui/dialog'
 import { SETTINGS_TAB_ITEMS } from '@/features/settings/components/settings-tab-items'
 import { SettingsPanels } from '@/features/settings/components/settings-panels'

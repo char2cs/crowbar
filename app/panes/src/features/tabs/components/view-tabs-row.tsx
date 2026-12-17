@@ -123,7 +123,7 @@ export const ViewTabsRow = memo(function ViewTabsRow() {
   const viewIds = useTabViewIds()
   const sidebarPosition = useSettingsStore((s) => s.settings.sidebarPosition)
   const { open: sidebarOpen, toggleSidebar } = useSidebar()
-  const { rowRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge } = usePaneTopRowEdges([sidebarPosition])
+  const { rowRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge } = usePaneTopRowEdges(sidebarPosition)
   const scrollRef = useRef<HTMLDivElement>(null)
   const drag = useTabStripDrag(scrollRef)
 

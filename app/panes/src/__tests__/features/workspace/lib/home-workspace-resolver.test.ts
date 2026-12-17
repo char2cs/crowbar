@@ -39,10 +39,13 @@ describe('the home workspace resolver', () => {
     expect(getHomeWorkspaceId('p1')).toBe('ws-home')
   })
 
-  it('reports a synced project without a home as missing', () => {
-    seedProjects([projectDTO({ id: 'p1' })])
+  it.each([
+    ['reports a synced project without a home as missing', true],
+    ['is unresolved, not missing, before it is synced', false],
+  ])('%s', (_name, synced) => {
+    if (synced) seedProjects([projectDTO({ id: 'p1' })])
     const { result } = renderHook(() => useHomeWorkspaceState('p1'))
-    expect(result.current.error).toBe(true)
+    expect(result.current.error).toBe(synced)
     expect(result.current.wsId).toBeNull()
   })
 

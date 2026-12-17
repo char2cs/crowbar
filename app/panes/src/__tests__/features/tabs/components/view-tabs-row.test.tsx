@@ -49,7 +49,11 @@ beforeEach(() => {
 })
 
 describe('ViewTabsRow', () => {
-  it('renders nothing while the project has no views', () => {
+  it.each([
+    ['while the project has no views', () => undefined],
+    ['before any project is active', () => resetWindowPaneStoreForTests()],
+  ])('renders nothing %s', (_name, prepare) => {
+    prepare()
     const { container } = render(<ViewTabsRow />)
     expect(container).toBeEmptyDOMElement()
   })
@@ -69,12 +73,6 @@ describe('ViewTabsRow', () => {
     )
     expect(screen.getByTestId('recents-row-chat-1')).toBeInTheDocument()
     expect(screen.getByTestId('recents-row-chat-2')).toBeInTheDocument()
-  })
-
-  it('renders nothing before any project is active', () => {
-    resetWindowPaneStoreForTests()
-    const { container } = render(<ViewTabsRow />)
-    expect(container).toBeEmptyDOMElement()
   })
 
   it('draws the sidebar row for each view, labelled by its chat', () => {

@@ -1,4 +1,4 @@
-import type { HostDotState } from '@/features/hosts/types'
+import type { HostDotState } from '@/features/hosts/types/host-dot-state'
 import type { BuildInfo } from '@/lib/build-info'
 import type { FrameStats } from '@/lib/frame-stats'
 import type { ConnectionStatus } from '@/lib/ws/connection-status'

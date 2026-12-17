@@ -11,6 +11,60 @@ interface UseTabKeyboardNavOptions {
   onCloseTab: (bufferId: string) => void
 }
 
+const NAVIGATION_KEYS = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+const CLOSE_KEYS = ['Delete', 'Backspace']
+const ACTIVATE_KEYS = ['Enter', ' ']
+
+function unsavedSuffix(buffer: PaneContent) {
+  return buffer.type === 'editor' && buffer.isDirty ? ', unsaved changes' : ''
+}
+
+function targetIndexFor(key: string, index: number, count: number): number | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return index > 0 ? index - 1 : null
+    case 'ArrowRight':
+      return index < count - 1 ? index + 1 : null
+    case 'Home':
+      return count > 0 ? 0 : null
+    default:
+      return count > 0 ? count - 1 : null
+  }
+}
+
+function moveFocus(e: React.KeyboardEvent, index: number, nav: UseTabKeyboardNavOptions) {
+  e.preventDefault()
+  const target = targetIndexFor(e.key, index, nav.sortedBuffers.length)
+  if (target === null) return
+  const buffer = nav.sortedBuffers[target]
+  nav.onTabClick(buffer.id)
+  nav.onUpdateActivePath(buffer.path ?? '')
+  nav.onAnnounce(`Switched to ${buffer.name}${unsavedSuffix(buffer)}`)
+  nav.tabRefs.current[target]?.focus()
+}
+
+function closeFromKey(e: React.KeyboardEvent, buffer: PaneContent, nav: UseTabKeyboardNavOptions) {
+  if (buffer.isPinned) return nav.onAnnounce(`Cannot close pinned tab ${buffer.name}`)
+  e.preventDefault()
+  nav.onAnnounce(`Closed ${buffer.name}`)
+  nav.onCloseTab(buffer.id)
+}
+
+function activate(e: React.KeyboardEvent, buffer: PaneContent, nav: UseTabKeyboardNavOptions) {
+  e.preventDefault()
+  nav.onTabClick(buffer.id)
+  nav.onUpdateActivePath(buffer.path ?? '')
+  nav.onAnnounce(`Activated ${buffer.name}${unsavedSuffix(buffer)}`)
+}
+
+function handleTabKey(e: React.KeyboardEvent, index: number, nav: UseTabKeyboardNavOptions) {
+  const buffer = nav.sortedBuffers[index]
+  if (!buffer) return
+  if (NAVIGATION_KEYS.includes(e.key)) return moveFocus(e, index, nav)
+  if (CLOSE_KEYS.includes(e.key)) return closeFromKey(e, buffer, nav)
+  if (ACTIVATE_KEYS.includes(e.key)) return activate(e, buffer, nav)
+}
+
 export function useTabKeyboardNav({
   sortedBuffers,
   tabRefs,
@@ -20,81 +74,15 @@ export function useTabKeyboardNav({
   onCloseTab,
 }: UseTabKeyboardNavOptions) {
   return useCallback(
-    (e: React.KeyboardEvent, index: number) => {
-      const buffer = sortedBuffers[index]
-      if (!buffer) return
-
-      const announce = (buf: PaneContent) =>
-        `Switched to ${buf.name}${buf.type === 'editor' && buf.isDirty ? ', unsaved changes' : ''}`
-
-      switch (e.key) {
-        case 'ArrowLeft':
-          e.preventDefault()
-          if (index > 0) {
-            const prev = sortedBuffers[index - 1]
-            onTabClick(prev.id)
-            onUpdateActivePath(prev.path ?? '')
-            onAnnounce(announce(prev))
-            tabRefs.current[index - 1]?.focus()
-          }
-          break
-
-        case 'ArrowRight':
-          e.preventDefault()
-          if (index < sortedBuffers.length - 1) {
-            const next = sortedBuffers[index + 1]
-            onTabClick(next.id)
-            onUpdateActivePath(next.path ?? '')
-            onAnnounce(announce(next))
-            tabRefs.current[index + 1]?.focus()
-          }
-          break
-
-        case 'Home':
-          e.preventDefault()
-          if (sortedBuffers.length > 0) {
-            const first = sortedBuffers[0]
-            onTabClick(first.id)
-            onUpdateActivePath(first.path ?? '')
-            onAnnounce(announce(first))
-            tabRefs.current[0]?.focus()
-          }
-          break
-
-        case 'End':
-          e.preventDefault()
-          if (sortedBuffers.length > 0) {
-            const lastIndex = sortedBuffers.length - 1
-            const last = sortedBuffers[lastIndex]
-            onTabClick(last.id)
-            onUpdateActivePath(last.path ?? '')
-            onAnnounce(announce(last))
-            tabRefs.current[lastIndex]?.focus()
-          }
-          break
-
-        case 'Delete':
-        case 'Backspace':
-          if (!buffer.isPinned) {
-            e.preventDefault()
-            onAnnounce(`Closed ${buffer.name}`)
-            onCloseTab(buffer.id)
-          } else {
-            onAnnounce(`Cannot close pinned tab ${buffer.name}`)
-          }
-          break
-
-        case 'Enter':
-        case ' ':
-          e.preventDefault()
-          onTabClick(buffer.id)
-          onUpdateActivePath(buffer.path ?? '')
-          onAnnounce(
-            `Activated ${buffer.name}${buffer.type === 'editor' && buffer.isDirty ? ', unsaved changes' : ''}`,
-          )
-          break
-      }
-    },
+    (e: React.KeyboardEvent, index: number) =>
+      handleTabKey(e, index, {
+        sortedBuffers,
+        tabRefs,
+        onTabClick,
+        onUpdateActivePath,
+        onAnnounce,
+        onCloseTab,
+      }),
     [sortedBuffers, onTabClick, onUpdateActivePath, onAnnounce, onCloseTab, tabRefs],
   )
 }

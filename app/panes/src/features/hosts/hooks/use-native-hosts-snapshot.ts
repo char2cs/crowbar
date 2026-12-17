@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/host-status'
 import { revokeHost } from '@/features/hosts/lib/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { HostDotState } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
+import type { HostDotState } from '@/features/hosts/types/host-dot-state'
 import { useConnectionStore } from '@/lib/ws/connection-store'
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'
 
@@ -20,41 +21,55 @@ function useHostStatusVersion(hostIds: readonly string[]): number {
   return version
 }
 
+function stateOf(id: string, hostStreams: Record<string, string | undefined>): HostDotState {
+  const status = hostStatusOf(id)
+  return status === 'up' && hostStreams[id] === 'disconnected' ? 'no-live-stream' : status
+}
+
+function hostEntry(host: Host, hostStreams: Record<string, string | undefined>) {
+  return {
+    id: host.id,
+    name: host.name,
+    endpoint: host.endpoint,
+    state: stateOf(host.id, hostStreams),
+  }
+}
+
+function buildSnapshot(
+  hosts: readonly Host[],
+  hostStreams: Record<string, string | undefined>,
+  revoking: ReadonlySet<string>,
+  shownHost: string | null,
+): NativeHostsSettings {
+  return {
+    hosts: hosts.map((h) => hostEntry(h, hostStreams)),
+    revoking: [...revoking],
+    shownHost,
+  }
+}
+
+function without(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(ids)
+  next.delete(id)
+  return next
+}
+
 export function useNativeHostsSnapshot(shownHost: string | null) {
   const hosts = useHostConfigStore((s) => s.hosts)
   const hostStreams = useConnectionStore((s) => s.hostStreams)
   const statusVersion = useHostStatusVersion(hosts.map((h) => h.id))
   const [revoking, setRevoking] = useState<ReadonlySet<string>>(() => new Set())
 
-  const snapshot = useMemo<NativeHostsSettings>(() => {
+  const snapshot = useMemo(() => {
     void statusVersion
-    const stateOf = (id: string): HostDotState => {
-      const status = hostStatusOf(id)
-      return status === 'up' && hostStreams[id] === 'disconnected' ? 'no-live-stream' : status
-    }
-    return {
-      hosts: hosts.map((h) => ({
-        id: h.id,
-        name: h.name,
-        endpoint: h.endpoint,
-        state: stateOf(h.id),
-      })),
-      revoking: [...revoking],
-      shownHost,
-    }
+    return buildSnapshot(hosts, hostStreams, revoking, shownHost)
   }, [hosts, hostStreams, statusVersion, revoking, shownHost])
 
   const revoke = (id: string) => {
     const host = hosts.find((h) => h.id === id)
     if (!host || revoking.has(id)) return
     setRevoking((ids) => new Set(ids).add(id))
-    void revokeHost(host).finally(() =>
-      setRevoking((ids) => {
-        const next = new Set(ids)
-        next.delete(id)
-        return next
-      }),
-    )
+    void revokeHost(host).finally(() => setRevoking((ids) => without(ids, id)))
   }
 
   return { snapshot, revoke }

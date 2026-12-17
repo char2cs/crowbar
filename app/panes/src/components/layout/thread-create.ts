@@ -5,7 +5,7 @@ import {
   listGlobalProviders,
   type AgentProvider,
 } from '@/features/agent/api/agent-providers-api'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   providersOf,
   useAgentProvidersStore,

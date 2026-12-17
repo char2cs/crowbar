@@ -7,7 +7,7 @@ import { mapChat, type AgentChat } from '@/features/agent/api/agent-chat-reads'
 import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
 import type { Project } from '@/lib/project'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 function hostRank(hostId: string): number {

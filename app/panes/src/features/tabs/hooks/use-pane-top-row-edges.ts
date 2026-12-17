@@ -1,8 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { useHasViewStrip } from '@/features/panes/hooks/use-tab-view-ids'
 
 const EDGE_THRESHOLD = 20
+
+interface Edges {
+  left: boolean
+  right: boolean
+  top: boolean
+}
 
 interface UsePaneTopRowEdgesResult {
   rowRef: RefObject<HTMLDivElement | null>
@@ -11,36 +17,53 @@ interface UsePaneTopRowEdgesResult {
   isAtTopEdge: boolean
 }
 
-export function usePaneTopRowEdges(deps: unknown[] = []): UsePaneTopRowEdgesResult {
+const NO_EDGES: Edges = { left: false, right: false, top: false }
+
+function readEdges(el: HTMLElement, measured: RefObject<boolean>): Edges | null {
+  const rect = el.getBoundingClientRect()
+  const hasBox = rect.width > 0 || rect.height > 0
+  if (!hasBox && measured.current) return null
+  if (hasBox) measured.current = true
+  return {
+    left: rect.left < EDGE_THRESHOLD,
+    right: rect.right > window.innerWidth - EDGE_THRESHOLD,
+    top: rect.top < EDGE_THRESHOLD,
+  }
+}
+
+function sameEdges(a: Edges, b: Edges) {
+  return a.left === b.left && a.right === b.right && a.top === b.top
+}
+
+function watchRowEdges(
+  el: HTMLElement,
+  measured: RefObject<boolean>,
+  setEdges: Dispatch<SetStateAction<Edges>>,
+) {
+  function check() {
+    const edges = readEdges(el, measured)
+    if (edges) setEdges((previous) => (sameEdges(previous, edges) ? previous : edges))
+  }
+  check()
+  const observer = new ResizeObserver(check)
+  observer.observe(el)
+  window.addEventListener('resize', check)
+  return () => {
+    observer.disconnect()
+    window.removeEventListener('resize', check)
+  }
+}
+
+export function usePaneTopRowEdges(sidebarPosition?: string): UsePaneTopRowEdgesResult {
   const hasViewStrip = useHasViewStrip()
   const rowRef = useRef<HTMLDivElement>(null)
   const measuredRef = useRef(false)
-  const [isAtLeftEdge, setIsAtLeftEdge] = useState(false)
-  const [isAtRightEdge, setIsAtRightEdge] = useState(false)
-  const [isAtTopEdge, setIsAtTopEdge] = useState(false)
+  const [edges, setEdges] = useState(NO_EDGES)
 
-  useLayoutEffect(() => {
-    const el = rowRef.current
-    if (!el) return
-    function check() {
-      const rect = el?.getBoundingClientRect()
-      const hasBox = !!rect && (rect.width > 0 || rect.height > 0)
-      if (!hasBox && measuredRef.current) return
-      if (hasBox) measuredRef.current = true
-      setIsAtLeftEdge((rect?.left ?? 1) < EDGE_THRESHOLD)
-      setIsAtRightEdge((rect?.right ?? 0) > window.innerWidth - EDGE_THRESHOLD)
-      setIsAtTopEdge((rect?.top ?? 1) < EDGE_THRESHOLD)
-    }
-    check()
-    const ro = new ResizeObserver(check)
-    ro.observe(el)
-    window.addEventListener('resize', check)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', check)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, hasViewStrip])
+  useLayoutEffect(
+    () => (rowRef.current ? watchRowEdges(rowRef.current, measuredRef, setEdges) : undefined),
+    [sidebarPosition, hasViewStrip],
+  )
 
-  return { rowRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge }
+  return { rowRef, isAtLeftEdge: edges.left, isAtRightEdge: edges.right, isAtTopEdge: edges.top }
 }

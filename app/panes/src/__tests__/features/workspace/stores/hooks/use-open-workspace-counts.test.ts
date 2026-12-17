@@ -15,45 +15,20 @@ import { resetChatStore, setChatWorking } from '@/__tests__/__fixtures__/agent-c
 vi.mock('@/lib/persistence/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/features/editor/lib/monaco-adapters', () => ({
-  EDITOR_CREATE_OPTIONS: {},
-  langForUri: () => 'plaintext',
-  realModelApi: () => ({
-    createModel: (value: string, _lang: string, uri: string) => ({
-      uri,
-      dispose: () => {},
-      getValue: () => value,
-      setValueIfChanged: () => {},
-    }),
-    getModel: () => null,
-  }),
-  realEditorApi: () => ({
-    create: () => ({
-      setModel: () => {},
-      getModel: () => null,
-      saveViewState: () => null,
-      restoreViewState: () => {},
-      layout: () => {},
-      dispose: () => {},
-      raw: () => null,
-    }),
-  }),
-}))
-
 afterEach(() => {
   getAllActiveWorkspaceIds().forEach((id) => destroyWorkspaceStore(id))
   resetChatStore()
 })
+
+const open = (...ids: string[]) => ids.forEach((id) => getOrCreateWorkspaceStore(id))
+const work = (...ids: string[]) => ids.forEach((id) => setChatWorking(id, true))
 
 describe('useOpenWorkspaceCount', () => {
   it('follows the registry as workspaces are opened and destroyed', () => {
     const { result } = renderHook(() => useOpenWorkspaceCount())
     expect(result.current).toBe(0)
 
-    act(() => {
-      getOrCreateWorkspaceStore('ws-a')
-      getOrCreateWorkspaceStore('ws-b')
-    })
+    act(() => open('ws-a', 'ws-b'))
     expect(result.current).toBe(2)
 
     act(() => destroyWorkspaceStore('ws-a'))
@@ -66,23 +41,22 @@ describe('useWorkingChatCount', () => {
     const { result } = renderHook(() => useWorkingChatCount())
     expect(result.current).toBe(0)
 
-    act(() => {
-      setChatWorking('chat-1', true)
-      setChatWorking('chat-2', true)
-      setChatWorking('chat-3', true)
-    })
+    act(() => work('chat-1', 'chat-2', 'chat-3'))
     expect(result.current).toBe(3)
 
     act(() => setChatWorking('chat-2', false))
     expect(result.current).toBe(2)
   })
 
-  it('drops a chat the store forgets', () => {
-    act(() => setChatWorking('chat-1', true))
+  it.each([
+    ['drops a chat the store forgets', () => forgetEntities('chat', ['chat-1'])],
+    ['drops a chat that stops working', () => setChatWorking('chat-1', false)],
+  ])('%s', (_name, end) => {
+    act(() => work('chat-1'))
     const { result } = renderHook(() => useWorkingChatCount())
     expect(result.current).toBe(1)
 
-    act(() => forgetEntities('chat', ['chat-1']))
+    act(() => end())
     expect(result.current).toBe(0)
   })
 })

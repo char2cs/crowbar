@@ -5,10 +5,8 @@ import { DialogHeader } from '@/components/ui/dialog-header'
 import { DialogContent } from '@/components/ui/dialog-content'
 import { DialogTitle } from '@/components/ui/dialog-title'
 import { Label } from '@/components/ui/label'
-import type { PairingOffer } from '@/features/hosts/lib/device-access'
-
-export type Minted =
-  { state: 'minting' } | { state: 'failed' } | { state: 'ready'; offer: PairingOffer }
+import type { Minted } from '@/features/hosts/types/minted'
+import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
 
 interface AddDeviceDialogProps {
   minted: Minted | null

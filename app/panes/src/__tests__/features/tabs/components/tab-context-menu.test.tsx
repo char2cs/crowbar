@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { render, fireEvent, screen, waitFor } from '@testing-library/react'
 import TabContextMenu from '@/features/tabs/components/tab-context-menu'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
@@ -20,16 +20,13 @@ function TabWithMenu() {
     isOpen: false,
     buffer: null,
   })
+  function openOnContext(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault()
+    setMenu({ isOpen: true, buffer: terminal })
+  }
   return (
     <PrimitiveDialogProvider>
-      <button
-        onContextMenu={(e) => {
-          e.preventDefault()
-          setMenu({ isOpen: true, buffer: terminal })
-        }}
-      >
-        zsh
-      </button>
+      <button onContextMenu={openOnContext}>zsh</button>
       <TabContextMenu
         isOpen={menu.isOpen}
         position={{ x: 0, y: 0 }}
@@ -88,16 +85,13 @@ describe('TabContextMenu', () => {
     expect(tab).not.toHaveFocus()
   })
 
-  it('offers Reveal in Finder when the host hands it a way to', () => {
-    renderMenu(vi.fn())
-
-    expect(screen.getByText('Reveal in Finder')).toBeInTheDocument()
-  })
-
-  it('omits it, rather than showing a dead row, when there is no way to', () => {
-    renderMenu(undefined)
+  it.each([
+    ['offers Reveal in Finder when the host hands it a way to', vi.fn(), true],
+    ['omits it, rather than showing a dead row, when there is no way to', undefined, false],
+  ])('%s', (_name, reveal, offered) => {
+    renderMenu(reveal)
 
     expect(screen.getByText('Copy Path')).toBeInTheDocument()
-    expect(screen.queryByText('Reveal in Finder')).toBeNull()
+    expect(screen.queryByText('Reveal in Finder') !== null).toBe(offered)
   })
 })

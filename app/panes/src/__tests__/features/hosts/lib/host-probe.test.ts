@@ -34,23 +34,25 @@ describe('probeHost', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['crowbar://h1/v1/health'])
   })
 
-  it('says down when the proxy cannot reach the host, and does not retry', async () => {
-    fetchMock.mockResolvedValue(health(503, { 'x-crowbar-proxy': 'host-unreachable' }))
+  it.each([
+    [
+      'down when the proxy cannot reach the host',
+      503,
+      { 'x-crowbar-proxy': 'host-unreachable' },
+      'down',
+    ],
+    [
+      'needs-repair when the host presents another identity',
+      502,
+      { 'x-crowbar-proxy': 'host-identity-changed' },
+      'needs-repair',
+    ],
+    ['needs-repair when the host refuses the token', 401, {}, 'needs-repair'],
+  ])('says %s, without retrying', async (_name, code, headers, status) => {
+    fetchMock.mockResolvedValue(health(code, headers))
 
-    expect(await probeHost('h1')).toEqual({ status: 'down' })
+    expect(await probeHost('h1')).toEqual({ status })
     expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('says needs-repair when the host presents another identity', async () => {
-    fetchMock.mockResolvedValue(health(502, { 'x-crowbar-proxy': 'host-identity-changed' }))
-
-    expect(await probeHost('h1')).toEqual({ status: 'needs-repair' })
-  })
-
-  it('says needs-repair when the host refuses the token', async () => {
-    fetchMock.mockResolvedValue(health(401))
-
-    expect(await probeHost('h1')).toEqual({ status: 'needs-repair' })
   })
 
   it('says down when the host never answers, without waiting on the proxy’s own timeout', async () => {

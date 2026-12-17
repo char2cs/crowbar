@@ -1,70 +1,43 @@
-import { createWorkspaceStore, type WorkspaceStore } from './workspace-store'
-import { loadFromLocalStorage } from './workspace-persistence'
+import { WorkspaceRegistry } from './workspace-registry'
+import type { WorkspaceStore } from './workspace-store'
+import type { WorkspaceRegistryChange } from '@/features/workspace/types/workspace-registry-change'
 
-const registry = new Map<string, WorkspaceStore>()
-
-let _activeWorkspaceId: string | null = null
+const registry = new WorkspaceRegistry()
 
 export function setActiveWorkspaceId(wsId: string | null): void {
-  if (_activeWorkspaceId === wsId) return
-  _activeWorkspaceId = wsId
-  for (const listener of [...activeWorkspaceListeners]) listener()
+  registry.setActiveId(wsId)
 }
 
-const activeWorkspaceListeners = new Set<() => void>()
-
 export function subscribeActiveWorkspaceId(listener: () => void): () => void {
-  activeWorkspaceListeners.add(listener)
-  return () => activeWorkspaceListeners.delete(listener)
+  return registry.subscribeActiveId(listener)
 }
 
 export function getActiveWorkspaceId(): string | null {
-  return _activeWorkspaceId
+  return registry.getActiveId()
 }
 
 export function getWorkspaceStore(wsId: string): WorkspaceStore | undefined {
   return registry.get(wsId)
 }
 
-let detached: WorkspaceStore | undefined
-
 export function detachedWorkspaceStore(): WorkspaceStore {
-  detached ??= createWorkspaceStore('')
-  return detached
+  return registry.detachedStore()
 }
 
 export function getOrCreateWorkspaceStore(wsId: string): WorkspaceStore {
-  if (!registry.has(wsId)) {
-    const snapshot = loadFromLocalStorage(wsId) ?? undefined
-    const store = createWorkspaceStore(wsId, snapshot)
-    registry.set(wsId, store)
-    notifyRegistryListeners('registered')
-  }
-  return registry.get(wsId)!
-}
-
-export type WorkspaceRegistryChange = 'registered' | 'destroyed'
-
-const registryListeners = new Set<(change: WorkspaceRegistryChange) => void>()
-
-function notifyRegistryListeners(change: WorkspaceRegistryChange): void {
-  for (const listener of registryListeners) listener(change)
+  return registry.getOrCreate(wsId)
 }
 
 export function subscribeWorkspaceRegistry(
   callback: (change: WorkspaceRegistryChange) => void,
 ): () => void {
-  registryListeners.add(callback)
-  return () => {
-    registryListeners.delete(callback)
-  }
+  return registry.subscribe(callback)
 }
 
 export function destroyWorkspaceStore(wsId: string): void {
-  registry.delete(wsId)
-  notifyRegistryListeners('destroyed')
+  registry.destroy(wsId)
 }
 
 export function getAllActiveWorkspaceIds(): string[] {
-  return Array.from(registry.keys())
+  return registry.ids()
 }

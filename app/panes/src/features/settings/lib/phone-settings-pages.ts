@@ -1,5 +1,4 @@
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
-
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 interface PhoneSettingsPage {
   id: SettingsTab
   label: string

@@ -1,28 +1,9 @@
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
+import type { DeviceAccess } from '@/features/hosts/types/device-access'
+import type { PairedDevice } from '@/features/hosts/types/paired-device'
+import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
 import { apiFetch, type RetryConfig } from '@/lib/api/fetch'
-
-export interface DeviceAccess {
-  enabled: boolean
-  address: string
-  reachable: string[]
-  fingerprint: string
-  error?: string
-}
-
-export interface PairedDevice {
-  id: string
-  name: string
-  pairedAt: string
-  lastSeen: string
-}
-
-export interface PairingOffer {
-  code: string
-  serverFingerprint: string
-  addresses: string[]
-  expiresAt: string
-}
 
 export function getDeviceAccess(hostId: string, retry?: RetryConfig): Promise<DeviceAccess> {
   return apiFetch<DeviceAccess>('/v1/access', undefined, retry, hostId)

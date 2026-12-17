@@ -4,11 +4,6 @@ import { describe, it, expect, vi } from 'vitest'
 import TabAddButton from '@/features/tabs/components/tab-add-button'
 
 describe('TabAddButton', () => {
-  it('renders the + button', () => {
-    render(<TabAddButton isBottomPane={false} onNewTab={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'New tab' })).toBeDefined()
-  })
-
   it('opens a New Tab directly, with no menu in between', async () => {
     const user = userEvent.setup()
     const onNewTab = vi.fn()
@@ -21,8 +16,11 @@ describe('TabAddButton', () => {
     expect(screen.queryByRole('menuitem')).toBeNull()
   })
 
-  it('is absent in the bottom pane', () => {
-    render(<TabAddButton isBottomPane={true} onNewTab={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'New tab' })).toBeNull()
+  it.each([
+    [false, true],
+    [true, false],
+  ])('with isBottomPane=%s the + button is present: %s', (isBottomPane, present) => {
+    render(<TabAddButton isBottomPane={isBottomPane} onNewTab={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'New tab' }) !== null).toBe(present)
   })
 })

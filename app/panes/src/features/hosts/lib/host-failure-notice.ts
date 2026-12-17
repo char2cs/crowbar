@@ -2,7 +2,7 @@ import { hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
 import { reportHostFailure } from '@/features/hosts/lib/host-failures'
 import { getHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { toast } from '@/features/window/stores/toast-store'
 import { HostNotConfiguredError, streamFailureOf } from '@/lib/api/errors'
 import { ApiError } from '@/lib/errors/api-error'
@@ -12,6 +12,9 @@ interface HostFailureNotice {
   message: string
   description?: string
 }
+
+const UNEXPLAINED = 'unexplained'
+const HTTP_UNAUTHORIZED = 401
 
 const PAIR_AGAIN =
   'To use it again, remove it here, then add it back in Settings → Hosts with a new code from Settings → Devices on that host (or crowbar pair on a headless host).'
@@ -34,17 +37,19 @@ function unresolvedHostNotice(unavailable: HostUnavailable | null): HostFailureN
 }
 
 function failedRemoteHost(err: unknown): string | undefined {
-  if (!(err instanceof ApiError) || !err.hostId || err.hostId === LOCAL_HOST.id) return undefined
-  return err.hostId
+  if (!(err instanceof ApiError)) return undefined
+  const isRemote = Boolean(err.hostId) && err.hostId !== LOCAL_HOST.id
+  return isRemote ? err.hostId : undefined
 }
 
-type NoticeKind = NonNullable<ReturnType<typeof hostFailureKind>> | 'unexplained'
+type NoticeKind = NonNullable<ReturnType<typeof hostFailureKind>> | typeof UNEXPLAINED
 
 function describeHostFailure(err: unknown, hostName: string | undefined): HostFailureNotice | null {
   if (err instanceof HostNotResolvedError) return unresolvedHostNotice(err.unavailable)
   if (err instanceof HostNotConfiguredError) return HOST_NOT_PAIRED
-  if (!(err instanceof ApiError) || failedRemoteHost(err) === undefined) return null
-  const kind = hostFailureKind(err) ?? (carriesOnlyStatus(err) ? 'unexplained' : null)
+  if (!(err instanceof ApiError)) return null
+  if (failedRemoteHost(err) === undefined) return null
+  const kind = hostFailureKind(err) ?? (carriesOnlyStatus(err) ? UNEXPLAINED : null)
   if (kind === null) return null
   return hostName === undefined ? HOST_NOT_PAIRED : kindNotice(kind, hostName, err.status)
 }
@@ -66,7 +71,7 @@ function kindNotice(kind: NoticeKind, name: string, status: number): HostFailure
         message: `${name} needs to be paired again`,
         description: `It doesn’t accept this computer’s credential, or none is stored for it here. ${PAIR_AGAIN}`,
       }
-    case 'unexplained':
+    case UNEXPLAINED:
       return {
         message: `${name} returned an error (${status})`,
         description: 'It, or the connection to it, failed this request. Try again.',
@@ -88,8 +93,11 @@ function hostFailureNotice(err: unknown): HostFailureNotice | null {
 }
 
 function show({ message, description }: HostFailureNotice): void {
-  if (description === undefined) toast.error(message)
-  else toast.error(message, description)
+  if (description === undefined) {
+    toast.error(message)
+    return
+  }
+  toast.error(message, description)
 }
 
 export function toastUnresolvedHost(unavailable: HostUnavailable | null): void {
@@ -110,7 +118,9 @@ export function streamFailureWords(hostId: string, err: unknown): string | undef
   if (named) return hostFailureWords(named) ?? undefined
   if (getHostRuntime(hostId)?.getState().status !== 'needs-repair') return undefined
   const name = hostNameOf(hostId)
-  return name === undefined ? HOST_NOT_PAIRED.message : kindNotice('refused', name, 401).message
+  return name === undefined
+    ? HOST_NOT_PAIRED.message
+    : kindNotice('refused', name, HTTP_UNAUTHORIZED).message
 }
 
 export function toastHostFailure(err: unknown): boolean {
