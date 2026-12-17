@@ -48,7 +48,9 @@ class RowWorld {
 
   setRect(next: Box) {
     this.rect = next
-    act(() => FakeResizeObserver.instances[0]!.trigger())
+    const observer = FakeResizeObserver.instances[0]
+    if (!observer) throw new Error('no observer')
+    act(() => observer.trigger())
   }
 }
 

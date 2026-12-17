@@ -11,8 +11,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { OTPField, OTPFieldInput, OTPFieldSeparator } from '@/components/ui/otp-field'
 import { DEFAULT_PORT } from '@/features/hosts/lib/endpoint'
-import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
-import { CODE_LENGTH, CODE_PATTERN } from '@/features/hosts/hooks/use-pairing-flow'
+import {
+  CODE_LENGTH,
+  CODE_PATTERN,
+  CODE_SHAPE_NOTICE,
+  usePairingFlow,
+} from '@/features/hosts/hooks/use-pairing-flow'
 import type { PairingFlow } from '@/features/hosts/types/pairing-flow'
 import type { PairingPending } from '@/features/hosts/types/pairing-pending'
 import { PAIRING_STAGE } from '@/features/hosts/types/pairing-stage'
