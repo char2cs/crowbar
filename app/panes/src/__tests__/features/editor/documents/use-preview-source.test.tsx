@@ -15,20 +15,32 @@ beforeEach(() => resetWindowPaneStoreForTests())
 const SOURCE = workspaceRef('ws-1', 'README.md')
 
 describe('usePreviewSource', () => {
-  it('reports nothing shown when no buffer matches', () => {
-    const { result } = renderHook(() => usePreviewSource('missing'))
-    expect(result.current).toEqual({ shown: false, doc: null, content: '' })
-  })
-
-  it('falls back to the preview snapshot while the source is not open', () => {
-    const id = windowPaneStore.getState().bufferActions.openContent({
-      type: 'markdownPreview',
-      source: SOURCE,
-      name: 'Preview',
-      content: 'snapshot',
-    })
+  it.each([
+    [
+      'reports nothing shown when no buffer matches',
+      async () => 'missing',
+      { shown: false, doc: null, content: '' },
+    ],
+    [
+      'falls back to the preview snapshot while the source is not open',
+      async () =>
+        windowPaneStore.getState().bufferActions.openContent({
+          type: 'markdownPreview',
+          source: SOURCE,
+          name: 'Preview',
+          content: 'snapshot',
+        }),
+      { shown: true, doc: SOURCE, content: 'snapshot' },
+    ],
+    [
+      'reads an editor buffer through its own document',
+      () => openTestDocument(SOURCE, 'editing'),
+      { shown: true, doc: SOURCE, content: 'editing' },
+    ],
+  ])('%s', async (_, bufferId, expected) => {
+    const id = await bufferId()
     const { result } = renderHook(() => usePreviewSource(id))
-    expect(result.current).toEqual({ shown: true, doc: SOURCE, content: 'snapshot' })
+    expect(result.current).toEqual(expected)
   })
 
   it('follows the live text of the open source document', async () => {
@@ -46,11 +58,5 @@ describe('usePreviewSource', () => {
     await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
 
     expect(result.current.content).toBe('live two')
-  })
-
-  it('reads an editor buffer through its own document', async () => {
-    const id = await openTestDocument(SOURCE, 'editing')
-    const { result } = renderHook(() => usePreviewSource(id))
-    expect(result.current).toEqual({ shown: true, doc: SOURCE, content: 'editing' })
   })
 })

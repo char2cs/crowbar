@@ -12,21 +12,26 @@ beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
 beforeEach(() => resetWindowPaneStoreForTests())
 
 describe('useDocumentOpen', () => {
-  it('is false without a uri', () => {
-    const { result } = renderHook(() => useDocumentOpen(null))
-    expect(result.current).toBe(false)
-  })
-
-  it('is false for a document that is not open', () => {
-    const { result } = renderHook(() => useDocumentOpen(documentUri(workspaceRef('ws-1', 'x.md'))))
-    expect(result.current).toBe(false)
-  })
-
-  it('is true for an open document', async () => {
-    const ref = workspaceRef('ws-1', 'open.md')
-    await openTestDocument(ref, 'text')
-    const { result } = renderHook(() => useDocumentOpen(documentUri(ref)))
-    expect(result.current).toBe(true)
+  it.each([
+    ['is false without a uri', async () => null, false],
+    [
+      'is false for a document that is not open',
+      async () => documentUri(workspaceRef('ws-1', 'x.md')),
+      false,
+    ],
+    [
+      'is true for an open document',
+      async () => {
+        const ref = workspaceRef('ws-1', 'open.md')
+        await openTestDocument(ref, 'text')
+        return documentUri(ref)
+      },
+      true,
+    ],
+  ])('%s', async (_, uriAfterSetup, expected) => {
+    const uri = await uriAfterSetup()
+    const { result } = renderHook(() => useDocumentOpen(uri))
+    expect(result.current).toBe(expected)
   })
 
   it('flips to true when the document opens later', async () => {

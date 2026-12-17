@@ -11,16 +11,18 @@ describe('PathBreadcrumb', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows every segment as plain text when it is not interactive', () => {
-    render(<PathBreadcrumb segments={SEGMENTS} />)
+  it.each([
+    ['not interactive', false, 0],
+    ['interactive', true, 3],
+  ])('shows every segment, as a button only when %s', (_, interactive, buttons) => {
+    render(<PathBreadcrumb segments={SEGMENTS} interactive={interactive} />)
     for (const segment of SEGMENTS) expect(screen.getByText(segment)).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryAllByRole('button')).toHaveLength(buttons)
   })
 
-  it('shows segments as buttons when interactive and reports the clicked index and event', async () => {
+  it('reports the clicked segment index and event', async () => {
     const onSegmentClick = vi.fn()
     render(<PathBreadcrumb segments={SEGMENTS} interactive onSegmentClick={onSegmentClick} />)
-    expect(screen.getAllByRole('button')).toHaveLength(3)
 
     await userEvent.click(screen.getByRole('button', { name: 'lib' }))
 

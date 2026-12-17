@@ -16,15 +16,15 @@ const render = (nodes: Descendant[]): string =>
   nodes.map((node) => (node as { children: { text: string }[] }).children[0]?.text).join('\n\n') +
   '\n'
 
+function blockOf(
+  node: Descendant,
+  [start, end]: [number, number],
+): MarkdownSource['blocks'][number] {
+  return { start, end, keys: [nodeKey(node)] }
+}
+
 function sourceOf(text: string, nodes: Descendant[], ranges: [number, number][]): MarkdownSource {
-  return {
-    text,
-    blocks: ranges.map(([start, end], index) => ({
-      start,
-      end,
-      keys: [nodeKey(nodes[index] as Descendant)],
-    })),
-  }
+  return { text, blocks: ranges.map((range, index) => blockOf(nodes[index] as Descendant, range)) }
 }
 
 describe('nodeKey', () => {
@@ -48,38 +48,25 @@ describe('serializeOverSource', () => {
     [11, 16],
   ])
 
-  it('reproduces untouched source byte for byte', () => {
-    expect(serializeOverSource(nodes as Value, source, render)).toBe(text)
-  })
-
-  it('reserializes only a changed block', () => {
-    const edited = [nodes[0], para('2'), nodes[2]] as Value
-    expect(serializeOverSource(edited, source, render)).toBe('one\n\n2\n\nthree\n')
-  })
-
-  it('serializes an inserted block between kept blocks', () => {
-    const edited = [nodes[0], para('new'), nodes[1], nodes[2]] as Value
-    expect(serializeOverSource(edited, source, render)).toBe('one\n\nnew\n\ntwo\n\nthree\n')
-  })
-
-  it('drops a deleted block', () => {
-    const edited = [nodes[0], nodes[2]] as Value
-    expect(serializeOverSource(edited, source, render)).toBe('one\n\nthree\n')
-  })
-
-  it('ignores empty paragraphs the editor adds', () => {
-    const edited = [...nodes, para('')] as Value
-    expect(serializeOverSource(edited, source, render)).toBe(text)
+  it.each([
+    ['reproduces untouched source byte for byte', nodes, text],
+    ['reserializes only a changed block', [nodes[0], para('2'), nodes[2]], 'one\n\n2\n\nthree\n'],
+    [
+      'serializes an inserted block between kept blocks',
+      [nodes[0], para('new'), nodes[1], nodes[2]],
+      'one\n\nnew\n\ntwo\n\nthree\n',
+    ],
+    ['drops a deleted block', [nodes[0], nodes[2]], 'one\n\nthree\n'],
+    ['ignores empty paragraphs the editor adds', [...nodes, para('')], text],
+    ['serializes everything fresh when no block survives', [para('x')], 'x\n'],
+  ])('%s', (_, edited, expected) => {
+    expect(serializeOverSource(edited as Value, source, render)).toBe(expected)
   })
 
   it('keeps CRLF line endings for new blocks', () => {
     const crlf = sourceOf('one\r\n', [nodes[0] as Descendant], [[0, 3]])
     const edited = [nodes[0], para('two')] as Value
     expect(serializeOverSource(edited, crlf, render)).toBe('one\r\n\r\ntwo\r\n')
-  })
-
-  it('serializes everything fresh when no block survives', () => {
-    expect(serializeOverSource([para('x')] as Value, source, render)).toBe('x\n')
   })
 
   it('returns an empty string for an empty value and empty source', () => {

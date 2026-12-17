@@ -21,18 +21,17 @@ beforeEach(() => {
 })
 
 describe('HtmlPreviewView', () => {
-  it('shows the built document in a script-enabled sandbox for a workspace file', async () => {
-    const { container } = render(<HtmlPreviewView doc={WORKSPACE_DOC} content="<h1>own</h1>" />)
-    await waitFor(() => expect(frameOf(container).getAttribute('srcdoc')).toContain('<h1>own</h1>'))
-    expect(frameOf(container).getAttribute('sandbox')).toBe(
+  it.each([
+    [
+      'a script-enabled sandbox for a workspace file',
+      WORKSPACE_DOC,
       'allow-scripts allow-forms allow-popups allow-modals',
-    )
-  })
-
-  it('locks the sandbox for a host file', async () => {
-    const { container } = render(<HtmlPreviewView doc={HOST_DOC} content="<h1>host</h1>" />)
-    await waitFor(() => expect(frameOf(container).getAttribute('srcdoc')).toContain('host'))
-    expect(frameOf(container).getAttribute('sandbox')).toBe('')
+    ],
+    ['a locked sandbox for a host file', HOST_DOC, ''],
+  ])('shows the built document in %s', async (_, doc, sandbox) => {
+    const { container } = render(<HtmlPreviewView doc={doc} content="<h1>own</h1>" />)
+    await waitFor(() => expect(frameOf(container).getAttribute('srcdoc')).toContain('<h1>own</h1>'))
+    expect(frameOf(container).getAttribute('sandbox')).toBe(sandbox)
   })
 
   it('inlines a sibling image of the workspace file as a data url', async () => {

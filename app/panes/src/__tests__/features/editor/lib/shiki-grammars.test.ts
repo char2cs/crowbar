@@ -112,7 +112,9 @@ it('builds the highlighter again after a failed build, but never retries a faile
   engine.failNextBuild = true
   fresh.grammarFor('python')
   await vi.waitFor(() => expect(engine.failNextBuild).toBe(false), LOAD)
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
+  vi.useFakeTimers()
+  await vi.advanceTimersByTimeAsync(0)
+  vi.useRealTimers()
 
   fresh.grammarFor('go')
   await vi.waitFor(() => expect(fresh.readyLanguageIds()).toContain('go'), LOAD)
@@ -140,11 +142,13 @@ function rejectVFlag(target: RegExpConstructor, args: [string, string?]) {
   return Reflect.construct(target, args)
 }
 
-async function pinnedRegexOptions(withoutVFlag: boolean): Promise<JavaScriptRegexEngineOptions> {
+async function pinnedRegexOptions(
+  regExp: RegExpConstructor,
+): Promise<JavaScriptRegexEngineOptions> {
   vi.resetModules()
   const fresh = await import('@/features/editor/lib/shiki-grammars')
   engine.builtWith.length = 0
-  if (withoutVFlag) vi.stubGlobal('RegExp', noVFlagRegExp)
+  vi.stubGlobal('RegExp', regExp)
   try {
     fresh.grammarFor('lua')
     await vi.waitFor(() => expect(engine.builtWith).toHaveLength(1), LOAD)
@@ -155,12 +159,12 @@ async function pinnedRegexOptions(withoutVFlag: boolean): Promise<JavaScriptRege
 }
 
 it.each([
-  ['where the v flag compiles', false, 'ES2024'],
-  ['where it does not', true, 'ES2018'],
+  ['where the v flag compiles', RegExp, 'ES2024'],
+  ['where it does not', noVFlagRegExp, 'ES2018'],
 ])(
   'targets the right regex level %s, never auto',
-  async (_label, withoutVFlag, target) => {
-    expect(await pinnedRegexOptions(withoutVFlag)).toMatchObject({ forgiving: true, target })
+  async (_label, regExp, target) => {
+    expect(await pinnedRegexOptions(regExp)).toMatchObject({ forgiving: true, target })
   },
   30_000,
 )
@@ -340,17 +344,18 @@ const FIXTURES: Record<string, string[]> = {
   ],
 }
 
-describe.each(['ES2024', 'ES2018'] as const)(
+describe.each([
+  ['ES2024', RegExp],
+  ['ES2018', noVFlagRegExp],
+] as const)(
   'tokenizes the editor languages like the oniguruma engine, targeting %s',
   { timeout: 30_000 },
-  (target) => {
+  (_, regExp) => {
     let ours: HighlighterCore
     let reference: HighlighterCore
 
     beforeAll(async () => {
-      ours = await highlighterFor(
-        createJavaScriptRegexEngine(await pinnedRegexOptions(target === 'ES2018')),
-      )
+      ours = await highlighterFor(createJavaScriptRegexEngine(await pinnedRegexOptions(regExp)))
       reference = await highlighterFor(createOnigurumaEngine(import('shiki/wasm')))
     }, 30_000)
 

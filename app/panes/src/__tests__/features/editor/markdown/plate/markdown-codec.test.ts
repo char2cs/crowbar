@@ -1,3 +1,4 @@
+import type { Value } from 'platejs'
 import { describe, expect, it } from 'vitest'
 import { createMarkdownCodec } from '@/features/editor/markdown/plate/markdown-codec'
 import { markdownPlugins } from '@/features/editor/markdown/plate/markdown-plugins'
@@ -20,19 +21,25 @@ describe('createMarkdownCodec', () => {
     expect(codec.toValue('hello')).toMatchObject([{ type: 'p' }])
   })
 
-  it('serializes an unedited value back to the exact source', () => {
-    const md = '# Title\n\n\n\nbody   with  spacing\n'
+  it.each([
+    [
+      'serializes an unedited value back to the exact source',
+      '# Title\n\n\n\nbody   with  spacing\n',
+      (value: Value) => value,
+      '# Title\n\n\n\nbody   with  spacing\n',
+    ],
+    [
+      'rewrites only the edited block when a source is given',
+      '# Title\n\n*   keep\n\nbody\n',
+      (value: Value) =>
+        value.map((node, index) =>
+          index === 0 ? { ...node, children: [{ text: 'Changed' }] } : node,
+        ),
+      '# Changed\n\n*   keep\n\nbody\n',
+    ],
+  ])('%s', (_, md, edit, expected) => {
     const { value, source } = codec.parse(md)
-    expect(codec.toMarkdown(value, source)).toBe(md)
-  })
-
-  it('rewrites only the edited block when a source is given', () => {
-    const md = '# Title\n\n*   keep\n\nbody\n'
-    const { value, source } = codec.parse(md)
-    const edited = value.map((node, index) =>
-      index === 0 ? { ...node, children: [{ text: 'Changed' }] } : node,
-    )
-    expect(codec.toMarkdown(edited, source)).toBe('# Changed\n\n*   keep\n\nbody\n')
+    expect(codec.toMarkdown(edit(value), source)).toBe(expected)
   })
 
   it('serializes without a source using the canonical form', () => {
