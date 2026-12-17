@@ -3,6 +3,10 @@ package treespec
 import "slices"
 
 func Directories() []string {
+	return named()
+}
+
+func Allowed() []string {
 	return slices.Concat(named(), leaves())
 }
 
@@ -28,6 +32,7 @@ func named() []string {
 		"internal/core/perf",
 		"internal/core/metadata",
 		"internal/core/gateway",
+		"internal/core/gateway/transports",
 		"internal/core/ipc",
 		"internal/core/shellenv",
 		"internal/core/binpath",
@@ -106,8 +111,6 @@ func named() []string {
 		"internal/engine/workbench/lsp/internal/server",
 		"internal/engine/mcp",
 		"internal/engine/mcp/internal/protocol",
-		"internal/engine/mcp/internal/results",
-		"internal/engine/mcp/internal/images",
 		"internal/engine/bus",
 		"internal/engine/bus/internal/log",
 		"internal/engine/bus/internal/outbox",
@@ -119,6 +122,8 @@ func named() []string {
 		"internal/adapter",
 		"internal/adapter/store",
 		"internal/adapter/store/ledger",
+		"internal/adapter/store/sqlite",
+		"internal/adapter/extension",
 		"internal/adapter/eventstore",
 		"internal/adapter/blob",
 		"internal/adapter/log",
@@ -168,6 +173,9 @@ func named() []string {
 		"internal/app/access/extui",
 		"internal/app/access/decoration",
 		"internal/api",
+		"internal/testutil",
+		"internal/testutil/migratetest",
+		"third_party/x-vt",
 		"internal/api/route/resource/space",
 		"internal/api/route/resource/folder",
 		"internal/api/route/resource/thread",
@@ -201,9 +209,14 @@ func named() []string {
 		"internal/api/stream",
 		"internal/api/hooklistener",
 		"internal/api/middleware",
+		"internal/api/middleware/auth",
+		"internal/api/middleware/origin",
+		"internal/api/middleware/idempotency",
+		"internal/api/middleware/trace",
 		"tests",
 		"tests/flows",
 		"tests/extkit",
+		"tests/migration",
 		"tools/witbind",
 		"wit/crowbar-extension@1",
 	}

@@ -2,7 +2,7 @@ package registry
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/offer"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 func Decode(
@@ -11,5 +11,5 @@ func Decode(
 	bundle.UnpackSpec,
 	error,
 ) {
-	return offer.Decode(data)
+	return contribution.Decode(data)
 }
