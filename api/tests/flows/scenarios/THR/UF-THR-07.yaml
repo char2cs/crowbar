@@ -23,6 +23,24 @@ when:
       action: thread.kill
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000007}
       expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000007}
+      expect: {working: false, liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000007
+        text: after the kill
+        clientRequestId: 7a110000-0000-4000-8000-b00000000007
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000007, before: 1000, bytes: 262144}
+      ordered: {/rows: [{kind: turn_ended}, {kind: runner_exited}, {kind: user_message, body: {text: after the kill}}, {kind: runner_started}]}
+      deadline: 30s
 then:
   - get:
       action: home.thread.get

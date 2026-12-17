@@ -1,0 +1,9 @@
+description: repeats every prompt back, and loses its session when asked to forget
+steps:
+  - do: lose-session
+    on: forget
+  - do: echo
+    prefix: "you said: "
+  - do: sleep
+    on: hold
+    ms: 60000

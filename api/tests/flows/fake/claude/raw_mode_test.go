@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -14,16 +15,14 @@ func TestEnterRawMode(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, file.Close()) })
 	tests := []struct {
 		name   string
-		source any
+		source io.Reader
 	}{
 		{name: "a reader that is no file", source: strings.NewReader("")},
 		{name: "a file that is no terminal", source: file},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			reader, ok := tc.source.(interface{ Read([]byte) (int, error) })
-			require.True(t, ok)
-			require.NoError(t, enterRawMode(reader))
+			require.NoError(t, enterRawMode(tc.source))
 		})
 	}
 }

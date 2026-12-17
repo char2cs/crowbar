@@ -4,316 +4,217 @@ package tests
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
-	"io"
 	"net/http"
-	"sort"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/gorilla/websocket"
-	"github.com/stretchr/testify/assert"
+	"github.com/google/uuid"
+	"github.com/rivo/uniseg"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/stream"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/tests/kit"
 )
 
-type topRow struct {
-	id    string
-	kind  string
-	order int
+const composerPrefix = "❯ "
+
+type typedChat struct {
+	h        *harness
+	imported importedRepo
+	fake     kit.FakeProvider
+	chatID   string
+	launch   kit.Launch
+	session  string
 }
 
-func assertDense(t *testing.T, rows []topRow) {
+func newTypedChat(t *testing.T) typedChat {
 	t.Helper()
-	for i, r := range rows {
-		assert.Equalf(t, i, r.order, "row %d (%s %s) must carry dense order", i, r.kind, r.id)
-	}
+	h := newHarness(t)
+	c := typedChat{h: h, imported: importWritableWorkspace(t, h)}
+	c.fake = kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude", Composer: &kit.Composer{Prefix: composerPrefix}})
+	c.chatID, c.launch = createFakeChat(t, h, c.imported, c.fake)
+	c.session = argAfter(c.launch.Argv, "--session-id")
+	require.NotEmpty(t, c.session)
+	c.hook(t, "session_start", map[string]any{"source": "startup"})
+	c.awaitCursor(t, uniseg.StringWidth(composerPrefix))
+	return c
 }
 
-func idsOf(rows []topRow) []string {
-	out := make([]string, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, r.id)
-	}
-	return out
-}
-
-func topLevel(t *testing.T, h *harness, projectID, homeOwnerID string) []topRow {
+func (c typedChat) hook(t *testing.T, event string, payload map[string]any) {
 	t.Helper()
-	var rows []topRow
-	var chats []struct {
-		ID       string `json:"id"`
-		ParentID string `json:"parentId"`
-		Order    int    `json:"order"`
-		Type     string `json:"type"`
-	}
-	h.get("/v0/projects/"+projectID+"/home/chats", &chats)
-	for _, c := range chats {
-		if c.ParentID != "" || c.ID == homeOwnerID {
-			continue
-		}
-		rows = append(rows, topRow{id: c.ID, kind: "chat", order: c.Order})
-	}
-	var repos []struct {
-		ID       string `json:"id"`
-		FolderID string `json:"folderId"`
-		Order    int    `json:"order"`
-	}
-	h.get("/v0/projects/"+projectID+"/repos", &repos)
-	for _, r := range repos {
-		if r.FolderID != "" {
-			continue
-		}
-		rows = append(rows, topRow{id: r.ID, kind: "repo", order: r.Order})
-	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].order < rows[j].order })
-	return rows
+	payload["session_id"] = c.session
+	postSessionHook(t, c.launch, c.h.url+repoBase(c.imported), "claude", event, payload)
 }
 
-func homeTopLevel(t *testing.T, h *harness, projectID, homeOwnerID string) []topRow {
+func (c typedChat) awaitCursor(t *testing.T, col int) {
 	t.Helper()
-	rows := topLevel(t, h, projectID, homeOwnerID)
-	var folders []struct {
-		ID       string `json:"id"`
-		ParentID string `json:"parentId"`
-		Order    int    `json:"order"`
-	}
-	h.get("/v0/projects/"+projectID+"/home/chats/folders", &folders)
-	for _, f := range folders {
-		if f.ParentID == "" {
-			rows = append(rows, topRow{id: f.ID, kind: "folder", order: f.Order})
-		}
-	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].order < rows[j].order })
-	return rows
+	sessionID := getAgentChat(t, c.h, repoBase(c.imported), c.chatID).TerminalSessionID
+	require.NotEmpty(t, sessionID)
+	screens, ok := c.h.eng.Terminal.(interface {
+		ScreenState(sessionID string) (terminal.ScreenState, error)
+	})
+	require.True(t, ok, "the terminal engine reports screen state")
+	tap := kit.AttachPTY(t, c.h.eng.Terminal, sessionID)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	kit.Await(t, ctx, "the composer painted", func() (terminal.ScreenState, bool) {
+		st, err := screens.ScreenState(sessionID)
+		return st, err == nil && st.BracketedPaste && st.CursorCol == col
+	}, tap.Signal())
 }
 
-func createHomeChatStub(t *testing.T, h *harness, projectID string) string {
+func (c typedChat) pending(t *testing.T) []ledger.Prompt {
 	t.Helper()
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post("/v0/projects/"+projectID+"/home/chats", map[string]string{"provider": "promotestub"},
-		http.StatusCreated, &created)
-	require.NotEmpty(t, created.ID)
-	h.QuiesceReactors()
-	h.Quiesce()
-	return created.ID
+	return chatState(t, c.h, c.chatID).PendingPrompts()
 }
 
-func createHomeChat(
-	t *testing.T,
-	h *harness,
-	projectID string,
-) string {
+func postPrompt(t *testing.T, h *harness, imported importedRepo, chatID, text, requestID string) int {
 	t.Helper()
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post("/v0/projects/"+projectID+"/home/chats", map[string]string{"provider": "livestub"},
-		http.StatusCreated, &created)
-	require.NotEmpty(t, created.ID)
-	h.Quiesce()
-	return created.ID
-}
-
-func addSecondRepo(
-	t *testing.T,
-	h *harness,
-	projectID string,
-) string {
-	t.Helper()
-	reposWS := watchEntities(t, h, stream.KindRepo)
-	id := addRepo(t, h, reposWS, projectID, gitRepoWithCommit(t))
-	h.Quiesce()
-	return id
-}
-
-func postChat(
-	t *testing.T,
-	h *harness,
-	base string,
-	body map[string]any,
-) (int, string, string) {
-	t.Helper()
-	encoded, err := json.Marshal(body)
+	body, err := json.Marshal(map[string]string{"text": text, "clientRequestId": requestID})
 	require.NoError(t, err)
-	req, err := http.NewRequest(http.MethodPost, h.url+base+"/chats", bytes.NewReader(encoded))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
+		h.url+repoBase(imported)+"/chats/"+chatID+"/prompts", bytes.NewReader(body))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := h.server.Client().Do(req)
 	require.NoError(t, err)
-	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(resp.Body)
-	var env struct {
-		Success bool   `json:"success"`
-		Error   string `json:"error"`
-		Data    struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	_ = json.Unmarshal(raw, &env)
-	if env.Error == "" && !env.Success {
-		env.Error = string(raw)
-	}
-	return resp.StatusCode, env.Data.ID, env.Error
+	require.NoError(t, resp.Body.Close())
+	return resp.StatusCode
 }
 
-func workspaceRow(
-	t *testing.T,
-	h *harness,
-	imported importedRepo,
-	wsID string,
-) workspaceDTO {
+func untilSettled(t *testing.T, h *harness, chatID, requestID string) ledger.PromptSettled {
 	t.Helper()
-	var rows []workspaceDTO
-	h.get(repoBase(imported)+"/workspaces", &rows)
-	for _, w := range rows {
-		if w.ID == wsID {
-			return w
+	var settled []ledger.PromptSettled
+	require.Eventually(t, func() bool {
+		settled = settledAs(t, chatRows(t, h, chatID), requestID)
+		return len(settled) > 0
+	}, 10*time.Second, 10*time.Millisecond, "the prompt was never settled")
+	return settled[0]
+}
+
+type chatSessionView struct {
+	LiveRunnerID  string                  `json:"liveRunnerId"`
+	Conversations []agentChatConversation `json:"conversations"`
+}
+
+func readChatSession(t *testing.T, h *harness, imported importedRepo, chatID string) chatSessionView {
+	t.Helper()
+	var view chatSessionView
+	h.get(repoBase(imported)+"/chats/"+chatID, &view)
+	return view
+}
+
+func (v chatSessionView) sessionIDs() []string {
+	out := make([]string, 0, len(v.Conversations))
+	for _, c := range v.Conversations {
+		out = append(out, c.SessionID)
+	}
+	return out
+}
+
+func argAfter(argv []string, flag string) string {
+	for i, arg := range argv {
+		if arg == flag && i+1 < len(argv) {
+			return argv[i+1]
 		}
 	}
-	require.Failf(t, "workspace missing", "GET /workspaces did not list %s", wsID)
-	return workspaceDTO{}
+	return ""
 }
 
-func workspaceByID(t *testing.T, h *harness, imported importedRepo, wsID string) *workspaceDTO {
+func postSessionHook(t *testing.T, l kit.Launch, hookBase, provider, event string, payload map[string]any) {
 	t.Helper()
-	var rows []workspaceDTO
-	h.get(repoBase(imported)+"/workspaces", &rows)
-	for i := range rows {
-		if rows[i].ID == wsID {
-			return &rows[i]
-		}
-	}
-	return nil
+	raw, err := json.Marshal(payload)
+	require.NoError(t, err)
+	resp := l.PostHook(t, hookBase, provider, event, raw) //nolint:bodyclose // PostHook closes the body and returns a buffered copy
+	require.Equal(t, http.StatusOK, resp.StatusCode, event)
 }
 
-func workspaceWorktreePath(
-	t *testing.T,
-	h *harness,
-	imported importedRepo,
-) string {
+func completeTurn(t *testing.T, h *harness, l kit.Launch, hookBase, provider, session, prompt string) {
 	t.Helper()
-	ws, err := h.app.Repositories.Workspace.Get(t.Context(), imported.workspaceID)
-	require.NoError(t, err, "read back the provisioned worktree path")
-	require.NotEmpty(t, ws.WorktreePath,
-		"a managed workspace must carry the worktree path its provisioner used")
-	return ws.WorktreePath
-}
-
-func forkFromSidebar(t *testing.T, h *harness, imported importedRepo, parentID, branch string) (string, *workspaceDTO) {
-	t.Helper()
-	body := map[string]any{"provider": "promotestub", "parentId": parentID, "ownWorktree": true}
-	if branch != "" {
-		body["branch"] = branch
-	}
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post(repoBase(imported)+"/chats", body, http.StatusCreated, &created)
-	require.NotEmpty(t, created.ID)
-	h.QuiesceReactors()
-	h.Quiesce()
-	detail := getAgentChat(t, h, repoBase(imported), created.ID)
-	require.NotEmpty(t, detail.WorkspaceID, "fork must own a workspace")
-	assert.Equal(t, parentID, detail.ParentID, "fork must be placed under the clicked row")
-	ws := workspaceByID(t, h, imported, detail.WorkspaceID)
-	require.NotNil(t, ws, "the new workspace must be listed by GET .../workspaces")
-	if branch != "" {
-		assert.Equal(t, branch, ws.Branch)
-	}
-	assert.Equal(t, created.ID, ws.OwningChatID, "the workspace list must name the fork's chat as owner")
-	return created.ID, ws
-}
-
-func createChatWithProvider(
-	t *testing.T,
-	h *harness,
-	base string,
-	provider string,
-	workspaceID string,
-	parentID string,
-) string {
-	t.Helper()
-	var created struct {
-		ID string `json:"id"`
-	}
-	h.post(base+"/chats",
-		map[string]string{"provider": provider, "workspaceId": workspaceID, "parentId": parentID},
-		http.StatusCreated, &created)
-	require.NotEmpty(t, created.ID, "create must respond with the new chat's id")
-	h.QuiesceReactors()
-	return created.ID
-}
-
-func readSpawnCwd(
-	t *testing.T,
-	h *harness,
-	imported importedRepo,
-	chatID string,
-) string {
-	t.Helper()
-	detail := getAgentChat(t, h, repoBase(imported), chatID)
-	require.NotEmpty(t, detail.LiveRunnerID, "a live chat must carry a live runner")
-	require.NotEmpty(t, detail.TerminalSessionID, "a live chat must carry a terminal session")
-
-	conn := h.dial(wsBase(imported) + "/terminals/" + detail.TerminalSessionID + "/ws")
-	return readMarkedValue(t, conn, "CROWBAR_CWD:")
-}
-
-func readMarkedValue(
-	t *testing.T,
-	conn *websocket.Conn,
-	marker string,
-) string {
-	t.Helper()
-	require.NoError(t, conn.SetReadDeadline(time.Now().Add(terminalReadBound)))
-	var buf strings.Builder
-	for {
-		mt, raw, err := conn.ReadMessage()
-		require.NoError(t, err, "the marked value %q never arrived", marker)
-		if mt != websocket.BinaryMessage {
-			continue
-		}
-		data, _, ok := kit.ParseTerminalFrame(raw)
-		if !ok {
-			continue
-		}
-		buf.Write(data)
-		if value, ok := valueAfterMarker(buf.String(), marker); ok {
-			return value
-		}
-	}
-}
-
-func valueAfterMarker(
-	text string,
-	marker string,
-) (string, bool) {
-	idx := strings.Index(text, marker)
-	if idx < 0 {
-		return "", false
-	}
-	rest := text[idx+len(marker):]
-	for i := 0; i < len(rest); i++ {
-		if rest[i] < 0x20 || rest[i] == 0x7f {
-			return strings.TrimSpace(rest[:i]), true
-		}
-	}
-	return "", false
-}
-
-func toolCalls(t *testing.T, h *harness, chatID string) []ledger.ToolCall {
-	t.Helper()
-	seen := map[string]bool{}
-	return rowsOf(t, chatRows(t, h, chatID), ledger.KindToolCall, func(b ledger.ToolCall) bool {
-		first := !seen[b.ToolID]
-		seen[b.ToolID] = true
-		return first
+	postSessionHook(t, l, hookBase, provider, "session_start", map[string]any{"session_id": session, "source": "startup"})
+	postSessionHook(t, l, hookBase, provider, "user_prompt", map[string]any{"session_id": session, "prompt": prompt})
+	postSessionHook(t, l, hookBase, provider, "message_delta", map[string]any{
+		"session_id": session, "turn_id": uuid.NewString(), "message_id": uuid.NewString(),
+		"index": 0, "final": true, "delta": "ok",
 	})
+	postSessionHook(t, l, hookBase, provider, "turn_stop", map[string]any{"session_id": session, "last_assistant_message": "ok"})
+	h.QuiesceReactors()
+}
+
+func promptLaunch(
+	t *testing.T, h *harness, imported importedRepo, fake kit.FakeProvider, chatID, text, provider string,
+) kit.Launch {
+	t.Helper()
+	body := map[string]string{"text": text, "clientRequestId": uuid.NewString()}
+	if provider != "" {
+		body["provider"] = provider
+	}
+	resp := h.raw(http.MethodPost, repoBase(imported)+"/chats/"+chatID+"/prompts", body, http.StatusOK)
+	require.NoError(t, resp.Body.Close())
+	h.QuiesceReactors()
+	live := getAgentChat(t, h, repoBase(imported), chatID).LiveRunnerID
+	require.NotEmpty(t, live, "a prompt to a dormant chat launches a CLI")
+	return fake.AwaitLaunch(t, live)
+}
+
+func killAndAwaitExit(t *testing.T, h *harness, feed *sidebarFeed, chatID string, l kit.Launch) {
+	t.Helper()
+	l.Kill(t)
+	feed.awaitRunnerGone(chatID, l.RunnerID)
+	h.QuiesceReactors()
+}
+
+type turnChat struct {
+	h        *harness
+	imported importedRepo
+	fake     kit.FakeProvider
+	chatID   string
+	launch   kit.Launch
+	feed     *sidebarFeed
+}
+
+func newTurnChat(t *testing.T, h *harness) turnChat {
+	t.Helper()
+	c := turnChat{h: h, imported: importWritableWorkspace(t, h)}
+	c.fake = kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude"})
+	c.chatID, c.launch = createFakeChat(t, h, c.imported, c.fake)
+	c.feed = recordSidebar(t, h)
+	return c
+}
+
+func (c turnChat) hook(t *testing.T, l kit.Launch, event string, payload map[string]any) {
+	t.Helper()
+	payload["session_id"] = argAfter(l.Argv, "--session-id")
+	if resumed := argAfter(l.Argv, "--resume"); resumed != "" {
+		payload["session_id"] = resumed
+	}
+	postSessionHook(t, l, c.h.url+repoBase(c.imported), "claude", event, payload)
+}
+
+func (c turnChat) startTurn(t *testing.T, l kit.Launch, promptID string) {
+	t.Helper()
+	c.hook(t, l, "user_prompt", map[string]any{"prompt": "typed " + promptID, "prompt_id": promptID})
+	require.True(t, c.working(t), "precondition: turn %s is running", promptID)
+}
+
+func (c turnChat) working(t *testing.T) bool {
+	t.Helper()
+	var chat struct {
+		Working bool `json:"working"`
+	}
+	c.h.get(repoBase(c.imported)+"/chats/"+c.chatID, &chat)
+	return chat.Working
+}
+
+func chatDeadLetters(t *testing.T, h *harness) int {
+	t.Helper()
+	var health struct {
+		ChatDeadLetters *int `json:"chatDeadLetters"`
+	}
+	h.get("/v0/health", &health)
+	require.NotNil(t, health.ChatDeadLetters, "the health route reports the dead-letter count")
+	return *health.ChatDeadLetters
 }

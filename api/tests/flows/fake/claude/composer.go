@@ -19,24 +19,29 @@ const (
 
 func paintComposer(
 	screen *Screen,
-	composer script.Composer,
+	ghost string,
+	draft script.Draft,
 ) {
-	screen.Paint(clearRow + composerPrefix + composer.Draft)
-	if composer.Ghost != "" {
-		screen.Paint(faintOn + composer.Ghost + faintOff)
+	if draft.Text != "" {
+		ghost = ""
 	}
-	back := composerBack(composer)
+	screen.Paint(clearRow + composerPrefix + draft.Text)
+	if ghost != "" {
+		screen.Paint(faintOn + ghost + faintOff)
+	}
+	back := composerBack(ghost, draft)
 	if back > 0 {
 		screen.Paint(fmt.Sprintf(cursorBackFmt, back))
 	}
 }
 
 func composerBack(
-	composer script.Composer,
+	ghost string,
+	draft script.Draft,
 ) int {
-	back := uniseg.StringWidth(composer.Ghost)
-	if composer.CaretHome {
-		back += uniseg.StringWidth(composer.Draft)
+	back := uniseg.StringWidth(ghost)
+	if draft.CaretHome {
+		back += uniseg.StringWidth(draft.Text)
 	}
 	return back
 }
