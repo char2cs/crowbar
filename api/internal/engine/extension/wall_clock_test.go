@@ -45,3 +45,12 @@ func TestWallClock_AfterFunc_StoppedTimerDoesNotFire(t *testing.T) {
 	require.True(t, timer.Stop())
 	require.Empty(t, fired)
 }
+
+func TestWallClock_ThreadCPU(t *testing.T) {
+	cpu, err := newWallClock().ThreadCPU()
+	require.NoError(t, err)
+
+	used, err := cpu.Used()
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, used, time.Duration(0))
+}

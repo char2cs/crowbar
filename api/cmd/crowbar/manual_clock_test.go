@@ -63,3 +63,14 @@ func TestManualClock_AfterDeliversOnAdvance(
 
 	require.NotZero(t, <-fired)
 }
+
+func TestManualClock_ThreadCPUReadsTheCallingThread(
+	t *testing.T,
+) {
+	cpu, err := newManualClock().ThreadCPU()
+	require.NoError(t, err)
+
+	used, err := cpu.Used()
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, used, time.Duration(0))
+}
