@@ -20,28 +20,32 @@ beforeEach(() => {
   recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
+function failingRead(this: FileReader) {
+  Object.defineProperty(this, 'error', { value: new DOMException('boom'), configurable: true })
+  this.onerror?.(new ProgressEvent('error') as unknown as ProgressEvent<FileReader>)
+}
+
 describe('parseChatAttachmentRef', () => {
-  it('extracts chatId and filename', () => {
-    expect(parseChatAttachmentRef('chats/c1/attachments/pasted-image-1.png')).toEqual({
-      chatId: 'c1',
-      filename: 'pasted-image-1.png',
-    })
+  it.each([
+    ['chatId and filename', 'chats/c1/attachments/pasted-image-1.png', 'pasted-image-1.png'],
+    [
+      'a filename containing slashes as everything after attachments/',
+      'chats/c1/attachments/sub/dir/x.png',
+      'sub/dir/x.png',
+    ],
+  ])('extracts %s', (_, ref, filename) => {
+    expect(parseChatAttachmentRef(ref)).toEqual({ chatId: 'c1', filename })
   })
 
-  it('extracts a filename containing slashes as everything after attachments/', () => {
-    expect(parseChatAttachmentRef('chats/c1/attachments/sub/dir/x.png')).toEqual({
-      chatId: 'c1',
-      filename: 'sub/dir/x.png',
-    })
-  })
-
-  it('rejects anything not exactly that shape', () => {
-    expect(parseChatAttachmentRef('docs/readme.md')).toBeNull()
-    expect(parseChatAttachmentRef('chats/c1/attachments/')).toBeNull()
-    expect(parseChatAttachmentRef('https://example.com/x.png')).toBeNull()
-    expect(parseChatAttachmentRef('')).toBeNull()
-    expect(parseChatAttachmentRef('chats//attachments/x.png')).toBeNull()
-    expect(parseChatAttachmentRef('workspace/foo/bar.png')).toBeNull()
+  it.each([
+    'docs/readme.md',
+    'chats/c1/attachments/',
+    'https://example.com/x.png',
+    '',
+    'chats//attachments/x.png',
+    'workspace/foo/bar.png',
+  ])('rejects %j, which is not exactly that shape', (ref) => {
+    expect(parseChatAttachmentRef(ref)).toBeNull()
   })
 })
 
@@ -154,16 +158,11 @@ describe('fetchChatAttachmentDataUrl', () => {
   it('an abort during the read stops the FileReader and resolves null', async () => {
     const controller = new AbortController()
     const blob = new Blob(['hello'], { type: 'text/plain' })
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        blob: () => {
-          controller.abort()
-          return Promise.resolve(blob)
-        },
-      }),
-    )
+    const blobThenAbort = () => {
+      controller.abort()
+      return Promise.resolve(blob)
+    }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: blobThenAbort }))
     const readSpy = vi.spyOn(FileReader.prototype, 'readAsDataURL')
     await expect(
       fetchChatAttachmentDataUrl('ws1', 'chats/c1/attachments/x.txt', controller.signal),
@@ -208,15 +207,7 @@ describe('fetchChatAttachmentDataUrl', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(['x'])) }),
     )
-    const readSpy = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (
-      this: FileReader,
-    ) {
-      Object.defineProperty(this, 'error', {
-        value: new DOMException('boom'),
-        configurable: true,
-      })
-      this.onerror?.(new ProgressEvent('error') as unknown as ProgressEvent<FileReader>)
-    })
+    const readSpy = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(failingRead)
 
     expect(await fetchChatAttachmentDataUrl('ws1', 'chats/c1/attachments/x.txt')).toBeNull()
 
@@ -333,7 +324,9 @@ describe('chatMarkdownAssetInfo', () => {
   })
 
   it('carries the chat’s workspace', () => {
-    expect(chatMarkdownAssetInfo('ws1')).toMatchObject({ wsId: 'ws1' })
+    expect(chatMarkdownAssetInfo('ws1')).toMatchObject({
+      wsId: 'ws1',
+    })
   })
 
   it('resolve() returns null (never rejects) for a non-attachment src', async () => {

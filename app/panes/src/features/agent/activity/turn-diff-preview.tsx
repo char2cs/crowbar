@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { CodeViewOptions } from '@pierre/diffs'
 import { MAX_TURN_DIFF_PREVIEW_CHARS, parseTurnDiff } from '@/features/agent/lib/turn-diff'
-import { formatAttachmentSize } from '@/features/agent/composer/plate/attachments/chat-attachment-file-card'
+import { formatAttachmentSize } from '@/features/agent/composer/plate/attachments/attachment-size'
 import { DiffCodeView } from '@/features/agent/activity/diff-code-view'
 
 interface TurnDiffPreviewProps {

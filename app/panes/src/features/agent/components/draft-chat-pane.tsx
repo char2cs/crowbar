@@ -24,7 +24,7 @@ import {
   holdDraftFiles,
   useDraftFilesStore,
   type DraftFile,
-} from '@/features/agent/composer/lib/draft-files'
+} from '@/features/agent/composer/lib/draft-file'
 import {
   NO_PICK,
   pickForDraft,
@@ -32,10 +32,8 @@ import {
   type DraftPick,
 } from '@/features/agent/composer/lib/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
-import {
-  ChatMarkdownEditor,
-  type ChatMarkdownEditorHandle,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
 import {
   defaultProvider,

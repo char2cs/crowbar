@@ -8,12 +8,11 @@ describe('exceedsInlineSizeCap', () => {
     expect(exceedsInlineSizeCap('hello')).toBe(false)
   })
 
-  it('is false for text exactly at the cap', () => {
-    expect(exceedsInlineSizeCap('x'.repeat(INLINE_ATTACHMENT_MAX_BYTES))).toBe(false)
-  })
-
-  it('is true for text one byte over the cap', () => {
-    expect(exceedsInlineSizeCap('x'.repeat(INLINE_ATTACHMENT_MAX_BYTES + 1))).toBe(true)
+  it.each([
+    ['exactly at the cap', INLINE_ATTACHMENT_MAX_BYTES, false],
+    ['one byte over the cap', INLINE_ATTACHMENT_MAX_BYTES + 1, true],
+  ])('is %s', (_, length, exceeds) => {
+    expect(exceedsInlineSizeCap('x'.repeat(length))).toBe(exceeds)
   })
 
   it('measures UTF-8 bytes, not UTF-16 code units', () => {

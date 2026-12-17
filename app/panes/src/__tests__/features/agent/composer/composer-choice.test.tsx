@@ -267,10 +267,12 @@ describe('ComposerChoice keys', () => {
     expect(answerChoiceFn).not.toHaveBeenCalled()
   })
 
-  it('shows which digit answers with which option', () => {
+  it.each([
+    [/Allow/, '1'],
+    [/Deny/, '2'],
+  ])('shows which digit answers the option %s', (name, digit) => {
     show()
-    expect(screen.getByRole('button', { name: /Allow/ })).toHaveTextContent('1')
-    expect(screen.getByRole('button', { name: /Deny/ })).toHaveTextContent('2')
+    expect(screen.getByRole('button', { name })).toHaveTextContent(digit)
   })
 
   it('takes focus when it appears and nothing else holds it', () => {
@@ -280,12 +282,12 @@ describe('ComposerChoice keys', () => {
   })
 
   it('leaves focus where it is when something else holds it', () => {
-    const elsewhere = document.createElement('input')
-    document.body.append(elsewhere)
-    onTestFinished(() => elsewhere.remove())
-    elsewhere.focus()
+    const holder = document.createElement('input')
+    document.body.append(holder)
+    onTestFinished(() => holder.remove())
+    holder.focus()
     show()
-    expect(elsewhere).toHaveFocus()
+    expect(holder).toHaveFocus()
   })
 
   it('answers nothing by key while it cannot be answered here', () => {

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { promptStashRegistry } from '@/features/agent/stores/prompt-stash-registry'
 import { useComposerDraft } from '@/features/agent/chat/use-composer-draft'
 import {
   loadPromptStashes,
@@ -27,7 +28,7 @@ describe('useComposerDraft — stashes written while the composer is open', () =
     const { result } = renderComposer()
 
     act(() => {
-      stashPrompt('w1', 'c1', 'the failed prompt')
+      stashPrompt(promptStashRegistry, 'w1', 'c1', 'the failed prompt')
     })
     expect(result.current.stashes.map((stash) => stash.markdown)).toEqual(['the failed prompt'])
 
@@ -37,12 +38,12 @@ describe('useComposerDraft — stashes written while the composer is open', () =
   })
 
   it('keeps a stash added meanwhile when restoring another', () => {
-    stashPrompt('w1', 'c1', 'older')
+    stashPrompt(promptStashRegistry, 'w1', 'c1', 'older')
     const { result } = renderComposer()
     const older = result.current.stashes[0]
 
     act(() => {
-      stashPrompt('w1', 'c1', 'the failed prompt')
+      stashPrompt(promptStashRegistry, 'w1', 'c1', 'the failed prompt')
     })
     act(() => result.current.restoreStash(older))
 

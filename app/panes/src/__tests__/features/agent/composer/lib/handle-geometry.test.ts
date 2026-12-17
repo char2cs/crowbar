@@ -11,26 +11,28 @@ describe('handleOffset', () => {
     expect(handleOffset(COMPOSER_LINE_HEIGHT)).toBe(0)
   })
 
-  it('rides the LAST line as the box grows', () => {
-    expect(handleOffset(40)).toBe(20)
-    expect(handleOffset(60)).toBe(40)
-    expect(handleOffset(80)).toBe(60)
+  it.each([
+    [40, 20],
+    [60, 40],
+    [80, 60],
+  ])('rides the LAST line as the box grows: %d -> %d', (height, offset) => {
+    expect(handleOffset(height)).toBe(offset)
   })
 
-  it('never goes negative on a sub-line measurement', () => {
-    expect(handleOffset(0)).toBe(0)
-    expect(handleOffset(12)).toBe(0)
+  it.each([0, 12])('never goes negative on a sub-line measurement of %d', (height) => {
+    expect(handleOffset(height)).toBe(0)
   })
 })
 
 describe('isMultiline', () => {
-  it('tolerates fractional height on a single line', () => {
-    expect(isMultiline(20)).toBe(false)
-    expect(isMultiline(24.5)).toBe(false)
+  it.each([20, 24.5])('tolerates fractional height %d on a single line', (height) => {
+    expect(isMultiline(height)).toBe(false)
   })
 
-  it('turns into the rounded rectangle as soon as a second line appears', () => {
-    expect(isMultiline(40)).toBe(true)
-    expect(isMultiline(60)).toBe(true)
-  })
+  it.each([40, 60])(
+    'turns into the rounded rectangle at %d once a second line appears',
+    (height) => {
+      expect(isMultiline(height)).toBe(true)
+    },
+  )
 })

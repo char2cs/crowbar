@@ -45,7 +45,7 @@ import { ChatCodeBlockElement } from '@/features/agent/composer/plate/attachment
 import { ChatCodeBlockElementStatic } from '@/features/agent/composer/plate/attachments/chat-code-block-element-static'
 import { ChatMarkdownImageElement } from '@/features/agent/composer/plate/attachments/chat-markdown-image-element'
 import { ChatMarkdownImageElementStatic } from '@/features/agent/composer/plate/attachments/chat-markdown-image-element-static'
-import { ChatParagraphElement } from '@/features/agent/composer/plate/attachments/chat-paragraph-node'
+import { ChatParagraphElement } from '@/features/agent/composer/plate/attachments/chat-paragraph-element'
 
 const CHAT_CODE_BLOCK_CONFIG = {
   inputRules: [CodeBlockRules.markdown({ on: 'match' })],

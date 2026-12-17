@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
-import { fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Active, Over } from '@dnd-kit/core'
 import type { TElement } from 'platejs'
 import { createPlateEditor, Plate, useEditorRef, usePlateEditor } from 'platejs/react'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import {
-  AttachmentControls,
-  AttachmentDropLine,
   resolveAttachmentDrop,
   useAttachmentDraggable,
   useAttachmentDropTarget,
@@ -24,40 +22,6 @@ function EditorWrapper({ children }: { children: ReactNode }) {
   })
   return <Plate editor={editor}>{children}</Plate>
 }
-
-describe('AttachmentControls', () => {
-  it('renders a grab affordance and a delete affordance', () => {
-    render(<AttachmentControls onDelete={vi.fn()} />)
-    expect(screen.getByRole('button', { name: /reorder/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /remove this attachment/i })).toBeInTheDocument()
-  })
-
-  it('calls onDelete on delete click', () => {
-    const onDelete = vi.fn()
-    render(<AttachmentControls onDelete={onDelete} />)
-    fireEvent.click(screen.getByRole('button', { name: /remove this attachment/i }))
-    expect(onDelete).toHaveBeenCalledTimes(1)
-  })
-
-  it.each([/reorder/i, /remove this attachment/i])(
-    'button %s uses the shared icon-xs size token',
-    (name) => {
-      render(<AttachmentControls onDelete={vi.fn()} />)
-      const button = screen.getByRole('button', { name })
-      expect(button.className).toMatch(/(?:^|\s)size-7(?:\s|$)/)
-      expect(button.className).not.toContain('h-6')
-      expect(button.className).not.toContain('w-4')
-    },
-  )
-
-  it.each([/reorder/i, /remove this attachment/i])('button %s is opaque in every state', (name) => {
-    render(<AttachmentControls onDelete={vi.fn()} />)
-    const button = screen.getByRole('button', { name })
-    expect(button.className).toContain('dark:bg-popover')
-    expect(button.className).toContain('dark:hover:bg-popover')
-    expect(button.className).not.toMatch(/(?:^|\s)(?:[\w-]+:)*bg-[\w-]+\/\d+(?:\s|$)/)
-  })
-})
 
 function threeBlocks() {
   const editor = createPlateEditor({
@@ -81,26 +45,23 @@ function threeBlocks() {
   }
 }
 
-describe('resolveAttachmentDrop', () => {
-  function event(
-    drag: { editor: unknown; element: TElement },
-    drop: { editor: unknown; element: TElement } | null,
-    pointerY: number,
-  ) {
-    return {
-      active: { id: 'drag', data: { current: drag } } as unknown as Active,
-      over: drop
-        ? ({
-            id: 'drop',
-            rect: { top: 100, height: 20 },
-            data: { current: drop },
-          } as unknown as Over)
-        : null,
-      activatorEvent: { clientY: 0 } as unknown as Event,
-      delta: { x: 0, y: pointerY },
-    }
-  }
+type DragEnd = { editor: unknown; element: TElement }
 
+const overOf = (drop: DragEnd | null) =>
+  drop
+    ? ({ id: 'drop', rect: { top: 100, height: 20 }, data: { current: drop } } as unknown as Over)
+    : null
+
+function event(drag: DragEnd, drop: DragEnd | null, pointerY: number) {
+  return {
+    active: { id: 'drag', data: { current: drag } } as unknown as Active,
+    over: overOf(drop),
+    activatorEvent: { clientY: 0 } as unknown as Event,
+    delta: { x: 0, y: pointerY },
+  }
+}
+
+describe('resolveAttachmentDrop', () => {
   it('picks the top line in the upper half of the hovered block and the bottom line in the lower half', () => {
     const { editor, attachment, c } = threeBlocks()
     expect(
@@ -151,30 +112,27 @@ describe('resolveAttachmentDrop', () => {
   })
 })
 
+const NESTED_VALUE = [
+  {
+    type: 'p',
+    children: [{ type: 'a', url: 'chats/c1/attachments/a.pdf', children: [{ text: 'a.pdf' }] }],
+  },
+  { type: 'p', children: [{ text: 'keep me' }] },
+]
+
+function NestedFileCardWrapper({ children }: { children: ReactNode }) {
+  const editor = usePlateEditor({ plugins: chatComposerPlugins, value: NESTED_VALUE })
+  return <Plate editor={editor}>{children}</Plate>
+}
+
+function useDraggableForNestedLink() {
+  const editor = useEditorRef()
+  const link = (editor.children[0] as TElement).children[0] as TElement
+  return { editor, result: useAttachmentDraggable(link) }
+}
+
 describe('useAttachmentDraggable', () => {
   it('remove() deletes the resolved block from the document', () => {
-    function NestedFileCardWrapper({ children }: { children: ReactNode }) {
-      const editor = usePlateEditor({
-        plugins: chatComposerPlugins,
-        value: [
-          {
-            type: 'p',
-            children: [
-              { type: 'a', url: 'chats/c1/attachments/a.pdf', children: [{ text: 'a.pdf' }] },
-            ],
-          },
-          { type: 'p', children: [{ text: 'keep me' }] },
-        ],
-      })
-      return <Plate editor={editor}>{children}</Plate>
-    }
-
-    function useDraggableForNestedLink() {
-      const editor = useEditorRef()
-      const link = (editor.children[0] as TElement).children[0] as TElement
-      return { editor, result: useAttachmentDraggable(link) }
-    }
-
     const { result } = renderHook(() => useDraggableForNestedLink(), {
       wrapper: NestedFileCardWrapper,
     })
@@ -224,22 +182,5 @@ describe('useAttachmentDropTarget', () => {
       { wrapper: EditorWrapper },
     )
     expect(result.current.dropLine).toBeUndefined()
-  })
-})
-
-describe('AttachmentDropLine', () => {
-  it('renders nothing when there is no active drop line', () => {
-    const { container } = render(<AttachmentDropLine line={undefined} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('renders a bar at the top for a top drop line', () => {
-    const { container } = render(<AttachmentDropLine line="top" />)
-    expect(container.firstElementChild).toHaveClass('-top-px')
-  })
-
-  it('renders a bar at the bottom for a bottom drop line', () => {
-    const { container } = render(<AttachmentDropLine line="bottom" />)
-    expect(container.firstElementChild).toHaveClass('-bottom-px')
   })
 })

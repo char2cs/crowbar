@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { CompactionRain } from '@/features/agent/composer/compaction-rain'
 
 describe('CompactionRain', () => {
-  it('is decorative, with two falling pattern layers', () => {
-    const { container } = render(<CompactionRain width={720} />)
+  it.each([720, 330])('is decorative, with two falling pattern layers at width %d', (width) => {
+    const { container } = render(<CompactionRain width={width} />)
 
     const svg = container.querySelector('svg')!
     expect(svg).toHaveAttribute('aria-hidden', 'true')

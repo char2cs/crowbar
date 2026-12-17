@@ -1,34 +1,29 @@
+import type { AttachSummary } from '@/features/agent/composer/lib/attach-summary'
+import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/lib/staged'
 import type { NativeAttachSheet } from '@/features/window/native-chrome/types/native-attach-sheet'
 
 export const LIMIT_MB = 25
 
-type Status = 'uploading' | 'done' | 'bad'
-
-export interface Staged {
-  id: number
-  name: string
-  bytes: number | null
-  status: Status
-  retry?: () => void
-  loaded?: number
-  markdown?: string
-  problem?: string
-}
+const BYTES_PER_KB = 1024
+const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
 
 function sizeLabel(bytes: number | null): string {
   if (bytes === null) return ''
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`
+  if (bytes < BYTES_PER_MB) return `${Math.max(1, Math.round(bytes / BYTES_PER_KB))} KB`
+  return `${(bytes / BYTES_PER_MB).toFixed(1).replace(/\.0$/, '')} MB`
+}
+
+function statusNote(item: Staged): string | undefined {
+  if (item.status === UPLOAD_STATUS.done) return 'Uploaded'
+  return item.status === UPLOAD_STATUS.uploading ? 'Uploading…' : item.problem
 }
 
 export function rowNote(item: Staged): string {
   const size = sizeLabel(item.bytes)
-  if (item.status === 'uploading' && item.bytes && item.loaded !== undefined) {
-    return `${sizeLabel(item.loaded)} of ${size} · Uploading…`
-  }
-  const note =
-    item.status === 'done' ? 'Uploaded' : item.status === 'uploading' ? 'Uploading…' : item.problem
-  return [size, note].filter(Boolean).join(' · ')
+  const midUpload =
+    item.status === UPLOAD_STATUS.uploading && item.bytes && item.loaded !== undefined
+  if (midUpload) return `${sizeLabel(item.loaded ?? null)} of ${size} · Uploading…`
+  return [size, statusNote(item)].filter(Boolean).join(' · ')
 }
 
 export function percentOf(item: Staged): number | null {
@@ -37,15 +32,9 @@ export function percentOf(item: Staged): number | null {
     : null
 }
 
-export interface AttachSummary {
-  ready: boolean
-  attachLabel: string
-  hint: string | null
-}
-
 export function summarize(items: Staged[]): AttachSummary {
-  const done = items.filter((item) => item.status === 'done').length
-  const worth = items.filter((item) => item.status !== 'bad').length
+  const done = items.filter((item) => item.status === UPLOAD_STATUS.done).length
+  const worth = items.filter((item) => item.status !== UPLOAD_STATUS.bad).length
   const uploading = worth > done
   return {
     ready: done > 0 && !uploading,
@@ -60,7 +49,7 @@ export function attachSheetFiles(items: Staged[]): NativeAttachSheet['files'] {
     name: item.name,
     detail: rowNote(item),
     status: item.status,
-    percent: item.status === 'uploading' ? percentOf(item) : null,
+    percent: item.status === UPLOAD_STATUS.uploading ? percentOf(item) : null,
     canRetry: item.retry !== undefined,
   }))
 }

@@ -7,11 +7,9 @@ import {
   type MarkdownImageNode,
 } from '@/features/editor/markdown/plate/markdown-image-node'
 import { cn } from '@/lib/utils'
-import {
-  AttachmentControls,
-  AttachmentDropLine,
-  useAttachmentDraggable,
-} from '@/features/agent/composer/plate/attachment-drag-handle'
+import { useAttachmentDraggable } from '@/features/agent/composer/plate/attachment-drag-handle'
+import { AttachmentControls } from '@/features/agent/composer/plate/attachment-controls'
+import { AttachmentDropLine } from '@/features/agent/composer/plate/attachment-drop-line'
 import { ZoomableChatImage } from './zoomable-chat-image'
 
 export function ChatMarkdownImageElement(props: PlateElementProps) {

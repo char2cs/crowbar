@@ -6,7 +6,7 @@ import {
   isCsvFile,
   resolveCsv,
   rowsToMarkdownTable,
-} from '@/features/agent/composer/plate/attachments/resolve-csv'
+} from '@/features/agent/composer/plate/attachments/csv-resolution'
 
 export async function uploadAttachmentMarkdown(
   wsId: string,
