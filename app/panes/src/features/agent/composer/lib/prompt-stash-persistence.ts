@@ -1,12 +1,7 @@
+import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
 import { IS_MAC } from '@/utils/platform'
 import { nanoid } from 'nanoid'
 import { readLocal, removeLocal, writeLocal } from '@/lib/local-storage'
-
-export interface PromptStash {
-  id: string
-  markdown: string
-  createdAt: string
-}
 
 interface StoredPromptStashesV1 {
   version: 1
@@ -32,19 +27,28 @@ function storageBytes(value: string): number {
   return value.length * 2
 }
 
+const isText = (value: unknown): value is string => typeof value === 'string'
+
+function hasValidId(item: Partial<PromptStash>): boolean {
+  return isText(item.id) && item.id.length > 0 && item.id.length <= MAX_STASH_ID_LENGTH
+}
+
+function hasValidMarkdown(item: Partial<PromptStash>): boolean {
+  return (
+    isText(item.markdown) &&
+    item.markdown.trim().length > 0 &&
+    byteLength(item.markdown) <= MAX_PROMPT_STASH_BYTES
+  )
+}
+
+function hasValidDate(item: Partial<PromptStash>): boolean {
+  return isText(item.createdAt) && Number.isFinite(Date.parse(item.createdAt))
+}
+
 function isPromptStash(value: unknown): value is PromptStash {
   if (!value || typeof value !== 'object') return false
   const item = value as Partial<PromptStash>
-  return (
-    typeof item.id === 'string' &&
-    item.id.length > 0 &&
-    item.id.length <= MAX_STASH_ID_LENGTH &&
-    typeof item.markdown === 'string' &&
-    item.markdown.trim().length > 0 &&
-    byteLength(item.markdown) <= MAX_PROMPT_STASH_BYTES &&
-    typeof item.createdAt === 'string' &&
-    Number.isFinite(Date.parse(item.createdAt))
-  )
+  return hasValidId(item) && hasValidMarkdown(item) && hasValidDate(item)
 }
 
 function serialized(items: PromptStash[]): string {
@@ -55,49 +59,53 @@ function isValidCollection(items: PromptStash[]): boolean {
   return items.length <= MAX_PROMPT_STASHES && items.every(isPromptStash)
 }
 
-function fitsStorageBudget(key: string, value: string): boolean {
-  let total = storageBytes(key) + storageBytes(value)
-  if (total > MAX_PROMPT_STASH_VALUE_BYTES) return false
-  for (const [storedKey, storedValue] of otherStashes(key)) {
-    total += storageBytes(storedKey) + storageBytes(storedValue)
-    if (total > MAX_PROMPT_STASHES_TOTAL_BYTES) return false
-  }
-  return true
+function stashEntry(stored: string | null, except: string): [string, string][] {
+  if (!stored?.startsWith(KEY_PREFIX) || stored === except) return []
+  const stash = localStorage.getItem(stored)
+  return stash === null ? [] : [[stored, stash]]
 }
 
 function otherStashes(key: string): [string, string][] {
-  const found: [string, string][] = []
   try {
-    for (let index = 0; index < localStorage.length; index++) {
-      const stored = localStorage.key(index)
-      if (!stored?.startsWith(KEY_PREFIX) || stored === key) continue
-      const stash = localStorage.getItem(stored)
-      if (stash !== null) found.push([stored, stash])
-    }
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+    return keys.flatMap((stored) => stashEntry(stored, key))
   } catch {
     return []
   }
-  return found
+}
+
+function fitsStorageBudget(key: string, value: string): boolean {
+  const own = storageBytes(key) + storageBytes(value)
+  if (own > MAX_PROMPT_STASH_VALUE_BYTES) return false
+  const others = otherStashes(key).reduce(
+    (total, [storedKey, storedValue]) =>
+      total + storageBytes(storedKey) + storageBytes(storedValue),
+    0,
+  )
+  return own + others <= MAX_PROMPT_STASHES_TOTAL_BYTES
+}
+
+function blobNotice(imageMarker: string, label: string): string {
+  const kind = imageMarker ? 'Image' : 'File'
+  return `> ${kind} “${label || 'unnamed'}” was still uploading when this draft was stashed. Attach it again before sending.`
+}
+
+function invalidRefNotice(label: string): string {
+  return `> Attachment “${label || 'unnamed'}” had an invalid Crowbar reference when this draft was stashed. Attach it again before sending.`
+}
+
+function stashedLink(whole: string, imageMarker: string, label: string, ref: string): string {
+  const normalizedRef = ref.trim().replace(/^<|>$/g, '')
+  if (normalizedRef.startsWith('blob:')) return blobNotice(imageMarker, label)
+  const crowbarRef = normalizedRef.startsWith('chats/')
+  if (crowbarRef && !/^chats\/[^/]+\/attachments\/.+/.test(normalizedRef)) {
+    return invalidRefNotice(label)
+  }
+  return whole
 }
 
 function makePromptStashMarkdown(markdown: string): string {
-  return markdown.replace(
-    /(!?)\[([^\]]*)\]\(([^)]+)\)/g,
-    (whole, imageMarker: string, label: string, ref: string) => {
-      const normalizedRef = ref.trim().replace(/^<|>$/g, '')
-      if (normalizedRef.startsWith('blob:')) {
-        const kind = imageMarker ? 'image' : 'file'
-        return `> ${kind === 'image' ? 'Image' : 'File'} “${label || 'unnamed'}” was still uploading when this draft was stashed. Attach it again before sending.`
-      }
-      if (
-        normalizedRef.startsWith('chats/') &&
-        !/^chats\/[^/]+\/attachments\/.+/.test(normalizedRef)
-      ) {
-        return `> Attachment “${label || 'unnamed'}” had an invalid Crowbar reference when this draft was stashed. Attach it again before sending.`
-      }
-      return whole
-    },
-  )
+  return markdown.replace(/(!?)\[([^\]]*)\]\(([^)]+)\)/g, stashedLink)
 }
 
 export function createPromptStash(
@@ -143,33 +151,57 @@ function parsedItems(raw: string): PromptStash[] | null {
   }
 }
 
-const listeners = new Set<() => void>()
-const snapshots = new Map<string, { raw: string | null; items: PromptStash[] }>()
+interface Snapshot {
+  raw: string | null
+  items: PromptStash[]
+}
+
+class StashRegistry {
+  private readonly listeners = new Set<() => void>()
+  private readonly snapshots = new Map<string, Snapshot>()
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  notify(): void {
+    for (const listener of this.listeners) listener()
+  }
+
+  snapshot(key: string, raw: string | null, load: () => PromptStash[]): PromptStash[] {
+    const cached = this.snapshots.get(key)
+    if (cached?.raw === raw) return cached.items
+    const items = load()
+    this.snapshots.set(key, { raw, items })
+    return items
+  }
+}
+
+const registry = new StashRegistry()
 
 export function subscribePromptStashes(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  return registry.subscribe(listener)
 }
 
 export function promptStashesSnapshot(wsId: string, chatId: string): PromptStash[] {
   const key = promptStashStorageKey(wsId, chatId)
-  const raw = readLocal(key)
-  const cached = snapshots.get(key)
-  if (cached?.raw === raw) return cached.items
-  const items = loadPromptStashes(wsId, chatId)
-  snapshots.set(key, { raw, items })
-  return items
+  return registry.snapshot(key, readLocal(key), () => loadPromptStashes(wsId, chatId))
+}
+
+function persistStashes(key: string, items: PromptStash[]): boolean {
+  if (items.length === 0) {
+    removeLocal(key)
+    return true
+  }
+  const value = serialized(items)
+  return fitsStorageBudget(key, value) && writeLocal(key, value)
 }
 
 export function savePromptStashes(wsId: string, chatId: string, items: PromptStash[]): boolean {
   if (!isValidCollection(items)) return false
-  const key = promptStashStorageKey(wsId, chatId)
-  if (items.length === 0) removeLocal(key)
-  else {
-    const value = serialized(items)
-    if (!fitsStorageBudget(key, value) || !writeLocal(key, value)) return false
-  }
-  for (const listener of listeners) listener()
+  if (!persistStashes(promptStashStorageKey(wsId, chatId), items)) return false
+  registry.notify()
   return true
 }
 

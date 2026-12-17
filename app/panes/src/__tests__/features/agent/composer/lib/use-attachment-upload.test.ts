@@ -27,7 +27,7 @@ describe('useAttachmentUpload', () => {
   it('inserts the resolved markdown on a successful upload', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockResolvedValue('![a.png](chats/c1/attachments/x-a.png)')
     const onInsert = vi.fn()
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', onInsert))
+    const { result } = renderHook(() => useAttachmentUpload({ wsId: 'w1', chatId: 'c1', onInsert }))
     const file = new File(['bytes'], 'a.png', { type: 'image/png' })
 
     await act(async () => {
@@ -42,7 +42,7 @@ describe('useAttachmentUpload', () => {
   it('reports the daemon’s reason and does not insert', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(refusal('413 Payload Too Large'))
     const onInsert = vi.fn()
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', onInsert))
+    const { result } = renderHook(() => useAttachmentUpload({ wsId: 'w1', chatId: 'c1', onInsert }))
 
     await act(async () => {
       await result.current.uploadAndInsert({ path: '/tmp/a.png' })
@@ -54,7 +54,15 @@ describe('useAttachmentUpload', () => {
 
   it('words an upload that threw no Error as an unreachable daemon', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(UNWORDED)
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', vi.fn(), vi.fn(), vi.fn()))
+    const { result } = renderHook(() =>
+      useAttachmentUpload({
+        wsId: 'w1',
+        chatId: 'c1',
+        onInsert: vi.fn(),
+        onInsertPendingImage: vi.fn(),
+        onSettlePendingImage: vi.fn(),
+      }),
+    )
 
     await act(async () => {
       await result.current.uploadAndInsert({ path: '/tmp/a.png' })
@@ -73,7 +81,9 @@ describe('useAttachmentUpload', () => {
 
   it('an upload refused while the daemon migrates shows the migrating state, not a toast', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(migratingRefusal())
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', vi.fn()))
+    const { result } = renderHook(() =>
+      useAttachmentUpload({ wsId: 'w1', chatId: 'c1', onInsert: vi.fn() }),
+    )
 
     await act(async () => {
       await result.current.uploadAndInsert({ path: '/tmp/a.png' })
@@ -95,7 +105,13 @@ describe('useAttachmentUpload — optimistic image preview', () => {
     const onInsertPendingImage = vi.fn()
     const onSettlePendingImage = vi.fn()
     const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', onInsert, onInsertPendingImage, onSettlePendingImage),
+      useAttachmentUpload({
+        wsId: 'w1',
+        chatId: 'c1',
+        onInsert,
+        onInsertPendingImage,
+        onSettlePendingImage,
+      }),
     )
     const file = new File(['bytes'], 'a.png', { type: 'image/png' })
 
@@ -127,7 +143,13 @@ describe('useAttachmentUpload — optimistic image preview', () => {
     const onInsertPendingImage = vi.fn()
     const onSettlePendingImage = vi.fn()
     const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', vi.fn(), onInsertPendingImage, onSettlePendingImage),
+      useAttachmentUpload({
+        wsId: 'w1',
+        chatId: 'c1',
+        onInsert: vi.fn(),
+        onInsertPendingImage,
+        onSettlePendingImage,
+      }),
     )
     const file = new File(['bytes'], 'a.png', { type: 'image/png' })
 
@@ -147,7 +169,13 @@ describe('useAttachmentUpload — optimistic image preview', () => {
     const onInsert = vi.fn()
     const onInsertPendingImage = vi.fn()
     const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', onInsert, onInsertPendingImage, vi.fn()),
+      useAttachmentUpload({
+        wsId: 'w1',
+        chatId: 'c1',
+        onInsert,
+        onInsertPendingImage,
+        onSettlePendingImage: vi.fn(),
+      }),
     )
     const file = new File(['bytes'], 'report.pdf', { type: 'application/pdf' })
 
@@ -164,7 +192,13 @@ describe('useAttachmentUpload — optimistic image preview', () => {
     const onInsert = vi.fn()
     const onInsertPendingImage = vi.fn()
     const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', onInsert, onInsertPendingImage, vi.fn()),
+      useAttachmentUpload({
+        wsId: 'w1',
+        chatId: 'c1',
+        onInsert,
+        onInsertPendingImage,
+        onSettlePendingImage: vi.fn(),
+      }),
     )
 
     await act(async () => {

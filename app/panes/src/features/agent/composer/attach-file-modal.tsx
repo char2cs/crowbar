@@ -7,12 +7,8 @@ import { useStagedUploads } from '@/features/agent/composer/lib/use-staged-uploa
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { NativeAttachSheetView } from '@/features/agent/composer/native-attach-sheet-view'
 import { useOnCancel } from '@/features/agent/composer/use-on-cancel'
-import {
-  attachSheetFiles,
-  LIMIT_MB,
-  summarize,
-  type Staged,
-} from '@/features/agent/composer/lib/attach-staged'
+import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer/lib/attach-staged'
+import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/lib/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { IS_MOBILE } from '@/utils/platform'
@@ -85,7 +81,9 @@ function useSourcePicker() {
 }
 
 function insertableMarkdown(items: Staged[]): string[] {
-  return items.flatMap((item) => (item.status === 'done' && item.markdown ? [item.markdown] : []))
+  return items.flatMap((item) =>
+    item.status === UPLOAD_STATUS.done && item.markdown ? [item.markdown] : [],
+  )
 }
 
 function useAttachController(props: AttachFileModalProps) {

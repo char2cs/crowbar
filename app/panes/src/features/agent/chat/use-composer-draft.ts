@@ -6,8 +6,8 @@ import {
   promptStashesSnapshot,
   savePromptStashes,
   subscribePromptStashes,
-  type PromptStash,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
+import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
 import type {
   ChatMarkdownEditorHandle,
   ComposerShape,

@@ -123,13 +123,13 @@ function useFileDrops(props: AgentComposerProps) {
   const { locked = false } = props
   const inserts = useEditorInserts(props.editorRef)
   useAttachFollow(inserts.insertAttachmentMarkdown)
-  const { uploadAndInsert } = useAttachmentUpload(
-    props.wsId,
-    props.chatId,
-    inserts.insertAttachmentMarkdown,
-    inserts.insertPendingImage,
-    inserts.settlePendingImage,
-  )
+  const { uploadAndInsert } = useAttachmentUpload({
+    wsId: props.wsId,
+    chatId: props.chatId,
+    onInsert: inserts.insertAttachmentMarkdown,
+    onInsertPendingImage: inserts.insertPendingImage,
+    onSettlePendingImage: inserts.settlePendingImage,
+  })
   const handleTauriDrop = useCallback(
     (paths: string[]) => {
       if (locked) return refuseLockedDrop()

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { askItem } from '@/__tests__/__fixtures__/ledger-rows'
-import {
-  acceptsTyping,
-  resolveComposerState,
-  type ComposerInputs,
-} from '@/features/agent/composer/lib/composer-state'
+import { acceptsTyping, resolveComposerState } from '@/features/agent/composer/lib/composer-state'
+import type { ComposerInputs } from '@/features/agent/composer/lib/composer-inputs'
 
 function inputs(overrides: Partial<ComposerInputs> = {}): ComposerInputs {
   return {

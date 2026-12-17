@@ -1,9 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  ComposerSlashPicker,
-  type PickerItem,
-} from '@/features/agent/composer/composer-slash-picker'
+import { ComposerSlashPicker } from '@/features/agent/composer/composer-slash-picker'
+import type { PickerItem } from '@/features/agent/composer/picker-item'
 
 const compact: PickerItem = {
   id: 'b-compact',

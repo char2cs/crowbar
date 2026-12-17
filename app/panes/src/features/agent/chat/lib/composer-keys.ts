@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import type { PickerItem } from '@/features/agent/composer/composer-slash-picker'
+import type { PickerItem } from '@/features/agent/composer/picker-item'
 import { matchesPromptStashShortcut } from '@/features/agent/composer/lib/prompt-stash-persistence'
 import type {
   CaretEdges,

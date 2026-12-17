@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/lib/composer-state'
-import type { PickerItem } from '@/features/agent/composer/composer-slash-picker'
+import type { PickerItem } from '@/features/agent/composer/picker-item'
 import type {
   CaretEdges,
   ComposerShape,

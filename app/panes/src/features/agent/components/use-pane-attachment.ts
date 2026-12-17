@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
 import { resumeChat } from '@/features/agent/api/agent-chat-commands'
-import type { ComposerRevival } from '@/features/agent/composer/lib/composer-state'
+import type { ComposerRevival } from '@/features/agent/composer/lib/composer-revival'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import { readSelect, selectAgentChat } from '@/core/entities/select'
