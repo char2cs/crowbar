@@ -11,49 +11,90 @@ import { useUIState } from '@/features/window/stores/ui-state-store'
 import { PaneContainer } from './pane-container'
 import { PaneNodeRenderer } from './pane-node-renderer'
 import { PaneBoundary } from './pane-boundary'
-import { ROOT_PANE_POSITION } from '../types/pane'
-import { getFirstLeafId } from '../utils/pane-layout'
+import { ROOT_PANE_POSITION } from '../types/pane-position'
+import { getFirstLeafId } from '../lib/pane-layout'
 import { useMountedViews } from '../hooks/use-mounted-views'
 import { useHasViewStrip } from '../hooks/use-tab-view-ids'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import type { LayoutNode } from '../types/layout-node'
+import type { PaneGroup } from '../types/pane-group'
 
 const PARKED_VIEW_STYLE: React.CSSProperties = { display: 'none' }
 const SHOWING_VIEW_STYLE: React.CSSProperties = {}
+const FOOTER_HEIGHT_PX = 32
+const FULLSCREEN_MARGIN_PX = 8
 
-export function SplitViewRoot() {
+interface ViewSlot {
+  id: string
+  layout: LayoutNode
+  showing: boolean
+}
+
+function compareIds(a: ViewSlot, b: ViewSlot): number {
+  if (a.id === b.id) return 0
+  return a.id < b.id ? -1 : 1
+}
+
+function buildViewSlots(
+  records: ReturnType<typeof useViews>,
+  stage: LayoutNode,
+  activeViewId: string | null,
+): ViewSlot[] {
+  const all = Object.values(records).map((view) => ({
+    id: view.id,
+    layout: view.layout,
+    showing: view.id === activeViewId,
+  }))
+  all.push({ id: getFirstLeafId(stage), layout: stage, showing: activeViewId === null })
+  return all.sort(compareIds)
+}
+
+function useViewSlots(): ViewSlot[] {
   const records = useViews()
   const stage = useStageLayout()
   const activeViewId = useActiveViewId()
+  return useMemo(() => buildViewSlots(records, stage, activeViewId), [records, stage, activeViewId])
+}
+
+function useFullscreenPane() {
   const fullscreenPaneId = useFullscreenPaneId()
   const { exitPaneFullscreen } = usePaneActions()
-
-  const views = useMemo(() => {
-    const all = Object.values(records).map((view) => ({
-      id: view.id,
-      layout: view.layout,
-      showing: view.id === activeViewId,
-    }))
-    all.push({ id: getFirstLeafId(stage), layout: stage, showing: activeViewId === null })
-    return all.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  }, [records, stage, activeViewId])
-
-  const mountedViews = useMountedViews(views)
-
   const fullscreenPane = usePaneById(fullscreenPaneId ?? '')
 
   useEffect(() => {
     if (fullscreenPaneId && !fullscreenPane) exitPaneFullscreen()
   }, [exitPaneFullscreen, fullscreenPane, fullscreenPaneId])
 
+  return { fullscreenPaneId, fullscreenPane }
+}
+
+function useRootPosition() {
   const isBottomPaneVisible = useUIState((state) => state.isBottomPaneVisible)
   const hasViewStrip = useHasViewStrip()
-  const rootPosition = useMemo(
+  return useMemo(
     () => ({ ...ROOT_PANE_POSITION, atTop: !hasViewStrip, atBottom: !isBottomPaneVisible }),
     [hasViewStrip, isBottomPaneVisible],
   )
+}
 
-  const titleBarHeight = CHROME_ROW_HEIGHT_PX
-  const footerHeight = 32
+function FullscreenPane({ pane }: { pane: PaneGroup }) {
+  const top = `${CHROME_ROW_HEIGHT_PX + FULLSCREEN_MARGIN_PX}px`
+  const bottom = `${FOOTER_HEIGHT_PX + FULLSCREEN_MARGIN_PX}px`
+  return (
+    <div className="fixed inset-x-2 z-[10040]" style={{ top, bottom }}>
+      <div className="h-full overflow-hidden rounded-xl border border-border/80 bg-transparent shadow-2xl">
+        <PaneBoundary paneId={pane.id}>
+          <PaneContainer pane={pane} />
+        </PaneBoundary>
+      </div>
+    </div>
+  )
+}
+
+export function SplitViewRoot() {
+  const mountedViews = useMountedViews(useViewSlots())
+  const { fullscreenPaneId, fullscreenPane } = useFullscreenPane()
+  const rootPosition = useRootPosition()
 
   return (
     <>
@@ -74,18 +115,7 @@ export function SplitViewRoot() {
           />
         </div>
       ))}
-      {fullscreenPane && (
-        <div
-          className="fixed inset-x-2 z-[10040]"
-          style={{ top: `${titleBarHeight + 8}px`, bottom: `${footerHeight + 8}px` }}
-        >
-          <div className="h-full overflow-hidden rounded-xl border border-border/80 bg-transparent shadow-2xl">
-            <PaneBoundary paneId={fullscreenPane.id}>
-              <PaneContainer pane={fullscreenPane} />
-            </PaneBoundary>
-          </div>
-        </div>
-      )}
+      {fullscreenPane && <FullscreenPane pane={fullscreenPane} />}
     </>
   )
 }

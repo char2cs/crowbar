@@ -1,14 +1,26 @@
 type AgentChatPaneComponent =
   typeof import('@/features/agent/components/agent-chat-pane-gate').AgentChatPaneGate
 
-let loaded: AgentChatPaneComponent | null = null
+class AgentChatPaneLoader {
+  private loaded: AgentChatPaneComponent | null = null
+
+  current(): AgentChatPaneComponent | null {
+    return this.loaded
+  }
+
+  async preload(): Promise<AgentChatPaneComponent> {
+    const module = await import('@/features/agent/components/agent-chat-pane-gate')
+    this.loaded = module.AgentChatPaneGate
+    return this.loaded
+  }
+}
+
+const loader = new AgentChatPaneLoader()
 
 export function loadedAgentChatPane(): AgentChatPaneComponent | null {
-  return loaded
+  return loader.current()
 }
 
 export function preloadAgentChatPane(): Promise<AgentChatPaneComponent> {
-  return import('@/features/agent/components/agent-chat-pane-gate').then(
-    (m) => (loaded = m.AgentChatPaneGate),
-  )
+  return loader.preload()
 }

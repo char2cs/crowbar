@@ -1,9 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { showingLayout } from '@/features/panes/lib/view-state'
-import { createLeaf, findSplit, getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { createLeaf, findSplit, getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { createSplit } from '@/__tests__/__fixtures__/pane-layout'
-import { buildViewState, editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/view-state'
+import {
+  buildViewState,
+  editorTab,
+  makePaneOnlyStore,
+  storeHolding,
+  twoViewsState,
+} from '@/__tests__/__fixtures__/view-state'
 
 describe('splitPane', () => {
   it('returns a new chatless pane and splits the showing layout', () => {
@@ -70,7 +76,7 @@ describe('focus and geometry', () => {
     expect(store.getState().fullscreenPaneId).toBe(ROOT_PANE_ID)
     actions.exitPaneFullscreen()
     expect(store.getState().fullscreenPaneId).toBeNull()
-    actions.setPaneLocked(ROOT_PANE_ID, true)
+    actions.lockPane(ROOT_PANE_ID)
     expect(actions.getPaneById(ROOT_PANE_ID)?.locked).toBe(true)
   })
 
@@ -83,23 +89,7 @@ describe('focus and geometry', () => {
   })
 
   it('focusing a pane in another view of the project brings that view on screen', () => {
-    const store = makePaneOnlyStore()
-    store.setState(
-      buildViewState({
-        views: [
-          { id: 'v1', panes: [{ id: 'a', chatId: 'chat-a' }] },
-          {
-            id: 'v2',
-            panes: [
-              { id: 'b', chatId: 'chat-b' },
-              { id: 'c', chatId: 'chat-c' },
-            ],
-          },
-        ],
-        active: 'v1',
-        activeProjectId: 'p1',
-      }),
-    )
+    const store = storeHolding(twoViewsState())
     store.getState().paneActions.setActivePane('c')
     expect(store.getState().activeViewId).toBe('v2')
     expect(store.getState().activePaneId).toBe('c')
@@ -132,46 +122,46 @@ describe('focus and geometry', () => {
   })
 })
 
+const threePaneView = () =>
+  buildViewState({
+    views: [
+      {
+        id: 'v1',
+        panes: [
+          { id: 'a', chatId: 'chat-a' },
+          { id: 'b', chatId: 'chat-b' },
+          { id: 'c', chatId: 'chat-c' },
+        ],
+      },
+    ],
+  })
+
 describe('resizePaneSplit on a chained same-direction layout', () => {
   function chained() {
-    const store = makePaneOnlyStore()
     const inner = createSplit('horizontal', createLeaf('a'), createLeaf('b'), [40, 60])
     const outer = createSplit('horizontal', inner, createLeaf('c'), [70, 30])
-    const state = buildViewState({
-      views: [
-        {
-          id: 'v1',
-          panes: [
-            { id: 'a', chatId: 'chat-a' },
-            { id: 'b', chatId: 'chat-b' },
-            { id: 'c', chatId: 'chat-c' },
-          ],
-        },
-      ],
-    })
+    const state = threePaneView()
     state.views.v1.layout = outer
-    store.setState(state)
-    return { store, inner, outer }
+    return { store: storeHolding(state), inner, outer }
   }
 
-  it('resizing the outer split leaves the inner split untouched', () => {
-    const { store, inner, outer } = chained()
-    store.getState().paneActions.resizePaneSplit(outer.id, [55, 45])
-    const root = store.getState().views.v1.layout
-    if (root.type !== 'split') throw new Error('expected split')
-    expect(root.sizes[0]).toBeCloseTo(55)
-    expect(findSplit(root, inner.id)?.sizes[0]).toBeCloseTo(40)
-  })
-
-  it('resizing the inner split leaves the outer split untouched', () => {
-    const { store, inner, outer } = chained()
-    store.getState().paneActions.resizePaneSplit(inner.id, [20, 80])
-    const root = store.getState().views.v1.layout
-    if (root.type !== 'split') throw new Error('expected split')
-    expect(root.sizes[0]).toBeCloseTo(70)
-    expect(findSplit(root, inner.id)?.sizes[0]).toBeCloseTo(20)
-    expect(findSplit(root, outer.id)).not.toBeNull()
-  })
+  it.each([
+    ['outer', 'inner', [55, 45], 55, 40],
+    ['inner', 'outer', [20, 80], 70, 20],
+  ] as const)(
+    'resizing the %s split leaves the %s split untouched',
+    (resized, _untouched, sizes, rootFirst, innerFirst) => {
+      const { store, inner, outer } = chained()
+      store
+        .getState()
+        .paneActions.resizePaneSplit((resized === 'outer' ? outer : inner).id, [...sizes])
+      const root = store.getState().views.v1.layout
+      if (root.type !== 'split') throw new Error('expected split')
+      expect(root.sizes[0]).toBeCloseTo(rootFirst)
+      expect(findSplit(root, inner.id)?.sizes[0]).toBeCloseTo(innerFirst)
+      expect(findSplit(root, outer.id)).not.toBeNull()
+    },
+  )
 
   it('distributePaneSplit evens a split in the stage', () => {
     const store = makePaneOnlyStore()

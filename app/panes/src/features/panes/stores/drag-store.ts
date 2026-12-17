@@ -1,17 +1,22 @@
 import { create } from 'zustand'
 import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
-import { getPaneDropZoneFromRect, type PaneDropZone } from '@/features/panes/utils/pane-drop-zones'
+import { getPaneDropZoneFromRect } from '@/features/panes/lib/pane-drop-zones'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 
-export interface DropTarget {
+interface DropTarget {
   paneId: string | null
   zone: PaneDropZone
 }
 
-export interface FileDrag {
+interface FileDrag {
   path: string
   name: string
   isDir: boolean
 }
+
+type Point = { x: number; y: number }
+
+const CENTER = 'center'
 
 interface DragState {
   file: FileDrag | null
@@ -40,35 +45,41 @@ export function setDropHover(next: DropTarget): void {
   useDragStore.setState({ hover: next.paneId === null ? NO_TARGET : next })
 }
 
-export function setDropHoverAt(point: { x: number; y: number }): void {
+export function setDropHoverAt(point: Point): void {
   setDropHover(resolveDropTarget(point))
 }
 
-export function resolveDropTarget(point: { x: number; y: number }): DropTarget {
-  const elements = document.elementsFromPoint(point.x, point.y)
-  if (elements.length === 0) return NO_TARGET
-
+function tabBarTarget(elements: Element[]): DropTarget | null {
   const tabBar = elements
     .map((element) => element.closest<HTMLElement>('[data-tab-bar-pane-id]'))
     .find((element) => Boolean(element?.dataset.tabBarPaneId))
-  if (tabBar?.dataset.tabBarPaneId) {
-    return { paneId: tabBar.dataset.tabBarPaneId, zone: 'center' }
-  }
+  const paneId = tabBar?.dataset.tabBarPaneId
+  return paneId ? { paneId, zone: CENTER } : null
+}
 
+function paneContainerTarget(elements: Element[], point: Point): DropTarget | null {
   const paneContainer = elements
     .map((element) => element.closest<HTMLElement>('[data-pane-id]'))
     .find((element) => Boolean(element?.dataset.paneId))
-  if (paneContainer?.dataset.paneId) {
-    return {
-      paneId: paneContainer.dataset.paneId,
-      zone: getPaneDropZoneFromRect(point, paneContainer.getBoundingClientRect()),
-    }
-  }
+  const paneId = paneContainer?.dataset.paneId
+  if (!paneContainer || !paneId) return null
+  return { paneId, zone: getPaneDropZoneFromRect(point, paneContainer.getBoundingClientRect()) }
+}
 
-  const bottomPaneTarget = elements.find((element) =>
+function bottomPaneTarget(elements: Element[]): DropTarget | null {
+  const target = elements.find((element) =>
     Boolean(element.closest<HTMLElement>('[data-bottom-pane-drop-target]')),
   )
-  if (bottomPaneTarget) return { paneId: BOTTOM_PANE_ID, zone: 'center' }
+  return target ? { paneId: BOTTOM_PANE_ID, zone: CENTER } : null
+}
 
-  return NO_TARGET
+export function resolveDropTarget(point: Point): DropTarget {
+  const elements = document.elementsFromPoint(point.x, point.y)
+  if (elements.length === 0) return NO_TARGET
+  return (
+    tabBarTarget(elements) ??
+    paneContainerTarget(elements, point) ??
+    bottomPaneTarget(elements) ??
+    NO_TARGET
+  )
 }

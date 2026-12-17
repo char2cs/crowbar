@@ -1,35 +1,21 @@
 import { nanoid } from 'nanoid'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import type {
-  LayoutNode,
-  PaneGroup,
-  SplitDirection,
-  SplitPlacement,
-  ViewMember,
-  ViewRecord,
-} from '@/features/panes/types/pane'
-import { createLeaf, findLeaf, getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import type { LayoutNode } from '@/features/panes/types/layout-node'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
+import type { PaneHome } from '@/features/panes/types/pane-home'
+import type { ViewMember } from '@/features/panes/types/view-member'
+import type { ViewState } from '@/features/panes/types/view-state'
+import { createLeaf, findLeaf, getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
 
-export interface ViewState {
-  panes: Record<string, PaneGroup>
-  views: Record<string, ViewRecord>
-  viewOrder: string[]
-  activeViewId: string | null
-  activeViewByProject: Record<string, string>
-  activeProjectId: string | null
-  stage: LayoutNode
-  bottomLayout: LayoutNode
-  activePaneId: string
-  mostRecentActivePaneIds: string[]
-  fullscreenPaneId: string | null
-}
+const VIEW_HOME = 'view'
+const STAGE_HOME = 'stage'
+const BOTTOM_HOME = 'bottom'
 
-export type PaneHome = { kind: 'view'; viewId: string } | { kind: 'stage' } | { kind: 'bottom' }
-
-export type InsertAt =
-  | { kind: 'split'; targetPaneId: string; direction: SplitDirection; placement: SplitPlacement }
-  | { kind: 'view'; projectId: string; after?: string | null }
+type Panes = Pick<ViewState, 'panes'>
+type Views = Pick<ViewState, 'views'>
+type Stage = Pick<ViewState, 'stage'>
+type BottomLayout = Pick<ViewState, 'bottomLayout'>
 
 export function makePane(
   id: string,
@@ -51,24 +37,13 @@ export function makePane(
   }
 }
 
-export function initialViewState(): Pick<
-  ViewState,
-  | 'panes'
-  | 'views'
-  | 'viewOrder'
-  | 'activeViewId'
-  | 'activeViewByProject'
-  | 'stage'
-  | 'bottomLayout'
-  | 'activePaneId'
-  | 'mostRecentActivePaneIds'
-  | 'fullscreenPaneId'
-> {
+export function initialViewState(): Omit<ViewState, 'activeProjectId'> {
+  const panes = {
+    [ROOT_PANE_ID]: makePane(ROOT_PANE_ID, null),
+    [BOTTOM_PANE_ID]: makePane(BOTTOM_PANE_ID, null),
+  }
   return {
-    panes: {
-      [ROOT_PANE_ID]: makePane(ROOT_PANE_ID, null),
-      [BOTTOM_PANE_ID]: makePane(BOTTOM_PANE_ID, null),
-    },
+    panes,
     views: {},
     viewOrder: [],
     activeViewId: null,
@@ -81,62 +56,56 @@ export function initialViewState(): Pick<
   }
 }
 
-export function showingLayout(
-  state: Pick<ViewState, 'views' | 'activeViewId' | 'stage'>,
-): LayoutNode {
+export function showingLayout(state: Views & Stage & Pick<ViewState, 'activeViewId'>): LayoutNode {
   const view = state.activeViewId ? state.views[state.activeViewId] : undefined
   return view ? view.layout : state.stage
 }
 
 export function homeOf(
-  state: Pick<ViewState, 'panes' | 'views' | 'stage' | 'bottomLayout'>,
+  state: Panes & Views & Stage & BottomLayout,
   paneId: string,
 ): PaneHome | null {
   const pane = state.panes[paneId]
   if (!pane) return null
-  if (pane.viewId) return state.views[pane.viewId] ? { kind: 'view', viewId: pane.viewId } : null
-  if (findLeaf(state.bottomLayout, paneId)) return { kind: 'bottom' }
-  if (findLeaf(state.stage, paneId)) return { kind: 'stage' }
+  if (pane.viewId) return state.views[pane.viewId] ? { kind: VIEW_HOME, viewId: pane.viewId } : null
+  if (findLeaf(state.bottomLayout, paneId)) return { kind: BOTTOM_HOME }
+  if (findLeaf(state.stage, paneId)) return { kind: STAGE_HOME }
   return null
 }
 
-export function layoutOf(
-  state: Pick<ViewState, 'views' | 'stage' | 'bottomLayout'>,
-  home: PaneHome,
-): LayoutNode {
-  if (home.kind === 'view') return state.views[home.viewId].layout
-  return home.kind === 'stage' ? state.stage : state.bottomLayout
+export function layoutOf(state: Views & Stage & BottomLayout, home: PaneHome): LayoutNode {
+  if (home.kind === VIEW_HOME) return state.views[home.viewId].layout
+  return home.kind === STAGE_HOME ? state.stage : state.bottomLayout
 }
 
 export function writeLayout(state: ViewState, home: PaneHome, layout: LayoutNode): void {
-  if (home.kind === 'view') state.views[home.viewId].layout = layout
-  else if (home.kind === 'stage') state.stage = layout
-  else state.bottomLayout = layout
+  if (home.kind === VIEW_HOME) {
+    state.views[home.viewId].layout = layout
+    return
+  }
+  if (home.kind === STAGE_HOME) {
+    state.stage = layout
+    return
+  }
+  state.bottomLayout = layout
 }
 
-export function viewChatIds(state: Pick<ViewState, 'panes' | 'views'>, viewId: string): string[] {
+export function viewChatIds(state: Panes & Views, viewId: string): string[] {
   const view = state.views[viewId]
   if (!view) return []
-  const out: string[] = []
-  for (const id of getAllLeafIds(view.layout)) {
-    const chatId = state.panes[id]?.chatId
-    if (chatId) out.push(chatId)
-  }
-  return out
+  return getAllLeafIds(view.layout)
+    .map((id) => state.panes[id]?.chatId)
+    .filter((chatId): chatId is string => !!chatId)
 }
 
-export function viewMembers(
-  state: Pick<ViewState, 'panes' | 'views'>,
-  viewId: string,
-): ViewMember[] {
+export function viewMembers(state: Panes & Views, viewId: string): ViewMember[] {
   const view = state.views[viewId]
   if (!view) return []
-  const out: ViewMember[] = []
-  for (const id of getAllLeafIds(view.layout)) {
-    const pane = state.panes[id]
-    if (pane?.chatId) out.push({ chatId: pane.chatId, workspaceId: paneChatWorkspaceId(pane) })
-  }
-  return out
+  return getAllLeafIds(view.layout)
+    .map((id) => state.panes[id])
+    .flatMap((pane) =>
+      pane?.chatId ? [{ chatId: pane.chatId, workspaceId: paneChatWorkspaceId(pane) }] : [],
+    )
 }
 
 export function chatWorkspaceIn(
@@ -186,11 +155,12 @@ export function nextViewFor(
 ): string | null {
   const shows = (viewId: string) =>
     !workspaces?.size || viewMembers(state, viewId).some((m) => workspaces.has(m.workspaceId))
-  const eligible = (viewId: string | null | undefined): viewId is string =>
-    !!viewId &&
-    !!state.views[viewId] &&
-    (projectId === null || state.views[viewId].projectId === projectId) &&
-    shows(viewId)
+  const inProject = (viewId: string) =>
+    projectId === null || state.views[viewId].projectId === projectId
+  const eligible = (viewId: string | null | undefined): viewId is string => {
+    if (!viewId || !state.views[viewId]) return false
+    return inProject(viewId) && shows(viewId)
+  }
   for (const paneId of state.mostRecentActivePaneIds) {
     const viewId = state.panes[paneId]?.viewId
     if (eligible(viewId)) return viewId
@@ -225,19 +195,23 @@ export function mayShow(state: ViewState, viewId: string): boolean {
   return !project || !state.activeProjectId || project === state.activeProjectId
 }
 
+function focusViewPane(state: ViewState, viewId: string, paneId: string): void {
+  if (mayShow(state, viewId)) {
+    showView(state, viewId, paneId)
+    return
+  }
+  state.activeViewByProject[projectOf(state, viewId)] = viewId
+  touchPane(state, paneId)
+}
+
 export function focusPane(state: ViewState, paneId: string): void {
   const home = homeOf(state, paneId)
   if (!home) return
-  if (home.kind === 'view') {
-    if (!mayShow(state, home.viewId)) {
-      state.activeViewByProject[projectOf(state, home.viewId)] = home.viewId
-      touchPane(state, paneId)
-      return
-    }
-    showView(state, home.viewId, paneId)
+  if (home.kind === VIEW_HOME) {
+    focusViewPane(state, home.viewId, paneId)
     return
   }
-  if (home.kind === 'stage' && state.activeViewId !== null) {
+  if (home.kind === STAGE_HOME && state.activeViewId !== null) {
     showView(state, null, paneId)
     return
   }

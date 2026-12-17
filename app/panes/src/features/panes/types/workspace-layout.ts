@@ -1,4 +1,6 @@
-import type { PaneGroup, LayoutNode, ViewRecord } from '@/features/panes/types/pane'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
+import type { LayoutNode } from '@/features/panes/types/layout-node'
+import type { ViewRecord } from '@/features/panes/types/view-record'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 
 export interface WorkspaceLayout {

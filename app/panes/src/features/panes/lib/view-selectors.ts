@@ -1,5 +1,5 @@
-import type { PaneGroup, ViewRecord } from '@/features/panes/types/pane'
-
+import type { PaneGroup } from '@/features/panes/types/pane-group'
+import type { ViewRecord } from '@/features/panes/types/view-record'
 const chatIndexCache = new WeakMap<Record<string, PaneGroup>, Map<string, string>>()
 
 export function chatPaneIndex(panes: Record<string, PaneGroup>): Map<string, string> {

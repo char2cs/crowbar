@@ -2,6 +2,8 @@ import { Suspense, useCallback, useMemo, useRef, useSyncExternalStore } from 're
 import { createPortal } from 'react-dom'
 import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 import {
   getEditorPortalEntry,
   subscribeEditorPortalEntry,
@@ -9,20 +11,19 @@ import {
 import { EditorPane } from './editor-pane'
 
 const ID_DELIM = '\u0000'
+const EDITOR = 'editor'
 const EMPTY_IDS: string[] = []
 
+function editorHostPaneIdsKey(state: WindowPaneState): string {
+  const bufferTypeById = new Map(state.buffers.map((b) => [b.id, b.type]))
+  const hasEditorTab = (pane: PaneGroup) =>
+    pane.editorTabIds.some((id) => bufferTypeById.get(id) === EDITOR)
+  const paneIds = Object.keys(state.panes).filter((paneId) => hasEditorTab(state.panes[paneId]))
+  return paneIds.sort().join(ID_DELIM)
+}
+
 function useEditorHostPaneIds(): string[] {
-  const key = useStore(windowPaneStore, (s) => {
-    const bufferTypeById = new Map(s.buffers.map((b) => [b.id, b.type]))
-    const ids: string[] = []
-    for (const paneId of Object.keys(s.panes)) {
-      const pane = s.panes[paneId]
-      if (pane.editorTabIds.some((id) => bufferTypeById.get(id) === 'editor')) {
-        ids.push(paneId)
-      }
-    }
-    return ids.sort().join(ID_DELIM)
-  })
+  const key = useStore(windowPaneStore, editorHostPaneIdsKey)
   return useMemo(() => (key ? key.split(ID_DELIM) : EMPTY_IDS), [key])
 }
 

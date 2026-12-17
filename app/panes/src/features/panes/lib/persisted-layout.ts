@@ -4,17 +4,21 @@ import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef } from '@/lib/api/documents'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import type { EditorDraft } from '@/features/editor/documents/draft-store'
+import type { PersistablePane } from '@/features/panes/types/persistable-pane'
+import type { Snapshot } from '@/features/panes/types/snapshot'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 const WEBVIEW_ID = /^[A-Za-z0-9_-]+$/
+const EDITOR = 'editor'
+const isString = (value: unknown): value is string => typeof value === 'string'
 
 function isRestorable(buffer: PaneContent): boolean {
   if (!PANE_CONTENT_TYPES.has(buffer.type)) return false
-  return buffer.type !== 'browser' || (WEBVIEW_ID.test(buffer.id) && typeof buffer.url === 'string')
+  return buffer.type !== 'browser' || (WEBVIEW_ID.test(buffer.id) && isString(buffer.url))
 }
 
 function withoutTransient(buffer: PaneContent): PaneContent {
-  if (buffer.type === 'editor' && buffer.unavailable) {
+  if (buffer.type === EDITOR && buffer.unavailable) {
     const { unavailable: _reason, ...kept } = buffer
     return kept
   }
@@ -28,19 +32,43 @@ export function toPersistedBuffers(buffers: PaneContent[]): PaneContent[] {
   return buffers.map(withoutTransient)
 }
 
-interface PersistablePane {
-  editorTabIds: string[]
-  activeEditorTabId: string | null
-}
-
-export interface Snapshot<P extends PersistablePane = PersistablePane> {
-  buffers: PaneContent[]
-  panes: Record<string, P>
-}
-
 interface Adoption {
   adoptInto: string
   keepUnlisted?: boolean
+}
+
+function keepKnownTabs<P extends PersistablePane>(
+  source: Record<string, P>,
+  knownIds: ReadonlySet<string>,
+): Record<string, P> {
+  const entries = Object.entries(source).map(([paneId, pane]) => {
+    const editorTabIds = pane.editorTabIds.filter((id) => knownIds.has(id))
+    return [paneId, { ...pane, editorTabIds }]
+  })
+  return Object.fromEntries(entries)
+}
+
+function withAdoptedTabs<P extends PersistablePane>(
+  panes: Record<string, P>,
+  adoptInto: string,
+  adopted: readonly PaneContent[],
+): Record<string, P> {
+  const pane = panes[adoptInto]
+  const editorTabIds = [...pane.editorTabIds, ...adopted.map((b) => b.id)]
+  return { ...panes, [adoptInto]: { ...pane, editorTabIds } }
+}
+
+function activeTabOf(pane: PersistablePane): string | null {
+  const { activeEditorTabId, editorTabIds } = pane
+  if (activeEditorTabId && editorTabIds.includes(activeEditorTabId)) return activeEditorTabId
+  return editorTabIds[0] ?? null
+}
+
+function settleActiveTabs<P extends PersistablePane>(panes: Record<string, P>): Record<string, P> {
+  const entries = Object.entries(panes).map(([paneId, pane]) => {
+    return [paneId, { ...pane, activeEditorTabId: activeTabOf(pane) }]
+  })
+  return Object.fromEntries(entries)
 }
 
 export function validateLoadedBuffers<P extends PersistablePane, T extends Snapshot<P>>(
@@ -48,47 +76,30 @@ export function validateLoadedBuffers<P extends PersistablePane, T extends Snaps
   { adoptInto, keepUnlisted = false }: Adoption,
 ): T {
   const known = snapshot.buffers.flatMap((b) => (isRestorable(b) ? [withoutTransient(b)] : []))
-  const knownIds = new Set(known.map((b) => b.id))
-  const panes = {} as Record<string, P>
-  const listed = new Set<string>()
-  for (const [paneId, pane] of Object.entries(snapshot.panes) as [string, P][]) {
-    const editorTabIds = pane.editorTabIds.filter((id) => knownIds.has(id))
-    for (const id of editorTabIds) listed.add(id)
-    panes[paneId] = { ...pane, editorTabIds }
-  }
+  const tabbed = keepKnownTabs<P>(snapshot.panes, new Set(known.map((b) => b.id)))
+  const listed = new Set(Object.values(tabbed).flatMap((pane) => pane.editorTabIds))
   const adopted = known.filter(
-    (b) => !listed.has(b.id) && (keepUnlisted || hasUnsavedEdits(b)) && panes[adoptInto],
+    (b) => !listed.has(b.id) && (keepUnlisted || hasUnsavedEdits(b)) && tabbed[adoptInto],
   )
-  if (adopted.length > 0) {
-    const pane = panes[adoptInto]
-    panes[adoptInto] = {
-      ...pane,
-      editorTabIds: [...pane.editorTabIds, ...adopted.map((b) => b.id)],
-    }
-    for (const b of adopted) listed.add(b.id)
-  }
-  for (const [paneId, pane] of Object.entries(panes)) {
-    const activeEditorTabId =
-      pane.activeEditorTabId && pane.editorTabIds.includes(pane.activeEditorTabId)
-        ? pane.activeEditorTabId
-        : (pane.editorTabIds[0] ?? null)
-    panes[paneId] = { ...pane, activeEditorTabId }
-  }
+  const adoptedPanes = adopted.length > 0 ? withAdoptedTabs(tabbed, adoptInto, adopted) : tabbed
+  for (const b of adopted) listed.add(b.id)
   const buffers = known.filter((b) => listed.has(b.id))
-  return { ...snapshot, buffers, panes }
+  return { ...snapshot, buffers, panes: settleActiveTabs(adoptedPanes) }
+}
+
+function upgradeLegacyBuffer(buffer: PaneContent): PaneContent {
+  const saved = buffer as unknown as Record<string, unknown>
+  if (saved.type === EDITOR && !saved.authority)
+    return { ...buffer, authority: 'workspace' } as unknown as PaneContent
+  const isPreview = saved.type === 'markdownPreview' || saved.type === 'htmlPreview'
+  if (!isPreview || saved.source) return buffer
+  const { sourceFilePath, ...rest } = saved
+  const path = isString(sourceFilePath) ? sourceFilePath : ''
+  return { ...rest, source: workspaceRef(buffer.workspaceId, path) } as unknown as PaneContent
 }
 
 export function upgradeLegacyBuffers(buffers: PaneContent[]): PaneContent[] {
-  return buffers.map((buffer) => {
-    const saved = buffer as unknown as Record<string, unknown>
-    if (saved.type === 'editor' && !saved.authority) return { ...buffer, authority: 'workspace' }
-    if ((saved.type === 'markdownPreview' || saved.type === 'htmlPreview') && !saved.source) {
-      const { sourceFilePath, ...rest } = saved
-      const path = typeof sourceFilePath === 'string' ? sourceFilePath : ''
-      return { ...rest, source: workspaceRef(buffer.workspaceId, path) } as unknown as PaneContent
-    }
-    return buffer
-  })
+  return buffers.map(upgradeLegacyBuffer)
 }
 
 export function splitLegacyEditorContent(layout: WorkspaceLayout): {
@@ -98,7 +109,7 @@ export function splitLegacyEditorContent(layout: WorkspaceLayout): {
   if (!layout.buffers) return { layout, drafts: [] }
   const drafts: EditorDraft[] = []
   const buffers = layout.buffers.map((buffer) => {
-    if (buffer.type !== 'editor') return buffer
+    if (buffer.type !== EDITOR) return buffer
     const {
       content,
       savedContent,
@@ -111,9 +122,9 @@ export function splitLegacyEditorContent(layout: WorkspaceLayout): {
       tokens?: unknown
       fileMissing?: unknown
     }
-    if (typeof content !== 'string' || content === savedContent) return kept
+    if (!isString(content) || content === savedContent) return kept
     const uri = documentUri(documentRefOf(kept))
-    const savedText = typeof savedContent === 'string' ? savedContent : ''
+    const savedText = isString(savedContent) ? savedContent : ''
     drafts.push({ uri, text: content, savedText, updatedAt: layout.updatedAt })
     return { ...kept, isDirty: true }
   })

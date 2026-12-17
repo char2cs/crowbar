@@ -17,10 +17,11 @@ import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor-content'
-import type { PaneGroup, ViewRecord } from '@/features/panes/types/pane'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
+import type { ViewRecord } from '@/features/panes/types/view-record'
 import { IDBFactory } from 'fake-indexeddb'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { createLeaf, getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { createLeaf, getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { viewIntegrityViolations } from '@/features/panes/lib/view-integrity'
 import {
   chatEntity,

@@ -1,5 +1,5 @@
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { chatWorkspaceIn, showingLayout } from '@/features/panes/lib/view-state'
 import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
 import { readSelect, selectAgentChat } from '@/core/entities/select'

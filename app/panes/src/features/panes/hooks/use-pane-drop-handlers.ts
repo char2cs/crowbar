@@ -4,8 +4,11 @@ import { useDragStore } from '@/features/panes/stores/drag-store'
 import { openDocumentsAtPaths } from '@/features/editor/documents/open-document'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { isTauri } from '@/lib/crowbar-bridge'
-import { ensureBufferInPaneDropTarget } from '@/features/panes/utils/pane-drop-actions'
-import type { DropZone } from '@/features/panes/components/split-drop-overlay'
+import { ensureBufferInPaneDropTarget } from '@/features/panes/lib/pane-drop-actions'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
+
+const TAB_DATA = 'application/tab-data'
+const CENTER = 'center'
 
 interface TabDragPayload {
   bufferId?: string
@@ -13,7 +16,7 @@ interface TabDragPayload {
 }
 
 function readTabPayload(e: React.DragEvent): TabDragPayload | null {
-  const raw = e.dataTransfer.getData('application/tab-data')
+  const raw = e.dataTransfer.getData(TAB_DATA)
   if (!raw) return null
   try {
     return JSON.parse(raw) as TabDragPayload
@@ -22,66 +25,90 @@ function readTabPayload(e: React.DragEvent): TabDragPayload | null {
   }
 }
 
-export function usePaneDropHandlers(paneId: string, containerRef: RefObject<HTMLElement | null>) {
+function isAcceptedDrag(types: readonly string[]): boolean {
+  const hasFiles = types.includes('Files') && isTauri()
+  return (
+    types.includes(TAB_DATA) ||
+    types.includes('text/plain') ||
+    hasFiles ||
+    !!useDragStore.getState().file
+  )
+}
+
+function leftContainer(e: React.DragEvent): boolean {
+  const relatedTarget = e.relatedTarget as HTMLElement | null
+  return !relatedTarget || !(e.currentTarget as HTMLElement).contains(relatedTarget)
+}
+
+function dropTabOnZone(paneId: string, zone: NonNullable<PaneDropZone>, e: React.DragEvent): void {
+  const tab = readTabPayload(e)
+  if (!tab) return
+  const { bufferId } = tab
+  const fromOtherPane = !!tab.paneId && tab.paneId !== paneId
+  if (!bufferId || fromOtherPane) return
+  const actions = windowPaneStore.getState().paneActions
+  if (zone !== CENTER) {
+    actions.activateEditorTabInPane(paneId, bufferId)
+    return
+  }
+  ensureBufferInPaneDropTarget(bufferId, { paneId, zone: CENTER })
+  const buffer = windowPaneStore.getState().buffers.find((b) => b.id === bufferId)
+  if (buffer) actions.addEditorTabToPane(paneId, buffer)
+}
+
+function useDragOverState() {
   const [isDragOver, setIsDragOver] = useState(false)
   const [isTabDragOver, setIsTabDragOver] = useState(false)
-  const internalHoverZone = useDragStore((s): DropZone =>
-    s.hover.paneId === paneId ? s.hover.zone : null,
-  )
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
     const types = e.dataTransfer.types
-    const hasTabData = types.includes('application/tab-data')
-    const accepts =
-      hasTabData ||
-      types.includes('text/plain') ||
-      (types.includes('Files') && isTauri()) ||
-      !!useDragStore.getState().file
-    if (!accepts) return
+    if (!isAcceptedDrag(types)) return
     e.dataTransfer.dropEffect = 'move'
     setIsDragOver(true)
-    if (hasTabData) setIsTabDragOver(true)
+    if (types.includes(TAB_DATA)) setIsTabDragOver(true)
   }, [])
 
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    const relatedTarget = e.relatedTarget as HTMLElement | null
-    if (!relatedTarget || !(e.currentTarget as HTMLElement).contains(relatedTarget)) {
-      setIsDragOver(false)
-      setIsTabDragOver(false)
-    }
-  }, [])
-
-  const handleSplitDrop = useCallback(
-    (zone: DropZone, e: React.DragEvent) => {
-      setIsDragOver(false)
-      setIsTabDragOver(false)
-      if (!zone) return
-      const tab = readTabPayload(e)
-      if (!tab) return
-      const { bufferId } = tab
-      if (!bufferId || (tab.paneId && tab.paneId !== paneId)) return
-      const actions = windowPaneStore.getState().paneActions
-      if (zone !== 'center') {
-        actions.activateEditorTabInPane(paneId, bufferId)
-        return
-      }
-      ensureBufferInPaneDropTarget(bufferId, { paneId, zone: 'center' })
-      const buffer = windowPaneStore.getState().buffers.find((b) => b.id === bufferId)
-      if (buffer) actions.addEditorTabToPane(paneId, buffer)
-    },
-    [paneId],
-  )
-
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const clear = useCallback(() => {
     setIsDragOver(false)
     setIsTabDragOver(false)
   }, [])
+
+  const handleDragLeave = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (leftContainer(e)) clear()
+    },
+    [clear],
+  )
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      clear()
+    },
+    [clear],
+  )
+
+  return { isDragOver, isTabDragOver, clear, handleDragOver, handleDragLeave, handleDrop }
+}
+
+export function usePaneDropHandlers(paneId: string, containerRef: RefObject<HTMLElement | null>) {
+  const { clear, ...dragOver } = useDragOverState()
+  const internalHoverZone = useDragStore((s): PaneDropZone =>
+    s.hover.paneId === paneId ? s.hover.zone : null,
+  )
+
+  const handleSplitDrop = useCallback(
+    (zone: PaneDropZone, e: React.DragEvent) => {
+      clear()
+      if (zone) dropTabOnZone(paneId, zone, e)
+    },
+    [paneId, clear],
+  )
 
   const handleTauriFileDrop = useCallback(
     (paths: string[]) => openDocumentsAtPaths(paths, paneId),
@@ -89,13 +116,5 @@ export function usePaneDropHandlers(paneId: string, containerRef: RefObject<HTML
   )
   useTauriFileDrop(containerRef, handleTauriFileDrop)
 
-  return {
-    isDragOver,
-    isTabDragOver,
-    internalHoverZone,
-    handleDragOver,
-    handleDragLeave,
-    handleSplitDrop,
-    handleDrop,
-  }
+  return { ...dragOver, internalHoverZone, handleSplitDrop }
 }

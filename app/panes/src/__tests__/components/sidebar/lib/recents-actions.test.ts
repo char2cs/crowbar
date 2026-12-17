@@ -11,7 +11,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view-state'
-
 function viewOf(chatId: string): string {
   const { panes } = windowPaneStore.getState()
   return panes[chatPaneIndex(panes).get(chatId)!].viewId!

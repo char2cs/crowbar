@@ -5,7 +5,7 @@ import {
   getWorkspaceStore,
   subscribeActiveWorkspaceId,
 } from '@/features/workspace/stores/workspace-store-registry'
-import type { PaneGroup } from '@/features/panes/types/pane'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 
 export function usePaneWorkspace(pane: Pick<PaneGroup, 'chatId' | 'workspaceId'>) {

@@ -1,7 +1,7 @@
 import { vi, beforeEach, describe, expect, it } from 'vitest'
 import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { createLeaf } from '@/features/panes/utils/pane-layout'
+import { createLeaf } from '@/features/panes/lib/pane-layout'
 import { IDBFactory } from 'fake-indexeddb'
 import { getDB } from '@/lib/persistence/idb'
 import {
@@ -20,18 +20,23 @@ const pane = (id: string, viewId: string, chatId: string) => ({
   chatId,
 })
 
+const VIEWS = {
+  'view-a': { id: 'view-a', projectId: 'p1', layout: createLeaf('pane-a') },
+  'view-b': { id: 'view-b', projectId: 'p1', layout: createLeaf('pane-b') },
+} as never
+
+function twoPanes() {
+  return {
+    'pane-a': pane('pane-a', 'view-a', 'chat-a'),
+    'pane-b': pane('pane-b', 'view-b', 'chat-b'),
+  }
+}
+
 function showViews(active: 'view-a' | 'view-b') {
   const { panes } = windowPaneStore.getState()
   windowPaneStore.setState({
-    panes: {
-      ...panes,
-      'pane-a': pane('pane-a', 'view-a', 'chat-a'),
-      'pane-b': pane('pane-b', 'view-b', 'chat-b'),
-    } as never,
-    views: {
-      'view-a': { id: 'view-a', projectId: 'p1', layout: createLeaf('pane-a') },
-      'view-b': { id: 'view-b', projectId: 'p1', layout: createLeaf('pane-b') },
-    } as never,
+    panes: { ...panes, ...twoPanes() } as never,
+    views: VIEWS,
     viewOrder: ['view-a', 'view-b'],
     activeViewId: active,
     activePaneId: active === 'view-a' ? 'pane-a' : 'pane-b',
@@ -54,7 +59,7 @@ describe('holdShownChatFeeds', () => {
   })
 
   it('subscribes a chat the last run placed on a paired host before that host has listed', async () => {
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
     resetEntities()
     await hydrateHostPlacements()
     const stop = startHostPlacementCache()

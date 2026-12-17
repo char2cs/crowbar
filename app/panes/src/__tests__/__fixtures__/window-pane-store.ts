@@ -5,7 +5,7 @@ import {
 } from '@/features/panes/stores/window-pane-store'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import type { WindowPaneState } from '@/features/panes/stores/window-pane-store.types'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 

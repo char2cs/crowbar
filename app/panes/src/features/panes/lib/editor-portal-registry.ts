@@ -1,8 +1,4 @@
-export interface EditorPortalEntry {
-  node: HTMLDivElement
-  activeEditorBufferId: string | null
-  isActiveSurface: boolean
-}
+import type { EditorPortalEntry } from '../types/editor-portal-entry'
 
 type Listener = (entry: EditorPortalEntry | undefined) => void
 
@@ -32,15 +28,12 @@ export function getEditorPortalEntry(paneId: string): EditorPortalEntry | undefi
 }
 
 export function subscribeEditorPortalEntry(paneId: string, cb: Listener): () => void {
-  let set = listeners.get(paneId)
-  if (!set) {
-    set = new Set()
-    listeners.set(paneId, set)
-  }
+  const set = listeners.get(paneId) ?? new Set<Listener>()
+  listeners.set(paneId, set)
   set.add(cb)
   cb(entries.get(paneId))
   return () => {
-    set!.delete(cb)
-    if (set!.size === 0) listeners.delete(paneId)
+    set.delete(cb)
+    if (set.size === 0) listeners.delete(paneId)
   }
 }

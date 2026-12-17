@@ -37,6 +37,26 @@ interface EditorPaneProps {
   className?: string
 }
 
+const RICH = 'rich'
+
+function EditorLoadFailed() {
+  return (
+    <div className="flex h-full flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
+      Editor failed to load. Try closing and reopening this file.
+    </div>
+  )
+}
+
+function RichMarkdownPane({ paneId, bufferId }: Pick<EditorPaneProps, 'paneId' | 'bufferId'>) {
+  return (
+    <ErrorBoundary fallback={<EditorLoadFailed />}>
+      <Suspense fallback={null}>
+        <MarkdownEditorPane key={bufferId} paneId={paneId} bufferId={bufferId} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
+
 export function EditorPane({
   paneId,
   bufferId,
@@ -46,52 +66,27 @@ export function EditorPane({
 }: EditorPaneProps) {
   const buffer = useBufferById(bufferId)
 
-  const markdownView = useMarkdownViewStore((s) =>
-    buffer ? (s.views[buffer.id] ?? 'rich') : 'rich',
-  )
+  const markdownView = useMarkdownViewStore((s) => (buffer ? (s.views[buffer.id] ?? RICH) : RICH))
 
   const host = useEditorHost()
-  const uri =
-    buffer && isEditorContent(buffer) && buffer.path ? documentUri(documentRefOf(buffer)) : null
+  const editorBuffer = buffer && isEditorContent(buffer) ? buffer : null
+  const uri = editorBuffer?.path ? documentUri(documentRefOf(editorBuffer)) : null
   const documentOpen = useDocumentOpen(uri)
 
-  if (buffer && isEditorContent(buffer) && buffer.unavailable) {
-    return <UnavailableDocument buffer={buffer} reason={buffer.unavailable} />
+  if (editorBuffer?.unavailable) {
+    return <UnavailableDocument buffer={editorBuffer} reason={editorBuffer.unavailable} />
   }
 
-  if (
-    buffer &&
-    isEditorContent(buffer) &&
-    buffer.path &&
-    isMarkdownPath(buffer.path) &&
-    markdownView === 'rich'
-  ) {
-    if (!documentOpen) return null
-    return (
-      <ErrorBoundary
-        fallback={
-          <div className="flex h-full flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
-            Editor failed to load. Try closing and reopening this file.
-          </div>
-        }
-      >
-        <Suspense fallback={null}>
-          <MarkdownEditorPane key={bufferId} paneId={paneId} bufferId={bufferId} />
-        </Suspense>
-      </ErrorBoundary>
-    )
+  const isRichMarkdown =
+    !!editorBuffer?.path && isMarkdownPath(editorBuffer.path) && markdownView === RICH
+  if (isRichMarkdown) {
+    return documentOpen ? <RichMarkdownPane paneId={paneId} bufferId={bufferId} /> : null
   }
 
   if (!host || !buffer) return null
 
   return (
-    <ErrorBoundary
-      fallback={
-        <div className="flex h-full flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
-          Editor failed to load. Try closing and reopening this file.
-        </div>
-      }
-    >
+    <ErrorBoundary fallback={<EditorLoadFailed />}>
       <Suspense fallback={null}>
         <EditorSurface
           key={paneId}
