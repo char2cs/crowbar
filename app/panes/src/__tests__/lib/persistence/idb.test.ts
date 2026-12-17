@@ -4,6 +4,8 @@ import { IDBFactory } from 'fake-indexeddb'
 import { commit, getDB } from '@/lib/persistence/idb'
 import { SCHEMA_VERSION } from '@/lib/persistence/idb-schema'
 import { hydrateCriticalStores } from '@/features/window/lib/boot'
+import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
+import { retireOrphanedStorage } from '@/lib/persistence/retired-storage'
 
 const ENTITY_STORES = [
   'crowbar_projects',
@@ -65,6 +67,7 @@ describe('a database already at this build’s version', () => {
     localStorage.setItem('crowbar:cache-version', '2')
 
     await hydrateCriticalStores()
+    await Promise.all([holdShownChatFeeds(), retireOrphanedStorage()])
 
     const after = await openDB('crowbar')
     expect(after.version).toBe(SCHEMA_VERSION)
