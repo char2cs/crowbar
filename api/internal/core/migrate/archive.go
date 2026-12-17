@@ -35,7 +35,7 @@ func (a *archiver) addDir(
 	info fs.FileInfo,
 ) error {
 	return a.tw.WriteHeader(&tar.Header{
-		Typeflag: tar.TypeDir, Name: rel + "/", Mode: 0o700, ModTime: info.ModTime(),
+		Typeflag: tar.TypeDir, Name: rel + "/", Mode: privateDirMode, ModTime: info.ModTime(),
 	})
 }
 
@@ -43,7 +43,7 @@ func (a *archiver) addBytes(
 	rel string,
 	data []byte,
 ) error {
-	if err := a.tw.WriteHeader(&tar.Header{Typeflag: tar.TypeReg, Name: rel, Mode: 0o600, Size: int64(len(data))}); err != nil {
+	if err := a.tw.WriteHeader(&tar.Header{Typeflag: tar.TypeReg, Name: rel, Mode: privateFileMode, Size: int64(len(data))}); err != nil {
 		return err
 	}
 	if _, err := a.tw.Write(data); err != nil {
@@ -63,7 +63,7 @@ func (a *archiver) addFile(
 		return err
 	}
 	defer func() { err = errors.Join(err, in.Close()) }()
-	header := &tar.Header{Typeflag: tar.TypeReg, Name: rel, Mode: 0o600, Size: info.Size(), ModTime: info.ModTime()}
+	header := &tar.Header{Typeflag: tar.TypeReg, Name: rel, Mode: privateFileMode, Size: info.Size(), ModTime: info.ModTime()}
 	if err := a.tw.WriteHeader(header); err != nil {
 		return err
 	}
@@ -119,7 +119,7 @@ func writeArchive(
 	path string,
 	fill func(*archiver) error,
 ) (*archiver, error) {
-	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // G304: path is inside the backups directory this run owns
+	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, privateFileMode) //nolint:gosec // G304: path is inside the backups directory this run owns
 	if err != nil {
 		return nil, err
 	}

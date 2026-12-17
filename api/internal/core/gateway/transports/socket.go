@@ -10,6 +10,8 @@ import (
 	"syscall"
 )
 
+const privateDirMode = 0o700
+
 var chmod = os.Chmod
 
 var ErrDaemonRunning = errors.New("gateway: socket: daemon already running")
@@ -22,7 +24,7 @@ func NewSocket(
 		return nil, err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), privateDirMode); err != nil {
 		return nil, fmt.Errorf("gateway: socket: create dir for %s: %w", path, err)
 	}
 	if err := privateDir(filepath.Dir(path)); err != nil {

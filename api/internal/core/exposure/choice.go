@@ -11,7 +11,10 @@ import (
 	"strconv"
 )
 
-const choiceFile = "network.json"
+const (
+	choiceFile      = "network.json"
+	privateFileMode = 0o600
+)
 
 type choice struct {
 	Enabled bool   `json:"enabled"`
@@ -43,7 +46,7 @@ func save(root string, c choice) error {
 	}
 	path := filepath.Join(root, choiceFile)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+	if err := os.WriteFile(tmp, raw, privateFileMode); err != nil {
 		return fmt.Errorf("exposure: write %s: %w", choiceFile, err)
 	}
 	if err := os.Rename(tmp, path); err != nil {

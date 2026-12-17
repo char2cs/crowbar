@@ -14,7 +14,7 @@ import (
 func (r Report) Render(
 	w io.Writer,
 ) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	tw := tabwriter.NewWriter(w, 0, 0, tableColumnGap, ' ', 0)
 	p := &printer{w: tw}
 	r.renderHome(p)
 	if len(r.Steps) == 0 {

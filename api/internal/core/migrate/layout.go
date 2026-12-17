@@ -61,7 +61,7 @@ func stageLayout(
 	path string,
 	v int,
 ) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) //nolint:gosec // G304: path is a LAYOUT file of the home's own, not user input
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, privateFileMode) //nolint:gosec // G304: path is a LAYOUT file of the home's own, not user input
 	if err != nil {
 		return fmt.Errorf("migrate: write layout: create %s: %w", path, err)
 	}

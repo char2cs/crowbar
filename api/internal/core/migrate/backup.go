@@ -123,7 +123,7 @@ func writeBackup(
 	backups := filepath.Join(h.MigrateDir(), backupsDirName)
 	final := backupPath(h, runID)
 	partial := final + partialSuffix
-	if err := os.MkdirAll(backups, 0o700); err != nil {
+	if err := os.MkdirAll(backups, privateDirMode); err != nil {
 		return backupResult{}, fmt.Errorf("migrate: backup: %w", err)
 	}
 	a, err := writeArchive(partial, func(a *archiver) error { return fillBackup(h, a, layout, extra) })
