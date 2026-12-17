@@ -231,7 +231,7 @@ function measureStrip(
 class StripDragController implements StripDrag {
   readonly grab: GrabOffset
   private readonly strip: HTMLElement
-  private readonly g: StripGeometry
+  private readonly geometry: StripGeometry
   private readonly edgeScroller: EdgeScroller
   private current: number
   private shown = -1
@@ -242,7 +242,7 @@ class StripDragController implements StripDrag {
 
   constructor(strip: HTMLElement, geometry: StripGeometry) {
     this.strip = strip
-    this.g = geometry
+    this.geometry = geometry
     this.grab = geometry.grab
     this.current = geometry.from
     this.edgeScroller = createEdgeScroller(
@@ -259,12 +259,12 @@ class StripDragController implements StripDrag {
   }
 
   private slotsNow(): TabSlot[] {
-    const shift = this.strip.scrollLeft - this.g.scroll0
-    return this.g.slots.map((s) => ({ ...s, left: s.left - shift }))
+    const shift = this.strip.scrollLeft - this.geometry.scroll0
+    return this.geometry.slots.map((s) => ({ ...s, left: s.left - shift }))
   }
 
   private outside(x: number, y: number): number {
-    const { box } = this.g
+    const { box } = this.geometry
     return Math.max(
       distanceOutside(x, box.left, box.right),
       distanceOutside(y, box.top, box.bottom),
@@ -272,11 +272,11 @@ class StripDragController implements StripDrag {
   }
 
   inBand(x: number, y: number): boolean {
-    return this.outside(x, y) <= this.g.margin
+    return this.outside(x, y) <= this.geometry.margin
   }
 
   private reach(first: number, last: number): StripBox {
-    const { box, external, width, inset } = this.g
+    const { box, external, width, inset } = this.geometry
     const half = width / 2
     const left = external
       ? Math.max(first, box.left - half) + inset
@@ -289,17 +289,17 @@ class StripDragController implements StripDrag {
 
   private leftFor(x: number): number {
     const now = this.slotsNow()
-    const end = now[this.g.highest]
-    const start = now[this.g.lowest] ?? end
-    const first = this.g.lowest < now.length ? start.left : start.left + start.width
+    const end = now[this.geometry.highest]
+    const start = now[this.geometry.lowest] ?? end
+    const first = this.geometry.lowest < now.length ? start.left : start.left + start.width
     const last = end.left + end.width
-    return clampTabLeft(x, this.g.grab.dx, this.g.width, this.reach(first, last))
+    return clampTabLeft(x, this.geometry.grab.dx, this.geometry.width, this.reach(first, last))
   }
 
   private indexAt(x: number, shift: number): number {
     const left = this.leftFor(x + shift)
-    if (this.g.external) return insertIndex(this.slotsNow(), left + this.g.width / 2)
-    return targetIndex(this.slotsNow(), this.g.from, left, left + this.g.width)
+    if (this.geometry.external) return insertIndex(this.slotsNow(), left + this.geometry.width / 2)
+    return targetIndex(this.slotsNow(), this.geometry.from, left, left + this.geometry.width)
   }
 
   private indexFor(x: number): number {
@@ -312,7 +312,7 @@ class StripDragController implements StripDrag {
   private paintSlide(to: number): void {
     if (to === this.shown) return
     this.shown = to
-    const { tabs, external, from, pitch } = this.g
+    const { tabs, external, from, pitch } = this.geometry
     const offsets = external
       ? gapOffsets(tabs.length, to, pitch)
       : slideOffsets(tabs.length, from, to, pitch)
@@ -322,23 +322,23 @@ class StripDragController implements StripDrag {
   }
 
   position(x: number, y: number): Point {
-    const pinned = { x: this.leftFor(x), y: this.g.shell.top }
-    const k = Math.min(1, this.outside(x, y) / this.g.margin)
+    const pinned = { x: this.leftFor(x), y: this.geometry.shell.top }
+    const k = Math.min(1, this.outside(x, y) / this.geometry.margin)
     return {
-      x: pinned.x + (x - this.g.grab.dx - pinned.x) * k,
-      y: pinned.y + (y - this.g.grab.dy - pinned.y) * k,
+      x: pinned.x + (x - this.geometry.grab.dx - pinned.x) * k,
+      y: pinned.y + (y - this.geometry.grab.dy - pinned.y) * k,
     }
   }
 
   ghostRows(): GhostRows {
-    const { external, width, shell, tabs, from } = this.g
+    const { external, width, shell, tabs, from } = this.geometry
     if (external) return { nodes: [], width, height: shell.height, count: 1 }
     return cloneGhostTab(shellOf(tabs[from]) as HTMLElement)
   }
 
   move(x: number, y: number, ghost: HTMLElement | null): void {
     this.last = { x, y, ghost }
-    const { external, tabs, from } = this.g
+    const { external, tabs, from } = this.geometry
     const now = this.inBand(x, y)
     if (now) this.edgeScroller.update(x)
     if (!now) this.edgeScroller.stop()
@@ -351,7 +351,7 @@ class StripDragController implements StripDrag {
   }
 
   drop(x: number): { el: HTMLElement; mode: BesideMode } | null {
-    const { tabs, external, from } = this.g
+    const { tabs, external, from } = this.geometry
     const to = this.indexFor(x)
     if (external && to < tabs.length) return { el: tabs[to], mode: BESIDE.before }
     if (external) return { el: tabs[tabs.length - 1], mode: BESIDE.after }
@@ -360,7 +360,7 @@ class StripDragController implements StripDrag {
   }
 
   private settleNewTab(x: number, at: Point): void {
-    const { tabs, inset, shell } = this.g
+    const { tabs, inset, shell } = this.geometry
     const to = this.indexFor(x)
     const slot = this.slotsNow()[Math.min(to, tabs.length - 1)]
     const finalLeft = (to < tabs.length ? slot.left : slot.left + slot.width) + inset
@@ -378,7 +378,7 @@ class StripDragController implements StripDrag {
   }
 
   private settleExisting(x: number, at: Point): void {
-    const { tabs, from, inset, shell } = this.g
+    const { tabs, from, inset, shell } = this.geometry
     const slot = this.slotsNow()[this.indexFor(x)]
     const tab = tabs[from]
     tab.style.transition = 'none'
@@ -390,15 +390,15 @@ class StripDragController implements StripDrag {
   settle(x: number): void {
     const at = this.ghostAt
     if (!at) return
-    if (this.g.external) return this.settleNewTab(x, at)
+    if (this.geometry.external) return this.settleNewTab(x, at)
     this.settleExisting(x, at)
   }
 
   dispose(): void {
     this.edgeScroller.stop()
     this.strip.removeEventListener('scroll', this.onScroll)
-    for (const tab of this.g.tabs) this.resetTab(tab)
-    if (!this.g.external) this.g.tabs[this.g.from].style.visibility = ''
+    for (const tab of this.geometry.tabs) this.resetTab(tab)
+    if (!this.geometry.external) this.geometry.tabs[this.geometry.from].style.visibility = ''
   }
 
   private resetTab(tab: HTMLElement): void {

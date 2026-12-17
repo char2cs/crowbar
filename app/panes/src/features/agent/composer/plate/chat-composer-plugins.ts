@@ -31,7 +31,7 @@ import { underlineMarkdownRules } from '@/features/editor/markdown/plate/markdow
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
-import { shikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
+import { createShikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
 import { CodeSyntaxLeaf } from '@/components/ui/code-block-node'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
 import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
@@ -51,7 +51,7 @@ import { ChatParagraphElement } from '@/features/agent/composer/plate/attachment
 
 const CHAT_CODE_BLOCK_CONFIG = {
   inputRules: [CodeBlockRules.markdown({ on: 'match' })],
-  options: { lowlight: shikiLowlight as unknown as CodeBlockConfig['options']['lowlight'] },
+  options: { lowlight: createShikiLowlight() as unknown as CodeBlockConfig['options']['lowlight'] },
   shortcuts: { toggle: { keys: 'mod+alt+8' } },
 }
 

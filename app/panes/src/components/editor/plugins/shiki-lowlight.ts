@@ -133,21 +133,18 @@ class BlockTokenizer {
   }
 }
 
-const blockTokenizer = new BlockTokenizer()
-
-function tokenizeToHast(grammar: ShikiGrammar, code: string): HastRoot {
-  return blockTokenizer.tokenize(grammar, code)
-}
-
 const EMPTY: HastRoot = { type: 'root', children: [] }
 
-export const shikiLowlight = {
-  highlight(lang: string, code: string): HastRoot {
-    const grammar = grammarFor(lang)
-    return grammar ? tokenizeToHast(grammar, code) : EMPTY
-  },
-  highlightAuto(_code: string): HastRoot {
-    return EMPTY
-  },
-  listLanguages: readyLanguageIds,
+export function createShikiLowlight() {
+  const blockTokenizer = new BlockTokenizer()
+  return {
+    highlight(lang: string, code: string): HastRoot {
+      const grammar = grammarFor(lang)
+      return grammar ? blockTokenizer.tokenize(grammar, code) : EMPTY
+    },
+    highlightAuto(_code: string): HastRoot {
+      return EMPTY
+    },
+    listLanguages: readyLanguageIds,
+  }
 }

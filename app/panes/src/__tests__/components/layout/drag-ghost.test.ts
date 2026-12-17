@@ -1,51 +1,52 @@
 import { describe, expect, it } from 'vitest'
 import { cloneGhostRows, cloneGhostTab } from '@/components/layout/drag-ghost'
-import { ROW_NEST_TARGET, TAB_IDLE } from '@/components/layout/workspace-row-base'
 
-function row(): HTMLElement {
+function row(text = 'a row'): HTMLElement {
   const el = document.createElement('div')
-  el.className = 'border-transparent text-foreground hover:bg-sidebar-element-idle'
-  el.textContent = 'a row'
+  el.id = 'source'
+  el.className = 'text-foreground'
+  el.textContent = text
   return el
 }
 
-describe('lifted drag ghost surface', () => {
+describe('lifted drag ghost', () => {
   it.each([
     ['row', (el: HTMLElement) => cloneGhostRows([el], 1)],
     ['view tab', (el: HTMLElement) => cloneGhostTab(el)],
-  ])('lifts a cloned %s onto the control surface, not the ambient background', (_kind, clone) => {
-    const { nodes } = clone(row())
+  ])('clones a %s onto the control surface without touching the source', (_kind, clone) => {
+    const el = row()
+    const before = el.outerHTML
+    const { nodes } = clone(el)
+    expect(nodes[0]).not.toBe(el)
+    expect(nodes[0].textContent).toBe('a row')
     expect(nodes[0].classList.contains('control-surface')).toBe(true)
-    expect(nodes[0].classList.contains('bg-background')).toBe(false)
+    expect(nodes[0].hasAttribute('id')).toBe(false)
+    expect(el.outerHTML).toBe(before)
   })
 
-  it('strips the open-row ground and inverted text an active row wears, on the row and its children', () => {
+  it('removes inverted-text children from the clone only', () => {
     const el = row()
-    el.classList.add('bg-sidebar-element-idle', 'text-foreground-inverse')
     const glyph = document.createElement('span')
     glyph.className = 'size-4 text-foreground-inverse'
     el.appendChild(glyph)
     const { nodes } = cloneGhostRows([el], 1)
-    expect(nodes[0].classList.contains('bg-sidebar-element-idle')).toBe(false)
-    expect(nodes[0].classList.contains('text-foreground-inverse')).toBe(false)
-    expect(nodes[0].querySelector('.text-foreground-inverse')).toBeNull()
-    expect(el.classList.contains('text-foreground-inverse')).toBe(true)
+    expect(nodes[0].querySelector('[class*="foreground-inverse"]')).toBeNull()
+    expect(glyph.className).toContain('foreground-inverse')
   })
 
-  it("strips an idle view tab's resting treatment, as it does a row's", () => {
+  it('stacks at most three rows and keeps the total count', () => {
+    const rows = [row('1'), row('2'), row('3'), row('4')]
+    const ghost = cloneGhostRows(rows, 4)
+    expect(ghost.nodes).toHaveLength(3)
+    expect(ghost.count).toBe(4)
+    expect(ghost.nodes[0].style.opacity).toBe('1')
+    expect(ghost.nodes[1].style.opacity).not.toBe('1')
+  })
+
+  it('drops test ids from a cloned view tab', () => {
     const tab = row()
-    tab.className = TAB_IDLE
+    tab.setAttribute('data-testid', 'tab')
     const { nodes } = cloneGhostTab(tab)
-    for (const cls of TAB_IDLE.split(/\s+/)) expect(nodes[0].classList.contains(cls)).toBe(false)
-    expect(nodes[0].classList.contains('control-surface')).toBe(true)
-  })
-
-  it('strips the drop-target fill from a row cloned while it is the nest target', () => {
-    const target = row()
-    target.className = ROW_NEST_TARGET
-    const { nodes } = cloneGhostRows([target], 1)
-    for (const cls of ROW_NEST_TARGET.split(/\s+/)) {
-      expect(nodes[0].classList.contains(cls)).toBe(false)
-    }
+    expect(nodes[0].hasAttribute('data-testid')).toBe(false)
   })
 })

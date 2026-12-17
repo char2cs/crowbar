@@ -10,7 +10,7 @@ vi.mock('@/features/editor/lib/shiki-grammars', async (importOriginal) => {
   }
 })
 
-import { shikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
+import { createShikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
 import { grammarFor, onGrammarReady } from '@/features/editor/lib/shiki-grammars'
 
 const span = (className: string, value: string) => ({
@@ -40,11 +40,11 @@ function commentToken(line: string) {
 
 let fakeCount = 0
 
-function highlightWith(grammar: unknown, code: string) {
+function highlightWith(grammar: unknown, code: string, lowlight = createShikiLowlight()) {
   fakeCount += 1
   const lang = `fake-${fakeCount}`
   fakeGrammars.set(lang, grammar)
-  return shikiLowlight.highlight(lang, code)
+  return lowlight.highlight(lang, code)
 }
 
 function classesForScopes(scopes: string[]): string[] {
@@ -87,21 +87,22 @@ describe('block tokenizing', () => {
       tokens: [commentToken(line)],
       ruleStack: `after ${line} from ${String(prev)}` as never,
     }))
-    const fresh = highlightWith({ tokenizeLine }, 'a\nb\ncd\ne')
+    const lowlight = createShikiLowlight()
+    const fresh = highlightWith({ tokenizeLine }, 'a\nb\ncd\ne', lowlight)
     highlightWith({ tokenizeLine }, 'x')
     tokenizeLine.mockClear()
 
     const grammar = { tokenizeLine }
-    highlightWith(grammar, 'a\nb\nc')
+    highlightWith(grammar, 'a\nb\nc', lowlight)
     tokenizeLine.mockClear()
-    const grown = highlightWith(grammar, 'a\nb\ncd\ne')
+    const grown = highlightWith(grammar, 'a\nb\ncd\ne', lowlight)
 
     expect(tokenizeLine.mock.calls.map(([line]) => line)).toEqual(['cd', 'e'])
     expect(tokenizeLine.mock.calls[0]?.[1]).toBe('after b from after a from null')
     expect(grown).toEqual(fresh)
 
     tokenizeLine.mockClear()
-    highlightWith(grammar, 'z\nb\ncd\ne')
+    highlightWith(grammar, 'z\nb\ncd\ne', lowlight)
     expect(tokenizeLine.mock.calls.map(([line]) => line)).toEqual(['z', 'b', 'cd', 'e'])
   })
 })
@@ -116,6 +117,7 @@ function listenOnce(resolve: (lang: string) => void): void {
 const nextGrammarReady = () => new Promise<string>(listenOnce)
 
 describe('shikiLowlight', () => {
+  const shikiLowlight = createShikiLowlight()
   it('is plain until the grammar loads, announces it, then highlights with the real grammar', async () => {
     const ready = nextGrammarReady()
 
