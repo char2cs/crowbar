@@ -1,6 +1,7 @@
 import { createElement, useEffect } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
@@ -12,9 +13,7 @@ import {
 const { editorMountCount } = vi.hoisted(() => ({ editorMountCount: { current: 0 } }))
 vi.mock('@/features/panes/components/editor-pane', () => ({
   EditorPane: ({ bufferId }: { bufferId: string }) => {
-    useEffect(() => {
-      editorMountCount.current += 1
-    }, [])
+    useEffect(() => void (editorMountCount.current += 1), [])
     return createElement('div', { 'data-testid': `editor-marker-${bufferId}` })
   },
 }))
@@ -39,27 +38,41 @@ afterEach(() => {
   for (const node of portalTargets) node.remove()
 })
 
+function editorBuffer(id: string) {
+  return {
+    id,
+    type: 'editor' as const,
+    authority: 'workspace' as const,
+    path: `/${id}.ts`,
+    name: `${id}.ts`,
+    isDirty: false,
+    isVirtual: false,
+    isPinned: false,
+    isPreview: false,
+    workspaceId: 'w1',
+  }
+}
+
+const withBuffer = (buffer: ReturnType<typeof editorBuffer>) => (state: WindowPaneState) => {
+  state.buffers.push(buffer)
+  return state
+}
+
 function seedEditorTab(paneId: string, id: string) {
-  windowPaneStore.setState((state) => {
-    state.buffers.push({
-      id,
-      type: 'editor',
-      authority: 'workspace',
-      path: `/${id}.ts`,
-      name: `${id}.ts`,
-      isDirty: false,
-      isVirtual: false,
-      isPinned: false,
-      isPreview: false,
-      workspaceId: 'w1',
-    })
-    return state
-  })
+  windowPaneStore.setState(withBuffer(editorBuffer(id)))
   windowPaneStore.getState().paneActions.addEditorTabToPane(paneId, {
     id,
     type: 'editor',
     name: `${id}.ts`,
     workspaceId: 'w1',
+  })
+}
+
+function publishEntry(node: HTMLDivElement) {
+  setEditorPortalEntry(ROOT_PANE_ID, {
+    node,
+    activeEditorBufferId: 'tab-a',
+    isActiveSurface: true,
   })
 }
 
@@ -70,27 +83,13 @@ describe('EditorHostRegistry / EditorHostSlot', () => {
 
     render(createElement(EditorHostRegistry))
 
-    act(() => {
-      setEditorPortalEntry(ROOT_PANE_ID, {
-        node,
-        activeEditorBufferId: 'tab-a',
-        isActiveSurface: true,
-      })
-    })
+    act(() => publishEntry(node))
 
     const before = await screen.findByTestId('editor-marker-tab-a')
     expect(editorMountCount.current).toBe(1)
 
-    act(() => {
-      clearEditorPortalEntry(ROOT_PANE_ID)
-    })
-    act(() => {
-      setEditorPortalEntry(ROOT_PANE_ID, {
-        node,
-        activeEditorBufferId: 'tab-a',
-        isActiveSurface: true,
-      })
-    })
+    act(() => clearEditorPortalEntry(ROOT_PANE_ID))
+    act(() => publishEntry(node))
 
     expect(screen.getByTestId('editor-marker-tab-a')).toBe(before)
     expect(editorMountCount.current).toBe(1)
@@ -101,18 +100,10 @@ describe('EditorHostRegistry / EditorHostSlot', () => {
     const node = createPortalTarget()
 
     render(createElement(EditorHostRegistry))
-    act(() => {
-      setEditorPortalEntry(ROOT_PANE_ID, {
-        node,
-        activeEditorBufferId: 'tab-a',
-        isActiveSurface: true,
-      })
-    })
+    act(() => publishEntry(node))
     await screen.findByTestId('editor-marker-tab-a')
 
-    act(() => {
-      windowPaneStore.getState().paneActions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-a')
-    })
+    act(() => windowPaneStore.getState().paneActions.removeEditorTabFromPane(ROOT_PANE_ID, 'tab-a'))
 
     expect(screen.queryByTestId('editor-marker-tab-a')).not.toBeInTheDocument()
   })

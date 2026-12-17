@@ -71,32 +71,32 @@ describe('resolveChatProjectId', () => {
   })
 })
 
+const seedForkRepo = () =>
+  seedRepos([repo({ id: 'repo-1', projectId: 'project-a', workspaces: [workspace('ws-1')] })])
+const seedMainRepo = () =>
+  seedRepos([repo({ id: 'repo-1', projectId: 'project-a', defaultWorkspaceId: 'ws-main' })])
+const seedProjectHome = () => seedHome('project-b', 'ws-home-b')
+const seedNothing = () => {}
+
 describe('resolveChatProjectId through the workspace hint', () => {
-  it("finds a fork's project through its repo", () => {
-    seedRepos([
-      repo({
-        id: 'repo-1',
-        projectId: 'project-a',
-        workspaces: [workspace('ws-1')],
-      }),
-    ])
+  it.each([
+    ["finds a fork's project through its repo", seedForkRepo, 'ws-1', 'project-a'],
+    ["finds the repo-home workspace's project too", seedMainRepo, 'ws-main', 'project-a'],
+    [
+      'finds a PROJECT HOME workspace, which rides no repo at all',
+      seedProjectHome,
+      'ws-home-b',
+      'project-b',
+    ],
+    [
+      'answers null rather than guessing for a workspace nothing knows',
+      seedNothing,
+      'ws-unknown',
+      null,
+    ],
+  ])('%s', (_, seed, workspaceId, expected) => {
+    seed()
 
-    expect(resolveChatProjectId('chat-unlisted', 'ws-1')).toBe('project-a')
-  })
-
-  it("finds the repo-home workspace's project too", () => {
-    seedRepos([repo({ id: 'repo-1', projectId: 'project-a', defaultWorkspaceId: 'ws-main' })])
-
-    expect(resolveChatProjectId('chat-unlisted', 'ws-main')).toBe('project-a')
-  })
-
-  it('finds a PROJECT HOME workspace, which rides no repo at all', () => {
-    seedHome('project-b', 'ws-home-b')
-
-    expect(resolveChatProjectId('chat-unlisted', 'ws-home-b')).toBe('project-b')
-  })
-
-  it('answers null rather than guessing for a workspace nothing knows', () => {
-    expect(resolveChatProjectId('chat-unlisted', 'ws-unknown')).toBeNull()
+    expect(resolveChatProjectId('chat-unlisted', workspaceId)).toBe(expected)
   })
 })

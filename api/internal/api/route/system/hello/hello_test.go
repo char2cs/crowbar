@@ -9,13 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/system/hello"
-	"github.com/char2cs/crowbar/api/internal/core/metadata"
 )
+
+const engineVersion = "1.2.3"
 
 func newRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	hello.New().Register(router)
+	hello.New(engineVersion).Register(router)
 	router.GET("/v1/other", func(c *gin.Context) { c.String(http.StatusOK, "other") })
 	return router
 }
@@ -43,21 +44,21 @@ func TestHelloAnswers(t *testing.T) {
 			name:   "intersects features",
 			target: "/v1/hello?client-revision=1&features=pane-modal,unknown",
 			status: http.StatusOK,
-			body: `{"success":true,"data":{"engine-version":"` + metadata.GetVersion() +
+			body: `{"success":true,"data":{"engine-version":"` + engineVersion +
 				`","api-revision":1,"features":["pane-modal"],"wit-worlds":["crowbar:extension@1.0.0"],"min-client-revision":1}}`,
 		},
 		{
 			name:   "no features sent",
 			target: "/v1/hello?client-revision=7",
 			status: http.StatusOK,
-			body: `{"success":true,"data":{"engine-version":"` + metadata.GetVersion() +
+			body: `{"success":true,"data":{"engine-version":"` + engineVersion +
 				`","api-revision":1,"features":[],"wit-worlds":["crowbar:extension@1.0.0"],"min-client-revision":1}}`,
 		},
 		{
 			name:   "both features",
 			target: "/v1/hello?client-revision=1&features=constraints,%20pane-modal",
 			status: http.StatusOK,
-			body: `{"success":true,"data":{"engine-version":"` + metadata.GetVersion() +
+			body: `{"success":true,"data":{"engine-version":"` + engineVersion +
 				`","api-revision":1,"features":["pane-modal","constraints"],"wit-worlds":["crowbar:extension@1.0.0"],"min-client-revision":1}}`,
 		},
 		{

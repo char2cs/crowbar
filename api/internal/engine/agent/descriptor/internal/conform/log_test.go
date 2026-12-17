@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
@@ -26,7 +27,7 @@ func TestLogAll_ABlockedDescriptorIsAnErrorWithItsRuleAndLine(t *testing.T) {
 		overrides: map[string][]byte{"acme": []byte(blockedDescriptor)},
 	}
 
-	conform.LogAll(t.Context(), catalog)
+	conform.LogAll(t.Context(), catalog, svgicon.NewValidator())
 
 	logged := out.String()
 	assert.Contains(t, logged, "level=ERROR")
@@ -44,7 +45,7 @@ func TestLogAll_ARefusedOverrideSaysTheShippedDescriptorRuns(t *testing.T) {
 		overrides: map[string][]byte{"codex": []byte("id: codex\nspawn:\n  cmd: codex\n")},
 	}
 
-	conform.LogAll(t.Context(), catalog)
+	conform.LogAll(t.Context(), catalog, svgicon.NewValidator())
 
 	logged := out.String()
 	assert.Contains(t, logged, "running the shipped descriptor")
@@ -57,7 +58,7 @@ func TestLogAll_AWarningIsLoggedAsAWarning(t *testing.T) {
 	out := captureLog(t)
 	catalog := memoryCatalog{embedded: map[string][]byte{"claude": complete("")}}
 
-	conform.LogAll(t.Context(), catalog)
+	conform.LogAll(t.Context(), catalog, svgicon.NewValidator())
 
 	logged := out.String()
 	assert.Contains(t, logged, "level=WARN")
@@ -68,7 +69,7 @@ func TestLogAll_AWarningIsLoggedAsAWarning(t *testing.T) {
 func TestLogAll_ACatalogFailureIsLoggedOnce(t *testing.T) {
 	out := captureLog(t)
 
-	conform.LogAll(t.Context(), memoryCatalog{listErr: errCatalogDown})
+	conform.LogAll(t.Context(), memoryCatalog{listErr: errCatalogDown}, svgicon.NewValidator())
 
 	assert.Contains(t, out.String(), `msg="agent: validate descriptors"`)
 	assert.Contains(t, out.String(), "catalog down")

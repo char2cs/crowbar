@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/core/metadata"
 )
 
 const (
@@ -19,26 +18,29 @@ const (
 
 func Register(
 	rg *gin.RouterGroup,
+	version string,
 	deadLetters DeadLetters,
 ) {
-	rg.GET("/health", check(deadLetters))
+	rg.GET("/health", check(version, deadLetters))
 }
 
 func check(
+	version string,
 	deadLetters DeadLetters,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		response.WriteQueryOK(c, report(c.Request.Context(), deadLetters))
+		response.WriteQueryOK(c, report(c.Request.Context(), version, deadLetters))
 	}
 }
 
 func report(
 	ctx context.Context,
+	version string,
 	deadLetters DeadLetters,
 ) (data gin.H) {
 	data = gin.H{
 		"status":  statusOK,
-		"version": metadata.GetVersion(),
+		"version": version,
 		"pid":     os.Getpid(),
 	}
 	count, err := deadLetters.DeadLetterCount(ctx)

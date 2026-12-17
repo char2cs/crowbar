@@ -17,16 +17,9 @@ import (
 
 const (
 	DefaultAddress  = "0.0.0.0:3737"
-	portInUseText   = "That port is already in use. Pick another."
 	tcpScheme       = "tcp://"
 	identityDirName = "tls"
 )
-
-type portInUseError struct{}
-
-func (portInUseError) Error() string { return portInUseText }
-
-var ErrPortInUse error = portInUseError{}
 
 type Exposure struct {
 	cfg Config

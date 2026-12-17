@@ -1,12 +1,13 @@
 import { useStore } from 'zustand'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import type { WindowPaneState } from '@/features/panes/stores/window-pane-store.types'
-import type { PaneActions } from '@/features/panes/stores/slices/pane-slice'
-import type { PaneGroup, LayoutNode, ViewRecord } from '@/features/panes/types/pane'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
+import type { PaneActions } from '@/features/panes/types/pane-actions'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
+import type { LayoutNode } from '@/features/panes/types/layout-node'
+import type { ViewRecord } from '@/features/panes/types/view-record'
 import { showingLayout } from '@/features/panes/lib/view-state'
-
 function usePaneStore<T>(selector: (state: WindowPaneState) => T): T {
   return useStore(windowPaneStore, selector)
 }

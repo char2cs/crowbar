@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
 func TestVersionRules_ARangeNothingCanPassIsAnError(t *testing.T) {
@@ -20,7 +18,7 @@ func TestVersionRules_ARangeNothingCanPassIsAnError(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			finding := findingFor(t, conform.Validate(complete(tc.yaml)), "version.range")
+			finding := findingFor(t, validate(complete(tc.yaml)), "version.range")
 
 			assert.Equal(t, tc.path, finding.Path)
 		})
@@ -35,7 +33,7 @@ func TestVersionRules_AWorkableRangeIsAccepted(t *testing.T) {
 	}
 	for name, yaml := range cases {
 		t.Run(name, func(t *testing.T) {
-			assert.NotContains(t, rulesOf(conform.Validate(complete(yaml))), "version.range")
+			assert.NotContains(t, rulesOf(validate(complete(yaml))), "version.range")
 		})
 	}
 }

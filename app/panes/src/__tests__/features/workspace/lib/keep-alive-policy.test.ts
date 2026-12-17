@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { planRetention, workspacesWithViewChat } from '@/features/workspace/lib/keep-alive-policy'
-import type { PaneGroup } from '@/features/panes/types/pane'
-
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 describe('planRetention', () => {
   it('retains a lone active workspace with no view chat', () => {
     const plan = planRetention([{ wsId: 'a', hasViewChat: false }], 'a')

@@ -1,0 +1,21 @@
+import type { PaneDropTarget } from '../types/pane-drop-target'
+import { ensureBufferInPane } from './pane-buffer-actions'
+import { getPaneSplitDropOptions } from './pane-drop-zones'
+import { createPaneBeside } from './pane-split-actions'
+
+function getOrCreatePaneDropTarget(target: PaneDropTarget): string | null {
+  const splitOptions = getPaneSplitDropOptions(target.zone)
+  if (!splitOptions) return target.paneId
+
+  return createPaneBeside(target.paneId, splitOptions.direction, splitOptions.placement)
+}
+
+export function ensureBufferInPaneDropTarget(
+  bufferId: string,
+  target: PaneDropTarget,
+): string | null {
+  const targetPaneId = getOrCreatePaneDropTarget(target)
+  if (!targetPaneId) return null
+
+  return ensureBufferInPane(targetPaneId, bufferId)
+}

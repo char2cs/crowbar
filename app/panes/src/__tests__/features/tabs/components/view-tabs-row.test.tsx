@@ -146,7 +146,7 @@ describe('ViewTabsRow', () => {
     actions().openChat('chat-1', { workspaceId: 'ws-1' })
     actions().openChat('chat-2', { workspaceId: 'ws-1' })
     render(<ViewTabsRow />)
-    act(() => actions().setViewPinned(viewOf('chat-2'), true))
+    act(() => actions().pinView(viewOf('chat-2')))
     const order = screen.getAllByTestId(/^recents-row-/).map((el) => el.getAttribute('data-testid'))
     expect(order).toEqual(['recents-row-chat-2', 'recents-row-chat-1'])
     const slot = screen.getByTestId('recents-row-chat-2').closest('[data-pinned]')

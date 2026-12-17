@@ -1,9 +1,9 @@
-import type { PaneGroup } from '@/features/panes/types/pane'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { requestWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 
-export type ReadPanes = () => Record<string, PaneGroup>
+type ReadPanes = () => Record<string, PaneGroup>
 
 function chatIsUp(readPanes: ReadPanes, chatId: string): boolean {
   return Object.values(readPanes()).some((pane) => pane.chatId === chatId)

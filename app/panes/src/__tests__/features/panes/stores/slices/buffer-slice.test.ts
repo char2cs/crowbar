@@ -1,9 +1,6 @@
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
-import {
-  createWindowPaneStore,
-  windowPaneStore,
-  type WindowPaneStore,
-} from '@/features/panes/stores/window-pane-store'
+import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
@@ -59,7 +56,7 @@ function closeTab(store: WindowPaneStore, paneId: string, id: string): void {
 describe('buffer-slice', () => {
   let store: WindowPaneStore
   beforeEach(() => {
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
   })
 
   it('starts empty', () => {
@@ -451,5 +448,89 @@ describe('buffer-slice', () => {
       expect(store.getState().panes[paneB].editorTabIds).toHaveLength(1)
       expect(bufferActions.getBufferById(id)?.isUncloseable).toBe(false)
     })
+  })
+})
+
+function openEditor(store: WindowPaneStore, name: string, wsId = 'test-ws'): string {
+  return store.getState().bufferActions.openContent({
+    type: 'editor',
+    doc: workspaceRef(wsId, `/${name}`),
+    name,
+  })
+}
+
+const bufferNames = (store: WindowPaneStore) => store.getState().buffers.map((b) => b.name)
+
+describe('buffer slice auto-eviction', () => {
+  const cappedStore = (maxOpenTabs: number) => {
+    const store = freshWindowPaneStore()
+    store.setState({ maxOpenTabs })
+    return store
+  }
+
+  it('evicts least-recent non-protected buffer when at maxOpenTabs', () => {
+    const store = cappedStore(2)
+    const idA = openEditor(store, 'a.ts')
+    openEditor(store, 'b.ts')
+    expect(store.getState().buffers).toHaveLength(2)
+
+    openEditor(store, 'c.ts')
+    expect(store.getState().buffers).toHaveLength(2)
+    expect(bufferNames(store)).not.toContain('a.ts')
+    expect(bufferNames(store)).toContain('c.ts')
+    expect(store.getState().panes[ROOT_PANE_ID]?.editorTabIds).not.toContain(idA)
+  })
+
+  it('never evicts pinned buffers', () => {
+    const store = cappedStore(2)
+    store.getState().bufferActions.pinBuffer(openEditor(store, 'a.ts'))
+    openEditor(store, 'b.ts')
+    openEditor(store, 'c.ts')
+    expect(bufferNames(store)).toContain('a.ts')
+    expect(bufferNames(store)).not.toContain('b.ts')
+  })
+
+  it('never evicts terminal or agent buffers', () => {
+    const store = cappedStore(2)
+    store.getState().bufferActions.openContent({ type: 'terminal', workspaceId: 'test-ws' })
+    openEditor(store, 'a.ts')
+    openEditor(store, 'b.ts')
+    expect(store.getState().buffers.map((b) => b.type)).toContain('terminal')
+    expect(bufferNames(store)).not.toContain('a.ts')
+  })
+
+  it('does not evict a buffer belonging to a DIFFERENT workspace at the cap', () => {
+    const store = cappedStore(2)
+    openEditor(store, 'a.ts', 'ws-a')
+    openEditor(store, 'x.ts', 'ws-b')
+    openEditor(store, 'b.ts', 'ws-a')
+    expect(bufferNames(store)).toEqual(expect.arrayContaining(['a.ts', 'b.ts', 'x.ts']))
+  })
+
+  it('never auto-evicts a DIRTY buffer, even when it is the only otherwise-eligible candidate', () => {
+    const store = cappedStore(2)
+    const idA = openEditor(store, 'a.ts')
+    openEditor(store, 'b.ts')
+    store.setState((s) => {
+      s.buffers = s.buffers.map((b) =>
+        b.id === idA && b.type === 'editor' ? { ...b, isDirty: true } : b,
+      )
+      return s
+    })
+
+    openEditor(store, 'c.ts')
+
+    expect(bufferNames(store)).toEqual(expect.arrayContaining(['a.ts', 'c.ts']))
+  })
+
+  it('proceeds with buffer creation when no evictable buffer exists (all protected or pinned)', () => {
+    const store = cappedStore(1)
+    store.getState().bufferActions.openContent({ type: 'terminal', workspaceId: 'test-ws' })
+    expect(store.getState().buffers).toHaveLength(1)
+
+    openEditor(store, 'a.ts')
+    expect(store.getState().buffers).toHaveLength(2)
+    expect(store.getState().buffers.map((b) => b.type)).toContain('terminal')
+    expect(bufferNames(store)).toContain('a.ts')
   })
 })

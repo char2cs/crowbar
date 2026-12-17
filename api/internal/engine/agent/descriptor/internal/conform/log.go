@@ -3,13 +3,16 @@ package conform
 import (
 	"context"
 	"log/slog"
+
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 )
 
 func LogAll(
 	ctx context.Context,
 	catalog Catalog,
+	icons *svgicon.Validator,
 ) {
-	reports, err := ValidateAll(catalog)
+	reports, err := ValidateAll(catalog, icons)
 	if err != nil {
 		slog.WarnContext(ctx, "agent: validate descriptors", "err", err)
 		return

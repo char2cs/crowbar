@@ -14,7 +14,7 @@ const turnStopLine = "  turn_stop: { required: [session_id], in: Stop, map: { se
 func TestLifecycleRules_AMissingLifecycleEventIsAnError(t *testing.T) {
 	doc := strings.Replace(string(complete("")), turnStopLine, "", 1)
 
-	finding := findingFor(t, conform.Validate([]byte(doc)), "events.lifecycle_missing")
+	finding := findingFor(t, validate([]byte(doc)), "events.lifecycle_missing")
 
 	assert.Contains(t, finding.Message, "turn_stop")
 	assert.Equal(t, conform.SeverityError, finding.Severity)
@@ -24,14 +24,14 @@ func TestLifecycleRules_ASurfaceThatCannotReceiveALifecycleEventIsAnError(t *tes
 	doc := strings.Replace(string(complete("surfaces:\n  terminal: { channel: hooks, start_here: true }\n")), turnStopLine,
 		"  turn_stop:\n    required: [session_id]\n    api: { in: turn/completed, map: { session_id: threadId, message: msg } }\n", 1)
 
-	finding := findingFor(t, conform.Validate([]byte(doc)), "events.channel_missing")
+	finding := findingFor(t, validate([]byte(doc)), "events.channel_missing")
 
 	assert.Equal(t, "events.turn_stop", finding.Path)
 	assert.Contains(t, finding.Hint, "events.turn_stop.hooks")
 }
 
 func TestLifecycleRules_NoPermissionEventIsAWarning(t *testing.T) {
-	report := conform.Validate(complete(""))
+	report := validate(complete(""))
 
 	finding := findingFor(t, report, "events.permission_missing")
 

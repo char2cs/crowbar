@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
 func TestInjections_EveryArgvFieldIsCheckedAtItsOwnPath(t *testing.T) {
@@ -20,7 +18,7 @@ func TestInjections_EveryArgvFieldIsCheckedAtItsOwnPath(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			finding := findingFor(t, conform.Validate(minimal(tc.yaml)), "template.unknown_var")
+			finding := findingFor(t, validate(minimal(tc.yaml)), "template.unknown_var")
 
 			assert.Equal(t, tc.path, finding.Path)
 		})
@@ -43,7 +41,7 @@ func TestInjections_TheSpawnAndRuntimeArgvsAreCheckedByIndex(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			finding := findingFor(t, conform.Validate([]byte(tc.doc)), "template.unknown_var")
+			finding := findingFor(t, validate([]byte(tc.doc)), "template.unknown_var")
 
 			assert.Equal(t, tc.path, finding.Path)
 		})
@@ -54,7 +52,7 @@ func TestInjections_StepsOfEveryInjectionAreVisitedInANameOrder(t *testing.T) {
 	doc := minimal("mcp_injection:\n  - pass_arg: { arg: a, value: \"{one}\" }\ncontext_inject:\n  - pass_arg: { arg: b, value: \"{two}\" }\n")
 
 	paths := []string{}
-	for _, finding := range conform.Validate(doc).Findings {
+	for _, finding := range validate(doc).Findings {
 		if finding.Rule == "template.unknown_var" {
 			paths = append(paths, finding.Path)
 		}
@@ -66,5 +64,5 @@ func TestInjections_StepsOfEveryInjectionAreVisitedInANameOrder(t *testing.T) {
 func TestInjections_ANonTextArgumentIsNotAnArgvField(t *testing.T) {
 	doc := minimal("context_inject:\n  - pass_arg: { arg: a, value: 7 }\n")
 
-	assert.NotContains(t, rulesOf(conform.Validate(doc)), "template.unknown_var")
+	assert.NotContains(t, rulesOf(validate(doc)), "template.unknown_var")
 }

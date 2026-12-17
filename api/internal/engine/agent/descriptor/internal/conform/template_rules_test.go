@@ -4,12 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
 func TestTemplateRules_AnUnknownTemplateVariableIsAnError(t *testing.T) {
-	report := conform.Validate(minimal("mcp_injection:\n  - pass_arg: { arg: --dir, value: \"{cwd_jsno}\" }\n"))
+	report := validate(minimal("mcp_injection:\n  - pass_arg: { arg: --dir, value: \"{cwd_jsno}\" }\n"))
 
 	finding := findingFor(t, report, "template.unknown_var")
 
@@ -19,13 +17,13 @@ func TestTemplateRules_AnUnknownTemplateVariableIsAnError(t *testing.T) {
 }
 
 func TestTemplateRules_APermissionVariableIsKnown(t *testing.T) {
-	report := conform.Validate(minimal("mcp_injection:\n  - pass_arg: { arg: --mode, value: \"{permission.level}\" }\n"))
+	report := validate(minimal("mcp_injection:\n  - pass_arg: { arg: --mode, value: \"{permission.level}\" }\n"))
 
 	assert.NotContains(t, rulesOf(report), "template.unknown_var")
 }
 
 func TestTemplateRules_AnUnknownInjectVerbIsAnError(t *testing.T) {
-	report := conform.Validate(minimal("context_inject:\n  - pass_flag: { arg: x }\n"))
+	report := validate(minimal("context_inject:\n  - pass_flag: { arg: x }\n"))
 
 	finding := findingFor(t, report, "inject.unknown_verb")
 

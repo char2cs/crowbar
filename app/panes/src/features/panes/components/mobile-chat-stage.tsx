@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { CrowbarWordmark } from '@/components/ui/crowbar-wordmark'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useActivePaneId, usePaneById } from '@/features/workspace/stores/hooks/use-pane-store'
-import type { PaneGroup } from '../types/pane'
+import type { PaneGroup } from '../types/pane-group'
 import { usePaneWorkspace } from '../hooks/use-pane-workspace'
 import { PaneChatView } from './pane-chat-view'
 

@@ -1,35 +1,52 @@
 import { describe, it, expect } from 'vitest'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { showingLayout, viewChatIds } from '@/features/panes/lib/view-state'
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
-import { buildViewState, editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/view-state'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import {
+  buildViewState,
+  editorTab,
+  makePaneOnlyStore,
+  storeHolding,
+} from '@/__tests__/__fixtures__/view-state'
 
 function orphanFree(state: ReturnType<ReturnType<typeof makePaneOnlyStore>['getState']>) {
-  for (const id of getAllLeafIds(showingLayout(state))) {
-    const pane = state.panes[id]
-    const siblings = getAllLeafIds(showingLayout(state)).length > 1
-    if (siblings && pane.chatId === null && pane.editorTabIds.length > 0) return false
-  }
-  return true
+  const leaves = getAllLeafIds(showingLayout(state))
+  const isOrphan = (id: string) =>
+    state.panes[id].chatId === null && state.panes[id].editorTabIds.length > 0
+  return leaves.length < 2 || !leaves.some(isOrphan)
 }
+
+const groupState = () =>
+  buildViewState({
+    views: [
+      {
+        id: 'group',
+        panes: [
+          { id: 'a', chatId: 'chat-a', runnerId: 'r1' },
+          { id: 'b', chatId: 'chat-b', runnerId: 'r2' },
+        ],
+      },
+    ],
+    activeProjectId: 'p1',
+  })
+
+const takerState = () =>
+  buildViewState({
+    views: [
+      { id: 'v1', panes: [{ id: 'taker', chatId: 'chat-a', runnerId: 'r1' }] },
+      {
+        id: 'v2',
+        panes: [
+          { id: 'held', chatId: 'chat-x', editorTabIds: ['file-1'] },
+          { id: 'mate', chatId: 'chat-m' },
+        ],
+      },
+    ],
+  })
 
 describe('retargetPane (the runner stream’s `moved` frame)', () => {
   it('/clear in a grouped view: same row, same group, new conversation', () => {
-    const store = makePaneOnlyStore()
-    store.setState(
-      buildViewState({
-        views: [
-          {
-            id: 'group',
-            panes: [
-              { id: 'a', chatId: 'chat-a', runnerId: 'r1' },
-              { id: 'b', chatId: 'chat-b', runnerId: 'r2' },
-            ],
-          },
-        ],
-        activeProjectId: 'p1',
-      }),
-    )
+    const store = storeHolding(groupState())
 
     store.getState().paneActions.retargetPane('a', 'chat-fresh', 'r1')
 
@@ -41,21 +58,7 @@ describe('retargetPane (the runner stream’s `moved` frame)', () => {
   })
 
   it('Law 4: a pane that already showed the entered chat goes, tabs to its survivor', () => {
-    const store = makePaneOnlyStore()
-    store.setState(
-      buildViewState({
-        views: [
-          { id: 'v1', panes: [{ id: 'taker', chatId: 'chat-a', runnerId: 'r1' }] },
-          {
-            id: 'v2',
-            panes: [
-              { id: 'held', chatId: 'chat-x', editorTabIds: ['file-1'] },
-              { id: 'mate', chatId: 'chat-m' },
-            ],
-          },
-        ],
-      }),
-    )
+    const store = storeHolding(takerState())
 
     store.getState().paneActions.retargetPane('taker', 'chat-x', 'r1')
 
@@ -118,20 +121,22 @@ describe('forgetChat (spec §9)', () => {
     expect(orphanFree(state)).toBe(true)
   })
 
-  it('removes the view when that was its last chat, and the stage comes back', () => {
-    const store = makePaneOnlyStore()
-    store.getState().paneActions.openChat('chat-1')
-    store.getState().paneActions.forgetChat('chat-1')
-    expect(store.getState().viewOrder).toEqual([])
-    expect(store.getState().activeViewId).toBeNull()
-  })
-
-  it('is a no-op for a chat no pane holds', () => {
+  it.each([
+    ['removes the view when that was its last chat, and the stage comes back', 'chat-1'],
+    ['is a no-op for a chat no pane holds', 'chat-unknown'],
+  ])('%s', (_, forgotten) => {
     const store = makePaneOnlyStore()
     store.getState().paneActions.openChat('chat-1')
     const before = store.getState()
-    store.getState().paneActions.forgetChat('chat-unknown')
-    expect(store.getState().panes).toBe(before.panes)
+
+    store.getState().paneActions.forgetChat(forgotten)
+
+    if (forgotten === 'chat-unknown') {
+      expect(store.getState().panes).toBe(before.panes)
+      return
+    }
+    expect(store.getState().viewOrder).toEqual([])
+    expect(store.getState().activeViewId).toBeNull()
   })
 
   it('never sweeps a legitimate chatless editor split', () => {

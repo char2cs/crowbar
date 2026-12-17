@@ -65,9 +65,13 @@ func bare(
 }
 
 func newGate(
+	tb testing.TB,
 	report bootgate.Reporter,
 ) *bootgate.Gate {
-	return bootgate.New(testVersion, report, bare)
+	tb.Helper()
+	g, err := bootgate.New(testVersion, report, bare)
+	require.NoError(tb, err)
+	return g
 }
 
 func realAPI() http.Handler {
@@ -173,19 +177,21 @@ func serveWhenStarted(
 }
 
 func openWhenStarted(
+	t *testing.T,
 	wg *sync.WaitGroup,
 	start <-chan struct{},
 	g *bootgate.Gate,
 ) {
+	t.Helper()
 	defer wg.Done()
 	<-start
-	g.Open(realAPI())
+	assert.NoError(t, g.Open(realAPI()))
 }
 
 func TestGate_ServesHealthBeforeOpen(
 	t *testing.T,
 ) {
-	g := newGate(migrating)
+	g := newGate(t, migrating)
 
 	body := decodeHealth(t, send(g, http.MethodGet, healthPath))
 
@@ -199,7 +205,7 @@ func TestGate_ServesHealthBeforeOpen(
 func TestGate_RefusesEverythingElseBeforeOpen(
 	t *testing.T,
 ) {
-	g := newGate(migrating)
+	g := newGate(t, migrating)
 
 	assertRefused(t, send(g, http.MethodGet, projectsPath), "daemon_migrating", migratingMessage)
 	assertRefused(t, send(g, http.MethodPost, chatsPath), "daemon_migrating", migratingMessage)
@@ -209,7 +215,7 @@ func TestGate_RefusesEverythingElseBeforeOpen(
 func TestGate_HaltedUsesItsOwnCode(
 	t *testing.T,
 ) {
-	g := newGate(halted)
+	g := newGate(t, halted)
 
 	assert.Equal(t, "halted", decodeHealth(t, send(g, http.MethodGet, healthPath)).Data.Status)
 	assertRefused(t, send(g, http.MethodGet, projectsPath), "daemon_halted", haltedMessage)
@@ -221,7 +227,7 @@ func TestGate_BrowserPageFollowsTheSystemColorScheme(
 	req := newRequest(http.MethodGet, "/")
 	req.Header.Set("Accept", "text/html")
 
-	rec := serve(newGate(halted), req)
+	rec := serve(newGate(t, halted), req)
 
 	assert.Equal(t, "text/html; charset=utf-8", rec.Header().Get("Content-Type"))
 	assert.Contains(t, rec.Body.String(), `<meta name="color-scheme" content="light dark">`)
@@ -231,7 +237,7 @@ func TestGate_ReporterIsCalledPerRequest(
 	t *testing.T,
 ) {
 	progress := 1
-	g := newGate(func() bootgate.Report {
+	g := newGate(t, func() bootgate.Report {
 		return bootgate.Report{State: bootgate.StateMigrating, Message: migratingMessage, Detail: fmt.Sprintf("step %d", progress)}
 	})
 
@@ -246,8 +252,8 @@ func TestGate_ReporterIsCalledPerRequest(
 func TestGate_OpenHandsEveryRequestToTheRealHandler(
 	t *testing.T,
 ) {
-	g := newGate(migrating)
-	g.Open(realAPI())
+	g := newGate(t, migrating)
+	require.NoError(t, g.Open(realAPI()))
 
 	assertReal(t, send(g, http.MethodGet, healthPath))
 	assertReal(t, send(g, http.MethodGet, projectsPath))
@@ -257,7 +263,7 @@ func TestGate_OpenIsSafeUnderConcurrentRequests(
 	t *testing.T,
 ) {
 	const requests = 64
-	g := newGate(migrating)
+	g := newGate(t, migrating)
 	start := make(chan struct{})
 	var wg sync.WaitGroup
 	recs := make([]*httptest.ResponseRecorder, requests)
@@ -267,7 +273,7 @@ func TestGate_OpenIsSafeUnderConcurrentRequests(
 		go serveWhenStarted(&wg, start, g, recs[i])
 	}
 	wg.Add(1)
-	go openWhenStarted(&wg, start, g)
+	go openWhenStarted(t, &wg, start, g)
 	close(start)
 	wg.Wait()
 
@@ -279,27 +285,31 @@ func TestGate_OpenIsSafeUnderConcurrentRequests(
 func TestGate_OpenRejectsNilHandler(
 	t *testing.T,
 ) {
-	g := newGate(migrating)
+	g := newGate(t, migrating)
 
-	assert.Panics(t, func() { g.Open(nil) })
+	assert.ErrorIs(t, g.Open(nil), bootgate.ErrNoHandler)
 }
 
 func TestNew_RejectsNilReporter(
 	t *testing.T,
 ) {
-	assert.Panics(t, func() { bootgate.New(testVersion, nil, bare) })
+	_, err := bootgate.New(testVersion, nil, bare)
+
+	assert.ErrorIs(t, err, bootgate.ErrNoReporter)
 }
 
 func TestNew_RejectsNilMiddleware(
 	t *testing.T,
 ) {
-	assert.Panics(t, func() { bootgate.New(testVersion, migrating, nil) })
+	_, err := bootgate.New(testVersion, migrating, nil)
+
+	assert.ErrorIs(t, err, bootgate.ErrNoMiddleware)
 }
 
 func TestGate_AnUnencodableReportAnswers500(
 	t *testing.T,
 ) {
-	g := newGate(func() bootgate.Report {
+	g := newGate(t, func() bootgate.Report {
 		return bootgate.Report{State: bootgate.StateMigrating, Message: migratingMessage, Detail: make(chan int)}
 	})
 
@@ -325,12 +335,13 @@ func TestGate_AnswersThroughItsMiddlewareUntilOpen(
 			next.ServeHTTP(w, r)
 		})
 	}
-	g := bootgate.New(testVersion, halted, through)
+	g, err := bootgate.New(testVersion, halted, through)
+	require.NoError(t, err)
 
 	health := send(g, http.MethodGet, healthPath)
 	refused := send(g, http.MethodGet, projectsPath)
 	preflight := send(g, http.MethodOptions, projectsPath)
-	g.Open(realAPI())
+	require.NoError(t, g.Open(realAPI()))
 	opened := send(g, http.MethodGet, projectsPath)
 
 	assert.Equal(t, "halted", decodeHealth(t, health).Data.Status)
@@ -392,7 +403,7 @@ func TestGate_HealthMatchesTheDesktopFixtures(
 		want, err := os.ReadFile(filepath.Join("testdata", file))
 		require.NoError(t, err)
 
-		rec := send(newGate(func() bootgate.Report { return report }), http.MethodGet, healthPath)
+		rec := send(newGate(t, func() bootgate.Report { return report }), http.MethodGet, healthPath)
 
 		assert.Equal(t, string(want), pinned(rec.Body.String()), file)
 	}

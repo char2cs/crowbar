@@ -139,7 +139,7 @@ describe('RecentsViewRow', () => {
     'a pinned %s keeps every member and its titles, with one pin and no ×',
     (_kind, setup, titles) => {
       setup()
-      actions().setViewPinned(viewOf('chat-1'), true)
+      actions().pinView(viewOf('chat-1'))
       renderBand()
       const shell = screen.getByTestId('recents-row-chat-1').parentElement!
       expect(within(shell).getAllByTestId(/^recents-row-/)).toHaveLength(titles.length)

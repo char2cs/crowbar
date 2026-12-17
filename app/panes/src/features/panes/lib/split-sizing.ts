@@ -1,3 +1,5 @@
+import { DEFAULT_SPLIT_RATIO } from '../constants/pane'
+
 function clampFirstPx(firstPx: number, containerPx: number, minPx: number): number {
   if (containerPx <= 0) return 0
   if (containerPx < minPx * 2) return containerPx / 2
@@ -13,7 +15,7 @@ export function pxToPercents(
   firstPx: number,
   minPx: number,
 ): [number, number] {
-  if (containerPx <= 0) return [50, 50]
+  if (containerPx <= 0) return [DEFAULT_SPLIT_RATIO[0], DEFAULT_SPLIT_RATIO[1]]
   const clamped = clampFirstPx(firstPx, containerPx, minPx)
   const firstPct = (clamped / containerPx) * 100
   const secondPct = 100 - firstPct

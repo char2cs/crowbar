@@ -15,6 +15,7 @@ type env struct {
 	cfg        rootOpts
 	home       home.Home
 	address    string
+	version    string
 	exposure   *exposure.Exposure
 	crowbarBin string
 	clock      Clock

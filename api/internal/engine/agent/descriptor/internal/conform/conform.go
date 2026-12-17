@@ -3,6 +3,7 @@ package conform
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
 
@@ -16,8 +17,9 @@ func Conform(
 	factory RuntimeFactory,
 	raw []byte,
 	opts LiveOptions,
+	icons *svgicon.Validator,
 ) (report LiveReport) {
-	report.Report = Validate(raw)
+	report.Report = Validate(raw, icons)
 	if !report.Report.OK() {
 		report.Steps = []Step{fail(stepStatic, "fix the static findings first")}
 		return report

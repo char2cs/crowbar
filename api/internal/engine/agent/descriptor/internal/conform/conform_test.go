@@ -25,6 +25,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -538,7 +539,7 @@ func conformScenario(
 		TurnTimeout:  turnWindow,
 		ServeWindow:  3 * time.Second,
 		Env:          append(os.Environ(), scriptEnv+"="+script, homeEnv+"="+t.TempDir()),
-	})
+	}, svgicon.NewValidator())
 }
 
 func statuses(report conform.LiveReport) (byName map[string]conform.Status) {

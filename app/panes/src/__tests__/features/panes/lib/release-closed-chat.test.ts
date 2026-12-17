@@ -12,7 +12,7 @@ import { releaseClosedChat } from '@/features/panes/lib/release-closed-chat'
 import { killChat, stopChat } from '@/features/agent/api/agent-chat-commands'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
-import type { PaneGroup } from '@/features/panes/types/pane'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 
 const activeWs = vi.mocked(getActiveWorkspaceId)
@@ -56,34 +56,43 @@ describe('releaseClosedChat', () => {
     expect(stopChat).not.toHaveBeenCalled()
   })
 
-  it('asks for the workspace to be evicted once nothing of it is on screen', () => {
-    releaseClosedChat('chat-1', 'ws-1', panesOf([]))
+  it.each([
+    [
+      'asks for the workspace to be evicted once nothing of it is on screen',
+      'ws-1',
+      [],
+      null,
+      ['ws-1'],
+    ],
+    [
+      'keeps everything while the chat is still up in another pane',
+      'ws-1',
+      [pane('p2', 'chat-1', 'ws-1')],
+      null,
+      [],
+    ],
+    ['does nothing for a member with no recorded workspace', null, [], null, []],
+    [
+      'keeps the workspace while another of ITS OWN chats still has a view',
+      'ws-1',
+      [pane('p2', 'chat-2', 'ws-1')],
+      null,
+      [],
+    ],
+    [
+      "leaves another workspace's still-open chat out of it",
+      'ws-1',
+      [pane('p2', 'chat-2', 'ws-2')],
+      null,
+      ['ws-1'],
+    ],
+    ['never evicts the workspace the route is currently on', 'ws-1', [], 'ws-1', []],
+  ])('%s', (_, closedWs, remaining, routeWs, expected) => {
+    activeWs.mockReturnValue(routeWs)
 
-    expect(evicted).toEqual(['ws-1'])
-  })
+    releaseClosedChat('chat-1', closedWs, panesOf(remaining))
 
-  it('keeps everything while the chat is still up in another pane', () => {
-    releaseClosedChat('chat-1', 'ws-1', panesOf([pane('p2', 'chat-1', 'ws-1')]))
-
-    expect(evicted).toEqual([])
-  })
-
-  it('does nothing for a member with no recorded workspace', () => {
-    releaseClosedChat('chat-1', null, panesOf([]))
-
-    expect(evicted).toEqual([])
-  })
-
-  it('keeps the workspace while another of ITS OWN chats still has a view', () => {
-    releaseClosedChat('chat-1', 'ws-1', panesOf([pane('p2', 'chat-2', 'ws-1')]))
-
-    expect(evicted).toEqual([])
-  })
-
-  it("leaves another workspace's still-open chat out of it", () => {
-    releaseClosedChat('chat-1', 'ws-1', panesOf([pane('p2', 'chat-2', 'ws-2')]))
-
-    expect(evicted).toEqual(['ws-1'])
+    expect(evicted).toEqual(expected)
   })
 
   it('evicts the workspace a still-open chat moved out of', () => {
@@ -91,13 +100,5 @@ describe('releaseClosedChat', () => {
     releaseClosedChat('chat-1', 'ws-1', panesOf([pane('p2', 'chat-2', 'ws-1')]))
 
     expect(evicted).toEqual(['ws-1'])
-  })
-
-  it('never evicts the workspace the route is currently on', () => {
-    activeWs.mockReturnValue('ws-1')
-
-    releaseClosedChat('chat-1', 'ws-1', panesOf([]))
-
-    expect(evicted).toEqual([])
   })
 })

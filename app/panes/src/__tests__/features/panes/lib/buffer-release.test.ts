@@ -1,3 +1,4 @@
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import type { BufferOwnershipState } from '@/features/panes/lib/buffer-ownership-state'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 
@@ -16,10 +17,7 @@ vi.mock('@/lib/browser-bridge', () => ({
 }))
 
 import { registerWebview } from '@/features/browser/lib/webview-registry'
-import {
-  createWindowPaneStore,
-  type WindowPaneStore,
-} from '@/features/panes/stores/window-pane-store'
+import { type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { releaseUnreferencedBuffers } from '@/features/panes/lib/buffer-release'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
@@ -30,6 +28,51 @@ import { ApiError } from '@/lib/errors/api-error'
 function killed(): string[] {
   return terminalKill.mock.calls.map(([connectionId]) => String(connectionId).replace(/^conn-/, ''))
 }
+
+type Rand = (n: number) => number
+
+interface Gesture {
+  s: ReturnType<WindowPaneStore['getState']>
+  pane: string
+  step: number
+  rand: Rand
+}
+
+function seededRandom(initial: number): Rand {
+  let seed = initial
+  return (n) => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff
+    return seed % n
+  }
+}
+
+const GESTURES: ((g: Gesture) => void)[] = [
+  ({ s, rand }) => s.paneActions.openChat(`chat-${rand(6)}`),
+  ({ s, pane, step }) => {
+    s.paneActions.setActivePane(pane)
+    s.bufferActions.openContent({ type: 'terminal', sessionId: `pty-${step}`, workspaceId: 'w' })
+  },
+  ({ s, pane, rand }) => {
+    s.paneActions.setActivePane(pane)
+    s.bufferActions.openContent({
+      type: 'editor',
+      doc: workspaceRef('w', `f${rand(4)}.ts`),
+      name: 'f',
+    })
+  },
+  ({ s, pane }) => s.paneActions.closePane(pane),
+  ({ s, rand }) => {
+    if (s.viewOrder.length) s.paneActions.closeView(s.viewOrder[rand(s.viewOrder.length)])
+  },
+  ({ s, pane, rand }) => s.paneActions.dropChatOnPane(`chat-${rand(6)}`, pane, 'right'),
+  ({ s, rand }) => s.paneActions.forgetChat(`chat-${rand(6)}`),
+  ({ s, pane }) => {
+    const tab = s.panes[pane]?.editorTabIds[0]
+    if (tab) s.paneActions.removeEditorTabFromPane(pane, tab)
+  },
+  ({ s, pane }) =>
+    void s.paneActions.splitPane(pane, 'vertical', s.panes[pane]?.activeEditorTabId ?? undefined),
+]
 
 function orphans(store: WindowPaneStore): string[] {
   const s = store.getState()
@@ -61,29 +104,26 @@ describe('buffer ownership (invariant C2)', () => {
   beforeEach(() => {
     terminalKill.mockClear()
     browserClose.mockClear()
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
     store.getState().paneActions.setActiveProject('p1')
   })
 
-  it('closing a view closes the native webview of a browser tab that has one', async () => {
+  it.each([
+    ['closing a view closes the native webview of a browser tab that has one', 'has a webview'],
+    ['closing a browser tab that never got a webview closes nothing native', 'has no webview'],
+  ])('%s', async (_, webview) => {
     const { paneActions, bufferActions } = store.getState()
     paneActions.openChat('chat-a')
     const id = bufferActions.openContent({ type: 'browser', workspaceId: 'ws-test' })
-    registerWebview(id, Promise.resolve())
-
-    paneActions.closeView(store.getState().activeViewId!)
-
-    await vi.waitFor(() => expect(browserClose).toHaveBeenCalledWith(id))
-  })
-
-  it('closing a browser tab that never got a webview closes nothing native', async () => {
-    const { paneActions, bufferActions } = store.getState()
-    paneActions.openChat('chat-a')
-    bufferActions.openContent({ type: 'browser', workspaceId: 'ws-test' })
+    if (webview === 'has a webview') registerWebview(id, Promise.resolve())
 
     paneActions.closeView(store.getState().activeViewId!)
 
     await Promise.resolve()
+    if (webview === 'has a webview') {
+      await vi.waitFor(() => expect(browserClose).toHaveBeenCalledWith(id))
+      return
+    }
     expect(browserClose).not.toHaveBeenCalled()
   })
 
@@ -154,7 +194,8 @@ describe('buffer ownership (invariant C2)', () => {
 
     expect(store.getState().buffers.map((b) => b.id)).toEqual([bufferId])
     expect(store.getState().panes[survivor].editorTabIds).toContain(bufferId)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await Promise.resolve()
+    await Promise.resolve()
     expect(killed()).toEqual([])
   })
 
@@ -194,85 +235,32 @@ describe('buffer ownership (invariant C2)', () => {
 
   it('no sequence of pane gestures ever leaves an orphan or a dangling tab', () => {
     const violations = watchInvariant(store)
-    let seed = 7
-    const rand = (n: number) => {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff
-      return seed % n
-    }
+    const rand = seededRandom(7)
     for (let step = 0; step < 400; step++) {
       const s = store.getState()
       const paneIds = Object.keys(s.panes)
-      const pane = paneIds[rand(paneIds.length)]
-      const viewIds = s.viewOrder
-      switch (rand(9)) {
-        case 0:
-          s.paneActions.openChat(`chat-${rand(6)}`)
-          break
-        case 1:
-          s.paneActions.setActivePane(pane)
-          s.bufferActions.openContent({
-            type: 'terminal',
-            sessionId: `pty-${step}`,
-            workspaceId: 'w',
-          })
-          break
-        case 2:
-          s.paneActions.setActivePane(pane)
-          s.bufferActions.openContent({
-            type: 'editor',
-            doc: workspaceRef('w', `f${rand(4)}.ts`),
-            name: 'f',
-          })
-          break
-        case 3:
-          s.paneActions.closePane(pane)
-          break
-        case 4:
-          if (viewIds.length) s.paneActions.closeView(viewIds[rand(viewIds.length)])
-          break
-        case 5:
-          s.paneActions.dropChatOnPane(`chat-${rand(6)}`, pane, 'right')
-          break
-        case 6:
-          s.paneActions.forgetChat(`chat-${rand(6)}`)
-          break
-        case 7: {
-          const tab = s.panes[pane]?.editorTabIds[0]
-          if (tab) s.paneActions.removeEditorTabFromPane(pane, tab)
-          break
-        }
-        case 8:
-          s.paneActions.splitPane(pane, 'vertical', s.panes[pane]?.activeEditorTabId ?? undefined)
-          break
-      }
+      const gesture = GESTURES[rand(GESTURES.length)]
+      gesture({ s, pane: paneIds[rand(paneIds.length)], step, rand })
     }
     expect(violations.slice(0, 5)).toEqual([])
     expect(orphans(store)).toEqual([])
   })
 })
 
+const fileBuffer = (id: string, path: string) => ({
+  id,
+  type: 'editor',
+  authority: 'workspace',
+  path,
+  name: path,
+  workspaceId: 'w',
+})
+
 describe('releaseUnreferencedBuffers', () => {
   it('drops only buffers no pane lists and records file buffers for reopen', () => {
     const state: BufferOwnershipState = {
       panes: { a: { editorTabIds: ['keep'] } },
-      buffers: [
-        {
-          id: 'keep',
-          type: 'editor',
-          authority: 'workspace',
-          path: 'k',
-          name: 'k',
-          workspaceId: 'w',
-        },
-        {
-          id: 'gone',
-          type: 'editor',
-          authority: 'workspace',
-          path: 'g',
-          name: 'g',
-          workspaceId: 'w',
-        },
-      ] as unknown as PaneContent[],
+      buffers: [fileBuffer('keep', 'k'), fileBuffer('gone', 'g')] as unknown as PaneContent[],
       closedBuffersHistory: [],
     }
     const released = releaseUnreferencedBuffers(state)

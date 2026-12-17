@@ -37,26 +37,29 @@ const open = (chatId: string) =>
 beforeEach(() => resetWindowPaneStoreForTests())
 afterEach(() => resetWindowPaneStoreForTests())
 
-describe('MobileChatStage', () => {
-  it('shows the focused chat alone, with no pane header', () => {
-    renderStage()
-    open('c1')
-    open('c2')
-    const views = screen.getAllByTestId('chat-view')
-    expect(views).toHaveLength(1)
-    expect(views[0]).toHaveAttribute('data-chat', 'c2')
-    expect(views[0]).toHaveAttribute('data-header', 'false')
-  })
+function openTwoChats() {
+  open('c1')
+  open('c2')
+}
 
-  it('collapses a split to its focused pane', () => {
-    open('c1')
-    const c1Pane = chatPaneIndex(windowPaneStore.getState().panes).get('c1')!
-    act(() => actions().dropChatOnPane('c2', c1Pane, 'right', 'ws-1'))
-    act(() => actions().setActivePane(c1Pane))
+function openSplitFocusingFirst() {
+  open('c1')
+  const c1Pane = chatPaneIndex(windowPaneStore.getState().panes).get('c1')!
+  act(() => actions().dropChatOnPane('c2', c1Pane, 'right', 'ws-1'))
+  act(() => actions().setActivePane(c1Pane))
+}
+
+describe('MobileChatStage', () => {
+  it.each([
+    ['shows the focused chat alone, with no pane header', openTwoChats, 'c2', 'false'],
+    ['collapses a split to its focused pane', openSplitFocusingFirst, 'c1', null],
+  ])('%s', (_, setup, focusedChat, header) => {
+    setup()
     renderStage()
     const views = screen.getAllByTestId('chat-view')
     expect(views).toHaveLength(1)
-    expect(views[0]).toHaveAttribute('data-chat', 'c1')
+    expect(views[0]).toHaveAttribute('data-chat', focusedChat)
+    if (header) expect(views[0]).toHaveAttribute('data-header', header)
   })
 
   it('offers the chat list while no chat is open', () => {

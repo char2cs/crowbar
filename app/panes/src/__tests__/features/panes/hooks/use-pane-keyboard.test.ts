@@ -145,6 +145,17 @@ const press = (key: string, init: KeyboardEventInit = {}) =>
   )
 const pressCmdW = () => press('w')
 
+function splitBeside(id: string, first: FakeLayout, paneId: string): FakeLayout {
+  return {
+    type: 'split',
+    id,
+    direction: 'horizontal',
+    sizes: [50, 50],
+    first,
+    second: { type: 'pane', id: paneId },
+  }
+}
+
 function setPaneState({
   activeEditorTabId,
   editorTabIds,
@@ -162,14 +173,7 @@ function setPaneState({
   for (let i = 2; i <= paneCount; i++) {
     const extraId = `pane-${i}`
     panes[extraId] = { activeEditorTabId: null, editorTabIds: [] }
-    stage = {
-      type: 'split',
-      id: `split-${i}`,
-      direction: 'horizontal',
-      sizes: [50, 50],
-      first: stage,
-      second: { type: 'pane', id: extraId },
-    }
+    stage = splitBeside(`split-${i}`, stage, extraId)
   }
   fakeState.panes = panes
   fakeState.stage = stage
@@ -193,14 +197,7 @@ function setBottomPaneState({
   for (let i = 2; i <= paneCount; i++) {
     const extraId = `bottom-pane-${i}`
     panes[extraId] = { activeEditorTabId: null, editorTabIds: [] }
-    bottomLayout = {
-      type: 'split',
-      id: `bottom-split-${i}`,
-      direction: 'horizontal',
-      sizes: [50, 50],
-      first: bottomLayout,
-      second: { type: 'pane', id: extraId },
-    }
+    bottomLayout = splitBeside(`bottom-split-${i}`, bottomLayout, extraId)
   }
   fakeState.panes = panes
   fakeState.stage = { type: 'pane', id: ROOT_PANE_ID }
@@ -389,35 +386,32 @@ describe('usePaneKeyboard — agent.newChat chord', () => {
     expect(openContent).not.toHaveBeenCalled()
   })
 
-  it('passes over an enabled provider that is not installed', () => {
-    setProviders([cli('p1', 'Claude', { connected: false }), cli('p2', 'Codex')])
+  it.each([
+    [
+      'passes over an enabled provider that is not installed',
+      [cli('p1', 'Claude', { connected: false }), cli('p2', 'Codex')],
+      'p2',
+    ],
+    [
+      'picks the first ENABLED provider, skipping a disabled leading one',
+      [cli('p1', 'Claude', { enabled: false }), cli('p2', 'Codex')],
+      'p2',
+    ],
+  ])('%s', (_, providers, expectedProvider) => {
+    setProviders(providers)
     createChat.mockResolvedValue('chat-9')
     renderHook(() => usePaneKeyboard())
 
     pressChord()
 
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p2', '', undefined)
+    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', expectedProvider, '', undefined)
   })
 
-  it('does nothing when no provider is available (no CLI installed)', () => {
-    setProviders([])
-    renderHook(() => usePaneKeyboard())
-    pressChord()
-    expect(createChat).not.toHaveBeenCalled()
-    expect(dropChatOnPane).not.toHaveBeenCalled()
-    expect(openChat).not.toHaveBeenCalled()
-  })
-
-  it('picks the first ENABLED provider, skipping a disabled leading one', () => {
-    setProviders([cli('p1', 'Claude', { enabled: false }), cli('p2', 'Codex')])
-    createChat.mockResolvedValue('chat-9')
-    renderHook(() => usePaneKeyboard())
-    pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p2', '', undefined)
-  })
-
-  it('does nothing when every provider is disabled', () => {
-    setProviders([cli('p1', 'Claude', { enabled: false })])
+  it.each([
+    ['no provider is available (no CLI installed)', []],
+    ['every provider is disabled', [cli('p1', 'Claude', { enabled: false })]],
+  ])('does nothing when %s', (_, providers) => {
+    setProviders(providers)
     renderHook(() => usePaneKeyboard())
     pressChord()
     expect(createChat).not.toHaveBeenCalled()
@@ -457,8 +451,19 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
   })
 
-  it('does not preset Terminal for a provider with no terminal at all (absence, not a disabled control)', async () => {
-    setProviders([cli('p1', 'Claude', { hasTerminal: false })])
+  it.each([
+    [
+      'a provider with no terminal at all (absence, not a disabled control)',
+      cli('p1', 'Claude', { hasTerminal: false }),
+      true,
+    ],
+    [
+      'a provider whose terminal is not a start_here surface, even though it has one',
+      cli('p1', 'Codex', { hasTerminal: true }),
+      false,
+    ],
+  ])('does not preset Terminal for %s', async (_, provider, checksCreateArgs) => {
+    setProviders([provider])
     createChat.mockResolvedValue('chat-9')
     renderHook(() => usePaneKeyboard())
 
@@ -466,20 +471,9 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     await createChat.mock.results[0]?.value
     await Promise.resolve()
 
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
-    expect(presetChatLandingPresentation).not.toHaveBeenCalled()
-    expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
-  })
-
-  it('does not preset Terminal for a provider whose terminal is not a start_here surface, even though it has one', async () => {
-    setProviders([cli('p1', 'Codex', { hasTerminal: true })])
-    createChat.mockResolvedValue('chat-9')
-    renderHook(() => usePaneKeyboard())
-
-    pressTerminalChord()
-    await createChat.mock.results[0]?.value
-    await Promise.resolve()
-
+    if (checksCreateArgs) {
+      expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
+    }
     expect(presetChatLandingPresentation).not.toHaveBeenCalled()
     expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
   })

@@ -13,9 +13,10 @@ import {
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { ROOT_PANE_POSITION, type PaneGroup, type PanePosition } from '@/features/panes/types/pane'
+import { ROOT_PANE_POSITION, type PanePosition } from '@/features/panes/types/pane-position'
+import type { PaneGroup } from '@/features/panes/types/pane-group'
 import type { PaneContent } from '@/features/panes/types/pane-content'
-import { buildPaneContentStyle } from '@/features/panes/utils/pane-border'
+import { buildPaneContentStyle } from '@/features/panes/lib/pane-border'
 import { useSettingsStore } from '@/features/settings/store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 
@@ -749,7 +750,10 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
       expect(chatView.contains(screen.getByTestId('chat-thread-header'))).toBe(true)
 
       const outerRef = document.createElement('div')
-      Object.assign(outerRef.style, buildPaneContentStyle(ROOT_PANE_POSITION, 'left', false, true))
+      Object.assign(
+        outerRef.style,
+        buildPaneContentStyle(ROOT_PANE_POSITION, { side: 'left', open: true }),
+      )
       expect(editorView.style.borderTop).toBe('1px solid var(--border)')
       expect(editorView.style.borderTopLeftRadius).toBe('0px')
       expect(editorView.style.borderTopRightRadius).toBe('0px')
@@ -827,7 +831,7 @@ describe('PaneContainer — chat/editor-view arrangement (spec §7.2)', () => {
         const outerRef = document.createElement('div')
         Object.assign(
           outerRef.style,
-          buildPaneContentStyle(ROOT_PANE_POSITION, 'right', false, true),
+          buildPaneContentStyle(ROOT_PANE_POSITION, { side: 'right', open: true }),
         )
         expect(editorView.style.borderTop).toBe('1px solid var(--border)')
         expect(editorView.style.borderTopLeftRadius).toBe('0px')
@@ -1003,7 +1007,7 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
     await renderPane(store, { position: ROOT_PANE_POSITION })
 
     const sharedBox = document.querySelector('[data-pane-content]')! as HTMLElement
-    const expected = buildPaneContentStyle(ROOT_PANE_POSITION, 'left', false, true)
+    const expected = buildPaneContentStyle(ROOT_PANE_POSITION, { side: 'left', open: true })
     const reference = document.createElement('div')
     Object.assign(reference.style, expected)
     expect(sharedBox.getAttribute('style')).toBe(reference.getAttribute('style'))
@@ -1020,7 +1024,7 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
     await renderPane(store, { position: interior })
 
     const sharedBox = document.querySelector('[data-pane-content]')! as HTMLElement
-    const expected = buildPaneContentStyle(interior, 'left', false, true)
+    const expected = buildPaneContentStyle(interior, { side: 'left', open: true })
     const reference = document.createElement('div')
     Object.assign(reference.style, expected)
     expect(sharedBox.getAttribute('style')).toBe(reference.getAttribute('style'))
@@ -1036,7 +1040,7 @@ describe("PaneContainer — the identity row shares the pane's background/roundi
     await renderPane(store, { position: ROOT_PANE_POSITION })
 
     const sharedBox = document.querySelector('[data-pane-content]')! as HTMLElement
-    const expected = buildPaneContentStyle(ROOT_PANE_POSITION, 'left', false, false)
+    const expected = buildPaneContentStyle(ROOT_PANE_POSITION, { side: 'left', open: false })
     expect(expected.borderTopLeftRadius).toBe('0')
     expect(expected.marginLeft).toBe('0')
 

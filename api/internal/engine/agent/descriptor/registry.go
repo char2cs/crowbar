@@ -3,11 +3,13 @@ package descriptor
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
 type Registry struct {
 	homeDir string
+	icons   *svgicon.Validator
 }
 
 func (r *Registry) Get(
@@ -18,7 +20,7 @@ func (r *Registry) Get(
 	*Descriptor,
 	error,
 ) {
-	return resolve(ctx, r.homeDir, id, accept)
+	return r.resolve(ctx, id, accept)
 }
 
 func (r *Registry) List(
@@ -28,7 +30,7 @@ func (r *Registry) List(
 	[]*Descriptor,
 	error,
 ) {
-	return resolveAll(ctx, r.homeDir, accept)
+	return r.resolveAll(ctx, accept)
 }
 
 func (r *Registry) Validate(raw []byte) (
@@ -39,18 +41,18 @@ func (r *Registry) Validate(raw []byte) (
 }
 
 func (r *Registry) Report(raw []byte) Report {
-	return conform.Validate(raw)
+	return conform.Validate(raw, r.icons)
 }
 
 func (r *Registry) ValidateAll() (
 	[]Report,
 	error,
 ) {
-	return conform.ValidateAll(r)
+	return conform.ValidateAll(r, r.icons)
 }
 
 func (r *Registry) LogAll(ctx context.Context) {
-	conform.LogAll(ctx, r)
+	conform.LogAll(ctx, r, r.icons)
 }
 
 func (r *Registry) Conform(
@@ -59,7 +61,7 @@ func (r *Registry) Conform(
 	raw []byte,
 	opts LiveOptions,
 ) LiveReport {
-	return conform.Conform(ctx, factory, raw, opts)
+	return conform.Conform(ctx, factory, raw, opts, r.icons)
 }
 
 func (r *Registry) Sources() (

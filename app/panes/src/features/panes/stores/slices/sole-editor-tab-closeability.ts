@@ -1,6 +1,6 @@
-import { getAllLeafIds } from '@/features/panes/utils/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { homeOf, layoutOf } from '@/features/panes/lib/view-state'
-import type { WindowPaneState } from '../window-pane-store.types'
+import type { WindowPaneState } from '../window-pane-state'
 
 export function paneCanSafelyLoseLastTab(state: WindowPaneState, paneId: string): boolean {
   if (state.panes[paneId]?.chatId) return true

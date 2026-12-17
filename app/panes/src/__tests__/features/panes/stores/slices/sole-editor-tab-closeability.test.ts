@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createWindowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { workspaceRef } from '@/lib/api/documents'
@@ -14,7 +14,7 @@ describe('sole editor tab closeability', () => {
   let store: WindowPaneStore
 
   beforeEach(() => {
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
   })
 
   it('keeps the last tab of a pane without a chat from being closed', () => {
@@ -22,17 +22,24 @@ describe('sole editor tab closeability', () => {
     expect(store.getState().bufferActions.getBufferById(id)?.isUncloseable).toBe(true)
   })
 
-  it('lets a second tab and the first one close once the pane holds two', () => {
-    const first = store.getState().bufferActions.openContent(editor('/a.ts'))
-    const second = store.getState().bufferActions.openContent(editor('/b.ts'))
-    expect(store.getState().bufferActions.getBufferById(first)?.isUncloseable).toBe(false)
-    expect(store.getState().bufferActions.getBufferById(second)?.isUncloseable).toBe(false)
-  })
-
-  it('lets the last tab close again after the other one is removed', () => {
-    const first = store.getState().bufferActions.openContent(editor('/a.ts'))
-    const second = store.getState().bufferActions.openContent(editor('/b.ts'))
-    store.getState().paneActions.removeEditorTabFromPane(ROOT_PANE_ID, second)
-    expect(store.getState().bufferActions.getBufferById(first)?.isUncloseable).toBe(true)
+  it.each([
+    [
+      'lets a second tab and the first one close once the pane holds two',
+      null,
+      { first: false, second: false },
+    ],
+    ['lets the last tab close again after the other one is removed', 'second', { first: true }],
+  ])('%s', (_, removed, expected) => {
+    const bufferActions = store.getState().bufferActions
+    const ids = {
+      first: bufferActions.openContent(editor('/a.ts')),
+      second: bufferActions.openContent(editor('/b.ts')),
+    }
+    if (removed) store.getState().paneActions.removeEditorTabFromPane(ROOT_PANE_ID, ids.second)
+    for (const [key, uncloseable] of Object.entries(expected)) {
+      expect(bufferActions.getBufferById(ids[key as 'first' | 'second'])?.isUncloseable).toBe(
+        uncloseable,
+      )
+    }
   })
 })

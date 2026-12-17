@@ -5,10 +5,8 @@ import { useEffect, type ReactNode } from 'react'
 const plateMounts: { bufferId: string }[] = []
 vi.mock('@/features/editor/markdown/plate/markdown-editor-pane', () => ({
   MarkdownEditorPane: (props: { bufferId: string }) => {
-    useEffect(() => {
-      plateMounts.push(props)
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- records the mount only
-    }, [])
+    const { bufferId } = props
+    useEffect(() => void plateMounts.push({ bufferId }), [bufferId])
     return <div data-testid="plate-surface">{props.bufferId}</div>
   },
 }))
@@ -84,21 +82,21 @@ describe('EditorPane', () => {
     MONACO_LOAD_MS,
   )
 
-  it('routes rich markdown to Plate', async () => {
-    const id = await open('README.md')
-    render(inAmbient(pane(id)))
-
-    expect(await screen.findByTestId('plate-surface')).toBeInTheDocument()
-    expect(monacoMounted()).toBe(false)
-  })
-
-  it(
-    'routes source-view markdown to Monaco',
-    async () => {
+  it.each([
+    ['rich markdown to Plate', 'rich', 'plate'],
+    ['source-view markdown to Monaco', 'source', 'monaco'],
+  ])(
+    'routes %s',
+    async (_, view, surface) => {
       const id = await open('README.md')
-      useMarkdownViewStore.setState({ views: { [id]: 'source' } })
+      if (view === 'source') useMarkdownViewStore.setState({ views: { [id]: 'source' } })
       render(inAmbient(pane(id)))
 
+      if (surface === 'plate') {
+        expect(await screen.findByTestId('plate-surface')).toBeInTheDocument()
+        expect(monacoMounted()).toBe(false)
+        return
+      }
       await waitFor(() => expect(monacoMounted()).toBe(true), { timeout: MONACO_LOAD_MS })
       expect(screen.queryByTestId('plate-surface')).toBeNull()
     },

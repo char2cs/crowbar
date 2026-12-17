@@ -470,6 +470,7 @@ func newFixtureAt(
 		StaticFS:           fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}},
 		PreAuthReadTimeout: time.Minute,
 		Home:               home,
+		Version:            "0.1.0",
 		Now:                time.Now,
 	}
 	return fixture{

@@ -17,7 +17,7 @@ const unreachable = async () =>
 const showChat = (chatId: string) =>
   windowPaneStore.setState((state) => {
     Object.assign(state, initialViewState())
-    fillPane(state, ROOT_PANE_ID, chatId, null, '')
+    fillPane(state, ROOT_PANE_ID, { chatId, runnerId: null, projectId: '' })
     return state
   })
 

@@ -1,17 +1,144 @@
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react'
 import { cn } from '@/lib/utils'
 import { MIN_PANE_SIZE } from '../constants/pane'
 import { percentsToPx, pxToPercents } from '../lib/split-sizing'
+import type { SplitDirection } from '../types/split-direction'
+
+const HORIZONTAL = 'horizontal'
+const VERTICAL = 'vertical'
+const RESIZING_ATTRIBUTE = 'data-pane-resizing'
+const POINTER_MOVE = 'pointermove'
+const POINTER_UP = 'pointerup'
+const POINTER_CANCEL = 'pointercancel'
+const RESIZE_END = 'pane-resize-end'
 
 interface PaneSashProps {
-  direction: 'horizontal' | 'vertical'
+  direction: SplitDirection
   sizes: [number, number]
-  containerRef: React.RefObject<HTMLDivElement | null>
-  firstPaneRef: React.RefObject<HTMLDivElement | null>
-  secondPaneRef: React.RefObject<HTMLDivElement | null>
+  containerRef: RefObject<HTMLDivElement | null>
+  firstPaneRef: RefObject<HTMLDivElement | null>
+  secondPaneRef: RefObject<HTMLDivElement | null>
   onResizeCommit: (sizes: [number, number]) => void
   minPx?: number
   className?: string
+}
+
+interface SashConfig {
+  isHorizontal: boolean
+  minPx: number
+  sizes: [number, number]
+  onResizeCommit: (sizes: [number, number]) => void
+  sashRef: RefObject<HTMLDivElement | null>
+  containerRef: RefObject<HTMLDivElement | null>
+  firstPaneRef: RefObject<HTMLDivElement | null>
+  secondPaneRef: RefObject<HTMLDivElement | null>
+}
+
+class SashDrag {
+  private config: SashConfig
+  private dragging = false
+  private moved = false
+  private liveFirstPx = 0
+  private containerPx = 0
+  private renderedBasis: [string, string] = ['', '']
+
+  constructor(config: SashConfig) {
+    this.config = config
+  }
+
+  configure(config: SashConfig): void {
+    this.config = config
+  }
+
+  start(e: ReactPointerEvent<HTMLDivElement>): void {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const { containerRef, firstPaneRef, secondPaneRef, sizes } = this.config
+    if (!containerRef.current) return
+    this.containerPx = this.measureContainerPx()
+    const [firstPx] = percentsToPx(this.containerPx, sizes)
+    this.liveFirstPx = firstPx
+    this.moved = false
+    this.renderedBasis = [
+      firstPaneRef.current?.style.flexBasis ?? '',
+      secondPaneRef.current?.style.flexBasis ?? '',
+    ]
+    this.dragging = true
+    window.addEventListener(POINTER_MOVE, this.handleMove)
+    window.addEventListener(POINTER_UP, this.handleUp)
+    window.addEventListener(POINTER_CANCEL, this.handleUp)
+  }
+
+  teardown(): void {
+    if (!this.dragging) return
+    this.dragging = false
+    window.removeEventListener(POINTER_MOVE, this.handleMove)
+    window.removeEventListener(POINTER_UP, this.handleUp)
+    window.removeEventListener(POINTER_CANCEL, this.handleUp)
+    if (this.moved) this.restoreRenderedBasis()
+    this.moved = false
+  }
+
+  private measureContainerPx(): number {
+    const { containerRef, sashRef, isHorizontal } = this.config
+    const container = containerRef.current
+    if (!container) return 0
+    const rect = container.getBoundingClientRect()
+    const total = isHorizontal ? rect.width : rect.height
+    const sash = sashRef.current
+    const sashPx = sash ? (isHorizontal ? sash.offsetWidth : sash.offsetHeight) : 0
+    return Math.max(0, total - sashPx)
+  }
+
+  private restoreRenderedBasis(): void {
+    const { firstPaneRef, secondPaneRef } = this.config
+    const [firstBasis, secondBasis] = this.renderedBasis
+    document.documentElement.removeAttribute(RESIZING_ATTRIBUTE)
+    window.dispatchEvent(new CustomEvent(RESIZE_END))
+    if (firstPaneRef.current) firstPaneRef.current.style.flexBasis = firstBasis
+    if (secondPaneRef.current) secondPaneRef.current.style.flexBasis = secondBasis
+  }
+
+  private beginMove(): void {
+    this.moved = true
+    document.documentElement.setAttribute(RESIZING_ATTRIBUTE, '1')
+  }
+
+  private readonly handleMove = (ev: globalThis.PointerEvent): void => {
+    const { containerRef, firstPaneRef, secondPaneRef, isHorizontal, minPx } = this.config
+    const container = containerRef.current
+    if (!container) return
+    if (!this.moved) this.beginMove()
+    const rect = container.getBoundingClientRect()
+    this.containerPx = this.measureContainerPx()
+    const pointerPx = isHorizontal ? ev.clientX - rect.left : ev.clientY - rect.top
+    const [firstPct, secondPct] = pxToPercents(this.containerPx, pointerPx, minPx)
+    const [firstPx, secondPx] = percentsToPx(this.containerPx, [firstPct, secondPct])
+    this.liveFirstPx = firstPx
+    if (firstPaneRef.current) firstPaneRef.current.style.flexBasis = `${firstPx}px`
+    if (secondPaneRef.current) secondPaneRef.current.style.flexBasis = `${secondPx}px`
+  }
+
+  private readonly handleUp = (ev: globalThis.PointerEvent): void => {
+    if (!this.moved) {
+      this.teardown()
+      ev.preventDefault()
+      return
+    }
+    const { minPx, sizes, onResizeCommit } = this.config
+    const resized = pxToPercents(this.containerPx, this.liveFirstPx, minPx)
+    const finalSizes = this.containerPx > 0 ? resized : sizes
+    this.teardown()
+    onResizeCommit(finalSizes)
+    ev.preventDefault()
+  }
 }
 
 export function PaneSash({
@@ -24,143 +151,31 @@ export function PaneSash({
   minPx = MIN_PANE_SIZE,
   className,
 }: PaneSashProps) {
-  const isHorizontal = direction === 'horizontal'
+  const isHorizontal = direction === HORIZONTAL
   const sashRef = useRef<HTMLDivElement>(null)
-  const liveFirstPx = useRef<number>(0)
-  const containerPxRef = useRef<number>(0)
-
-  const isDraggingRef = useRef<boolean>(false)
-  const hasMovedRef = useRef<boolean>(false)
-  const renderedBasisRef = useRef<[string, string]>(['', ''])
-
-  const onPointerMoveRef = useRef<((e: globalThis.PointerEvent) => void) | null>(null)
-  const onPointerUpRef = useRef<((e: globalThis.PointerEvent) => void) | null>(null)
-
-  const sizesRef = useRef(sizes)
-  const onResizeCommitRef = useRef(onResizeCommit)
-  sizesRef.current = sizes
-  onResizeCommitRef.current = onResizeCommit
-
-  const measureContainerPx = useCallback((): number => {
-    const container = containerRef.current
-    if (!container) return 0
-    const rect = container.getBoundingClientRect()
-    const total = isHorizontal ? rect.width : rect.height
-    const sash = sashRef.current
-    const sashPx = sash ? (isHorizontal ? sash.offsetWidth : sash.offsetHeight) : 0
-    return Math.max(0, total - sashPx)
-  }, [containerRef, isHorizontal])
-
-  const teardownDrag = useCallback(() => {
-    if (!isDraggingRef.current) return
-    isDraggingRef.current = false
-
-    const onMove = onPointerMoveRef.current
-    const onUp = onPointerUpRef.current
-    if (onMove) window.removeEventListener('pointermove', onMove)
-    if (onUp) {
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
-    }
-
-    if (hasMovedRef.current) {
-      document.documentElement.removeAttribute('data-pane-resizing')
-      window.dispatchEvent(new CustomEvent('pane-resize-end'))
-    }
-    if (hasMovedRef.current) {
-      const [firstBasis, secondBasis] = renderedBasisRef.current
-      if (firstPaneRef.current) firstPaneRef.current.style.flexBasis = firstBasis
-      if (secondPaneRef.current) secondPaneRef.current.style.flexBasis = secondBasis
-    }
-    hasMovedRef.current = false
-  }, [firstPaneRef, secondPaneRef])
-
-  useEffect(() => {
-    return () => {
-      if (isDraggingRef.current) {
-        teardownDrag()
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount-only: teardownDrag reads refs, so the first one is as good as the latest.
-  }, [])
-
+  const config: SashConfig = {
+    isHorizontal,
+    minPx,
+    sizes,
+    onResizeCommit,
+    sashRef,
+    containerRef,
+    firstPaneRef,
+    secondPaneRef,
+  }
+  const [drag] = useState(() => new SashDrag(config))
+  useEffect(() => drag.configure(config))
+  useEffect(() => () => drag.teardown(), [drag])
   const handlePointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0) return
-      e.preventDefault()
-      const container = containerRef.current
-      if (!container) return
-      const containerPx = measureContainerPx()
-      containerPxRef.current = containerPx
-      const [firstPx] = percentsToPx(containerPx, sizesRef.current)
-      liveFirstPx.current = firstPx
-      hasMovedRef.current = false
-      renderedBasisRef.current = [
-        firstPaneRef.current?.style.flexBasis ?? '',
-        secondPaneRef.current?.style.flexBasis ?? '',
-      ]
-
-      const onMove = (ev: globalThis.PointerEvent) => {
-        const c = containerRef.current
-        if (!c) return
-        if (!hasMovedRef.current) {
-          hasMovedRef.current = true
-          document.documentElement.setAttribute('data-pane-resizing', '1')
-        }
-        const rect = c.getBoundingClientRect()
-        const cPx = measureContainerPx()
-        containerPxRef.current = cPx
-        const pointerPx = isHorizontal ? ev.clientX - rect.left : ev.clientY - rect.top
-        const [fPct, sPct] = pxToPercents(cPx, pointerPx, minPx)
-        const [fPx, sPx] = percentsToPx(cPx, [fPct, sPct])
-        liveFirstPx.current = fPx
-        const first = firstPaneRef.current
-        const second = secondPaneRef.current
-        if (first) first.style.flexBasis = `${fPx}px`
-        if (second) second.style.flexBasis = `${sPx}px`
-      }
-
-      const onUp = (ev: globalThis.PointerEvent) => {
-        if (!hasMovedRef.current) {
-          teardownDrag()
-          ev.preventDefault()
-          return
-        }
-
-        const cPx = containerPxRef.current
-        const finalSizes =
-          cPx > 0 ? pxToPercents(cPx, liveFirstPx.current, minPx) : sizesRef.current
-
-        teardownDrag()
-        onResizeCommitRef.current(finalSizes)
-        ev.preventDefault()
-      }
-
-      onPointerMoveRef.current = onMove
-      onPointerUpRef.current = onUp
-
-      isDraggingRef.current = true
-      // react-doctor-disable-next-line effect-needs-cleanup -- this is an event handler, not an effect; listeners are removed by `teardownDrag`, which the unmount effect also runs mid-drag.
-      window.addEventListener('pointermove', onMove)
-      window.addEventListener('pointerup', onUp)
-      window.addEventListener('pointercancel', onUp)
-    },
-    [
-      containerRef,
-      firstPaneRef,
-      secondPaneRef,
-      isHorizontal,
-      measureContainerPx,
-      minPx,
-      teardownDrag,
-    ],
+    (e: ReactPointerEvent<HTMLDivElement>) => drag.start(e),
+    [drag],
   )
 
   return (
     <div
       ref={sashRef}
       role="separator"
-      aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
+      aria-orientation={isHorizontal ? VERTICAL : HORIZONTAL}
       data-slot="resizable-handle"
       onPointerDown={handlePointerDown}
       className={cn(

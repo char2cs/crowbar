@@ -4,8 +4,8 @@ import {
   toPersistedBuffers,
   upgradeLegacyBuffers,
   validateLoadedBuffers,
-  type Snapshot,
 } from '@/features/panes/lib/persisted-layout'
+import type { Snapshot } from '@/features/panes/types/snapshot'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'

@@ -26,27 +26,19 @@ describe('ensurePaneChatThenOpen', () => {
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe('existing-chat')
   })
 
-  it("attaches the workspace's real owning chat to a chatless pane, then opens", async () => {
+  it.each([
+    ["attaches the workspace's real owning chat to a chatless pane, then opens", 'owning-chat-1'],
+    ['does nothing — no chat attached, openTab never runs — when no owning chat resolves', null],
+  ])('%s', async (_, owningChat) => {
     const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
-    vi.mocked(getOwningChatId).mockReturnValue('owning-chat-1')
+    vi.mocked(getOwningChatId).mockReturnValue(owningChat)
     const openTab = vi.fn()
 
     ensurePaneChatThenOpen('ws-1', ROOT_PANE_ID, openTab)
 
     expect(getOwningChatId).toHaveBeenCalledWith('ws-1')
-    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe('owning-chat-1')
-    expect(openTab).toHaveBeenCalledExactlyOnceWith(ROOT_PANE_ID, 'ws-1')
-  })
-
-  it('does nothing — no chat attached, openTab never runs — when no owning chat resolves', async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
-    vi.mocked(getOwningChatId).mockReturnValue(null)
-    const openTab = vi.fn()
-
-    ensurePaneChatThenOpen('ws-1', ROOT_PANE_ID, openTab)
-
-    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBeNull()
-    expect(openTab).not.toHaveBeenCalled()
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(owningChat)
+    expect(openTab).toHaveBeenCalledTimes(owningChat ? 1 : 0)
   })
 
   it('reveals a pane already showing the owning chat rather than duplicating it into this one', async () => {

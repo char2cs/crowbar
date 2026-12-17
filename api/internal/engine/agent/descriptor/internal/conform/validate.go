@@ -6,11 +6,17 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
 
-func Validate(raw []byte) (report Report) {
+func Validate(
+	raw []byte,
+	icons *svgicon.Validator,
+) (
+	report Report,
+) {
 	var root yaml.Node
 	if err := yaml.Unmarshal(raw, &root); err != nil {
 		return Report{Findings: []Finding{syntaxFinding(err)}}
@@ -22,7 +28,7 @@ func Validate(raw []byte) (report Report) {
 		report.Findings = append(report.Findings, loadFinding(doc, failure))
 	}
 	if descriptor != nil {
-		report.Findings = append(report.Findings, descriptorRules(doc, descriptor)...)
+		report.Findings = append(report.Findings, descriptorRules(doc, descriptor, icons)...)
 	}
 	slices.SortStableFunc(report.Findings, byLine)
 	return report
@@ -38,12 +44,13 @@ func byLine(
 func descriptorRules(
 	doc document,
 	descriptor *spec.Descriptor,
+	icons *svgicon.Validator,
 ) []Finding {
 	return slices.Concat(
 		sessionRules(doc, descriptor),
 		templateRules(doc, descriptor),
 		channelRules(doc, descriptor),
-		safetyRules(doc, descriptor),
+		safetyRules(doc, descriptor, icons),
 		lifecycleRules(doc, descriptor),
 		noticeRules(doc, descriptor),
 	)
