@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -33,7 +34,7 @@ func assertCoalesced(
 	want []signal.Signal,
 ) {
 	t.Helper()
-	q := signal.NewQueue()
+	q := signal.NewQueue(idle.NewGauge())
 	for _, s := range push {
 		q.Push(s)
 	}
@@ -94,7 +95,7 @@ func TestQueueCoalescesPerTarget(t *testing.T) {
 }
 
 func TestQueueRequeuesAfterDelivery(t *testing.T) {
-	q := signal.NewQueue()
+	q := signal.NewQueue(idle.NewGauge())
 	first := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a", Revision: 1}
 	second := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a", Revision: 2}
 
@@ -105,7 +106,7 @@ func TestQueueRequeuesAfterDelivery(t *testing.T) {
 }
 
 func TestNextWaitsForPush(t *testing.T) {
-	q := signal.NewQueue()
+	q := signal.NewQueue(idle.NewGauge())
 	want := signal.Signal{Kind: "timer", Space: "s1", Target: "t"}
 	got := make(chan signal.Signal, 1)
 	go func() {
@@ -124,17 +125,4 @@ func TestSignalsAreNeverStored(t *testing.T) {
 	for _, imp := range pkg.Imports {
 		require.NotContains(t, strings.Split(imp, "/"), "adapter", imp)
 	}
-}
-
-func TestPushReportsWhetherItEnqueued(t *testing.T) {
-	q := signal.NewQueue()
-	a := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a"}
-	b := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/b"}
-
-	require.True(t, q.Push(a))
-	require.False(t, q.Push(a))
-	require.True(t, q.Push(b))
-	require.Equal(t, 2, q.Close())
-	require.False(t, q.Push(a))
-	require.Zero(t, q.Close())
 }

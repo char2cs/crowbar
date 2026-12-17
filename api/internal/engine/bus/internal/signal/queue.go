@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
 type Queue struct {
+	gauge   *idle.Gauge
 	mu      sync.Mutex
 	order   [][3]string
 	pending map[[3]string]Signal
@@ -14,8 +17,11 @@ type Queue struct {
 	closed  bool
 }
 
-func NewQueue() *Queue {
+func NewQueue(
+	gauge *idle.Gauge,
+) *Queue {
 	return &Queue{
+		gauge:   gauge,
 		pending: make(map[[3]string]Signal),
 		ready:   make(chan struct{}, 1),
 	}
@@ -23,30 +29,28 @@ func NewQueue() *Queue {
 
 func (q *Queue) Push(
 	s Signal,
-) bool {
+) {
 	k := targetOf(s)
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if q.closed {
-		return false
+		return
 	}
-	_, queued := q.pending[k]
-	if !queued {
+	if _, queued := q.pending[k]; !queued {
+		q.gauge.Begin()
 		q.order = append(q.order, k)
 	}
 	q.pending[k] = s
 	q.wake()
-	return !queued
 }
 
-func (q *Queue) Close() int {
+func (q *Queue) Close() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.closed = true
-	n := len(q.order)
+	q.gauge.End(len(q.order))
 	q.order = nil
 	q.pending = make(map[[3]string]Signal)
-	return n
 }
 
 func (q *Queue) Next(

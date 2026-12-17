@@ -78,7 +78,7 @@ func New(
 		relay:   outbox.New(link, link, sources),
 		live:    live,
 		gauge:   gauge,
-		signals: signal.NewQueue(),
+		signals: signal.NewQueue(gauge),
 		clock:   clock,
 		write:   write,
 		sources: sourceNames(sources),
@@ -136,15 +136,11 @@ func (b *Bus) Append(
 func (b *Bus) Signal(
 	sig event.Signal,
 ) {
-	b.gauge.Begin()
-	enqueued := b.signals.Push(signal.Signal{
+	b.signals.Push(signal.Signal{
 		Kind:     string(sig.Name),
 		Target:   sig.Target,
 		Revision: int64(sig.Revision & math.MaxInt64),
 	})
-	if !enqueued {
-		b.gauge.End(1)
-	}
 }
 
 func (b *Bus) Subscribe(
@@ -179,23 +175,6 @@ func (b *Bus) Drain(
 		return fmt.Errorf("bus: drain: %w", err)
 	}
 	return nil
-}
-
-func (b *Bus) Idle(
-	ctx context.Context,
-) error {
-	for {
-		if err := b.gauge.Wait(ctx); err != nil {
-			return fmt.Errorf("bus: idle: %w", err)
-		}
-		relayed := b.gauge.Total()
-		if err := b.Drain(ctx); err != nil {
-			return fmt.Errorf("bus: idle: %w", err)
-		}
-		if b.gauge.Total() == relayed {
-			return nil
-		}
-	}
 }
 
 func (b *Bus) Head(
@@ -300,7 +279,7 @@ func (b *Bus) retentionLoop(
 func (b *Bus) signalLoop(
 	ctx context.Context,
 ) error {
-	defer func() { b.gauge.End(b.signals.Close()) }()
+	defer b.signals.Close()
 	for {
 		sig, err := b.signals.Next(ctx)
 		if err != nil {
