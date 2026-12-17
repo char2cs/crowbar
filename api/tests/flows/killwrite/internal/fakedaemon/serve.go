@@ -1,4 +1,4 @@
-package killwrite_test
+package fakedaemon
 
 import (
 	"context"
@@ -19,7 +19,7 @@ const (
 	fakeReadyFmt          = "crowbar: ready address=unix://%s\n"
 )
 
-func serveFake(
+func Serve(
 	script string,
 ) error {
 	behaviour, err := parseBehaviour(script)

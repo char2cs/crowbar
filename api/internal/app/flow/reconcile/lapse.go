@@ -41,7 +41,7 @@ func (r *Reconcile) failFolder(
 	op domainoperation.Operation,
 	reason string,
 ) error {
-	if op.Folder == "" || op.Space == "" {
+	if op.Space == "" {
 		return nil
 	}
 	snapshot, err := r.lapseFolders.Tree(ctx, op.Space)

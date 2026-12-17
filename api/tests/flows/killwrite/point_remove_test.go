@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
 )
 
 func TestDeleteSpace_JudgesTheRestart(t *testing.T) {
@@ -48,5 +49,5 @@ func TestDiscard_JudgesTheRestart(t *testing.T) {
 
 func TestDeleteSpace_RunsAgainstADaemon(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, flagTorn), killwrite.ErrHalfDeleted)
+	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, fakedaemon.FlagTorn), killwrite.ErrHalfDeleted)
 }

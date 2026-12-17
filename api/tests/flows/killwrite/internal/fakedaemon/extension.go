@@ -1,4 +1,4 @@
-package killwrite_test
+package fakedaemon
 
 type fakeExtension struct {
 	ID      string `json:"id"`

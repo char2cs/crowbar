@@ -1,4 +1,4 @@
-package killwrite_test
+package fakedaemon
 
 import (
 	"errors"

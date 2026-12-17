@@ -1,4 +1,4 @@
-package killwrite_test
+package fakedaemon
 
 type fakeFolder struct {
 	ID       string `json:"id"`

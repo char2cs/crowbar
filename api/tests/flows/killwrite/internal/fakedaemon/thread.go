@@ -1,4 +1,4 @@
-package killwrite_test
+package fakedaemon
 
 type fakeThread struct {
 	Thread string `json:"thread"`

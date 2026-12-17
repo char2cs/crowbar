@@ -89,9 +89,9 @@ func TestBootRun(t *testing.T) {
 			wantErr: "reconcile: boot: leases: reconcile: leases: lapse held leases: boom",
 		},
 		{
-			name:    "failing operations still reconcile extensions and drain",
+			name:    "failing resume still drains the outbox",
 			prepare: func(w *bootWorld) { w.operations.recoverErr = errBoot },
-			wantErr: "reconcile: boot: operations: boom",
+			wantErr: "reconcile: boot: resume: boom",
 		},
 		{
 			name:          "failing extensions still drain the outbox",

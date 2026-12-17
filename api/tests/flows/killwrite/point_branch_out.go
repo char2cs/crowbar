@@ -19,8 +19,8 @@ const (
 
 func branchOut() Point {
 	return Point{
-		Name:  PointBranchOut,
-		Async: true,
+		Name: PointBranchOut,
+		Acks: func(error) bool { return false },
 		Seed: func(ctx context.Context, w *World) (Scenario, error) {
 			scenario, err := w.worktreeSpace(ctx)
 			if err != nil {

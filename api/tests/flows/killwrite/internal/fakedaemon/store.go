@@ -1,4 +1,4 @@
-package killwrite_test
+package fakedaemon
 
 import (
 	"encoding/json"
@@ -15,7 +15,7 @@ const (
 	fakeStateFile    = "daemon.json"
 	fakeStateMode    = 0o600
 	fakeKilledStatus = 137
-	fakeCrashStatus  = 3
+	CrashStatus      = 3
 	fakeBootSteps    = 3
 )
 
@@ -87,7 +87,7 @@ func (s *fakeStore) commit() error {
 
 func (s *fakeStore) die() {
 	if s.behaviour.Crash {
-		syscall.Exit(fakeCrashStatus)
+		syscall.Exit(CrashStatus)
 	}
 	if s.behaviour.SigKill && syscall.Kill(syscall.Getpid(), syscall.SIGKILL) == nil {
 		select {}

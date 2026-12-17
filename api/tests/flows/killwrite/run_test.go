@@ -12,13 +12,14 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
 )
 
 const fakeServeFailed = 6
 
 func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == "serve" {
-		if err := serveFake(os.Getenv(script.EnvScript)); err != nil {
+		if err := fakedaemon.Serve(os.Getenv(script.EnvScript)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(fakeServeFailed)
 		}
@@ -50,7 +51,7 @@ func TestRunBootMigration_SurvivesAKillAtEveryStep(t *testing.T) {
 
 func TestRunBootMigration_FlagsAKillThatLosesAStep(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, killwrite.RunBootMigration(t.Context(), fakeConfig(t, flagTorn), t.TempDir()), killwrite.ErrDiverged)
+	require.ErrorIs(t, killwrite.RunBootMigration(t.Context(), fakeConfig(t, fakedaemon.FlagTorn), t.TempDir()), killwrite.ErrDiverged)
 }
 
 func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
@@ -64,7 +65,7 @@ func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
 
 func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, flagTwice, flagSkipFirst), killwrite.ErrMissedKill)
+	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, fakedaemon.FlagTwice, fakedaemon.FlagSkipFirst), killwrite.ErrMissedKill)
 }
 
 func fakeConfig(
@@ -76,7 +77,7 @@ func fakeConfig(
 	require.NoError(t, err)
 	return killwrite.Config{
 		Binary:          engine.Binary{Path: exe},
-		BranchOutScript: strings.Join(append([]string{fakeScriptName}, flags...), fakeScriptSplit),
+		BranchOutScript: strings.Join(append([]string{fakedaemon.ScriptName}, flags...), fakedaemon.ScriptSplit),
 		Subject:         extkit.RerunSubject{ID: "ext", Version: "1", Package: "ext@1"},
 		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},
 		Migrate:         extkit.RerunSubject{ID: "ext", Version: "3", Package: "ext@3"},

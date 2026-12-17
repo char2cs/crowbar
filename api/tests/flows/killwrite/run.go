@@ -117,7 +117,7 @@ func strike(
 	if killed, err = world.session.reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, world, point, scenario, fireErr == nil && !point.Async)
+	return killed, verify(ctx, world, point, scenario, fireErr)
 }
 
 func prime(
@@ -184,7 +184,7 @@ func verify(
 	world *World,
 	point Point,
 	scenario Scenario,
-	acked bool,
+	fireErr error,
 ) error {
 	if err := world.session.restart(ctx); err != nil {
 		return fmt.Errorf("restart: %w", err)
@@ -194,7 +194,7 @@ func verify(
 		return err
 	}
 	err = errors.Join(after.Faults(), point.Intact(scenario, after))
-	if acked && !point.Applied(scenario, after) {
+	if point.acknowledged(fireErr) && !point.Applied(scenario, after) {
 		err = errors.Join(err, ErrNotDurable)
 	}
 	return err
