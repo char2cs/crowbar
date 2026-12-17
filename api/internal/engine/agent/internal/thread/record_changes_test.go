@@ -29,14 +29,14 @@ func TestRecordChanges_ObserversSeeEveryApplyAndForget(t *testing.T) {
 	tests := []struct {
 		name          string
 		observers     int
-		forget        bool
+		after         func(t *testing.T, h harness)
 		wantPerWatch  int
 		wantForgotten bool
 	}{
-		{name: "one observer sees a create", observers: 1, wantPerWatch: 1},
-		{name: "every observer sees a create", observers: 3, wantPerWatch: 1},
-		{name: "a forget is announced as forgotten", observers: 2, forget: true, wantPerWatch: 2, wantForgotten: true},
-		{name: "no observers is fine", observers: 0},
+		{name: "one observer sees a create", observers: 1, after: keepThread, wantPerWatch: 1},
+		{name: "every observer sees a create", observers: 3, after: keepThread, wantPerWatch: 1},
+		{name: "a forget is announced as forgotten", observers: 2, after: forgetThread, wantPerWatch: 2, wantForgotten: true},
+		{name: "no observers is fine", observers: 0, after: keepThread},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -44,13 +44,24 @@ func TestRecordChanges_ObserversSeeEveryApplyAndForget(t *testing.T) {
 			seen := collectAll(h, tt.observers)
 
 			h.create(t, threadID, spaceID)
-			if tt.forget {
-				require.NoError(t, h.records.Forget(t.Context(), threadID))
-			}
+			tt.after(t, h)
 
 			requireLastChange(t, seen, tt.wantPerWatch, thread.Change{ThreadID: threadID, Forgotten: tt.wantForgotten})
 		})
 	}
+}
+
+func keepThread(
+	_ *testing.T,
+	_ harness,
+) {
+}
+
+func forgetThread(
+	t *testing.T,
+	h harness,
+) {
+	require.NoError(t, h.records.Forget(t.Context(), threadID))
 }
 
 func collectAll(

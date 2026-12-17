@@ -87,9 +87,7 @@ func TestAllowedAddsOptionalLeaves(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			assertUnlisted(t, test.dir)
-			if !slices.Contains(treespec.Allowed(), test.dir) {
-				t.Errorf("%q is not allowed", test.dir)
-			}
+			assertAllowed(t, test.dir)
 		})
 	}
 }
@@ -115,5 +113,15 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 func TestExcludedHoldsTheFlowsSuiteAndRetiredDirectories(t *testing.T) {
 	if got := treespec.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/core/gateway/transport", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
 		t.Errorf("excluded = %v", got)
+	}
+}
+
+func assertAllowed(
+	t *testing.T,
+	dir string,
+) {
+	t.Helper()
+	if !slices.Contains(treespec.Allowed(), dir) {
+		t.Errorf("%q is not allowed", dir)
 	}
 }
