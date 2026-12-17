@@ -2,6 +2,14 @@
   "Repos": [
     "repo"
   ],
+  "Exclude": [
+    "git.add-repo",
+    "git.detach",
+    "git.discard",
+    "git.lock",
+    "git.retry",
+    "git.unlock"
+  ],
   "Seed": [
     {
       "id": "git.add-repo",

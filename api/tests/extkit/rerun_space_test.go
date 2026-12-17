@@ -36,7 +36,11 @@ const (
 	dupBug        = "dup"
 	refuseBug     = "refuse"
 	driftBug      = "drift"
+	shutdownBug   = "shutdown"
+	lateKillBug   = "latekill"
 	staleAction   = "sample.stale"
+	flakyAction   = "sample.flaky"
+	flakyRefusals = 2
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
 )
@@ -120,6 +124,9 @@ func serveFake() int {
 	go func() { _ = server.Serve(listener) }()
 	_, _ = fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket)
 	<-stop
+	if engine.bug == shutdownBug {
+		engine.commit(engine.armed)
+	}
 	return 0
 }
 
@@ -361,10 +368,16 @@ func (e *fakeEngine) arm(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	var body struct{ Fact string }
-	if json.NewDecoder(r.Body).Decode(&body) != nil || body.Fact == "" {
+	var body struct {
+		Fact   string
+		Disarm bool
+	}
+	if json.NewDecoder(r.Body).Decode(&body) != nil || (body.Fact == "") == !body.Disarm {
 		http.Error(w, "bad", http.StatusBadRequest)
 		return
+	}
+	if body.Disarm && e.bug == lateKillBug {
+		os.Exit(extkit.KillExitCode)
 	}
 	e.mu.Lock()
 	e.armed = body.Fact
@@ -557,16 +570,16 @@ func (e *fakeEngine) action(
 		e.send(w, map[string]string{"value": saved})
 		return
 	}
-	if body.ID == staleAction {
+	if body.ID == staleAction || (body.ID == flakyAction && e.world.Refusals < flakyRefusals) {
 		e.refuseStale(w)
 		return
 	}
-	known := body.ID == "sample.make" || body.ID == "sample.noop"
+	known := body.ID == "sample.make" || body.ID == "sample.noop" || body.ID == flakyAction
 	if !e.world.Enabled || !known {
 		e.refuse(w, http.StatusConflict)
 		return
 	}
-	if body.ID == "sample.make" {
+	if body.ID == "sample.make" || body.ID == flakyAction {
 		e.make(body.SpaceID, body.Values.Name)
 	}
 	if key != "" {
@@ -580,9 +593,9 @@ func (e *fakeEngine) refuseStale(
 	w http.ResponseWriter,
 ) {
 	e.world.Refusals++
-	e.commit("folder.changed")
+	e.commit("")
 	status := http.StatusConflict
-	if e.bug == driftBug && e.world.Refusals > 2 {
+	if e.bug == driftBug && e.world.Refusals > 1 {
 		status = http.StatusBadRequest
 	}
 	e.refuse(w, status)

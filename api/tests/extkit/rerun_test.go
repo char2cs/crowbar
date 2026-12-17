@@ -17,8 +17,11 @@ func TestRerun(t *testing.T) {
 	}{
 		{name: "an extension that checks state before acting"},
 		{name: "a duplicate effect after a partial failure", bug: dupBug, wantErr: extkit.ErrChanged},
-		{name: "an action the state refuses the same way after a crash", actions: []string{staleAction}},
-		{name: "an action that refuses differently after a crash", bug: driftBug, actions: []string{staleAction}, wantErr: extkit.ErrCall},
+		{name: "an action the state refuses the same way on a replayed key", actions: []string{staleAction}},
+		{name: "an action that refuses differently on a replayed key", bug: driftBug, actions: []string{staleAction}, wantErr: extkit.ErrChanged},
+		{name: "an action refused when clean but accepted after a crash", actions: []string{flakyAction}, wantErr: extkit.ErrCall},
+		{name: "an armed fact that never fires leaves the shutdown clean", bug: shutdownBug, actions: []string{staleAction}},
+		{name: "an engine that dies at the armed fact after the grace", bug: lateKillBug, actions: []string{staleAction}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
