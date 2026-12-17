@@ -19,19 +19,20 @@ func (r Report) Render(
 	tw := tabwriter.NewWriter(w, 0, 0, tableColumnGap, ' ', 0)
 	p := &printer{w: tw}
 	r.renderHome(p)
-	if len(r.Steps) == 0 {
-		p.linef("\nnothing to do")
-	} else {
-		r.renderSteps(p)
-		r.renderBackup(p)
-	}
+	r.renderPlan(p)
 	r.renderBackups(p)
 	return errors.Join(p.err, tw.Flush())
 }
 
-type printer struct {
-	w   io.Writer
-	err error
+func (r Report) renderPlan(
+	p *printer,
+) {
+	if len(r.Steps) == 0 {
+		p.linef("\nnothing to do")
+		return
+	}
+	r.renderSteps(p)
+	r.renderBackup(p)
 }
 
 func (p *printer) linef(
@@ -108,7 +109,7 @@ func (r Report) renderBackups(
 	}
 	p.linef("\nbackups on disk, newest kept   restore: see %s", r.RestoreNote)
 	for _, b := range r.Backups {
-		p.linef("  %s\t%s", b.Path, byteSize(uint64(b.Bytes))) //nolint:gosec // G115: Bytes sums file lengths, so it is never negative
+		p.linef("  %s\t%s", b.Path, byteSize(nonNegative(b.Bytes)))
 	}
 }
 
@@ -121,17 +122,26 @@ func countText(
 	return strconv.FormatInt(n, 10)
 }
 
+func (s *RunSummary) outcomeText() string {
+	if s.Outcome == "" {
+		return "not finished"
+	}
+	return s.Outcome
+}
+
+func (s *RunSummary) layoutText() string {
+	layout := fmt.Sprintf("layout %d", s.LayoutFrom)
+	if s.Outcome == "" {
+		return layout
+	}
+	return layout + fmt.Sprintf(" -> %d", s.LayoutTo)
+}
+
 func (s *RunSummary) describe() string {
 	if s == nil {
 		return "none"
 	}
-	outcome, layout := s.Outcome, fmt.Sprintf("layout %d", s.LayoutFrom)
-	if outcome == "" {
-		outcome = "not finished"
-	} else {
-		layout += fmt.Sprintf(" -> %d", s.LayoutTo)
-	}
-	parts := []string{s.ID, outcome, layout}
+	parts := []string{s.ID, s.outcomeText(), s.layoutText()}
 	if s.Version != "" {
 		parts = append(parts, "version "+s.Version)
 	}

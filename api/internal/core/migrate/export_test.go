@@ -14,7 +14,7 @@ import (
 )
 
 func tickingClock() func() time.Time {
-	at := ledgerEpoch
+	at := ledgerEpoch()
 	return func() time.Time {
 		at = at.Add(time.Second)
 		return at

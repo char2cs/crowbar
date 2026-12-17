@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"testing"
 	"time"
 
@@ -14,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var runIDShape = regexp.MustCompile(`^\d{8}T\d{6}\.\d{9}Z$`)
+const runIDShape = `^\d{8}T\d{6}\.\d{9}Z$`
 
 func TestRun_InLayoutStepRunsOnceAcrossBoots(t *testing.T) {
 	ctx := context.Background()
@@ -40,7 +39,10 @@ func TestRun_BumpStepWritesLayoutAndIsNotRerun(t *testing.T) {
 	impls := tracing(&order, 1, 2)
 	layoutInVerify := -1
 	bump := impls[2]
-	bump.Verify = func(context.Context, Env) error {
+	bump.Verify = func(
+		context.Context,
+		Env,
+	) error {
 		layoutInVerify = b.layout()
 		return nil
 	}
@@ -91,10 +93,16 @@ func TestRun_RecordsTheWholeRun(t *testing.T) {
 		newStep(3, "three", PostOpen, 1, 1),
 	)
 	impls := healthy(1, 2, 3)
-	impls[1] = impl(func(cp *Checkpoints) (Counts, error) {
+	impls[1] = impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
 		return Counts{"extra": 2}, cp.Mark("k", Counts{"n": 1})
 	})
-	impls[3] = impl(func(*Checkpoints) (Counts, error) {
+	impls[3] = impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		return Counts{"post": 5}, nil
 	})
 	s := b.begin()
@@ -131,7 +139,10 @@ func TestRun_RecordsTheWholeRun(t *testing.T) {
 func TestRun_ResumesFromCheckpoints(t *testing.T) {
 	ctx := context.Background()
 	b := newBench(t, newStep(1, "work", PreOpen, 0, 0))
-	failing := Impls{1: impl(func(cp *Checkpoints) (Counts, error) {
+	failing := Impls{1: impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
 		require.NoError(t, cp.Mark("a", Counts{"files": 1}))
 		require.NoError(t, cp.Mark("b", Counts{"files": 2}))
 		return nil, errors.New("boom")
@@ -142,15 +153,12 @@ func TestRun_ResumesFromCheckpoints(t *testing.T) {
 
 	var worked []string
 	var sawA, sawB bool
-	resumed := Impls{1: impl(func(cp *Checkpoints) (Counts, error) {
+	resumed := Impls{1: impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
 		sawA, sawB = cp.Done("a"), cp.Done("b")
-		for _, key := range []string{"a", "b", "c"} {
-			if cp.Done(key) {
-				continue
-			}
-			worked = append(worked, key)
-			require.NoError(t, cp.Mark(key, Counts{"files": 4}))
-		}
+		worked = markUndone(t, cp, []string{"a", "b", "c"})
 		return Counts{"skipped": 7}, nil
 	})}
 	require.NoError(t, b.begin().RunPreOpen(ctx, resumed))
@@ -197,7 +205,7 @@ func TestRun_AClosingRecordThatFailsDoesNotUndoTheMigration(t *testing.T) {
 	var s *Session
 	tick := tickingClock()
 	b.clock = func() time.Time {
-		if s != nil && s.run != nil && s.run.done == s.run.total {
+		if runFinished(s) {
 			require.NoError(t, s.led.Close())
 		}
 		return tick()
@@ -258,7 +266,10 @@ func TestRun_CancelledContextStopsBetweenStepsWithoutAHalt(t *testing.T) {
 	var order []int
 	impls := tracing(&order, 1, 2)
 	one := impls[1]
-	impls[1] = impl(func(cp *Checkpoints) (Counts, error) {
+	impls[1] = impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
 		cancel()
 		return one.Apply(ctx, Env{}, cp)
 	})
@@ -303,13 +314,19 @@ func TestProgress_ReportsThePhaseAndStep(t *testing.T) {
 	assert.Equal(t, Progress{}, s.Progress())
 	entered, release := make(chan struct{}), make(chan struct{})
 	impls := healthy(1)
-	impls[1] = impl(func(*Checkpoints) (Counts, error) {
+	impls[1] = impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		close(entered)
 		<-release
 		return nil, nil
 	})
 	var inPostOpen Progress
-	impls[2] = impl(func(*Checkpoints) (Counts, error) {
+	impls[2] = impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		inPostOpen = s.Progress()
 		return nil, nil
 	})
@@ -336,7 +353,14 @@ func TestRun_CancelledContextIsInterruptedNotHalted(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	marked := make(chan struct{})
-	interruptible := Impls{1: {Apply: func(ctx context.Context, _ Env, cp *Checkpoints) (Counts, error) {
+	interruptible := Impls{1: {Apply: func(
+		ctx context.Context,
+		_ Env,
+		cp *Checkpoints,
+	) (
+		Counts,
+		error,
+	) {
 		if err := cp.Mark("a", Counts{"files": 1}); err != nil {
 			return nil, err
 		}
@@ -369,7 +393,10 @@ func TestRun_CancelledContextIsInterruptedNotHalted(t *testing.T) {
 	require.NoError(t, s.Close())
 
 	var sawA bool
-	resumed := Impls{1: impl(func(cp *Checkpoints) (Counts, error) {
+	resumed := Impls{1: impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
 		sawA = cp.Done("a")
 		return nil, nil
 	})}
@@ -380,80 +407,190 @@ func TestRun_CancelledContextIsInterruptedNotHalted(t *testing.T) {
 
 func TestRun_InterruptionIsToldFromFailureByTheErrorNotJustTheContext(t *testing.T) {
 	tests := []struct {
-		name        string
-		stop        func(ctx context.Context, cancel context.CancelFunc) error
-		interrupted bool
+		name   string
+		stop   func(ctx context.Context, cancel context.CancelFunc) error
+		verify func(*testing.T, *bench, *Session, error)
 	}{
 		{
 			name: "the context's own error",
-			stop: func(ctx context.Context, cancel context.CancelFunc) error {
+			stop: func(
+				ctx context.Context,
+				cancel context.CancelFunc,
+			) error {
 				cancel()
 				return ctx.Err()
 			},
-			interrupted: true,
+			verify: requireInterrupted,
 		},
 		{
 			name: "the context's error wrapped",
-			stop: func(ctx context.Context, cancel context.CancelFunc) error {
+			stop: func(
+				ctx context.Context,
+				cancel context.CancelFunc,
+			) error {
 				cancel()
 				return fmt.Errorf("copy: %w", ctx.Err())
 			},
-			interrupted: true,
+			verify: requireInterrupted,
 		},
 		{
 			name: "an unrelated failure while the context is cancelled",
-			stop: func(_ context.Context, cancel context.CancelFunc) error {
+			stop: func(
+				_ context.Context,
+				cancel context.CancelFunc,
+			) error {
 				cancel()
 				return errors.New("disk exploded")
 			},
+			verify: requireFailed,
 		},
 		{
 			name: "the context's error while the context is alive",
-			stop: func(context.Context, context.CancelFunc) error {
+			stop: func(
+				context.Context,
+				context.CancelFunc,
+			) error {
 				return context.Canceled
 			},
+			verify: requireFailed,
 		},
 	}
 	for _, tc := range tests {
-		for _, where := range []string{"plan", "apply", "verify"} {
-			t.Run(tc.name+" in "+where, func(t *testing.T) {
-				ctx, cancel := context.WithCancel(context.Background())
-				defer cancel()
-				step := newStep(1, "a", PreOpen, 0, 0)
-				impls := Impls{1: {Apply: func(context.Context, Env, *Checkpoints) (Counts, error) {
-					return nil, nil
-				}}}
-				switch where {
-				case "plan":
-					step.Plan = func(ctx context.Context, _ Env) (Plan, error) {
-						return Plan{}, tc.stop(ctx, cancel)
-					}
-				case "apply":
-					impls[1] = Impl{Apply: func(ctx context.Context, _ Env, _ *Checkpoints) (Counts, error) {
-						return nil, tc.stop(ctx, cancel)
-					}}
-				case "verify":
-					impls[1] = Impl{Apply: impls[1].Apply, Verify: func(ctx context.Context, _ Env) error {
-						return tc.stop(ctx, cancel)
-					}}
-				}
-				b := newBench(t, step)
-				s := b.begin()
-
-				err := s.RunPreOpen(ctx, impls)
-
-				if tc.interrupted {
-					require.ErrorIs(t, err, context.Canceled)
-					assert.Nil(t, s.Halt())
-					last := b.records()[len(b.records())-1]
-					assert.Equal(t, outcomeInterrupted, last.Outcome)
-					assert.Empty(t, ofKind(b.records(), kindStepFail))
-					return
-				}
-				require.NotNil(t, s.Halt())
-				assert.Same(t, s.Halt(), halted(t, err))
-				assert.Equal(t, outcomeFailed, b.records()[len(b.records())-1].Outcome)
-			})
-		}
+		runStoppedEverywhere(t, tc.name, tc.stop, tc.verify)
 	}
+}
+
+func stoppingAt(
+	where string,
+	stop func(context.Context, context.CancelFunc) error,
+	cancel context.CancelFunc,
+) (
+	step Step,
+	impls Impls,
+) {
+	step = newStep(1, "a", PreOpen, 0, 0)
+	impls = Impls{1: {Apply: func(
+		context.Context,
+		Env,
+		*Checkpoints,
+	) (
+		Counts,
+		error,
+	) {
+		return nil, nil
+	}}}
+	switch where {
+	case "plan":
+		step.Plan = func(
+			ctx context.Context,
+			_ Env,
+		) (
+			Plan,
+			error,
+		) {
+			return Plan{}, stop(ctx, cancel)
+		}
+	case "apply":
+		impls[1] = Impl{Apply: func(
+			ctx context.Context,
+			_ Env,
+			_ *Checkpoints,
+		) (
+			Counts,
+			error,
+		) {
+			return nil, stop(ctx, cancel)
+		}}
+	case "verify":
+		impls[1] = Impl{Apply: impls[1].Apply, Verify: func(
+			ctx context.Context,
+			_ Env,
+		) error {
+			return stop(ctx, cancel)
+		}}
+	}
+	return step, impls
+}
+
+func markUndone(
+	t *testing.T,
+	cp *Checkpoints,
+	keys []string,
+) (
+	worked []string,
+) {
+	t.Helper()
+	for _, key := range keys {
+		if cp.Done(key) {
+			continue
+		}
+		worked = append(worked, key)
+		require.NoError(t, cp.Mark(key, Counts{"files": 4}))
+	}
+	return worked
+}
+
+func runFinished(
+	s *Session,
+) bool {
+	if s == nil || s.run == nil {
+		return false
+	}
+	return s.run.done == s.run.total
+}
+
+func requireInterrupted(
+	t *testing.T,
+	b *bench,
+	s *Session,
+	err error,
+) {
+	t.Helper()
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Nil(t, s.Halt())
+	last := b.records()[len(b.records())-1]
+	assert.Equal(t, outcomeInterrupted, last.Outcome)
+	assert.Empty(t, ofKind(b.records(), kindStepFail))
+}
+
+func requireFailed(
+	t *testing.T,
+	b *bench,
+	s *Session,
+	err error,
+) {
+	t.Helper()
+	require.NotNil(t, s.Halt())
+	assert.Same(t, s.Halt(), halted(t, err))
+	assert.Equal(t, outcomeFailed, b.records()[len(b.records())-1].Outcome)
+}
+
+func runStoppedEverywhere(
+	t *testing.T,
+	name string,
+	stop func(context.Context, context.CancelFunc) error,
+	verify func(*testing.T, *bench, *Session, error),
+) {
+	t.Helper()
+	for _, where := range []string{"plan", "apply", "verify"} {
+		t.Run(name+" in "+where, func(t *testing.T) {
+			runStopped(t, where, stop, verify)
+		})
+	}
+}
+
+func runStopped(
+	t *testing.T,
+	where string,
+	stop func(context.Context, context.CancelFunc) error,
+	verify func(*testing.T, *bench, *Session, error),
+) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	step, impls := stoppingAt(where, stop, cancel)
+	b := newBench(t, step)
+	s := b.begin()
+
+	verify(t, b, s, s.RunPreOpen(ctx, impls))
 }

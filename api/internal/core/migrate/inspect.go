@@ -10,41 +10,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-type StepPlan struct {
-	Step Step
-	Plan Plan
-}
-
-type BackupPlan struct {
-	Required  bool
-	Bytes     int64
-	FreeBytes uint64
-	Kept      string
-}
-
-type Report struct {
-	Home          string
-	Layout, Known int
-	LockHeld      bool
-	Steps         []StepPlan
-	Backup        BackupPlan
-	Last          *RunSummary
-	Backups       []BackupFile
-	RestoreNote   string
-}
-
-type BackupFile struct {
-	Path  string
-	Bytes int64
-}
-
 func Inspect(
 	ctx context.Context,
 	h home.Home,
 	cat *Catalog,
 	implemented func(number int) bool,
 	opts Options,
-) (Report, error) {
+) (
+	report Report,
+	err error,
+) {
 	opts = opts.withDefaults()
 	read := readHome(h, cat)
 	if read.refusal != nil {
@@ -75,7 +50,7 @@ func Inspect(
 		steps = append(steps, StepPlan{Step: step, Plan: res.plans[i]})
 	}
 	due := res.backup
-	report := Report{
+	report = Report{
 		Home: h.Root(), Layout: read.layout, Known: cat.Known(),
 		LockHeld: probeLock(h), Steps: steps,
 		Backup: BackupPlan{Required: due.copy, Bytes: due.bytes, FreeBytes: due.free, Kept: due.kept},
@@ -92,17 +67,6 @@ func Inspect(
 	}
 	report.RestoreNote = filepath.Join(h.MigrateDir(), backupsDirName, restoreNoteName)
 	return report, nil
-}
-
-type refusal struct {
-	reason  HaltReason
-	message string
-}
-
-type homeRead struct {
-	layout  int
-	view    ledgerView
-	refusal *refusal
 }
 
 func readHome(
@@ -137,8 +101,10 @@ func haltAt(
 	view ledgerView,
 	reason HaltReason,
 	message string,
-) *Halt {
-	halt := &Halt{Reason: reason, Message: message, Layout: layout, Known: cat.Known()}
+) (
+	halt *Halt,
+) {
+	halt = &Halt{Reason: reason, Message: message, Layout: layout, Known: cat.Known()}
 	if _, err := os.Stat(ledgerPath(h)); err == nil {
 		halt.Ledger = ledgerPath(h)
 	}

@@ -43,7 +43,13 @@ func TestRun_ARecurringStepRunsAgainWhileItsPlanFindsWork(t *testing.T) {
 	var seen []Env
 	step := newStep(1, "sweep", PreOpen, 0, 0)
 	step.Recurs = true
-	step.Plan = func(_ context.Context, env Env) (Plan, error) {
+	step.Plan = func(
+		_ context.Context,
+		env Env,
+	) (
+		Plan,
+		error,
+	) {
 		seen = append(seen, env)
 		if !work {
 			return Plan{}, nil
@@ -52,7 +58,10 @@ func TestRun_ARecurringStepRunsAgainWhileItsPlanFindsWork(t *testing.T) {
 	}
 	b := newBench(t, step)
 	var runs int
-	impls := Impls{1: impl(func(cp *Checkpoints) (Counts, error) {
+	impls := Impls{1: impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
 		runs++
 		key := fmt.Sprintf("k%d", runs)
 		return nil, errors.Join(cp.Mark(key, Counts{"n": 1}), cp.Note("note", Note{Detail: key}))
@@ -73,12 +82,26 @@ func TestRun_ARecurringStepRunsAgainWhileItsPlanFindsWork(t *testing.T) {
 	assert.Equal(t, map[string]Note{"note": {Detail: "k2"}}, last.Notes, "the latest note under a key is the one read back")
 }
 
-func recurringBench(t *testing.T, plan, apply func() error) (*bench, *bytes.Buffer, Impls) {
+func recurringBench(
+	t *testing.T,
+	plan func() error,
+	apply func() error,
+) (
+	*bench,
+	*bytes.Buffer,
+	Impls,
+) {
 	t.Helper()
 	step := newStep(1, "sweep", PreOpen, 0, 0)
 	step.Recurs = true
 	first := true
-	step.Plan = func(context.Context, Env) (Plan, error) {
+	step.Plan = func(
+		context.Context,
+		Env,
+	) (
+		Plan,
+		error,
+	) {
 		if first {
 			return Plan{Actions: []Action{{Kind: Convert, Subject: "x", Count: 1}}}, nil
 		}
@@ -91,7 +114,12 @@ func recurringBench(t *testing.T, plan, apply func() error) (*bench, *bytes.Buff
 	require.NoError(t, s.RunPreOpen(context.Background(), healthy(1)))
 	require.NoError(t, s.Close())
 	first = false
-	return b, &logs, Impls{1: impl(func(*Checkpoints) (Counts, error) { return nil, apply() })}
+	return b, &logs, Impls{1: impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
+		return nil, apply()
+	})}
 }
 
 func TestBegin_ARecurringStepWhosePlanFailsIsSkippedWithAWarning(t *testing.T) {
@@ -126,7 +154,12 @@ func TestRun_ARecurringStepThatFailsAgainIsSkippedNotAHalt(t *testing.T) {
 
 func TestRun_ARecurringStepWhoseCheckFailsAgainIsSkippedNotAHalt(t *testing.T) {
 	b, logs, impls := recurringBench(t, func() error { return nil }, func() error { return nil })
-	impls[1] = Impl{Apply: impls[1].Apply, Verify: func(context.Context, Env) error { return errors.New("holds 402 rows") }}
+	impls[1] = Impl{Apply: impls[1].Apply, Verify: func(
+		context.Context,
+		Env,
+	) error {
+		return errors.New("holds 402 rows")
+	}}
 
 	require.NoError(t, b.begin().RunPreOpen(context.Background(), impls))
 
@@ -153,34 +186,66 @@ func TestRun_ANonRecurringStepIgnoresItsPlanOnceApplied(t *testing.T) {
 func TestBegin_ARunKilledWhileARecurringStepRanAgainIsInterrupted(t *testing.T) {
 	for _, kill := range []string{kindRunStart, kindBackup, kindCheckpoint} {
 		t.Run("after "+kill, func(t *testing.T) {
-			step := planned(newStep(1, "sweep", PreOpen, 0, 0), Plan{RewritesState: true, Actions: []Action{{Kind: Convert, Subject: "x", Count: 1}}})
-			step.Recurs = true
-			b := newBench(t, step)
-			testutil.WriteFile(t, b.home, "state/view.db", "rows")
-			mark := Impls{1: impl(func(cp *Checkpoints) (Counts, error) { return nil, cp.Mark("chat", Counts{"rows": 1}) })}
-			for range 2 {
-				s := b.begin()
-				require.NoError(t, s.RunPreOpen(context.Background(), mark))
-				require.NoError(t, s.Close())
-			}
-			recs := b.records()
-			second := ofKind(recs, kindRunStart)[1].Run
-			cut := slices.IndexFunc(recs, func(r record) bool { return r.Run == second && r.Kind == kill }) + 1
-			require.Positive(t, cut)
-			require.NoError(t, os.Remove(filepath.Join(b.home.MigrateDir(), ledgerName)))
-			b.seedLedger(recs[:cut]...)
-
-			var order []int
-			s := b.begin()
-			require.NoError(t, s.RunPreOpen(context.Background(), tracing(&order, 1)))
-
-			after := b.records()
-			ends := ofKind(after, kindRunEnd)
-			require.Len(t, ends, 3)
-			assert.Equal(t, second, ends[1].Run)
-			assert.Equal(t, outcomeInterrupted, ends[1].Outcome)
-			assert.Equal(t, []int{1}, order, "the next boot runs the step again")
-			assert.Len(t, ofKind(after, kindBackup), 2, "one backup for the first run, one for the attempt that was killed")
+			requireKilledRunInterrupted(t, kill)
 		})
 	}
+}
+
+func runTwice(
+	t *testing.T,
+	b *bench,
+	impls Impls,
+) {
+	t.Helper()
+	for range 2 {
+		s := b.begin()
+		require.NoError(t, s.RunPreOpen(context.Background(), impls))
+		require.NoError(t, s.Close())
+	}
+}
+
+func cutAfter(
+	recs []record,
+	run string,
+	kind string,
+) int {
+	return slices.IndexFunc(recs, func(r record) bool {
+		return r.Run == run && r.Kind == kind
+	}) + 1
+}
+
+func requireKilledRunInterrupted(
+	t *testing.T,
+	kill string,
+) {
+	t.Helper()
+	step := planned(newStep(1, "sweep", PreOpen, 0, 0), Plan{RewritesState: true, Actions: []Action{{Kind: Convert, Subject: "x", Count: 1}}})
+	step.Recurs = true
+	b := newBench(t, step)
+	testutil.WriteFile(t, b.home, "state/view.db", "rows")
+	mark := Impls{1: impl(func(cp *Checkpoints) (
+		Counts,
+		error,
+	) {
+		return nil, cp.Mark("chat", Counts{"rows": 1})
+	})}
+	runTwice(t, b, mark)
+	recs := b.records()
+	second := ofKind(recs, kindRunStart)[1].Run
+	cut := cutAfter(recs, second, kill)
+	require.Positive(t, cut)
+	require.NoError(t, os.Remove(filepath.Join(b.home.MigrateDir(), ledgerName)))
+	b.seedLedger(recs[:cut]...)
+
+	var order []int
+	s := b.begin()
+	require.NoError(t, s.RunPreOpen(context.Background(), tracing(&order, 1)))
+
+	after := b.records()
+	ends := ofKind(after, kindRunEnd)
+	require.Len(t, ends, 3)
+	assert.Equal(t, second, ends[1].Run)
+	assert.Equal(t, outcomeInterrupted, ends[1].Outcome)
+	assert.Equal(t, []int{1}, order, "the next boot runs the step again")
+	assert.Len(t, ofKind(after, kindBackup), 2, "one backup for the first run, one for the attempt that was killed")
 }

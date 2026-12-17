@@ -25,7 +25,10 @@ func TestHalt_FailureHaltsWithTheStepAndKeepsLayout(t *testing.T) {
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PreOpen, 0, 1))
 	var order []int
 	impls := tracing(&order, 1)
-	impls[2] = impl(func(*Checkpoints) (Counts, error) {
+	impls[2] = impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		order = append(order, 2)
 		return nil, errors.New("boom")
 	})
@@ -65,10 +68,20 @@ func TestHalt_FailureHaltsWithTheStepAndKeepsLayout(t *testing.T) {
 func TestHalt_AnExplainedCauseIsPlainInTheMessageAndRawInTheLog(t *testing.T) {
 	full := errors.New("sqlite: write: database or disk is full (13)")
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 0))
-	b.explain = func(err error) (string, bool) { return "the disk is full", errors.Is(err, full) }
+	b.explain = func(err error) (
+		string,
+		bool,
+	) {
+		return "the disk is full", errors.Is(err, full)
+	}
 	var logs bytes.Buffer
 	b.log = slog.New(slog.NewTextHandler(&logs, nil))
-	impls := Impls{1: impl(func(*Checkpoints) (Counts, error) { return nil, fmt.Errorf("step: %w", full) })}
+	impls := Impls{1: impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
+		return nil, fmt.Errorf("step: %w", full)
+	})}
 
 	h := halted(t, b.begin().RunPreOpen(context.Background(), impls))
 
@@ -82,11 +95,17 @@ func TestHalt_AnExplainedCauseIsPlainInTheMessageAndRawInTheLog(t *testing.T) {
 func TestHalt_VerifyFailureHalts(t *testing.T) {
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 1))
 	applied := 0
-	bump := impl(func(*Checkpoints) (Counts, error) {
+	bump := impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		applied++
 		return nil, nil
 	})
-	bump.Verify = func(context.Context, Env) error {
+	bump.Verify = func(
+		context.Context,
+		Env,
+	) error {
 		return errors.New("mismatch")
 	}
 	s := b.begin()
@@ -105,7 +124,10 @@ func TestHalt_VerifyFailureHalts(t *testing.T) {
 func TestHalt_FailedLayoutWriteHalts(t *testing.T) {
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 1))
 	bump := healthy(1)[1]
-	bump.Verify = func(context.Context, Env) error {
+	bump.Verify = func(
+		context.Context,
+		Env,
+	) error {
 		return os.Mkdir(b.home.LayoutFile(), 0o700)
 	}
 	s := b.begin()
@@ -162,7 +184,10 @@ func TestHalt_DoesNotPointAtABackupThatIsGone(t *testing.T) {
 	b := newBench(t, planned(newStep(1, "a", PreOpen, 0, 0), Plan{RewritesState: true}))
 	testutil.WriteFile(t, b.home, "state/view.db", "rows")
 	first := b.begin()
-	h := halted(t, first.RunPreOpen(ctx, Impls{1: impl(func(*Checkpoints) (Counts, error) {
+	h := halted(t, first.RunPreOpen(ctx, Impls{1: impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		return nil, errors.New("boom")
 	})}))
 	require.NotEmpty(t, h.Backup)
@@ -180,7 +205,10 @@ func TestHalt_EverythingAfterReturnsTheHalt(t *testing.T) {
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PostOpen, 0, 0))
 	var order []int
 	impls := tracing(&order, 1, 2)
-	impls[1] = impl(func(*Checkpoints) (Counts, error) {
+	impls[1] = impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		return nil, errors.New("boom")
 	})
 	s := b.begin()
@@ -194,7 +222,10 @@ func TestHalt_EverythingAfterReturnsTheHalt(t *testing.T) {
 func TestHalt_FailureStaysHaltedWhenTheLedgerCannotRecordIt(t *testing.T) {
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 0))
 	s := b.begin()
-	closeLedger := impl(func(*Checkpoints) (Counts, error) {
+	closeLedger := impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		require.NoError(t, s.led.Close())
 		return nil, errors.New("boom")
 	})
@@ -211,7 +242,10 @@ func TestHalt_FailureStaysHaltedWhenTheLedgerCannotRecordIt(t *testing.T) {
 func TestHalt_AnUnrecordedBumpStillHaltsAndKeepsTheBump(t *testing.T) {
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 1))
 	s := b.begin()
-	closeLedger := impl(func(*Checkpoints) (Counts, error) {
+	closeLedger := impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		return nil, s.led.Close()
 	})
 
@@ -251,30 +285,7 @@ func TestHalt_LedgerFailuresAroundTheRun(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PreOpen, 0, 0))
-			var s *Session
-			tick := tickingClock()
-			b.clock = func() time.Time {
-				if s != nil && tc.trip != nil && tc.trip(s) {
-					require.NoError(t, s.led.Close())
-				}
-				return tick()
-			}
-			s = b.begin()
-			if tc.arm != nil {
-				tc.arm(b)
-			}
-			var order []int
-
-			err := s.RunPreOpen(context.Background(), tracing(&order, 1, 2))
-
-			h := halted(t, err)
-			assert.Same(t, h, s.Halt(), "the boot halts, so the health endpoint can say why")
-			assert.Equal(t, HaltStepFailed, h.Reason)
-			require.NotNil(t, h.Step)
-			assert.Equal(t, 1, h.Step.Number, "the step that would have run first")
-			assert.Contains(t, h.Message, tc.want)
-			assert.Empty(t, order)
+			requireLedgerFailureHalts(t, tc.trip, tc.arm, tc.want)
 		})
 	}
 }
@@ -284,7 +295,10 @@ func TestHalt_IsSafeToReadWhileTheRunFails(t *testing.T) {
 	b := newBench(t, newStep(1, "late", PostOpen, 0, 0))
 	s := b.begin()
 	entered, release := make(chan struct{}), make(chan struct{})
-	impls := Impls{1: impl(func(*Checkpoints) (Counts, error) {
+	impls := Impls{1: impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		close(entered)
 		<-release
 		return nil, errors.New("boom")
@@ -341,4 +355,49 @@ func TestHalt_JSONShape(t *testing.T) {
 
 		assert.Equal(t, []string{"known", "layout", "message", "reason"}, keys(h))
 	})
+}
+
+func clockClosingLedger(
+	t *testing.T,
+	s **Session,
+	trip func(*Session) bool,
+) func() time.Time {
+	t.Helper()
+	tick := tickingClock()
+	return func() time.Time {
+		if trip == nil || *s == nil {
+			return tick()
+		}
+		if trip(*s) {
+			require.NoError(t, (*s).led.Close())
+		}
+		return tick()
+	}
+}
+
+func requireLedgerFailureHalts(
+	t *testing.T,
+	trip func(*Session) bool,
+	arm func(*bench),
+	want string,
+) {
+	t.Helper()
+	b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PreOpen, 0, 0))
+	var s *Session
+	b.clock = clockClosingLedger(t, &s, trip)
+	s = b.begin()
+	if arm != nil {
+		arm(b)
+	}
+	var order []int
+
+	err := s.RunPreOpen(context.Background(), tracing(&order, 1, 2))
+
+	h := halted(t, err)
+	assert.Same(t, h, s.Halt(), "the boot halts, so the health endpoint can say why")
+	assert.Equal(t, HaltStepFailed, h.Reason)
+	require.NotNil(t, h.Step)
+	assert.Equal(t, 1, h.Step.Number, "the step that would have run first")
+	assert.Contains(t, h.Message, want)
+	assert.Empty(t, order)
 }

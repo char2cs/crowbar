@@ -1,7 +1,6 @@
 package migrate
 
 import (
-	"context"
 	"maps"
 	"time"
 )
@@ -35,7 +34,10 @@ func newCheckpoints(
 
 func (c *Checkpoints) Marked(
 	key string,
-) (Counts, bool) {
+) (
+	Counts,
+	bool,
+) {
 	n, ok := c.done[key]
 	return maps.Clone(n), ok
 }
@@ -69,7 +71,10 @@ func (c *Checkpoints) Note(
 
 func (c *Checkpoints) Noted(
 	key string,
-) (Note, bool) {
+) (
+	Note,
+	bool,
+) {
 	n, ok := c.notes[key]
 	return n, ok
 }
@@ -103,20 +108,15 @@ func (c *Checkpoints) Mark(
 	return nil
 }
 
-func (c *Checkpoints) total() Counts {
-	sum := Counts{}
+func (c *Checkpoints) total() (
+	sum Counts,
+) {
+	sum = Counts{}
 	for _, n := range c.done {
 		sum.Add(n)
 	}
 	return sum
 }
-
-type Impl struct {
-	Apply  func(ctx context.Context, env Env, cp *Checkpoints) (Counts, error)
-	Verify func(ctx context.Context, env Env) error
-}
-
-type Impls map[int]Impl
 
 func (i Impls) implements(
 	number int,

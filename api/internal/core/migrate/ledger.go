@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"time"
 )
 
 var errLedgerCorrupt = errors.New("migrate: ledger is corrupt")
@@ -34,38 +33,6 @@ const (
 	outcomeInterrupted = "interrupted"
 )
 
-type record struct {
-	V       int       `json:"v"`
-	Kind    string    `json:"kind"`
-	At      time.Time `json:"at"`
-	Run     string    `json:"run"`
-	Version string    `json:"version,omitempty"`
-	From    *int      `json:"layout_from,omitempty"`
-	To      *int      `json:"layout_to,omitempty"`
-	Pending []int     `json:"pending,omitempty"`
-	Step    int       `json:"step,omitempty"`
-	Name    string    `json:"name,omitempty"`
-	Phase   string    `json:"phase,omitempty"`
-	Key     string    `json:"key,omitempty"`
-	Detail  string    `json:"detail,omitempty"`
-	Counts  Counts    `json:"counts,omitempty"`
-	Outcome string    `json:"outcome,omitempty"`
-	Error   string    `json:"error,omitempty"`
-	Path    string    `json:"path,omitempty"`
-	Bytes   int64     `json:"bytes,omitempty"`
-}
-
-type RunSummary struct {
-	ID, Version, Outcome, Error string
-	Start, End                  time.Time
-	LayoutFrom, LayoutTo        int
-	Counts                      Counts
-}
-
-type ledgerView struct {
-	records []record
-}
-
 func (v ledgerView) applied(
 	n int,
 	name string,
@@ -87,10 +54,12 @@ func (v ledgerView) doneIn(
 func (v ledgerView) checkpoints(
 	n int,
 	name string,
-) Marks {
-	out := Marks{}
+) (
+	out Marks,
+) {
+	out = Marks{}
 	for _, r := range v.records {
-		if r.Kind != kindCheckpoint || r.Step != n || r.Name != name {
+		if !r.isCheckpointOf(n, name) {
 			continue
 		}
 		if out[r.Key] == nil {
@@ -104,10 +73,12 @@ func (v ledgerView) checkpoints(
 func (v ledgerView) notes(
 	n int,
 	name string,
-) map[string]Note {
-	out := map[string]Note{}
+) (
+	out map[string]Note,
+) {
+	out = map[string]Note{}
 	for _, r := range v.records {
-		if r.Kind == kindNote && r.Step == n && r.Name == name {
+		if r.isNoteOf(n, name) {
 			out[r.Key] = Note{Detail: r.Detail, Counts: maps.Clone(r.Counts)}
 		}
 	}
@@ -117,8 +88,11 @@ func (v ledgerView) notes(
 func (v ledgerView) settled(
 	n int,
 	name string,
-) map[string]bool {
-	out, since := map[string]bool{}, map[string]bool{}
+) (
+	out map[string]bool,
+) {
+	out = map[string]bool{}
+	since := map[string]bool{}
 	for _, r := range v.records {
 		if r.Step != n || r.Name != name {
 			continue
@@ -139,7 +113,10 @@ func (v ledgerView) ended(
 	return ledgerView{records: append(slices.Clone(v.records), r)}
 }
 
-func (v ledgerView) danglingRun() (record, bool) {
+func (v ledgerView) danglingRun() (
+	record,
+	bool,
+) {
 	start, rest, ok := v.latestRun()
 	if !ok || slices.ContainsFunc(rest, endsRun(start.Run)) {
 		return record{}, false
@@ -160,12 +137,15 @@ func (v ledgerView) backupInForce() record {
 	return record{}
 }
 
-func (v ledgerView) lastRun() (RunSummary, bool) {
-	start, rest, ok := v.latestRun()
-	if !ok {
+func (v ledgerView) lastRun() (
+	sum RunSummary,
+	ok bool,
+) {
+	start, rest, found := v.latestRun()
+	if !found {
 		return RunSummary{}, false
 	}
-	sum := RunSummary{
+	sum = RunSummary{
 		ID:         start.Run,
 		Version:    start.Version,
 		Start:      start.At,
@@ -180,7 +160,11 @@ func (v ledgerView) lastRun() (RunSummary, bool) {
 	return sum, true
 }
 
-func (v ledgerView) latestRun() (record, []record, bool) {
+func (v ledgerView) latestRun() (
+	record,
+	[]record,
+	bool,
+) {
 	for i := len(v.records) - 1; i >= 0; i-- {
 		if v.records[i].Kind == kindRunStart {
 			return v.records[i], v.records[i+1:], true
@@ -217,16 +201,12 @@ func layoutOf(
 	return *p
 }
 
-type ledgerImage struct {
-	view   ledgerView
-	size   int64
-	intact int64
-	absent bool
-}
-
 func loadLedger(
 	path string,
-) (ledgerImage, error) {
+) (
+	img ledgerImage,
+	err error,
+) {
 	raw, err := os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return ledgerImage{absent: true}, nil
@@ -234,7 +214,7 @@ func loadLedger(
 	if err != nil {
 		return ledgerImage{}, fmt.Errorf("migrate: ledger: read %s: %w", path, err)
 	}
-	img := ledgerImage{size: int64(len(raw))}
+	img = ledgerImage{size: int64(len(raw))}
 	rest := raw
 	for lineNo := 1; len(rest) > 0; lineNo++ {
 		text, after, terminated := bytes.Cut(rest, []byte{'\n'})
@@ -254,8 +234,10 @@ func loadLedger(
 
 func parseRecord(
 	text []byte,
-) (record, error) {
-	var r record
+) (
+	r record,
+	err error,
+) {
 	if err := json.Unmarshal(text, &r); err != nil {
 		return record{}, err
 	}
@@ -267,7 +249,10 @@ func parseRecord(
 
 func readLedger(
 	path string,
-) (ledgerView, error) {
+) (
+	ledgerView,
+	error,
+) {
 	img, err := loadLedger(path)
 	return img.view, err
 }
@@ -280,7 +265,10 @@ type ledger struct {
 
 func openLedger(
 	path string,
-) (*ledger, error) {
+) (
+	*ledger,
+	error,
+) {
 	img, err := loadLedger(path)
 	if err != nil {
 		return nil, err
@@ -338,6 +326,20 @@ func (l *ledger) poison(
 ) error {
 	l.broken = fmt.Errorf("migrate: ledger: %s %s record: %w", op, kind, err)
 	return l.broken
+}
+
+func (r record) isCheckpointOf(
+	n int,
+	name string,
+) bool {
+	return r.Kind == kindCheckpoint && r.Step == n && r.Name == name
+}
+
+func (r record) isNoteOf(
+	n int,
+	name string,
+) bool {
+	return r.Kind == kindNote && r.Step == n && r.Name == name
 }
 
 func (r record) detached() record {

@@ -10,7 +10,10 @@ import (
 
 func freeBytes(
 	path string,
-) (uint64, error) {
+) (
+	uint64,
+	error,
+) {
 	var stat unix.Statfs_t
 	if err := unix.Statfs(path, &stat); err != nil {
 		return 0, fmt.Errorf("migrate: free space of %s: %w", path, err)

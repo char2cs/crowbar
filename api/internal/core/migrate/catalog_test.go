@@ -11,7 +11,10 @@ import (
 func stubPlan(
 	context.Context,
 	Env,
-) (Plan, error) {
+) (
+	Plan,
+	error,
+) {
 	return Plan{}, nil
 }
 
@@ -27,8 +30,10 @@ func newStep(
 
 func numbers(
 	steps []Step,
-) []int {
-	out := make([]int, 0, len(steps))
+) (
+	out []int,
+) {
+	out = make([]int, 0, len(steps))
 	for _, s := range steps {
 		out = append(out, s.Number)
 	}

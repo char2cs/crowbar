@@ -15,12 +15,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-var ledgerEpoch = time.Date(2026, time.October, 17, 9, 0, 0, 0, time.UTC)
+func ledgerEpoch() time.Time {
+	return time.Date(2026, time.October, 17, 9, 0, 0, 0, time.UTC)
+}
 
 func minute(
 	n int,
 ) time.Time {
-	return ledgerEpoch.Add(time.Duration(n) * time.Minute)
+	return ledgerEpoch().Add(time.Duration(n) * time.Minute)
 }
 
 func intPtr(
@@ -30,7 +32,7 @@ func intPtr(
 }
 
 func fixedClock() time.Time {
-	return ledgerEpoch
+	return ledgerEpoch()
 }
 
 func ledgerPathIn(
@@ -181,9 +183,7 @@ func TestLedger_TornFinalLineIsIgnoredAndTruncated(t *testing.T) {
 
 			content := readRawLedger(t, path)
 			assert.Equal(t, intact+jsonLine(t, third), content)
-			for _, line := range strings.Split(strings.TrimSuffix(content, "\n"), "\n") {
-				assert.True(t, json.Valid([]byte(line)), "every line parses: %q", line)
-			}
+			requireValidLines(t, content)
 		})
 	}
 }
@@ -431,7 +431,7 @@ func TestLedger_FailedAppendPoisonsTheLedger(t *testing.T) {
 
 func TestRecord_JSONKeysArePinned(t *testing.T) {
 	full := record{
-		V: 1, Kind: "backup", At: ledgerEpoch, Run: "r1", Version: "v",
+		V: 1, Kind: "backup", At: ledgerEpoch(), Run: "r1", Version: "v",
 		From: intPtr(0), To: intPtr(1), Pending: []int{1}, Step: 1, Name: "a", Phase: "pre-open",
 		Key: "k", Counts: Counts{"n": 1}, Outcome: "applied", Error: "e", Path: "/p", Bytes: 1,
 	}
@@ -449,4 +449,14 @@ func TestRecord_JSONKeysArePinned(t *testing.T) {
 		"v", "kind", "at", "run", "version", "layout_from", "layout_to", "pending",
 		"step", "name", "phase", "key", "counts", "outcome", "error", "path", "bytes",
 	}, keys)
+}
+
+func requireValidLines(
+	t *testing.T,
+	content string,
+) {
+	t.Helper()
+	for _, line := range strings.Split(strings.TrimSuffix(content, "\n"), "\n") {
+		assert.True(t, json.Valid([]byte(line)), "every line parses: %q", line)
+	}
 }

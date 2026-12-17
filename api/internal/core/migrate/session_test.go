@@ -91,7 +91,7 @@ func TestBegin_AHomeItCannotCleanOrRecordIntoHalts(t *testing.T) {
 			name:  "a run left open in a ledger that cannot be written",
 			guard: testutil.RequirePermissionEnforcement,
 			write: func(b *bench) {
-				b.seedLedger(record{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: []int{1}, From: new(int)})
+				b.seedLedger(record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r-killed", Pending: []int{1}, From: new(int)})
 				readOnly(b.tb, filepath.Join(b.home.MigrateDir(), ledgerName), 0o400)
 			},
 			want: "close unfinished run r-killed",
@@ -233,8 +233,8 @@ func TestBegin_RefusesANewerLayout(t *testing.T) {
 		testutil.WriteFile(t, b.home, "migrate/backups/20261017T010203.000000000Z.partial/state/x", "x")
 		testutil.WriteFile(t, b.home, "state/.lock", "")
 		b.seedLedger(
-			record{Kind: kindRunStart, At: ledgerEpoch, Run: "r-newer", Pending: []int{1}},
-			record{Kind: kindStepStart, At: ledgerEpoch, Run: "r-newer", Step: 1, Name: "a"},
+			record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r-newer", Pending: []int{1}},
+			record{Kind: kindStepStart, At: ledgerEpoch(), Run: "r-newer", Step: 1, Name: "a"},
 		)
 		before := testutil.TreeSnapshot(t, b.home)
 
@@ -333,8 +333,8 @@ func TestBegin_ClosesADanglingRunAsInterrupted(t *testing.T) {
 	ctx := context.Background()
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 0))
 	b.seedLedger(
-		record{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: []int{1}, From: new(int)},
-		record{Kind: kindStepStart, At: ledgerEpoch, Run: "r-killed", Step: 1, Name: "a", Phase: "pre-open"},
+		record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r-killed", Pending: []int{1}, From: new(int)},
+		record{Kind: kindStepStart, At: ledgerEpoch(), Run: "r-killed", Step: 1, Name: "a", Phase: "pre-open"},
 	)
 
 	s := b.begin()
@@ -360,8 +360,8 @@ func TestBegin_ABumpWhoseLayoutLandedBeforeItsDoneRecordIsNotRerun(t *testing.T)
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 1))
 	testutil.WriteFile(t, b.home, "LAYOUT", "1\n")
 	b.seedLedger(
-		record{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: []int{1}, From: new(int)},
-		record{Kind: kindStepStart, At: ledgerEpoch, Run: "r-killed", Step: 1, Name: "a", Phase: "pre-open"},
+		record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r-killed", Pending: []int{1}, From: new(int)},
+		record{Kind: kindStepStart, At: ledgerEpoch(), Run: "r-killed", Step: 1, Name: "a", Phase: "pre-open"},
 	)
 	var order []int
 	s := b.begin()
@@ -390,7 +390,7 @@ func TestBegin_ClosesADanglingRunByWhatItLeftUndone(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PreOpen, 0, 0))
 			b.seedLedger(append(
-				[]record{{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: tc.pending, From: new(int)}},
+				[]record{{Kind: kindRunStart, At: ledgerEpoch(), Run: "r-killed", Pending: tc.pending, From: new(int)}},
 				appliedRecords("r-killed", "a", "b")...,
 			)...)
 
@@ -418,7 +418,7 @@ func appliedRecords(
 ) (recs []record) {
 	for i, name := range names {
 		recs = append(recs, record{
-			Kind: kindStepDone, At: ledgerEpoch, Run: run, Step: i + 1, Name: name, Outcome: outcomeApplied,
+			Kind: kindStepDone, At: ledgerEpoch(), Run: run, Step: i + 1, Name: name, Outcome: outcomeApplied,
 		})
 	}
 	return recs
@@ -430,10 +430,10 @@ func TestBegin_AFinishedDanglingRunRetiresItsBackup(t *testing.T) {
 	testutil.WriteFile(t, b.home, "migrate/backups/r-old/state/view.db", "the rows long ago")
 	old := filepath.Join(b.home.MigrateDir(), backupsDirName, "r-old")
 	b.seedLedger(
-		record{Kind: kindRunStart, At: ledgerEpoch, Run: "r-old", Pending: []int{1}, From: new(int)},
-		record{Kind: kindBackup, At: ledgerEpoch, Run: "r-old", Path: old, Bytes: 17},
-		record{Kind: kindStepStart, At: ledgerEpoch, Run: "r-old", Step: 1, Name: "a", Phase: "pre-open"},
-		record{Kind: kindStepDone, At: ledgerEpoch, Run: "r-old", Step: 1, Name: "a", Phase: "pre-open", Outcome: outcomeApplied},
+		record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r-old", Pending: []int{1}, From: new(int)},
+		record{Kind: kindBackup, At: ledgerEpoch(), Run: "r-old", Path: old, Bytes: 17},
+		record{Kind: kindStepStart, At: ledgerEpoch(), Run: "r-old", Step: 1, Name: "a", Phase: "pre-open"},
+		record{Kind: kindStepDone, At: ledgerEpoch(), Run: "r-old", Step: 1, Name: "a", Phase: "pre-open", Outcome: outcomeApplied},
 	)
 	var order []int
 	s := b.begin()

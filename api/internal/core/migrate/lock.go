@@ -12,10 +12,6 @@ import (
 
 var ErrHomeLocked = errors.New("migrate: another crowbar instance is using this home")
 
-type homeLock struct {
-	file *os.File
-}
-
 func createHome(
 	h home.Home,
 ) error {
@@ -27,7 +23,10 @@ func createHome(
 
 func lockHome(
 	h home.Home,
-) (*homeLock, error) {
+) (
+	*homeLock,
+	error,
+) {
 	if err := os.MkdirAll(h.State(), privateDirMode); err != nil {
 		return nil, fmt.Errorf("migrate: create state directory: %w", err)
 	}
@@ -65,7 +64,10 @@ func probeLock(
 func acquireLock(
 	h home.Home,
 	flag int,
-) (*homeLock, error) {
+) (
+	*homeLock,
+	error,
+) {
 	path := h.LockFile()
 	file, err := os.OpenFile(filepath.Clean(path), flag, privateFileMode)
 	if err != nil {

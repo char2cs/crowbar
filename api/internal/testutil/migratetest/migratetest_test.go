@@ -14,7 +14,14 @@ import (
 
 func TestNoPostOpen_RunsNoStep(t *testing.T) {
 	ran := false
-	impls := migrate.Impls{1: {Apply: func(context.Context, migrate.Env, *migrate.Checkpoints) (migrate.Counts, error) {
+	impls := migrate.Impls{1: {Apply: func(
+		context.Context,
+		migrate.Env,
+		*migrate.Checkpoints,
+	) (
+		migrate.Counts,
+		error,
+	) {
 		ran = true
 		return nil, nil
 	}}}
@@ -30,14 +37,29 @@ func TestApplied_ReadsWhatTheEngineRecorded(t *testing.T) {
 
 	cat, err := migrate.NewCatalog(migrate.Step{
 		Number: 1, Name: "one", Phase: migrate.PreOpen,
-		Plan: func(context.Context, migrate.Env) (migrate.Plan, error) { return migrate.Plan{}, nil },
+		Plan: func(
+			context.Context,
+			migrate.Env,
+		) (
+			migrate.Plan,
+			error,
+		) {
+			return migrate.Plan{}, nil
+		},
 	})
 	require.NoError(t, err)
 	sess, err := migrate.Begin(context.Background(), h, cat, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 	require.NoError(t, sess.RunPreOpen(context.Background(), migrate.Impls{1: {
-		Apply: func(context.Context, migrate.Env, *migrate.Checkpoints) (migrate.Counts, error) {
+		Apply: func(
+			context.Context,
+			migrate.Env,
+			*migrate.Checkpoints,
+		) (
+			migrate.Counts,
+			error,
+		) {
 			return migrate.Counts{"rows": 2}, nil
 		},
 	}}))

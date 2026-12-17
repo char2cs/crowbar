@@ -21,7 +21,7 @@ func TestCheckpoints_MarkIsDurableAndDoneSurvivesReopen(t *testing.T) {
 	onDisk, err := readLedger(path)
 	require.NoError(t, err)
 	assert.Equal(t, []record{{
-		V: 1, Kind: "checkpoint", At: ledgerEpoch, Run: "r1",
+		V: 1, Kind: "checkpoint", At: ledgerEpoch(), Run: "r1",
 		Step: 2, Name: "b", Key: "a", Counts: Counts{"files": 2},
 	}}, onDisk.records, "the checkpoint is on disk before Mark returns")
 	require.NoError(t, l.Close())

@@ -99,7 +99,13 @@ func TestHistory_CompletedAtSeesOnlyRunsThatEndedCompletedAtTheLayout(t *testing
 	var seen []bool
 	watch := newStep(2, "watch", PreOpen, 1, 1)
 	watch.Recurs = true
-	watch.Plan = func(_ context.Context, env Env) (Plan, error) {
+	watch.Plan = func(
+		_ context.Context,
+		env Env,
+	) (
+		Plan,
+		error,
+	) {
 		seen = append(seen, env.History.CompletedAt(1))
 		return Plan{}, nil
 	}

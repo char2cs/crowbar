@@ -74,7 +74,10 @@ func TestBackupState_FollowsASymlinkedStateRoot(t *testing.T) {
 	var probed string
 
 	stats, statsErr := measureState(h.State())
-	got, err := backupState(h, "run-1", 0, nil, func(path string) (uint64, error) {
+	got, err := backupState(h, "run-1", 0, nil, func(path string) (
+		uint64,
+		error,
+	) {
 		probed = path
 		return plentyOfDisk(path)
 	})
