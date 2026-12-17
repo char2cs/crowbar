@@ -25,7 +25,8 @@ const stripCache = new StripCache()
 
 function useInnerMarkup(ref: React.RefObject<HTMLSpanElement | null>, markup: string) {
   useLayoutEffect(() => {
-    if (ref.current) ref.current.innerHTML = markup
+    const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+    ref.current?.replaceChildren(document.importNode(svg, true))
   }, [ref, markup])
 }
 
