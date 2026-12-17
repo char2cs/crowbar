@@ -85,3 +85,26 @@ func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnd
 		return getErr == nil && got.Cwd == targetDir
 	}, 5*time.Second, 10*time.Millisecond)
 }
+
+func TestLedgerSubscriber_AnAnnouncedChangeAlreadyShowsTheNewWorkingState(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
+	require.NoError(t, err)
+	ended, err := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
+	require.NoError(t, err)
+	var seen []bool
+	hook := func(fact event.Fact) {
+		if fact.Name == event.ThreadChanged {
+			seen = append(seen, w.agent.Threads().IsWorking("t1"))
+		}
+	}
+	w.onEmit.Store(&hook)
+
+	_, _, err = w.ledger.Append(t.Context(), "t1", started)
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", ended)
+	require.NoError(t, err)
+
+	assert.Equal(t, []bool{true, false}, seen)
+}

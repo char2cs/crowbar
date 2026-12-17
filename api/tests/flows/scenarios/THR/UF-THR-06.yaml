@@ -5,7 +5,6 @@ tags: ["@real"]
 given:
   - space: main
   - provider: claude-long
-  - provider: codex
 when:
   - post:
       action: home.thread.create

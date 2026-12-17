@@ -53,8 +53,8 @@ func (s ledgerSubscriber) Changed(
 		Facts: snapshot.FactsOf(state),
 		Moved: movedTurn(rows, state),
 	})
-	s.announceBusy(ctx, threadID, flip)
 	s.track(threadID, state)
+	s.announceBusy(ctx, threadID, flip)
 	s.feed.Appended(threadID, rows)
 	s.unviewed.Changed(threadID, state)
 	if !movedRows(rows) {

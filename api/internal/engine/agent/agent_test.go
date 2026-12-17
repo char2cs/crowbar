@@ -47,9 +47,19 @@ func createdAt() time.Time {
 	return time.Unix(100, 0).UTC()
 }
 
-type outbox struct{}
+type outbox struct {
+	onEmit *atomic.Pointer[func(fact event.Fact)]
+}
 
-func (outbox) Emit(
+func (o outbox) emitted(
+	fact event.Fact,
+) {
+	if hook := o.onEmit.Load(); hook != nil {
+		(*hook)(fact)
+	}
+}
+
+func (o outbox) Emit(
 	ctx context.Context,
 	tx any,
 	fact event.Fact,
@@ -59,6 +69,7 @@ func (outbox) Emit(
 		return errors.New("outbox: not the writer's transaction")
 	}
 	_, err := conn.ExecContext(ctx, "INSERT INTO fake_outbox (id, name, target) VALUES (?, ?, ?)", fact.ID, fact.Name, fact.Target)
+	o.emitted(fact)
 	return err
 }
 
@@ -358,6 +369,7 @@ type world struct {
 	parked      *fakeParkedOperations
 	threadsAt   *fakeThreadFolders
 	owned       *fakeOwnedFolders
+	onEmit      *atomic.Pointer[func(fact event.Fact)]
 }
 
 func newWorld(
@@ -403,13 +415,14 @@ func newWorldWith(
 		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
 		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
+		onEmit:      &atomic.Pointer[func(fact event.Fact)]{},
 	}
 	w.agent, err = agent.New(t.Context(), agent.Ports{
 		Home:                home,
 		DB:                  db,
 		Events:              events,
 		Snapshots:           snapshots,
-		Emitter:             outbox{},
+		Emitter:             outbox{onEmit: w.onEmit},
 		Placement:           w.placement,
 		PlacementOwner:      w.placement,
 		Ledger:              w.ledger,
