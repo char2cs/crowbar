@@ -10,31 +10,6 @@ import (
 
 const presenceSubscriber = "delivery-presence"
 
-type PresenceBus interface {
-	Head(
-		ctx context.Context,
-	) (
-		heads domain.ReadCursor,
-		err error,
-	)
-	Subscribe(
-		ctx context.Context,
-		subscriber string,
-		from map[string]int64,
-		handler func(ctx context.Context, fact event.Fact) error,
-	) error
-}
-
-type PresenceExtensions interface {
-	SpaceOpened(
-		spaceID string,
-	)
-	SpaceClosed(
-		ctx context.Context,
-		spaceID string,
-	) error
-}
-
 type DeliverPresence struct {
 	bus        PresenceBus
 	extensions PresenceExtensions
