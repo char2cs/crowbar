@@ -310,7 +310,10 @@ func (w *world) SyncProtected(locked lock.Folder) error {
 	return nil
 }
 
-func (w *world) ReconcileRepo(spaceID string, key string) error {
+func (w *world) ReconcileRepo(
+	spaceID string,
+	key string,
+) error {
 	w.reconciled = append(w.reconciled, spaceID)
 	w.reconciledKeys = append(w.reconciledKeys, key)
 	return nil

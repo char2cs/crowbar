@@ -76,7 +76,7 @@ func LoadSubject(
 	}
 	for _, action := range manifest.Contributes.Actions {
 		subject.Actions = append(subject.Actions, action.ID)
-		if action.opensCoreTarget() {
+		if opensCoreTarget(action) {
 			subject.Opening = append(subject.Opening, action.ID)
 		}
 		if action.Retry {
@@ -103,4 +103,10 @@ func readPackageManifest(
 	}
 	defer func() { err = errors.Join(err, entry.Close()) }()
 	return io.ReadAll(entry)
+}
+
+func opensCoreTarget(
+	action rerunManifestAction,
+) (opens bool) {
+	return len(action.Opens.NewThread) > 0 || action.Opens.IDETab != "" || action.Opens.Sidebar != ""
 }

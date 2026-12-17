@@ -600,7 +600,8 @@ func (e *fakeEngine) action(
 		e.send(w, map[string]string{"value": saved})
 		return
 	}
-	if body.ID == staleAction || (body.ID == flakyAction && e.world.Refusals < flakyRefusals) {
+	flakyRefused := body.ID == flakyAction && e.world.Refusals < flakyRefusals
+	if body.ID == staleAction || flakyRefused {
 		e.refuseStale(w)
 		return
 	}

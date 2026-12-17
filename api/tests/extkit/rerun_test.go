@@ -28,12 +28,20 @@ func TestRerun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx, session, subject := fakeSubject(t, tt.bug)
-			if tt.actions != nil {
-				subject.Actions = tt.actions
-			}
+			subject.Actions = actionsOr(tt.actions, subject.Actions)
 			require.ErrorIs(t, session.Rerun(ctx, subject), tt.wantErr)
 		})
 	}
+}
+
+func actionsOr(
+	actions []string,
+	fallback []string,
+) []string {
+	if actions != nil {
+		return actions
+	}
+	return fallback
 }
 
 func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
@@ -46,36 +54,51 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 		{
 			name:   "setup seeds only the space of its own action",
 			action: "sample.noop",
-			mutate: func(subject *extkit.RerunSubject) {
+			mutate: func(
+				subject *extkit.RerunSubject,
+			) {
 				subject.Setup = map[string][]extkit.HarnessAction{
 					"sample.noop": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: extkit.OriginUser}},
 				}
 			},
-			check: func(t *testing.T, world fakeWorld) {
+			check: func(
+				t *testing.T,
+				world fakeWorld,
+			) {
 				require.Contains(t, ownerKeys(world), "board-prepared")
 			},
 		},
 		{
 			name:   "setup of another action leaves the space as seeded",
 			action: "sample.noop",
-			mutate: func(subject *extkit.RerunSubject) {
+			mutate: func(
+				subject *extkit.RerunSubject,
+			) {
 				subject.Setup = map[string][]extkit.HarnessAction{
 					"sample.make": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: extkit.OriginUser}},
 				}
 			},
-			check: func(t *testing.T, world fakeWorld) {
+			check: func(
+				t *testing.T,
+				world fakeWorld,
+			) {
 				require.NotContains(t, ownerKeys(world), "board-prepared")
 			},
 		},
 		{
 			name:   "a call resolves its tokens against the seeded space",
 			action: "sample.make",
-			mutate: func(subject *extkit.RerunSubject) {
+			mutate: func(
+				subject *extkit.RerunSubject,
+			) {
 				subject.Calls = map[string]extkit.HarnessAction{
 					"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"{space.id}"}`)},
 				}
 			},
-			check: func(t *testing.T, world fakeWorld) {
+			check: func(
+				t *testing.T,
+				world fakeWorld,
+			) {
 				require.True(t, slices.ContainsFunc(world.Spaces, func(space string) bool {
 					return slices.Contains(ownerKeys(world), "board-"+space)
 				}))
@@ -84,33 +107,48 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 		{
 			name:   "an action that opens a core target without a call is left to the shell",
 			action: "sample.make",
-			mutate: func(subject *extkit.RerunSubject) {
+			mutate: func(
+				subject *extkit.RerunSubject,
+			) {
 				subject.Opening = []string{"sample.make"}
 				subject.Inputs = map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"ran"}`)}
 			},
-			check: func(t *testing.T, world fakeWorld) {
+			check: func(
+				t *testing.T,
+				world fakeWorld,
+			) {
 				require.NotContains(t, ownerKeys(world), "board-ran")
 			},
 		},
 		{
 			name:   "an action that opens a core target and has a call is rerun",
 			action: "sample.make",
-			mutate: func(subject *extkit.RerunSubject) {
+			mutate: func(
+				subject *extkit.RerunSubject,
+			) {
 				subject.Opening = []string{"sample.make"}
 				subject.Calls = map[string]extkit.HarnessAction{"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"ran"}`)}}
 			},
-			check: func(t *testing.T, world fakeWorld) {
+			check: func(
+				t *testing.T,
+				world fakeWorld,
+			) {
 				require.Contains(t, ownerKeys(world), "board-ran")
 			},
 		},
 		{
 			name:   "a retry action goes through the thread's retry",
 			action: "sample.retry",
-			mutate: func(subject *extkit.RerunSubject) {
+			mutate: func(
+				subject *extkit.RerunSubject,
+			) {
 				subject.Pending = []string{"hello"}
 				subject.Calls = map[string]extkit.HarnessAction{"sample.retry": {ID: "sample.retry", ThreadID: "{thread.id}"}}
 			},
-			check: func(t *testing.T, world fakeWorld) {
+			check: func(
+				t *testing.T,
+				world fakeWorld,
+			) {
 				require.NotEmpty(t, world.Retried)
 			},
 		},

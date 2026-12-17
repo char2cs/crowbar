@@ -88,6 +88,14 @@ type fakeFolders struct {
 	err      error
 }
 
+func (f fakeFolders) countRead() (
+	counted struct{},
+	err error,
+) {
+	*f.reads++
+	return struct{}{}, nil
+}
+
 func (f fakeFolders) read(
 	ctx context.Context,
 	spaceID string,
@@ -95,10 +103,7 @@ func (f fakeFolders) read(
 	if f.reads == nil {
 		return
 	}
-	_, _ = readonce.Do(ctx, spaceID, func() (struct{}, error) {
-		*f.reads++
-		return struct{}{}, nil
-	})
+	_, _ = readonce.Do(ctx, spaceID, f.countRead)
 }
 
 func (f fakeFolders) Tree(

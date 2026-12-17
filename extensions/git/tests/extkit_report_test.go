@@ -16,7 +16,11 @@ const (
 	passSuffix   = " ("
 )
 
-var shellOnly = []string{"git.import", "git.import-branches"}
+func shellOnly(
+	id string,
+) bool {
+	return id == "git.import" || id == "git.import-branches"
+}
 
 func passedStep(line string) (
 	step string,
@@ -65,7 +69,7 @@ func TestExtkitRanEveryCheckForEveryAction(t *testing.T) {
 		}
 	}
 	for _, action := range manifest.Contributes.Actions {
-		if slices.Contains(shellOnly, action.ID) {
+		if shellOnly(action.ID) {
 			continue
 		}
 		t.Run(action.ID, func(t *testing.T) {

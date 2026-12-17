@@ -100,7 +100,8 @@ func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
 		t.Fatalf("key = %q, err = %v", key, err)
 	}
 	spec := w.get(repoKey).Spec
-	if spec.ForThread == nil || *spec.ForThread != "thread-1" || len(w.threads) != 1 {
+	forThread := spec.ForThread != nil && *spec.ForThread == "thread-1"
+	if !forThread || len(w.threads) != 1 {
 		t.Fatalf("spec = %+v threads = %v", spec, w.threads)
 	}
 }
