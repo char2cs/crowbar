@@ -36,8 +36,8 @@
 
 :root[data-theme-crossfade] {
   transition-property:
-    --primary, --primary-foreground, --secondary-foreground, --pane-background,
-    --brand, --editor-selection;
+    --primary, --primary-foreground, --secondary-foreground, --pane-background, --brand,
+    --editor-selection;
   transition-duration: 300ms;
   transition-timing-function: linear(
     0,

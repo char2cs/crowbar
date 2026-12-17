@@ -15,5 +15,3 @@ export function resolveHomeRowScope(
   }
   return null
 }
-
-export type { HomeTree } from '@/core/entities/views-from-entities'
