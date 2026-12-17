@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { CompletionItem } from 'vscode-languageserver-types'
 import {
   completionToMonaco,
   documentSymbolsToMonaco,
@@ -22,7 +23,7 @@ describe('lsp-to-monaco', () => {
     expect(toLspPosition({ lineNumber: 10, column: 1 })).toEqual({ line: 9, character: 0 })
   })
 
-  it.each([
+  it.each<[string, CompletionItem, object]>([
     [
       'a snippet',
       { label: 'Println', kind: 3, insertText: 'Println(${1})', insertTextFormat: 2 },
