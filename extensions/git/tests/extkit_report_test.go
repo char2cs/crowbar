@@ -15,16 +15,16 @@ const (
 	passSuffix   = " ("
 )
 
-func recordPass(
-	passed map[string]bool,
-	line string,
+func passedStep(line string) (
+	step string,
+	passed bool,
 ) {
 	rest, found := strings.CutPrefix(line, passPrefix)
 	if !found {
-		return
+		return "", false
 	}
-	step, _, _ := strings.Cut(rest, passSuffix)
-	passed[step] = true
+	step, _, _ = strings.Cut(rest, passSuffix)
+	return step, true
 }
 
 func passedSteps(
@@ -38,7 +38,9 @@ func passedSteps(
 	passed = map[string]bool{}
 	scanner := bufio.NewScanner(handle)
 	for scanner.Scan() {
-		recordPass(passed, strings.TrimSpace(scanner.Text()))
+		if step, ok := passedStep(strings.TrimSpace(scanner.Text())); ok {
+			passed[step] = true
+		}
 	}
 	must(t, scanner.Err())
 	return passed
@@ -62,9 +64,18 @@ func TestExtkitRanEveryCheckForEveryAction(t *testing.T) {
 	}
 	for _, action := range manifest.Contributes.Actions {
 		t.Run(action.ID, func(t *testing.T) {
-			if !passed["Rerun/"+action.ID] {
-				t.Fatal("same-key re-run ran zero cases")
-			}
+			requirePassed(t, passed, "Rerun/"+action.ID)
 		})
+	}
+}
+
+func requirePassed(
+	t *testing.T,
+	passed map[string]bool,
+	step string,
+) {
+	t.Helper()
+	if !passed[step] {
+		t.Fatal("same-key re-run ran zero cases")
 	}
 }
