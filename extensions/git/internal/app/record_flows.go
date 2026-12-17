@@ -41,10 +41,10 @@ func newRecordFlows(
 		discard: discard.New(wirediscard.NewDeps(wirediscard.Ports{
 			Folders:    p.folders,
 			Locks:      s.lock,
-			Worktrees:  c.worktrees,
+			Worktrees:  c.removals,
 			Threads:    p.threads,
-			Checkouts:  c.worktrees,
-			Roots:      c.roots,
+			Checkouts:  c.removals,
+			Roots:      c.removable,
 			Merge:      c.merge,
 			Defaults:   wirebranchimport.NewDefaults(c.git),
 			Operations: p.operations,

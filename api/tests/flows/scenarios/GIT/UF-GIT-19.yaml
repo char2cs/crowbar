@@ -77,5 +77,5 @@ then:
       contains: {/entries: [{owner: git, targetId: "${worktreeFolder}", surface: row.badges}]}
   - get:
       action: git.slot
-      args: {slot: new-thread.footer, space: "${appSpace}", folder: "${repoFolder}"}
+      args: {slot: new-thread.footer, space: "${appSpace}", folder: "${repoFolder}", mode: new}
       contains: {/: [{extension: git, status: ready}]}

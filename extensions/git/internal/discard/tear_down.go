@@ -18,10 +18,10 @@ func (s *Service) tearDown(
 	if err := s.deleteThreads(td.folder.Key); err != nil {
 		return err
 	}
-	s.removeCheckout(td)
 	if err := s.deps.Folders.Remove(space, td.folder.Key); err != nil {
 		return fmt.Errorf("discard: remove %s: %w", td.folder.Key, err)
 	}
+	s.removeCheckout(td)
 	return nil
 }
 
