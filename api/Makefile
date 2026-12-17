@@ -1,4 +1,4 @@
-.PHONY: generate dev build test test-integration bench bench-update test-coverage lint lint-backlog deadcode govet pr-checks missing-tests embed-web descriptor-check descriptor-live wit-check witbind runtime-checks wit-package extkit-package bundle-git wkg-publish
+.PHONY: generate dev build test bench bench-update test-coverage lint lint-backlog deadcode govet pr-checks missing-tests embed-web descriptor-check descriptor-live wit-check witbind runtime-checks wit-package extkit-package bundle-git wkg-publish
 
 ARTIFACT := ../tools/scripts/artifact.sh
 STAGING := bin/artifacts
@@ -30,16 +30,14 @@ build: generate embed-web bundle-git
 test: generate
 	go test -tags noEmbed -race ./...
 
-test-integration:
-	go test -tags 'integration noEmbed' -race -v -timeout 600s -p 1 ./...
+BENCH_PKGS := ./internal/api/stream/... ./internal/engine/git/... ./internal/app/...
+BENCH_RUN = go test -tags noEmbed -run='^$$' -bench=. -benchmem -timeout 300s $(BENCH_PKGS)
 
 bench:
-	@test -d tests/integration/bench || (echo 'ERROR: tests/integration/bench not found' && exit 1)
-	go test -tags 'integration noEmbed' -run='^$$' -bench=. -benchmem -timeout 300s ./tests/integration/bench/...
+	$(BENCH_RUN)
 
 bench-update:
-	@test -d tests/integration/bench || (echo 'ERROR: tests/integration/bench not found' && exit 1)
-	UPDATE_BASELINE=1 go test -tags 'integration noEmbed' -run='^$$' -bench=. -benchmem -timeout 300s ./tests/integration/bench/...
+	$(BENCH_RUN)
 
 COVERPKG := $(shell go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd, -)
 

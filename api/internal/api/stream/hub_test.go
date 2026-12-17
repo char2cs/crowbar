@@ -122,7 +122,7 @@ type hubClient struct {
 }
 
 func newHubRig(
-	t *testing.T,
+	t testing.TB,
 	chat stream.FollowAttacher,
 ) (
 	rig *hubRig,
@@ -162,7 +162,7 @@ func newHubRig(
 }
 
 func (r *hubRig) connect(
-	t *testing.T,
+	t testing.TB,
 ) (
 	client *hubClient,
 ) {
@@ -176,7 +176,7 @@ func (r *hubRig) connect(
 }
 
 func (c *hubClient) sub(
-	t *testing.T,
+	t testing.TB,
 	scope string,
 ) {
 	t.Helper()
@@ -192,7 +192,7 @@ func (c *hubClient) unsub(
 }
 
 func (c *hubClient) synced(
-	t *testing.T,
+	t testing.TB,
 	scope string,
 ) {
 	t.Helper()
