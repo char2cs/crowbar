@@ -111,6 +111,8 @@ func named() []string {
 		"internal/engine/workbench/lsp/internal/server",
 		"internal/engine/mcp",
 		"internal/engine/mcp/internal/protocol",
+		"internal/engine/mcp/internal/results",
+		"internal/engine/mcp/internal/images",
 		"internal/engine/bus",
 		"internal/engine/bus/internal/log",
 		"internal/engine/bus/internal/outbox",

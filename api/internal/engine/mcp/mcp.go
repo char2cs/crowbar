@@ -4,10 +4,46 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/images"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/results"
 )
 
 const ProtocolVersion = protocol.Version
+
+type (
+	Tool  = protocol.Tool
+	Image = images.Image
+)
+
+type Request struct {
+	Server       string
+	Version      string
+	Instructions string
+	Body         []byte
+}
+
+type Engine struct {
+	version string
+}
+
+func New(
+	version string,
+) *Engine {
+	return &Engine{version: version}
+}
+
+func (e *Engine) Serve(
+	ctx context.Context,
+	request Request,
+	tools ToolSet,
+) (
+	response []byte,
+	send bool,
+) {
+	request.Version = e.version
+	return Serve(ctx, request, tools)
+}
 
 func Serve(
 	ctx context.Context,
@@ -35,7 +71,7 @@ func dispatch(
 ) []byte {
 	switch req.Method {
 	case "initialize":
-		return protocol.Reply(req.ID, protocol.Initialize(request.Server, request.Version, request.Instructions))
+		return protocol.Reply(req.ID, results.Initialize(request.Server, request.Version, request.Instructions))
 	case "ping":
 		return protocol.Reply(req.ID, struct{}{})
 	case "tools/list":
@@ -75,9 +111,9 @@ func callTool(
 	}
 	text, images, err := invoke(ctx, tools, params)
 	if err != nil {
-		return protocol.Reply(req.ID, protocol.ToolFailure(err.Error()))
+		return protocol.Reply(req.ID, results.ToolFailure(err.Error()))
 	}
-	return protocol.Reply(req.ID, protocol.ToolSuccess(text, images))
+	return protocol.Reply(req.ID, results.ToolSuccess(text, images))
 }
 
 func invoke(

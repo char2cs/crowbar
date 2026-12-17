@@ -65,6 +65,9 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "workbench search stage", dir: "internal/engine/workbench/search/internal/replace"},
 		{name: "terminal stage kept from develop", dir: "internal/engine/workbench/terminal/internal/session"},
 		{name: "lsp stage kept from develop", dir: "internal/engine/workbench/lsp/internal/semtok"},
+		{name: "mcp protocol", dir: "internal/engine/mcp/internal/protocol"},
+		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
+		{name: "mcp images", dir: "internal/engine/mcp/internal/images"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -101,8 +104,6 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 		{name: "descriptors are not a package", dir: "internal/engine/agent/descriptor/descriptors"},
 		{name: "workbench root", dir: "internal/engine/workbench"},
 		{name: "unnamed stage", dir: "internal/engine/agent/internal/extra"},
-		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
-		{name: "mcp images", dir: "internal/engine/mcp/internal/images"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

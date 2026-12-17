@@ -33,3 +33,46 @@ func set(
 		Schedule: each(parsed.Schedule, scheduleEntry),
 	}
 }
+
+func folders(
+	declared manifest.FolderContribution,
+) Folders {
+	return Folders{
+		Owner:       declared.Owner,
+		Rename:      declared.Rename,
+		Icon:        declared.Icon,
+		IconSources: each(declared.IconSources, iconSource),
+		Remove:      declared.Remove,
+	}
+}
+
+func iconSource(
+	declared manifest.IconSource,
+) IconSource {
+	return IconSource{ID: declared.ID, Label: declared.Label, Icon: declared.Icon}
+}
+
+func opens(
+	declared *manifest.Opens,
+) *Opens {
+	if declared == nil {
+		return nil
+	}
+	return &Opens{
+		Modal:     declared.Modal,
+		OnClose:   declared.OnClose,
+		When:      declared.When,
+		NewThread: newThread(declared.NewThread),
+		IDETab:    declared.IDETab,
+		Sidebar:   declared.Sidebar,
+	}
+}
+
+func newThread(
+	declared *manifest.NewThreadOpen,
+) *NewThreadOpen {
+	if declared == nil {
+		return nil
+	}
+	return &NewThreadOpen{Mode: declared.Mode}
+}
