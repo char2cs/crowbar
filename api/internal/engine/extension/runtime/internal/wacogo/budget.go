@@ -83,8 +83,8 @@ func budgetFailure(
 		return nil
 	}
 	cause := context.Cause(ctx)
-	if errors.Is(cause, ErrCpuBudget) || errors.Is(cause, ErrWallClock) ||
-		errors.Is(cause, ErrThreadCPU) {
+	budgetCause := errors.Is(cause, ErrCpuBudget) || errors.Is(cause, ErrWallClock)
+	if budgetCause || errors.Is(cause, ErrThreadCPU) {
 		return fmt.Errorf(budgetCauseFailure, cause, err)
 	}
 	return err

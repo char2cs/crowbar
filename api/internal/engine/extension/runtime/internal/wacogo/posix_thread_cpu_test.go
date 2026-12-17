@@ -23,7 +23,12 @@ type pinnedThread struct {
 	done chan struct{}
 }
 
-func burnThread(cpu ThreadCPU, spend time.Duration) (err error) {
+func burnThread(
+	cpu ThreadCPU,
+	spend time.Duration,
+) (
+	err error,
+) {
 	start, err := cpu.Used()
 	if err != nil {
 		return err
@@ -36,9 +41,9 @@ func burnThread(cpu ThreadCPU, spend time.Duration) (err error) {
 	return nil
 }
 
-func startPinnedThread(t *testing.T) *pinnedThread {
+func startPinnedThread(t *testing.T) (pinned *pinnedThread) {
 	t.Helper()
-	pinned := &pinnedThread{burn: make(chan time.Duration), idle: make(chan error), done: make(chan struct{})}
+	pinned = &pinnedThread{burn: make(chan time.Duration), idle: make(chan error), done: make(chan struct{})}
 	ready := make(chan error, 1)
 	go func() {
 		defer close(pinned.done)

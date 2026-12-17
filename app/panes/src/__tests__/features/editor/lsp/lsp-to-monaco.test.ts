@@ -15,6 +15,20 @@ const DEFAULT_RANGE = { startLineNumber: 1, startColumn: 1, endLineNumber: 1, en
 const FMT_EDIT_RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 2 } }
 const MONACO_FMT_EDIT_RANGE = { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 3 }
 
+const completionRows: [string, CompletionItem, object][] = [
+  [
+    'a snippet',
+    { label: 'Println', kind: 3, insertText: 'Println(${1})', insertTextFormat: 2 },
+    { kind: 1, insertTextRules: 4, range: DEFAULT_RANGE },
+  ],
+  [
+    'a text edit',
+    { label: 'fmt', kind: 9, textEdit: { range: FMT_EDIT_RANGE, newText: 'fmt' } },
+    { kind: 8, insertText: 'fmt', range: MONACO_FMT_EDIT_RANGE },
+  ],
+  ['a plain label', { label: 'plain' }, { kind: 18, insertText: 'plain' }],
+]
+
 describe('lsp-to-monaco', () => {
   it('shifts positions between 0-based LSP and 1-based Monaco', () => {
     expect(
@@ -23,19 +37,7 @@ describe('lsp-to-monaco', () => {
     expect(toLspPosition({ lineNumber: 10, column: 1 })).toEqual({ line: 9, character: 0 })
   })
 
-  it.each<[string, CompletionItem, object]>([
-    [
-      'a snippet',
-      { label: 'Println', kind: 3, insertText: 'Println(${1})', insertTextFormat: 2 },
-      { kind: 1, insertTextRules: 4, range: DEFAULT_RANGE },
-    ],
-    [
-      'a text edit',
-      { label: 'fmt', kind: 9, textEdit: { range: FMT_EDIT_RANGE, newText: 'fmt' } },
-      { kind: 8, insertText: 'fmt', range: MONACO_FMT_EDIT_RANGE },
-    ],
-    ['a plain label', { label: 'plain' }, { kind: 18, insertText: 'plain' }],
-  ])('maps a completion item with %s', (_name, item, expected) => {
+  it.each(completionRows)('maps a completion item with %s', (_name, item, expected) => {
     const { suggestions } = completionToMonaco([item], DEFAULT_RANGE)
     expect(suggestions[0]).toMatchObject(expected)
   })

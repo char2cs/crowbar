@@ -169,13 +169,19 @@ func (clock *fakeClock) disarm(timer *fakeTimer) (wasActive bool) {
 	return wasActive
 }
 
-func (clock *fakeClock) ThreadCPU() (cpu wacogo.ThreadCPU, err error) {
+func (clock *fakeClock) ThreadCPU() (
+	cpu wacogo.ThreadCPU,
+	err error,
+) {
 	return fakeThreadCPU{clock: clock}, nil
 }
 
 type fakeThreadCPU struct{ clock *fakeClock }
 
-func (cpu fakeThreadCPU) Used() (used time.Duration, err error) {
+func (cpu fakeThreadCPU) Used() (
+	used time.Duration,
+	err error,
+) {
 	cpu.clock.mu.Lock()
 	defer cpu.clock.mu.Unlock()
 	return cpu.clock.cpu, nil

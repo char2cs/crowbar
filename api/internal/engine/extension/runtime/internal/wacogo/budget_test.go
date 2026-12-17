@@ -68,14 +68,20 @@ func (clock *manualClock) next(target time.Time) (timer *manualTimer) {
 	return timer
 }
 
-func (clock *manualClock) ThreadCPU() (cpu ThreadCPU, err error) {
+func (clock *manualClock) ThreadCPU() (
+	cpu ThreadCPU,
+	err error,
+) {
 	if clock.threadErr != nil {
 		return nil, clock.threadErr
 	}
 	return clock, nil
 }
 
-func (clock *manualClock) Used() (used time.Duration, err error) {
+func (clock *manualClock) Used() (
+	used time.Duration,
+	err error,
+) {
 	if clock.usedErr != nil {
 		if clock.usedBefore == 0 {
 			return 0, clock.usedErr
@@ -329,16 +335,28 @@ func TestBudgetRunThreadCPUFailure(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			clock := newManualClock()
 			test.clock(clock)
-			budget := NewBudget(clock)
-			err := budget.Run(
-				t.Context(),
-				test.limits,
-				func(ctx context.Context) error {
-					return awaitStop(ctx, playBudget(ctx, clock, budget, test.steps))
-				},
-			)
+			err := runPlayed(t, clock, test.limits, test.steps)
 			require.ErrorIs(t, err, ErrThreadCPU)
 			require.ErrorIs(t, err, errRead)
 		})
 	}
+}
+
+func runPlayed(
+	t *testing.T,
+	clock *manualClock,
+	limits BudgetLimits,
+	steps []budgetStep,
+) (
+	err error,
+) {
+	t.Helper()
+	budget := NewBudget(clock)
+	return budget.Run(
+		t.Context(),
+		limits,
+		func(ctx context.Context) error {
+			return awaitStop(ctx, playBudget(ctx, clock, budget, steps))
+		},
+	)
 }

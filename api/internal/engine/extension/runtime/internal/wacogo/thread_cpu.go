@@ -1,30 +1,10 @@
-//go:build linux || darwin
-
 package wacogo
 
-import (
-	"fmt"
-	"time"
+import "time"
 
-	"golang.org/x/sys/unix"
-)
-
-type threadCPU struct {
-	clockID int32
-}
-
-func NewThreadCPU() (cpu ThreadCPU, err error) {
-	probe := threadCPU{clockID: threadClockID()}
-	if _, err = probe.Used(); err != nil {
-		return nil, err
-	}
-	return probe, nil
-}
-
-func (cpu threadCPU) Used() (used time.Duration, err error) {
-	var spec unix.Timespec
-	if err = unix.ClockGettime(cpu.clockID, &spec); err != nil {
-		return 0, fmt.Errorf("clock_gettime: %w", err)
-	}
-	return time.Duration(spec.Nano()), nil
+type ThreadCPU interface {
+	Used() (
+		used time.Duration,
+		err error,
+	)
 }
