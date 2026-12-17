@@ -3,44 +3,39 @@ import {
   markProjectsSynced,
   putEntities,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { ChatDTO, FolderDTO, RepoDTO, WorkspaceDTO } from '@/lib/types'
+import type { ChatDto } from '@/lib/dto/chat-dto'
+import type { RepoDto } from '@/lib/dto/repo-dto'
+import type { FolderDto } from '@/lib/dto/folder-dto'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 
-const workspace = (over: Partial<WorkspaceDTO> & Pick<WorkspaceDTO, 'id'>): WorkspaceDTO => ({
+const workspace = (over: Partial<WorkspaceDto> & Pick<WorkspaceDto, 'id'>): WorkspaceDto => ({
   repoId: 'r-alpha',
   projectId: 'p1',
-  branch: over.id,
   parentId: '',
-  forkPointSha: '',
   status: 'new',
   working: false,
   added: 0,
   deleted: 0,
-  mergeStrategy: '',
-  canMergeLocally: false,
   mergeConflicts: false,
-  parentBranch: '',
   prUrl: '',
   prTitle: '',
-  prTargetBranch: '',
   provisioning: 'provisioned',
   localPath: `/wt/${over.id}`,
   ...over,
 })
 
-const chat = (over: Partial<ChatDTO> & Pick<ChatDTO, 'id' | 'title' | 'order'>): ChatDTO => ({
+const chat = (over: Partial<ChatDto> & Pick<ChatDto, 'id' | 'title' | 'order'>): ChatDto => ({
   repoId: 'r-alpha',
   projectId: 'p1',
   workspaceId: '',
-  ownsWorktree: false,
   ...over,
 })
 
-const repo = (id: string, name: string, over: Partial<RepoDTO>): RepoDTO => ({
+const repo = (id: string, name: string, over: Partial<RepoDto>): RepoDto => ({
   id,
   projectId: 'p1',
   name,
   path: `/repos/${name}`,
-  defaultBranch: 'main',
   avatarLabel: '',
   avatarColor: '',
   avatarUrl: '',
@@ -48,25 +43,25 @@ const repo = (id: string, name: string, over: Partial<RepoDTO>): RepoDTO => ({
   ...over,
 })
 
-const homeFolder = (over: Partial<FolderDTO> & Pick<FolderDTO, 'id' | 'name' | 'order'>) => ({
+const homeFolder = (over: Partial<FolderDto> & Pick<FolderDto, 'id' | 'name' | 'order'>) => ({
   repoId: '',
   projectId: 'p1',
   ...over,
 })
 
 export const PIN = {
-  home: workspace({ id: 'home-p1', repoId: '', kind: 'home', owningChatId: 'oc-home' }),
+  home: workspace({ id: 'home-p1', repoId: '', owningChatId: 'oc-home' }),
   repos: [
     repo('r-alpha', 'alpha', { order: 1, folderId: '' }),
     repo('r-beta', 'beta', { order: 1, folderId: 'f-ideas' }),
   ],
   workspaces: [
-    workspace({ id: 'home-alpha', isDefault: true, branch: 'main', owningChatId: 'oc-alpha' }),
-    workspace({ id: 'ws-release', branch: 'release/1.0', status: 'locked', order: 1 }),
-    workspace({ id: 'ws-feat', branch: 'feature-a', owningChatId: 'oc-feat', order: 2 }),
+    workspace({ id: 'home-alpha', isDefault: true, owningChatId: 'oc-alpha' }),
+    workspace({ id: 'ws-release', status: 'locked', order: 1 }),
+    workspace({ id: 'ws-feat', owningChatId: 'oc-feat', order: 2 }),
     workspace({
       id: 'ws-fork',
-      branch: 'fork-a',
+
       parentId: 'ws-feat',
       owningChatId: 'oc-fork',
       order: 1,
@@ -75,19 +70,18 @@ export const PIN = {
       id: 'home-beta',
       repoId: 'r-beta',
       isDefault: true,
-      branch: 'main',
+
       owningChatId: 'oc-beta',
     }),
   ],
   chats: [
-    chat({ id: 'oc-alpha', title: '', order: 0, workspaceId: 'home-alpha', ownsWorktree: true }),
+    chat({ id: 'oc-alpha', title: '', order: 0, workspaceId: 'home-alpha' }),
     chat({ id: 'c-alpha-q', title: 'Repo question', order: 0, workspaceId: 'home-alpha' }),
     chat({
       id: 'oc-feat',
       title: 'Feature A',
       order: 0,
       workspaceId: 'ws-feat',
-      ownsWorktree: true,
     }),
     chat({
       id: 'c-follow',
@@ -101,7 +95,6 @@ export const PIN = {
       title: 'Fork of A',
       order: 0,
       workspaceId: 'ws-fork',
-      ownsWorktree: true,
     }),
     chat({ id: 'c-try', title: 'Try X', order: 0, workspaceId: 'home-alpha', parentId: 'f-alpha' }),
     chat({
@@ -110,7 +103,6 @@ export const PIN = {
       title: '',
       order: 0,
       workspaceId: 'home-beta',
-      ownsWorktree: true,
     }),
   ],
   folders: [{ id: 'f-alpha', repoId: 'r-alpha', projectId: 'p1', name: 'Experiments', order: 3 }],
@@ -121,7 +113,6 @@ export const PIN = {
       title: '',
       order: 0,
       workspaceId: 'home-p1',
-      ownsWorktree: true,
     }),
     chat({ id: 'c-notes', repoId: '', title: 'Notes', order: 0, workspaceId: 'home-p1' }),
     chat({
@@ -152,7 +143,7 @@ export const PIN_OUTLINE = [
 ]
 
 export function loadPinFixture(): void {
-  const entity = (c: ChatDTO) =>
+  const entity = (c: ChatDto) =>
     chatEntity({
       id: c.id,
       projectId: c.projectId,

@@ -6,14 +6,18 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isChatRecalled } from '@/features/hosts/lib/host-resolve-cached'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 
-type Landing = { to: '/add-host' } | { to: '/ide/$projectId/home'; params: { projectId: string } }
+const ADD_HOST_ROUTE = '/add-host'
+const PROJECT_HOME_ROUTE = '/ide/$projectId/home'
+
+type Landing =
+  { to: typeof ADD_HOST_ROUTE } | { to: typeof PROJECT_HOME_ROUTE; params: { projectId: string } }
 
 export function landingFor(projects: Project[], activeId: string): Landing | null {
   const project = projects.find((p) => p.id === activeId) ?? projects[0]
-  if (project) return { to: '/ide/$projectId/home', params: { projectId: project.id } }
-  return useHostConfigStore.getState().hosts.length === 0 ? { to: '/add-host' } : null
+  if (project) return { to: PROJECT_HOME_ROUTE, params: { projectId: project.id } }
+  return useHostConfigStore.getState().hosts.length === 0 ? { to: ADD_HOST_ROUTE } : null
 }
 
 export function ShellLanding() {
@@ -29,9 +33,9 @@ export function ShellLanding() {
   return (
     <HostProjectsPending
       onProject={(projectId) =>
-        void navigate({ to: '/ide/$projectId/home', params: { projectId }, replace: true })
+        void navigate({ to: PROJECT_HOME_ROUTE, params: { projectId }, replace: true })
       }
-      onAddHost={() => void navigate({ to: '/add-host' })}
+      onAddHost={() => void navigate({ to: ADD_HOST_ROUTE })}
     />
   )
 }

@@ -6,7 +6,7 @@ import {
   sidebarHostIds,
 } from '@/features/hosts/lib/host-filter'
 import type { Host } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 
 const project = (id: string, hostId: string, lastActivity = '2026-01-01T00:00:00Z'): Project => ({
   id,
@@ -34,36 +34,65 @@ describe('sidebarHostIds', () => {
 })
 
 describe('shownHostOf', () => {
-  it('shows the active project’s host before any host is chosen', () => {
-    expect(shownHostOf('', HOSTS, PROJECTS, 'b')).toBe('h1')
-  })
-
-  it('shows the first host before any is chosen or a project is active', () => {
-    expect(shownHostOf('', HOSTS, PROJECTS, undefined)).toBe('local')
-  })
-
-  it('shows the chosen host while the active project is on it', () => {
-    expect(shownHostOf('h1', HOSTS, PROJECTS, 'b')).toBe('h1')
-  })
-
-  it('shows the chosen host while no project is active', () => {
-    expect(shownHostOf('h1', HOSTS, PROJECTS, undefined)).toBe('h1')
-  })
-
-  it('follows the active project onto another host', () => {
-    expect(shownHostOf('h1', HOSTS, PROJECTS, 'c')).toBe('h2')
-  })
-
-  it('keeps a chosen host that has no project, whichever project is active', () => {
-    expect(shownHostOf('h3', [...HOSTS, 'h3'], PROJECTS, 'a')).toBe('h3')
-  })
-
-  it('shows the active project’s host once the chosen host is no longer paired', () => {
-    expect(shownHostOf('gone', HOSTS, PROJECTS, 'c')).toBe('h2')
-  })
-
-  it('reads a saved "all" as no choice', () => {
-    expect(shownHostOf('all', HOSTS, PROJECTS, 'b')).toBe('h1')
+  it.each([
+    {
+      title: 'shows the active project’s host before any host is chosen',
+      chosen: '',
+      hosts: HOSTS,
+      active: 'b',
+      expected: 'h1',
+    },
+    {
+      title: 'shows the first host before any is chosen or a project is active',
+      chosen: '',
+      hosts: HOSTS,
+      active: undefined,
+      expected: 'local',
+    },
+    {
+      title: 'shows the chosen host while the active project is on it',
+      chosen: 'h1',
+      hosts: HOSTS,
+      active: 'b',
+      expected: 'h1',
+    },
+    {
+      title: 'shows the chosen host while no project is active',
+      chosen: 'h1',
+      hosts: HOSTS,
+      active: undefined,
+      expected: 'h1',
+    },
+    {
+      title: 'follows the active project onto another host',
+      chosen: 'h1',
+      hosts: HOSTS,
+      active: 'c',
+      expected: 'h2',
+    },
+    {
+      title: 'keeps a chosen host that has no project, whichever project is active',
+      chosen: 'h3',
+      hosts: [...HOSTS, 'h3'],
+      active: 'a',
+      expected: 'h3',
+    },
+    {
+      title: 'shows the active project’s host once the chosen host is no longer paired',
+      chosen: 'gone',
+      hosts: HOSTS,
+      active: 'c',
+      expected: 'h2',
+    },
+    {
+      title: 'reads a saved "all" as no choice',
+      chosen: 'all',
+      hosts: HOSTS,
+      active: 'b',
+      expected: 'h1',
+    },
+  ])('$title', ({ chosen, hosts, active, expected }) => {
+    expect(shownHostOf(chosen, hosts, PROJECTS, active)).toBe(expected)
   })
 
   it('shows no host when there is only one, whatever was saved', () => {

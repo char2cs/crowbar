@@ -8,7 +8,10 @@ on:
     branches: [develop, migration/rust-shell, 'shell/**']
     paths:
       - 'app/**'
+      - 'api/**'
+      - 'extensions/**'
       - 'tools/scripts/**'
+      - 'tools/rabbyte/**'
       - '.github/workflows/rust.yml'
       - '.github/workflows/desktop-build.yml'
 
@@ -264,10 +267,14 @@ jobs:
           fetch-depth: 0
       - name: Fetch origin/develop, the base the rule checkers diff against
         run: git fetch --no-tags origin +refs/heads/develop:refs/remotes/origin/develop
-      - name: Rust, Swift and TypeScript rules
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Rabbyte standards on changed files
         run: |
           bash tools/scripts/check-standards.sh --self-test
-          bash tools/scripts/check-standards.sh
+          bash tools/scripts/check-standards.sh --changed origin/develop
 
   rust-ok:
     if: always()

@@ -1,8 +1,6 @@
 import { useEffect } from 'react'
-import {
-  AgentChatPaneBody,
-  type AgentChatPaneProps,
-} from '@/features/agent/components/agent-chat-pane'
+import { AgentChatPane } from '@/features/agent/components/agent-chat-pane'
+import type { AgentChatPaneProps } from '@/features/agent/components/agent-chat-pane-props'
 import { AgentChatUnavailable } from '@/features/agent/components/agent-chat-unavailable'
 import { DraftChatPane } from '@/features/agent/components/draft-chat-pane'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
@@ -34,5 +32,5 @@ export function AgentChatPaneGate(props: AgentChatPaneProps) {
       />
     )
   }
-  return <AgentChatPaneBody {...props} hostId={hostId} />
+  return <AgentChatPane {...props} hostId={hostId} />
 }

@@ -41,7 +41,6 @@ const repo = (over: Partial<Repo> = {}): Repo => ({
   avatarLabel: 'C',
   avatarColor: 'bg-indigo-700',
   defaultWorkspaceId: 'home-1',
-  defaultBranch: 'main',
   workspaces: [],
   folders: [],
   ...over,

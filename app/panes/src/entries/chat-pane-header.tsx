@@ -5,8 +5,9 @@ import { performRenameChat } from '@/components/sidebar/lib/row-actions'
 import { Button } from '@/components/ui/button'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
 import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
-import { ActionChip, ChipRoute, isActionChip } from '@/features/tabs/components/header-chips'
-import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { ChipRoute } from '@/features/tabs/components/chip-route'
+import { ActionChip, isActionChip } from '@/features/tabs/components/action-chip'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import type { PaneClient } from '@/sdk/pane-client'
 import type { SlotChip } from '@/sdk/slot-chip'
 import { cn } from '@/lib/utils'
@@ -38,7 +39,7 @@ export function ChatPaneHeader({
   onChip,
   onToggleIde,
 }: ChatPaneHeaderProps) {
-  const { title, route } = useChatBranchHeaderModel(chatId)
+  const { title, route } = useChatThreadHeaderModel(chatId)
   const routes = chips.filter((chip) => !isActionChip(chip))
   const actions = chips.filter(isActionChip)
   return (

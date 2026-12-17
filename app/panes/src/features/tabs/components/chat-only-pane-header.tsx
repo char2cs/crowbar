@@ -3,7 +3,7 @@ import { usePaneTopRowEdges } from '../hooks/use-pane-top-row-edges'
 import { useSettingsStore } from '@/features/settings/store'
 import type { PaneGroup } from '@/features/panes/types/pane'
 import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
-import { ChatBranchHeader } from './chat-branch-header'
+import { ChatThreadHeader } from './chat-thread-header'
 import { togglePaneEditor } from '@/features/panes/lib/pane-command-actions'
 import { OpenEditorButton } from './open-editor-button'
 import { PaneTopRow } from './pane-top-row'
@@ -28,7 +28,7 @@ export function ChatOnlyPaneHeader({ pane, wsId }: ChatOnlyPaneHeaderProps) {
       variant="chat-blur"
       overlay
     >
-      <ChatBranchHeader chatId={pane.chatId ?? ''} wsId={wsId} className="h-full min-w-0 flex-1" />
+      <ChatThreadHeader chatId={pane.chatId ?? ''} wsId={wsId} className="h-full min-w-0 flex-1" />
       <OpenEditorButton wsId={wsId} onOpen={() => togglePaneEditor(pane.id)} />
       <ChatHeaderSlot />
     </PaneTopRow>

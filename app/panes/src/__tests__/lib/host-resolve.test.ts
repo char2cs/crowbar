@@ -28,7 +28,7 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { Host } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const host = (id: string): Host => ({
@@ -93,16 +93,25 @@ describe('hostIdForProject', () => {
     expect(hostIdForProject('p-unknown')).toBe('local')
   })
 
-  it('returns the host recorded on a known remote project while that host is configured', () => {
-    configureHosts('host-1', 'host-2')
-    loadProjects(project('p-local', 'local'), project('p-remote', 'host-2'))
-    expect(hostIdForProject('p-remote')).toBe('host-2')
-  })
-
-  it('returns local for a known local project', () => {
-    configureHosts('host-1')
-    loadProjects(project('p-local', 'local'), project('p-remote', 'host-1'))
-    expect(hostIdForProject('p-local')).toBe('local')
+  it.each([
+    {
+      title: 'returns the host recorded on a known remote project while that host is configured',
+      hosts: ['host-1', 'host-2'],
+      projects: [project('p-local', 'local'), project('p-remote', 'host-2')],
+      id: 'p-remote',
+      expected: 'host-2',
+    },
+    {
+      title: 'returns local for a known local project',
+      hosts: ['host-1'],
+      projects: [project('p-local', 'local'), project('p-remote', 'host-1')],
+      id: 'p-local',
+      expected: 'local',
+    },
+  ])('$title', ({ hosts, projects, id, expected }) => {
+    configureHosts(...hosts)
+    loadProjects(...projects)
+    expect(hostIdForProject(id)).toBe(expected)
   })
 
   it('throws, rather than answering local, for a project the list does not hold', () => {

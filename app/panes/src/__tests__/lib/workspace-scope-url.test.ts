@@ -18,7 +18,7 @@ import {
 import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
 import * as urls from '@/lib/workspace-scope-url'
 import type { Host } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const REPO_WS = 'ws-1'
@@ -125,8 +125,11 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
   })
 
   it.each(BUILDERS)('$name for the project home', (b) => {
-    if (b.home === THROWS) expect(() => b.call(urls, HOME_WS)).toThrow(OwningChatNotRecordedError)
-    else expect(b.call(urls, HOME_WS)).toBe(b.home)
+    if (b.home === THROWS) {
+      expect(() => b.call(urls, HOME_WS)).toThrow(OwningChatNotRecordedError)
+      return
+    }
+    expect(b.call(urls, HOME_WS)).toBe(b.home)
   })
 
   it('chat-id and chat+workspace builders return the recorded bare paths, ids encoded', () => {
