@@ -154,10 +154,10 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 	defer cancel()
 	shims, err := storm.BuildShim(ctx, "../../..", t.TempDir())
 	require.NoError(t, err)
-	repo, err := engine.BuildRepo(ctx, workdir(t), engine.RepoSpec{Commits: 1})
-	require.NoError(t, err)
 	rig := startRig(t, storm.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(engine.EnvPath)})
 	world := seeded(ctx, t, rig)
+	repo, err := engine.BuildRepo(ctx, world.SpaceDir, engine.RepoSpec{Commits: 1})
+	require.NoError(t, err)
 
 	finished := make(chan hungAnswer, 1)
 	go func() {

@@ -16,7 +16,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 )
 
-const routedBody = "routed"
+const (
+	routedBody = "routed"
+	heldPath   = "/v1/runners/r/mcp/s"
+)
 
 var errPublish = errors.New("publish refused")
 
@@ -154,7 +157,7 @@ func TestShutdown_ReleasesRequestsHeldOpen(t *testing.T) {
 	go func() { _ = l.Serve() }()
 	client := make(chan error, 1)
 	go func() {
-		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, l.URL()+"/v1/runners/r/mcp/s", nil)
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, l.URL()+heldPath, nil)
 		if err != nil {
 			client <- err
 			return
@@ -171,5 +174,9 @@ func TestShutdown_ReleasesRequestsHeldOpen(t *testing.T) {
 	defer cancel()
 
 	require.NoError(t, l.Shutdown(ctx))
-	<-client
+	select {
+	case <-client:
+	case <-ctx.Done():
+		t.Fatal("the held request outlived Shutdown")
+	}
 }
