@@ -11,7 +11,7 @@ it('keeps its content out of the page until opened', () => {
       <PopoverContent>Details</PopoverContent>
     </Popover>,
   )
-  await waitFor(() => expect(screen.queryByText('Details')).toBeNull())
+  expect(screen.queryByText('Details')).toBeNull()
 })
 
 it('shows its content after the trigger is clicked', async () => {
