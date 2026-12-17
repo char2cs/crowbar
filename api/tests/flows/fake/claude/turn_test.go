@@ -34,7 +34,7 @@ func TestTurnPlaysEveryStepKindTheScriptFormatKnows(t *testing.T) {
 		script.KindPost, script.KindTool, script.KindAsk, script.KindElicit, script.KindSubagent, script.KindPlan,
 		script.KindPlanStep, script.KindTelemetry, script.KindDiff, script.KindCompact, script.KindRepeat,
 		script.KindSlowExit, script.KindLoseSession, script.KindStop, script.KindFail, script.KindScreen,
-		script.KindExit, script.KindMCP, script.KindDraft, script.KindJoin, script.KindIgnore,
+		script.KindExit, script.KindMCP, script.KindDraft, script.KindJoin, script.KindIgnore, script.KindQuitStop, script.KindRetry,
 	}
 	for _, kind := range kinds {
 		require.Contains(t, current.handlers(), kind)

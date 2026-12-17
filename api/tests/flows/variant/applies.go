@@ -8,7 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
-const kill9Prefix = "engine-kill9-"
+const (
+	kill9Prefix    = "engine-kill9-"
+	shutdownPrefix = "engine-shutdown-"
+)
 
 func providerAreas() []string {
 	return []string{"THR", "PRV", "TOL", "HST"}
@@ -60,7 +63,7 @@ func applies(
 	entry registry.Entry,
 	declared scenario.Scenario,
 ) bool {
-	if strings.HasPrefix(string(variant), kill9Prefix) {
+	if strings.HasPrefix(string(variant), kill9Prefix) || strings.HasPrefix(string(variant), shutdownPrefix) {
 		return writesState(declared)
 	}
 	rule, constrained := rules()[variant]

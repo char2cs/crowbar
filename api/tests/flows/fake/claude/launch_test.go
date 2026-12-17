@@ -97,6 +97,22 @@ func TestOpenLaunchRecordsItsArgvCwdAndPid(t *testing.T) {
 	require.Contains(t, string(recorded), "argv: --session-id fixed\ncwd: "+root+"\npid: "+strconv.Itoa(os.Getpid())+"\n")
 }
 
+func TestOpenLaunchRecordsARefusedResume(t *testing.T) {
+	root := t.TempDir()
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
+	env := Environment{
+		Args:   []string{"--resume", "unknown"},
+		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: Sleep,
+	}
+	_, err := OpenLaunch(env, Invocation{Resume: "unknown"}, NewScreen(&strings.Builder{}))
+	require.ErrorIs(t, err, ErrNoConversation)
+	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "unknown"))
+	require.NoError(t, err)
+	require.Contains(t, string(recorded), "argv: --resume unknown\ncwd: "+root+"\n")
+}
+
 func TestOpenLaunchGeneratesASessionId(t *testing.T) {
 	root := t.TempDir()
 	scriptPath := filepath.Join(root, "script.yaml")

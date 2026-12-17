@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -97,4 +98,17 @@ func TestRecoverRun_DeletesALeftoverMCPConfigCarryingABearerToken(t *testing.T) 
 	require.NoError(t, w.agent.Recover().Run(t.Context()))
 
 	require.NoFileExists(t, leftover)
+}
+
+func TestRecoverRun_AppliesAMoveThatWasLeftPending(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t, "t1")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	require.Eventually(t, func() bool {
+		got, err := w.agent.Threads().Get(t.Context(), "t1")
+		return err == nil && got.Cwd == targetDir
+	}, 5*time.Second, 10*time.Millisecond)
 }

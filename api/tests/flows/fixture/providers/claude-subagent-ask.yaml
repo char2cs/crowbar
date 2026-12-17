@@ -1,6 +1,7 @@
 description: a subagent asks to run a command, asks for two more permissions at once, then asks again after the turn has closed
 steps:
   - do: subagent
+    on: review the diff
     id: review-agent
     type: general-purpose
     status: open
@@ -20,6 +21,7 @@ steps:
         tool_target: touch file
         parallel: 2
   - do: stop
+    on: review the diff
     message: the review is running
     after:
       - do: subagent
@@ -30,3 +32,109 @@ steps:
             message: Allow touching late?
             tool_name: Bash
             tool_target: touch late
+  - do: subagent
+    on: in the background
+    id: bg-one
+    type: general-purpose
+    status: open
+    steps:
+      - do: text
+        text: working in the background
+  - do: stop
+    on: in the background
+    message: handed over
+    after:
+      - do: sleep
+        ms: 3000
+      - do: subagent
+        id: bg-one
+        type: general-purpose
+        result: finished
+  - do: post
+    on: early frame
+    event: user_prompt
+    body: {prompt_id: turn-a, prompt: early frame of a child}
+  - do: post
+    on: early frame
+    event: tool_pre
+    body: {prompt_id: turn-a, tool_use_id: spawn-1, tool_name: Agent, tool_input: {description: look}}
+  - do: post
+    on: early frame
+    event: tool_pre
+    body: {prompt_id: turn-a, session_id: child, tool_use_id: c1, tool_name: Bash}
+  - do: post
+    on: early frame
+    event: turn_stop
+    body: {prompt_id: turn-late, last_assistant_message: late}
+  - do: post
+    on: early frame
+    event: tool_post
+    body: {prompt_id: turn-a, tool_use_id: spawn-1, tool_name: Agent, tool_response: {agentId: child}}
+  - do: hang
+    on: early frame
+  - do: retry
+    on: retried delivery
+    name: Bash
+    kind: execute
+    target: touch X
+    ask:
+      message: Allow touching X?
+      tool_name: Bash
+      tool_target: touch X
+    after:
+      - do: text
+        text: retry landed
+  - do: stop
+    on: retried delivery
+    message: retried
+  - do: subagent
+    on: a pair of watchers
+    id: bg-a
+    type: general-purpose
+    status: open
+    steps:
+      - do: tool
+        name: Bash
+        kind: execute
+        target: ls
+        id: a-done
+      - do: tool
+        name: Bash
+        kind: execute
+        target: tail -f log
+        id: a-running
+        status: open
+  - do: subagent
+    on: a pair of watchers
+    id: bg-b
+    type: general-purpose
+    status: open
+    steps:
+      - do: tool
+        name: Bash
+        kind: execute
+        target: sleep 60
+        id: b-running
+        status: open
+  - do: stop
+    on: a pair of watchers
+    message: handed over two
+    after:
+      - do: sleep
+        ms: 3000
+      - do: subagent
+        id: bg-a
+        type: general-purpose
+        result: first finished
+      - do: sleep
+        ms: 3000
+      - do: subagent
+        id: bg-b
+        type: general-purpose
+        result: second finished
+      - do: post
+        event: user_prompt
+        body: {prompt_id: hand-back, prompt: the watchers finished}
+      - do: post
+        event: turn_stop
+        body: {prompt_id: hand-back, last_assistant_message: both handed back}

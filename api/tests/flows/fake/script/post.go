@@ -4,6 +4,7 @@ type Post struct {
 	Event string         `yaml:"event"`
 	Body  map[string]any `yaml:"body"`
 	Reply int            `yaml:"reply"`
+	Turn  bool           `yaml:"turn"`
 }
 
 func (p Post) Validate() error {

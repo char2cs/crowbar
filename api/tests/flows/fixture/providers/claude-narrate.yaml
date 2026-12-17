@@ -1,14 +1,50 @@
 description: says one thing, runs a command, then starts a second message it never closes
 steps:
   - do: text
+    on: say one
     text: MESSAGE ONE
     message_id: msg-one
   - do: tool
+    on: say one
     name: Bash
     kind: execute
     target: ls
     title: list
   - do: text
+    on: say one
     text: MESSAGE TWO
     message_id: msg-two
     complete: false
+  - do: text
+    on: tail chunk
+    text: "THE REPLY. "
+    message_id: msg-reply
+    complete: false
+  - do: stop
+    on: tail chunk
+    message: THE REPLY. THE TAIL.
+    after:
+      - do: post
+        event: message_delta
+        body: {turn_id: tail-turn, message_id: msg-reply, index: 1, delta: THE TAIL., final: true}
+  - do: text
+    on: then another
+    text: SECOND
+  - do: stop
+    on: reply after its text
+    message: ONE REPLY
+    after:
+      - do: post
+        event: message_delta
+        body: {turn_id: one-turn, message_id: msg-one-reply, index: 0, delta: ONE REPLY, final: true}
+  - do: text
+    on: said before exiting
+    text: KEPT
+    message_id: msg-kept
+  - do: hang
+    on: said before exiting
+  - do: quit-stop
+    on: final text on the way down
+    message: LATE
+  - do: hang
+    on: final text on the way down

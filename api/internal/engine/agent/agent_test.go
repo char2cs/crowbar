@@ -136,9 +136,10 @@ func (l *fakeLedger) Do(
 ) {
 	l.mu.Lock()
 	rows, err := decide(l.states[id].Clone())
-	if err != nil {
+	if err != nil || len(rows) == 0 {
+		state := l.states[id].Clone()
 		l.mu.Unlock()
-		return nil, ledger.State{}, err
+		return nil, state, err
 	}
 	state := l.appendLocked(id, rows)
 	l.mu.Unlock()
@@ -413,7 +414,7 @@ func newWorldWith(
 		PlacementOwner:      w.placement,
 		Ledger:              w.ledger,
 		LedgerReader:        w.ledger,
-		LedgerSweep:         fakeLedgerSweep{},
+		LedgerSweep:         fakeLedgerSweep{ledger: w.ledger},
 		LedgerOwners:        fakeLedgerOwners{},
 		LedgerWindow:        fakeLedgerWindow{},
 		LedgerDeadLetters:   w.letters,
