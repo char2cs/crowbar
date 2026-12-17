@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { findFileInTree } from '@/features/file-system/controllers/file-tree-utils'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import type { FileEntry } from '@/features/file-system/types/app'
-import { getDirName, joinPath, stripTrailingPathSeparators } from '@/utils/path-helpers'
+import { getDirName, joinPath, stripTrailingPathSeparators } from '@/utils/file-paths'
 import { report } from '@/lib/errors/report'
 
 interface UseFileExplorerInlineEditingProps {

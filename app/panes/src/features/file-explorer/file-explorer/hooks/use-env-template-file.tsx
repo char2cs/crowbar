@@ -8,7 +8,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { readDocument, workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/documents'
 import { problemOf } from '@/lib/errors/problem'
 import { report } from '@/lib/errors/report'
-import { getDirName, joinPath } from '@/utils/path-helpers'
+import { getDirName, joinPath } from '@/utils/file-paths'
 
 interface UseEnvTemplateFileOptions {
   workspaceId: string | null

@@ -6,17 +6,14 @@ function shortPath(value: string) {
   return parts[parts.length - 1] || value
 }
 
+function sanitizeEntry([key, value]: [string, unknown]) {
+  const isPathString = typeof value === 'string' && /path/i.test(key)
+  return isPathString ? [key, shortPath(value)] : [key, value]
+}
+
 function sanitizePayload(payload?: Record<string, unknown>) {
   if (!payload) return null
-
-  return Object.fromEntries(
-    Object.entries(payload).map(([key, value]) => {
-      if (typeof value === 'string' && /path/i.test(key)) {
-        return [key, shortPath(value)]
-      }
-      return [key, value]
-    }),
-  )
+  return Object.fromEntries(Object.entries(payload).map(sanitizeEntry))
 }
 
 export function frontendTrace(

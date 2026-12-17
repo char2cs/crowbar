@@ -33,7 +33,7 @@ import { useFileClipboardStore } from '@/features/file-explorer/stores/file-expl
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import type { ContextMenuState } from '@/features/file-system/types/app'
 import { ContextMenu, type ContextMenuItem } from '@/components/ui/context-menu'
-import { getBaseName, getRelativePath, joinPath } from '@/utils/path-helpers'
+import { getBaseName, getRelativePath, joinPath } from '@/utils/file-paths'
 
 interface UseFileExplorerContextMenuOptions {
   workspaceId: string | null

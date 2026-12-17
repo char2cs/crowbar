@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { copyFileNode, renameFileNode } from '@/features/files/lib/file-tree-api'
-import { getBaseName, joinPath } from '@/utils/path-helpers'
+import { getBaseName, joinPath } from '@/utils/file-paths'
 import { createSelectors } from '@/utils/zustand-selectors'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 

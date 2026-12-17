@@ -3,7 +3,7 @@ import { cloneElement, isValidElement } from 'react'
 import { File, Folder, FolderOpen } from '@phosphor-icons/react'
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { useIconThemeRegistryVersion } from '@/extensions/icon-themes/use-icon-theme-registry-version'
-import type { FileIconResult } from '@/extensions/icon-themes/types'
+import type { FileIconResult } from '@/extensions/icon-themes/file-icon-result'
 import { useSettingsStore } from '@/features/settings/store'
 
 interface FileExplorerIconProps {

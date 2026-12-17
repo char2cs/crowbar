@@ -1,50 +1,5 @@
-import type { Problem } from '@/lib/errors/problem'
-
-type EntityKind =
-  | 'project'
-  | 'repo'
-  | 'workspace'
-  | 'chat'
-  | 'folder'
-  | 'tree'
-  | 'operation'
-  | 'review_thread'
-  | 'telemetry'
-  | 'presence'
-
-export type Frame =
-  | { t: 'ready'; epoch: string }
-  | {
-      t: 'entity'
-      scope: string
-      kind: EntityKind
-      id: string
-      v: number
-      data?: unknown
-      gone?: true
-    }
-  | { t: 'synced'; scope: string; seq?: number; unread?: string[] }
-  | { t: 'row'; scope: string; row: Record<string, unknown>; from?: number }
-  | { t: 'delta'; scope: string; delta: Record<string, unknown> }
-  | { t: 'signal'; scope: string; kind: string; data?: unknown }
-  | {
-      t: 'closed'
-      scope: string
-      reason: 'resync' | 'deleted' | 'refused'
-      seq?: number
-      problem?: Problem
-    }
-  | { t: 'error'; problem: Problem }
-
-export class FrameError extends Error {
-  constructor(
-    message: string,
-    readonly scope?: string,
-  ) {
-    super(message)
-    this.name = 'FrameError'
-  }
-}
+import { FrameError } from '@/core/stream/frame-error'
+import type { Frame } from '@/core/stream/frame'
 
 const KINDS = new Set<string>([
   'project',
@@ -63,7 +18,7 @@ const REASONS = new Set<string>(['resync', 'deleted', 'refused'])
 type Check = (value: unknown) => boolean
 const str: Check = (v) => typeof v === 'string'
 const num: Check = (v) => typeof v === 'number' && Number.isFinite(v)
-const any: Check = () => true
+const anything: Check = () => true
 const yes: Check = (v) => v === true
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -76,7 +31,7 @@ const SHAPES: Record<Frame['t'], Record<string, { check: Check; optional?: true 
     kind: { check: (v) => str(v) && KINDS.has(v as string) },
     id: { check: str },
     v: { check: num },
-    data: { check: any, optional: true },
+    data: { check: anything, optional: true },
     gone: { check: yes, optional: true },
   },
   synced: {
@@ -86,7 +41,11 @@ const SHAPES: Record<Frame['t'], Record<string, { check: Check; optional?: true 
   },
   row: { scope: { check: str }, row: { check: isRecord }, from: { check: num, optional: true } },
   delta: { scope: { check: str }, delta: { check: isRecord } },
-  signal: { scope: { check: str }, kind: { check: str }, data: { check: any, optional: true } },
+  signal: {
+    scope: { check: str },
+    kind: { check: str },
+    data: { check: anything, optional: true },
+  },
   closed: {
     scope: { check: str },
     reason: { check: (v) => str(v) && REASONS.has(v as string) },
@@ -97,7 +56,8 @@ const SHAPES: Record<Frame['t'], Record<string, { check: Check; optional?: true 
 }
 
 export function decodeFrame(raw: unknown): Frame {
-  if (!isRecord(raw) || !str(raw.t) || !Object.hasOwn(SHAPES, raw.t as string))
+  const isKnownFrame = isRecord(raw) && str(raw.t) && Object.hasOwn(SHAPES, raw.t as string)
+  if (!isRecord(raw) || !isKnownFrame)
     throw new FrameError(`stream: unknown frame ${JSON.stringify(raw)}`)
   const scope = str(raw.scope) ? (raw.scope as string) : undefined
   const shape = SHAPES[raw.t as Frame['t']]

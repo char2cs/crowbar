@@ -1,7 +1,7 @@
 import { killChat } from '@/features/agent/api/agent-chat-commands'
 import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
 import { report } from '@/lib/errors/report'
-import type { ActiveSession } from '@/core/entities/active-sessions'
+import type { ActiveSession } from '@/core/entities/active-session'
 
 type KillableAgent = Pick<ActiveSession, 'hostId' | 'chatId' | 'title' | 'viewers'>
 

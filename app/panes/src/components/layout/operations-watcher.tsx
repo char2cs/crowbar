@@ -1,11 +1,8 @@
 import { useEffect } from 'react'
 import { toast } from '@/features/window/stores/toast-store'
-import {
-  operationsState,
-  subscribeOperations,
-  type Operation,
-  type OperationState,
-} from '@/core/entities/operations'
+import { operationsState, subscribeOperations } from '@/core/entities/operations'
+import { type Operation } from '@/core/entities/operation'
+import { type OperationState } from '@/core/entities/operation-state'
 import { reportDaemonRefusal } from '@/lib/ws/connection-store'
 
 function reason(op: Operation): string | undefined {

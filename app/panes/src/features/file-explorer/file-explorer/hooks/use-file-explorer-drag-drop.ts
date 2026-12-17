@@ -12,7 +12,7 @@ import {
 import { openDocument } from '@/features/editor/documents/open-document'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { workspaceRef } from '@/lib/api/documents'
-import { getDirName, getPathSeparator, joinPath } from '@/utils/path-helpers'
+import { getDirName, getPathSeparator, joinPath } from '@/utils/file-paths'
 
 interface DragState {
   isDragging: boolean

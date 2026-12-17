@@ -6,7 +6,9 @@
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "strict": true,
-    "composite": true
+    "composite": true,
+    "allowImportingTsExtensions": true,
+    "emitDeclarationOnly": true
   },
-  "include": ["vite.config.ts", "vite.pane.config.ts"]
+  "include": ["vite.config.ts", "scripts/git-revision.ts", "vite.pane.config.ts"]
 }

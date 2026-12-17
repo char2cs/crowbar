@@ -3,11 +3,8 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { confirmAndKillAgent } from '@/features/agent/lib/kill-agent'
 import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
-import {
-  useActiveSessionList,
-  viewersLabel,
-  type ActiveSession,
-} from '@/core/entities/active-sessions'
+import { useActiveSessionList, viewersLabel } from '@/core/entities/active-sessions'
+import { type ActiveSession } from '@/core/entities/active-session'
 import { entityKey } from '@/core/stream/host-scope'
 
 const SHORT_ID_LENGTH = 8

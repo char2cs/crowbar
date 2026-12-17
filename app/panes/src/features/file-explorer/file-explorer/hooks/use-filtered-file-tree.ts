@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import type { FileEntry } from '@/features/file-system/types/app'
 import { useSettingsStore } from '@/features/settings/store'
-import { pathStartsWithRoot } from '@/utils/path-helpers'
+import { pathStartsWithRoot } from '@/utils/file-paths'
 import {
   buildUserIgnore,
   collectWorkspaceRoots,

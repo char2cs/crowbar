@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
-import {
-  putLocalOperation,
-  selectEntityBusy,
-  operationsState,
-  type Operation,
-} from '@/core/entities/operations'
+import { putLocalOperation, selectEntityBusy, operationsState } from '@/core/entities/operations'
+import { type Operation } from '@/core/entities/operation'
 
 function op(over: Partial<Operation>): Operation {
   return {

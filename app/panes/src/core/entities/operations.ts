@@ -2,59 +2,25 @@ import { useSyncExternalStore } from 'react'
 import { entityStore, type EntityState } from '@/core/entities/entity-store'
 import { entityKey, splitHostKey } from '@/core/stream/host-scope'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
-import type { Problem } from '@/lib/errors/problem'
-
-export type OperationState = 'accepted' | 'running' | 'succeeded' | 'failed'
-
-export interface EntityRef {
-  kind: 'project' | 'repo' | 'workspace' | 'chat'
-  id: string
-}
-
-export interface OperationItem {
-  ref: EntityRef
-  label: string
-  state: OperationState
-  error?: Problem
-  parentId?: string
-}
-
-export interface Operation {
-  id: string
-  kind: string
-  subject: EntityRef
-  projectId: string
-  label: string
-  state: OperationState
-  items: OperationItem[]
-  error?: Problem
-  dismissed: boolean
-  version: number
-  createdAt: string
-  updatedAt: string
-  local?: true
-  snapshot?: boolean
-}
-
-export interface OperationsState {
-  ops: Record<string, Operation>
-  hostOf: Record<string, string>
-  latestFor: Record<string, string>
-}
+import type { Operation } from '@/core/entities/operation'
+import type { OperationState } from '@/core/entities/operation-state'
+import type { OperationsState } from '@/core/entities/operations-state'
 
 function namedIds(op: Operation): string[] {
   return [op.subject.id, ...op.items.map((item) => item.ref.id)]
 }
 
+function isNewer(candidate: Operation, current: Operation | undefined): boolean {
+  return !current || Date.parse(current.createdAt) <= Date.parse(candidate.createdAt)
+}
+
 function newestFor(ops: Record<string, Operation>): Record<string, string> {
-  const latestFor: Record<string, string> = {}
-  for (const op of Object.values(ops)) {
-    for (const id of namedIds(op)) {
-      const newest = ops[latestFor[id]]
-      if (!newest || Date.parse(newest.createdAt) <= Date.parse(op.createdAt)) latestFor[id] = op.id
-    }
-  }
-  return latestFor
+  return Object.values(ops)
+    .flatMap((op) => namedIds(op).map((id) => [id, op] as const))
+    .reduce<Record<string, string>>((latestFor, [id, op]) => {
+      if (isNewer(op, ops[latestFor[id]])) latestFor[id] = op.id
+      return latestFor
+    }, {})
 }
 
 let memo:
@@ -65,19 +31,36 @@ let memo:
     }
   | undefined
 
+function serverWins(reply: Operation | undefined, held: Operation): boolean {
+  return !reply || Boolean(reply.local) || reply.version <= held.version
+}
+
+function mergeServerOperations(
+  local: Record<string, Operation>,
+  server: EntityState['byKind']['operation'],
+): Record<string, Operation> {
+  const winners = Object.entries(server).flatMap(([key, held]) => {
+    const { id } = splitHostKey(key)
+    return serverWins(local[id], held.data) ? [[id, held.data] as const] : []
+  })
+  return { ...local, ...Object.fromEntries(winners) }
+}
+
+function hostsOf(server: EntityState['byKind']['operation']): Record<string, string> {
+  return Object.fromEntries(
+    Object.keys(server).map((key) => {
+      const { hostId, id } = splitHostKey(key)
+      return [id, hostId]
+    }),
+  )
+}
+
 export function operationsState(): OperationsState {
   const server = entityStore.getState().byKind.operation
   const local = useLocalOperationsStore.getState().ops
   if (memo?.server === server && memo.local === local) return memo.view
-  const ops: Record<string, Operation> = { ...local }
-  const hostOf: Record<string, string> = {}
-  for (const [key, held] of Object.entries(server)) {
-    const { hostId, id } = splitHostKey(key)
-    hostOf[id] = hostId
-    const reply = local[id]
-    if (!reply || reply.local || reply.version <= held.data.version) ops[id] = held.data
-  }
-  memo = { server, local, view: { ops, hostOf, latestFor: newestFor(ops) } }
+  const ops = mergeServerOperations(local, server)
+  memo = { server, local, view: { ops, hostOf: hostsOf(server), latestFor: newestFor(ops) } }
   return memo.view
 }
 
@@ -96,23 +79,32 @@ export function useOperations<T>(selector: (s: OperationsState) => T): T {
   return useSyncExternalStore(subscribeOperations, () => selector(operationsState()))
 }
 
-export function putLocalOperation(op: Operation): void {
+function supersedes(held: Operation | undefined, op: Operation): boolean {
+  const heldIsReply = held !== undefined && !held.local
+  return heldIsReply && !op.local && op.version <= held.version
+}
+
+function isSupersededByStream(op: Operation): boolean {
   const hostId = operationsState().hostOf[op.id]
   const streamed = hostId
     ? entityStore.getState().byKind.operation[entityKey(hostId, op.id)]
     : undefined
-  if (streamed && (op.local || streamed.data.version >= op.version)) return
+  const streamedIsAtLeastAsNew = streamed !== undefined && streamed.data.version >= op.version
+  return streamed !== undefined && (op.local === true || streamedIsAtLeastAsNew)
+}
+
+export function putLocalOperation(op: Operation): void {
+  if (isSupersededByStream(op)) return
   useLocalOperationsStore.setState((s) => {
-    const held = s.ops[op.id]
-    if (held && !held.local && !op.local && op.version <= held.version) return s
+    if (supersedes(s.ops[op.id], op)) return s
     return { ops: { ...s.ops, [op.id]: op } }
   })
 }
 
+const ACTIVE_STATES: OperationState[] = ['accepted', 'running']
+
 export function selectEntityBusy(s: OperationsState, entityId: string): boolean {
-  for (const op of Object.values(s.ops)) {
-    if (op.state !== 'accepted' && op.state !== 'running') continue
-    if (op.subject.id === entityId || op.items.some((i) => i.ref.id === entityId)) return true
-  }
-  return false
+  return Object.values(s.ops).some(
+    (op) => ACTIVE_STATES.includes(op.state) && namedIds(op).includes(entityId),
+  )
 }

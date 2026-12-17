@@ -11,10 +11,14 @@ void initializeSettingsStore()
 startSettingsStorageSync()
 document.body.classList.add('bg-background')
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <TooltipProvider>
-      <MobileSettingsPage />
-    </TooltipProvider>
-  </StrictMode>,
-)
+const rootElement = document.getElementById('root')
+
+if (rootElement) {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <TooltipProvider>
+        <MobileSettingsPage />
+      </TooltipProvider>
+    </StrictMode>,
+  )
+}

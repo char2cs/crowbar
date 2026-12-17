@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { decodeFrame, FrameError } from '@/core/stream/frames'
+import { decodeFrame } from '@/core/stream/frames'
+import { FrameError } from '@/core/stream/frame-error'
 
 const golden = [
   { t: 'ready', epoch: 'e1' },

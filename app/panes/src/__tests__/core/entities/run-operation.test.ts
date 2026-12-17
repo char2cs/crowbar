@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/errors/api-error'
 import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
-import { operationsState, subscribeOperations, type Operation } from '@/core/entities/operations'
-import { runOperation, type OperationReply } from '@/core/entities/run-operation'
+import { operationsState, subscribeOperations } from '@/core/entities/operations'
+import { type Operation } from '@/core/entities/operation'
+import { runOperation } from '@/core/entities/run-operation'
+import { type OperationReply } from '@/core/entities/operation-reply'
 
 const push = {
   kind: 'git.push',

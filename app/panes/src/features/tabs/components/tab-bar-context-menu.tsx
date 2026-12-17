@@ -5,7 +5,7 @@ import type { PaneContent } from '@/features/panes/types/pane-content'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { usePaneActions } from '@/features/workspace/stores/hooks/use-pane-store'
 import { useWorkspaceIsLocal } from '@/lib/host-resolve'
-import { getRelativePath } from '@/utils/path-helpers'
+import { getRelativePath } from '@/utils/file-paths'
 import TabContextMenu from './tab-context-menu'
 
 export interface TabMenuState {

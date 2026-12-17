@@ -1,3 +1,5 @@
+const DRIVE_ROOT_LENGTH = 3
+
 export const normalizePath = (path: string): string => {
   return path.replace(/\\/g, '/')
 }
@@ -12,21 +14,17 @@ export const getPathSeparator = (path: string): '/' | '\\' => {
   return path.includes('\\') || /^[A-Za-z]:/.test(path) ? '\\' : '/'
 }
 
+const appendSegment = (result: string, segment: string, separator: string): string => {
+  const cleanSegment = segment.replace(/^[\\/]+|[\\/]+$/g, '')
+  if (!cleanSegment) return result
+
+  const needsSeparator = !/[\\/]$/.test(result)
+  return `${result}${needsSeparator ? separator : ''}${cleanSegment}`
+}
+
 export const joinPath = (parentPath: string, ...segments: string[]): string => {
   const separator = getPathSeparator(parentPath)
-  let result = parentPath
-
-  for (const segment of segments) {
-    if (!segment) continue
-
-    const cleanSegment = segment.replace(/^[\\/]+|[\\/]+$/g, '')
-    if (!cleanSegment) continue
-
-    const needsSeparator = !/[\\/]$/.test(result)
-    result = `${result}${needsSeparator ? separator : ''}${cleanSegment}`
-  }
-
-  return result
+  return segments.reduce((result, segment) => appendSegment(result, segment, separator), parentPath)
 }
 
 export const getBaseName = (path: string, fallback = 'Untitled'): string => {
@@ -42,7 +40,7 @@ export const getDirName = (path: string): string => {
 
   if (lastSeparatorIndex < 0) return ''
   if (/^[A-Za-z]:[\\/]/.test(strippedPath) && lastSeparatorIndex === 2) {
-    return strippedPath.slice(0, 3)
+    return strippedPath.slice(0, DRIVE_ROOT_LENGTH)
   }
   if (lastSeparatorIndex === 0) return strippedPath[0] || '/'
 
