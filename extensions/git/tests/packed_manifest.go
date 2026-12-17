@@ -1,6 +1,6 @@
 //go:build package
 
-package extension
+package tests
 
 import (
 	"archive/zip"

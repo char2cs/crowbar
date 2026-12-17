@@ -1,6 +1,6 @@
 //go:build package
 
-package extension
+package tests
 
 import (
 	"slices"
@@ -10,13 +10,23 @@ import (
 
 const bundledSkipLine = "    extkit_test.go:352: skipped: OffOn (bundled git: extkit: step would reinstall a bundled subject); KillWrite (bundled git: extkit: step would reinstall a bundled subject)"
 
+type missingCase struct {
+	name    string
+	log     string
+	actions []string
+	want    []string
+}
+
+func (tc missingCase) check(t *testing.T) {
+	parsed, err := parseExtkitLog(strings.NewReader(tc.log))
+	must(t, err)
+	if got := parsed.missing(tc.actions); !slices.Equal(got, tc.want) {
+		t.Fatalf("missing %v, want %v", got, tc.want)
+	}
+}
+
 func TestExtkitLogMissing(t *testing.T) {
-	cases := []struct {
-		name    string
-		log     string
-		actions []string
-		want    []string
-	}{
+	cases := []missingCase{
 		{
 			name: "everything passed",
 			log: strings.Join([]string{
@@ -70,25 +80,26 @@ func TestExtkitLogMissing(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			parsed, err := parseExtkitLog(strings.NewReader(tc.log))
-			must(t, err)
-			if got := parsed.missing(tc.actions); !slices.Equal(got, tc.want) {
-				t.Fatalf("missing %v, want %v", got, tc.want)
-			}
-		})
+		t.Run(tc.name, tc.check)
 	}
 }
 
-func actionIDs(manifest packedManifest) []string {
-	ids := make([]string, 0, len(manifest.Contributes.Actions))
+func actionIDs(
+	manifest packedManifest,
+) (
+	ids []string,
+) {
+	ids = make([]string, 0, len(manifest.Contributes.Actions))
 	for _, action := range manifest.Contributes.Actions {
 		ids = append(ids, action.ID)
 	}
 	return ids
 }
 
-func logExemptSteps(t *testing.T, parsed extkitLog) {
+func logExemptSteps(
+	t *testing.T,
+	parsed extkitLog,
+) {
 	t.Helper()
 	for _, step := range bundledExemptSteps() {
 		if !parsed.exempt(step) {
