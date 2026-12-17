@@ -1,4 +1,4 @@
-export type EntryKind = 'file' | 'directory'
+import type { EntryKind } from '@/features/file-explorer/lib/entry-kind'
 
 export interface ExplorerMenuOptions {
   workspaceId: string | null

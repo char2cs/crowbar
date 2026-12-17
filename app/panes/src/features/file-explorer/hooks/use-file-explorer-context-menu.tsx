@@ -126,23 +126,24 @@ function useContextMenuState() {
   return { contextMenu, handleContextMenu, closeContextMenu }
 }
 
-export function useFileExplorerContextMenu(options: ExplorerMenuOptions) {
-  const { contextMenu, handleContextMenu, closeContextMenu } = useContextMenuState()
-  const [propertiesDialog, setPropertiesDialog] = useState<FileProperties | null>(null)
-  const { fileFeedback, flashFeedback } = useFileFeedback()
-  const clipboardActions = useFileClipboardStore((state) => state.actions)
+interface ExplorerMenuItemDeps {
+  clipboardActions: MenuServices['clipboardActions']
+  flashFeedback: MenuServices['flashFeedback']
+  createEnvTemplateFile: MenuServices['createEnvTemplateFile']
+  setPropertiesDialog: (properties: FileProperties) => void
+}
 
-  const { createEnvTemplateFile, envOverwriteDialog } = useFeedbackEnvTemplate(
-    options,
-    flashFeedback,
-  )
-
+function useExplorerMenuItems(
+  options: ExplorerMenuOptions,
+  contextMenu: ContextMenuState | null,
+  deps: ExplorerMenuItemDeps,
+) {
+  const { clipboardActions, flashFeedback, createEnvTemplateFile, setPropertiesDialog } = deps
   const showProperties = useCallback(
     (path: string) => setPropertiesDialog(fileProperties(path)),
-    [],
+    [setPropertiesDialog],
   )
-
-  const contextMenuItems = useMemo(
+  return useMemo(
     () =>
       contextMenu
         ? buildExplorerMenuItems(
@@ -156,6 +157,25 @@ export function useFileExplorerContextMenu(options: ExplorerMenuOptions) {
         : [],
     [options, contextMenu, clipboardActions, flashFeedback, createEnvTemplateFile, showProperties],
   )
+}
+
+export function useFileExplorerContextMenu(options: ExplorerMenuOptions) {
+  const { contextMenu, handleContextMenu, closeContextMenu } = useContextMenuState()
+  const [propertiesDialog, setPropertiesDialog] = useState<FileProperties | null>(null)
+  const { fileFeedback, flashFeedback } = useFileFeedback()
+  const clipboardActions = useFileClipboardStore((state) => state.actions)
+
+  const { createEnvTemplateFile, envOverwriteDialog } = useFeedbackEnvTemplate(
+    options,
+    flashFeedback,
+  )
+
+  const contextMenuItems = useExplorerMenuItems(options, contextMenu, {
+    clipboardActions,
+    flashFeedback,
+    createEnvTemplateFile,
+    setPropertiesDialog,
+  })
 
   const hasLayer = contextMenu || envOverwriteDialog || propertiesDialog
   const contextMenuElement = hasLayer

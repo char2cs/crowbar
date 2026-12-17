@@ -6,13 +6,12 @@ import type { FileEntry } from '@/features/file-system/types/file-entry'
 interface FileTreeState {
   expandedPathsByWorkspace: Record<string, Set<string>>
   selectedFiles: Set<string>
+  noExpandedPaths: ReadonlySet<string>
 }
 
 type FileTreeRecipe = (state: FileTreeState) => void
 type SetFileTree = (recipe: FileTreeRecipe) => void
 type GetFileTree = () => FileTreeState
-
-const EMPTY_EXPANDED_PATHS: ReadonlySet<string> = new Set()
 
 function normalizeTreePath(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/+$/, '')
@@ -86,7 +85,7 @@ function createExpansionActions(set: SetFileTree, get: GetFileTree) {
     setExpandedPaths: (wsId: string, paths: Set<string>) =>
       set((state) => replaceExpanded(state, wsId, paths)),
     getExpandedPaths: (wsId: string) =>
-      get().expandedPathsByWorkspace[wsId] ?? EMPTY_EXPANDED_PATHS,
+      get().expandedPathsByWorkspace[wsId] ?? get().noExpandedPaths,
     isExpanded: (wsId: string, path: string) =>
       get().expandedPathsByWorkspace[wsId]?.has(path) ?? false,
   }
@@ -120,6 +119,7 @@ export const useFileTreeStore = create(
       {
         expandedPathsByWorkspace: {} as Record<string, Set<string>>,
         selectedFiles: new Set<string>(),
+        noExpandedPaths: new Set<string>(),
       } as FileTreeState,
       (set, get) => ({
         ...createExpansionActions(set, get),
