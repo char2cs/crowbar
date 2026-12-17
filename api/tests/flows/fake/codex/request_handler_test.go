@@ -34,12 +34,14 @@ func TestRequestThreadResume(t *testing.T) {
 			t *testing.T,
 			s codex.Sessions,
 		) {
+			t.Helper()
 			require.NoError(t, s.Remember("old"))
 		}, wantThread: "old"},
 		{name: "a thread whose session was lost", prepare: func(
 			t *testing.T,
 			s codex.Sessions,
 		) {
+			t.Helper()
 			require.NoError(t, s.Remember("old"))
 			require.NoError(t, s.Refuse("old"))
 		}, wantCode: float64(-32600)},

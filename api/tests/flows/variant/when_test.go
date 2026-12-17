@@ -128,10 +128,6 @@ func TestWhenWaitForExactlyCountsMatchingFramesUntilTheEndEvent(t *testing.T) {
 			}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
 			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
-			if tc.wantErr == nil {
-				require.NoError(t, err)
-				return
-			}
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

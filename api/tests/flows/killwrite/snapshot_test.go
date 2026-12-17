@@ -10,14 +10,13 @@ import (
 
 func folder(
 	id string,
-	owner string,
 	key string,
 ) killwrite.Folder {
-	return killwrite.Folder{ID: id, Owner: owner, OwnerKey: key}
+	return killwrite.Folder{ID: id, Owner: "git", OwnerKey: key}
 }
 
 func TestSnapshot_Faults(t *testing.T) {
-	busy := folder("busy", "git", "b")
+	busy := folder("busy", "b")
 	busy.State.Kind = "busy"
 	tests := []struct {
 		name string
@@ -25,14 +24,14 @@ func TestSnapshot_Faults(t *testing.T) {
 		want error
 	}{
 		{name: "clean", snap: killwrite.Snapshot{
-			Folders: []killwrite.Folder{folder("a", "git", "k")},
+			Folders: []killwrite.Folder{folder("a", "k")},
 			Threads: []killwrite.Placement{{Thread: "t", Folder: "a"}},
 		}},
 		{name: "duplicated thread", snap: killwrite.Snapshot{
 			Threads: []killwrite.Placement{{Thread: "t"}, {Thread: "t"}},
 		}, want: killwrite.ErrDuplicate},
 		{name: "duplicated folder key", snap: killwrite.Snapshot{
-			Folders: []killwrite.Folder{folder("a", "git", "k"), folder("b", "git", "k")},
+			Folders: []killwrite.Folder{folder("a", "k"), folder("b", "k")},
 		}, want: killwrite.ErrDuplicate},
 		{name: "duplicated extension", snap: killwrite.Snapshot{
 			Extensions: []killwrite.Extension{{ID: "x"}, {ID: "x"}},
@@ -70,7 +69,7 @@ func TestSnapshot_OpenIgnoresTheCreateOfAPendingThread(t *testing.T) {
 func TestSnapshot_Lookups(t *testing.T) {
 	snap := killwrite.Snapshot{
 		Spaces:     []string{"s"},
-		Folders:    []killwrite.Folder{folder("a", "git", "k"), {ID: "d", Owner: "git", Detached: true}},
+		Folders:    []killwrite.Folder{folder("a", "k"), {ID: "d", Owner: "git", Detached: true}},
 		Threads:    []killwrite.Placement{{Thread: "t", Folder: "a"}},
 		Operations: []killwrite.Operation{{State: "accepted"}},
 		Extensions: []killwrite.Extension{{ID: "x", Version: "1"}},

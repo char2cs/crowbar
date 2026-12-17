@@ -79,7 +79,8 @@ func (s *mcpServer) call(
 	id int,
 	params map[string]any,
 ) {
-	key := params["name"].(string) + "/" + string(rune('0'+id))
+	name, _ := params["name"].(string)
+	key := name + "/" + string(rune('0'+id))
 	if held, ok := s.stored[key]; ok && !s.repeats {
 		_, _ = w.Write([]byte(held))
 		return
@@ -116,6 +117,17 @@ func (mcpEngine) Do(
 	return client.Response{Status: http.StatusOK, Body: []byte(`{}`)}, nil
 }
 
+func endpointOf(
+	endpoint client.Endpoint,
+) func() (client.Endpoint, error) {
+	return func() (
+		client.Endpoint,
+		error,
+	) {
+		return endpoint, nil
+	}
+}
+
 func mcpEnv(
 	t *testing.T,
 	server *mcpServer,
@@ -125,7 +137,7 @@ func mcpEnv(
 	t.Cleanup(listener.Close)
 	endpoint, err := client.NewEndpoint(listener.URL)
 	require.NoError(t, err)
-	return storm.Env{Caller: mcpEngine{}, Resolver: mcpEngine{}, Endpoint: func() (client.Endpoint, error) { return endpoint, nil }}
+	return storm.Env{Caller: mcpEngine{}, Resolver: mcpEngine{}, Endpoint: endpointOf(endpoint)}
 }
 
 func TestOpenMCPListsEveryPageAndCarriesTheSession(t *testing.T) {
@@ -154,7 +166,7 @@ func TestOpenMCPRefusedToken(t *testing.T) {
 	require.ErrorIs(t, err, storm.ErrMCPRefuse)
 }
 
-func TestStormTools(t *testing.T) {
+func TestTools(t *testing.T) {
 	tests := []struct {
 		name    string
 		server  *mcpServer
@@ -167,12 +179,8 @@ func TestStormTools(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			env := mcpEnv(t, tc.server)
 
-			err := storm.StormTools(context.Background(), env, storm.World{SpaceID: "s", ThreadID: "t"}, storm.Runner{Segid: "seg-1", Token: "tok"}, "crw")
+			err := storm.Tools(context.Background(), env, storm.World{SpaceID: "s", ThreadID: "t"}, storm.Runner{Segid: "seg-1", Token: "tok"}, "crw")
 
-			if tc.wantErr == nil {
-				require.NoError(t, err)
-				return
-			}
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -225,7 +233,7 @@ func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.
 	require.Contains(t, runner.Servers, "crw")
 	for _, server := range runner.Servers {
 		t.Run(server, func(t *testing.T) {
-			require.NoError(t, storm.StormTools(ctx, env, world, runner, server))
+			require.NoError(t, storm.Tools(ctx, env, world, runner, server))
 		})
 	}
 }

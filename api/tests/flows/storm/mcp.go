@@ -85,8 +85,7 @@ func injected(
 		if visitErr != nil {
 			return visitErr
 		}
-		dir := filepath.Dir(path)
-		if !entry.IsDir() && entry.Name() == configName && filepath.Base(filepath.Dir(dir)) == runnersDir && strings.HasPrefix(filepath.Base(dir), segid+"-") {
+		if isRunnerConfig(path, entry, segid) {
 			config = path
 			return fs.SkipAll
 		}
@@ -234,7 +233,7 @@ func (m *MCP) exchange(
 	return body, nil
 }
 
-func StormTools(
+func Tools(
 	ctx context.Context,
 	env Env,
 	world World,
@@ -303,10 +302,23 @@ func sameBody(
 	return fmt.Errorf("storm tool %s: first %s, second %s: %w", tool, first, second, ErrDiverged)
 }
 
+func isRunnerConfig(
+	path string,
+	entry fs.DirEntry,
+	segid string,
+) bool {
+	dir := filepath.Dir(path)
+	inRunnersDir := filepath.Base(filepath.Dir(dir)) == runnersDir
+	ownedBySegment := strings.HasPrefix(filepath.Base(dir), segid+"-")
+	return !entry.IsDir() && entry.Name() == configName && inRunnersDir && ownedBySegment
+}
+
 func Arguments(
 	schema map[string]any,
-) map[string]any {
-	arguments := map[string]any{}
+) (
+	arguments map[string]any,
+) {
+	arguments = map[string]any{}
 	properties, _ := schema["properties"].(map[string]any)
 	required, _ := schema["required"].([]any)
 	for _, name := range required {

@@ -24,12 +24,6 @@ const (
 	samplesDirMode    = 0o700
 )
 
-type samplePackage struct {
-	id    string
-	file  string
-	guest string
-}
-
 func samplePackages() []samplePackage {
 	return []samplePackage{
 		{id: sampleExtensionID, file: sampleFixture, guest: sampleGuest},

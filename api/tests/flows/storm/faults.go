@@ -82,13 +82,16 @@ func FillDisk(
 	free func() error,
 	err error,
 ) {
-	path := filepath.Join(dir, ballastName)
-	ballast, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, ballastMode)
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, fmt.Errorf("fill disk: %w", err)
 	}
+	ballast, err := root.OpenFile(ballastName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, ballastMode)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("fill disk: %w", err), root.Close())
+	}
 	chunk := make([]byte, ballastChunk)
-	free = func() error { return errors.Join(ballast.Close(), os.Remove(path)) }
+	free = func() error { return errors.Join(ballast.Close(), root.Remove(ballastName), root.Close()) }
 	for range ballastLimit {
 		_, err = ballast.Write(chunk)
 		if errors.Is(err, syscall.ENOSPC) {

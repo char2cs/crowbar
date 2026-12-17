@@ -60,11 +60,7 @@ func TestBoundCall(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := soak.Bound{Transport: tt.transport}.Call(t.Context(), "home.thread.get", nil)
 
-			if tt.want == nil {
-				require.NoError(t, err)
-			} else {
-				require.ErrorIs(t, err, tt.want)
-			}
+			require.ErrorIs(t, err, tt.want)
 			assert.Equal(t, []string{"home.thread.get"}, tt.transport.resolved)
 		})
 	}

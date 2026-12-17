@@ -150,10 +150,10 @@ func (l Live) connect(
 	}
 	stack.Add(func(context.Context) error { return watch.Close() })
 	if drop != nil {
-		drop.link = link
+		drop.streams = link
 	}
-	restart := &reopenAfter{fault: fault.NewRestart(host), link: link}
-	corrupt := &reopenAfter{fault: fault.NewCorruptLedger(host, home.Root), link: link}
+	restart := &reopenAfter{fault: fault.NewRestart(host), streams: link}
+	corrupt := &reopenAfter{fault: fault.NewCorruptLedger(host, home.Root), streams: link}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,

@@ -13,30 +13,35 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
 )
 
-type burstClock struct{}
-
-func (burstClock) Now() time.Time {
-	return time.Unix(0, 0)
+func countingCycle(
+	counts *[3]atomic.Int64,
+	index int,
+	cancel context.CancelFunc,
+) func(
+	ctx context.Context,
+	flow soak.Flow,
+) error {
+	return func(
+		_ context.Context,
+		_ soak.Flow,
+	) error {
+		counts[index].Add(1)
+		if everyCycleRanFiveTimes(counts) {
+			cancel()
+		}
+		return nil
+	}
 }
 
-func (burstClock) Ticker(
-	time.Duration,
-) (
-	<-chan time.Time,
-	func(),
-) {
-	ticks := make(chan time.Time)
-	done := make(chan struct{})
-	go func() {
-		for {
-			select {
-			case ticks <- time.Unix(0, 0):
-			case <-done:
-				return
-			}
+func everyCycleRanFiveTimes(
+	counts *[3]atomic.Int64,
+) bool {
+	for index := range counts {
+		if counts[index].Load() < 5 {
+			return false
 		}
-	}()
-	return ticks, func() { close(done) }
+	}
+	return true
 }
 
 func TestLoadRunsEveryCycleUntilTheContextEnds(t *testing.T) {
@@ -45,14 +50,9 @@ func TestLoadRunsEveryCycleUntilTheContextEnds(t *testing.T) {
 	var counts [3]atomic.Int64
 	cycles := make([]soak.Cycle, len(counts))
 	for index := range cycles {
-		cycles[index] = soak.Cycle{Name: "cycle", Run: func(context.Context, soak.Flow) error {
-			if counts[index].Add(1) >= 5 && counts[0].Load() >= 5 && counts[1].Load() >= 5 && counts[2].Load() >= 5 {
-				cancel()
-			}
-			return nil
-		}}
+		cycles[index] = soak.Cycle{Name: "cycle", Run: countingCycle(&counts, index, cancel)}
 	}
-	load := soak.Load{Flow: soak.Flow{Clock: burstClock{}}, Cycles: cycles, Workers: 2, Every: time.Millisecond}
+	load := soak.Load{Flow: soak.Flow{Clock: tickingClock{}}, Cycles: cycles, Workers: 2, Every: time.Millisecond}
 
 	require.NoError(t, load.Run(ctx))
 
@@ -61,19 +61,33 @@ func TestLoadRunsEveryCycleUntilTheContextEnds(t *testing.T) {
 	}
 }
 
+func failOnceThenCancel(
+	failed *atomic.Bool,
+	failure error,
+	cancel context.CancelFunc,
+) func(
+	ctx context.Context,
+	flow soak.Flow,
+) error {
+	return func(
+		ctx context.Context,
+		_ soak.Flow,
+	) error {
+		if failed.CompareAndSwap(false, true) {
+			return failure
+		}
+		cancel()
+		return ctx.Err()
+	}
+}
+
 func TestLoadReportsCycleFailuresButNotTheOnesCausedByTheEnd(t *testing.T) {
 	boom := errors.New("boom")
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var failed atomic.Bool
-	cycles := []soak.Cycle{{Name: "flaky", Run: func(ctx context.Context, _ soak.Flow) error {
-		if failed.CompareAndSwap(false, true) {
-			return boom
-		}
-		cancel()
-		return ctx.Err()
-	}}}
-	load := soak.Load{Flow: soak.Flow{Clock: burstClock{}}, Cycles: cycles, Workers: 1, Every: time.Millisecond}
+	cycles := []soak.Cycle{{Name: "flaky", Run: failOnceThenCancel(&failed, boom, cancel)}}
+	load := soak.Load{Flow: soak.Flow{Clock: tickingClock{}}, Cycles: cycles, Workers: 1, Every: time.Millisecond}
 
 	err := load.Run(ctx)
 

@@ -1,6 +1,7 @@
 package variant_test
 
 import (
+	"cmp"
 	"context"
 	"testing"
 
@@ -112,9 +113,7 @@ func TestExpectedValuesCompareAsJSON(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
 			r.body = tc.body
-			if tc.status != 0 {
-				r.status = tc.status
-			}
+			r.status = cmp.Or(tc.status, r.status)
 			step := scenario.Step{Get: &scenario.Call{Action: "a", Expect: tc.expect}}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
 			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)

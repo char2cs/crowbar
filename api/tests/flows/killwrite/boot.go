@@ -71,18 +71,34 @@ func bootRun(
 	if commits > 0 {
 		spec.Env[EnvExitAt] = strconv.Itoa(commits)
 	}
+	end = bootCompleted
 	open, err := openSession(ctx, spec)
 	if err != nil {
-		if !diedAtBoot(err) {
-			return Totals{}, bootCompleted, err
-		}
-		end = bootKilled
-		if open, err = openSession(ctx, specFor(config, home)); err != nil {
-			return Totals{}, bootKilled, fmt.Errorf("restart: %w", err)
+		if open, end, err = restartAfterBootKill(ctx, config, home, err); err != nil {
+			return Totals{}, end, err
 		}
 	}
 	totals, err = (&World{session: open, dir: dir}).totals(ctx)
 	return totals, end, errors.Join(err, open.close(ctx), os.RemoveAll(dir))
+}
+
+func restartAfterBootKill(
+	ctx context.Context,
+	config Config,
+	home engine.Home,
+	bootErr error,
+) (
+	open *session,
+	end bootEnd,
+	err error,
+) {
+	if !diedAtBoot(bootErr) {
+		return nil, bootCompleted, bootErr
+	}
+	if open, err = openSession(ctx, specFor(config, home)); err != nil {
+		return nil, bootKilled, fmt.Errorf("restart: %w", err)
+	}
+	return open, bootKilled, nil
 }
 
 func diedAtBoot(

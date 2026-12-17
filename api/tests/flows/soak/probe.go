@@ -44,14 +44,14 @@ func (p Probe) Sample(
 		PID         int `json:"pid"`
 		DeadLetters int `json:"chatDeadLetters"`
 	}
-	if err = p.fetch(ctx, healthPath, true, &health); err != nil {
+	if err = p.fetchEnveloped(ctx, healthPath, &health); err != nil {
 		return Sample{}, err
 	}
 	var stats struct {
 		Goroutines    int `json:"goroutines"`
 		ExpiredLeases int `json:"expiredLeases"`
 	}
-	if err = p.fetch(ctx, statsPath, false, &stats); err != nil {
+	if err = p.fetch(ctx, statsPath, &stats); err != nil {
 		return Sample{}, err
 	}
 	rss, err := p.rss(ctx, health.PID)
@@ -68,10 +68,17 @@ func (p Probe) Sample(
 	}, nil
 }
 
+func (p Probe) fetchEnveloped(
+	ctx context.Context,
+	path string,
+	into any,
+) error {
+	return p.fetch(ctx, path, &envelope{Data: into})
+}
+
 func (p Probe) fetch(
 	ctx context.Context,
 	path string,
-	enveloped bool,
 	into any,
 ) (
 	err error,
@@ -88,15 +95,8 @@ func (p Probe) fetch(
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("probe %s: status %d: %w", path, response.StatusCode, ErrProbeStatus)
 	}
-	if enveloped {
-		into = &envelope{Data: into}
-	}
 	if err = json.NewDecoder(response.Body).Decode(into); err != nil {
 		return fmt.Errorf("probe %s: decode: %w", path, err)
 	}
 	return nil
-}
-
-type envelope struct {
-	Data any `json:"data"`
 }

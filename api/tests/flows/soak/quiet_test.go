@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -12,17 +11,74 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
 )
+
+type quietOutcome struct {
+	sample soak.Sample
+	err    error
+}
+
+func addingCycle(
+	name string,
+	ran *atomic.Int64,
+	delta int64,
+) soak.Cycle {
+	return soak.Cycle{Name: name, Run: func(
+		context.Context,
+		soak.Flow,
+	) error {
+		ran.Add(delta)
+		return nil
+	}}
+}
+
+func gatedStats(
+	reads *atomic.Int64,
+	arrived chan<- struct{},
+	drained <-chan struct{},
+	settled int,
+) http.HandlerFunc {
+	return func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		reads.Add(1)
+		arrived <- struct{}{}
+		<-drained
+		_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, settled)
+	}
+}
+
+func sampleWhenIdle(
+	t *testing.T,
+	settled int,
+) (
+	got quietOutcome,
+	reads int64,
+) {
+	t.Helper()
+	var count atomic.Int64
+	arrived := make(chan struct{}, 1)
+	drained := make(chan struct{})
+	endpoint := serveEngine(t, `{"data":{"pid":4242}}`, gatedStats(&count, arrived, drained, settled))
+	probe := soak.NewProbe(endpoint, fixedRSS(1, nil), &steppedClock{at: time.Unix(0, 0)})
+	var quiet soak.Quiet
+	done := make(chan quietOutcome, 1)
+
+	go func() {
+		sample, err := quiet.Sample(t.Context(), probe)
+		done <- quietOutcome{sample: sample, err: err}
+	}()
+	<-arrived
+	close(drained)
+	return <-done, count.Load()
+}
 
 func TestQuietWrapKeepsTheCyclesAndTheirNames(t *testing.T) {
 	var ran atomic.Int64
 	var quiet soak.Quiet
-	cycles := []soak.Cycle{
-		{Name: "one", Run: func(context.Context, soak.Flow) error { ran.Add(1); return nil }},
-		{Name: "two", Run: func(context.Context, soak.Flow) error { ran.Add(10); return nil }},
-	}
+	cycles := []soak.Cycle{addingCycle("one", &ran, 1), addingCycle("two", &ran, 10)}
 
 	wrapped := quiet.Wrap(cycles)
 
@@ -45,64 +101,21 @@ func TestQuietSampleReadsOnceAfterTheEngineReportsIdle(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var reads atomic.Int64
-			arrived := make(chan struct{}, 1)
-			drained := make(chan struct{})
-			mux := http.NewServeMux()
-			mux.HandleFunc("/v1/health", func(w http.ResponseWriter, _ *http.Request) {
-				_, _ = w.Write([]byte(`{"data":{"pid":4242}}`))
-			})
-			mux.HandleFunc("/testhooks/stats", func(w http.ResponseWriter, _ *http.Request) {
-				reads.Add(1)
-				arrived <- struct{}{}
-				<-drained
-				_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, tt.settled)
-			})
-			server := httptest.NewServer(mux)
-			t.Cleanup(server.Close)
-			endpoint, err := client.NewEndpoint(server.URL)
-			require.NoError(t, err)
-			rss := func(context.Context, int) (int64, error) { return 1, nil }
-			probe := soak.NewProbe(endpoint, rss, &steppedClock{at: time.Unix(0, 0)})
-			var quiet soak.Quiet
-			type outcome struct {
-				sample soak.Sample
-				err    error
-			}
-			done := make(chan outcome, 1)
-
-			go func() {
-				sample, sampleErr := quiet.Sample(t.Context(), probe)
-				done <- outcome{sample: sample, err: sampleErr}
-			}()
-			<-arrived
-			close(drained)
-			got := <-done
+			got, reads := sampleWhenIdle(t, tt.settled)
 
 			require.NoError(t, got.err)
 			assert.Equal(t, tt.settled, got.sample.Goroutines)
-			assert.Equal(t, int64(1), reads.Load())
+			assert.Equal(t, int64(1), reads)
 		})
 	}
 }
 
 func TestQuietSampleFailsWhenTheEngineNeverReachesIdle(t *testing.T) {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/v1/health", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"data":{"pid":4242}}`))
-	})
-	mux.HandleFunc("/testhooks/stats", func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, "bus still busy", http.StatusServiceUnavailable)
-	})
-	server := httptest.NewServer(mux)
-	t.Cleanup(server.Close)
-	endpoint, err := client.NewEndpoint(server.URL)
-	require.NoError(t, err)
-	rss := func(context.Context, int) (int64, error) { return 1, nil }
-	probe := soak.NewProbe(endpoint, rss, &steppedClock{at: time.Unix(0, 0)})
+	endpoint := serveEngine(t, `{"data":{"pid":4242}}`, refuseWith(http.StatusServiceUnavailable, "bus still busy"))
+	probe := soak.NewProbe(endpoint, fixedRSS(1, nil), &steppedClock{at: time.Unix(0, 0)})
 	var quiet soak.Quiet
 
-	_, err = quiet.Sample(t.Context(), probe)
+	_, err := quiet.Sample(t.Context(), probe)
 
 	require.ErrorIs(t, err, soak.ErrProbeStatus)
 }

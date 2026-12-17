@@ -25,6 +25,20 @@ func TestScheduleStringPrintsTheSeedThatReplaysIt(t *testing.T) {
 	require.Contains(t, schedule.String(), "CROWBAR_STORM_SEED=7")
 }
 
+func lookupIn(
+	env map[string]string,
+) func(string) string {
+	return func(
+		name string,
+	) string {
+		return env[name]
+	}
+}
+
+func freshSeed() uint64 {
+	return 99
+}
+
 func TestSeedFrom(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -39,7 +53,7 @@ func TestSeedFrom(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := storm.SeedFrom(func(name string) string { return tc.env[name] }, func() uint64 { return 99 })
+			got, err := storm.SeedFrom(lookupIn(tc.env), freshSeed)
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)
 		})
