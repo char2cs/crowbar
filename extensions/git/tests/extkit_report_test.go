@@ -5,6 +5,7 @@ package acceptance
 import (
 	"bufio"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,16 +31,15 @@ func passedStep(line string) (
 func passedSteps(
 	t *testing.T,
 	path string,
-) (passed map[string]bool) {
+) (passed []string) {
 	t.Helper()
 	handle, err := os.Open(path)
 	must(t, err)
 	defer func() { must(t, handle.Close()) }()
-	passed = map[string]bool{}
 	scanner := bufio.NewScanner(handle)
 	for scanner.Scan() {
 		if step, ok := passedStep(strings.TrimSpace(scanner.Text())); ok {
-			passed[step] = true
+			passed = append(passed, step)
 		}
 	}
 	must(t, scanner.Err())
@@ -58,7 +58,7 @@ func TestExtkitRanEveryCheckForEveryAction(t *testing.T) {
 		t.Fatal("manifest declares no actions")
 	}
 	for _, step := range []string{"OffOn", "KillWrite"} {
-		if !passed[step] {
+		if !slices.Contains(passed, step) {
 			t.Errorf("%s ran zero cases", step)
 		}
 	}
@@ -71,11 +71,11 @@ func TestExtkitRanEveryCheckForEveryAction(t *testing.T) {
 
 func requirePassed(
 	t *testing.T,
-	passed map[string]bool,
+	passed []string,
 	step string,
 ) {
 	t.Helper()
-	if !passed[step] {
+	if !slices.Contains(passed, step) {
 		t.Fatal("same-key re-run ran zero cases")
 	}
 }
