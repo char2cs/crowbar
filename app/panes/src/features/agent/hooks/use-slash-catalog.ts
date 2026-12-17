@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type Dispatch,
-  type MutableRefObject,
 } from 'react'
 import { getSlashCatalog } from '@/features/agent/api/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
@@ -98,19 +97,26 @@ function scopeOf({ wsId, chatId, providerId }: SlashCatalogOptions): string {
   return JSON.stringify([wsId, chatId, providerId])
 }
 
-function useScopedOpen(scope: string) {
-  const [openScope, setOpenScope] = useState<string | null>(null)
-  const setOpen = useCallback((next: boolean) => setOpenScope(next ? scope : null), [scope])
-  return [openScope === scope, setOpen] as const
+function useScoped<T>(scope: string, initial: T) {
+  const [held, setHeld] = useState<Scoped<T>>({ scope, value: initial })
+  if (held.scope !== scope) setHeld({ scope, value: initial })
+  const set = useCallback((value: T) => setHeld({ scope, value }), [scope])
+  return [held.scope === scope ? held.value : initial, set] as const
 }
 
-function useQueryNotes(
-  leadingRef: MutableRefObject<boolean>,
-  setQuery: (query: string) => void,
-  setOpen: (open: boolean) => void,
-  openAtTop: () => void,
-) {
-  return useCallback(
+function useSlashMenu(scope: string) {
+  const [open, setOpen] = useScoped(scope, false)
+  const [selected, setSelected] = useState(0)
+  const [query, setQuery] = useState('')
+  const leadingRef = useRef(false)
+
+  const close = useCallback(() => setOpen(false), [setOpen])
+  const openAtTop = useCallback(() => {
+    setOpen(true)
+    setSelected(0)
+  }, [setOpen])
+
+  const noteQuery = useCallback(
     (slashQuery: string | null) => {
       const leading = slashQuery !== null
       const was = leadingRef.current
@@ -118,38 +124,23 @@ function useQueryNotes(
       if (!leading && !was) return
       setQuery((slashQuery ?? '').trim().toLowerCase())
       if (leading && !was) return openAtTop()
-      if (!leading) setOpen(false)
+      if (!leading) close()
     },
-    [leadingRef, setQuery, setOpen, openAtTop],
+    [openAtTop, close],
   )
-}
-
-function useSlashMenu(scope: string) {
-  const [open, setOpen] = useScopedOpen(scope)
-  const [selected, setSelected] = useState(0)
-  const [query, setQuery] = useState('')
-  const leadingRef = useRef(false)
-
-  const openAtTop = useCallback(() => {
-    setOpen(true)
-    setSelected(0)
-  }, [setOpen])
-
-  const noteQuery = useQueryNotes(leadingRef, setQuery, setOpen, openAtTop)
-  const close = useCallback(() => setOpen(false), [setOpen])
 
   const reset = useCallback(() => {
     leadingRef.current = false
-    setOpen(false)
-  }, [setOpen])
+    close()
+  }, [close])
 
   const accept = useCallback(
     (item: Pick<SlashCatalogItem, 'insertText'>) => {
       leadingRef.current = item.insertText.startsWith('/')
-      setOpen(false)
+      close()
       return item.insertText
     },
-    [setOpen],
+    [close],
   )
 
   return { open, selected, setSelected, query, noteQuery, close, reset, accept }
@@ -157,10 +148,7 @@ function useSlashMenu(scope: string) {
 
 function useCatalogProbe(input: ProbeInput, scope: string) {
   const { wsId, chatId, providerId, active, open } = input
-  const [held, setHeld] = useState<Scoped<SlashCatalogState>>({ scope, value: CLOSED })
-  if (held.scope !== scope) setHeld({ scope, value: CLOSED })
-  const state = held.scope === scope ? held.value : CLOSED
-  const setState = useCallback((value: SlashCatalogState) => setHeld({ scope, value }), [scope])
+  const [state, setState] = useScoped<SlashCatalogState>(scope, CLOSED)
   const providerRef = useRef(providerId)
   providerRef.current = providerId
 

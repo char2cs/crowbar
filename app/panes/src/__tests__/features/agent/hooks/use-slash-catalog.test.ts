@@ -65,6 +65,23 @@ describe('useSlashCatalog presaving', () => {
     await waitFor(() => expect(getSlashCatalog).toHaveBeenCalledTimes(2))
   })
 
+  it('returns closed and asks again when the scope comes back after a switch', async () => {
+    const { result, rerender } = mount({ active: true })
+    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    act(() => result.current.noteQuery(''))
+    expect(result.current.open).toBe(true)
+    getSlashCatalog.mockResolvedValue({ ...catalog, providerId: 'codex' })
+
+    rerender({ active: true, providerId: 'codex' })
+    getSlashCatalog.mockResolvedValue(catalog)
+    rerender({ active: true, providerId: 'claude' })
+
+    expect(result.current.open).toBe(false)
+    expect(result.current.state.state).toBe('closed')
+    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    expect(getSlashCatalog).toHaveBeenCalledTimes(3)
+  })
+
   it('retries a failed probe the next time the chat is shown', async () => {
     getSlashCatalog.mockRejectedValueOnce(new Error('probe failed'))
     const { result, rerender } = mount({ active: true })
