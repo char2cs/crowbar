@@ -109,18 +109,18 @@ describe('useMobileNativeChrome', () => {
     expect(reveal()).toBe('ide')
   })
 
-  it('takes the reveal swipes as navigation', async () => {
+  it.each([
+    ['openChatList', {}, { chatListOpen: true }],
+    ['closeChatList', { chatListOpen: true }, { chatListOpen: false }],
+    ['openIde', {}, { screen: 'ide' }],
+    ['closeIde', { screen: 'ide' }, { screen: 'chat' }],
+  ] as const)('takes the %s swipe as navigation', async (type, initial, expected) => {
+    useMobileScreenStore.setState(initial)
     renderHook(() => useMobileNativeChrome(workspaces))
 
-    await send({ type: 'openChatList' })
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(true)
-    await send({ type: 'closeChatList' })
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+    await send({ type })
 
-    await send({ type: 'openIde' })
-    expect(useMobileScreenStore.getState().screen).toBe('ide')
-    await send({ type: 'closeIde' })
-    expect(useMobileScreenStore.getState().screen).toBe('chat')
+    expect(useMobileScreenStore.getState()).toMatchObject(expected)
   })
 
   it('reveals the files drawer over the IDE, from the shell’s own store', () => {

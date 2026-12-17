@@ -7,8 +7,8 @@ import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { revokeHost } from '@/features/hosts/lib/host-revoke'
 import { hostDotLabel, hostToneText } from '@/features/hosts/lib/host-tone'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST, type Host } from '@/features/hosts/types'
-
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
+import { type Host } from '@/features/hosts/types/host'
 function focusUnlessCovered(target: HTMLElement | null) {
   if (target && !target.closest('[aria-hidden="true"], [inert]')) target.focus()
 }

@@ -1,11 +1,6 @@
-export const PROJECT_KIND = 'project'
+import type { ChatHeaderProject } from './chat-header-project'
 
-export interface ChatHeaderProject {
-  id: string
-  name: string
-  avatarEmoji?: string
-  avatarUrl?: string
-}
+export const PROJECT_KIND = 'project'
 
 export interface ChatHeaderModel {
   title: string | null

@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 interface HostConfigState {
   hosts: Host[]
   remoteEverPaired: boolean
@@ -58,12 +57,14 @@ export const useHostConfigStore = create<HostConfigState>()(
   ),
 )
 
+function removedHosts(previous: readonly Host[], current: readonly Host[]): Host[] {
+  return previous.filter((host) => !current.some((h) => h.id === host.id))
+}
+
 export function onHostRemoved(onRemoved: (hostId: string) => void): () => void {
   return useHostConfigStore.subscribe((state, prev) => {
     if (state.hosts === prev.hosts) return
-    for (const host of prev.hosts) {
-      if (!state.hosts.some((h) => h.id === host.id)) onRemoved(host.id)
-    }
+    removedHosts(prev.hosts, state.hosts).forEach((host) => onRemoved(host.id))
   })
 }
 

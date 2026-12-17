@@ -9,7 +9,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { useSettingsStore } from '@/features/settings/store'
 import { filterSettingsTabsBySearch } from '@/features/settings/lib/settings-tab-visibility'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import { SettingsVerticalTabs } from './settings-vertical-tabs'
 import type { SettingsTabItem } from './settings-tab-items'
 

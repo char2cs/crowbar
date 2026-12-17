@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useSettingsStore } from '@/features/settings/store'
 import { filterSettingsTabsBySearch } from '@/features/settings/lib/settings-tab-visibility'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import type { SettingsTabItem } from './settings-tab-items'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/utils/cn'

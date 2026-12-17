@@ -19,8 +19,7 @@ import { ApiError } from '@/lib/errors/api-error'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 const homelab: Host = {
   id: 'h1',
   name: 'homelab',

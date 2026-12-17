@@ -13,8 +13,7 @@ import {
 } from '@phosphor-icons/react'
 import type * as React from 'react'
 import { isTauri } from '@/lib/crowbar-bridge'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
-
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 export interface SettingsTabItem {
   id: SettingsTab
   label: string

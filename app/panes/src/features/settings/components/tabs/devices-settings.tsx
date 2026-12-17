@@ -7,14 +7,14 @@ import { Switch } from '@/components/ui/switch'
 import { SettingSelect } from '@/features/settings/components/setting-select'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
 import Section, { SettingRow } from '@/features/settings/components/settings-section'
-import { AddDeviceDialog, type Minted } from '@/features/hosts/components/add-device-dialog'
+import { AddDeviceDialog } from '@/features/hosts/components/add-device-dialog'
+import { type Minted } from '@/features/hosts/types/minted'
 import { useDeviceAccess } from '@/features/hosts/hooks/use-device-access'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
-import type { PairedDevice } from '@/features/hosts/lib/device-access'
+import type { PairedDevice } from '@/features/hosts/types/paired-device'
 import { sidebarHostIds } from '@/features/hosts/lib/host-filter'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
-
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 const SECONDARY = 'ui-font ui-text-sm truncate text-muted-foreground'
 
 const day = (iso: string) =>

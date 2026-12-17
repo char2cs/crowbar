@@ -16,6 +16,15 @@ interface RecentFilesActions {
   getRecentFiles(): RecentFileEntry[]
 }
 
+function withoutPath(files: RecentFileEntry[], path: string): RecentFileEntry[] {
+  return files.filter((f) => f.path !== path)
+}
+
+function withRecentFile(files: RecentFileEntry[], path: string, name: string): RecentFileEntry[] {
+  const opened = { path, name, lastOpenedAt: Date.now() }
+  return [opened, ...withoutPath(files, path)].slice(0, MAX_RECENT_FILES)
+}
+
 export interface RecentFilesSlice {
   recentFiles: RecentFileEntry[]
   recentFilesActions: RecentFilesActions
@@ -30,30 +39,10 @@ export const createRecentFilesSlice: StateCreator<
   recentFiles: [],
 
   recentFilesActions: {
-    addRecentFile(path, name) {
-      set((state) => {
-        state.recentFiles = state.recentFiles.filter((f) => f.path !== path)
-        state.recentFiles.unshift({ path, name, lastOpenedAt: Date.now() })
-        if (state.recentFiles.length > MAX_RECENT_FILES) {
-          state.recentFiles = state.recentFiles.slice(0, MAX_RECENT_FILES)
-        }
-      })
-    },
-
-    removeRecentFile(path) {
-      set((state) => {
-        state.recentFiles = state.recentFiles.filter((f) => f.path !== path)
-      })
-    },
-
-    clearRecentFiles() {
-      set((state) => {
-        state.recentFiles = []
-      })
-    },
-
-    getRecentFiles() {
-      return get().recentFiles
-    },
+    addRecentFile: (path, name) =>
+      set({ recentFiles: withRecentFile(get().recentFiles, path, name) }),
+    removeRecentFile: (path) => set({ recentFiles: withoutPath(get().recentFiles, path) }),
+    clearRecentFiles: () => set({ recentFiles: [] }),
+    getRecentFiles: () => get().recentFiles,
   },
 })

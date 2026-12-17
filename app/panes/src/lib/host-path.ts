@@ -1,5 +1,4 @@
-import { LOCAL_HOST } from '@/features/hosts/types'
-
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 const SCHEME = 'crowbar://'
 const QUALIFIED = /^crowbar:\/\/([^/]*)([\s\S]*)$/
 const SCHEME_LIKE = /^\s*crowbar:\/\//i

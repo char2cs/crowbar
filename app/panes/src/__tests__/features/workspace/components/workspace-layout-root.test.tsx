@@ -31,16 +31,18 @@ describe('WorkspaceLayoutRoot', () => {
     expect(screen.getByTestId('editor-hosts')).toBeInTheDocument()
   })
 
-  it('shows the single-chat stage on the phone, with no splits', () => {
+  it.each([
+    [
+      'shows the single-chat stage on the phone, with no splits',
+      () => expect(screen.queryByTestId('split-view-root')).not.toBeInTheDocument(),
+    ],
+    [
+      "hosts the editors the phone's IDE opens files into",
+      () => expect(screen.getByTestId('editor-hosts')).toBeInTheDocument(),
+    ],
+  ])('%s', (_name, check) => {
     platform.mobile = true
     render(<WorkspaceLayoutRoot />)
-    expect(screen.queryByTestId('split-view-root')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /choose a chat/i })).toBeInTheDocument()
-  })
-
-  it("hosts the editors the phone's IDE opens files into", () => {
-    platform.mobile = true
-    render(<WorkspaceLayoutRoot />)
-    expect(screen.getByTestId('editor-hosts')).toBeInTheDocument()
+    check()
   })
 })

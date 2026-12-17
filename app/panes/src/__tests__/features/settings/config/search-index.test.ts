@@ -11,8 +11,7 @@ import { FileTreeSettings } from '@/features/settings/components/tabs/file-tree-
 import { ProvidersSettings } from '@/features/settings/components/tabs/providers-settings'
 import { BrowserSettings } from '@/features/settings/components/tabs/browser-settings'
 import { TerminalSettings } from '@/features/settings/components/tabs/terminal-settings'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
-
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 const TAB_COMPONENTS: Partial<Record<SettingsTab, () => React.ReactNode>> = {
   appearance: AppearanceSettings,
   browser: BrowserSettings,

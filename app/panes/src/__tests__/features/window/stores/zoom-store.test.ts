@@ -15,14 +15,15 @@ describe('zoom-store', () => {
     expect(state.terminalZoomLevel).toBe(1)
   })
 
-  it('zoomIn steps zoom up by 0.1', () => {
-    useZoomStore.getState().actions.zoomIn()
-    expect(useZoomStore.getState().zoom).toBeCloseTo(1.1)
-  })
-
-  it('zoomOut steps zoom down by 0.1', () => {
-    useZoomStore.getState().actions.zoomOut()
-    expect(useZoomStore.getState().zoom).toBeCloseTo(0.9)
+  it.each([
+    ['zoomIn', 1, 1.1],
+    ['zoomOut', 1, 0.9],
+    ['zoomIn', 3, 3],
+    ['zoomOut', 0.3, 0.3],
+  ] as const)('%s from %s lands on %s', (action, start, expected) => {
+    useZoomStore.setState({ zoom: start })
+    useZoomStore.getState().actions[action]()
+    expect(useZoomStore.getState().zoom).toBeCloseTo(expected, 10)
   })
 
   it('stays on the exact 0.1 grid across many repeated presses, mod+= held down', () => {
@@ -34,18 +35,6 @@ describe('zoom-store', () => {
     for (let i = 0; i < 9; i++) useZoomStore.getState().actions.zoomIn()
     for (let i = 0; i < 9; i++) useZoomStore.getState().actions.zoomOut()
     expect(useZoomStore.getState().zoom).toBe(1)
-  })
-
-  it('clamps zoomIn at 3x', () => {
-    useZoomStore.setState({ zoom: 3 })
-    useZoomStore.getState().actions.zoomIn()
-    expect(useZoomStore.getState().zoom).toBe(3)
-  })
-
-  it('clamps zoomOut at 0.3x', () => {
-    useZoomStore.setState({ zoom: 0.3 })
-    useZoomStore.getState().actions.zoomOut()
-    expect(useZoomStore.getState().zoom).toBe(0.3)
   })
 
   it('setZoom sets an exact value', () => {

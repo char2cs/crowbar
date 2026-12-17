@@ -1,4 +1,4 @@
-import type { HostDotState } from '@/features/hosts/types'
+import type { HostDotState } from '@/features/hosts/types/host-dot-state'
 import { cn } from '@/utils/cn'
 
 const LABEL: Record<HostDotState, string> = {
@@ -15,22 +15,27 @@ export function hostDotLabel(state: HostDotState): string {
   return LABEL[state]
 }
 
-const UNREACHABLE: ReadonlySet<HostDotState> = new Set(['down', 'needs-repair', 'not-available'])
+const UNREACHABLE: readonly HostDotState[] = ['down', 'needs-repair', 'not-available']
 
 export function hostIsUnreachable(state: HostDotState): boolean {
-  return UNREACHABLE.has(state)
+  return UNREACHABLE.includes(state)
 }
 
-export type HostTone = 'online' | 'offline' | 'needs-attention' | 'unsettled'
+const ONLINE = 'online'
+const OFFLINE = 'offline'
+const NEEDS_ATTENTION = 'needs-attention'
+const UNSETTLED = 'unsettled'
+
+export type HostTone = typeof ONLINE | typeof OFFLINE | typeof NEEDS_ATTENTION | typeof UNSETTLED
 
 const TONE: Record<HostDotState, HostTone> = {
-  up: 'online',
-  'no-live-stream': 'online',
-  down: 'offline',
-  'not-available': 'offline',
-  'needs-repair': 'needs-attention',
-  unknown: 'unsettled',
-  probing: 'unsettled',
+  up: ONLINE,
+  'no-live-stream': ONLINE,
+  down: OFFLINE,
+  'not-available': OFFLINE,
+  'needs-repair': NEEDS_ATTENTION,
+  unknown: UNSETTLED,
+  probing: UNSETTLED,
 }
 
 export function hostTone(state: HostDotState): HostTone {
@@ -38,13 +43,13 @@ export function hostTone(state: HostDotState): HostTone {
 }
 
 const TONE_TEXT: Record<HostTone, string> = {
-  online:
+  [ONLINE]:
     'text-success-foreground hover:text-success-foreground dark:text-success dark:hover:text-success',
-  offline:
+  [OFFLINE]:
     'text-destructive-foreground hover:text-destructive-foreground dark:text-destructive dark:hover:text-destructive',
-  'needs-attention':
+  [NEEDS_ATTENTION]:
     'text-warning-foreground hover:text-warning-foreground dark:text-warning dark:hover:text-warning',
-  unsettled: 'text-muted-foreground hover:text-muted-foreground',
+  [UNSETTLED]: 'text-muted-foreground hover:text-muted-foreground',
 }
 
 export function hostToneText(state: HostDotState, className?: string) {

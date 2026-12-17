@@ -4,8 +4,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/n
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeHostsSettings[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),

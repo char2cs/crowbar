@@ -1,12 +1,6 @@
-import { create, type StoreApi, type UseBoundStore } from 'zustand'
-import type { HostStatus } from '@/features/hosts/types'
-
-interface HostRuntimeState {
-  status: HostStatus
-  setStatus: (status: HostStatus) => void
-}
-
-export type HostRuntimeStore = UseBoundStore<StoreApi<HostRuntimeState>>
+import { create } from 'zustand'
+import type { HostRuntimeState } from '@/features/hosts/types/host-runtime-state'
+import type { HostRuntimeStore } from '@/features/hosts/types/host-runtime-store'
 
 function createHostRuntimeStore(): HostRuntimeStore {
   return create<HostRuntimeState>((set) => ({
@@ -30,11 +24,12 @@ function subscribeHostRuntimeRegistry(callback: () => void): () => void {
 }
 
 export function getOrCreateHostRuntime(hostId: string): HostRuntimeStore {
-  if (!registry.has(hostId)) {
-    registry.set(hostId, createHostRuntimeStore())
-    notify()
-  }
-  return registry.get(hostId)!
+  const existing = registry.get(hostId)
+  if (existing) return existing
+  const created = createHostRuntimeStore()
+  registry.set(hostId, created)
+  notify()
+  return created
 }
 
 export function getHostRuntime(hostId: string): HostRuntimeStore | undefined {
@@ -61,20 +56,25 @@ export function subscribeHostStatus(hostId: string, onChange: () => void): () =>
   }
 }
 
+function dropDeadStores(watched: Map<HostRuntimeStore, () => void>, live: Set<HostRuntimeStore>) {
+  for (const [store, unsubscribe] of watched) {
+    if (live.has(store)) continue
+    unsubscribe()
+    watched.delete(store)
+  }
+}
+
+function followLiveStores(watched: Map<HostRuntimeStore, () => void>, onChange: () => void) {
+  const live = new Set(registry.values())
+  dropDeadStores(watched, live)
+  for (const store of live) if (!watched.has(store)) watched.set(store, store.subscribe(onChange))
+}
+
 export function subscribeHostStatuses(onChange: () => void): () => void {
   const watched = new Map<HostRuntimeStore, () => void>()
-  const follow = () => {
-    const live = new Set(registry.values())
-    for (const [store, unsubscribe] of watched) {
-      if (live.has(store)) continue
-      unsubscribe()
-      watched.delete(store)
-    }
-    for (const store of live) if (!watched.has(store)) watched.set(store, store.subscribe(onChange))
-  }
-  follow()
+  followLiveStores(watched, onChange)
   const stopRegistry = subscribeHostRuntimeRegistry(() => {
-    follow()
+    followLiveStores(watched, onChange)
     onChange()
   })
   return () => {

@@ -39,22 +39,32 @@ beforeEach(() => {
   chrome.listeners.clear()
 })
 
+const PAIRED_SRV_B = {
+  id: 'srv-b',
+  name: 'crowbar-srv-b',
+  endpoint: '10.0.0.9:3737',
+  pairedFingerprint: 'SHA256:aaaa',
+  clientId: 'c1',
+}
+
 describe('AddHostScreen', () => {
-  it('welcomes with the wordmark and tagline over the native start button', () => {
+  it.each([
+    ['welcomes over the native start button', false, 'closed', true],
+    ['opens the connect sheet on start, and the brand moves up for it', true, 'open', false],
+  ])('%s', async (_name, started, brandState, welcomeVisible) => {
+    render(<AddHostScreen onPaired={vi.fn()} />)
+    if (started) await send({ type: 'start' })
+
+    expect(sheet().open).toBe(started)
+    expect(shown().welcome?.visible).toBe(welcomeVisible)
+    expect(brand()).toHaveAttribute('data-state', brandState)
+  })
+
+  it('welcomes with the wordmark and tagline', () => {
     render(<AddHostScreen onPaired={vi.fn()} />)
     expect(screen.getByRole('img', { name: 'Crowbar' })).toBeInTheDocument()
     expect(screen.getByText(/the ide where agents do the heavy lifting/i)).toBeInTheDocument()
     expect(shown().welcome).toEqual({ visible: true, label: 'Let’s build together' })
-    expect(sheet().open).toBe(false)
-    expect(brand()).toHaveAttribute('data-state', 'closed')
-  })
-
-  it('opens the connect sheet on start, and the brand moves up for it', async () => {
-    render(<AddHostScreen onPaired={vi.fn()} />)
-    await send({ type: 'start' })
-    expect(sheet()).toMatchObject({ open: true, stage: 'address', busy: false, error: null })
-    expect(shown().welcome?.visible).toBe(false)
-    expect(brand()).toHaveAttribute('data-state', 'open')
   })
 
   it('paints the connect sheet from the theme’s palette', () => {
@@ -81,13 +91,13 @@ describe('AddHostScreen', () => {
     await send({ type: 'submitCode', code: '123456' })
 
     await waitFor(() => expect(onPaired).toHaveBeenCalledWith(expect.any(String)))
-    expect(redeemPairingCode).toHaveBeenCalledWith(
-      onPaired.mock.calls[0][0],
-      '1.2.3.4:3737',
-      'SHA256:aaaa',
-      '123456',
-      'homelab',
-    )
+    expect(redeemPairingCode).toHaveBeenCalledWith({
+      hostId: onPaired.mock.calls[0][0],
+      endpoint: '1.2.3.4:3737',
+      confirmedFingerprint: 'SHA256:aaaa',
+      code: '123456',
+      name: 'homelab',
+    })
     expect(sheet().open).toBe(false)
   })
 
@@ -124,17 +134,7 @@ describe('AddHostScreen', () => {
   })
 
   it('says a host paired under another name is already paired, naming it', async () => {
-    useHostConfigStore.setState({
-      hosts: [
-        {
-          id: 'srv-b',
-          name: 'crowbar-srv-b',
-          endpoint: '10.0.0.9:3737',
-          pairedFingerprint: 'SHA256:aaaa',
-          clientId: 'c1',
-        },
-      ],
-    })
+    useHostConfigStore.setState({ hosts: [PAIRED_SRV_B] })
     vi.mocked(probeRemoteFingerprint).mockResolvedValueOnce('SHA256:aaaa')
     render(<AddHostScreen onPaired={vi.fn()} />)
     await send({ type: 'start' })

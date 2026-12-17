@@ -1,61 +1,76 @@
 import { render } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { useTabBarScroll } from '@/features/tabs/hooks/use-tab-bar-scroll'
 
-function renderWithRect(rect: { left: number; right: number; top: number }) {
-  const result: { isAtLeftEdge?: boolean; isAtRightEdge?: boolean; isAtTopEdge?: boolean } = {}
+interface RowRect {
+  left: number
+  right: number
+  top: number
+}
 
-  function Probe() {
-    const { tabBarRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge } = useTabBarScroll({
-      sidebarPosition: 'left',
-      draggedBufferId: null,
-    })
-    result.isAtLeftEdge = isAtLeftEdge
-    result.isAtRightEdge = isAtRightEdge
-    result.isAtTopEdge = isAtTopEdge
-    return (
-      <div
-        ref={(el) => {
-          if (el) {
-            el.getBoundingClientRect = vi.fn(
-              () =>
-                ({
-                  ...rect,
-                  bottom: rect.top + 44,
-                  width: 400,
-                  height: 44,
-                  x: rect.left,
-                  y: rect.top,
-                  toJSON: () => ({}),
-                }) as DOMRect,
-            )
-          }
-          tabBarRef.current = el
-        }}
-      />
-    )
+interface Edges {
+  isAtLeftEdge?: boolean
+  isAtRightEdge?: boolean
+  isAtTopEdge?: boolean
+}
+
+const BAR_HEIGHT = 44
+const BAR_WIDTH = 400
+
+function domRect(rect: RowRect): DOMRect {
+  return {
+    ...rect,
+    bottom: rect.top + BAR_HEIGHT,
+    width: BAR_WIDTH,
+    height: BAR_HEIGHT,
+    x: rect.left,
+    y: rect.top,
+    toJSON: () => ({}),
   }
+}
 
-  render(<Probe />)
+function Probe({ rect, result }: { rect: RowRect; result: Edges }) {
+  const { tabBarRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge } = useTabBarScroll({
+    sidebarPosition: 'left',
+    draggedBufferId: null,
+  })
+  Object.assign(result, { isAtLeftEdge, isAtRightEdge, isAtTopEdge })
+  function attach(el: HTMLDivElement | null) {
+    if (el) el.getBoundingClientRect = () => domRect(rect)
+    tabBarRef.current = el
+  }
+  return <div ref={attach} />
+}
+
+function renderWithRect(rect: RowRect) {
+  const result: Edges = {}
+  render(<Probe rect={rect} result={result} />)
   return result
 }
 
 describe('useTabBarScroll edge detection', () => {
-  it('flags a tab bar at the window top-left (traffic-light zone)', () => {
-    const r = renderWithRect({ left: 0, right: 400, top: 0 })
-    expect(r.isAtLeftEdge).toBe(true)
-    expect(r.isAtTopEdge).toBe(true)
-  })
-
-  it('does NOT flag the lower pane of a vertical split as top edge', () => {
-    const r = renderWithRect({ left: 0, right: 400, top: 420 })
-    expect(r.isAtLeftEdge).toBe(true)
-    expect(r.isAtTopEdge).toBe(false)
-  })
-
-  it('does not flag left edge for a right-column pane', () => {
-    const r = renderWithRect({ left: 500, right: 900, top: 0 })
-    expect(r.isAtLeftEdge).toBe(false)
-    expect(r.isAtTopEdge).toBe(true)
+  it.each([
+    [
+      'flags a tab bar at the window top-left (traffic-light zone)',
+      { left: 0, right: 400, top: 0 },
+      true,
+      true,
+    ],
+    [
+      'does NOT flag the lower pane of a vertical split as top edge',
+      { left: 0, right: 400, top: 420 },
+      true,
+      false,
+    ],
+    [
+      'does not flag left edge for a right-column pane',
+      { left: 500, right: 900, top: 0 },
+      false,
+      true,
+    ],
+  ])('%s', (_name, rect, atLeft, atTop) => {
+    const r = renderWithRect(rect)
+    expect(r.isAtLeftEdge).toBe(atLeft)
+    expect(r.isAtTopEdge).toBe(atTop)
   })
 })

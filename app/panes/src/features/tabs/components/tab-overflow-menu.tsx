@@ -20,7 +20,10 @@ function overflows(el: HTMLElement | null): boolean {
   return !!el && el.scrollWidth > el.clientWidth + 1
 }
 
-export function TabOverflowMenu({ scrollRef, tabs, activeId, onSelect }: TabOverflowMenuProps) {
+function useOverflowHidden(
+  scrollRef: RefObject<HTMLDivElement | null>,
+  tabs: TabOverflowMenuProps['tabs'],
+) {
   const [hidden, setHidden] = useState(false)
 
   useLayoutEffect(() => {
@@ -35,21 +38,32 @@ export function TabOverflowMenu({ scrollRef, tabs, activeId, onSelect }: TabOver
     return () => observer.disconnect()
   }, [scrollRef])
 
+  return hidden
+}
+
+function OverflowTrigger() {
+  return (
+    <WithTooltip
+      content="More tabs"
+      trigger={
+        <DropdownMenuTrigger
+          aria-label="More tabs"
+          className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-sidebar-element-hover focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CaretDownIcon className="size-3.5" />
+        </DropdownMenuTrigger>
+      }
+    />
+  )
+}
+
+export function TabOverflowMenu({ scrollRef, tabs, activeId, onSelect }: TabOverflowMenuProps) {
+  const hidden = useOverflowHidden(scrollRef, tabs)
   if (!hidden) return null
 
   return (
     <DropdownMenu>
-      <WithTooltip
-        content="More tabs"
-        trigger={
-          <DropdownMenuTrigger
-            aria-label="More tabs"
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-sidebar-element-hover focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <CaretDownIcon className="size-3.5" />
-          </DropdownMenuTrigger>
-        }
-      />
+      <OverflowTrigger />
       <DropdownMenuContent align="end" className="w-auto max-w-80">
         {tabs.map((tab) => (
           <DropdownMenuItem

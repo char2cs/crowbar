@@ -15,7 +15,7 @@ interface ChatOnlyPaneHeaderProps {
 
 export function ChatOnlyPaneHeader({ pane, wsId }: ChatOnlyPaneHeaderProps) {
   const sidebarPosition = useSettingsStore((s) => s.settings.sidebarPosition)
-  const { rowRef, isAtLeftEdge, isAtTopEdge } = usePaneTopRowEdges([sidebarPosition])
+  const { rowRef, isAtLeftEdge, isAtTopEdge } = usePaneTopRowEdges(sidebarPosition)
   const isBottomPane = pane.id === BOTTOM_PANE_ID
 
   return (

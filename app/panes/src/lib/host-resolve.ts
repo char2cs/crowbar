@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { HostNotResolvedError, type HostUnavailable } from '@/lib/host-path'
 import type { HostKey } from '@/lib/host-key'
 import { entityStore } from '@/core/entities/entity-store'

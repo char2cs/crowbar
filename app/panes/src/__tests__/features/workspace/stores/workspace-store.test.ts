@@ -4,15 +4,13 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 const recent = { path: '/a.ts', name: 'a.ts', lastOpenedAt: 5 }
 
 describe('createWorkspaceStore', () => {
-  it('starts every slice empty for the workspace', () => {
-    const state = createWorkspaceStore('ws-1').getState()
+  it.each([
+    ['starts every slice empty for the workspace', undefined, []],
+    ['restores a saved snapshot over the slice defaults', { recentFiles: [recent] }, [recent]],
+  ])('%s', (_name, snapshot, expected) => {
+    const state = createWorkspaceStore('ws-1', snapshot).getState()
     expect(state.workspaceId).toBe('ws-1')
-    expect(state.recentFiles).toEqual([])
-  })
-
-  it('restores a saved snapshot over the slice defaults', () => {
-    const state = createWorkspaceStore('ws-2', { recentFiles: [recent] }).getState()
-    expect(state.recentFiles).toEqual([recent])
+    expect(state.recentFiles).toEqual(expected)
   })
 
   it('keeps stores of different workspaces independent', () => {

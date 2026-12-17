@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { listGlobalProviders, listProviders } from '@/features/agent/api/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { resolvedHostOf } from '@/lib/host-resolve'
 
 export type AgentProvidersStatus = 'idle' | 'loading' | 'ready' | 'failed'

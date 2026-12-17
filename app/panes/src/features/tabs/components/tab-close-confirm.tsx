@@ -14,13 +14,16 @@ export function TabCloseConfirm({ paneId }: { paneId?: string }) {
   )
   const { confirmPendingClose, setPendingClose } = useBufferActions()
   if (!pendingClose) return null
+  const { bufferId } = pendingClose
+
+  async function saveThenClose() {
+    if (await saveBuffer(bufferId)) confirmPendingClose()
+  }
 
   return (
     <UnsavedChangesDialog
       fileName={fileName}
-      onSave={async () => {
-        if (await saveBuffer(pendingClose.bufferId)) confirmPendingClose()
-      }}
+      onSave={saveThenClose}
       onDiscard={confirmPendingClose}
       onCancel={() => setPendingClose(null)}
     />

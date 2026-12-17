@@ -12,7 +12,7 @@ import type { EditorContent } from '@/features/panes/types/editor-content'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
-function editorTab(id: string, isDirty: boolean): EditorContent {
+function editorTab(id: string, isDirty = false): EditorContent {
   return {
     id,
     type: 'editor',

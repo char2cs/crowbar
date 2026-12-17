@@ -8,8 +8,7 @@ import {
   getOrCreateHostRuntime,
   subscribeHostStatus,
 } from '@/features/hosts/stores/host-runtime-registry'
-import type { HostStatus } from '@/features/hosts/types'
-
+import type { HostStatus } from '@/features/hosts/types/host-status'
 const HOST_PROBE_INTERVAL_MS = 15_000
 
 const DOWN_FIRST_RETRY_MS = 1_000

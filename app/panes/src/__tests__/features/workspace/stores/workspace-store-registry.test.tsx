@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 
 vi.mock('@/lib/persistence/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
@@ -7,9 +7,12 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 
 import { useActivePaneWorkspaceId } from '@/features/panes/hooks/use-chat-workspace-id'
 import {
+  getOrCreateWorkspaceStore,
+  getWorkspaceStore,
   destroyWorkspaceStore,
   getAllActiveWorkspaceIds,
-  getOrCreateWorkspaceStore,
+  setActiveWorkspaceId,
+  getActiveWorkspaceId,
 } from '@/features/workspace/stores/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -27,9 +30,57 @@ const repoWithChat = (chatId: string, wsId: string): Repo => ({
 afterEach(() => {
   cleanup()
   getAllActiveWorkspaceIds().forEach((id) => destroyWorkspaceStore(id))
+  setActiveWorkspaceId(null)
   resetWindowPaneStoreForTests()
   seedRepos([])
   vi.restoreAllMocks()
+})
+
+describe('workspace-store-registry', () => {
+  it.each([
+    ['the same instance for the same wsId', 'ws-a', 'ws-a', true],
+    ['different instances for different wsIds', 'ws-x', 'ws-y', false],
+  ])('getOrCreate returns %s', (_name, first, second, same) => {
+    expect(getOrCreateWorkspaceStore(first) === getOrCreateWorkspaceStore(second)).toBe(same)
+  })
+
+  it('destroyWorkspaceStore removes the instance', () => {
+    const first = getOrCreateWorkspaceStore('ws-z')
+    destroyWorkspaceStore('ws-z')
+    const second = getOrCreateWorkspaceStore('ws-z')
+    expect(first).not.toBe(second)
+  })
+
+  it('getAllActiveWorkspaceIds returns ids of live stores', () => {
+    getOrCreateWorkspaceStore('ws-1')
+    getOrCreateWorkspaceStore('ws-2')
+    const ids = getAllActiveWorkspaceIds()
+    expect(ids).toContain('ws-1')
+    expect(ids).toContain('ws-2')
+  })
+
+  it('getWorkspaceStore returns undefined for an unregistered workspace, without creating one', () => {
+    expect(getWorkspaceStore('ws-never-registered')).toBeUndefined()
+    expect(getAllActiveWorkspaceIds()).not.toContain('ws-never-registered')
+  })
+
+  it('getWorkspaceStore returns the same instance getOrCreateWorkspaceStore already made', () => {
+    const created = getOrCreateWorkspaceStore('ws-already-there')
+    expect(getWorkspaceStore('ws-already-there')).toBe(created)
+  })
+
+  it('getWorkspaceStore returns undefined again once the workspace is destroyed', () => {
+    getOrCreateWorkspaceStore('ws-evicted')
+    destroyWorkspaceStore('ws-evicted')
+    expect(getWorkspaceStore('ws-evicted')).toBeUndefined()
+  })
+
+  it('the active id is one value the host writes, cleared with null', () => {
+    setActiveWorkspaceId('ws-a')
+    expect(getActiveWorkspaceId()).toBe('ws-a')
+    setActiveWorkspaceId(null)
+    expect(getActiveWorkspaceId()).toBeNull()
+  })
 })
 
 function WorkspaceSlot({ wsId }: { wsId: string }) {

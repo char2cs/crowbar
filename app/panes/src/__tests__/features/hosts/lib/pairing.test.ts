@@ -11,8 +11,7 @@ import {
   redeemPairingCode,
 } from '@/features/hosts/lib/pairing'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 describe('redeemPairingCode', () => {
   beforeEach(() => {
     useHostConfigStore.setState({ hosts: [] })
@@ -21,7 +20,13 @@ describe('redeemPairingCode', () => {
 
   it('on success: saves the host config with the returned clientId', async () => {
     vi.mocked(pairRemoteHost).mockResolvedValueOnce('client-7')
-    await redeemPairingCode('h1', '1.2.3.4:3737', 'SHA256:aaaa', '123456', 'my-device')
+    await redeemPairingCode({
+      hostId: 'h1',
+      endpoint: '1.2.3.4:3737',
+      confirmedFingerprint: 'SHA256:aaaa',
+      code: '123456',
+      name: 'my-device',
+    })
     expect(pairRemoteHost).toHaveBeenCalledWith(
       'h1',
       '1.2.3.4:3737',
@@ -40,7 +45,13 @@ describe('redeemPairingCode', () => {
   it('on redeem failure: does NOT save the host config', async () => {
     vi.mocked(pairRemoteHost).mockRejectedValueOnce(new Error('bad code'))
     await expect(
-      redeemPairingCode('h1', '1.2.3.4:3737', 'SHA256:aaaa', '000000', 'my-device'),
+      redeemPairingCode({
+        hostId: 'h1',
+        endpoint: '1.2.3.4:3737',
+        confirmedFingerprint: 'SHA256:aaaa',
+        code: '000000',
+        name: 'my-device',
+      }),
     ).rejects.toThrow()
     expect(useHostConfigStore.getState().hosts).toEqual([])
   })

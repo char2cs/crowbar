@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { PaneGroup } from '@/features/panes/types/pane'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
@@ -21,25 +21,44 @@ vi.mock('@/components/ui/sidebar', async (importOriginal) => {
   }
 })
 
+const iconRenderCounts = new Map<string, number>()
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({
-  FileExplorerIcon: () => createElement('span', { 'data-testid': 'file-icon' }),
-}))
-
-const menu = vi.hoisted(() => ({
-  onRevealInFinder: undefined as undefined | ((path: string) => void),
-}))
-vi.mock('@/features/tabs/components/tab-context-menu', () => ({
-  default: (props: { onRevealInFinder?: (path: string) => void }) => {
-    menu.onRevealInFinder = props.onRevealInFinder
-    return null
+  FileExplorerIcon: ({ fileName }: { fileName: string }) => {
+    iconRenderCounts.set(fileName, (iconRenderCounts.get(fileName) ?? 0) + 1)
+    return createElement('span', { 'data-testid': 'file-icon' })
   },
 }))
 
+vi.mock('@/features/tabs/components/tab-context-menu', async () => ({
+  default: (await import('@/__tests__/__fixtures__/tab-context-menu-probe')).TabContextMenuProbe,
+}))
+
 import TabBar from '@/features/tabs/components/tab-bar'
+import {
+  activeTab,
+  chooseFromMenu,
+  createProfiledTabBar,
+  dragFirstTab,
+  expectSoleTabSurvived,
+  makeEditorBuffer,
+  mountBar,
+  mountFiveTabs,
+  patchEditor,
+  previewState,
+  remainingIds,
+  setupMultiPaneStore,
+  setupSoleTabStore,
+  setupStore,
+  setupTwoPaneStore,
+} from '@/__tests__/__fixtures__/tab-bar-world'
+import { menuProbe } from '@/__tests__/__fixtures__/tab-context-menu-probe'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 
 beforeEach(resetChatStore)
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
 import * as fileTreeHandlers from '@/features/files/lib/file-tree-handlers'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
@@ -49,20 +68,6 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-
-function makeEditorBuffer(i: number): EditorContent {
-  return {
-    id: `buf-${i}`,
-    type: 'editor',
-    authority: 'workspace',
-    path: `/project/file-${i}.ts`,
-    name: `file-${i}.ts`,
-    isDirty: false,
-    isVirtual: false,
-    isPreview: false,
-    workspaceId: 'w1',
-  }
-}
 
 function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
   return {
@@ -333,7 +338,7 @@ describe('TabBar — chat as a tab (showChatTab)', () => {
 
 describe('TabBar context menu', () => {
   beforeEach(() => {
-    menu.onRevealInFinder = undefined
+    menuProbe.onRevealInFinder = undefined
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -345,7 +350,7 @@ describe('TabBar context menu', () => {
     renderTabBar(store, { wsId: 'w-pane' })
 
     fireEvent.contextMenu(screen.getByRole('tab', { name: /file-0\.ts/ }))
-    menu.onRevealInFinder?.('src/a.ts')
+    menuProbe.onRevealInFinder?.('src/a.ts')
 
     expect(reveal).toHaveBeenCalledExactlyOnceWith('w-tab', 'src/a.ts')
   })
@@ -354,7 +359,7 @@ describe('TabBar context menu', () => {
     const store = setupPaneStore({ buffers: [makeEditorBuffer(0)] })
     renderTabBar(store, { wsId: 'w-pane' })
 
-    expect(menu.onRevealInFinder).toBeUndefined()
+    expect(menuProbe.onRevealInFinder).toBeUndefined()
   })
 
   it('offers no Reveal for a tab whose workspace lives on a remote host', () => {
@@ -367,7 +372,7 @@ describe('TabBar context menu', () => {
 
     fireEvent.contextMenu(screen.getByRole('tab', { name: /file-0\.ts/ }))
 
-    expect(menu.onRevealInFinder).toBeUndefined()
+    expect(menuProbe.onRevealInFinder).toBeUndefined()
     resetHostWorld()
   })
 })
@@ -410,4 +415,186 @@ describe('TabBar — build readout beside the reopen toggle', () => {
     })
     expect(screen.queryByText(/beta 0\.0\.0-beta\.1/)).toBeNull()
   })
+})
+
+describe('TabBar render isolation', () => {
+  beforeEach(() => {
+    iconRenderCounts.clear()
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('re-renders only the changed tab when one buffer toggles dirty', () => {
+    mountFiveTabs()
+
+    const before = new Map(iconRenderCounts)
+    expect(before.get('file-2.ts')).toBeGreaterThan(0)
+
+    act(() => patchEditor('buf-2', { isDirty: true }))
+
+    expect(iconRenderCounts.get('file-2.ts')).toBe((before.get('file-2.ts') ?? 0) + 1)
+    for (const i of [0, 1, 3, 4]) {
+      expect(iconRenderCounts.get(`file-${i}.ts`)).toBe(before.get(`file-${i}.ts`))
+    }
+  })
+})
+
+describe('TabBar handler delegation', () => {
+  beforeEach(() => {
+    iconRenderCounts.clear()
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    ['a click', 3, (tab: HTMLElement) => fireEvent.click(tab), activeTab, 'buf-3'],
+    [
+      'keyboard ArrowRight (activates the next tab)',
+      0,
+      (tab: HTMLElement) => fireEvent.keyDown(tab, { key: 'ArrowRight' }),
+      activeTab,
+      'buf-1',
+    ],
+    [
+      'a context-menu',
+      2,
+      (tab: HTMLElement) => fireEvent.contextMenu(tab),
+      () => screen.getByTestId('ctx-menu').getAttribute('data-buffer-id'),
+      'buf-2',
+    ],
+  ])('routes %s to the correct buffer', (_name, index, fire, observe, expected) => {
+    mountFiveTabs()
+
+    act(() => void fire(screen.getAllByRole('tab')[index]))
+
+    expect(observe()).toBe(expected)
+  })
+
+  it('routes a double-click to the correct buffer (promotes that preview tab)', () => {
+    mountFiveTabs({ 1: { isPreview: true } })
+    expect(previewState('buf-1')).toBe(true)
+
+    act(() => void fireEvent.doubleClick(screen.getAllByRole('tab')[1]))
+
+    expect(previewState('buf-1')).toBe(false)
+  })
+
+  it('routes the close affordance to the correct buffer', () => {
+    mountFiveTabs()
+
+    const tab2 = screen.getByRole('tab', { name: /file-2\.ts/ }).closest('.group\\/tab')
+    act(() => void fireEvent.click(tab2?.querySelectorAll('button')[1] as HTMLElement))
+
+    expect(windowPaneStore.getState().buffers.some((b) => b.id === 'buf-2')).toBe(false)
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.editorTabIds).not.toContain('buf-2')
+  })
+})
+
+describe('TabBar strip-level render isolation', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('does not re-render the strip when a buffer write leaves rendered fields unchanged', () => {
+    const buffers = Array.from({ length: 5 }, (_, i) => makeEditorBuffer(i))
+    const store = setupStore(buffers)
+
+    const profiled = createProfiledTabBar(store)
+    act(() => void render(profiled.element))
+
+    const baseline = profiled.commits()
+    expect(baseline).toBeGreaterThan(0)
+
+    act(() => patchEditor('buf-2', { languageOverride: 'plaintext' }))
+
+    expect(profiled.commits()).toBe(baseline)
+  })
+})
+
+describe('TabBar Close Others/All/to Right stay scoped to their own pane', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('"Close All" in one pane never touches a closeable tab belonging to a DIFFERENT pane', () => {
+    const { store, rootBufs, bottomBufs } = setupTwoPaneStore()
+
+    chooseFromMenu(store, BOTTOM_PANE_ID, 'close-all')
+
+    for (const b of rootBufs) expect(remainingIds()).toContain(b.id)
+    for (const b of bottomBufs) expect(remainingIds()).not.toContain(b.id)
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.editorTabIds).toEqual(
+      rootBufs.map((b) => b.id),
+    )
+  })
+
+  it.each([
+    [
+      '"Close Others" in one pane keeps every tab in a DIFFERENT pane',
+      'close-others',
+      'root-first',
+    ],
+    [
+      '"Close to Right" orders by THIS PANE\'s own tabs, not the flat window-wide buffer array',
+      'close-to-right',
+      'bottom-first',
+    ],
+  ] as const)('%s', (_name, action, order) => {
+    const { store, rootBufs, bottomBufs } = setupTwoPaneStore(order)
+
+    chooseFromMenu(store, BOTTOM_PANE_ID, action)
+
+    for (const b of rootBufs) expect(remainingIds()).toContain(b.id)
+    expect(remainingIds()).toContain(bottomBufs[0].id)
+    expect(remainingIds()).not.toContain(bottomBufs[1].id)
+  })
+})
+
+describe('TabBar honours isUncloseable', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('middle-click (auxclick) on the sole editor tab does not close it', () => {
+    const store = setupSoleTabStore()
+    act(() => {
+      mountBar(store, ROOT_PANE_ID)
+    })
+
+    const tab = screen.getByRole('tab')
+    act(() => {
+      fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+    })
+
+    expectSoleTabSurvived()
+  })
+
+  it('the context menu\'s "Close" on the sole editor tab does not close it', () => {
+    chooseFromMenu(setupSoleTabStore(), ROOT_PANE_ID, 'close')
+
+    expectSoleTabSurvived()
+  })
+
+  it.each(['close-others', 'close-all', 'close-to-right'])(
+    '"%s" does not sweep up an uncloseable editor tab elsewhere in the workspace',
+    (action) => {
+      chooseFromMenu(setupMultiPaneStore(), BOTTOM_PANE_ID, action)
+
+      expectSoleTabSurvived()
+    },
+  )
+})
+
+it('lifts the dragged tab onto the control surface, whatever the pane behind it is', () => {
+  mountFiveTabs()
+  const stopDragging = dragFirstTab()
+  const preview = document.querySelector('.tab-drag-preview')!
+  expect(preview.textContent).toContain('file-0.ts')
+  expect(preview.classList.contains('control-surface')).toBe(true)
+  expect(preview.closest('[data-drag-overlay]')).not.toBeNull()
+  stopDragging()
 })

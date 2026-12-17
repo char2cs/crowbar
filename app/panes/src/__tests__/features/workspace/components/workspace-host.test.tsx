@@ -1,76 +1,32 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
 
-const { hydrateSpy, destroySpy, events, registry, rendering, layoutMounts, ambientSeen } =
-  vi.hoisted(() => {
-    const events = [] as string[]
-    const registry = new Map<string, { wsId: string }>()
-    return {
-      events,
-      registry,
-      layoutMounts: { current: 0 },
-      ambientSeen: [] as Array<string | undefined>,
-      rendering: { current: false, mintedWhileRendering: 0 },
-      hydrateSpy: vi.fn<(wsId: string) => void>(),
-      destroySpy: vi.fn<(wsId: string) => void>((wsId) => {
-        events.push(`destroy:${wsId}`)
-        registry.delete(wsId)
-      }),
-    }
-  })
-
-vi.mock('@/features/workspace/components/workspace-view', async () => {
-  const React = await import('react')
-  return {
-    WorkspaceView: ({ wsId, active }: { wsId: string; active: boolean }) => {
-      rendering.current = true
-      React.useLayoutEffect(() => {
-        rendering.current = false
-      })
-      React.useEffect(() => {
-        hydrateSpy(wsId)
-        return () => {
-          events.push(`unmount:${wsId}`)
-        }
-      }, [wsId])
-      return React.createElement('div', {
-        'data-testid': `wsview-${wsId}`,
-        'data-active': String(active),
-      })
-    },
-  }
-})
-
-vi.mock('@/features/workspace/stores/workspace-store-registry', () => ({
-  destroyWorkspaceStore: (wsId: string) => destroySpy(wsId),
-  getOrCreateWorkspaceStore: (wsId: string) => {
-    if (rendering.current) rendering.mintedWhileRendering++
-    if (!registry.has(wsId)) registry.set(wsId, { wsId })
-    return registry.get(wsId)
-  },
-  getWorkspaceStore: (wsId: string) => registry.get(wsId),
-  setActiveWorkspaceId: () => {},
+vi.mock('@/features/workspace/components/workspace-view', async () => ({
+  WorkspaceView: (await import('@/__tests__/__fixtures__/workspace-host-world')).FakeWorkspaceView,
 }))
-
-vi.mock('@/features/workspace/components/workspace-layout-root', async () => {
-  const React = await import('react')
-  const ctx = await import('@/features/workspace/stores/workspace-context')
-  return {
-    WorkspaceLayoutRoot: () => {
-      const { WorkspaceStoreContext } = ctx
-      ambientSeen.push((React.useContext(WorkspaceStoreContext) as { wsId?: string } | null)?.wsId)
-      React.useEffect(() => {
-        layoutMounts.current++
-      }, [])
-      return null
-    },
-  }
-})
+vi.mock(
+  '@/features/workspace/stores/workspace-store-registry',
+  async () => (await import('@/__tests__/__fixtures__/workspace-host-world')).fakeRegistryModule,
+)
+vi.mock('@/features/workspace/components/workspace-layout-root', async () => ({
+  WorkspaceLayoutRoot: (await import('@/__tests__/__fixtures__/workspace-host-world'))
+    .FakeWorkspaceLayoutRoot,
+}))
 
 import { WorkspaceHost } from '@/features/workspace/components/workspace-host'
 import { requestWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import * as perf from '@/lib/perf/instrumentation'
+import {
+  ambientSeen,
+  destroySpy,
+  events,
+  hydrateSpy,
+  layoutMounts,
+  registry,
+  rendering,
+  resetWorkspaceHostWorld,
+} from '@/__tests__/__fixtures__/workspace-host-world'
 
 function seedSidebar(ids: string[], opts: { defaultWorkspaceId?: string } = {}) {
   const repo: Repo = {
@@ -95,13 +51,7 @@ function hydrateCount(wsId: string): number {
 }
 
 beforeEach(() => {
-  hydrateSpy.mockClear()
-  destroySpy.mockClear()
-  events.length = 0
-  registry.clear()
-  rendering.mintedWhileRendering = 0
-  layoutMounts.current = 0
-  ambientSeen.length = 0
+  resetWorkspaceHostWorld()
   resetEntities()
 })
 
@@ -130,22 +80,16 @@ describe('WorkspaceHost — warm-switch span', () => {
     return spy.mock.calls.filter((c) => c[0] === 'workspace.switch').length
   }
 
-  it('does not span a cold switch to a workspace that was not retained', () => {
+  it.each([
+    ['does not span a cold switch to a workspace that was not retained', undefined, 0],
+    ['spans a warm switch back to a retained workspace', ['a', 'b'], 1],
+  ])('%s', (_name, viewWsIds, spans) => {
     const spy = vi.spyOn(perf, 'markStart')
-    const { rerender } = render(<WorkspaceHost activeWsId="a" />)
+    const { rerender } = render(<WorkspaceHost activeWsId="a" viewWsIds={viewWsIds} />)
+    rerender(<WorkspaceHost activeWsId="b" viewWsIds={viewWsIds} />)
     spy.mockClear()
-    rerender(<WorkspaceHost activeWsId="b" />)
-    expect(hostSwitchSpans(spy)).toBe(0)
-    spy.mockRestore()
-  })
-
-  it('spans a warm switch back to a retained workspace', () => {
-    const spy = vi.spyOn(perf, 'markStart')
-    const { rerender } = render(<WorkspaceHost activeWsId="a" viewWsIds={['a', 'b']} />)
-    rerender(<WorkspaceHost activeWsId="b" viewWsIds={['a', 'b']} />)
-    spy.mockClear()
-    rerender(<WorkspaceHost activeWsId="a" viewWsIds={['a', 'b']} />)
-    expect(hostSwitchSpans(spy)).toBe(1)
+    rerender(<WorkspaceHost activeWsId={viewWsIds ? 'a' : 'c'} viewWsIds={viewWsIds} />)
+    expect(hostSwitchSpans(spy)).toBe(spans)
     spy.mockRestore()
   })
 })

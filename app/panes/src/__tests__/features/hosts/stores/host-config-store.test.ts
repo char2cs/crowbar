@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
@@ -16,16 +16,18 @@ describe('useHostConfigStore', () => {
     expect(useHostConfigStore.getState().hosts).toEqual([])
   })
 
-  it('addHost appends a host', () => {
+  it.each([
+    ['addHost appends a host', 'h1', ['h1']],
+    ['addHost never lets id "local" be added — it is implicit, not stored', 'local', []],
+  ])('%s', (_name, id, stored) => {
     useHostConfigStore.getState().addHost({
-      id: 'h1',
+      id,
       name: 'homelab',
       endpoint: '1.2.3.4:3737',
       pairedFingerprint: 'SHA256:aaaa',
       clientId: 'client-1',
     })
-    expect(useHostConfigStore.getState().hosts).toHaveLength(1)
-    expect(useHostConfigStore.getState().hosts[0].id).toBe('h1')
+    expect(useHostConfigStore.getState().hosts.map((h) => h.id)).toEqual(stored)
   })
 
   it('removeHost drops it', () => {
@@ -38,17 +40,6 @@ describe('useHostConfigStore', () => {
     })
     useHostConfigStore.getState().removeHost('h1')
     expect(useHostConfigStore.getState().hosts).toEqual([])
-  })
-
-  it('addHost never lets id "local" be added — it is implicit, not stored', () => {
-    useHostConfigStore.getState().addHost({
-      id: 'local',
-      name: 'sneaky',
-      endpoint: 'x',
-      pairedFingerprint: 'x',
-      clientId: 'client-1',
-    })
-    expect(useHostConfigStore.getState().hosts.find((h) => h.id === 'local')).toBeUndefined()
   })
 
   describe('remoteEverPaired', () => {

@@ -22,10 +22,13 @@ function scroller(content: number, box: number) {
 }
 
 describe('TabOverflowMenu', () => {
-  it('draws nothing while every tab fits', () => {
-    const { ref } = scroller(300, 300)
+  it.each([
+    ['draws nothing while every tab fits', 300, false],
+    ['shows the trigger once the tabs overflow', 900, true],
+  ])('%s', (_name, content, shown) => {
+    const { ref } = scroller(content, 300)
     render(<TabOverflowMenu scrollRef={ref} tabs={tabs} activeId="a" onSelect={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'More tabs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More tabs' }) !== null).toBe(shown)
   })
 
   it('lists every tab when they do not fit, and picking one selects it', async () => {

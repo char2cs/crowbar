@@ -1,0 +1,12 @@
+export type SettingsTab =
+  | 'editor'
+  | 'appearance'
+  | 'terminal'
+  | 'browser'
+  | 'file-explorer'
+  | 'providers'
+  | 'keybindings'
+  | 'hosts'
+  | 'devices'
+  | 'active-sessions'
+  | 'developer'

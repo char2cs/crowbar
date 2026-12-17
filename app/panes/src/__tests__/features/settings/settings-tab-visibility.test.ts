@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { filterSettingsTabsBySearch } from '@/features/settings/lib/settings-tab-visibility'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
-
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 const tabs = [{ id: 'appearance' }, { id: 'editor' }, { id: 'terminal' }] satisfies Array<{
   id: SettingsTab
 }>

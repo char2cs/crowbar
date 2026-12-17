@@ -19,16 +19,16 @@ import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace
 
 const store = getOrCreateWorkspaceStore('ws-a')
 
-async function renderView(active: boolean) {
+function viewOf(active = true) {
+  return <WorkspaceView wsId="ws-a" store={store} active={active} />
+}
+
+async function renderView(active = true) {
   let result!: ReturnType<typeof render>
   await act(async () => {
-    result = render(<WorkspaceView wsId="ws-a" store={store} active={active} />)
+    result = render(viewOf(active))
   })
-  const setActive = async (next: boolean) => {
-    await act(async () => {
-      result.rerender(<WorkspaceView wsId="ws-a" store={store} active={next} />)
-    })
-  }
+  const setActive = (next = true) => act(async () => result.rerender(viewOf(next)))
   return { setActive }
 }
 
