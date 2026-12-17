@@ -11,10 +11,6 @@ export class InputTapeRing {
   private size = 0
   private overwritten = 0
 
-  get dropped(): number {
-    return this.overwritten
-  }
-
   push(entry: InputTapeEntry): void {
     if (this.size === CAPACITY) {
       this.slots[this.start] = entry

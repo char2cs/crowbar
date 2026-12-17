@@ -1,6 +1,8 @@
 import type { InputTapeKind } from '@/features/terminal/lib/input-tape-kind'
 import type { TapeMeta } from '@/features/terminal/lib/tape-meta'
-import { useInputTapeStore } from '@/features/terminal/stores/input-tape-store'
+import { InputTapeRing } from '@/features/terminal/lib/input-tape-ring'
+
+const tape = new InputTapeRing()
 
 const C0_MAX = 0x1f
 const DELETE = 0x7f
@@ -35,7 +37,7 @@ export function recordInputTape(
   data?: string,
   meta?: TapeMeta,
 ): void {
-  useInputTapeStore.getState().record({
+  tape.push({
     t: Math.round(typeof performance !== 'undefined' ? performance.now() : 0),
     kind,
     label,
@@ -96,9 +98,9 @@ export function installInputTapeGlobal(): void {
   if (typeof window === 'undefined') return
   const host = window as unknown as Record<string, unknown>
   host.__crowbarInputTape = (options?: { copy?: boolean; clear?: boolean }) => {
-    const dump = useInputTapeStore.getState().dump()
+    const dump = tape.dump()
     if (options?.copy) void navigator.clipboard?.writeText(JSON.stringify(dump, null, 2))
-    if (options?.clear) useInputTapeStore.getState().clear()
+    if (options?.clear) tape.clear()
     return dump
   }
 }
