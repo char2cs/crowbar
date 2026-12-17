@@ -114,7 +114,7 @@ describe('DndScope', () => {
     fireEvent.pointerMove(document, { clientX: 5, clientY: 70 })
     fireEvent.pointerMove(document, { clientX: 5, clientY: 75 })
 
-    expect(second.querySelector('.-bottom-px')).not.toBeNull()
+    expect(second.querySelector('[data-drop-line="bottom"]')).not.toBeNull()
 
     fireEvent.pointerUp(document, { clientX: 5, clientY: 75 })
 
@@ -122,7 +122,7 @@ describe('DndScope', () => {
       const text = markdown()
       expect(text.indexOf('second paragraph')).toBeLessThan(text.indexOf('text-attachment'))
     })
-    expect(document.querySelector('.-top-px, .-bottom-px')).toBeNull()
+    expect(document.querySelector('[data-drop-line]')).toBeNull()
   })
 
   it.each([
@@ -135,7 +135,7 @@ describe('DndScope', () => {
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
     fireEvent.pointerMove(document, { clientX: x, clientY: y })
 
-    expect(second.querySelector('.-top-px, .-bottom-px')).toBeNull()
+    expect(document.querySelector('[data-drop-line]')).toBeNull()
     fireEvent.pointerUp(document, { clientX: x, clientY: y })
     expect(markdown()).toBe(before)
   })
