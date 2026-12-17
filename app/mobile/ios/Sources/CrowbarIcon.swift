@@ -57,7 +57,8 @@ private func chromeArt(_ paths: [String]) -> CrowbarIconArt {
 extension CrowbarIcon {
   var art: CrowbarIconArt {
     if self == .sidebarToggle { return chromeArt(CrowbarIconPathsThird.sidebarToggle) }
-    return phosphorArt(Self.phosphorPaths[self].map { [$0] } ?? [])
+    guard let path = Self.phosphorPaths[self] else { preconditionFailure("no art for \(rawValue)") }
+    return phosphorArt([path])
   }
 
   private static let phosphorPaths: [CrowbarIcon: String] = [
