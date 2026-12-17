@@ -3,7 +3,9 @@ import {
   markProjectsSynced,
   putEntities,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { ChatDTO, FolderDTO, RepoDTO, WorkspaceDTO } from '@/lib/types'
+import type { ChatDTO } from '@/lib/dto/chat-dto'
+import type { FolderDTO, RepoDTO } from '@/lib/dto/repo-dto'
+import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
 
 const workspace = (over: Partial<WorkspaceDTO> & Pick<WorkspaceDTO, 'id'>): WorkspaceDTO => ({
   repoId: 'r-alpha',

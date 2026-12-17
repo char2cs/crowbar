@@ -18,7 +18,7 @@ import {
 import { OwningChatNotRecordedError } from '@/lib/owning-chat-not-recorded-error'
 import * as urls from '@/lib/workspace-scope-url'
 import type { Host } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const REPO_WS = 'ws-1'

@@ -5,11 +5,10 @@ import {
   performSidebarPaneDrop,
 } from '@/components/sidebar/lib/pane-drop-actions'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
+import { chatPaneIndex, selectProjectViewIds } from '@/features/panes/lib/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { selectProjectViewIds } from '@/features/panes/lib/view-selectors'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import {
   resetEntities,
@@ -241,7 +240,7 @@ describe('opening an owned workspace chat in the project band', () => {
     expect(paneChats.filter(Boolean).sort()).toEqual(['chat-home', 'chat-new', 'chat-repo'])
   })
 
-  it('the same with a repo chat showing: both rows exist', () => {
+  it('keeps the repo chat row when an owned workspace chat opens', () => {
     activeIds.current = ['ws-1']
     seedBand([MAIN_WORKSPACE], [REPO_CHAT])
     click('chat-repo', 'ws-1')

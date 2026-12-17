@@ -10,7 +10,7 @@ import {
 } from '@/features/hosts/stores/host-runtime-registry'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import type { Host, HostStatus } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const host = (id: string): Host => ({

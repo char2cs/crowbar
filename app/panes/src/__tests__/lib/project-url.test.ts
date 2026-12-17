@@ -7,7 +7,7 @@ import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace-scope
 import * as api from '@/lib/api'
 import { apiUrl } from '@/lib/api/fetch'
 import type { Host } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const P = 'p1'

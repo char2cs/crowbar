@@ -11,7 +11,7 @@ import { LOCAL_HOST } from '@/features/hosts/types'
 import { useRowMetrics } from '@/components/sidebar/lib/row-metrics'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { cn } from '@/lib/utils'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import { EditableProjectIcon, ProjectIconMark } from './project-icon-mark'
 
 const TILE = 'flex size-7 shrink-0 items-center justify-center rounded-[8px]'

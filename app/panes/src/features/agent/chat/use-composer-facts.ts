@@ -22,6 +22,9 @@ export interface ComposerFacts {
   empty: boolean
 }
 
+export const isBlankChat = (facts: ComposerFacts, queued: number) =>
+  facts.empty && queued === 0 && facts.status === 'live'
+
 const lastOf = (feed: ChatFeed | undefined) => feed?.items.get(feed.order.at(-1) ?? '')
 
 const TOOL_LOOKBACK = 50

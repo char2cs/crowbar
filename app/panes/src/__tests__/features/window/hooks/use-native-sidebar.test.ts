@@ -6,7 +6,7 @@ import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-sto
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import { entityStore } from '@/core/entities/entity-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 import { useSettingsStore } from '@/features/settings/store'

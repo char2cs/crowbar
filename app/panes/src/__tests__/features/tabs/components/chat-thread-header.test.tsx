@@ -6,7 +6,7 @@ import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { ChatThreadHeader } from '@/features/tabs/components/chat-thread-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import {
   resetEntities,

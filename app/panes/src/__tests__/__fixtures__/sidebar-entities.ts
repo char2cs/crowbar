@@ -1,7 +1,10 @@
 import { entityStore, type EntityState, type StoredKind } from '@/core/entities/entity-store'
 import { entityKey, hostScope } from '@/core/stream/host-scope'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import type { ChatType, FolderDTO, Project, RepoDTO, WorkspaceDTO } from '@/lib/types'
+import type { ChatType } from '@/lib/dto/chat-dto'
+import type { FolderDTO, RepoDTO } from '@/lib/dto/repo-dto'
+import type { Project } from '@/lib/dto/project-dto'
+import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'

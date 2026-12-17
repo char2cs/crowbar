@@ -5,7 +5,7 @@ import { useProjectStore } from '@/core/entities/active-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 
 const router = vi.hoisted(() => ({ pathname: '', navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({

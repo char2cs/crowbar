@@ -6,7 +6,8 @@ import {
   type SidebarViews,
 } from '@/core/entities/views-from-entities'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { Project, WorkspaceDTO } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
+import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
 
 export type SelectState = SidebarViews
 

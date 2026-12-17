@@ -6,7 +6,7 @@ import {
   sidebarHostIds,
 } from '@/features/hosts/lib/host-filter'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 
 export function useSidebarHostFilter(
   projects: Project[],

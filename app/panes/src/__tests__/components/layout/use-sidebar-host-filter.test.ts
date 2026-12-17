@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSidebarHostFilter } from '@/components/layout/use-sidebar-host-filter'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/dto/project-dto'
 import {
   loadProjects,
   pairRemoteHost,

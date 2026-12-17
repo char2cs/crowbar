@@ -6,6 +6,7 @@ import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
+import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
 import { stubPaneChrome } from '@/__tests__/__fixtures__/agent-pane'
 stubPaneChrome()
 import * as readsApi from '@/features/agent/api/agent-chat-reads'
@@ -120,6 +121,7 @@ function seed() {
   const store = createWorkspaceStore('w1')
   setProviders(providers)
   seedChats([liveChat()])
+  chatStore.setState({ feeds: { c1: { ...emptyFeed(), status: 'live' } } })
   return store
 }
 

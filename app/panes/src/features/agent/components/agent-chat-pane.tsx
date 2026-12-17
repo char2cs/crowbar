@@ -38,6 +38,7 @@ import {
 } from '@/features/agent/components/agent-terminal-wait-banner'
 import { isHotswap, useTerminalEscort } from '@/features/agent/components/use-terminal-escort'
 import { useWindowChord } from '@/features/agent/components/use-window-chord'
+import { isBlankChat, useComposerFacts } from '@/features/agent/chat/use-composer-facts'
 import { AgentChatView } from '@/features/agent/chat/agent-chat-view'
 import { AgentTerminalSurface } from '@/features/agent/terminal/agent-terminal-surface'
 import type { TerminalFocusHandle } from '@/features/terminal/components/terminal'
@@ -130,7 +131,7 @@ export function AgentChatPaneBody({
   const deliveryPending = useChatStore((s) =>
     promptOnItsWay(s.outbox[shownChatId], s.feeds[shownChatId]?.facts),
   )
-  const [chatBlank, setChatBlank] = useState(true)
+  const chatBlank = isBlankChat(useComposerFacts(shownChatId), queuedPromptCount)
   const chatZoom = useZoomStore.use.zoom()
   const providerName = providers.find((p) => p.id === activeProviderId)?.displayName || 'the agent'
   const { known, liveRunnerId, attachment, revival, connecting, canSend, offline, startSession } =
@@ -334,7 +335,6 @@ export function AgentChatPaneBody({
                 launchModel={launchModel}
                 selectionKnown={known}
                 onSelectionChange={stageSelection}
-                onBlankChange={setChatBlank}
               />
             )}
           </div>
