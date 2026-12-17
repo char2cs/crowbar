@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
 func fill(
@@ -31,7 +32,7 @@ func TestOverflowDropsQueueAndReportsResyncOnce(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			registry := fanout.NewRegistry()
+			registry := fanout.NewRegistry(idle.NewGauge())
 			s, err := registry.Subscribe(everything, tt.capacity)
 			require.NoError(t, err)
 			fill(registry, tt.published)
@@ -46,7 +47,7 @@ func TestOverflowDropsQueueAndReportsResyncOnce(
 func TestExactlyFullQueueDoesNotResync(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	s, err := registry.Subscribe(everything, 3)
 	require.NoError(t, err)
 	fill(registry, 3)
@@ -58,7 +59,7 @@ func TestExactlyFullQueueDoesNotResync(
 func TestNextWaitsForAnEventAndHonoursContext(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	s, err := registry.Subscribe(everything, 1)
 	require.NoError(t, err)
 	got := make(chan fanout.Event, 1)
@@ -77,7 +78,7 @@ func TestNextWaitsForAnEventAndHonoursContext(
 func TestCloseWakesABlockedNext(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	s, err := registry.Subscribe(everything, 1)
 	require.NoError(t, err)
 	errs := make(chan error, 1)

@@ -12,13 +12,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal"
 )
 
-func TestLeaseProbe(
+func TestStatsProbe(
 	t *testing.T,
 ) {
-	probe := newHookLeases()
+	probe := newHookStats()
 
 	_, err := probe.expired(t.Context())
-	require.ErrorIs(t, err, errLeasesUnbound)
+	require.ErrorIs(t, err, errStatsUnbound)
 
 	probe.bind(internal.ExpiredLeases(func(context.Context) (int, error) { return 4, nil }))
 	count, err := probe.expired(t.Context())
@@ -26,8 +26,19 @@ func TestLeaseProbe(
 	assert.Equal(t, 4, count)
 }
 
-func TestLeaseOptions_InstallTheProbe(
+func TestStatsProbe_Idle(
 	t *testing.T,
 ) {
-	assert.Len(t, leaseOptions(newHookLeases()), 1)
+	probe := newHookStats()
+
+	require.ErrorIs(t, probe.idle(t.Context()), errStatsUnbound)
+
+	probe.bindIdle(func(context.Context) error { return nil })
+	require.NoError(t, probe.idle(t.Context()))
+}
+
+func TestStatsOptions_InstallTheProbe(
+	t *testing.T,
+) {
+	assert.Len(t, statsOptions(newHookStats()), 2)
 }

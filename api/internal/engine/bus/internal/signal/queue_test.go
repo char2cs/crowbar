@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -33,7 +34,7 @@ func assertCoalesced(
 	want []signal.Signal,
 ) {
 	t.Helper()
-	q := signal.NewQueue()
+	q := signal.NewQueue(idle.NewGauge())
 	for _, s := range push {
 		q.Push(s)
 	}
@@ -94,7 +95,7 @@ func TestQueueCoalescesPerTarget(t *testing.T) {
 }
 
 func TestQueueRequeuesAfterDelivery(t *testing.T) {
-	q := signal.NewQueue()
+	q := signal.NewQueue(idle.NewGauge())
 	first := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a", Revision: 1}
 	second := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a", Revision: 2}
 
@@ -105,7 +106,7 @@ func TestQueueRequeuesAfterDelivery(t *testing.T) {
 }
 
 func TestNextWaitsForPush(t *testing.T) {
-	q := signal.NewQueue()
+	q := signal.NewQueue(idle.NewGauge())
 	want := signal.Signal{Kind: "timer", Space: "s1", Target: "t"}
 	got := make(chan signal.Signal, 1)
 	go func() {
@@ -123,5 +124,31 @@ func TestSignalsAreNeverStored(t *testing.T) {
 	require.NoError(t, err)
 	for _, imp := range pkg.Imports {
 		require.NotContains(t, strings.Split(imp, "/"), "adapter", imp)
+	}
+}
+
+func TestClosedQueueDiscardsSignals(t *testing.T) {
+	queued := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a"}
+	later := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/b"}
+	tests := []struct {
+		name  string
+		close func(q *signal.Queue)
+	}{
+		{name: "closed once", close: func(q *signal.Queue) { q.Close() }},
+		{name: "closed twice", close: func(q *signal.Queue) { q.Close(); q.Close() }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			q := signal.NewQueue(idle.NewGauge())
+			q.Push(queued)
+
+			tt.close(q)
+			q.Push(later)
+
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			_, err := q.Next(ctx)
+			require.ErrorIs(t, err, context.Canceled)
+		})
 	}
 }

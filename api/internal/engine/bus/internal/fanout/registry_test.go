@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
 func everything(
@@ -48,7 +49,7 @@ func TestSubscribeRejectsInvalidArguments(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := fanout.NewRegistry().Subscribe(tt.filter, tt.capacity)
+			_, err := fanout.NewRegistry(idle.NewGauge()).Subscribe(tt.filter, tt.capacity)
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
@@ -57,7 +58,7 @@ func TestSubscribeRejectsInvalidArguments(
 func TestPublishDeliversToMatchingSubscribersInOrder(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	a, err := registry.Subscribe(inSpace("a"), 8)
 	require.NoError(t, err)
 	b, err := registry.Subscribe(inSpace("b"), 8)
@@ -78,7 +79,7 @@ func TestPublishDeliversToMatchingSubscribersInOrder(
 func TestDeliveryKeepsTraceAndCausation(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	s, err := registry.Subscribe(everything, 1)
 	require.NoError(t, err)
 	want := fanout.Event{
@@ -98,7 +99,7 @@ func TestDeliveryKeepsTraceAndCausation(
 func TestPublishNeverBlocksOnAStuckSubscriber(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	stuck, err := registry.Subscribe(everything, 2)
 	require.NoError(t, err)
 	healthy, err := registry.Subscribe(everything, 100)
@@ -121,7 +122,7 @@ func TestPublishNeverBlocksOnAStuckSubscriber(
 func TestClosedSubscriberReceivesNothing(
 	t *testing.T,
 ) {
-	registry := fanout.NewRegistry()
+	registry := fanout.NewRegistry(idle.NewGauge())
 	s, err := registry.Subscribe(everything, 1)
 	require.NoError(t, err)
 	s.Close()

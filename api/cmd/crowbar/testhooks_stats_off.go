@@ -4,12 +4,12 @@ package main
 
 import "github.com/char2cs/crowbar/api/internal"
 
-func newHookLeases() hookLeases {
+func newHookStats() hookStats {
 	return nil
 }
 
-func leaseOptions(
-	_ hookLeases,
+func statsOptions(
+	_ hookStats,
 ) []internal.Option {
 	return nil
 }

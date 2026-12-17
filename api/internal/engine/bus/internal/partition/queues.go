@@ -1,16 +1,25 @@
 package partition
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+)
 
 type queues[E any] struct {
+	gauge  *idle.Gauge
 	mu     sync.Mutex
+	closed bool
 	queued map[Key][]E
 	starts []Key
 	ready  chan struct{}
 }
 
-func newQueues[E any]() *queues[E] {
+func newQueues[E any](
+	gauge *idle.Gauge,
+) *queues[E] {
 	return &queues[E]{
+		gauge:  gauge,
 		queued: make(map[Key][]E),
 		ready:  make(chan struct{}, 1),
 	}
@@ -22,6 +31,10 @@ func (q *queues[E]) add(
 ) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	if q.closed {
+		return
+	}
+	q.gauge.Begin()
 	pending, active := q.queued[key]
 	q.queued[key] = append(pending, event)
 	if active {
@@ -63,4 +76,17 @@ func (q *queues[E]) take(
 	}
 	q.queued[key] = pending[1:]
 	return pending[0], true
+}
+
+func (q *queues[E]) discard() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.closed = true
+	dropped := 0
+	for key, pending := range q.queued {
+		dropped += len(pending)
+		delete(q.queued, key)
+	}
+	q.starts = nil
+	q.gauge.End(dropped)
 }

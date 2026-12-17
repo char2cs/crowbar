@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
@@ -42,6 +43,7 @@ type Bus struct {
 	log     *buslog.Log
 	relay   *outbox.Relay
 	live    *fanout.Registry
+	gauge   *idle.Gauge
 	signals *signal.Queue
 	clock   port.Clock
 	write   func(ctx context.Context, tx any, fact []byte) error
@@ -67,14 +69,16 @@ func New(
 	bus *Bus,
 ) {
 	busLog := buslog.New(log, log, spaces)
-	live := fanout.NewRegistry()
+	gauge := idle.NewGauge()
+	live := fanout.NewRegistry(gauge)
 	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(letters, clock)}
 	bus = &Bus{
 		bridge:  link,
 		log:     busLog,
 		relay:   outbox.New(link, link, sources),
 		live:    live,
-		signals: signal.NewQueue(),
+		gauge:   gauge,
+		signals: signal.NewQueue(gauge),
 		clock:   clock,
 		write:   write,
 		sources: sourceNames(sources),
@@ -275,12 +279,14 @@ func (b *Bus) retentionLoop(
 func (b *Bus) signalLoop(
 	ctx context.Context,
 ) error {
+	defer b.signals.Close()
 	for {
 		sig, err := b.signals.Next(ctx)
 		if err != nil {
 			return ignoreStop(err)
 		}
 		b.fanOutSignal(ctx, sig)
+		b.gauge.End(1)
 	}
 }
 

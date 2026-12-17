@@ -15,4 +15,5 @@ type rootOpts struct {
 	commitHook func(fact string)
 	crashBind  func(run func(ctx context.Context, id string) error)
 	bindLeases func(count ExpiredLeases)
+	bindIdle   func(idle BusIdle)
 }
