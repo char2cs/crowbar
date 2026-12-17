@@ -25,39 +25,43 @@ export function hostFailureKind(err: unknown): HostFailureKind | null {
   return err instanceof ApiError && err.status === HTTP_UNAUTHORIZED ? 'refused' : null
 }
 
-const PROXY_FAILURES: ReadonlyMap<string, { code: ProblemCode; message: string; status: number }> = new Map([
-    [
-      'daemon-unavailable',
-      {
+interface ProxyFailure {
+  code: ProblemCode
+  message: string
+  status: number
+}
+
+function proxyFailure(marker: string): ProxyFailure | null {
+  switch (marker) {
+    case 'daemon-unavailable':
+      return {
         code: DAEMON_UNAVAILABLE_CODE,
         message: 'the daemon is not running yet',
         status: HTTP_SERVICE_UNAVAILABLE,
-      },
-    ],
-    [
-      'host-unreachable',
-      {
+      }
+    case 'host-unreachable':
+      return {
         code: HOST_UNREACHABLE_CODE,
         message: 'the remote host is unreachable',
         status: HTTP_SERVICE_UNAVAILABLE,
-      },
-    ],
-    [
-      'host-identity-changed',
-      {
+      }
+    case 'host-identity-changed':
+      return {
         code: HOST_IDENTITY_CHANGED_CODE,
         message: "this host's identity changed — its certificate no longer matches what was pinned",
         status: HTTP_BAD_GATEWAY,
-      },
-    ],
-])
+      }
+    default:
+      return null
+  }
+}
 
 export function proxyMarkerError(
   marker: string | null | undefined,
   hostId: string,
   status?: number,
 ): ApiError | null {
-  const failure = marker ? PROXY_FAILURES.get(marker) : undefined
+  const failure = marker ? proxyFailure(marker) : null
   if (!failure) return null
   return new ApiError(failure.message, status ?? failure.status, failure.code, { hostId })
 }

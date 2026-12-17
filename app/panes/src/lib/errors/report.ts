@@ -23,7 +23,8 @@ const OFFLINE = 'offline'
 const STALE = 'stale'
 const UNEXPECTED = 'unexpected'
 
-type FailureClass = typeof CANCELLED | typeof SHOWN | typeof OFFLINE | typeof STALE | typeof UNEXPECTED
+type FailureClass =
+  typeof CANCELLED | typeof SHOWN | typeof OFFLINE | typeof STALE | typeof UNEXPECTED
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
 
