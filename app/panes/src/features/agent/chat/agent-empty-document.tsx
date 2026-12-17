@@ -8,10 +8,14 @@ import {
 } from 'react'
 import type { ReactNode, Ref, RefObject } from 'react'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
+import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
 import { IS_MOBILE } from '@/utils/platform'
 
+const FIRST_LINE_TOP_PX = IS_MOBILE ? 30 : 48
+const UNDER_HEADER_PX = IS_MOBILE ? 38 : 40
+
 function firstLineTop(headerClearancePx: number): number {
-  return IS_MOBILE ? 30 + headerClearancePx + 38 : 48 + headerClearancePx + 40
+  return FIRST_LINE_TOP_PX + headerClearancePx + UNDER_HEADER_PX
 }
 const HANDLE_LEAD = 4
 
@@ -85,9 +89,15 @@ export function AgentEmptyDocument({
   useLayoutEffect(place)
 
   const onSelectionChange = useEffectEvent(() => {
-    const anchor = document.getSelection()?.anchorNode ?? null
-    if (!anchor || !docRef.current?.contains(anchor)) return
+    const selection = document.getSelection()
+    const doc = docRef.current
+    const anchor = selection?.anchorNode
+    if (!anchor || !doc?.contains(anchor)) return
     place()
+    const scroller = doc.closest<HTMLElement>('.docwrap')
+    const handle = handleRef.current
+    if (!selection.isCollapsed || !scroller || !handle) return
+    keepCaretInView(scroller, HANDLE_LEAD + handle.getBoundingClientRect().height)
   })
   useEffect(() => {
     document.addEventListener('selectionchange', onSelectionChange)

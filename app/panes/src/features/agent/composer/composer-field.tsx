@@ -5,7 +5,7 @@ import {
   type ChatMarkdownEditorHandle,
   type ComposerShape,
 } from '@/features/agent/composer/plate/chat-markdown-editor'
-import { COMPOSER_LINE_HEIGHT } from '@/features/agent/composer/lib/handle-geometry'
+import { COMPOSER_LINE_HEIGHT } from '@/features/agent/composer/lib/pill-shape'
 
 interface ComposerFieldProps {
   wsId: string
@@ -22,7 +22,6 @@ interface ComposerFieldProps {
     caret: CaretEdges,
     shape: ComposerShape,
   ) => void
-  onHeightChange: (height: number) => void
   ref?: Ref<ChatMarkdownEditorHandle>
 }
 
@@ -38,7 +37,6 @@ export function ComposerField({
   controls,
   onShapeChange,
   onKeyDown,
-  onHeightChange,
   ref,
 }: ComposerFieldProps) {
   const document = placement === 'document'
@@ -56,7 +54,6 @@ export function ComposerField({
       controls={controls}
       onShapeChange={onShapeChange}
       onKeyDown={onKeyDown}
-      onHeightChange={onHeightChange}
       className={document ? 'blk' : undefined}
       style={document ? undefined : DOCK_STYLE}
     />

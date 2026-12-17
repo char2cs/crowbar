@@ -26,9 +26,9 @@ impl ShellState {
             .take_newest(|item| item.restorable(layout, known));
         match newest {
             None => Reopened::Nothing,
-            Some(ClosedItem::File(spec)) => {
+            Some(ClosedItem::Pane(spec)) => {
                 self.open_spec(spec);
-                Reopened::File
+                Reopened::Pane
             },
             Some(ClosedItem::View(closed)) => Reopened::View(self.restore(closed)),
         }
@@ -48,14 +48,14 @@ impl ShellState {
                 let kept = closed.restorable(layout, known);
                 kept.filter(|kept| kept.chats().iter().any(|held| held == chat))
             },
-            ClosedItem::File(_) => None,
+            ClosedItem::Pane(_) => None,
         });
         newest.map(|closed| self.restore(closed)).is_some()
     }
 
-    pub(crate) fn reopen_closed_file(&mut self) -> bool {
+    pub(crate) fn reopen_closed_pane(&mut self) -> bool {
         let layout = self.history.layout();
-        let newest = self.closed.take_newest(|item| item.hosted_file(layout));
+        let newest = self.closed.take_newest(|item| item.hosted_pane(layout));
         let Some(spec) = newest else {
             return false;
         };
@@ -73,12 +73,11 @@ impl ShellState {
 
     fn restore(
         &mut self,
-        ClosedTab { tab, at }: ClosedTab,
+        ClosedTab { tab }: ClosedTab,
     ) -> TabId {
         let id = tab.id();
         let restore = Command::RestoreTab {
             tab: Box::new(tab.clone()),
-            index: at,
         };
         let adoption = self.survivor_s_space(&tab);
         let activate = Command::ActivateTab { tab: id };
@@ -90,7 +89,7 @@ impl ShellState {
             .chain(fresh_shells)
             .collect();
         self.apply(commands);
-        self.closed.forget_files_in(&tab);
+        self.closed.forget_panes_in(&tab);
         self.save();
         id
     }
@@ -181,7 +180,7 @@ mod tests {
         open_chat(&mut rig.shell, "t1");
         assert!(!rig.shell.reopenable());
         assert_eq!(rig.shell.reopen_closed(), Reopened::Nothing);
-        assert!(!rig.shell.reopen_closed_file());
+        assert!(!rig.shell.reopen_closed_pane());
     }
 
     #[test]
@@ -194,11 +193,11 @@ mod tests {
         let host = chat(&rig, "t1").unwrap();
         close(&mut rig, file);
         close(&mut rig, host);
-        assert!(!rig.shell.reopen_closed_file(), "nowhere to put the file");
+        assert!(!rig.shell.reopen_closed_pane(), "nowhere to put the file");
         open_chat(&mut rig.shell, "t1");
-        assert!(rig.shell.reopen_closed_file(), "the file is reopened");
+        assert!(rig.shell.reopen_closed_pane(), "the file is reopened");
         assert!(
-            !rig.shell.reopen_closed_file(),
+            !rig.shell.reopen_closed_pane(),
             "only once, and not the chat"
         );
         assert_eq!(rig.shell.layout().pane_count(), 2, "the chat and its file");
@@ -220,13 +219,13 @@ mod tests {
         let pane = chat(&rig, "t2").unwrap();
         close(&mut rig, pane);
         assert!(
-            rig.shell.reopen_closed_file(),
+            rig.shell.reopen_closed_pane(),
             "the older file has its chat"
         );
         assert!(held(&rig, &editors[0]).is_some(), "t1's file is back");
-        assert!(!rig.shell.reopen_closed_file(), "t2 is not open");
+        assert!(!rig.shell.reopen_closed_pane(), "t2 is not open");
         open_chat(&mut rig.shell, "t2");
-        assert!(rig.shell.reopen_closed_file(), "still remembered");
+        assert!(rig.shell.reopen_closed_pane(), "still remembered");
         assert!(held(&rig, &editors[1]).is_some(), "t2's file is back");
     }
 
@@ -240,7 +239,7 @@ mod tests {
         close_tab_of(&mut rig, "t2");
         let file = held(&rig, &spec).unwrap();
         close(&mut rig, file);
-        assert_eq!(rig.shell.reopen_closed(), Reopened::File);
+        assert_eq!(rig.shell.reopen_closed(), Reopened::Pane);
         assert!(held(&rig, &spec).is_some() && chat(&rig, "t2").is_none());
         assert!(matches!(rig.shell.reopen_closed(), Reopened::View(_)));
         assert!(chat(&rig, "t2").is_some());
@@ -340,6 +339,69 @@ mod tests {
         assert_eq!(rig.shell.terminals().saved_session(&pane), None);
     }
 
+    fn set_state(
+        rig: &mut ShellRig,
+        pane: &PaneId,
+        state: serde_json::Value,
+    ) {
+        let pane = pane.clone();
+        let state = PaneState::new(state).unwrap();
+        rig.shell.apply(vec![Command::SetPaneState { pane, state }]);
+    }
+
+    fn lived_tabs() -> [(PaneSpec, serde_json::Value, serde_json::Value); 3] {
+        let shell = serde_json::json!({ "directory": "/work/src", "name": "Terminal 1", "sessionId": "s1" });
+        let fresh = serde_json::json!({ "directory": "/work/src", "name": "Terminal 1" });
+        let page = serde_json::json!({ "url": "http://a.test/" });
+        let review = serde_json::json!({ "reveal": "src/a.ts" });
+        [
+            (
+                PaneSpec::terminal("x", "t1", Some("/work/src")).unwrap(),
+                shell,
+                fresh,
+            ),
+            (
+                PaneSpec::agent_browser("b9", "t1", Some("http://a.test/")).unwrap(),
+                page.clone(),
+                page,
+            ),
+            (
+                PaneSpec::review("t1", Some("src/a.ts")).unwrap(),
+                review.clone(),
+                review,
+            ),
+        ]
+    }
+
+    #[test]
+    fn a_closed_ide_tab_of_any_kind_comes_back_as_it_was_but_with_a_fresh_shell() {
+        for (spec, lived, expected) in lived_tabs() {
+            let mut rig = shell_rig();
+            open_chat(&mut rig.shell, "t1");
+            rig.shell.open_spec(spec.clone());
+            let pane = held(&rig, &spec).unwrap();
+            set_state(&mut rig, &pane, lived);
+            close(&mut rig, pane);
+            assert_eq!(rig.shell.reopen_closed(), Reopened::Pane, "{spec:?}");
+            let back = held(&rig, &spec).and_then(|pane| rig.shell.layout().pane(&pane).cloned());
+            let state = back.map(|pane| pane.state.as_value().clone());
+            assert_eq!(state, Some(expected), "{spec:?}");
+        }
+    }
+
+    #[test]
+    fn a_closed_tab_that_is_open_again_is_not_offered() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        let review = PaneSpec::review("t1", None).unwrap();
+        rig.shell.open_spec(review.clone());
+        let pane = held(&rig, &review).unwrap();
+        close(&mut rig, pane);
+        rig.shell.open_spec(review);
+        assert!(!rig.shell.reopenable());
+        assert_eq!(rig.shell.reopen_closed(), Reopened::Nothing);
+    }
+
     #[test]
     fn closed_tabs_and_files_come_back_newest_first_after_a_restart() {
         let mut rig = shell_rig();
@@ -352,7 +414,7 @@ mod tests {
         close(&mut rig, file);
         let mut rig = restarted(rig);
         assert!(rig.shell.reopenable());
-        assert_eq!(rig.shell.reopen_closed(), Reopened::File);
+        assert_eq!(rig.shell.reopen_closed(), Reopened::Pane);
         assert!(held(&rig, &spec).is_some() && chat(&rig, "t2").is_none());
         let mut rig = restarted(rig);
         assert!(matches!(rig.shell.reopen_closed(), Reopened::View(_)));
@@ -370,7 +432,7 @@ mod tests {
         let file = held(&rig, &spec).unwrap();
         close(&mut rig, file);
         let mut rig = restarted(rig);
-        assert!(rig.shell.reopen_closed_file());
+        assert!(rig.shell.reopen_closed_pane());
         let mut rig = restarted(rig);
         assert!(!rig.shell.reopenable(), "the file");
         rig.space.select("p1");
@@ -456,16 +518,18 @@ mod tests {
     }
 
     #[test]
-    fn opening_a_closed_chat_again_brings_back_its_tab_where_it_stood() {
+    fn opening_a_closed_chat_again_brings_back_its_tab_at_the_end_of_the_strip() {
         type Between = fn(ShellRig) -> ShellRig;
         let cases: [(&str, Between); 2] = [("at once", |rig| rig), ("after a restart", restarted)];
         for (name, between) in cases {
             let mut rig = middle_tab_with_files();
-            let before = rig.shell.layout().tabs().to_vec();
+            let mut expected = rig.shell.layout().tabs().to_vec();
+            let reopened = expected.remove(1);
+            expected.push(reopened);
             close_tab_of(&mut rig, "t2");
             let mut rig = between(rig);
             open_row(&mut rig, "t2");
-            assert_eq!(rig.shell.layout().tabs(), before, "{name}");
+            assert_eq!(rig.shell.layout().tabs(), expected, "{name}");
             assert!(!rig.shell.reopenable(), "{name}");
         }
     }

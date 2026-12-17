@@ -19,6 +19,7 @@ pub(crate) fn execute(
         Command::UnpeekIde { pane } => peek_ide(layout, &pane, None),
         Command::ResizeChat { pane, share } => resize_chat(layout, &pane, share),
         Command::ShowIdeMenu { pane } => show_ide_menu(layout, &pane),
+        Command::SurfacePane { pane } => surface(layout, &pane),
         _ => Ok(()),
     }
 }
@@ -43,6 +44,17 @@ fn place_ide(
 ) -> Result<()> {
     group_of(layout, pane)?.ide_edge = Some(edge);
     set_editor_view(layout, pane, view)
+}
+
+fn surface(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    let home = layout.index_of_pane(pane)?;
+    if let Some(tab) = layout.tabs.get_mut(home) {
+        tab.surface(pane);
+    }
+    Ok(())
 }
 
 fn peek_ide(

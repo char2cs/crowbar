@@ -48,6 +48,7 @@ const PANES: &[(&str, &str, &str)] = &[
 const TABS: &[(&str, &str, &str)] = &[
     ("tabs.new", "New thread", "mod+t"),
     ("tabs.newTerminal", "New terminal tab", "mod+j"),
+    ("tabs.newBrowser", "New browser tab", "mod+shift+b"),
     ("agent.newChat", "New chat", "mod+n"),
     ("agent.newChatTerminal", "New chat (Terminal)", "mod+alt+n"),
     ("tabs.newFile", "New file", "mod+shift+n"),
@@ -190,10 +191,10 @@ mod tests {
             .iter()
             .flat_map(|group| group.shortcuts.iter().map(Shortcut::command))
             .collect();
-        assert_eq!(commands.len(), 24);
+        assert_eq!(commands.len(), 25);
         commands.sort_unstable();
         commands.dedup();
-        assert_eq!(commands.len(), 24, "no command repeats");
+        assert_eq!(commands.len(), 25, "no command repeats");
     }
 
     #[test]

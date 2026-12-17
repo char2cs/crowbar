@@ -10,6 +10,9 @@ impl ShellView {
         _: &mut Context<'_, Self>,
     ) {
         self.state.keyboard.press();
+        if let Err(error) = self.state.host().tell_pressed_outside() {
+            tracing::warn!(%error, "a page was not told of a press outside it");
+        }
     }
 
     pub(crate) fn on_shell_released(
@@ -81,6 +84,21 @@ mod tests {
         let calls = opened.mock.calls();
         let handed = |call: &&webview::Call| matches!(call, webview::Call::FocusParent { .. });
         calls.iter().filter(handed).count()
+    }
+
+    fn told_of_presses(opened: &Opened) -> usize {
+        let calls = opened.mock.calls();
+        let told = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("shell.pressed"));
+        calls.iter().filter(told).count()
+    }
+
+    #[gpui::test]
+    fn a_press_outside_the_page_tells_it_so_without_taking_the_keyboard(cx: &mut TestAppContext) {
+        let mut opened = with_a_page_typing(cx);
+        let before = told_of_presses(&opened);
+        click_on(&mut opened, "sidebar-footer");
+        assert!(told_of_presses(&opened) > before, "told");
+        assert!(page_holds_keys(&mut opened), "still typing there");
     }
 
     #[gpui::test]

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { layoutHeight } from '@/lib/layout-size'
 import { playArrival } from '@/features/agent/chat/lib/arrival-animation'
 import { measureScrollbarWidth } from '@/features/agent/chat/lib/scrollbar-width'
@@ -33,7 +34,7 @@ export function useDock() {
     }
     measure.current = report
     report()
-    const next = new ResizeObserver(report)
+    const next = new ResizeObserver(() => flushSync(report))
     // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- a ref callback: the null call above disconnects it
     next.observe(node)
     observer.current = next

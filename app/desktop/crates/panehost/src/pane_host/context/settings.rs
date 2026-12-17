@@ -6,6 +6,9 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::slot::HostEvent;
 
+const PAGE_ZOOM: &str = "browserZoom";
+const PERCENT: f64 = 100.0;
+
 impl PaneHost {
     pub fn set_settings(
         &mut self,
@@ -20,6 +23,11 @@ impl PaneHost {
             .iter()
             .filter(|(_, runtime)| runtime.is_mounted())
             .try_for_each(|(id, _)| self.send(id, &frame))
+    }
+
+    pub(crate) fn page_zoom(&self) -> Option<f64> {
+        let percent = self.settings.as_ref()?.get(PAGE_ZOOM)?.as_f64()?;
+        Some(percent / PERCENT)
     }
 
     pub(crate) fn settings_context(&self) -> Option<ShellFrame> {

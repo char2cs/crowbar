@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use gpui::{AppContext as _, Context, Window, WindowHandle};
+use gpui::{AppContext as _, Context, Pixels, Point, Window, WindowHandle};
 use layout::{Command, TabId};
 use layoutview::{LayoutView, PaneSource};
 use sidebar::{Preferences, Scope};
@@ -89,9 +89,12 @@ impl ShellView {
     ) {
         let follower = self.data.add_follower();
         let parts = self.pip_parts((tab, follower), cx);
-        let options = pip_options(cx);
+        let options = pip_options(self.pane_area.spot, cx);
+        let at = options
+            .window_bounds
+            .map(|bounds| bounds.get_bounds().origin);
         let opened = cx.open_window(options, |window, cx| {
-            seat_above(window);
+            seat_above(window, at.unwrap_or_default());
             window.set_app_id(crate::shell::window::window_memory::APP_ID);
             #[cfg(target_os = "linux")]
             crate::adapters::window_activity::follow(window, cx);
@@ -180,12 +183,20 @@ fn seat_pip(
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-fn seat_above(window: &Window) {
+fn seat_above(
+    window: &Window,
+    at: Point<Pixels>,
+) {
     use raw_window_handle::HasWindowHandle;
+    let device = at.scale(window.scale_factor());
+    let at = (
+        i32::from(gpui::DevicePixels::from(device.x)),
+        i32::from(gpui::DevicePixels::from(device.y)),
+    );
     let raised = HasWindowHandle::window_handle(window)
         .map_err(|error| error.to_string())
         .and_then(|handle| {
-            platform::picture_in_picture(handle.as_raw()).map_err(|error| error.to_string())
+            platform::picture_in_picture(handle.as_raw(), at).map_err(|error| error.to_string())
         });
     if let Err(error) = raised {
         tracing::warn!(%error, "the picture-in-picture window does not stay above other windows");
@@ -193,7 +204,11 @@ fn seat_above(window: &Window) {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn seat_above(_: &Window) {}
+fn seat_above(
+    _: &Window,
+    _: Point<Pixels>,
+) {
+}
 
 #[cfg(test)]
 mod tests {

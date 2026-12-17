@@ -3,7 +3,7 @@ pub(super) enum FieldGesture {
     #[default]
     Idle,
     Pressed,
-    Dragging,
+    Dragging(usize),
 }
 
 #[cfg(test)]

@@ -196,7 +196,7 @@ mod tests {
     fn a_bound_command_hints_its_chord_and_an_unbound_one_draws_none() {
         const CASES: [(ShellCommand, Option<&str>); 2] = [
             (ShellCommand::NewTerminal, Some("mod+j")),
-            (ShellCommand::NewBrowser, None),
+            (ShellCommand::NewBrowser, Some("mod+shift+b")),
         ];
         for (command, chord) in CASES {
             let expected = chord

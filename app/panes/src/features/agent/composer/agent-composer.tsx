@@ -32,7 +32,7 @@ import {
   type AgentEmptyDocumentHandle,
 } from '@/features/agent/chat/agent-empty-document'
 import { isAttachShortcut } from '@/features/agent/composer/lib/plus-menu'
-import { isMultiline } from '@/features/agent/composer/lib/handle-geometry'
+import { watchPillShape } from '@/features/agent/composer/lib/pill-shape'
 import { IS_MOBILE } from '@/utils/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/lib/use-attachment-upload'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
@@ -44,7 +44,6 @@ import {
   clearExcalidrawEditRequest,
   useExcalidrawEditRequests,
 } from '@/features/agent/composer/lib/excalidraw-edit-requests'
-import { cn } from '@/lib/utils'
 
 interface AgentComposerProps {
   wsId: string
@@ -88,7 +87,6 @@ interface AgentComposerProps {
 const EXCALIDRAW = 'excalidraw'
 const ATTACH_FILE = 'attach-file'
 type ComposerModal = typeof EXCALIDRAW | typeof ATTACH_FILE
-const SINGLE_LINE_FIELD_PX = 20
 const RAIN_WIDTH_PX = IS_MOBILE ? 330 : 720
 
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
@@ -104,7 +102,10 @@ export function AgentComposer(props: AgentComposerProps) {
   >(undefined)
   const { editorRef, focused, locked = false } = props
   const docRef = useRef<HTMLDivElement>(null)
-  const [fieldHeight, setFieldHeight] = useState(SINGLE_LINE_FIELD_PX)
+  const fieldBoxRef = useCallback((box: HTMLDivElement | null) => {
+    docRef.current = box
+    return box ? watchPillShape(box) : undefined
+  }, [])
   const [empty, setEmpty] = useState(true)
   const { onShapeChange } = props
   const handleShape = useCallback(
@@ -248,10 +249,7 @@ export function AgentComposer(props: AgentComposerProps) {
       <div
         hidden={!input}
         data-testid={document ? 'agent-empty-document' : undefined}
-        className={cn(
-          document ? 'docwrap' : 'pill',
-          !document && isMultiline(fieldHeight) && 'multi',
-        )}
+        className={document ? 'docwrap' : 'pill'}
         data-touch={IS_MOBILE || undefined}
         onKeyDown={handlePillKeyDown}
         onDragOver={handlePillDragOver}
@@ -259,7 +257,7 @@ export function AgentComposer(props: AgentComposerProps) {
       >
         <div className="contents" inert={locked}>
           {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
-          <div ref={docRef} className={document ? 'doc' : undefined}>
+          <div ref={fieldBoxRef} className={document ? 'doc' : undefined}>
             <ComposerField
               ref={editorRef}
               wsId={props.wsId}
@@ -271,7 +269,6 @@ export function AgentComposer(props: AgentComposerProps) {
               controls={props.slashOpen ? 'agent-skill-picker' : undefined}
               onShapeChange={handleShape}
               onKeyDown={props.onKeyDown}
-              onHeightChange={setFieldHeight}
             />
           </div>
           {document ? (
@@ -293,7 +290,6 @@ export function AgentComposer(props: AgentComposerProps) {
             />
           ) : (
             <ComposerHandle
-              fieldHeight={fieldHeight}
               hasText={!empty && !locked}
               working={props.working}
               canStop={props.canStop}

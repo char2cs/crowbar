@@ -17,10 +17,21 @@ impl PaneHost {
         let frame = ShellFrame::Keybindings {
             bindings: self.keybindings.clone(),
         };
+        self.send_to_mounted(&frame)
+    }
+
+    pub fn tell_pressed_outside(&self) -> Result<()> {
+        self.send_to_mounted(&ShellFrame::ShellPressed)
+    }
+
+    pub(crate) fn send_to_mounted(
+        &self,
+        frame: &ShellFrame,
+    ) -> Result<()> {
         self.panes
             .iter()
             .filter(|(_, runtime)| runtime.is_mounted())
-            .try_for_each(|(id, _)| self.send(id, &frame))
+            .try_for_each(|(id, _)| self.send(id, frame))
     }
 
     pub fn extension_status(

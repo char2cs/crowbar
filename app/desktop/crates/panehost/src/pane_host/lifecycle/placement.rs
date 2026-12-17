@@ -151,6 +151,8 @@ impl PaneHost {
             return Ok(());
         };
         if browser {
+            let zoom = self.page_zoom().map(|factor| slot.handle.zoom(factor));
+            zoom.transpose()?;
             return Ok(slot.handle.navigate(&url)?);
         }
         let origin = pane_type.id.origin().clone();

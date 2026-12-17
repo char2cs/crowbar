@@ -11,7 +11,6 @@ use crate::panes::tracking::open_chats::composers_showing;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ClosedTab {
     pub(crate) tab: Tab,
-    pub(crate) at: usize,
 }
 
 impl ClosedTab {
@@ -33,7 +32,7 @@ impl ClosedTab {
                 return None;
             },
         };
-        let kept = Self { tab, at: self.at };
+        let kept = Self { tab };
         (kept.has_chat() || !self.has_chat()).then_some(kept)
     }
 
@@ -100,7 +99,7 @@ mod tests {
         let tab = rig.shell.layout().tabs()[0].clone();
         let id = tab.id();
         rig.shell.apply(vec![layout::Command::CloseTab { tab: id }]);
-        (rig, ClosedTab { tab, at: 0 })
+        (rig, ClosedTab { tab })
     }
 
     fn chats(
@@ -163,7 +162,7 @@ mod tests {
         let mut rig = shell_rig();
         rig.shell.open_settings();
         let tab = rig.shell.layout().tabs()[0].clone();
-        let closed = ClosedTab { tab, at: 0 };
+        let closed = ClosedTab { tab };
         let returns = |rig: &ShellRig| {
             let found = closed.restorable(rig.shell.layout(), (rig.space.as_ref(), ""));
             found.is_some()

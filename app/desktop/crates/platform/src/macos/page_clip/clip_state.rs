@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use objc2::rc::Retained;
 use objc2_app_kit::NSEvent;
 
-use crate::macos::clip_shape::ClipShape;
+use crate::macos::corners::ClipShape;
 use crate::macos::page_clip::on_press::OnPress;
 
 #[derive(Debug)]

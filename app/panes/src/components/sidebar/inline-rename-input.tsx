@@ -67,6 +67,7 @@ export function InlineRenameInput({
     <input
       ref={ref}
       type="text"
+      data-blur-on-shell-press
       defaultValue={defaultValue}
       placeholder={placeholder}
       onKeyDown={handleKeyDown}

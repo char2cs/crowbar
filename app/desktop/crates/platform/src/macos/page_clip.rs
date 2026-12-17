@@ -22,7 +22,7 @@ pub(crate) mod picture_answer;
 
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
-use crate::macos::clip_shape::CORNERS;
+use crate::macos::corners::CORNERS;
 use crate::macos::page_clip::clip_state::ClipState;
 pub use drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]

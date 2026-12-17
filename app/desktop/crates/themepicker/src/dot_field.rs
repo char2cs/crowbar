@@ -33,7 +33,7 @@ impl DotField {
     }
 
     pub(crate) fn is_held(&self) -> bool {
-        self.gesture == FieldGesture::Dragging
+        matches!(self.gesture, FieldGesture::Dragging(_))
     }
 
     pub(crate) fn follow(
@@ -42,7 +42,7 @@ impl DotField {
         clock: (Instant, Motion),
     ) {
         match self.gesture {
-            FieldGesture::Dragging => self.travel.pin(dots),
+            FieldGesture::Dragging(_) => self.travel.pin(dots),
             FieldGesture::Idle | FieldGesture::Pressed => self.travel.follow(dots, clock),
         }
     }

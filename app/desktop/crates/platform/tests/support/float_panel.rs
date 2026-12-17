@@ -192,7 +192,7 @@ pub(crate) fn a_pip_window_shows_on_every_space_after_the_app_is_left_and_so_do_
 ) -> Result<(), String> {
     let (pip, content) = pip_panel(main_thread)?;
     let created = pip.styleMask();
-    platform::picture_in_picture(handle(&content)).map_err(|error| error.to_string())?;
+    platform::picture_in_picture(handle(&content), (0, 0)).map_err(|error| error.to_string())?;
     let behavior = pip.collectionBehavior();
     let shown = |button| {
         pip.standardWindowButton(button)

@@ -7,6 +7,7 @@ mod panes;
 mod shell;
 #[cfg(test)]
 mod test_support;
+mod window_corners;
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -130,6 +131,7 @@ fn system_ports(preferences_path: PathBuf) -> Ports {
 fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     platform::force_x11();
+    window_corners::draw_continuous();
     let options = AppOptions::from_env(|key| std::env::var(key).ok());
     diagnostics::start(
         &LogPaths::in_data_dir(&options.state_dir()),

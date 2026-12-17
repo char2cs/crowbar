@@ -19,16 +19,18 @@ pub enum Harmony {
     Triadic,
     #[default]
     Floating,
+    Free,
 }
 
 impl Harmony {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::Complementary,
         Self::SingleAnalogous,
         Self::SplitComplementary,
         Self::Analogous,
         Self::Triadic,
         Self::Floating,
+        Self::Free,
     ];
 
     pub fn positions(
@@ -56,7 +58,7 @@ impl Harmony {
     ) -> Self {
         Self::ALL
             .into_iter()
-            .filter(|harmony| harmony.angles().len() == count)
+            .filter(|harmony| harmony.angles().len() == count || *harmony == Self::Free)
             .skip_while(|harmony| *harmony != self)
             .nth(1)
             .unwrap_or_else(|| Self::with_angles(count))
@@ -69,7 +71,7 @@ impl Harmony {
             Self::SplitComplementary => SPLIT_COMPLEMENT,
             Self::Analogous => ANALOGOUS,
             Self::Triadic => TRIAD,
-            Self::Floating => &[],
+            Self::Floating | Self::Free => &[],
         }
     }
 }
