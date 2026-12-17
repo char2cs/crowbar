@@ -46,6 +46,13 @@ func (c *manualClock) AfterFunc(
 	return armed
 }
 
+func (c *manualClock) ThreadCPU() (
+	cpu runtime.ThreadCPU,
+	err error,
+) {
+	return runtime.NewThreadCPU()
+}
+
 func (c *manualClock) Advance(
 	by time.Duration,
 ) {

@@ -37,6 +37,10 @@ func (*tickingClock) AfterFunc(
 	return time.AfterFunc(delay, fire)
 }
 
+func (*tickingClock) ThreadCPU() (runtime.ThreadCPU, error) {
+	return runtime.NewThreadCPU()
+}
+
 func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	clock := &tickingClock{}

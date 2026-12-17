@@ -2,34 +2,42 @@ package wacogo
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 )
 
 type budgetMeter struct {
 	clock   BudgetClock
+	cpu     ThreadCPU
 	limit   time.Duration
 	cancel  context.CancelCauseFunc
 	timer   BudgetTimer
 	mu      sync.Mutex
 	spent   time.Duration
-	since   time.Time
+	since   time.Duration
 	pauses  int
 	stopped bool
 }
 
 func newBudgetMeter(
 	clock BudgetClock,
+	cpu ThreadCPU,
 	limit time.Duration,
 	cancel context.CancelCauseFunc,
 ) (
 	meter *budgetMeter,
+	err error,
 ) {
-	meter = &budgetMeter{clock: clock, limit: limit, cancel: cancel, since: clock.Now()}
+	since, err := cpu.Used()
+	if err != nil {
+		return nil, err
+	}
+	meter = &budgetMeter{clock: clock, cpu: cpu, limit: limit, cancel: cancel, since: since}
 	if limit > 0 {
 		meter.timer = clock.AfterFunc(limit, meter.check)
 	}
-	return meter
+	return meter, nil
 }
 
 func (meter *budgetMeter) pause() {
@@ -39,7 +47,12 @@ func (meter *budgetMeter) pause() {
 	if meter.pauses > 1 || meter.stopped {
 		return
 	}
-	meter.spent += meter.clock.Now().Sub(meter.since)
+	used, err := meter.cpu.Used()
+	if err != nil {
+		meter.fail(err)
+		return
+	}
+	meter.spent += used - meter.since
 	meter.disarm()
 }
 
@@ -50,8 +63,13 @@ func (meter *budgetMeter) resume() {
 	if meter.pauses > 0 || meter.stopped {
 		return
 	}
-	meter.since = meter.clock.Now()
-	meter.arm()
+	used, err := meter.cpu.Used()
+	if err != nil {
+		meter.fail(err)
+		return
+	}
+	meter.since = used
+	meter.arm(meter.limit - meter.spent)
 }
 
 func (meter *budgetMeter) stop() {
@@ -67,22 +85,30 @@ func (meter *budgetMeter) check() {
 	if meter.stopped || meter.pauses > 0 {
 		return
 	}
-	if meter.remaining() <= 0 {
+	used, err := meter.cpu.Used()
+	if err != nil {
+		meter.fail(err)
+		return
+	}
+	left := meter.limit - meter.spent - (used - meter.since)
+	if left <= 0 {
 		meter.cancel(ErrCpuBudget)
 		return
 	}
-	meter.arm()
+	meter.arm(left)
 }
 
-func (meter *budgetMeter) remaining() (left time.Duration) {
-	return meter.limit - meter.spent - meter.clock.Now().Sub(meter.since)
+func (meter *budgetMeter) fail(err error) {
+	meter.stopped = true
+	meter.disarm()
+	meter.cancel(fmt.Errorf("%w: %w", ErrThreadCPU, err))
 }
 
-func (meter *budgetMeter) arm() {
+func (meter *budgetMeter) arm(left time.Duration) {
 	if meter.timer == nil {
 		return
 	}
-	meter.timer.Reset(meter.remaining())
+	meter.timer.Reset(left)
 }
 
 func (meter *budgetMeter) disarm() {

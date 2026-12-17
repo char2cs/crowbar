@@ -20,6 +20,7 @@ type Clock interface {
 		delay time.Duration,
 		fire func(),
 	) runtime.Timer
+	ThreadCPU() (runtime.ThreadCPU, error)
 }
 
 type wallClock struct{}
@@ -39,6 +40,10 @@ func (wallClock) AfterFunc(
 	fire func(),
 ) runtime.Timer {
 	return time.AfterFunc(delay, fire)
+}
+
+func (wallClock) ThreadCPU() (runtime.ThreadCPU, error) {
+	return runtime.NewThreadCPU()
 }
 
 type idGenerator struct{}

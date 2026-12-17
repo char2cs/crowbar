@@ -30,8 +30,12 @@ func (timer *manualTimer) Reset(delay time.Duration) (wasActive bool) {
 }
 
 type manualClock struct {
-	now    time.Time
-	timers []*manualTimer
+	now        time.Time
+	cpu        time.Duration
+	timers     []*manualTimer
+	threadErr  error
+	usedErr    error
+	usedBefore int
 }
 
 func newManualClock() (clock *manualClock) {
@@ -64,7 +68,29 @@ func (clock *manualClock) next(target time.Time) (timer *manualTimer) {
 	return timer
 }
 
+func (clock *manualClock) ThreadCPU() (cpu ThreadCPU, err error) {
+	if clock.threadErr != nil {
+		return nil, clock.threadErr
+	}
+	return clock, nil
+}
+
+func (clock *manualClock) Used() (used time.Duration, err error) {
+	if clock.usedErr != nil {
+		if clock.usedBefore == 0 {
+			return 0, clock.usedErr
+		}
+		clock.usedBefore--
+	}
+	return clock.cpu, nil
+}
+
 func (clock *manualClock) Advance(elapsed time.Duration) {
+	clock.cpu += elapsed
+	clock.AdvanceWall(elapsed)
+}
+
+func (clock *manualClock) AdvanceWall(elapsed time.Duration) {
 	target := clock.now.Add(elapsed)
 	for timer := clock.next(target); timer != nil; timer = clock.next(target) {
 		clock.now = timer.due
@@ -254,4 +280,65 @@ func TestBudgetRunReusable(t *testing.T) {
 func TestBudgetSuspendOutsideRun(t *testing.T) {
 	budget := NewBudget(newManualClock())
 	require.NotPanics(t, func() { budget.Suspend(importNetFetch)() })
+}
+
+func TestBudgetRunThreadCPUFailure(t *testing.T) {
+	errRead := errors.New("clock read failed")
+	tests := []struct {
+		name   string
+		clock  func(clock *manualClock)
+		limits BudgetLimits
+		steps  []budgetStep
+	}{
+		{
+			name:   "thread clock unavailable",
+			clock:  func(clock *manualClock) { clock.threadErr = errRead },
+			limits: BudgetLimits{CPU: time.Second},
+		},
+		{
+			name:   "first read fails",
+			clock:  func(clock *manualClock) { clock.usedErr = errRead },
+			limits: BudgetLimits{CPU: time.Second},
+		},
+		{
+			name: "read fails on pause",
+			clock: func(clock *manualClock) {
+				clock.usedErr, clock.usedBefore = errRead, 1
+			},
+			limits: BudgetLimits{CPU: time.Second},
+			steps:  []budgetStep{{enter: importNetFetch}},
+		},
+		{
+			name: "read fails on resume",
+			clock: func(clock *manualClock) {
+				clock.usedErr, clock.usedBefore = errRead, 2
+			},
+			limits: BudgetLimits{CPU: time.Second},
+			steps:  []budgetStep{{enter: importNetFetch}, {leave: true}},
+		},
+		{
+			name: "read fails on check",
+			clock: func(clock *manualClock) {
+				clock.usedErr, clock.usedBefore = errRead, 1
+			},
+			limits: BudgetLimits{CPU: time.Second},
+			steps:  []budgetStep{{advance: time.Second}},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			clock := newManualClock()
+			test.clock(clock)
+			budget := NewBudget(clock)
+			err := budget.Run(
+				t.Context(),
+				test.limits,
+				func(ctx context.Context) error {
+					return awaitStop(ctx, playBudget(ctx, clock, budget, test.steps))
+				},
+			)
+			require.ErrorIs(t, err, ErrThreadCPU)
+			require.ErrorIs(t, err, errRead)
+		})
+	}
 }
