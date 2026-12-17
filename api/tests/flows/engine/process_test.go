@@ -23,6 +23,8 @@ import (
 const (
 	fakeModeEnv    = "FLOWS_FAKE_MODE"
 	ownerHelperEnv = "FLOWS_OWNER_HELPER"
+	fakeSocketEnv  = "FLOWS_FAKE_SOCKET"
+	developMode    = "develop"
 )
 
 func TestMain(m *testing.M) {
@@ -40,6 +42,10 @@ func TestMain(m *testing.M) {
 func runFake(mode string) {
 	block := make(chan os.Signal, 1)
 	signal.Notify(block, syscall.SIGTERM, syscall.SIGUSR2)
+	if mode == developMode && len(os.Args) > 1 && os.Args[1] == "paths" {
+		fmt.Printf("{\"socket\":%q}\n", os.Getenv(fakeSocketEnv))
+		return
+	}
 	switch mode {
 	case "crash":
 		fmt.Fprintln(os.Stderr, "boom")
@@ -89,6 +95,9 @@ func runFake(mode string) {
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	socket := filepath.Join(dir, "s")
+	if mode == developMode {
+		socket = os.Getenv(fakeSocketEnv)
+	}
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
 	if err != nil {
 		syscall.Exit(6)
@@ -103,7 +112,9 @@ func runFake(mode string) {
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
 	go func() { _ = server.Serve(listener) }()
 	fmt.Println("starting")
-	fmt.Printf("crowbar: ready address=unix://%s\n", socket)
+	if mode != developMode {
+		fmt.Printf("crowbar: ready address=unix://%s\n", socket)
+	}
 	for sig := range block {
 		if sig == syscall.SIGTERM && mode != "deaf" {
 			_ = server.Close()
@@ -164,6 +175,26 @@ func TestProcessLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, string(logged), string(kept))
 	require.Contains(t, string(kept), "starting")
+}
+
+func TestProcessStartDevelopBuildReadyByHealth(t *testing.T) {
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	socket := filepath.Join(t.TempDir(), "s")
+	process, err := engine.Start(context.Background(), engine.Spec{
+		Binary:   engine.Binary{Path: exe, Readiness: engine.ReadyHealth},
+		Home:     home,
+		Env:      map[string]string{fakeModeEnv: developMode, fakeSocketEnv: socket},
+		Version:  engine.V0,
+		Timeouts: quick(),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = process.Stop(context.Background()) })
+
+	require.Equal(t, "unix://"+socket, process.Address())
+	require.NoError(t, process.WaitHealthy(context.Background()))
 }
 
 func TestProcessStartFailures(t *testing.T) {

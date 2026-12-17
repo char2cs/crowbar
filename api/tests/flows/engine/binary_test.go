@@ -61,6 +61,7 @@ func TestLocateDevelopBuilds(t *testing.T) {
 			binary, err := tc.locate(lookupIn(tc.env))
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, binary.Path)
+			require.Equal(t, engine.ReadyHealth, binary.Readiness)
 		})
 	}
 }
