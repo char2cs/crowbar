@@ -70,7 +70,7 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-002100000002
       headers: {Idempotency-Key: 7a130000-0000-4000-8000-002100000099}
-      expect: {status: 200}
+      expect: {status: 403}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/id: 7a130000-0000-4000-8000-002100000099, /data/state: failed}}
   - id: dismiss
     get:

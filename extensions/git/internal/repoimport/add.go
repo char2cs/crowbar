@@ -49,7 +49,7 @@ func (s *Service) topLevel(
 	top string,
 	err error,
 ) {
-	if !inside(space.Root, path) {
+	if !folder.Inside(space.Root, path) {
 		return "", RefusedError{Reason: reasonOutsideSpace}
 	}
 	top, found, err := s.deps.Repos.TopLevel(path)
@@ -59,7 +59,7 @@ func (s *Service) topLevel(
 	if !found {
 		return "", RefusedError{Reason: reasonNotRepository}
 	}
-	if !inside(space.Root, top) {
+	if !folder.Inside(space.Root, top) {
 		return "", RefusedError{Reason: reasonOutsideSpace}
 	}
 	return top, nil
