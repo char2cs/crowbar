@@ -2,6 +2,8 @@ import { ApiError } from '@/lib/errors/api-error'
 import type { ProblemCode } from '@/lib/errors/problem'
 
 const HTTP_UNAUTHORIZED = 401
+const HTTP_BAD_GATEWAY = 502
+const HTTP_SERVICE_UNAVAILABLE = 503
 export const PROXY_HEADER = 'x-crowbar-proxy'
 const DAEMON_UNAVAILABLE_CODE = 'daemon_unavailable' satisfies ProblemCode
 const HOST_UNREACHABLE_CODE = 'host_unreachable' satisfies ProblemCode
@@ -27,18 +29,26 @@ function proxyFailures() {
   return new Map([
     [
       'daemon-unavailable',
-      { code: DAEMON_UNAVAILABLE_CODE, message: 'the daemon is not running yet', status: 503 },
+      {
+        code: DAEMON_UNAVAILABLE_CODE,
+        message: 'the daemon is not running yet',
+        status: HTTP_SERVICE_UNAVAILABLE,
+      },
     ],
     [
       'host-unreachable',
-      { code: HOST_UNREACHABLE_CODE, message: 'the remote host is unreachable', status: 503 },
+      {
+        code: HOST_UNREACHABLE_CODE,
+        message: 'the remote host is unreachable',
+        status: HTTP_SERVICE_UNAVAILABLE,
+      },
     ],
     [
       'host-identity-changed',
       {
         code: HOST_IDENTITY_CHANGED_CODE,
         message: "this host's identity changed — its certificate no longer matches what was pinned",
-        status: 502,
+        status: HTTP_BAD_GATEWAY,
       },
     ],
   ])

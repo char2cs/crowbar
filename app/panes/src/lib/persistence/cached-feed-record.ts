@@ -1,8 +1,4 @@
-export interface CachedFeedCursor {
-  seq: number
-  from: number
-  epoch: string
-}
+import type { CachedFeedCursor } from '@/lib/persistence/cached-feed-cursor'
 
 export interface CachedFeedRecord {
   hostId: string
