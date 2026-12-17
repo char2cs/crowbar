@@ -9,8 +9,6 @@ type Chats = EntityState['byKind']['chat']
 type Chat = Chats[string]['data']
 type Presence = EntityState['byKind']['presence']
 
-let memo: { chats: Chats; presence: Presence; list: ActiveSession[] } | undefined
-
 function toActiveSession(key: string, data: Chat, presence: Presence): ActiveSession {
   return {
     hostId: splitHostKey(key).hostId,
@@ -29,16 +27,21 @@ function compareSessions(a: ActiveSession, b: ActiveSession): number {
   )
 }
 
-function selectActiveSessions(s: EntityState): ActiveSession[] {
-  const { chat: chats, presence } = s.byKind
-  if (memo?.chats === chats && memo.presence === presence) return memo.list
-  const list = Object.entries(chats)
-    .filter(([, { data }]) => data.liveRunnerId)
-    .map(([key, { data }]) => toActiveSession(key, data, presence))
-    .sort(compareSessions)
-  memo = { chats, presence, list }
-  return list
+function memoizedActiveSessions(): (s: EntityState) => ActiveSession[] {
+  let memo: { chats: Chats; presence: Presence; list: ActiveSession[] } | undefined
+  return (s) => {
+    const { chat: chats, presence } = s.byKind
+    if (memo?.chats === chats && memo.presence === presence) return memo.list
+    const list = Object.entries(chats)
+      .filter(([, { data }]) => data.liveRunnerId)
+      .map(([key, { data }]) => toActiveSession(key, data, presence))
+      .sort(compareSessions)
+    memo = { chats, presence, list }
+    return list
+  }
 }
+
+const selectActiveSessions = memoizedActiveSessions()
 
 export function viewersLabel(viewers: number): string {
   if (viewers === 0) return 'No viewers'

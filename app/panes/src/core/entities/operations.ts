@@ -23,14 +23,6 @@ function newestFor(ops: Record<string, Operation>): Record<string, string> {
     }, {})
 }
 
-let memo:
-  | {
-      server: EntityState['byKind']['operation']
-      local: Record<string, Operation>
-      view: OperationsState
-    }
-  | undefined
-
 function serverWins(reply: Operation | undefined, held: Operation): boolean {
   return !reply || Boolean(reply.local) || reply.version <= held.version
 }
@@ -55,14 +47,25 @@ function hostsOf(server: EntityState['byKind']['operation']): Record<string, str
   )
 }
 
-export function operationsState(): OperationsState {
-  const server = entityStore.getState().byKind.operation
-  const local = useLocalOperationsStore.getState().ops
-  if (memo?.server === server && memo.local === local) return memo.view
-  const ops = mergeServerOperations(local, server)
-  memo = { server, local, view: { ops, hostOf: hostsOf(server), latestFor: newestFor(ops) } }
-  return memo.view
+function memoizedOperationsState(): () => OperationsState {
+  let memo:
+    | {
+        server: EntityState['byKind']['operation']
+        local: Record<string, Operation>
+        view: OperationsState
+      }
+    | undefined
+  return () => {
+    const server = entityStore.getState().byKind.operation
+    const local = useLocalOperationsStore.getState().ops
+    if (memo?.server === server && memo.local === local) return memo.view
+    const ops = mergeServerOperations(local, server)
+    memo = { server, local, view: { ops, hostOf: hostsOf(server), latestFor: newestFor(ops) } }
+    return memo.view
+  }
 }
+
+export const operationsState = memoizedOperationsState()
 
 export function subscribeOperations(listener: () => void): () => void {
   const stopServer = entityStore.subscribe((s, prev) => {
