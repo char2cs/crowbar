@@ -98,14 +98,14 @@ describe('ComposerField — an @ path', () => {
     act(() => ref.current?.setMarkdown('see @src/ma'))
     expect(onShapeChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ mentionQuery: 'src/ma' }),
-      false,
+      'load',
     )
 
     act(() => ref.current?.completeMention('@src/main.ts '))
     expect(ref.current?.getMarkdown().trim()).toBe('see @src/main.ts')
     expect(onShapeChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ mentionQuery: null }),
-      true,
+      'edit',
     )
   })
 })
@@ -118,7 +118,7 @@ describe('ComposerField — a command', () => {
     expect(ref.current?.getMarkdown().trim()).toBe('/')
     expect(onShapeChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ slashQuery: '' }),
-      true,
+      'edit',
     )
   })
 
@@ -130,7 +130,7 @@ describe('ComposerField — a command', () => {
     expect(ref.current?.getMarkdown().trim()).toBe('/\n\nfix the rounding')
     expect(onShapeChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ slashQuery: '' }),
-      true,
+      'edit',
     )
   })
 

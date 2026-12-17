@@ -9,12 +9,20 @@ interface ChatMarkdownAssetProviderProps {
   children: ReactNode
 }
 
-export function ChatMarkdownAssetProvider({ wsId, children }: ChatMarkdownAssetProviderProps) {
-  const hostResolved = useHostResolved({ wsId })
-  const value = useMemo(() => chatMarkdownAssetInfo(wsId, hostResolved), [wsId, hostResolved])
+function ResolvedAssetProvider({ wsId, children }: ChatMarkdownAssetProviderProps) {
+  const value = useMemo(() => chatMarkdownAssetInfo(wsId), [wsId])
   return (
     <MarkdownAssetContext.Provider value={value}>
       <LinkWorkspaceContext value={wsId}>{children}</LinkWorkspaceContext>
     </MarkdownAssetContext.Provider>
+  )
+}
+
+export function ChatMarkdownAssetProvider({ wsId, children }: ChatMarkdownAssetProviderProps) {
+  const hostResolved = useHostResolved({ wsId })
+  return (
+    <ResolvedAssetProvider key={String(hostResolved)} wsId={wsId}>
+      {children}
+    </ResolvedAssetProvider>
   )
 }
