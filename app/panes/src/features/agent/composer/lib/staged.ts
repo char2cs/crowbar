@@ -7,7 +7,7 @@ export interface Staged {
   name: string
   bytes: number | null
   status: Status
-  retry?: () => void
+  retry?(): void
   loaded?: number
   markdown?: string
   problem?: string

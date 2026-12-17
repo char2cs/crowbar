@@ -33,7 +33,6 @@ import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
-import { cn } from '@/lib/utils'
 
 interface AgentComposerProps {
   wsId: string
@@ -250,10 +249,8 @@ function ComposerPill(pill: ComposerPillProps) {
     <div
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
-      className={cn(
-        document ? 'docwrap' : 'pill',
-        !document && isMultiline(shape.fieldHeight) && 'multi',
-      )}
+      className={document ? 'docwrap' : 'pill'}
+      data-multiline={(!document && isMultiline(shape.fieldHeight)) || undefined}
       data-touch={IS_MOBILE || undefined}
       onKeyDown={pill.onAttachShortcut}
       onDragOver={drops.onDragOver}

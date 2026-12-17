@@ -194,7 +194,7 @@ describe('AgentComposer', () => {
     } as DOMRect)
     const { pill } = draw()
 
-    expect(pill().classList.contains('multi')).toBe(true)
+    expect(pill()).toHaveAttribute('data-multiline')
   })
 
   it('places the same editor in the document with its own controls and banner', () => {
@@ -425,5 +425,20 @@ describe('AgentComposer drag-and-drop', () => {
     draw({ terminalWait: { kind: 'workspace_trust' }, sending: true, canStop: true, onStop })
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
     expect(onStop).toHaveBeenCalled()
+  })
+})
+
+describe('AgentComposer pill compaction rain', () => {
+  it('rains behind the pill while compacting, leaving the input usable', () => {
+    const { container } = draw({ compacting: true })
+
+    expect(container.querySelector('.pill svg.rain')).not.toBeNull()
+    expect(screen.getByRole('textbox')).toBeVisible()
+  })
+
+  it('draws no rain otherwise', () => {
+    const { container } = draw()
+
+    expect(container.querySelector('svg.rain')).toBeNull()
   })
 })

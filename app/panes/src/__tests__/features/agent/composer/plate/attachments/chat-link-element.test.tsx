@@ -37,7 +37,7 @@ describe('chat attachment file card', () => {
     )
     const anchor = screen.getByText('docs').closest('a')
     expect(anchor?.getAttribute('href')).toContain('example.com')
-    expect(anchor?.className).not.toContain('chat-attachment-file-card')
+    expect(anchor?.querySelector('svg')).toBeNull()
   })
 
   it('renders a file card — icon, filename, fetched size — for a chat-attachment link', async () => {
@@ -109,7 +109,6 @@ describe('chat attachment file card', () => {
     )
     const anchor = screen.getByText('report.pdf').closest('a')
     expect(anchor).not.toBeNull()
-    expect(anchor?.className).not.toContain('chat-attachment-file-card')
     expect(container.querySelector('svg')).toBeNull()
   })
 
@@ -244,7 +243,7 @@ describe('chat attachment file card', () => {
     const handle = screen.getByRole('button', { name: /reorder this attachment/i })
     const island = handle.closest('[contenteditable="false"]')
     expect(island).not.toBeNull()
-    expect(island?.classList.contains('slate-editor')).toBe(false)
+    expect(island).not.toHaveAttribute('data-slate-editor')
 
     vi.unstubAllGlobals()
   })
@@ -259,7 +258,7 @@ describe('chat attachment file card', () => {
     )
     const anchor = screen.getByText('docs').closest('a')
     expect(anchor?.getAttribute('href')).toContain('example.com')
-    expect(anchor?.className).not.toContain('chat-attachment-file-card')
+    expect(anchor?.querySelector('svg')).toBeNull()
     expect(screen.queryByRole('button', { name: /reorder this attachment/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /remove this attachment/i })).toBeNull()
   })

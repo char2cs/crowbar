@@ -37,6 +37,6 @@ describe('ChatCodeBlockElement', () => {
     const handle = screen.getByRole('button', { name: /reorder this attachment/i })
     const island = handle.closest('[contenteditable="false"]')
     expect(island).not.toBeNull()
-    expect(island?.classList.contains('slate-editor')).toBe(false)
+    expect(island).not.toHaveAttribute('data-slate-editor')
   })
 })

@@ -11,7 +11,8 @@ interface ChatMarkdownAssetProviderProps {
 
 export function ChatMarkdownAssetProvider({ wsId, children }: ChatMarkdownAssetProviderProps) {
   const hostResolved = useHostResolved({ wsId })
-  const value = useMemo(() => chatMarkdownAssetInfo({ wsId, hostResolved }), [wsId, hostResolved])
+  const scope = useMemo(() => ({ wsId, hostResolved }), [wsId, hostResolved])
+  const value = useMemo(() => chatMarkdownAssetInfo(scope), [scope])
   return (
     <MarkdownAssetContext.Provider value={value}>
       <LinkWorkspaceContext value={wsId}>{children}</LinkWorkspaceContext>

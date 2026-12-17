@@ -6,17 +6,17 @@ import type { ComposerShape } from '@/features/agent/composer/plate/composer-sha
 export interface ChatMarkdownEditorProps {
   wsId?: string
   chatId?: string
-  onAttachFiles?: (files: File[]) => void
+  onAttachFiles?(files: File[]): void
   placeholder: string
   ariaLabel: string
-  onShapeChange: (shape: ComposerShape, edited: boolean) => void
-  onKeyDown: (
+  onShapeChange: { (shape: ComposerShape, edited: boolean): void }
+  onKeyDown(
     event: KeyboardEvent<HTMLDivElement>,
-    readMarkdown: () => string,
+    readMarkdown: ChatMarkdownEditorHandle['getMarkdown'],
     caret: CaretEdges,
     shape: ComposerShape,
-  ) => void
-  onHeightChange?: (height: number) => void
+  ): void
+  onHeightChange?(height: number): void
   autoFocus?: boolean
   locked?: boolean
   expanded?: boolean
