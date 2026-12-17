@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 
 const (
 	loginProfile  = ".profile"
-	profileFormat = "export PATH=%q\n"
+	profileFormat = "export PATH=%s\n"
 	profileMode   = 0o600
 	envShell      = "SHELL"
 	loginShell    = "/bin/sh"
@@ -104,7 +105,7 @@ func pinLoginPath(
 	err error,
 ) {
 	profile := filepath.Join(homeRoot, loginProfile)
-	if err = os.WriteFile(profile, []byte(fmt.Sprintf(profileFormat, path)), profileMode); err != nil {
+	if err = os.WriteFile(profile, []byte(fmt.Sprintf(profileFormat, shellQuote(path))), profileMode); err != nil {
 		return "", fmt.Errorf("start rig: pin login path: %w", err)
 	}
 	return loginShell, nil
@@ -213,4 +214,10 @@ func (r *Rig) Endpoint() (
 		return endpoint, fmt.Errorf("rig endpoint: %w", err)
 	}
 	return endpoint, nil
+}
+
+func shellQuote(
+	value string,
+) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

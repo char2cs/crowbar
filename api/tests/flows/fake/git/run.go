@@ -21,7 +21,7 @@ func Run(
 	if slices.Equal(env.Args, []string{versionFlag}) {
 		return say(env)
 	}
-	if !slices.Equal(env.Args[:min(len(env.Args), 2)], []string{worktreeVerb, addVerb}) {
+	if !isWorktreeAdd(env.Args) {
 		return env.Real(env.Args)
 	}
 	<-env.Done
@@ -35,4 +35,10 @@ func say(
 		return exitWriteFailed
 	}
 	return exitClean
+}
+
+func isWorktreeAdd(
+	args []string,
+) bool {
+	return len(args) >= 2 && args[0] == worktreeVerb && args[1] == addVerb
 }

@@ -64,7 +64,10 @@ func (l *Listener) Shutdown(
 		return nil
 	case errors.Is(err, context.DeadlineExceeded):
 		l.release()
-		return l.server.Close()
+		if closeErr := l.server.Close(); closeErr != nil && !errors.Is(closeErr, net.ErrClosed) {
+			return fmt.Errorf("hooklistener: close after deadline: %w", closeErr)
+		}
+		return nil
 	default:
 		return errors.Join(err, l.Close())
 	}

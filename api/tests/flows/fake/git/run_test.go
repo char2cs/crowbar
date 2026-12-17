@@ -55,6 +55,9 @@ type failingWriter struct{}
 func (failingWriter) Write([]byte) (int, error) { return 0, bytes.ErrTooLarge }
 
 func TestRunReportsAWriteFailure(t *testing.T) {
-	code := Run(Environment{Args: []string{"--version"}, Stdout: failingWriter{}, Done: make(chan struct{}), Real: nil})
+	code := Run(Environment{Args: []string{"--version"}, Stdout: failingWriter{}, Done: make(chan struct{}), Real: func([]string) int {
+		t.Fatal("real git must not run")
+		return 0
+	}})
 	require.Equal(t, exitWriteFailed, code)
 }
