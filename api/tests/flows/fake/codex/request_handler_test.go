@@ -34,7 +34,7 @@ func TestRequestThreadResume(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			sessions := codex.NewMemorySessions()
+			sessions := codex.NewFileSessions(t.TempDir())
 			tc.prepare(t, sessions)
 			plan := mustPlan(t, "steps: [{do: hang}]\n")
 			r := startPlan(t, plan, sessions)

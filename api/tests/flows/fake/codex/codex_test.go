@@ -79,7 +79,7 @@ func start(
 	t.Helper()
 	plan, err := script.Parse([]byte(source))
 	require.NoError(t, err)
-	return startPlan(t, plan, codex.NewMemorySessions())
+	return startPlan(t, plan, codex.NewFileSessions(t.TempDir()))
 }
 
 func startPlan(
@@ -363,7 +363,7 @@ func completion(
 func TestNew(t *testing.T) {
 	plan, err := script.Parse([]byte("steps: [{do: text, text: hi}, {do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewMemorySessions())
+	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	require.NotNil(t, server)
 }

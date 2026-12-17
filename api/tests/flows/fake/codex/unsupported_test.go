@@ -29,7 +29,7 @@ func TestNewRefusesStepsWithoutAppServerWire(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			plan, err := script.Parse([]byte(tc.source))
 			require.NoError(t, err)
-			_, err = codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewMemorySessions())
+			_, err = codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

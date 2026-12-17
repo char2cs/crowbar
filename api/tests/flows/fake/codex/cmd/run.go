@@ -33,7 +33,12 @@ func Run(
 	if err != nil {
 		return exitFailure
 	}
-	server, err := codex.New(selected, codex.SystemPacer, codex.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), codex.NewFileSessions(sessionsDir(env.Lookup)))
+	path, found := env.Lookup(script.EnvScript)
+	if !found {
+		return exitFailure
+	}
+	sessions := codex.NewFileSessions(filepath.Join(filepath.Dir(path), sessionsName))
+	server, err := codex.New(selected, codex.SystemPacer, codex.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), sessions)
 	if err != nil {
 		return exitFailure
 	}
@@ -41,11 +46,4 @@ func Run(
 		return exitFailure
 	}
 	return exitClean
-}
-
-func sessionsDir(
-	lookup func(string) (string, bool),
-) string {
-	path, _ := lookup(script.EnvScript)
-	return filepath.Join(filepath.Dir(path), sessionsName)
 }
