@@ -17,31 +17,20 @@ interface MarkdownMessageStaticProps {
   className?: string
 }
 
-interface ParsedEntry {
-  value: Value
-  grammarsReady: number
-}
+const parsedValueCache = new Map<string, Value>()
 
-const parsedValueCache = new Map<string, ParsedEntry>()
-
-function parsedValue(md: string, grammarsReady: number): Value {
+function parsedValue(md: string): Value {
   const cached = parsedValueCache.get(md)
-  if (!cached) {
-    const value = chatMarkdownToValue(md)
-    parsedValueCache.set(md, { value, grammarsReady })
-    return value
-  }
-  if (cached.grammarsReady !== grammarsReady) {
-    cached.value = structuredClone(cached.value)
-    cached.grammarsReady = grammarsReady
-  }
-  return cached.value
+  if (cached) return structuredClone(cached)
+  const value = chatMarkdownToValue(md)
+  parsedValueCache.set(md, value)
+  return structuredClone(value)
 }
 
-let staticEditor: ReturnType<typeof createStaticEditor> | null = null
-function sharedStaticEditor() {
-  return (staticEditor ??= createStaticEditor({ plugins: chatComposerPluginsStatic }))
-}
+const sharedStaticEditor = (() => {
+  let editor: ReturnType<typeof createStaticEditor> | null = null
+  return () => (editor ??= createStaticEditor({ plugins: chatComposerPluginsStatic }))
+})()
 
 export function MarkdownMessageStatic({
   children,
@@ -50,7 +39,8 @@ export function MarkdownMessageStatic({
   className,
 }: MarkdownMessageStaticProps) {
   const grammarsReady = useSyncExternalStore(onGrammarReady, () => readyLanguageIds().length)
-  const value = useMemo(() => parsedValue(children, grammarsReady), [children, grammarsReady])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- grammarsReady: a new copy per landed grammar, so its blocks decorate again
+  const value = useMemo(() => parsedValue(children), [children, grammarsReady])
   const openFence = useMemo(
     () => (diagrams ? openDiagramFence(children, 0) : null),
     [diagrams, children],
