@@ -2,7 +2,7 @@ import { createRef } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerField } from '@/features/agent/composer/composer-field'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 
 const ref = createRef<ChatMarkdownEditorHandle>()
 

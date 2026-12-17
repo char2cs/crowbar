@@ -49,6 +49,13 @@ function draw(overrides: Partial<Parameters<typeof AttachFileModal>[0]> = {}) {
   return { ...render(<AttachFileModal {...props} />), props }
 }
 
+const UPLOADED_PNG: UploadedChatAttachment = {
+  ref: 'chats/c1/attachments/x-a.png',
+  filename: 'a.png',
+  size: 10,
+  contentType: 'image/png',
+}
+
 const browse = (...files: File[]) =>
   fireEvent.change(screen.getByLabelText('Choose files'), { target: { files } })
 
@@ -111,12 +118,7 @@ describe('AttachFileModal', () => {
     expect(attachButton()).toBeDisabled()
 
     await act(async () => {
-      finish?.({
-        ref: 'chats/c1/attachments/x-a.png',
-        filename: 'a.png',
-        size: 10,
-        contentType: 'image/png',
-      })
+      finish?.(UPLOADED_PNG)
     })
     expect(screen.queryByRole('progressbar')).toBeNull()
     expect(attachButton()).toBeEnabled()
@@ -189,14 +191,9 @@ describe('AttachFileModal', () => {
 
   it('aborts an upload still on its way when its row is removed or the dialog is cancelled', async () => {
     const signals: AbortSignal[] = []
-    const hang = (
-      _ws: string,
-      _chat: string,
-      _input: unknown,
-      _id?: string,
-      options?: { signal?: AbortSignal },
-    ) => {
-      if (options?.signal) signals.push(options.signal)
+    const hang = (...args: [string, string, unknown, string?, { signal?: AbortSignal }?]) => {
+      const signal = args[4]?.signal
+      if (signal) signals.push(signal)
       return new Promise<never>(() => {})
     }
     vi.mocked(uploadChatAttachment).mockImplementationOnce(hang).mockImplementationOnce(hang)
@@ -300,12 +297,11 @@ describe('AttachFileModal', () => {
       expect(zone).not.toHaveAttribute('data-drop-target')
     })
 
-    it('ignores a drag-over or a drop that carries no files', () => {
+    it.each(['dragOver', 'drop'] as const)('ignores a %s that carries no files', (kind) => {
       draw()
       const zone = screen.getByTestId('attach-file-dropzone')
 
-      fireEvent.dragOver(zone, { dataTransfer: { types: ['text/plain'] } })
-      fireEvent.drop(zone, { dataTransfer: { types: ['text/plain'], files: [] } })
+      fireEvent[kind](zone, { dataTransfer: { types: ['text/plain'], files: [] } })
 
       expect(zone).not.toHaveAttribute('data-drop-target')
       expect(uploadChatAttachment).not.toHaveBeenCalled()

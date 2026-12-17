@@ -1,17 +1,19 @@
+import { Fragment } from 'react'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { visibleParts } from '@/features/agent/composer/lib/ask-request'
+import { positioned } from '@/features/agent/composer/lib/positioned'
 
 export function Visible({ text }: { text: string }) {
-  return visibleParts(text).map((part, i) =>
-    part.escaped ? (
-      // react-doctor-disable-next-line no-array-index-as-key -- parts of one fixed string, never reordered
-      <WithTooltip
-        key={i}
-        content="A character that does not draw"
-        trigger={<span className="choice-escape">{part.text}</span>}
-      />
-    ) : (
-      part.text
-    ),
-  )
+  return positioned(visibleParts(text)).map(({ position, item }) => (
+    <Fragment key={position}>
+      {item.escaped ? (
+        <WithTooltip
+          content="A character that does not draw"
+          trigger={<span className="choice-escape">{item.text}</span>}
+        />
+      ) : (
+        item.text
+      )}
+    </Fragment>
+  ))
 }

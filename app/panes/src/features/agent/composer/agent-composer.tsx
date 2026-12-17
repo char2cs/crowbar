@@ -10,11 +10,9 @@ import { ComposerField } from '@/features/agent/composer/composer-field'
 import { CompactionRain } from '@/features/agent/composer/compaction-rain'
 import { ComposerHandle } from '@/features/agent/composer/composer-handle'
 import { ComposerSignpost } from '@/features/agent/composer/composer-signpost'
-import type {
-  CaretEdges,
-  ChatMarkdownEditorHandle,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
 import {
   acceptsTyping,

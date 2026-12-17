@@ -17,16 +17,16 @@ const bare = (line: string) => line.replace(/\r?\n$/, '')
 
 function commonPrefix(line: string, other: string): number {
   const limit = Math.min(line.length, other.length)
-  let size = 0
-  while (size < limit && line[size] === other[size]) size++
-  return size
+  const mismatch = Array.from({ length: limit }, (_, i) => i).find((i) => line[i] !== other[i])
+  return mismatch ?? limit
 }
 
 function commonSuffix(line: string, other: string, skip: number): number {
   const limit = Math.min(line.length, other.length) - skip
-  let size = 0
-  while (size < limit && line[line.length - 1 - size] === other[other.length - 1 - size]) size++
-  return size
+  const mismatch = Array.from({ length: Math.max(limit, 0) }, (_, i) => i).find(
+    (i) => line[line.length - 1 - i] !== other[other.length - 1 - i],
+  )
+  return mismatch ?? Math.max(limit, 0)
 }
 
 function changed(line: string, other: string): [number, number] | undefined {

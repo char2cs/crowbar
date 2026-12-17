@@ -3,10 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import {
-  ChatMarkdownEditor,
-  type ChatMarkdownEditorHandle,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 
 const dndRenders = vi.hoisted(() => ({ count: 0 }))
 vi.mock('@dnd-kit/core', async (importOriginal) => {

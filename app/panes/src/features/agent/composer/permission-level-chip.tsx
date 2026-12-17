@@ -68,6 +68,35 @@ function LevelRow({ option, selected, onPick }: LevelRowProps) {
   )
 }
 
+interface LevelMenuProps {
+  open: boolean
+  onClose: () => void
+  anchorRef: RefObject<HTMLButtonElement | null>
+  options: LevelOption[]
+  level: PermissionLevel | ''
+  onPick: (value: PermissionLevel) => void
+}
+
+function LevelMenu({ open, onClose, anchorRef, options, level, onPick }: LevelMenuProps) {
+  return (
+    <Dropdown
+      isOpen={open}
+      onClose={onClose}
+      anchorRef={anchorRef}
+      anchorSide="top"
+      anchorAlign="start"
+      className="chat-menu"
+      style={{ width: MENU_WIDTH }}
+    >
+      <div role="menu" aria-label="Permission level" className="p-1">
+        {options.map((opt) => (
+          <LevelRow key={opt.value} option={opt} selected={opt.value === level} onPick={onPick} />
+        ))}
+      </div>
+    </Dropdown>
+  )
+}
+
 export function PermissionLevelChip({ target }: { target: PermissionTarget }) {
   const { options, level, setLevel } = usePermissionLevel(target)
   const anchorRef = useRef<HTMLButtonElement>(null)
@@ -91,21 +120,14 @@ export function PermissionLevelChip({ target }: { target: PermissionTarget }) {
   return (
     <>
       <WithTooltip content="What the agent may do without asking" trigger={chip} />
-      <Dropdown
-        isOpen={open}
+      <LevelMenu
+        open={open}
         onClose={close}
         anchorRef={anchorRef}
-        anchorSide="top"
-        anchorAlign="start"
-        className="chat-menu"
-        style={{ width: MENU_WIDTH }}
-      >
-        <div role="menu" aria-label="Permission level" className="p-1">
-          {options.map((opt) => (
-            <LevelRow key={opt.value} option={opt} selected={opt.value === level} onPick={pick} />
-          ))}
-        </div>
-      </Dropdown>
+        options={options}
+        level={level}
+        onPick={pick}
+      />
     </>
   )
 }

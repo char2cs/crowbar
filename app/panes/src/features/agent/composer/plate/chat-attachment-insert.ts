@@ -14,14 +14,16 @@ function emptyParagraphPathAt(
   return NodeApi.string(node) === '' ? path : null
 }
 
+function appendEmptyParagraph(editor: PlateEditor): void {
+  editor.tf.insertNodes([{ type: 'p', children: [{ text: '' }] }], {
+    at: [editor.children.length],
+  })
+}
+
 function ensureTrailingEditableLine(editor: PlateEditor): void {
   const last = editor.children.at(-1)
   const alreadyEmpty = !!last && last.type === 'p' && NodeApi.string(last) === ''
-  if (!alreadyEmpty) {
-    editor.tf.insertNodes([{ type: 'p', children: [{ text: '' }] }], {
-      at: [editor.children.length],
-    })
-  }
+  if (!alreadyEmpty) appendEmptyParagraph(editor)
   const end = editor.api.end([])
   if (end) editor.tf.select(end)
 }
@@ -49,11 +51,7 @@ export function insertPendingImageInto(editor: PlateEditor, objectUrl: string, a
   ensureTrailingEditableLine(editor)
 }
 
-export function settlePendingImageInto(
-  editor: PlateEditor,
-  objectUrl: string,
-  finalMarkdown: string | null,
-): void {
+function pendingImagePath(editor: PlateEditor, objectUrl: string): Path | undefined {
   const [entry] = Array.from(
     editor.api.nodes({
       at: [],
@@ -61,22 +59,26 @@ export function settlePendingImageInto(
         (n as { type?: string }).type === 'img' && (n as { url?: string }).url === objectUrl,
     }),
   )
-  if (entry) {
-    const [, path] = entry
-    if (finalMarkdown === null) {
-      editor.tf.removeNodes({ at: path })
-    } else {
-      const nodes = chatMarkdownToValue(finalMarkdown)
-      const [finalNode] = nodes as unknown as { url?: string }[]
-      if (finalNode?.url) {
-        editor.tf.setNodes({ url: finalNode.url }, { at: path })
-      } else {
-        editor.tf.withoutNormalizing(() => {
-          editor.tf.removeNodes({ at: path })
-          editor.tf.insertNodes(nodes, { at: path })
-        })
-      }
-    }
-  }
+  return entry?.[1]
+}
+
+function settleImageAt(editor: PlateEditor, path: Path, finalMarkdown: string | null): void {
+  if (finalMarkdown === null) return editor.tf.removeNodes({ at: path })
+  const nodes = chatMarkdownToValue(finalMarkdown)
+  const [finalNode] = nodes as unknown as { url?: string }[]
+  if (finalNode?.url) return editor.tf.setNodes({ url: finalNode.url }, { at: path })
+  editor.tf.withoutNormalizing(() => {
+    editor.tf.removeNodes({ at: path })
+    editor.tf.insertNodes(nodes, { at: path })
+  })
+}
+
+export function settlePendingImageInto(
+  editor: PlateEditor,
+  objectUrl: string,
+  finalMarkdown: string | null,
+): void {
+  const path = pendingImagePath(editor, objectUrl)
+  if (path) settleImageAt(editor, path, finalMarkdown)
   URL.revokeObjectURL(objectUrl)
 }

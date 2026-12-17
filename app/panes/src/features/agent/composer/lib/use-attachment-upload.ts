@@ -30,7 +30,8 @@ function previewTarget(
   input: UploadChatAttachmentInput,
 ): PreviewTarget | null {
   const { onInsertPendingImage: insert, onSettlePendingImage: settle } = callbacks
-  if (!insert || !settle || !('file' in input)) return null
+  const unwired = !insert || !settle
+  if (unwired || !('file' in input)) return null
   if (!input.file.type.startsWith(IMAGE_PREFIX)) return null
   return { file: input.file, insert, settle }
 }

@@ -71,11 +71,18 @@ const three = {
 const click = (role: string, name: string) => fireEvent.click(screen.getByRole(role, { name }))
 
 describe('ComposerChoice question', () => {
-  it('shows the question with each option’s label and description', () => {
+  it.each([
+    ['the question', 'Which do you want?'],
+    ['an option’s description', 'the first'],
+  ])('shows %s', (_, text) => {
     show(single)
 
-    expect(screen.getByText('Which do you want?')).toBeInTheDocument()
-    expect(screen.getByText('the first')).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
+  })
+
+  it('shows each option’s label', () => {
+    show(single)
+
     expect(screen.getByRole('checkbox', { name: 'Option A' })).toBeInTheDocument()
   })
 

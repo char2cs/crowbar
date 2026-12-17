@@ -171,11 +171,12 @@ function runNativeIntent(intent: NativeChromeIntent, run: NativeActions) {
 
 function nativeActions(ctl: Controller): NativeActions {
   const { staging, picker } = ctl
+  const pickSource = (id: string) => {
+    picker.setPicking(true)
+    picker.sources.find((source) => source.id === id)?.input.current?.click()
+  }
   return {
-    pickSource: (id) => {
-      picker.setPicking(true)
-      picker.sources.find((source) => source.id === id)?.input.current?.click()
-    },
+    pickSource,
     removeFile: staging.remove,
     retryFile: (id) => staging.items.find((item) => String(item.id) === id)?.retry?.(),
     attach: ctl.attach,

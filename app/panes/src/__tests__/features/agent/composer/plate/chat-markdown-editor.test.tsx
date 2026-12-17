@@ -5,12 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { createPlateEditor, PlateController, useEditorRef } from 'platejs/react'
 import type { PlateEditor } from 'platejs/react'
-import {
-  ChatMarkdownEditor,
-  type CaretEdges,
-  type ChatMarkdownEditorHandle,
-  type ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 
@@ -22,13 +20,11 @@ const createPlatePluginSpy = vi.hoisted(() => vi.fn())
 
 vi.mock('platejs/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('platejs/react')>()
-  return {
-    ...actual,
-    createPlatePlugin: (config: unknown) => {
-      createPlatePluginSpy(config)
-      return actual.createPlatePlugin(config as Parameters<typeof actual.createPlatePlugin>[0])
-    },
+  const createPlatePlugin = (config: unknown) => {
+    createPlatePluginSpy(config)
+    return actual.createPlatePlugin(config as Parameters<typeof actual.createPlatePlugin>[0])
   }
+  return { ...actual, createPlatePlugin }
 })
 
 const platform = vi.hoisted(() => ({ mobile: false }))
@@ -462,15 +458,13 @@ class FakeResizeObserver {
 }
 
 describe('ChatMarkdownEditor height reporting', () => {
-  const realResizeObserver = globalThis.ResizeObserver
-
   beforeEach(() => {
     FakeResizeObserver.instances = []
-    globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
   })
 
   afterEach(() => {
-    globalThis.ResizeObserver = realResizeObserver
+    vi.unstubAllGlobals()
   })
 
   it('reports nothing on mount while the box has no layout', () => {

@@ -2,7 +2,7 @@ import { createRef } from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 
 function draw(overrides: Partial<Parameters<typeof AgentComposer>[0]> = {}) {
   return render(

@@ -6,8 +6,11 @@ import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-mess
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 
 describe('ChatParagraphElement', () => {
-  it('renders a plain paragraph normally, with no DndScope ancestor at all', () => {
-    expect(() => render(<MarkdownMessage>{'just some text'}</MarkdownMessage>)).not.toThrow()
+  it.each([
+    ['live, with no DndScope ancestor at all', MarkdownMessage],
+    ['settled, static', MarkdownMessageStatic],
+  ])('renders a plain paragraph with no drop line when %s', (_, Message) => {
+    expect(() => render(<Message>{'just some text'}</Message>)).not.toThrow()
     const paragraph = screen.getByText('just some text').closest('.slate-p')
     expect(paragraph).not.toBeNull()
     expect(paragraph!.querySelector('.-top-px, .-bottom-px')).toBeNull()
@@ -29,14 +32,5 @@ describe('streaming message paragraphs', () => {
     )
     expect(screen.getByText('two')).toBeTruthy()
     expect(registered).toBe(0)
-  })
-})
-
-describe('static paragraph rendering', () => {
-  it('renders a settled message paragraph with no drop line', () => {
-    render(<MarkdownMessageStatic>{'just some text'}</MarkdownMessageStatic>)
-    const paragraph = screen.getByText('just some text').closest('.slate-p')
-    expect(paragraph).not.toBeNull()
-    expect(paragraph!.querySelector('.-top-px, .-bottom-px')).toBeNull()
   })
 })

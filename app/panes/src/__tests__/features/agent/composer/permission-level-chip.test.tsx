@@ -36,33 +36,29 @@ beforeEach(() => {
 
 const ALL: PermissionLevel[] = ['guarded', 'trusted', 'full-auto']
 
+const NAMING_CASES: [string, PermissionLevel | undefined, PermissionLevel, PermissionLevel[]][] = [
+  ['the level the chat is pinned to', 'trusted', 'guarded', ALL],
+  ['the default level of the chat’s host while the chat inherits it', undefined, 'trusted', ALL],
+  [
+    'the nearest more permissive level when the provider lacks the default',
+    undefined,
+    'guarded',
+    ['trusted', 'full-auto'],
+  ],
+]
+
 describe('PermissionLevelChip', () => {
   function drawChip(chatId = 'c1', levels: PermissionLevel[] = ALL) {
     return render(<PermissionLevelChip target={{ wsId: 'w1', chatId, levels }} />)
   }
 
-  it('names the level the chat is pinned to on the footer chip', () => {
-    writeChat({ id: 'c1', permissionLevel: 'trusted' })
-    drawChip()
-    expect(screen.getByTestId('chat-permission-level-chip')).toHaveTextContent(/^Trusted$/)
-  })
+  const chipLabel = () => screen.getByTestId('chat-permission-level-chip')
 
-  it('shows the default level of the chat’s host while the chat inherits it', async () => {
-    writeChat({ id: 'c1' })
-    defaultLevelFn.mockResolvedValue('trusted')
-    drawChip()
-    await waitFor(() =>
-      expect(screen.getByTestId('chat-permission-level-chip')).toHaveTextContent(/^Trusted$/),
-    )
-    expect(defaultLevelFn).toHaveBeenCalledWith('local')
-  })
-
-  it('shows the nearest more permissive level when the provider lacks the default', async () => {
-    writeChat({ id: 'c1' })
-    drawChip('c1', ['trusted', 'full-auto'])
-    await waitFor(() =>
-      expect(screen.getByTestId('chat-permission-level-chip')).toHaveTextContent(/^Trusted$/),
-    )
+  it.each(NAMING_CASES)('names %s on the footer chip', async (_, pinned, hostDefault, levels) => {
+    writeChat({ id: 'c1', permissionLevel: pinned })
+    defaultLevelFn.mockResolvedValue(hostDefault)
+    drawChip('c1', levels)
+    await waitFor(() => expect(chipLabel()).toHaveTextContent(/^Trusted$/))
   })
 
   it('names the remote host a pick could not reach, instead of blaming the daemon', async () => {

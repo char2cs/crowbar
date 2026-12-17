@@ -8,10 +8,8 @@ import {
   subscribePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
-import type {
-  ChatMarkdownEditorHandle,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { useSlashCatalog } from '@/features/agent/hooks/use-slash-catalog'
 import { useFileMention } from '@/features/agent/hooks/use-file-mention'
 

@@ -38,16 +38,14 @@ describe('resolveCsv', () => {
     })
   })
 
-  it('falls back to a file when a cell contains a `|`, which would corrupt GFM table syntax', () => {
-    expect(resolveCsv(encode('name,formula\nx,"a|b"\n'))).toEqual({ kind: 'file' })
-  })
-
-  it('falls back to a file when a quoted cell embeds a real newline', () => {
-    expect(resolveCsv(encode('name,note\nx,"line one\nline two"\n'))).toEqual({ kind: 'file' })
-  })
-
-  it('catches a `|`/newline violation that only appears in a later row, not just the first', () => {
-    expect(resolveCsv(encode('a,b\n1,2\nx,"y|z"\n'))).toEqual({ kind: 'file' })
+  it.each([
+    ['a cell contains a `|`, which would corrupt GFM table syntax', 'name,formula\nx,"a|b"\n'],
+    ['a quoted cell embeds a real newline', 'name,note\nx,"line one\nline two"\n'],
+    ['a `|` violation only appears in a later row', 'a,b\n1,2\nx,"y|z"\n'],
+    ['the input is empty', ''],
+    ['the CSV is malformed in a way a real parser flags', 'name,note\n"unterminated,x\n'],
+  ])('falls back to a file when %s', (_, text) => {
+    expect(resolveCsv(encode(text))).toEqual({ kind: 'file' })
   })
 
   it('resolves a single-column CSV with no commas anywhere', () => {
@@ -55,14 +53,6 @@ describe('resolveCsv', () => {
       kind: 'table',
       rows: [['name'], ['Ada'], ['Grace']],
     })
-  })
-
-  it('falls back to a file for empty input', () => {
-    expect(resolveCsv(encode(''))).toEqual({ kind: 'file' })
-  })
-
-  it('falls back to a file on malformed CSV a real parser flags as an error', () => {
-    expect(resolveCsv(encode('name,note\n"unterminated,x\n'))).toEqual({ kind: 'file' })
   })
 
   describe('row cutoff', () => {
@@ -166,23 +156,13 @@ describe('rowsToMarkdownTable', () => {
 })
 
 describe('isCsvFile', () => {
-  it('recognizes a .csv extension with a proper text/csv contentType', () => {
-    expect(isCsvFile(new File(['a,b'], 'report.csv', { type: 'text/csv' }))).toBe(true)
-  })
-
-  it('recognizes a .csv extension with an empty contentType', () => {
-    expect(isCsvFile(new File(['a,b'], 'report.csv', { type: '' }))).toBe(true)
-  })
-
-  it('is case-insensitive on the extension', () => {
-    expect(isCsvFile(new File(['a,b'], 'REPORT.CSV', { type: '' }))).toBe(true)
-  })
-
-  it('recognizes a text/csv contentType even without a .csv extension', () => {
-    expect(isCsvFile(new File(['a,b'], 'report', { type: 'text/csv' }))).toBe(true)
-  })
-
-  it('is false for an unrelated file', () => {
-    expect(isCsvFile(new File(['hi'], 'notes.txt', { type: 'text/plain' }))).toBe(false)
+  it.each([
+    ['a .csv extension with a proper text/csv contentType', 'report.csv', 'text/csv', true],
+    ['a .csv extension with an empty contentType', 'report.csv', '', true],
+    ['the extension case-insensitively', 'REPORT.CSV', '', true],
+    ['a text/csv contentType even without a .csv extension', 'report', 'text/csv', true],
+    ['an unrelated file as not CSV', 'notes.txt', 'text/plain', false],
+  ])('recognizes %s', (_, name, type, expected) => {
+    expect(isCsvFile(new File(['a,b'], name, { type }))).toBe(expected)
   })
 })

@@ -23,16 +23,17 @@ const elicitation = (properties: object, required: string[] = []) => ({
   schema: JSON.stringify({ type: 'object', properties, required }),
 })
 
-describe('ComposerChoice elicitation form', () => {
-  const form = elicitation(
-    {
-      name: { type: 'string', title: 'Name' },
-      region: { type: 'string', enum: ['us', 'eu'] },
-      notify: { type: 'boolean' },
-    },
-    ['name'],
-  )
+const form = elicitation(
+  {
+    name: { type: 'string', title: 'Name' },
+    region: { type: 'string', enum: ['us', 'eu'] },
+    notify: { type: 'boolean' },
+  },
+  ['name'],
+)
+const unbuildable = elicitation({ nested: { type: 'object' } })
 
+describe('ComposerChoice elicitation form', () => {
   it('shows the message and one field per property, with nothing invented', () => {
     show(form)
 
@@ -88,22 +89,16 @@ describe('ComposerChoice elicitation form', () => {
     )
   })
 
-  it('declines without a form being filled, Decline before Submit', async () => {
+  it('puts Decline before Submit', () => {
     show(form)
 
     const labels = screen.getAllByRole('button').map((button) => button.textContent ?? '')
     const at = (name: string) => labels.findIndex((label) => label.startsWith(name))
     expect(at('Decline')).toBeLessThan(at('Submit'))
-    fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
-    await waitFor(() =>
-      expect(answerChoiceFn).toHaveBeenCalledWith('w1', 'c1', 'k1', { optionIds: ['decline'] }),
-    )
   })
 })
 
 describe('ComposerChoice elicitation that cannot be built', () => {
-  const unbuildable = elicitation({ nested: { type: 'object' } })
-
   it('offers Decline and the terminal, never a Submit', () => {
     const onOpenTerminal = vi.fn()
     show(unbuildable, { onOpenTerminal })
@@ -115,9 +110,14 @@ describe('ComposerChoice elicitation that cannot be built', () => {
     expect(onOpenTerminal).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Decline' })).toBeEnabled()
   })
+})
 
-  it('declines with the provider’s verb as the option id', async () => {
-    show(unbuildable)
+describe('ComposerChoice elicitation Decline', () => {
+  it.each([
+    ['a form nobody filled', form],
+    ['a form that cannot be built, with the provider’s verb as the option id', unbuildable],
+  ])('declines %s', async (_, request) => {
+    show(request)
 
     fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
 

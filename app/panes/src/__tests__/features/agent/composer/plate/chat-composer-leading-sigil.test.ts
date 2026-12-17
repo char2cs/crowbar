@@ -30,9 +30,10 @@ describe('TestRegression_ComposerLeadingSigil', () => {
     expect(md.startsWith('!')).toBe(false)
   })
 
-  it('carries a leading `!` the person typed themselves through unchanged', () => {
-    for (const typed of ['!ls -la', '!git status', '!', '!echo hi']) {
+  it.each(['!ls -la', '!git status', '!', '!echo hi'])(
+    'carries typed %s through unchanged',
+    (typed) => {
       expect(chatValueToMarkdown(chatMarkdownToValue(typed) as Value)).toBe(typed)
-    }
-  })
+    },
+  )
 })

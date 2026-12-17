@@ -1,10 +1,8 @@
 import type { KeyboardEvent } from 'react'
 import type { PickerItem } from '@/features/agent/composer/picker-item'
 import { matchesPromptStashShortcut } from '@/features/agent/composer/lib/prompt-stash-persistence'
-import type {
-  CaretEdges,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
 import { isImeKey } from '@/lib/is-ime-key'
 

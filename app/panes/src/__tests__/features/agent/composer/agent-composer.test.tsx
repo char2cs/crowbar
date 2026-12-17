@@ -7,7 +7,7 @@ import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload-chat-attachment'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import * as tauriDrop from '@/features/file-system/lib/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/reports'
 

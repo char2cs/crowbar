@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { layoutHeight } from '@/lib/layout-size'
-import type { CSSProperties, KeyboardEvent, Ref } from 'react'
+import type { DragEvent, KeyboardEvent, RefObject } from 'react'
 import { NodeApi, PointApi, RangeApi, type Value } from 'platejs'
 import type { PlateEditor } from 'platejs/react'
 import { createPlatePlugin, Plate, PlateContent, usePlateEditor } from 'platejs/react'
@@ -9,6 +9,7 @@ import {
   insertPendingImageInto,
   settlePendingImageInto,
 } from '@/features/agent/composer/plate/chat-attachment-insert'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import { ChatComposerChipPlugin } from '@/features/agent/composer/plate/chat-composer-chips'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import {
@@ -20,10 +21,13 @@ import {
   chatMarkdownToValue,
   chatValueToMarkdown,
 } from '@/features/agent/composer/plate/chat-composer-serialization'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
+import type { ChatMarkdownEditorProps } from '@/features/agent/composer/plate/chat-markdown-editor-props'
 import {
   chatUploadSink,
   createChatPastePlugin,
 } from '@/features/agent/composer/plate/chat-paste-plugin'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { cn } from '@/lib/utils'
 import { IS_MOBILE } from '@/utils/platform'
 import {
@@ -32,28 +36,9 @@ import {
   storedDraft,
 } from '@/features/agent/composer/lib/draft-persistence'
 
-export interface CaretEdges {
-  atStart: boolean
-  atEnd: boolean
-}
-
-export interface ChatMarkdownEditorHandle {
-  insertAttachmentMarkdown(markdown: string): void
-  insertPendingImage(objectUrl: string, alt: string): void
-  settlePendingImage(objectUrl: string, finalMarkdown: string | null): void
-  getMarkdown(): string
-  setMarkdown(markdown: string): void
-  appendMarkdown(markdown: string): void
-  completeMention(text: string): void
-  insertTrigger(trigger: '@'): void
-  startCommand(): void
-  completeCommand(text: string): void
-  typeIn(text: string): void
-  focus(): void
-  holdsFocus(): boolean
-  clear(): void
-}
-
+const SELECT_ALL_KEY = 'a'
+const ENTER_KEY = 'Enter'
+const FILES_TYPE = 'Files'
 const ignore = () => {}
 const LOCKED_WRITES = {
   insertAttachmentMarkdown: ignore,
@@ -69,10 +54,18 @@ const LOCKED_WRITES = {
   clear: ignore,
 } satisfies Partial<ChatMarkdownEditorHandle>
 
-export interface ComposerShape {
-  empty: boolean
-  slashQuery: string | null
-  mentionQuery: string | null
+interface KeyRefs {
+  document: RefObject<boolean>
+  handler: RefObject<ChatMarkdownEditorProps['onKeyDown']>
+}
+
+interface KeyLike {
+  key: string
+  metaKey: boolean
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  preventDefault(): void
 }
 
 function textBeforeCaret(editor: PlateEditor): string {
@@ -116,171 +109,130 @@ function loadValue(editor: PlateEditor, value: Value) {
   if (end) editor.tf.select(end)
 }
 
-export interface ChatMarkdownEditorProps {
-  wsId?: string
-  chatId?: string
-  onAttachFiles?: (files: File[]) => void
-  placeholder: string
-  ariaLabel: string
-  onShapeChange: (shape: ComposerShape, edited: boolean) => void
-  onKeyDown: (
-    event: KeyboardEvent<HTMLDivElement>,
-    readMarkdown: () => string,
-    caret: CaretEdges,
-    shape: ComposerShape,
-  ) => void
-  onHeightChange?: (height: number) => void
-  autoFocus?: boolean
-  locked?: boolean
-  expanded?: boolean
-  controls?: string
-  className?: string
-  style?: CSSProperties
-  ref?: Ref<ChatMarkdownEditorHandle>
-  persistAs?: string
-  document?: boolean
+function selectsAll(event: KeyLike): boolean {
+  const modified = event.metaKey || event.ctrlKey
+  return modified && !event.shiftKey && !event.altKey && event.key.toLowerCase() === SELECT_ALL_KEY
 }
 
-export function ChatMarkdownEditor({
-  wsId,
-  chatId,
-  onAttachFiles,
-  placeholder,
-  ariaLabel,
-  onShapeChange,
-  onKeyDown,
-  onHeightChange,
-  autoFocus,
-  locked = false,
-  expanded,
-  controls,
-  className,
-  style,
-  ref,
-  persistAs,
-  document,
-}: ChatMarkdownEditorProps) {
-  const documentRef = useRef(!!document)
-  documentRef.current = !!document
-  const titlePlugin = useMemo(() => createDocumentTitlePlugin(() => documentRef.current), [])
-  const keyHandlerRef = useRef(onKeyDown)
-  keyHandlerRef.current = onKeyDown
-  const keyPlugin = useMemo(
-    () =>
-      createPlatePlugin({
-        key: 'agent-chat-keys',
-        handlers: {
-          onKeyDown: ({ editor: current, event }) => {
-            if (
-              (event.metaKey || event.ctrlKey) &&
-              !event.shiftKey &&
-              !event.altKey &&
-              event.key.toLowerCase() === 'a'
-            ) {
-              const docStart = current.api.start([])
-              const docEnd = current.api.end([])
-              if (docStart && docEnd) {
-                event.preventDefault()
-                current.tf.select({ anchor: docStart, focus: docEnd })
-              }
-              return
-            }
-            if (
-              documentRef.current &&
-              event.key === 'Enter' &&
-              !event.metaKey &&
-              !event.ctrlKey &&
-              shapeOf(current).slashQuery === null &&
-              shapeOf(current).mentionQuery === null
-            ) {
-              return
-            }
-            const { selection } = current
-            let atStart = false
-            let atEnd = false
-            if (selection && RangeApi.isCollapsed(selection)) {
-              const docStart = current.api.start([])
-              const docEnd = current.api.end([])
-              atStart = !!docStart && PointApi.equals(selection.anchor, docStart)
-              atEnd = !!docEnd && PointApi.equals(selection.anchor, docEnd)
-            }
-            keyHandlerRef.current(
-              event as KeyboardEvent<HTMLDivElement>,
-              () => chatValueToMarkdown(current.children as Value),
-              { atStart, atEnd },
-              shapeOf(current),
-            )
-          },
-        },
-      }),
-    [],
-  )
+function selectEverything(editor: PlateEditor, event: KeyLike) {
+  const docStart = editor.api.start([])
+  const docEnd = editor.api.end([])
+  if (!docStart || !docEnd) return
+  event.preventDefault()
+  editor.tf.select({ anchor: docStart, focus: docEnd })
+}
 
-  const dropGuardPlugin = useMemo(
-    () =>
-      createPlatePlugin({
-        key: 'agent-chat-drop-guard',
-        handlers: {
-          onDrop: ({ event }) => {
-            if (!event.dataTransfer?.types.includes('Files')) return
-            event.preventDefault()
-            return true
-          },
-        },
-      }),
-    [],
-  )
+function keepsNativeEnter(editor: PlateEditor, event: KeyLike, refs: KeyRefs): boolean {
+  const plainEnter = event.key === ENTER_KEY && !event.metaKey && !event.ctrlKey
+  if (!refs.document.current || !plainEnter) return false
+  const shape = shapeOf(editor)
+  return shape.slashQuery === null && shape.mentionQuery === null
+}
 
-  const attachHandlerRef = useRef(onAttachFiles)
-  attachHandlerRef.current = onAttachFiles
-  const pastePlugin = useMemo(
-    () => {
-      if (wsId && chatId) return createChatPastePlugin(chatUploadSink(wsId, chatId))
-      if (!onAttachFiles) return undefined
-      return createChatPastePlugin((_, files) => attachHandlerRef.current?.(files))
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount value only, deliberately not re-derived
-    [],
-  )
+function caretEdges(editor: PlateEditor): CaretEdges {
+  const { selection } = editor
+  if (!selection || !RangeApi.isCollapsed(selection)) return { atStart: false, atEnd: false }
+  const docStart = editor.api.start([])
+  const docEnd = editor.api.end([])
+  return {
+    atStart: !!docStart && PointApi.equals(selection.anchor, docStart),
+    atEnd: !!docEnd && PointApi.equals(selection.anchor, docEnd),
+  }
+}
 
-  const editor = usePlateEditor({
-    plugins: pastePlugin
-      ? [
-          ...chatComposerPlugins,
-          chatComposerStructurePlugin,
-          titlePlugin,
-          ChatComposerChipPlugin,
-          keyPlugin,
-          dropGuardPlugin,
-          pastePlugin,
-        ]
-      : [
-          ...chatComposerPlugins,
-          chatComposerStructurePlugin,
-          titlePlugin,
-          ChatComposerChipPlugin,
-          keyPlugin,
-          dropGuardPlugin,
-        ],
+function forwardKey(refs: KeyRefs, editor: PlateEditor, event: KeyLike) {
+  const readMarkdown = () => chatValueToMarkdown(editor.children as Value)
+  const forwarded = event as KeyLike as KeyboardEvent<HTMLDivElement>
+  refs.handler.current(forwarded, readMarkdown, caretEdges(editor), shapeOf(editor))
+}
+
+function createKeyPlugin(refs: KeyRefs) {
+  const onKeyDown = ({ editor, event }: { editor: PlateEditor; event: KeyLike }) => {
+    if (selectsAll(event)) return selectEverything(editor, event)
+    if (keepsNativeEnter(editor, event, refs)) return
+    forwardKey(refs, editor, event)
+  }
+  return createPlatePlugin({ key: 'agent-chat-keys', handlers: { onKeyDown } })
+}
+
+function guardFileDrop({ event }: { event: DragEvent }) {
+  if (!event.dataTransfer?.types.includes(FILES_TYPE)) return
+  event.preventDefault()
+  return true
+}
+
+function createDropGuardPlugin() {
+  return createPlatePlugin({ key: 'agent-chat-drop-guard', handlers: { onDrop: guardFileDrop } })
+}
+
+type PasteSource = Pick<ChatMarkdownEditorProps, 'wsId' | 'chatId' | 'onAttachFiles'>
+
+function createPastePlugin(
+  source: PasteSource,
+  attachRef: RefObject<PasteSource['onAttachFiles']>,
+) {
+  const { wsId, chatId, onAttachFiles } = source
+  if (wsId && chatId) return createChatPastePlugin(chatUploadSink(wsId, chatId))
+  if (!onAttachFiles) return undefined
+  return createChatPastePlugin((_, files) => attachRef.current?.(files))
+}
+
+function useChatEditor(props: ChatMarkdownEditorProps, refs: KeyRefs) {
+  const attachRef = useRef(props.onAttachFiles)
+  attachRef.current = props.onAttachFiles
+  const titlePlugin = useMemo(() => createDocumentTitlePlugin(() => refs.document.current), [refs])
+  const keyPlugin = useMemo(() => createKeyPlugin(refs), [refs])
+  const dropGuardPlugin = useMemo(createDropGuardPlugin, [])
+  const [pastePlugin] = useState(() => createPastePlugin(props, attachRef))
+  const base = [
+    ...chatComposerPlugins,
+    chatComposerStructurePlugin,
+    titlePlugin,
+    ChatComposerChipPlugin,
+    keyPlugin,
+    dropGuardPlugin,
+  ]
+  const { persistAs } = props
+  return usePlateEditor({
+    plugins: pastePlugin ? [...base, pastePlugin] : base,
     value: () => (persistAs && storedDraft(persistAs)) || [],
     autoSelect: 'end',
     navigationFeedback: false,
     nodeId: true,
   })
+}
 
-  const shapeHandlerRef = useRef(onShapeChange)
-  shapeHandlerRef.current = onShapeChange
+function useDraftKeeper(editor: PlateEditor, persistAs: string | undefined) {
+  return useCallback(() => {
+    const rewritten = editor.operations.some((op) => op.type !== 'set_selection')
+    if (persistAs && rewritten) keepDraft(persistAs, editor.children as Value)
+  }, [editor, persistAs])
+}
 
+type EditedFlag = boolean
+type ShapeReporter = (edited?: EditedFlag) => void
+
+function useLoader(editor: PlateEditor, loadedRef: RefObject<Value | null>, report: ShapeReporter) {
+  return useCallback(
+    (markdown: string) => {
+      loadValue(editor, chatMarkdownToValue(markdown))
+      loadedRef.current = editor.children as Value
+      editor.tf.focus()
+      report(false)
+    },
+    [editor, loadedRef, report],
+  )
+}
+
+function useEditorActions(editor: PlateEditor, props: ChatMarkdownEditorProps) {
+  const shapeHandlerRef = useRef(props.onShapeChange)
+  shapeHandlerRef.current = props.onShapeChange
   const loadedRef = useRef<Value | null>(null)
   const report = useCallback(
     (edited = true) => shapeHandlerRef.current(shapeOf(editor), edited),
     [editor],
   )
-  const keepRewrite = useCallback(() => {
-    if (persistAs && editor.operations.some((op) => op.type !== 'set_selection')) {
-      keepDraft(persistAs, editor.children as Value)
-    }
-  }, [editor, persistAs])
+  const keepRewrite = useDraftKeeper(editor, props.persistAs)
   const handleChange = useCallback(() => {
     const ops = editor.operations
     if (ops.length > 0 && ops.every((op) => op.type === 'set_selection')) return
@@ -292,126 +244,194 @@ export function ChatMarkdownEditor({
     editor.tf.focus()
     report()
   }, [editor, report])
-  const load = useCallback(
-    (markdown: string) => {
-      loadValue(editor, chatMarkdownToValue(markdown))
-      loadedRef.current = editor.children as Value
-      editor.tf.focus()
-      report(false)
-    },
-    [editor, report],
+  const load = useLoader(editor, loadedRef, report)
+  return useMemo(
+    () => ({
+      editor,
+      loadedRef,
+      report,
+      keepRewrite,
+      handleChange,
+      focusAtEnd,
+      focusAndReport,
+      load,
+    }),
+    [editor, report, keepRewrite, handleChange, focusAtEnd, focusAndReport, load],
   )
+}
 
-  useImperativeHandle(ref, () => {
-    const handle: ChatMarkdownEditorHandle = {
-      insertAttachmentMarkdown: (markdown: string) => {
-        insertAttachmentMarkdownInto(editor, markdown)
-        focusAndReport()
-      },
-      insertPendingImage: (objectUrl: string, alt: string) => {
-        insertPendingImageInto(editor, objectUrl, alt)
-        focusAndReport()
-      },
-      settlePendingImage: (objectUrl: string, finalMarkdown: string | null) => {
-        settlePendingImageInto(editor, objectUrl, finalMarkdown)
-        report()
-      },
-      getMarkdown: () => chatValueToMarkdown(editor.children as Value),
-      setMarkdown: load,
-      appendMarkdown: (markdown: string) => {
-        if (shapeOf(editor).empty) return load(markdown)
-        const at = [editor.children.length]
-        editor.tf.insertNodes(chatMarkdownToValue(markdown), { at, select: false })
-        report()
-      },
-      completeMention: (text: string) => {
-        const typed = mentionBefore(editor)
-        if (typed === null) return
-        editor.tf.delete({ distance: typed.length + 1, unit: 'character', reverse: true })
-        editor.tf.insertText(text)
-        focusAndReport()
-      },
-      insertTrigger: (trigger: '@') => {
-        editor.tf.focus()
-        editor.tf.insertText(/\S$/.test(textBeforeCaret(editor)) ? ` ${trigger}` : trigger)
-        report()
-      },
-      startCommand: () => {
-        const first = editor.children[0]
-        const commandFirst = first && 'type' in first && NodeApi.string(first).startsWith('/')
-        if (!commandFirst) {
-          if (shapeOf(editor).empty) load('/')
-          else editor.tf.insertNodes({ type: 'p', children: [{ text: '/' }] }, { at: [0] })
-        }
-        editor.tf.select(editor.api.end([0])!)
-        editor.tf.focus()
-        report()
-      },
-      completeCommand: (text: string) => {
-        const [start, end] = [editor.api.start([0]), editor.api.end([0])]
-        if (!start || !end) return
-        editor.tf.select({ anchor: start, focus: end })
-        editor.tf.insertText(text)
-        focusAndReport()
-      },
-      typeIn: (text: string) => {
-        focusAtEnd()
-        editor.tf.insertText(text)
-        report()
-      },
-      focus: focusAtEnd,
-      holdsFocus: () => editor.api.isFocused(),
-      clear: () => load(''),
-    }
-    return locked ? { ...handle, ...LOCKED_WRITES } : handle
-  }, [editor, focusAndReport, focusAtEnd, load, locked, report])
+type Actions = ReturnType<typeof useEditorActions>
 
+function insertAttachment(actions: Actions, markdown: string) {
+  insertAttachmentMarkdownInto(actions.editor, markdown)
+  actions.focusAndReport()
+}
+
+function insertImage(actions: Actions, objectUrl: string, alt: string) {
+  insertPendingImageInto(actions.editor, objectUrl, alt)
+  actions.focusAndReport()
+}
+
+function settleImage(actions: Actions, objectUrl: string, finalMarkdown: string | null) {
+  settlePendingImageInto(actions.editor, objectUrl, finalMarkdown)
+  actions.report()
+}
+
+function appendMarkdown(actions: Actions, markdown: string) {
+  const { editor } = actions
+  if (shapeOf(editor).empty) return actions.load(markdown)
+  const at = [editor.children.length]
+  editor.tf.insertNodes(chatMarkdownToValue(markdown), { at, select: false })
+  actions.report()
+}
+
+function completeMention(actions: Actions, text: string) {
+  const { editor } = actions
+  const typed = mentionBefore(editor)
+  if (typed === null) return
+  editor.tf.delete({ distance: typed.length + 1, unit: 'character', reverse: true })
+  editor.tf.insertText(text)
+  actions.focusAndReport()
+}
+
+function insertTrigger(actions: Actions, trigger: '@') {
+  const { editor } = actions
+  editor.tf.focus()
+  editor.tf.insertText(/\S$/.test(textBeforeCaret(editor)) ? ` ${trigger}` : trigger)
+  actions.report()
+}
+
+function ensureCommandLine(actions: Actions) {
+  const { editor } = actions
+  const first = editor.children[0]
+  const commandFirst = first && 'type' in first && NodeApi.string(first).startsWith('/')
+  if (commandFirst) return
+  if (shapeOf(editor).empty) return actions.load('/')
+  editor.tf.insertNodes({ type: 'p', children: [{ text: '/' }] }, { at: [0] })
+}
+
+function startCommand(actions: Actions) {
+  const { editor } = actions
+  ensureCommandLine(actions)
+  const end = editor.api.end([0])
+  if (end) editor.tf.select(end)
+  editor.tf.focus()
+  actions.report()
+}
+
+function completeCommand(actions: Actions, text: string) {
+  const { editor } = actions
+  const [start, end] = [editor.api.start([0]), editor.api.end([0])]
+  if (!start || !end) return
+  editor.tf.select({ anchor: start, focus: end })
+  editor.tf.insertText(text)
+  actions.focusAndReport()
+}
+
+function typeIn(actions: Actions, text: string) {
+  actions.focusAtEnd()
+  actions.editor.tf.insertText(text)
+  actions.report()
+}
+
+function buildHandle(actions: Actions): ChatMarkdownEditorHandle {
+  const { editor } = actions
+  return {
+    insertAttachmentMarkdown: (markdown) => insertAttachment(actions, markdown),
+    insertPendingImage: (objectUrl, alt) => insertImage(actions, objectUrl, alt),
+    settlePendingImage: (objectUrl, finalMarkdown) =>
+      settleImage(actions, objectUrl, finalMarkdown),
+    getMarkdown: () => chatValueToMarkdown(editor.children as Value),
+    setMarkdown: actions.load,
+    appendMarkdown: (markdown) => appendMarkdown(actions, markdown),
+    completeMention: (text) => completeMention(actions, text),
+    insertTrigger: (trigger) => insertTrigger(actions, trigger),
+    startCommand: () => startCommand(actions),
+    completeCommand: (text) => completeCommand(actions, text),
+    typeIn: (text) => typeIn(actions, text),
+    focus: actions.focusAtEnd,
+    holdsFocus: () => editor.api.isFocused(),
+    clear: () => actions.load(''),
+  }
+}
+
+function adoptStoredDraft(actions: Actions) {
+  const { editor, loadedRef, report } = actions
+  if (shapeOf(editor).empty) return
+  loadedRef.current = editor.children as Value
+  report(false)
+}
+
+function afterBoth(first: () => void, second: () => void) {
+  return () => {
+    first()
+    second()
+  }
+}
+
+function useDraftBox(actions: Actions, persistAs: string | undefined) {
+  const { editor, keepRewrite, load } = actions
   useEffect(() => {
     if (!persistAs) return
-    if (!shapeOf(editor).empty) {
-      loadedRef.current = editor.children as Value
-      report(false)
-    }
+    adoptStoredDraft(actions)
     const read = () => chatValueToMarkdown(editor.children as Value)
-    const close = openDraftBox(persistAs, { read, write: load })
-    return () => {
-      close()
-      keepRewrite()
-    }
-  }, [editor, keepRewrite, load, persistAs, report])
+    return afterBoth(openDraftBox(persistAs, { read, write: load }), keepRewrite)
+  }, [actions, editor, keepRewrite, load, persistAs])
+}
 
-  const heightObserverRef = useRef<ResizeObserver | null>(null)
-  const reportHeightFrom = useCallback(
+function observeHeight(node: HTMLDivElement, onHeightChange: (height: number) => void) {
+  const report = () => {
+    const height = layoutHeight(node)
+    if (height > 0) onHeightChange(height)
+  }
+  report()
+  const observer = new ResizeObserver(report)
+  observer.observe(node)
+  return observer
+}
+
+function useHeightReporter(onHeightChange: ChatMarkdownEditorProps['onHeightChange']) {
+  const observerRef = useRef<ResizeObserver | null>(null)
+  return useCallback(
     (node: HTMLDivElement | null) => {
-      heightObserverRef.current?.disconnect()
-      heightObserverRef.current = null
+      observerRef.current?.disconnect()
+      observerRef.current = null
       if (!node || !onHeightChange) return
-      const report = () => {
-        const height = layoutHeight(node)
-        if (height > 0) onHeightChange(height)
-      }
-      report()
-      const observer = new ResizeObserver(report)
-      // react-doctor-disable-next-line effect-needs-cleanup -- cleanup exists (disconnect() at the top of this same callback, which also runs on every detach since React calls a ref callback with node=null then); tracer expects a useEffect return, not a ref-callback's own next invocation.
-      observer.observe(node)
-      heightObserverRef.current = observer
+      observerRef.current = observeHeight(node, onHeightChange)
     },
     [onHeightChange],
   )
+}
+
+export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
+  const { locked = false, persistAs, ref } = props
+  const documentRef = useRef(!!props.document)
+  documentRef.current = !!props.document
+  const handlerRef = useRef(props.onKeyDown)
+  handlerRef.current = props.onKeyDown
+  const refs = useMemo(() => ({ document: documentRef, handler: handlerRef }), [])
+  const editor = useChatEditor(props, refs)
+  const actions = useEditorActions(editor, props)
+  useImperativeHandle(ref, () => {
+    const handle = buildHandle(actions)
+    return locked ? { ...handle, ...LOCKED_WRITES } : handle
+  }, [actions, locked])
+  useDraftBox(actions, persistAs)
+  const reportHeightFrom = useHeightReporter(props.onHeightChange)
 
   return (
-    <Plate editor={editor} onChange={handleChange} readOnly={locked}>
+    <Plate editor={editor} onChange={actions.handleChange} readOnly={locked}>
       <PlateContent
         ref={reportHeightFrom}
-        autoFocus={autoFocus && !IS_MOBILE}
-        placeholder={placeholder}
+        autoFocus={props.autoFocus && !IS_MOBILE}
+        placeholder={props.placeholder}
         spellCheck={false}
         autoCorrect="off"
-        aria-label={ariaLabel}
-        aria-expanded={expanded}
-        aria-controls={controls}
-        className={cn('field', className)}
-        style={style}
+        aria-label={props.ariaLabel}
+        aria-expanded={props.expanded}
+        aria-controls={props.controls}
+        className={cn('field', props.className)}
+        style={props.style}
       />
     </Plate>
   )

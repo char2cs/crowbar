@@ -11,14 +11,12 @@ const send = (value: Value) => chatPromptToSend(chatValueToMarkdown(value))
 afterEach(() => vi.restoreAllMocks())
 
 describe('chatPromptToSend', () => {
-  for (const [name, value] of promptCases) {
-    it(`sends a prompt that reads back unchanged: ${name}`, () => {
-      const sent = send(value)
-      const back = chatMarkdownToValue(sent)
-      expect(sameText(back)).toEqual(sameText(value))
-      expect(send(back)).toBe(sent)
-    })
-  }
+  it.each(promptCases)('sends a prompt that reads back unchanged: %s', (_, value) => {
+    const sent = send(value)
+    const back = chatMarkdownToValue(sent)
+    expect(sameText(back)).toEqual(sameText(value))
+    expect(send(back)).toBe(sent)
+  })
 
   it('sends a name, path or operator without escapes the parser does not need', () => {
     const sent = (text: string) => send([p(text)] as Value)

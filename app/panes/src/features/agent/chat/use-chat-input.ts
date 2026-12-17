@@ -1,10 +1,8 @@
 import type { KeyboardEvent } from 'react'
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/lib/composer-state'
 import type { PickerItem } from '@/features/agent/composer/picker-item'
-import type {
-  CaretEdges,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-send'
 import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { handleComposerKey } from '@/features/agent/chat/lib/composer-keys'
