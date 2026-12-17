@@ -1,14 +1,11 @@
 pub(super) mod attachment_type;
 pub(super) mod block_renderer;
 pub(super) mod chip;
-pub(super) mod choice;
 pub(super) mod composer_action;
 pub(super) mod contribution;
-pub(super) mod field;
-pub(super) mod field_kind;
 pub(super) mod footer;
+pub(super) mod form;
 pub(super) mod notice;
-pub(super) mod options_source;
 pub(super) mod segment;
 pub(super) mod slot_tone;
 

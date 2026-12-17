@@ -1,6 +1,5 @@
 use std::error::Error;
 
-// PLATFORM: ios starts the Swift half here; a trait keeps the same signature on other targets.
 pub(crate) trait SwiftPlugin {
     fn register(
         &self,

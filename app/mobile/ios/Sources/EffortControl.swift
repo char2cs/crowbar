@@ -102,7 +102,7 @@ struct EffortControl: View {
     private var feedback: (Int?, Int?) -> Void {
       { _, now in
         guard now != nil else { return }
-        Haptics.select()
+        Haptics.system.select()
       }
     }
 

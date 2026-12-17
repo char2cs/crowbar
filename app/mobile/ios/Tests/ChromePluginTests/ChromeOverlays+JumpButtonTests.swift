@@ -1,9 +1,21 @@
-// swiftlint:disable:this file_name - named after the source file it covers
-
 import UIKit
 import XCTest
 
 @testable import tauri_plugin_crowbar_chrome
+
+@available(iOS 26.0, *)
+extension ChromeOverlays {
+  fileprivate func showJump(
+    owner: String,
+    bottom: Double
+  ) {
+    applyJumpToLatest(JumpToLatestState(owner: owner, visible: true, bottom: bottom, label: "Jump"))
+  }
+
+  fileprivate func hideJump(owner: String) {
+    applyJumpToLatest(JumpToLatestState(owner: owner, visible: false, bottom: 40, label: "Jump"))
+  }
+}
 
 @available(iOS 26.0, *)
 final class ChromeOverlaysJumpButtonTests: XCTestCase {
@@ -20,12 +32,8 @@ final class ChromeOverlaysJumpButtonTests: XCTestCase {
   func testOnlyTheOwnerOfTheButtonCanHideIt() throws {
     for item in cases {
       let rig = OverlaysRig()
-      rig.overlays.applyJumpToLatest(
-        JumpToLatestState(owner: "chat", visible: true, bottom: 40, label: "Jump")
-      )
-      rig.overlays.applyJumpToLatest(
-        JumpToLatestState(owner: item.owner, visible: false, bottom: 40, label: "Jump")
-      )
+      rig.overlays.showJump(owner: "chat", bottom: 40)
+      rig.overlays.hideJump(owner: item.owner)
       let view = try XCTUnwrap(rig.overlays.jumpButton)
       XCTAssertEqual(view.alpha, item.alphaAfter, item.owner)
     }
@@ -37,9 +45,7 @@ final class ChromeOverlaysJumpButtonTests: XCTestCase {
     XCTAssertTrue(view.isHidden)
     XCTAssertTrue(view.superview === rig.webview)
     let bottomGap = 100.0
-    rig.overlays.applyJumpToLatest(
-      JumpToLatestState(owner: "chat", visible: true, bottom: bottomGap, label: "Jump")
-    )
+    rig.overlays.showJump(owner: "chat", bottom: bottomGap)
     XCTAssertEqual(rig.model.jumpOwner, "chat")
     XCTAssertEqual(rig.model.jumpLabel, "Jump")
     XCTAssertFalse(view.isHidden)

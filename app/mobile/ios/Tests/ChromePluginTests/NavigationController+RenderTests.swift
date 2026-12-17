@@ -1,10 +1,16 @@
-// swiftlint:disable:this file_name - named after the source file it covers
-
 import UIKit
 import WebKit
 import XCTest
 
 @testable import tauri_plugin_crowbar_chrome
+
+@available(iOS 26.0, *)
+extension NavigationController {
+  fileprivate func render(header: UIView) {
+    chatHeader = [header]
+    render()
+  }
+}
 
 @available(iOS 26.0, *)
 final class NavigationControllerRenderTests: XCTestCase {
@@ -45,10 +51,7 @@ final class NavigationControllerRenderTests: XCTestCase {
     let rig = makeNavigation()
     let navigation = rig.navigation
     let header = UIView()
-    withExtendedLifetime(rig) {
-      navigation.chatHeader = [header]
-      navigation.render()
-    }
+    withExtendedLifetime(rig) { navigation.render(header: header) }
     XCTAssertEqual(header.alpha, 1)
     XCTAssertTrue(header.isUserInteractionEnabled)
     XCTAssertEqual(header.layer.zPosition, NavigationController.Depth.chatHeader)

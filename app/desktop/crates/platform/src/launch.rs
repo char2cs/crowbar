@@ -23,7 +23,6 @@ impl Launch {
         }
     }
 
-    // PLATFORM: macOS selects the item with `open -R`; freedesktop has no portable "select this file", so the containing directory is opened instead.
     #[must_use]
     pub(crate) fn reveal(
         desktop: Desktop,

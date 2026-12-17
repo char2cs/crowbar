@@ -8,6 +8,7 @@ import (
 
 const (
 	swiftMultiline = `"""`
+	toolsVersion   = "// swift-tools-version:"
 	interpolation  = '('
 )
 
@@ -21,6 +22,8 @@ func Swift(src []byte) []int {
 
 func (state *swiftState) token() {
 	switch {
+	case state.cursor.Pos() == 0 && state.cursor.HasPrefix(toolsVersion):
+		state.cursor.SkipLine()
 	case state.cursor.HasPrefix("//"):
 		state.lines = append(state.lines, state.cursor.Line())
 		state.cursor.SkipLine()

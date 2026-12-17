@@ -81,7 +81,6 @@ fn add(
     widget.style_context().add_class(class);
 }
 
-// PLATFORM: linux Enter presses the Accept button; with only a dangerous one it stays on Cancel, as develop's initial focus does.
 fn default_of(buttons: &[AlertButton]) -> Option<usize> {
     let with = |role: AlertRole| buttons.iter().position(|button| button.role == role);
     with(AlertRole::Accept).or_else(|| with(AlertRole::Cancel))

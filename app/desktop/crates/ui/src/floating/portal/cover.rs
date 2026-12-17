@@ -99,7 +99,6 @@ impl Cover {
         entry.float = float;
         entry.away = away;
         if known != Some(float) {
-            // PLATFORM: GPUI drops a notify raised while the window draws, as `open` is.
             let cover = cx.entity_id();
             cx.defer(move |cx| cx.notify(cover));
         }

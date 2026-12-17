@@ -167,7 +167,6 @@ pub(crate) fn position(
     tabs.iter().position(|tab| tab.id == id)
 }
 
-// PLATFORM: linux hands the move to the window manager through _NET_WM_MOVERESIZE.
 pub(crate) fn window_grip() -> impl IntoElement {
     div()
         .id("tab-strip-grip")

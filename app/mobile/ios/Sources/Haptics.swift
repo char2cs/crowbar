@@ -1,15 +1,23 @@
 import UIKit
 
-enum Haptics {
-  static func tap() {
-    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+struct Haptics {
+  var impact: (UIImpactFeedbackGenerator.FeedbackStyle) -> Void
+  var selection: () -> Void
+
+  static let system = Haptics(
+    impact: { UIImpactFeedbackGenerator(style: $0).impactOccurred() },
+    selection: { UISelectionFeedbackGenerator().selectionChanged() }
+  )
+
+  func tap() {
+    impact(.light)
   }
 
-  static func lift() {
-    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+  func lift() {
+    impact(.medium)
   }
 
-  static func select() {
-    UISelectionFeedbackGenerator().selectionChanged()
+  func select() {
+    selection()
   }
 }

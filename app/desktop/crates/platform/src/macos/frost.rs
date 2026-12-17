@@ -7,7 +7,6 @@ use window_vibrancy::{NSVisualEffectMaterial, NSVisualEffectState, apply_vibranc
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
 
-// PLATFORM: macos the tag `window-vibrancy` gives the blur view it adds.
 const BLUR_VIEW_TAG: isize = 91_376_254;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,7 +16,6 @@ pub enum Frost {
 }
 
 impl Frost {
-    // PLATFORM: macos an appearance's name is the string of its own symbol.
     const fn appearance(self) -> &'static str {
         match self {
             Self::Light => "NSAppearanceNameAqua",
@@ -42,7 +40,6 @@ pub fn frost_window(
         .ok_or(Error::Frost("no open window shows the view"))?;
     if content.view().viewWithTag(BLUR_VIEW_TAG).is_none() {
         let material = NSVisualEffectMaterial::HudWindow;
-        // PLATFORM: macos an inactive effect view paints flat, so the state is held active.
         apply_vibrancy(&content, material, Some(NSVisualEffectState::Active), None)
             .map_err(Error::Vibrancy)?;
     }

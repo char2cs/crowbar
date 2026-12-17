@@ -130,9 +130,6 @@ extension NavigationController {
     default:
       break
     }
-    // PLATFORM: ios: The status bar's glyphs are drawn for the drawer, so the card's strip
-    // PLATFORM: ios: under them takes the drawer's colour; the card's own white would swallow
-    // PLATFORM: ios: the clock where it straddles the edge.
     catcher.band.backgroundColor = (resting == closesFiles ? files : list).backgroundColor
     catcher.band.frame = CGRect(
       x: 0,
