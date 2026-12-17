@@ -66,3 +66,27 @@ func TestPlanWindow(t *testing.T) {
 		})
 	}
 }
+
+func TestRequireFakes(t *testing.T) {
+	tests := []struct {
+		name    string
+		fakes   string
+		wantErr error
+	}{
+		{name: "unset refuses", wantErr: soak.ErrNoFakes},
+		{name: "set passes", fakes: t.TempDir()},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("CROWBAR_FLOWS_FAKES", tt.fakes)
+
+			err := soak.RequireFakes()
+
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}

@@ -20,7 +20,10 @@ const (
 	longestSample   = time.Minute
 )
 
-var ErrNoDuration = errors.New("soak: duration must be positive")
+var (
+	ErrNoDuration = errors.New("soak: duration must be positive")
+	ErrNoFakes    = errors.New("soak: set CROWBAR_FLOWS_FAKES, the soak never drives a real provider CLI")
+)
 
 type Config struct {
 	Binary   engine.Binary
@@ -53,6 +56,13 @@ func DurationFrom(
 		return 0, fmt.Errorf("duration from %s=%q: %w", EnvDuration, text, ErrNoDuration)
 	}
 	return duration, nil
+}
+
+func RequireFakes() error {
+	if engine.FakesDir() == "" {
+		return ErrNoFakes
+	}
+	return nil
 }
 
 func PlanWindow(
