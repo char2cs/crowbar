@@ -126,3 +126,29 @@ func TestSignalsAreNeverStored(t *testing.T) {
 		require.NotContains(t, strings.Split(imp, "/"), "adapter", imp)
 	}
 }
+
+func TestClosedQueueDiscardsSignals(t *testing.T) {
+	queued := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a"}
+	later := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/b"}
+	tests := []struct {
+		name  string
+		close func(q *signal.Queue)
+	}{
+		{name: "closed once", close: func(q *signal.Queue) { q.Close() }},
+		{name: "closed twice", close: func(q *signal.Queue) { q.Close(); q.Close() }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			q := signal.NewQueue(idle.NewGauge())
+			q.Push(queued)
+
+			tt.close(q)
+			q.Push(later)
+
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			_, err := q.Next(ctx)
+			require.ErrorIs(t, err, context.Canceled)
+		})
+	}
+}
