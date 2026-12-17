@@ -52,7 +52,7 @@ func runOrRefuse(
 	refused Refusal,
 ) error {
 	call := callOf(step)
-	if call == nil || !refused(call.Action) {
+	if call == nil || !refused(*call) {
 		return runStep(ctx, session, step)
 	}
 	return refuseStep(ctx, session, step)

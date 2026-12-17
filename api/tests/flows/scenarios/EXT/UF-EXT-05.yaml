@@ -17,7 +17,7 @@ when:
   - cli: {args: [ext, uninstall, workflow], exit: 0}
   - get:
       action: extension.list
-      expect: {/extensions/1/id: {not: workflow}}
+      expect: {/extensions/1/id: forge, /extensions/2/id: consumer, /extensions/3: null}
   - cli: {args: [ext, install, "${fixture.extensions/sample.crowbar-ext}"], exit: 0}
   - post: {action: permission.approve, args: {extension: workflow, grant: "agents:start"}, expect: {status: 200}}
   - post: {action: permission.approve, args: {extension: workflow, grant: "fs:read-write"}, expect: {status: 200}}

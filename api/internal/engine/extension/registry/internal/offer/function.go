@@ -3,7 +3,7 @@ package offer
 import "encoding/json"
 
 type Function struct {
-	Name   string
-	Input  json.RawMessage
-	Result json.RawMessage
+	Name   string          `json:"name"`
+	Input  json.RawMessage `json:"input"`
+	Result json.RawMessage `json:"result"`
 }

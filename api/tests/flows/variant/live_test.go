@@ -69,6 +69,14 @@ func (e *stubEngine) Address() string {
 	return e.address
 }
 
+const (
+	routeEnable  = "enable:"
+	routeDisable = "disable:"
+	routeApprove = "approve:"
+)
+
+var extensionRoutePrefixes = []string{routeEnable, routeDisable, routeApprove}
+
 type liveRig struct {
 	t         *testing.T
 	scratch   string
@@ -135,7 +143,9 @@ func (r *liveRig) seen() []string {
 
 func (r *liveRig) extensionRoutes() []string {
 	return slices.DeleteFunc(r.seen(), func(route string) bool {
-		return !strings.HasPrefix(route, "enable:") && !strings.HasPrefix(route, "disable:") && !strings.HasPrefix(route, "approve:")
+		return !slices.ContainsFunc(extensionRoutePrefixes, func(prefix string) bool {
+			return strings.HasPrefix(route, prefix)
+		})
 	})
 }
 
@@ -197,7 +207,7 @@ func (r *liveRig) serveApproval(
 ) {
 	var body map[string]string
 	r.check(json.NewDecoder(req.Body).Decode(&body))
-	r.route("approve:" + body["extension"] + ":" + body["grant"])
+	r.route(routeApprove + body["extension"] + ":" + body["grant"])
 	r.reply(w, `{"data":{}}`)
 }
 

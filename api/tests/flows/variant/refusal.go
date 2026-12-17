@@ -24,10 +24,10 @@ var (
 	errRefused    = errors.New("variant: the owner refused and the flow ends")
 )
 
-type Refusal func(action string) bool
+type Refusal func(call scenario.Call) bool
 
 func refusesNothing(
-	string,
+	scenario.Call,
 ) bool {
 	return false
 }
@@ -35,8 +35,10 @@ func refusesNothing(
 func refusedBy(
 	extension string,
 ) Refusal {
-	return func(action string) bool {
-		return strings.HasPrefix(action, extension+actionDot)
+	return func(call scenario.Call) bool {
+		named := strings.HasPrefix(call.Action, extension+actionDot)
+		addressed := call.Action == ActionExtensionAction && call.Args[extensionArg] == extension
+		return named || addressed
 	}
 }
 

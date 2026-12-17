@@ -13,6 +13,13 @@ import (
 const (
 	sampleFixture     = "sample"
 	sampleExtensionID = "workflow"
+	sampleGuest       = "workflow"
+	forgeExtensionID  = "forge"
+	forgeFile         = "forge"
+	forgeGuest        = "provider"
+	consumerID        = "consumer"
+	consumerFile      = "consumer"
+	consumerGuest     = "consumer"
 	ExtensionsDir     = "extensions"
 	samplesDirMode    = 0o700
 )
@@ -27,9 +34,9 @@ type Build func(ctx context.Context, guest string, out string) (string, error)
 
 func samplePackages() []samplePackage {
 	return []samplePackage{
-		{id: sampleExtensionID, file: sampleFixture, guest: "workflow"},
-		{id: "forge", file: "forge", guest: "provider"},
-		{id: "consumer", file: "consumer", guest: "consumer"},
+		{id: sampleExtensionID, file: sampleFixture, guest: sampleGuest},
+		{id: forgeExtensionID, file: forgeFile, guest: forgeGuest},
+		{id: consumerID, file: consumerFile, guest: consumerGuest},
 	}
 }
 

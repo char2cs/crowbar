@@ -3,6 +3,6 @@ package offer
 import "encoding/json"
 
 type Event struct {
-	Name   string
-	Schema json.RawMessage
+	Name   string          `json:"name"`
+	Schema json.RawMessage `json:"schema"`
 }
