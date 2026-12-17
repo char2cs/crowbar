@@ -10,14 +10,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
-func TestOpenExtension_BuildsTheExtensionHost(t *testing.T) {
-	built := fullLayers(t)
+func checkOpenExtension_BuildsTheExtensionHost(
+	t *testing.T,
+	built layers,
+) {
 
 	assert.True(t, built.extension != nil && built.storage != nil)
 }
 
-func TestOpenExtension_CreatesTheDecorationTables(t *testing.T) {
-	built := fullLayers(t)
+func checkOpenExtension_CreatesTheDecorationTables(
+	t *testing.T,
+	built layers,
+) {
 
 	snapshot, err := built.extension.Decorations(context.Background(), "space")
 
@@ -25,8 +29,11 @@ func TestOpenExtension_CreatesTheDecorationTables(t *testing.T) {
 	assert.Empty(t, snapshot)
 }
 
-func TestExtensionStores_SaveAConstraintBesideIdempotencyRows(t *testing.T) {
-	stores, err := extensionStores(fullLayers(t))
+func checkExtensionStores_SaveAConstraintBesideIdempotencyRows(
+	t *testing.T,
+	built layers,
+) {
+	stores, err := extensionStores(built)
 	require.NoError(t, err)
 	ctx := context.Background()
 
@@ -39,8 +46,10 @@ func TestExtensionStores_SaveAConstraintBesideIdempotencyRows(t *testing.T) {
 	assert.Equal(t, "git", found.Extension)
 }
 
-func TestBindExtensionCrash(t *testing.T) {
-	built := fullLayers(t)
+func checkBindExtensionCrash(
+	t *testing.T,
+	built layers,
+) {
 	tests := []struct {
 		name    string
 		id      string

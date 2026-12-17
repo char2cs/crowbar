@@ -19,11 +19,20 @@ type LinePeer struct {
 	stdout io.WriteCloser
 }
 
-func NewLinePeer(stdin io.ReadCloser, stdout io.WriteCloser) *LinePeer {
+func NewLinePeer(
+	stdin io.ReadCloser,
+	stdout io.WriteCloser,
+) *LinePeer {
 	return &LinePeer{stdin: stdin, lines: bufio.NewReader(stdin), stdout: stdout}
 }
 
-func StdioPipe(tb testing.TB) (in, out *os.File, peer *LinePeer) {
+func StdioPipe(
+	tb testing.TB,
+) (
+	in *os.File,
+	out *os.File,
+	peer *LinePeer,
+) {
 	tb.Helper()
 	childIn, in, err := os.Pipe()
 	if err != nil {
@@ -33,25 +42,35 @@ func StdioPipe(tb testing.TB) (in, out *os.File, peer *LinePeer) {
 	if err != nil {
 		tb.Fatalf("stdio pipe: stdout: %v", err)
 	}
-	tb.Cleanup(func() {
-		for _, f := range []*os.File{in, out, childIn, childOut} {
-			if err := f.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
-				tb.Errorf("stdio pipe: close: %v", err)
-			}
-		}
-	})
+	tb.Cleanup(func() { closeAll(tb, in, out, childIn, childOut) })
 	return in, out, NewLinePeer(childIn, childOut)
 }
 
-func (p *LinePeer) Read() ([]byte, error) {
-	line, err := p.lines.ReadBytes('\n')
+func closeAll(
+	tb testing.TB,
+	files ...*os.File,
+) {
+	for _, f := range files {
+		if err := f.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+			tb.Errorf("stdio pipe: close: %v", err)
+		}
+	}
+}
+
+func (p *LinePeer) Read() (
+	line []byte,
+	err error,
+) {
+	line, err = p.lines.ReadBytes('\n')
 	if len(line) == 0 && err != nil {
 		return nil, fmt.Errorf("line peer: read: %w", err)
 	}
 	return bytes.TrimSuffix(line, []byte("\n")), nil
 }
 
-func (p *LinePeer) ReadJSON(v any) error {
+func (p *LinePeer) ReadJSON(
+	v any,
+) error {
 	line, err := p.Read()
 	if err != nil {
 		return err
@@ -62,7 +81,9 @@ func (p *LinePeer) ReadJSON(v any) error {
 	return nil
 }
 
-func (p *LinePeer) Write(msg []byte) error {
+func (p *LinePeer) Write(
+	msg []byte,
+) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if _, err := p.stdout.Write(append(bytes.Clone(msg), '\n')); err != nil {
@@ -71,7 +92,9 @@ func (p *LinePeer) Write(msg []byte) error {
 	return nil
 }
 
-func (p *LinePeer) WriteJSON(v any) error {
+func (p *LinePeer) WriteJSON(
+	v any,
+) error {
 	msg, err := json.Marshal(v)
 	if err != nil {
 		return fmt.Errorf("line peer: marshal: %w", err)

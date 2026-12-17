@@ -30,10 +30,30 @@ func UnixClient(
 	sock string,
 ) *http.Client {
 	tb.Helper()
-	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-		var d net.Dialer
-		return d.DialContext(ctx, "unix", sock)
-	}}
+	transport := &http.Transport{DialContext: unixDialer(sock)}
 	tb.Cleanup(transport.CloseIdleConnections)
 	return &http.Client{Transport: transport}
+}
+
+func unixDialer(
+	sock string,
+) func(
+	ctx context.Context,
+	network string,
+	addr string,
+) (
+	net.Conn,
+	error,
+) {
+	return func(
+		ctx context.Context,
+		_ string,
+		_ string,
+	) (
+		net.Conn,
+		error,
+	) {
+		var d net.Dialer
+		return d.DialContext(ctx, "unix", sock)
+	}
 }

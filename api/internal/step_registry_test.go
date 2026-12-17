@@ -6,8 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOpenRegistry_AndToolset_BuildBothRoots(t *testing.T) {
-	built := fullLayers(t)
+func checkOpenRegistry_AndToolset_BuildBothRoots(
+	t *testing.T,
+	built layers,
+) {
 
 	assert.True(t, built.registry != nil && built.toolset != nil)
 }

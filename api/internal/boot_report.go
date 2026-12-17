@@ -14,13 +14,6 @@ type bootReport struct {
 	session atomic.Pointer[migrate.Session]
 }
 
-type progressDetail struct {
-	Phase string     `json:"phase"`
-	Step  migrate.ID `json:"step"`
-	Index int        `json:"index"`
-	Total int        `json:"total"`
-}
-
 func (b *bootReport) report() bootgate.Report {
 	s := b.session.Load()
 	if s == nil {

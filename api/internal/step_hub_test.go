@@ -6,8 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOpenHub_BuildsTheStreamHub(t *testing.T) {
-	built := fullLayers(t)
+func checkOpenHub_BuildsTheStreamHub(
+	t *testing.T,
+	built layers,
+) {
 
 	assert.NotNil(t, built.hub)
 }
