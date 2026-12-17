@@ -1,14 +1,14 @@
 import type { DBSchema } from 'idb'
-import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import type { ChatDto } from '@/lib/dto/chat-dto'
 import type { ProjectDto } from '@/lib/dto/project-dto'
 import type { RepoDto } from '@/lib/dto/repo-dto'
 import type { FolderDto } from '@/lib/dto/folder-dto'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
-import type { CachedFeed } from '@/features/agent/stores/lib/cached-feed'
+import type { CachedFeedRecord } from '@/lib/persistence/cached-feed-record'
 import type { PlacementRecord } from '@/lib/persistence/placement-record'
-import type { EditorDraft } from '@/features/editor/documents/draft-store'
-import type { SidebarUI } from './types/sidebar-ui'
+import type { EditorDraft } from '@/lib/persistence/editor-draft'
+import type { WorkspaceLayoutRecord } from '@/lib/persistence/workspace-layout-record'
+import type { SidebarUi } from './types/sidebar-ui'
 
 interface CachedRecord<T> {
   key: string
@@ -19,12 +19,12 @@ interface CachedRecord<T> {
 export interface CrowbarDb extends DBSchema {
   'workspace-layout': {
     key: string
-    value: WorkspaceLayout
+    value: WorkspaceLayoutRecord
   }
   'editor-drafts': { key: string; value: EditorDraft }
   'sidebar-ui': {
     key: string
-    value: SidebarUI
+    value: SidebarUi
   }
   'workspaces-data': { key: string; value: CachedRecord<unknown> }
   'chat-history': { key: string; value: CachedRecord<unknown> }
@@ -36,7 +36,7 @@ export interface CrowbarDb extends DBSchema {
   crowbar_chats: { key: string; value: ChatDto }
   'chat-feeds': {
     key: [string, string]
-    value: CachedFeed
+    value: CachedFeedRecord
     indexes: { savedAt: number; chatId: string }
   }
   'host-placements': { key: string; value: PlacementRecord; indexes: { hostId: string } }

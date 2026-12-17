@@ -1,16 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
-import { HostNotResolvedError, type HostUnavailable } from '@/lib/host-path'
+import { hostSources } from '@/lib/host-sources'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
+import type { HostUnavailable } from '@/lib/host-unavailable'
 import type { HostKey } from '@/lib/host-key'
 import { entityStore } from '@/core/entities/entity-store'
 import type { EntityState } from '@/core/entities/entity-state'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/host-scope'
-import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import {
-  getHostRuntime,
-  subscribeHostStatuses,
-} from '@/features/hosts/stores/host-runtime-registry'
 import type { Project } from '@/lib/project'
 import {
   getWorkspaceIdOwnedByChat,
@@ -28,16 +24,19 @@ const listed = (s: EntityState, hostId: string) => !!s.loaded[hostScope(hostId, 
 
 export function unreadHosts(): string[] {
   const s = entityStore.getState()
-  const hostIds = useHostConfigStore.getState().hosts.map((host) => host.id)
-  return hostIds.filter((hostId) => !listed(s, hostId))
+  return hostSources()
+    .hostIds()
+    .filter((hostId) => !listed(s, hostId))
 }
 
 function listsLoaded(s: EntityState): boolean {
-  if (hasLocalDaemon() && !listed(s, LOCAL_HOST.id)) return false
-  const hosts = useHostConfigStore.getState().hosts.map((host) => host.id)
-  const up = (hostId: string) => getHostRuntime(hostId)?.getState().status === 'up'
+  const sources = hostSources()
+  const localDaemon = sources.hasLocalDaemon()
+  if (localDaemon && !listed(s, LOCAL_HOST_ID)) return false
+  const hosts = sources.hostIds()
+  const up = (hostId: string) => sources.statusOf(hostId) === 'up'
   if (hosts.some((hostId) => up(hostId) && !listed(s, hostId))) return false
-  return hasLocalDaemon() || hosts.some((hostId) => listed(s, hostId))
+  return localDaemon || hosts.some((hostId) => listed(s, hostId))
 }
 
 function heldProjects(): Project[] {
@@ -70,12 +69,12 @@ function hostsHolding(s: EntityState, kind: Placed, id: string): string[] {
 }
 
 function noRemoteEntityCanExist(): boolean {
-  if (hasPairedRemote(useHostConfigStore.getState())) return false
-  return !heldProjects().some((p) => p.hostId !== LOCAL_HOST.id)
+  if (hostSources().hasPairedRemote()) return false
+  return !heldProjects().some((p) => p.hostId !== LOCAL_HOST_ID)
 }
 
 function absentEntity(reason: string, projectId?: string): Resolution {
-  return noRemoteEntityCanExist() ? { hostId: LOCAL_HOST.id } : unresolved(reason, projectId)
+  return noRemoteEntityCanExist() ? { hostId: LOCAL_HOST_ID } : unresolved(reason, projectId)
 }
 
 function ownerOf(entity: string, hostIds: readonly string[], projectId?: string): Resolution {
@@ -86,8 +85,8 @@ function ownerOf(entity: string, hostIds: readonly string[], projectId?: string)
     )
   }
   const [hostId] = hostIds
-  const configured = useHostConfigStore.getState().hosts.some((h) => h.id === hostId)
-  if (hostId === LOCAL_HOST.id || configured) return { hostId }
+  const configured = hostSources().hostIds().includes(hostId)
+  if (hostId === LOCAL_HOST_ID || configured) return { hostId }
   return unresolved(`its host "${hostId}" is not configured`, projectId)
 }
 
@@ -176,10 +175,11 @@ export function subscribeHostResolution(
   wsId: string | undefined,
   onChange: () => void,
 ): () => void {
+  const sources = hostSources()
   const stops = [
-    useHostConfigStore.subscribe(onChange),
+    sources.subscribeHosts(onChange),
     entityStore.subscribe(onChange),
-    subscribeHostStatuses(onChange),
+    sources.subscribeStatuses(onChange),
   ]
   if (wsId !== undefined) stops.push(subscribeToWorkspaceScope(wsId, onChange))
   return () => stops.forEach((stop) => stop())
@@ -195,7 +195,7 @@ export function useResolvedHost(key: HostKey): string | null {
 }
 
 export function useWorkspaceIsLocal(wsId: string): boolean {
-  return useResolvedHost({ wsId }) === LOCAL_HOST.id
+  return useResolvedHost({ wsId }) === LOCAL_HOST_ID
 }
 
 export function useHostResolved(key: HostKey): boolean {

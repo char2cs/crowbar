@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isTauri: () => true,
+vi.mock('@/lib/remote-host-commands', () => ({
   registerRemoteHost: vi.fn(async () => {}),
   unregisterRemoteHost: vi.fn(),
   forgetHostToken: vi.fn(),
@@ -49,6 +48,7 @@ async function askToRevoke(user: ReturnType<typeof userEvent.setup>, name = 'hom
 }
 
 beforeEach(() => {
+  vi.stubGlobal('__TAURI_INTERNALS__', {})
   useHostConfigStore.setState({ hosts: [homelab, office] })
   vi.mocked(apiFetch).mockReset().mockResolvedValue(undefined)
 })
@@ -72,7 +72,7 @@ describe('focus while revoking a host', () => {
 
   it('returns to the trash button when the user keeps a host whose revoke failed', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
-      new ApiError('database is locked', 500, undefined, undefined, 'h1'),
+      new ApiError('database is locked', 500, undefined, { hostId: 'h1' }),
     )
     const user = userEvent.setup()
     renderSettings()

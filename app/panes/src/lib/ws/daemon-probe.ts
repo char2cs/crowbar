@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/fetch'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { haltDaemon } from './daemon-halt'
 import { reportMigrating } from './connection-store'
 import type { Migrating } from './migrating'
 
@@ -68,7 +68,7 @@ class DaemonProbe {
     const state = daemonStateFromHealth(await apiFetch<unknown>('/v1/health', UNSHARED, ONCE))
     if (sentAt !== this.opened) return
     if (state?.kind === KIND.migrating) reportMigrating(state.migrating)
-    if (state?.kind === KIND.halted) useDaemonHaltStore.getState().halt(state.message)
+    if (state?.kind === KIND.halted) haltDaemon(state.message)
   }
 }
 

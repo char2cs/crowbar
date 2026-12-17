@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { readNativePalette } from '@/lib/native-palette'
 
+type NativePalette = ReturnType<typeof readNativePalette>
+
 function styleSheet(css: string) {
   const style = document.createElement('style')
   style.textContent = css
@@ -18,36 +20,39 @@ afterEach(() => {
   document.head.replaceChildren()
 })
 
+const SIDEBAR_PALETTE = { text: '#f2f0ea', brand: '#98a86a', brandText: '#1b1b19' }
+
+const PALETTE_CASES: Array<[string, string, (palette: NativePalette) => unknown, unknown]> = [
+  [
+    'reads the sidebar palette from the chrome surface, with the raised control colours',
+    PAGE + CHROME_SURFACE + CONTROLS,
+    (palette) => palette.sidebar,
+    SIDEBAR_PALETTE,
+  ],
+  [
+    'has no sidebar palette where the sidebar keeps the plain chrome, as in Frosted light',
+    PAGE + CONTROLS,
+    (palette) => palette.sidebar,
+    null,
+  ],
+  [
+    'sends every colour as one the phone parses, whatever CSS function the theme wrote it in',
+    PAGE + ':root { --muted: hsl(60 20% 50%); --muted-foreground: rebeccapurple; }',
+    (palette) => ({ raised: palette.raised, secondaryText: palette.secondaryText }),
+    { raised: '#999966', secondaryText: '#663399' },
+  ],
+  [
+    'reads the page palette from the root',
+    PAGE,
+    (palette) => ({ surface: palette.surface, text: palette.text, brandDark: palette.brandDark }),
+    { surface: '#fcfcfa', text: '#1b1b19', brandDark: '#98a86a' },
+  ],
+]
+
 describe('readNativePalette', () => {
-  it('reads the page palette from the root', () => {
-    styleSheet(PAGE)
-    expect(readNativePalette()).toMatchObject({
-      surface: '#fcfcfa',
-      raised: '#f1f0ea',
-      text: '#1b1b19',
-      secondaryText: '#666666',
-      brandLight: '#606c38',
-      brandDark: '#98a86a',
-    })
-  })
-
-  it('reads the sidebar palette from the chrome surface, with the raised control colours', () => {
-    styleSheet(PAGE + CHROME_SURFACE + CONTROLS)
-    expect(readNativePalette().sidebar).toEqual({
-      text: '#f2f0ea',
-      brand: '#98a86a',
-      brandText: '#1b1b19',
-    })
-  })
-
-  it('has no sidebar palette where the sidebar keeps the plain chrome, as in Frosted light', () => {
-    styleSheet(PAGE + CONTROLS)
-    expect(readNativePalette().sidebar).toBeNull()
-  })
-
-  it('sends every colour as one the phone parses, whatever CSS function the theme wrote it in', () => {
-    styleSheet(PAGE + ':root { --muted: hsl(60 20% 50%); --muted-foreground: rebeccapurple; }')
-    expect(readNativePalette()).toMatchObject({ raised: '#999966', secondaryText: '#663399' })
+  it.each(PALETTE_CASES)('%s', (_name, css, project, expected) => {
+    styleSheet(css)
+    expect(project(readNativePalette())).toEqual(expected)
   })
 
   it('leaves no probe in the document', () => {

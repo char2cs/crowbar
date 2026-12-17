@@ -8,17 +8,19 @@ export interface WorkspaceScope {
   owningChatId?: string
 }
 
+function listenerFailure(listener: () => void): { error: unknown } | null {
+  try {
+    listener()
+    return null
+  } catch (error) {
+    return { error }
+  }
+}
+
 function notifyScopeListeners(wsId: string): void {
   const listeners = useWorkspaceScopeStore.getState().listeners[wsId]
   if (!listeners) return
-  let failure: { error: unknown } | null = null
-  for (const listener of listeners) {
-    try {
-      listener()
-    } catch (error) {
-      failure ??= { error }
-    }
-  }
+  const failure = [...listeners].map(listenerFailure).find((result) => result !== null)
   if (failure) throw failure.error
 }
 
@@ -85,7 +87,8 @@ export function recordWorkspaceScopeFromPath(pathname: string): WorkspaceScope |
 function parseWorkspaceScopeFromPath(pathname: string): WorkspaceScope | null {
   const match = pathname.match(IDE_ROUTE)
   if (!match) return null
-  return { projectId: match[1], repoId: match[2], wsId: match[3] }
+  const [, projectId, repoId, wsId] = match
+  return { projectId, repoId, wsId }
 }
 
 export function getWorkspaceScope(wsId: string): WorkspaceScope | null {

@@ -12,7 +12,8 @@ import { useEditorPlugin, useEditorReadOnly } from 'platejs/react'
 
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { setBlockType } from '@/components/editor/transforms'
-import { ContextMenu, useContextMenu, type ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenu, useContextMenu } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 
 export function BlockContextMenu({ children }: { children: React.ReactNode }) {
   const { api, editor } = useEditorPlugin(BlockMenuPlugin)

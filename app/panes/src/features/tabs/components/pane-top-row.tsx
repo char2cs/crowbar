@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { EdgeDissolve } from '@/components/ui/edge-dissolve'
 import { IS_MAC } from '@/utils/platform'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'

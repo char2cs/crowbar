@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { WithTooltip, tooltipContentPrimary } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 import { TABLE_CELL_COLORS } from './table-cell-colors'
 import { ToolbarButton, ToolbarMenuGroup } from './toolbar'

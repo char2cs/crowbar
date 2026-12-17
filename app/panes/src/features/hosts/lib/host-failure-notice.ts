@@ -1,12 +1,13 @@
-import { hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
 import { reportHostFailure } from '@/features/hosts/lib/host-failures'
 import { getHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { toast } from '@/features/window/stores/toast-store'
-import { HostNotConfiguredError, streamFailureOf } from '@/lib/api/errors'
+import { hostFailureKind, streamFailureOf } from '@/lib/api/errors'
+import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { ApiError } from '@/lib/errors/api-error'
-import { HostNotResolvedError, type HostUnavailable } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
+import type { HostUnavailable } from '@/lib/host-unavailable'
 
 interface HostFailureNotice {
   message: string

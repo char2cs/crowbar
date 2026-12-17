@@ -2,7 +2,7 @@ import {
   cacheFontsForBootstrap,
   cacheThemeForBootstrap,
 } from '@/features/settings/lib/appearance-bootstrap'
-import { setMacOSWindowAppearance } from '@/lib/crowbar-bridge'
+import { setMacOSWindowAppearance } from '@/lib/window-appearance'
 import type { Settings } from '@/features/settings/types/settings'
 
 const ALL_THEME_CLASSES = [

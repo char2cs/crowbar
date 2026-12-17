@@ -1,11 +1,13 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 
 const WS_CLOSE_SENTINEL = '\u0000crowbar-ws-close'
+const READY_STATE_CLOSED = 3
 
 export class TauriWebSocket {
   static readonly CONNECTING = 0
   static readonly OPEN = 1
-  static readonly CLOSED = 3
+  static readonly CLOSED = READY_STATE_CLOSED
 
   onopen: (() => void) | null = null
   onmessage: ((event: { data: string | ArrayBuffer }) => void) | null = null
@@ -20,40 +22,46 @@ export class TauriWebSocket {
 
   constructor(path: string, options?: { idleTimeoutMs?: number; hostId?: string }) {
     this.connId = crypto.randomUUID()
-    const hostId = options?.hostId ?? 'local'
+    const hostId = options?.hostId ?? LOCAL_HOST_ID
 
     const channel = new Channel<string | ArrayBuffer>()
-    channel.onmessage = (frame) => {
-      if (this.early) this.early.push(frame)
-      else this.deliver(frame)
-    }
+    channel.onmessage = (frame) => this.receive(frame)
 
     void invoke('ws_open', {
       connId: this.connId,
       path,
       onMessage: channel,
       idleTimeoutMs: options?.idleTimeoutMs ?? null,
-      hostId: hostId === 'local' ? undefined : hostId,
+      hostId: hostId === LOCAL_HOST_ID ? undefined : hostId,
     }).then(
-      () => {
-        const early = this.early ?? []
-        this.early = null
-        if (this.closed) {
-          void invoke('ws_close', { connId: this.connId })
-          return
-        }
-        this.readyState = TauriWebSocket.OPEN
-        this.onopen?.()
-        for (const frame of early) this.deliver(frame)
-      },
-      (err: unknown) => {
-        this.early = null
-        this.readyState = TauriWebSocket.CLOSED
-        if (this.closed) return
-        this.onerror?.(err)
-        this.onclose?.()
-      },
+      () => this.opened(),
+      (err: unknown) => this.failed(err),
     )
+  }
+
+  private receive(frame: string | ArrayBuffer): void {
+    if (!this.early) return this.deliver(frame)
+    this.early.push(frame)
+  }
+
+  private opened(): void {
+    const early = this.early ?? []
+    this.early = null
+    if (this.closed) {
+      void invoke('ws_close', { connId: this.connId })
+      return
+    }
+    this.readyState = TauriWebSocket.OPEN
+    this.onopen?.()
+    early.forEach((frame) => this.deliver(frame))
+  }
+
+  private failed(err: unknown): void {
+    this.early = null
+    this.readyState = TauriWebSocket.CLOSED
+    if (this.closed) return
+    this.onerror?.(err)
+    this.onclose?.()
   }
 
   private deliver(frame: string | ArrayBuffer): void {

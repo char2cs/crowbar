@@ -1,4 +1,4 @@
-export interface SidebarUI {
+export interface SidebarUi {
   collapsedRepos?: string[]
   collapsedWorkspaces?: string[]
   collapsedProjects?: string[]

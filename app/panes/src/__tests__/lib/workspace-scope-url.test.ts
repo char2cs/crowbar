@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HostNotResolvedError } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
 import {
   chatEntity,
   putEntities,
@@ -164,6 +164,7 @@ describe.each([
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api }
     const fresh = await import('@/lib/workspace-scope-url')
+    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
     const scopes = await import('@/lib/workspace-scope')
     scopes.recordWorkspaceScope(REPO)
     scopes.recordWorkspaceScope(HOME)
@@ -309,4 +310,30 @@ describe('chatBaseOn addresses a thread through its Space', () => {
   it('refuses a chat no entity or workspace places in a Space', () => {
     expect(() => chatBaseOn('local', 'stray')).toThrow('no space recorded for chat stray')
   })
+})
+
+const OWNED_BUILDERS = BUILDERS.filter((b) => b.name !== 'threads')
+
+describe('chat-scoped bases (terminals, lsp, files)', () => {
+  it.each(OWNED_BUILDERS)('$name names no workspace anywhere in the URL', (b) => {
+    const url = b.call(urls, REPO_WS)
+    expect([url.includes('/workspaces/'), url.includes(REPO_WS)]).toEqual([false, false])
+  })
+
+  it.each(OWNED_BUILDERS)('$name gives each chat sharing a worktree its own base', (b) => {
+    recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-a', owningChatId: 'chat-a' })
+    recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-b', owningChatId: 'chat-b' })
+    expect([b.call(urls, 'ws-a'), b.call(urls, 'ws-b')]).toEqual([
+      b.repo.replace('chat-1', 'chat-a'),
+      b.repo.replace('chat-1', 'chat-b'),
+    ])
+  })
+
+  it.each(OWNED_BUILDERS)(
+    '$name throws rather than falling back when no chat owns the worktree',
+    (b) => {
+      recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-2' })
+      expect(() => b.call(urls, 'ws-2')).toThrow(/no owning chat/)
+    },
+  )
 })

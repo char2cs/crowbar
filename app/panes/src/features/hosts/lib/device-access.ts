@@ -1,6 +1,7 @@
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
 import { LOCAL_HOST } from '@/features/hosts/types'
-import { apiFetch, type RetryConfig } from '@/lib/api/fetch'
+import { apiFetch } from '@/lib/api/fetch'
+import type { RetryConfig } from '@/lib/api/retry-config'
 
 export interface DeviceAccess {
   enabled: boolean

@@ -6,7 +6,7 @@ import type { Emoji } from '@emoji-mart/data'
 import { type EmojiCategoryList, type GridRow, EmojiSettings } from '@platejs/emoji'
 import type { UseEmojiPickerType } from '@platejs/emoji/react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 const EmojiButton = React.memo(function EmojiButton({
   emoji,

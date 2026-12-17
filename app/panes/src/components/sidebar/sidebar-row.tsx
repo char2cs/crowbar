@@ -1,5 +1,5 @@
 import { ChatsCircle, Folder } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import {
   ROW_BASE,

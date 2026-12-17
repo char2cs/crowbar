@@ -9,7 +9,7 @@ import {
   type DocumentRef,
   type DocumentTarget,
 } from '@/lib/api/documents'
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import { openNativeDialog } from '@/lib/native-dialog'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { homeOf } from '@/features/panes/lib/view-state'

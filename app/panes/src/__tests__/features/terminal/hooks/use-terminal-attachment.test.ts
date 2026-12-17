@@ -48,7 +48,7 @@ const bridge = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/lib/crowbar-bridge', () => ({
+vi.mock('@/lib/terminal-sessions', () => ({
   openTerminal: bridge.openTerminal,
   terminalListLive: async (base: string) => {
     bridge.listCalls.push(base)

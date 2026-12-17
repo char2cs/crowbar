@@ -19,7 +19,8 @@ import {
 } from '@/features/workspace/lib/external-buffer-sync'
 import { documentSaveMark, documentText, isDocumentDirty } from './document-text'
 import { documentName, documentRefOf, documentUri } from './document-ref'
-import { clearDraft, loadDraft, loadDrafts, type EditorDraft } from './draft-store'
+import { clearDraft, loadDraft, loadDrafts } from './draft-store'
+import type { EditorDraft } from '@/lib/persistence/editor-draft'
 import {
   documentModelOpener,
   findDocumentBuffer,

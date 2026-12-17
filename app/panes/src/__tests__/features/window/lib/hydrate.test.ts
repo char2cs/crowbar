@@ -373,7 +373,9 @@ describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
 
     const stamped = await loadWindowPaneLayout()
     expect(stamped?.version).toBe(WINDOW_LAYOUT_VERSION)
-    expect(stamped?.panes['pane-a']).toMatchObject({ chatId: 'chat-a', workspaceId: null })
+    expect(stamped?.panes).toMatchObject({
+      'pane-a': { chatId: 'chat-a', workspaceId: null },
+    })
     resetWindowPaneStoreForTests()
     await hydrateWindowPaneLayout()
     expect(await loadWindowPaneLayout()).toEqual(stamped)

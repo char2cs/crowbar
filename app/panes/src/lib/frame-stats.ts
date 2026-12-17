@@ -7,56 +7,84 @@ export interface FrameStats {
 }
 
 const WINDOW_MS = 500
+const MS_PER_SECOND = 1000
+const MIN_FRAME_MS = 1
+const MAX_FRAME_MS = 500
+const DROP_FRAME_MS = 16
 const IDLE: FrameStats = { fps: 0, maxDt: 0, drops: 0 }
 
-let stats = IDLE
-let rafId = 0
-const listeners = new Set<() => void>()
+class FrameSampler {
+  stats = IDLE
+  private rafId = 0
+  private readonly listeners = new Set<() => void>()
+  private prev = 0
+  private windowStart = 0
+  private count = 0
+  private maxDt = 0
+  private drops = 0
 
-function startSampling() {
-  let prev = performance.now()
-  let windowStart = prev
-  let count = 0
-  let maxDt = 0
-  let drops = 0
-
-  const tick = (ts: number) => {
-    const dt = ts - prev
-    prev = ts
-    if (dt > 1 && dt < 500) {
-      count++
-      if (dt > maxDt) maxDt = dt
-      if (dt > 16) drops++
-    }
-    const elapsed = ts - windowStart
-    if (elapsed >= WINDOW_MS) {
-      stats = { fps: Math.round((count / elapsed) * 1000), maxDt: Math.round(maxDt), drops }
-      count = 0
-      maxDt = 0
-      drops = 0
-      windowStart = ts
-      listeners.forEach((listener) => listener())
-    }
-    rafId = requestAnimationFrame(tick)
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    if (this.listeners.size === 1) this.start()
+    return () => this.unsubscribe(listener)
   }
-  rafId = requestAnimationFrame(tick)
+
+  getStats = () => this.stats
+
+  private unsubscribe(listener: () => void) {
+    this.listeners.delete(listener)
+    if (this.listeners.size > 0) return
+    cancelAnimationFrame(this.rafId)
+    this.stats = IDLE
+  }
+
+  private start() {
+    this.prev = performance.now()
+    this.windowStart = this.prev
+    this.resetWindow()
+    this.rafId = requestAnimationFrame(this.tick)
+  }
+
+  private resetWindow() {
+    this.count = 0
+    this.maxDt = 0
+    this.drops = 0
+  }
+
+  private record(dt: number) {
+    if (dt <= MIN_FRAME_MS || dt >= MAX_FRAME_MS) return
+    this.count++
+    this.maxDt = Math.max(this.maxDt, dt)
+    if (dt > DROP_FRAME_MS) this.drops++
+  }
+
+  private flush(elapsed: number, ts: number) {
+    this.stats = {
+      fps: Math.round((this.count / elapsed) * MS_PER_SECOND),
+      maxDt: Math.round(this.maxDt),
+      drops: this.drops,
+    }
+    this.resetWindow()
+    this.windowStart = ts
+    this.listeners.forEach((listener) => listener())
+  }
+
+  private tick = (ts: number) => {
+    this.record(ts - this.prev)
+    this.prev = ts
+    const elapsed = ts - this.windowStart
+    if (elapsed >= WINDOW_MS) this.flush(elapsed, ts)
+    this.rafId = requestAnimationFrame(this.tick)
+  }
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  if (listeners.size === 1) startSampling()
-  return () => {
-    listeners.delete(listener)
-    if (listeners.size > 0) return
-    cancelAnimationFrame(rafId)
-    stats = IDLE
-  }
-}
-
+const sampler = new FrameSampler()
 const subscribeNothing = () => () => {}
-const getStats = () => stats
 const getIdle = () => IDLE
 
-export function useFrameStats(enabled: boolean): FrameStats {
-  return useSyncExternalStore(enabled ? subscribe : subscribeNothing, enabled ? getStats : getIdle)
+export function useFrameStats({ enabled }: { enabled: boolean }): FrameStats {
+  return useSyncExternalStore(
+    enabled ? sampler.subscribe : subscribeNothing,
+    enabled ? sampler.getStats : getIdle,
+  )
 }

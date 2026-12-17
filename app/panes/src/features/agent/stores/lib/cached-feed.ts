@@ -1,3 +1,4 @@
+import type { CachedFeedRecord } from '@/lib/persistence/cached-feed-record'
 import type { ChatFeed, TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
 
 type Rows = Omit<
@@ -14,17 +15,6 @@ type Rows = Omit<
   | 'liveN'
 > & { items: TranscriptItem[] }
 
-interface FeedCursor {
-  seq: number
-  from: number
-  epoch: string
-}
-
-export interface CachedFeed {
-  hostId: string
-  chatId: string
-  schema: number
+export interface CachedFeed extends CachedFeedRecord {
   rows: Rows
-  cursor: FeedCursor
-  savedAt: number
 }

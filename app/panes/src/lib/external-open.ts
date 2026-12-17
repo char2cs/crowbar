@@ -1,4 +1,4 @@
-import { isDesktopApp, isTauri } from '@/lib/crowbar-bridge'
+import { isDesktopApp, isTauri } from '@/lib/tauri-runtime'
 import { postShellFrame } from '@/sdk/post-shell-frame'
 
 const OPENABLE = /^(?:https?:\/\/|mailto:|tel:)\S/i

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Terminal } from '@xterm/xterm'
-import type { TerminalConnection } from '@/lib/crowbar-bridge'
+import type { TerminalConnection } from '@/lib/terminal-connection'
 
 function makeFakeConnection() {
   type Frame = { data: Uint8Array; snapshot: boolean } | { exit: true; code: number }

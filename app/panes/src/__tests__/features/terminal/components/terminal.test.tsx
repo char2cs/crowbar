@@ -10,8 +10,7 @@ const bridge = vi.hoisted(() => ({
   written: [] as string[],
 }))
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isTauri: () => false,
+vi.mock('@/lib/terminal-sessions', () => ({
   openTerminal: (sessionId: string, base: string) => {
     bridge.opened.push({ sessionId, base })
     return {

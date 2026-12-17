@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const host = vi.hoisted(() => ({ desktop: true, invoke: vi.fn(async () => undefined) }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: host.invoke }))
-vi.mock('@/lib/crowbar-bridge', () => ({ isDesktopApp: () => host.desktop }))
+vi.mock('@/lib/tauri-runtime', () => ({ isDesktopApp: () => host.desktop }))
 
 import { browserApi } from '@/lib/browser-bridge'
 
@@ -29,13 +29,13 @@ describe('browserApi', () => {
     expect(host.invoke).toHaveBeenLastCalledWith('browser_unpark', { id: 't1', ...rect })
   })
 
-  it('refuses every command outside the desktop app', async () => {
+  it.each([
+    ['open', () => browserApi.open('t1', 'https://a.test', rect, 1, false)],
+    ['capabilities', () => browserApi.capabilities()],
+    ['close', () => browserApi.close('t1')],
+  ])('refuses %s outside the desktop app', async (_name, command) => {
     host.desktop = false
-    await expect(browserApi.open('t1', 'https://a.test', rect, 1, false)).rejects.toThrow(
-      /desktop app/,
-    )
-    await expect(browserApi.capabilities()).rejects.toThrow(/desktop app/)
-    await expect(browserApi.close('t1')).rejects.toThrow(/desktop app/)
+    await expect(command()).rejects.toThrow(/desktop app/)
     expect(host.invoke).not.toHaveBeenCalled()
   })
 

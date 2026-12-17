@@ -8,7 +8,7 @@ import {
   ROW_NEST_TARGET,
   ROW_SHAPE,
 } from '@/components/layout/workspace-row-base'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/lib/sidebar-file-row-height'
 
 export const SIDEBAR_FILE_ROW_ICON_SIZE = 14

@@ -13,6 +13,7 @@ import { observeInteractions } from '@/lib/perf/observe-interactions'
 import { enableReactScan } from '@/lib/perf/enable-react-scan'
 import { prefetchEditorChunks } from '@/features/panes/components/prefetch-editor-chunks'
 import { startHostStatus } from '@/features/hosts/lib/host-status'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
@@ -24,6 +25,7 @@ installAppEditor()
 
 installPerfObserver()
 
+installRemoteLoopbackNotice()
 disposeOnHotReload(import.meta.hot, installGlobalReporting())
 
 disposeOnHotReload(import.meta.hot, startStream())

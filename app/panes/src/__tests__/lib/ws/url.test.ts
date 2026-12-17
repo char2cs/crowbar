@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { isTauri } = vi.hoisted(() => ({ isTauri: vi.fn(() => false) }))
-vi.mock('@/lib/crowbar-bridge', () => ({ isTauri }))
+vi.mock('@/lib/tauri-runtime', () => ({ isTauri }))
 
 import { wsUrl } from '@/lib/ws/url'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

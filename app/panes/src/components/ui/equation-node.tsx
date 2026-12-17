@@ -21,7 +21,7 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { inlineSuggestionVariants } from '@/lib/suggestion'
 
 export function EquationElement(props: PlateElementProps<TEquationElement>) {

@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  openTerminal,
-  terminalCreate,
-  terminalListLive,
-  type TerminalConnection,
-} from '@/lib/crowbar-bridge'
+import { openTerminal, terminalCreate, terminalListLive } from '@/lib/terminal-sessions'
+import type { TerminalConnection } from '@/lib/terminal-connection'
 import { chatTerminalsBaseForWorkspace, terminalsBaseForWorkspace } from '@/lib/workspace-scope-url'
 import { toast } from '@/features/window/stores/toast-store'
 import { hostIdForWorkspace, isHostResolved, subscribeHostResolution } from '@/lib/host-resolve'

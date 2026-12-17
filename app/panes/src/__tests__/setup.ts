@@ -1,14 +1,21 @@
 import '@testing-library/jest-dom'
 import 'fake-indexeddb/auto'
 import { enableMapSet } from 'immer'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { installAppEditor } from '@/features/editor/host/app-editor'
 
 enableMapSet()
 
 installAppEditor()
-beforeEach(() => {
+async function installHostHooksOnce(): Promise<void> {
+  const { installHostHooks } = await import('@/features/hosts/lib/install-host-hooks')
+  installHostHooks()
+}
+
+beforeAll(installHostHooksOnce)
+beforeEach(async () => {
   installAppEditor()
+  await installHostHooksOnce()
 })
 
 function makeLocalStorage() {

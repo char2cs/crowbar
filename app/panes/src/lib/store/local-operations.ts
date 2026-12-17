@@ -8,7 +8,9 @@ export const useLocalOperationsStore = create<{ ops: Record<string, Operation> }
 export function forgetLocalOperation(id: string, version: number): void {
   useLocalOperationsStore.setState((s) => {
     const held = s.ops[id]
-    if (!held || (!held.local && held.version > version)) return s
+    if (!held) return s
+    const newerThanForgotten = !held.local && held.version > version
+    if (newerThanForgotten) return s
     const ops = { ...s.ops }
     delete ops[id]
     return { ops }

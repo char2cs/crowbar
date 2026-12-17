@@ -10,7 +10,7 @@ import { type PlateElementProps, type PlateLeafProps, PlateElement, PlateLeaf } 
 import { useEditorRef, useElement, useReadOnly } from 'platejs/react'
 
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { CODE_SYNTAX_THEME } from '@/components/ui/code-syntax-theme'
 import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/use-redecorate-when-grammar-ready'
 

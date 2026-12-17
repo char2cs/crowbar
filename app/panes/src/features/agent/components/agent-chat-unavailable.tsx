@@ -1,4 +1,4 @@
-import type { HostUnavailable } from '@/lib/host-path'
+import type { HostUnavailable } from '@/lib/host-unavailable'
 
 const COPY: Record<HostUnavailable | 'waiting', { title: string; body?: string }> = {
   waiting: { title: 'Opening this chat…' },

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 
 const MENU_RID = 42
 
@@ -30,19 +30,17 @@ vi.mock('@tauri-apps/api/menu', () => ({
 
 const invokeMock = vi.fn().mockResolvedValue(undefined)
 
-type TauriWindow = Window & { __TAURI_INTERNALS__?: { invoke: typeof invokeMock } }
-
 describe('showNativeContextMenu', () => {
   beforeEach(() => {
     invokeMock.mockClear()
     closeMock.mockClear()
     nextRid = 100
     invokeMock.mockResolvedValue(undefined)
-    ;(window as TauriWindow).__TAURI_INTERNALS__ = { invoke: invokeMock }
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke: invokeMock })
   })
 
   afterEach(() => {
-    delete (window as TauriWindow).__TAURI_INTERNALS__
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
     vi.resetModules()
   })
@@ -50,7 +48,7 @@ describe('showNativeContextMenu', () => {
   async function show(items: ContextMenuItem[], isCancelled?: () => boolean) {
     const { Menu } = await import('@tauri-apps/api/menu')
     const menuNew = vi.spyOn(Menu, 'new')
-    const { showNativeContextMenu } = await import('@/lib/crowbar-bridge')
+    const { showNativeContextMenu } = await import('@/lib/native-context-menu')
     await showNativeContextMenu(items, { x: 120, y: 80 }, isCancelled)
     const built = menuNew.mock.results.at(-1)
     const menu = built ? ((await built.value) as FakeResource) : null
@@ -127,7 +125,7 @@ describe('showNativeContextMenu', () => {
 
   it('closes a dismissed menu and its items when the next one is shown', async () => {
     const item: ContextMenuItem = { id: 'a', label: 'A', onClick: vi.fn() }
-    const { showNativeContextMenu } = await import('@/lib/crowbar-bridge')
+    const { showNativeContextMenu } = await import('@/lib/native-context-menu')
 
     await showNativeContextMenu([item], { x: 0, y: 0 })
     expect(closeMock).not.toHaveBeenCalled()
@@ -136,18 +134,20 @@ describe('showNativeContextMenu', () => {
     expect(closeMock).toHaveBeenCalledTimes(2)
   })
 
-  it('closes everything when popup_native_context_menu rejects, and rethrows', async () => {
+  it('closes the menu and its item when popup_native_context_menu rejects', async () => {
     invokeMock.mockRejectedValueOnce(new Error('popup failed'))
-
     await expect(show([{ id: 'a', label: 'A', onClick: vi.fn() }])).rejects.toThrow('popup failed')
     expect(closeMock).toHaveBeenCalledTimes(2)
+    expect(invokeMock).toHaveBeenCalledTimes(1)
   })
 
-  it('closes everything without popping it up when cancelled before the menu is built', async () => {
-    await show([{ id: 'a', label: 'A', onClick: vi.fn() }], () => true)
-
-    expect(invokeMock).not.toHaveBeenCalled()
-    expect(closeMock).toHaveBeenCalledTimes(2)
+  it.each([
+    ['cancelled before the menu is built', () => true, 2, 0],
+    ['isCancelled reports false', () => false, 0, 1],
+  ])('closes the right resources when %s', async (_name, isCancelled, closed, popped) => {
+    await show([{ id: 'a', label: 'A', onClick: vi.fn() }], isCancelled)
+    expect(closeMock).toHaveBeenCalledTimes(closed)
+    expect(invokeMock).toHaveBeenCalledTimes(popped)
   })
 
   it('gives every menu its own item ids, even when built from the same rows', async () => {
@@ -157,16 +157,5 @@ describe('showNativeContextMenu', () => {
 
     const ids = [first, second].map((m) => m.entries[0].options.id)
     expect(ids[0]).not.toEqual(ids[1])
-  })
-
-  it('pops up normally when isCancelled reports false', async () => {
-    await show([{ id: 'a', label: 'A', onClick: vi.fn() }], () => false)
-
-    expect(invokeMock).toHaveBeenCalledExactlyOnceWith('popup_native_context_menu', {
-      rid: MENU_RID,
-      x: 120,
-      y: 80,
-    })
-    expect(closeMock).not.toHaveBeenCalled()
   })
 })

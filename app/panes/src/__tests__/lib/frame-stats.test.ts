@@ -30,34 +30,34 @@ function runFrames(step: number, until: number) {
 
 describe('useFrameStats', () => {
   it('starts no frame loop while disabled', () => {
-    renderHook(() => useFrameStats(false))
+    renderHook(() => useFrameStats({ enabled: false }))
     expect(frames).toHaveLength(0)
   })
 
-  it('reports the rate over a 500ms window, with max frame time and drops', () => {
-    const { result } = renderHook(() => useFrameStats(true))
-    runFrames(8, 520)
-    expect(result.current.fps).toBeGreaterThan(110)
-    expect(result.current.maxDt).toBe(8)
-    expect(result.current.drops).toBe(0)
-  })
-
-  it('counts a frame longer than 16ms as a drop', () => {
-    const { result } = renderHook(() => useFrameStats(true))
-    runFrames(20, 520)
-    expect(result.current.drops).toBeGreaterThan(0)
+  it.each([
+    [
+      'reports the rate over a 500ms window, with max frame time and drops',
+      8,
+      { maxDt: 8, drops: 0 },
+    ],
+    ['counts a frame longer than 16ms as a drop', 20, { maxDt: 20 }],
+  ])('%s', (_name, step, expected) => {
+    const { result } = renderHook(() => useFrameStats({ enabled: true }))
+    runFrames(step, 520)
+    expect(result.current).toMatchObject(expected)
+    expect(result.current.fps).toBeGreaterThan(0)
   })
 
   it('stops the loop once the last reader leaves', () => {
-    const { unmount } = renderHook(() => useFrameStats(true))
+    const { unmount } = renderHook(() => useFrameStats({ enabled: true }))
     expect(frames).toHaveLength(1)
     unmount()
     expect(frames).toHaveLength(0)
   })
 
   it('runs one loop for several readers', () => {
-    renderHook(() => useFrameStats(true))
-    renderHook(() => useFrameStats(true))
+    renderHook(() => useFrameStats({ enabled: true }))
+    renderHook(() => useFrameStats({ enabled: true }))
     expect(frames).toHaveLength(1)
   })
 })

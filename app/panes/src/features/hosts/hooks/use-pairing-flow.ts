@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { probeRemoteFingerprint } from '@/lib/crowbar-bridge'
+import { probeRemoteFingerprint } from '@/lib/remote-host-commands'
 import { normalizeEndpoint } from '@/features/hosts/lib/endpoint'
 import {
   alreadyPairedReason,

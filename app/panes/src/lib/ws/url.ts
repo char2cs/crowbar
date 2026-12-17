@@ -1,4 +1,4 @@
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import { apiBaseFor } from '@/lib/api/fetch'
 import { inShell } from '@/lib/ws/in-shell'
 import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'

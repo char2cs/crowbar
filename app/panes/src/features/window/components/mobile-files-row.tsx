@@ -4,6 +4,7 @@ import { FileExplorerIcon } from '@/features/file-explorer/components/file-explo
 import { DirectoryChevron } from '@/features/file-explorer/file-explorer/components/directory-chevron'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-rows'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
+import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
 import { postToShell } from '@/lib/shell-page-bridge'
 
 const M = TOUCH_ROW_METRICS
@@ -32,7 +33,10 @@ export function MobileFilesRow({ row, previousDepth, nextDepth, activePath }: Mo
   const { file, depth, isExpanded } = row
   const isActive = file.path === activePath
   const open = () =>
-    postToShell('files', { type: file.isDir ? 'toggleDir' : 'openFile', path: file.path })
+    postToShell<PageIntent>('files', {
+      type: file.isDir ? 'toggleDir' : 'openFile',
+      path: file.path,
+    })
 
   return (
     <SidebarFileRow

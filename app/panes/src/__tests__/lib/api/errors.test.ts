@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch } from '@/lib/api/fetch'
 import {
+  hostFailureKind,
   isHostIdentityChangedError,
   isHostUnreachableError,
   streamFailureOf,
@@ -100,5 +101,18 @@ describe('apiFetch on a proxy-marked answer', () => {
 
     expect(err).toMatchObject({ status: 503, problem: { code: 'unavailable' } })
     expect(isDaemonUnavailableError(err)).toBe(false)
+  })
+})
+
+describe('hostFailureKind', () => {
+  it.each([
+    ['an unreachable host', new ApiError('x', 503, 'host_unreachable'), 'unreachable'],
+    ['a changed identity', new ApiError('x', 502, 'host_identity_changed'), 'identity-changed'],
+    ['a refused credential', new ApiError('x', 401), 'refused'],
+    ['a plain server error', new ApiError('x', 500), null],
+    ['a transport failure', new TypeError('Load failed'), null],
+    ['a non-error', 'nope', null],
+  ])('names %s', (_name, err, kind) => {
+    expect(hostFailureKind(err)).toBe(kind)
   })
 })

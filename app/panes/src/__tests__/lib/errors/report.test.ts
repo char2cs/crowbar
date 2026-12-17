@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { installGlobalReporting, report, reportBackground } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { ApiError } from '@/lib/errors/api-error'
-import { OperationFailedError } from '@/lib/errors/operation-failed'
+import { OperationFailedError } from '@/lib/errors/operation-failed-error'
 import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 import { toastManager } from '@/lib/toast-manager'
 
@@ -33,7 +33,7 @@ const expected: [string, unknown][] = [
   ['a daemon that is not running yet', new ApiError('starting', 503, 'daemon_unavailable')],
   [
     'an unreachable remote host',
-    new ApiError('unreachable', 503, 'host_unreachable', undefined, 'h1'),
+    new ApiError('unreachable', 503, 'host_unreachable', { hostId: 'h1' }),
   ],
   [
     'a failed operation the operations watcher showed',

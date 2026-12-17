@@ -1,10 +1,11 @@
-import { hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
-import { reportHostFailure } from '@/features/hosts/lib/host-failures'
-import { hostFailureWords } from '@/features/hosts/lib/host-failure-notice'
+import { hostFailureKind } from '@/lib/api/errors'
+import { hostFailureReporting } from '@/lib/errors/host-failure-reporting'
 import { ApiError } from '@/lib/errors/api-error'
-import { OperationFailedError } from '@/lib/errors/operation-failed'
-import { problemOf, type ProblemCode } from '@/lib/errors/problem'
-import { UnreachableError, UserFacingError } from '@/lib/errors/user-facing-error'
+import { OperationFailedError } from '@/lib/errors/operation-failed-error'
+import { problemOf } from '@/lib/errors/problem'
+import type { ProblemCode } from '@/lib/errors/problem-code'
+import { UnreachableError } from '@/lib/errors/unreachable-error'
+import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { toastManager } from '@/lib/toast-manager'
 import { reportDaemonRefusal } from '@/lib/ws/connection-store'
 
@@ -16,13 +17,24 @@ interface ReportContext extends BackgroundContext {
   fallback?: string
 }
 
-type FailureClass = 'cancelled' | 'shown' | 'offline' | 'stale' | 'unexpected'
+const CANCELLED = 'cancelled'
+const SHOWN = 'shown'
+const OFFLINE = 'offline'
+const STALE = 'stale'
+const UNEXPECTED = 'unexpected'
+
+type FailureClass =
+  typeof CANCELLED | typeof SHOWN | typeof OFFLINE | typeof STALE | typeof UNEXPECTED
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
 
 export const UNREACHED = 'Crowbar could not reach the daemon — try again.'
 
-const OFFLINE_CODES: ReadonlySet<ProblemCode> = new Set(['daemon_unavailable', 'host_unreachable'])
+const OFFLINE_CODES: readonly ProblemCode[] = ['daemon_unavailable', 'host_unreachable']
+
+function isOfflineCode(code: ProblemCode): boolean {
+  return OFFLINE_CODES.includes(code)
+}
 
 function isCancellation(error: unknown): boolean {
   if (!(error instanceof Error) && !(error instanceof DOMException)) return false
@@ -30,12 +42,12 @@ function isCancellation(error: unknown): boolean {
 }
 
 function classify(error: unknown): FailureClass {
-  if (isCancellation(error)) return 'cancelled'
-  if (error instanceof OperationFailedError) return 'shown'
-  if (error instanceof UnreachableError || hostFailureKind(error) !== null) return 'offline'
-  if (!(error instanceof ApiError)) return 'unexpected'
-  if (OFFLINE_CODES.has(error.problem.code)) return 'offline'
-  return error.problem.code === 'not_found' ? 'stale' : 'unexpected'
+  if (isCancellation(error)) return CANCELLED
+  if (error instanceof OperationFailedError) return SHOWN
+  if (error instanceof UnreachableError || hostFailureKind(error) !== null) return OFFLINE
+  if (!(error instanceof ApiError)) return UNEXPECTED
+  if (isOfflineCode(error.problem.code)) return OFFLINE
+  return error.problem.code === 'not_found' ? STALE : UNEXPECTED
 }
 
 function isWorded(error: unknown): error is Error {
@@ -53,10 +65,11 @@ export function userWords(error: unknown, fallback?: string): string | undefined
 
 export function report(error: unknown, context: ReportContext): void {
   const kind = classify(error)
-  if (kind === 'cancelled' || kind === 'shown') return
+  if (kind === CANCELLED || kind === SHOWN) return
   if (reportDaemonRefusal(problemOf(error))) return
-  const hostWords = hostFailureWords(error)
-  if (hostWords === null && error instanceof Error && !isWorded(error)) {
+  const hostWords = hostFailureReporting().words(error)
+  const unexplainedFailure = hostWords === null && error instanceof Error && !isWorded(error)
+  if (unexplainedFailure) {
     console.error(`${context.action}:`, error)
   }
   const description = hostWords ?? userWords(error, context.fallback)
@@ -65,8 +78,8 @@ export function report(error: unknown, context: ReportContext): void {
 
 export function reportBackground(error: unknown, context: BackgroundContext): void {
   if (reportDaemonRefusal(problemOf(error))) return
-  reportHostFailure(error)
-  if (classify(error) === 'unexpected') console.error(`${context.action}:`, error)
+  hostFailureReporting().note(error)
+  if (classify(error) === UNEXPECTED) console.error(`${context.action}:`, error)
 }
 
 export function installGlobalReporting(target: Window = window): () => void {

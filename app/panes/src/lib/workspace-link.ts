@@ -1,12 +1,17 @@
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
-import { toast } from '@/features/window/stores/toast-store'
 import { openExternalUrl } from '@/lib/external-open'
 import { resolvedHostOf } from '@/lib/host-resolve'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 import { postShellFrame } from '@/sdk/post-shell-frame'
 
-const LOOPBACK_HOSTNAME =
-  /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])\.?$/i
+const LOOPBACK_ALTERNATIVES = [
+  'localhost',
+  '.+\\.localhost',
+  '127(?:\\.\\d{1,3}){3}',
+  '0\\.0\\.0\\.0',
+  '\\[::1?\\]',
+  '\\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\\]',
+]
+const LOOPBACK_HOSTNAME = new RegExp(`^(?:${LOOPBACK_ALTERNATIVES.join('|')})\\.?$`, 'i')
 
 function isLoopbackUrl(url: string): boolean {
   try {
@@ -20,14 +25,31 @@ function webUrl(link: string): string {
   return link.startsWith('//') ? `https:${link}` : link
 }
 
+type RemoteLoopbackNotice = (hostId: string | null) => void
+
+class RemoteLoopbackNotifier {
+  private notice: RemoteLoopbackNotice | null = null
+
+  listen(notice: RemoteLoopbackNotice): void {
+    this.notice = notice
+  }
+
+  refused(hostId: string | null): void {
+    this.notice?.(hostId)
+  }
+}
+
+const remoteLoopbackNotifier = new RemoteLoopbackNotifier()
+
+export function onRemoteLoopbackRefused(notice: RemoteLoopbackNotice): void {
+  remoteLoopbackNotifier.listen(notice)
+}
+
 export function refuseRemoteLoopback(link: string, wsId: string | null): boolean {
   if (wsId === null || !isLoopbackUrl(webUrl(link))) return false
   const hostId = resolvedHostOf({ wsId })
-  if (hostId === LOCAL_HOST.id) return false
-  const name = useHostConfigStore.getState().hosts.find((host) => host.id === hostId)?.name
-  toast.info(
-    `This link is on ${name ?? 'its workspace’s host'}, not this computer — forward the port with ssh -L to open it here`,
-  )
+  if (hostId === LOCAL_HOST_ID) return false
+  remoteLoopbackNotifier.refused(hostId)
   return true
 }
 

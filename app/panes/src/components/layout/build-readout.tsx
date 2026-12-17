@@ -124,7 +124,7 @@ export function BuildReadout({ className }: { className?: string }) {
   const info = useResolvedBuildInfo()
   const visible = useSettingsStore((s) => s.settings.buildReadout)
   const phone = hasNativeChrome()
-  const frame = useFrameStats(visible && !phone)
+  const frame = useFrameStats({ enabled: visible && !phone })
   if (!visible || !info || phone) return null
 
   return (

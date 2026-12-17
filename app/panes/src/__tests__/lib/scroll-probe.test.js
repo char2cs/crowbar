@@ -1,6 +1,7 @@
-/* global document -- the test builds the page the script walks */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import source from '@/lib/scroll-probe.js?raw'
+
+const { document } = globalThis
 
 const probe = () => (0, eval)(`(${source})(10,20)`)
 const $ = (selector) => document.querySelector(selector)
