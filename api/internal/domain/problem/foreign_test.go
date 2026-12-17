@@ -15,7 +15,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
 	safepath "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 	enginesearch "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 	engineterminal "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
@@ -59,7 +58,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 	}{
 		{problem.ErrNotFound, http.StatusNotFound},
 		{engineterminal.ErrSessionNotFound, http.StatusNotFound},
-		{tree.ErrUnknownNode, http.StatusNotFound},
 		{enginesearch.ErrBadPattern, http.StatusBadRequest},
 		{enginesearch.ErrPathOutsideWorkspace, http.StatusBadRequest},
 		{safepath.ErrPathEscapesWorkspace, http.StatusBadRequest},
@@ -78,8 +76,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{problem.ErrUnavailable, http.StatusServiceUnavailable},
 		{problem.ErrLocked, http.StatusConflict},
 		{problem.ErrConflict, http.StatusConflict},
-		{domain.ErrWorkAtRisk, http.StatusConflict},
-		{domain.ErrNoRepository, http.StatusConflict},
 	}
 	for _, tc := range cases {
 		t.Run(tc.err.Error(), func(t *testing.T) {

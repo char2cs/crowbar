@@ -3,21 +3,7 @@ package worktreepath
 import (
 	"path/filepath"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
-
-func RemoteSlug(
-	repo domain.Repository,
-) string {
-	if slug, ok := slugFromRemoteURL(repo.RemoteURL); ok {
-		return slug
-	}
-	if repo.PathSlug != "" {
-		return repo.PathSlug
-	}
-	return repo.Name
-}
 
 func SeedPathSlug(
 	remoteURL string,

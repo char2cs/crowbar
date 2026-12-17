@@ -277,9 +277,9 @@ func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
 			wantErr: "folderId and spaceId are required", wantCode: problem.InvalidArgument,
 		},
 		{
-			name: "a refusal reaches the caller", holdErr: problem.New(problem.WorkAtRisk, "work at risk"),
+			name: "a refusal reaches the caller", holdErr: problem.New(problem.Conflict, "work at risk"),
 			want:    []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
-			wantErr: "work at risk", wantCode: problem.WorkAtRisk,
+			wantErr: "work at risk", wantCode: problem.Conflict,
 		},
 	}
 	for _, tt := range tests {
