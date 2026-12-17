@@ -19,12 +19,16 @@ export function toMonacoLocations(
   wsId: string,
   locations: DaemonLocation[],
 ): Monaco.languages.Location[] {
-  return locations
-    .filter((loc) => !isOutsideWorkspace(loc.filePath))
-    .map((loc) => ({
-      uri: Uri.parse(documentUri(workspaceRef(wsId, loc.filePath))),
-      range: toMonacoRange(loc.range),
-    }))
+  return locations.flatMap((loc) =>
+    isOutsideWorkspace(loc.filePath)
+      ? []
+      : [
+          {
+            uri: Uri.parse(documentUri(workspaceRef(wsId, loc.filePath))),
+            range: toMonacoRange(loc.range),
+          },
+        ],
+  )
 }
 
 function isHeld(model: Monaco.editor.ITextModel): boolean {
