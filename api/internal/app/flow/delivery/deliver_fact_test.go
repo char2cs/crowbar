@@ -39,6 +39,11 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: keyed(scoped("", "repo", ""))}},
 		},
 		{
+			name: "a signal without a space is placed in the space of its folder",
+			fact: event.Fact{Name: event.FsChanged, Target: "repo", Trace: "tr1"},
+			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: keyed(scoped("", "repo", ""))}},
+		},
+		{
 			name: "a folder the extension does not own is placed without a key",
 			fact: event.Fact{ID: "f5", Name: event.FolderChanged, Target: "mine", Space: testSpace, Trace: "tr1"},
 			want: []sentCall{{id: gitID, eventID: "f5", name: "folder.changed", payload: "{}", call: placedAt(scoped("f5", "mine", ""), "/work/mine")}},
@@ -71,6 +76,11 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 		{name: "the extension fails", fact: fact, spoil: func(rig deliverRig) { rig.extensions.err = boom }},
 		{name: "the roster cannot answer", fact: fact, spoil: func(rig deliverRig) { rig.roster.err = boom }},
 		{name: "the space cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.spaces.err = boom }},
+		{
+			name:  "the spaces cannot be listed for a signal",
+			fact:  event.Fact{Name: event.FsChanged, Target: "repo"},
+			spoil: func(rig deliverRig) { rig.spaces.err = boom },
+		},
 		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
 		{
 			name:  "the fact has no id to key the call",

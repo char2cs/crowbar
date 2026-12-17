@@ -128,6 +128,15 @@ func (s *deliverSpaces) Get(
 	return space.Space{ID: id, Root: spaceRoot}, s.err
 }
 
+func (s *deliverSpaces) List(
+	context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return []space.Space{{ID: testSpace, Root: spaceRoot}}, s.err
+}
+
 type deliverFolders struct {
 	err error
 }

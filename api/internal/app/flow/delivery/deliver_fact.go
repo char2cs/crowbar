@@ -74,16 +74,43 @@ func (r *DeliverRelay) callOf(
 			return call, fmt.Errorf("delivery: key of %s: %w", fact.Name, err)
 		}
 	}
-	if fact.Space == "" {
-		return call, nil
+	spaceID, err := r.spaceOf(ctx, fact)
+	if err != nil || spaceID == "" {
+		return call, err
 	}
-	held, err := r.spaces.Get(ctx, fact.Space)
+	held, err := r.spaces.Get(ctx, spaceID)
 	if err != nil {
-		return call, fmt.Errorf("delivery: read space %s: %w", fact.Space, err)
+		return call, fmt.Errorf("delivery: read space %s: %w", spaceID, err)
 	}
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
 	return r.placed(ctx, id, call)
+}
+
+func (r *DeliverRelay) spaceOf(
+	ctx context.Context,
+	fact event.Fact,
+) (
+	spaceID string,
+	err error,
+) {
+	if fact.Space != "" || fact.Name != event.FsChanged {
+		return fact.Space, nil
+	}
+	spaces, err := r.spaces.List(ctx)
+	if err != nil {
+		return "", fmt.Errorf("delivery: list spaces for %s: %w", fact.Name, err)
+	}
+	for _, held := range spaces {
+		_, found, err := r.folders.Folder(ctx, held.ID, fact.Target)
+		if err != nil {
+			return "", fmt.Errorf("delivery: read folder %s: %w", fact.Target, err)
+		}
+		if found {
+			return held.ID, nil
+		}
+	}
+	return "", nil
 }
 
 func (r *DeliverRelay) placed(

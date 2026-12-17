@@ -14,4 +14,10 @@ type DeliverSpaces interface {
 		space.Space,
 		error,
 	)
+	List(
+		ctx context.Context,
+	) (
+		[]space.Space,
+		error,
+	)
 }
