@@ -187,6 +187,25 @@ func TestExtensionThreadsMove_AMoveWithAnActionWaitsWithItsOwnerAndValues(t *tes
 	assert.Equal(t, owner.String(), pending.Owner)
 }
 
+func TestExtensionThreadsMove_AMoveWithAnActionMayNameAKeyItsOwnerWillCreate(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.busy(t, "t1")
+
+	err := w.agent.ExtensionThreads().Move(t.Context(), owner, "t1", "fresh", prepareFor, nil)
+
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	pending, open := state.PendingMove()
+	require.True(t, open)
+	assert.Equal(t, folder.ReservedID(folder.ExtensionOwner(owner), spaceID, "fresh"), pending.To)
+	info, err := w.agent.ExtensionThreads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, folder.Key("fresh"), info.PendingMove)
+}
+
 func TestExtensionThreadsMove_RefusesAFolderTheExtensionDoesNotOwn(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()

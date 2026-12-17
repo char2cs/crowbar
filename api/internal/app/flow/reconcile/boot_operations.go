@@ -69,11 +69,22 @@ func (o *BootOperations) Run(
 		return fmt.Errorf("reconcile: operations: list unfinished: %w", err)
 	}
 	live, cancelErr := o.cancelDeleted(ctx, unfinished)
-	creates, others := split(live, isCreate)
+	creates, _ := split(live, isCreate)
+	return errors.Join(cancelErr, o.settleCreates(ctx, creates))
+}
+
+func (o *BootOperations) Resume(
+	ctx context.Context,
+) error {
+	unfinished, err := o.unfinished.Unfinished(ctx)
+	if err != nil {
+		return fmt.Errorf("reconcile: operations: list unfinished: %w", err)
+	}
+	live, err := o.withoutDeleted(ctx, unfinished)
+	_, others := split(live, isCreate)
 	removals, rest := split(others, isRemoval)
 	return errors.Join(
-		cancelErr,
-		o.settleCreates(ctx, creates),
+		err,
 		o.resume(ctx, removals, rest),
 		o.recovery.Run(ctx),
 	)
@@ -168,6 +179,24 @@ func (o *BootOperations) cancelDeleted(
 		case gone:
 			failures = append(failures, o.cancel(ctx, op.ID))
 		default:
+			live = append(live, op)
+		}
+	}
+	return live, errors.Join(failures...)
+}
+
+func (o *BootOperations) withoutDeleted(
+	ctx context.Context,
+	operations []domainoperation.Operation,
+) (
+	live []domainoperation.Operation,
+	err error,
+) {
+	var failures []error
+	for _, op := range operations {
+		gone, goneErr := o.namesDeletedThread(ctx, op)
+		failures = append(failures, goneErr)
+		if goneErr == nil && !gone {
 			live = append(live, op)
 		}
 	}

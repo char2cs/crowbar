@@ -334,12 +334,12 @@ type fakeLedgerSweep struct{ ledger *fakeLedger }
 func (s fakeLedgerSweep) OpenChats(
 	context.Context,
 ) (
-	[]string,
-	error,
+	ids []string,
+	err error,
 ) {
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
-	ids := make([]string, 0, len(s.ledger.rows))
+	ids = make([]string, 0, len(s.ledger.rows))
 	for id := range s.ledger.rows {
 		ids = append(ids, id)
 	}
@@ -559,6 +559,21 @@ func (f *fakeOwnedFolders) FolderID(
 		return "", errNotOwned
 	}
 	return id, nil
+}
+
+func (f *fakeOwnedFolders) TargetID(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	space string,
+	key folder.Key,
+) (
+	string,
+	error,
+) {
+	if id, err := f.FolderID(ctx, owner, space, key); err == nil {
+		return id, nil
+	}
+	return folder.ReservedID(folder.ExtensionOwner(owner), space, key), nil
 }
 
 func (f *fakeOwnedFolders) KeyOf(

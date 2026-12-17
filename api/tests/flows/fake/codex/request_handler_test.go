@@ -21,18 +21,33 @@ func TestRequestThreadStart(t *testing.T) {
 func TestRequestThreadResume(t *testing.T) {
 	tests := []struct {
 		name       string
-		prepare    func(sessions codex.Sessions)
+		prepare    func(t *testing.T, sessions codex.Sessions)
 		wantCode   any
 		wantThread any
 	}{
-		{name: "a thread nobody wrote", prepare: func(codex.Sessions) {}, wantCode: float64(-32600)},
-		{name: "a thread that was recorded", prepare: func(s codex.Sessions) { s.Remember("old") }, wantThread: "old"},
-		{name: "a thread whose session was lost", prepare: func(s codex.Sessions) { s.Remember("old"); s.Refuse("old") }, wantCode: float64(-32600)},
+		{name: "a thread nobody wrote", prepare: func(
+			*testing.T,
+			codex.Sessions,
+		) {
+		}, wantCode: float64(-32600)},
+		{name: "a thread that was recorded", prepare: func(
+			t *testing.T,
+			s codex.Sessions,
+		) {
+			require.NoError(t, s.Remember("old"))
+		}, wantThread: "old"},
+		{name: "a thread whose session was lost", prepare: func(
+			t *testing.T,
+			s codex.Sessions,
+		) {
+			require.NoError(t, s.Remember("old"))
+			require.NoError(t, s.Refuse("old"))
+		}, wantCode: float64(-32600)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			sessions := codex.NewMemorySessions()
-			tc.prepare(sessions)
+			sessions := codex.NewFileSessions(t.TempDir())
+			tc.prepare(t, sessions)
 			plan := mustPlan(t, "steps: [{do: hang}]\n")
 			r := startPlan(t, plan, sessions)
 			reply := r.call("thread/resume", map[string]any{"threadId": "old"})

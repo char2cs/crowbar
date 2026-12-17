@@ -487,13 +487,27 @@ func (e *fakeEngine) createThread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	var body struct{ ID, Folder string }
+	var body struct {
+		ID, Folder string
+		Footers    []struct {
+			Submit string
+			Values struct{ Name string }
+		}
+	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	if body.ID != "" && e.holds(body.ID) {
 		e.send(w, map[string]string{"id": body.ID})
 		return
 	}
-	made := e.addThread(r.PathValue("space"), body.Folder, body.ID)
+	space := r.PathValue("space")
+	for _, footer := range body.Footers {
+		if footer.Submit != "sample.submit" {
+			e.refuse(w, http.StatusBadRequest)
+			return
+		}
+		body.Folder = e.upsertFolder(space, "board-"+footer.Values.Name)
+	}
+	made := e.addThread(space, body.Folder, body.ID)
 	e.send(w, map[string]string{"id": made})
 }
 
@@ -755,6 +769,22 @@ func TestSeedRebindsFolderID(t *testing.T) {
 	}
 	require.NoError(t, session.OffOn(ctx, subject))
 	require.Contains(t, ownerKeys(readWorld(t, session)), "board-f2")
+}
+
+func TestSeedSubmitsFooterThroughThreadCreate(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	subject.Seed = []extkit.HarnessAction{
+		{ID: "sample.submit", Values: json.RawMessage(`{"name":"first"}`), Origin: extkit.OriginUser, Footer: true},
+		{ID: "sample.make", Values: json.RawMessage(`{"name":"{folder.thread}"}`), Origin: extkit.OriginUser},
+	}
+	require.NoError(t, session.OffOn(ctx, subject))
+	require.Contains(t, ownerKeys(readWorld(t, session)), "board-first")
+}
+
+func TestSeedRefusesFooterThatIsNotASubmit(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	subject.Seed = []extkit.HarnessAction{{ID: "sample.make", Origin: extkit.OriginUser, Footer: true}}
+	require.Error(t, session.OffOn(ctx, subject))
 }
 
 func TestSeedRefusesUnboundFolderTokens(t *testing.T) {

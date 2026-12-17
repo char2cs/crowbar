@@ -51,8 +51,7 @@ func playLoseSession(
 	_ context.Context,
 	t *turn,
 ) error {
-	t.conn.app.sessions.Refuse(t.thread)
-	return nil
+	return t.conn.app.sessions.Refuse(t.thread)
 }
 
 func playSlowExit(

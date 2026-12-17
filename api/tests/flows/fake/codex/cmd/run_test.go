@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,4 +83,97 @@ func TestRunResumeHoldsTheNativeViewUntilTerminated(t *testing.T) {
 	terminate()
 
 	require.Equal(t, 0, <-exited)
+}
+
+type process struct {
+	stdin  *io.PipeWriter
+	lines  *bufio.Scanner
+	exited chan int
+}
+
+func startProcess(
+	t *testing.T,
+	script string,
+	pid int,
+) (
+	p *process,
+) {
+	t.Helper()
+	inReader, inWriter := io.Pipe()
+	outReader, outWriter := io.Pipe()
+	p = &process{stdin: inWriter, lines: bufio.NewScanner(outReader), exited: make(chan int, 1)}
+	go func() {
+		code := Run(context.Background(), Environment{
+			Args:   []string{"app-server"},
+			Lookup: environ{"CROWBAR_FAKE_SCRIPT": script}.Lookup,
+			Stdin:  inReader,
+			Stdout: outWriter,
+			PID:    pid,
+		})
+		_ = outWriter.Close()
+		p.exited <- code
+	}()
+	return p
+}
+
+func (p *process) send(
+	t *testing.T,
+	id int,
+	method string,
+	params string,
+) {
+	t.Helper()
+	_, err := io.WriteString(p.stdin, fmt.Sprintf("{\"jsonrpc\":\"2.0\",\"id\":%d,\"method\":%q,\"params\":%s}\n", id, method, params))
+	require.NoError(t, err)
+}
+
+func (p *process) until(
+	t *testing.T,
+	marker string,
+) string {
+	t.Helper()
+	for p.lines.Scan() {
+		if strings.Contains(p.lines.Text(), marker) {
+			return p.lines.Text()
+		}
+	}
+	require.Failf(t, "marker never arrived", "%s", marker)
+	return ""
+}
+
+func (p *process) stop(
+	t *testing.T,
+) {
+	t.Helper()
+	require.NoError(t, p.stdin.Close())
+	for p.lines.Scan() {
+	}
+	require.Equal(t, 0, <-p.exited)
+}
+
+func TestRunSessionsSurviveAcrossProcesses(t *testing.T) {
+	good := scriptFile(t, echoScript)
+	first := startProcess(t, good, 1)
+	first.send(t, 1, "initialize", "{}")
+	first.send(t, 2, "thread/start", `{"cwd":"/work"}`)
+	var started struct {
+		Result struct {
+			Thread struct {
+				ID string `json:"id"`
+			} `json:"thread"`
+		} `json:"result"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(first.until(t, `"id":2`)), &started))
+	thread := started.Result.Thread.ID
+	first.send(t, 3, "turn/start", fmt.Sprintf(`{"threadId":%q,"input":[{"type":"text","text":"hi"}]}`, thread))
+	first.until(t, "turn/completed")
+	first.stop(t)
+
+	second := startProcess(t, good, 2)
+	second.send(t, 1, "initialize", "{}")
+	second.send(t, 4, "thread/resume", fmt.Sprintf(`{"threadId":%q}`, thread))
+	resumed := second.until(t, `"id":4`)
+	second.stop(t)
+
+	require.NotContains(t, resumed, "error")
 }

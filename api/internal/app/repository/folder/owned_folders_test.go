@@ -39,6 +39,25 @@ func TestOwnedFolders_FolderID(t *testing.T) {
 	}
 }
 
+func TestOwnedFolders_TargetID(t *testing.T) {
+	tests := []struct {
+		name string
+		key  domainfolder.Key
+		want string
+	}{
+		{"an existing folder keeps its id", repoKey, "repo"},
+		{"a key its owner will create gets the reserved id", "ghost", domainfolder.ReservedID(domainfolder.ExtensionOwner(extension), space, "ghost")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := folder.NewOwnedFolders(seeded(t)).TargetID(context.Background(), extension, space, tc.key)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestOwnedFolders_KeyOf(t *testing.T) {
 	tests := []struct {
 		name    string

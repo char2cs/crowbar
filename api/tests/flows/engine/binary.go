@@ -16,7 +16,8 @@ const (
 var ErrNoBinary = errors.New("engine: no crowbar binary configured")
 
 type Binary struct {
-	Path string
+	Path      string
+	Readiness Readiness
 }
 
 func LocateBinary(
@@ -34,7 +35,7 @@ func LocateDevelopDev(
 	binary Binary,
 	err error,
 ) {
-	return locate(lookup, envDevelopDev)
+	return locateDevelop(lookup, envDevelopDev)
 }
 
 func LocateDevelopRelease(
@@ -43,7 +44,19 @@ func LocateDevelopRelease(
 	binary Binary,
 	err error,
 ) {
-	return locate(lookup, envDevelopRelease)
+	return locateDevelop(lookup, envDevelopRelease)
+}
+
+func locateDevelop(
+	lookup func(string) string,
+	name string,
+) (
+	binary Binary,
+	err error,
+) {
+	binary, err = locate(lookup, name)
+	binary.Readiness = ReadyHealth
+	return binary, err
 }
 
 func locate(

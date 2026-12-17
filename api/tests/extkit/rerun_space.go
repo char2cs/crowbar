@@ -178,16 +178,33 @@ func (s *HarnessSession) seedSpace(
 		if seed, err = resolveSeed(seed, bound); err != nil {
 			return "", fmt.Errorf("seed space %s: %w", space, err)
 		}
-		if _, err = s.Act(ctx, subject.ID, seed); err != nil {
+		if err = s.seedOne(ctx, subject.ID, seed, bound); err != nil {
 			return "", fmt.Errorf("seed space %s: %w", space, err)
 		}
-		tree, treeErr := s.tree(ctx, space)
-		if treeErr != nil {
-			return "", fmt.Errorf("seed space %s: %w", space, treeErr)
-		}
-		rebindFolder(bound, tree, subject.ID)
 	}
 	return space, nil
+}
+
+func (s *HarnessSession) seedOne(
+	ctx context.Context,
+	extension string,
+	seed HarnessAction,
+	bound map[string]string,
+) (
+	err error,
+) {
+	if seed.Footer {
+		return s.seedFooter(ctx, extension, seed, bound)
+	}
+	if _, err = s.Act(ctx, extension, seed); err != nil {
+		return err
+	}
+	tree, err := s.tree(ctx, seed.SpaceID)
+	if err != nil {
+		return err
+	}
+	rebindFolder(bound, tree, extension)
+	return nil
 }
 
 func resolveSeed(
@@ -306,4 +323,39 @@ func isLowerWord(
 	ok bool,
 ) {
 	return word != "" && strings.Trim(word, "abcdefghijklmnopqrstuvwxyz") == ""
+}
+
+func (s *HarnessSession) seedFooter(
+	ctx context.Context,
+	extension string,
+	seed HarnessAction,
+	bound map[string]string,
+) (
+	err error,
+) {
+	thread := uuid.NewString()
+	body := map[string]any{
+		idKey:      thread,
+		surfaceKey: surfaceChat,
+		footersKey: []footerSubmit{{Ext: extension, Submit: seed.ID, Values: seed.Values}},
+	}
+	if seed.FolderID != "" {
+		body[folderKey] = seed.FolderID
+	}
+	path := fmt.Sprintf(threadsPathFormat, seed.SpaceID)
+	if err = s.client.Call(ctx, http.MethodPost, path, body, nil); err != nil {
+		return fmt.Errorf("submit %s of %s: %w", seed.ID, extension, err)
+	}
+	tree, err := s.settled(ctx, seed.SpaceID)
+	if err != nil {
+		return err
+	}
+	rebindFolder(bound, tree, extension)
+	bound[tokenFolderTid] = thread
+	for _, placement := range tree.Threads {
+		if placement.Thread == thread {
+			bound[tokenFolderID] = placement.Folder
+		}
+	}
+	return nil
 }

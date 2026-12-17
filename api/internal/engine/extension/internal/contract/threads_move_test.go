@@ -41,6 +41,14 @@ func TestThreadsMove(t *testing.T) {
 			moves: []rigMove{{thread: rigOther, key: rigFolderKey, prepare: "cut", prepareValues: json.RawMessage(values)}},
 		},
 		{
+			name:    "a key its owner will create, with a prepare action",
+			origin:  userOrigin,
+			thread:  rigThread,
+			target:  "wt:/new",
+			prepare: &prepare, values: &values,
+			moves: []rigMove{{thread: rigThread, key: "wt:/new", prepare: "cut", prepareValues: json.RawMessage(values)}},
+		},
+		{
 			name:   "a thread of someone else",
 			origin: userOrigin, target: rigFolderKey,
 			arrange: func(r *threadsRig) { r.know(rigOther) },

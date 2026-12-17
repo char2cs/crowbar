@@ -12,6 +12,7 @@ type OperationStarter interface {
 	Start(
 		ctx context.Context,
 		owner domain.ExtensionID,
+		space string,
 		kind operation.Kind,
 		label string,
 		folder model.FolderKey,

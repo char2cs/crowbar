@@ -16,4 +16,14 @@ type DeliverFolders interface {
 		ok bool,
 		err error,
 	)
+
+	FolderByPath(
+		ctx context.Context,
+		space string,
+		path string,
+	) (
+		found folder.Folder,
+		ok bool,
+		err error,
+	)
 }

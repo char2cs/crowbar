@@ -7,4 +7,5 @@ type Environment struct {
 	Lookup func(string) (string, bool)
 	Stdin  io.Reader
 	Stdout io.Writer
+	PID    int
 }

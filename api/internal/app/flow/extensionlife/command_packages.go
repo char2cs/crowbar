@@ -15,6 +15,10 @@ type CommandPackages interface {
 		*registry.Record,
 		error,
 	)
+	BeginRemoval(
+		ctx context.Context,
+		id domain.ExtensionID,
+	) error
 	Remove(
 		ctx context.Context,
 		id domain.ExtensionID,

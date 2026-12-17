@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -35,6 +36,10 @@ func (r *DeliverRelay) deliver(
 	}
 	if !subscribed {
 		return nil
+	}
+	fact, err = r.located(ctx, fact)
+	if err != nil {
+		return err
 	}
 	call, err := r.callOf(ctx, id, fact)
 	if err != nil {
@@ -86,6 +91,65 @@ func (r *DeliverRelay) callOf(
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
 	return r.placed(ctx, id, call)
+}
+
+func (r *DeliverRelay) located(
+	ctx context.Context,
+	fact event.Fact,
+) (
+	event.Fact,
+	error,
+) {
+	if fact.Space != "" || fact.Name != event.FsChanged {
+		return fact, nil
+	}
+	spaces, err := r.spaces.List(ctx)
+	if err != nil {
+		return fact, fmt.Errorf("delivery: list spaces for %s: %w", fact.Name, err)
+	}
+	for _, held := range spaces {
+		folderID, found, lookupErr := r.owning(ctx, held.ID, fact.Target)
+		if lookupErr != nil {
+			return fact, lookupErr
+		}
+		if found {
+			fact.Space = held.ID
+			fact.Target = folderID
+			return fact, nil
+		}
+	}
+	return fact, nil
+}
+
+func (r *DeliverRelay) owning(
+	ctx context.Context,
+	spaceID string,
+	target string,
+) (
+	folderID string,
+	found bool,
+	err error,
+) {
+	_, found, err = r.folders.Folder(ctx, spaceID, target)
+	if err != nil {
+		return "", false, fmt.Errorf("delivery: read folder %s: %w", target, err)
+	}
+	if found {
+		return target, true, nil
+	}
+	for dir := target; filepath.IsAbs(dir); dir = filepath.Dir(dir) {
+		holder, held, pathErr := r.folders.FolderByPath(ctx, spaceID, dir)
+		if pathErr != nil {
+			return "", false, fmt.Errorf("delivery: read folder at %s: %w", dir, pathErr)
+		}
+		if held {
+			return holder.ID, true, nil
+		}
+		if dir == filepath.Dir(dir) {
+			break
+		}
+	}
+	return "", false, nil
 }
 
 func (r *DeliverRelay) placed(

@@ -21,8 +21,11 @@ import (
 )
 
 const (
-	fakeModeEnv    = "FLOWS_FAKE_MODE"
-	ownerHelperEnv = "FLOWS_OWNER_HELPER"
+	fakeModeEnv      = "FLOWS_FAKE_MODE"
+	ownerHelperEnv   = "FLOWS_OWNER_HELPER"
+	fakeSocketEnv    = "FLOWS_FAKE_SOCKET"
+	developMode      = "develop"
+	developCrashMode = "develop-crash"
 )
 
 func TestMain(m *testing.M) {
@@ -40,7 +43,13 @@ func TestMain(m *testing.M) {
 func runFake(mode string) {
 	block := make(chan os.Signal, 1)
 	signal.Notify(block, syscall.SIGTERM, syscall.SIGUSR2)
+	if len(os.Args) > 1 && os.Args[1] == "paths" {
+		runPaths(mode)
+		return
+	}
 	switch mode {
+	case developCrashMode:
+		syscall.Exit(3)
 	case "crash":
 		fmt.Fprintln(os.Stderr, "boom")
 		syscall.Exit(3)
@@ -89,6 +98,9 @@ func runFake(mode string) {
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	socket := filepath.Join(dir, "s")
+	if mode == developMode {
+		socket = os.Getenv(fakeSocketEnv)
+	}
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
 	if err != nil {
 		syscall.Exit(6)
@@ -103,12 +115,29 @@ func runFake(mode string) {
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
 	go func() { _ = server.Serve(listener) }()
 	fmt.Println("starting")
-	fmt.Printf("crowbar: ready address=unix://%s\n", socket)
+	if mode != developMode {
+		fmt.Printf("crowbar: ready address=unix://%s\n", socket)
+	}
 	for sig := range block {
 		if sig == syscall.SIGTERM && mode != "deaf" {
 			_ = server.Close()
 			return
 		}
+	}
+}
+
+func runPaths(
+	mode string,
+) {
+	switch mode {
+	case "paths-fail":
+		syscall.Exit(2)
+	case "paths-garbage":
+		fmt.Println("not json")
+	case "paths-empty":
+		fmt.Println(`{"socket":""}`)
+	default:
+		fmt.Printf("{\"socket\":%q}\n", os.Getenv(fakeSocketEnv))
 	}
 }
 
@@ -164,6 +193,16 @@ func TestProcessLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, string(logged), string(kept))
 	require.Contains(t, string(kept), "starting")
+}
+
+func TestProcessWaitHealthyFailsFastWhenDevelopBuildCrashes(t *testing.T) {
+	process, err := startDevelopFake(t, developCrashMode, filepath.Join(t.TempDir(), "s"), quick())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = process.Stop(context.Background()) })
+
+	err = process.WaitHealthy(context.Background())
+
+	require.ErrorIs(t, err, engine.ErrExitedEarly)
 }
 
 func TestProcessStartFailures(t *testing.T) {

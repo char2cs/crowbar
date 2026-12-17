@@ -104,7 +104,23 @@ func (p *Process) WaitHealthy(
 	}
 	ctx, cancel := context.WithTimeout(ctx, p.spec.Timeouts.Health)
 	defer cancel()
-	return health.Wait(ctx)
+	go func() {
+		select {
+		case <-p.exited:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	err = health.Wait(ctx)
+	if err == nil {
+		return nil
+	}
+	select {
+	case <-p.exited:
+		return errors.Join(fmt.Errorf("wait healthy: %w", ErrExitedEarly), p.waitErr, err)
+	default:
+		return err
+	}
 }
 
 func (p *Process) Stop(
@@ -171,6 +187,9 @@ func (p *Process) awaitReady(
 ) error {
 	ctx, cancel := context.WithTimeout(ctx, p.spec.Timeouts.Ready)
 	defer cancel()
+	if p.spec.Binary.Readiness == ReadyHealth {
+		return p.resolveAddress(ctx)
+	}
 	select {
 	case p.address = <-ready.Address():
 		return nil
@@ -179,6 +198,15 @@ func (p *Process) awaitReady(
 	case <-ctx.Done():
 		return fmt.Errorf("start engine: wait ready: %w", ctx.Err())
 	}
+}
+
+func (p *Process) resolveAddress(
+	ctx context.Context,
+) (
+	err error,
+) {
+	p.address, err = developAddress(ctx, p.spec)
+	return err
 }
 
 func (p *Process) kill(

@@ -10,7 +10,7 @@ import (
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
-func TestUninstallCleansEverythingAfterTheRemoval(t *testing.T) {
+func TestUninstallRemovesTheRecordAfterTheCleanup(t *testing.T) {
 	t.Parallel()
 	setup := newRig()
 	setup.settings.values = []domainsetting.Value{{Key: "flow.a"}}
@@ -18,7 +18,7 @@ func TestUninstallCleansEverythingAfterTheRemoval(t *testing.T) {
 	require.NoError(t, setup.life().Uninstall(context.Background(), extensionID))
 
 	assert.Equal(t, []string{
-		"remove flow",
+		"begin flow",
 		"detach s1 flow",
 		"sweep s1 flow",
 		"detach s2 flow",
@@ -26,6 +26,7 @@ func TestUninstallCleansEverythingAfterTheRemoval(t *testing.T) {
 		"setting flow.a",
 		"storage flow",
 		"secrets flow",
+		"remove flow",
 	}, setup.journal.steps)
 }
 
@@ -37,13 +38,13 @@ func TestUninstallRefusedTouchesNothingElse(t *testing.T) {
 	err := setup.life().Uninstall(context.Background(), extensionID)
 
 	require.ErrorIs(t, err, errBoom)
-	assert.Equal(t, []string{"remove flow"}, setup.journal.steps)
+	assert.Equal(t, []string{"begin flow"}, setup.journal.steps)
 }
 
 func TestUninstallKeepsGoingAfterEachFailure(t *testing.T) {
 	t.Parallel()
 	full := []string{
-		"remove flow",
+		"begin flow",
 		"detach s1 flow",
 		"sweep s1 flow",
 		"detach s2 flow",
@@ -56,8 +57,8 @@ func TestUninstallKeepsGoingAfterEachFailure(t *testing.T) {
 		fail func(r *rig)
 		want []string
 	}{
-		{"spaces", func(r *rig) { r.spaces.fail = errBoom }, []string{"remove flow", "storage flow", "secrets flow"}},
-		{"detach", func(r *rig) { r.folders.detach = errBoom }, []string{"remove flow", "detach s1 flow", "detach s2 flow", "storage flow", "secrets flow"}},
+		{"spaces", func(r *rig) { r.spaces.fail = errBoom }, []string{"begin flow", "storage flow", "secrets flow"}},
+		{"detach", func(r *rig) { r.folders.detach = errBoom }, []string{"begin flow", "detach s1 flow", "detach s2 flow", "storage flow", "secrets flow"}},
 		{"sweep", func(r *rig) { r.folders.sweep = errBoom }, full},
 		{"settings list", func(r *rig) { r.settings.list = errBoom }, full},
 		{"storage", func(r *rig) { r.storage.fail = errBoom }, full},

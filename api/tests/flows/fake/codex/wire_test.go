@@ -51,7 +51,7 @@ func (brokenWriter) Write(
 func TestWireWriteFailureEndsTheServer(t *testing.T) {
 	plan, err := script.Parse([]byte("steps: [{do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewMemorySessions())
+	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	input := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize"}` + "\n")
 	require.ErrorIs(t, server.Serve(context.Background(), input, brokenWriter{}), io.ErrClosedPipe)

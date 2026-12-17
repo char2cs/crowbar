@@ -3,15 +3,39 @@
 package main
 
 import (
+	"log/slog"
 	"os"
+	"strconv"
 
 	"github.com/char2cs/crowbar/api/internal"
 )
 
-const killExitCode = 137
+const (
+	killExitCode = 137
+	exitAtEnv    = "CROWBAR_TESTHOOKS_EXIT_AT"
+)
 
 func newHookExit() hookExit {
-	return &exitTrigger{exit: func() { os.Exit(killExitCode) }}
+	return armedFromEnv(os.Getenv(exitAtEnv), func() { os.Exit(killExitCode) })
+}
+
+func armedFromEnv(
+	raw string,
+	exit func(),
+) (
+	trigger *exitTrigger,
+) {
+	trigger = &exitTrigger{exit: exit}
+	if raw == "" {
+		return trigger
+	}
+	n, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || n < 1 {
+		slog.Warn("testhooks: exit-at ignored", "env", exitAtEnv, "value", raw)
+		return trigger
+	}
+	trigger.armAtCommit(n)
+	return trigger
 }
 
 func commitOptions(

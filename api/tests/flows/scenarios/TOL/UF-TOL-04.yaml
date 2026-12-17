@@ -45,6 +45,7 @@ when:
         folder: "${repoFolder}"
         provider: claude
       expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: thread.create, /data/threadId: 7a130000-0000-4000-8000-000000000004, /data/state: succeeded}}
   - id: branchout
     post:
       action: thread.prompt

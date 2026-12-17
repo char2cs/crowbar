@@ -271,7 +271,7 @@ func TestBootOperationsCancelsOperationsOfDeletedThreads(t *testing.T) {
 		tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
 	}
 
-	require.NoError(t, fake.boot().Run(t.Context()))
+	require.NoError(t, settleBoot(t, fake))
 
 	assert.Equal(t, []string{"t1", "add"}, fake.cancelled)
 	assert.Equal(t, []string{"t1", "add"}, fake.begun)
@@ -302,7 +302,7 @@ func TestBootOperationsSettlesThreadCreates(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fake := &bootOpFake{unfinished: []domainoperation.Operation{createOperation("t1")}, threads: tc.threads}
 
-			require.NoError(t, fake.boot().Run(t.Context()))
+			require.NoError(t, settleBoot(t, fake))
 
 			assert.Equal(t, tc.wantCreated, fake.created)
 			assert.Equal(t, tc.wantFailed, fake.failedThrd)
@@ -357,7 +357,7 @@ func TestBootOperationsResumesConfirmedDeletes(t *testing.T) {
 				standing:   tc.standing,
 			}
 
-			require.NoError(t, fake.boot().Run(t.Context()))
+			require.NoError(t, settleBoot(t, fake))
 
 			assert.Equal(t, orEmpty(tc.wantFailed), fake.reasons())
 			assert.Equal(t, []string{"resume", "recover"}, fake.steps)
@@ -443,7 +443,7 @@ func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
 				standing: tc.standing,
 			}
 
-			require.NoError(t, fake.boot().Run(t.Context()))
+			require.NoError(t, settleBoot(t, fake))
 
 			assert.Equal(t, orEmpty(tc.wantFailed), fake.reasons())
 			assert.Equal(t, tc.wantFinished, fake.finished)
@@ -458,7 +458,7 @@ func TestBootOperationsLeavesEveryOtherOperationEndedByTheRestart(t *testing.T) 
 		tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
 	}
 
-	require.NoError(t, fake.boot().Run(t.Context()))
+	require.NoError(t, settleBoot(t, fake))
 
 	assert.Empty(t, fake.begun)
 	assert.Empty(t, fake.failed)
@@ -517,7 +517,16 @@ func TestBootOperationsReportsFailures(t *testing.T) {
 			fake := &bootOpFake{}
 			tc.setup(fake)
 
-			assert.Error(t, fake.boot().Run(t.Context()))
+			assert.Error(t, settleBoot(t, fake))
 		})
 	}
+}
+
+func settleBoot(
+	t *testing.T,
+	fake *bootOpFake,
+) error {
+	t.Helper()
+	boot := fake.boot()
+	return errors.Join(boot.Run(t.Context()), boot.Resume(t.Context()))
 }

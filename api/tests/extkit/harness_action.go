@@ -22,6 +22,7 @@ type HarnessAction struct {
 	SpaceID  string          `json:"spaceId,omitempty"`
 	FolderID string          `json:"folderId,omitempty"`
 	ThreadID string          `json:"threadId,omitempty"`
+	Footer   bool            `json:"footer,omitempty"`
 }
 
 func (s *HarnessSession) Act(
@@ -35,6 +36,7 @@ func (s *HarnessSession) Act(
 	var result struct {
 		Value string `json:"value"`
 	}
+	action.Footer = false
 	if err = s.client.Call(ctx, http.MethodPost, extPath+extension+actionVerb, action, &result); err != nil {
 		return "", fmt.Errorf("act %s %s: %w", extension, action.ID, err)
 	}

@@ -44,11 +44,26 @@ func (t *Threads) move(
 	if !t.movable(ctx, call, id) {
 		return model.Denied{Denial: model.Refused{Reason: notMovable}}
 	}
-	if err = t.requireOwned(ctx, info.SpaceID, key); err != nil {
+	if err = t.requireTarget(ctx, info.SpaceID, key, prepare); err != nil {
 		return err
 	}
 	if err = t.ports.Mover.Move(ctx, t.owner, id, key, prepare, rawJSON(prepareValues)); err != nil {
 		return fmt.Errorf(threadsFailure, "move", err)
+	}
+	return nil
+}
+
+func (t *Threads) requireTarget(
+	ctx context.Context,
+	space string,
+	key model.FolderKey,
+	prepare string,
+) error {
+	if prepare == "" {
+		return t.requireOwned(ctx, space, key)
+	}
+	if space == "" {
+		return model.Invalid{Reason: needsSpace}
 	}
 	return nil
 }
