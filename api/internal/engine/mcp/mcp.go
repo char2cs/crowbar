@@ -109,11 +109,11 @@ func callTool(
 	if err := json.Unmarshal(req.Params, &params); err != nil || params.Name == "" {
 		return protocol.Fail(req.ID, protocol.CodeInvalidParams, "params must carry a tool name")
 	}
-	text, images, err := invoke(ctx, tools, params)
+	text, attached, err := invoke(ctx, tools, params)
 	if err != nil {
 		return protocol.Reply(req.ID, results.ToolFailure(err.Error()))
 	}
-	return protocol.Reply(req.ID, results.ToolSuccess(text, images))
+	return protocol.Reply(req.ID, results.ToolSuccess(text, attached))
 }
 
 func invoke(

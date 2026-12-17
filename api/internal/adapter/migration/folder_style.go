@@ -38,6 +38,8 @@ func worktreeStyle(
 	return style
 }
 
+const legacyIconFile = "icon"
+
 func repoImage(
 	h home.Home,
 	r legacyRepository,
@@ -48,7 +50,7 @@ func repoImage(
 	if r.AvatarEmoji != "" || !r.AvatarHasIcon {
 		return nil, nil
 	}
-	path := filepath.Join(h.Root(), "projects", r.ProjectID, r.ID, "icon")
+	path := filepath.Join(h.Root(), projectsDir, r.ProjectID, r.ID, legacyIconFile)
 	image, err = os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
