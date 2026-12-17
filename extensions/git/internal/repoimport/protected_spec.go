@@ -65,7 +65,7 @@ func heldState(
 	switch {
 	case holder.Kind == worktree.HeldByManaged:
 		return folder.State{Phase: folder.PhaseFailed, Detail: reasonHeldManaged}
-	case !folder.Inside(space.Root, holder.Path):
+	case !inside(space.Root, holder.Path):
 		return folder.State{Phase: folder.PhaseFailed, Detail: reasonHeldOutside}
 	}
 	return folder.State{Phase: folder.PhaseReady}

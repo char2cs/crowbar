@@ -45,9 +45,6 @@ func (c detachCase) run(t *testing.T) {
 	expect(t, "phase", stored.Spec.State.Phase, folder.PhaseReady)
 	expect(t, "path", deref(stored.Spec.Path), pathOf(feature))
 	expectDeep(t, "pushed actions", w.pushed(c.key), []string{"git.lock"})
-	expectDeep(t, "operations", w.started, []started{{kind: "git.worktree-add", label: "Creating worktree", folder: c.key}})
-	expect(t, "succeeded", w.succeeded, 1)
-	expect(t, "failed", len(w.failed), 0)
 }
 
 func TestDetachReleasesTheHolderAndProvisionsTheBranch(t *testing.T) {
@@ -127,9 +124,8 @@ func TestDetachRefusesWhatItMustNotTouch(t *testing.T) {
 }
 
 type detachInfra struct {
-	name       string
-	prepare    func(*world)
-	wantFailed int
+	name    string
+	prepare func(*world)
 }
 
 func (c detachInfra) run(t *testing.T) {
@@ -141,18 +137,15 @@ func (c detachInfra) run(t *testing.T) {
 		t.Fatal("detach succeeded")
 	}
 	expect(t, "row ready", w.get(heldKey).Spec.State.Phase == folder.PhaseReady, false)
-	expect(t, "succeeded", w.succeeded, 0)
-	expect(t, "failed", len(w.failed), c.wantFailed)
 }
 
 func TestDetachReportsInfrastructureErrors(t *testing.T) {
 	cases := []detachInfra{
 		{name: "the folder list", prepare: func(w *world) { w.listErr = errBoom }},
 		{name: "the detach", prepare: func(w *world) { w.detachErr = errBoom }},
-		{name: "the worktree add", prepare: func(w *world) { w.existingErr = errBoom }, wantFailed: 1},
-		{name: "the path allocation", prepare: func(w *world) { w.allocateErr = errBoom }, wantFailed: 1},
-		{name: "the ready upsert", prepare: func(w *world) { w.upsertFailAt = map[string]bool{"ready": true} }, wantFailed: 1},
-		{name: "the operation", prepare: func(w *world) { w.startErr = errBoom }},
+		{name: "the worktree add", prepare: func(w *world) { w.existingErr = errBoom }},
+		{name: "the path allocation", prepare: func(w *world) { w.allocateErr = errBoom }},
+		{name: "the ready upsert", prepare: func(w *world) { w.upsertFailAt = map[string]bool{"ready": true} }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

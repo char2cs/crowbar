@@ -1,4 +1,4 @@
-package folder
+package repoimport
 
 import (
 	"path/filepath"
@@ -7,7 +7,7 @@ import (
 
 const parentPrefix = ".."
 
-func Inside(
+func inside(
 	root string,
 	path string,
 ) bool {

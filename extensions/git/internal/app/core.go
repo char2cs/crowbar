@@ -32,7 +32,7 @@ func newCore(
 	runner := cli.New(p.process, p.clock, p.files)
 	git := wiregit.NewGit(runner)
 	files := wiregit.NewFiles(p.files)
-	roots := wiregit.NewRoots(calls.Current, spaceRoots{spaces: p.spaces, folders: p.folders})
+	roots := wiregit.NewRoots(calls.Current, spaceRoots{spaces: p.spaces})
 	return core{
 		runner:    runner,
 		roots:     roots,
