@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 )
 
-const routedBody = "routed"
+const (
+	routedBody = "routed"
+	heldPath   = "/v1/runners/r/mcp/s"
+
+	heldDeadline  = 3 * time.Second
+	drainDeadline = 50 * time.Millisecond
+)
 
 var errPublish = errors.New("publish refused")
 
@@ -136,4 +143,105 @@ func TestClose_AfterShutdownSucceeds(t *testing.T) {
 	require.ErrorIs(t, <-served, http.ErrServerClosed)
 
 	assert.NoError(t, l.Close())
+}
+
+func postHeld(
+	t *testing.T,
+	url string,
+) <-chan error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url+heldPath, nil)
+		if err != nil {
+			done <- err
+			return
+		}
+		response, err := http.DefaultClient.Do(request)
+		if err == nil {
+			err = response.Body.Close()
+		}
+		done <- err
+	}()
+	return done
+}
+
+func TestShutdown_ReleasesHeldRequests(t *testing.T) {
+	tests := []struct {
+		name    string
+		ctx     func(*testing.T) context.Context
+		wantErr error
+	}{
+		{
+			name: "deadline",
+			ctx: func(t *testing.T) context.Context {
+				ctx, cancel := context.WithTimeout(t.Context(), drainDeadline)
+				t.Cleanup(cancel)
+				return ctx
+			},
+		},
+		{
+			name: "canceled context",
+			ctx: func(t *testing.T) context.Context {
+				ctx, cancel := context.WithCancel(t.Context())
+				cancel()
+				return ctx
+			},
+			wantErr: context.Canceled,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entered := make(chan struct{})
+			l, _ := newListener(t, http.HandlerFunc(func(
+				_ http.ResponseWriter,
+				r *http.Request,
+			) {
+				close(entered)
+				<-r.Context().Done()
+			}))
+			go func() { _ = l.Serve() }()
+			client := postHeld(t, l.URL())
+			<-entered
+
+			err := l.Shutdown(tt.ctx(t))
+
+			require.ErrorIs(t, err, tt.wantErr)
+			wait, cancelWait := context.WithTimeout(t.Context(), heldDeadline)
+			defer cancelWait()
+			select {
+			case <-client:
+			case <-wait.Done():
+				t.Fatal("the held request outlived Shutdown")
+			}
+		})
+	}
+}
+
+func TestShutdown_LetsARequestFinishWhileItDrains(t *testing.T) {
+	entered := make(chan struct{})
+	finish := make(chan struct{})
+	l, _ := newListener(t, http.HandlerFunc(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		select {
+		case <-finish:
+			_, _ = io.WriteString(w, routedBody)
+		case <-r.Context().Done():
+		}
+	}))
+	go func() { _ = l.Serve() }()
+	client := postHeld(t, l.URL())
+	<-entered
+	ctx, cancel := context.WithTimeout(t.Context(), heldDeadline)
+	defer cancel()
+	shutdown := make(chan error, 1)
+	go func() { shutdown <- l.Shutdown(ctx) }()
+
+	close(finish)
+
+	require.NoError(t, <-client)
+	require.NoError(t, <-shutdown)
 }

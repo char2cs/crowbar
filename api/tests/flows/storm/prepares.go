@@ -193,10 +193,15 @@ func seedIcon(
 const (
 	readyDeadline = 30 * time.Second
 	readyPoll     = 50 * time.Millisecond
+	rowsBefore    = 50
 	askKind       = "ask"
 	guardedLevel  = "guarded"
 	turnText      = "count to ten"
 	trustKind     = "workspace_trust"
+	shellKind     = "shell"
+	shellStart    = "start"
+	shellID       = "dev-server"
+	shellText     = "start a background server"
 )
 
 var ErrNotReady = errors.New("storm: the thread never reached the state the route needs")
@@ -237,6 +242,33 @@ func finishTurn(
 		state, ok := stateOf(body)
 		return ok && !state.Working && state.Title == turnText
 	})
+}
+
+func startShell(
+	ctx context.Context,
+	env Env,
+	world World,
+) (
+	World,
+	error,
+) {
+	request := thread(world, map[string]any{"text": shellText, "clientRequestId": fresh("prepare")})
+	if _, err := callOK(ctx, env, "home.thread.prompt", request); err != nil {
+		return World{}, err
+	}
+	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": rowsBefore}
+	return world, until(ctx, env, "thread.row.list", rows, runningShell)
+}
+
+func runningShell(
+	body []byte,
+) bool {
+	for _, row := range decodeRows(body) {
+		if row.Kind == shellKind && row.Body.ShellID == shellID && row.Body.Phase == shellStart {
+			return true
+		}
+	}
+	return false
 }
 
 func startLongTurn(
@@ -292,7 +324,7 @@ func askPermission(
 	if _, err := callOK(ctx, env, "home.thread.prompt", promptRequest(world, fresh("prepare"))); err != nil {
 		return World{}, err
 	}
-	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": 50}
+	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": rowsBefore}
 	err := until(ctx, env, "thread.row.list", rows, func(body []byte) bool {
 		world.ChoiceID = pendingAsk(body)
 		return world.ChoiceID != ""
@@ -303,26 +335,36 @@ func askPermission(
 func pendingAsk(
 	body []byte,
 ) string {
-	var listed struct {
-		Data struct {
-			Rows []struct {
-				Kind string `json:"kind"`
-				Body struct {
-					AskID      string `json:"askId"`
-					Answerable bool   `json:"answerable"`
-				} `json:"body"`
-			} `json:"rows"`
-		} `json:"data"`
-	}
-	if json.Unmarshal(body, &listed) != nil {
-		return ""
-	}
-	for _, row := range listed.Data.Rows {
+	for _, row := range decodeRows(body) {
 		if row.Kind == askKind && row.Body.Answerable {
 			return row.Body.AskID
 		}
 	}
 	return ""
+}
+
+type threadRow struct {
+	Kind string `json:"kind"`
+	Body struct {
+		AskID      string `json:"askId"`
+		Answerable bool   `json:"answerable"`
+		ShellID    string `json:"shellId"`
+		Phase      string `json:"phase"`
+	} `json:"body"`
+}
+
+func decodeRows(
+	body []byte,
+) []threadRow {
+	var listed struct {
+		Data struct {
+			Rows []threadRow `json:"rows"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &listed) != nil {
+		return nil
+	}
+	return listed.Data.Rows
 }
 
 func stateOf(

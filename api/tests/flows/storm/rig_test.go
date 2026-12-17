@@ -88,6 +88,15 @@ func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
 	require.Equal(t, http.StatusOK, answer.Status)
 }
 
+func TestRigPinsTheLoginPathToTheConfiguredPath(t *testing.T) {
+	rig := startRig(t, storm.Config{Path: "/storm/shims:/usr/bin"})
+
+	profile, err := os.ReadFile(filepath.Join(rig.Home(), ".profile"))
+
+	require.NoError(t, err)
+	require.Equal(t, "export PATH=\"/storm/shims:/usr/bin\"\n", string(profile))
+}
+
 func rigConfig(
 	t *testing.T,
 	script string,

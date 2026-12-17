@@ -121,8 +121,8 @@ func TestFolderStates(t *testing.T) {
 		want    []string
 		wantErr bool
 	}{
-		{name: "one kind per folder", body: `{"folders":[{"state":{"kind":"ready"}},{"state":{"kind":"failed"}}]}`, want: []string{"ready", "failed"}},
-		{name: "no folders", body: `{"folders":[]}`},
+		{name: "one kind per folder", body: `{"data":{"folders":[{"state":{"kind":"ready"}},{"state":{"kind":"failed"}}]}}`, want: []string{"ready", "failed"}},
+		{name: "no folders", body: `{"data":{"folders":[]}}`},
 		{name: "not json", body: `nope`, wantErr: true},
 	}
 	for _, tc := range tests {
@@ -136,6 +136,28 @@ func TestFolderStates(t *testing.T) {
 			require.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func TestRepoFolder(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		want    string
+		wantErr error
+	}{
+		{name: "the folder without a parent", body: `{"data":{"folders":[{"id":"w","parentId":"r"},{"id":"r","parentId":null}]}}`, want: "r"},
+		{name: "none without a parent", body: `{"data":{"folders":[{"id":"w","parentId":"r"}]}}`, wantErr: storm.ErrNoRepoFolder},
+		{name: "empty tree", body: `{"data":{"folders":[]}}`, wantErr: storm.ErrNoRepoFolder},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := storm.RepoFolder([]byte(tc.body))
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.want, got)
+		})
+	}
+	_, err := storm.RepoFolder([]byte(`nope`))
+	require.Error(t, err)
 }
 
 func TestObserve(t *testing.T) {

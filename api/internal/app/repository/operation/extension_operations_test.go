@@ -56,6 +56,7 @@ func TestExtensionOperationsStart(t *testing.T) {
 	assert.Equal(t, kind, held.Kind)
 	assert.Equal(t, "space-1", held.Space)
 	assert.Equal(t, "wt-key", held.Folder)
+	assert.Equal(t, "space-1", held.Space)
 	assert.Equal(t, threadID, held.Thread)
 }
 
