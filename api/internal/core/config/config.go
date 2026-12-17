@@ -30,7 +30,7 @@ func Load() (
 	if err != nil {
 		return cfg, nil
 	}
-	if err := yaml.Unmarshal(userBytes, cfg); err != nil {
+	if err = yaml.Unmarshal(userBytes, cfg); err != nil {
 		return defaults()
 	}
 	return cfg, nil
@@ -67,7 +67,7 @@ func defaults() (
 	err error,
 ) {
 	cfg = &Config{}
-	if err := yaml.Unmarshal(defaultConfigBytes, cfg); err != nil {
+	if err = yaml.Unmarshal(defaultConfigBytes, cfg); err != nil {
 		return nil, fmt.Errorf("config: parse embedded default.yaml: %w", err)
 	}
 	return cfg, nil
