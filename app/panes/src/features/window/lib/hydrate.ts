@@ -1,3 +1,4 @@
+import type { WorkspaceLayoutRecord } from '@/lib/persistence/workspace-layout-record'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import {
   loadWindowPaneLayout,
@@ -20,8 +21,8 @@ import { restoreDocuments } from '@/features/editor/documents/restore-documents'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 
 export async function hydrateWindowPaneLayout(): Promise<void> {
-  const stored = await loadWindowPaneLayout<WorkspaceLayout>()
-  if (!stored) return
+  const stored = await loadWindowPaneLayout()
+  if (!isWorkspaceLayout(stored)) return
   const layout = await upgradeWindowPaneLayout(stored)
   if (layout !== stored) await saveWorkspaceLayout(layout)
   const restored = restoreWindowPaneState(layout)
@@ -44,6 +45,10 @@ export async function hydrateWindowPaneLayout(): Promise<void> {
     buffers,
   })
   restoreDocuments().catch((err: unknown) => console.error('Restoring documents failed:', err))
+}
+
+function isWorkspaceLayout(record: WorkspaceLayoutRecord | null): record is WorkspaceLayout {
+  return record !== null && typeof record.panes === 'object' && record.panes !== null
 }
 
 async function upgradeWindowPaneLayout(layout: WorkspaceLayout): Promise<WorkspaceLayout> {

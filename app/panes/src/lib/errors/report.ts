@@ -20,9 +20,10 @@ interface ReportContext extends BackgroundContext {
 const CANCELLED = 'cancelled'
 const SHOWN = 'shown'
 const OFFLINE = 'offline'
+const STALE = 'stale'
 const UNEXPECTED = 'unexpected'
 
-type FailureClass = typeof CANCELLED | typeof SHOWN | typeof OFFLINE | 'stale' | typeof UNEXPECTED
+type FailureClass = typeof CANCELLED | typeof SHOWN | typeof OFFLINE | typeof STALE | typeof UNEXPECTED
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
 
@@ -45,7 +46,7 @@ function classify(error: unknown): FailureClass {
   if (error instanceof UnreachableError || hostFailureKind(error) !== null) return OFFLINE
   if (!(error instanceof ApiError)) return UNEXPECTED
   if (isOfflineCode(error.problem.code)) return OFFLINE
-  return error.problem.code === 'not_found' ? 'stale' : UNEXPECTED
+  return error.problem.code === 'not_found' ? STALE : UNEXPECTED
 }
 
 function isWorded(error: unknown): error is Error {

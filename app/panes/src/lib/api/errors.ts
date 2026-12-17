@@ -25,8 +25,7 @@ export function hostFailureKind(err: unknown): HostFailureKind | null {
   return err instanceof ApiError && err.status === HTTP_UNAUTHORIZED ? 'refused' : null
 }
 
-function proxyFailures() {
-  return new Map([
+const PROXY_FAILURES: ReadonlyMap<string, { code: ProblemCode; message: string; status: number }> = new Map([
     [
       'daemon-unavailable',
       {
@@ -51,15 +50,14 @@ function proxyFailures() {
         status: HTTP_BAD_GATEWAY,
       },
     ],
-  ])
-}
+])
 
 export function proxyMarkerError(
   marker: string | null | undefined,
   hostId: string,
   status?: number,
 ): ApiError | null {
-  const failure = marker ? proxyFailures().get(marker) : undefined
+  const failure = marker ? PROXY_FAILURES.get(marker) : undefined
   if (!failure) return null
   return new ApiError(failure.message, status ?? failure.status, failure.code, { hostId })
 }

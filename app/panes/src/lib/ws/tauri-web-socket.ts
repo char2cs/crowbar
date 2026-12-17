@@ -1,8 +1,8 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 
 const WS_CLOSE_SENTINEL = '\u0000crowbar-ws-close'
 const READY_STATE_CLOSED = 3
-const LOCAL_HOST = 'local'
 
 export class TauriWebSocket {
   static readonly CONNECTING = 0
@@ -22,7 +22,7 @@ export class TauriWebSocket {
 
   constructor(path: string, options?: { idleTimeoutMs?: number; hostId?: string }) {
     this.connId = crypto.randomUUID()
-    const hostId = options?.hostId ?? LOCAL_HOST
+    const hostId = options?.hostId ?? LOCAL_HOST_ID
 
     const channel = new Channel<string | ArrayBuffer>()
     channel.onmessage = (frame) => this.receive(frame)
@@ -32,7 +32,7 @@ export class TauriWebSocket {
       path,
       onMessage: channel,
       idleTimeoutMs: options?.idleTimeoutMs ?? null,
-      hostId: hostId === LOCAL_HOST ? undefined : hostId,
+      hostId: hostId === LOCAL_HOST_ID ? undefined : hostId,
     }).then(
       () => this.opened(),
       (err: unknown) => this.failed(err),

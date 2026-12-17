@@ -15,9 +15,7 @@ export async function saveWorkspaceLayout(layout: WorkspaceLayoutRecord): Promis
   })
 }
 
-export async function loadWindowPaneLayout<
-  Layout extends WorkspaceLayoutRecord,
->(): Promise<Layout | null> {
+export async function loadWindowPaneLayout(): Promise<WorkspaceLayoutRecord | null> {
   const db = await getDB()
-  return ((await db.get('workspace-layout', WINDOW_SESSION_ID)) as Layout | undefined) ?? null
+  return (await db.get('workspace-layout', WINDOW_SESSION_ID)) ?? null
 }

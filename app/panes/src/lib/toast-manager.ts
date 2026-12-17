@@ -2,9 +2,9 @@ import { Toast } from '@base-ui/react/toast'
 
 type ToastManager = ReturnType<typeof Toast.createToastManager>
 type ToastOptions = Parameters<ToastManager['add']>[0]
-const SUBSCRIBE = ' subscribe'
+const BASE_UI_SUBSCRIBE_KEY = ' subscribe'
 
-type Listener = Parameters<ToastManager[typeof SUBSCRIBE]>[0]
+type Listener = Parameters<ToastManager[typeof BASE_UI_SUBSCRIBE_KEY]>[0]
 
 class HeldToasts {
   private readonly held = new Map<string, ToastOptions>()
@@ -14,7 +14,7 @@ class HeldToasts {
   constructor(private readonly manager: ToastManager) {}
 
   subscribe(listener: Listener): () => void {
-    const stop = this.manager[SUBSCRIBE](listener)
+    const stop = this.manager[BASE_UI_SUBSCRIBE_KEY](listener)
     this.listening++
     this.held.forEach((options) => this.manager.add(options))
     this.held.clear()
@@ -55,7 +55,7 @@ function heldUntilShown(manager: ToastManager): ToastManager {
   const held = new HeldToasts(manager)
   return {
     ...manager,
-    [SUBSCRIBE]: (listener) => held.subscribe(listener),
+    [BASE_UI_SUBSCRIBE_KEY]: (listener) => held.subscribe(listener),
     add: (options) => held.add(options),
     close: (id) => held.close(id),
     promise: held.promise,
