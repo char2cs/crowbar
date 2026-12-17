@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SidebarToastOverlay } from '@/components/layout/sidebar-toast-overlay'
 import { toastManager } from '@/lib/toast-manager'
 import { ApiError } from '@/lib/errors/api-error'
@@ -51,6 +51,25 @@ describe('SidebarToastOverlay with the sidebar open', () => {
     track(addTransient('Conflict'))
 
     expect(screen.getByText(OUTAGE)).toBeInTheDocument()
+  })
+
+  it('runs a toast action once per click', () => {
+    const onClick = vi.fn()
+    render(<SidebarToastOverlay sidebarOpen sidebarSide="left" />)
+
+    act(() => {
+      track(
+        toastManager.add({
+          title: 'Undo?',
+          type: 'warning',
+          timeout: 0,
+          actionProps: { children: 'Undo', onClick },
+        }),
+      )
+    })
+    act(() => screen.getByRole('button', { name: 'Undo' }).click())
+
+    expect(onClick).toHaveBeenCalledOnce()
   })
 
   it('still caps how many toasts are on screen at once', () => {

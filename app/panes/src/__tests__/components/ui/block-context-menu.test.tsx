@@ -86,6 +86,11 @@ function clickNestedItem(parentId: string, itemId: string) {
   })
 }
 
+function editorOf(ref: { current: PlateEditor | null }): PlateEditor {
+  if (!ref.current) throw new Error('editor not mounted')
+  return ref.current
+}
+
 const findBlock = (editor: PlateEditor, id: string) =>
   editor.children.find((n) => (n as BlockNode).id === id) as BlockNode
 
@@ -133,7 +138,7 @@ describe('BlockContextMenu item transforms', () => {
 
     fireEvent.click(screen.getByText('Delete'))
 
-    const editor = editorRef.current!
+    const editor = editorOf(editorRef)
     expect(editor.children).toHaveLength(1)
     expect(findBlock(editor, 'block-2')).toBeDefined()
   })
@@ -144,7 +149,7 @@ describe('BlockContextMenu item transforms', () => {
 
     fireEvent.click(screen.getByText('Duplicate'))
 
-    const editor = editorRef.current!
+    const editor = editorOf(editorRef)
     expect(editor.children).toHaveLength(3)
     const firstTexts = editor.children.filter(
       (n) => (n as BlockNode).children?.[0]?.text === 'first',
@@ -158,19 +163,19 @@ describe('BlockContextMenu item transforms', () => {
 
     fireEvent.click(screen.getByText('Indent'))
 
-    expect(findBlock(editorRef.current!, 'block-1').indent).toBe(1)
+    expect(findBlock(editorOf(editorRef), 'block-1').indent).toBe(1)
   })
 
   it('Outdent decreases the block indent', async () => {
     const editorRef = renderHarness()
     act(() => {
-      editorRef.current!.tf.setNodes({ indent: 2 }, { at: [0] })
+      editorOf(editorRef).tf.setNodes({ indent: 2 }, { at: [0] })
     })
     await selectFirstBlock()
 
     fireEvent.click(screen.getByText('Outdent'))
 
-    expect(findBlock(editorRef.current!, 'block-1').indent).toBe(1)
+    expect(findBlock(editorOf(editorRef), 'block-1').indent).toBe(1)
   })
 
   it.each([
@@ -182,6 +187,6 @@ describe('BlockContextMenu item transforms', () => {
 
     clickNestedItem(parentId, itemId)
 
-    expect(findBlock(editorRef.current!, 'block-1')[field]).toBe(expected)
+    expect(findBlock(editorOf(editorRef), 'block-1')[field]).toBe(expected)
   })
 })

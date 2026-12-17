@@ -53,7 +53,7 @@ describe('buildFlickerStrip', () => {
     expect(strip!.duration).toBe('0.72s')
     expect(strip!.markup).not.toContain('<animate')
 
-    const root = parse(strip!.markup)
+    const root = parse(strip.markup)
     expect(root.getAttribute('viewBox')).toBe('0 0 120 30')
     expect(dotsOf(root)).toEqual([
       { cx: 3, cy: 3, r: 2, fill: 'currentColor', opacity: '1' },
@@ -66,7 +66,7 @@ describe('buildFlickerStrip', () => {
   it('emits every dot in every frame, so no dot is ever painted twice', () => {
     const strip = buildFlickerStrip(svg(dot(3, 3, '1;0.15') + dot(9, 3, null)))
 
-    const dots = dotsOf(parse(strip!.markup))
+    const dots = dotsOf(parse(strip.markup))
     expect(dots).toHaveLength(4)
     expect(dots).toEqual([
       { cx: 3, cy: 3, r: 2, fill: 'currentColor', opacity: '1' },
@@ -127,13 +127,13 @@ describe('buildFlickerStrip', () => {
       const width = Number(source.getAttribute('viewBox')!.split(/\s+/)[2])
 
       const strip = buildFlickerStrip(assets[path])
-      expect(strip, `${path} must be bakeable`).not.toBeNull()
+      if (!strip) throw new Error(`${path} must be bakeable`)
 
-      const expected = Array.from({ length: strip!.frames }, (_, frame) =>
+      const expected = Array.from({ length: strip.frames }, (_, frame) =>
         sourceDots.map((circle) => expectedDot(circle, frame, width)),
       ).flat()
 
-      expect(dotsOf(parse(strip!.markup))).toEqual(expected)
+      expect(dotsOf(parse(strip.markup))).toEqual(expected)
     })
 
     it.each(paths)('%s keeps its loop duration', (path) => {
