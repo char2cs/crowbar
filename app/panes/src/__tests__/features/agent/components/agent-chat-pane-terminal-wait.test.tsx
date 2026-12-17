@@ -26,7 +26,7 @@ vi.spyOn(commandsApi, 'submitAgentPrompt').mockImplementation(vi.fn())
 vi.spyOn(commandsApi, 'switchToTerminal').mockImplementation(switchToTerminalFn)
 vi.spyOn(commandsApi, 'switchToNative').mockImplementation(switchToNativeFn)
 
-import * as lazyTerminalMod from '@/features/terminal/components/lazy-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
   ({ sessionId, isVisible }: { sessionId: string; isVisible?: boolean }) =>
     createElement('div', {

@@ -1,8 +1,7 @@
 import script from './page-agent.js?raw'
 import pointerScript from './pointer-agent.js?raw'
-
-export type DomOp = 'snapshot' | 'click' | 'type' | 'press_key' | 'scroll' | 'wait'
-export type PointerOp = 'pick' | 'cancelPick' | 'resolve'
+import type { DomOp } from './dom-op'
+import type { PointerOp } from './pointer-op'
 
 const POINTER_OPS: ReadonlySet<string> = new Set<PointerOp>(['pick', 'cancelPick', 'resolve'])
 

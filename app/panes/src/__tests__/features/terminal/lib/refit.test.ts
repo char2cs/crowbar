@@ -1,26 +1,32 @@
 import { describe, it, expect, vi } from 'vitest'
 import { pollUntilResizeSettles, watchDevicePixelRatio } from '@/features/terminal/lib/refit'
 
-function makeFakeRaf() {
-  let nextId = 1
-  const scheduled = new Map<number, () => void>()
-  return {
-    requestFrame: (cb: () => void) => {
-      const id = nextId++
-      scheduled.set(id, cb)
-      return id
-    },
-    cancelFrame: (id: number) => {
-      scheduled.delete(id)
-    },
-    flush() {
-      const batch = [...scheduled.values()]
-      scheduled.clear()
-      for (const cb of batch) cb()
-    },
-    pending: () => scheduled.size,
+class FakeRaf {
+  private nextId = 1
+  private readonly scheduled = new Map<number, () => void>()
+
+  readonly requestFrame = (cb: () => void) => {
+    const id = this.nextId++
+    this.scheduled.set(id, cb)
+    return id
+  }
+
+  readonly cancelFrame = (id: number) => {
+    this.scheduled.delete(id)
+  }
+
+  flush() {
+    const batch = [...this.scheduled.values()]
+    this.scheduled.clear()
+    for (const cb of batch) cb()
+  }
+
+  pending() {
+    return this.scheduled.size
   }
 }
+
+const makeFakeRaf = () => new FakeRaf()
 
 describe('pollUntilResizeSettles', () => {
   it('defers while resizing, then fires onSettled exactly once when the drag ends', () => {
@@ -49,20 +55,26 @@ describe('pollUntilResizeSettles', () => {
     expect(onSettled).toHaveBeenCalledTimes(1)
   })
 
-  it('settles on the first frame when the drag has already ended', () => {
-    const raf = makeFakeRaf()
-    const onSettled = vi.fn()
+  it.each([
+    ['has already ended', false, 1],
+    ['is still going', true, 0],
+  ])(
+    'after the first frame, when the drag %s, onSettled ran %i times',
+    (_case, resizing, calls) => {
+      const raf = makeFakeRaf()
+      const onSettled = vi.fn()
 
-    pollUntilResizeSettles({
-      isResizing: () => false,
-      onSettled,
-      requestFrame: raf.requestFrame,
-      cancelFrame: raf.cancelFrame,
-    })
+      pollUntilResizeSettles({
+        isResizing: () => resizing,
+        onSettled,
+        requestFrame: raf.requestFrame,
+        cancelFrame: raf.cancelFrame,
+      })
 
-    raf.flush()
-    expect(onSettled).toHaveBeenCalledTimes(1)
-  })
+      raf.flush()
+      expect(onSettled).toHaveBeenCalledTimes(calls)
+    },
+  )
 
   it('cancel stops the poll and guarantees onSettled never fires', () => {
     const raf = makeFakeRaf()
@@ -88,27 +100,29 @@ describe('pollUntilResizeSettles', () => {
   })
 })
 
-describe('watchDevicePixelRatio', () => {
-  function fakeMedia() {
-    const queries: Array<Set<() => void>> = []
-    const matchMedia = (media: string) => {
-      const listeners = new Set<() => void>()
-      queries.push(listeners)
-      return {
-        media,
-        addEventListener: (_: string, cb: () => void) => listeners.add(cb),
-        removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
-      } as unknown as MediaQueryList
-    }
-    const live = () => queries.reduce((n, listeners) => n + listeners.size, 0)
-    const flip = () => {
-      for (const cb of [...queries[queries.length - 1]]) cb()
-    }
-    return { queries, matchMedia, live, flip }
+class FakeMedia {
+  readonly queries: Array<Set<() => void>> = []
+
+  readonly matchMedia = (media: string) => {
+    const listeners = new Set<() => void>()
+    this.queries.push(listeners)
+    const addEventListener = (_: string, cb: () => void) => listeners.add(cb)
+    const removeEventListener = (_: string, cb: () => void) => listeners.delete(cb)
+    return { media, addEventListener, removeEventListener } as unknown as MediaQueryList
   }
 
+  live() {
+    return this.queries.reduce((n, listeners) => n + listeners.size, 0)
+  }
+
+  flip() {
+    for (const cb of [...this.queries[this.queries.length - 1]]) cb()
+  }
+}
+
+describe('watchDevicePixelRatio', () => {
   it('re-arms at the new ratio on each flip, holding one listener, and releases it', () => {
-    const media = fakeMedia()
+    const media = new FakeMedia()
     const spy = vi.spyOn(window, 'matchMedia').mockImplementation(media.matchMedia)
     const onChange = vi.fn()
 

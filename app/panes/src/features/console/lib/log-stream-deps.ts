@@ -1,14 +1,12 @@
-import type { LogFrame } from './frames'
+import type { LogFrame } from './log-frame'
 import type { LogSocket } from './log-socket'
 import type { LogStreamState } from './log-stream-state'
+import type { Timers } from './timers'
 
 export interface LogStreamDeps {
-  open: (path: string) => LogSocket
-  cursor: () => number | null
-  onFrame: (frame: LogFrame) => void
-  onState: (state: LogStreamState) => void
-  timers: {
-    set: (fn: () => void, ms: number) => unknown
-    clear: (handle: unknown) => void
-  }
+  open(path: string): LogSocket
+  cursor(): number | null
+  onFrame(frame: LogFrame): void
+  onState(state: LogStreamState): void
+  timers: Timers
 }

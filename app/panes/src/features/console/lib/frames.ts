@@ -1,110 +1,104 @@
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
-
-export type FieldKind = 'text' | 'number' | 'duration' | 'bool' | 'path' | 'error'
-
-interface LogField {
-  key: string
-  value: string
-  kind: FieldKind
-}
-
-export interface LogRecord {
-  seq: number
-  iso: string
-  level: LogLevel
-  component: string
-  msg: string
-  fields: LogField[]
-}
-
-export type LogFrame =
-  | { type: 'log'; record: LogRecord }
-  | { type: 'ready'; seq: number; reset: boolean }
-  | { type: 'raw'; text: string }
+import { FIELD_KIND, type FieldKind } from './field-kind'
+import type { JsonLine } from './json-line'
+import type { LogFrame } from './log-frame'
+import { LOG_LEVEL, type LogLevel } from './log-level'
+import type { LogRecord } from './log-record'
 
 const DURATION = /^(\d+(\.\d+)?(ns|us|µs|ms|s|m|h))+$/
 const PATH = /^(~|\/|[A-Za-z]:[\\/]|github\.com\/)/
 
+const isString = (value: unknown): value is string => typeof value === 'string'
+const isNumber = (value: unknown): value is number => typeof value === 'number'
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function stringOrEmpty(value: unknown): string {
+  return isString(value) ? value : ''
+}
+
+function rawFrame(text: string): LogFrame {
+  return { type: 'raw', text }
+}
+
 function fieldKind(key: string, value: unknown): FieldKind {
-  if (typeof value === 'boolean') return 'bool'
-  if (typeof value === 'number') return 'number'
-  if (key === 'err' || key === 'error') return 'error'
-  if (typeof value !== 'string') return 'text'
-  if (DURATION.test(value)) return 'duration'
-  if (PATH.test(value)) return 'path'
-  return 'text'
+  if (typeof value === 'boolean') return FIELD_KIND.bool
+  if (isNumber(value)) return FIELD_KIND.number
+  if (key === 'err' || key === 'error') return FIELD_KIND.error
+  if (!isString(value)) return FIELD_KIND.text
+  if (DURATION.test(value)) return FIELD_KIND.duration
+  if (PATH.test(value)) return FIELD_KIND.path
+  return FIELD_KIND.text
 }
 
 function display(value: unknown): string {
-  if (typeof value === 'string') return value
+  if (isString(value)) return value
   if (value === null || value === undefined) return 'null'
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
 
 function toLevel(raw: unknown): LogLevel {
-  switch (typeof raw === 'string' ? raw.toLowerCase() : '') {
+  switch (isString(raw) ? raw.toLowerCase() : '') {
     case 'debug':
     case 'trace':
-      return 'debug'
+      return LOG_LEVEL.debug
     case 'warn':
     case 'warning':
-      return 'warn'
+      return LOG_LEVEL.warn
     case 'error':
     case 'fatal':
     case 'panic':
-      return 'error'
+      return LOG_LEVEL.error
     default:
-      return 'info'
+      return LOG_LEVEL.info
   }
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+function toField([key, value]: [string, unknown]): LogRecord['fields'][number] {
+  return { key, value: display(value), kind: fieldKind(key, value) }
 }
 
 function parseLog(frame: Record<string, unknown>): LogFrame | null {
-  if (typeof frame.seq !== 'number' || typeof frame.msg !== 'string') return null
+  if (!isNumber(frame.seq) || !isString(frame.msg)) return null
   const fields = isObject(frame.fields) ? frame.fields : {}
-  return {
-    type: 'log',
-    record: {
-      seq: frame.seq,
-      iso: typeof frame.time === 'string' ? frame.time : '',
-      level: toLevel(frame.level),
-      component: typeof frame.component === 'string' ? frame.component : '',
-      msg: frame.msg,
-      fields: Object.entries(fields).map(([key, value]) => ({
-        key,
-        value: display(value),
-        kind: fieldKind(key, value),
-      })),
-    },
+  const record: LogRecord = {
+    seq: frame.seq,
+    iso: stringOrEmpty(frame.time),
+    level: toLevel(frame.level),
+    component: stringOrEmpty(frame.component),
+    msg: frame.msg,
+    fields: Object.entries(fields).map(toField),
+  }
+  return { type: 'log', record }
+}
+
+function parseReady(frame: Record<string, unknown>): LogFrame | null {
+  if (!isNumber(frame.seq)) return null
+  return { type: 'ready', seq: frame.seq, reset: frame.reset === true }
+}
+
+function decode(data: unknown): unknown {
+  if (!isString(data)) return data
+  try {
+    return JSON.parse(data)
+  } catch {
+    return null
   }
 }
 
 export function parseLogFrame(data: unknown): LogFrame {
-  let value: unknown = data
-  if (typeof data === 'string') {
-    try {
-      value = JSON.parse(data)
-    } catch {
-      return { type: 'raw', text: data }
-    }
-  }
-  if (!isObject(value))
-    return { type: 'raw', text: typeof data === 'string' ? data : display(data) }
-
-  const text = typeof data === 'string' ? data : JSON.stringify(value)
+  const value = decode(data)
+  const text = isString(data) ? data : display(data)
+  if (!isObject(value)) return rawFrame(text)
   switch (value.type) {
     case 'log':
-      return parseLog(value) ?? { type: 'raw', text }
+      return parseLog(value) ?? rawFrame(text)
     case 'ready':
-      return typeof value.seq === 'number'
-        ? { type: 'ready', seq: value.seq, reset: value.reset === true }
-        : { type: 'raw', text }
+      return parseReady(value) ?? rawFrame(text)
     default:
-      return { type: 'raw', text }
+      return rawFrame(text)
   }
 }
 
@@ -118,24 +112,26 @@ export function formatLogTime(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
 }
 
-export interface JsonLine {
-  key: string
-  value: string
-  kind: FieldKind
+function textLine(key: string, value: string): JsonLine {
+  return { key, value: JSON.stringify(value), kind: FIELD_KIND.text }
+}
+
+function fieldLine(field: LogRecord['fields'][number]): JsonLine {
+  const bare = field.kind === FIELD_KIND.number || field.kind === FIELD_KIND.bool
+  return {
+    key: field.key,
+    value: bare ? field.value : JSON.stringify(field.value),
+    kind: field.kind,
+  }
 }
 
 export function jsonLines(record: LogRecord): JsonLine[] {
-  const lines: JsonLine[] = [
-    { key: 'time', value: JSON.stringify(record.iso), kind: 'text' },
-    { key: 'level', value: JSON.stringify(record.level), kind: 'text' },
+  const component = record.component ? [textLine('component', record.component)] : []
+  return [
+    textLine('time', record.iso),
+    textLine('level', record.level),
+    ...component,
+    textLine('msg', record.msg),
+    ...record.fields.map(fieldLine),
   ]
-  if (record.component)
-    lines.push({ key: 'component', value: JSON.stringify(record.component), kind: 'text' })
-  lines.push({ key: 'msg', value: JSON.stringify(record.msg), kind: 'text' })
-  for (const field of record.fields) {
-    const quoted =
-      field.kind === 'number' || field.kind === 'bool' ? field.value : JSON.stringify(field.value)
-    lines.push({ key: field.key, value: quoted, kind: field.kind })
-  }
-  return lines
 }

@@ -7,13 +7,13 @@ const { mountXterm, revealInEditor } = vi.hoisted(() => ({
 }))
 vi.mock('@/features/terminal/lib/mount-xterm', () => ({ mountXterm }))
 vi.mock('@/features/editor/lib/reveal', () => ({ revealInEditor }))
-vi.mock('@/features/terminal/utils/resolve-font', () => ({
+vi.mock('@/features/terminal/lib/resolve-font', () => ({
   resolveTerminalFont: async () => 'monospace',
 }))
 
 import { useXtermInstance } from '@/features/terminal/hooks/use-xterm-instance'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links'
+import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links-options'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const repo = {

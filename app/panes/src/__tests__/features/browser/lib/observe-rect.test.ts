@@ -58,10 +58,16 @@ beforeEach(() => {
 })
 
 describe('observeRect', () => {
-  it('reports a resize of the node', () => {
+  it.each([
+    [
+      'a resize of the node',
+      () => FakeResizeObserver.instances[0].callback([], {} as ResizeObserver),
+    ],
+    ['a window resize', () => window.dispatchEvent(new Event('resize'))],
+  ])('reports %s', (_case, trigger) => {
     const onChange = vi.fn()
     watch(onChange)
-    FakeResizeObserver.instances[0].callback([], {} as ResizeObserver)
+    trigger()
     expect(onChange).toHaveBeenCalledTimes(1)
   })
 
@@ -78,13 +84,6 @@ describe('observeRect', () => {
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(first.disconnected).toBe(true)
     expect(FakeIntersectionObserver.live).toHaveLength(1)
-  })
-
-  it('reports a window resize', () => {
-    const onChange = vi.fn()
-    watch(onChange)
-    window.dispatchEvent(new Event('resize'))
-    expect(onChange).toHaveBeenCalledTimes(1)
   })
 
   it('stops everything on dispose', () => {

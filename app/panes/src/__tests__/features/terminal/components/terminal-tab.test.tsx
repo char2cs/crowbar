@@ -9,20 +9,22 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
-const xterm = vi.hoisted(() => ({
-  props: {} as {
-    onTerminalExit?: (id: string) => void
-    ref?: { current: { send: (data: string) => void } | null }
-  },
-  send: vi.fn(),
-}))
-vi.mock('@/features/terminal/components/terminal', () => ({
-  XtermTerminal: (props: typeof xterm.props) => {
-    xterm.props = props
-    if (props.ref) props.ref.current = { send: xterm.send }
-    return createElement('div', { 'data-testid': 'xterm' })
-  },
-}))
+type XtermProps = {
+  workspaceId?: string
+  sessionId?: string
+  onTerminalExit?: (id: string) => void
+  ref?: { current: { send: (data: string) => void } | null }
+}
+
+const xterm = vi.hoisted(() => ({ props: {} as XtermProps, send: vi.fn() }))
+
+function FakeXterm(props: XtermProps) {
+  xterm.props = props
+  if (props.ref) props.ref.current = { send: xterm.send }
+  return createElement('div', { 'data-testid': 'xterm' })
+}
+
+vi.mock('@/features/terminal/components/terminal', () => ({ XtermTerminal: FakeXterm }))
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/utils/platform', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/platform')>()),
@@ -36,23 +38,18 @@ import { TerminalTab } from '@/features/terminal/components/terminal-tab'
 
 function seedTerminalBuffer(paneId: string, bufferId: string) {
   resetWindowPaneStoreForTests()
+  const buffer = { id: bufferId, type: 'terminal', name: 'Terminal', sessionId: 'pty-1' }
   windowPaneStore.setState((s) => {
-    s.buffers = [
-      {
-        id: bufferId,
-        type: 'terminal',
-        name: 'Terminal',
-        sessionId: 'pty-1',
-        workspaceId: 'w1',
-      },
-    ]
+    s.buffers = [{ ...buffer, workspaceId: 'w1' } as (typeof s.buffers)[number]]
     s.panes[paneId] = { ...s.panes[paneId], editorTabIds: [bufferId], activeEditorTabId: bufferId }
     return s
   })
 }
 
-function renderTab(paneId: string | undefined, bufferId: string) {
-  const store = createWorkspaceStore('w1')
+const mouseDownOnTerminal = () => fireEvent.mouseDown(screen.getByTestId('xterm').parentElement!)
+
+function renderTab(paneId: string | undefined, bufferId: string, ambient = 'w1') {
+  const store = createWorkspaceStore(ambient)
   return render(
     createElement(
       WorkspaceStoreContext.Provider,
@@ -83,39 +80,18 @@ describe('TerminalTab — the phone key bar', () => {
 })
 
 describe('TerminalTab — activating a pane terminal', () => {
-  it('activates the tab and the pane it belongs to, without throwing, when paneId is known', () => {
-    seedTerminalBuffer(BOTTOM_PANE_ID, 'buf-term-1')
+  it.each([
+    ['when paneId is known', BOTTOM_PANE_ID, 'buf-term-1'],
+    ['by resolving the holding pane when paneId is not passed', undefined, 'buf-term-2'],
+  ])('activates the tab and its pane %s', (_case, paneId, bufferId) => {
+    seedTerminalBuffer(BOTTOM_PANE_ID, bufferId)
     windowPaneStore.getState().paneActions.setActivePane(ROOT_PANE_ID)
+    act(() => void renderTab(paneId, bufferId))
 
-    act(() => {
-      renderTab(BOTTOM_PANE_ID, 'buf-term-1')
-    })
-
-    expect(() => {
-      act(() => {
-        fireEvent.mouseDown(screen.getByTestId('xterm').parentElement!)
-      })
-    }).not.toThrow()
+    act(mouseDownOnTerminal)
 
     expect(windowPaneStore.getState().activePaneId).toBe(BOTTOM_PANE_ID)
-    expect(windowPaneStore.getState().panes[BOTTOM_PANE_ID]?.activeEditorTabId).toBe('buf-term-1')
-  })
-
-  it('resolves the holding pane itself, without throwing, when paneId is not passed', () => {
-    seedTerminalBuffer(BOTTOM_PANE_ID, 'buf-term-2')
-    windowPaneStore.getState().paneActions.setActivePane(ROOT_PANE_ID)
-
-    act(() => {
-      renderTab(undefined, 'buf-term-2')
-    })
-
-    expect(() => {
-      act(() => {
-        fireEvent.mouseDown(screen.getByTestId('xterm').parentElement!)
-      })
-    }).not.toThrow()
-
-    expect(windowPaneStore.getState().activePaneId).toBe(BOTTOM_PANE_ID)
+    expect(windowPaneStore.getState().panes[BOTTOM_PANE_ID]?.activeEditorTabId).toBe(bufferId)
   })
 })
 
@@ -124,16 +100,20 @@ describe('TerminalTab — the shell exits', () => {
     seedTerminalBuffer(ROOT_PANE_ID, 'buf-term-3')
     useTerminalStore.setState({ sessions: new Map() })
     useTerminalStore.getState().updateSession('pty-1', { connectionId: 'daemon-pty-9' })
-    act(() => {
-      renderTab(ROOT_PANE_ID, 'buf-term-3')
-    })
+    act(() => void renderTab(ROOT_PANE_ID, 'buf-term-3'))
 
-    act(() => {
-      xterm.props.onTerminalExit?.('pty-1')
-    })
+    act(() => xterm.props.onTerminalExit?.('pty-1'))
     await vi.dynamicImportSettled()
 
     expect(windowPaneStore.getState().buffers.some((b) => b.id === 'buf-term-3')).toBe(false)
     expect(terminalKill).not.toHaveBeenCalled()
+  })
+})
+
+describe('TerminalTab — resolves its own workspace, not the ambient one', () => {
+  it('threads the buffer workspaceId into the terminal even when the ambient context names another', () => {
+    seedTerminalBuffer(ROOT_PANE_ID, 'buf-owner')
+    act(() => void renderTab(ROOT_PANE_ID, 'buf-owner', 'w-ambient'))
+    expect(xterm.props.workspaceId).toBe('w1')
   })
 })

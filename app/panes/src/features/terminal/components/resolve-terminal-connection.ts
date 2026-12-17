@@ -1,4 +1,5 @@
 import { loadReconnect, clearReconnect } from '../lib/terminal-reconnect-map'
+import type { ResolvedTerminal } from './resolved-terminal'
 
 interface ResolveArgs {
   workspaceId: string
@@ -9,9 +10,6 @@ interface ResolveArgs {
   attachOnly?: boolean
 }
 
-export type ResolvedTerminal =
-  { sessionId: string; created: boolean } | { gone: true } | { unknown: true }
-
 async function listLive(list: () => Promise<string[]>): Promise<string[] | null> {
   try {
     return await list()
@@ -20,18 +18,18 @@ async function listLive(list: () => Promise<string[]>): Promise<string[] | null>
   }
 }
 
+async function resolveBound(args: ResolveArgs, bound: string): Promise<ResolvedTerminal> {
+  const live = await listLive(args.listLiveSessions)
+  if (live === null) return { unknown: true }
+  if (live.includes(bound)) return { sessionId: bound, created: false }
+  clearReconnect(args.workspaceId, args.tabSessionId)
+  return { gone: true }
+}
+
 export async function resolveTerminalSession(args: ResolveArgs): Promise<ResolvedTerminal> {
   const bound = args.attachOnly
     ? args.tabSessionId
     : (args.storeConnectionId ?? loadReconnect(args.workspaceId, args.tabSessionId))
-  if (bound) {
-    const live = await listLive(args.listLiveSessions)
-    if (live === null) return { unknown: true }
-    if (!live.includes(bound)) {
-      clearReconnect(args.workspaceId, args.tabSessionId)
-      return { gone: true }
-    }
-    return { sessionId: bound, created: false }
-  }
+  if (bound) return resolveBound(args, bound)
   return { sessionId: await args.createTerminal(), created: true }
 }

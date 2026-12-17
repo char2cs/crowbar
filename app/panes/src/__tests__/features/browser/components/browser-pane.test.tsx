@@ -281,11 +281,22 @@ describe('BrowserPane', () => {
     expect(api.open).toHaveBeenCalledWith(id, 'https://example.com', rect, 1, false)
   })
 
-  it('reports new bounds when the placeholder resizes', async () => {
+  it.each([
+    [
+      'the placeholder resizes',
+      { x: 10, y: 60, width: 250, height: 300 },
+      () => FakeResizeObserver.instances.forEach((o) => o.trigger()),
+    ],
+    [
+      'the window resizes',
+      { x: 0, y: 60, width: 900, height: 700 },
+      () => window.dispatchEvent(new Event('resize')),
+    ],
+  ])('reports new bounds when %s', async (_case, next, trigger) => {
     const id = openBrowser('https://a.test')
     renderPane(<BrowserPane paneId="p-this" bufferId={id} visible />)
-    rect = { x: 10, y: 60, width: 250, height: 300 }
-    act(() => FakeResizeObserver.instances.forEach((o) => o.trigger()))
+    rect = next
+    act(trigger)
     await vi.waitFor(() => expect(api.setBounds).toHaveBeenLastCalledWith(id, rect))
   })
 
@@ -296,14 +307,6 @@ describe('BrowserPane', () => {
     watcher.fire(1)
     rect = { x: 210, y: 60, width: 400, height: 300 }
     act(() => watcher.fire(0.5))
-    await vi.waitFor(() => expect(api.setBounds).toHaveBeenLastCalledWith(id, rect))
-  })
-
-  it('reports new bounds when the window resizes', async () => {
-    const id = openBrowser('https://a.test')
-    renderPane(<BrowserPane paneId="p-this" bufferId={id} visible />)
-    rect = { x: 0, y: 60, width: 900, height: 700 }
-    act(() => window.dispatchEvent(new Event('resize')))
     await vi.waitFor(() => expect(api.setBounds).toHaveBeenLastCalledWith(id, rect))
   })
 
@@ -399,7 +402,7 @@ describe('BrowserPane', () => {
 })
 
 describe('a browser tab hosted by its pane', () => {
-  const hosted = (id: string, dropTargeted: boolean) => (
+  const hosted = (id: string, { dropTargeted }: { dropTargeted: boolean }) => (
     <PaneEditorViewContent
       paneId="p-this"
       wsId="ws-a"
@@ -414,7 +417,7 @@ describe('a browser tab hosted by its pane', () => {
 
   it('opens in place for the active tab', async () => {
     const id = openBrowser('https://a.test')
-    renderPane(hosted(id, false))
+    renderPane(hosted(id, { dropTargeted: false }))
     await vi.waitFor(() =>
       expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1, false),
     )
@@ -423,10 +426,10 @@ describe('a browser tab hosted by its pane', () => {
 
   it('parks the webview while its pane is a drop target, whose overlay would sit under it', async () => {
     const id = openBrowser('https://a.test')
-    const { rerender } = renderPane(hosted(id, false))
+    const { rerender } = renderPane(hosted(id, { dropTargeted: false }))
     await vi.waitFor(() => expect(api.open).toHaveBeenCalled())
     expect(api.park).not.toHaveBeenCalled()
-    rerender(hosted(id, true))
+    rerender(hosted(id, { dropTargeted: true }))
     await vi.waitFor(() => expect(api.park).toHaveBeenLastCalledWith(id))
   })
 })

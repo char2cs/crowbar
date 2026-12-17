@@ -1,9 +1,13 @@
 import { create } from 'zustand'
 import type { Terminal } from '@/features/terminal/types/terminal'
 
-export type TerminalWidthMode = 'full' | 'editor'
-export type TerminalTabLayout = 'horizontal' | 'vertical'
-export type TerminalTabSidebarPosition = 'left' | 'right'
+const DEFAULT_SIDEBAR_WIDTH = 180
+const MIN_SIDEBAR_WIDTH = 80
+const MAX_SIDEBAR_WIDTH = 400
+
+type TerminalWidthMode = 'full' | 'editor'
+type TerminalTabLayout = 'horizontal' | 'vertical'
+type TerminalTabSidebarPosition = 'left' | 'right'
 
 interface TerminalStore {
   sessions: Map<string, Partial<Terminal>>
@@ -20,57 +24,48 @@ interface TerminalStore {
   setTabSidebarPosition: (position: TerminalTabSidebarPosition) => void
 }
 
+type Sessions = Map<string, Partial<Terminal>>
+
+function withSession(sessions: Sessions, sessionId: string, updates: Partial<Terminal>) {
+  const current = sessions.get(sessionId)
+  if (current && !changesSession(current, updates)) return null
+  const next = new Map(sessions)
+  next.set(sessionId, { ...(current || {}), ...updates })
+  return next
+}
+
+function withoutSession(sessions: Sessions, sessionId: string): Sessions {
+  const next = new Map(sessions)
+  next.delete(sessionId)
+  return next
+}
+
+function changesSession(current: Partial<Terminal>, updates: Partial<Terminal>): boolean {
+  const keys = Object.keys(updates) as (keyof Terminal)[]
+  return keys.some((key) => !Object.is(current[key], updates[key]))
+}
+
 export const useTerminalStore = create<TerminalStore>()((set, get) => ({
   sessions: new Map(),
   widthMode: 'editor',
   tabLayout: 'horizontal',
-  tabSidebarWidth: 180,
+  tabSidebarWidth: DEFAULT_SIDEBAR_WIDTH,
   tabSidebarPosition: 'left',
 
-  updateSession: (sessionId: string, updates: Partial<Terminal>) => {
+  updateSession: (sessionId, updates) =>
     set((state) => {
-      const current = state.sessions.get(sessionId)
-      if (current) {
-        let changed = false
-        for (const k of Object.keys(updates) as (keyof Terminal)[]) {
-          if (!Object.is(current[k], updates[k])) {
-            changed = true
-            break
-          }
-        }
-        if (!changed) return state
-      }
-      const newSessions = new Map(state.sessions)
-      newSessions.set(sessionId, { ...(current || {}), ...updates })
-      return { sessions: newSessions }
-    })
-  },
+      const sessions = withSession(state.sessions, sessionId, updates)
+      return sessions ? { sessions } : state
+    }),
 
-  getSession: (sessionId: string) => {
-    return get().sessions.get(sessionId)
-  },
+  getSession: (sessionId) => get().sessions.get(sessionId),
 
-  removeSession: (sessionId: string) => {
-    set((state) => {
-      const newSessions = new Map(state.sessions)
-      newSessions.delete(sessionId)
-      return { sessions: newSessions }
-    })
-  },
+  removeSession: (sessionId) =>
+    set((state) => ({ sessions: withoutSession(state.sessions, sessionId) })),
 
-  setWidthMode: (mode: TerminalWidthMode) => {
-    set({ widthMode: mode })
-  },
-
-  setTabLayout: (tabLayout: TerminalTabLayout) => {
-    set({ tabLayout })
-  },
-
-  setTabSidebarWidth: (tabSidebarWidth: number) => {
-    set({ tabSidebarWidth: Math.max(80, Math.min(400, tabSidebarWidth)) })
-  },
-
-  setTabSidebarPosition: (tabSidebarPosition: TerminalTabSidebarPosition) => {
-    set({ tabSidebarPosition })
-  },
+  setWidthMode: (widthMode) => set({ widthMode }),
+  setTabLayout: (tabLayout) => set({ tabLayout }),
+  setTabSidebarWidth: (width) =>
+    set({ tabSidebarWidth: Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, width)) }),
+  setTabSidebarPosition: (tabSidebarPosition) => set({ tabSidebarPosition }),
 }))

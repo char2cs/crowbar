@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 const NON_BLOCKING = '[data-slot="tooltip-content"], [data-slot*="toast"]'
-const IGNORED_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'INPUT', 'TEXTAREA', 'SELECT'])
+const IGNORED_TAGS = ['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'INPUT', 'TEXTAREA', 'SELECT']
 const INSET_CLIPS_ALL = /^inset\(100%|^inset\((?:100|[5-9]\d(?:\.\d+)?)%\)/
 const RECT =
   /^rect\(\s*(-?[\d.]+)(?:px)?,?\s+(-?[\d.]+)(?:px)?,?\s+(-?[\d.]+)(?:px)?,?\s+(-?[\d.]+)(?:px)?\s*\)/
@@ -14,7 +14,7 @@ function clipsEverything(clip: string): boolean {
 }
 
 function cannotPaint(el: Element): boolean {
-  if (IGNORED_TAGS.has(el.tagName) || el.hasAttribute('hidden')) return true
+  if (IGNORED_TAGS.includes(el.tagName) || el.hasAttribute('hidden')) return true
   const style = getComputedStyle(el)
   return (
     style.display === 'none' ||
@@ -37,23 +37,29 @@ function snapshot(): boolean {
   return Array.from(document.body.children).some(isBlocking)
 }
 
-const listeners = new Set<() => void>()
-let observer: MutationObserver | null = null
+class OverlayWatcher {
+  private readonly listeners = new Set<() => void>()
+  private observer: MutationObserver | null = null
 
-function subscribe(notify: () => void): () => void {
-  listeners.add(notify)
-  if (!observer) {
-    observer = new MutationObserver(() => listeners.forEach((l) => l()))
-    observer.observe(document.body, { childList: true })
+  readonly subscribe = (notify: () => void): (() => void) => {
+    this.listeners.add(notify)
+    if (!this.observer) {
+      this.observer = new MutationObserver(() => this.listeners.forEach((l) => l()))
+      this.observer.observe(document.body, { childList: true })
+    }
+    return () => this.unsubscribe(notify)
   }
-  return () => {
-    listeners.delete(notify)
-    if (listeners.size > 0) return
-    observer?.disconnect()
-    observer = null
+
+  private unsubscribe(notify: () => void) {
+    this.listeners.delete(notify)
+    if (this.listeners.size > 0) return
+    this.observer?.disconnect()
+    this.observer = null
   }
 }
 
+const overlayWatcher = new OverlayWatcher()
+
 export function useNativeOverlayActive(): boolean {
-  return useSyncExternalStore(subscribe, snapshot)
+  return useSyncExternalStore(overlayWatcher.subscribe, snapshot)
 }

@@ -2,226 +2,142 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Terminal } from '@xterm/xterm'
 import type { TerminalConnection } from '@/lib/crowbar-bridge'
+import { asText, FakeConnection, FakeTerminal } from '@/__tests__/__fixtures__/terminal-connection'
 
-function makeFakeConnection() {
-  type Frame = { data: Uint8Array; snapshot: boolean } | { exit: true; code: number }
-  let listener: ((frame: Frame) => void) | null = null
-  const conn = {
-    alive: true,
-    written: [] as string[],
-    write: vi.fn((data: string) => {
-      conn.written.push(data)
-    }),
-    resize: vi.fn(),
-    setTheme: vi.fn(),
-    close: vi.fn(),
-    onDrop: vi.fn(() => () => {}),
-    listen: vi.fn((cb: (frame: Frame) => void) => {
-      listener = cb
-      return () => {
-        if (listener === cb) listener = null
-      }
-    }),
-  }
-  return {
-    conn,
-    deliver: (data: string, snapshot = false) =>
-      listener?.({ data: new TextEncoder().encode(data), snapshot }),
-    exit: (code: number) => listener?.({ exit: true, code }),
+const themeReg = vi.hoisted(() => ({ listener: null as (() => void) | null }))
+
+function onThemeChange(fn: () => void) {
+  themeReg.listener = fn
+  return () => {
+    themeReg.listener = null
   }
 }
 
-let bridge = makeFakeConnection()
-beforeEach(() => {
-  bridge = makeFakeConnection()
-})
-
-const asText = (data: string | Uint8Array) =>
-  typeof data === 'string' ? data : new TextDecoder().decode(data)
-
-const themeReg = vi.hoisted(() => {
-  let cb: (() => void) | null = null
-  return {
-    onThemeChange: (fn: () => void) => {
-      cb = fn
-      return () => {
-        cb = null
-      }
-    },
-    fire: () => cb?.(),
-    reset: () => {
-      cb = null
-    },
-  }
-})
-
-vi.mock('@/extensions/themes/theme-registry', () => ({
-  themeRegistry: { onThemeChange: themeReg.onThemeChange },
-}))
+vi.mock('@/extensions/themes/theme-registry', () => ({ themeRegistry: { onThemeChange } }))
 
 import { useTerminalConnection } from '@/features/terminal/hooks/use-terminal-connection'
 
-function makeFakeTerminal() {
-  const order: string[] = []
-  const scrollToBottom = vi.fn()
-  const refresh = vi.fn()
-  const reset = vi.fn(() => order.push('reset'))
-  const write = vi.fn((data: string | Uint8Array, cb?: () => void) => {
-    order.push(`write:${asText(data)}`)
-    cb?.()
-  })
-  const disposable = () => ({ dispose: () => {} })
-  const parent = { addEventListener: vi.fn(), removeEventListener: vi.fn() }
-  let resizeCb: ((size: { cols: number; rows: number }) => void) | null = null
-  let dataCb: ((data: string) => void) | null = null
-  const terminal = {
-    rows: 40,
-    write,
-    reset,
-    scrollToBottom,
-    refresh,
-    onData: vi.fn((cb: (data: string) => void) => {
-      dataCb = cb
-      return { dispose: () => {} }
-    }),
-    onResize: vi.fn((cb: (size: { cols: number; rows: number }) => void) => {
-      resizeCb = cb
-      return { dispose: () => {} }
-    }),
-    onTitleChange: vi.fn(disposable),
-    element: { parentElement: parent },
-    buffer: { active: { type: 'normal' } },
-    modes: { mouseTrackingMode: 'none', sendFocusMode: false },
-    options: {} as { theme?: unknown },
-  }
+const RIS = '\x1bc'
+type Overrides = Record<string, unknown>
+
+let bridge = new FakeConnection()
+beforeEach(() => {
+  bridge = new FakeConnection()
+})
+
+function connectionProps(terminal: unknown, overrides: Overrides) {
   return {
-    terminal,
-    scrollToBottom,
-    refresh,
-    reset,
-    write,
-    order,
-    fireResize: (size: { cols: number; rows: number }) => resizeCb?.(size),
-    type: (data: string) => dataCb?.(data),
+    connection: bridge as unknown as TerminalConnection,
+    created: false,
+    getTerminalTheme: () => ({}),
+    sessionId: 'sess-1',
+    terminal: terminal as Terminal,
+    updateSession: () => {},
+    ...overrides,
   }
 }
 
-function renderConnection(terminal: unknown, overrides: Record<string, unknown> = {}) {
-  return renderHook(() =>
-    useTerminalConnection({
-      connection: bridge.conn as unknown as TerminalConnection,
-      created: false,
-      getTerminalTheme: () => ({}),
-      sessionId: 'sess-1',
-      terminal: terminal as Terminal,
-      updateSession: () => {},
-      ...overrides,
-    }),
-  )
+function renderConnection(terminal: unknown, overrides: Overrides = {}) {
+  return renderHook(() => useTerminalConnection(connectionProps(terminal, overrides)))
+}
+
+function renderConnectionRerenderable(terminal: unknown, initialOverrides: Overrides = {}) {
+  return renderHook((props: Overrides) => useTerminalConnection(connectionProps(terminal, props)), {
+    initialProps: initialOverrides,
+  })
+}
+
+function reattachTo(rerender: (props: Overrides) => void) {
+  bridge = new FakeConnection()
+  rerender({ connection: bridge })
+}
+
+function rowZeroAcrossTasks(...steps: ((reattach: () => void) => void)[]) {
+  vi.useFakeTimers()
+  let now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => (now += 13))
+  const terminal = new Terminal({ cols: 20, rows: 4, allowProposedApi: true })
+  const { rerender } = renderConnectionRerenderable(terminal, {})
+  for (const step of steps) act(() => step(() => reattachTo(rerender)))
+  const seen: string[] = []
+  while (vi.getTimerCount() > 0) {
+    act(() => void vi.advanceTimersToNextTimer())
+    seen.push(terminal.buffer.active.getLine(0)!.translateToString(true))
+  }
+  vi.useRealTimers()
+  terminal.dispose()
+  return seen
 }
 
 describe('useTerminalConnection — re-attach viewport finalize', () => {
-  beforeEach(() => {})
-
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
   it('repaints + scrolls to bottom once after the first post-attach flush', () => {
-    const { terminal, scrollToBottom, refresh, write } = makeFakeTerminal()
-    renderConnection(terminal)
+    const term = new FakeTerminal()
+    renderConnection(term)
 
-    act(() => {
-      bridge.deliver('REPLAYED SCROLLBACK')
-    })
+    act(() => bridge.deliver('REPLAYED SCROLLBACK'))
 
-    expect(write).toHaveBeenCalledTimes(1)
-    expect(asText(write.mock.calls[0][0])).toBe('REPLAYED SCROLLBACK')
-    expect(scrollToBottom).toHaveBeenCalledTimes(1)
-    expect(refresh).toHaveBeenCalledTimes(1)
-    expect(refresh).toHaveBeenCalledWith(0, 39)
+    expect(term.write).toHaveBeenCalledTimes(1)
+    expect(asText(term.write.mock.calls[0][0])).toBe('REPLAYED SCROLLBACK')
+    expect(term.scrollToBottom).toHaveBeenCalledTimes(1)
+    expect(term.refresh).toHaveBeenCalledTimes(1)
+    expect(term.refresh).toHaveBeenCalledWith(0, 39)
   })
 
   it('does NOT re-run the expensive finalize on subsequent live output', () => {
-    const { terminal, scrollToBottom, refresh, write } = makeFakeTerminal()
-    renderConnection(terminal)
+    const term = new FakeTerminal()
+    renderConnection(term)
 
-    act(() => {
-      bridge.deliver('REPLAYED SCROLLBACK')
-    })
-    act(() => {
-      bridge.deliver('live output chunk')
-    })
+    act(() => bridge.deliver('REPLAYED SCROLLBACK'))
+    act(() => bridge.deliver('live output chunk'))
 
-    expect(write).toHaveBeenCalledTimes(2)
-    expect(scrollToBottom).toHaveBeenCalledTimes(1)
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(term.write).toHaveBeenCalledTimes(2)
+    expect(term.scrollToBottom).toHaveBeenCalledTimes(1)
+    expect(term.refresh).toHaveBeenCalledTimes(1)
   })
 
   it('writes an incremental frame synchronously — no discretionary rAF in between', () => {
     const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0)
-    const { terminal, write } = makeFakeTerminal()
-    renderConnection(terminal)
+    const term = new FakeTerminal()
+    renderConnection(term)
 
-    act(() => {
-      bridge.deliver('incremental chunk')
-    })
+    act(() => bridge.deliver('incremental chunk'))
 
-    expect(asText(write.mock.calls[0][0])).toBe('incremental chunk')
-    expect(write.mock.calls[0][1]).toEqual(expect.any(Function))
+    expect(asText(term.write.mock.calls[0][0])).toBe('incremental chunk')
+    expect(term.write.mock.calls[0][1]).toEqual(expect.any(Function))
     expect(rafSpy).not.toHaveBeenCalled()
   })
 })
 
-function renderConnectionRerenderable(
-  terminal: unknown,
-  initialOverrides: Record<string, unknown> = {},
-) {
-  return renderHook(
-    (props: Record<string, unknown>) =>
-      useTerminalConnection({
-        connection: bridge.conn as unknown as TerminalConnection,
-        created: false,
-        getTerminalTheme: () => ({}),
-        sessionId: 'sess-1',
-        terminal: terminal as Terminal,
-        updateSession: () => {},
-        ...props,
-      }),
-    { initialProps: initialOverrides },
-  )
-}
-
-const RIS = '\x1bc'
-
 describe('useTerminalConnection — snapshot frames (attach redraw / resize resync)', () => {
   it('writes a snapshot as one chunk that begins with RIS, with the repaint finalize', () => {
-    const { terminal, reset, scrollToBottom, refresh, order } = makeFakeTerminal()
-    renderConnection(terminal)
+    const term = new FakeTerminal()
+    renderConnection(term)
 
-    act(() => {
-      bridge.deliver('CLEAN REDRAW', true)
-    })
+    act(() => bridge.deliverSnapshot('CLEAN REDRAW'))
 
-    expect(order).toEqual([`write:${RIS}CLEAN REDRAW`])
-    expect(reset).not.toHaveBeenCalled()
-    expect(scrollToBottom).toHaveBeenCalledTimes(1)
-    expect(refresh).toHaveBeenCalledWith(0, 39)
+    expect(term.order).toEqual([`write:${RIS}CLEAN REDRAW`])
+    expect(term.reset).not.toHaveBeenCalled()
+    expect(term.scrollToBottom).toHaveBeenCalledTimes(1)
+    expect(term.refresh).toHaveBeenCalledWith(0, 39)
   })
 
   it('writes the frames around a snapshot in arrival order', () => {
-    const { terminal, order } = makeFakeTerminal()
-    renderConnection(terminal)
+    const term = new FakeTerminal()
+    renderConnection(term)
 
     act(() => {
       bridge.deliver('stale')
-      bridge.deliver('S1', true)
+      bridge.deliverSnapshot('S1')
       bridge.deliver('live')
-      bridge.deliver('S2', true)
+      bridge.deliverSnapshot('S2')
       bridge.deliver('after')
     })
 
-    expect(order).toEqual([
+    expect(term.order).toEqual([
       'write:stale',
       `write:${RIS}S1`,
       'write:live',
@@ -231,29 +147,6 @@ describe('useTerminalConnection — snapshot frames (attach redraw / resize resy
   })
 })
 
-function rowZeroAcrossTasks(...steps: ((reattach: () => void) => void)[]) {
-  vi.useFakeTimers()
-  let now = 0
-  vi.spyOn(performance, 'now').mockImplementation(() => (now += 13))
-  const terminal = new Terminal({ cols: 20, rows: 4, allowProposedApi: true })
-  const { rerender } = renderConnectionRerenderable(terminal, {})
-  const reattach = () => {
-    bridge = makeFakeConnection()
-    rerender({ connection: bridge.conn })
-  }
-  for (const step of steps) act(() => step(reattach))
-  const seen: string[] = []
-  while (vi.getTimerCount() > 0) {
-    act(() => {
-      vi.advanceTimersToNextTimer()
-    })
-    seen.push(terminal.buffer.active.getLine(0)!.translateToString(true))
-  }
-  vi.useRealTimers()
-  terminal.dispose()
-  return seen
-}
-
 describe('useTerminalConnection — a snapshot on a real xterm', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -262,7 +155,7 @@ describe('useTerminalConnection — a snapshot on a real xterm', () => {
   it('never shows a blank row between the old screen and the snapshot', () => {
     const seen = rowZeroAcrossTasks(() => {
       bridge.deliver('old')
-      bridge.deliver('new', true)
+      bridge.deliverSnapshot('new')
     })
     expect(seen[0]).toBe('old')
     expect(seen.at(-1)).toBe('new')
@@ -271,9 +164,9 @@ describe('useTerminalConnection — a snapshot on a real xterm', () => {
 
   it("a torn-down connection's snapshot never lands after the new one's", () => {
     const seen = rowZeroAcrossTasks(
-      () => bridge.deliver('first', true),
+      () => bridge.deliverSnapshot('first'),
       (reattach) => reattach(),
-      () => bridge.deliver('second', true),
+      () => bridge.deliverSnapshot('second'),
     )
     expect(seen.at(-1)).toBe('second')
   })
@@ -281,18 +174,13 @@ describe('useTerminalConnection — a snapshot on a real xterm', () => {
 
 describe('useTerminalConnection — theme propagation', () => {
   beforeEach(() => {
-    themeReg.reset()
-  })
-
-  afterEach(() => {
-    themeReg.reset()
+    themeReg.listener = null
   })
 
   it('pushes the current theme to the daemon on attach', () => {
-    const { terminal } = makeFakeTerminal()
-    renderConnection(terminal)
+    renderConnection(new FakeTerminal())
 
-    expect(bridge.conn.setTheme).toHaveBeenCalledWith(
+    expect(bridge.setTheme).toHaveBeenCalledWith(
       expect.objectContaining({
         background: expect.any(String),
         foreground: expect.any(String),
@@ -302,48 +190,37 @@ describe('useTerminalConnection — theme propagation', () => {
   })
 
   it('re-pushes the theme when the app theme switches', () => {
-    const { terminal } = makeFakeTerminal()
-    renderConnection(terminal)
+    renderConnection(new FakeTerminal())
 
-    act(() => {
-      themeReg.fire()
-    })
+    act(() => themeReg.listener?.())
 
-    expect(bridge.conn.setTheme).toHaveBeenCalledTimes(2)
+    expect(bridge.setTheme).toHaveBeenCalledTimes(2)
   })
 })
 
 describe('useTerminalConnection — exit is daemon-authoritative', () => {
-  beforeEach(() => {})
-
   it('forwards a typed "exit" verbatim and does not end the terminal', async () => {
     vi.useFakeTimers()
     const onTerminalExit = vi.fn()
-    const { terminal, type } = makeFakeTerminal()
-    renderConnection(terminal, { onTerminalExit })
+    const term = new FakeTerminal()
+    renderConnection(term, { onTerminalExit })
 
     act(() => {
-      type('exit')
-      type('\r')
+      term.type('exit')
+      term.type('\r')
     })
-    await act(async () => {
-      await Promise.resolve()
-    })
-
-    await act(async () => {
-      await vi.runAllTimersAsync()
-    })
+    await act(async () => Promise.resolve())
+    await act(async () => vi.runAllTimersAsync())
     vi.useRealTimers()
 
-    expect(bridge.conn.written.join('')).toBe('exit\r')
-    expect(bridge.conn.close).not.toHaveBeenCalled()
+    expect(bridge.written.join('')).toBe('exit\r')
+    expect(bridge.close).not.toHaveBeenCalled()
     expect(onTerminalExit).not.toHaveBeenCalled()
   })
 
   it('ends the terminal when the daemon sends its exit frame', () => {
     const onTerminalExit = vi.fn()
-    const { terminal } = makeFakeTerminal()
-    renderConnection(terminal, { onTerminalExit })
+    renderConnection(new FakeTerminal(), { onTerminalExit })
 
     act(() => {
       bridge.deliver('bye')
@@ -355,53 +232,41 @@ describe('useTerminalConnection — exit is daemon-authoritative', () => {
 })
 
 describe('useTerminalConnection — initial command', () => {
-  it("runs a fresh shell's initial command once, on its first frame — no timer", () => {
-    const { terminal } = makeFakeTerminal()
-    const { rerender } = renderConnectionRerenderable(terminal, {
-      created: true,
+  it.each([
+    [
+      "runs a fresh shell's initial command once, on its first frame — no timer",
+      true,
+      ['npm test\n'],
+    ],
+    ['never runs it on a session this view merely re-attached to', false, []],
+  ])('%s', (_case, created, sent) => {
+    const { rerender } = renderConnectionRerenderable(new FakeTerminal(), {
+      created,
       initialCommand: 'npm test',
     })
-    expect(bridge.conn.written).toEqual([])
+    expect(bridge.written).toEqual([])
     act(() => {
-      bridge.deliver('PROMPT$ ', true)
+      bridge.deliverSnapshot('PROMPT$ ')
       bridge.deliver('more')
     })
-    act(() => {
-      rerender({ created: true, initialCommand: 'npm test', updateSession: () => {} })
-    })
-    act(() => {
-      bridge.deliver('even more')
-    })
-    expect(bridge.conn.written).toEqual(['npm test\n'])
-  })
-
-  it('never runs it on a session this view merely re-attached to', () => {
-    const { terminal } = makeFakeTerminal()
-    renderConnection(terminal, { created: false, initialCommand: 'npm test' })
-    act(() => {
-      bridge.deliver('PROMPT$ ', true)
-    })
-    expect(bridge.conn.written).toEqual([])
+    act(() => rerender({ created, initialCommand: 'npm test', updateSession: () => {} }))
+    act(() => bridge.deliver('even more'))
+    expect(bridge.written).toEqual(sent)
   })
 })
 
 describe('useTerminalConnection — input across a re-attach', () => {
   it('holds keystrokes typed with no connection and sends them, in order, once one arrives', () => {
-    const { terminal, type } = makeFakeTerminal()
+    const term = new FakeTerminal()
     const first = bridge
-    const { rerender } = renderConnectionRerenderable(terminal, {})
+    const { rerender } = renderConnectionRerenderable(term, {})
+    act(() => rerender({ connection: null }))
     act(() => {
-      rerender({ connection: null })
+      term.type('ls')
+      term.type('\r')
     })
-    act(() => {
-      type('ls')
-      type('\r')
-    })
-    expect(first.conn.written).toEqual([])
-    bridge = makeFakeConnection()
-    act(() => {
-      rerender({ connection: bridge.conn })
-    })
-    expect(bridge.conn.written).toEqual(['ls\r'])
+    expect(first.written).toEqual([])
+    act(() => reattachTo(rerender))
+    expect(bridge.written).toEqual(['ls\r'])
   })
 })

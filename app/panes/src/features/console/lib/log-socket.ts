@@ -1,7 +1,19 @@
+interface OpenHandler {
+  (): void
+}
+
+interface MessageHandler {
+  (event: { data: string }): void
+}
+
+interface ErrorHandler {
+  (event: unknown): void
+}
+
 export interface LogSocket {
-  onopen: (() => void) | null
-  onmessage: ((event: { data: string }) => void) | null
-  onclose: (() => void) | null
-  onerror: ((event: unknown) => void) | null
+  onopen: OpenHandler | null
+  onmessage: MessageHandler | null
+  onclose: OpenHandler | null
+  onerror: ErrorHandler | null
   close(): void
 }

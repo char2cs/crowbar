@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { LogFrame } from '@/features/console/lib/frames'
+import type { LogFrame } from '@/features/console/lib/log-frame'
 import { useConsoleStore } from '@/features/console/stores/console-store'
 
 function log(seq: number, msg = `m${seq}`): LogFrame {
@@ -24,12 +24,19 @@ describe('console store ingest', () => {
     expect(messages()).toEqual(['m1', 'm2'])
   })
 
-  it('drops a record at or below the cursor, so a replay racing live shows each line once', () => {
-    const { ingest } = useConsoleStore.getState()
-    ingest([log(1), log(2)])
-    ingest([log(2), log(3)])
-    expect(messages()).toEqual(['m1', 'm2', 'm3'])
-  })
+  it.each([
+    ['a record at the cursor', [log(2)], ['m1', 'm2']],
+    ['a record below the cursor', [log(1)], ['m1', 'm2']],
+    ['a record past the cursor', [log(3)], ['m1', 'm2', 'm3']],
+  ])(
+    'after m1 and m2, shows %s correctly so a replay racing live shows each line once',
+    (_case, next, expected) => {
+      const { ingest } = useConsoleStore.getState()
+      ingest([log(1), log(2)])
+      ingest(next)
+      expect(messages()).toEqual(expected)
+    },
+  )
 
   it('on reset discards earlier log lines, shows the restart note and re-reads from the replay', () => {
     const { ingest } = useConsoleStore.getState()

@@ -6,8 +6,8 @@ import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
 import {
   isUsableSearchTemplate,
   SEARCH_ENGINE_OPTIONS,
-  type SearchEngine,
 } from '@/features/browser/lib/search-engines'
+import type { SearchEngine } from '@/features/browser/lib/search-engine'
 import { BROWSER_ZOOM_MAX, BROWSER_ZOOM_MIN } from '@/features/settings/lib/settings-normalization'
 import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
 import { toast } from '@/features/window/stores/toast-store'

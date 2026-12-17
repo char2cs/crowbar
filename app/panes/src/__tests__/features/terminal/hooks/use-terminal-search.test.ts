@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useTerminalSearch } from '@/features/terminal/hooks/use-terminal-search'
-import type { TerminalAddons } from '@/features/terminal/hooks/use-terminal-addons'
+import type { TerminalAddons } from '@/features/terminal/hooks/terminal-addons'
 
 const OPTIONS = { caseSensitive: false, wholeWord: false, regex: false }
 

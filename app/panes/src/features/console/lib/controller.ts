@@ -1,92 +1,79 @@
-import type { LogFrame } from './frames'
-import { createLogStream } from './log-stream'
-import type { LogSocket } from './log-socket'
-import type { LogStreamState } from './log-stream-state'
+import type { ConsoleController } from './console-controller'
+import type { ControllerDeps } from './controller-deps'
+import { LOG_STATE, type LogStreamState } from './log-stream-state'
+import type { LogFrame } from './log-frame'
+import { createLogStream, type LogStream } from './log-stream'
 
 const FLUSH_MS = 50
 
-interface ConsoleView {
-  open: boolean
-  cursor: number | null
-  setStream: (state: LogStreamState) => void
-  ingest: (frames: readonly LogFrame[]) => void
-}
+class StreamController implements ConsoleController {
+  private queue: LogFrame[] = []
+  private replay: LogFrame[] | null = null
+  private flushTimer: unknown = null
+  private readonly stream: LogStream
+  private readonly unsubscribe: () => void
 
-interface ConsoleStore {
-  getState: () => ConsoleView
-  subscribe: (listener: (state: ConsoleView, previous: ConsoleView) => void) => () => void
-}
-
-export interface ControllerDeps {
-  store: ConsoleStore
-  open: (path: string) => LogSocket
-  timers: {
-    set: (fn: () => void, ms: number) => unknown
-    clear: (handle: unknown) => void
+  constructor(private readonly deps: ControllerDeps) {
+    this.stream = createLogStream({
+      open: deps.open,
+      cursor: () => deps.store.getState().cursor,
+      onFrame: (frame) => this.onFrame(frame),
+      onState: (state) => this.onState(state),
+      timers: deps.timers,
+    })
+    this.unsubscribe = deps.store.subscribe((state, previous) => {
+      if (state.open !== previous.open) this.reconcile()
+    })
+    this.reconcile()
   }
-}
 
-export interface ConsoleController {
-  dispose(): void
+  dispose(): void {
+    this.unsubscribe()
+    this.flush()
+    this.stream.stop()
+  }
+
+  private flush(): void {
+    if (this.flushTimer !== null) this.deps.timers.clear(this.flushTimer)
+    this.flushTimer = null
+    if (this.queue.length === 0) return
+    const frames = this.queue
+    this.queue = []
+    this.deps.store.getState().ingest(frames)
+  }
+
+  private onFrame(frame: LogFrame): void {
+    this.accept(frame)
+    if (this.queue.length > 0)
+      this.flushTimer ??= this.deps.timers.set(() => this.flush(), FLUSH_MS)
+  }
+
+  private accept(frame: LogFrame): void {
+    if (this.replay === null) return void this.queue.push(frame)
+    this.replay.push(frame)
+    if (frame.type === 'ready') this.endReplay(this.replay)
+  }
+
+  private endReplay(replayed: LogFrame[]): void {
+    this.queue.push(...replayed)
+    this.replay = null
+  }
+
+  private onState(state: LogStreamState): void {
+    if (state === LOG_STATE.connecting || state === LOG_STATE.reconnecting) this.replay = []
+    if (state === LOG_STATE.idle) this.replay = null
+    this.deps.store.getState().setStream(state)
+  }
+
+  private reconcile(): void {
+    const wanted = this.deps.store.getState().open
+    if (wanted && !this.stream.running()) this.stream.start()
+    if (wanted || !this.stream.running()) return
+    this.flush()
+    this.stream.stop()
+  }
 }
 
 export function createConsoleController(deps: ControllerDeps): ConsoleController {
-  const { store, timers } = deps
-  let queue: LogFrame[] = []
-  let replay: LogFrame[] | null = null
-  let flushTimer: unknown = null
-
-  function flush(): void {
-    if (flushTimer !== null) timers.clear(flushTimer)
-    flushTimer = null
-    if (queue.length === 0) return
-    const frames = queue
-    queue = []
-    store.getState().ingest(frames)
-  }
-
-  const stream = createLogStream({
-    open: deps.open,
-    cursor: () => store.getState().cursor,
-    onFrame: (frame) => {
-      if (replay === null) {
-        queue.push(frame)
-      } else {
-        replay.push(frame)
-        if (frame.type === 'ready') {
-          queue.push(...replay)
-          replay = null
-        }
-      }
-      if (queue.length > 0) flushTimer ??= timers.set(flush, FLUSH_MS)
-    },
-    onState: (state) => {
-      if (state === 'connecting' || state === 'reconnecting') replay = []
-      if (state === 'idle') replay = null
-      store.getState().setStream(state)
-    },
-    timers,
-  })
-
-  function reconcile(): void {
-    const wanted = store.getState().open
-    if (wanted && !stream.running()) stream.start()
-    if (!wanted && stream.running()) {
-      flush()
-      stream.stop()
-    }
-  }
-
-  const unsubscribe = store.subscribe((s, prev) => {
-    if (s.open !== prev.open) reconcile()
-  })
-  reconcile()
-
-  return {
-    dispose() {
-      unsubscribe()
-      flush()
-      stream.stop()
-    },
-  }
+  return new StreamController(deps)
 }

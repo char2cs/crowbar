@@ -1,5 +1,3 @@
-/* global clearTimeout, document, Event, getComputedStyle, KeyboardEvent, location, MouseEvent, MutationObserver, Node, setTimeout, window -- runs in the page, not the app */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the host evaluates this file as text, so nothing here references the name
 function pageAgent() {
   const VERSION = 1
   const STATE_KEY = Symbol.for('crowbar.browserAgent')
