@@ -35,6 +35,8 @@ const (
 	foreignBug    = "foreign"
 	dupBug        = "dup"
 	refuseBug     = "refuse"
+	driftBug      = "drift"
+	staleAction   = "sample.stale"
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
 )
@@ -72,6 +74,7 @@ type fakeWorld struct {
 	Keys      map[string]string
 	Roots     map[string]string
 	Taken     []string
+	Refusals  int
 }
 
 type fakeEngine struct {
@@ -554,6 +557,10 @@ func (e *fakeEngine) action(
 		e.send(w, map[string]string{"value": saved})
 		return
 	}
+	if body.ID == staleAction {
+		e.refuseStale(w)
+		return
+	}
 	known := body.ID == "sample.make" || body.ID == "sample.noop"
 	if !e.world.Enabled || !known {
 		e.refuse(w, http.StatusConflict)
@@ -567,6 +574,18 @@ func (e *fakeEngine) action(
 	}
 	e.commit("")
 	e.send(w, map[string]string{"value": "did-" + body.ID})
+}
+
+func (e *fakeEngine) refuseStale(
+	w http.ResponseWriter,
+) {
+	e.world.Refusals++
+	e.commit("folder.changed")
+	status := http.StatusConflict
+	if e.bug == driftBug && e.world.Refusals > 2 {
+		status = http.StatusBadRequest
+	}
+	e.refuse(w, status)
 }
 
 func (e *fakeEngine) make(

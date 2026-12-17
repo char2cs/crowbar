@@ -69,7 +69,9 @@ func LoadSubject(
 		Events:  manifest.Events.Subscribe,
 	}
 	for _, action := range manifest.Contributes.Actions {
-		subject.Actions = append(subject.Actions, action.ID)
+		if !action.opensCoreTarget() {
+			subject.Actions = append(subject.Actions, action.ID)
+		}
 	}
 	return subject, nil
 }
