@@ -356,7 +356,7 @@ export function holdForTerminal(chatId: string): () => void {
   }
 }
 
-export function forgetOutbox(chatId: string) {
+function forgetOutbox(chatId: string) {
   update(chatId, () => NO_ITEMS)
 }
 forgetWithChat(forgetOutbox)

@@ -19,7 +19,6 @@ const REGEX_RULES = {
   singleline: false,
 }
 
-type GrammarState = typeof LOADING | typeof READY | typeof FAILED
 type Language =
   { status: typeof LOADING | typeof FAILED } | { status: typeof READY; grammar: ShikiGrammar }
 
@@ -31,7 +30,7 @@ const SHIKI_LANG_BY_LANGUAGE_ID: Record<string, string> = {
   restructuredtext: 'rst',
 }
 
-export function regexEngineOptions(
+function regexEngineOptions(
   construct: typeof defaultJavaScriptRegexConstructor,
   target: 'ES2024' | 'ES2018' = supportsUnicodeSets() ? 'ES2024' : 'ES2018',
 ): JavaScriptRegexEngineOptions {
@@ -72,10 +71,6 @@ class GrammarRegistry {
     const language = this.languages.get(languageId)
     if (!language) this.startLoad(languageId)
     return language?.status === READY ? language.grammar : null
-  }
-
-  stateOf(languageId: string): GrammarState | undefined {
-    return this.languages.get(languageId)?.status
   }
 
   readyLanguageIds(): string[] {
@@ -127,9 +122,6 @@ const registry = new GrammarRegistry()
 
 export const grammarFor = (languageId: string): ShikiGrammar | null =>
   registry.grammarFor(languageId)
-
-export const grammarStateOf = (languageId: string): GrammarState | undefined =>
-  registry.stateOf(languageId)
 
 export const readyLanguageIds = (): string[] => registry.readyLanguageIds()
 
