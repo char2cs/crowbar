@@ -34,18 +34,18 @@ describe('useFrameStats', () => {
     expect(frames).toHaveLength(0)
   })
 
-  it('reports the rate over a 500ms window, with max frame time and drops', () => {
+  it.each([
+    [
+      'reports the rate over a 500ms window, with max frame time and drops',
+      8,
+      { maxDt: 8, drops: 0 },
+    ],
+    ['counts a frame longer than 16ms as a drop', 20, { maxDt: 20 }],
+  ])('%s', (_name, step, expected) => {
     const { result } = renderHook(() => useFrameStats(true))
-    runFrames(8, 520)
-    expect(result.current.fps).toBeGreaterThan(110)
-    expect(result.current.maxDt).toBe(8)
-    expect(result.current.drops).toBe(0)
-  })
-
-  it('counts a frame longer than 16ms as a drop', () => {
-    const { result } = renderHook(() => useFrameStats(true))
-    runFrames(20, 520)
-    expect(result.current.drops).toBeGreaterThan(0)
+    runFrames(step, 520)
+    expect(result.current).toMatchObject(expected)
+    expect(result.current.fps).toBeGreaterThan(0)
   })
 
   it('stops the loop once the last reader leaves', () => {

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
+vi.mock('@/lib/remote-host-commands', () => ({
   pairRemoteHost: vi.fn(),
 }))
 
-import { pairRemoteHost } from '@/lib/crowbar-bridge'
+import { pairRemoteHost } from '@/lib/remote-host-commands'
 import {
   alreadyPairedReason,
   pairingFailureText,
@@ -22,13 +22,13 @@ describe('redeemPairingCode', () => {
   it('on success: saves the host config with the returned clientId', async () => {
     vi.mocked(pairRemoteHost).mockResolvedValueOnce('client-7')
     await redeemPairingCode('h1', '1.2.3.4:3737', 'SHA256:aaaa', '123456', 'my-device')
-    expect(pairRemoteHost).toHaveBeenCalledWith(
-      'h1',
-      '1.2.3.4:3737',
-      'SHA256:aaaa',
-      '123456',
-      'my-device',
-    )
+    expect(pairRemoteHost).toHaveBeenCalledWith({
+      hostId: 'h1',
+      endpoint: '1.2.3.4:3737',
+      fingerprint: 'SHA256:aaaa',
+      code: '123456',
+      name: 'my-device',
+    })
     const saved = useHostConfigStore.getState().hosts.find((h) => h.id === 'h1')
     expect(saved).toMatchObject({
       endpoint: '1.2.3.4:3737',

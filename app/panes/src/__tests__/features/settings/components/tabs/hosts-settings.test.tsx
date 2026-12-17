@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isTauri: () => true,
+vi.mock('@/lib/remote-host-commands', () => ({
   registerRemoteHost: vi.fn(async () => {}),
   unregisterRemoteHost: vi.fn(),
   forgetHostToken: vi.fn(),
@@ -23,7 +22,11 @@ vi.mock('@/features/window/stores/toast-store', () => ({
 }))
 
 import { apiFetch } from '@/lib/api/fetch'
-import { unregisterRemoteHost, forgetHostToken, probeRemoteFingerprint } from '@/lib/crowbar-bridge'
+import {
+  unregisterRemoteHost,
+  forgetHostToken,
+  probeRemoteFingerprint,
+} from '@/lib/remote-host-commands'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,
@@ -73,6 +76,7 @@ async function revoke(name = 'homelab') {
 const dialogGone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
 beforeEach(() => {
+  vi.stubGlobal('__TAURI_INTERNALS__', {})
   useHostConfigStore.setState({ hosts: [] })
   vi.mocked(apiFetch).mockReset().mockResolvedValue(undefined)
   vi.mocked(unregisterRemoteHost).mockReset()

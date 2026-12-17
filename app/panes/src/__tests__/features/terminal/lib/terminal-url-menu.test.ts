@@ -19,8 +19,8 @@ const shown = vi.hoisted(() => ({
 }))
 const openExternalUrl = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isDesktopApp: () => shown.desktop,
+vi.mock('@/lib/tauri-runtime', () => ({ isDesktopApp: () => shown.desktop }))
+vi.mock('@/lib/native-context-menu', () => ({
   showNativeContextMenu: vi.fn((items: ContextMenuItem[], position: unknown) => {
     shown.items = items
     shown.position = position

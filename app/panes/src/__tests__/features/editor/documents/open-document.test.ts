@@ -10,8 +10,8 @@ vi.mock('@/lib/api/documents', async (importOriginal) => ({
   readDocument,
 }))
 vi.mock('@/lib/native-dialog', () => ({ openNativeDialog }))
-vi.mock('@/lib/crowbar-bridge', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/crowbar-bridge')>()),
+vi.mock('@/lib/tauri-runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/tauri-runtime')>()),
   isTauri: () => desktop.value,
 }))
 

@@ -2,7 +2,7 @@ import { invoke as tauriInvoke } from '@tauri-apps/api/core'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { BrowserRect } from '@/lib/browser-rect'
 import type { BrowserScreenshot } from '@/lib/browser-screenshot'
-import { isDesktopApp } from '@/lib/crowbar-bridge'
+import { isDesktopApp } from '@/lib/tauri-runtime'
 
 type TabEvent<K extends string, V> = { id: string } & Record<K, V>
 

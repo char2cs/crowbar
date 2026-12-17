@@ -1,4 +1,4 @@
-import { terminalKill } from '@/lib/crowbar-bridge'
+import { terminalKill } from '@/lib/terminal-sessions'
 import { useTerminalStore } from '../stores/terminal-store'
 
 export async function killTerminalSession(sessionId: string): Promise<void> {

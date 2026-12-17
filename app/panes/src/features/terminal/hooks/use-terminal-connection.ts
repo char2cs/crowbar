@@ -1,4 +1,4 @@
-import type { TerminalConnection } from '@/lib/crowbar-bridge'
+import type { TerminalConnection } from '@/lib/terminal-connection'
 import type { Terminal as XtermTerminal } from '@xterm/xterm'
 import { useCallback, useEffect, useRef } from 'react'
 import { markStart, markEnd } from '@/lib/perf/instrumentation'

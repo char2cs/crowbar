@@ -16,17 +16,18 @@ describe('window.__CROWBAR__ polyfill', () => {
     vi.unstubAllEnvs()
   })
 
-  it('sets mode to local', () => {
-    expect(window.__CROWBAR__.mode).toBe('local')
-  })
-
-  it('sets endpoint from env', async () => {
-    await loadPolyfill('http://daemon.test:9000')
-    expect(window.__CROWBAR__.endpoint).toBe('http://daemon.test:9000')
-  })
-
-  it('falls back to the default endpoint when env is unset', () => {
-    expect(window.__CROWBAR__.endpoint).toBe('http://localhost:7457')
+  it.each([
+    ['sets mode to local', undefined, 'mode', 'local'],
+    ['sets endpoint from env', 'http://daemon.test:9000', 'endpoint', 'http://daemon.test:9000'],
+    [
+      'falls back to the default endpoint when env is unset',
+      undefined,
+      'endpoint',
+      'http://localhost:7457',
+    ],
+  ] as const)('%s', async (_name, apiUrl, field, expected) => {
+    await loadPolyfill(apiUrl)
+    expect(window.__CROWBAR__[field]).toBe(expected)
   })
 
   it('on() returns an unlisten function', () => {

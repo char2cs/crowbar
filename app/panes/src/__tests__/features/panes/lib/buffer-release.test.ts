@@ -6,7 +6,7 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 const terminalKill = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
-vi.mock('@/lib/crowbar-bridge', async (importOriginal) => ({
+vi.mock('@/lib/terminal-sessions', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   terminalKill,
 }))

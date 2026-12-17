@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { openDB } from 'idb'
+import { openDB, type IDBPDatabase } from 'idb'
 import { IDBFactory } from 'fake-indexeddb'
 import { commit, getDB } from '@/lib/persistence/idb'
 import { SCHEMA_VERSION } from '@/lib/persistence/idb-schema'
@@ -21,12 +21,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+function createEntityStores(db: IDBPDatabase) {
+  for (const name of ENTITY_STORES) db.createObjectStore(name, { keyPath: 'id' })
+}
+
 async function openAhead() {
-  const ahead = await openDB('crowbar', 99, {
-    upgrade(db) {
-      for (const name of ENTITY_STORES) db.createObjectStore(name, { keyPath: 'id' })
-    },
-  })
+  const ahead = await openDB('crowbar', 99, { upgrade: createEntityStores })
   ahead.close()
 }
 
@@ -77,11 +77,7 @@ describe('a database already at this build’s version', () => {
 
 describe('concurrent callers', () => {
   it('share ONE open, so a version change cannot deadlock against itself', async () => {
-    const older = await openDB('crowbar', 9, {
-      upgrade(db) {
-        for (const name of ENTITY_STORES) db.createObjectStore(name, { keyPath: 'id' })
-      },
-    })
+    const older = await openDB('crowbar', 9, { upgrade: createEntityStores })
     older.close()
 
     const [a, b, c] = await Promise.all([getDB(), getDB(), getDB()])

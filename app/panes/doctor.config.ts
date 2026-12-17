@@ -8,10 +8,6 @@ export default {
         files: ['src/entries/chat.tsx', 'src/entries/console.tsx', 'src/entries/editor.tsx'],
         rules: ['deslop/unused-file'],
       },
-      {
-        files: ['src/lib/icon-data-uri.ts'],
-        rules: ['react-doctor/no-fetch-in-effect'],
-      },
     ],
   },
   rules: {

@@ -215,7 +215,7 @@ describe('hosts paired but the project list not loaded: a rejection, no request,
 const CYCLE: [string, () => Promise<unknown>][] = [
   ['@/lib/api', () => import('@/lib/api')],
   ['@/lib/project-url', () => import('@/lib/project-url')],
-  ['@/lib/crowbar-bridge', () => import('@/lib/crowbar-bridge')],
+  ['@/lib/tauri-runtime', () => import('@/lib/tauri-runtime')],
   ['@/lib/ws/url', () => import('@/lib/ws/url')],
 ]
 describe.each([

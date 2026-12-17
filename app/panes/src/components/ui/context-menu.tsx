@@ -5,21 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 import { cn } from '@/lib/utils'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 
-export interface ContextMenuItem {
-  id: string
-  label: string
-  icon?: React.ReactNode
-  onClick: () => void
-  separator?: boolean
-  disabled?: boolean
-  shortcut?: string
-  keybinding?: React.ReactNode
-  className?: string
-  items?: ContextMenuItem[]
-  closeOnClick?: boolean
-}
+export type { ContextMenuItem }
 
 interface ContextMenuRootProps {
   isOpen: boolean

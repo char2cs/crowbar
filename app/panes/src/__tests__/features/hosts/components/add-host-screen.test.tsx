@@ -7,7 +7,7 @@ vi.mock('@/features/hosts/lib/pairing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hosts/lib/pairing')>()),
   redeemPairingCode: vi.fn(),
 }))
-vi.mock('@/lib/crowbar-bridge', () => ({ probeRemoteFingerprint: vi.fn() }))
+vi.mock('@/lib/remote-host-commands', () => ({ probeRemoteFingerprint: vi.fn() }))
 const chrome = vi.hoisted(() => ({
   models: [] as Partial<NativeChrome>[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
@@ -21,7 +21,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 }))
 
 import { redeemPairingCode } from '@/features/hosts/lib/pairing'
-import { probeRemoteFingerprint } from '@/lib/crowbar-bridge'
+import { probeRemoteFingerprint } from '@/lib/remote-host-commands'
 import { AddHostScreen } from '@/features/hosts/components/add-host-screen'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 

@@ -30,10 +30,35 @@ async function loadFreshInstrumentation(): Promise<void> {
   performance.clearMeasures()
 }
 
+function observeMeasures(isDone: (names: string[]) => boolean): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const probe = new PerformanceObserver((list) => {
+      const done = isDone(list.getEntries().map((entry) => entry.name))
+      if (done) probe.disconnect()
+      if (done) resolve()
+    })
+    probe.observe({ entryTypes: ['measure'] })
+  })
+}
+
+function armPerf(): void {
+  vi.stubGlobal('__CROWBAR_PERF__', true)
+}
+
 function disconnectObservers(): void {
   for (const observer of observers.splice(0)) observer.disconnect()
   vi.unstubAllGlobals()
 }
+
+const ARMING: Array<[string, () => void, boolean]> = [
+  ['is disabled in prod without the arming flag', () => {}, false],
+  [
+    "localStorage 'crowbar:perf' arms a packaged build, so a launch span is not missed",
+    () => localStorage.setItem('crowbar:perf', '1'),
+    true,
+  ],
+  ['__CROWBAR_PERF__ alone arms perf when DEV is false (packaged app)', armPerf, true],
+]
 
 describe('perf instrumentation', () => {
   beforeEach(loadFreshInstrumentation)
@@ -41,98 +66,52 @@ describe('perf instrumentation', () => {
   afterEach(() => {
     disconnectObservers()
     vi.unstubAllEnvs()
-    delete (window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__
+    localStorage.removeItem('crowbar:perf')
   })
 
-  it('is disabled in prod without the arming flag and no-ops', () => {
+  it.each(ARMING)('%s', (_name, arm, armed) => {
     vi.stubEnv('DEV', false)
-    delete (window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__
-    expect(perfEnabled()).toBe(false)
-    markStart('x')
-    markEnd('x')
-    expect(performance.getEntriesByName('x', 'measure')).toHaveLength(0)
-    vi.unstubAllEnvs()
-  })
-
-  it("localStorage 'crowbar:perf' arms a packaged build, so a launch span is not missed", () => {
-    vi.stubEnv('DEV', false)
-    localStorage.setItem('crowbar:perf', '1')
-    try {
-      expect(perfEnabled()).toBe(true)
-    } finally {
-      localStorage.removeItem('crowbar:perf')
-    }
-    expect(perfEnabled()).toBe(false)
-    vi.unstubAllEnvs()
-  })
-
-  it('__CROWBAR_PERF__ alone arms perf when DEV is false (packaged app)', () => {
-    vi.stubEnv('DEV', false)
-    ;(window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__ = true
-    expect(perfEnabled()).toBe(true)
-    markStart('packaged.span')
-    markEnd('packaged.span')
-    expect(performance.getEntriesByName('packaged.span', 'measure')).toHaveLength(1)
-    vi.unstubAllEnvs()
+    arm()
+    markStart('span')
+    markEnd('span')
+    expect(perfEnabled()).toBe(armed)
+    expect(performance.getEntriesByName('span', 'measure')).toHaveLength(armed ? 1 : 0)
   })
 
   it('records a measure between markStart/markEnd when armed', () => {
-    ;(window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__ = true
+    armPerf()
     markStart('diff.open')
     markEnd('diff.open')
-    const entries = performance.getEntriesByName('diff.open', 'measure')
-    expect(entries).toHaveLength(1)
+    expect(performance.getEntriesByName('diff.open', 'measure')).toHaveLength(1)
   })
 
   it('ring buffer caps at 500 entries, dropping oldest', async () => {
-    ;(window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__ = true
+    armPerf()
     installPerfObserver()
-    const delivered = new Promise<void>((resolve) => {
-      let seen = 0
-      const probe = new PerformanceObserver((list) => {
-        seen += list.getEntries().length
-        if (seen >= 510) {
-          probe.disconnect()
-          resolve()
-        }
-      })
-      probe.observe({ entryTypes: ['measure'] })
-    })
-    for (let i = 0; i < 510; i++) {
-      performance.measure(`m${i}`)
-    }
+    let seen = 0
+    const delivered = observeMeasures((names) => (seen += names.length) >= 510)
+    for (let i = 0; i < 510; i++) performance.measure(`m${i}`)
     await delivered
-    const log = (window as unknown as { __perfLog: Array<{ name: string }> }).__perfLog
-    expect(log).toHaveLength(500)
-    expect(log[0]!.name).toBe('m10')
-    expect(log[499]!.name).toBe('m509')
+    const names = window.__perfLog?.map((entry) => entry.name)
+    expect(names).toHaveLength(500)
+    expect(names?.[0]).toBe('m10')
+    expect(names?.[499]).toBe('m509')
     expect(performance.getEntriesByType('measure')).toHaveLength(0)
   })
 
   it('markEnd without markStart is a safe no-op', () => {
-    ;(window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__ = true
+    armPerf()
     expect(() => markEnd('never-started')).not.toThrow()
   })
 
   it('markEnd does not throw when the observer cleared an in-flight span start mark', async () => {
-    ;(window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__ = true
+    armPerf()
     installPerfObserver()
-
-    const drained = new Promise<void>((resolve) => {
-      const probe = new PerformanceObserver((list) => {
-        if (list.getEntries().some((e) => e.name === 'terminal.echo')) {
-          probe.disconnect()
-          resolve()
-        }
-      })
-      probe.observe({ entryTypes: ['measure'] })
-    })
+    const drained = observeMeasures((names) => names.includes('terminal.echo'))
 
     markStart('terminal.echo')
     markEnd('terminal.echo')
-
     markStart('terminal.echo')
-
     await drained
 
     expect(() => markEnd('terminal.echo')).not.toThrow()
@@ -142,30 +121,17 @@ describe('perf instrumentation', () => {
 describe('measure-only ring', () => {
   beforeEach(async () => {
     await loadFreshInstrumentation()
-    ;(window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__ = true
+    armPerf()
   })
 
   afterEach(() => {
     disconnectObservers()
     vi.unstubAllEnvs()
-    delete (window as { __CROWBAR_PERF__?: boolean }).__CROWBAR_PERF__
   })
-
-  function drained(name: string): Promise<void> {
-    return new Promise<void>((resolve) => {
-      const probe = new PerformanceObserver((list) => {
-        if (list.getEntries().some((e) => e.name === name)) {
-          probe.disconnect()
-          resolve()
-        }
-      })
-      probe.observe({ entryTypes: ['measure'] })
-    })
-  }
 
   it('mirrors measures into window.__measures separately from __perfLog', async () => {
     installPerfObserver()
-    const mirrored = drained('span.a')
+    const mirrored = observeMeasures((names) => names.includes('span.a'))
 
     markStart('span.a')
     markEnd('span.a')
@@ -177,7 +143,7 @@ describe('measure-only ring', () => {
 
   it('keeps measures when __perfLog is flooded by non-measure entries', async () => {
     installPerfObserver()
-    const mirrored = drained('span.keeper')
+    const mirrored = observeMeasures((names) => names.includes('span.keeper'))
 
     markStart('span.keeper')
     markEnd('span.keeper')
@@ -196,6 +162,6 @@ describe('measure-only ring', () => {
     for (let i = 0; i < 2000; i++) {
       pushPerfEntry({ name: 'INP:good', startTime: i, duration: 1, entryType: 'event' })
     }
-    expect(window.__perfLog!.length).toBeLessThanOrEqual(500)
+    expect(window.__perfLog?.length).toBeLessThanOrEqual(500)
   })
 })

@@ -1,15 +1,8 @@
+import { noticeRemoteLoopback } from '@/features/hosts/lib/remote-loopback-notice'
 import { openExternalUrl } from '@/lib/external-open'
 import { resolvedHostOf } from '@/lib/host-resolve'
 import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 import { postShellFrame } from '@/sdk/post-shell-frame'
-
-type RemoteLoopbackNotice = (hostId: string) => void
-
-const page: { notice: RemoteLoopbackNotice | null } = { notice: null }
-
-export function installRemoteLoopbackNotice(notice: RemoteLoopbackNotice): void {
-  page.notice = notice
-}
 
 const LOOPBACK_HOSTNAME =
   /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])\.?$/i
@@ -30,7 +23,7 @@ export function refuseRemoteLoopback(link: string, wsId: string | null): boolean
   if (wsId === null || !isLoopbackUrl(webUrl(link))) return false
   const hostId = resolvedHostOf({ wsId })
   if (hostId === LOCAL_HOST_ID) return false
-  page.notice?.(hostId)
+  noticeRemoteLoopback(hostId)
   return true
 }
 

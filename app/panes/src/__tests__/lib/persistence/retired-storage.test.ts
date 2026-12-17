@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { openDB } from 'idb'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { openDB, type IDBPDatabase } from 'idb'
 import { IDBFactory } from 'fake-indexeddb'
 import { retireOrphanedStorage } from '@/lib/persistence/retired-storage'
 
@@ -13,31 +13,40 @@ const RETIRED_SETTINGS = {
   'crowbar:settings:showBuildReadout': 'true',
 }
 
+function createParsersStore(db: IDBPDatabase) {
+  db.createObjectStore('parsers', { keyPath: 'languageId' })
+}
+
+function createKeptStore(db: IDBPDatabase) {
+  db.createObjectStore('kept')
+}
+
 describe('retireOrphanedStorage', () => {
   beforeEach(() => {
     localStorage.clear()
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
   })
 
-  it('removes the retired localStorage keys and leaves live ones alone', async () => {
-    for (const [key, value] of Object.entries(RETIRED_SETTINGS)) localStorage.setItem(key, value)
-    localStorage.setItem('crowbar:settings:fontFamily', '"Geist Mono Variable"')
+  afterEach(() => vi.unstubAllGlobals())
 
-    await retireOrphanedStorage()
+  it.each(Object.entries(RETIRED_SETTINGS))(
+    'removes the retired localStorage key %s',
+    async (key, value) => {
+      localStorage.setItem(key, value)
+      localStorage.setItem('crowbar:settings:fontFamily', '"Geist Mono Variable"')
 
-    for (const key of Object.keys(RETIRED_SETTINGS)) expect(localStorage.getItem(key)).toBeNull()
-    expect(localStorage.getItem('crowbar:settings:fontFamily')).toBe('"Geist Mono Variable"')
-  })
+      await retireOrphanedStorage()
+
+      expect(localStorage.getItem(key)).toBeNull()
+      expect(localStorage.getItem('crowbar:settings:fontFamily')).toBe('"Geist Mono Variable"')
+    },
+  )
 
   it('deletes the retired tree-sitter parser cache database, and only it', async () => {
-    const parsers = await openDB('crowbar-parser-cache', 1, {
-      upgrade(db) {
-        db.createObjectStore('parsers', { keyPath: 'languageId' })
-      },
-    })
+    const parsers = await openDB('crowbar-parser-cache', 1, { upgrade: createParsersStore })
     await parsers.put('parsers', { languageId: 'typescript', size: 1 })
     parsers.close()
-    ;(await openDB('crowbar', 1, { upgrade: (db) => db.createObjectStore('kept') })).close()
+    ;(await openDB('crowbar', 1, { upgrade: createKeptStore })).close()
 
     await retireOrphanedStorage()
 

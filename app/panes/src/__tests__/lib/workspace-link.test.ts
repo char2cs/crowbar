@@ -4,8 +4,7 @@ vi.mock('@/lib/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }
 
 import { toast } from '@/features/window/stores/toast-store'
 import { openExternalUrl } from '@/lib/external-open'
-import { noticeRemoteLoopback } from '@/features/hosts/lib/remote-loopback-notice'
-import { installRemoteLoopbackNotice, openWorkspaceLink } from '@/lib/workspace-link'
+import { openWorkspaceLink } from '@/lib/workspace-link'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
   loadProjects,
@@ -18,7 +17,6 @@ import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 let info: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
-  installRemoteLoopbackNotice(noticeRemoteLoopback)
   vi.mocked(openExternalUrl).mockClear()
   resetHostWorld()
   useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())

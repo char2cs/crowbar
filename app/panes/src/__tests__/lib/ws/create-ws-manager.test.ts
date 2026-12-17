@@ -3,7 +3,7 @@ import { tauriInstances } from '@/__tests__/__fixtures__/mock-tauri-websocket'
 import { probeDaemon } from '@/lib/ws/daemon-probe'
 
 const isTauri = vi.hoisted(() => vi.fn(() => false))
-vi.mock('@/lib/crowbar-bridge', () => ({ isTauri }))
+vi.mock('@/lib/tauri-runtime', () => ({ isTauri }))
 vi.mock('@/lib/ws/tauri-transport', async () => ({
   TauriWebSocket: (await import('@/__tests__/__fixtures__/mock-tauri-websocket'))
     .MockTauriWebSocket,

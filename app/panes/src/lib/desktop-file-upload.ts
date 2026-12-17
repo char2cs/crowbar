@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid'
-import { convertFileSrc, isTauri } from '@/lib/crowbar-bridge'
+import { convertFileSrc, isTauri } from '@/lib/tauri-runtime'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { shellConfig } from '@/sdk/shell-config'
 

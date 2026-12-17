@@ -1,4 +1,4 @@
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import { splitHostPath } from '@/lib/host-path'
 
 import { wsUrl } from './url'

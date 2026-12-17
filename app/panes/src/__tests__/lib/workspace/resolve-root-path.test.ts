@@ -17,23 +17,38 @@ beforeEach(() => {
   setActiveWorkspaceId('ws-in-view')
 })
 
+function seedHomeWorkspace() {
+  recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'ws-home' })
+  seedProjects([{ id: 'p1', path: '/disk/project' }] as never)
+}
+
+function seedPathlessWorkspace() {
+  putEntities('workspace', [workspaceDTO({ id: 'ws-no-path' })])
+}
+
 describe('workspaceRootPath', () => {
-  it('returns the path of the workspace it is given', () => {
-    expect(workspaceRootPath('ws-feature')).toBe('/disk/worktrees/feat')
-  })
-
-  it("maps a project's home workspace to the project's own path", () => {
-    recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'ws-home' })
-    seedProjects([{ id: 'p1', path: '/disk/project' }] as never)
-    expect(workspaceRootPath('ws-home')).toBe('/disk/project')
-  })
-
-  it('returns undefined for a workspace without a path', () => {
-    putEntities('workspace', [workspaceDTO({ id: 'ws-no-path' })])
-    expect(workspaceRootPath('ws-no-path')).toBeUndefined()
-  })
-
-  it('returns undefined for an unknown workspace', () => {
-    expect(workspaceRootPath('ws-unknown')).toBeUndefined()
+  it.each([
+    [
+      'returns the path of the workspace it is given',
+      () => {},
+      'ws-feature',
+      '/disk/worktrees/feat',
+    ],
+    [
+      "maps a project's home workspace to the project's own path",
+      seedHomeWorkspace,
+      'ws-home',
+      '/disk/project',
+    ],
+    [
+      'returns undefined for a workspace without a path',
+      seedPathlessWorkspace,
+      'ws-no-path',
+      undefined,
+    ],
+    ['returns undefined for an unknown workspace', () => {}, 'ws-unknown', undefined],
+  ])('%s', (_name, seed, wsId, expected) => {
+    seed()
+    expect(workspaceRootPath(wsId)).toBe(expected)
   })
 })

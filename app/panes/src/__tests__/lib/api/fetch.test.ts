@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const install = vi.hoisted(() => ({ localDaemon: true }))
+const install = vi.hoisted(() => ({ localDaemon: true, tauri: false }))
 vi.mock('@/features/hosts/lib/local-daemon', () => ({ hasLocalDaemon: () => install.localDaemon }))
+vi.mock('@/lib/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
-import { apiFetch } from '@/lib/api/fetch'
+import { apiBaseFor, apiFetch } from '@/lib/api/fetch'
+import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { ApiError } from '@/lib/errors/api-error'
 import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'
@@ -24,6 +26,8 @@ function envelope(data: unknown) {
 afterEach(() => {
   vi.unstubAllGlobals()
   install.localDaemon = true
+  install.tauri = false
+  useHostConfigStore.setState({ hosts: [] })
 })
 
 describe('apiFetch with no local daemon', () => {
@@ -39,7 +43,157 @@ describe('apiFetch with no local daemon', () => {
   })
 })
 
+const TRANSPORT_FAILURES: Array<[string, RequestInit | undefined, number, number, string, string]> =
+  [
+    [
+      'does NOT retry a non-GET method on transport rejection',
+      { method: 'POST' },
+      8,
+      1,
+      'The connection dropped, so the change may or may not have been applied. Check before trying again.',
+      'Load failed',
+    ],
+    [
+      'gives up after the configured attempts and says the daemon was not reached',
+      undefined,
+      3,
+      3,
+      UNREACHED,
+      'Failed to fetch',
+    ],
+  ]
+
+const ERROR_RESPONSES: Array<[string, () => unknown, RequestInit | undefined, object]> = [
+  [
+    'does NOT retry on an HTTP error status',
+    () => ({
+      ok: false,
+      status: 404,
+      statusText: 'Not Found',
+      json: async () => ({ success: false, error: 'nope' }),
+    }),
+    undefined,
+    { name: 'ApiError', status: 404 },
+  ],
+  [
+    'carries a structured recovery code from an error envelope',
+    () => ({
+      ok: false,
+      status: 409,
+      statusText: 'Conflict',
+      json: async () => ({
+        success: false,
+        error: 'delivery outcome is unknown',
+        code: 'request_outcome_uncertain',
+      }),
+    }),
+    { method: 'POST' },
+    {
+      status: 409,
+      problem: { code: 'request_outcome_uncertain', message: 'delivery outcome is unknown' },
+    },
+  ],
+  [
+    'throws ApiError carrying the status for empty-body error responses',
+    () => ({ ok: false, status: 500, statusText: 'Internal Server Error', json: async () => null }),
+    undefined,
+    { name: 'ApiError', status: 500 },
+  ],
+  [
+    'names a proxy-marked 503 as daemon_unavailable, without retrying it',
+    () => ({
+      ok: false,
+      status: 503,
+      statusText: 'Service Unavailable',
+      headers: new Headers({ 'x-crowbar-proxy': 'daemon-unavailable' }),
+      json: async () => {
+        throw new SyntaxError('text/plain')
+      },
+    }),
+    undefined,
+    { status: 503, problem: { code: 'daemon_unavailable' } },
+  ],
+  [
+    'leaves an unmarked 503 as a plain daemon answer',
+    () => ({
+      ok: false,
+      status: 503,
+      statusText: 'Service Unavailable',
+      headers: new Headers(),
+      json: async () => ({ success: false, error: 'busy' }),
+    }),
+    undefined,
+    { problem: { code: 'unavailable', message: 'busy' } },
+  ],
+  [
+    'a refusal envelope becomes ApiError.problem with the daemon code and message',
+    () => ({
+      ok: false,
+      status: 409,
+      statusText: 'Conflict',
+      json: async () => ({ success: false, error: 'held', code: 'conflict' }),
+    }),
+    { method: 'POST' },
+    { problem: { code: 'conflict', message: 'held' } },
+  ],
+  [
+    'a refusal body that is not JSON becomes an internal problem naming the status',
+    () =>
+      new Response('<html>bad gateway</html>', {
+        status: 502,
+        statusText: 'Bad Gateway',
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    { method: 'POST' },
+    { status: 502, problem: { code: 'internal', message: '502 Bad Gateway' } },
+  ],
+  [
+    'a 200 envelope that refuses carries its code and data',
+    () =>
+      new Response(
+        JSON.stringify({ success: false, error: 'busy', code: 'chat_busy', data: { n: 1 } }),
+        { status: 200 },
+      ),
+    { method: 'POST' },
+    { problem: { code: 'chat_busy', message: 'busy' }, data: { n: 1 } },
+  ],
+]
+
+const EMPTY_SUCCESSES: Array<[string, number]> = [
+  ['a 204 No Content success', 204],
+  ['a 202 Accepted with no body', 202],
+]
+
+describe('apiFetch error responses', () => {
+  it.each(ERROR_RESPONSES)('%s', async (_name, response, init, expected) => {
+    const fetchMock = vi.fn().mockResolvedValue(response())
+    vi.stubGlobal('fetch', fetchMock)
+
+    const err = (await apiFetch('/v1/x', init, fastRetry(8)).catch((e) => e)) as ApiError
+
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err).toMatchObject(expected)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(EMPTY_SUCCESSES)('treats %s as undefined, not an error', async (_name, status) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status })))
+    await expect(apiFetch('/v1/things', { method: 'POST' })).resolves.toBeUndefined()
+  })
+})
+
 describe('apiFetch transient-transport retry', () => {
+  it.each(TRANSPORT_FAILURES)('%s', async (_name, init, attempts, calls, words, failure) => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError(failure))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const err: unknown = await apiFetch('/v1/projects', init, fastRetry(attempts)).catch((e) => e)
+
+    expect(fetchMock).toHaveBeenCalledTimes(calls)
+    expect(userWords(err)).toBe(words)
+    expect((err as Error).cause).toBeInstanceOf(TypeError)
+  })
+
   it('retries an idempotent GET on transport rejection, then resolves', async () => {
     const fetchMock = vi
       .fn()
@@ -52,72 +206,6 @@ describe('apiFetch transient-transport retry', () => {
 
     expect(data).toEqual([{ id: 'p1' }])
     expect(fetchMock).toHaveBeenCalledTimes(3)
-  })
-
-  it('does NOT retry on an HTTP error status', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 404,
-      statusText: 'Not Found',
-      json: async () => ({ success: false, error: 'nope' }),
-    })
-    vi.stubGlobal('fetch', fetchMock)
-
-    await expect(apiFetch('/v1/projects/x', undefined, fastRetry(8))).rejects.toMatchObject({
-      name: 'ApiError',
-      status: 404,
-    })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('carries a structured recovery code from an error envelope', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 409,
-        statusText: 'Conflict',
-        json: async () => ({
-          success: false,
-          error: 'delivery outcome is unknown',
-          code: 'request_outcome_uncertain',
-        }),
-      }),
-    )
-
-    const error = (await apiFetch('/v1/ws/w1/chats/c1/prompts', {
-      method: 'POST',
-    }).catch((caught) => caught)) as ApiError
-    expect(error).toMatchObject({
-      status: 409,
-      problem: { code: 'request_outcome_uncertain', message: 'delivery outcome is unknown' },
-    })
-  })
-
-  it('does NOT retry a non-GET method on transport rejection', async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new TypeError('Load failed'))
-    vi.stubGlobal('fetch', fetchMock)
-
-    const err: unknown = await apiFetch('/v1/projects', { method: 'POST' }, fastRetry(8)).catch(
-      (e) => e,
-    )
-
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(userWords(err)).toBe(
-      'The connection dropped, so the change may or may not have been applied. Check before trying again.',
-    )
-    expect((err as Error).cause).toBeInstanceOf(TypeError)
-  })
-
-  it('gives up after the configured attempts and says the daemon was not reached', async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
-    vi.stubGlobal('fetch', fetchMock)
-
-    const err: unknown = await apiFetch('/v1/projects', undefined, fastRetry(3)).catch((e) => e)
-
-    expect(fetchMock).toHaveBeenCalledTimes(3)
-    expect(userWords(err)).toBe(UNREACHED)
-    expect((err as Error).cause).toBeInstanceOf(TypeError)
   })
 
   it('a background read that never reached the daemon is offline, not a bug to log', async () => {
@@ -150,61 +238,6 @@ describe('apiFetch transient-transport retry', () => {
 
     expect(data).toEqual({ ok: true })
     expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('throws ApiError carrying the status for empty-body error responses', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 500,
-      statusText: 'Internal Server Error',
-      json: async () => null,
-    })
-    vi.stubGlobal('fetch', fetchMock)
-
-    const err = (await apiFetch('/v1/projects', undefined, fastRetry(8)).catch(
-      (e) => e,
-    )) as ApiError
-    expect(err).toBeInstanceOf(ApiError)
-    expect(err.status).toBe(500)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('names a proxy-marked 503 as daemon_unavailable, without retrying it', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 503,
-      statusText: 'Service Unavailable',
-      headers: new Headers({ 'x-crowbar-proxy': 'daemon-unavailable' }),
-      json: async () => {
-        throw new SyntaxError('text/plain')
-      },
-    })
-    vi.stubGlobal('fetch', fetchMock)
-
-    const err = (await apiFetch('/v1/projects', undefined, fastRetry(8)).catch(
-      (e) => e,
-    )) as ApiError
-    expect(err).toBeInstanceOf(ApiError)
-    expect(err.status).toBe(503)
-    expect(err.problem.code).toBe('daemon_unavailable')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('leaves an unmarked 503 as a plain daemon answer', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 503,
-        statusText: 'Service Unavailable',
-        headers: new Headers(),
-        json: async () => ({ success: false, error: 'busy' }),
-      }),
-    )
-    const err = (await apiFetch('/v1/projects', undefined, fastRetry(8)).catch(
-      (e) => e,
-    )) as ApiError
-    expect(err.problem).toEqual({ code: 'unavailable', message: 'busy' })
   })
 })
 
@@ -255,54 +288,7 @@ describe('apiFetch shared reads', () => {
   })
 })
 
-describe('apiFetch refusals', () => {
-  it('a refusal envelope becomes ApiError.problem with the daemon code and message', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 409,
-        statusText: 'Conflict',
-        json: async () => ({ success: false, error: 'held', code: 'conflict' }),
-      }),
-    )
-    const err = (await apiFetch('/v1/x', { method: 'POST' }).catch((e) => e)) as ApiError
-    expect(err.problem).toEqual({ code: 'conflict', message: 'held' })
-  })
-
-  it('a refusal body that is not JSON becomes an internal problem naming the status', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response('<html>bad gateway</html>', {
-          status: 502,
-          statusText: 'Bad Gateway',
-          headers: { 'Content-Type': 'text/html' },
-        }),
-      ),
-    )
-    const err = (await apiFetch('/v1/x', { method: 'POST' }).catch((e) => e)) as ApiError
-    expect(err.status).toBe(502)
-    expect(err.problem).toEqual({ code: 'internal', message: '502 Bad Gateway' })
-  })
-
-  it('a 200 envelope that refuses carries its code and data', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          new Response(
-            JSON.stringify({ success: false, error: 'busy', code: 'chat_busy', data: { n: 1 } }),
-            { status: 200 },
-          ),
-        ),
-    )
-    const err = (await apiFetch('/v1/x', { method: 'POST' }).catch((e) => e)) as ApiError
-    expect(err.problem).toEqual({ code: 'chat_busy', message: 'busy' })
-    expect(err.data).toEqual({ n: 1 })
-  })
-
+describe('apiFetch daemon-state refusals', () => {
   it('a daemon_migrating refusal reports the state before it throws', async () => {
     useConnectionStore.setState(useConnectionStore.getInitialState())
     vi.stubGlobal(
@@ -337,3 +323,33 @@ function refusal(code: string, error: string): Response {
     statusText: 'Service Unavailable',
   })
 }
+
+describe('apiBaseFor', () => {
+  const box = {
+    id: 'h1',
+    name: 'Box',
+    endpoint: 'box.local:9443',
+    pairedFingerprint: 'ff',
+    clientId: 'c1',
+  }
+
+  it('returns the existing API_BASE for "local"', () => {
+    expect(apiBaseFor('local')).toBe(apiBaseFor('local'))
+  })
+
+  it('throws for a remote hostId outside Tauri, without consulting the host store', () => {
+    useHostConfigStore.getState().addHost(box)
+    expect(() => apiBaseFor('h1')).toThrow(/desktop app/)
+  })
+
+  it('returns a crowbar://<hostId> base for a registered remote host under Tauri', () => {
+    install.tauri = true
+    useHostConfigStore.getState().addHost(box)
+    expect(apiBaseFor('h1')).toBe('crowbar://h1')
+  })
+
+  it('throws for an unknown remote hostId even under Tauri', () => {
+    install.tauri = true
+    expect(() => apiBaseFor('no-such-host')).toThrow(/unknown host/)
+  })
+})

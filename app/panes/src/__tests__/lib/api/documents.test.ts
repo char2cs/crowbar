@@ -29,22 +29,28 @@ beforeEach(() => {
 })
 
 describe('readDocument', () => {
-  it('reads a workspace document by workspace and relative path', async () => {
-    fetchMock.mockResolvedValue({ ...WS_REF, content: 'export {}\n' })
+  it.each([
+    [
+      'reads a workspace document by workspace and relative path',
+      WS_REF,
+      { ...WS_REF, content: 'export {}\n' },
+      '/v1/documents/content?workspace=w1&path=src%2Fa.ts',
+      { ref: WS_REF, text: 'export {}\n' },
+    ],
+    [
+      'reads an absolute path and returns the document the daemon resolved',
+      { absolutePath: '/tmp/x.md' },
+      { authority: 'host', path: '/private/tmp/x.md', content: '# x' },
+      '/v1/documents/content?path=%2Ftmp%2Fx.md',
+      { ref: { authority: 'host', path: '/private/tmp/x.md' }, text: '# x' },
+    ],
+  ])('%s', async (_name, ref, response, url, expected) => {
+    fetchMock.mockResolvedValue(response)
 
-    const read = await readDocument(WS_REF)
+    const read = await readDocument(ref)
 
-    expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?workspace=w1&path=src%2Fa.ts')
-    expect(read).toEqual({ ref: WS_REF, text: 'export {}\n' })
-  })
-
-  it('reads an absolute path and returns the document the daemon resolved', async () => {
-    fetchMock.mockResolvedValue({ authority: 'host', path: '/private/tmp/x.md', content: '# x' })
-
-    const read = await readDocument({ absolutePath: '/tmp/x.md' })
-
-    expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?path=%2Ftmp%2Fx.md')
-    expect(read).toEqual({ ref: { authority: 'host', path: '/private/tmp/x.md' }, text: '# x' })
+    expect(fetchMock).toHaveBeenCalledWith(url)
+    expect(read).toEqual(expected)
   })
 
   it('decodes a base64 payload byte-faithfully', async () => {
