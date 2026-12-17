@@ -12,8 +12,6 @@ tauri::ios_plugin_binding!(init_plugin_crowbar_chrome);
 
 pub(crate) struct Registration<'a, R: Runtime>(pub(crate) &'a PluginApi<R, ()>);
 
-// PLATFORM: tauri hands a command with no Rust handler to the Swift plugin, so there are no Rust commands:
-// PLATFORM: tauri payload and channels stay intact, where a Rust wrapper would re-key the payload.
 #[cfg(target_os = "ios")]
 impl<R: Runtime> SwiftPlugin for Registration<'_, R> {
     fn register(

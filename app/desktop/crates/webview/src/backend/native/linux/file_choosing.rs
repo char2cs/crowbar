@@ -59,7 +59,6 @@ fn action_of(kind: ChoiceKind) -> gtk::FileChooserAction {
     }
 }
 
-// PLATFORM: linux a named filter is rfd's (listed in the filter menu); an unnamed one is WebKit's for a page's `accept` (no menu).
 fn apply(
     dialog: &gtk::FileChooserDialog,
     filter: FileFilter,

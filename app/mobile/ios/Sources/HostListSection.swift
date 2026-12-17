@@ -77,8 +77,6 @@ struct HostListSection: View {
       Button(action: select) { line }
         .tint(text)
         .disabled(revoking)
-        // PLATFORM: ios: Not `role: .destructive`: that has the list drop the row at once,
-        // PLATFORM: ios: while the host stays in the model until the web has revoked it.
         .swipeActions(edge: .trailing, allowsFullSwipe: false) { revoke }
         .accessibilityAddTraits(shown ? .isSelected : [])
     }

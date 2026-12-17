@@ -149,8 +149,6 @@ final class NavigationController: NSObject {
     at start: CGPoint,
     width: CGFloat
   ) -> DrawerSwipe.Claim? {
-    // PLATFORM: ios: The IDE's editor and terminal scroll sideways themselves:
-    // PLATFORM: ios: only its edges swipe.
     if start.x < DrawerSwipe.edge { return .init(motion: .rightward) }
     guard start.x > width - DrawerSwipe.edge else { return nil }
     return .init(motion: .leftward)

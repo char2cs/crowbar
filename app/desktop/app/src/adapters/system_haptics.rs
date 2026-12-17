@@ -3,7 +3,6 @@ use crate::shell::ports::haptics::Haptics;
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct SystemHaptics(());
 
-// PLATFORM: macos trackpads are the only ones that tick.
 #[cfg(target_os = "macos")]
 fn alignment_tick() {
     platform::alignment_tick();

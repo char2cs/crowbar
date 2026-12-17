@@ -1,5 +1,3 @@
-// swiftlint:disable:this file_name - named after the source file it covers
-
 import SwiftUI
 import UIKit
 import XCTest

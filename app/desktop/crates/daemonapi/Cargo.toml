@@ -9,7 +9,6 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-# FakeDaemon, the canned-route transport of the unit tests here and in store.
 fake = []
 
 [dependencies]

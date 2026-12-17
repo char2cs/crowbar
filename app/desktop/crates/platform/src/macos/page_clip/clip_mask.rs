@@ -27,7 +27,6 @@ impl PageClip {
     }
 }
 
-// PLATFORM: macos a mask costs an offscreen pass, so a plain rectangle wears none.
 #[expect(unsafe_code, reason = "reads QuartzCore's fill rule")]
 fn mask_of(
     shape: ClipShape,

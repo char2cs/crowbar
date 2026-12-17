@@ -43,7 +43,6 @@ fn keys_for(
     events | KEYS
 }
 
-// PLATFORM: linux X hands a key to the deepest window under the pointer that selects keys while the pointer lies inside the focus window, so only the page holding the keyboard selects them, whoever gave it the keyboard.
 fn select_keys(
     live: &LiveView,
     keys: impl FnOnce(EventMask) -> EventMask,
@@ -53,7 +52,6 @@ fn select_keys(
     }
 }
 
-// PLATFORM: linux the page's GtkWindow wraps a foreign X window, so GDK never hears its focus change; without an active window WebKit draws no focus, caret or active selection.
 fn show_focus(
     live: &LiveView,
     signal: &str,

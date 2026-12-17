@@ -2,7 +2,6 @@ use gpui::{App, Pixels, Point, Window, point, px};
 
 const TRAFFIC_LIGHT_X: f32 = 12.0;
 const CHROME_ROW_HEIGHT: f32 = 44.0;
-// PLATFORM: macos draws its standard window buttons fourteen points tall.
 const TRAFFIC_LIGHT_HEIGHT: f32 = 14.0;
 
 pub(crate) fn position() -> Point<Pixels> {
@@ -52,7 +51,6 @@ fn place(
 ) {
 }
 
-// PLATFORM: macos window buttons get their top edge at this offset under GPUI.
 fn top(row_height: f32) -> f32 {
     (row_height - TRAFFIC_LIGHT_HEIGHT) / 2.0
 }

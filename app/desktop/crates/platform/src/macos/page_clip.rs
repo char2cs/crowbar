@@ -31,7 +31,6 @@ pub use drop_points::{file_drag_target, web_page};
 pub use on_press::OnPress;
 
 define_class!(
-    // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[ivars = ClipState]

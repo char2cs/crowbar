@@ -30,7 +30,6 @@ struct ModelPickerSheet: View {
     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
     .navigationTitle("Model")
     .navigationBarTitleDisplayMode(.inline)
-    // PLATFORM: ios: Rows scroll under the bar and fade through the system's edge effect.
     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     .toolbar { toolbarContent }
   }

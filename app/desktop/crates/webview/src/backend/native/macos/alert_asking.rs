@@ -59,7 +59,6 @@ fn alert_for(
     (alert, order)
 }
 
-// PLATFORM: macos AppKit makes the first button added the default, rightmost one, and Escape presses Cancel.
 fn shown_order(buttons: &[AlertButton]) -> Vec<usize> {
     let accepts = buttons
         .iter()

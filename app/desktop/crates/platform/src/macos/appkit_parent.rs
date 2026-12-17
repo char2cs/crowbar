@@ -37,7 +37,6 @@ impl AppkitParent {
     }
 }
 
-// PLATFORM: macos a menu is tracked in a run loop of its own, which re-enters its opener if popped inside its update.
 #[expect(unsafe_code, reason = "performBlock is unsafe in objc2")]
 pub fn on_next_turn(
     _on_main: MainThreadMarker,

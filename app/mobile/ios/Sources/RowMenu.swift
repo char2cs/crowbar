@@ -114,7 +114,6 @@ final class RowMenu: NSObject {
     }
     host.addSubview(anchor)
     Haptics.lift()
-    // PLATFORM: ios: .menuActionTriggered is sent as the menu presents; it does not present one.
     anchor.performPrimaryAction()
   }
 
@@ -168,7 +167,6 @@ final class RowMenu: NSObject {
         handler: { [weak self] _ in self?.send(picked) }
       )
     )
-    // PLATFORM: ios: Presenting while the menu is still dismissing is silently dropped by UIKit.
     guard menuUp else { return present(alert) }
     pendingConfirm = alert
   }

@@ -16,7 +16,6 @@ enum SecondaryPage {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = main.configuration.websiteDataStore
     config.userContentController = handlers.controller
-    // PLATFORM: ios: Not wry's handler: it assumes its own webview class and crashes on this one.
     config.setURLSchemeHandler(handlers.scheme, forURLScheme: "tauri")
     let page = WKWebView(frame: .zero, configuration: config)
     FormAccessory.hide(in: page)

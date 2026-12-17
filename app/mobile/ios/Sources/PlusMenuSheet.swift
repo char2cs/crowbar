@@ -68,7 +68,6 @@ struct PlusMenuSheet: View {
     var body: some View {
       Button(action: choose) { label }
         .buttonStyle(.plain)
-        // PLATFORM: ios: The row's own 44pt is the whole height: list insets would add 27pt.
         .listRowInsets(
           EdgeInsets(
             top: Self.rowInset,

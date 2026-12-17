@@ -8,7 +8,6 @@ pub(crate) const BODY_TOP: f32 = 8.0;
 pub(crate) const BODY_HEIGHT: f32 = 30.0;
 pub(crate) const JOINED_DEPTH: f32 = ROW_HEIGHT - BODY_TOP;
 
-// PLATFORM: macOS draws its traffic lights over the top-left of the strip.
 #[cfg(target_os = "macos")]
 pub(crate) const LIGHTS_PADDING: f32 = 88.0;
 #[cfg(not(target_os = "macos"))]
