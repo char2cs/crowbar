@@ -55,10 +55,11 @@ const SHAPES: Record<Frame['t'], Record<string, { check: Check; optional?: true 
   error: { problem: { check: problem } },
 }
 
+const isKnownFrame = (raw: unknown): raw is Record<string, unknown> =>
+  isRecord(raw) && str(raw.t) && Object.hasOwn(SHAPES, raw.t as string)
+
 export function decodeFrame(raw: unknown): Frame {
-  const isKnownFrame = isRecord(raw) && str(raw.t) && Object.hasOwn(SHAPES, raw.t as string)
-  if (!isRecord(raw) || !isKnownFrame)
-    throw new FrameError(`stream: unknown frame ${JSON.stringify(raw)}`)
+  if (!isKnownFrame(raw)) throw new FrameError(`stream: unknown frame ${JSON.stringify(raw)}`)
   const scope = str(raw.scope) ? (raw.scope as string) : undefined
   const shape = SHAPES[raw.t as Frame['t']]
   for (const [field, value] of Object.entries(raw)) {

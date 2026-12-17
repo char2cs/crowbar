@@ -11,13 +11,12 @@ document.documentElement.setAttribute('data-chrome-page', '')
 document.body.classList.add('bg-chrome-bg')
 
 const rootElement = document.getElementById('root')
+if (!rootElement) throw new Error('mobile: #root element is missing')
 
-if (rootElement) {
-  createRoot(rootElement).render(
-    <StrictMode>
-      <TooltipProvider>
-        <MobileSidebarPage />
-      </TooltipProvider>
-    </StrictMode>,
-  )
-}
+createRoot(rootElement).render(
+  <StrictMode>
+    <TooltipProvider>
+      <MobileSidebarPage />
+    </TooltipProvider>
+  </StrictMode>,
+)

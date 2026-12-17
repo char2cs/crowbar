@@ -23,9 +23,9 @@ describe('iconThemeRegistry', () => {
   })
 
   it.each([
-    ['ext-owner', ['t-own-1', 't-own-2']],
-    ['ext-none', []],
-  ])('lists and clears the themes of %s', (extensionId, owned) => {
+    ['ext-owner', ['t-own-1', 't-own-2'], 1],
+    ['ext-none', [], 0],
+  ])('lists and clears the themes of %s', (extensionId, owned, notifications) => {
     iconThemeRegistry.registerTheme(theme('t-own-1'), { extensionId: 'ext-owner' })
     iconThemeRegistry.registerTheme(theme('t-own-2'), { extensionId: 'ext-owner' })
     expect(
@@ -40,7 +40,7 @@ describe('iconThemeRegistry', () => {
     iconThemeRegistry.clearExtension(extensionId)
     stop()
 
-    expect(listener).toHaveBeenCalledTimes(owned.length > 0 ? 1 : 0)
+    expect(listener).toHaveBeenCalledTimes(notifications)
     expect(iconThemeRegistry.getThemesByExtension(extensionId)).toEqual([])
   })
 
