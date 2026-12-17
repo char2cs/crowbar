@@ -7,10 +7,12 @@ const MAC =
 
 const invoke = vi.fn(async () => 'result')
 
-async function loadRuntime(userAgent: string, internals?: object) {
+const withTauri = () => vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+const withoutTauri = () => undefined
+
+async function loadRuntime(userAgent: string) {
   invoke.mockClear()
   vi.stubGlobal('navigator', { userAgent, maxTouchPoints: 0 })
-  if (internals) vi.stubGlobal('__TAURI_INTERNALS__', internals)
   vi.resetModules()
   return import('@/lib/tauri-runtime')
 }
@@ -22,17 +24,19 @@ describe('the Tauri runtime', () => {
   })
 
   it.each([
-    ['the desktop app', MAC, true, true, true],
-    ['the phone app', IPHONE, true, true, false],
-    ['a browser', MAC, false, false, false],
-  ])('detects %s', async (_name, userAgent, tauri, isTauri, isDesktop) => {
-    const runtime = await loadRuntime(userAgent, tauri ? { invoke } : undefined)
+    ['the desktop app', MAC, withTauri, true, true],
+    ['the phone app', IPHONE, withTauri, true, false],
+    ['a browser', MAC, withoutTauri, false, false],
+  ])('detects %s', async (_name, userAgent, install, isTauri, isDesktop) => {
+    install()
+    const runtime = await loadRuntime(userAgent)
     expect(runtime.isTauri()).toBe(isTauri)
     expect(runtime.isDesktopApp()).toBe(isDesktop)
   })
 
   it('invokes a command with its arguments inside Tauri', async () => {
-    const runtime = await loadRuntime(MAC, { invoke })
+    withTauri()
+    const runtime = await loadRuntime(MAC)
     await expect(runtime.tauriInvoke('cmd', { a: 1 })).resolves.toBe('result')
     expect(invoke).toHaveBeenCalledWith('cmd', { a: 1 })
   })

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
-import { ContextMenu, type ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenu } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 
 describe('ContextMenu keyboard dismiss', () => {
   it('calls onClose when Escape is pressed', () => {

@@ -103,14 +103,16 @@ describe('terminalKill', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['already exited succeeds', 404, 'no such session', undefined],
-    ['any other failure rejects', 500, 'pty: kill: permission denied', 'permission denied'],
-  ])('a kill of a session that %s', async (_name, status, error, rejection) => {
-    stubFetch(respond(status, error, null))
+  it('a kill of a session that already exited succeeds', async () => {
+    stubFetch(respond(404, 'no such session', null))
     openTerminal('s1', LOCAL_BASE)
-    const killed = expect(terminalKill('s1'))
-    await (rejection ? killed.rejects.toThrow(rejection) : killed.resolves.toBeUndefined())
+    await expect(terminalKill('s1')).resolves.toBeUndefined()
+  })
+
+  it('a kill of a session that fails any other way rejects', async () => {
+    stubFetch(respond(500, 'pty: kill: permission denied', null))
+    openTerminal('s1', LOCAL_BASE)
+    await expect(terminalKill('s1')).rejects.toThrow('permission denied')
   })
 })
 

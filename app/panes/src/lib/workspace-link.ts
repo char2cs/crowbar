@@ -1,4 +1,3 @@
-import { noticeRemoteLoopback } from '@/features/hosts/lib/remote-loopback-notice'
 import { openExternalUrl } from '@/lib/external-open'
 import { resolvedHostOf } from '@/lib/host-resolve'
 import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
@@ -19,11 +18,31 @@ function webUrl(link: string): string {
   return link.startsWith('//') ? `https:${link}` : link
 }
 
+type RemoteLoopbackNotice = (hostId: string) => void
+
+class RemoteLoopbackNotifier {
+  private notice: RemoteLoopbackNotice | null = null
+
+  listen(notice: RemoteLoopbackNotice): void {
+    this.notice = notice
+  }
+
+  refused(hostId: string): void {
+    this.notice?.(hostId)
+  }
+}
+
+const remoteLoopbackNotifier = new RemoteLoopbackNotifier()
+
+export function onRemoteLoopbackRefused(notice: RemoteLoopbackNotice): void {
+  remoteLoopbackNotifier.listen(notice)
+}
+
 export function refuseRemoteLoopback(link: string, wsId: string | null): boolean {
   if (wsId === null || !isLoopbackUrl(webUrl(link))) return false
   const hostId = resolvedHostOf({ wsId })
   if (hostId === LOCAL_HOST_ID) return false
-  noticeRemoteLoopback(hostId)
+  remoteLoopbackNotifier.refused(hostId)
   return true
 }
 

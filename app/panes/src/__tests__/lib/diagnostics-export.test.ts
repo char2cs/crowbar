@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { exportDiagnostics } from '@/lib/diagnostics-export'
 
@@ -12,63 +12,40 @@ vi.mock('@/utils/platform', async (importOriginal) => ({
 
 const BUNDLE = '/Users/me/Downloads/crowbar-diagnostics-1.zip'
 
-interface Case {
-  name: string
-  mobile: boolean
-  invoke: ReturnType<typeof vi.fn> | null
-  outcome: 'resolves' | 'rejects'
-  value: string | RegExp
-}
+const INTERNALS = '__TAURI_INTERNALS__'
+const invoke = vi.fn()
 
-const CASES: Case[] = [
-  {
-    name: 'rejects in the phone app without invoking',
-    mobile: true,
-    invoke: vi.fn(),
-    outcome: 'rejects',
-    value: /desktop app/,
-  },
-  {
-    name: 'rejects outside the desktop app instead of invoking nothing',
-    mobile: false,
-    invoke: null,
-    outcome: 'rejects',
-    value: /desktop app/,
-  },
-  {
-    name: 'resolves the bundle path from the diagnostics_export command',
-    mobile: false,
-    invoke: vi.fn().mockResolvedValue(BUNDLE),
-    outcome: 'resolves',
-    value: BUNDLE,
-  },
-  {
-    name: 'propagates command failures so the caller can toast them',
-    mobile: false,
-    invoke: vi.fn().mockRejectedValue(new Error('daemon socket unknown')),
-    outcome: 'rejects',
-    value: 'daemon socket unknown',
-  },
-]
+const installInvoke = () => vi.stubGlobal(INTERNALS, { invoke })
 
 describe('exportDiagnostics', () => {
+  beforeEach(() => invoke.mockReset())
+
   afterEach(() => {
     platform.mobile = false
     vi.unstubAllGlobals()
   })
 
-  it.each(CASES)('$name', async ({ mobile, invoke, outcome, value }) => {
-    platform.mobile = mobile
-    if (invoke) vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-    const result = expect(exportDiagnostics())
-    await (outcome === 'resolves' ? result.resolves.toBe(value) : result.rejects.toThrow(value))
-    if (mobile) expect(invoke).not.toHaveBeenCalled()
+  it('rejects in the phone app without invoking', async () => {
+    platform.mobile = true
+    installInvoke()
+    await expect(exportDiagnostics()).rejects.toThrow(/desktop app/)
+    expect(invoke).not.toHaveBeenCalled()
   })
 
-  it('invokes the diagnostics_export command', async () => {
-    const invoke = vi.fn().mockResolvedValue(BUNDLE)
-    vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-    await exportDiagnostics()
+  it('rejects outside the desktop app instead of invoking nothing', async () => {
+    await expect(exportDiagnostics()).rejects.toThrow(/desktop app/)
+  })
+
+  it('resolves the bundle path from the diagnostics_export command', async () => {
+    invoke.mockResolvedValue(BUNDLE)
+    installInvoke()
+    await expect(exportDiagnostics()).resolves.toBe(BUNDLE)
     expect(invoke).toHaveBeenCalledWith('diagnostics_export', undefined)
+  })
+
+  it('propagates command failures so the caller can toast them', async () => {
+    invoke.mockRejectedValueOnce(new Error('daemon socket unknown'))
+    installInvoke()
+    await expect(exportDiagnostics()).rejects.toThrow('daemon socket unknown')
   })
 })

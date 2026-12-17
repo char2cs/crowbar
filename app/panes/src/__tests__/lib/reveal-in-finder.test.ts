@@ -10,21 +10,17 @@ afterEach(() => {
 })
 
 describe('revealItemInFinder', () => {
-  it.each([
-    [
-      'resolves when the invoke settles before the timeout',
-      vi.fn().mockResolvedValue(undefined),
-      undefined,
-    ],
-    [
-      'propagates a rejection from the invoke unchanged',
-      vi.fn().mockRejectedValue(new Error('reveal_in_finder failed')),
-      'reveal_in_finder failed',
-    ],
-  ])('%s', async (_name, invoke, failure) => {
+  it('resolves when the invoke settles before the timeout', async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-    const revealed = expect(revealItemInFinder('/tmp'))
-    await (failure ? revealed.rejects.toThrow(failure) : revealed.resolves.toBeUndefined())
+    await expect(revealItemInFinder('/tmp')).resolves.toBeUndefined()
+    expect(invoke).toHaveBeenCalledWith('reveal_in_finder', { path: '/tmp' })
+  })
+
+  it('propagates a rejection from the invoke unchanged', async () => {
+    const invoke = vi.fn().mockRejectedValue(new Error('reveal_in_finder failed'))
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+    await expect(revealItemInFinder('/tmp')).rejects.toThrow('reveal_in_finder failed')
     expect(invoke).toHaveBeenCalledWith('reveal_in_finder', { path: '/tmp' })
   })
 

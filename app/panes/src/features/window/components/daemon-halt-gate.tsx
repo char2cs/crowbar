@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
+import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 
 export function DaemonHaltGate({ children }: { children: ReactNode }) {
   const message = useDaemonHaltStore((state) => state.message)

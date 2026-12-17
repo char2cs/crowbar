@@ -134,16 +134,20 @@ describe('showNativeContextMenu', () => {
     expect(closeMock).toHaveBeenCalledTimes(2)
   })
 
+  it('closes the menu and its item when popup_native_context_menu rejects', async () => {
+    invokeMock.mockRejectedValueOnce(new Error('popup failed'))
+    await expect(show([{ id: 'a', label: 'A', onClick: vi.fn() }])).rejects.toThrow('popup failed')
+    expect(closeMock).toHaveBeenCalledTimes(2)
+    expect(invokeMock).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
-    ['popup_native_context_menu rejects', undefined, true, 2],
-    ['cancelled before the menu is built', () => true, false, 2],
-    ['isCancelled reports false', () => false, false, 0],
-  ])('closes the right resources when %s', async (_name, isCancelled, popupFails, closed) => {
-    if (popupFails) invokeMock.mockRejectedValueOnce(new Error('popup failed'))
-    const shown = show([{ id: 'a', label: 'A', onClick: vi.fn() }], isCancelled)
-    await (popupFails ? expect(shown).rejects.toThrow('popup failed') : shown)
+    ['cancelled before the menu is built', () => true, 2, 0],
+    ['isCancelled reports false', () => false, 0, 1],
+  ])('closes the right resources when %s', async (_name, isCancelled, closed, popped) => {
+    await show([{ id: 'a', label: 'A', onClick: vi.fn() }], isCancelled)
     expect(closeMock).toHaveBeenCalledTimes(closed)
-    expect(invokeMock).toHaveBeenCalledTimes(isCancelled?.() ? 0 : 1)
+    expect(invokeMock).toHaveBeenCalledTimes(popped)
   })
 
   it('gives every menu its own item ids, even when built from the same rows', async () => {

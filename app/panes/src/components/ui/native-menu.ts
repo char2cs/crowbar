@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { isDesktopApp } from '@/lib/tauri-runtime'
 import { showNativeContextMenu } from '@/lib/native-context-menu'
 import { canAskShellMenu, popShellMenu } from '@/sdk/shell-menu'

@@ -8,8 +8,6 @@ import { cn } from '@/lib/utils'
 import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 
-export type { ContextMenuItem }
-
 interface ContextMenuRootProps {
   isOpen: boolean
   position: { x: number; y: number }

@@ -124,15 +124,7 @@ const TAURI_IMPORTS = {
 }
 
 export default tseslint.config(
-  {
-    ignores: [
-      'dist/**',
-      'dist-panes/**',
-      'public/mockServiceWorker.js',
-      'src/lib/scroll-probe.js',
-      'src/routeTree.gen.ts',
-    ],
-  },
+  { ignores: ['dist/**', 'dist-panes/**', 'public/mockServiceWorker.js', 'src/routeTree.gen.ts'] },
   {
     files: ['scripts/**/*.{js,mjs,cjs}'],
     languageOptions: { globals: { ...globals.node } },
@@ -274,6 +266,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['src/lib/scroll-probe.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { vars: 'local' }] },
   },
   ...BASELINES.filter(({ files }) => files.length > 0).map(({ rule, files }) => ({
     name: `baseline/${rule}`,

@@ -33,9 +33,9 @@ async function loadFreshInstrumentation(): Promise<void> {
 function observeMeasures(isDone: (names: string[]) => boolean): Promise<void> {
   return new Promise<void>((resolve) => {
     const probe = new PerformanceObserver((list) => {
-      const done = isDone(list.getEntries().map((entry) => entry.name))
-      if (done) probe.disconnect()
-      if (done) resolve()
+      if (!isDone(list.getEntries().map((entry) => entry.name))) return
+      probe.disconnect()
+      resolve()
     })
     probe.observe({ entryTypes: ['measure'] })
   })
@@ -50,14 +50,15 @@ function disconnectObservers(): void {
   vi.unstubAllGlobals()
 }
 
-const ARMING: Array<[string, () => void, boolean]> = [
-  ['is disabled in prod without the arming flag', () => {}, false],
+const ARMING: Array<[string, () => void, boolean, number]> = [
+  ['is disabled in prod without the arming flag', () => {}, false, 0],
   [
     "localStorage 'crowbar:perf' arms a packaged build, so a launch span is not missed",
     () => localStorage.setItem('crowbar:perf', '1'),
     true,
+    1,
   ],
-  ['__CROWBAR_PERF__ alone arms perf when DEV is false (packaged app)', armPerf, true],
+  ['__CROWBAR_PERF__ alone arms perf when DEV is false (packaged app)', armPerf, true, 1],
 ]
 
 describe('perf instrumentation', () => {
@@ -69,13 +70,13 @@ describe('perf instrumentation', () => {
     localStorage.removeItem('crowbar:perf')
   })
 
-  it.each(ARMING)('%s', (_name, arm, armed) => {
+  it.each(ARMING)('%s', (_name, arm, armed, measures) => {
     vi.stubEnv('DEV', false)
     arm()
     markStart('span')
     markEnd('span')
     expect(perfEnabled()).toBe(armed)
-    expect(performance.getEntriesByName('span', 'measure')).toHaveLength(armed ? 1 : 0)
+    expect(performance.getEntriesByName('span', 'measure')).toHaveLength(measures)
   })
 
   it('records a measure between markStart/markEnd when armed', () => {

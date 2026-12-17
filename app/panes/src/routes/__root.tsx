@@ -4,6 +4,9 @@ import { AnchoredToastProvider } from '@/components/ui/toast'
 import { DaemonHaltGate } from '@/features/window/components/daemon-halt-gate'
 import { ConnectionIndicator } from '@/components/layout/connection-indicator'
 import { OperationsWatcher } from '@/components/layout/operations-watcher'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
+
+installRemoteLoopbackNotice()
 
 function RootComponent() {
   return (

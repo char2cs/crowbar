@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
+import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 
 beforeEach(() => {
   useDaemonHaltStore.getState().clear()
