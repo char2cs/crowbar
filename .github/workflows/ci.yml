@@ -270,11 +270,7 @@ jobs:
           make -C app pane-sdk
       - name: Git extension tests
         run: make -C extensions/git verify
-      - name: Build the Engine binary for extkit
-        run: |
-          cd api && go build -tags testhooks,noEmbed -o crowbar ./cmd/crowbar
-          echo "CROWBAR=$GITHUB_WORKSPACE/api/crowbar" >> "$GITHUB_ENV"
-      - name: Build the git package and run extkit against it
+      - name: Build the git package and the bundled Engine, then run extkit against them
         run: make -C extensions/git extkit
 
   user-flows:

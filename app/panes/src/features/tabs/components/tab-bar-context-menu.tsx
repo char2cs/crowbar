@@ -7,12 +7,7 @@ import { usePaneActions } from '@/features/workspace/stores/hooks/use-pane-store
 import { useWorkspaceIsLocal } from '@/lib/host-resolve'
 import { getRelativePath } from '@/utils/path-helpers'
 import TabContextMenu from './tab-context-menu'
-
-export interface TabMenuState {
-  isOpen: boolean
-  position: { x: number; y: number }
-  buffer: PaneContent | null
-}
+import type { TabMenuState } from '../types/tab-menu-state'
 
 const writeText = (text: string) => navigator.clipboard.writeText(text)
 
@@ -21,6 +16,29 @@ function paneBuffersInOrder(paneId: string | undefined): PaneContent[] {
   const state = windowPaneStore.getState()
   const byId = new Map(state.buffers.map((b) => [b.id, b]))
   return (state.panes[paneId]?.editorTabIds ?? []).flatMap((id) => byId.get(id) ?? [])
+}
+
+interface CloseActions {
+  removeEditorTabFromPane: (paneId: string, bufferId: string) => void
+  closeBuffer: (bufferId: string) => void
+}
+
+function closeUnpinned(buffers: PaneContent[], paneId: string | undefined, actions: CloseActions) {
+  for (const b of buffers) {
+    if (b.isPinned || b.isUncloseable) continue
+    if (paneId) actions.removeEditorTabFromPane(paneId, b.id)
+    actions.closeBuffer(b.id)
+  }
+}
+
+function buffersAfter(paneId: string | undefined, bufferId: string): PaneContent[] {
+  const buffers = paneBuffersInOrder(paneId)
+  const idx = buffers.findIndex((b) => b.id === bufferId)
+  return idx === -1 ? [] : buffers.slice(idx + 1)
+}
+
+function confirmReload(buffer: PaneContent) {
+  return window.confirm(`Discard unsaved changes to ${buffer.name} and reload it from disk?`)
 }
 
 export function TabBarContextMenu({
@@ -40,21 +58,15 @@ export function TabBarContextMenu({
 }) {
   const { removeEditorTabFromPane } = usePaneActions()
   const { closeBuffer } = useBufferActions()
+  const actions = { removeEditorTabFromPane, closeBuffer }
   const menuWorkspaceId = menu.buffer?.workspaceId
   const menuOnLocalHost = useWorkspaceIsLocal(menuWorkspaceId ?? '')
-
-  const closeAll = (buffers: PaneContent[]) => {
-    for (const b of buffers) {
-      if (b.isPinned || b.isUncloseable) continue
-      if (paneId) removeEditorTabFromPane(paneId, b.id)
-      closeBuffer(b.id)
-    }
-  }
-  const closeToRight = (bufferId: string) => {
-    const buffers = paneBuffersInOrder(paneId)
-    const idx = buffers.findIndex((b) => b.id === bufferId)
-    if (idx !== -1) closeAll(buffers.slice(idx + 1))
-  }
+  const closeOthers = (keep: string) =>
+    closeUnpinned(
+      paneBuffersInOrder(paneId).filter((b) => b.id !== keep),
+      paneId,
+      actions,
+    )
 
   return (
     <TabContextMenu
@@ -64,16 +76,12 @@ export function TabBarContextMenu({
       onClose={onClose}
       onPin={onPin}
       onCloseTab={onCloseTab}
-      onCloseOthers={(keep) => closeAll(paneBuffersInOrder(paneId).filter((b) => b.id !== keep))}
-      onCloseAll={() => closeAll(paneBuffersInOrder(paneId))}
-      onCloseToRight={closeToRight}
+      onCloseOthers={closeOthers}
+      onCloseAll={() => closeUnpinned(paneBuffersInOrder(paneId), paneId, actions)}
+      onCloseToRight={(id) => closeUnpinned(buffersAfter(paneId, id), paneId, actions)}
       onCopyPath={(path) => void writeText(path)}
       onCopyRelativePath={(path) => void writeText(wsId ? getRelativePath(path, wsId) : path)}
-      onReload={(bufferId) =>
-        void reloadBufferFromDisk(bufferId, (buffer) =>
-          window.confirm(`Discard unsaved changes to ${buffer.name} and reload it from disk?`),
-        )
-      }
+      onReload={(bufferId) => void reloadBufferFromDisk(bufferId, confirmReload)}
       onRevealInFinder={
         menuWorkspaceId && menuOnLocalHost
           ? (path) => revealInFolder(menuWorkspaceId, path)

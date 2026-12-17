@@ -1,15 +1,21 @@
 import { arrayMove } from '@dnd-kit/sortable'
+import type { ProviderFlags } from '@/features/settings/components/tabs/provider-flags'
 import type { AgentProvider, ProviderPreference } from '@/features/agent/api/agent-providers-api'
 
-export interface ProviderFlags {
-  disabled: boolean
-  mcpDisabled: boolean
+const NOT_FOUND = -1
+
+function withFlags(provider: AgentProvider, flags: ProviderFlags | undefined): AgentProvider {
+  return {
+    ...provider,
+    enabled: !(flags?.disabled ?? false),
+    mcpEnabled: !(flags?.mcpDisabled ?? false),
+  }
 }
 
 export function providerDisabledMap(providers: AgentProvider[]): Record<string, ProviderFlags> {
-  const map: Record<string, ProviderFlags> = {}
-  for (const p of providers) map[p.id] = { disabled: !p.enabled, mcpDisabled: !p.mcpEnabled }
-  return map
+  return Object.fromEntries(
+    providers.map((p) => [p.id, { disabled: !p.enabled, mcpDisabled: !p.mcpEnabled }]),
+  )
 }
 
 export function buildProviderPreferences(
@@ -31,14 +37,7 @@ export function applyProviderPreferences(
   const byId = new Map(providers.map((p) => [p.id, p]))
   return orderedIds.flatMap((id) => {
     const provider = byId.get(id)
-    if (!provider) return []
-    return [
-      {
-        ...provider,
-        enabled: !(flagsById[id]?.disabled ?? false),
-        mcpEnabled: !(flagsById[id]?.mcpDisabled ?? false),
-      },
-    ]
+    return provider ? [withFlags(provider, flagsById[id])] : []
   })
 }
 
@@ -49,6 +48,7 @@ export function reorderProviderIds(
 ): string[] {
   const from = orderedIds.indexOf(activeId)
   const to = orderedIds.indexOf(overId)
-  if (from === -1 || to === -1 || from === to) return orderedIds
+  const isUnmovable = from === NOT_FOUND || to === NOT_FOUND || from === to
+  if (isUnmovable) return orderedIds
   return arrayMove(orderedIds, from, to)
 }

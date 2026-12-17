@@ -1,12 +1,6 @@
 import { create } from 'zustand'
 import { createSelectors } from '@/utils/zustand-selectors'
-
-export interface FileWatcherState {
-  watchedPaths: string[]
-  pendingSaves: Set<string>
-  markPendingSave: (path: string) => void
-  clearPendingSave: (path: string) => void
-}
+import type { FileWatcherState } from './file-watcher-state'
 
 const useFileWatcherStoreBase = create<FileWatcherState>((set, get) => ({
   watchedPaths: [],

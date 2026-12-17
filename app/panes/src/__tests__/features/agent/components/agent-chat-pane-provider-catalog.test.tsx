@@ -57,7 +57,7 @@ vi.spyOn(terminalReconnectMapMod, 'saveReconnect').mockImplementation((...a: unk
 import * as toastStoreMod from '@/features/window/stores/toast-store'
 vi.spyOn(toastStoreMod.toast, 'error').mockImplementation((...a: unknown[]) => toastErrorFn(...a))
 
-import * as lazyTerminalMod from '@/features/terminal/components/lazy-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
   ({ sessionId }: { sessionId: string }) =>
     createElement('div', { 'data-testid': 'xterm', 'data-session-id': sessionId }),

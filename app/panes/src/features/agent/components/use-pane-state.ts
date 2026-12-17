@@ -25,11 +25,9 @@ import { isChatRecalled } from '@/features/hosts/lib/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useZoomStore } from '@/features/window/stores/zoom-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type {
-  ChatPresentation,
-  LandingChatPresentation,
-} from '@/features/settings/lib/chat-presentation'
-import type { TerminalFocusHandle } from '@/features/terminal/components/terminal'
+import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
+import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
 
 function usePaneOpened({ isVisible }: AgentChatPaneBodyProps): boolean {
   const [opened, setOpened] = useState(isVisible)

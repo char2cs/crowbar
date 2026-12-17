@@ -2,51 +2,39 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { EdgeDissolve } from '@/components/ui/edge-dissolve'
 
-describe('EdgeDissolve', () => {
-  it('renders 7 layered blur bands, matching the composer’s own recipe', () => {
-    render(<EdgeDissolve edge="top" height={100} />)
-    const root = screen.getByTestId('edge-dissolve')
-    expect(root.children).toHaveLength(7)
-  })
+const BLURS = ['1px', '2px', '4px', '8px', '16px', '32px', '64px'].map((px) => `blur(${px})`)
 
-  it('is purely decorative — never intercepts pointer events or a11y tree', () => {
-    render(<EdgeDissolve edge="top" height={100} />)
-    const root = screen.getByTestId('edge-dissolve')
+function renderRoot(edge: 'top' | 'bottom', height = 100) {
+  render(<EdgeDissolve edge={edge} height={height} />)
+
+  return screen.getByTestId('edge-dissolve')
+}
+
+describe('EdgeDissolve', () => {
+  it('is purely decorative: hidden from the a11y tree and never intercepts pointer events', () => {
+    const root = renderRoot('top')
+
     expect(root).toHaveAttribute('aria-hidden', 'true')
     expect(root).toHaveStyle({ pointerEvents: 'none' })
   })
 
-  it('anchors to the top edge without flipping for edge="bottom" (the composer’s own orientation)', () => {
-    render(<EdgeDissolve edge="bottom" height={100} />)
-    const root = screen.getByTestId('edge-dissolve')
-    expect(root).toHaveStyle({ bottom: '0px' })
-    expect(root.style.transform).not.toMatch(/scaleY/)
+  it.each([
+    ['bottom', { bottom: '0px' }, false],
+    ['top', { top: '0px' }, true],
+  ] as const)('anchors the %s edge and flips only the top one', (edge, anchor, flipped) => {
+    const root = renderRoot(edge)
+
+    expect(root).toHaveStyle(anchor)
+    expect(/scaleY\(-1\)/.test(root.style.transform)).toBe(flipped)
   })
 
-  it('mirrors the SAME recipe onto the top edge via a vertical flip, rather than re-deriving the math', () => {
-    render(<EdgeDissolve edge="top" height={100} />)
-    const root = screen.getByTestId('edge-dissolve')
-    expect(root).toHaveStyle({ top: '0px' })
-    expect(root.style.transform).toMatch(/scaleY\(-1\)/)
+  it.each([100, 120])('sizes itself to the given height %i', (height) => {
+    expect(renderRoot('top', height)).toHaveStyle({ height: `${height}px` })
   })
 
-  it('sizes itself to the given height', () => {
-    render(<EdgeDissolve edge="top" height={120} />)
-    expect(screen.getByTestId('edge-dissolve')).toHaveStyle({ height: '120px' })
-  })
+  it('layers blur bands from subtle to heavy', () => {
+    const layers = Array.from(renderRoot('top').children) as HTMLElement[]
 
-  it('gives each layer its own blur radius, ramping from subtle to heavy', () => {
-    render(<EdgeDissolve edge="top" height={100} />)
-    const layers = Array.from(screen.getByTestId('edge-dissolve').children) as HTMLElement[]
-    const blurs = layers.map((l) => l.style.backdropFilter)
-    expect(blurs).toEqual([
-      'blur(1px)',
-      'blur(2px)',
-      'blur(4px)',
-      'blur(8px)',
-      'blur(16px)',
-      'blur(32px)',
-      'blur(64px)',
-    ])
+    expect(layers.map((layer) => layer.style.backdropFilter)).toEqual(BLURS)
   })
 })

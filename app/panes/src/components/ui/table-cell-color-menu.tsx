@@ -15,46 +15,68 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { WithTooltip, tooltipContentPrimary } from '@/components/ui/tooltip'
+import { tooltipContentPrimary } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { cn } from '@/lib/utils'
 
 import { TABLE_CELL_COLORS } from './table-cell-colors'
-import { ToolbarButton, ToolbarMenuGroup } from './toolbar'
+import { ToolbarButton } from './toolbar-button'
+import { ToolbarMenuGroup } from './toolbar-menu-group'
 
-function ColorSwatch({
-  isBrightColor,
-  name,
-  value,
-  onPick,
-}: {
+const TOOLTIP_SIDE_OFFSET = 4
+const TOOLTIP_DELAY_MS = 700
+const SWATCH_CLASS =
+  'my-1 flex size-6 items-center justify-center rounded-full border border-muted border-solid p-0 transition-all'
+
+type ColorSwatchProps = {
   isBrightColor: boolean
   name: string
   value: string
-  onPick: (color: string) => void
-}) {
+  onPick: React.Dispatch<string>
+}
+
+function pickColor(
+  event: { preventDefault: VoidFunction },
+  onPick: React.Dispatch<string>,
+  value: string,
+) {
+  event.preventDefault()
+  onPick(value)
+}
+
+function ColorSwatch({ isBrightColor, name, value, onPick }: ColorSwatchProps) {
+  const swatch = (
+    <DropdownMenuItem
+      className={cn(
+        buttonVariants({ size: 'icon', variant: 'outline' }),
+        SWATCH_CLASS,
+        !isBrightColor && 'border-transparent text-white',
+      )}
+      style={{ backgroundColor: value }}
+      onClick={(e) => pickColor(e, onPick, value)}
+    />
+  )
+
   return (
     <WithTooltip
-      trigger={
-        <DropdownMenuItem
-          className={cn(
-            buttonVariants({ size: 'icon', variant: 'outline' }),
-            'my-1 flex size-6 items-center justify-center rounded-full border border-muted border-solid p-0 transition-all',
-            !isBrightColor && 'border-transparent text-white',
-          )}
-          style={{ backgroundColor: value }}
-          onSelect={(e) => {
-            e.preventDefault()
-            onPick(value)
-          }}
-        />
-      }
+      trigger={swatch}
       content={name}
-      sideOffset={4}
-      delay={700}
+      sideOffset={TOOLTIP_SIDE_OFFSET}
+      delay={TOOLTIP_DELAY_MS}
       popupClassName={tooltipContentPrimary}
       className="mb-1 capitalize"
     />
   )
+}
+
+function usePaintCells(close: VoidFunction) {
+  const editor = useEditorRef()
+
+  return (color: string | null) => {
+    close()
+    const selectedCells = editor.getApi(TablePlugin).table.getSelectedCells() ?? []
+    setCellBackground(editor, { color, selectedCells })
+  }
 }
 
 export function TableCellColorMenu({
@@ -65,15 +87,7 @@ export function TableCellColorMenu({
   tooltip: string
 }) {
   const [open, setOpen] = React.useState(false)
-  const editor = useEditorRef()
-
-  const paint = (color: string | null) => {
-    setOpen(false)
-    setCellBackground(editor, {
-      color,
-      selectedCells: editor.getApi(TablePlugin).table.getSelectedCells() ?? [],
-    })
-  }
+  const paint = usePaintCells(() => setOpen(false))
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>

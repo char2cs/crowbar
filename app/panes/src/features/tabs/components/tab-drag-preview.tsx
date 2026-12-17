@@ -4,25 +4,29 @@ import type { PaneContent } from '@/features/panes/types/pane-content'
 import { LIFTED } from '@/components/layout/drag-ghost'
 import { cn } from '@/lib/utils'
 
+const GHOST_CLASS =
+  'tab-drag-preview ui-font flex items-center gap-1.5 rounded-lg px-2 py-1 ui-text-xs'
+
+function UnsavedDot({ buffer }: { buffer: PaneContent }) {
+  if (buffer.type !== 'editor' || !buffer.isDirty) return null
+  return <span className="ml-1 text-muted-foreground">•</span>
+}
+
+function BufferGhost({ buffer }: { buffer: PaneContent }) {
+  return (
+    <div data-drag-overlay="" className={cn(LIFTED, GHOST_CLASS)}>
+      <span className="max-w-[200px] truncate text-foreground">
+        {buffer.name}
+        <UnsavedDot buffer={buffer} />
+      </span>
+    </div>
+  )
+}
+
 export function TabDragPreview({ buffer }: { buffer: PaneContent | null }) {
   return createPortal(
     <DragOverlay dropAnimation={null}>
-      {buffer ? (
-        <div
-          data-drag-overlay=""
-          className={cn(
-            LIFTED,
-            'tab-drag-preview ui-font flex items-center gap-1.5 rounded-lg px-2 py-1 ui-text-xs',
-          )}
-        >
-          <span className="max-w-[200px] truncate text-foreground">
-            {buffer.name}
-            {buffer.type === 'editor' && buffer.isDirty && (
-              <span className="ml-1 text-muted-foreground">•</span>
-            )}
-          </span>
-        </div>
-      ) : null}
+      {buffer ? <BufferGhost buffer={buffer} /> : null}
     </DragOverlay>,
     document.body,
   )

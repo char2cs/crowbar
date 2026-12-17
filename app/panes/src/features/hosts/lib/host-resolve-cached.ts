@@ -3,7 +3,7 @@ import { entityStore } from '@/core/entities/entity-store'
 import { hostScope } from '@/core/stream/host-scope'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   chatHostOf,
   subscribeHostResolution,

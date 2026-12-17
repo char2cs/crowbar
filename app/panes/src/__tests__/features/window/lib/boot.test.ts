@@ -1,7 +1,6 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
 import { hydrateCriticalStores } from '@/features/window/lib/boot'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 const remoteHost: Host = {
   id: 'h1',
   name: 'homelab',

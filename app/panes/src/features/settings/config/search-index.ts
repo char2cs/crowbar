@@ -1,4 +1,4 @@
-import type { SettingSearchRecord } from '../types/search'
+import type { SettingSearchRecord } from '@/features/settings/types/setting-search-record'
 
 const TAB = {
   APPEARANCE: 'appearance',

@@ -1,12 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { entityStore, type EntityState } from '@/core/entities/entity-store'
-
-export interface HomeWorkspaceState {
-  wsId: string | null
-  owningChatId: string | null
-  localPath: string | null
-  error: boolean
-}
+import type { HomeWorkspaceState } from '@/features/workspace/types/home-workspace-state'
 
 const UNRESOLVED: HomeWorkspaceState = {
   wsId: null,
@@ -16,24 +10,34 @@ const UNRESOLVED: HomeWorkspaceState = {
 }
 const MISSING: HomeWorkspaceState = { ...UNRESOLVED, error: true }
 
-let memo:
-  { workspaces: unknown; synced: boolean; homes: Map<string, HomeWorkspaceState> } | undefined
+type WorkspaceRecords = EntityState['byKind']['workspace']
+type WorkspaceData = WorkspaceRecords[string]['data']
+
+const homesByWorkspaces = new WeakMap<object, ReadonlyMap<string, HomeWorkspaceState>>()
+
+function homeOf(ws: WorkspaceData): HomeWorkspaceState {
+  return {
+    wsId: ws.id,
+    owningChatId: ws.owningChatId || null,
+    localPath: ws.localPath || null,
+    error: false,
+  }
+}
+
+function indexHomes(workspaces: WorkspaceRecords) {
+  const homes = new Map<string, HomeWorkspaceState>()
+  for (const { data: ws } of Object.values(workspaces)) {
+    if (!ws.repoId && ws.projectId) homes.set(ws.projectId, homeOf(ws))
+  }
+  return homes
+}
 
 function homesOf(s: EntityState): ReadonlyMap<string, HomeWorkspaceState> {
   const workspaces = s.byKind.workspace
-  const synced = !!s.loaded.projects
-  if (memo?.workspaces === workspaces && memo.synced === synced) return memo.homes
-  const homes = new Map<string, HomeWorkspaceState>()
-  for (const { data: ws } of Object.values(workspaces)) {
-    if (ws.repoId || !ws.projectId) continue
-    homes.set(ws.projectId, {
-      wsId: ws.id,
-      owningChatId: ws.owningChatId || null,
-      localPath: ws.localPath || null,
-      error: false,
-    })
-  }
-  memo = { workspaces, synced, homes }
+  const cached = homesByWorkspaces.get(workspaces)
+  if (cached) return cached
+  const homes = indexHomes(workspaces)
+  homesByWorkspaces.set(workspaces, homes)
   return homes
 }
 

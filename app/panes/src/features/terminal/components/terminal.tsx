@@ -8,6 +8,7 @@ import React, {
   useState,
   type Ref,
 } from 'react'
+import type { Terminal } from '@xterm/xterm'
 import { useTerminalAttachment } from '../hooks/use-terminal-attachment'
 import { useTerminalConnection } from '../hooks/use-terminal-connection'
 import { useTerminalFileDrop } from '../hooks/use-terminal-file-drop'
@@ -16,16 +17,14 @@ import { useTerminalSearch } from '../hooks/use-terminal-search'
 import { useTerminalShortcuts } from '../hooks/use-terminal-shortcuts'
 import { useTerminalTheme } from '../hooks/use-terminal-theme'
 import { useXtermInstance } from '../hooks/use-xterm-instance'
+import type { TerminalAddons } from '../hooks/terminal-addons'
+import type { TerminalSearchState } from '../hooks/terminal-search-state'
 import { useTerminalStore } from '../stores/terminal-store'
 import { TerminalHostNotice } from './terminal-host-notice'
+import type { TerminalFocusHandle } from './terminal-focus-handle'
 import { TerminalSearch } from './terminal-search'
 import '@xterm/xterm/css/xterm.css'
 import '../styles/terminal.css'
-
-export interface TerminalFocusHandle {
-  focus: () => void
-  send: (data: string) => void
-}
 
 interface XtermTerminalProps {
   sessionId: string
@@ -43,120 +42,117 @@ interface XtermTerminalProps {
   flush?: boolean
 }
 
-export const XtermTerminal: React.FC<XtermTerminalProps> = ({
-  sessionId,
-  workspaceId,
-  chatId,
-  paneId,
-  isActive,
-  isVisible = true,
-  ref,
-  onTerminalExit,
-  initialCommand,
-  workingDirectory,
-  attachOnly = false,
-  onSessionGone,
-  flush = false,
-}) => {
-  const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const attachContainer = useCallback((node: HTMLDivElement | null) => {
-    containerRef.current = node
-    setContainer(node)
-  }, [])
+interface SessionInputs extends Omit<
+  XtermTerminalProps,
+  'ref' | 'isActive' | 'flush' | 'isVisible' | 'attachOnly'
+> {
+  activated: boolean
+  isVisible: boolean
+  attachOnly: boolean
+}
 
-  const updateSession = useTerminalStore((s) => s.updateSession)
-  const getSession = useTerminalStore((s) => s.getSession)
-  const { getTerminalTheme } = useTerminalTheme()
-
+function useActivated({ isVisible }: { isVisible: boolean }): boolean {
   const [activated, setActivated] = useState(isVisible)
   if (isVisible && !activated) setActivated(true)
+  return activated
+}
 
-  const owningChatId = useOwningChatId(workspaceId)
-  const chatScopeReady = Boolean(chatId) || owningChatId !== null
-
+function useWorkingDirectory(sessionId: string, workingDirectory: string | undefined): void {
+  const updateSession = useTerminalStore((s) => s.updateSession)
   useEffect(() => {
     if (workingDirectory) updateSession(sessionId, { currentDirectory: workingDirectory })
   }, [sessionId, updateSession, workingDirectory])
+}
 
+function useSessionEnded({ attachOnly, onSessionGone, onTerminalExit }: SessionInputs) {
   const onSessionGoneRef = useRef(onSessionGone)
   const onTerminalExitRef = useRef(onTerminalExit)
   useEffect(() => {
     onSessionGoneRef.current = onSessionGone
     onTerminalExitRef.current = onTerminalExit
   }, [onSessionGone, onTerminalExit])
-  const handleSessionEnded = useCallback(
+  return useCallback(
     (endedSessionId: string) => {
-      if (attachOnly) onSessionGoneRef.current?.(endedSessionId)
-      else onTerminalExitRef.current?.(endedSessionId)
+      if (!attachOnly) return onTerminalExitRef.current?.(endedSessionId)
+      onSessionGoneRef.current?.(endedSessionId)
     },
     [attachOnly],
   )
+}
 
+function useAttached(inputs: SessionInputs) {
+  const { sessionId, workspaceId, chatId, attachOnly, activated } = inputs
+  const owningChatId = useOwningChatId(workspaceId)
+  const chatScopeReady = Boolean(chatId) || owningChatId !== null
+  useWorkingDirectory(sessionId, inputs.workingDirectory)
+  const onEnded = useSessionEnded(inputs)
+  const enabled = activated && chatScopeReady
   const { connection, created } = useTerminalAttachment({
     sessionId,
     workspaceId,
     chatId,
     attachOnly,
-    enabled: activated && chatScopeReady,
-    onEnded: handleSessionEnded,
+    enabled,
+    onEnded,
   })
+  return { connection, created, onEnded }
+}
 
+function useXtermSession(inputs: SessionInputs, container: HTMLDivElement | null) {
+  const { sessionId, workspaceId, paneId, activated, isVisible, initialCommand } = inputs
+  const updateSession = useTerminalStore((s) => s.updateSession)
+  const { getTerminalTheme } = useTerminalTheme()
+  const { connection, created, onEnded } = useAttached(inputs)
   const writeRef = useRef<(data: string, origin: string) => void>(() => {})
-  const writeFromTerminal = useCallback(
-    (data: string, origin: string) => writeRef.current(data, origin),
-    [],
-  )
+  const write = useCallback((data: string, origin: string) => writeRef.current(data, origin), [])
   const { terminal, addons } = useXtermInstance({
     sessionId,
     workspaceId,
     paneId,
     container,
     enabled: activated,
-    write: writeFromTerminal,
+    write,
   })
-
-  const { write } = useTerminalConnection({
+  const connectionIo = useTerminalConnection({
     connection,
     created,
     getTerminalTheme,
     initialCommand,
-    onTerminalExit: handleSessionEnded,
+    onTerminalExit: onEnded,
     sessionId,
     terminal,
     updateSession,
   })
   useEffect(() => {
-    writeRef.current = write
-  }, [write])
+    writeRef.current = connectionIo.write
+  }, [connectionIo.write])
+  const fitAddon = addons?.fitAddon ?? null
+  usePtySizeSync({ terminal, fitAddon, container, connection, isVisible })
+  return { connection, terminal, addons, write: connectionIo.write }
+}
 
-  usePtySizeSync({
-    terminal,
-    fitAddon: addons?.fitAddon ?? null,
-    container,
-    connection,
-    isVisible,
-  })
+interface HandleSources {
+  ref: Ref<TerminalFocusHandle> | undefined
+  sessionId: string
+  terminal: Terminal | null
+  addons: TerminalAddons | null
+  container: HTMLDivElement | null
+  search: TerminalSearchState
+  write: (data: string, origin: string) => void
+  focus: () => void
+}
 
+function useTerminalHandles(sources: HandleSources): void {
+  const { ref, sessionId, terminal, addons, container, search, write, focus } = sources
+  const getSession = useTerminalStore((s) => s.getSession)
   const refit = useCallback(() => {
     fitToContainer(addons?.fitAddon ?? null, container)
   }, [addons, container])
 
-  const focusTerminal = useCallback(() => terminal?.focus(), [terminal])
-  useTerminalFileDrop(containerRef, write, focusTerminal)
-  const search = useTerminalSearch(terminal, addons)
-  useTerminalShortcuts({ isActive, container, search })
-
-  useImperativeHandle(
-    ref,
-    () => ({ focus: focusTerminal, send: (data: string) => write(data, 'key-bar') }),
-    [focusTerminal, write],
-  )
-
-  useEffect(() => {
-    if (isActive && isVisible && terminal && !IS_MOBILE) terminal.focus()
-  }, [isActive, isVisible, terminal])
-
+  useImperativeHandle(ref, () => ({ focus, send: (data: string) => write(data, 'key-bar') }), [
+    focus,
+    write,
+  ])
   useImperativeHandle(
     getSession(sessionId)?.ref,
     () => ({
@@ -179,13 +175,59 @@ export const XtermTerminal: React.FC<XtermTerminalProps> = ({
     }),
     [addons, refit, search.open, terminal],
   )
+}
+
+interface FocusOnActivate {
+  shouldFocus: boolean
+  terminal: Terminal | null
+}
+
+function useFocusOnActivate({ shouldFocus, terminal }: FocusOnActivate): void {
+  useEffect(() => {
+    const canFocus = shouldFocus && !IS_MOBILE
+    if (canFocus && terminal) terminal.focus()
+  }, [shouldFocus, terminal])
+}
+
+function useFocusOnMouseDown(container: HTMLElement | null, focus: () => void): void {
+  useEffect(() => {
+    if (!container) return
+    container.addEventListener('mousedown', focus)
+    return () => container.removeEventListener('mousedown', focus)
+  }, [container, focus])
+}
+
+function useMountPoint() {
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const attachContainer = useCallback((node: HTMLDivElement | null) => {
+    containerRef.current = node
+    setContainer(node)
+  }, [])
+  return { container, containerRef, attachContainer }
+}
+
+export const XtermTerminal: React.FC<XtermTerminalProps> = (props) => {
+  const { sessionId, workspaceId, isActive, ref, flush = false } = props
+  const { isVisible = true, attachOnly = false } = props
+  const { container, containerRef, attachContainer } = useMountPoint()
+  const activated = useActivated({ isVisible })
+  const inputs = { ...props, activated, isVisible, attachOnly }
+  const { connection, terminal, addons, write } = useXtermSession(inputs, container)
+  const focusTerminal = useCallback(() => terminal?.focus(), [terminal])
+  useTerminalFileDrop(containerRef, write, focusTerminal)
+  const search = useTerminalSearch(terminal, addons)
+  useTerminalShortcuts({ isActive, container, search })
+  const handles = { ref, sessionId, terminal, addons, container, search, write }
+  useTerminalHandles({ ...handles, focus: focusTerminal })
+  useFocusOnActivate({ shouldFocus: isActive && isVisible, terminal })
+  useFocusOnMouseDown(container, focusTerminal)
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-transparent">
       <TerminalSearch {...search.barProps} />
       {connection === null && <TerminalHostNotice wsId={workspaceId} />}
       <div className={`flex min-h-0 flex-1 flex-col ${flush ? '' : 'pl-[16px]'}`}>
-        {/* react-doctor-disable-next-line no-static-element-interactions -- this div is xterm.js's mount point: xterm renders its own canvas + a hidden `.xterm-helper-textarea` inside it, which is the actual focusable/keyboard-operable surface. onMouseDown here only forwards DOM focus onto that textarea for clicks that land on the container's own padding rather than the canvas. */}
         <div
           ref={attachContainer}
           id={`terminal-${sessionId}`}
@@ -193,7 +235,6 @@ export const XtermTerminal: React.FC<XtermTerminalProps> = ({
           data-selectable
           data-terminal-session-id={sessionId}
           className="xterm-container flex h-full min-h-0 flex-1 text-foreground"
-          onMouseDown={focusTerminal}
         />
       </div>
     </div>

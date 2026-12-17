@@ -1,11 +1,18 @@
 import { create } from 'zustand'
+import type { StoreApi } from 'zustand'
 import { listGlobalProviders, listProviders } from '@/features/agent/api/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { ProviderRequestSequence } from '@/features/settings/stores/provider-request-sequence'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { resolvedHostOf } from '@/lib/host-resolve'
-
-export type AgentProvidersStatus = 'idle' | 'loading' | 'ready' | 'failed'
+import {
+  STATUS_FAILED,
+  STATUS_IDLE,
+  STATUS_LOADING,
+  STATUS_READY,
+} from '@/features/settings/stores/types/agent-providers-status'
+import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
 
 interface AgentProvidersState {
   status: AgentProvidersStatus
@@ -19,71 +26,79 @@ interface AgentProvidersState {
   markUnavailable: () => void
 }
 
-let latestLoad = 0
+type ProvidersStoreApi = Pick<StoreApi<AgentProvidersState>, 'setState' | 'getState'>
 
-let providerWrites = 0
+const requests = new ProviderRequestSequence()
 
-export const beginProviderWrite = (): number => ++providerWrites
+export const beginProviderWrite = (): number => requests.beginWrite()
 
-export const isLatestProviderWrite = (seq: number): boolean => seq === providerWrites
+export const isLatestProviderWrite = (seq: number): boolean => requests.isLatestWrite(seq)
+
+async function readLocal(
+  store: ProvidersStoreApi,
+  fetchList: () => Promise<AgentProvider[]>,
+): Promise<void> {
+  const seq = requests.beginLoad()
+  const writes = requests.currentWrite()
+  if (store.getState().status !== STATUS_READY) store.setState({ status: STATUS_LOADING })
+  try {
+    const providers = await fetchList()
+    if (!requests.isLatestLoad(seq)) return
+    const supersededByWrite = !isLatestProviderWrite(writes)
+    store.setState(
+      supersededByWrite ? { status: STATUS_READY } : { providers, status: STATUS_READY },
+    )
+  } catch {
+    if (!requests.isLatestLoad(seq)) return
+    store.setState({ status: store.getState().providers.length > 0 ? STATUS_READY : STATUS_FAILED })
+  }
+}
+
+async function loadHost(store: ProvidersStoreApi, hostId: string): Promise<AgentProvider[] | null> {
+  try {
+    const providers = await listGlobalProviders(hostId)
+    store.getState().setHostProviders(hostId, providers)
+    return providers
+  } catch {
+    return null
+  }
+}
+
+function setHostProviders(store: ProvidersStoreApi, hostId: string, providers: AgentProvider[]) {
+  if (hostId === LOCAL_HOST.id) {
+    store.getState().setProviders(providers)
+    return
+  }
+  const known = useHostConfigStore.getState().hosts.some((host) => host.id === hostId)
+  if (known) store.setState((s) => ({ remote: { ...s.remote, [hostId]: providers } }))
+}
+
+function markUnavailable(store: ProvidersStoreApi): void {
+  if (store.getState().providers.length > 0) return
+  store.setState({ status: STATUS_FAILED })
+}
+
+async function loadWorkspace(store: ProvidersStoreApi, wsId: string): Promise<void> {
+  const hostId = resolvedHostOf({ wsId })
+  if (hostId === LOCAL_HOST.id) {
+    await readLocal(store, () => listProviders(wsId))
+    return
+  }
+  if (hostId !== null) await loadHost(store, hostId)
+}
 
 export const useAgentProvidersStore = create<AgentProvidersState>((set, get) => {
-  const readLocal = async (fetchList: () => Promise<AgentProvider[]>) => {
-    const seq = ++latestLoad
-    const writes = providerWrites
-    if (get().status !== 'ready') set({ status: 'loading' })
-    try {
-      const providers = await fetchList()
-      if (seq !== latestLoad) return
-      if (!isLatestProviderWrite(writes)) {
-        set({ status: 'ready' })
-        return
-      }
-      set({ providers, status: 'ready' })
-    } catch {
-      if (seq !== latestLoad) return
-      set({ status: get().providers.length > 0 ? 'ready' : 'failed' })
-    }
-  }
-
-  const loadHost = async (hostId: string) => {
-    try {
-      const providers = await listGlobalProviders(hostId)
-      get().setHostProviders(hostId, providers)
-      return providers
-    } catch {
-      return null
-    }
-  }
-
+  const store: ProvidersStoreApi = { setState: set, getState: get }
   return {
-    status: 'idle',
+    status: STATUS_IDLE,
     providers: [],
     remote: {},
-
-    setProviders: (providers) => set({ providers, status: 'ready' }),
-
-    setHostProviders: (hostId, providers) => {
-      if (hostId === LOCAL_HOST.id) get().setProviders(providers)
-      else if (useHostConfigStore.getState().hosts.some((host) => host.id === hostId)) {
-        set((s) => ({ remote: { ...s.remote, [hostId]: providers } }))
-      }
-    },
-
-    load: async (wsId) => {
-      const hostId = resolvedHostOf({ wsId })
-      if (hostId === LOCAL_HOST.id) await readLocal(() => listProviders(wsId))
-      else if (hostId !== null) await loadHost(hostId)
-    },
-
-    loadLocal: () => readLocal(() => listGlobalProviders()),
-
-    loadHost,
-
-    markUnavailable: () => {
-      if (get().providers.length > 0) return
-      set({ status: 'failed' })
-    },
+    setProviders: (providers) => set({ providers, status: STATUS_READY }),
+    setHostProviders: (hostId, providers) => setHostProviders(store, hostId, providers),
+    load: (wsId) => loadWorkspace(store, wsId),
+    loadLocal: () => readLocal(store, () => listGlobalProviders()),
+    loadHost: (hostId) => loadHost(store, hostId),
+    markUnavailable: () => markUnavailable(store),
   }
 })
 

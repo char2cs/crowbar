@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: vi.fn() }))
-vi.mock('@/components/ui/primitive-dialog-service', () => ({ primitiveConfirm: vi.fn() }))
+vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/lib/crowbar-bridge', () => ({
   forgetHostToken: vi.fn(),
   unregisterRemoteHost: vi.fn(),
 }))
 
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { revokeHost } from '@/features/hosts/lib/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Host } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
 import { apiFetch } from '@/lib/api/fetch'
 import { forgetHostToken, unregisterRemoteHost } from '@/lib/crowbar-bridge'
 import { ApiError } from '@/lib/errors/api-error'
@@ -57,31 +57,24 @@ describe('revokeHost', () => {
     expect(hostIds()).toEqual([])
   })
 
-  it('keeps the host when the revoke fails and removal is declined', async () => {
-    vi.mocked(apiFetch).mockRejectedValueOnce(new Error('boom'))
-    vi.mocked(primitiveConfirm).mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+  it.each([
+    ['revoke fails and removal is declined', new Error('boom'), false, 2, ['home-lab']],
+    ['revoke fails and removal is accepted', new Error('boom'), true, 2, []],
+    [
+      'host already refuses this client',
+      new ApiError('unauthorized', 401, 'unauthorized'),
+      true,
+      1,
+      [],
+    ],
+  ])('when the %s', async (_name, failure, removalAccepted, confirmations, remaining) => {
+    vi.mocked(apiFetch).mockRejectedValueOnce(failure)
+    vi.mocked(primitiveConfirm).mockResolvedValueOnce(true).mockResolvedValueOnce(removalAccepted)
 
-    await expect(revokeHost(host)).resolves.toBe(false)
+    await expect(revokeHost(host)).resolves.toBe(removalAccepted)
 
-    expect(hostIds()).toEqual(['home-lab'])
-  })
-
-  it('removes the host anyway when the revoke fails and removal is accepted', async () => {
-    vi.mocked(apiFetch).mockRejectedValueOnce(new Error('boom'))
-
-    await expect(revokeHost(host)).resolves.toBe(true)
-
-    expect(primitiveConfirm).toHaveBeenCalledTimes(2)
-    expect(hostIds()).toEqual([])
-  })
-
-  it('removes the host without asking again when it already refuses this client', async () => {
-    vi.mocked(apiFetch).mockRejectedValueOnce(new ApiError('unauthorized', 401, 'unauthorized'))
-
-    await expect(revokeHost(host)).resolves.toBe(true)
-
-    expect(primitiveConfirm).toHaveBeenCalledTimes(1)
-    expect(hostIds()).toEqual([])
+    expect(primitiveConfirm).toHaveBeenCalledTimes(confirmations)
+    expect(hostIds()).toEqual(remaining)
   })
 
   it('still removes the host when clearing local state fails', async () => {

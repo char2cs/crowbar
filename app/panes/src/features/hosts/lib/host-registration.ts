@@ -1,11 +1,9 @@
 import { isTauri, registerRemoteHost } from '@/lib/crowbar-bridge'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
-let registration: Promise<void> | undefined
-
-export function hostsRegistered(): Promise<void> {
-  registration ??= registerSavedHosts()
-  return registration
+function memoizeAsync(task: () => Promise<void>): () => Promise<void> {
+  let cached: Promise<void> | undefined
+  return () => (cached ??= task())
 }
 
 async function registerSavedHosts(): Promise<void> {
@@ -19,3 +17,5 @@ async function registerSavedHosts(): Promise<void> {
     ),
   )
 }
+
+export const hostsRegistered = memoizeAsync(registerSavedHosts)

@@ -4,8 +4,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/n
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeHostsSettings[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
@@ -47,9 +46,9 @@ describe('NativeHostsSettingsFeed', () => {
     expect(last().shownHost).toBeNull()
   })
 
-  it('says which host the chat list shows', () => {
-    render(<NativeHostsSettingsFeed shownHost="h1" />)
-    expect(last().shownHost).toBe('h1')
+  it.each([['h1'], [null]])('says which host the chat list shows: %s', (shown) => {
+    render(<NativeHostsSettingsFeed shownHost={shown} />)
+    expect(last().shownHost).toBe(shown)
   })
 
   it('asks natively before revoking, and keeps the host on no', async () => {

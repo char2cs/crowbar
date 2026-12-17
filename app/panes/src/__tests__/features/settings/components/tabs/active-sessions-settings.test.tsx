@@ -60,19 +60,19 @@ describe('ActiveSessionsSettings', () => {
     expect(within(screen.getByTestId('active-session-row')).getByText('Rabbyte')).toBeTruthy()
   })
 
-  it('shows an untitled chat as untitled, never as an empty row', () => {
-    runChat('c1', { title: '' })
+  it.each([
+    ['shows an untitled chat as untitled, never as an empty row', 'c1', '', 'Untitled chat'],
+    [
+      'falls back to a short id when the chat is in no visible project',
+      'abcdef123456',
+      'Fix login',
+      'abcdef12',
+    ],
+  ])('%s', (_name, chatId, title, shown) => {
+    runChat(chatId, { title })
 
     render(<ActiveSessionsSettings />)
 
-    expect(within(screen.getByTestId('active-session-row')).getByText('Untitled chat')).toBeTruthy()
-  })
-
-  it('falls back to a short id when the chat is in no visible project', () => {
-    runChat('abcdef123456', { title: 'Fix login' })
-
-    render(<ActiveSessionsSettings />)
-
-    expect(within(screen.getByTestId('active-session-row')).getByText('abcdef12')).toBeTruthy()
+    expect(within(screen.getByTestId('active-session-row')).getByText(shown)).toBeTruthy()
   })
 })

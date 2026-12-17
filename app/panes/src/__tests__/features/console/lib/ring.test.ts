@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { appendCapped } from '@/features/console/lib/ring'
 
 describe('appendCapped', () => {
-  it('appends below the cap', () => {
-    expect(appendCapped([1, 2], [3], 5)).toEqual([1, 2, 3])
-  })
-
-  it('drops the oldest items past the cap', () => {
-    expect(appendCapped([1, 2, 3], [4, 5], 4)).toEqual([2, 3, 4, 5])
-    expect(appendCapped([], [1, 2, 3, 4], 2)).toEqual([3, 4])
+  it.each([
+    ['appends below the cap', [1, 2], [3], 5, [1, 2, 3]],
+    ['drops the oldest items past the cap', [1, 2, 3], [4, 5], 4, [2, 3, 4, 5]],
+    ['keeps only the newest of a long batch', [], [1, 2, 3, 4], 2, [3, 4]],
+  ])('%s', (_case, list, added, cap, expected) => {
+    expect(appendCapped(list, added, cap)).toEqual(expected)
   })
 
   it('does not mutate its inputs', () => {

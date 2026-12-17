@@ -17,5 +17,5 @@ export function useWorkspaceEffects({ wsId, active }: WorkspaceEffectsOptions) {
 
   const hostId = useResolvedHost({ wsId })
   useEffect(() => (hostId ? holdScope(hostId, `ws:${wsId}`) : undefined), [wsId, hostId])
-  useWorkspaceFileTree(wsId, active, chatScopeReady)
+  useWorkspaceFileTree({ wsId, active, chatScopeReady })
 }

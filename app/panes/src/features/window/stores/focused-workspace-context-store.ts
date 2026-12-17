@@ -1,11 +1,5 @@
 import { create } from 'zustand'
-
-export interface FocusedWorkspaceContext {
-  projectId: string | null
-  workspaceId: string | null
-  isProjectHome: boolean
-  rootPath: string
-}
+import type { FocusedWorkspaceContext } from '@/features/window/stores/focused-workspace-context'
 
 const EMPTY_FOCUSED_WORKSPACE_CONTEXT: FocusedWorkspaceContext = {
   projectId: null,

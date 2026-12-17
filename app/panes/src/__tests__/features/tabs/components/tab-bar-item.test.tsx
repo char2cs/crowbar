@@ -1,8 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import {
+  chooseFromMenu,
+  expectSoleTabSurvived,
+  mountBar,
+  setupMultiPaneStore,
+  setupSoleTabStore,
+} from '@/__tests__/__fixtures__/tab-bar-world'
 import TabBarItem from '@/features/tabs/components/tab-bar-item'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { bufferSession } from '@/entries/buffer-session'
+
+vi.mock('@/components/ui/sidebar-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/sidebar-context')>()
+  return { ...actual, useSidebar: () => ({ open: true, toggleSidebar: () => {} }) }
+})
+
+vi.mock('@/features/tabs/components/tab-context-menu', async () => ({
+  default: (await import('@/__tests__/__fixtures__/tab-context-menu-probe')).TabContextMenuProbe,
+}))
 
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({
   FileExplorerIcon: () => <span data-testid="file-icon" />,
@@ -78,4 +95,40 @@ describe('TabBarItem title', () => {
       await screen.findByText(title, { selector: '[data-slot="tooltip-content"] *' }),
     ).toBeTruthy()
   })
+})
+
+describe('TabBar honours isUncloseable', () => {
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it('middle-click (auxclick) on the sole editor tab does not close it', () => {
+    const store = setupSoleTabStore()
+    act(() => {
+      mountBar(store, ROOT_PANE_ID)
+    })
+
+    const tab = screen.getByRole('tab')
+    act(() => {
+      fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+    })
+
+    expectSoleTabSurvived()
+  })
+
+  it('the context menu\'s "Close" on the sole editor tab does not close it', () => {
+    chooseFromMenu(setupSoleTabStore(), ROOT_PANE_ID, 'close')
+
+    expectSoleTabSurvived()
+  })
+
+  it.each(['close-others', 'close-all', 'close-to-right'])(
+    '"%s" does not sweep up an uncloseable editor tab elsewhere in the workspace',
+    (action) => {
+      chooseFromMenu(setupMultiPaneStore(), BOTTOM_PANE_ID, action)
+
+      expectSoleTabSurvived()
+    },
+  )
 })

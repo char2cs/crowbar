@@ -26,6 +26,16 @@ const openTerminal = (sessionId: string) =>
       { paneId: BOTTOM_PANE_ID },
     )
 
+const openEditor = (name: string) =>
+  windowPaneStore
+    .getState()
+    .bufferActions.openContent({ type: 'editor', doc: workspaceRef('w1', name), name })
+
+function closeTerminal(bufferId: string) {
+  windowPaneStore.getState().paneActions.removeEditorTabFromPane(BOTTOM_PANE_ID, bufferId)
+  windowPaneStore.getState().bufferActions.closeBuffer(bufferId)
+}
+
 beforeEach(() => resetWindowPaneStoreForTests())
 
 describe('useTerminalBufferCount', () => {
@@ -37,18 +47,11 @@ describe('useTerminalBufferCount', () => {
     act(() => {
       first = openTerminal('sess-1')
       openTerminal('sess-2')
-      windowPaneStore.getState().bufferActions.openContent({
-        type: 'editor',
-        doc: workspaceRef('w1', 'a.ts'),
-        name: 'a.ts',
-      })
+      openEditor('a.ts')
     })
     expect(result.current).toBe(2)
 
-    act(() => {
-      windowPaneStore.getState().paneActions.removeEditorTabFromPane(BOTTOM_PANE_ID, first)
-      windowPaneStore.getState().bufferActions.closeBuffer(first)
-    })
+    act(() => closeTerminal(first))
     expect(result.current).toBe(1)
   })
 })

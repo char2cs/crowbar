@@ -7,7 +7,7 @@ import {
   type DocumentRef,
 } from '@/lib/api/documents'
 import type { Problem } from '@/lib/errors/problem'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   documentName,
   documentRefOf,
@@ -38,14 +38,18 @@ import type { EditorContent } from '@/features/panes/types/editor-content'
 import { toast } from '@/features/window/stores/toast-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
-type HostRef = Extract<DocumentRef, { authority: 'host' }>
+const HOST_AUTHORITY = 'host'
+
+type HostRef = Extract<DocumentRef, { authority: typeof HOST_AUTHORITY }>
 
 const holding = (ref: DocumentRef) => (b: PaneContent) =>
   isEditorContent(b) && !b.isVirtual && sameDocument(documentRefOf(b), ref)
 
 export function flagExternalChange(ref: DocumentRef): void {
   const holder = windowPaneStore.getState().buffers.find(holding(ref))
-  if (!holder || !isEditorContent(holder) || !holder.isDirty || holder.hasExternalChange) return
+  if (!holder || !isEditorContent(holder)) return
+  const needsFlag = holder.isDirty && !holder.hasExternalChange
+  if (!needsFlag) return
   windowPaneStore.setState((state) => ({
     buffers: state.buffers.map((b) =>
       b.id === holder.id && isEditorContent(b) ? { ...b, hasExternalChange: true } : b,
@@ -85,36 +89,67 @@ const changesText = (frame: unknown) => {
 
 const docScope = (ref: HostRef) => `doc:${ref.path}`
 
+class HostDocumentFollow {
+  private armed = false
+  private stopped = false
+  private stopWatch: (() => void) | undefined
+  private stopSignals: (() => void) | undefined
+  private release: (() => void) | undefined
+
+  constructor(
+    private readonly ref: HostRef,
+    private readonly scope: string,
+    private readonly settle: {
+      resolve: (stop: () => void) => void
+      reject: (reason: unknown) => void
+    },
+  ) {}
+
+  start() {
+    this.stopSignals = onSignal(LOCAL_HOST.id, this.scope, 'file_change', (frame) => {
+      if (changesText(frame)) void syncBufferWithDisk(this.ref)
+    })
+    this.stopWatch = watchScope(LOCAL_HOST.id, this.scope, {
+      synced: () => this.onSynced(),
+      refused: (problem) => this.onRefused(problem),
+    })
+    this.release = holdScope(LOCAL_HOST.id, this.scope)
+  }
+
+  private readonly stop = () => {
+    if (this.stopped) return
+    this.stopped = true
+    this.stopWatch?.()
+    this.stopSignals?.()
+    this.release?.()
+  }
+
+  private onSynced() {
+    if (this.armed) return void syncBufferWithDisk(this.ref)
+    this.armed = true
+    this.settle.resolve(this.stop)
+  }
+
+  private onRefused(problem: Problem | undefined) {
+    this.stop()
+    if (this.armed) return void warnNotFollowing(this.ref, problem)
+    this.settle.reject(new WatchRefusal(problem ?? refusedProblem(this.scope)))
+  }
+}
+
+function refusedProblem(scope: string): Problem {
+  return { code: 'internal', message: `${scope} was refused` }
+}
+
+function warnNotFollowing(ref: HostRef, problem: Problem | undefined) {
+  toast.warning(`Not following changes to ${documentName(ref)}`, refusedWhy(problem))
+}
+
 export function followHostDocument(ref: HostRef): Promise<() => void> {
   const scope = docScope(ref)
-  return new Promise((resolve, reject) => {
-    let armed = false
-    const stopSignals = onSignal(LOCAL_HOST.id, scope, 'file_change', (frame) => {
-      if (changesText(frame)) void syncBufferWithDisk(ref)
-    })
-    const stopWatch = watchScope(LOCAL_HOST.id, scope, {
-      synced: () => {
-        if (armed) return void syncBufferWithDisk(ref)
-        armed = true
-        resolve(stop)
-      },
-      refused: (problem) => {
-        stop()
-        if (armed)
-          return toast.warning(`Not following changes to ${documentName(ref)}`, refusedWhy(problem))
-        reject(new WatchRefusal(problem ?? { code: 'internal', message: `${scope} was refused` }))
-      },
-    })
-    const release = holdScope(LOCAL_HOST.id, scope)
-    let stopped = false
-    function stop() {
-      if (stopped) return
-      stopped = true
-      stopWatch()
-      stopSignals()
-      release()
-    }
-  })
+  return new Promise((resolve, reject) =>
+    new HostDocumentFollow(ref, scope, { resolve, reject }).start(),
+  )
 }
 
 function refusedWhy(problem: Problem | undefined): string {
@@ -137,7 +172,7 @@ async function followAgain(ref: HostRef): Promise<void> {
 function heldUnwatched(buffer: EditorContent): boolean {
   const ref = documentRefOf(buffer)
   return (
-    ref.authority === 'host' &&
+    ref.authority === HOST_AUTHORITY &&
     !!getEditorHost()?.documents.has(documentUri(ref)) &&
     !streamHolds(LOCAL_HOST.id, docScope(ref))
   )
@@ -145,7 +180,7 @@ function heldUnwatched(buffer: EditorContent): boolean {
 
 export async function refollowHostDocument(buffer: EditorContent): Promise<void> {
   const ref = documentRefOf(buffer)
-  if (ref.authority === 'host' && heldUnwatched(buffer)) await followAgain(ref)
+  if (ref.authority === HOST_AUTHORITY && heldUnwatched(buffer)) await followAgain(ref)
 }
 
 export async function reconcileWorkspaceDocuments(workspaceId: string): Promise<void> {
@@ -155,7 +190,7 @@ export async function reconcileWorkspaceDocuments(workspaceId: string): Promise<
     .buffers.filter(
       (b): b is EditorContent =>
         isEditorContent(b) &&
-        (b.authority === 'host'
+        (b.authority === HOST_AUTHORITY
           ? awaitsRetry(b) || heldUnwatched(b)
           : b.workspaceId === workspaceId && (isPersistableContent(b) || awaitsRetry(b))),
     )
@@ -170,18 +205,34 @@ async function reconcileDocument(buffer: EditorContent, refusals: Map<string, st
     await retryDocument(buffer)
     return
   }
-  if (ref.authority === 'host') return followAgain(ref)
+  if (ref.authority === HOST_AUTHORITY) return followAgain(ref)
   if (savedDocumentText(ref) === null) return
-  let disk: string
-  try {
-    disk = (await readDocument(ref)).text
-  } catch (err) {
-    const refusal = documentRefusal(err)
-    if (refusal) refusals.set(refusal.title, refusal.message)
-    else if (isNotFoundError(err) && !buffer.isDirty)
-      setDocumentUnavailable(ref, openFailure(ref, err))
-    return
-  }
+  const disk = await readDiskText(ref, buffer, refusals)
+  if (disk === null) return
   setDocumentUnavailable(ref, null)
   if (disk !== savedDocumentText(ref)) await syncBufferWithDisk(ref)
+}
+
+async function readDiskText(
+  ref: DocumentRef,
+  buffer: EditorContent,
+  refusals: Map<string, string>,
+): Promise<string | null> {
+  try {
+    return (await readDocument(ref)).text
+  } catch (err) {
+    noteReadFailure(ref, buffer, refusals, err)
+    return null
+  }
+}
+
+function noteReadFailure(
+  ref: DocumentRef,
+  buffer: EditorContent,
+  refusals: Map<string, string>,
+  err: unknown,
+) {
+  const refusal = documentRefusal(err)
+  if (refusal) return void refusals.set(refusal.title, refusal.message)
+  if (isNotFoundError(err) && !buffer.isDirty) setDocumentUnavailable(ref, openFailure(ref, err))
 }

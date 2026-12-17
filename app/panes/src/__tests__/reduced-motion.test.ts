@@ -28,7 +28,7 @@ describe('spinner exemption hooks in the exempted components', () => {
   })
 
   it('toast loading icons (variant-class spin) carry data-essential-motion', () => {
-    const toast = read('components/ui/toast.tsx')
+    const toast = read('components/ui/anchored-toast-provider.tsx')
     const overlay = read('components/layout/sidebar-toast-overlay.tsx')
 
     expect(toast.match(/data-essential-motion/g)?.length).toBe(1)

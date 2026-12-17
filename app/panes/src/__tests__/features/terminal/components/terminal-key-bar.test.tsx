@@ -24,19 +24,16 @@ describe('TerminalKeyBar', () => {
     expect(onSend).toHaveBeenCalledExactlyOnceWith(bytes)
   })
 
-  it('sends a typed line followed by Return, and clears the field', () => {
+  it.each([
+    ['a typed line followed by Return', 'ls -la', 'ls -la\r'],
+    ['a bare Return for an empty line', '', '\r'],
+  ])('sends %s and clears the field', (_case, typed, bytes) => {
     const onSend = mount()
     const field = screen.getByRole('textbox', { name: /terminal input/i })
-    fireEvent.change(field, { target: { value: 'ls -la' } })
+    fireEvent.change(field, { target: { value: typed } })
     fireEvent.submit(field)
-    expect(onSend).toHaveBeenCalledExactlyOnceWith('ls -la\r')
+    expect(onSend).toHaveBeenCalledExactlyOnceWith(bytes)
     expect(field).toHaveValue('')
-  })
-
-  it('sends a bare Return for an empty line', () => {
-    const onSend = mount()
-    fireEvent.submit(screen.getByRole('textbox', { name: /terminal input/i }))
-    expect(onSend).toHaveBeenCalledExactlyOnceWith('\r')
   })
 
   it('turns the next character into its Ctrl chord, once', () => {

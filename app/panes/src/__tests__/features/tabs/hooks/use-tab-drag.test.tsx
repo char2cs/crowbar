@@ -56,22 +56,32 @@ function setup() {
   return { state, leftTabId: leftTab.id, rightPaneId, rightTabId: rightTab.id, reorderCalls, hook }
 }
 
+type DragHook = ReturnType<typeof setup>['hook']
+
+function startDrag(hook: DragHook, id: string, point = 999) {
+  act(() =>
+    hook.result.current.handleDragStart({
+      active: { id },
+      activatorEvent: { clientX: point, clientY: point },
+    } as unknown as DragStartEvent),
+  )
+}
+
+function endDrag(hook: DragHook, id: string, overId: string | null) {
+  act(() =>
+    hook.result.current.handleDragEnd({
+      active: { id, rect: { current: { initial: null, translated: null } } },
+      over: overId ? { id: overId } : null,
+    } as unknown as DragEndEvent),
+  )
+}
+
 describe('useTabDrag — a tab can never leave its own pane via drag', () => {
   it('ending the drag over another pane leaves the tab exactly where it started', () => {
     const { state, leftTabId, rightPaneId, hook } = setup()
 
-    act(() => {
-      hook.result.current.handleDragStart({
-        active: { id: leftTabId },
-        activatorEvent: { clientX: 999, clientY: 999 },
-      } as unknown as DragStartEvent)
-    })
-    act(() => {
-      hook.result.current.handleDragEnd({
-        active: { id: leftTabId, rect: { current: { initial: null, translated: null } } },
-        over: null,
-      } as unknown as DragEndEvent)
-    })
+    startDrag(hook, leftTabId)
+    endDrag(hook, leftTabId, null)
 
     expect(state().panes[ROOT_PANE_ID]?.editorTabIds).toContain(leftTabId)
     expect(state().panes[rightPaneId]?.editorTabIds ?? []).not.toContain(leftTabId)
@@ -80,20 +90,9 @@ describe('useTabDrag — a tab can never leave its own pane via drag', () => {
   it('clears the dragged-tab state on drag end without touching any other pane', () => {
     const { state, leftTabId, rightPaneId, rightTabId, hook } = setup()
 
-    act(() => {
-      hook.result.current.handleDragStart({
-        active: { id: leftTabId },
-        activatorEvent: { clientX: 999, clientY: 999 },
-      } as unknown as DragStartEvent)
-    })
+    startDrag(hook, leftTabId)
     expect(hook.result.current.draggedBufferId).toBe(leftTabId)
-
-    act(() => {
-      hook.result.current.handleDragEnd({
-        active: { id: leftTabId, rect: { current: { initial: null, translated: null } } },
-        over: null,
-      } as unknown as DragEndEvent)
-    })
+    endDrag(hook, leftTabId, null)
 
     expect(hook.result.current.draggedBufferId).toBeNull()
     expect(state().panes[rightPaneId]?.editorTabIds).toEqual([rightTabId])
@@ -101,12 +100,17 @@ describe('useTabDrag — a tab can never leave its own pane via drag', () => {
 })
 
 describe('useTabDrag — reordering within a pane’s own tab bar still works', () => {
-  it('reorders when dnd-kit resolves `over` to another tab in the SAME SortableContext', () => {
-    const tabA = openTab(ROOT_PANE_ID, 'tab-a')
-    const tabB = openTab(ROOT_PANE_ID, 'tab-b')
-    const tabC = openTab(ROOT_PANE_ID, 'tab-c')
-    const sortedBuffers = [tabA, tabB, tabC] as PaneContent[]
-
+  it.each([
+    [
+      'reorders when dnd-kit resolves `over` to another tab in the SAME SortableContext',
+      'tab-c',
+      [[0, 2]],
+    ],
+    ['no-ops when the drag ends back over its own starting position', 'tab-a', []],
+  ])('%s', (_name, overId, expected) => {
+    const sortedBuffers = ['tab-a', 'tab-b', 'tab-c'].map((id) =>
+      openTab(ROOT_PANE_ID, id),
+    ) as PaneContent[]
     const reorderCalls: Array<[number, number]> = []
     const hook = renderHook(() =>
       useTabDrag({
@@ -117,38 +121,9 @@ describe('useTabDrag — reordering within a pane’s own tab bar still works', 
       }),
     )
 
-    act(() => {
-      hook.result.current.handleDragStart({
-        active: { id: tabA.id },
-        activatorEvent: { clientX: 10, clientY: 10 },
-      } as unknown as DragStartEvent)
-    })
-    act(() => {
-      hook.result.current.handleDragEnd({
-        active: { id: tabA.id, rect: { current: { initial: null, translated: null } } },
-        over: { id: tabC.id },
-      } as unknown as DragEndEvent)
-    })
+    startDrag(hook, 'tab-a', 10)
+    endDrag(hook, 'tab-a', overId)
 
-    expect(reorderCalls).toEqual([[0, 2]])
-  })
-
-  it('no-ops when the drag ends back over its own starting position', () => {
-    const { leftTabId, hook, reorderCalls } = setup()
-
-    act(() => {
-      hook.result.current.handleDragStart({
-        active: { id: leftTabId },
-        activatorEvent: { clientX: 10, clientY: 10 },
-      } as unknown as DragStartEvent)
-    })
-    act(() => {
-      hook.result.current.handleDragEnd({
-        active: { id: leftTabId, rect: { current: { initial: null, translated: null } } },
-        over: { id: leftTabId },
-      } as unknown as DragEndEvent)
-    })
-
-    expect(reorderCalls).toHaveLength(0)
+    expect(reorderCalls).toEqual(expected)
   })
 })

@@ -11,8 +11,8 @@ import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('@/components/ui/sidebar', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/components/ui/sidebar')>()),
+vi.mock('@/components/ui/sidebar-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/ui/sidebar-context')>()),
   useSidebar: () => ({ open: sidebar.open, toggleSidebar: vi.fn() }),
 }))
 vi.mock('@/features/panes/lib/release-closed-chat', () => ({
@@ -49,7 +49,11 @@ beforeEach(() => {
 })
 
 describe('ViewTabsRow', () => {
-  it('renders nothing while the project has no views', () => {
+  it.each([
+    ['while the project has no views', () => undefined],
+    ['before any project is active', () => resetWindowPaneStoreForTests()],
+  ])('renders nothing %s', (_name, prepare) => {
+    prepare()
     const { container } = render(<ViewTabsRow />)
     expect(container).toBeEmptyDOMElement()
   })
@@ -69,12 +73,6 @@ describe('ViewTabsRow', () => {
     )
     expect(screen.getByTestId('recents-row-chat-1')).toBeInTheDocument()
     expect(screen.getByTestId('recents-row-chat-2')).toBeInTheDocument()
-  })
-
-  it('renders nothing before any project is active', () => {
-    resetWindowPaneStoreForTests()
-    const { container } = render(<ViewTabsRow />)
-    expect(container).toBeEmptyDOMElement()
   })
 
   it('draws the sidebar row for each view, labelled by its chat', () => {

@@ -5,10 +5,10 @@ import {
   mintPairingOffer,
   revokeDevice,
   setDeviceAccess,
-  type DeviceAccess,
-  type PairedDevice,
-  type PairingOffer,
 } from '@/features/hosts/lib/device-access'
+import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
+import type { PairedDevice } from '@/features/hosts/types/paired-device'
+import type { DeviceAccess } from '@/features/hosts/types/device-access'
 import { ApiError } from '@/lib/errors/api-error'
 import { userWords } from '@/lib/errors/report'
 
@@ -17,7 +17,10 @@ const wording = (err: unknown): string => userWords(err, String(err)) ?? 'Someth
 const NOT_THE_OWNER =
   'Device connections can only be changed on the computer this instance runs on.'
 
-type Load = { status: 'loading' } | { status: 'failed'; why: string } | { status: 'ready' }
+const LOADING = 'loading'
+const HTTP_FORBIDDEN = 403
+
+type Load = { status: typeof LOADING } | { status: 'failed'; why: string } | { status: 'ready' }
 
 interface DeviceAccessView {
   load: Load
@@ -30,67 +33,83 @@ interface DeviceAccessView {
   retry: () => void
 }
 
+interface LoadSinks {
+  setLoad: (load: Load) => void
+  setAccess: (access: DeviceAccess) => void
+  setDevices: (devices: PairedDevice[]) => void
+}
+
+function loadDeviceAccess(hostId: string, sinks: LoadSinks): () => void {
+  let current = true
+  sinks.setLoad({ status: LOADING })
+  Promise.all([getDeviceAccess(hostId), listPairedDevices(hostId)]).then(
+    ([access, devices]) => {
+      if (!current) return
+      sinks.setAccess(access)
+      sinks.setDevices(devices)
+      sinks.setLoad({ status: 'ready' })
+    },
+    (err: unknown) => {
+      if (current) sinks.setLoad({ status: 'failed', why: wording(err) })
+    },
+  )
+  return () => {
+    current = false
+  }
+}
+
+function setEnabledFailureWords(err: unknown): string {
+  return err instanceof ApiError && err.status === HTTP_FORBIDDEN ? NOT_THE_OWNER : wording(err)
+}
+
+async function attempt(
+  action: () => Promise<void>,
+  failureWords: (err: unknown) => string = wording,
+): Promise<string | null> {
+  try {
+    await action()
+    return null
+  } catch (err) {
+    return failureWords(err)
+  }
+}
+
 export function useDeviceAccess(hostId: string): DeviceAccessView {
-  const [load, setLoad] = useState<Load>({ status: 'loading' })
+  const [load, setLoad] = useState<Load>({ status: LOADING })
   const [access, setAccess] = useState<DeviceAccess | null>(null)
   const [devices, setDevices] = useState<PairedDevice[]>([])
-  const [attempt, setAttempt] = useState(0)
+  const [attemptCount, setAttemptCount] = useState(0)
 
-  useEffect(() => {
-    let current = true
-    setLoad({ status: 'loading' })
-    Promise.all([getDeviceAccess(hostId), listPairedDevices(hostId)]).then(
-      ([nextAccess, nextDevices]) => {
-        if (!current) return
-        setAccess(nextAccess)
-        setDevices(nextDevices)
-        setLoad({ status: 'ready' })
-      },
-      (err: unknown) => {
-        if (current) setLoad({ status: 'failed', why: wording(err) })
-      },
-    )
-    return () => {
-      current = false
-    }
-  }, [hostId, attempt])
+  useEffect(
+    () => loadDeviceAccess(hostId, { setLoad, setAccess, setDevices }),
+    [hostId, attemptCount],
+  )
 
   const setEnabled = useCallback(
-    async (enabled: boolean, address: string) => {
-      try {
-        setAccess(await setDeviceAccess(hostId, enabled ? { enabled, address } : { enabled }))
-        return null
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 403) return NOT_THE_OWNER
-        return wording(err)
-      }
-    },
+    (enabled: boolean, address: string) =>
+      attempt(
+        async () =>
+          setAccess(await setDeviceAccess(hostId, enabled ? { enabled, address } : { enabled })),
+        setEnabledFailureWords,
+      ),
+    [hostId],
+  )
+
+  const refreshDevices = useCallback(
+    () => attempt(async () => setDevices(await listPairedDevices(hostId))),
     [hostId],
   )
 
   const revoke = useCallback(
-    async (id: string) => {
-      try {
+    (id: string) =>
+      attempt(async () => {
         await revokeDevice(hostId, id)
         setDevices(await listPairedDevices(hostId))
-        return null
-      } catch (err) {
-        return wording(err)
-      }
-    },
+      }),
     [hostId],
   )
 
-  const refreshDevices = useCallback(async () => {
-    try {
-      setDevices(await listPairedDevices(hostId))
-      return null
-    } catch (err) {
-      return wording(err)
-    }
-  }, [hostId])
-
   const addDevice = useCallback(() => mintPairingOffer(hostId), [hostId])
-  const retry = useCallback(() => setAttempt((n) => n + 1), [])
+  const retry = useCallback(() => setAttemptCount((n) => n + 1), [])
   return { load, access, devices, setEnabled, addDevice, revoke, refreshDevices, retry }
 }

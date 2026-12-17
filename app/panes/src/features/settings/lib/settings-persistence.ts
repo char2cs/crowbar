@@ -2,9 +2,10 @@ import {
   defaultSettings,
   getDefaultSettingsSnapshot,
 } from '@/features/settings/config/default-settings'
+import { DebouncedSettingsWriter } from '@/features/settings/lib/debounced-settings-writer'
 import type { Settings } from '@/features/settings/types/settings'
 
-const STORAGE_PREFIX = 'crowbar:settings:'
+export const STORAGE_PREFIX = 'crowbar:settings:'
 
 function readKey(key: string): unknown {
   try {
@@ -15,29 +16,36 @@ function readKey(key: string): unknown {
   }
 }
 
+function isObjectSetting(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function mergeStoredSetting(fallback: unknown, stored: unknown): unknown {
+  return isObjectSetting(fallback) ? { ...fallback, ...(stored as object) } : stored
+}
+
 export function loadPersistedSettings(): Settings {
   const loaded = getDefaultSettingsSnapshot()
   for (const key of Object.keys(defaultSettings) as Array<keyof Settings>) {
     const stored = readKey(key)
     if (stored === null || stored === undefined) continue
     const fallback = defaultSettings[key]
-    const value =
-      typeof fallback === 'object' && fallback !== null && !Array.isArray(fallback)
-        ? { ...fallback, ...(stored as object) }
-        : stored
+    const value = mergeStoredSetting(fallback, stored)
     ;(loaded as Record<keyof Settings, unknown>)[key] = value
   }
   return loaded
 }
 
-export function persistSettings(settings: Partial<Settings>): void {
-  for (const [key, value] of Object.entries(settings)) {
-    try {
-      localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value))
-    } catch (error) {
-      console.warn('Failed to persist setting:', key, error)
-    }
+function persistSetting(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value))
+  } catch (error) {
+    console.warn('Failed to persist setting:', key, error)
   }
+}
+
+export function persistSettings(settings: Partial<Settings>): void {
+  for (const [key, value] of Object.entries(settings)) persistSetting(key, value)
 }
 
 export function persistStoredSettings(settings: Settings): void {
@@ -47,16 +55,8 @@ export function persistStoredSettings(settings: Settings): void {
   persistSettings(Object.fromEntries(stored.map((key) => [key, settings[key]])))
 }
 
-let saveTimeout: ReturnType<typeof setTimeout> | null = null
-let pendingSettings: Partial<Settings> = {}
+const debouncedWriter = new DebouncedSettingsWriter(persistSettings)
 
 export function persistSettingsDebounced(settings: Partial<Settings>): void {
-  pendingSettings = { ...pendingSettings, ...settings }
-  if (saveTimeout) clearTimeout(saveTimeout)
-  saveTimeout = setTimeout(() => {
-    const toSave = pendingSettings
-    pendingSettings = {}
-    saveTimeout = null
-    persistSettings(toSave)
-  }, 300)
+  debouncedWriter.schedule(settings)
 }

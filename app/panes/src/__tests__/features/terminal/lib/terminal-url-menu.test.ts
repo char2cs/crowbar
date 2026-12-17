@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/components/ui/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/terminal-url-menu'
 import { toast } from '@/features/window/stores/toast-store'

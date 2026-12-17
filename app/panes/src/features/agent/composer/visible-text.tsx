@@ -1,4 +1,4 @@
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { visibleParts } from '@/features/agent/composer/lib/ask-request'
 
 export function Visible({ text }: { text: string }) {

@@ -1,9 +1,8 @@
 import { useSettingsStore } from '@/features/settings/store'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { Settings } from '@/features/settings/types/settings'
 
 export type ChatPresentation = 'chat' | 'terminal' | 'split'
-
-export type LandingChatPresentation = Exclude<ChatPresentation, 'split'>
 
 function selectDefaultChatPresentation(state: {
   settings: Pick<Settings, 'chatIsDefaultPresentation'>

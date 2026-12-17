@@ -1,6 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 const host = (id: string): Host => ({
   id,
   name: id,
@@ -43,26 +42,19 @@ afterEach(() => {
 })
 
 describe('hostsRegistered', () => {
-  it('registers every saved host with the desktop proxy, once per page', async () => {
-    const { hostsRegistered } = await boot([host('h1'), host('h2')])
-
-    await hostsRegistered()
-    await hostsRegistered()
-
-    expect(registered()).toEqual([
-      { hostId: 'h1', endpoint: 'h1.lan:3737' },
-      { hostId: 'h2', endpoint: 'h2.lan:3737' },
-    ])
-  })
-
-  it('a host the proxy refuses does not keep the others, or the app, waiting', async () => {
+  it.each([
+    ['registers every saved host with the desktop proxy, once per page', undefined],
+    ['a host the proxy refuses does not keep the others, or the app, waiting', 'h1'],
+  ])('%s', async (_name, refused) => {
     invoke.mockImplementation(async (cmd: string, args: { hostId: string }) => {
-      if (cmd === 'register_remote_host' && args.hostId === 'h1') throw new Error('bad id')
+      if (cmd === 'register_remote_host' && args.hostId === refused) throw new Error('bad id')
     })
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { hostsRegistered } = await boot([host('h1'), host('h2')])
 
-    await expect(hostsRegistered()).resolves.toBeUndefined()
+    await hostsRegistered()
+    await hostsRegistered()
+
     expect(registered()).toEqual([
       { hostId: 'h1', endpoint: 'h1.lan:3737' },
       { hostId: 'h2', endpoint: 'h2.lan:3737' },

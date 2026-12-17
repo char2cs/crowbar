@@ -19,11 +19,15 @@ describe('useMobileScreenStore', () => {
     expect(useMobileScreenStore.getState().screen).toBe('chat')
   })
 
-  it('closes the chat list when the IDE is pushed', () => {
-    useMobileScreenStore.getState().setChatListOpen(true)
+  it.each([
+    ['closes the chat list when the IDE is pushed', true, false],
+    ['leaves a closed chat list closed when the IDE is pushed', false, false],
+  ])('%s', (_name, listOpen, expected) => {
+    useMobileScreenStore.getState().setChatListOpen(listOpen)
     useMobileScreenStore.getState().open('ide')
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+    expect(useMobileScreenStore.getState().chatListOpen).toBe(expected)
   })
+
   it('opens the IDE’s files over it, and back closes them first', () => {
     const screens = useMobileScreenStore.getState()
     screens.open('ide')

@@ -3,7 +3,9 @@
 import { type CodeBlockConfig, CodeBlockRules } from '@platejs/code-block'
 import { CodeBlockPlugin, CodeLinePlugin, CodeSyntaxPlugin } from '@platejs/code-block/react'
 
-import { CodeBlockElement, CodeLineElement, CodeSyntaxLeaf } from '@/components/ui/code-block-node'
+import { CodeBlockElement } from '@/components/ui/code-block-element'
+import { CodeLineElement } from '@/components/ui/code-line-element'
+import { CodeSyntaxLeaf } from '@/components/ui/code-syntax-leaf'
 import { shikiLowlight } from './shiki-lowlight'
 
 export const CodeBlockKit = [

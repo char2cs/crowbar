@@ -3,17 +3,11 @@ import {
   getDefaultSettingsSnapshot,
 } from '@/features/settings/config/default-settings'
 import { normalizeSettings } from '@/features/settings/lib/settings-normalization'
+import type { SettingsExportPayload } from '@/features/settings/lib/settings-export-payload'
 import type { Settings } from '@/features/settings/types/settings'
 
 const SETTINGS_EXPORT_FORMAT = 'crowbar.settings'
 const SETTINGS_EXPORT_VERSION = 1
-
-export interface SettingsExportPayload {
-  format: typeof SETTINGS_EXPORT_FORMAT
-  version: typeof SETTINGS_EXPORT_VERSION
-  exportedAt: string
-  settings: Settings
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -24,31 +18,17 @@ function cloneSettings(settings: Settings): Settings {
 }
 
 function pickSettings(value: unknown): Partial<Settings> | null {
-  if (!isRecord(value)) {
-    return null
-  }
-
-  const settings: Partial<Settings> = {}
-
-  for (const key of Object.keys(defaultSettings) as Array<keyof Settings>) {
-    if (key in value) {
-      ;(settings as Record<string, unknown>)[key] = value[key]
-    }
-  }
-
-  return settings
+  if (!isRecord(value)) return null
+  const keys = (Object.keys(defaultSettings) as Array<keyof Settings>).filter((key) => key in value)
+  return Object.fromEntries(keys.map((key) => [key, value[key]])) as Partial<Settings>
 }
 
 function getSettingsCandidate(value: unknown): unknown {
-  if (
+  const isExportEnvelope =
     isRecord(value) &&
     value.format === SETTINGS_EXPORT_FORMAT &&
     value.version === SETTINGS_EXPORT_VERSION
-  ) {
-    return value.settings
-  }
-
-  return value
+  return isExportEnvelope ? value.settings : value
 }
 
 export function createSettingsExportPayload(settings: Settings): SettingsExportPayload {

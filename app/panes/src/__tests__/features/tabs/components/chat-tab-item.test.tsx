@@ -22,16 +22,13 @@ beforeEach(() => {
 })
 
 describe('ChatTabItem', () => {
-  it('renders the chat title', () => {
-    writeChat({ id: 'chat-1', title: 'My Chat' })
+  it.each([
+    ['renders the chat title', 'My Chat', 'My Chat'],
+    ['falls back to UNTITLED_CHAT_LABEL for an empty title', '', UNTITLED_CHAT_LABEL],
+  ])('%s', (_name, title, shown) => {
+    writeChat({ id: 'chat-1', title })
     renderChatTab()
-    expect(screen.getByText('My Chat')).toBeInTheDocument()
-  })
-
-  it('falls back to UNTITLED_CHAT_LABEL for an empty title', () => {
-    writeChat({ id: 'chat-1', title: '' })
-    renderChatTab()
-    expect(screen.getByText(UNTITLED_CHAT_LABEL)).toBeInTheDocument()
+    expect(screen.getByText(shown)).toBeInTheDocument()
   })
 
   it('shows no title, not UNTITLED_CHAT_LABEL, for a chat the store has no record of', () => {

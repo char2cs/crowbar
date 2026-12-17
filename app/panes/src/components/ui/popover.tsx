@@ -4,26 +4,16 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import type React from 'react'
 import { cn } from '@/lib/utils'
 
-export const Popover: typeof PopoverPrimitive.Root = PopoverPrimitive.Root
+const DEFAULT_SIDE_OFFSET = 4
 
-export function PopoverTrigger({
-  className,
-  children,
-  ...props
-}: PopoverPrimitive.Trigger.Props): React.ReactElement {
-  return (
-    <PopoverPrimitive.Trigger className={className} data-slot="popover-trigger" {...props}>
-      {children}
-    </PopoverPrimitive.Trigger>
-  )
-}
+export const Popover: typeof PopoverPrimitive.Root = PopoverPrimitive.Root
 
 function PopoverPopup({
   children,
   className,
   side = 'bottom',
   align = 'center',
-  sideOffset = 4,
+  sideOffset = DEFAULT_SIDE_OFFSET,
   alignOffset = 0,
   tooltipStyle = false,
   anchor,

@@ -1,5 +1,5 @@
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace-scope-url'

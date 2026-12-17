@@ -6,7 +6,7 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace-scope'
 import * as api from '@/lib/api'
 import { apiUrl } from '@/lib/api/fetch'
-import type { Host } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
 import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 

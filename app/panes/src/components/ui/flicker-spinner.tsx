@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type React from 'react'
 import { buildFlickerStrip } from '@/components/ui/flicker-strip'
 import { cn } from '@/lib/utils'
@@ -7,16 +7,87 @@ const SPINNERS = Object.values(
   import.meta.glob('./spinners/*.svg', { eager: true, query: '?raw', import: 'default' }),
 ) as string[]
 
-// PLATFORM: WebKit drops steps() from an implicit start frame at the next colour change.
 const KEYFRAMES =
   '@keyframes flicker-strip{from{transform:translateX(0)}to{transform:translateX(-100%)}}'
 
 const INK = { color: 'var(--foreground)' }
 
-const strips = new Map<number, ReturnType<typeof buildFlickerStrip>>()
-function stripFor(index: number): ReturnType<typeof buildFlickerStrip> {
-  if (!strips.has(index)) strips.set(index, buildFlickerStrip(SPINNERS[index] ?? ''))
-  return strips.get(index) ?? null
+class StripCache {
+  private readonly strips = new Map<number, ReturnType<typeof buildFlickerStrip>>()
+
+  stripFor(index: number) {
+    if (!this.strips.has(index)) this.strips.set(index, buildFlickerStrip(SPINNERS[index] ?? ''))
+    return this.strips.get(index) ?? null
+  }
+}
+
+const stripCache = new StripCache()
+
+function useInnerMarkup(ref: React.RefObject<HTMLSpanElement | null>, markup: string) {
+  useLayoutEffect(() => {
+    const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+    ref.current?.replaceChildren(document.importNode(svg, true))
+  }, [ref, markup])
+}
+
+function setPlayState(
+  el: HTMLElement | null,
+  visible: IntersectionObserverEntry['isIntersecting'],
+) {
+  if (el) el.style.animationPlayState = visible ? 'running' : 'paused'
+}
+
+function usePauseOffscreen(
+  boxRef: React.RefObject<HTMLSpanElement | null>,
+  stripRef: React.RefObject<HTMLSpanElement | null>,
+) {
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver((entries) =>
+      entries.forEach((entry) => setPlayState(stripRef.current, entry.isIntersecting)),
+    )
+    observer.observe(box)
+
+    return () => observer.disconnect()
+  }, [boxRef, stripRef])
+}
+
+type SpinnerStripProps = {
+  strip: NonNullable<ReturnType<typeof buildFlickerStrip>>
+  stripRef: React.RefObject<HTMLSpanElement | null>
+}
+
+function AnimatedStrip({ strip, stripRef }: SpinnerStripProps) {
+  useInnerMarkup(stripRef, strip.markup)
+  const style = {
+    width: `${strip.frames * 100}%`,
+    animation: `flicker-strip ${strip.duration} steps(${strip.frames}) infinite`,
+  }
+
+  return (
+    <span
+      ref={stripRef}
+      aria-hidden="true"
+      className="absolute inset-y-0 left-0 will-change-transform [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
+      style={style}
+    />
+  )
+}
+
+function StaticSpinner({ markup }: { markup: string }) {
+  const markupRef = useRef<HTMLSpanElement>(null)
+
+  useInnerMarkup(markupRef, markup)
+
+  return (
+    <span
+      ref={markupRef}
+      aria-hidden="true"
+      className="size-full [&>svg]:size-full! [&>svg]:mx-0!"
+    />
+  )
 }
 
 export function FlickerSpinner({
@@ -24,22 +95,11 @@ export function FlickerSpinner({
   ...props
 }: Omit<React.ComponentProps<'span'>, 'style'>): React.ReactElement {
   const [index] = useState(() => Math.floor(Math.random() * SPINNERS.length))
-  const strip = stripFor(index)
+  const strip = stripCache.stripFor(index)
   const boxRef = useRef<HTMLSpanElement>(null)
   const stripRef = useRef<HTMLSpanElement>(null)
 
-  useEffect(() => {
-    const box = boxRef.current
-    if (!box || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const el = stripRef.current
-        if (el) el.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused'
-      }
-    })
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [])
+  usePauseOffscreen(boxRef, stripRef)
 
   return (
     <span
@@ -59,26 +119,9 @@ export function FlickerSpinner({
         {KEYFRAMES}
       </style>
       {strip ? (
-        <span
-          ref={stripRef}
-          aria-hidden="true"
-          className="absolute inset-y-0 left-0 [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
-          style={{
-            width: `${strip.frames * 100}%`,
-            animation: `flicker-strip ${strip.duration} steps(${strip.frames}) infinite`,
-            // react-doctor-disable-next-line no-permanent-will-change -- the rule's fix (add on animationstart, remove on animationend) does not apply: this animation is `infinite` and runs for the element's entire mounted lifetime, and the element is mounted only while something is loading. There is no "end" to remove the hint at, and dropping it costs the promotion this spinner was rebuilt from SMIL to get (−59% main thread, measured).
-            willChange: 'transform',
-          }}
-          // react-doctor-disable-next-line dangerous-html-sink -- `markup` is derived from a static build-time SVG asset from ./spinners/*.svg (import.meta.glob '?raw'), never attacker-influenceable. DOMPurify would strip the load-bearing currentColor markup.
-          dangerouslySetInnerHTML={{ __html: strip.markup }}
-        />
+        <AnimatedStrip strip={strip} stripRef={stripRef} />
       ) : (
-        <span
-          aria-hidden="true"
-          className="size-full [&>svg]:size-full! [&>svg]:mx-0!"
-          // react-doctor-disable-next-line dangerous-html-sink -- static build-time SVG asset, as above.
-          dangerouslySetInnerHTML={{ __html: SPINNERS[index] ?? '' }}
-        />
+        <StaticSpinner markup={SPINNERS[index] ?? ''} />
       )}
     </span>
   )

@@ -11,15 +11,19 @@ import {
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { isEditorContent, isVirtualContent } from '@/features/panes/types/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { stripControlChars } from '@/features/terminal/utils/control-chars'
+import { stripControlChars } from '@/features/terminal/lib/control-chars'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { ContextMenu, type ContextMenuItem } from '@/components/ui/context-menu'
-import { primitivePrompt } from '@/components/ui/primitive-dialog-service'
+import { ContextMenu } from '@/components/ui/context-menu'
+import { type ContextMenuItem } from '@/components/ui/context-menu-item'
+import { primitivePrompt } from '@/components/ui/primitive-dialog'
 import { getBaseName, getDirName } from '@/utils/path-helpers'
 import Keybinding from '@/components/ui/keybinding'
 import { IS_MAC } from '@/utils/platform'
 
 const closeKeys = [IS_MAC ? 'Cmd' : 'Ctrl', 'W']
+const TERMINAL_TYPE = 'terminal'
+const NOTHING = () => {}
+const SEPARATOR: Omit<ContextMenuItem, 'id'> = { label: '', separator: true, onClick: NOTHING }
 
 interface TabContextMenuProps {
   isOpen: boolean
@@ -37,79 +41,62 @@ interface TabContextMenuProps {
   onRevealInFinder?: (path: string) => void
 }
 
-const TabContextMenu = ({
-  isOpen,
-  position,
-  buffer,
-  onClose,
-  onPin,
-  onCloseTab,
-  onCloseOthers,
-  onCloseAll,
-  onCloseToRight,
-  onCopyPath,
-  onCopyRelativePath,
-  onReload,
-  onRevealInFinder,
-}: TabContextMenuProps) => {
-  if (!buffer) return null
+function pinItem(buffer: PaneContent, onPin: (bufferId: string) => void): ContextMenuItem {
+  return {
+    id: 'pin',
+    label: buffer.isPinned ? 'Unpin Tab' : 'Pin Tab',
+    icon: buffer.isPinned ? <PinOff /> : <Pin />,
+    onClick: () => onPin(buffer.id),
+  }
+}
 
-  const path = buffer.path ?? ''
+async function renameTerminal(buffer: PaneContent & { type: typeof TERMINAL_TYPE }) {
+  const rawName = await primitivePrompt('Enter a terminal name:', {
+    title: 'Rename Terminal',
+    defaultValue: buffer.name,
+    placeholder: 'Terminal name',
+    confirmLabel: 'Rename',
+  })
+  const nextName = rawName ? stripControlChars(rawName).trim() : ''
+  if (!nextName) return
+  useTerminalStore.getState().updateSession(buffer.sessionId, { name: nextName, customName: true })
+  windowPaneStore.setState((state) => ({
+    buffers: state.buffers.map((b) => (b.id === buffer.id ? { ...b, name: nextName } : b)),
+  }))
+}
 
-  const items: ContextMenuItem[] = [
+function renameItems(buffer: PaneContent): ContextMenuItem[] {
+  if (buffer.type !== TERMINAL_TYPE) return []
+  return [
     {
-      id: 'pin',
-      label: buffer.isPinned ? 'Unpin Tab' : 'Pin Tab',
-      icon: buffer.isPinned ? <PinOff /> : <Pin />,
-      onClick: () => onPin(buffer.id),
+      id: 'rename-terminal',
+      label: 'Rename',
+      icon: <PencilSimpleLine />,
+      onClick: () => renameTerminal(buffer),
     },
-    ...(buffer.type === 'terminal'
-      ? [
-          {
-            id: 'rename-terminal',
-            label: 'Rename',
-            icon: <PencilSimpleLine />,
-            onClick: async () => {
-              const rawName = await primitivePrompt('Enter a terminal name:', {
-                title: 'Rename Terminal',
-                defaultValue: buffer.name,
-                placeholder: 'Terminal name',
-                confirmLabel: 'Rename',
-              })
-              const nextName = rawName ? stripControlChars(rawName).trim() : ''
+  ]
+}
 
-              if (!nextName) return
+async function copyPath(path: string, onCopyPath: ((path: string) => void) | undefined) {
+  if (onCopyPath) return onCopyPath(path)
+  try {
+    await navigator.clipboard.writeText(path)
+  } catch (error) {
+    console.error('Failed to copy path:', error)
+  }
+}
 
-              useTerminalStore.getState().updateSession(buffer.sessionId, {
-                name: nextName,
-                customName: true,
-              })
-              windowPaneStore.setState((state) => ({
-                buffers: state.buffers.map((b) =>
-                  b.id === buffer.id ? { ...b, name: nextName } : b,
-                ),
-              }))
-            },
-          },
-        ]
-      : []),
-    { id: 'sep-1', label: '', separator: true, onClick: () => {} },
+function copyItems(
+  path: string,
+  onCopyPath: ((path: string) => void) | undefined,
+  onCopyRelativePath: ((path: string) => void) | undefined,
+): ContextMenuItem[] {
+  return [
     {
       id: 'copy-path',
       label: 'Copy Path',
       icon: <Copy />,
-      onClick: async () => {
-        if (onCopyPath) {
-          onCopyPath(path)
-          return
-        }
-
-        try {
-          await navigator.clipboard.writeText(path)
-        } catch (error) {
-          console.error('Failed to copy path:', error)
-        }
-      },
+      onClick: () => copyPath(path, onCopyPath),
     },
     {
       id: 'copy-relative-path',
@@ -117,46 +104,62 @@ const TabContextMenu = ({
       icon: <Copy />,
       onClick: () => onCopyRelativePath?.(path),
     },
-    ...(onRevealInFinder
-      ? [
-          {
-            id: 'reveal',
-            label: 'Reveal in Finder',
-            icon: <FolderOpen />,
-            onClick: () => onRevealInFinder(path),
-          },
-        ]
-      : []),
-    ...(!isVirtualContent(buffer) && !path.includes('://')
-      ? [
-          {
-            id: 'terminal',
-            label: 'Open in Terminal',
-            icon: <Terminal />,
-            onClick: () => {
-              const dirPath = getDirName(path)
-              const dirName = getBaseName(dirPath, 'terminal')
-              windowPaneStore.getState().bufferActions.openContent({
-                type: 'terminal',
-                name: dirName,
-                workingDirectory: dirPath,
-                workspaceId: buffer.workspaceId,
-              })
-            },
-          },
-        ]
-      : []),
-    ...(isEditorContent(buffer) && !buffer.isVirtual
-      ? [
-          {
-            id: 'reload',
-            label: 'Reload',
-            icon: <RotateCcw />,
-            onClick: () => onReload?.(buffer.id),
-          },
-        ]
-      : []),
-    { id: 'sep-3', label: '', separator: true, onClick: () => {} },
+  ]
+}
+
+function revealItems(
+  path: string,
+  onRevealInFinder: ((path: string) => void) | undefined,
+): ContextMenuItem[] {
+  if (!onRevealInFinder) return []
+  return [
+    {
+      id: 'reveal',
+      label: 'Reveal in Finder',
+      icon: <FolderOpen />,
+      onClick: () => onRevealInFinder(path),
+    },
+  ]
+}
+
+function openInTerminal(buffer: PaneContent, path: string) {
+  const dirPath = getDirName(path)
+  windowPaneStore.getState().bufferActions.openContent({
+    type: TERMINAL_TYPE,
+    name: getBaseName(dirPath, TERMINAL_TYPE),
+    workingDirectory: dirPath,
+    workspaceId: buffer.workspaceId,
+  })
+}
+
+function terminalItems(buffer: PaneContent, path: string): ContextMenuItem[] {
+  const hasDirectory = !isVirtualContent(buffer) && !path.includes('://')
+  if (!hasDirectory) return []
+  return [
+    {
+      id: 'terminal',
+      label: 'Open in Terminal',
+      icon: <Terminal />,
+      onClick: () => openInTerminal(buffer, path),
+    },
+  ]
+}
+
+function reloadItems(
+  buffer: PaneContent,
+  onReload: ((bufferId: string) => void) | undefined,
+): ContextMenuItem[] {
+  if (!isEditorContent(buffer) || buffer.isVirtual) return []
+  return [
+    { id: 'reload', label: 'Reload', icon: <RotateCcw />, onClick: () => onReload?.(buffer.id) },
+  ]
+}
+
+function closeItems(
+  buffer: PaneContent,
+  { onCloseTab, onCloseOthers, onCloseToRight, onCloseAll }: TabContextMenuProps,
+): ContextMenuItem[] {
+  return [
     {
       id: 'close',
       label: 'Close',
@@ -164,21 +167,26 @@ const TabContextMenu = ({
       keybinding: <Keybinding keys={closeKeys} className="opacity-60" />,
       onClick: () => onCloseTab(buffer.id),
     },
-    {
-      id: 'close-others',
-      label: 'Close Others',
-      onClick: () => onCloseOthers(buffer.id),
-    },
-    {
-      id: 'close-right',
-      label: 'Close to Right',
-      onClick: () => onCloseToRight(buffer.id),
-    },
-    {
-      id: 'close-all',
-      label: 'Close All',
-      onClick: onCloseAll,
-    },
+    { id: 'close-others', label: 'Close Others', onClick: () => onCloseOthers(buffer.id) },
+    { id: 'close-right', label: 'Close to Right', onClick: () => onCloseToRight(buffer.id) },
+    { id: 'close-all', label: 'Close All', onClick: onCloseAll },
+  ]
+}
+
+const TabContextMenu = (props: TabContextMenuProps) => {
+  const { isOpen, position, buffer, onClose } = props
+  if (!buffer) return null
+  const path = buffer.path ?? ''
+  const items: ContextMenuItem[] = [
+    pinItem(buffer, props.onPin),
+    ...renameItems(buffer),
+    { id: 'sep-1', ...SEPARATOR },
+    ...copyItems(path, props.onCopyPath, props.onCopyRelativePath),
+    ...revealItems(path, props.onRevealInFinder),
+    ...terminalItems(buffer, path),
+    ...reloadItems(buffer, props.onReload),
+    { id: 'sep-3', ...SEPARATOR },
+    ...closeItems(buffer, props),
   ]
 
   return <ContextMenu isOpen={isOpen} position={position} items={items} onClose={onClose} />

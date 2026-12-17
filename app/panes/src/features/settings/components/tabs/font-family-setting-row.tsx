@@ -1,5 +1,5 @@
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
-import { SettingRow } from '../settings-section'
+import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
 import { FontSelector } from '../font-selector'
 

@@ -5,7 +5,7 @@ import {
   shownHostOf,
   sidebarHostIds,
 } from '@/features/hosts/lib/host-filter'
-import type { Host } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
 import type { Project } from '@/lib/project'
 
 const project = (id: string, hostId: string, lastActivity = '2026-01-01T00:00:00Z'): Project => ({

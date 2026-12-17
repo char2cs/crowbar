@@ -2,7 +2,8 @@ import { useCallback, useRef } from 'react'
 import { IS_MOBILE } from '@/utils/platform'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useTerminalStore } from '../stores/terminal-store'
-import { XtermTerminal, type TerminalFocusHandle } from './terminal'
+import { XtermTerminal } from './terminal'
+import type { TerminalFocusHandle } from './terminal-focus-handle'
 import { TerminalKeyBar } from './terminal-key-bar'
 
 interface TerminalTabProps {
@@ -16,6 +17,22 @@ interface TerminalTabProps {
   isVisible?: boolean
 }
 
+function closeTerminalBuffer(sessionId: string, bufferId: string): void {
+  useTerminalStore.getState().removeSession(sessionId)
+  const state = windowPaneStore.getState()
+  const holders = Object.values(state.panes).filter((pane) => pane.editorTabIds.includes(bufferId))
+  holders.forEach((pane) => state.paneActions.removeEditorTabFromPane(pane.id, bufferId))
+  state.bufferActions.closeBuffer(bufferId)
+}
+
+function activateBuffer(bufferId: string, paneId: string | undefined): void {
+  const { paneActions } = windowPaneStore.getState()
+  const targetPaneId = paneId ?? paneActions.getPaneByEditorTabId(bufferId)?.id
+  if (!targetPaneId) return
+  paneActions.activateEditorTabInPane(targetPaneId, bufferId)
+  paneActions.setActivePane(targetPaneId)
+}
+
 export function TerminalTab({
   sessionId,
   bufferId,
@@ -27,25 +44,11 @@ export function TerminalTab({
   isVisible = true,
 }: TerminalTabProps) {
   const terminal = useRef<TerminalFocusHandle>(null)
-  const handleTerminalExit = useCallback(() => {
-    useTerminalStore.getState().removeSession(sessionId)
-    const state = windowPaneStore.getState()
-    for (const pane of Object.values(state.panes)) {
-      if (pane.editorTabIds.includes(bufferId)) {
-        state.paneActions.removeEditorTabFromPane(pane.id, bufferId)
-      }
-    }
-    state.bufferActions.closeBuffer(bufferId)
-  }, [bufferId, sessionId])
-
-  const handleActivate = useCallback(() => {
-    const { paneActions } = windowPaneStore.getState()
-    const targetPaneId = paneId ?? paneActions.getPaneByEditorTabId(bufferId)?.id
-    if (targetPaneId) {
-      paneActions.activateEditorTabInPane(targetPaneId, bufferId)
-      paneActions.setActivePane(targetPaneId)
-    }
-  }, [bufferId, paneId])
+  const handleTerminalExit = useCallback(
+    () => closeTerminalBuffer(sessionId, bufferId),
+    [bufferId, sessionId],
+  )
+  const handleActivate = useCallback(() => activateBuffer(bufferId, paneId), [bufferId, paneId])
 
   return (
     <div

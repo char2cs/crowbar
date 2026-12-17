@@ -1,27 +1,38 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { DialogFooter } from '@/components/ui/dialog-footer'
+import { DialogHeader } from '@/components/ui/dialog-header'
+import { DialogContent } from '@/components/ui/dialog-content'
+import { DialogTitle } from '@/components/ui/dialog-title'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { OTPField, OTPFieldInput, OTPFieldSeparator } from '@/components/ui/otp-field'
+import { OtpField } from '@/components/ui/otp-field'
+import { OtpFieldInput } from '@/components/ui/otp-field-input'
+import { OtpFieldSeparator } from '@/components/ui/otp-field-separator'
 import { DEFAULT_PORT } from '@/features/hosts/lib/endpoint'
 import {
+  CODE_LENGTH,
+  CODE_PATTERN,
   CODE_SHAPE_NOTICE,
   usePairingFlow,
-  type PairingPending,
 } from '@/features/hosts/hooks/use-pairing-flow'
+import type { PairingFlow } from '@/features/hosts/types/pairing-flow'
+import type { PairingPending } from '@/features/hosts/types/pairing-pending'
+import { PAIRING_STAGE } from '@/features/hosts/types/pairing-stage'
 
 interface AddHostDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onPaired?: (hostId: string) => void
 }
+
+const HINT_TEXT = 'text-[12px] text-muted-foreground'
+const FIELD_GROUP = 'space-y-2'
+const LEAD_TEXT = 'text-sm text-muted-foreground'
+const BUTTON_TYPE = 'button'
+const MAX_NAME_LENGTH = 64
+const EXAMPLE_PORT = 4000
 
 const focusOnMount = (element: HTMLElement | null) => element?.focus()
 
@@ -43,9 +54,14 @@ export function AddHostDialog({ open, onOpenChange, onPaired }: AddHostDialogPro
     onOpenChange(next)
   }
 
+  function handlePaired(hostId: string) {
+    onOpenChange(false)
+    onPaired?.(hostId)
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPopup className="max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Add remote host</DialogTitle>
         </DialogHeader>
@@ -53,12 +69,9 @@ export function AddHostDialog({ open, onOpenChange, onPaired }: AddHostDialogPro
           pending={pending}
           onPendingChange={setPending}
           onCancel={() => handleOpenChange(false)}
-          onPaired={(hostId) => {
-            onOpenChange(false)
-            onPaired?.(hostId)
-          }}
+          onPaired={handlePaired}
         />
-      </DialogPopup>
+      </DialogContent>
     </Dialog>
   )
 }
@@ -70,197 +83,288 @@ interface AddHostFormProps {
   onPaired: (hostId: string) => void
 }
 
-function AddHostForm({ pending, onPendingChange, onCancel, onPaired }: AddHostFormProps) {
-  const flow = usePairingFlow({ onPaired, pending, onPendingChange })
-  const { stage, name, address, fingerprint, code, turnedAway, error } = flow
-  const probing = pending === 'probe'
-  const pairing = pending === 'pair'
-  const codeHintId = useId()
-  const addressHintId = useId()
-  const fieldRef = useRef<HTMLDivElement>(null)
-  const pairRef = useRef<HTMLButtonElement>(null)
-  const promptId = useId()
-  const fingerprintId = useId()
-  const shownCode = code.length > 6 ? '' : code
-  const codeValid = /^\d{6}$/.test(code)
+function StepError({ error }: { error: string | null }) {
+  if (!error) return null
+  return (
+    <p role="alert" className="text-[12px] text-destructive">
+      {error}
+    </p>
+  )
+}
 
+function StepBackButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <Button variant="ghost" type={BUTTON_TYPE} disabled={disabled} onClick={onClick}>
+      {label}
+    </Button>
+  )
+}
+
+function NameField({ flow, disabled }: { flow: PairingFlow; disabled: boolean }) {
+  return (
+    <div className={FIELD_GROUP}>
+      <Label htmlFor="add-host-name">Name</Label>
+      <Input
+        id="add-host-name"
+        value={flow.name}
+        onChange={(e) => flow.setName(e.target.value)}
+        placeholder="homelab"
+        maxLength={MAX_NAME_LENGTH}
+        disabled={disabled}
+      />
+    </div>
+  )
+}
+
+function AddressField({ flow, disabled }: { flow: PairingFlow; disabled: boolean }) {
+  const addressHintId = useId()
+  return (
+    <div className={FIELD_GROUP}>
+      <Label htmlFor="add-host-address">Address</Label>
+      <Input
+        id="add-host-address"
+        value={flow.address}
+        onChange={(e) => flow.setAddress(e.target.value)}
+        placeholder="homelab.example.com or 1.2.3.4"
+        aria-describedby={addressHintId}
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        className="font-mono text-[12px]"
+        disabled={disabled}
+      />
+      <p id={addressHintId} className={HINT_TEXT}>
+        Uses port {DEFAULT_PORT} unless you add one, like :{EXAMPLE_PORT}.
+      </p>
+    </div>
+  )
+}
+
+function AddressStep({
+  flow,
+  probing,
+  onCancel,
+}: {
+  flow: PairingFlow
+  probing: boolean
+  onCancel: () => void
+}) {
   function handleProbe(e: React.FormEvent) {
     e.preventDefault()
     void flow.submitAddress()
   }
 
-  const codeSlots = () => Array.from(fieldRef.current?.querySelectorAll('input') ?? [])
+  const incomplete = !flow.name.trim() || !flow.address.trim()
+  return (
+    <form onSubmit={handleProbe}>
+      <div className="space-y-5 px-6 py-5">
+        <p className={LEAD_TEXT}>
+          On the host, open Settings → Devices and tap Add a device, or run crowbar pair: either
+          shows the address, fingerprint and code you’ll need.
+        </p>
+        <NameField flow={flow} disabled={probing} />
+        <AddressField flow={flow} disabled={probing} />
+        <StepError error={flow.error} />
+      </div>
+      <DialogFooter>
+        <StepBackButton label="Cancel" disabled={probing} onClick={onCancel} />
+        <Button type="submit" disabled={incomplete || probing}>
+          {probing ? 'Connecting…' : 'Continue'}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
 
-  function refuseOverrun(event: React.SyntheticEvent<HTMLDivElement>, text: string) {
-    if (pairing) return
-    const slots = codeSlots()
-    const at = slots.indexOf(event.target as HTMLInputElement)
-    const digits = toAsciiDigits(text)
-    if (at + digits.length <= slots.length) return
-    event.preventDefault()
-    slots[0].focus()
-    flow.refuseCode(code.slice(0, at) + digits + code.slice(at + digits.length))
-  }
+function FingerprintStep({ flow }: { flow: PairingFlow }) {
+  const promptId = useId()
+  const fingerprintId = useId()
+  return (
+    <div>
+      <div className="space-y-3 px-6 py-5">
+        <p id={promptId} className={LEAD_TEXT}>
+          Confirm this matches the fingerprint shown on that host:
+        </p>
+        <div
+          ref={focusOnMount}
+          id={fingerprintId}
+          role="group"
+          tabIndex={-1}
+          aria-labelledby={`${promptId} ${fingerprintId}`}
+          className="break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[12px]"
+          data-selectable
+        >
+          {flow.fingerprint}
+        </div>
+        <StepError error={flow.error} />
+      </div>
+      <DialogFooter>
+        <StepBackButton label="Back" onClick={flow.back} />
+        <Button type={BUTTON_TYPE} onClick={flow.confirmFingerprint}>
+          Confirm fingerprint
+        </Button>
+      </DialogFooter>
+    </div>
+  )
+}
+
+function codeSlotsOf(field: HTMLDivElement | null) {
+  return Array.from(field?.querySelectorAll('input') ?? [])
+}
+
+function CodeSlots({ hintId }: { hintId: string }) {
+  return (
+    <>
+      <OtpFieldInput autoFocus aria-describedby={hintId} />
+      <OtpFieldInput aria-label="Character 2 of 6" aria-describedby={hintId} />
+      <OtpFieldInput aria-label="Character 3 of 6" aria-describedby={hintId} />
+      <OtpFieldSeparator />
+      <OtpFieldInput aria-label="Character 4 of 6" aria-describedby={hintId} />
+      <OtpFieldInput aria-label="Character 5 of 6" aria-describedby={hintId} />
+      <OtpFieldInput aria-label="Character 6 of 6" aria-describedby={hintId} />
+    </>
+  )
+}
+
+function CodeHint({ hintId, turnedAway }: { hintId: string; turnedAway: boolean }) {
+  return (
+    <div className="text-[12px]">
+      <p id={hintId} className="text-muted-foreground">
+        The {CODE_LENGTH}-digit code shown on the host.
+      </p>
+      <p role="status" className="text-destructive">
+        {turnedAway && CODE_SHAPE_NOTICE}
+      </p>
+    </div>
+  )
+}
+
+interface OverrunContext {
+  flow: PairingFlow
+  pairing: boolean
+  field: RefObject<HTMLDivElement | null>
+}
+
+function refuseOverrun(
+  { flow, pairing, field }: OverrunContext,
+  event: React.SyntheticEvent<HTMLDivElement>,
+  text: string,
+) {
+  if (pairing) return
+  const slots = codeSlotsOf(field.current)
+  const at = slots.indexOf(event.target as HTMLInputElement)
+  const digits = toAsciiDigits(text)
+  if (at + digits.length <= slots.length) return
+  event.preventDefault()
+  slots[0].focus()
+  flow.refuseCode(flow.code.slice(0, at) + digits + flow.code.slice(at + digits.length))
+}
+
+function CodeInputs({
+  flow,
+  pairing,
+  fieldRef,
+}: {
+  flow: PairingFlow
+  pairing: boolean
+  fieldRef: RefObject<HTMLDivElement | null>
+}) {
+  const codeHintId = useId()
+  const shownCode = flow.code.length > CODE_LENGTH ? '' : flow.code
+  const overrun = { flow, pairing, field: fieldRef }
+
+  return (
+    <div className="space-y-2 px-6 py-5">
+      <Label htmlFor="add-host-code">Pairing code</Label>
+      <OtpField
+        ref={fieldRef}
+        id="add-host-code"
+        length={CODE_LENGTH}
+        value={shownCode}
+        onValueChange={flow.setCode}
+        validationType="none"
+        inputMode="numeric"
+        normalizeValue={toAsciiDigits}
+        readOnly={pairing}
+        onPasteCapture={(e) => refuseOverrun(overrun, e, e.clipboardData.getData('text/plain'))}
+        onChangeCapture={(e) => refuseOverrun(overrun, e, (e.target as HTMLInputElement).value)}
+        onInputCapture={holdWhileComposing}
+        onKeyDownCapture={holdWhileComposing}
+        onCompositionEnd={replayCommittedText}
+      >
+        <CodeSlots hintId={codeHintId} />
+      </OtpField>
+      <CodeHint hintId={codeHintId} turnedAway={flow.turnedAway} />
+      <StepError error={flow.error} />
+    </div>
+  )
+}
+
+function PairButton({
+  ref,
+  blocked,
+  pairing,
+}: {
+  ref: RefObject<HTMLButtonElement | null>
+  blocked: boolean
+  pairing: boolean
+}) {
+  return (
+    <Button
+      ref={ref}
+      type="submit"
+      aria-disabled={blocked || undefined}
+      aria-busy={pairing || undefined}
+      className="aria-disabled:opacity-64"
+    >
+      {pairing ? 'Pairing…' : 'Pair'}
+    </Button>
+  )
+}
+
+function CodeStep({ flow, pairing }: { flow: PairingFlow; pairing: boolean }) {
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const pairRef = useRef<HTMLButtonElement>(null)
+  const codeValid = CODE_PATTERN.test(flow.code)
+  const focusSlot = (index: number) => codeSlotsOf(fieldRef.current)[index]?.focus()
 
   function refocusCode() {
     const active = document.activeElement
-    if (active === pairRef.current || active === document.body) codeSlots()[0]?.focus()
+    if (active === pairRef.current || active === document.body) focusSlot(0)
   }
 
   async function handleRedeem(e: React.FormEvent) {
     e.preventDefault()
     const outcome = await flow.submitCode()
-    if (outcome === 'invalid') codeSlots()[Math.min(shownCode.length, 5)]?.focus()
+    const shownLength = flow.code.length > CODE_LENGTH ? 0 : flow.code.length
+    if (outcome === 'invalid') focusSlot(Math.min(shownLength, CODE_LENGTH - 1))
     if (outcome === 'failed') refocusCode()
   }
 
   return (
-    <>
-      {stage === 'address' && (
-        <form onSubmit={handleProbe}>
-          <div className="space-y-5 px-6 py-5">
-            <p className="text-sm text-muted-foreground">
-              On the host, open Settings → Devices and tap Add a device, or run crowbar pair: either
-              shows the address, fingerprint and code you’ll need.
-            </p>
-            <div className="space-y-2">
-              <Label htmlFor="add-host-name">Name</Label>
-              <Input
-                id="add-host-name"
-                value={name}
-                onChange={(e) => flow.setName(e.target.value)}
-                placeholder="homelab"
-                maxLength={64}
-                disabled={probing}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="add-host-address">Address</Label>
-              <Input
-                id="add-host-address"
-                value={address}
-                onChange={(e) => flow.setAddress(e.target.value)}
-                placeholder="homelab.example.com or 1.2.3.4"
-                aria-describedby={addressHintId}
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                className="font-mono text-[12px]"
-                disabled={probing}
-              />
-              <p id={addressHintId} className="text-[12px] text-muted-foreground">
-                Uses port {DEFAULT_PORT} unless you add one, like :4000.
-              </p>
-            </div>
-            {error && (
-              <p role="alert" className="text-[12px] text-destructive">
-                {error}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" type="button" disabled={probing} onClick={onCancel}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!name.trim() || !address.trim() || probing}>
-              {probing ? 'Connecting…' : 'Continue'}
-            </Button>
-          </DialogFooter>
-        </form>
-      )}
-
-      {stage === 'fingerprint' && (
-        <div>
-          <div className="space-y-3 px-6 py-5">
-            <p id={promptId} className="text-sm text-muted-foreground">
-              Confirm this matches the fingerprint shown on that host:
-            </p>
-            <div
-              ref={focusOnMount}
-              id={fingerprintId}
-              role="group"
-              tabIndex={-1}
-              aria-labelledby={`${promptId} ${fingerprintId}`}
-              className="break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[12px]"
-              data-selectable
-            >
-              {fingerprint}
-            </div>
-            {error && (
-              <p role="alert" className="text-[12px] text-destructive">
-                {error}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" type="button" onClick={flow.back}>
-              Back
-            </Button>
-            <Button type="button" onClick={flow.confirmFingerprint}>
-              Confirm fingerprint
-            </Button>
-          </DialogFooter>
-        </div>
-      )}
-
-      {stage === 'code' && (
-        <form onSubmit={handleRedeem}>
-          <div className="space-y-2 px-6 py-5">
-            <Label htmlFor="add-host-code">Pairing code</Label>
-            <OTPField
-              ref={fieldRef}
-              id="add-host-code"
-              length={6}
-              value={shownCode}
-              onValueChange={flow.setCode}
-              validationType="none"
-              inputMode="numeric"
-              normalizeValue={toAsciiDigits}
-              readOnly={pairing}
-              onPasteCapture={(e) => refuseOverrun(e, e.clipboardData.getData('text/plain'))}
-              onChangeCapture={(e) => refuseOverrun(e, (e.target as HTMLInputElement).value)}
-              onInputCapture={holdWhileComposing}
-              onKeyDownCapture={holdWhileComposing}
-              onCompositionEnd={replayCommittedText}
-            >
-              <OTPFieldInput autoFocus aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 2 of 6" aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 3 of 6" aria-describedby={codeHintId} />
-              <OTPFieldSeparator />
-              <OTPFieldInput aria-label="Character 4 of 6" aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 5 of 6" aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 6 of 6" aria-describedby={codeHintId} />
-            </OTPField>
-            <div className="text-[12px]">
-              <p id={codeHintId} className="text-muted-foreground">
-                The 6-digit code shown on the host.
-              </p>
-              <p role="status" className="text-destructive">
-                {turnedAway && CODE_SHAPE_NOTICE}
-              </p>
-            </div>
-            {error && (
-              <p role="alert" className="text-[12px] text-destructive">
-                {error}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" type="button" onClick={flow.back} disabled={pairing}>
-              Back
-            </Button>
-            <Button
-              ref={pairRef}
-              type="submit"
-              aria-disabled={!codeValid || pairing || undefined}
-              aria-busy={pairing || undefined}
-              className="aria-disabled:opacity-64"
-            >
-              {pairing ? 'Pairing…' : 'Pair'}
-            </Button>
-          </DialogFooter>
-        </form>
-      )}
-    </>
+    <form onSubmit={handleRedeem}>
+      <CodeInputs flow={flow} pairing={pairing} fieldRef={fieldRef} />
+      <DialogFooter>
+        <StepBackButton label="Back" disabled={pairing} onClick={flow.back} />
+        <PairButton ref={pairRef} blocked={!codeValid || pairing} pairing={pairing} />
+      </DialogFooter>
+    </form>
   )
+}
+
+function AddHostForm({ pending, onPendingChange, onCancel, onPaired }: AddHostFormProps) {
+  const flow = usePairingFlow({ onPaired, pending, onPendingChange })
+  if (flow.stage === PAIRING_STAGE.address) {
+    return <AddressStep flow={flow} probing={pending === 'probe'} onCancel={onCancel} />
+  }
+  if (flow.stage === PAIRING_STAGE.fingerprint) return <FingerprintStep flow={flow} />
+  return <CodeStep flow={flow} pairing={pending === 'pair'} />
 }

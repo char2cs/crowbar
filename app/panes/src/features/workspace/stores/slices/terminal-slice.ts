@@ -4,21 +4,33 @@ import type { WorkspaceState } from '../workspace-state'
 
 enableMapSet()
 
+const DEFAULT_TAB_SIDEBAR_WIDTH = 200
+
+type WidthMode = 'full' | 'editor'
+type TabLayout = 'horizontal' | 'vertical'
+type SidebarPosition = 'left' | 'right'
+
 interface TerminalLayout {
-  widthMode: 'full' | 'editor'
-  tabLayout: 'horizontal' | 'vertical'
+  widthMode: WidthMode
+  tabLayout: TabLayout
   tabSidebarWidth: number
-  tabSidebarPosition: 'left' | 'right'
+  tabSidebarPosition: SidebarPosition
 }
+
+type SetTerminalState = (updater: (state: WorkspaceState) => void) => void
 
 interface TerminalActions {
   registerSession(sessionId: string): void
   unregisterSession(sessionId: string): void
   hasSession(sessionId: string): boolean
-  setWidthMode(mode: 'full' | 'editor'): void
-  setTabLayout(layout: 'horizontal' | 'vertical'): void
+  setWidthMode(mode: WidthMode): void
+  setTabLayout(layout: TabLayout): void
   setTabSidebarWidth(width: number): void
-  setTabSidebarPosition(pos: 'left' | 'right'): void
+  setTabSidebarPosition(pos: SidebarPosition): void
+}
+
+function patchLayout(set: SetTerminalState, patch: Partial<TerminalLayout>) {
+  set((state) => void Object.assign(state.terminalLayout, patch))
 }
 
 export interface TerminalSlice {
@@ -37,49 +49,18 @@ export const createTerminalSlice: StateCreator<
   terminalLayout: {
     widthMode: 'full',
     tabLayout: 'horizontal',
-    tabSidebarWidth: 200,
+    tabSidebarWidth: DEFAULT_TAB_SIDEBAR_WIDTH,
     tabSidebarPosition: 'left',
   },
 
   terminalActions: {
-    registerSession(sessionId) {
-      set((state) => {
-        state.terminalSessionIds.add(sessionId)
-      })
-    },
-
-    unregisterSession(sessionId) {
-      set((state) => {
-        state.terminalSessionIds.delete(sessionId)
-      })
-    },
-
-    hasSession(sessionId) {
-      return get().terminalSessionIds.has(sessionId)
-    },
-
-    setWidthMode(mode) {
-      set((state) => {
-        state.terminalLayout.widthMode = mode
-      })
-    },
-
-    setTabLayout(layout) {
-      set((state) => {
-        state.terminalLayout.tabLayout = layout
-      })
-    },
-
-    setTabSidebarWidth(width) {
-      set((state) => {
-        state.terminalLayout.tabSidebarWidth = width
-      })
-    },
-
-    setTabSidebarPosition(pos) {
-      set((state) => {
-        state.terminalLayout.tabSidebarPosition = pos
-      })
-    },
+    registerSession: (sessionId) => set((state) => void state.terminalSessionIds.add(sessionId)),
+    unregisterSession: (sessionId) =>
+      set((state) => void state.terminalSessionIds.delete(sessionId)),
+    hasSession: (sessionId) => get().terminalSessionIds.has(sessionId),
+    setWidthMode: (widthMode) => patchLayout(set, { widthMode }),
+    setTabLayout: (tabLayout) => patchLayout(set, { tabLayout }),
+    setTabSidebarWidth: (tabSidebarWidth) => patchLayout(set, { tabSidebarWidth }),
+    setTabSidebarPosition: (tabSidebarPosition) => patchLayout(set, { tabSidebarPosition }),
   },
 })

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { KEYS } from 'platejs'
 import { Plate, PlateContent, type PlateEditor, usePlateEditor } from 'platejs/react'
 import { BlockMenuKit } from '@/components/editor/plugins/block-menu-kit'
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/components/ui/context-menu-item'
 
 type BlockNode = {
   id?: string
@@ -19,13 +19,13 @@ const { capturedItems } = vi.hoisted(() => ({
 
 vi.mock('@/components/ui/context-menu', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/ui/context-menu')>()
-  return {
-    ...actual,
-    ContextMenu: (props: Parameters<typeof actual.ContextMenu>[0]) => {
-      capturedItems.current = props.items
-      return actual.ContextMenu(props)
-    },
+  const capturing = (props: Parameters<typeof actual.ContextMenu>[0]) => {
+    capturedItems.current = props.items
+
+    return actual.ContextMenu(props)
   }
+
+  return { ...actual, ContextMenu: capturing }
 })
 
 type TouchNavigator = Navigator & { maxTouchPoints: number }
@@ -33,10 +33,12 @@ type TouchNavigator = Navigator & { maxTouchPoints: number }
 const ontouchstartDescriptor = Object.getOwnPropertyDescriptor(window, 'ontouchstart')
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] })
   delete (window as { ontouchstart?: unknown }).ontouchstart
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   cleanup()
   ;(navigator as TouchNavigator).maxTouchPoints = 0
   if (ontouchstartDescriptor) Object.defineProperty(window, 'ontouchstart', ontouchstartDescriptor)
@@ -63,7 +65,7 @@ async function selectFirstBlock() {
   const block = screen.getByText('first').closest('[data-slate-node="element"]') as HTMLElement
   fireEvent.contextMenu(block)
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await vi.advanceTimersByTimeAsync(0)
   })
 }
 
@@ -82,6 +84,11 @@ function clickNestedItem(parentId: string, itemId: string) {
   act(() => {
     nested.onClick()
   })
+}
+
+function editorOf(ref: { current: PlateEditor | null }): PlateEditor {
+  if (!ref.current) throw new Error('editor not mounted')
+  return ref.current
 }
 
 const findBlock = (editor: PlateEditor, id: string) =>
@@ -131,7 +138,7 @@ describe('BlockContextMenu item transforms', () => {
 
     fireEvent.click(screen.getByText('Delete'))
 
-    const editor = editorRef.current!
+    const editor = editorOf(editorRef)
     expect(editor.children).toHaveLength(1)
     expect(findBlock(editor, 'block-2')).toBeDefined()
   })
@@ -142,21 +149,12 @@ describe('BlockContextMenu item transforms', () => {
 
     fireEvent.click(screen.getByText('Duplicate'))
 
-    const editor = editorRef.current!
+    const editor = editorOf(editorRef)
     expect(editor.children).toHaveLength(3)
     const firstTexts = editor.children.filter(
       (n) => (n as BlockNode).children?.[0]?.text === 'first',
     )
     expect(firstTexts).toHaveLength(2)
-  })
-
-  it('Turn into -> Heading 1 changes the block type', async () => {
-    const editorRef = renderHarness()
-    await selectFirstBlock()
-
-    clickNestedItem('turn-into', 'turn-into-h1')
-
-    expect(findBlock(editorRef.current!, 'block-1').type).toBe(KEYS.h1)
   })
 
   it('Indent increases the block indent', async () => {
@@ -165,27 +163,30 @@ describe('BlockContextMenu item transforms', () => {
 
     fireEvent.click(screen.getByText('Indent'))
 
-    expect(findBlock(editorRef.current!, 'block-1').indent).toBe(1)
+    expect(findBlock(editorOf(editorRef), 'block-1').indent).toBe(1)
   })
 
   it('Outdent decreases the block indent', async () => {
     const editorRef = renderHarness()
     act(() => {
-      editorRef.current!.tf.setNodes({ indent: 2 }, { at: [0] })
+      editorOf(editorRef).tf.setNodes({ indent: 2 }, { at: [0] })
     })
     await selectFirstBlock()
 
     fireEvent.click(screen.getByText('Outdent'))
 
-    expect(findBlock(editorRef.current!, 'block-1').indent).toBe(1)
+    expect(findBlock(editorOf(editorRef), 'block-1').indent).toBe(1)
   })
 
-  it('Align -> Center sets the block alignment', async () => {
+  it.each([
+    ['turn-into', 'turn-into-h1', 'type', KEYS.h1],
+    ['align', 'align-center', 'align', 'center'],
+  ] as const)('%s -> %s sets the block %s', async (parentId, itemId, field, expected) => {
     const editorRef = renderHarness()
     await selectFirstBlock()
 
-    clickNestedItem('align', 'align-center')
+    clickNestedItem(parentId, itemId)
 
-    expect(findBlock(editorRef.current!, 'block-1').align).toBe('center')
+    expect(findBlock(editorOf(editorRef), 'block-1')[field]).toBe(expected)
   })
 })

@@ -1,6 +1,6 @@
 import { XIcon } from '@phosphor-icons/react'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
 

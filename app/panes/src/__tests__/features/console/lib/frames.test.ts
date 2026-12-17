@@ -34,35 +34,30 @@ describe('parseLogFrame', () => {
     })
   })
 
-  it('decodes ready, with and without reset', () => {
-    expect(parseLogFrame('{"type":"ready","seq":3}')).toEqual({
-      type: 'ready',
-      seq: 3,
-      reset: false,
-    })
-    expect(parseLogFrame('{"type":"ready","seq":3,"reset":true}')).toEqual({
-      type: 'ready',
-      seq: 3,
-      reset: true,
-    })
+  it.each([
+    ['without reset', '{"type":"ready","seq":3}', false],
+    ['with reset', '{"type":"ready","seq":3,"reset":true}', true],
+  ])('decodes ready %s', (_case, text, reset) => {
+    expect(parseLogFrame(text)).toEqual({ type: 'ready', seq: 3, reset })
   })
 
-  it('maps unknown levels to info and aliases to their level', () => {
-    const level = (l: string) => {
-      const f = parseLogFrame({ ...LOG, level: l })
-      return f.type === 'log' ? f.record.level : null
-    }
-    expect(level('weird')).toBe('info')
-    expect(level('FATAL')).toBe('error')
-    expect(level('trace')).toBe('debug')
+  it.each([
+    ['weird', 'info'],
+    ['FATAL', 'error'],
+    ['trace', 'debug'],
+  ])('maps the level %s to %s', (raw, expected) => {
+    const frame = parseLogFrame({ ...LOG, level: raw })
+    expect(frame.type === 'log' ? frame.record.level : null).toBe(expected)
   })
 
-  it('turns anything it cannot decode into raw text instead of throwing', () => {
-    expect(parseLogFrame('not json')).toEqual({ type: 'raw', text: 'not json' })
-    expect(parseLogFrame('[1]')).toEqual({ type: 'raw', text: '[1]' })
-    expect(parseLogFrame('{"type":"log","msg":"no seq"}').type).toBe('raw')
-    expect(parseLogFrame('{"type":"ready"}').type).toBe('raw')
-    expect(parseLogFrame('{"type":"gap"}').type).toBe('raw')
+  it.each([
+    ['not json', { type: 'raw', text: 'not json' }],
+    ['[1]', { type: 'raw', text: '[1]' }],
+    ['{"type":"log","msg":"no seq"}', { type: 'raw', text: '{"type":"log","msg":"no seq"}' }],
+    ['{"type":"ready"}', { type: 'raw', text: '{"type":"ready"}' }],
+    ['{"type":"gap"}', { type: 'raw', text: '{"type":"gap"}' }],
+  ])('turns %s into raw text instead of throwing', (text, expected) => {
+    expect(parseLogFrame(text)).toEqual(expected)
   })
 })
 

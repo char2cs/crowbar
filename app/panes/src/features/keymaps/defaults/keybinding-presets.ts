@@ -1,15 +1,19 @@
 import { TAB_REOPEN_CLOSED } from '@/features/keymaps/registry'
-import type { KeymapPreset, KeymapPresetId } from '@/features/keymaps/types'
+import type { KeymapPreset } from '@/features/keymaps/types/keymap-preset'
+import type { KeymapPresetId } from '@/features/keymaps/types/keymap-preset-id'
+
+export const DEFAULT_PRESET_ID: KeymapPresetId = 'default'
+const COMPACT_PRESET_ID: KeymapPresetId = 'compact'
 
 const KEYMAP_PRESETS: Record<KeymapPresetId, KeymapPreset> = {
   default: {
-    id: 'default',
+    id: DEFAULT_PRESET_ID,
     label: 'Default',
     populated: true,
     bindings: {},
   },
   compact: {
-    id: 'compact',
+    id: COMPACT_PRESET_ID,
     label: 'Compact',
     populated: true,
     bindings: {
@@ -19,8 +23,8 @@ const KEYMAP_PRESETS: Record<KeymapPresetId, KeymapPreset> = {
 }
 
 export const KEYMAP_PRESET_OPTIONS: Array<{ value: KeymapPresetId; label: string }> = [
-  { value: 'default', label: 'Default' },
-  { value: 'compact', label: 'Compact (alternate)' },
+  { value: DEFAULT_PRESET_ID, label: 'Default' },
+  { value: COMPACT_PRESET_ID, label: 'Compact (alternate)' },
 ]
 
 export function getPreset(id: KeymapPresetId): KeymapPreset {
@@ -28,5 +32,5 @@ export function getPreset(id: KeymapPresetId): KeymapPreset {
 }
 
 export function isKeymapPresetId(value: unknown): value is KeymapPresetId {
-  return value === 'default' || value === 'compact'
+  return value === DEFAULT_PRESET_ID || value === COMPACT_PRESET_ID
 }

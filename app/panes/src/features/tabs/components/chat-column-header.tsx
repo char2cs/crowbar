@@ -12,7 +12,7 @@ interface ChatColumnHeaderProps {
 
 export function ChatColumnHeader({ chatId, wsId, isBottomPane }: ChatColumnHeaderProps) {
   const sidebarPosition = useSettingsStore((s) => s.settings.sidebarPosition)
-  const { rowRef, isAtLeftEdge, isAtTopEdge } = usePaneTopRowEdges([sidebarPosition])
+  const { rowRef, isAtLeftEdge, isAtTopEdge } = usePaneTopRowEdges(sidebarPosition)
 
   return (
     <PaneTopRow

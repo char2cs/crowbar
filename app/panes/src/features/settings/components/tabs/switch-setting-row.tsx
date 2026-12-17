@@ -1,7 +1,7 @@
 import { Switch } from '@/components/ui/switch'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import type { Settings } from '@/features/settings/types/settings'
-import { SettingRow } from '../settings-section'
+import { SettingRow } from '@/features/settings/components/setting-row'
 
 type BooleanSetting = {
   [K in keyof Settings]: Settings[K] extends boolean ? K : never
@@ -11,9 +11,10 @@ interface SwitchSettingRowProps {
   setting: BooleanSetting
   label: string
   description: string
+  testId?: string
 }
 
-export function SwitchSettingRow({ setting, label, description }: SwitchSettingRowProps) {
+export function SwitchSettingRow({ setting, label, description, testId }: SwitchSettingRowProps) {
   const field = useSettingField(setting)
   return (
     <SettingRow
@@ -22,7 +23,7 @@ export function SwitchSettingRow({ setting, label, description }: SwitchSettingR
       onReset={field.reset}
       canReset={field.canReset}
     >
-      <Switch checked={field.value} onChange={field.set} size="sm" />
+      <Switch data-testid={testId} checked={field.value} onChange={field.set} size="sm" />
     </SettingRow>
   )
 }

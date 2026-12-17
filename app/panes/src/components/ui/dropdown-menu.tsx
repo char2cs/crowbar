@@ -15,11 +15,13 @@ function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
+const DEFAULT_SIDE_OFFSET = 4
+
 function DropdownMenuContent({
   align = 'start',
   alignOffset = 0,
   side = 'bottom',
-  sideOffset = 4,
+  sideOffset = DEFAULT_SIDE_OFFSET,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &

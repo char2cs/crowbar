@@ -8,7 +8,7 @@ import {
 } from '@/features/agent/hooks/use-chat-presentation'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { useSettingsStore } from '@/features/settings/store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { provider } from '@/__tests__/__fixtures__/agent-chat'

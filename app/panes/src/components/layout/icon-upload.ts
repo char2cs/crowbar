@@ -1,4 +1,4 @@
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { apiFetch } from '@/lib/api/fetch'
 import { encodeMultipart, readDesktopFile } from '@/lib/desktop-file-upload'
 import { splitHostPath } from '@/lib/host-path'

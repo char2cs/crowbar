@@ -165,19 +165,15 @@ describe('agent providers store', () => {
     expect(state().providers.map((p) => p.id)).toEqual(['claude'])
   })
 
-  it('markUnavailable says the list could not be reached, without claiming there are none', () => {
+  it.each([
+    ['says the list could not be reached without claiming there are none', [], 'failed', []],
+    ['never discards a list already loaded', ['claude'], 'ready', ['claude']],
+  ])('markUnavailable %s', (_name, loaded, status, ids) => {
+    if (loaded.length > 0) state().setProviders(loaded.map((id) => provider(id)))
     state().markUnavailable()
 
-    expect(state().status).toBe('failed')
-    expect(state().providers).toEqual([])
-  })
-
-  it('markUnavailable never discards a list already loaded', () => {
-    state().setProviders([provider('claude')])
-    state().markUnavailable()
-
-    expect(state().status).toBe('ready')
-    expect(state().providers.map((p) => p.id)).toEqual(['claude'])
+    expect(state().status).toBe(status)
+    expect(state().providers.map((p) => p.id)).toEqual(ids)
   })
 })
 

@@ -16,11 +16,39 @@ const call = (n = 0) => vi.mocked(apiFetch).mock.calls[n]
 describe('device access API', () => {
   beforeEach(() => vi.mocked(apiFetch).mockReset())
 
-  it('reads the connection state of the chosen host', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({ enabled: false })
-    await getDeviceAccess('home-lab')
-    expect(call()[0]).toBe('/v1/access')
-    expect(call()[3]).toBe('home-lab')
+  it.each([
+    [
+      'reads the connection state of the chosen host',
+      { enabled: false },
+      () => getDeviceAccess('home-lab'),
+      '/v1/access',
+      undefined,
+      'home-lab',
+    ],
+    [
+      'mints the code on the chosen host',
+      { code: '123456' },
+      () => mintPairingOffer('home-lab'),
+      '/v1/pair/code',
+      'POST',
+      'home-lab',
+    ],
+    [
+      'revokes one device by id',
+      { revoked: true },
+      () => revokeDevice('local', 'c1'),
+      '/v1/clients/c1',
+      'DELETE',
+      'local',
+    ],
+  ])('%s', async (_name, reply, run, path, method, hostId) => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(reply)
+
+    await run()
+
+    expect(call()[0]).toBe(path)
+    expect(call()[1]?.method).toBe(method)
+    expect(call()[3]).toBe(hostId)
   })
 
   it('turns connections on with the address and off without one', async () => {
@@ -30,21 +58,6 @@ describe('device access API', () => {
     expect(JSON.parse(String(call(0)[1]?.body))).toEqual({ enabled: true, address: '0.0.0.0:3737' })
     expect(call(0)[1]?.method).toBe('PUT')
     expect(JSON.parse(String(call(1)[1]?.body))).toEqual({ enabled: false })
-  })
-
-  it('mints the code on the chosen host', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({ code: '123456' })
-    await mintPairingOffer('home-lab')
-    expect(call()[0]).toBe('/v1/pair/code')
-    expect(call()[1]?.method).toBe('POST')
-    expect(call()[3]).toBe('home-lab')
-  })
-
-  it('revokes one device by id', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({ revoked: true })
-    await revokeDevice('local', 'c1')
-    expect(call()[0]).toBe('/v1/clients/c1')
-    expect(call()[1]?.method).toBe('DELETE')
   })
 
   it('lists only devices that are still paired, newest first', async () => {

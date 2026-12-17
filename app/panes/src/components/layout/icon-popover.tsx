@@ -6,8 +6,11 @@ import {
   TrashIcon,
   UploadSimpleIcon,
 } from '@phosphor-icons/react'
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import { Popover, PopoverContent } from '@/components/ui/popover'
+import { PopoverTrigger } from '@/components/ui/popover-trigger'
+import { Avatar } from '@/components/ui/avatar'
+import { AvatarImage } from '@/components/ui/avatar-image'
+import { AvatarFallback } from '@/components/ui/avatar-fallback'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RepoAvatarImg } from './repo-avatar-img'

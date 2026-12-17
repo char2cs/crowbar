@@ -129,14 +129,12 @@ describe('useTauriFileDrop — cross-consumer arbitration', () => {
     stop.mockReset()
     isTauriMock.mockReset()
     isTauriMock.mockReturnValue(true)
-    // @ts-expect-error -- deleting a possibly-absent jsdom API for a clean slate
-    delete document.elementFromPoint
+    Reflect.deleteProperty(document, 'elementFromPoint')
   })
 
   afterEach(() => {
+    Reflect.deleteProperty(document, 'elementFromPoint')
     if (originalElementFromPoint) document.elementFromPoint = originalElementFromPoint
-    // @ts-expect-error -- see beforeEach: only restore if jsdom ever had one
-    else delete document.elementFromPoint
   })
 
   function mockElement(r: DOMRect): HTMLElement {

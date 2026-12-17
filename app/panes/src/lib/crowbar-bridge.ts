@@ -9,7 +9,7 @@ import { TauriWebSocket } from '@/lib/ws/tauri-transport'
 import { inShell } from '@/lib/ws/in-shell'
 import { ShellWebSocket } from '@/lib/ws/shell-web-socket'
 import { postShellFrame } from '@/sdk/post-shell-frame'
-import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { ContextMenuItem } from '@/components/ui/context-menu-item'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { IS_MOBILE } from '@/utils/platform'
 

@@ -10,30 +10,37 @@ const bridge = vi.hoisted(() => ({
   written: [] as string[],
 }))
 
+function openTerminal(sessionId: string, base: string) {
+  bridge.opened.push({ sessionId, base })
+  const write = vi.fn((data: string) => bridge.written.push(data))
+  const idle = () => () => {}
+  return {
+    sessionId,
+    alive: true,
+    close: vi.fn(),
+    onDrop: idle,
+    listen: idle,
+    setTheme: vi.fn(),
+    resize: vi.fn(),
+    write,
+  }
+}
+
+async function terminalListLive(): Promise<string[]> {
+  if (bridge.hung) return new Promise<string[]>(() => {})
+  if (bridge.unreachable) throw new Error('cannot reach the host')
+  return [...bridge.live]
+}
+
 vi.mock('@/lib/crowbar-bridge', () => ({
   isTauri: () => false,
-  openTerminal: (sessionId: string, base: string) => {
-    bridge.opened.push({ sessionId, base })
-    return {
-      sessionId,
-      alive: true,
-      close: vi.fn(),
-      onDrop: () => () => {},
-      listen: () => () => {},
-      setTheme: vi.fn(),
-      resize: vi.fn(),
-      write: vi.fn((data: string) => bridge.written.push(data)),
-    }
-  },
-  terminalListLive: async () => {
-    if (bridge.hung) return new Promise<string[]>(() => {})
-    if (bridge.unreachable) throw new Error('cannot reach the host')
-    return [...bridge.live]
-  },
+  openTerminal,
+  terminalListLive,
   terminalCreate: async () => 'fresh',
 }))
 
-import { XtermTerminal, type TerminalFocusHandle } from '@/features/terminal/components/terminal'
+import { XtermTerminal } from '@/features/terminal/components/terminal'
+import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { hostDotLabel } from '@/features/hosts/lib/host-tone'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
@@ -84,43 +91,27 @@ describe('XtermTerminal', () => {
     recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'ws-1', owningChatId: 'chat-1' })
     const { rerender } = await mount({ workspaceId: 'ws-1', isVisible: false })
     expect(bridge.opened).toHaveLength(0)
-    await act(async () => {
-      rerender(
-        createElement(XtermTerminal, {
-          sessionId: 'tab-1',
-          isActive: true,
-          workspaceId: 'ws-1',
-          isVisible: true,
-        }),
-      )
-    })
+    const shown = { sessionId: 'tab-1', isActive: true, workspaceId: 'ws-1', isVisible: true }
+    await act(async () => rerender(createElement(XtermTerminal, shown)))
     expect(bridge.opened).toHaveLength(1)
   })
 
-  it("routes a shell tab's ended session to onTerminalExit", async () => {
+  it.each([
+    ['a shell tab', { workspaceId: 'ws-1' }, 'tab-1', 'onTerminalExit', 'onSessionGone'],
+    [
+      'an agent view',
+      { sessionId: 'agent-pty', workspaceId: 'ws-1', chatId: 'chat-9', attachOnly: true },
+      'agent-pty',
+      'onSessionGone',
+      'onTerminalExit',
+    ],
+  ])("routes %s's ended session to %s", async (_case, props, id, routed, ignored) => {
     recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'ws-1', owningChatId: 'chat-1' })
     useTerminalStore.getState().updateSession('tab-1', { connectionId: 'pty-gone' })
-    const onTerminalExit = vi.fn()
-    const onSessionGone = vi.fn()
-    await mount({ workspaceId: 'ws-1', onTerminalExit, onSessionGone })
-    expect(onTerminalExit).toHaveBeenCalledExactlyOnceWith('tab-1')
-    expect(onSessionGone).not.toHaveBeenCalled()
-    expect(bridge.opened).toHaveLength(0)
-  })
-
-  it("routes an agent view's ended session to onSessionGone", async () => {
-    const onTerminalExit = vi.fn()
-    const onSessionGone = vi.fn()
-    await mount({
-      sessionId: 'agent-pty',
-      workspaceId: 'ws-1',
-      chatId: 'chat-9',
-      attachOnly: true,
-      onTerminalExit,
-      onSessionGone,
-    })
-    expect(onSessionGone).toHaveBeenCalledExactlyOnceWith('agent-pty')
-    expect(onTerminalExit).not.toHaveBeenCalled()
+    const callbacks = { onTerminalExit: vi.fn(), onSessionGone: vi.fn() }
+    await mount({ ...props, ...callbacks })
+    expect(callbacks[routed as keyof typeof callbacks]).toHaveBeenCalledExactlyOnceWith(id)
+    expect(callbacks[ignored as keyof typeof callbacks]).not.toHaveBeenCalled()
   })
 
   it('hands its owner a focus handle, and takes it back on unmount', async () => {

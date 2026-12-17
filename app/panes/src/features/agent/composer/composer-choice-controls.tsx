@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Radio, RadioGroup } from '@/components/ui/radio-group'
+import { RadioGroup } from '@/components/ui/radio-group'
+import { Radio } from '@/components/ui/radio'
 import type {
   AgentChoiceOption,
   AgentChoiceQuestion,

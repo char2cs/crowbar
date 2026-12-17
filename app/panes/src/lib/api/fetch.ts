@@ -7,7 +7,7 @@ import { isTauri } from '@/lib/crowbar-bridge'
 import { inShell } from '@/lib/ws/in-shell'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { HostNotConfiguredError, PROXY_HEADER, proxyMarkerError } from '@/lib/api/errors'
 import { routeToHost } from '@/lib/api/host-route'
 

@@ -1,4 +1,4 @@
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { workspaceRef, type DocumentTarget } from '@/lib/api/documents'
 import { resolvedHostOf } from '@/lib/host-resolve'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'

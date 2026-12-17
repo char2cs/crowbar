@@ -1,8 +1,10 @@
 import type { StateCreator } from 'zustand'
-import type { AppFile } from '@/features/file-system/types/app'
+import type { AppFile } from '@/features/file-system/types/app-file'
 import type { WorkspaceState } from '../workspace-state'
 
 type FileTreeStatus = 'idle' | 'loading' | 'ready' | 'failed'
+
+const IDLE: FileTreeStatus = 'idle'
 
 export interface FileTreeSlice {
   files: AppFile[]
@@ -14,7 +16,7 @@ export interface FileTreeSlice {
 }
 
 export function isFileTreeLoading(state: Pick<FileTreeSlice, 'fileTreeStatus'>): boolean {
-  return state.fileTreeStatus === 'idle' || state.fileTreeStatus === 'loading'
+  return state.fileTreeStatus === IDLE || state.fileTreeStatus === 'loading'
 }
 
 export const createFileTreeSlice: StateCreator<
@@ -24,7 +26,7 @@ export const createFileTreeSlice: StateCreator<
   FileTreeSlice
 > = (set) => ({
   files: [],
-  fileTreeStatus: 'idle',
+  fileTreeStatus: IDLE,
   fileTreeActions: {
     setFiles: (files) => set({ files }),
     setFileTreeStatus: (fileTreeStatus) => set({ fileTreeStatus }),

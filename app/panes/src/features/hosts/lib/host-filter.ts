@@ -1,5 +1,6 @@
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import { LOCAL_HOST, type Host } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
+import { type Host } from '@/features/hosts/types/host'
 import type { Project } from '@/lib/project'
 
 export function sidebarHostIds(paired: readonly Host[]): string[] {

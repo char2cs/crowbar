@@ -5,6 +5,8 @@ import type { PlateElementProps } from 'platejs/react'
 import { type VariantProps, cva } from 'class-variance-authority'
 import { PlateElement } from 'platejs/react'
 
+type HeadingVariant = NonNullable<VariantProps<typeof headingVariants>['variant']>
+
 const headingVariants = cva(
   'relative mb-1 data-[nav-target=true]:rounded-md data-[nav-target=true]:bg-(--color-highlight)',
   {
@@ -21,37 +23,19 @@ const headingVariants = cva(
   },
 )
 
-function HeadingElement({
-  variant = 'h1',
-  ...props
-}: PlateElementProps & VariantProps<typeof headingVariants>) {
-  return (
-    <PlateElement as={variant!} className={headingVariants({ variant })} {...props}>
-      {props.children}
-    </PlateElement>
-  )
+function createHeadingElement(variant: HeadingVariant) {
+  return function HeadingElement(props: PlateElementProps) {
+    return (
+      <PlateElement as={variant} className={headingVariants({ variant })} {...props}>
+        {props.children}
+      </PlateElement>
+    )
+  }
 }
 
-export function H1Element(props: PlateElementProps) {
-  return <HeadingElement variant="h1" {...props} />
-}
-
-export function H2Element(props: PlateElementProps) {
-  return <HeadingElement variant="h2" {...props} />
-}
-
-export function H3Element(props: PlateElementProps) {
-  return <HeadingElement variant="h3" {...props} />
-}
-
-export function H4Element(props: PlateElementProps) {
-  return <HeadingElement variant="h4" {...props} />
-}
-
-export function H5Element(props: PlateElementProps) {
-  return <HeadingElement variant="h5" {...props} />
-}
-
-export function H6Element(props: PlateElementProps) {
-  return <HeadingElement variant="h6" {...props} />
-}
+export const H1Element = createHeadingElement('h1')
+export const H2Element = createHeadingElement('h2')
+export const H3Element = createHeadingElement('h3')
+export const H4Element = createHeadingElement('h4')
+export const H5Element = createHeadingElement('h5')
+export const H6Element = createHeadingElement('h6')

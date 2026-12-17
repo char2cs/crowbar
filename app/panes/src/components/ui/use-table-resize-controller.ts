@@ -1,36 +1,38 @@
 import * as React from 'react'
 
-import { resizeLengthClampStatic } from '@platejs/resizable'
 import { setTableColSize, setTableMarginLeft, setTableRowSize } from '@platejs/table'
 import {
   TablePlugin,
-  roundCellSizeToStep,
   useOverrideColSize,
   useOverrideMarginLeft,
   useOverrideRowSize,
   useTableColSizes,
 } from '@platejs/table/react'
 import { useEditorPlugin } from 'platejs/react'
+import type { PlateEditor } from 'platejs/react'
 
-type TableResizeDirection = 'bottom' | 'left' | 'right'
+import {
+  TABLE_BOTTOM,
+  TABLE_DEFAULT_COLUMN_WIDTH,
+  columnBoundaryOffset,
+  columnWidthAt,
+  commitTableResize,
+  previewTableResize,
+} from './table-resize-apply'
+import type { TableResizeDirection } from './table-resize-direction'
+import type { TableResizeEnv } from './table-resize-env'
+import {
+  beginTableResizeDrag,
+  createTableResizeSession,
+  listenForPointer,
+  resetTableResizeSession,
+} from './table-resize-session'
+import type { TableResizeSession } from './table-resize-session'
+import type { TableResizeStartOptions } from './table-resize-start-options'
+import { useResizeIndicator } from './use-resize-indicator'
 
-type TableResizeStartOptions = {
-  colIndex: number
-  direction: TableResizeDirection
-  handleKey: string
-  rowIndex: number
-}
-
-type TableResizeDragState = {
-  colIndex: number
-  direction: TableResizeDirection
-  initialPosition: number
-  initialSize: number
-  marginLeft: number
-  rowIndex: number
-}
-
-export const TABLE_DEFAULT_COLUMN_WIDTH = 120
+const DEFER_COMMIT_MS = 0
+const LEFT = 'left'
 
 export const TableResizeContext = React.createContext<ReturnType<
   typeof useTableResizeController
@@ -39,23 +41,12 @@ export const TableResizeContext = React.createContext<ReturnType<
 export function useTableResizeContext() {
   const context = React.useContext(TableResizeContext)
 
-  if (!context) {
-    throw new Error('TableResizeContext is missing')
-  }
+  if (!context) throw new Error('TableResizeContext is missing')
 
   return context
 }
 
-export function useTableResizeController({
-  deferColumnResize,
-  dragIndicatorRef,
-  hoverIndicatorRef,
-  marginLeft,
-  controlColumnWidth,
-  tablePath,
-  tableRef,
-  wrapperRef,
-}: {
+type ResizeControllerProps = {
   deferColumnResize: boolean
   dragIndicatorRef: React.RefObject<HTMLDivElement | null>
   hoverIndicatorRef: React.RefObject<HTMLDivElement | null>
@@ -64,397 +55,282 @@ export function useTableResizeController({
   tablePath: number[]
   tableRef: React.RefObject<HTMLTableElement | null>
   wrapperRef: React.RefObject<HTMLDivElement | null>
-}) {
-  const { editor, getOptions } = useEditorPlugin(TablePlugin)
-  const { disableMarginLeft = false, minColumnWidth = 0 } = getOptions()
-  const colSizes = useTableColSizes({
-    disableOverrides: true,
-  })
-  const effectiveColSizes = React.useMemo(
+}
+
+type Overrides = ReturnType<typeof useTableOverrides>
+type CommitContext = { editor: PlateEditor; override: Overrides; tablePath: number[] }
+
+function useLatestRef<T>(value: T) {
+  const ref = React.useRef(value)
+
+  React.useEffect(() => {
+    ref.current = value
+  }, [value])
+
+  return ref
+}
+
+function useEffectiveColSizes() {
+  const colSizes = useTableColSizes({ disableOverrides: true })
+  const effective = React.useMemo(
     () => colSizes.map((colSize) => colSize || TABLE_DEFAULT_COLUMN_WIDTH),
     [colSizes],
   )
-  const effectiveColSizesRef = React.useRef(effectiveColSizes)
-  const activeHandleKeyRef = React.useRef<string | null>(null)
-  const activeRowElementRef = React.useRef<HTMLTableRowElement | null>(null)
-  const cleanupListenersRef = React.useRef<(() => void) | null>(null)
-  const marginLeftRef = React.useRef(marginLeft)
-  const dragStateRef = React.useRef<TableResizeDragState | null>(null)
-  const frozenRowIndicesRef = React.useRef<number[] | null>(null)
-  const previewHandleKeyRef = React.useRef<string | null>(null)
-  const overrideColSize = useOverrideColSize()
-  const overrideMarginLeft = useOverrideMarginLeft()
-  const overrideRowSize = useOverrideRowSize()
 
-  React.useEffect(() => {
-    effectiveColSizesRef.current = effectiveColSizes
-  }, [effectiveColSizes])
+  return useLatestRef(effective)
+}
 
-  React.useEffect(() => {
-    marginLeftRef.current = marginLeft
-  }, [marginLeft])
+function useTableOverrides() {
+  const colSize = useOverrideColSize()
+  const marginLeft = useOverrideMarginLeft()
+  const rowSize = useOverrideRowSize()
 
-  const hideDeferredResizeIndicator = React.useCallback(() => {
-    const indicator = dragIndicatorRef.current
+  return React.useMemo(() => ({ colSize, marginLeft, rowSize }), [colSize, marginLeft, rowSize])
+}
 
-    if (!indicator) return
+function commitColSize(ctx: CommitContext, colIndex: number, width: number) {
+  setTableColSize(ctx.editor, { colIndex, width }, { at: ctx.tablePath })
+  setTimeout(() => ctx.override.colSize(colIndex, null), DEFER_COMMIT_MS)
+}
 
-    indicator.style.display = 'none'
-    indicator.style.removeProperty('left')
-  }, [dragIndicatorRef])
+function commitMarginLeft(ctx: CommitContext, marginLeft: number) {
+  setTableMarginLeft(ctx.editor, { marginLeft }, { at: ctx.tablePath })
+  setTimeout(() => ctx.override.marginLeft(null), DEFER_COMMIT_MS)
+}
 
-  const showDeferredResizeIndicator = React.useCallback(
-    (offset: number) => {
-      const indicator = dragIndicatorRef.current
+function commitRowSize(ctx: CommitContext, rowIndex: number, height: number) {
+  setTableRowSize(ctx.editor, { height, rowIndex }, { at: ctx.tablePath })
+  setTimeout(() => ctx.override.rowSize(rowIndex, null), DEFER_COMMIT_MS)
+}
 
-      if (!indicator) return
+function commitsFor(ctx: CommitContext) {
+  return {
+    colSize: (colIndex: number, width: number) => commitColSize(ctx, colIndex, width),
+    marginLeft: (marginLeft: number) => commitMarginLeft(ctx, marginLeft),
+    rowSize: (rowIndex: number, height: number) => commitRowSize(ctx, rowIndex, height),
+  }
+}
 
-      indicator.style.display = 'block'
-      indicator.style.left = `${offset}px`
-    },
-    [dragIndicatorRef],
+function useTableCommits(tablePath: number[], override: Overrides) {
+  const { editor } = useEditorPlugin(TablePlugin)
+
+  return React.useMemo(
+    () => commitsFor({ editor, override, tablePath }),
+    [editor, override, tablePath],
   )
+}
 
-  const hideResizeIndicator = React.useCallback(() => {
-    const indicator = hoverIndicatorRef.current
+function freezeRows(table: HTMLTableElement, setRowSize: Overrides['rowSize']) {
+  const rows = Array.from(table.rows, (row, rowIndex) => ({
+    height: row.getBoundingClientRect().height,
+    rowIndex,
+  }))
+  const measured = rows.filter((row) => row.height)
 
-    if (!indicator) return
+  measured.forEach((row) => setRowSize(row.rowIndex, row.height))
 
-    indicator.style.display = 'none'
-    indicator.style.removeProperty('left')
-  }, [hoverIndicatorRef])
+  return measured.map((row) => row.rowIndex)
+}
 
-  const clearFrozenRowHeights = React.useCallback(() => {
-    const frozenRowIndices = frozenRowIndicesRef.current
-
-    if (!frozenRowIndices) return
-
-    frozenRowIndicesRef.current = null
-
-    frozenRowIndices.forEach((rowIndex) => {
-      overrideRowSize(rowIndex, null)
-    })
-  }, [overrideRowSize])
-
-  const freezeRowHeights = React.useCallback(() => {
+function useFrozenRowHeights(props: ResizeControllerProps, override: Overrides) {
+  const { deferColumnResize, tableRef } = props
+  const frozenRef = React.useRef<number[] | null>(null)
+  const clear = React.useCallback(() => {
+    frozenRef.current?.forEach((rowIndex) => override.rowSize(rowIndex, null))
+    frozenRef.current = null
+  }, [override])
+  const freeze = React.useCallback(() => {
     const table = tableRef.current
 
     if (!table || deferColumnResize) return
 
-    clearFrozenRowHeights()
+    clear()
+    frozenRef.current = freezeRows(table, override.rowSize)
+  }, [clear, deferColumnResize, override, tableRef])
 
-    const frozenRowIndices: number[] = []
+  return React.useMemo(() => ({ clear, freeze }), [clear, freeze])
+}
 
-    Array.from(table.rows).forEach((row, rowIndex) => {
-      const height = row.getBoundingClientRect().height
+function showHandleIndicator(
+  env: TableResizeEnv,
+  wrapper: HTMLDivElement | null,
+  direction: TableResizeDirection,
+  event: React.PointerEvent<HTMLDivElement>,
+) {
+  if (direction === TABLE_BOTTOM || !wrapper) return
 
-      if (!height) return
+  const handleRect = event.currentTarget.getBoundingClientRect()
+  const wrapperRect = wrapper.getBoundingClientRect()
 
-      overrideRowSize(rowIndex, height)
-      frozenRowIndices.push(rowIndex)
-    })
+  env.hoverIndicator.showAt(handleRect.left - wrapperRect.left + handleRect.width / 2)
+}
 
-    frozenRowIndicesRef.current = frozenRowIndices
-  }, [clearFrozenRowHeights, deferColumnResize, overrideRowSize, tableRef])
+function showStartIndicator(
+  env: TableResizeEnv,
+  wrapper: HTMLDivElement | null,
+  event: React.PointerEvent<HTMLDivElement>,
+  options: TableResizeStartOptions,
+) {
+  const { colIndex, direction } = options
 
-  const showResizeIndicatorAtOffset = React.useCallback(
-    (offset: number) => {
-      const indicator = hoverIndicatorRef.current
+  if (!env.deferColumnResize || direction === TABLE_BOTTOM) {
+    showHandleIndicator(env, wrapper, direction, event)
+    return
+  }
 
-      if (!indicator) return
+  const boundary = columnBoundaryOffset(env, colIndex, columnWidthAt(env, colIndex))
 
-      indicator.style.display = 'block'
-      indicator.style.left = `${offset}px`
-    },
-    [hoverIndicatorRef],
-  )
+  env.hoverIndicator.hide()
+  env.deferredIndicator.showAt(direction === LEFT ? env.controlColumnWidth : boundary)
+}
 
-  const showResizeIndicator = React.useCallback(
-    ({
-      event,
-      direction,
-    }: Pick<TableResizeStartOptions, 'direction'> & {
-      event: React.PointerEvent<HTMLDivElement>
-    }) => {
-      if (direction === 'bottom') return
+function useResizeEnv(props: ResizeControllerProps) {
+  const { controlColumnWidth, deferColumnResize, dragIndicatorRef, hoverIndicatorRef } = props
+  const { getOptions } = useEditorPlugin(TablePlugin)
+  const { minColumnWidth = 0 } = getOptions()
+  const colSizes = useEffectiveColSizes()
+  const deferredIndicator = useResizeIndicator(dragIndicatorRef)
+  const hoverIndicator = useResizeIndicator(hoverIndicatorRef)
+  const override = useTableOverrides()
+  const commit = useTableCommits(props.tablePath, override)
 
-      const wrapper = wrapperRef.current
-
-      if (!wrapper) return
-
-      const handleRect = event.currentTarget.getBoundingClientRect()
-      const wrapperRect = wrapper.getBoundingClientRect()
-      const boundaryOffset = handleRect.left - wrapperRect.left + handleRect.width / 2
-
-      showResizeIndicatorAtOffset(boundaryOffset)
-    },
-    [showResizeIndicatorAtOffset, wrapperRef],
-  )
-
-  const setResizePreview = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>, options: TableResizeStartOptions) => {
-      if (activeHandleKeyRef.current) return
-
-      previewHandleKeyRef.current = options.handleKey
-      showResizeIndicator({ ...options, event })
-    },
-    [showResizeIndicator],
-  )
-
-  const clearResizePreview = React.useCallback(
-    (handleKey: string) => {
-      if (activeHandleKeyRef.current) return
-      if (previewHandleKeyRef.current !== handleKey) return
-
-      previewHandleKeyRef.current = null
-      hideResizeIndicator()
-    },
-    [hideResizeIndicator],
-  )
-
-  const commitColSize = React.useCallback(
-    (colIndex: number, width: number) => {
-      setTableColSize(editor, { colIndex, width }, { at: tablePath })
-      setTimeout(() => overrideColSize(colIndex, null), 0)
-    },
-    [editor, overrideColSize, tablePath],
-  )
-
-  const commitRowSize = React.useCallback(
-    (rowIndex: number, height: number) => {
-      setTableRowSize(editor, { height, rowIndex }, { at: tablePath })
-      setTimeout(() => overrideRowSize(rowIndex, null), 0)
-    },
-    [editor, overrideRowSize, tablePath],
-  )
-
-  const commitMarginLeft = React.useCallback(
-    (nextMarginLeft: number) => {
-      setTableMarginLeft(editor, { marginLeft: nextMarginLeft }, { at: tablePath })
-      setTimeout(() => overrideMarginLeft(null), 0)
-    },
-    [editor, overrideMarginLeft, tablePath],
-  )
-
-  const getColumnBoundaryOffset = React.useCallback(
-    (colIndex: number, currentWidth: number) =>
-      controlColumnWidth +
-      effectiveColSizesRef.current
-        .slice(0, colIndex)
-        .reduce((total, colSize) => total + colSize, 0) +
-      currentWidth,
-    [controlColumnWidth],
-  )
-
-  const applyResize = React.useCallback(
-    (event: PointerEvent, finished: boolean) => {
-      const dragState = dragStateRef.current
-
-      if (!dragState) return
-
-      const currentPosition = dragState.direction === 'bottom' ? event.clientY : event.clientX
-      const delta = currentPosition - dragState.initialPosition
-
-      if (dragState.direction === 'bottom') {
-        const newHeight = roundCellSizeToStep(dragState.initialSize + delta, undefined)
-
-        if (finished) {
-          commitRowSize(dragState.rowIndex, newHeight)
-        } else {
-          overrideRowSize(dragState.rowIndex, newHeight)
-        }
-
-        return
-      }
-
-      if (dragState.direction === 'left') {
-        const initial = effectiveColSizesRef.current[dragState.colIndex] ?? dragState.initialSize
-        const complement = (width: number) => initial + dragState.marginLeft - width
-        const nextMarginLeft = roundCellSizeToStep(
-          resizeLengthClampStatic(dragState.marginLeft + delta, {
-            max: complement(minColumnWidth),
-            min: 0,
-          }),
-          undefined,
-        )
-        const nextWidth = complement(nextMarginLeft)
-
-        if (finished) {
-          commitMarginLeft(nextMarginLeft)
-          commitColSize(dragState.colIndex, nextWidth)
-        } else if (deferColumnResize) {
-          showDeferredResizeIndicator(controlColumnWidth + (nextMarginLeft - dragState.marginLeft))
-        } else {
-          showResizeIndicatorAtOffset(controlColumnWidth + (nextMarginLeft - dragState.marginLeft))
-          overrideMarginLeft(nextMarginLeft)
-          overrideColSize(dragState.colIndex, nextWidth)
-        }
-
-        return
-      }
-
-      const currentInitial =
-        effectiveColSizesRef.current[dragState.colIndex] ?? dragState.initialSize
-      const nextInitial = effectiveColSizesRef.current[dragState.colIndex + 1]
-      const complement = (width: number) => currentInitial + nextInitial - width
-      const currentWidth = roundCellSizeToStep(
-        resizeLengthClampStatic(currentInitial + delta, {
-          max: nextInitial ? complement(minColumnWidth) : undefined,
-          min: minColumnWidth,
-        }),
-        undefined,
-      )
-      const nextWidth = nextInitial ? complement(currentWidth) : undefined
-
-      if (finished) {
-        commitColSize(dragState.colIndex, currentWidth)
-
-        if (nextWidth !== undefined) {
-          commitColSize(dragState.colIndex + 1, nextWidth)
-        }
-      } else if (deferColumnResize) {
-        showDeferredResizeIndicator(getColumnBoundaryOffset(dragState.colIndex, currentWidth))
-      } else {
-        showResizeIndicatorAtOffset(getColumnBoundaryOffset(dragState.colIndex, currentWidth))
-        overrideColSize(dragState.colIndex, currentWidth)
-
-        if (nextWidth !== undefined) {
-          overrideColSize(dragState.colIndex + 1, nextWidth)
-        }
-      }
-    },
-    [
-      commitColSize,
-      commitMarginLeft,
-      commitRowSize,
+  return React.useMemo<TableResizeEnv>(
+    () => ({
+      colSizes,
+      commit,
       controlColumnWidth,
       deferColumnResize,
-      getColumnBoundaryOffset,
-      showDeferredResizeIndicator,
-      showResizeIndicatorAtOffset,
+      deferredIndicator,
+      hoverIndicator,
       minColumnWidth,
-      overrideColSize,
-      overrideMarginLeft,
-      overrideRowSize,
+      override,
+    }),
+    [
+      colSizes,
+      commit,
+      controlColumnWidth,
+      deferColumnResize,
+      deferredIndicator,
+      hoverIndicator,
+      minColumnWidth,
+      override,
     ],
   )
+}
 
+function useResizePreview(
+  session: React.RefObject<TableResizeSession>,
+  env: TableResizeEnv,
+  wrapperRef: React.RefObject<HTMLDivElement | null>,
+) {
+  const setResizePreview = React.useCallback(
+    (event: React.PointerEvent<HTMLDivElement>, options: TableResizeStartOptions) => {
+      if (session.current.activeHandleKey) return
+
+      session.current.previewHandleKey = options.handleKey
+      showHandleIndicator(env, wrapperRef.current, options.direction, event)
+    },
+    [env, session, wrapperRef],
+  )
+  const clearResizePreview = React.useCallback(
+    (handleKey: string) => {
+      if (session.current.activeHandleKey) return
+      if (session.current.previewHandleKey !== handleKey) return
+
+      session.current.previewHandleKey = null
+      env.hoverIndicator.hide()
+    },
+    [env, session],
+  )
+
+  return { clearResizePreview, setResizePreview }
+}
+
+function useStopResize(
+  session: React.RefObject<TableResizeSession>,
+  env: TableResizeEnv,
+  clearFrozenRows: VoidFunction,
+) {
   const stopResize = React.useCallback(() => {
-    cleanupListenersRef.current?.()
-    cleanupListenersRef.current = null
-    activeHandleKeyRef.current = null
-    previewHandleKeyRef.current = null
-    dragStateRef.current = null
-
-    if (activeRowElementRef.current) {
-      delete activeRowElementRef.current.dataset.tableResizing
-      activeRowElementRef.current = null
-    }
-
-    hideDeferredResizeIndicator()
-    hideResizeIndicator()
-    clearFrozenRowHeights()
-  }, [clearFrozenRowHeights, hideDeferredResizeIndicator, hideResizeIndicator])
+    resetTableResizeSession(session.current)
+    env.deferredIndicator.hide()
+    env.hoverIndicator.hide()
+    clearFrozenRows()
+  }, [clearFrozenRows, env, session])
 
   React.useEffect(() => stopResize, [stopResize])
 
-  const startResize = React.useCallback(
-    (
-      event: React.PointerEvent<HTMLDivElement>,
-      { colIndex, direction, handleKey, rowIndex }: TableResizeStartOptions,
-    ) => {
-      const rowHeight = tableRef.current?.rows.item(rowIndex)?.getBoundingClientRect().height ?? 0
+  return stopResize
+}
 
-      dragStateRef.current = {
-        colIndex,
-        direction,
-        initialPosition: direction === 'bottom' ? event.clientY : event.clientX,
-        initialSize:
-          direction === 'bottom'
-            ? rowHeight
-            : (effectiveColSizesRef.current[colIndex] ?? TABLE_DEFAULT_COLUMN_WIDTH),
-        marginLeft: marginLeftRef.current,
-        rowIndex,
-      }
-      activeHandleKeyRef.current = handleKey
-      previewHandleKeyRef.current = null
+function useResizeListeners(
+  session: React.RefObject<TableResizeSession>,
+  env: TableResizeEnv,
+  frozen: ReturnType<typeof useFrozenRowHeights>,
+) {
+  const stopResize = useStopResize(session, env, frozen.clear)
+  const moveResize = React.useCallback(
+    (event: PointerEvent) => {
+      const drag = session.current.dragState
 
-      const rowElement = tableRef.current?.rows.item(rowIndex) ?? null
+      if (drag) previewTableResize(env, drag, event)
+    },
+    [env, session],
+  )
+  const finishResize = React.useCallback(
+    (event: PointerEvent) => {
+      const drag = session.current.dragState
 
-      if (activeRowElementRef.current && activeRowElementRef.current !== rowElement) {
-        delete activeRowElementRef.current.dataset.tableResizing
-      }
+      if (drag) commitTableResize(env, drag, event)
 
-      activeRowElementRef.current = rowElement
+      stopResize()
+    },
+    [env, session, stopResize],
+  )
 
-      if (rowElement) {
-        rowElement.dataset.tableResizing = 'true'
-      }
+  return React.useCallback(
+    () => listenForPointer(moveResize, finishResize),
+    [finishResize, moveResize],
+  )
+}
 
-      cleanupListenersRef.current?.()
+function useStartResize(
+  session: React.RefObject<TableResizeSession>,
+  env: TableResizeEnv,
+  props: ResizeControllerProps,
+) {
+  const { marginLeft, tableRef, wrapperRef } = props
+  const frozen = useFrozenRowHeights(props, env.override)
+  const marginLeftRef = useLatestRef(marginLeft)
+  const listen = useResizeListeners(session, env, frozen)
 
-      if (direction !== 'bottom') {
-        freezeRowHeights()
-      }
+  return React.useCallback(
+    (event: React.PointerEvent<HTMLDivElement>, options: TableResizeStartOptions) => {
+      const geometry = { marginLeft: marginLeftRef.current, table: tableRef.current }
 
-      const handlePointerMove = (pointerEvent: PointerEvent) => {
-        applyResize(pointerEvent, false)
-      }
+      beginTableResizeDrag(session.current, env, geometry, { event, options })
 
-      const handlePointerEnd = (pointerEvent: PointerEvent) => {
-        applyResize(pointerEvent, true)
-        stopResize()
-      }
+      if (options.direction !== TABLE_BOTTOM) frozen.freeze()
 
-      // react-doctor-disable-next-line effect-needs-cleanup -- this is a pointerdown handler, not an effect; the three listeners are torn down by `cleanupListenersRef.current` (assigned immediately below), which `stopResize` invokes on pointerup/pointercancel and which the unmount effect (`React.useEffect(() => stopResize, [stopResize])`) also runs. The tracer can't follow that ref indirection.
-      window.addEventListener('pointermove', handlePointerMove)
-      window.addEventListener('pointerup', handlePointerEnd)
-      window.addEventListener('pointercancel', handlePointerEnd)
-
-      cleanupListenersRef.current = () => {
-        window.removeEventListener('pointermove', handlePointerMove)
-        window.removeEventListener('pointerup', handlePointerEnd)
-        window.removeEventListener('pointercancel', handlePointerEnd)
-      }
-
-      if (deferColumnResize && direction !== 'bottom') {
-        hideResizeIndicator()
-        showDeferredResizeIndicator(
-          direction === 'left'
-            ? controlColumnWidth
-            : getColumnBoundaryOffset(
-                colIndex,
-                effectiveColSizesRef.current[colIndex] ?? TABLE_DEFAULT_COLUMN_WIDTH,
-              ),
-        )
-      } else {
-        showResizeIndicator({ direction, event })
-      }
-
+      session.current.cleanup = listen()
+      showStartIndicator(env, wrapperRef.current, event, options)
       event.preventDefault()
       event.stopPropagation()
     },
-    [
-      controlColumnWidth,
-      deferColumnResize,
-      getColumnBoundaryOffset,
-      hideResizeIndicator,
-      showDeferredResizeIndicator,
-      showResizeIndicator,
-      stopResize,
-      tableRef,
-      applyResize,
-      freezeRowHeights,
-    ],
+    [env, frozen, listen, marginLeftRef, session, tableRef, wrapperRef],
   )
+}
+
+export function useTableResizeController(props: ResizeControllerProps) {
+  const { getOptions } = useEditorPlugin(TablePlugin)
+  const { disableMarginLeft = false } = getOptions()
+  const env = useResizeEnv(props)
+  const session = React.useRef(createTableResizeSession())
+  const { clearResizePreview, setResizePreview } = useResizePreview(session, env, props.wrapperRef)
+  const startResize = useStartResize(session, env, props)
 
   return React.useMemo(
-    () => ({
-      clearResizePreview,
-      disableMarginLeft,
-      setResizePreview,
-      startResize,
-    }),
+    () => ({ clearResizePreview, disableMarginLeft, setResizePreview, startResize }),
     [clearResizePreview, disableMarginLeft, setResizePreview, startResize],
   )
 }

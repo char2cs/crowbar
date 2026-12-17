@@ -1,5 +1,12 @@
 export const DEFAULT_PORT = 3737
 
+const MAX_PORT = 65535
+const PORT_TEXT = /^\d{1,5}$/
+const IPV4_LABEL_COUNT = 4
+const MAX_OCTET = 255
+const MAX_HOSTNAME_LENGTH = 253
+const PRINTABLE_ASCII = /^[\x21-\x7e]*$/
+
 const NOT_AN_ADDRESS = `Enter a host name or IP address, optionally with a port, like homelab.example.com:${DEFAULT_PORT}.`
 const NOT_A_PORT = 'The port must be a number from 1 to 65535.'
 
@@ -35,8 +42,8 @@ function splitHostPort(text: string): HostPort | null {
 }
 
 function parsePort(text: string): number | null {
-  const port = /^\d{1,5}$/.test(text) ? Number(text) : 0
-  return port >= 1 && port <= 65535 ? port : null
+  const port = PORT_TEXT.test(text) ? Number(text) : 0
+  return port >= 1 && port <= MAX_PORT ? port : null
 }
 
 function ipv6Host(text: string): string | null {
@@ -56,14 +63,16 @@ function nameOrIpv4Host(text: string): string | null {
   if (!host) return null
   const labels = host.split('.')
   if (/^\d+$/.test(labels[labels.length - 1])) {
-    const ipv4 = labels.length === 4 && labels.every((l) => OCTET.test(l) && Number(l) <= 255)
+    const ipv4 =
+      labels.length === IPV4_LABEL_COUNT &&
+      labels.every((l) => OCTET.test(l) && Number(l) <= MAX_OCTET)
     return ipv4 ? host : null
   }
-  return host.length <= 253 && labels.every((l) => LABEL.test(l)) ? host : null
+  return host.length <= MAX_HOSTNAME_LENGTH && labels.every((l) => LABEL.test(l)) ? host : null
 }
 
 function toAscii(host: string): string | null {
-  if (/^[\x21-\x7e]*$/.test(host)) return host
+  if (PRINTABLE_ASCII.test(host)) return host
   try {
     return new URL(`http://${host}/`).hostname
   } catch {

@@ -9,8 +9,8 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { useTabBarModel } from '@/features/tabs/hooks/use-tab-bar-model'
 
-vi.mock('@/components/ui/sidebar', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/ui/sidebar')>()
+vi.mock('@/components/ui/sidebar-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/sidebar-context')>()
   return { ...actual, useSidebar: () => ({ open: true, toggleSidebar: () => {} }) }
 })
 
@@ -32,14 +32,20 @@ function file(i: number, isPinned = false): EditorContent {
   }
 }
 
+type PaneState = ReturnType<typeof windowPaneStore.getState>['panes'][string]
+
+function paneShowing(
+  pane: PaneState,
+  buffers: EditorContent[],
+  activeEditorTabId: string | null,
+): PaneState {
+  return { ...pane, editorTabIds: buffers.map((b) => b.id), activeEditorTabId }
+}
+
 function seed(buffers: EditorContent[], activeEditorTabId: string | null) {
   windowPaneStore.setState((s) => {
     s.buffers = buffers
-    s.panes[ROOT_PANE_ID] = {
-      ...s.panes[ROOT_PANE_ID],
-      editorTabIds: buffers.map((b) => b.id),
-      activeEditorTabId,
-    }
+    s.panes[ROOT_PANE_ID] = paneShowing(s.panes[ROOT_PANE_ID], buffers, activeEditorTabId)
     return s
   })
 }

@@ -17,6 +17,9 @@ function applyTheme(theme: Settings['theme'], themeMode: Settings['themeMode'] =
   applySettingSideEffect('theme', theme, () => settings)
 }
 
+const cachedAppearance = () =>
+  JSON.parse(localStorage.getItem('crowbar.bootstrap.appearance.v2') ?? '{}')
+
 describe('applyTheme with a persisted theme id the registry no longer knows', () => {
   beforeEach(() => {
     bridge.setMacOSWindowAppearance.mockClear()
@@ -24,35 +27,16 @@ describe('applyTheme with a persisted theme id the registry no longer knows', ()
     localStorage.clear()
   })
 
-  it('leaves light mode alone instead of forcing .dark', async () => {
-    applyTheme('terra')
+  it.each([
+    ['a removed theme id', 'terra'],
+    ['the removed zen theme', 'zen'],
+  ])('resolves %s to the default light theme and caches it', async (_name, theme) => {
+    applyTheme(theme)
 
     await vi.waitFor(() => expect(bridge.setMacOSWindowAppearance).toHaveBeenCalled())
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-  })
-
-  it('reports a light macOS window appearance', async () => {
-    applyTheme('terra')
-
-    await vi.waitFor(() => expect(bridge.setMacOSWindowAppearance).toHaveBeenCalled())
     expect(bridge.setMacOSWindowAppearance.mock.calls.at(-1)?.[0]).toBe('light')
-  })
-
-  it('caches the resolved theme (not the dead id) for the next launch', async () => {
-    applyTheme('terra')
-
-    await vi.waitFor(() => expect(bridge.setMacOSWindowAppearance).toHaveBeenCalled())
-    const cached = JSON.parse(localStorage.getItem('crowbar.bootstrap.appearance.v2') ?? '{}')
-    expect(cached.themeId).toBe('crowbar')
-    expect(cached.themeType).toBe('light')
-  })
-
-  it('resolves the removed zen theme to the default theme', async () => {
-    applyTheme('zen')
-
-    await vi.waitFor(() => expect(bridge.setMacOSWindowAppearance).toHaveBeenCalled())
-    const cached = JSON.parse(localStorage.getItem('crowbar.bootstrap.appearance.v2') ?? '{}')
-    expect(cached.themeId).toBe('crowbar')
+    expect(cachedAppearance()).toMatchObject({ themeId: 'crowbar', themeType: 'light' })
   })
 
   it('still tracks dark mode for a known theme', async () => {
@@ -61,5 +45,11 @@ describe('applyTheme with a persisted theme id the registry no longer knows', ()
     await vi.waitFor(() => expect(bridge.setMacOSWindowAppearance).toHaveBeenCalled())
     expect(document.documentElement.classList.contains('dark')).toBe(true)
     expect(bridge.setMacOSWindowAppearance.mock.calls.at(-1)?.[0]).toBe('dark')
+  })
+
+  it.each(['light', 'dark'] as const)('reports %s to the macOS window', async (mode) => {
+    applyTheme('frosted', mode)
+
+    await vi.waitFor(() => expect(bridge.setMacOSWindowAppearance).toHaveBeenCalledWith(mode))
   })
 })

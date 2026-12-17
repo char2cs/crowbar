@@ -2,10 +2,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefO
 import { switchToNative, switchToTerminal } from '@/features/agent/api/agent-chat-commands'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
-import type {
-  ChatPresentation,
-  LandingChatPresentation,
-} from '@/features/settings/lib/chat-presentation'
+import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { IS_MOBILE } from '@/utils/platform'
 
 interface EscortOptions {

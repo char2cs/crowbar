@@ -1,5 +1,5 @@
 import type { AgentProvider, PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import type { AgentProvidersStatus } from '@/features/settings/stores/agent-providers-store'
+import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
 
 export type NativeAgentsSettings = {
   hostId: string

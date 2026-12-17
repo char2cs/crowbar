@@ -1,73 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const bridge = vi.hoisted(() => {
-  type Conn = {
-    sessionId: string
-    base: string
-    alive: boolean
-    close: ReturnType<typeof vi.fn>
-    drop: () => void
-    onDrop: (cb: () => void) => () => void
-  }
-  const opened: Conn[] = []
-  return {
-    opened,
-    live: ['pty-1', 'pty-A', 'pty-B', 'pty-C'] as string[],
-    listCalls: [] as string[],
-    listGate: null as Promise<void> | null,
-    createGate: null as Promise<void> | null,
-    createGates: [] as Promise<void>[],
-    failList: false,
-    listError: null as unknown,
-    refuseOpen: false,
-    createError: null as unknown,
-    created: 0,
-    openTerminal: (sessionId: string, base: string) => {
-      if (bridge.refuseOpen) throw new Error('remote hosts need the desktop app')
-      const drops: Array<() => void> = []
-      const conn: Conn = {
-        sessionId,
-        base,
-        alive: true,
-        close: vi.fn(() => {
-          conn.alive = false
-        }),
-        drop: () => {
-          conn.alive = false
-          for (const cb of drops) cb()
-        },
-        onDrop: (cb) => {
-          drops.push(cb)
-          return () => {}
-        },
-      }
-      opened.push(conn)
-      return conn
-    },
-  }
-})
+vi.mock('@/lib/crowbar-bridge', () => import('@/__tests__/__fixtures__/terminal-bridge'))
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  openTerminal: bridge.openTerminal,
-  terminalListLive: async (base: string) => {
-    bridge.listCalls.push(base)
-    if (bridge.failList) {
-      bridge.failList = false
-      throw bridge.listError ?? new Error('daemon unreachable')
-    }
-    if (bridge.listGate) await bridge.listGate
-    return [...bridge.live]
-  },
-  terminalCreate: async () => {
-    if (bridge.createError) throw bridge.createError
-    const id = `fresh-${++bridge.created}`
-    const gate = bridge.createGates.shift() ?? bridge.createGate
-    if (gate) await gate
-    return id
-  },
-}))
-
+import { bridge } from '@/__tests__/__fixtures__/terminal-bridge'
 import { useTerminalAttachment } from '@/features/terminal/hooks/use-terminal-attachment'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { toast } from '@/features/window/stores/toast-store'
@@ -87,6 +23,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { required } from '@/__tests__/__fixtures__/required'
 
 type Props = Parameters<typeof useTerminalAttachment>[0]
 
@@ -115,17 +52,7 @@ function render(initial: Partial<Props> = {}) {
 }
 
 beforeEach(() => {
-  bridge.opened.length = 0
-  bridge.listCalls.length = 0
-  bridge.listGate = null
-  bridge.createGate = null
-  bridge.createGates = []
-  bridge.failList = false
-  bridge.listError = null
-  bridge.refuseOpen = false
-  bridge.createError = null
-  bridge.created = 0
-  bridge.live = ['pty-1', 'pty-A', 'pty-B', 'pty-C']
+  bridge.reset()
   localStorage.clear()
   resetHostWorld()
   useTerminalStore.setState({ sessions: new Map() })
@@ -365,7 +292,7 @@ describe('on an install that has paired a remote host', () => {
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
-    act(() => getHostRuntime('host-1')!.getState().setStatus('up'))
+    act(() => required(getHostRuntime('host-1')).getState().setStatus('up'))
     await settle()
     expect(bridge.opened.map((c) => c.base)).toEqual([REMOTE_TERMINALS])
     expect(result.current.connection).toBe(bridge.opened[0])
@@ -381,7 +308,7 @@ describe('on an install that has paired a remote host', () => {
     expect(bridge.listCalls).toHaveLength(1)
 
     act(() => reportChannelOpened(REMOTE_CHANNEL, 'host-1'))
-    act(() => getHostRuntime('host-1')!.getState().setStatus('up'))
+    act(() => required(getHostRuntime('host-1')).getState().setStatus('up'))
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
@@ -462,8 +389,7 @@ describe('on an install that has paired a remote host', () => {
   ])('tells the user of %s, never letting it escape the attach', async (_, wsId, fail, title) => {
     loadProjects(projectOn('p-remote', 'host-1'), projectOn('p-local', 'local'))
     useTerminalStore.setState({ sessions: new Map() })
-    if (fail === 'open') bridge.refuseOpen = true
-    else bridge.createError = fail
+    bridge.failCreate(fail)
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const toasted = vi.spyOn(toast, 'error').mockReturnValue('')
     const { result, settle } = render({ workspaceId: wsId })

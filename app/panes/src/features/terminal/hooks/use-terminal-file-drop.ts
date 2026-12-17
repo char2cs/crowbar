@@ -1,6 +1,6 @@
 import { useCallback, type RefObject } from 'react'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import { formatDroppedPathsForTerminal } from '../utils/terminal-file-drop'
+import { formatDroppedPathsForTerminal } from '../lib/terminal-file-drop'
 
 export function useTerminalFileDrop(
   containerRef: RefObject<HTMLDivElement | null>,

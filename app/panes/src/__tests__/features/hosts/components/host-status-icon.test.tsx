@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { HostStatusDot, HostStatusIcon } from '@/features/hosts/components/host-status-icon'
-
+import { HostStatusIcon } from '@/features/hosts/components/host-status-icon'
+import { HostStatusDot } from '@/features/hosts/components/host-status-dot'
 describe('HostStatusIcon', () => {
   it.each([
     ['up', 'online', 'Online'],

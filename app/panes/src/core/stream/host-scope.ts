@@ -1,5 +1,4 @@
-import { LOCAL_HOST } from '@/features/hosts/types'
-
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 const SEP = '~'
 
 export function entityKey(hostId: string, id: string): string {

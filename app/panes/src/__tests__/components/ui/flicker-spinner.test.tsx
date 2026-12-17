@@ -1,7 +1,28 @@
 import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { buildFlickerStrip } from '@/components/ui/flicker-strip'
+
+vi.mock('@/components/ui/flicker-strip', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/flicker-strip')>()
+
+  return { buildFlickerStrip: vi.fn(actual.buildFlickerStrip) }
+})
+
+const FIRST_SPINNER = 0
+const LAST_SPINNER = 0.999
+const HOST_SIZING_OPT_OUT = '[class*="size-"]'
+
+beforeEach(() => {
+  vi.spyOn(Math, 'random').mockReturnValue(FIRST_SPINNER)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 const ASSETS = import.meta.glob('/src/components/ui/spinners/*.svg', {
   eager: true,
@@ -34,7 +55,6 @@ describe('FlickerSpinner', () => {
 
     expect(strip!.style.animation).toContain(`steps(${frames})`)
     expect(strip!.style.animation).toContain('infinite')
-    expect(strip!.style.willChange).toBe('transform')
   })
 
   it('clips the strip to a single frame', () => {
@@ -95,7 +115,6 @@ describe('FlickerSpinner', () => {
     expect(knownOuterHtml.has(rendered)).toBe(true)
   })
 
-  // PLATFORM: WebKit drops steps() from an implicit start frame at the next colour change.
   it('ships the keyframes it plays, with both ends stated', () => {
     const { container } = render(<FlickerSpinner />)
     const strip = container.querySelector<HTMLElement>('[style*="flicker-strip"]')!
@@ -114,5 +133,145 @@ describe('FlickerSpinner', () => {
       ['0%', 'translateX(0)'],
       ['100%', 'translateX(-100%)'],
     ])
+  })
+})
+
+type Observed = { target: Element; callback: IntersectionObserverCallback }
+
+function notify({ target, callback }: Observed, { isIntersecting }: { isIntersecting: boolean }) {
+  callback([{ target, isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver)
+}
+
+const installObserver = () => {
+  const observed: Observed[] = []
+  const disconnected: IntersectionObserverCallback[] = []
+  class FakeObserver {
+    constructor(private callback: IntersectionObserverCallback) {}
+    observe(target: Element) {
+      observed.push({ target, callback: this.callback })
+    }
+    disconnect() {
+      disconnected.push(this.callback)
+    }
+    unobserve() {}
+    takeRecords() {
+      return []
+    }
+  }
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  return {
+    observed,
+    disconnected,
+    report: (isIntersecting: boolean) =>
+      observed.forEach((entry) => notify(entry, { isIntersecting })),
+  }
+}
+
+const stripOf = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[style*="flicker-strip"]')!
+
+describe('FlickerSpinner when the asset cannot be baked', () => {
+  it('falls back to inlining the SMIL asset', () => {
+    vi.mocked(buildFlickerStrip).mockImplementationOnce(() => null)
+    vi.spyOn(Math, 'random').mockReturnValue(LAST_SPINNER)
+
+    const { container, getByRole } = render(<FlickerSpinner />)
+    const svg = container.querySelector('svg')
+
+    expect(getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(svg?.querySelector('animate')).not.toBeNull()
+    expect(svg?.querySelector('[fill="currentColor"]')).not.toBeNull()
+  })
+
+  it('still exposes the marker and the reduced-motion exemption', () => {
+    const { getByRole } = render(<FlickerSpinner />)
+
+    expect(getByRole('status')).toHaveAttribute('data-flicker-spinner')
+    expect(getByRole('status')).toHaveAttribute('data-essential-motion')
+  })
+})
+
+describe('FlickerSpinner inside a themed host', () => {
+  it('carries the size opt-out the host sizing rules key off', () => {
+    const { container } = render(
+      <Button>
+        <FlickerSpinner />
+      </Button>,
+    )
+    const svg = container.querySelector('[data-flicker-spinner] svg')
+
+    expect(svg?.matches(HOST_SIZING_OPT_OUT)).toBe(true)
+  })
+
+  it('bakes the opt-out into the strip markup itself, not the call site', () => {
+    const strip = buildFlickerStrip(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" fill="currentColor">' +
+        '<circle cx="15" cy="15" r="3" fill-opacity="0.15">' +
+        '<animate attributeName="fill-opacity" values="0.15;1;0.15" dur="0.18s" ' +
+        'calcMode="discrete" repeatCount="indefinite"/>' +
+        '</circle></svg>',
+    )
+    const el = document.createElement('div')
+    el.innerHTML = strip?.markup ?? ''
+
+    expect(el.firstElementChild?.matches(HOST_SIZING_OPT_OUT)).toBe(true)
+  })
+
+  it('keeps the strip stretched rather than square', () => {
+    const { container } = render(<FlickerSpinner />)
+    const svg = container.querySelector('[data-flicker-spinner] svg')
+    const [, , w, h] = (svg?.getAttribute('viewBox') ?? '').split(/\s+/).map(Number)
+
+    expect(w).toBeGreaterThan(h)
+    expect(svg?.getAttribute('width')).toBeNull()
+    expect(svg?.getAttribute('height')).toBeNull()
+  })
+
+  it('cancels the unconditional horizontal margin those hosts also apply', () => {
+    const { container } = render(<FlickerSpinner />)
+    const strip = container.querySelector('[data-flicker-spinner] > span')
+
+    expect(buttonVariants()).toContain('[&_svg]:-mx-0.5')
+    expect(strip?.className).toContain('[&>svg]:mx-0!')
+  })
+})
+
+describe('FlickerSpinner off-screen gating', () => {
+  it('runs until told otherwise and observes the spinner box', () => {
+    const observer = installObserver()
+    const { container, getByRole } = render(<FlickerSpinner />)
+
+    expect(stripOf(container).style.animationPlayState).not.toBe('paused')
+    expect(observer.observed).toHaveLength(1)
+    expect(observer.observed[0].target).toBe(getByRole('status'))
+  })
+
+  it.each([
+    [false, 'paused'],
+    [true, 'running'],
+  ])('sets the play state when visibility is %s', (visible, state) => {
+    const observer = installObserver()
+    const { container } = render(<FlickerSpinner />)
+
+    observer.report(visible)
+
+    expect(stripOf(container).style.animationPlayState).toBe(state)
+  })
+
+  it('disconnects on unmount', () => {
+    const observer = installObserver()
+    const { unmount } = render(<FlickerSpinner />)
+
+    unmount()
+
+    expect(observer.disconnected).toHaveLength(1)
+  })
+
+  it('renders normally where IntersectionObserver is unavailable', () => {
+    vi.stubGlobal('IntersectionObserver', undefined)
+    const { container, getByRole } = render(<FlickerSpinner />)
+
+    expect(getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(stripOf(container).style.animationPlayState).not.toBe('paused')
   })
 })

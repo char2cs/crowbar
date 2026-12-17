@@ -24,9 +24,16 @@ afterEach(() => {
 })
 
 describe('HostProjectsPending', () => {
-  it('names each paired host while none has listed a project', () => {
+  it.each([
+    ['names each paired host while none has listed a project', () => screen.getByText('homelab')],
+    [
+      'offers to pair another host',
+      () => screen.getByRole('button', { name: /pair another host/i }),
+    ],
+  ])('%s', (_name, find) => {
     render(<HostProjectsPending onProject={vi.fn()} onAddHost={vi.fn()} />)
-    expect(screen.getByText('homelab')).toBeInTheDocument()
+
+    expect(find()).toBeInTheDocument()
   })
 
   it('opens the active project as soon as a host lists it', () => {
@@ -50,6 +57,25 @@ describe('HostProjectsPending', () => {
   })
 })
 
+function deliverProjects(
+  daemon: ReturnType<typeof streamDaemonFor>,
+  projects: readonly (readonly [string, number])[],
+) {
+  projects.forEach(([id, order]) => deliverProject(daemon, id, order))
+  daemon.deliver({ t: 'synced', scope: 'projects' })
+}
+
+function deliverProject(daemon: ReturnType<typeof streamDaemonFor>, id: string, order: number) {
+  daemon.deliver({
+    t: 'entity',
+    scope: 'projects',
+    kind: 'project',
+    id,
+    v: 1,
+    data: projectDTO({ id, order }),
+  })
+}
+
 describe('on the phone', () => {
   const h1 = streamDaemonFor('host-1')
   beforeEach(() => {
@@ -67,22 +93,12 @@ describe('on the phone', () => {
     render(<HostProjectsPending onProject={onProject} onAddHost={vi.fn()} />)
     await act(async () => {})
 
-    act(() => {
-      for (const [id, order] of [
+    act(() =>
+      deliverProjects(h1, [
         ['p-b', 1],
         ['p-a', 0],
-      ] as const) {
-        h1.deliver({
-          t: 'entity',
-          scope: 'projects',
-          kind: 'project',
-          id,
-          v: 1,
-          data: projectDTO({ id, order }),
-        })
-      }
-      h1.deliver({ t: 'synced', scope: 'projects' })
-    })
+      ]),
+    )
 
     expect(onProject).toHaveBeenCalledWith('p-a')
   })

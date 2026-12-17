@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
+import { CardContent } from '@/components/ui/card-content'
+import { CardHeader } from '@/components/ui/card-header'
+import { CardTitle } from '@/components/ui/card-title'
 import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 
 export function DaemonHaltGate({ children }: { children: ReactNode }) {

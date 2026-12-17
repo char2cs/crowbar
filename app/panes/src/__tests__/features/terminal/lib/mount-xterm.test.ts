@@ -26,6 +26,11 @@ function copyFrom(textarea: HTMLTextAreaElement): string | undefined {
   return setData.mock.calls.find(([type]) => type === 'text/plain')?.[1]
 }
 
+function pressCtrlShift(textarea: HTMLTextAreaElement, code: string) {
+  const init = { key: code.slice(3), code, ctrlKey: true, shiftKey: true }
+  textarea.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }))
+}
+
 function replaceText(textarea: HTMLTextAreaElement, data: string) {
   textarea.dispatchEvent(
     new InputEvent('beforeinput', { inputType: 'insertReplacementText', data, cancelable: true }),
@@ -49,25 +54,17 @@ describe('mountXterm', () => {
     mounted.dispose()
   })
 
-  it('copy keeps the newline after a row the program broke at the last column', async () => {
+  it.each([
+    ['keeps the newline after a row the program broke at the last column', '\r\nyyyy', '\nyyyy'],
+    ['joins a row the pane width soft-wrapped', 'yyyy', 'yyyy'],
+  ])('copy %s', async (_case, written, copied) => {
     const { mounted } = mount()
     const { terminal } = mounted
     if (!terminal.textarea) throw new Error('xterm opened without its textarea')
-    await writeTo(terminal, 'x'.repeat(terminal.cols) + '\r\nyyyy')
+    await writeTo(terminal, 'x'.repeat(terminal.cols) + written)
     terminal.select(0, 0, terminal.cols + 4)
 
-    expect(copyFrom(terminal.textarea)).toBe('x'.repeat(terminal.cols) + '\nyyyy')
-    mounted.dispose()
-  })
-
-  it('copy joins a row the pane width soft-wrapped', async () => {
-    const { mounted } = mount()
-    const { terminal } = mounted
-    if (!terminal.textarea) throw new Error('xterm opened without its textarea')
-    await writeTo(terminal, 'x'.repeat(terminal.cols) + 'yyyy')
-    terminal.select(0, 0, terminal.cols + 4)
-
-    expect(copyFrom(terminal.textarea)).toBe('x'.repeat(terminal.cols) + 'yyyy')
+    expect(copyFrom(terminal.textarea)).toBe('x'.repeat(terminal.cols) + copied)
     mounted.dispose()
   })
 
@@ -82,18 +79,7 @@ describe('mountXterm', () => {
     await writeTo(terminal, 'hello')
     terminal.select(0, 0, 5)
 
-    for (const code of ['KeyC', 'KeyV']) {
-      const key = code.slice(3)
-      const down = new KeyboardEvent('keydown', {
-        key,
-        code,
-        ctrlKey: true,
-        shiftKey: true,
-        bubbles: true,
-        cancelable: true,
-      })
-      terminal.textarea.dispatchEvent(down)
-    }
+    for (const code of ['KeyC', 'KeyV']) pressCtrlShift(terminal.textarea, code)
 
     expect(sent).toEqual([])
     expect(execCommand).toHaveBeenCalledExactlyOnceWith('copy')

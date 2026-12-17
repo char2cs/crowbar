@@ -114,21 +114,16 @@ describe('onHostUp', () => {
     expect(up).toHaveBeenCalledTimes(1)
   })
 
-  it('follows a host whose status is first kept after it started waiting', () => {
+  it.each([
+    ['follows a host whose status is first kept after it started waiting', false, 1],
+    ['fires nothing once stopped', true, 0],
+  ])('%s', (_name, stopAtOnce, calls) => {
     const up = vi.fn()
     stop = onHostUp('h1', up)
+    if (stopAtOnce) stop()
 
     getOrCreateHostRuntime('h1').getState().setStatus('up')
 
-    expect(up).toHaveBeenCalledTimes(1)
-  })
-
-  it('fires nothing once stopped', () => {
-    const up = vi.fn()
-    onHostUp('h1', up)()
-
-    getOrCreateHostRuntime('h1').getState().setStatus('up')
-
-    expect(up).not.toHaveBeenCalled()
+    expect(up).toHaveBeenCalledTimes(calls)
   })
 })

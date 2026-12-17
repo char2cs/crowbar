@@ -1,7 +1,8 @@
 import { render, cleanup } from '@testing-library/react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { Toolbar, ToolbarButton } from '@/components/ui/toolbar'
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { Toolbar } from '@/components/ui/toolbar'
+import { ToolbarButton } from '@/components/ui/toolbar-button'
+import { TooltipProvider } from '@/components/ui/tooltip-provider'
 
 afterEach(() => {
   cleanup()
@@ -25,10 +26,13 @@ function nestingComplaints(calls: unknown[][]): unknown[][] {
 }
 
 describe('ToolbarButton + tooltip', () => {
-  it('renders a toggle button with no nested <button> and no DOM-nesting warning', () => {
+  it.each([
+    ['a toggle button', { tooltip: 'Bold (⌘+B)', pressed: false }],
+    ['a plain button', { tooltip: 'Link (⌘+K)' }],
+  ])('renders %s with no nested <button> and no DOM-nesting warning', (_name, props) => {
     const { container, errors } = renderToolbar(
-      <ToolbarButton tooltip="Bold (⌘+B)" pressed={false}>
-        <span data-testid="icon">B</span>
+      <ToolbarButton {...props}>
+        <span>icon</span>
       </ToolbarButton>,
     )
 
@@ -37,27 +41,16 @@ describe('ToolbarButton + tooltip', () => {
     expect(nestingComplaints(errors.mock.calls)).toEqual([])
   })
 
-  it('renders a plain (non-toggle) button with no nested <button> either', () => {
-    const { container, errors } = renderToolbar(
-      <ToolbarButton tooltip="Link (⌘+K)">
-        <span>L</span>
-      </ToolbarButton>,
-    )
-
-    expect(container.querySelector('button button')).toBeNull()
-    expect(container.querySelectorAll('button')).toHaveLength(1)
-    expect(nestingComplaints(errors.mock.calls)).toEqual([])
-  })
-
-  it('still describes the button with the tooltip once the trigger is wired to it', () => {
+  it.each([
+    [true, 'true'],
+    [false, 'false'],
+  ])('exposes pressed=%s as aria-pressed once the trigger is wired to it', (pressed, expected) => {
     const { container } = renderToolbar(
-      <ToolbarButton tooltip="Bold (⌘+B)" pressed={true}>
+      <ToolbarButton tooltip="Bold (⌘+B)" pressed={pressed}>
         <span>B</span>
       </ToolbarButton>,
     )
 
-    const button = container.querySelector('button')
-    expect(button).not.toBeNull()
-    expect(button!.getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('button')?.getAttribute('aria-pressed')).toBe(expected)
   })
 })

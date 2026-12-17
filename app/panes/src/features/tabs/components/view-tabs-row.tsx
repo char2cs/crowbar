@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useStore } from 'zustand'
 import { useNavigate } from '@tanstack/react-router'
-import { useSidebar } from '@/components/ui/sidebar'
+import { useSidebar } from '@/components/ui/sidebar-context'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { RecentsViewRow } from '@/components/sidebar/recents-view-row'
 import { focusRecent, closeRecent } from '@/components/sidebar/lib/recents-actions'
@@ -123,7 +123,7 @@ export const ViewTabsRow = memo(function ViewTabsRow() {
   const viewIds = useTabViewIds()
   const sidebarPosition = useSettingsStore((s) => s.settings.sidebarPosition)
   const { open: sidebarOpen, toggleSidebar } = useSidebar()
-  const { rowRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge } = usePaneTopRowEdges([sidebarPosition])
+  const { rowRef, isAtLeftEdge, isAtRightEdge, isAtTopEdge } = usePaneTopRowEdges(sidebarPosition)
   const scrollRef = useRef<HTMLDivElement>(null)
   const drag = useTabStripDrag(scrollRef)
 

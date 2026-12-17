@@ -4,8 +4,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/n
 import type { NativeHostPicker } from '@/features/window/native-chrome/types/native-host-picker'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import type { Host } from '@/features/hosts/types'
-
+import type { Host } from '@/features/hosts/types/host'
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeHostPicker[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
@@ -59,12 +58,14 @@ describe('NativeHostPickerFeed', () => {
     expect(last().open).toBe(false)
   })
 
-  it('closes the picker once a host is picked, or the sheet is dismissed', () => {
+  it.each([
+    ['a host is picked', { type: 'selectHost', id: 'h1' }],
+    ['the sheet is dismissed', { type: 'closeHostPicker' }],
+  ] as const)('closes the picker once %s', (_name, intent) => {
     render(<NativeHostPickerFeed shownHost={null} />)
-    send({ type: 'selectHost', id: 'h1' })
-    expect(useUIState.getState().isHostPickerOpen).toBe(false)
-    useUIState.setState({ isHostPickerOpen: true })
-    send({ type: 'closeHostPicker' })
+
+    send(intent)
+
     expect(useUIState.getState().isHostPickerOpen).toBe(false)
   })
 
