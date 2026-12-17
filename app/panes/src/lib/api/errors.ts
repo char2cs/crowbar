@@ -9,11 +9,11 @@ const DAEMON_UNAVAILABLE_CODE = 'daemon_unavailable' satisfies ProblemCode
 const HOST_UNREACHABLE_CODE = 'host_unreachable' satisfies ProblemCode
 const HOST_IDENTITY_CHANGED_CODE = 'host_identity_changed' satisfies ProblemCode
 
-export function isHostUnreachableError(err: unknown): boolean {
+function isHostUnreachableError(err: unknown): boolean {
   return err instanceof ApiError && err.problem.code === HOST_UNREACHABLE_CODE
 }
 
-export function isHostIdentityChangedError(err: unknown): boolean {
+function isHostIdentityChangedError(err: unknown): boolean {
   return err instanceof ApiError && err.problem.code === HOST_IDENTITY_CHANGED_CODE
 }
 

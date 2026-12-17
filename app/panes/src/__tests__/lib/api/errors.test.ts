@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch } from '@/lib/api/fetch'
-import {
-  hostFailureKind,
-  isHostIdentityChangedError,
-  isHostUnreachableError,
-  streamFailureOf,
-} from '@/lib/api/errors'
+import { hostFailureKind, streamFailureOf } from '@/lib/api/errors'
 import { ApiError } from '@/lib/errors/api-error'
+
+const isHostUnreachableError = (err: unknown) => hostFailureKind(err) === 'unreachable'
+const isHostIdentityChangedError = (err: unknown) => hostFailureKind(err) === 'identity-changed'
 
 describe('streamFailureOf', () => {
   it('names an identity change the way an HTTP request failing that way is named', () => {
