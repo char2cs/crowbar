@@ -30,8 +30,6 @@ type samplePackage struct {
 	guest string
 }
 
-type Build func(ctx context.Context, guest string, out string) (string, error)
-
 func samplePackages() []samplePackage {
 	return []samplePackage{
 		{id: sampleExtensionID, file: sampleFixture, guest: sampleGuest},

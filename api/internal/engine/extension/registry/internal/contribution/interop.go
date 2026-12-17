@@ -15,11 +15,6 @@ const (
 	interfaceFailure = "interface %s: %w"
 )
 
-type interfaceDocument struct {
-	Functions []Function `json:"functions"`
-	Events    []Event    `json:"events"`
-}
-
 func (r *Reader) provides(
 	id domain.ExtensionID,
 	refs []string,

@@ -87,12 +87,6 @@ func (c extensionControl) run(
 	return expectCommand(result, 0, "", "")
 }
 
-type permission struct {
-	Extension  string `json:"extension"`
-	Capability string `json:"capability"`
-	State      string `json:"state"`
-}
-
 func (c extensionControl) Approve(
 	ctx context.Context,
 	extension string,

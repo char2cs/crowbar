@@ -75,7 +75,9 @@ const (
 	routeApprove = "approve:"
 )
 
-var extensionRoutePrefixes = []string{routeEnable, routeDisable, routeApprove}
+func extensionRoutePrefixes() []string {
+	return []string{routeEnable, routeDisable, routeApprove}
+}
 
 type liveRig struct {
 	t         *testing.T
@@ -143,7 +145,7 @@ func (r *liveRig) seen() []string {
 
 func (r *liveRig) extensionRoutes() []string {
 	return slices.DeleteFunc(r.seen(), func(route string) bool {
-		return !slices.ContainsFunc(extensionRoutePrefixes, func(prefix string) bool {
+		return !slices.ContainsFunc(extensionRoutePrefixes(), func(prefix string) bool {
 			return strings.HasPrefix(route, prefix)
 		})
 	})
