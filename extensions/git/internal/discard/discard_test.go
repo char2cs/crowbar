@@ -121,7 +121,7 @@ func subtreeQueries() []discard.RiskQuery {
 }
 
 func removeB() []string {
-	return []string{"worktree.force /crowbar/b", "folder.remove wt:b"}
+	return []string{"folder.remove wt:b", "worktree.force /crowbar/b"}
 }
 
 func checkedB() []string {

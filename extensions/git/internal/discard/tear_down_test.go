@@ -16,7 +16,6 @@ func TestDiscardStopsAtTheFirstFailedTearDownStep(t *testing.T) {
 			wantCalls: []string{
 				"folder.reparent wt:l repo:/r",
 				"thread.delete t-b",
-				"worktree.force /crowbar/b",
 				"folder.remove wt:b",
 			},
 		},

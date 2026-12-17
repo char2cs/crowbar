@@ -68,11 +68,15 @@ func EnterThrough(
 	return entering(calls, routes, enteringAction)
 }
 
-func NewSpaceRoots(
+func NewSpaceRoots(imports space.Imports) spaceRoots {
+	return spaceRoots{spaces: space.New(imports)}
+}
+
+func NewOwnedRoots(
 	imports space.Imports,
 	folders folder.Imports,
-) spaceRoots {
-	return spaceRoots{spaces: space.New(imports), folders: folder.New(folders)}
+) ownedRoots {
+	return ownedRoots{spaceRoots: NewSpaceRoots(imports), folders: folder.New(folders)}
 }
 
 func PortNow(imports Imports) time.Time {

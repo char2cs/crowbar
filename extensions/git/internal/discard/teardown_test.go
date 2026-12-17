@@ -15,9 +15,9 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 			wantCalls: []string{
 				"operation.start git.discard wt:b",
 				"operation.save " + checkedJSON,
+				"folder.remove wt:b",
 				"worktree.force /crowbar/b",
 				"git /r branch -D feat/b",
-				"folder.remove wt:b",
 				"operation.finish ok",
 			},
 			wantRisks: []discard.RiskQuery{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
@@ -29,9 +29,9 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 			wantCalls: []string{
 				"operation.start git.discard wt:d",
 				"operation.save " + checkedJSON,
+				"folder.remove wt:d",
 				"worktree.force /crowbar/d",
 				"reattach /r main",
-				"folder.remove wt:d",
 				"operation.finish ok",
 			},
 			wantRisks: []discard.RiskQuery{{Repo: "/r", Worktree: "/crowbar/d", Forced: true}},
@@ -52,8 +52,8 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 			},
 			request: request(bKey),
 			wantCalls: []string{
-				"worktree.remove /home/me/own",
 				"folder.remove wt:b",
+				"worktree.remove /home/me/own",
 			},
 		},
 		{
@@ -63,9 +63,9 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 			wantCalls: []string{
 				"operation.start git.discard wt:b",
 				"operation.save " + checkedJSON,
+				"folder.remove wt:b",
 				"worktree.force /crowbar/b",
 				"git /r branch -D feat/b",
-				"folder.remove wt:b",
 				"operation.finish ok",
 			},
 			wantRisks: []discard.RiskQuery{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},

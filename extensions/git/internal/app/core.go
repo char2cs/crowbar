@@ -14,7 +14,8 @@ import (
 
 type core struct {
 	runner    *cli.Runner
-	roots     worktree.Roots
+	removable worktree.Roots
+	removals  *worktree.Service
 	git       *wiregit.Git
 	worktrees *worktree.Service
 	merge     *merge.Service
@@ -32,12 +33,15 @@ func newCore(
 	runner := cli.New(p.process, p.clock, p.files)
 	git := wiregit.NewGit(runner)
 	files := wiregit.NewFiles(p.files)
-	roots := wiregit.NewRoots(calls.Current, spaceRoots{spaces: p.spaces, folders: p.folders})
+	roots := wiregit.NewRoots(calls.Current, spaceRoots{spaces: p.spaces})
+	removable := wiregit.NewRoots(calls.Current, ownedRoots{spaceRoots: spaceRoots{spaces: p.spaces}, folders: p.folders})
+	checkouts := wiregit.NewWorktree(runner)
 	return core{
 		runner:    runner,
-		roots:     roots,
+		removable: removable,
+		removals:  worktree.New(checkouts, p.logger, removable),
 		git:       git,
-		worktrees: worktree.New(wiregit.NewWorktree(runner), p.logger, roots),
+		worktrees: worktree.New(checkouts, p.logger, roots),
 		merge:     merge.New(git, files, p.logger),
 		forge:     wireforge.New(wireforge.Deps{Exec: runner, Clock: p.clock, Debug: p.logger, Fetcher: p.fetcher}),
 		status:    status.New(git),
