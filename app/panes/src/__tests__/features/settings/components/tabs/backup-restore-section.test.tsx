@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/features/window/stores/toast-store', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
-vi.mock('@/components/ui/primitive-dialog-service', () => ({ primitiveConfirm: vi.fn() }))
+vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/features/settings/lib/settings-download', () => ({ downloadSettingsFile: vi.fn() }))
 
 import { primitiveConfirm } from '@/components/ui/primitive-dialog'

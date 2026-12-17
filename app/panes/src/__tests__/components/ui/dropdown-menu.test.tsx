@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -66,7 +66,7 @@ describe('DropdownMenu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
 
     expect(onClick).toHaveBeenCalledOnce()
-    expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull())
   })
 
   it.each([
