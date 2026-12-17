@@ -10,7 +10,7 @@ import {
 import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
-import type { ShapeOrigin } from '@/features/agent/composer/plate/chat-markdown-editor-props'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/shape-origin'
 import { useSlashCatalog } from '@/features/agent/hooks/use-slash-catalog'
 import { promptStashRegistry } from '@/features/agent/stores/prompt-stash-registry'
 import { useFileMention } from '@/features/agent/hooks/use-file-mention'

@@ -32,7 +32,7 @@ describe('useChatWorkspace', () => {
   it.each<[string, MarkdownAssetInfo | null, string | null]>([
     ['no asset context', null, null],
     ['a document asset', { doc: { authority: 'host', path: '/a.md' } }, null],
-    ['a chat asset', { wsId: 'ws1', resolve: async () => null }, 'ws1'],
+    ['a chat asset', { wsId: 'ws1', hostResolved: true, resolve: async () => null }, 'ws1'],
   ])('is the workspace for %s', (_, asset, expected) => {
     const { result } = renderHook(() => useChatWorkspace(), { wrapper: inside(asset) })
 

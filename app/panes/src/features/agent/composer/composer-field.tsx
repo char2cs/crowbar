@@ -3,7 +3,7 @@ import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdow
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
-import type { ShapeOrigin } from '@/features/agent/composer/plate/chat-markdown-editor-props'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/shape-origin'
 import { COMPOSER_LINE_HEIGHT } from '@/features/agent/composer/lib/handle-geometry'
 
 interface ComposerFieldProps {

@@ -10,7 +10,11 @@ import {
 
 export type MarkdownAssetInfo =
   | { doc: DocumentRef }
-  | { wsId: string; resolve: (src: string, signal?: AbortSignal) => Promise<string | null> }
+  | {
+      wsId: string
+      hostResolved: boolean
+      resolve: (src: string, signal?: AbortSignal) => Promise<string | null>
+    }
 
 export const MarkdownAssetContext = createContext<MarkdownAssetInfo | null>(null)
 

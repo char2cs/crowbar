@@ -11,7 +11,7 @@ import * as scopeUrl from '@/lib/workspace-scope-url'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSignal) {
-  const asset = chatMarkdownAssetInfo(wsId)
+  const asset = chatMarkdownAssetInfo(wsId, true)
   return 'resolve' in asset ? asset.resolve(ref, signal) : Promise.resolve(null)
 }
 
@@ -316,7 +316,7 @@ describe('chatMarkdownAssetInfo', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) }),
     )
-    const asset = chatMarkdownAssetInfo('ws1')
+    const asset = chatMarkdownAssetInfo('ws1', true)
     expect(await ('resolve' in asset && asset.resolve('chats/c1/attachments/x.png'))).toBe(
       `data:image/png;base64,${btoa('x')}`,
     )
@@ -324,7 +324,7 @@ describe('chatMarkdownAssetInfo', () => {
   })
 
   it('carries the chat’s workspace', () => {
-    expect(chatMarkdownAssetInfo('ws1')).toMatchObject({
+    expect(chatMarkdownAssetInfo('ws1', true)).toMatchObject({
       wsId: 'ws1',
     })
   })
@@ -332,7 +332,7 @@ describe('chatMarkdownAssetInfo', () => {
   it('resolve() returns null (never rejects) for a non-attachment src', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const asset = chatMarkdownAssetInfo('ws1')
+    const asset = chatMarkdownAssetInfo('ws1', true)
     await expect('resolve' in asset && asset.resolve('not-an-attachment')).resolves.toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
     vi.unstubAllGlobals()

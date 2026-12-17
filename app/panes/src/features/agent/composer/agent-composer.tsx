@@ -13,7 +13,7 @@ import { ComposerSignpost } from '@/features/agent/composer/composer-signpost'
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
-import type { ShapeOrigin } from '@/features/agent/composer/plate/chat-markdown-editor-props'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/shape-origin'
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
 import {
   acceptsTyping,

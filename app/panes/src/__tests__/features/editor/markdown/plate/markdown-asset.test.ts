@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('loadLocalImage resolve override', () => {
   it('calls the override with the raw src, bypassing the document read', async () => {
     const resolve = vi.fn().mockResolvedValue('data:image/png;base64,AAAA')
-    const asset: MarkdownAssetInfo = { wsId: 'ws1', resolve }
+    const asset: MarkdownAssetInfo = { wsId: 'ws1', hostResolved: true, resolve }
 
     const signal = new AbortController().signal
     const result = await loadLocalImage(asset, 'chats/c1/attachments/x.png', signal)
@@ -36,7 +36,7 @@ describe('loadLocalImage resolve override', () => {
 
   it('still returns null for a self-loading src without calling the override', async () => {
     const resolve = vi.fn()
-    const asset: MarkdownAssetInfo = { wsId: 'ws1', resolve }
+    const asset: MarkdownAssetInfo = { wsId: 'ws1', hostResolved: true, resolve }
 
     expect(await loadLocalImage(asset, 'https://example.com/a.png')).toBeNull()
     expect(resolve).not.toHaveBeenCalled()
