@@ -1,4 +1,4 @@
-import '@/features/file-explorer/file-explorer/styles/file-explorer-tree.css'
+import '@/features/file-explorer/styles/file-explorer-tree.css'
 import type React from 'react'
 import {
   ROW_GLYPH_BOX,

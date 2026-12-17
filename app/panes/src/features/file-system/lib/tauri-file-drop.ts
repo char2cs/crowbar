@@ -7,6 +7,21 @@ interface TauriDropPosition {
   y: number
 }
 
+interface RegisteredConsumer {
+  containerRef: { readonly current: HTMLElement | null }
+  onDrop: (paths: string[]) => void
+}
+
+interface Hit {
+  consumer: RegisteredConsumer
+  el: HTMLElement
+}
+
+interface LatestDrop {
+  containerRef: RefObject<HTMLElement | null>
+  onDrop: (paths: string[]) => void
+}
+
 function pointInRect(position: TauriDropPosition, rect: DOMRect): boolean {
   return (
     position.x >= rect.left &&
@@ -14,18 +29,6 @@ function pointInRect(position: TauriDropPosition, rect: DOMRect): boolean {
     position.y >= rect.top &&
     position.y <= rect.bottom
   )
-}
-
-interface RegisteredConsumer {
-  containerRef: RefObject<HTMLElement | null>
-  onDrop: (paths: string[]) => void
-}
-
-const consumers = new Set<RegisteredConsumer>()
-
-interface Hit {
-  consumer: RegisteredConsumer
-  el: HTMLElement
 }
 
 function areaOf(el: HTMLElement): number {
@@ -42,110 +45,138 @@ function pickBySpecificity(hits: Hit[]): RegisteredConsumer | undefined {
   }).consumer
 }
 
-function hitsWhere(inside: (el: HTMLElement) => boolean): Hit[] {
-  const hits: Hit[] = []
-  for (const consumer of consumers) {
-    const el = consumer.containerRef.current
-    if (el && inside(el)) hits.push({ consumer, el })
-  }
-  return hits
-}
-
-function consumerOf(target: Node): RegisteredConsumer | undefined {
-  return pickBySpecificity(hitsWhere((el) => el.contains(target)))
-}
-
-function resolveConsumer(position: TauriDropPosition): RegisteredConsumer | undefined {
-  if (typeof document.elementFromPoint === 'function') {
-    const elAtPoint = document.elementFromPoint(position.x, position.y)
-    return elAtPoint ? consumerOf(elAtPoint) : undefined
-  }
-  return pickBySpecificity(hitsWhere((el) => pointInRect(position, el.getBoundingClientRect())))
-}
-
-let hovered: HTMLElement | null = null
-const hoverListeners = new Set<() => void>()
-
-function setHovered(el: HTMLElement | null): void {
-  if (el === hovered) return
-  hovered = el
-  for (const listener of hoverListeners) listener()
-}
-
-function subscribeHover(listener: () => void): () => void {
-  hoverListeners.add(listener)
-  return () => hoverListeners.delete(listener)
-}
-
 function carriesFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files')
 }
 
-function trackDragOver(event: DragEvent): void {
-  if (!carriesFiles(event) || !(event.target instanceof Node)) return
-  setHovered(consumerOf(event.target)?.containerRef.current ?? null)
+class LatestContainer {
+  constructor(private readonly latest: RefObject<LatestDrop>) {}
+
+  get current(): HTMLElement | null {
+    return this.latest.current.containerRef.current
+  }
 }
 
-function trackDragLeave(event: DragEvent): void {
-  if (!event.relatedTarget) setHovered(null)
-}
+class TauriDropRegistry {
+  private readonly consumers = new Set<RegisteredConsumer>()
+  private readonly hoverListeners = new Set<() => void>()
+  private hovered: HTMLElement | null = null
+  private dragWatch: AbortController | undefined
+  private sharedUnlisten: (() => void) | undefined
+  private sharedSubscribePromise: Promise<void> | undefined
+  private generation = 0
 
-function endDrag(): void {
-  setHovered(null)
-}
+  register(consumer: RegisteredConsumer): () => void {
+    if (this.consumers.size === 0) this.watchDrags()
+    this.consumers.add(consumer)
+    if (isTauri()) this.ensureSharedSubscription()
 
-let dragWatch: AbortController | undefined
+    return () => {
+      this.consumers.delete(consumer)
+      this.releaseSharedSubscriptionIfIdle()
+    }
+  }
 
-function watchDrags(): void {
-  dragWatch = new AbortController()
-  const options = { capture: true, signal: dragWatch.signal }
-  document.addEventListener('dragover', trackDragOver, options)
-  document.addEventListener('dragleave', trackDragLeave, options)
-  document.addEventListener('dragend', endDrag, options)
-  document.addEventListener('drop', endDrag, options)
-}
+  subscribeHover = (listener: () => void): (() => void) => {
+    this.hoverListeners.add(listener)
+    return () => this.hoverListeners.delete(listener)
+  }
 
-function dispatchDrop(position: TauriDropPosition, paths: string[]): boolean {
-  const consumer = pickBySpecificity(hitsWhere((el) => el === hovered)) ?? resolveConsumer(position)
-  setHovered(null)
-  consumer?.onDrop(paths)
-  return consumer !== undefined
-}
+  isHovering(container: HTMLElement | null): boolean {
+    return this.hovered !== null && this.hovered === container
+  }
 
-let sharedUnlisten: (() => void) | undefined
-let sharedSubscribePromise: Promise<void> | undefined
-let generation = 0
+  dispatchDrop(position: TauriDropPosition, paths: string[]): boolean {
+    const hovering = pickBySpecificity(this.hitsWhere((el) => el === this.hovered))
+    const consumer = hovering ?? this.resolveConsumer(position)
+    this.setHovered(null)
+    consumer?.onDrop(paths)
+    return consumer !== undefined
+  }
 
-function ensureSharedSubscription(): void {
-  if (sharedSubscribePromise) return
-  const myGeneration = ++generation
-  sharedSubscribePromise = (async () => {
+  private hitsWhere(inside: (el: HTMLElement) => boolean): Hit[] {
+    return Array.from(this.consumers, (consumer) => ({
+      consumer,
+      el: consumer.containerRef.current,
+    })).filter((hit): hit is Hit => hit.el !== null && inside(hit.el))
+  }
+
+  private consumerOf(target: Node): RegisteredConsumer | undefined {
+    return pickBySpecificity(this.hitsWhere((el) => el.contains(target)))
+  }
+
+  private resolveConsumer(position: TauriDropPosition): RegisteredConsumer | undefined {
+    if (typeof document.elementFromPoint === 'function') {
+      const elAtPoint = document.elementFromPoint(position.x, position.y)
+      return elAtPoint ? this.consumerOf(elAtPoint) : undefined
+    }
+    const inRect = (el: HTMLElement) => pointInRect(position, el.getBoundingClientRect())
+    return pickBySpecificity(this.hitsWhere(inRect))
+  }
+
+  private setHovered(el: HTMLElement | null): void {
+    if (el === this.hovered) return
+    this.hovered = el
+    for (const listener of this.hoverListeners) listener()
+  }
+
+  private trackDragOver = (event: DragEvent): void => {
+    if (!carriesFiles(event) || !(event.target instanceof Node)) return
+    this.setHovered(this.consumerOf(event.target)?.containerRef.current ?? null)
+  }
+
+  private trackDragLeave = (event: DragEvent): void => {
+    if (!event.relatedTarget) this.setHovered(null)
+  }
+
+  private endDrag = (): void => this.setHovered(null)
+
+  private watchDrags(): void {
+    this.dragWatch = new AbortController()
+    const options = { capture: true, signal: this.dragWatch.signal }
+    document.addEventListener('dragover', this.trackDragOver, options)
+    document.addEventListener('dragleave', this.trackDragLeave, options)
+    document.addEventListener('dragend', this.endDrag, options)
+    document.addEventListener('drop', this.endDrag, options)
+  }
+
+  private ensureSharedSubscription(): void {
+    if (this.sharedSubscribePromise) return
+    const myGeneration = ++this.generation
+    this.sharedSubscribePromise = this.subscribeShared(myGeneration)
+  }
+
+  private async subscribeShared(myGeneration: number): Promise<void> {
     const { getCurrentWebview } = await import('@tauri-apps/api/webview')
     const stop = await getCurrentWebview().onDragDropEvent((event) => {
       if (event.payload.type !== 'drop') return
-      dispatchDrop(event.payload.position, event.payload.paths)
+      this.dispatchDrop(event.payload.position, event.payload.paths)
     })
-    if (myGeneration !== generation) {
-      stop()
-      return
-    }
-    sharedUnlisten = stop
-  })()
+    if (myGeneration !== this.generation) return stop()
+    this.sharedUnlisten = stop
+  }
+
+  private releaseSharedSubscriptionIfIdle(): void {
+    if (this.consumers.size > 0) return
+    this.dragWatch?.abort()
+    this.setHovered(null)
+    this.generation += 1
+    this.sharedSubscribePromise = undefined
+    this.sharedUnlisten?.()
+    this.sharedUnlisten = undefined
+  }
 }
+
+const registry = new TauriDropRegistry()
 
 export function deliverShellFileDrop(position: TauriDropPosition, paths: string[]): boolean {
-  return dispatchDrop(position, paths)
+  return registry.dispatchDrop(position, paths)
 }
 
-function releaseSharedSubscriptionIfIdle(): void {
-  if (consumers.size > 0) return
-  dragWatch?.abort()
-  setHovered(null)
-  generation += 1
-  sharedSubscribePromise = undefined
-  if (sharedUnlisten) {
-    sharedUnlisten()
-    sharedUnlisten = undefined
+function createConsumer(latest: RefObject<LatestDrop>): RegisteredConsumer {
+  return {
+    containerRef: new LatestContainer(latest),
+    onDrop: (paths) => latest.current.onDrop(paths),
   }
 }
 
@@ -158,27 +189,9 @@ export function useTauriFileDrop(
     latest.current = { containerRef, onDrop }
   })
 
-  useEffect(() => {
-    const self: RegisteredConsumer = {
-      containerRef: {
-        get current() {
-          return latest.current.containerRef.current
-        },
-      },
-      onDrop: (paths) => latest.current.onDrop(paths),
-    }
-    if (consumers.size === 0) watchDrags()
-    consumers.add(self)
-    if (isTauri()) ensureSharedSubscription()
+  useEffect(() => registry.register(createConsumer(latest)), [])
 
-    return () => {
-      consumers.delete(self)
-      releaseSharedSubscriptionIfIdle()
-    }
-  }, [])
-
-  return useSyncExternalStore(
-    subscribeHover,
-    () => hovered !== null && hovered === containerRef.current,
+  return useSyncExternalStore(registry.subscribeHover, () =>
+    registry.isHovering(containerRef.current),
   )
 }

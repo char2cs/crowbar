@@ -1,8 +1,8 @@
 import { SidebarFileRow, TreeGuides } from '@/components/sidebar/sidebar-file-row'
 import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-import { DirectoryChevron } from '@/features/file-explorer/file-explorer/components/directory-chevron'
-import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-rows'
+import { DirectoryChevron } from '@/features/file-explorer/components/directory-chevron'
+import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-row'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
 import { postToShell } from '@/lib/shell-page-bridge'
 

@@ -1,12 +1,12 @@
-import '@/features/file-explorer/file-explorer/styles/file-explorer-tree.css'
+import '@/features/file-explorer/styles/file-explorer-tree.css'
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import {
-  buildVisibleFileTreeRows,
   computeFileTreeSearchHits,
   filterFileTreeForFffHits,
-} from '@/features/file-explorer/lib/visible-file-tree-rows'
+} from '@/features/file-explorer/lib/file-tree-search-hits'
+import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/visible-file-tree-rows'
 import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
 import { MobileFilesRow } from './mobile-files-row'

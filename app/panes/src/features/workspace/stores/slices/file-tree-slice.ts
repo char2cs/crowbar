@@ -1,5 +1,5 @@
 import type { StateCreator } from 'zustand'
-import type { AppFile } from '@/features/file-system/types/app'
+import type { AppFile } from '@/features/file-system/types/app-file'
 import type { WorkspaceState } from '../workspace-state'
 
 type FileTreeStatus = 'idle' | 'loading' | 'ready' | 'failed'
