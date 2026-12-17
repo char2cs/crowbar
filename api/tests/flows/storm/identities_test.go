@@ -121,8 +121,8 @@ func TestFolderStates(t *testing.T) {
 		want    []string
 		wantErr bool
 	}{
-		{name: "one kind per folder", body: `{"folders":[{"state":{"kind":"ready"}},{"state":{"kind":"failed"}}]}`, want: []string{"ready", "failed"}},
-		{name: "no folders", body: `{"folders":[]}`},
+		{name: "one kind per folder", body: `{"data":{"folders":[{"state":{"kind":"ready"}},{"state":{"kind":"failed"}}]}}`, want: []string{"ready", "failed"}},
+		{name: "no folders", body: `{"data":{"folders":[]}}`},
 		{name: "not json", body: `nope`, wantErr: true},
 	}
 	for _, tc := range tests {

@@ -203,16 +203,18 @@ func FolderStates(
 	err error,
 ) {
 	var tree struct {
-		Folders []struct {
-			State struct {
-				Kind string `json:"kind"`
-			} `json:"state"`
-		} `json:"folders"`
+		Data struct {
+			Folders []struct {
+				State struct {
+					Kind string `json:"kind"`
+				} `json:"state"`
+			} `json:"folders"`
+		} `json:"data"`
 	}
 	if err = json.Unmarshal(body, &tree); err != nil {
 		return nil, fmt.Errorf("folder states: %w", err)
 	}
-	for _, folder := range tree.Folders {
+	for _, folder := range tree.Data.Folders {
 		states = append(states, folder.State.Kind)
 	}
 	return states, nil

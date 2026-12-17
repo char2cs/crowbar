@@ -63,20 +63,6 @@ type hungAnswer struct {
 	err    error
 }
 
-func countOf(
-	states []string,
-	want string,
-) (
-	count int,
-) {
-	for _, state := range states {
-		if state == want {
-			count++
-		}
-	}
-	return count
-}
-
 func namedCount(
 	t *testing.T,
 	listed client.Response,
@@ -178,14 +164,14 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 		}
 	}, hangRecovery, hangPoll, "the hanging git call never reached its wall-clock stop")
 	require.NoError(t, result.err)
+	require.Equal(t, http.StatusInternalServerError, result.answer.Status)
 
 	require.NoError(t, rig.Healthy(ctx))
 	require.Equal(t, http.StatusOK, call(ctx, t, rig, "space.list", nil).Status)
 	tree := call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
 	states, err := storm.FolderStates(tree.Body)
 	require.NoError(t, err)
-	require.Equal(t, 1, countOf(states, "failed"), "the folder of the hung call is failed in place: %v", states)
-	require.Zero(t, countOf(states, "busy"), "no folder stays busy: %v", states)
+	require.Empty(t, states, "the hung call died before any folder or lease existed: %v", states)
 }
 
 func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {

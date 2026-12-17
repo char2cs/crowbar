@@ -19,6 +19,9 @@ import (
 const (
 	routedBody = "routed"
 	heldPath   = "/v1/runners/r/mcp/s"
+
+	heldDeadline  = 3 * time.Second
+	drainDeadline = 50 * time.Millisecond
 )
 
 var errPublish = errors.New("publish refused")
@@ -142,41 +145,77 @@ func TestClose_AfterShutdownSucceeds(t *testing.T) {
 	assert.NoError(t, l.Close())
 }
 
-const heldDeadline = 3 * time.Second
-
-func TestShutdown_ReleasesRequestsHeldOpen(t *testing.T) {
-	entered := make(chan struct{})
-	held := http.HandlerFunc(func(
-		_ http.ResponseWriter,
-		r *http.Request,
-	) {
-		close(entered)
-		<-r.Context().Done()
-	})
-	l, _ := newListener(t, held)
-	go func() { _ = l.Serve() }()
-	client := make(chan error, 1)
+func postHeld(
+	t *testing.T,
+	url string,
+) <-chan error {
+	t.Helper()
+	done := make(chan error, 1)
 	go func() {
-		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, l.URL()+heldPath, nil)
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url+heldPath, nil)
 		if err != nil {
-			client <- err
+			done <- err
 			return
 		}
 		response, err := http.DefaultClient.Do(request)
 		if err == nil {
 			err = response.Body.Close()
 		}
-		client <- err
+		done <- err
 	}()
+	return done
+}
+
+func TestShutdown_ReleasesRequestsHeldPastItsDeadline(t *testing.T) {
+	entered := make(chan struct{})
+	l, _ := newListener(t, http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		<-r.Context().Done()
+	}))
+	go func() { _ = l.Serve() }()
+	client := postHeld(t, l.URL())
 	<-entered
+	drain, cancelDrain := context.WithTimeout(t.Context(), drainDeadline)
+	defer cancelDrain()
 
-	ctx, cancel := context.WithTimeout(t.Context(), heldDeadline)
-	defer cancel()
+	require.NoError(t, l.Shutdown(drain))
 
-	require.NoError(t, l.Shutdown(ctx))
+	wait, cancelWait := context.WithTimeout(t.Context(), heldDeadline)
+	defer cancelWait()
 	select {
 	case <-client:
-	case <-ctx.Done():
-		t.Fatal("the held request outlived Shutdown")
+	case <-wait.Done():
+		t.Fatal("the held request outlived the Shutdown deadline")
 	}
+}
+
+func TestShutdown_LetsARequestFinishWhileItDrains(t *testing.T) {
+	entered := make(chan struct{})
+	finish := make(chan struct{})
+	l, _ := newListener(t, http.HandlerFunc(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		select {
+		case <-finish:
+			_, _ = io.WriteString(w, routedBody)
+		case <-r.Context().Done():
+		}
+	}))
+	go func() { _ = l.Serve() }()
+	client := postHeld(t, l.URL())
+	<-entered
+	ctx, cancel := context.WithTimeout(t.Context(), heldDeadline)
+	defer cancel()
+	shutdown := make(chan error, 1)
+	go func() { shutdown <- l.Shutdown(ctx) }()
+
+	close(finish)
+
+	require.NoError(t, <-client)
+	require.NoError(t, <-shutdown)
 }

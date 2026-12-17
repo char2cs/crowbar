@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -12,6 +14,14 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
+)
+
+const (
+	loginProfile  = ".profile"
+	profileFormat = "export PATH=%q\n"
+	profileMode   = 0o600
+	envShell      = "SHELL"
+	loginShell    = "/bin/sh"
 )
 
 var ErrNoAddress = errors.New("storm: the running engine does not report an address")
@@ -39,7 +49,7 @@ func Start(
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
-	env, err := engineEnv(config)
+	env, err := engineEnv(config, home.Root)
 	if err != nil {
 		return nil, err
 	}
@@ -60,6 +70,7 @@ func Start(
 
 func engineEnv(
 	config Config,
+	homeRoot string,
 ) (
 	env map[string]string,
 	err error,
@@ -67,6 +78,9 @@ func engineEnv(
 	env = map[string]string{}
 	if config.Path != "" {
 		env[engine.EnvPath] = config.Path
+		if err = pinLoginPath(homeRoot, config.Path, env); err != nil {
+			return nil, err
+		}
 	}
 	if config.Provider == "" {
 		return env, nil
@@ -78,6 +92,19 @@ func engineEnv(
 	env[script.EnvScript] = isolated.Script
 	env[engine.EnvClaudeConfig] = isolated.ClaudeConfig
 	return env, nil
+}
+
+func pinLoginPath(
+	homeRoot string,
+	path string,
+	env map[string]string,
+) error {
+	profile := filepath.Join(homeRoot, loginProfile)
+	if err := os.WriteFile(profile, []byte(fmt.Sprintf(profileFormat, path)), profileMode); err != nil {
+		return fmt.Errorf("start rig: pin login path: %w", err)
+	}
+	env[envShell] = loginShell
+	return nil
 }
 
 func (r *Rig) Do(

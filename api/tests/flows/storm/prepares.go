@@ -193,6 +193,7 @@ func seedIcon(
 const (
 	readyDeadline = 30 * time.Second
 	readyPoll     = 50 * time.Millisecond
+	rowsBefore    = 50
 	askKind       = "ask"
 	guardedLevel  = "guarded"
 	turnText      = "count to ten"
@@ -255,7 +256,7 @@ func startShell(
 	if _, err := callOK(ctx, env, "home.thread.prompt", request); err != nil {
 		return World{}, err
 	}
-	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": 50}
+	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": rowsBefore}
 	return world, until(ctx, env, "thread.row.list", rows, runningShell)
 }
 
@@ -337,7 +338,7 @@ func askPermission(
 	if _, err := callOK(ctx, env, "home.thread.prompt", promptRequest(world, fresh("prepare"))); err != nil {
 		return World{}, err
 	}
-	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": 50}
+	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": rowsBefore}
 	err := until(ctx, env, "thread.row.list", rows, func(body []byte) bool {
 		world.ChoiceID = pendingAsk(body)
 		return world.ChoiceID != ""

@@ -40,7 +40,6 @@ func Listen(
 		ReadHeaderTimeout: readHeaderTimeout,
 		BaseContext:       func(net.Listener) context.Context { return requests },
 	}
-	server.RegisterOnShutdown(release)
 	listener = &Listener{listener: bound, server: server, release: release}
 	if err = publisher.Publish(listener.URL()); err != nil {
 		return nil, errors.Join(fmt.Errorf("hooklistener: publish: %w", err), listener.Close())
@@ -59,7 +58,11 @@ func (l *Listener) Serve() error {
 func (l *Listener) Shutdown(
 	ctx context.Context,
 ) error {
-	return l.server.Shutdown(ctx)
+	if l.server.Shutdown(ctx) == nil {
+		return nil
+	}
+	l.release()
+	return l.server.Close()
 }
 
 func (l *Listener) Close() (err error) {
