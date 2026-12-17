@@ -1,3 +1,4 @@
+import type { SendMemo } from '@/features/agent/composer/plate/send-memo'
 import { chatMarkdownToValue } from '@/features/agent/composer/plate/chat-composer-serialization'
 
 const PARSE_BUDGET = 16
@@ -45,18 +46,6 @@ function withoutNeedlessEscapes(md: string): string {
   return without(md, search.dropped)
 }
 
-export class SendMemo {
-  private draft = ''
-  private sent = ''
-
-  resolve(draft: string): string {
-    if (this.draft === draft) return this.sent
-    this.sent = withoutNeedlessEscapes(draft)
-    this.draft = draft
-    return this.sent
-  }
-}
-
 export function chatPromptToSend(memo: SendMemo, draft: string): string {
-  return memo.resolve(draft)
+  return memo.resolve(draft, withoutNeedlessEscapes)
 }

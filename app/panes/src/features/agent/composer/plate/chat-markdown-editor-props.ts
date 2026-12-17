@@ -3,13 +3,17 @@ import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 
+interface ShapeChangeHandler {
+  (shape: ComposerShape, edited: boolean): void
+}
+
 export interface ChatMarkdownEditorProps {
   wsId?: string
   chatId?: string
   onAttachFiles?(files: File[]): void
   placeholder: string
   ariaLabel: string
-  onShapeChange(shape: ComposerShape, edited: boolean): void
+  onShapeChange: ShapeChangeHandler
   onKeyDown(
     event: KeyboardEvent<HTMLDivElement>,
     readMarkdown: ChatMarkdownEditorHandle['getMarkdown'],

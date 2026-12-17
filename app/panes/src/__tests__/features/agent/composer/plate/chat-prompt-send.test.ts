@@ -1,7 +1,8 @@
 import type { Value } from 'platejs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
-import { chatPromptToSend, SendMemo } from '@/features/agent/composer/plate/chat-prompt-send'
+import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-send'
+import { SendMemo } from '@/features/agent/composer/plate/send-memo'
 import { leaf, promptCases, sameText } from '@/__tests__/__fixtures__/composer-prompts'
 
 const { chatMarkdownToValue, chatValueToMarkdown } = serialization

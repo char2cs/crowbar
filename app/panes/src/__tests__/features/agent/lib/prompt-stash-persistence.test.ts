@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { StashRegistry } from '@/features/agent/composer/lib/stash-registry'
 import {
   addPromptStash,
   createPromptStash,
   loadPromptStashes,
   matchesPromptStashShortcut,
   savePromptStashes,
-  StashRegistry,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 
 const first = () =>

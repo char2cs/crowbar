@@ -1,4 +1,5 @@
 import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
+import type { StashRegistry } from '@/features/agent/composer/lib/stash-registry'
 import { IS_MAC } from '@/utils/platform'
 import { nanoid } from 'nanoid'
 import { readLocal, removeLocal, writeLocal } from '@/lib/local-storage'
@@ -148,33 +149,6 @@ function parsedItems(raw: string): PromptStash[] | null {
     return isValidCollection(parsed.items) ? parsed.items : null
   } catch {
     return null
-  }
-}
-
-interface Snapshot {
-  raw: string | null
-  items: PromptStash[]
-}
-
-export class StashRegistry {
-  private readonly listeners = new Set<() => void>()
-  private readonly snapshots = new Map<string, Snapshot>()
-
-  subscribe(listener: () => void): () => void {
-    this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
-  }
-
-  notify(): void {
-    for (const listener of this.listeners) listener()
-  }
-
-  snapshot(key: string, raw: string | null, load: () => PromptStash[]): PromptStash[] {
-    const cached = this.snapshots.get(key)
-    if (cached?.raw === raw) return cached.items
-    const items = load()
-    this.snapshots.set(key, { raw, items })
-    return items
   }
 }
 

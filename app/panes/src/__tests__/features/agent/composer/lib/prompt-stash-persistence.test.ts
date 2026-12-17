@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
+import { StashRegistry } from '@/features/agent/composer/lib/stash-registry'
 import {
   addPromptStash,
   createPromptStash,
@@ -8,7 +9,6 @@ import {
   promptStashesSnapshot,
   savePromptStashes,
   stashPrompt,
-  StashRegistry,
   subscribePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 
