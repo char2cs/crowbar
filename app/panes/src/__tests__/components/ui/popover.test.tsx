@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { Popover, PopoverContent } from '@/components/ui/popover'
@@ -11,7 +11,7 @@ it('keeps its content out of the page until opened', () => {
       <PopoverContent>Details</PopoverContent>
     </Popover>,
   )
-  expect(screen.queryByText('Details')).toBeNull()
+  await waitFor(() => expect(screen.queryByText('Details')).toBeNull())
 })
 
 it('shows its content after the trigger is clicked', async () => {
@@ -41,5 +41,5 @@ it('closes on Escape', async () => {
     </Popover>,
   )
   await userEvent.keyboard('{Escape}')
-  expect(screen.queryByText('Details')).toBeNull()
+  await waitFor(() => expect(screen.queryByText('Details')).toBeNull())
 })
