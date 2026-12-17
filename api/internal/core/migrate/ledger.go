@@ -85,7 +85,7 @@ func parseRecord(
 	r record,
 	err error,
 ) {
-	if err := json.Unmarshal(text, &r); err != nil {
+	if err = json.Unmarshal(text, &r); err != nil {
 		return record{}, err
 	}
 	if r.Kind == "" {

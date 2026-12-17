@@ -210,7 +210,8 @@ func extraMatches(
 		if !filepath.IsLocal(local) || strings.HasPrefix(pattern, filepath.Base(h.State())+"/") {
 			return nil, fmt.Errorf("migrate: backup: %q is not a path under the home outside state/", pattern)
 		}
-		matches, err := filepath.Glob(filepath.Join(h.Root(), local))
+		var matches []string
+		matches, err = filepath.Glob(filepath.Join(h.Root(), local))
 		if err != nil {
 			return nil, fmt.Errorf("migrate: backup: %q: %w", pattern, err)
 		}

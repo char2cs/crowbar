@@ -29,7 +29,13 @@ func validStepName(
 	name string,
 ) bool {
 	notRest := func(r rune) bool { return !isStepNameRest(r) }
-	return name != "" && isLowerLetter(rune(name[0])) && strings.IndexFunc(name[1:], notRest) < 0
+	present := name != ""
+	if !present {
+		return false
+	}
+	startsLower := isLowerLetter(rune(name[0]))
+	restValid := strings.IndexFunc(name[1:], notRest) < 0
+	return startsLower && restValid
 }
 
 type Catalog struct {
