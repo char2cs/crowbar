@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/system/health"
-	"github.com/char2cs/crowbar/api/internal/core/metadata"
 )
 
 const (
@@ -61,7 +60,7 @@ func serve(
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	health.Register(r.Group("/v1"), deadLetters)
+	health.Register(r.Group("/v1"), fixtureVersion, deadLetters)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, healthPath, nil))
 	return rec
@@ -101,6 +100,5 @@ func TestRegister_MatchesTheDesktopFixture(t *testing.T) {
 	rec := serve(t, fakeDeadLetters{})
 
 	body := strings.Replace(rec.Body.String(), `"pid":`+strconv.Itoa(os.Getpid()), `"pid":`+fixturePID, 1)
-	body = strings.Replace(body, `"version":"`+metadata.GetVersion()+`"`, `"version":"`+fixtureVersion+`"`, 1)
 	assert.Equal(t, string(want), body)
 }

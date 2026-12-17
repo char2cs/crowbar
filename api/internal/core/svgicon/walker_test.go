@@ -9,7 +9,7 @@ import (
 )
 
 func TestWalker_FinishNeedsARoot(t *testing.T) {
-	w := newWalker()
+	w := newWalker(buildRules())
 	require.ErrorIs(t, w.finish(), ErrUnsafe)
 
 	require.NoError(t, w.visit(xml.StartElement{Name: xml.Name{Local: "svg"}}))
@@ -33,7 +33,7 @@ func TestWalker_Start(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			require.ErrorIs(t, newWalker().start(tc.el), tc.wantErr)
+			require.ErrorIs(t, newWalker(buildRules()).start(tc.el), tc.wantErr)
 		})
 	}
 }
@@ -56,7 +56,7 @@ func TestWalker_CheckValue(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			attr := xml.Attr{Name: xml.Name{Local: tc.attr}, Value: tc.value}
-			require.ErrorIs(t, newWalker().checkValue(attr), tc.wantErr)
+			require.ErrorIs(t, newWalker(buildRules()).checkValue(attr), tc.wantErr)
 		})
 	}
 }

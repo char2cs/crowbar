@@ -2,7 +2,7 @@ package metadata
 
 import (
 	_ "embed"
-	"sync"
+	"fmt"
 
 	yaml "gopkg.in/yaml.v3"
 )
@@ -15,29 +15,13 @@ type Metadata struct {
 	Metadata Info    `yaml:"metadata"`
 }
 
-var Get = sync.OnceValue(parse)
-
-func parse() (
+func Load() (
 	m *Metadata,
+	err error,
 ) {
 	m = &Metadata{}
-	if err := yaml.Unmarshal(metadataBytes, m); err != nil {
-		return defaultMetadata()
+	if err = yaml.Unmarshal(metadataBytes, m); err != nil {
+		return nil, fmt.Errorf("metadata: parse embedded metadata.yaml: %w", err)
 	}
-	return m
-}
-
-func GetVersion() string {
-	return Get().Version.Number
-}
-
-func defaultMetadata() *Metadata {
-	return &Metadata{
-		Version: Version{Number: "0.1.0", Codename: "Crowbar"},
-		Metadata: Info{
-			Name:        "Crowbar",
-			Description: "Local, single-user agentic development platform.",
-			Author:      "char2cs",
-		},
-	}
+	return m, nil
 }

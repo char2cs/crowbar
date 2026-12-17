@@ -54,11 +54,16 @@ func newVersionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version",
-		Run: func(
+		RunE: func(
 			_ *cobra.Command,
 			_ []string,
-		) {
-			fmt.Println("crowbar " + metadata.GetVersion())
+		) error {
+			meta, err := metadata.Load()
+			if err != nil {
+				return fmt.Errorf("version: %w", err)
+			}
+			fmt.Println("crowbar " + meta.Version.Number)
+			return nil
 		},
 	}
 }
@@ -102,7 +107,7 @@ func serve(
 	teardown := container.Close
 	defer teardown()
 
-	slog.Info("daemon: listening", "component", "daemon", "version", metadata.GetVersion(),
+	slog.Info("daemon: listening", "component", "daemon", "version", container.Version(),
 		"host", host, "address", container.Address(), "pid", os.Getpid(), "home", container.Home())
 	if halt := container.Halt(); halt != nil {
 		slog.Error("daemon: halted", "component", "daemon", "reason", string(halt.Reason),

@@ -10,7 +10,7 @@ import (
 )
 
 func TestSafetyRules_AShellAsTheCommandIsAnError(t *testing.T) {
-	report := conform.Validate([]byte(strings.Replace(string(complete("")), "cmd: mini", "cmd: /bin/sh", 1)))
+	report := validate([]byte(strings.Replace(string(complete("")), "cmd: mini", "cmd: /bin/sh", 1)))
 
 	finding := findingFor(t, report, "argv.shell")
 
@@ -25,7 +25,7 @@ func TestSafetyRules_AShellWithAFixedScriptIsOnlyAWarning(t *testing.T) {
 			"  user_prompt: { in: u, map: { session_id: s, message: p } }\n" +
 			"  turn_stop: { in: t, map: { session_id: s, message: m } }\n",
 	)
-	report := conform.Validate([]byte(strings.Replace(string(doc), "cmd: mini", "cmd: sh\n  args: [\"-c\", \"exec cat\"]", 1)))
+	report := validate([]byte(strings.Replace(string(doc), "cmd: mini", "cmd: sh\n  args: [\"-c\", \"exec cat\"]", 1)))
 
 	finding := findingFor(t, report, "argv.shell")
 
@@ -34,7 +34,7 @@ func TestSafetyRules_AShellWithAFixedScriptIsOnlyAWarning(t *testing.T) {
 }
 
 func TestSafetyRules_AUserValueInACurlHookCommandIsAnError(t *testing.T) {
-	report := conform.Validate(complete(
+	report := validate(complete(
 		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a?cwd={cwd}\"' }\n",
 	))
 
@@ -45,7 +45,7 @@ func TestSafetyRules_AUserValueInACurlHookCommandIsAnError(t *testing.T) {
 }
 
 func TestSafetyRules_TheCurlHookPlaceholdersAreAccepted(t *testing.T) {
-	report := conform.Validate(complete(
+	report := validate(complete(
 		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a -H s:{segid}:{provider} {scope_flags}\" y={cwd_json}' }\n",
 	))
 
@@ -53,7 +53,7 @@ func TestSafetyRules_TheCurlHookPlaceholdersAreAccepted(t *testing.T) {
 }
 
 func TestSafetyRules_TheRelayHookWiringIsRefusedWithTheReplacement(t *testing.T) {
-	report := conform.Validate(complete(
+	report := validate(complete(
 		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{crowbar_hook} hook tool_pre --segment {segid}\"' }\n",
 	))
 
@@ -68,7 +68,7 @@ func TestSafetyRules_TheRelayHookWiringIsRefusedWithTheReplacement(t *testing.T)
 func TestSafetyRules_ShellSyntaxInAnArgvIsAWarning(t *testing.T) {
 	doc := strings.Replace(string(complete("")), "interactive_required: true", "interactive_required: true\n  args: [\"--dir=$(pwd)\"]", 1)
 
-	finding := findingFor(t, conform.Validate([]byte(doc)), "argv.shell_syntax")
+	finding := findingFor(t, validate([]byte(doc)), "argv.shell_syntax")
 
 	assert.Equal(t, "spawn.args[0]", finding.Path)
 	assert.Equal(t, conform.SeverityWarning, finding.Severity)
@@ -77,14 +77,14 @@ func TestSafetyRules_ShellSyntaxInAnArgvIsAWarning(t *testing.T) {
 func TestSafetyRules_AnEnvNameThatIsNotOneIsAnError(t *testing.T) {
 	doc := strings.Replace(string(complete("")), "interactive_required: true", "interactive_required: true\n  env: { clear: [\"A=B; rm -rf\"] }", 1)
 
-	finding := findingFor(t, conform.Validate([]byte(doc)), "env.name")
+	finding := findingFor(t, validate([]byte(doc)), "env.name")
 
 	assert.Equal(t, "spawn.env.clear[0]", finding.Path)
 }
 
 func TestSafetyRules_AnUnsafeIconIsAWarningAtTheIcon(t *testing.T) {
 	doc := complete(`icon: '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'` + "\n")
-	report := conform.Validate(doc)
+	report := validate(doc)
 
 	finding := findingFor(t, report, "icon.unsafe")
 

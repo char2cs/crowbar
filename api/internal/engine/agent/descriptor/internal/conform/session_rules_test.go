@@ -18,7 +18,7 @@ func refused(
 }
 
 func TestSessionRules_AResumeWithoutARecognisedRefusalIsAWarning(t *testing.T) {
-	report := conform.Validate(complete("session:\n  resume: { arg: \"--resume {id}\" }\n  persists: turn_start\n"))
+	report := validate(complete("session:\n  resume: { arg: \"--resume {id}\" }\n  persists: turn_start\n"))
 
 	finding := findingFor(t, report, "session.refusal_unrecognised")
 
@@ -29,7 +29,7 @@ func TestSessionRules_AResumeWithoutARecognisedRefusalIsAWarning(t *testing.T) {
 func TestSessionRules_AnAPIProvidersResumeWithoutARecognisedRefusalIsAnError(t *testing.T) {
 	doc := apiProvider + "  api: { protocol: jsonrpc2, serve: [api, serve] }\nsession:\n  resume: { arg: \"--resume {id}\" }\n"
 
-	finding := findingFor(t, conform.Validate([]byte(doc)), "session.refusal_unrecognised")
+	finding := findingFor(t, validate([]byte(doc)), "session.refusal_unrecognised")
 
 	assert.Equal(t, conform.SeverityError, finding.Severity)
 }
@@ -39,12 +39,12 @@ func TestSessionRules_AConnectionOnlyResumeIsRefusedByItsRPCRule(t *testing.T) {
 		"events:\n  prompt:\n    resume:\n      - call: enter\n        send: { id: \"{session_id}\" }\n" +
 		"    action:\n      - call: say\n        send: { id: \"{session_id}\", text: \"{text}\" }\n"
 
-	finding := findingFor(t, conform.Validate([]byte(api)), "session.refusal_unrecognised")
+	finding := findingFor(t, validate([]byte(api)), "session.refusal_unrecognised")
 
 	assert.Equal(t, "events.prompt.resume", finding.Path)
 	assert.Equal(t, conform.SeverityError, finding.Severity)
 	assert.Positive(t, finding.Line)
-	declared := conform.Validate([]byte(api + "session:\n  refused: { rpc_code: 4001, needles: [gone] }\n"))
+	declared := validate([]byte(api + "session:\n  refused: { rpc_code: 4001, needles: [gone] }\n"))
 	assert.NotContains(t, rulesOf(declared), "session.refusal_unrecognised")
 	assert.NotContains(t, rulesOf(declared), "session.refused_exit")
 }
@@ -65,7 +65,7 @@ func TestSessionRules_RefuseAnUnusableSession(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			finding := findingFor(t, conform.Validate(minimal(tc.yaml)), tc.rule)
+			finding := findingFor(t, validate(minimal(tc.yaml)), tc.rule)
 
 			assert.Equal(t, tc.path, finding.Path)
 			assert.Equal(t, conform.SeverityError, finding.Severity)
@@ -77,10 +77,10 @@ func TestSessionRules_RefuseAnUnusableSession(t *testing.T) {
 func TestSessionRules_AnAPIProvidersRefusalNamesItsRPCCode(t *testing.T) {
 	api := apiProvider + "  api: { protocol: jsonrpc2, delivery: stdio, format: ndjson, serve: [api, serve] }\n"
 
-	finding := findingFor(t, conform.Validate([]byte(api+refused("1", `["gone"]`))), "session.refused_rpc")
+	finding := findingFor(t, validate([]byte(api+refused("1", `["gone"]`))), "session.refused_rpc")
 
 	assert.Equal(t, "session.refused", finding.Path)
 	assert.Equal(t, conform.SeverityError, finding.Severity)
 	withCode := "session:\n  resume: { arg: \"--resume {id}\" }\n  refused: { exit_code: 1, rpc_code: -32600, needles: [gone] }\n"
-	assert.NotContains(t, rulesOf(conform.Validate([]byte(api+withCode))), "session.refused_rpc")
+	assert.NotContains(t, rulesOf(validate([]byte(api+withCode))), "session.refused_rpc")
 }

@@ -116,7 +116,7 @@ func mountOpen(
 ) (v1 *gin.RouterGroup) {
 	base := router.Group("")
 	base.Use(rejectEmptyPathParams(), trace.Middleware())
-	hello.New().Register(base)
+	hello.New(options.Version).Register(base)
 	v1 = base.Group(v1Prefix)
 	pair.RegisterOpen(v1, cases.PairCodes, options.Now)
 	runner.Register(v1, access.RunnerMCP, access.RunnerHooks, access.RunnerAnswers)
@@ -208,7 +208,7 @@ func mountSystem(
 ) {
 	exposure.Register(v1, options.Exposure)
 	catalogue.Register(v1, options.Catalogue)
-	health.Register(v1, options.DeadLetters)
+	health.Register(v1, options.Version, options.DeadLetters)
 	console.Register(v1, options.Logs)
 	system.Register(v1, options.Perf)
 	v1.GET(streamPath, stream.NewHandler(hub, stream.DefaultKeepalive()).Stream)

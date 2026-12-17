@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
@@ -63,7 +64,7 @@ func lineOf(
 }
 
 func TestValidate_ASyntaxErrorIsOneFindingWithItsLine(t *testing.T) {
-	report := conform.Validate([]byte("id: x\nspawn: [\n"))
+	report := validate([]byte("id: x\nspawn: [\n"))
 
 	finding := findingFor(t, report, "yaml.syntax")
 	assert.Equal(t, conform.SeverityError, finding.Severity)
@@ -74,14 +75,14 @@ func TestValidate_ASyntaxErrorIsOneFindingWithItsLine(t *testing.T) {
 func TestValidate_AnUnknownKeyIsAnErrorAtItsPath(t *testing.T) {
 	doc := minimal("hooks_injecton:\n  - pass_arg: { arg: x }\n")
 
-	finding := findingFor(t, conform.Validate(doc), "yaml.unknown_field")
+	finding := findingFor(t, validate(doc), "yaml.unknown_field")
 
 	assert.Equal(t, "hooks_injecton", finding.Path)
 	assert.Equal(t, lineOf(t, doc, "hooks_injecton:"), finding.Line)
 }
 
 func TestValidate_FindingsAreOrderedByLine(t *testing.T) {
-	report := conform.Validate(minimal(
+	report := validate(minimal(
 		"session:\n  resume: { arg: \"--resume\" }\nmcp_injection:\n  - pass_arg: { arg: \"{nope}\" }\n",
 	))
 
@@ -93,11 +94,17 @@ func TestValidate_FindingsAreOrderedByLine(t *testing.T) {
 
 func TestValidate_ACleanReportSerialisesItsFindingsAsAnEmptyArray(t *testing.T) {
 	doc := strings.Replace(string(complete("")), "events:\n", "events:\n  permission: { ask: PermissionRequest, map: { session_id: session_id } }\n", 1)
-	report := conform.Validate([]byte(doc))
+	report := validate([]byte(doc))
 	require.Empty(t, report.Findings)
 
 	encoded, err := json.Marshal(report)
 
 	require.NoError(t, err)
 	assert.Contains(t, string(encoded), `"findings":[]`)
+}
+
+func validate(
+	raw []byte,
+) conform.Report {
+	return conform.Validate(raw, svgicon.NewValidator())
 }

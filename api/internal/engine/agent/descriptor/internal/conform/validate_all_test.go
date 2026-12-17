@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 )
 
@@ -74,7 +75,7 @@ func cleanDescriptor(id string) []byte {
 func TestValidateAll_TheShippedDescriptorsAreCleanAndHaveNoSource(t *testing.T) {
 	catalog := memoryCatalog{embedded: map[string][]byte{"claude": cleanDescriptor("claude"), "codex": cleanDescriptor("codex")}}
 
-	reports, err := conform.ValidateAll(catalog)
+	reports, err := conform.ValidateAll(catalog, svgicon.NewValidator())
 
 	require.NoError(t, err)
 	require.Len(t, reports, 2)
@@ -94,7 +95,7 @@ func TestValidateAll_AnOverrideShadowsTheShippedDescriptorAndFallsBack(t *testin
 		overrides: map[string][]byte{"codex": []byte("id: codex\n")},
 	}
 
-	reports, err := conform.ValidateAll(catalog)
+	reports, err := conform.ValidateAll(catalog, svgicon.NewValidator())
 
 	require.NoError(t, err)
 	require.Len(t, reports, 1)
@@ -106,7 +107,7 @@ func TestValidateAll_AnOverrideShadowsTheShippedDescriptorAndFallsBack(t *testin
 func TestValidateAll_AnOverrideWithNoShippedDefaultDoesNotFallBack(t *testing.T) {
 	catalog := memoryCatalog{overrides: map[string][]byte{"acme": []byte(blockedDescriptor)}}
 
-	reports, err := conform.ValidateAll(catalog)
+	reports, err := conform.ValidateAll(catalog, svgicon.NewValidator())
 
 	require.NoError(t, err)
 	require.Len(t, reports, 1)
@@ -118,14 +119,14 @@ func TestValidateAll_AnOverrideWithNoShippedDefaultDoesNotFallBack(t *testing.T)
 func TestValidateAll_AReportWithoutAnIDTakesTheSourceID(t *testing.T) {
 	catalog := memoryCatalog{overrides: map[string][]byte{"acme": []byte("spawn: [\n")}}
 
-	reports, err := conform.ValidateAll(catalog)
+	reports, err := conform.ValidateAll(catalog, svgicon.NewValidator())
 
 	require.NoError(t, err)
 	assert.Equal(t, "acme", reports[0].ID)
 }
 
 func TestValidateAll_ACatalogFailureIsReturned(t *testing.T) {
-	_, err := conform.ValidateAll(memoryCatalog{listErr: errCatalogDown})
+	_, err := conform.ValidateAll(memoryCatalog{listErr: errCatalogDown}, svgicon.NewValidator())
 
 	require.ErrorIs(t, err, errCatalogDown)
 }

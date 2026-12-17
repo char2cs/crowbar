@@ -24,7 +24,7 @@ const (
 )
 
 type fakeRing struct {
-	stream logring.Stream
+	stream *fakeStream
 }
 
 func (r *fakeRing) Wrap(next slog.Handler) slog.Handler {
@@ -35,7 +35,7 @@ func (r *fakeRing) Stream(
 	_ uint64,
 	_ slog.Level,
 ) logring.Stream {
-	return r.stream
+	return logring.Stream{Backlog: r.stream, Follow: r.stream}
 }
 
 type fakeStream struct {
