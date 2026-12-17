@@ -95,7 +95,7 @@ func singleSegment(
 func backupRoom(
 	size int64,
 ) uint64 {
-	return uint64(size) + backupHeadroom //nolint:gosec // G115: size sums file lengths, so it is never negative
+	return unsigned(size) + backupHeadroom
 }
 
 func probeRoom(
@@ -370,4 +370,11 @@ func (s *treeStats) visit(
 	s.files++
 	s.bytes += info.Size()
 	return nil
+}
+
+func unsigned(n int64) uint64 {
+	if n < 0 {
+		return 0
+	}
+	return uint64(n)
 }

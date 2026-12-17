@@ -40,8 +40,7 @@ func Load(dir string) (*Identity, error) {
 	if err := os.MkdirAll(dir, privateDirMode); err != nil {
 		return nil, fmt.Errorf("tlsid: create dir: %w", err)
 	}
-	//nolint:gosec // the TLS identity directory must not be group/world readable
-	if err := os.Chmod(dir, privateDirMode); err != nil {
+	if err := os.Chmod(dir, privateDirMode); err != nil { //nolint:gosec // G302: the identity directory needs the owner execute bit
 		return nil, fmt.Errorf("tlsid: restrict dir: %w", err)
 	}
 	certPath := filepath.Join(dir, certName)

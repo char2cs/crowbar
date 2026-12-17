@@ -23,7 +23,7 @@ type choice struct {
 }
 
 func load(root string) (choice, error) {
-	raw, err := os.ReadFile(filepath.Join(root, choiceFile)) //nolint:gosec // G304: a fixed name under the daemon's own home
+	raw, err := os.ReadFile(filepath.Join(root, choiceFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
 	}
@@ -62,7 +62,7 @@ func validate(address string) error {
 		return fmt.Errorf("exposure: %q is not a host:port address: %w", address, err)
 	}
 	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > maxPort {
-		return fmt.Errorf("exposure: the port in %q must be a number from 1 to 65535", address)
+		return fmt.Errorf("exposure: the port in %q must be a number from 1 to %d", address, maxPort)
 	}
 	if !isExposed(host) {
 		return fmt.Errorf("exposure: %q binds loopback only; choose an address other devices can reach", address)

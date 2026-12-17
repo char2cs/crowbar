@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -21,7 +22,7 @@ func readLayout(
 	h home.Home,
 ) (int, error) {
 	path := h.LayoutFile()
-	raw, err := os.ReadFile(path) //nolint:gosec // G304: path is the home's own LAYOUT file, not user input
+	raw, err := os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return 0, nil
 	}
@@ -61,7 +62,7 @@ func stageLayout(
 	path string,
 	v int,
 ) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, privateFileMode) //nolint:gosec // G304: path is a LAYOUT file of the home's own, not user input
+	file, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, privateFileMode)
 	if err != nil {
 		return fmt.Errorf("migrate: write layout: create %s: %w", path, err)
 	}
@@ -93,7 +94,7 @@ func syncDir(
 	if runtime.GOOS == "windows" {
 		return nil
 	}
-	handle, err := os.Open(dir) //nolint:gosec // G304: dir is the Crowbar home, not user input
+	handle, err := os.Open(filepath.Clean(dir))
 	if err != nil {
 		return fmt.Errorf("migrate: sync %s: %w", dir, err)
 	}

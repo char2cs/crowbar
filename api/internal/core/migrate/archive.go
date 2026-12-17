@@ -58,7 +58,7 @@ func (a *archiver) addFile(
 	src string,
 	info fs.FileInfo,
 ) (err error) {
-	in, err := os.Open(src) //nolint:gosec // G304: src comes from walking the home's own tree
+	in, err := os.Open(filepath.Clean(src))
 	if err != nil {
 		return err
 	}
@@ -119,7 +119,7 @@ func writeArchive(
 	path string,
 	fill func(*archiver) error,
 ) (*archiver, error) {
-	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, privateFileMode) //nolint:gosec // G304: path is inside the backups directory this run owns
+	out, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, privateFileMode)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +141,7 @@ func writeArchive(
 func readDigests(
 	path string,
 ) (_ digests, err error) {
-	in, err := os.Open(path) //nolint:gosec // G304: path is a backup in the home's own backups directory
+	in, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +167,7 @@ func readDigests(
 			continue
 		}
 		hash := sha256.New()
-		if _, err := io.Copy(hash, tr); err != nil { //nolint:gosec // G110: the archive is one this daemon wrote and verified
+		if _, err := io.CopyN(hash, tr, header.Size); err != nil {
 			return nil, fmt.Errorf("migrate: backup: read %s: %w", path, err)
 		}
 		out[header.Name] = [sha256.Size]byte(hash.Sum(nil))
@@ -243,7 +243,7 @@ func backupDigests(
 func fileDigest(
 	path string,
 ) (_ [sha256.Size]byte, err error) {
-	in, err := os.Open(path) //nolint:gosec // G304: path is under the home or one of its backups
+	in, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return [sha256.Size]byte{}, err
 	}

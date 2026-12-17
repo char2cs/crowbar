@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
@@ -66,7 +67,7 @@ func acquireLock(
 	flag int,
 ) (*homeLock, error) {
 	path := h.LockFile()
-	file, err := os.OpenFile(path, flag, privateFileMode) //nolint:gosec // G304: path is <home>/state/.lock, not user input
+	file, err := os.OpenFile(filepath.Clean(path), flag, privateFileMode)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: open lock file %q: %w", path, err)
 	}

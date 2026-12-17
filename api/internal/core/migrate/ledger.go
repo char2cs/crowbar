@@ -227,7 +227,7 @@ type ledgerImage struct {
 func loadLedger(
 	path string,
 ) (ledgerImage, error) {
-	raw, err := os.ReadFile(path) //nolint:gosec // G304: path is the home's own ledger, not user input
+	raw, err := os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return ledgerImage{absent: true}, nil
 	}
@@ -294,7 +294,7 @@ func openLedger(
 			return nil, fmt.Errorf("migrate: ledger: drop torn tail of %s: %w", path, err)
 		}
 	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, privateFileMode) //nolint:gosec // G304: path is the home's own ledger, not user input
+	file, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_APPEND|os.O_CREATE, privateFileMode)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: ledger: open %s: %w", path, err)
 	}
