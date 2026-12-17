@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"sync"
 )
 
@@ -26,9 +27,11 @@ func (budget *Budget) Run(
 ) (
 	err error,
 ) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	callCtx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	meter := newBudgetMeter(budget.clock, limits.CPU, cancel)
+	meter := newBudgetMeter(budget.clock, budget.clock.ThreadCPU(), limits.CPU, cancel)
 	defer meter.stop()
 	budget.attach(meter)
 	defer budget.attach(nil)

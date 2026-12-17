@@ -30,3 +30,7 @@ func (wallClock) AfterFunc(
 ) runtime.Timer {
 	return time.AfterFunc(delay, fire)
 }
+
+func (wallClock) ThreadCPU() runtime.ThreadCPU {
+	return runtime.NewThreadCPU()
+}

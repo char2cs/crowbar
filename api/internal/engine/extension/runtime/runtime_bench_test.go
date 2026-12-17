@@ -44,6 +44,12 @@ func (systemClock) AfterFunc(
 	return time.AfterFunc(delay, fire)
 }
 
+func (systemClock) ThreadCPU() (
+	cpu wacogo.ThreadCPU,
+) {
+	return runtime.NewThreadCPU()
+}
+
 type wallClockFake struct{}
 
 func (wallClockFake) Now(

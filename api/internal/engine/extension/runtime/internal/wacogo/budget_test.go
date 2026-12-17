@@ -31,6 +31,7 @@ func (timer *manualTimer) Reset(delay time.Duration) (wasActive bool) {
 
 type manualClock struct {
 	now    time.Time
+	cpu    time.Duration
 	timers []*manualTimer
 }
 
@@ -64,7 +65,20 @@ func (clock *manualClock) next(target time.Time) (timer *manualTimer) {
 	return timer
 }
 
+func (clock *manualClock) ThreadCPU() (cpu ThreadCPU) {
+	return clock
+}
+
+func (clock *manualClock) Used() (used time.Duration) {
+	return clock.cpu
+}
+
 func (clock *manualClock) Advance(elapsed time.Duration) {
+	clock.cpu += elapsed
+	clock.AdvanceWall(elapsed)
+}
+
+func (clock *manualClock) AdvanceWall(elapsed time.Duration) {
 	target := clock.now.Add(elapsed)
 	for timer := clock.next(target); timer != nil; timer = clock.next(target) {
 		clock.now = timer.due

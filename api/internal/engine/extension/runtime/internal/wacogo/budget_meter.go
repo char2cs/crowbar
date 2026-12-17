@@ -8,24 +8,26 @@ import (
 
 type budgetMeter struct {
 	clock   BudgetClock
+	cpu     ThreadCPU
 	limit   time.Duration
 	cancel  context.CancelCauseFunc
 	timer   BudgetTimer
 	mu      sync.Mutex
 	spent   time.Duration
-	since   time.Time
+	since   time.Duration
 	pauses  int
 	stopped bool
 }
 
 func newBudgetMeter(
 	clock BudgetClock,
+	cpu ThreadCPU,
 	limit time.Duration,
 	cancel context.CancelCauseFunc,
 ) (
 	meter *budgetMeter,
 ) {
-	meter = &budgetMeter{clock: clock, limit: limit, cancel: cancel, since: clock.Now()}
+	meter = &budgetMeter{clock: clock, cpu: cpu, limit: limit, cancel: cancel, since: cpu.Used()}
 	if limit > 0 {
 		meter.timer = clock.AfterFunc(limit, meter.check)
 	}
@@ -39,7 +41,7 @@ func (meter *budgetMeter) pause() {
 	if meter.pauses > 1 || meter.stopped {
 		return
 	}
-	meter.spent += meter.clock.Now().Sub(meter.since)
+	meter.spent += meter.cpu.Used() - meter.since
 	meter.disarm()
 }
 
@@ -50,7 +52,7 @@ func (meter *budgetMeter) resume() {
 	if meter.pauses > 0 || meter.stopped {
 		return
 	}
-	meter.since = meter.clock.Now()
+	meter.since = meter.cpu.Used()
 	meter.arm()
 }
 
@@ -75,7 +77,7 @@ func (meter *budgetMeter) check() {
 }
 
 func (meter *budgetMeter) remaining() (left time.Duration) {
-	return meter.limit - meter.spent - meter.clock.Now().Sub(meter.since)
+	return meter.limit - meter.spent - (meter.cpu.Used() - meter.since)
 }
 
 func (meter *budgetMeter) arm() {
