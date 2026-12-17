@@ -11,10 +11,12 @@ import (
 	"text/tabwriter"
 )
 
+const tableColumnGap = 2
+
 func (r Report) Render(
 	w io.Writer,
 ) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	tw := tabwriter.NewWriter(w, 0, 0, tableColumnGap, ' ', 0)
 	p := &printer{w: tw}
 	r.renderHome(p)
 	if len(r.Steps) == 0 {
@@ -91,7 +93,7 @@ func (r Report) renderBackup(
 	case b.Kept != "":
 		p.linef("\nstate backup  kept from run %s", b.Kept)
 	case b.Required:
-		size := uint64(b.Bytes) //nolint:gosec // G115: Bytes sums file lengths, so it is never negative
+		size := unsigned(b.Bytes)
 		p.linef("\nstate backup  required   %s to copy, %s free", byteSize(size), byteSize(b.FreeBytes))
 	default:
 		p.linef("\nstate backup  not needed")

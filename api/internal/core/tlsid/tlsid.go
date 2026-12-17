@@ -27,17 +27,20 @@ type Identity struct {
 }
 
 const (
-	certName = "cert.pem"
-	keyName  = "key.pem"
-	validFor = 10 * 365 * 24 * time.Hour
+	certName          = "cert.pem"
+	keyName           = "key.pem"
+	validFor          = 10 * 365 * 24 * time.Hour
+	privateDirMode    = 0o700
+	privateFileMode   = 0o600
+	fingerprintGroups = 6
+	serialBits        = 128
 )
 
 func Load(dir string) (*Identity, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if err := os.MkdirAll(dir, privateDirMode); err != nil {
 		return nil, fmt.Errorf("tlsid: create dir: %w", err)
 	}
-	//nolint:gosec // the TLS identity directory must not be group/world readable
-	if err := os.Chmod(dir, 0o700); err != nil {
+	if err := os.Chmod(dir, privateDirMode); err != nil { //nolint:gosec // G302: the identity directory needs the owner execute bit
 		return nil, fmt.Errorf("tlsid: restrict dir: %w", err)
 	}
 	certPath := filepath.Join(dir, certName)
@@ -65,8 +68,8 @@ func Load(dir string) (*Identity, error) {
 func FingerprintOf(der []byte) string {
 	sum := sha256.Sum256(der)
 	full := hex.EncodeToString(sum[:])
-	groups := make([]string, 0, 6)
-	for i := 0; i < 6; i++ {
+	groups := make([]string, 0, fingerprintGroups)
+	for i := 0; i < fingerprintGroups; i++ {
 		groups = append(groups, full[i*4:(i+1)*4])
 	}
 	return "SHA256:" + strings.Join(groups, " ")
@@ -78,7 +81,7 @@ func generate(certPath, keyPath string) error {
 		return fmt.Errorf("tlsid: generate key: %w", err)
 	}
 
-	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), serialBits))
 	if err != nil {
 		return fmt.Errorf("tlsid: serial: %w", err)
 	}
@@ -105,10 +108,10 @@ func generate(certPath, keyPath string) error {
 		return fmt.Errorf("tlsid: marshal key: %w", err)
 	}
 
-	if err := writePEM(keyPath, "EC PRIVATE KEY", keyDER, 0o600); err != nil {
+	if err := writePEM(keyPath, "EC PRIVATE KEY", keyDER, privateFileMode); err != nil {
 		return err
 	}
-	return writePEM(certPath, "CERTIFICATE", der, 0o600)
+	return writePEM(certPath, "CERTIFICATE", der, privateFileMode)
 }
 
 func missing(path string) bool {

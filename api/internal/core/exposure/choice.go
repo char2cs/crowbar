@@ -11,7 +11,11 @@ import (
 	"strconv"
 )
 
-const choiceFile = "network.json"
+const (
+	choiceFile      = "network.json"
+	privateFileMode = 0o600
+	maxPort         = 65535
+)
 
 type choice struct {
 	Enabled bool   `json:"enabled"`
@@ -19,7 +23,7 @@ type choice struct {
 }
 
 func load(root string) (choice, error) {
-	raw, err := os.ReadFile(filepath.Join(root, choiceFile)) //nolint:gosec // G304: a fixed name under the daemon's own home
+	raw, err := os.ReadFile(filepath.Join(root, choiceFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
 	}
@@ -43,7 +47,7 @@ func save(root string, c choice) error {
 	}
 	path := filepath.Join(root, choiceFile)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+	if err := os.WriteFile(tmp, raw, privateFileMode); err != nil {
 		return fmt.Errorf("exposure: write %s: %w", choiceFile, err)
 	}
 	if err := os.Rename(tmp, path); err != nil {
@@ -57,8 +61,8 @@ func validate(address string) error {
 	if err != nil {
 		return fmt.Errorf("exposure: %q is not a host:port address: %w", address, err)
 	}
-	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
-		return fmt.Errorf("exposure: the port in %q must be a number from 1 to 65535", address)
+	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > maxPort {
+		return fmt.Errorf("exposure: the port in %q must be a number from 1 to %d", address, maxPort)
 	}
 	if !isExposed(host) {
 		return fmt.Errorf("exposure: %q binds loopback only; choose an address other devices can reach", address)

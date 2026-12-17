@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
@@ -18,7 +19,7 @@ type homeLock struct {
 func createHome(
 	h home.Home,
 ) error {
-	if err := os.MkdirAll(h.Root(), 0o700); err != nil {
+	if err := os.MkdirAll(h.Root(), privateDirMode); err != nil {
 		return fmt.Errorf("migrate: create home: %w", err)
 	}
 	return nil
@@ -27,7 +28,7 @@ func createHome(
 func lockHome(
 	h home.Home,
 ) (*homeLock, error) {
-	if err := os.MkdirAll(h.State(), 0o700); err != nil {
+	if err := os.MkdirAll(h.State(), privateDirMode); err != nil {
 		return nil, fmt.Errorf("migrate: create state directory: %w", err)
 	}
 	return acquireLock(h, os.O_CREATE|os.O_RDWR)
@@ -66,7 +67,7 @@ func acquireLock(
 	flag int,
 ) (*homeLock, error) {
 	path := h.LockFile()
-	file, err := os.OpenFile(path, flag, 0o600) //nolint:gosec // G304: path is <home>/state/.lock, not user input
+	file, err := os.OpenFile(filepath.Clean(path), flag, privateFileMode)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: open lock file %q: %w", path, err)
 	}

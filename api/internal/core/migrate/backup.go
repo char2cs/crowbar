@@ -95,7 +95,7 @@ func singleSegment(
 func backupRoom(
 	size int64,
 ) uint64 {
-	return uint64(size) + backupHeadroom //nolint:gosec // G115: size sums file lengths, so it is never negative
+	return unsigned(size) + backupHeadroom
 }
 
 func probeRoom(
@@ -123,7 +123,7 @@ func writeBackup(
 	backups := filepath.Join(h.MigrateDir(), backupsDirName)
 	final := backupPath(h, runID)
 	partial := final + partialSuffix
-	if err := os.MkdirAll(backups, 0o700); err != nil {
+	if err := os.MkdirAll(backups, privateDirMode); err != nil {
 		return backupResult{}, fmt.Errorf("migrate: backup: %w", err)
 	}
 	a, err := writeArchive(partial, func(a *archiver) error { return fillBackup(h, a, layout, extra) })
@@ -370,4 +370,11 @@ func (s *treeStats) visit(
 	s.files++
 	s.bytes += info.Size()
 	return nil
+}
+
+func unsigned(n int64) uint64 {
+	if n < 0 {
+		return 0
+	}
+	return uint64(n)
 }

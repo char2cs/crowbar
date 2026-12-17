@@ -49,7 +49,7 @@ func writeRestoreNote(
 	h home.Home,
 ) error {
 	path := filepath.Join(h.MigrateDir(), backupsDirName, restoreNoteName)
-	if err := os.WriteFile(path, []byte(restoreNote), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(restoreNote), privateFileMode); err != nil {
 		return fmt.Errorf("migrate: write %s: %w", path, err)
 	}
 	return nil

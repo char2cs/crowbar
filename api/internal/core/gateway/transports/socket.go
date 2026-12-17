@@ -10,6 +10,12 @@ import (
 	"syscall"
 )
 
+const (
+	privateDirMode      = 0o700
+	privateSocketMode   = 0o600
+	groupOtherWriteBits = 0o022
+)
+
 var chmod = os.Chmod
 
 var ErrDaemonRunning = errors.New("gateway: socket: daemon already running")
@@ -22,7 +28,7 @@ func NewSocket(
 		return nil, err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), privateDirMode); err != nil {
 		return nil, fmt.Errorf("gateway: socket: create dir for %s: %w", path, err)
 	}
 	if err := privateDir(filepath.Dir(path)); err != nil {
@@ -39,7 +45,7 @@ func NewSocket(
 	}
 
 	if runtime.GOOS != "windows" {
-		if err := chmod(path, 0o600); err != nil {
+		if err := chmod(path, privateSocketMode); err != nil {
 			return nil, errors.Join(fmt.Errorf("gateway: socket: chmod %s: %w", path, err), ln.Close())
 		}
 	}
@@ -55,7 +61,7 @@ func privateDir(dir string) error {
 	if st, ok := info.Sys().(*syscall.Stat_t); ok && st.Uid != 0 && int(st.Uid) != os.Getuid() {
 		return fmt.Errorf("gateway: socket: %s belongs to another user", dir)
 	}
-	if info.Mode()&os.ModeSticky == 0 && info.Mode().Perm()&0o022 != 0 {
+	if info.Mode()&os.ModeSticky == 0 && info.Mode().Perm()&groupOtherWriteBits != 0 {
 		return fmt.Errorf("gateway: socket: others can write to %s; make it owner-only (chmod 700)", dir)
 	}
 	return nil
