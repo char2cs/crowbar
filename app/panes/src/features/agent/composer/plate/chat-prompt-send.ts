@@ -45,7 +45,7 @@ function withoutNeedlessEscapes(md: string): string {
   return without(md, search.dropped)
 }
 
-class SendMemo {
+export class SendMemo {
   private draft = ''
   private sent = ''
 
@@ -57,8 +57,6 @@ class SendMemo {
   }
 }
 
-const memo = new SendMemo()
-
-export function chatPromptToSend(draft: string): string {
+export function chatPromptToSend(memo: SendMemo, draft: string): string {
   return memo.resolve(draft)
 }

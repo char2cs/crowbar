@@ -1,12 +1,17 @@
 import type { Value } from 'platejs'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
-import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-send'
+import { chatPromptToSend, SendMemo } from '@/features/agent/composer/plate/chat-prompt-send'
 import { leaf, promptCases, sameText } from '@/__tests__/__fixtures__/composer-prompts'
 
 const { chatMarkdownToValue, chatValueToMarkdown } = serialization
 const p = (text: string) => ({ type: 'p', children: [{ text }] })
-const send = (value: Value) => chatPromptToSend(chatValueToMarkdown(value))
+let memo = new SendMemo()
+const send = (value: Value) => chatPromptToSend(memo, chatValueToMarkdown(value))
+
+beforeEach(() => {
+  memo = new SendMemo()
+})
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -52,17 +57,17 @@ describe('chatPromptToSend', () => {
     const value = [p(Array(1200).fill('a_b').join(' '))] as Value
     const draft = chatValueToMarkdown(value)
     expect(draft).toContain('a\\_b')
-    expect(chatPromptToSend(draft)).toBe(draft)
+    expect(chatPromptToSend(memo, draft)).toBe(draft)
     expect(sameText(chatMarkdownToValue(draft))).toEqual(sameText(value))
   })
 
   it('parses a prompt once however often it is asked for', () => {
     const draft = chatValueToMarkdown([p('cached snake_case and __init__.py')] as Value)
     const parse = vi.spyOn(serialization, 'chatMarkdownToValue')
-    const first = chatPromptToSend(draft)
+    const first = chatPromptToSend(memo, draft)
     const parses = parse.mock.calls.length
     expect(parses).toBeGreaterThan(0)
-    expect(chatPromptToSend(draft)).toBe(first)
+    expect(chatPromptToSend(memo, draft)).toBe(first)
     expect(parse.mock.calls.length).toBe(parses)
   })
 

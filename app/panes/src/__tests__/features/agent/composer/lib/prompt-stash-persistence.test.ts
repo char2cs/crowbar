@@ -8,6 +8,7 @@ import {
   promptStashesSnapshot,
   savePromptStashes,
   stashPrompt,
+  StashRegistry,
   subscribePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 
@@ -38,7 +39,12 @@ const fillOtherStashes = () => {
   }
 }
 
-beforeEach(() => localStorage.clear())
+let registry = new StashRegistry()
+
+beforeEach(() => {
+  localStorage.clear()
+  registry = new StashRegistry()
+})
 
 describe('createPromptStash', () => {
   it('trims the draft and stamps it', () => {
@@ -112,15 +118,15 @@ describe('addPromptStash', () => {
 
 describe('stashPrompt and loadPromptStashes', () => {
   it('stores a draft for one chat and reads it back, newest first', () => {
-    expect(stashPrompt('w1', 'c1', 'first')).toBe(true)
-    expect(stashPrompt('w1', 'c1', 'second')).toBe(true)
+    expect(stashPrompt(registry, 'w1', 'c1', 'first')).toBe(true)
+    expect(stashPrompt(registry, 'w1', 'c1', 'second')).toBe(true)
 
     expect(loadPromptStashes('w1', 'c1').map((item) => item.markdown)).toEqual(['second', 'first'])
     expect(loadPromptStashes('w1', 'c2')).toEqual([])
   })
 
   it('refuses a draft that is empty', () => {
-    expect(stashPrompt('w1', 'c1', '  ')).toBe(false)
+    expect(stashPrompt(registry, 'w1', 'c1', '  ')).toBe(false)
     expect(localStorage.getItem(KEY)).toBeNull()
   })
 
@@ -152,9 +158,9 @@ describe('stashPrompt and loadPromptStashes', () => {
 
 describe('savePromptStashes', () => {
   it('removes the entry when the list is emptied', () => {
-    savePromptStashes('w1', 'c1', [stash('a')])
+    savePromptStashes(registry, 'w1', 'c1', [stash('a')])
 
-    expect(savePromptStashes('w1', 'c1', [])).toBe(true)
+    expect(savePromptStashes(registry, 'w1', 'c1', [])).toBe(true)
 
     expect(localStorage.getItem(KEY)).toBeNull()
   })
@@ -163,26 +169,26 @@ describe('savePromptStashes', () => {
     ['an invalid item', [{ ...stash('a'), id: '' }]],
     ['more than twenty items', Array.from({ length: 21 }, (_, index) => stash(`s${index}`))],
   ])('refuses %s and writes nothing', (_, items) => {
-    expect(savePromptStashes('w1', 'c1', items)).toBe(false)
+    expect(savePromptStashes(registry, 'w1', 'c1', items)).toBe(false)
     expect(localStorage.getItem(KEY)).toBeNull()
   })
 
   it('refuses a value over the per-chat storage budget', () => {
     const big = Array.from({ length: 5 }, (_, index) => stash(`s${index}`, 'x'.repeat(60 * 1024)))
 
-    expect(savePromptStashes('w1', 'c1', big)).toBe(false)
+    expect(savePromptStashes(registry, 'w1', 'c1', big)).toBe(false)
   })
 
   it('refuses a write that would push all stashes past the total budget', () => {
     fillOtherStashes()
 
-    expect(savePromptStashes('w1', 'c1', [stash('a')])).toBe(false)
+    expect(savePromptStashes(registry, 'w1', 'c1', [stash('a')])).toBe(false)
   })
 
   it('reports a storage that refuses writes', () => {
     vi.stubGlobal('localStorage', REFUSING_STORAGE)
 
-    expect(savePromptStashes('w1', 'c1', [stash('a')])).toBe(false)
+    expect(savePromptStashes(registry, 'w1', 'c1', [stash('a')])).toBe(false)
     vi.unstubAllGlobals()
   })
 })
@@ -190,33 +196,33 @@ describe('savePromptStashes', () => {
 describe('stash subscriptions', () => {
   it('notifies subscribers on a save until they unsubscribe', () => {
     const listener = vi.fn()
-    const unsubscribe = subscribePromptStashes(listener)
+    const unsubscribe = subscribePromptStashes(registry, listener)
 
-    savePromptStashes('w1', 'c1', [stash('a')])
+    savePromptStashes(registry, 'w1', 'c1', [stash('a')])
     unsubscribe()
-    savePromptStashes('w1', 'c1', [stash('b')])
+    savePromptStashes(registry, 'w1', 'c1', [stash('b')])
 
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('does not notify on a refused save', () => {
     const listener = vi.fn()
-    const unsubscribe = subscribePromptStashes(listener)
+    const unsubscribe = subscribePromptStashes(registry, listener)
 
-    savePromptStashes('w1', 'c1', [{ ...stash('a'), id: '' }])
+    savePromptStashes(registry, 'w1', 'c1', [{ ...stash('a'), id: '' }])
     unsubscribe()
 
     expect(listener).not.toHaveBeenCalled()
   })
 
   it('serves the same snapshot until the stored value changes', () => {
-    savePromptStashes('w1', 'c1', [stash('a')])
-    const first = promptStashesSnapshot('w1', 'c1')
+    savePromptStashes(registry, 'w1', 'c1', [stash('a')])
+    const first = promptStashesSnapshot(registry, 'w1', 'c1')
 
-    expect(promptStashesSnapshot('w1', 'c1')).toBe(first)
-    savePromptStashes('w1', 'c1', [stash('b')])
-    expect(promptStashesSnapshot('w1', 'c1')).not.toBe(first)
-    expect(promptStashesSnapshot('w1', 'c1').map((item) => item.id)).toEqual(['b'])
+    expect(promptStashesSnapshot(registry, 'w1', 'c1')).toBe(first)
+    savePromptStashes(registry, 'w1', 'c1', [stash('b')])
+    expect(promptStashesSnapshot(registry, 'w1', 'c1')).not.toBe(first)
+    expect(promptStashesSnapshot(registry, 'w1', 'c1').map((item) => item.id)).toEqual(['b'])
   })
 })
 

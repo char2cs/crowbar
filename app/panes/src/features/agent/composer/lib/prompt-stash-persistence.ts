@@ -156,7 +156,7 @@ interface Snapshot {
   items: PromptStash[]
 }
 
-class StashRegistry {
+export class StashRegistry {
   private readonly listeners = new Set<() => void>()
   private readonly snapshots = new Map<string, Snapshot>()
 
@@ -178,13 +178,15 @@ class StashRegistry {
   }
 }
 
-const registry = new StashRegistry()
-
-export function subscribePromptStashes(listener: () => void): () => void {
+export function subscribePromptStashes(registry: StashRegistry, listener: () => void): () => void {
   return registry.subscribe(listener)
 }
 
-export function promptStashesSnapshot(wsId: string, chatId: string): PromptStash[] {
+export function promptStashesSnapshot(
+  registry: StashRegistry,
+  wsId: string,
+  chatId: string,
+): PromptStash[] {
   const key = promptStashStorageKey(wsId, chatId)
   return registry.snapshot(key, readLocal(key), () => loadPromptStashes(wsId, chatId))
 }
@@ -198,17 +200,32 @@ function persistStashes(key: string, items: PromptStash[]): boolean {
   return fitsStorageBudget(key, value) && writeLocal(key, value)
 }
 
-export function savePromptStashes(wsId: string, chatId: string, items: PromptStash[]): boolean {
+export function savePromptStashes(
+  registry: StashRegistry,
+  wsId: string,
+  chatId: string,
+  items: PromptStash[],
+): boolean {
   if (!isValidCollection(items)) return false
   if (!persistStashes(promptStashStorageKey(wsId, chatId), items)) return false
   registry.notify()
   return true
 }
 
-export function stashPrompt(wsId: string, chatId: string, markdown: string): boolean {
+export function stashPrompt(
+  registry: StashRegistry,
+  wsId: string,
+  chatId: string,
+  markdown: string,
+): boolean {
   const item = createPromptStash(markdown)
   if (!item) return false
-  return savePromptStashes(wsId, chatId, addPromptStash(loadPromptStashes(wsId, chatId), item))
+  return savePromptStashes(
+    registry,
+    wsId,
+    chatId,
+    addPromptStash(loadPromptStashes(wsId, chatId), item),
+  )
 }
 
 interface StashShortcutEvent {

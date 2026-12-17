@@ -9,6 +9,7 @@ import {
 } from '@/features/agent/api/agent-chat-commands'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
 import { chatHostOf } from '@/lib/host-resolve'
+import { promptStashRegistry } from '@/features/agent/stores/prompt-stash-registry'
 import {
   addPromptStash,
   createPromptStash,
@@ -80,7 +81,7 @@ function stashUnsent(chatId: string, before: OutboxItem[], next: OutboxItem[]) {
     const stash = createPromptStash(item.text, { id })
     return stash ? addPromptStash(items, stash) : items
   }, kept)
-  savePromptStashes(wsId, chatId, stashes)
+  savePromptStashes(promptStashRegistry, wsId, chatId, stashes)
 }
 
 function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {

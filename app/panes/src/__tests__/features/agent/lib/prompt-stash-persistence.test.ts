@@ -5,6 +5,7 @@ import {
   loadPromptStashes,
   matchesPromptStashShortcut,
   savePromptStashes,
+  StashRegistry,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 
 const first = () =>
@@ -14,7 +15,12 @@ const first = () =>
   })!
 
 describe('prompt stash persistence', () => {
-  beforeEach(() => localStorage.clear())
+  let registry = new StashRegistry()
+
+  beforeEach(() => {
+    localStorage.clear()
+    registry = new StashRegistry()
+  })
 
   it('round-trips rich markdown and settled attachment references in a scoped key', () => {
     const item = createPromptStash(
@@ -22,13 +28,13 @@ describe('prompt stash persistence', () => {
       { id: 'rich', now: new Date('2026-09-28T11:00:00.000Z') },
     )!
 
-    expect(savePromptStashes('workspace/one', 'chat:one', [item])).toBe(true)
+    expect(savePromptStashes(registry, 'workspace/one', 'chat:one', [item])).toBe(true)
     expect(localStorage.key(0)).toContain('workspace%2Fone:chat%3Aone')
     expect(loadPromptStashes('workspace/one', 'chat:one')).toEqual([item])
   })
 
   it('keeps workspace and chat stashes isolated', () => {
-    savePromptStashes('w1', 'c1', [first()])
+    savePromptStashes(registry, 'w1', 'c1', [first()])
 
     expect(loadPromptStashes('w1', 'c1')).toHaveLength(1)
     expect(loadPromptStashes('w1', 'c2')).toEqual([])
@@ -44,7 +50,7 @@ describe('prompt stash persistence', () => {
 
     const items = addPromptStash(addPromptStash([], older), newer)
     expect(items.map((item) => item.id)).toEqual(['second', 'first'])
-    expect(savePromptStashes('w1', 'c1', items)).toBe(true)
+    expect(savePromptStashes(registry, 'w1', 'c1', items)).toBe(true)
     expect(loadPromptStashes('w1', 'c1').map((item) => item.markdown)).toEqual([
       'Second draft',
       'First draft',
@@ -63,7 +69,7 @@ describe('prompt stash persistence', () => {
   })
 
   it('removes corrupt persisted documents instead of partially reviving them', () => {
-    expect(savePromptStashes('w1', 'c1', [first()])).toBe(true)
+    expect(savePromptStashes(registry, 'w1', 'c1', [first()])).toBe(true)
     const key = localStorage.key(0)!
     for (const bad of [
       '{broken',
@@ -80,7 +86,7 @@ describe('prompt stash persistence', () => {
     const spy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('quota', 'QuotaExceededError')
     })
-    expect(savePromptStashes('w1', 'c1', [first()])).toBe(false)
+    expect(savePromptStashes(registry, 'w1', 'c1', [first()])).toBe(false)
     spy.mockRestore()
   })
 })

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { stashPrompt } from '@/features/agent/composer/lib/prompt-stash-persistence'
+import { promptStashRegistry } from '@/features/agent/stores/prompt-stash-registry'
 import { stopTurn } from '@/features/agent/stores/chat-outbox'
 
 interface TakeBackDeps {
@@ -35,7 +36,7 @@ export function usePromptTakeBack({
       void taken?.then((text) => {
         if (text === null) return
         if (shownChat.current === asked && putBackInComposer(text)) return
-        if (!stashPrompt(wsId, asked, text)) {
+        if (!stashPrompt(promptStashRegistry, wsId, asked, text)) {
           report(new UserFacingError('The saved prompts are full or unavailable.'), {
             action: 'Couldn’t keep the prompt you took back',
           })

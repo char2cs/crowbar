@@ -236,8 +236,8 @@ function useEditorActions(editor: PlateEditor, props: ChatMarkdownEditorProps) {
     const ops = editor.operations
     if (ops.length > 0 && ops.every((op) => op.type === 'set_selection')) return
     keepRewrite()
-    if (editor.children !== loadedRef.current) report()
-    else reportLoaded()
+    if (editor.children !== loadedRef.current) return report()
+    reportLoaded()
   }, [editor, keepRewrite, report, reportLoaded])
   const focusAtEnd = useCallback(() => focusEnd(editor), [editor])
   const focusAndReport = useCallback(() => {

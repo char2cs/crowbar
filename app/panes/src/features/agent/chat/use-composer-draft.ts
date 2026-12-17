@@ -11,6 +11,7 @@ import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { useSlashCatalog } from '@/features/agent/hooks/use-slash-catalog'
+import { promptStashRegistry } from '@/features/agent/stores/prompt-stash-registry'
 import { useFileMention } from '@/features/agent/hooks/use-file-mention'
 
 interface DraftDeps {
@@ -25,8 +26,9 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const slash = useSlashCatalog({ wsId, chatId, providerId, active: catalogActive })
   const mention = useFileMention(wsId)
-  const stashes = useSyncExternalStore(subscribePromptStashes, () =>
-    promptStashesSnapshot(wsId, chatId),
+  const stashes = useSyncExternalStore(
+    (listener) => subscribePromptStashes(promptStashRegistry, listener),
+    () => promptStashesSnapshot(promptStashRegistry, wsId, chatId),
   )
   const [stashPickerOpen, setStashPickerOpen] = useState(false)
   const [error, setError] = useState('')
@@ -66,7 +68,7 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     const remaining = loadPromptStashes(wsId, chatId).filter(
       (candidate) => candidate.id !== item.id,
     )
-    if (!savePromptStashes(wsId, chatId, remaining)) {
+    if (!savePromptStashes(promptStashRegistry, wsId, chatId, remaining)) {
       setError('Could not update saved prompt stashes. The current draft was not changed.')
       return
     }
@@ -84,7 +86,7 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
         return
       }
       const next = addPromptStash(loadPromptStashes(wsId, chatId), item)
-      if (!savePromptStashes(wsId, chatId, next)) {
+      if (!savePromptStashes(promptStashRegistry, wsId, chatId, next)) {
         setError('Could not save this prompt stash. The current draft was not changed.')
         return
       }
