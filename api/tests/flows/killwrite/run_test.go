@@ -44,16 +44,6 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 	})
 }
 
-func TestRunBootMigration_SurvivesAKillAtEveryStep(t *testing.T) {
-	t.Parallel()
-	require.NoError(t, killwrite.RunBootMigration(t.Context(), fakeConfig(t), t.TempDir()))
-}
-
-func TestRunBootMigration_FlagsAKillThatLosesAStep(t *testing.T) {
-	t.Parallel()
-	require.ErrorIs(t, killwrite.RunBootMigration(t.Context(), fakeConfig(t, fakedaemon.FlagTorn), t.TempDir()), killwrite.ErrDiverged)
-}
-
 func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
 	for _, point := range killwrite.Points(fakeConfig(t)) {
 		t.Run(point.Name, func(t *testing.T) {

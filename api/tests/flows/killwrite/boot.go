@@ -42,14 +42,14 @@ func RunBootMigration(
 		return fmt.Errorf("kill write %q undisturbed: %w", PointBootMigration, err)
 	}
 	for commits := 1; commits <= bootCommitsBound; commits++ {
-		got, killed, err := bootRun(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), commits)
+		got, end, err := bootRun(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), commits)
 		if err != nil {
 			return fmt.Errorf("kill write %q at commit %d: %w", PointBootMigration, commits, err)
 		}
 		if got != want {
 			return fmt.Errorf("kill write %q at commit %d: %+v, want %+v: %w", PointBootMigration, commits, got, want, ErrDiverged)
 		}
-		if !killed {
+		if end == bootCompleted {
 			return nil
 		}
 	}
@@ -63,16 +63,16 @@ func bootRun(
 	commits int,
 ) (
 	totals Totals,
-	killed bool,
+	end bootEnd,
 	err error,
 ) {
 	home, err := engine.NewHome(dir)
 	if err != nil {
-		return Totals{}, false, err
+		return Totals{}, bootCompleted, err
 	}
 	legacy := filepath.Join(home.Root, crowbarDirName)
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
-		return Totals{}, false, fmt.Errorf("legacy home: %w", err)
+		return Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
 	spec := specFor(config, home)
 	if commits > 0 {
@@ -81,15 +81,15 @@ func bootRun(
 	open, err := openSession(ctx, spec)
 	if err != nil {
 		if !diedAtBoot(err) {
-			return Totals{}, false, err
+			return Totals{}, bootCompleted, err
 		}
-		killed = true
+		end = bootKilled
 		if open, err = openSession(ctx, specFor(config, home)); err != nil {
-			return Totals{}, true, fmt.Errorf("restart: %w", err)
+			return Totals{}, bootKilled, fmt.Errorf("restart: %w", err)
 		}
 	}
 	totals, err = (&World{session: open, dir: dir}).totals(ctx)
-	return totals, killed, errors.Join(err, open.close(ctx), os.RemoveAll(dir))
+	return totals, end, errors.Join(err, open.close(ctx), os.RemoveAll(dir))
 }
 
 func diedAtBoot(
