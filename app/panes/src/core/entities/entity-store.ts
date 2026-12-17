@@ -4,10 +4,11 @@ import { entityKey, hostScope, splitHostKey } from '@/core/stream/host-scope'
 import type { Frame } from '@/core/stream/frames'
 import { forgetLocalOperation, forgetUnstreamedReplies } from '@/lib/store/local-operations'
 import type { Operation } from '@/core/entities/operations'
-import type { FolderDTO, RepoDTO } from '@/lib/dto/repo-dto'
-import type { Project } from '@/lib/dto/project-dto'
-import type { ThreadDTO } from '@/lib/dto/thread-dto'
-import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
+import type { RepoDto } from '@/lib/dto/repo-dto'
+import type { FolderDto } from '@/lib/dto/folder-dto'
+import type { Project } from '@/lib/project'
+import type { ThreadDto } from '@/lib/dto/thread-dto'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
 import { chatEntityOf, type ChatEntity, type ChatFrameData } from '@/core/entities/chat-entity'
 
@@ -22,12 +23,12 @@ interface PresenceDTO {
 
 interface EntityData {
   operation: Operation
-  review_thread: ThreadDTO
+  review_thread: ThreadDto
   project: Project
-  repo: RepoDTO
-  workspace: WorkspaceDTO
+  repo: RepoDto
+  workspace: WorkspaceDto
   chat: ChatEntity
-  folder: FolderDTO
+  folder: FolderDto
   telemetry: AgentTelemetry
   presence: PresenceDTO
 }

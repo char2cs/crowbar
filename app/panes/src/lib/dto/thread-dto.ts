@@ -12,7 +12,7 @@ interface ThreadReplyDTO extends AgentAttribution {
   createdAt: string
 }
 
-export interface ThreadDTO extends AgentAttribution {
+export interface ThreadDto extends AgentAttribution {
   id: string
   projectId: string
   repoId: string

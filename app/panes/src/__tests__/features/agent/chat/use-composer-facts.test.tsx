@@ -1,7 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import { useComposerFacts, useWorkingLineFacts } from '@/features/agent/chat/use-composer-facts'
+import {
+  isBlankChat,
+  useComposerFacts,
+  useWorkingLineFacts,
+  type ComposerFacts,
+} from '@/features/agent/chat/use-composer-facts'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
@@ -154,5 +159,28 @@ describe('useComposerFacts', () => {
     }
     act(() => void applyFeedFrame('chat-1', { type: 'delta', delta: delta('m9', 1, 'Hel') }))
     expect(renders).toBe(before)
+  })
+})
+
+const factsOf = (over: Partial<ComposerFacts>): ComposerFacts => ({
+  working: false,
+  compacting: false,
+  asks: [],
+  latestEffort: '',
+  empty: true,
+  status: 'live',
+  ...over,
+})
+
+describe('isBlankChat', () => {
+  it.each([
+    { name: 'live, empty, nothing queued', facts: {}, queued: 0, blank: true },
+    { name: 'a queued prompt', facts: {}, queued: 1, blank: false },
+    { name: 'transcript has rows', facts: { empty: false }, queued: 0, blank: false },
+    { name: 'connecting', facts: { status: 'connecting' as const }, queued: 0, blank: false },
+    { name: 'error', facts: { status: 'error' as const }, queued: 0, blank: false },
+    { name: 'status unknown', facts: { status: undefined }, queued: 0, blank: false },
+  ])('$name', ({ facts, queued, blank }) => {
+    expect(isBlankChat(factsOf(facts), queued)).toBe(blank)
   })
 })

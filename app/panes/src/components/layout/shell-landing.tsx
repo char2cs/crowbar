@@ -6,7 +6,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isChatRecalled } from '@/features/hosts/lib/host-resolve-cached'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 
 type Landing = { to: '/add-host' } | { to: '/ide/$projectId/home'; params: { projectId: string } }
 

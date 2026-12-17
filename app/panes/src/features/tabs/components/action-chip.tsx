@@ -1,7 +1,7 @@
 import {
-  ArrowsSplitIcon,
+  GitBranchIcon,
   GitMergeIcon,
-  ArrowsDownUpIcon,
+  GitPullRequestIcon,
   LockIcon,
   WarningIcon,
   type Icon,
@@ -13,9 +13,9 @@ import type { SlotTone } from '@/sdk/slot-tone'
 import { cn } from '@/lib/utils'
 
 const CHIP_ICONS: Record<string, Icon> = {
-  'git-branch': ArrowsSplitIcon,
+  'git-branch': GitBranchIcon,
   'git-merge': GitMergeIcon,
-  'git-pull-request': ArrowsDownUpIcon,
+  'git-pull-request': GitPullRequestIcon,
   lock: LockIcon,
   warning: WarningIcon,
 }

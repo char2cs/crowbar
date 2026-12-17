@@ -1,6 +1,6 @@
 import { isHostResolved } from '@/lib/host-resolve'
 import { projectAssetURL } from '@/lib/project-url'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 
 export const isImageUrl = (url: string | undefined): url is string =>
   !!url && !url.startsWith('emoji:')

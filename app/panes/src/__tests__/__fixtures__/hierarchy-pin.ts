@@ -3,11 +3,12 @@ import {
   markProjectsSynced,
   putEntities,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { ChatDTO } from '@/lib/dto/chat-dto'
-import type { FolderDTO, RepoDTO } from '@/lib/dto/repo-dto'
-import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
+import type { ChatDto } from '@/lib/dto/chat-dto'
+import type { RepoDto } from '@/lib/dto/repo-dto'
+import type { FolderDto } from '@/lib/dto/folder-dto'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 
-const workspace = (over: Partial<WorkspaceDTO> & Pick<WorkspaceDTO, 'id'>): WorkspaceDTO => ({
+const workspace = (over: Partial<WorkspaceDto> & Pick<WorkspaceDto, 'id'>): WorkspaceDto => ({
   repoId: 'r-alpha',
   projectId: 'p1',
   branch: over.id,
@@ -27,14 +28,14 @@ const workspace = (over: Partial<WorkspaceDTO> & Pick<WorkspaceDTO, 'id'>): Work
   ...over,
 })
 
-const chat = (over: Partial<ChatDTO> & Pick<ChatDTO, 'id' | 'title' | 'order'>): ChatDTO => ({
+const chat = (over: Partial<ChatDto> & Pick<ChatDto, 'id' | 'title' | 'order'>): ChatDto => ({
   repoId: 'r-alpha',
   projectId: 'p1',
   workspaceId: '',
   ...over,
 })
 
-const repo = (id: string, name: string, over: Partial<RepoDTO>): RepoDTO => ({
+const repo = (id: string, name: string, over: Partial<RepoDto>): RepoDto => ({
   id,
   projectId: 'p1',
   name,
@@ -46,7 +47,7 @@ const repo = (id: string, name: string, over: Partial<RepoDTO>): RepoDTO => ({
   ...over,
 })
 
-const homeFolder = (over: Partial<FolderDTO> & Pick<FolderDTO, 'id' | 'name' | 'order'>) => ({
+const homeFolder = (over: Partial<FolderDto> & Pick<FolderDto, 'id' | 'name' | 'order'>) => ({
   repoId: '',
   projectId: 'p1',
   ...over,
@@ -146,7 +147,7 @@ export const PIN_OUTLINE = [
 ]
 
 export function loadPinFixture(): void {
-  const entity = (c: ChatDTO) =>
+  const entity = (c: ChatDto) =>
     chatEntity({
       id: c.id,
       projectId: c.projectId,

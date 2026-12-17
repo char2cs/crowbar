@@ -1,6 +1,6 @@
-export type ChatType = 'chat' | 'workflow'
+import type { ChatType } from '@/lib/dto/chat-type'
 
-export interface ChatDTO {
+export interface ChatDto {
   id: string
   repoId: string
   projectId: string

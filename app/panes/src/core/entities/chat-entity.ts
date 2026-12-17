@@ -1,5 +1,5 @@
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { ChatType } from '@/lib/dto/chat-dto'
+import type { ChatType } from '@/lib/dto/chat-type'
 
 export interface ChatEntity extends AgentChat {
   projectId: string

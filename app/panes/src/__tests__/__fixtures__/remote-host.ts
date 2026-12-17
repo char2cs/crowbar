@@ -1,5 +1,5 @@
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 import {
   markProjectsSynced,
   resetEntities,

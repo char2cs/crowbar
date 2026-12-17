@@ -1,10 +1,11 @@
 import { entityStore, type EntityState, type StoredKind } from '@/core/entities/entity-store'
 import { entityKey, hostScope } from '@/core/stream/host-scope'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import type { ChatType } from '@/lib/dto/chat-dto'
-import type { FolderDTO, RepoDTO } from '@/lib/dto/repo-dto'
-import type { Project } from '@/lib/dto/project-dto'
-import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
+import type { ChatType } from '@/lib/dto/chat-type'
+import type { RepoDto } from '@/lib/dto/repo-dto'
+import type { FolderDto } from '@/lib/dto/folder-dto'
+import type { Project } from '@/lib/project'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'
@@ -47,7 +48,7 @@ export interface Workspace {
   prUrl?: string
   localPath?: string
   heldByPath?: string
-  provisioning?: WorkspaceDTO['provisioning']
+  provisioning?: WorkspaceDto['provisioning']
   owningChatId?: string
 }
 
@@ -114,14 +115,14 @@ export function projectDTO(over: Partial<Project> & { id: string }): Project {
   return { name: over.id, path: `/${over.id}`, lastActivity: new Date(0), hostId: 'local', ...over }
 }
 
-export function workspaceDTO(over: Partial<WorkspaceDTO> & { id: string }): WorkspaceDTO {
+export function workspaceDTO(over: Partial<WorkspaceDto> & { id: string }): WorkspaceDto {
   return {
     repoId: '',
     projectId: 'p1',
     branch: over.id,
     parentId: '',
     forkPointSha: '',
-    status: '' as WorkspaceDTO['status'],
+    status: '' as WorkspaceDto['status'],
     working: false,
     added: 0,
     deleted: 0,
@@ -154,14 +155,14 @@ export function chatEntity(over: Partial<ChatEntity> & { id: string }): ChatEnti
   }
 }
 
-function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDTO {
+function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDto {
   return workspaceDTO({
     id: ws.id,
     repoId: repo.id,
     projectId: repo.projectId ?? '',
     branch: ws.branch,
     parentId: ws.parentId ?? '',
-    status: (ws.status ?? '') as WorkspaceDTO['status'],
+    status: (ws.status ?? '') as WorkspaceDto['status'],
     working: ws.working ?? false,
     added: ws.added ?? 0,
     deleted: ws.deleted ?? 0,
@@ -178,7 +179,7 @@ function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDTO {
   })
 }
 
-function fromFolder(projectId: string, f: Folder): FolderDTO {
+function fromFolder(projectId: string, f: Folder): FolderDto {
   return {
     id: f.id,
     repoId: f.repoId ?? '',
@@ -205,9 +206,9 @@ function fromChat(projectId: string, repoId: string, c: Chat): ChatEntity {
 }
 
 function fromRepo(repo: Repo): {
-  repo: RepoDTO
-  workspaces: WorkspaceDTO[]
-  folders: FolderDTO[]
+  repo: RepoDto
+  workspaces: WorkspaceDto[]
+  folders: FolderDto[]
   chats: ChatEntity[]
 } {
   const projectId = repo.projectId ?? ''
@@ -220,7 +221,7 @@ function fromRepo(repo: Repo): {
         projectId,
         branch: repo.defaultWorkspaceName ?? 'main',
         isDefault: true,
-        status: (repo.defaultWorkspaceStatus ?? '') as WorkspaceDTO['status'],
+        status: (repo.defaultWorkspaceStatus ?? '') as WorkspaceDto['status'],
         working: repo.defaultWorking ?? false,
         owningChatId: repo.defaultOwningChatId ?? '',
       }),
@@ -321,7 +322,7 @@ export function seedHomeTree(
   )
 }
 
-export function seedHome(projectId: string, wsId: string, over: Partial<WorkspaceDTO> = {}): void {
+export function seedHome(projectId: string, wsId: string, over: Partial<WorkspaceDto> = {}): void {
   replaceEntities(
     { workspace: (w) => w.projectId === projectId && !w.repoId },
     { workspace: [workspaceDTO({ id: wsId, projectId, kind: 'home', ...over })] },

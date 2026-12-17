@@ -5,7 +5,7 @@ import { useHostResolved } from '@/lib/host-resolve'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { entityStore } from '@/core/entities/entity-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 import {
   recordWorkspaceScopeFromPath,
   getWorkspaceScope,

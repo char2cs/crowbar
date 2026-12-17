@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 import { RowMetricsContext, TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import { SidebarProjectSwitcher } from '@/components/layout/sidebar-project-switcher'
 import { performRenameProject } from '@/components/sidebar/lib/row-actions'

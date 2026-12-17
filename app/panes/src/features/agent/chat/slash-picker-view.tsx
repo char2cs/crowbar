@@ -1,6 +1,6 @@
 import { ComposerSlashPicker } from '@/features/agent/composer/composer-slash-picker'
-import type { ChatInput } from '@/features/agent/chat/use-chat-input'
-import type { ChatComposer } from '@/features/agent/chat/use-chat-state'
+import type { ChatInput } from '@/features/agent/chat/chat-input'
+import type { ChatComposer } from '@/features/agent/chat/chat-composer'
 
 export function SlashPickerView({ composer, input }: { composer: ChatComposer; input: ChatInput }) {
   if (!input.pickerOpen) return null

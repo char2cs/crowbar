@@ -28,7 +28,7 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { Host } from '@/features/hosts/types'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const host = (id: string): Host => ({

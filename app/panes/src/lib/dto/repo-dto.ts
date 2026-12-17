@@ -1,4 +1,4 @@
-export interface RepoDTO {
+export interface RepoDto {
   id: string
   projectId: string
   name: string
@@ -10,15 +10,4 @@ export interface RepoDTO {
   order?: number
   folderId?: string
   deleting?: boolean
-}
-
-export interface FolderDTO {
-  id: string
-  repoId: string
-  projectId: string
-  parentId?: string
-  name: string
-  order: number
-  createdAt?: string
-  status?: string
 }

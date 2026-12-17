@@ -2,9 +2,9 @@ import type { EntityState } from '@/core/entities/entity-store'
 import type { ChatEntity } from '@/core/entities/chat-entity'
 import { mapChat, type AgentChat } from '@/features/agent/api/agent-chat-reads'
 import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
-import type { ChatType } from '@/lib/dto/chat-dto'
-import type { Project } from '@/lib/dto/project-dto'
-import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
+import type { ChatType } from '@/lib/dto/chat-type'
+import type { Project } from '@/lib/project'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
@@ -37,7 +37,7 @@ export const EMPTY_HOME_TREE: HomeTree = { chats: EMPTY_CHATS, folders: EMPTY_FO
 
 export interface SidebarViews {
   projects: Project[]
-  workspaces: Record<string, WorkspaceDTO>
+  workspaces: Record<string, WorkspaceDto>
   homeTrees: Record<string, HomeTree>
   chats: Record<string, AgentChat>
   byRunner: Record<string, string>
@@ -101,9 +101,9 @@ function reconcileRows<T extends { id: string }>(existing: readonly T[], incomin
 }
 
 function reconcileWorkspaces(
-  held: Record<string, WorkspaceDTO>,
-  incoming: Record<string, WorkspaceDTO>,
-): Record<string, WorkspaceDTO> {
+  held: Record<string, WorkspaceDto>,
+  incoming: Record<string, WorkspaceDto>,
+): Record<string, WorkspaceDto> {
   const keys = Object.keys(incoming)
   const same =
     keys.length === Object.keys(held).length && keys.every((k) => held[k] === incoming[k])
@@ -128,7 +128,7 @@ function reconcile(previous: SidebarViews | undefined, next: SidebarViews): Side
 }
 
 function derive(k: ByKind, synced: boolean): SidebarViews {
-  const workspaces: WorkspaceDTO[] = Object.values(k.workspace).map((r) => r.data)
+  const workspaces: WorkspaceDto[] = Object.values(k.workspace).map((r) => r.data)
   const homeTrees: Record<string, HomeTree> = {}
   const home = (projectId: string): HomeTree =>
     (homeTrees[projectId] ??= { chats: [], folders: [] })

@@ -6,8 +6,8 @@ import {
   type SidebarViews,
 } from '@/core/entities/views-from-entities'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { Project } from '@/lib/dto/project-dto'
-import type { WorkspaceDTO } from '@/lib/dto/workspace-dto'
+import type { Project } from '@/lib/project'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 
 export type SelectState = SidebarViews
 
@@ -27,7 +27,7 @@ export function readSelect<T>(sel: (s: SelectState) => T): T {
   return sel(selectState())
 }
 
-export function selectWorkspaces(s: SelectState): Record<string, WorkspaceDTO> {
+export function selectWorkspaces(s: SelectState): Record<string, WorkspaceDto> {
   return s.workspaces
 }
 

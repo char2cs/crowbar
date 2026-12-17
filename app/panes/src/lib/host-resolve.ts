@@ -9,7 +9,7 @@ import {
   getHostRuntime,
   subscribeHostStatuses,
 } from '@/features/hosts/stores/host-runtime-registry'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 import {
   getWorkspaceIdOwnedByChat,
   getWorkspaceScope,

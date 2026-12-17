@@ -1,3 +1,4 @@
+import type { ChatDraft } from '@/features/agent/chat/chat-draft'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
@@ -12,7 +13,7 @@ import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document'
 import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { useChatSend } from '@/features/agent/chat/use-chat-send'
-import type { AgentChatViewProps } from '@/features/agent/chat/chat-view-props'
+import type { AgentChatViewProps } from '@/features/agent/chat/agent-chat-view-props'
 import { useChatOpenMark } from '@/features/agent/chat/use-chat-open-mark'
 import { useConfirmedModel } from '@/features/agent/chat/use-confirmed-model'
 import { useComposerDraft } from '@/features/agent/chat/use-composer-draft'
@@ -29,7 +30,7 @@ import { usePromptHistory } from '@/features/agent/hooks/use-prompt-history'
 
 const NO_MOMENTS: readonly PromptMoment[] = []
 
-export function useChatFeedState(chatId: string) {
+function useChatFeedState(chatId: string) {
   useChatFeed(chatId)
   const facts = useComposerFacts(chatId)
   const feedError = useFeedError(chatId)
@@ -66,7 +67,7 @@ export function useChatDraft(props: AgentChatViewProps) {
   return { history, composer, editPrompt, prompts }
 }
 
-export function useProviderView(props: AgentChatViewProps, feed: ChatFeed) {
+function useProviderView(props: AgentChatViewProps, feed: ChatFeedState) {
   const { chatId, providerId, providers, live, model, effort, launchModel = '' } = props
   const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live, launchModel)
   const provider = providers.find((candidate) => candidate.id === providerId)
@@ -82,7 +83,7 @@ export function useProviderView(props: AgentChatViewProps, feed: ChatFeed) {
   }
 }
 
-export function useChatBlank(props: AgentChatViewProps, feed: ChatFeed, draft: ChatDraft) {
+function useChatBlank(props: AgentChatViewProps, feed: ChatFeedState, draft: ChatDraft) {
   const { visible } = props
   const { facts } = feed
   const dock = useDock()
@@ -97,7 +98,7 @@ export function useChatBlank(props: AgentChatViewProps, feed: ChatFeed, draft: C
   return { blank, settling, dock, emptyDocRef, greeting, noteArrival }
 }
 
-export function openChatIn(wsId: string) {
+function openChatIn(wsId: string) {
   return (target: string) =>
     windowPaneStore.getState().paneActions.openChat(target, {
       projectId: resolveChatProjectId(target, wsId) ?? undefined,
@@ -105,9 +106,9 @@ export function openChatIn(wsId: string) {
     })
 }
 
-export function useRowActions(
+function useRowActions(
   props: AgentChatViewProps,
-  feed: ChatFeed,
+  feed: ChatFeedState,
   draft: ChatDraft,
   view: ProviderView,
 ) {
@@ -146,8 +147,5 @@ export function useChatState(props: AgentChatViewProps) {
   return { feed, draft, view, blank, actions }
 }
 
-export type ChatFeed = ReturnType<typeof useChatFeedState>
-export type ChatDraft = ReturnType<typeof useChatDraft>
-export type ProviderView = ReturnType<typeof useProviderView>
-export type ChatState = ReturnType<typeof useChatState>
-export type ChatComposer = ChatDraft['composer']
+type ChatFeedState = ReturnType<typeof useChatFeedState>
+type ProviderView = ReturnType<typeof useProviderView>

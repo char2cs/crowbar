@@ -27,7 +27,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/n
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import { useActiveSessionList } from '@/core/entities/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection-store'
-import type { Project } from '@/lib/dto/project-dto'
+import type { Project } from '@/lib/project'
 import { useIconDataUris } from '@/lib/icon-data-uri'
 
 interface NativeSidebarProps {

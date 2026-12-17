@@ -1,9 +1,9 @@
 import { createdInstant } from '@/lib/store/created-instant'
 import type { Chat, Folder } from '@/core/entities/views-from-entities'
-import type { ChatDTO } from '@/lib/dto/chat-dto'
-import type { FolderDTO } from '@/lib/dto/repo-dto'
+import type { ChatDto } from '@/lib/dto/chat-dto'
+import type { FolderDto } from '@/lib/dto/folder-dto'
 
-export function toSidebarFolder(folder: FolderDTO): Folder {
+export function toSidebarFolder(folder: FolderDto): Folder {
   return {
     id: folder.id,
     parentId: folder.parentId || undefined,
@@ -13,7 +13,7 @@ export function toSidebarFolder(folder: FolderDTO): Folder {
   }
 }
 
-export function toSidebarChat(chat: ChatDTO): Chat {
+export function toSidebarChat(chat: ChatDto): Chat {
   return {
     id: chat.id,
     type: chat.type,

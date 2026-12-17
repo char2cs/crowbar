@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { IS_MOBILE } from '@/utils/platform'
-import type { AgentChatViewProps } from '@/features/agent/chat/chat-view-props'
-import type { ChatInput } from '@/features/agent/chat/use-chat-input'
-import type { ChatState } from '@/features/agent/chat/use-chat-state'
+import type { AgentChatViewProps } from '@/features/agent/chat/agent-chat-view-props'
+import type { ChatInput } from '@/features/agent/chat/chat-input'
+import type { ChatState } from '@/features/agent/chat/chat-state'
 
-export function selectionProps(props: AgentChatViewProps, state: ChatState) {
+function selectionProps(props: AgentChatViewProps, state: ChatState) {
   const { wsId, chatId, providers, switchDisabled, onSelectionChange, onSelectPresentation } = props
   const view = state.view
   return {
@@ -21,7 +21,7 @@ export function selectionProps(props: AgentChatViewProps, state: ChatState) {
   }
 }
 
-export function mobileViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
+function mobileViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
   const { provider } = state.view
   const offered = IS_MOBILE && props.presentation === 'chat' && provider?.hasTerminal !== false
   if (!offered) return null

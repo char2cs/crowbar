@@ -1,5 +1,5 @@
 import { ComposerStashPicker } from '@/features/agent/composer/composer-stash-picker'
-import type { ChatComposer } from '@/features/agent/chat/use-chat-state'
+import type { ChatComposer } from '@/features/agent/chat/chat-composer'
 
 export function StashPickerView({ composer }: { composer: ChatComposer }) {
   if (!composer.stashPickerOpen) return null

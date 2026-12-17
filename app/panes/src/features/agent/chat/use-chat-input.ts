@@ -8,9 +8,11 @@ import type {
 import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-send'
 import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { handleComposerKey } from '@/features/agent/chat/lib/composer-keys'
-import type { AgentChatViewProps } from '@/features/agent/chat/chat-view-props'
+import type { AgentChatViewProps } from '@/features/agent/chat/agent-chat-view-props'
 import { usePromptTakeBack } from '@/features/agent/chat/use-prompt-take-back'
-import type { ChatComposer, ChatDraft, ChatState } from '@/features/agent/chat/use-chat-state'
+import type { ChatComposer } from '@/features/agent/chat/chat-composer'
+import type { ChatDraft } from '@/features/agent/chat/chat-draft'
+import type { ChatState } from '@/features/agent/chat/chat-state'
 
 export function missingAgentNote(props: AgentChatViewProps) {
   const { selectionKnown = true, provider, providers } = props
@@ -95,8 +97,6 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
     handleKeyDown: keyHandler(props, state, parts),
   }
 }
-
-export type ChatInput = ReturnType<typeof useChatInput>
 
 interface InputParts {
   picker: ChatComposer['mention'] | ChatComposer['slash']

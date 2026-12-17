@@ -1,7 +1,7 @@
 type WorkspaceStatusDTO =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'
 
-export interface WorkspaceDTO {
+export interface WorkspaceDto {
   id: string
   repoId: string
   projectId: string
