@@ -320,4 +320,3 @@ export function patchEntities<K extends StoredKind>(
 }
 
 export type { EntityState } from '@/core/entities/entity-state'
-export type { StoredKind } from '@/core/entities/stored-kind'
