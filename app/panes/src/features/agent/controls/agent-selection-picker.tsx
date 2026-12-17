@@ -23,7 +23,7 @@ import { buildSections, type ProviderSection } from './provider-section'
 import { WithTooltip } from '@/components/ui/tooltip'
 
 const MENU_WIDTH_PX = 280
-const CHECK_PX = 12
+const CHEVRON_PX = 12
 const SEARCH_ESCAPE = 'Escape'
 
 interface AgentSelectionPickerProps {
@@ -167,7 +167,7 @@ function PickerTrigger({
             {modelLabel}
             {(model || effort) && <span className="effort"> · {effortLabel(effortLabelText)}</span>}
           </span>
-          <UpDownIcon size={CHECK_PX} className="shrink-0 opacity-55" />
+          <UpDownIcon size={CHEVRON_PX} className="shrink-0 opacity-55" />
         </button>
       }
     />

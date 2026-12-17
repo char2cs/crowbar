@@ -97,7 +97,7 @@ async function setWait(wait: { kind: string } | null) {
 }
 
 const showing = () =>
-  (screen.getByTestId('agent-chat-surface').className.includes('hidden') ? 'terminal' : 'chat') as
+  (screen.getByTestId('agent-chat-surface').dataset.presented === 'false' ? 'terminal' : 'chat') as
     'chat' | 'terminal'
 
 const STREAMED_CHAT = {
@@ -303,8 +303,7 @@ describe('AgentChatPane — waiting in the terminal', () => {
     expect(showing()).toBe('terminal')
 
     const chatSurface = screen.getByTestId('agent-chat-surface')
-    expect(chatSurface.className).toMatch(/\bhidden\b/)
-    expect(chatSurface.className).not.toMatch(/\bflex\b/)
+    expect(chatSurface.dataset.presented).toBe('false')
   })
 
   it('does nothing at all to a chat that is not waiting', async () => {

@@ -49,14 +49,14 @@ describe('EffortSlider', () => {
     { key: 'ArrowLeft', picked: 'low' },
     { key: 'ArrowDown', picked: 'low' },
   ])('$key moves to $picked', ({ key, picked }) => {
-    const { onPick, slider } = draw()
-    fireEvent.keyDown(slider!, { key })
+    const { onPick } = draw()
+    fireEvent.keyDown(screen.getByRole('slider'), { key })
     expect(onPick).toHaveBeenCalledWith(picked)
   })
 
   it('ignores other keys', () => {
-    const { onPick, slider } = draw()
-    fireEvent.keyDown(slider!, { key: 'Enter' })
+    const { onPick } = draw()
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'Enter' })
     expect(onPick).not.toHaveBeenCalled()
   })
 

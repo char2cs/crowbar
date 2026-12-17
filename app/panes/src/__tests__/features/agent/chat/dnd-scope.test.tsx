@@ -114,7 +114,7 @@ describe('DndScope', () => {
     fireEvent.pointerMove(document, { clientX: 5, clientY: 70 })
     fireEvent.pointerMove(document, { clientX: 5, clientY: 75 })
 
-    expect(block.className).toContain('opacity-50')
+    expect(block).toHaveAttribute('data-dragging', 'true')
     expect(second.querySelector('.-bottom-px')).not.toBeNull()
 
     fireEvent.pointerUp(document, { clientX: 5, clientY: 75 })
@@ -124,7 +124,7 @@ describe('DndScope', () => {
       expect(text.indexOf('second paragraph')).toBeLessThan(text.indexOf('text-attachment'))
     })
     expect(document.querySelector('.-top-px, .-bottom-px')).toBeNull()
-    expect(document.querySelector('.slate-code_block')?.className).not.toContain('opacity-50')
+    expect(document.querySelector('.slate-code_block')).toHaveAttribute('data-dragging', 'false')
   })
 
   it.each([
@@ -137,7 +137,7 @@ describe('DndScope', () => {
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
     fireEvent.pointerMove(document, { clientX: x, clientY: y })
 
-    expect(block.className.includes('opacity-50')).toBe(dragging)
+    expect(block).toHaveAttribute('data-dragging', String(dragging))
     expect(second.querySelector('.-top-px, .-bottom-px')).toBeNull()
     fireEvent.pointerUp(document, { clientX: x, clientY: y })
     expect(markdown()).toBe(before)

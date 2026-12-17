@@ -57,7 +57,7 @@ describe('QueuedTray', () => {
     hold(items)
     render(<QueuedTray chatId="chat-1" items={items} onEdit={onEdit} />)
     expect(screen.getByText('2 queued')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: button })[index]!)
+    fireEvent.click(screen.getAllByRole('button', { name: button }).at(index) as HTMLElement)
     expect(chatStore.getState().outbox['chat-1']?.map((i) => i.requestId)).toEqual(left)
     expect(onEdit.mock.calls).toEqual(edited ? [[edited]] : [])
   })

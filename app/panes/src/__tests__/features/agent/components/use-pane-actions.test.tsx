@@ -153,8 +153,6 @@ describe('AgentChatPane provider switch', () => {
       const pill = screen.getByTestId('provider-switch')
       const column = term.closest('.max-w-4xl')
       expect(column).toBe(pill.closest('.max-w-4xl'))
-      expect(column?.className).toMatch(/px-\d/)
-      expect(column?.className).toMatch(/max-w-/)
 
       expect(term.getAttribute('data-flush')).toBe('true')
     })

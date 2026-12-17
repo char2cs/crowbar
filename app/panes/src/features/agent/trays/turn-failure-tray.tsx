@@ -25,12 +25,19 @@ function endsSearch(feed: ChatFeed, item: TranscriptItem | undefined): boolean {
   return item?.kind === 'marker' && MARKERS_THAT_STOP.includes(item.marker)
 }
 
+function newestDecisive(feed: ChatFeed): TranscriptItem | undefined {
+  for (let i = feed.order.length - 1; i >= 0; i--) {
+    const item = feed.items.get(feed.order[i])
+    if (endsSearch(feed, item)) return item
+  }
+  return undefined
+}
+
 export function useNewestStop(chatId: string): MarkerItem | undefined {
   return useChatStore((s) => {
     const feed = s.feeds[chatId]
     if (!feed || (s.outbox[chatId]?.length ?? 0) > 0) return undefined
-    const newestFirst = [...feed.order].reverse().map((id) => feed.items.get(id))
-    const decisive = newestFirst.find((item) => endsSearch(feed, item))
+    const decisive = newestDecisive(feed)
     return decisive?.kind === 'marker' && markerFailure(decisive) ? decisive : undefined
   })
 }
@@ -39,13 +46,19 @@ function isPromptOf(item: TranscriptItem | undefined, turnId: string): item is U
   return item?.kind === 'user' && item.turnId === turnId
 }
 
+function findPrompt(feed: ChatFeed, turnId: string): UserItem | undefined {
+  for (const id of feed.order) {
+    const item = feed.items.get(id)
+    if (isPromptOf(item, turnId)) return item
+  }
+  return undefined
+}
+
 function usePromptOf(chatId: string, turnId: string | undefined): string | undefined {
   return useChatStore((s) => {
     const feed = s.feeds[chatId]
     if (!feed || !turnId) return undefined
-    return feed.order
-      .map((id) => feed.items.get(id))
-      .find((item): item is UserItem => isPromptOf(item, turnId))?.requestId
+    return findPrompt(feed, turnId)?.requestId
   })
 }
 
