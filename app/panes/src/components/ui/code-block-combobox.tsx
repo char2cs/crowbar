@@ -118,9 +118,15 @@ function LanguageList({ items, onSelect, selected }: LanguageListProps) {
   )
 }
 
-function LanguageTrigger({ label, open }: { label: string | null; open: boolean }) {
+type LanguageTriggerProps = React.ComponentProps<typeof Button> & {
+  label: string | null
+  open: boolean
+}
+
+function LanguageTrigger({ label, open, ...props }: LanguageTriggerProps) {
   return (
     <Button
+      {...props}
       size="sm"
       variant="ghost"
       className="h-6 select-none justify-between gap-1 px-2 text-muted-foreground text-xs"

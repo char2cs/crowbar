@@ -74,13 +74,7 @@ function ToastAction({ toast }: { toast: ToastItem }) {
 
   return (
     <div className="flex justify-end" data-slot="toast-action-row">
-      <Toast.Action
-        className={buttonVariants({ size: 'xs' })}
-        data-slot="toast-action"
-        onClick={toast.actionProps.onClick}
-      >
-        {toast.actionProps.children}
-      </Toast.Action>
+      <Toast.Action className={buttonVariants({ size: 'xs' })} data-slot="toast-action" />
     </div>
   )
 }
