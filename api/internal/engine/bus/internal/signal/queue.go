@@ -11,6 +11,7 @@ type Queue struct {
 	order   [][3]string
 	pending map[[3]string]Signal
 	ready   chan struct{}
+	closed  bool
 }
 
 func NewQueue() *Queue {
@@ -22,15 +23,30 @@ func NewQueue() *Queue {
 
 func (q *Queue) Push(
 	s Signal,
-) {
+) bool {
 	k := targetOf(s)
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if _, queued := q.pending[k]; !queued {
+	if q.closed {
+		return false
+	}
+	_, queued := q.pending[k]
+	if !queued {
 		q.order = append(q.order, k)
 	}
 	q.pending[k] = s
 	q.wake()
+	return !queued
+}
+
+func (q *Queue) Close() int {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.closed = true
+	n := len(q.order)
+	q.order = nil
+	q.pending = make(map[[3]string]Signal)
+	return n
 }
 
 func (q *Queue) Next(

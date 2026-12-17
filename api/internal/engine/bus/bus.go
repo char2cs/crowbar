@@ -137,11 +137,14 @@ func (b *Bus) Signal(
 	sig event.Signal,
 ) {
 	b.gauge.Begin()
-	b.signals.Push(signal.Signal{
+	enqueued := b.signals.Push(signal.Signal{
 		Kind:     string(sig.Name),
 		Target:   sig.Target,
 		Revision: int64(sig.Revision & math.MaxInt64),
 	})
+	if !enqueued {
+		b.gauge.End(1)
+	}
 }
 
 func (b *Bus) Subscribe(
@@ -297,6 +300,7 @@ func (b *Bus) retentionLoop(
 func (b *Bus) signalLoop(
 	ctx context.Context,
 ) error {
+	defer func() { b.gauge.End(b.signals.Close()) }()
 	for {
 		sig, err := b.signals.Next(ctx)
 		if err != nil {

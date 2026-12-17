@@ -125,3 +125,16 @@ func TestSignalsAreNeverStored(t *testing.T) {
 		require.NotContains(t, strings.Split(imp, "/"), "adapter", imp)
 	}
 }
+
+func TestPushReportsWhetherItEnqueued(t *testing.T) {
+	q := signal.NewQueue()
+	a := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a"}
+	b := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/b"}
+
+	require.True(t, q.Push(a))
+	require.False(t, q.Push(a))
+	require.True(t, q.Push(b))
+	require.Equal(t, 2, q.Close())
+	require.False(t, q.Push(a))
+	require.Zero(t, q.Close())
+}
