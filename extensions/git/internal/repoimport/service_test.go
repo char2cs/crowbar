@@ -23,32 +23,33 @@ const (
 var errBoom = errors.New("boom")
 
 type world struct {
-	spaces     []repoimport.Space
-	folders    map[string]map[string]folder.Stored
-	issued     int
-	threads    []string
-	tops       map[string]string
-	verified   map[string]bool
-	head       string
-	local      map[string]bool
-	tracking   map[string]bool
-	holders    map[string]worktree.Holder
-	checkedOut []string
-	protected  []string
-	owner      []byte
-	ownerErr   error
-	files      map[string][]byte
-	statErr    error
-	stored     [][]byte
-	putErr     error
-	locks      []lock.Folder
-	reconciled []string
-	warnings   []string
-	allocated  []string
-	addErr     error
-	threadErr  error
-	listErr    error
-	topErr     error
+	spaces         []repoimport.Space
+	folders        map[string]map[string]folder.Stored
+	issued         int
+	threads        []string
+	tops           map[string]string
+	verified       map[string]bool
+	head           string
+	local          map[string]bool
+	tracking       map[string]bool
+	holders        map[string]worktree.Holder
+	checkedOut     []string
+	protected      []string
+	owner          []byte
+	ownerErr       error
+	files          map[string][]byte
+	statErr        error
+	stored         [][]byte
+	putErr         error
+	locks          []lock.Folder
+	reconciled     []string
+	reconciledKeys []string
+	warnings       []string
+	allocated      []string
+	addErr         error
+	threadErr      error
+	listErr        error
+	topErr         error
 }
 
 func newWorld() *world {
@@ -278,8 +279,9 @@ func (w *world) SyncProtected(locked lock.Folder) error {
 	return nil
 }
 
-func (w *world) Reconcile(spaceID string) error {
+func (w *world) ReconcileRepo(spaceID string, key string) error {
 	w.reconciled = append(w.reconciled, spaceID)
+	w.reconciledKeys = append(w.reconciledKeys, key)
 	return nil
 }
 

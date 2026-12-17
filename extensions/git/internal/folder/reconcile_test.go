@@ -206,3 +206,36 @@ func TestReconcileIgnoresUserFolders(t *testing.T) {
 		t.Fatalf("touched user folder: %v %v", w.upserts, w.removed)
 	}
 }
+
+func TestReconcileRepoTouchesOnlyThatRepository(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	otherRoot := "/work/other"
+	otherWorktree := "/work/other-wt"
+	w.present[otherRoot] = true
+	other := w.add(folder.RepoKey(otherRoot), folder.Spec{
+		Path:  &otherRoot,
+		State: folder.State{Phase: folder.PhaseReady},
+	})
+	w.folders[other.Spec.Key] = other
+	path := otherWorktree
+	w.folders[folder.WorktreeKey(otherRoot, otherWorktree)] = folder.Stored{
+		ID:  "other-wt#id",
+		Rev: 1,
+		Spec: folder.Spec{
+			Key:   folder.WorktreeKey(otherRoot, otherWorktree),
+			Path:  &path,
+			State: folder.State{Phase: folder.PhaseReady},
+		},
+	}
+	w.present[otherWorktree] = false
+	w.worktrees = []folder.Worktree{}
+	requireNoError(t, w.service().ReconcileRepo(space, folder.RepoKey(repoRoot)))
+	if len(w.removed) != 0 {
+		t.Fatalf("removed = %v", w.removed)
+	}
+	requireNoError(t, w.service().ReconcileRepo(space, folder.RepoKey(otherRoot)))
+	if len(w.removed) != 1 {
+		t.Fatalf("removed = %v", w.removed)
+	}
+}

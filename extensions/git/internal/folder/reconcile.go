@@ -17,6 +17,22 @@ func (s *Service) Reconcile(space string) error {
 	return errors.Join(failures...)
 }
 
+func (s *Service) ReconcileRepo(
+	space string,
+	key string,
+) error {
+	members, err := s.members(space)
+	if err != nil {
+		return err
+	}
+	for _, repo := range membersOf(members, KindRepo) {
+		if repo.Spec.Key == key {
+			return s.reconcileRepo(space, repo, treeOf(members, repo))
+		}
+	}
+	return nil
+}
+
 func (s *Service) reconcileRepo(
 	space string,
 	repo member,

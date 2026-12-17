@@ -96,6 +96,6 @@ func (s *Service) finish(
 	}
 	failures := []error{s.mark(space.ID, stored, top)}
 	failures = append(failures, s.provision(space, top))
-	failures = append(failures, s.deps.Reconciler.Reconcile(space.ID))
+	failures = append(failures, s.deps.Reconciler.ReconcileRepo(space.ID, stored.Spec.Key))
 	return errors.Join(failures...)
 }
