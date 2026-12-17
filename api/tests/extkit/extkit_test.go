@@ -106,6 +106,7 @@ func newFake() http.Handler {
 	mux.HandleFunc("GET /v1/ext/{id}/status", state.reply(`{"state":"on"}`))
 	mux.HandleFunc("POST /v1/relays/{relay}/mcp/{server}", state.relay)
 	mux.HandleFunc("POST /testhooks/exit", state.arm)
+	mux.HandleFunc("DELETE /testhooks/exit", state.disarm)
 	mux.HandleFunc("GET /v1/stream", state.stream)
 	return mux
 }
@@ -131,6 +132,14 @@ func (f *fake) arm(
 		return
 	}
 	f.armed.Store(true)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (f *fake) disarm(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	f.armed.Store(false)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -330,13 +339,13 @@ func TestPackage(t *testing.T) {
 		subject, err = extkit.ApplySubjectFile(subject, file)
 		require.NoError(t, err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), caseWindow)
-	t.Cleanup(cancel)
-	session, err := extkit.Open(ctx, config, shortDir(t))
+	openCtx, cancel := context.WithTimeout(context.Background(), caseWindow)
+	defer cancel()
+	session, err := extkit.Open(openCtx, config, shortDir(t))
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, session.Close(context.WithoutCancel(ctx))) })
+	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
 	var report extkit.Report
-	for _, step := range packageSteps(ctx, session, subject) {
+	for _, step := range packageSteps(session, subject) {
 		t.Run(step.name, func(t *testing.T) { requireStep(t, &report, step) })
 	}
 	if line := report.Line(); line != "" {
@@ -346,24 +355,23 @@ func TestPackage(t *testing.T) {
 
 type packageStep struct {
 	name string
-	run  func() error
+	run  func(context.Context) error
 }
 
 func packageSteps(
-	ctx context.Context,
 	session *extkit.HarnessSession,
 	subject extkit.RerunSubject,
 ) (
 	steps []packageStep,
 ) {
-	steps = append(steps, packageStep{name: "OffOn", run: func() error { return session.OffOn(ctx, subject) }})
+	steps = append(steps, packageStep{name: "OffOn", run: func(ctx context.Context) error { return session.OffOn(ctx, subject) }})
 	for _, id := range subject.Actions {
-		steps = append(steps, packageStep{name: "Rerun/" + id, run: func() error { return session.Rerun(ctx, withActions(subject, id)) }})
+		steps = append(steps, packageStep{name: "Rerun/" + id, run: func(ctx context.Context) error { return session.Rerun(ctx, withActions(subject, id)) }})
 	}
 	for _, event := range subject.Events {
-		steps = append(steps, packageStep{name: "Redeliver/" + event, run: func() error { return session.Redeliver(ctx, withEvents(subject, event)) }})
+		steps = append(steps, packageStep{name: "Redeliver/" + event, run: func(ctx context.Context) error { return session.Redeliver(ctx, withEvents(subject, event)) }})
 	}
-	return append(steps, packageStep{name: "KillWrite", run: func() error { return session.KillWrite(ctx, subject) }})
+	return append(steps, packageStep{name: "KillWrite", run: func(ctx context.Context) error { return session.KillWrite(ctx, subject) }})
 }
 
 func requireStep(
@@ -372,7 +380,9 @@ func requireStep(
 	step packageStep,
 ) {
 	t.Helper()
-	err := step.run()
+	ctx, cancel := context.WithTimeout(context.Background(), caseWindow)
+	defer cancel()
+	err := step.run(ctx)
 	skip, skipped := extkit.SkipOf(step.name, err)
 	if !skipped {
 		require.NoError(t, err)

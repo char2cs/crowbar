@@ -58,6 +58,19 @@ func TestThreadsApplyMove_PlacesTheThreadSetsItsCwdAndRecordsDone(t *testing.T) 
 	assert.Contains(t, state.MoveNote(), folderDir)
 }
 
+func TestThreadsApplyMove_AFolderWithoutAPathGivesTheThreadTheSpaceRoot(t *testing.T) {
+	w := newWorld(t)
+	w.pending(t, threadID)
+	w.requestMove(t, ledger.MoveRequested)
+	w.placement.paths[targetKey] = ""
+
+	require.NoError(t, w.threads.ApplyMove(t.Context(), threadID, requestID, ""))
+
+	record, err := w.threads.Get(t.Context(), threadID)
+	require.NoError(t, err)
+	assert.Equal(t, rootDir, record.Cwd)
+}
+
 func TestThreadsApplyMove_ResumesAnApplyingMoveAfterACrash(t *testing.T) {
 	w := newWorld(t)
 	w.pending(t, threadID)

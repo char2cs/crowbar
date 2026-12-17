@@ -48,6 +48,7 @@ when:
         footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/commit}}]
       expect: {status: 201}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000500000002, /data/state: succeeded}}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000500000002}}
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
@@ -78,6 +79,7 @@ when:
         threadId: 7a130000-0000-4000-8000-000500000002
         values: {message: add kept, paths: [kept.txt]}
       expect: {status: 200}
+  - wait-for: {event: signal, scope: "space:${appSpace}", deadline: 30s, match: {/kind: decorations.changed}}
   - post:
       action: git.action
       args:

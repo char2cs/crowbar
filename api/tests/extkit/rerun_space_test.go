@@ -35,6 +35,12 @@ const (
 	foreignBug    = "foreign"
 	dupBug        = "dup"
 	refuseBug     = "refuse"
+	driftBug      = "drift"
+	shutdownBug   = "shutdown"
+	lateKillBug   = "latekill"
+	staleAction   = "sample.stale"
+	flakyAction   = "sample.flaky"
+	flakyRefusals = 2
 	envelopeOK    = `{"success":true,"data":`
 	envelopeClose = `}`
 )
@@ -72,6 +78,8 @@ type fakeWorld struct {
 	Keys      map[string]string
 	Roots     map[string]string
 	Taken     []string
+	Retried   []string
+	Refusals  int
 }
 
 type fakeEngine struct {
@@ -117,6 +125,10 @@ func serveFake() int {
 	go func() { _ = server.Serve(listener) }()
 	_, _ = fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket)
 	<-stop
+	if engine.bug == shutdownBug {
+		engine.mu.Lock()
+		engine.commit(engine.armed)
+	}
 	return 0
 }
 
@@ -300,6 +312,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/health", e.reply(`{"status":"ok"}`))
 	mux.HandleFunc("POST /testhooks/exit", e.arm)
+	mux.HandleFunc("DELETE /testhooks/exit", e.disarm)
 	mux.HandleFunc("GET /v1/extensions", e.locked(e.list))
 	mux.HandleFunc("POST /v1/extensions", e.locked(e.install))
 	mux.HandleFunc("DELETE /v1/extensions/{id}", e.locked(e.uninstall))
@@ -310,6 +323,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux.HandleFunc("POST /v1/spaces/{space}/threads", e.locked(e.createThread))
 	mux.HandleFunc("GET /v1/spaces/{space}/threads/{thread}", e.locked(e.thread))
 	mux.HandleFunc("POST /v1/ext/{id}/action", e.locked(e.action))
+	mux.HandleFunc("POST /v1/spaces/{space}/threads/{thread}/retry", e.locked(e.retry))
 	e.routeCauses(mux)
 	return mux
 }
@@ -365,6 +379,19 @@ func (e *fakeEngine) arm(
 	}
 	e.mu.Lock()
 	e.armed = body.Fact
+	e.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (e *fakeEngine) disarm(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	if e.bug == lateKillBug {
+		os.Exit(extkit.KillExitCode)
+	}
+	e.mu.Lock()
+	e.armed = ""
 	e.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -537,16 +564,35 @@ func (e *fakeEngine) thread(
 	e.send(w, "ok")
 }
 
+func (e *fakeEngine) retry(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	found := slices.ContainsFunc(e.world.Threads, func(held fakeThread) bool { return held.ID == r.PathValue("thread") })
+	if !found {
+		e.refuse(w, http.StatusNotFound)
+		return
+	}
+	e.world.Retried = append(e.world.Retried, r.PathValue("thread"))
+	e.commit("")
+	e.send(w, map[string]string{"id": r.PathValue("thread")})
+}
+
 func (e *fakeEngine) action(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
 	var body struct {
-		ID      string
-		Values  struct{ Name string }
-		SpaceID string
+		ID       string
+		Values   struct{ Name string }
+		SpaceID  string
+		FolderID string
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.ID == "sample.remove" {
+		e.removeOwned(w, body.SpaceID, body.FolderID)
+		return
+	}
 	key := r.Header.Get("Idempotency-Key")
 	saved, seen := e.world.Keys[key]
 	repeated := seen && key != ""
@@ -554,12 +600,17 @@ func (e *fakeEngine) action(
 		e.send(w, map[string]string{"value": saved})
 		return
 	}
-	known := body.ID == "sample.make" || body.ID == "sample.noop"
+	flakyRefused := body.ID == flakyAction && e.world.Refusals < flakyRefusals
+	if body.ID == staleAction || flakyRefused {
+		e.refuseStale(w)
+		return
+	}
+	known := body.ID == "sample.make" || body.ID == "sample.noop" || body.ID == flakyAction
 	if !e.world.Enabled || !known {
 		e.refuse(w, http.StatusConflict)
 		return
 	}
-	if body.ID == "sample.make" {
+	if body.ID == "sample.make" || body.ID == flakyAction {
 		e.make(body.SpaceID, body.Values.Name)
 	}
 	if key != "" {
@@ -567,6 +618,18 @@ func (e *fakeEngine) action(
 	}
 	e.commit("")
 	e.send(w, map[string]string{"value": "did-" + body.ID})
+}
+
+func (e *fakeEngine) refuseStale(
+	w http.ResponseWriter,
+) {
+	e.world.Refusals++
+	e.commit("")
+	status := http.StatusConflict
+	if e.bug == driftBug && e.world.Refusals > 1 {
+		status = http.StatusBadRequest
+	}
+	e.refuse(w, status)
 }
 
 func (e *fakeEngine) make(

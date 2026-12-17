@@ -56,13 +56,34 @@ func (s *Service) mint(
 	if stored.Spec.ForThread != nil {
 		return stored, nil
 	}
-	id, err := s.deps.Threads.Create(space, stored.Spec.Key)
+	id, err := s.homeThread(space, stored.Spec.Key)
 	if err != nil {
-		return folder.Stored{}, fmt.Errorf("repoimport: thread for %s: %w", stored.Spec.Key, err)
+		return folder.Stored{}, err
 	}
 	spec := stored.Spec
 	spec.ForThread = &id
 	return s.upsert(space, spec, stored.Rev)
+}
+
+func (s *Service) homeThread(
+	space string,
+	key string,
+) (
+	id string,
+	err error,
+) {
+	existing, err := s.deps.Threads.List(key)
+	if err != nil {
+		return "", fmt.Errorf("repoimport: threads of %s: %w", key, err)
+	}
+	if len(existing) > 0 {
+		return existing[0], nil
+	}
+	id, err = s.deps.Threads.Create(space, key)
+	if err != nil {
+		return "", fmt.Errorf("repoimport: thread for %s: %w", key, err)
+	}
+	return id, nil
 }
 
 func (s *Service) upsert(

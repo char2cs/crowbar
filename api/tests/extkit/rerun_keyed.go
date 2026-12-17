@@ -8,14 +8,37 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 )
 
-const idempotencyHeader = "Idempotency-Key"
+const (
+	idempotencyHeader = "Idempotency-Key"
+	retryPathFormat   = "/v1/spaces/%s/threads/%s/retry"
+)
 
 func newKey() string {
 	return uuid.NewString()
+}
+
+func (s *HarnessSession) fireKeyed(
+	ctx context.Context,
+	subject RerunSubject,
+	action HarnessAction,
+	key string,
+) (
+	value string,
+	err error,
+) {
+	if !slices.Contains(subject.Retries, action.ID) {
+		return s.actKeyed(ctx, subject.ID, action, key)
+	}
+	path := fmt.Sprintf(retryPathFormat, action.SpaceID, action.ThreadID)
+	if err = s.client.callKeyed(ctx, path, key, nil, nil); err != nil {
+		return "", fmt.Errorf("retry %s of %s: %w", action.ID, action.ThreadID, err)
+	}
+	return "", nil
 }
 
 func (s *HarnessSession) actKeyed(

@@ -42,6 +42,7 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 		{"thread fact of an unwatched chat", event.Fact{Name: event.ThreadChanged, Space: "s1", Target: "t9"}, []string{"space:s1"}, nil},
 		{"operation lapse", event.Fact{Name: event.OperationLapsed, Target: "o1"}, nil, []string{"operations"}},
 		{"operation change", event.Fact{Name: event.OperationChanged, Space: "s2", Target: "o1"}, nil, []string{"space:s2", "operations"}},
+		{"decorations signal names its space as target", event.Fact{Name: event.DecorationsChanged, Target: "s1"}, []string{"space:s1"}, nil},
 		{"fact of no scope", event.Fact{Name: event.SettingChanged}, nil, nil},
 	}
 	for _, tt := range tests {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/core/readonce"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -83,26 +84,47 @@ func (f fakeSpaces) List(
 type fakeFolders struct {
 	trees    map[string]domainfolder.Tree
 	patterns map[string][]string
+	reads    *int
 	err      error
 }
 
+func (f fakeFolders) countRead() (
+	counted struct{},
+	err error,
+) {
+	*f.reads++
+	return struct{}{}, nil
+}
+
+func (f fakeFolders) read(
+	ctx context.Context,
+	spaceID string,
+) {
+	if f.reads == nil {
+		return
+	}
+	_, _ = readonce.Do(ctx, spaceID, f.countRead)
+}
+
 func (f fakeFolders) Tree(
-	_ context.Context,
+	ctx context.Context,
 	spaceID string,
 ) (
 	folder.Snapshot,
 	error,
 ) {
+	f.read(ctx, spaceID)
 	return folder.Snapshot{Tree: f.trees[spaceID]}, f.err
 }
 
 func (f fakeFolders) IgnorePatterns(
-	context.Context,
-	string,
+	ctx context.Context,
+	spaceID string,
 ) (
 	map[string][]string,
 	error,
 ) {
+	f.read(ctx, spaceID)
 	return f.patterns, f.err
 }
 

@@ -34,8 +34,9 @@ func (c createCase) run(t *testing.T) {
 	if len(w.threads) != 1 {
 		t.Fatalf("threads = %v", w.threads)
 	}
-	if len(w.reconciled) != 1 || w.reconciled[0] != space {
-		t.Fatalf("reconciled = %v", w.reconciled)
+	reconciledRepo := len(w.reconciled) == 1 && w.reconciled[0] == space && w.reconciledKeys[0] == repoKey
+	if !reconciledRepo {
+		t.Fatalf("reconciled = %v %v", w.reconciled, w.reconciledKeys)
 	}
 }
 

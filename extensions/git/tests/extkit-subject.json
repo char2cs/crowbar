@@ -1,6 +1,7 @@
 {
   "Repos": [
-    "repo"
+    "repo",
+    "second"
   ],
   "Seed": [
     {
@@ -9,6 +10,14 @@
       "values": {
         "path": "{space.root}/repo",
         "name": "extkit"
+      }
+    },
+    {
+      "id": "git.add-repo",
+      "origin": "user",
+      "values": {
+        "path": "{space.root}/second",
+        "name": "extkit second"
       }
     },
     {
@@ -54,5 +63,51 @@
       "isAgent": false,
       "body": "rerun review comment"
     }
+  },
+  "Calls": {
+    "git.lock": {
+      "id": "git.lock",
+      "folderId": "{footer.folder}"
+    },
+    "git.unlock": {
+      "id": "git.unlock",
+      "folderId": "{footer.folder}"
+    },
+    "git.discard": {
+      "id": "git.discard",
+      "folderId": "{footer.folder}"
+    },
+    "git.retry": {
+      "id": "git.retry",
+      "threadId": "{folder.thread}"
+    },
+    "git.add-repo": {
+      "id": "git.add-repo",
+      "values": {
+        "path": "{space.root}/repo",
+        "name": "extkit"
+      }
+    }
+  },
+  "Setup": {
+    "git.unlock": [
+      {
+        "id": "git.lock",
+        "origin": "user",
+        "folderId": "{footer.folder}"
+      }
+    ],
+    "git.retry": [
+      {
+        "id": "git.new-thread",
+        "origin": "user",
+        "footer": true,
+        "folderId": "{folder.id}",
+        "values": {
+          "where": "new-branch",
+          "name": "main"
+        }
+      }
+    ]
   }
 }

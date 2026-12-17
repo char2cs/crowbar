@@ -26,6 +26,7 @@ const (
 	tokenThreadID  = "{thread.id}"
 	tokenFolderID  = "{folder.id}"
 	tokenFolderTid = "{folder.thread}"
+	tokenFootered  = "{footer.folder}"
 
 	repoDirMode = 0o700
 
@@ -158,31 +159,58 @@ func (s *HarnessSession) seedSpace(
 	space string,
 	err error,
 ) {
+	space, _, err = s.seedBound(ctx, subject)
+	return space, err
+}
+
+func (s *HarnessSession) seedBound(
+	ctx context.Context,
+	subject RerunSubject,
+) (
+	space string,
+	bound map[string]string,
+	err error,
+) {
 	space, root, err := s.openSpaceDir(ctx)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if err = createRepos(ctx, root, subject.Repos); err != nil {
-		return "", fmt.Errorf("seed space %s: %w", space, err)
+		return "", nil, fmt.Errorf("seed space %s: %w", space, err)
 	}
-	bound := map[string]string{tokenSpaceID: space, tokenSpaceRoot: root}
+	bound = map[string]string{tokenSpaceID: space, tokenSpaceRoot: root}
 	thread, err := s.pendThreads(ctx, space, subject.Pending)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if thread != "" {
 		bound[tokenThreadID] = thread
 	}
-	for _, seed := range subject.Seed {
+	if err = s.seedAll(ctx, subject.ID, space, subject.Seed, bound); err != nil {
+		return "", nil, err
+	}
+	return space, bound, nil
+}
+
+func (s *HarnessSession) seedAll(
+	ctx context.Context,
+	extension string,
+	space string,
+	seeds []HarnessAction,
+	bound map[string]string,
+) (
+	err error,
+) {
+	for _, seed := range seeds {
 		seed.SpaceID = space
 		if seed, err = resolveSeed(seed, bound); err != nil {
-			return "", fmt.Errorf("seed space %s: %w", space, err)
+			return fmt.Errorf("seed space %s: %w", space, err)
 		}
-		if err = s.seedOne(ctx, subject.ID, seed, bound); err != nil {
-			return "", fmt.Errorf("seed space %s: %w", space, err)
+		if err = s.seedOne(ctx, extension, seed, bound); err != nil {
+			return fmt.Errorf("seed space %s: %w", space, err)
 		}
 	}
-	return space, nil
+	return nil
 }
 
 func (s *HarnessSession) seedOne(
@@ -270,6 +298,7 @@ func (s *HarnessSession) actionFor(
 	subject RerunSubject,
 	id string,
 	space string,
+	bound map[string]string,
 ) (
 	action HarnessAction,
 	err error,
@@ -279,14 +308,19 @@ func (s *HarnessSession) actionFor(
 		return HarnessAction{}, err
 	}
 	folder, thread := tree.firstOwned(subject.ID)
-	return HarnessAction{
+	action = HarnessAction{
 		ID:       id,
 		Values:   subject.Inputs[id],
 		Origin:   OriginUser,
 		SpaceID:  space,
 		FolderID: folder,
 		ThreadID: thread,
-	}, nil
+	}
+	call, declared := subject.Calls[id]
+	if !declared {
+		return action, nil
+	}
+	return resolveCall(action, call, bound)
 }
 
 func placeholderTokens(
@@ -355,6 +389,7 @@ func (s *HarnessSession) seedFooter(
 	for _, placement := range tree.Threads {
 		if placement.Thread == thread {
 			bound[tokenFolderID] = placement.Folder
+			bound[tokenFootered] = placement.Folder
 		}
 	}
 	return nil

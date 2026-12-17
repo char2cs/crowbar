@@ -1,5 +1,5 @@
 package repoimport
 
 type Reconciler interface {
-	Reconcile(space string) error
+	ReconcileRepo(space string, key string) error
 }

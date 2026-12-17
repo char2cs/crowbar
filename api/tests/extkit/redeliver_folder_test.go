@@ -18,9 +18,34 @@ func (e *fakeEngine) deleteFolder(
 		e.refuse(w, http.StatusNotFound)
 		return
 	}
-	e.world.Folders = slices.Delete(e.world.Folders, index, index+1)
-	e.emit("folder.deleted", r.PathValue("space"), "")
+	if e.world.Folders[index].OwnerKey != "" {
+		e.refuse(w, http.StatusForbidden)
+		return
+	}
+	e.dropFolder(index, r.PathValue("space"))
 	e.send(w, r.PathValue("folder"))
+}
+
+func (e *fakeEngine) removeOwned(
+	w http.ResponseWriter,
+	space string,
+	folder string,
+) {
+	index := slices.IndexFunc(e.world.Folders, func(held fakeFolder) bool { return held.ID == folder })
+	if index < 0 {
+		e.refuse(w, http.StatusNotFound)
+		return
+	}
+	e.dropFolder(index, space)
+	e.send(w, map[string]string{"value": "did-sample.remove"})
+}
+
+func (e *fakeEngine) dropFolder(
+	index int,
+	space string,
+) {
+	e.world.Folders = slices.Delete(e.world.Folders, index, index+1)
+	e.emit("folder.deleted", space, "")
 }
 
 func (e *fakeEngine) writeFile(

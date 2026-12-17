@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
@@ -86,5 +87,30 @@ func TestAddResumesAnInterruptedImport(t *testing.T) {
 	}
 	if w.get(repoKey).Spec.ForThread == nil || len(w.threads) != 1 {
 		t.Fatalf("spec = %+v threads = %v", w.get(repoKey).Spec, w.threads)
+	}
+}
+
+func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
+	path := repoPath
+	w := newWorld()
+	_, _ = w.Upsert(space, folder.Spec{Key: repoKey, Path: &path}, 0)
+	w.threads = []string{repoKey}
+	key, err := w.add(repoPath)
+	if err != nil || key != repoKey {
+		t.Fatalf("key = %q, err = %v", key, err)
+	}
+	spec := w.get(repoKey).Spec
+	forThread := spec.ForThread != nil && *spec.ForThread == "thread-1"
+	if !forThread || len(w.threads) != 1 {
+		t.Fatalf("spec = %+v threads = %v", spec, w.threads)
+	}
+}
+
+func TestAddFailsWhenTheHomeThreadsCannotBeListed(t *testing.T) {
+	w := newWorld()
+	w.threadListErr = errBoom
+	_, err := w.add(repoPath)
+	if !errors.Is(err, errBoom) || len(w.threads) != 0 {
+		t.Fatalf("err = %v, threads = %v", err, w.threads)
 	}
 }

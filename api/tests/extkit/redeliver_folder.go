@@ -38,12 +38,15 @@ func (s *HarnessSession) createUserFolder(
 func deleteFolder(
 	ctx context.Context,
 	s *HarnessSession,
-	_ RerunSubject,
+	subject RerunSubject,
 	space string,
 	keys *causeKeys,
 ) error {
 	if keys.target == "" {
 		return fmt.Errorf("delete folder in %s: %w", space, ErrNoOwnedFolder)
+	}
+	if subject.Remove != "" {
+		return s.removeByOwner(ctx, subject, space, keys.target)
 	}
 	err := s.client.Call(ctx, http.MethodDelete, fmt.Sprintf(folderPathFormat, space, keys.target), nil, nil)
 	return tolerate(err, http.StatusNotFound)
@@ -70,4 +73,15 @@ func writeFile(
 	body := map[string]string{pathKey: redeliverFilePrefix + keys.file + redeliverFileExtension, fileTypeKey: fileTypeFile}
 	err := s.client.Call(ctx, http.MethodPost, fmt.Sprintf(filesPathFormat, space), body, nil)
 	return tolerate(err, http.StatusConflict)
+}
+
+func (s *HarnessSession) removeByOwner(
+	ctx context.Context,
+	subject RerunSubject,
+	space string,
+	folder string,
+) error {
+	remove := HarnessAction{ID: subject.Remove, Origin: OriginUser, SpaceID: space, FolderID: folder}
+	_, err := s.Act(ctx, subject.ID, remove)
+	return tolerate(err, http.StatusNotFound)
 }
