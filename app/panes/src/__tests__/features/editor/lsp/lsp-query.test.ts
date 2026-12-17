@@ -29,7 +29,11 @@ const token = {
 
 describe('query', () => {
   it('asks the language server of the model’s own workspace', async () => {
-    const answer = await query(modelOf(workspaceRef('ws-1', 'src/a.ts')), 'hover', {}, token)
+    const answer = await query(
+      modelOf(workspaceRef('ws-1', 'src/a.ts')),
+      { route: 'hover', body: {} },
+      token,
+    )
 
     expect(answer?.target).toEqual({ wsId: 'ws-1', path: 'src/a.ts' })
     expect(request).toHaveBeenCalledWith('ws-1', 'hover', { path: 'src/a.ts' }, expect.anything())
@@ -39,25 +43,39 @@ describe('query', () => {
     request.mockClear()
 
     expect(
-      await query(modelOf({ authority: 'host', path: '/tmp/a.ts' }), 'hover', {}, token),
+      await query(
+        modelOf({ authority: 'host', path: '/tmp/a.ts' }),
+        { route: 'hover', body: {} },
+        token,
+      ),
     ).toBeNull()
     expect(request).not.toHaveBeenCalled()
   })
 
-  it('a user-invoked query the daemon refuses reports its reason', async () => {
+  it.each([
+    [
+      'refuses',
+      () => refusal('no language server for .ts', 'unavailable'),
+      (toasts: ReturnType<typeof watchToasts>) =>
+        expectReported(toasts, 'Rename failed', 'no language server for .ts'),
+    ],
+    [
+      'refuses while it migrates',
+      () => migratingRefusal(),
+      (toasts: ReturnType<typeof watchToasts>) => expectMigratingShown(toasts),
+    ],
+  ])('a user-invoked query the daemon %s is surfaced', async (_case, rejection, expectSurfaced) => {
     const toasts = watchToasts()
-    request.mockRejectedValueOnce(refusal('no language server for .ts', 'unavailable'))
+    request.mockRejectedValueOnce(rejection())
     const doc = workspaceRef('ws-1', 'src/a.ts')
 
-    expect(await query(modelOf(doc), 'rename', {}, token, 'Rename failed')).toBeNull()
-    expectReported(toasts, 'Rename failed', 'no language server for .ts')
-  })
+    const answer = await query(
+      modelOf(doc),
+      { route: 'rename', body: {}, surface: 'Rename failed' },
+      token,
+    )
 
-  it('a user-invoked query refused while the daemon migrates shows the migrating state', async () => {
-    const toasts = watchToasts()
-    request.mockRejectedValueOnce(migratingRefusal())
-
-    await query(modelOf(workspaceRef('ws-1', 'src/a.ts')), 'rename', {}, token, 'Rename failed')
-    expectMigratingShown(toasts)
+    expect(answer).toBeNull()
+    expectSurfaced(toasts)
   })
 })

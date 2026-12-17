@@ -9,25 +9,14 @@ import type {
   Hover,
   MarkedString,
   MarkupContent,
+  ParameterInformation,
   SignatureHelp,
+  SignatureInformation,
   SymbolInformation,
   TextEdit,
 } from 'vscode-languageserver-types'
-
-export interface LspRange {
-  start: { line: number; character: number }
-  end: { line: number; character: number }
-}
-
-export interface DaemonLocation {
-  filePath: string
-  range: LspRange
-}
-
-export interface DaemonWorkspaceEdit {
-  changes?: Record<string, TextEdit[]>
-  documentChanges?: Array<{ textDocument: { uri: string }; edits: TextEdit[] } | unknown>
-}
+import type { DaemonWorkspaceEdit } from './daemon-workspace-edit'
+import type { LspRange } from './lsp-range'
 
 export function toMonacoRange(range: LspRange): Monaco.IRange {
   return {
@@ -78,13 +67,21 @@ const COMPLETION_KIND: Record<number, number> = {
 }
 const MONACO_COMPLETION_TEXT = 18
 const INSERT_AS_SNIPPET = 4
+const LSP_INSERT_TEXT_FORMAT_SNIPPET = 2
+const LSP_DEPRECATED_TAG = 1
+const MONACO_DEPRECATED_TAGS = [1]
+const MONACO_SYMBOL_KIND_OFFSET = 1
+const LSP_SEVERITY_BY_MARKER_SEVERITY: Record<number, Diagnostic['severity']> = { 8: 1, 4: 2, 2: 3 }
+const LSP_SEVERITY_HINT = 4
+
+const isString = (value: unknown): value is string => typeof value === 'string'
 
 function toMarkdown(
   content: MarkupContent | MarkedString | MarkedString[] | string | undefined | null,
 ): Monaco.IMarkdownString[] {
   if (content === undefined || content === null) return []
   if (Array.isArray(content)) return content.flatMap((part) => toMarkdown(part))
-  if (typeof content === 'string') return content ? [{ value: content }] : []
+  if (isString(content)) return content ? [{ value: content }] : []
   if ('kind' in content) {
     if (!content.value) return []
     return content.kind === 'markdown'
@@ -102,7 +99,7 @@ function documentation(
   doc: string | MarkupContent | undefined,
 ): string | Monaco.IMarkdownString | undefined {
   if (doc === undefined) return undefined
-  if (typeof doc === 'string') return doc
+  if (isString(doc)) return doc
   return doc.kind === 'markdown' ? { value: doc.value } : doc.value
 }
 
@@ -112,6 +109,59 @@ function isInsertReplaceEdit(
   return !!edit && 'insert' in edit
 }
 
+function completionLabel(item: CompletionItem): Monaco.languages.CompletionItemLabel | string {
+  if (!item.labelDetails) return item.label
+  return {
+    label: item.label,
+    detail: item.labelDetails.detail,
+    description: item.labelDetails.description,
+  }
+}
+
+function completionEdit(
+  item: CompletionItem,
+  defaultRange: Monaco.IRange,
+): { insertText: string; range: Monaco.IRange | Monaco.languages.CompletionItemRanges } {
+  const edit = item.textEdit
+  if (!edit) return { insertText: item.insertText ?? item.label, range: defaultRange }
+  if (!isInsertReplaceEdit(edit))
+    return { insertText: edit.newText, range: toMonacoRange(edit.range) }
+  return {
+    insertText: edit.newText,
+    range: { insert: toMonacoRange(edit.insert), replace: toMonacoRange(edit.replace) },
+  }
+}
+
+export function toMonacoTextEdit(edit: TextEdit): Monaco.languages.TextEdit {
+  return { range: toMonacoRange(edit.range), text: edit.newText }
+}
+
+function isDeprecated(item: CompletionItem): boolean {
+  return Boolean(item.deprecated) || Boolean(item.tags?.includes(LSP_DEPRECATED_TAG))
+}
+
+function completionItemToMonaco(
+  item: CompletionItem,
+  defaultRange: Monaco.IRange,
+): Monaco.languages.CompletionItem {
+  const { insertText, range } = completionEdit(item, defaultRange)
+  const isSnippet = item.insertTextFormat === LSP_INSERT_TEXT_FORMAT_SNIPPET
+  return {
+    label: completionLabel(item),
+    kind: COMPLETION_KIND[item.kind ?? 1] ?? MONACO_COMPLETION_TEXT,
+    detail: item.detail,
+    documentation: documentation(item.documentation),
+    sortText: item.sortText,
+    filterText: item.filterText,
+    preselect: item.preselect,
+    insertText,
+    insertTextRules: isSnippet ? INSERT_AS_SNIPPET : undefined,
+    range,
+    additionalTextEdits: item.additionalTextEdits?.map(toMonacoTextEdit),
+    tags: isDeprecated(item) ? MONACO_DEPRECATED_TAGS : undefined,
+  }
+}
+
 export function completionToMonaco(
   result: CompletionList | CompletionItem[] | null,
   defaultRange: Monaco.IRange,
@@ -119,40 +169,7 @@ export function completionToMonaco(
   if (!result) return { suggestions: [] }
   const items = Array.isArray(result) ? result : result.items
   const incomplete = Array.isArray(result) ? false : result.isIncomplete
-  const suggestions = items.map((item): Monaco.languages.CompletionItem => {
-    const edit = item.textEdit
-    let range: Monaco.IRange | Monaco.languages.CompletionItemRanges = defaultRange
-    let insertText = item.insertText ?? item.label
-    if (edit) {
-      insertText = edit.newText
-      range = isInsertReplaceEdit(edit)
-        ? { insert: toMonacoRange(edit.insert), replace: toMonacoRange(edit.replace) }
-        : toMonacoRange(edit.range)
-    }
-    return {
-      label: item.labelDetails
-        ? {
-            label: item.label,
-            detail: item.labelDetails.detail,
-            description: item.labelDetails.description,
-          }
-        : item.label,
-      kind: COMPLETION_KIND[item.kind ?? 1] ?? MONACO_COMPLETION_TEXT,
-      detail: item.detail,
-      documentation: documentation(item.documentation),
-      sortText: item.sortText,
-      filterText: item.filterText,
-      preselect: item.preselect,
-      insertText,
-      insertTextRules: item.insertTextFormat === 2 ? INSERT_AS_SNIPPET : undefined,
-      range,
-      additionalTextEdits: item.additionalTextEdits?.map((e) => ({
-        range: toMonacoRange(e.range),
-        text: e.newText,
-      })),
-      tags: item.deprecated || item.tags?.includes(1) ? [1] : undefined,
-    }
-  })
+  const suggestions = items.map((item) => completionItemToMonaco(item, defaultRange))
   return { suggestions, incomplete }
 }
 
@@ -163,73 +180,90 @@ export function hoverToMonaco(hover: Hover | null): Monaco.languages.Hover | nul
   return { contents, range: hover.range ? toMonacoRange(hover.range) : undefined }
 }
 
+function parameterToMonaco(param: ParameterInformation): Monaco.languages.ParameterInformation {
+  return { label: param.label, documentation: documentation(param.documentation) }
+}
+
+function signatureToMonaco(sig: SignatureInformation): Monaco.languages.SignatureInformation {
+  return {
+    label: sig.label,
+    documentation: documentation(sig.documentation),
+    activeParameter: sig.activeParameter ?? undefined,
+    parameters: (sig.parameters ?? []).map(parameterToMonaco),
+  }
+}
+
 export function signatureHelpToMonaco(
   help: SignatureHelp | null,
 ): Monaco.languages.SignatureHelpResult | null {
   if (!help || help.signatures.length === 0) return null
-  return {
-    value: {
-      activeSignature: help.activeSignature ?? 0,
-      activeParameter: help.activeParameter ?? 0,
-      signatures: help.signatures.map((sig) => ({
-        label: sig.label,
-        documentation: documentation(sig.documentation),
-        activeParameter: sig.activeParameter ?? undefined,
-        parameters: (sig.parameters ?? []).map((param) => ({
-          label: param.label,
-          documentation: documentation(param.documentation),
-        })),
-      })),
-    },
-    dispose() {},
+  const value = {
+    activeSignature: help.activeSignature ?? 0,
+    activeParameter: help.activeParameter ?? 0,
+    signatures: help.signatures.map(signatureToMonaco),
   }
+  return { value, dispose() {} }
 }
 
 function isDocumentSymbol(symbol: DocumentSymbol | SymbolInformation): symbol is DocumentSymbol {
   return 'selectionRange' in symbol
 }
 
+function documentSymbolToMonaco(symbol: DocumentSymbol): Monaco.languages.DocumentSymbol {
+  return {
+    name: symbol.name,
+    detail: symbol.detail ?? '',
+    kind: symbol.kind - MONACO_SYMBOL_KIND_OFFSET,
+    tags: symbol.deprecated ? MONACO_DEPRECATED_TAGS : [],
+    range: toMonacoRange(symbol.range),
+    selectionRange: toMonacoRange(symbol.selectionRange),
+    children: symbol.children?.map(documentSymbolToMonaco),
+  }
+}
+
+function symbolInformationToMonaco(symbol: SymbolInformation): Monaco.languages.DocumentSymbol {
+  const range = toMonacoRange(symbol.location.range)
+  return {
+    name: symbol.name,
+    detail: symbol.containerName ?? '',
+    kind: symbol.kind - MONACO_SYMBOL_KIND_OFFSET,
+    tags: symbol.deprecated ? MONACO_DEPRECATED_TAGS : [],
+    range,
+    selectionRange: range,
+    containerName: symbol.containerName,
+  }
+}
+
+function symbolToMonaco(
+  symbol: DocumentSymbol | SymbolInformation,
+): Monaco.languages.DocumentSymbol {
+  return isDocumentSymbol(symbol)
+    ? documentSymbolToMonaco(symbol)
+    : symbolInformationToMonaco(symbol)
+}
+
 export function documentSymbolsToMonaco(
   symbols: Array<DocumentSymbol | SymbolInformation> | null,
 ): Monaco.languages.DocumentSymbol[] {
-  if (!symbols) return []
-  const convert = (symbol: DocumentSymbol | SymbolInformation): Monaco.languages.DocumentSymbol => {
-    if (isDocumentSymbol(symbol)) {
-      return {
-        name: symbol.name,
-        detail: symbol.detail ?? '',
-        kind: symbol.kind - 1,
-        tags: symbol.deprecated ? [1] : [],
-        range: toMonacoRange(symbol.range),
-        selectionRange: toMonacoRange(symbol.selectionRange),
-        children: symbol.children?.map(convert),
-      }
-    }
-    const range = toMonacoRange(symbol.location.range)
-    return {
-      name: symbol.name,
-      detail: symbol.containerName ?? '',
-      kind: symbol.kind - 1,
-      tags: symbol.deprecated ? [1] : [],
-      range,
-      selectionRange: range,
-      containerName: symbol.containerName,
-    }
-  }
-  return symbols.map(convert)
+  return (symbols ?? []).map(symbolToMonaco)
 }
 
 export function markerToLspDiagnostic(marker: Monaco.editor.IMarkerData): Diagnostic {
-  const severity =
-    marker.severity === 8 ? 1 : marker.severity === 4 ? 2 : marker.severity === 2 ? 3 : 4
-  const code = typeof marker.code === 'string' ? marker.code : (marker.code?.value ?? undefined)
+  const severity = LSP_SEVERITY_BY_MARKER_SEVERITY[marker.severity] ?? LSP_SEVERITY_HINT
+  const code = isString(marker.code) ? marker.code : (marker.code?.value ?? undefined)
   return {
     range: toLspRange(marker),
-    severity: severity as Diagnostic['severity'],
+    severity,
     message: marker.message,
     source: marker.source,
     code,
   }
+}
+
+function isDocumentEdit(
+  change: unknown,
+): change is { textDocument: { uri: string }; edits: TextEdit[] } {
+  return typeof change === 'object' && change !== null && 'textDocument' in change
 }
 
 export function workspaceEditByPath(edit: DaemonWorkspaceEdit | null): Map<string, TextEdit[]> {
@@ -238,15 +272,13 @@ export function workspaceEditByPath(edit: DaemonWorkspaceEdit | null): Map<strin
   for (const [path, edits] of Object.entries(edit.changes ?? {})) {
     byPath.set(path, [...(byPath.get(path) ?? []), ...edits])
   }
-  for (const change of edit.documentChanges ?? []) {
-    if (!change || typeof change !== 'object' || !('textDocument' in change)) continue
-    const docChange = change as { textDocument: { uri: string }; edits: TextEdit[] }
-    const path = docChange.textDocument.uri
-    byPath.set(path, [...(byPath.get(path) ?? []), ...docChange.edits])
+  for (const change of (edit.documentChanges ?? []).filter(isDocumentEdit)) {
+    const path = change.textDocument.uri
+    byPath.set(path, [...(byPath.get(path) ?? []), ...change.edits])
   }
   return byPath
 }
 
 export function isCommand(action: Command | CodeAction): action is Command {
-  return typeof (action as Command).command === 'string'
+  return isString((action as Command).command)
 }

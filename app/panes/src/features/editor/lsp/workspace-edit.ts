@@ -3,7 +3,7 @@ interface LspPosition {
   character: number
 }
 
-export interface LspTextEdit {
+interface LspTextEdit {
   range: {
     start: LspPosition
     end: LspPosition
@@ -23,7 +23,7 @@ export interface WorkspaceEdit {
   documentChanges?: Array<TextDocumentEdit | unknown>
 }
 
-export interface WorkspaceEditApplyResult {
+interface WorkspaceEditApplyResult {
   editedFiles: number
 }
 
@@ -31,16 +31,18 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+const isNumber = (value: unknown): value is number => typeof value === 'number'
+
+function isPosition(value: unknown): value is LspPosition {
+  return isObject(value) && isNumber(value.line) && isNumber(value.character)
+}
+
 function isTextEdit(value: unknown): value is LspTextEdit {
   return (
     isObject(value) &&
     isObject(value.range) &&
-    isObject(value.range.start) &&
-    typeof value.range.start.line === 'number' &&
-    typeof value.range.start.character === 'number' &&
-    isObject(value.range.end) &&
-    typeof value.range.end.line === 'number' &&
-    typeof value.range.end.character === 'number' &&
+    isPosition(value.range.start) &&
+    isPosition(value.range.end) &&
     typeof value.newText === 'string'
   )
 }
@@ -67,15 +69,8 @@ function filePathFromUri(uri: string): string {
 }
 
 function buildLineStartOffsets(content: string): number[] {
-  const offsets = [0]
-
-  for (let index = 0; index < content.length; index++) {
-    if (content.charCodeAt(index) === 10) {
-      offsets.push(index + 1)
-    }
-  }
-
-  return offsets
+  const afterNewlines = [...content.matchAll(/\n/g)].map((match) => match.index + 1)
+  return [0, ...afterNewlines]
 }
 
 function offsetFromPositionWithLineStarts(

@@ -19,18 +19,19 @@ function noServerTokens(): Error {
   return error
 }
 
+function toMonacoTokensEdit(edit: WireDelta['edits'][number]): Monaco.languages.SemanticTokensEdit {
+  return {
+    start: edit.start,
+    deleteCount: edit.deleteCount,
+    data: edit.data ? Uint32Array.from(edit.data) : undefined,
+  }
+}
+
 function toMonacoTokens(
   result: WireTokens | WireDelta,
 ): Monaco.languages.SemanticTokens | Monaco.languages.SemanticTokensEdits {
   if ('edits' in result) {
-    return {
-      resultId: result.resultId,
-      edits: result.edits.map((e) => ({
-        start: e.start,
-        deleteCount: e.deleteCount,
-        data: e.data ? Uint32Array.from(e.data) : undefined,
-      })),
-    }
+    return { resultId: result.resultId, edits: result.edits.map(toMonacoTokensEdit) }
   }
   return { resultId: result.resultId, data: Uint32Array.from(result.data) }
 }
@@ -55,10 +56,10 @@ export const lspDocumentSemanticTokensProvider: Monaco.languages.DocumentSemanti
     const uri = model.uri.toString()
     pendingFull.set(uri, null)
     try {
+      const body = lastResultId ? { previousResultId: lastResultId } : {}
       const response = await query<WireTokens | WireDelta>(
         model,
-        'semanticTokens',
-        lastResultId ? { previousResultId: lastResultId } : {},
+        { route: 'semanticTokens', body },
         token,
       )
       if (!response?.result) throw noServerTokens()
@@ -80,7 +81,8 @@ export function lspViewportTokens(
   const versionId = model.getVersionId()
   const key = `${range.startLineNumber}:${range.endLineNumber}`
   const fill = pendingFull.get(uri)
-  if (fill && fill.versionId === versionId && fill.range === key) return fill.tokens
+  const isCurrent = fill?.versionId === versionId && fill.range === key
+  if (isCurrent) return fill.tokens
 
   fill?.cancel.dispose(true)
   const next: ViewportFill = {
@@ -92,8 +94,7 @@ export function lspViewportTokens(
   pendingFull.set(uri, next)
   void query<WireTokens>(
     model,
-    'semanticTokensRange',
-    { range: toLspRange(range) },
+    { route: 'semanticTokensRange', body: { range: toLspRange(range) } },
     next.cancel.token,
   ).then((response) => {
     if (pendingFull.get(uri) !== next || !response?.result) return

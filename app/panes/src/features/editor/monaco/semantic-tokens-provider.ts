@@ -1,51 +1,65 @@
-import { editor, languages } from 'monaco-editor/esm/vs/editor/editor.api.js'
+import { editor, languages, type Range } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { onGrammarReady } from '@/features/editor/lib/shiki-grammars'
 import { lspViewportTokens } from '@/features/editor/lsp/semantic-tokens'
 import { getLanguageIdFromPath } from '@/features/editor/utils/language-id'
 import { SEMANTIC_TOKEN_LEGEND, encodeShikiTokens } from './semantic-tokens-legend'
-import { shikiTokensInRange } from './shiki-tokens'
+import { shikiTokensInRange } from './shiki-token'
 
 const EMPTY: languages.SemanticTokens = { data: new Uint32Array(0) }
+const FIRST_LINE_NUMBER = 1
 
-type ListenerFn = () => void
-const providerChangeListeners: ListenerFn[] = []
-function fireProviderChange() {
-  providerChangeListeners.slice().forEach((l) => l())
-}
-const providerOnDidChange = (listener: ListenerFn): { dispose(): void } => {
-  providerChangeListeners.push(listener)
-  return {
-    dispose: () => providerChangeListeners.splice(providerChangeListeners.indexOf(listener), 1),
+class ViewportSemanticTokens implements languages.DocumentRangeSemanticTokensProvider {
+  private readonly listeners = new Set<() => void>()
+  private registered = false
+
+  readonly fireChange = (): void => {
+    for (const listener of [...this.listeners]) listener()
   }
-}
 
-function shikiForRange(
-  model: editor.ITextModel,
-  languageId: string,
-  startLine: number,
-  endLine: number,
-): languages.SemanticTokens {
-  const tokens = shikiTokensInRange(model, languageId, startLine, endLine, fireProviderChange)
-  if (!tokens || tokens.length === 0) return EMPTY
-  return { data: encodeShikiTokens(tokens) }
-}
+  readonly onDidChange = (listener: () => void): { dispose(): void } => {
+    this.listeners.add(listener)
+    return { dispose: () => void this.listeners.delete(listener) }
+  }
 
-const viewportSemanticTokensProvider: languages.DocumentRangeSemanticTokensProvider = {
-  getLegend: () => SEMANTIC_TOKEN_LEGEND,
-  onDidChange: providerOnDidChange,
-  provideDocumentRangeSemanticTokens(model, range) {
-    const fromServer = lspViewportTokens(model, range, fireProviderChange)
+  getLegend(): languages.SemanticTokensLegend {
+    return SEMANTIC_TOKEN_LEGEND
+  }
+
+  provideDocumentRangeSemanticTokens(
+    model: editor.ITextModel,
+    range: Range,
+  ): languages.SemanticTokens {
+    const fromServer = lspViewportTokens(model, range, this.fireChange)
     if (fromServer) return fromServer
     const languageId = getLanguageIdFromPath(model.uri.path)
     if (!languageId) return EMPTY
-    return shikiForRange(model, languageId, range.startLineNumber - 1, range.endLineNumber - 1)
-  },
+    return this.shikiForRange(model, languageId, range)
+  }
+
+  register(): void {
+    if (this.registered) return
+    this.registered = true
+    onGrammarReady(this.fireChange)
+    languages.registerDocumentRangeSemanticTokensProvider('*', this)
+  }
+
+  private shikiForRange(
+    model: editor.ITextModel,
+    languageId: string,
+    range: Range,
+  ): languages.SemanticTokens {
+    const rows = {
+      start: range.startLineNumber - FIRST_LINE_NUMBER,
+      end: range.endLineNumber - FIRST_LINE_NUMBER,
+    }
+    const tokens = shikiTokensInRange(model, languageId, rows, this.fireChange)
+    if (!tokens || tokens.length === 0) return EMPTY
+    return { data: encodeShikiTokens(tokens) }
+  }
 }
 
-let registered = false
+const viewportSemanticTokens = new ViewportSemanticTokens()
+
 export function registerViewportSemanticTokens(): void {
-  if (registered) return
-  registered = true
-  onGrammarReady(fireProviderChange)
-  languages.registerDocumentRangeSemanticTokensProvider('*', viewportSemanticTokensProvider)
+  viewportSemanticTokens.register()
 }

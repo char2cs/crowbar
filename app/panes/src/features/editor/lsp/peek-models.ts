@@ -4,7 +4,8 @@ import { PREVIEW_ABSENT, readDocumentFromDisk, workspaceRef } from '@/lib/api/do
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { documentUri, refFromUri } from '../documents/document-ref'
 import { langForUri } from '../lib/monaco-adapters'
-import { toMonacoRange, type DaemonLocation } from './lsp-to-monaco'
+import type { DaemonLocation } from './daemon-location'
+import { toMonacoRange } from './lsp-to-monaco'
 
 export function isOutsideWorkspace(path: string): boolean {
   return /^([A-Za-z]:)?[\\/]/.test(path)
@@ -18,13 +19,12 @@ export function toMonacoLocations(
   wsId: string,
   locations: DaemonLocation[],
 ): Monaco.languages.Location[] {
-  const inside: Monaco.languages.Location[] = []
-  for (const loc of locations) {
-    if (isOutsideWorkspace(loc.filePath)) continue
-    const uri = Uri.parse(documentUri(workspaceRef(wsId, loc.filePath)))
-    inside.push({ uri, range: toMonacoRange(loc.range) })
-  }
-  return inside
+  return locations
+    .filter((loc) => !isOutsideWorkspace(loc.filePath))
+    .map((loc) => ({
+      uri: Uri.parse(documentUri(workspaceRef(wsId, loc.filePath))),
+      range: toMonacoRange(loc.range),
+    }))
 }
 
 const peekModels = new Set<Monaco.editor.ITextModel>()

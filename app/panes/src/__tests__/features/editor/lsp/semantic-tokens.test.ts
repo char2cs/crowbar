@@ -5,8 +5,8 @@ vi.mock('@/features/editor/lsp/lsp-query', () => ({ query: vi.fn() }))
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
   CancellationTokenSource: class {
     token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) }
-    dispose(cancel?: boolean) {
-      if (cancel) this.token.isCancellationRequested = true
+    dispose(...cancel: unknown[]) {
+      if (cancel[0]) this.token.isCancellationRequested = true
     }
   },
 }))
@@ -40,33 +40,40 @@ function full(model: Monaco.editor.ITextModel, lastResultId: string | null = nul
 }
 
 describe('lspDocumentSemanticTokensProvider', () => {
-  beforeEach(() => mockQuery.mockReset())
-
-  it('turns a full result into Monaco tokens', async () => {
-    mockQuery.mockResolvedValue({ target, result: { resultId: '4', data: [0, 1, 2, 12, 0] } })
-
-    const tokens = (await full(fakeModel('m://full'))) as Monaco.languages.SemanticTokens
-
-    expect(tokens.resultId).toBe('4')
-    expect(tokens.data).toEqual(Uint32Array.from([0, 1, 2, 12, 0]))
-    expect(mockQuery).toHaveBeenCalledWith(expect.anything(), 'semanticTokens', {}, none)
+  beforeEach(() => {
+    mockQuery.mockReset()
   })
 
-  it('asks for a delta against the tokens Monaco holds', async () => {
-    mockQuery.mockResolvedValue({
-      target,
-      result: { resultId: '5', edits: [{ start: 3, deleteCount: 1, data: [8] }] },
-    })
+  it.each([
+    [
+      'full',
+      { resultId: '4', data: [0, 1, 2, 12, 0] },
+      { resultId: '4', data: Uint32Array.from([0, 1, 2, 12, 0]) },
+    ],
+    [
+      'delta',
+      { resultId: '5', edits: [{ start: 3, deleteCount: 1, data: [8] }] },
+      { resultId: '5', edits: [{ start: 3, deleteCount: 1, data: Uint32Array.from([8]) }] },
+    ],
+  ])('turns a %s result into Monaco tokens', async (kind, result, expected) => {
+    mockQuery.mockResolvedValue({ target, result })
 
-    const delta = (await full(fakeModel('m://delta'), '4')) as Monaco.languages.SemanticTokensEdits
+    expect(await full(fakeModel(`m://${kind}`))).toEqual(expected)
+  })
+
+  it.each([
+    [null, {}],
+    ['4', { previousResultId: '4' }],
+  ])('with last result id %s asks the server for %j', async (lastResultId, body) => {
+    mockQuery.mockResolvedValue({ target, result: { data: [] } })
+
+    await full(fakeModel('m://ask'), lastResultId)
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.anything(),
-      'semanticTokens',
-      { previousResultId: '4' },
+      { route: 'semanticTokens', body },
       none,
     )
-    expect(delta.edits[0]).toEqual({ start: 3, deleteCount: 1, data: Uint32Array.from([8]) })
   })
 
   it('rejects as cancelled when no server offers tokens', async () => {
@@ -80,7 +87,9 @@ describe('lspDocumentSemanticTokensProvider', () => {
 })
 
 describe('lspViewportTokens', () => {
-  beforeEach(() => mockQuery.mockReset())
+  beforeEach(() => {
+    mockQuery.mockReset()
+  })
 
   it('only asks the server while the full request is in flight', async () => {
     const model = fakeModel('m://viewport')
@@ -89,8 +98,8 @@ describe('lspViewportTokens', () => {
     expect(mockQuery).not.toHaveBeenCalled()
 
     let finishFull!: (value: Awaited<ReturnType<typeof query>>) => void
-    mockQuery.mockImplementation((_m, route) =>
-      route === 'semanticTokens'
+    mockQuery.mockImplementation((_m, request) =>
+      request.route === 'semanticTokens'
         ? new Promise((resolve) => (finishFull = resolve))
         : Promise.resolve({ target, result: { data: [0, 0, 3, 1, 0] } }),
     )

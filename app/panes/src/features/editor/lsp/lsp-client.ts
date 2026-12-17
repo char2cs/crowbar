@@ -4,27 +4,11 @@ import { reportBackground } from '@/lib/errors/report'
 import { hostIdForWorkspace, isHostResolved, subscribeHostResolution } from '@/lib/host-resolve'
 import { isHomeWorkspace, lspBaseForWorkspace } from '@/lib/workspace-scope-url'
 import { getOwningChatId } from '@/lib/workspace-scope'
+import type { LspDiagnostic } from './lsp-diagnostic'
+import type { LspServerStatus } from './lsp-server-status'
 
 const reportSync = (err: unknown) =>
   reportBackground(err, { action: 'Sync the file with its language server' })
-
-export interface LspServerStatus {
-  languageId?: string
-  command?: string
-  state: 'unsupported' | 'notInstalled' | 'stopped' | 'running'
-}
-
-export interface LspDiagnostic {
-  filePath: string
-  range: {
-    start: { line: number; character: number }
-    end: { line: number; character: number }
-  }
-  severity: string
-  message: string
-  source?: string
-  code?: string
-}
 
 interface DiagnosticsEvent {
   diagnostics?: LspDiagnostic[]
@@ -38,6 +22,7 @@ type DiagnosticsHandler = (filePath: string, diagnostics: LspDiagnostic[]) => vo
 type OpenedListener = (wsId: string, filePath: string) => void
 
 type ReadText = () => string | null
+type SendOpen = (base: string, path: string, languageId: string, text: string) => void
 
 interface OpenDocument {
   refs: number
@@ -46,7 +31,8 @@ interface OpenDocument {
 }
 
 function lspBase(wsId: string): string | null {
-  if (isHomeWorkspace(wsId) || !getOwningChatId(wsId) || !isHostResolved({ wsId })) return null
+  const withoutOwner = isHomeWorkspace(wsId) || !getOwningChatId(wsId)
+  if (withoutOwner || !isHostResolved({ wsId })) return null
   return lspBaseForWorkspace(wsId)
 }
 
@@ -59,6 +45,10 @@ function post(url: string, body: unknown, signal?: AbortSignal): Promise<unknown
   })
 }
 
+function allOf(...stops: (() => void)[]): () => void {
+  return () => stops.forEach((stop) => stop())
+}
+
 class WorkspaceSession {
   readonly handlers = new Set<DiagnosticsHandler>()
   readonly documents = new Map<string, OpenDocument>()
@@ -69,12 +59,7 @@ class WorkspaceSession {
 
   constructor(
     readonly wsId: string,
-    private readonly sendOpen: (
-      base: string,
-      path: string,
-      languageId: string,
-      text: string,
-    ) => void,
+    private readonly sendOpen: SendOpen,
   ) {
     this.stopWatching = subscribeHostResolution(wsId, () => this.followScope())
     this.followScope()
@@ -111,28 +96,25 @@ class WorkspaceSession {
     if (!base) return
     const scope = `lsp:${getOwningChatId(this.wsId)}`
     const hostId = hostIdForWorkspace(this.wsId)
-    const hold = { base, close: () => {} }
     const stopSignals = onSignal<DiagnosticsEvent>(hostId, scope, 'diagnostics', (event) =>
       this.dispatch(event),
     )
-    let firstSync = true
-    const stopWatch = watchScope(hostId, scope, {
-      synced: () => {
-        if (!firstSync) this.openDocuments(base)
-        firstSync = false
-      },
-      failed: () => {
-        firstSync = false
-      },
-    })
+    const stopWatch = watchScope(hostId, scope, this.resyncHandlers(base))
     const release = holdScope(hostId, scope)
-    hold.close = () => {
-      release()
-      stopWatch()
-      stopSignals()
-    }
-    this.hold = hold
+    this.hold = { base, close: allOf(release, stopWatch, stopSignals) }
     this.openDocuments(base)
+  }
+
+  private resyncHandlers(base: string): { synced: () => void; failed: () => void } {
+    let firstSync = true
+    const synced = () => {
+      if (!firstSync) this.openDocuments(base)
+      firstSync = false
+    }
+    const failed = () => {
+      firstSync = false
+    }
+    return { synced, failed }
   }
 
   private openDocuments(base: string): void {
@@ -182,14 +164,17 @@ class LspClientImpl {
   private openListeners = new Set<OpenedListener>()
 
   private session(wsId: string): WorkspaceSession {
-    let session = this.sessions.get(wsId)
-    if (!session) {
-      session = new WorkspaceSession(wsId, (base, path, languageId, text) => {
-        void this.postOpen(wsId, base, path, languageId, text).catch(reportSync)
-      })
-      this.sessions.set(wsId, session)
+    const existing = this.sessions.get(wsId)
+    if (existing) return existing
+    const created = new WorkspaceSession(wsId, this.sendOpenFor(wsId))
+    this.sessions.set(wsId, created)
+    return created
+  }
+
+  private sendOpenFor(wsId: string): SendOpen {
+    return (base, path, languageId, text) => {
+      void this.postOpen(wsId, base, path, languageId, text).catch(reportSync)
     }
-    return session
   }
 
   private releaseIfIdle(session: WorkspaceSession): void {
@@ -302,7 +287,8 @@ class LspClientImpl {
   async flushChange(wsId: string, filePath: string): Promise<void> {
     const session = this.sessions.get(wsId)
     const open = session?.documents.get(filePath)
-    if (!session || !open || !session.pendingChanges.has(filePath)) return
+    if (!session || !open) return
+    if (!session.pendingChanges.has(filePath)) return
     session.cancelChange(filePath)
     const base = session.base()
     const text = open.read()

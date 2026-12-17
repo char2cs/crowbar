@@ -92,12 +92,13 @@ describe('LspClient document sync', () => {
     expect(postsTo('/didOpen')).toHaveLength(2)
   })
 
-  it('a close or save for a document that is not open sends nothing', async () => {
-    const client = new LspClient()
-    await client.documentClose('w1', 'never.ts')
-    await client.documentSave('w1', 'never.ts')
-    expect(apiFetch).not.toHaveBeenCalled()
-  })
+  it.each(['documentClose', 'documentSave'] as const)(
+    '%s for a document that is not open sends nothing',
+    async (method) => {
+      await new LspClient()[method]('w1', 'never.ts')
+      expect(apiFetch).not.toHaveBeenCalled()
+    },
+  )
 
   it('defers didOpen until the owning chat is recorded, with the latest text', async () => {
     setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w3' })
