@@ -65,14 +65,12 @@ const handleRootDrop = (e: React.DragEvent) => {
 }
 
 function useTreeFocus(activePath: string | undefined) {
-  const [focusedPath, setFocusedPath] = useState<string | undefined>(activePath)
+  const [heldPath, setFocusedPath] = useState<string | undefined>(activePath)
   const [hasTreeFocus, setHasTreeFocus] = useState(false)
-  useEffect(() => {
-    if (!hasTreeFocus) setFocusedPath(activePath)
-  }, [activePath, hasTreeFocus])
+  const focusedPath = hasTreeFocus ? heldPath : activePath
   const capture = (firstPath: string | undefined) => {
     setHasTreeFocus(true)
-    setFocusedPath((current) => current || activePath || firstPath)
+    setFocusedPath((current) => (hasTreeFocus ? current : undefined) || activePath || firstPath)
   }
   const release = (e: React.FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHasTreeFocus(false)

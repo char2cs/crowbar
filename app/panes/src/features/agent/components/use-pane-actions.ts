@@ -89,9 +89,11 @@ function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: 
   const handleSwitch = async (providerId: string): Promise<boolean> => {
     if (switchBlocked) return false
     setSwitchInFlight(true)
-    const switched = await attemptSwitch(props, state, escort, providerId)
-    setSwitchInFlight(false)
-    return switched
+    try {
+      return await attemptSwitch(props, state, escort, providerId)
+    } finally {
+      setSwitchInFlight(false)
+    }
   }
   const chords = useEffectiveChordMap()
   const watched = props.isActivePane && props.isVisible

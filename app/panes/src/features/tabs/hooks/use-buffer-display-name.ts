@@ -84,9 +84,9 @@ function terminalName(
 export function useBufferDisplayName({ buffers }: UseBufferDisplayNameOptions) {
   const sessionFieldTuples = useTerminalStore(
     useShallow((state) =>
-      buffers
-        .filter(isTerminal)
-        .map((buffer) => sessionFieldTuple(buffer, state.sessions.get(buffer.sessionId))),
+      buffers.flatMap((buffer) =>
+        isTerminal(buffer) ? [sessionFieldTuple(buffer, state.sessions.get(buffer.sessionId))] : [],
+      ),
     ),
   )
   const terminalSessionFields = useMemo(

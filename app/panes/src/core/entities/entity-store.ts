@@ -171,8 +171,9 @@ function pruneAbsent(s: EntityState, scope: string, unread: ReadonlySet<string>)
   const absent = absentRows(s, scope, members)
   const kept = absent.filter(({ kind, key }) => inUnreadScope(s.byKind, kind, key, unread))
   for (const { member } of kept) seen[member] = true
+  const keptRows = new Set(kept)
   const byKind = absent
-    .filter((row) => !kept.includes(row))
+    .filter((row) => !keptRows.has(row))
     .reduce((acc, { kind, key }) => withoutEntity(acc, kind, key), s.byKind)
   return { byKind, members }
 }
