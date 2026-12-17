@@ -33,33 +33,32 @@ describe('MermaidDiagram', () => {
     Reflect.deleteProperty(SVGElement.prototype, 'getBBox')
   })
 
-  it(
-    'shows the in-pane error and leaves nothing in document.body when the source is invalid',
+  it.each([
+    ['the source is invalid', INVALID_FLOWCHART, () => {}, /couldn't render this diagram/i],
+    [
+      'valid source fails during layout',
+      VALID_FLOWCHART,
+      () =>
+        stubGetBBox(() => {
+          throw new Error('layout failed')
+        }),
+      /layout failed/i,
+    ],
+  ])(
+    'shows the in-pane error and leaves nothing in document.body when %s',
     SLOW,
-    async () => {
-      const { before, onStateChange, settle } = renderDiagram(INVALID_FLOWCHART)
+    async (_label, code, prepare, message) => {
+      prepare()
+      const { before, onStateChange, settle } = renderDiagram(code)
 
       expect(await settle()).toBe('error')
 
-      expect(screen.getByText(/couldn't render this diagram/i)).toBeInTheDocument()
+      expect(screen.getByText(message)).toBeInTheDocument()
       expect(onStateChange).toHaveBeenLastCalledWith('error')
       expect(newBodyChildren(before)).toEqual([])
       expect(document.body.textContent).not.toContain('Syntax error in text')
     },
   )
-
-  it('leaves nothing in document.body when valid source fails during layout', SLOW, async () => {
-    stubGetBBox(() => {
-      throw new Error('layout failed')
-    })
-    const { before, settle } = renderDiagram(VALID_FLOWCHART)
-
-    expect(await settle()).toBe('error')
-
-    expect(screen.getByText(/layout failed/i)).toBeInTheDocument()
-    expect(newBodyChildren(before)).toEqual([])
-    expect(document.body.textContent).not.toContain('Syntax error in text')
-  })
 
   it('renders a valid diagram into its pane', SLOW, async () => {
     stubGetBBox(() => ({ x: 0, y: 0, width: 40, height: 20 }))

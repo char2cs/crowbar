@@ -28,12 +28,15 @@ describe('activeEditors', () => {
     expect(cb).toHaveBeenLastCalledWith(expect.objectContaining({ uri: 'crowbar://editor/b' }))
   })
 
-  it('does NOT refire when set with the same uri (de-dupe)', () => {
+  it.each([
+    ['the same uri (de-dupe)', undefined],
+    ['the same uri and the same model', { id: 'model-1' }],
+  ])('does NOT refire when set with %s', (_label, model) => {
     const r = freshRegistry
-    r.set('p1', ctx('crowbar://editor/a'))
+    r.set('p1', { ...ctx('crowbar://editor/a'), model })
     const cb = vi.fn()
     r.subscribe('p1', cb)
-    r.set('p1', ctx('crowbar://editor/a'))
+    r.set('p1', { ...ctx('crowbar://editor/a'), model })
     expect(cb).toHaveBeenCalledTimes(1)
   })
 
@@ -76,16 +79,6 @@ describe('activeEditors', () => {
     expect(cb).toHaveBeenCalledTimes(2)
     expect(cb).toHaveBeenLastCalledWith(expect.objectContaining({ model: m2 }))
     expect(r.get('p1')?.model).toBe(m2)
-  })
-
-  it('still de-dupes when set with the SAME uri AND the SAME model', () => {
-    const r = freshRegistry
-    const model = { id: 'model-1' }
-    r.set('p1', { ...ctx('crowbar://editor/a'), model })
-    const cb = vi.fn()
-    r.subscribe('p1', cb)
-    r.set('p1', { ...ctx('crowbar://editor/a'), model })
-    expect(cb).toHaveBeenCalledTimes(1)
   })
 
   it('clearIfActive(paneId, uri) clears only when the current uri matches', () => {

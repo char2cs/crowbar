@@ -11,27 +11,30 @@ function fakeDocuments(...uris: string[]) {
   return { get: (uri: string) => models.get(uri) ?? null }
 }
 
+function fakeEditor(): IEditorLike {
+  let model: IModelLike | null = null
+  const setModel = (m: IModelLike | null) => {
+    model = m
+  }
+  return {
+    setModel: vi.fn(setModel),
+    getModel: () => model,
+    saveViewState: vi.fn(() => ({ for: model?.uri })),
+    restoreViewState: vi.fn(),
+    layout: vi.fn(),
+    dispose: vi.fn(),
+    raw: vi.fn(() => ({ id: 'raw-editor' })),
+  }
+}
+
 function fakeEditorApi(): MonacoEditorApi & { created: IEditorLike[] } {
   const created: IEditorLike[] = []
-  return {
-    created,
-    create: vi.fn(() => {
-      let model: IModelLike | null = null
-      const ed: IEditorLike = {
-        setModel: vi.fn((m: IModelLike | null) => {
-          model = m
-        }),
-        getModel: () => model,
-        saveViewState: vi.fn(() => ({ for: model?.uri })),
-        restoreViewState: vi.fn(),
-        layout: vi.fn(),
-        dispose: vi.fn(),
-        raw: vi.fn(() => ({ id: 'raw-editor' })),
-      }
-      created.push(ed)
-      return ed
-    }),
+  const create = () => {
+    const ed = fakeEditor()
+    created.push(ed)
+    return ed
   }
+  return { created, create: vi.fn(create) }
 }
 
 const A = 'crowbar://editor/a'
@@ -60,12 +63,19 @@ describe('EditorManager', () => {
     expect(ea.created[0].getModel()).toBe(documents.get(B))
   })
 
-  it('a document that is not open leaves the pane empty and answers false', () => {
-    const { ea, m } = setup('p1')
-    m.showBuffer('p1', A)
-    expect(m.showBuffer('p1', 'crowbar://editor/closed')).toBe(false)
-    expect(ea.created[0].getModel()).toBeNull()
-  })
+  it.each([
+    ['an open document', B, true],
+    ['a document that is not open', 'crowbar://editor/closed', false],
+  ])(
+    'showBuffer of %s answers %s and shows its model or leaves the pane empty',
+    (_l, uri, shown) => {
+      const { ea, documents, m } = setup('p1')
+      m.showBuffer('p1', A)
+
+      expect(m.showBuffer('p1', uri)).toBe(shown)
+      expect(ea.created[0].getModel()).toBe(documents.get(uri))
+    },
+  )
 
   it('round-trips view-state: state saved on leaving a document is restored on returning', () => {
     const { ea, m } = setup('p1')

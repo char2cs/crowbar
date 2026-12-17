@@ -98,10 +98,10 @@ async function runCommand(
     'executeCommand',
     { path, command: command.command, arguments: command.arguments },
   )
-  for (const commandEdit of outcome?.edits ?? []) {
-    // react-doctor-disable-next-line async-await-in-loop -- FP: ordered on purpose; each workspace/applyEdit's ranges are against the text the previous one left (the daemon collects them in arrival order), so concurrent applies lose edits — pinned by "applies the edits a command made in the order the server made them".
-    await applyEdit(wsId, commandEdit)
-  }
+  await (outcome?.edits ?? []).reduce(
+    (applied, commandEdit) => applied.then(() => applyEdit(wsId, commandEdit)),
+    Promise.resolve(),
+  )
 }
 
 function runCommandFor(

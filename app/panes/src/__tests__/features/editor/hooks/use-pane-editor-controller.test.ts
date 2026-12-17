@@ -55,15 +55,16 @@ function makeDeps(store: ReturnType<typeof makeStore>, editor: ReturnType<typeof
     showBuffer: vi.fn((_paneId: string, uri: string) => !closed.has(uri)),
     getRawEditor: vi.fn(() => editor),
   }
+  const subscribe = (listener: (uri: string) => void) => {
+    openListeners.add(listener)
+    return () => openListeners.delete(listener)
+  }
   const deps: PaneEditorControllerDeps<TestState> = {
     store,
     selectActiveBuffer: (s) => (s.activeBufferId ? s.buffers[s.activeBufferId] : null),
     manager,
     registry,
-    onDidOpen: (listener) => {
-      openListeners.add(listener)
-      return () => openListeners.delete(listener)
-    },
+    onDidOpen: subscribe,
     mountPane: vi.fn(),
     unmountPane: vi.fn(),
     syncCursorAndSelection: vi.fn(),
@@ -112,11 +113,12 @@ describe('usePaneEditorController', () => {
     expect(manager.showBuffer).not.toHaveBeenCalled()
   })
 
-  it('edits and caret moves sync the cursor', () => {
+  it.each(['content', 'cursor'])('an editor %s event syncs the cursor', (event) => {
     const { editor, deps } = setup()
-    act(() => editor.fire('content'))
-    act(() => editor.fire('cursor'))
-    expect(deps.syncCursorAndSelection).toHaveBeenCalledTimes(2)
+
+    act(() => editor.fire(event))
+
+    expect(deps.syncCursorAndSelection).toHaveBeenCalledTimes(1)
   })
 
   it('shows a document that opens after its tab became active', () => {

@@ -77,20 +77,22 @@ describe('createRafCoalescer', () => {
     expect(task).toHaveBeenCalledTimes(1)
   })
 
-  it('flush() is a no-op when nothing is pending', () => {
+  it.each([
+    ['flush() when nothing is pending', (c: ReturnType<typeof createRafCoalescer>) => c.flush()],
+    [
+      'cancel() of a pending task',
+      (c: ReturnType<typeof createRafCoalescer>) => {
+        c.schedule()
+        c.cancel()
+      },
+    ],
+  ])('%s never runs the task', (_label, act) => {
     const task = vi.fn()
     const coalescer = createRafCoalescer(task)
-    coalescer.flush()
-    expect(task).not.toHaveBeenCalled()
-  })
 
-  it('cancel() drops a pending task without running it', () => {
-    const task = vi.fn()
-    const coalescer = createRafCoalescer(task)
-
-    coalescer.schedule()
-    coalescer.cancel()
+    act(coalescer)
     runFrame()
+
     expect(task).not.toHaveBeenCalled()
   })
 
@@ -113,15 +115,16 @@ describe('createRafCoalescer', () => {
       })
     }
 
+    const fireIfDue = (index: number) => {
+      const timer = timers[index]
+      if (!timer || timer.at > clock) return
+      timers[index] = null
+      timer.fn()
+    }
+
     const advance = (ms: number) => {
       clock += ms
-      for (let i = 0; i < timers.length; i++) {
-        const timer = timers[i]
-        if (timer && timer.at <= clock) {
-          timers[i] = null
-          timer.fn()
-        }
-      }
+      for (let i = 0; i < timers.length; i++) fireIfDue(i)
     }
 
     it('holds the flush back to one per interval while the gesture is in flight', () => {

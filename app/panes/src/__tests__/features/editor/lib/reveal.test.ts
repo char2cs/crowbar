@@ -77,6 +77,14 @@ function caretEditor(): IEditorLike & { caret: Caret | null } {
   return ed
 }
 
+function activeDocumentOf(paneId: string) {
+  return (state: ReturnType<typeof windowPaneStore.getState>) => {
+    const id = state.panes[paneId]?.activeEditorTabId
+    const buffer = state.buffers.find((b) => b.id === id)
+    return buffer && isEditorContent(buffer) ? { doc: documentRefOf(buffer) } : null
+  }
+}
+
 function mountPaneEditor(paneId: string) {
   const created: ReturnType<typeof caretEditor>[] = []
   const editors = { create: () => created[created.push(caretEditor()) - 1] }
@@ -87,11 +95,7 @@ function mountPaneEditor(paneId: string) {
     () =>
       usePaneEditorController(paneId, container, {
         store: windowPaneStore,
-        selectActiveBuffer: (state) => {
-          const id = state.panes[paneId]?.activeEditorTabId
-          const buffer = state.buffers.find((b) => b.id === id)
-          return buffer && isEditorContent(buffer) ? { doc: documentRefOf(buffer) } : null
-        },
+        selectActiveBuffer: activeDocumentOf(paneId),
         manager,
         registry: activeEditors,
         onDidOpen: (listener) => getEditorHost()!.documents.onDidOpen(listener),
@@ -210,14 +214,17 @@ describe('revealInEditor', () => {
     expect(await pending).toBeNull()
   })
 
-  it('a failed read tells the user and reveals nothing', async () => {
-    const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
-    readDisk.mockRejectedValue(new Error('path escapes the workspace'))
+  it.each(['missing.ts', 'gone.ts'])(
+    'a failed read of %s tells the user and reveals nothing',
+    async (name) => {
+      const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
+      readDisk.mockRejectedValue(new Error('path escapes the workspace'))
 
-    expect(await revealInEditor({ doc: workspaceRef('ws-1', 'src/missing.ts') })).toBeNull()
-    expect(toastError).toHaveBeenCalledWith('Failed to open file', 'missing.ts')
-    toastError.mockRestore()
-  })
+      expect(await revealInEditor({ doc: workspaceRef('ws-1', `src/${name}`) })).toBeNull()
+      expect(toastError).toHaveBeenCalledWith('Failed to open file', name)
+      toastError.mockRestore()
+    },
+  )
 
   it('reveals an absolute path outside every workspace as a host document', async () => {
     readDisk.mockResolvedValue('host text')

@@ -7,13 +7,18 @@ import {
 const roundTrip = (md: string) => plateValueToMarkdown(parseMarkdown(md).value)
 
 describe('raw HTML block preservation', () => {
-  it('round-trips a centered README header block byte-exact', () => {
-    const md = `<div align="center">
+  it.each([
+    [
+      'a centered README header block',
+      `<div align="center">
   <img src="public/logo.png" alt="Athas" width="120" />
   <h1>Athas</h1>
   <p>A lightweight editor with <a href="https://tauri.app/">Tauri</a>.</p>
 </div>
-`
+`,
+    ],
+    ['normal markdown (no false HTML capture)', '# Heading\n\nA paragraph with **bold**.\n'],
+  ])('round-trips %s byte-exact', (_label, md) => {
     expect(roundTrip(md).trim()).toBe(md.trim())
   })
 
@@ -38,11 +43,6 @@ Hidden content.
     expect(out).toContain('<summary>Click</summary>')
     expect(out).toContain('</details>')
     expect(out).not.toContain('\\<')
-  })
-
-  it('leaves normal markdown untouched (no false HTML capture)', () => {
-    const md = '# Heading\n\nA paragraph with **bold**.\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
   })
 
   it('is a fixed point: a second pass changes nothing', () => {

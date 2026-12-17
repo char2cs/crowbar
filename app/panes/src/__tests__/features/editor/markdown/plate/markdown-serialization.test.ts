@@ -8,18 +8,11 @@ import {
 const roundTrip = (md: string) => plateValueToMarkdown(parseMarkdown(md).value)
 
 describe('markdown round-trip (GFM core)', () => {
-  it('preserves a heading and emphasis', () => {
-    const md = '# Title\n\nThis is **bold** and *italic*.\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
-  })
-
-  it('preserves an unordered list', () => {
-    const md = '- one\n- two\n- three\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
-  })
-
-  it('preserves a task list', () => {
-    const md = '- [ ] todo\n- [x] done\n'
+  it.each([
+    ['a heading and emphasis', '# Title\n\nThis is **bold** and *italic*.\n'],
+    ['an unordered list', '- one\n- two\n- three\n'],
+    ['a task list', '- [ ] todo\n- [x] done\n'],
+  ])('preserves %s', (_label, md) => {
     expect(roundTrip(md).trim()).toBe(md.trim())
   })
 
@@ -60,13 +53,10 @@ describe('markdown round-trip (underline)', () => {
 })
 
 describe('markdown round-trip (math)', () => {
-  it('preserves inline math', () => {
-    const md = 'This is $E = mc^2$ inline.\n'
-    expect(roundTrip(md)).toBe(md)
-  })
-
-  it('preserves block math', () => {
-    const md = '$$\nE = mc^2\n$$\n'
+  it.each([
+    ['inline math', 'This is $E = mc^2$ inline.\n'],
+    ['block math', '$$\nE = mc^2\n$$\n'],
+  ])('preserves %s', (_label, md) => {
     expect(roundTrip(md)).toBe(md)
   })
 })

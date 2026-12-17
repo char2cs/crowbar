@@ -41,24 +41,26 @@ afterEach(() => {
 })
 
 describe('Breadcrumb acts on its own buffer’s workspace', () => {
-  it('the file segment opens in the buffer’s workspace, not the active one', async () => {
+  it.each([
+    [
+      'the file segment opens in the buffer’s workspace, not the active one',
+      'README.md',
+      () =>
+        expect(openDocument).toHaveBeenCalledWith(workspaceRef('ws-b', 'docs/README.md'), {
+          preview: true,
+        }),
+    ],
+    [
+      'a directory segment lists the buffer’s workspace',
+      'docs',
+      () => expect(fetchFileTree).toHaveBeenCalledWith('ws-b', 'docs'),
+    ],
+  ])('%s', async (_label, segment, expectActed) => {
     renderForeignBuffer('docs/README.md')
 
-    fireEvent.click(screen.getByRole('button', { name: 'README.md' }))
+    fireEvent.click(screen.getByRole('button', { name: segment }))
 
-    await waitFor(() =>
-      expect(openDocument).toHaveBeenCalledWith(workspaceRef('ws-b', 'docs/README.md'), {
-        preview: true,
-      }),
-    )
-  })
-
-  it('a directory segment lists the buffer’s workspace', async () => {
-    renderForeignBuffer('docs/README.md')
-
-    fireEvent.click(screen.getByRole('button', { name: 'docs' }))
-
-    await waitFor(() => expect(fetchFileTree).toHaveBeenCalledWith('ws-b', 'docs'))
+    await waitFor(expectActed)
   })
 
   it('Preview opens the preview in the buffer’s workspace', () => {

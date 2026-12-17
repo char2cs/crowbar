@@ -9,17 +9,15 @@ function fakeManager(closed?: string) {
   let currentUri: string | null = null
   const models = new Map<string, { uri: string; getValue: () => string }>()
   const editor = { getModel: () => (currentUri ? (models.get(currentUri) ?? null) : null) }
+  const showBuffer = (_paneId: string, uri: string) => {
+    const isClosed = uri === closed
+    if (!isClosed && !models.has(uri)) models.set(uri, { uri, getValue: () => '' })
+    currentUri = isClosed ? null : uri
+    return !isClosed
+  }
   const manager: PaneSwitchManager & { editor: typeof editor } = {
     editor,
-    showBuffer: vi.fn((_paneId: string, uri: string) => {
-      if (uri === closed) {
-        currentUri = null
-        return false
-      }
-      if (!models.has(uri)) models.set(uri, { uri, getValue: () => '' })
-      currentUri = uri
-      return true
-    }),
+    showBuffer: vi.fn(showBuffer),
     getRawEditor: vi.fn(() => editor),
   }
   return manager
@@ -82,32 +80,22 @@ describe('applyActiveBuffer', () => {
     expect(cb).toHaveBeenCalledTimes(1)
   })
 
-  it('returns undefined (and does not publish) when no raw editor/model is available', () => {
+  it.each([
+    [
+      'no raw editor/model is available',
+      (): PaneSwitchManager => ({ showBuffer: vi.fn(() => true), getRawEditor: vi.fn(() => null) }),
+    ],
+    ['the document is not open', () => fakeManager(documentUri(workspaceRef('w1', '/a.ts')))],
+  ])('returns undefined and publishes nothing when %s', (_label, build) => {
     const registry = freshRegistry
     const setSpy = vi.spyOn(registry, 'set')
-    const manager: PaneSwitchManager = {
-      showBuffer: vi.fn(() => true),
-      getRawEditor: vi.fn(() => null),
-    }
+    const manager = build()
 
     const ctx = applyActiveBuffer({ manager, registry }, 'p1', {
       doc: workspaceRef('w1', '/a.ts'),
     })
 
     expect(manager.showBuffer).toHaveBeenCalledWith('p1', documentUri(workspaceRef('w1', '/a.ts')))
-    expect(ctx).toBeUndefined()
-    expect(setSpy).not.toHaveBeenCalled()
-  })
-
-  it('publishes nothing while the document is not open', () => {
-    const doc = workspaceRef('w1', '/a.ts')
-    const registry = freshRegistry
-    const setSpy = vi.spyOn(registry, 'set')
-
-    const ctx = applyActiveBuffer({ manager: fakeManager(documentUri(doc)), registry }, 'p1', {
-      doc,
-    })
-
     expect(ctx).toBeUndefined()
     expect(setSpy).not.toHaveBeenCalled()
   })
