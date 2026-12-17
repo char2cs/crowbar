@@ -14,6 +14,8 @@ func TestSwift(t *testing.T) {
 		{Name: "block comment", Src: "/* a\nb */\nlet a = 1\n", Want: []int{1}},
 		{Name: "nested block comment", Src: "/* a /* b */ c */\nlet a = 1\n", Want: []int{1}},
 		{Name: "shebang is allowed", Src: "#!/usr/bin/env swift\nlet a = 1\n"},
+		{Name: "tools version directive is allowed", Src: "// swift-tools-version:5.9\nimport PackageDescription\n"},
+		{Name: "tools version past the first line", Src: "let a = 1\n// swift-tools-version:5.9\n", Want: []int{2}},
 		{Name: "url in string", Src: "let a = \"https://x.test\"\n"},
 		{Name: "escaped quote", Src: "let a = \"a\\\" // no\"\n"},
 		{Name: "multiline string", Src: "let a = \"\"\"\n// no\n\"\"\"\n// yes\n", Want: []int{4}},

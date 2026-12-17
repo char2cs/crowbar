@@ -5,6 +5,19 @@ import XCTest
 @testable import tauri_plugin_crowbar_chrome
 
 @available(iOS 26.0, *)
+extension ChromeOverlays {
+  fileprivate func applyTheme(json: String) throws {
+    applyTheme(try JSONDecoder().decode(ChromeState.self, from: Data(json.utf8)))
+  }
+
+  fileprivate func applyModelPicker(json: String) throws -> ModelPickerState {
+    let state = try JSONDecoder().decode(ModelPickerState.self, from: Data(json.utf8))
+    applyModelPicker(state)
+    return state
+  }
+}
+
+@available(iOS 26.0, *)
 final class ChromeOverlaysSheetsTests: XCTestCase {
   private struct PickCase {
     let pick: (ChromeOverlays) -> (String) -> Void
@@ -46,19 +59,15 @@ final class ChromeOverlaysSheetsTests: XCTestCase {
 
   func testThemeAndPickerStateReachTheirModels() throws {
     let rig = OverlaysRig()
-    let theme = try decode(
-      ChromeState.self,
-      ##"{"accent":"#ff0000","brandGround":"#00ff00","appearance":"dark"}"##
+    try rig.overlays.applyTheme(
+      json: ##"{"accent":"#ff0000","brandGround":"#00ff00","appearance":"dark"}"##
     )
-    rig.overlays.applyTheme(theme)
     try assertColor(rig.model.accent, channels: [1, 0, 0])
     try assertColor(rig.model.brandGround, channels: [0, 1, 0])
 
-    let picker = try decode(
-      ModelPickerState.self,
-      #"{"open":true,"providers":[],"efforts":[]}"#
+    let picker = try rig.overlays.applyModelPicker(
+      json: #"{"open":true,"providers":[],"efforts":[]}"#
     )
-    rig.overlays.applyModelPicker(picker)
     XCTAssertEqual(rig.overlays.picker.state, picker)
   }
 }

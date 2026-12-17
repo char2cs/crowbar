@@ -28,12 +28,6 @@ analyzer_rules:
   - unused_declaration
   - unused_import
 
-file_name:
-  excluded:
-    - ChromeOverlays+JumpButtonTests.swift
-    - ChromeOverlays+LayersTests.swift
-    - ChromeOverlays+SheetsTests.swift
-    - NavigationController+RenderTests.swift
 file_length:
   warning: 400
   error: 500
