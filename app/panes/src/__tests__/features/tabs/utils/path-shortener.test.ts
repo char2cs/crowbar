@@ -42,15 +42,15 @@ describe('calculateDisplayNames', () => {
     ])
   })
 
-  it('names a workspace twin by its branch, not its id', () => {
+  it('names a workspace twin by its folder, not its id', () => {
     resetEntities()
     putEntities('workspace', [
-      workspaceDTO({ id: 'ws_01H', branch: 'feat/pricing' }),
-      workspaceDTO({ id: 'ws_02J', branch: '', localPath: '/trees/pricing-fix' }),
+      workspaceDTO({ id: 'ws_01H', localPath: '/trees/pricing' }),
+      workspaceDTO({ id: 'ws_02J', localPath: '/trees/pricing-fix' }),
     ])
     expect(
       labels(tab('1', 'ws_01H', 'src/pricing.ts'), tab('2', 'ws_02J', 'src/pricing.ts')),
-    ).toEqual(['pricing.ts (feat/pricing)', 'pricing.ts (pricing-fix)'])
+    ).toEqual(['pricing.ts (pricing)', 'pricing.ts (pricing-fix)'])
   })
 
   it('names only the workspace twins when a third file differs by directory', () => {

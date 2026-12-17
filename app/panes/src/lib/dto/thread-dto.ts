@@ -1,16 +1,5 @@
-interface AgentAttribution {
-  providerId?: string
-  chatId?: string
-}
-
-interface ThreadReplyDTO extends AgentAttribution {
-  id: string
-  threadId: string
-  body: string
-  author: string
-  isAgent: boolean
-  createdAt: string
-}
+import type { AgentAttribution } from '@/lib/dto/agent-attribution'
+import type { ThreadReplyDto } from '@/lib/dto/thread-reply-dto'
 
 export interface ThreadDto extends AgentAttribution {
   id: string
@@ -28,5 +17,5 @@ export interface ThreadDto extends AgentAttribution {
   isAgent: boolean
   resolved: boolean
   createdAt: string
-  replies: ThreadReplyDTO[]
+  replies: ThreadReplyDto[]
 }

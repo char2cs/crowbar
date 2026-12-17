@@ -17,7 +17,7 @@ interface Versioned<T> {
   data: T
 }
 
-interface PresenceDTO {
+interface PresenceDto {
   viewers: number
 }
 
@@ -30,7 +30,7 @@ interface EntityData {
   chat: ChatEntity
   folder: FolderDto
   telemetry: AgentTelemetry
-  presence: PresenceDTO
+  presence: PresenceDto
 }
 export type StoredKind = keyof EntityData
 

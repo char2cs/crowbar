@@ -36,7 +36,7 @@ describe('a project-home row', () => {
     putEntities('chat', [chatEntity({ id: 'c-remote', projectId: 'p2', title: 'Far' })], 'remote-1')
     putEntities(
       'workspace',
-      [workspaceDTO({ id: 'ws-remote', projectId: 'p2', kind: 'home' })],
+      [workspaceDTO({ id: 'ws-remote', projectId: 'p2' })],
       'remote-1',
     )
     expect(resolveHomeRowScope('c-remote')).toEqual({

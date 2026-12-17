@@ -11,15 +11,11 @@ import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 const workspace = (over: Partial<WorkspaceDto> & Pick<WorkspaceDto, 'id'>): WorkspaceDto => ({
   repoId: 'r-alpha',
   projectId: 'p1',
-  branch: over.id,
   parentId: '',
-  forkPointSha: '',
   status: 'new',
   working: false,
   added: 0,
   deleted: 0,
-  mergeStrategy: '',
-  canMergeLocally: false,
   mergeConflicts: false,
   prUrl: '',
   prTitle: '',
@@ -54,18 +50,18 @@ const homeFolder = (over: Partial<FolderDto> & Pick<FolderDto, 'id' | 'name' | '
 })
 
 export const PIN = {
-  home: workspace({ id: 'home-p1', repoId: '', kind: 'home', owningChatId: 'oc-home' }),
+  home: workspace({ id: 'home-p1', repoId: '', owningChatId: 'oc-home' }),
   repos: [
     repo('r-alpha', 'alpha', { order: 1, folderId: '' }),
     repo('r-beta', 'beta', { order: 1, folderId: 'f-ideas' }),
   ],
   workspaces: [
-    workspace({ id: 'home-alpha', isDefault: true, branch: 'main', owningChatId: 'oc-alpha' }),
-    workspace({ id: 'ws-release', branch: 'release/1.0', status: 'locked', order: 1 }),
-    workspace({ id: 'ws-feat', branch: 'feature-a', owningChatId: 'oc-feat', order: 2 }),
+    workspace({ id: 'home-alpha', isDefault: true, owningChatId: 'oc-alpha' }),
+    workspace({ id: 'ws-release', status: 'locked', order: 1 }),
+    workspace({ id: 'ws-feat', owningChatId: 'oc-feat', order: 2 }),
     workspace({
       id: 'ws-fork',
-      branch: 'fork-a',
+
       parentId: 'ws-feat',
       owningChatId: 'oc-fork',
       order: 1,
@@ -74,7 +70,7 @@ export const PIN = {
       id: 'home-beta',
       repoId: 'r-beta',
       isDefault: true,
-      branch: 'main',
+
       owningChatId: 'oc-beta',
     }),
   ],

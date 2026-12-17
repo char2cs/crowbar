@@ -1,31 +1,24 @@
-type WorkspaceStatusDTO =
-  'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'
+import type { WorkspaceProvisioning } from '@/lib/dto/workspace-provisioning'
+import type { WorkspaceStatusDto } from '@/lib/dto/workspace-status-dto'
 
 export interface WorkspaceDto {
   id: string
   repoId: string
   projectId: string
-  branch: string
   parentId: string
-  forkPointSha: string
-  status: WorkspaceStatusDTO
+  status: WorkspaceStatusDto
   working: boolean
   isDefault?: boolean
   added: number
   deleted: number
-  mergeStrategy: string
-  canMergeLocally: boolean
   mergeConflicts: boolean
   prUrl: string
   prTitle: string
   localPath?: string
   heldByPath?: string
   provisioning: WorkspaceProvisioning
-  kind?: 'git' | 'home'
   folderId?: string
   order?: number
   createdAt?: string
   owningChatId?: string
 }
-
-type WorkspaceProvisioning = 'provisioned' | 'placeholder' | 'shared'
