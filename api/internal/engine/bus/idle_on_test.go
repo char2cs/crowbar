@@ -23,7 +23,10 @@ func TestIdleHoldsWhileAHandlerIsRunningAndWhileItsFollowUpsAreUnrelayed(
 	handled.Add(2)
 	var count int
 	var mu sync.Mutex
-	handler := func(ctx context.Context, f event.Fact) error {
+	handler := func(
+		ctx context.Context,
+		f event.Fact,
+	) error {
 		defer handled.Done()
 		mu.Lock()
 		count++

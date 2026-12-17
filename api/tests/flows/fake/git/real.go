@@ -50,7 +50,7 @@ func find(
 		if dir == "" || sameFile(candidate, self) {
 			continue
 		}
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&executableBits != 0 {
+		if isExecutableFile(candidate) {
 			return candidate, nil
 		}
 	}
@@ -67,4 +67,11 @@ func sameFile(
 	}
 	second, err := os.Stat(b)
 	return err == nil && os.SameFile(first, second)
+}
+
+func isExecutableFile(
+	path string,
+) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir() && info.Mode()&executableBits != 0
 }
