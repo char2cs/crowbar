@@ -102,9 +102,9 @@ func (r *DeliverRelay) spaceOf(
 		return "", fmt.Errorf("delivery: list spaces for %s: %w", fact.Name, err)
 	}
 	for _, held := range spaces {
-		_, found, err := r.folders.Folder(ctx, held.ID, fact.Target)
-		if err != nil {
-			return "", fmt.Errorf("delivery: read folder %s: %w", fact.Target, err)
+		_, found, lookupErr := r.folders.Folder(ctx, held.ID, fact.Target)
+		if lookupErr != nil {
+			return "", fmt.Errorf("delivery: read folder %s: %w", fact.Target, lookupErr)
 		}
 		if found {
 			return held.ID, nil

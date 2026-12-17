@@ -44,6 +44,11 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: keyed(scoped("", "repo", ""))}},
 		},
 		{
+			name: "a signal for a folder no space holds carries no space",
+			fact: event.Fact{Name: event.FsChanged, Target: "ghost", Trace: "tr1"},
+			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "ghost", payload: "{}", call: unplaced("ghost")}},
+		},
+		{
 			name: "a folder the extension does not own is placed without a key",
 			fact: event.Fact{ID: "f5", Name: event.FolderChanged, Target: "mine", Space: testSpace, Trace: "tr1"},
 			want: []sentCall{{id: gitID, eventID: "f5", name: "folder.changed", payload: "{}", call: placedAt(scoped("f5", "mine", ""), "/work/mine")}},
@@ -130,5 +135,15 @@ func keyed(
 ) extension.CallContext {
 	call = placedAt(call, "/work/repo")
 	call.FolderKey = "repo-key"
+	return call
+}
+
+func unplaced(
+	folder string,
+) (
+	call extension.CallContext,
+) {
+	call.FolderID = folder
+	call.TraceID = "tr1"
 	return call
 }
