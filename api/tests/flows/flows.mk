@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos
+.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -54,6 +54,18 @@ flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
 	@test -n "$(PACKAGE)" || (echo 'usage: make flows-budgets BIN=<crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
 	@cd $(FLOWS_REPO) && CROWBAR_BUDGET_DEDICATED=1 CROWBAR_FLOWS_BIN="$(abspath $(BIN))" CROWBAR_BUDGET_PACKAGE="$(abspath $(PACKAGE))" go test -tags noEmbed -count=1 -run TestBudgets ./tests/flows/budget/
+
+SOAK_DURATION ?= 5m
+SOAK_BACKSTOP ?= 15m
+
+flows-soak:
+	@$(FLOWS_RUN)/soak.sh "$(SOAK_DURATION)" "$(SOAK_BACKSTOP)"
+
+flows-soak-nightly:
+	@$(MAKE) flows-soak SOAK_DURATION=8h SOAK_BACKSTOP=9h
+
+flows-soak-weekly:
+	@$(MAKE) flows-soak SOAK_DURATION=72h SOAK_BACKSTOP=73h
 
 FLOWS_CHAOS_DIR := $(FLOWS_CACHE)/chaos
 

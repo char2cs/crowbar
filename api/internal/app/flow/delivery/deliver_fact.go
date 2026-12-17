@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -68,6 +69,7 @@ func (r *DeliverRelay) callOf(
 ) {
 	call.TraceID = fact.Trace
 	call.FolderID, call.ThreadID = targetOf(fact)
+	call.FolderKey = folderKeyOf(fact, call.FolderID)
 	if !fact.Name.IsSignal() {
 		call.IdempotencyKey, err = domain.NewIdempotencyKey(fact.ID)
 		if err != nil {
@@ -133,6 +135,22 @@ func targetOf(
 		return "", domain.ThreadID(fact.Target)
 	}
 	return "", ""
+}
+
+func folderKeyOf(
+	fact event.Fact,
+	folderID string,
+) extension.FolderKey {
+	if folderID == "" || fact.Name.IsSignal() {
+		return ""
+	}
+	var record struct {
+		OwnerKey string `json:"ownerKey"`
+	}
+	if json.Unmarshal(fact.Payload, &record) != nil {
+		return ""
+	}
+	return extension.FolderKey(record.OwnerKey)
 }
 
 func payloadOf(
