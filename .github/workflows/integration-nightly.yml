@@ -1,0 +1,116 @@
+name: Integration (nightly)
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-nightly-${{ github.event.schedule || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  flows-full:
+    if: github.event.schedule != '0 3 * * 0'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: User-flow full set
+        run: make -C api flows-full
+
+  fuzz-long:
+    if: github.event.schedule != '0 3 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Long fuzz of every fuzz target
+        run: |
+          cd api
+          for file in $(grep -rl --include='*_test.go' '^func Fuzz' .); do
+            pkg=$(dirname "$file")
+            for target in $(grep -ho '^func Fuzz[A-Za-z0-9_]*' "$file" | sed 's/^func //'); do
+              go test -tags noEmbed -run '^$' -fuzz "^${target}\$" -fuzztime 10m "$pkg"
+            done
+          done
+
+  chaos:
+    if: github.event.schedule != '0 3 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Chaos run
+        run: make -C api flows-chaos
+
+  soak-nightly:
+    if: github.event.schedule != '0 3 * * 0'
+    runs-on: [self-hosted, linux, budgets]
+    timeout-minutes: 600
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Soak 8 h
+        run: make -C api flows-soak-nightly
+
+  real-providers:
+    if: github.event.schedule != '0 3 * * 0'
+    runs-on: [self-hosted, linux, budgets]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Real providers set
+        run: make -C api flows-real CREDENTIALS="$CROWBAR_REAL_CREDENTIALS"
+
+  soak-weekly:
+    if: github.event.schedule == '0 3 * * 0'
+    runs-on: [self-hosted, linux, budgets]
+    timeout-minutes: 4500
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Soak 72 h
+        run: make -C api flows-soak-weekly
