@@ -1,4 +1,4 @@
-.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact sdk-artifacts engine fetch bindings vet-handwritten no-reflect-json wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
+.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact engine fetch bindings vet-handwritten no-reflect-json wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -57,8 +57,6 @@ extkit-artifact:
 
 pane-sdk-artifact:
 	@$(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION) >/dev/null 2>&1 || $(MAKE) -C $(ROOT)/app pane-sdk
-
-sdk-artifacts: wit-artifact extkit-artifact pane-sdk-artifact
 
 fetch: check-tools wit-artifact
 	rm -rf $(WORK)/wit $(WORK)/crowbar-extension
