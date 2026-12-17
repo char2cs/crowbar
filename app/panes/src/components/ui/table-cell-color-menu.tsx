@@ -53,7 +53,7 @@ function ColorSwatch({ isBrightColor, name, value, onPick }: ColorSwatchProps) {
         !isBrightColor && 'border-transparent text-white',
       )}
       style={{ backgroundColor: value }}
-      onSelect={(e) => pickColor(e, onPick, value)}
+      onClick={(e) => pickColor(e, onPick, value)}
     />
   )
 
