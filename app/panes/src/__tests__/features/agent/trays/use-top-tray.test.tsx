@@ -16,6 +16,8 @@ const item = (requestId: string, state: OutboxItem['state']): OutboxItem => ({
   acceptsDuring: [],
 })
 
+const setOutbox = (items: OutboxItem[]) => void chatStore.setState({ outbox: { 'chat-1': items } })
+
 beforeEach(() => {
   chatStore.setState({ feeds: {}, outbox: {} })
   openFeed('chat-1')
@@ -43,14 +45,7 @@ describe('useTopTray', () => {
 
   it('queues only the messages still waiting to be sent', () => {
     const { result } = renderHook(() => useTopTray('chat-1', undefined))
-    act(
-      () =>
-        void chatStore.setState({
-          outbox: {
-            'chat-1': [item('q', 'queued'), item('s', 'sending'), item('f', 'failed')],
-          },
-        }),
-    )
+    act(() => setOutbox([item('q', 'queued'), item('s', 'sending'), item('f', 'failed')]))
     expect(result.current.queued.map((i) => i.requestId)).toEqual(['q'])
     expect(result.current.failed?.requestId).toBe('f')
   })
@@ -67,28 +62,8 @@ describe('useTopTray', () => {
     expect(result.current.queued.map((i) => i.requestId)).toEqual(['b'])
   })
 
-  it('holds the decided asks since the last message until the next one is typed or sent', () => {
-    const l = ledger()
-    const { result } = renderHook(() => useTopTray('chat-1', undefined))
-    push(l.prompt('r1', 'go'))
-    push(l.start('turn-1', 'r1'))
-    push(l.ask('a1'))
-    expect(result.current.resolved).toEqual([])
-    push(l.answer('a1', 'y'))
-    expect(result.current.resolved.map((choice) => choice.id)).toEqual(['a1'])
-    act(() => void chatStore.setState({ outbox: { 'chat-1': [item('q', 'queued')] } }))
-    expect(result.current.resolved).toEqual([])
-    act(() => void chatStore.setState({ outbox: {} }))
-    expect(result.current.resolved).toHaveLength(1)
-    push(l.prompt('r2', 'and then?'))
-    expect(result.current.resolved).toEqual([])
-  })
-
-  it('holds the decided asks of tool calls, which the transcript draws on the call and not as a row', () => {
-    const l = ledger()
-    const { result } = renderHook(() => useTopTray('chat-1', undefined))
-    push(l.prompt('r1', 'go'))
-    push(l.start('turn-1', 'r1'))
+  const plainAsk = (l: ReturnType<typeof ledger>) => push(l.ask('a1'))
+  const toolAsk = (l: ReturnType<typeof ledger>) => {
     push(l.tool('turn-1', 't1', 'pre', 'Bash'))
     push(
       l.row(
@@ -100,9 +75,24 @@ describe('useTopTray', () => {
         { turnId: 'turn-1' },
       ),
     )
+  }
+  const nextPrompt = (l: ReturnType<typeof ledger>) => push(l.prompt('r2', 'and then?'))
+  const queuedMessage = () => act(() => setOutbox([item('q', 'queued')]))
+
+  it.each([
+    { name: 'is typed', ask: plainAsk, next: nextPrompt },
+    { name: 'is queued', ask: plainAsk, next: queuedMessage },
+    { name: 'is sent, for the asks of tool calls too', ask: toolAsk, next: nextPrompt },
+  ])('holds the decided asks since the last message until the next one $name', ({ ask, next }) => {
+    const l = ledger()
+    const { result } = renderHook(() => useTopTray('chat-1', undefined))
+    push(l.prompt('r1', 'go'))
+    push(l.start('turn-1', 'r1'))
+    ask(l)
+    expect(result.current.resolved).toEqual([])
     push(l.answer('a1', 'y'))
     expect(result.current.resolved.map((choice) => choice.id)).toEqual(['a1'])
-    push(l.prompt('r2', 'and then?'))
+    next(l)
     expect(result.current.resolved).toEqual([])
   })
 })

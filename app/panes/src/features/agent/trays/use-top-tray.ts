@@ -4,18 +4,17 @@ import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
 import type { PlanItem } from '@/features/agent/api/chat-rows'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { openingPrompt, type OutboxItem } from '@/features/agent/stores/lib/outbox'
-import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed, TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
 
-function resolvedSinceLastMessage(feed: ChatFeed | undefined): AgentChoice[] {
-  const choices: AgentChoice[] = []
-  for (const id of feed?.facts.decidedAsks ?? []) {
-    const item = feed?.items.get(id)
-    if (item?.kind === 'ask' && !item.choice.pending) choices.push(item.choice)
-  }
-  return choices
+function settledChoice(item: TranscriptItem | undefined): AgentChoice[] {
+  return item?.kind === 'ask' && !item.choice.pending ? [item.choice] : []
 }
 
-export interface TopTrayState {
+function resolvedSinceLastMessage(feed: ChatFeed | undefined): AgentChoice[] {
+  return (feed?.facts.decidedAsks ?? []).flatMap((id) => settledChoice(feed?.items.get(id)))
+}
+
+interface TopTrayState {
   steps: PlanItem[] | null
   queued: OutboxItem[]
   failed: OutboxItem | undefined

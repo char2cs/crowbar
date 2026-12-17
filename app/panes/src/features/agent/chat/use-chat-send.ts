@@ -14,6 +14,18 @@ import type { PromptActions } from '@/features/agent/transcript/rows/user-row'
 
 const NO_ITEMS: OutboxItem[] = []
 
+const editAction =
+  (chatId: string, onEdit: (text: string) => void) => (requestId: string, text: string) => {
+    discardPrompt(chatId, requestId)
+    onEdit(text)
+  }
+
+async function withdrawNewest(wsId: string, chatId: string): Promise<string | null> {
+  const text = await (retractNewest(wsId, chatId) ?? null)
+  if (text === null) await stopTurn(wsId, chatId)
+  return text
+}
+
 export function useChatSend(
   wsId: string,
   chatId: string,
@@ -25,10 +37,7 @@ export function useChatSend(
   const actions = useMemo<PromptActions>(
     () => ({
       retry: (requestId) => retryPrompt(wsId, chatId, requestId, acceptsDuring),
-      edit: (requestId, text) => {
-        discardPrompt(chatId, requestId)
-        onEdit(text)
-      },
+      edit: editAction(chatId, onEdit),
     }),
     [wsId, chatId, acceptsDuring, onEdit],
   )
@@ -41,10 +50,6 @@ export function useChatSend(
     send: (input: Omit<PromptInput, 'acceptsDuring'>) =>
       sendPrompt(wsId, chatId, { ...input, acceptsDuring }),
     retract: () => retractNewest(wsId, chatId),
-    withdraw: async () => {
-      const text = await (retractNewest(wsId, chatId) ?? null)
-      if (text === null) await stopTurn(wsId, chatId)
-      return text
-    },
+    withdraw: () => withdrawNewest(wsId, chatId),
   }
 }

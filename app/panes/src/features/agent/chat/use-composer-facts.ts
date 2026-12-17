@@ -11,7 +11,7 @@ import {
   type ToolItem,
   type TranscriptItem,
 } from '@/features/agent/stores/lib/transcript-items'
-import type { WorkingLineProps } from '@/features/agent/activity/working-line'
+import type { WorkingLineProps } from '@/features/agent/activity/working-line-props'
 
 export const isBlankChat = (facts: ComposerFacts, queued: number) =>
   facts.empty && queued === 0 && facts.status === 'live'

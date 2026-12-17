@@ -4,6 +4,40 @@ import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
 import { describeSendFailure } from '@/features/agent/trays/lib/send-failure'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 
+function SendFailureButtons({
+  chatId,
+  item,
+  final,
+  onEdit,
+}: {
+  chatId: string
+  item: OutboxItem
+  final: boolean
+  onEdit: (text: string) => void
+}) {
+  const edit = () => {
+    discardPrompt(chatId, item.requestId)
+    onEdit(item.text)
+  }
+  const discard = () => discardPrompt(chatId, item.requestId)
+  const retry = () => retryPrompt(item.wsId, chatId, item.requestId, item.acceptsDuring)
+  return (
+    <>
+      <Button size="sm" variant="outline" className="bg-background" onClick={edit}>
+        Edit
+      </Button>
+      <Button size="sm" variant="outline" className="bg-background" onClick={discard}>
+        Discard
+      </Button>
+      {!final && (
+        <Button size="sm" onClick={retry}>
+          Retry
+        </Button>
+      )}
+    </>
+  )
+}
+
 export function SendFailureTray({
   chatId,
   item,
@@ -15,43 +49,14 @@ export function SendFailureTray({
 }) {
   if (!item) return null
   const { headline, hint, final } = describeSendFailure(item)
+  const buttons = <SendFailureButtons chatId={chatId} item={item} final={final} onEdit={onEdit} />
   return (
     <FailureNotice
       tone="danger"
       headline={headline}
       hint={hint}
       headlineTestId="agent-send-failure"
-      actions={
-        <>
-          <Button
-            size="sm"
-            variant="outline"
-            className="bg-background"
-            onClick={() => {
-              discardPrompt(chatId, item.requestId)
-              onEdit(item.text)
-            }}
-          >
-            Edit
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="bg-background"
-            onClick={() => discardPrompt(chatId, item.requestId)}
-          >
-            Discard
-          </Button>
-          {!final && (
-            <Button
-              size="sm"
-              onClick={() => retryPrompt(item.wsId, chatId, item.requestId, item.acceptsDuring)}
-            >
-              Retry
-            </Button>
-          )}
-        </>
-      }
+      actions={buttons}
     />
   )
 }

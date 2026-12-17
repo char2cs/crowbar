@@ -21,8 +21,9 @@ interface TopTrayProps {
 export function TopTray({ chatId, plan, providers, actions, onEdit, offline }: TopTrayProps) {
   const { steps, queued, failed, resolved } = useTopTray(chatId, plan)
   const stop = useNewestStop(chatId)
-  if (!offline && !failed && !stop && !steps && queued.length === 0 && resolved.length === 0)
-    return null
+  const idle =
+    !offline && !failed && !stop && !steps && queued.length === 0 && resolved.length === 0
+  if (idle) return null
   return (
     <div className="tray-top" data-testid="agent-top-tray">
       {offline && (

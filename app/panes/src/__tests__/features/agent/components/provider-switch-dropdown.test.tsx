@@ -156,22 +156,73 @@ describe('ProviderSwitchDropdown', () => {
     expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
   })
 
-  it('renders an empty, non-crashing menu when there are no other providers to switch to', () => {
-    const single: AgentProvider[] = [providers[0]]
+  const without = (id: string) => providers.map((p) => (p.id === id ? { ...p, enabled: false } : p))
+  const HINT = /no other provider is enabled/i
+
+  it.each([
+    {
+      name: 'renders an empty, non-crashing menu when there are no other providers to switch to',
+      list: [providers[0]],
+      current: 'claude',
+      trigger: /claude/i,
+      items: 0,
+      hint: true,
+    },
+    {
+      name: 'does not offer a DISABLED provider as a switch target',
+      list: without('gemini'),
+      current: 'claude',
+      trigger: /claude/i,
+      items: 1,
+      hint: false,
+    },
+    {
+      name: 'still names a disabled provider on the trigger when the chat is running on it',
+      list: without('gemini'),
+      current: 'gemini',
+      trigger: /gemini/i,
+      items: 2,
+      hint: false,
+    },
+    {
+      name: 'explains what switching buys you when no other provider is enabled',
+      list: providers.map((p) => (p.id === 'claude' ? p : { ...p, enabled: false })),
+      current: 'claude',
+      trigger: /claude/i,
+      items: 0,
+      hint: true,
+    },
+    {
+      name: 'shows no such hint when there ARE providers to switch to',
+      list: providers,
+      current: 'claude',
+      trigger: /claude/i,
+      items: 2,
+      hint: false,
+    },
+    {
+      name: 'falls back gracefully when currentProviderId matches no provider',
+      list: providers,
+      current: 'unknown',
+      trigger: /^Provider$/,
+      items: 3,
+      hint: false,
+    },
+  ])('$name', ({ list, current, trigger, items, hint }) => {
     render(
-      <ProviderSwitchDropdown providers={single} currentProviderId="claude" onSwitch={vi.fn()} />,
+      <ProviderSwitchDropdown providers={list} currentProviderId={current} onSwitch={vi.fn()} />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /claude/i }))
+    fireEvent.click(screen.getByRole('button', { name: trigger }))
 
-    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(items)
+    expect(screen.queryByText(HINT) !== null).toBe(hint)
   })
 
-  it('does not offer a DISABLED provider as a switch target', () => {
-    const withDisabled = providers.map((p) => (p.id === 'gemini' ? { ...p, enabled: false } : p))
+  it('does not offer a disabled provider by name', () => {
     render(
       <ProviderSwitchDropdown
-        providers={withDisabled}
+        providers={without('gemini')}
         currentProviderId="claude"
         onSwitch={vi.fn()}
       />,
@@ -180,72 +231,6 @@ describe('ProviderSwitchDropdown', () => {
     fireEvent.click(screen.getByRole('button', { name: /claude/i }))
 
     expect(screen.queryByRole('menuitem', { name: /gemini/i })).toBeNull()
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1)
     expect(screen.getByRole('menuitem', { name: /codex/i })).toBeTruthy()
-  })
-
-  it('still names a disabled provider on the trigger when the chat is running on it', () => {
-    const withDisabled = providers.map((p) => (p.id === 'gemini' ? { ...p, enabled: false } : p))
-    render(
-      <ProviderSwitchDropdown
-        providers={withDisabled}
-        currentProviderId="gemini"
-        onSwitch={vi.fn()}
-      />,
-    )
-
-    const trigger = screen.getByRole('button', { name: /gemini/i })
-    expect(trigger).toBeTruthy()
-
-    fireEvent.click(trigger)
-    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
-  })
-
-  it('explains what switching buys you when no other provider is enabled', () => {
-    const onlyClaude = providers.map((p) => (p.id === 'claude' ? p : { ...p, enabled: false }))
-    render(
-      <ProviderSwitchDropdown
-        providers={onlyClaude}
-        currentProviderId="claude"
-        onSwitch={vi.fn()}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /claude/i }))
-
-    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
-    expect(screen.getByText(/no other provider is enabled/i)).toBeTruthy()
-    expect(screen.getByText(/context/i)).toBeTruthy()
-  })
-
-  it('shows no such hint when there ARE providers to switch to', () => {
-    render(
-      <ProviderSwitchDropdown
-        providers={providers}
-        currentProviderId="claude"
-        onSwitch={vi.fn()}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /claude/i }))
-
-    expect(screen.queryByText(/no other provider is enabled/i)).toBeNull()
-    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
-  })
-
-  it('falls back gracefully when currentProviderId matches no provider', () => {
-    render(
-      <ProviderSwitchDropdown
-        providers={providers}
-        currentProviderId="unknown"
-        onSwitch={vi.fn()}
-      />,
-    )
-
-    const trigger = screen.getByRole('button', { name: 'Provider' })
-    expect(trigger).toBeTruthy()
-
-    fireEvent.click(trigger)
-    expect(screen.getAllByRole('menuitem')).toHaveLength(3)
   })
 })

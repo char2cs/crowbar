@@ -127,25 +127,19 @@ describe('DndScope', () => {
     expect(document.querySelector('.slate-code_block')?.className).not.toContain('opacity-50')
   })
 
-  it('does not move the attachment when released where it already is', async () => {
-    const { handle, second, markdown } = await renderDocument()
+  it.each([
+    { name: 'released where it already is', x: 5, y: 62, dragging: true },
+    { name: 'pressed without movement, as a click', x: 6, y: 31, dragging: false },
+  ])('does not move the attachment when $name', async ({ x, y, dragging }) => {
+    const { handle, block, second, markdown } = await renderDocument()
     const before = markdown()
 
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
-    fireEvent.pointerMove(document, { clientX: 5, clientY: 62 })
+    fireEvent.pointerMove(document, { clientX: x, clientY: y })
+
+    expect(block.className.includes('opacity-50')).toBe(dragging)
     expect(second.querySelector('.-top-px, .-bottom-px')).toBeNull()
-    fireEvent.pointerUp(document, { clientX: 5, clientY: 62 })
-
+    fireEvent.pointerUp(document, { clientX: x, clientY: y })
     expect(markdown()).toBe(before)
-  })
-
-  it('treats a press without movement as a click, not a drag', async () => {
-    const { handle, block } = await renderDocument()
-
-    fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
-    fireEvent.pointerMove(document, { clientX: 6, clientY: 31 })
-
-    expect(block.className).not.toContain('opacity-50')
-    fireEvent.pointerUp(document, { clientX: 6, clientY: 31 })
   })
 })

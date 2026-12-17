@@ -100,6 +100,32 @@ const showing = () =>
   (screen.getByTestId('agent-chat-surface').className.includes('hidden') ? 'terminal' : 'chat') as
     'chat' | 'terminal'
 
+const STREAMED_CHAT = {
+  id: 'c1',
+  spaceId: 'w1',
+  title: 'Chat c1',
+  liveRunnerId: 'r1',
+  terminalSessionId: 'pty-1',
+  activeProviderId: 'claude',
+  working: true,
+  terminalWait: { kind: 'workspace_trust' },
+  createdAt: '2026-01-01T00:00:00Z',
+  version: 1,
+  phase: 'live',
+}
+
+const streamChat = (data: typeof STREAMED_CHAT) =>
+  act(async () =>
+    applyEntityFrame('local', {
+      t: 'entity',
+      scope: 'chat:c1',
+      kind: 'chat',
+      id: 'c1',
+      v: nextVersion(),
+      data,
+    }),
+  )
+
 const surfaceToggle = () => screen.getByRole('tab', { name: 'Terminal' })
 
 beforeEach(() => {
@@ -127,16 +153,25 @@ beforeEach(() => {
 })
 
 describe('AgentChatPane — waiting in the terminal', () => {
-  it('says what the agent is waiting on and leaves the surface to the user', async () => {
+  it.each([
+    {
+      name: 'says what the agent is waiting on',
+      wait: { kind: 'workspace_trust' },
+      said: 'Claude is asking whether you trust this folder',
+    },
+    {
+      name: 'reports an unidentified prompt without naming it',
+      wait: { kind: '' },
+      said: 'Claude is waiting for input in its terminal',
+    },
+  ])('$name and leaves the surface to the user', async ({ wait, said }) => {
     const store = seed()
     await renderPane(store)
     expect(showing()).toBe('chat')
 
-    await setWait({ kind: 'workspace_trust' })
+    await setWait(wait)
 
-    expect(screen.getByTestId('agent-terminal-wait')).toHaveTextContent(
-      'Claude is asking whether you trust this folder',
-    )
+    expect(screen.getByTestId('agent-terminal-wait')).toHaveTextContent(said)
     expect(screen.getByRole('button', { name: 'Open Terminal' })).toBeInTheDocument()
     expect(showing()).toBe('chat')
   })
@@ -145,42 +180,10 @@ describe('AgentChatPane — waiting in the terminal', () => {
     const store = seed()
     await renderPane(store)
 
-    await act(async () => {
-      applyEntityFrame('local', {
-        t: 'entity',
-        scope: 'chat:c1',
-        kind: 'chat',
-        id: 'c1',
-        v: nextVersion(),
-        data: {
-          id: 'c1',
-          spaceId: 'w1',
-          title: 'Chat c1',
-          liveRunnerId: 'r1',
-          terminalSessionId: 'pty-1',
-          activeProviderId: 'claude',
-          working: true,
-          terminalWait: { kind: 'workspace_trust' },
-          createdAt: '2026-01-01T00:00:00Z',
-          version: 1,
-          phase: 'live',
-        },
-      })
-    })
+    await streamChat(STREAMED_CHAT)
 
     expect(screen.getByTestId('agent-terminal-wait')).toHaveTextContent(
       'Claude is asking whether you trust this folder',
-    )
-  })
-
-  it('reports an unidentified prompt without naming it', async () => {
-    const store = seed()
-    await renderPane(store)
-
-    await setWait({ kind: '' })
-
-    expect(screen.getByTestId('agent-terminal-wait')).toHaveTextContent(
-      'Claude is waiting for input in its terminal',
     )
   })
 

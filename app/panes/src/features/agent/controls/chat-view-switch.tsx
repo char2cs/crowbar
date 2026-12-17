@@ -20,7 +20,8 @@ export function ChatViewSwitch({
   onSelect,
 }: ChatViewSwitchProps) {
   const headerSlot = useChatHeaderSlotElement()
-  if (IS_MOBILE || presentation === 'terminal' || !hasTerminal) return null
+  const hidden = IS_MOBILE || presentation === 'terminal' || !hasTerminal
+  if (hidden) return null
   const switcher = (
     <ViewSwitch
       presentation={presentation}

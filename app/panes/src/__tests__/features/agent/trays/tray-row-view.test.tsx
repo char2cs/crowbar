@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
-import { TrayRowView } from '@/features/agent/trays/tray-row'
+import type { TrayRow } from '@/features/agent/trays/lib/tray-row'
+import { TrayRowView } from '@/features/agent/trays/tray-row-view'
 
 const row = (kind: TrayRow['kind'], status: TrayRow['status']): TrayRow => ({
   id: `${kind}-1`,

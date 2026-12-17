@@ -177,12 +177,10 @@ async function renderPane(store: Store, paneId: string) {
   })
 }
 
+const flush = () => act(() => Promise.resolve())
+
 async function settle(rounds = 12) {
-  for (let index = 0; index < rounds; index++) {
-    await act(async () => {
-      await Promise.resolve()
-    })
-  }
+  for (let index = 0; index < rounds; index++) await flush()
 }
 
 beforeEach(() => {
@@ -214,14 +212,14 @@ beforeEach(() => {
 })
 
 describe('reopening an already-run conversation', () => {
-  it('names its provider when only the GLOBAL catalogue is loaded', async () => {
-    useAgentProvidersStore.getState().setProviders(providers)
+  it.each([
+    { name: 'names its provider when only the GLOBAL catalogue is loaded', preloaded: true },
+    { name: 'loads the catalogue itself when no copy is populated yet', preloaded: false },
+  ])('$name', async ({ preloaded }) => {
+    if (preloaded) useAgentProvidersStore.getState().setProviders(providers)
+    const store = unmountedWorkspace([dormantChat('c1', 'claude')])
 
-    const chat = dormantChat('c1', 'claude')
-    const store = unmountedWorkspace([chat])
-
-    const paneId = openChatPane('c1')
-    await renderPane(store, paneId)
+    await renderPane(store, openChatPane('c1'))
     await settle()
 
     const picker = screen.queryByTestId('agent-selection-picker')
@@ -230,18 +228,7 @@ describe('reopening an already-run conversation', () => {
       'the provider control must exist — a chat that ran under a provider can always name it',
     ).not.toBeNull()
     expect(picker?.getAttribute('aria-label')).toContain('Claude')
-  })
-
-  it('loads the catalogue itself when no copy is populated yet', async () => {
-    const chat = dormantChat('c2', 'claude')
-    const store = unmountedWorkspace([chat])
-
-    const paneId = openChatPane('c2')
-    await renderPane(store, paneId)
-    await settle()
-
-    expect(listGlobalProvidersFn).toHaveBeenCalledWith()
-    expect(screen.queryByTestId('agent-selection-picker')).not.toBeNull()
+    if (!preloaded) expect(listGlobalProvidersFn).toHaveBeenCalledWith()
   })
 })
 

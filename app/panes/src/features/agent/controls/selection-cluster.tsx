@@ -6,7 +6,7 @@ import {
 } from '@/features/agent/composer/permission-level-switcher'
 import { IS_MOBILE } from '@/utils/platform'
 
-export interface SelectionClusterProps {
+interface SelectionClusterProps {
   provider?: AgentProvider
   providers: AgentProvider[]
   model: string

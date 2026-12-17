@@ -14,3 +14,7 @@ export function resolveEffort(
   if (currentEffort && levels.includes(currentEffort)) return currentEffort
   return levels[0] ?? ''
 }
+
+export function effortLabel(level: string): string {
+  return level === 'xhigh' ? 'XHigh' : level.charAt(0).toUpperCase() + level.slice(1)
+}

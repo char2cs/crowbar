@@ -108,20 +108,20 @@ describe('the stopped turn’s notice', () => {
     expect(actions.retry).toHaveBeenCalledWith('r1')
   })
 
-  it('goes once a later prompt is sent or on its way', () => {
-    const l = ledger()
-    seed([...failed(undefined, l), l.prompt('r2', 'again')])
-    const { container } = show()
-    expect(container).toBeEmptyDOMElement()
-  })
+  const stoppedTurn = (l: ReturnType<typeof ledger>) => [
+    l.row('user_message', { requestId: 'r1', text: 'x', origin: 'crowbar' }, { turnId: 't1' }),
+    l.start('t1', 'r1'),
+    l.row('turn_ended', { status: 'interrupted', reason: 'stopped' }, { turnId: 't1' }),
+  ]
 
-  it('has nothing to say about a turn the person stopped', () => {
-    const l = ledger()
-    seed([
-      l.row('user_message', { requestId: 'r1', text: 'x', origin: 'crowbar' }, { turnId: 't1' }),
-      l.start('t1', 'r1'),
-      l.row('turn_ended', { status: 'interrupted', reason: 'stopped' }, { turnId: 't1' }),
-    ])
+  it.each([
+    {
+      name: 'goes once a later prompt is sent or on its way',
+      rows: (l: ReturnType<typeof ledger>) => [...failed(undefined, l), l.prompt('r2', 'again')],
+    },
+    { name: 'has nothing to say about a turn the person stopped', rows: stoppedTurn },
+  ])('$name', ({ rows }) => {
+    seed(rows(ledger()))
     const { container } = show()
     expect(container).toBeEmptyDOMElement()
   })

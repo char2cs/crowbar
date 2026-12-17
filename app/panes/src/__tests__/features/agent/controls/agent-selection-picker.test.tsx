@@ -83,6 +83,22 @@ function openMenu() {
   fireEvent.click(screen.getByRole('button', { name: /Agent:/ }))
 }
 
+const SHEET_PERMISSION = {
+  levels: [
+    {
+      value: 'guarded',
+      label: 'Guarded',
+      description: 'Asks before edits, commands and tools.',
+    },
+    {
+      value: 'trusted',
+      label: 'Trusted',
+      description: 'Edits files freely. Asks before commands.',
+    },
+  ],
+  level: 'trusted',
+}
+
 describe('AgentSelectionPicker', () => {
   afterEach(() => {
     const trigger = screen.queryByRole('button', { name: /Agent:/ })
@@ -437,21 +453,7 @@ describe('AgentSelectionPicker', () => {
       draw({ permission })
       openMenu()
       await waitFor(() => expect(chrome.pushed.at(-1)?.open).toBe(true))
-      expect(chrome.pushed.at(-1)?.permission).toEqual({
-        levels: [
-          {
-            value: 'guarded',
-            label: 'Guarded',
-            description: 'Asks before edits, commands and tools.',
-          },
-          {
-            value: 'trusted',
-            label: 'Trusted',
-            description: 'Edits files freely. Asks before commands.',
-          },
-        ],
-        level: 'trusted',
-      })
+      expect(chrome.pushed.at(-1)?.permission).toEqual(SHEET_PERMISSION)
     })
 
     it('stages a draft pick instead of writing it', async () => {

@@ -1,6 +1,6 @@
 import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
 
-export interface SendFailureText {
+interface SendFailureText {
   headline: string
   hint: string
   final: boolean

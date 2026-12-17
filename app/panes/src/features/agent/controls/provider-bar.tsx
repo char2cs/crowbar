@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
-import { AgentContextGauge } from '@/features/agent/controls/context-gauge'
+import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import type { PermissionTarget } from '@/features/agent/composer/permission-level-switcher'
 import { IS_MOBILE } from '@/utils/platform'

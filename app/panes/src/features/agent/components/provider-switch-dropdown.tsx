@@ -8,13 +8,63 @@ import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 
 const SWITCHER_WIDTH_PX = 180
 const SWITCHER_WIDTH_CLASS = 'w-[180px]'
+const CARET_PX = 12
+const COMPACT_SHAPE =
+  'provider-switch h-7 w-fit max-w-40 shrink-0 justify-between px-1.5 text-foreground'
+const WIDE_SHAPE = `-mr-[9px] h-7 ${SWITCHER_WIDTH_CLASS} shrink-0 justify-between text-foreground`
 
-export interface ProviderSwitchDropdownProps {
+interface ProviderSwitchDropdownProps {
   providers: AgentProvider[]
   currentProviderId: string
   onSwitch: (providerId: string) => void
   disabled?: boolean
   compact?: boolean
+}
+
+function SwitchTrigger({
+  anchorRef,
+  current,
+  className,
+  disabled,
+  onToggle,
+}: {
+  anchorRef: React.RefObject<HTMLButtonElement | null>
+  current: AgentProvider | undefined
+  className: string
+  disabled: boolean
+  onToggle: () => void
+}) {
+  const trigger = (
+    <button
+      ref={anchorRef}
+      type="button"
+      disabled={disabled}
+      onClick={onToggle}
+      className={className}
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        {current && <ProviderIcon svg={current.icon} />}
+        <span className="truncate">{current?.displayName ?? 'Provider'}</span>
+      </span>
+      <CaretUpDown size={CARET_PX} className="shrink-0 text-muted-foreground" />
+    </button>
+  )
+  if (!disabled) return trigger
+  return (
+    <WithTooltip
+      content="Wait for prompt delivery before switching providers"
+      trigger={<span className="inline-flex *:pointer-events-none">{trigger}</span>}
+    />
+  )
+}
+
+function switchItems(others: AgentProvider[], onSwitch: (providerId: string) => void) {
+  return others.map((provider) => ({
+    id: provider.id,
+    label: provider.displayName,
+    icon: <ProviderIcon svg={provider.icon} />,
+    onClick: () => onSwitch(provider.id),
+  }))
 }
 
 export function ProviderSwitchDropdown({
@@ -26,14 +76,10 @@ export function ProviderSwitchDropdown({
 }: ProviderSwitchDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
-
   const current = providers.find((p) => p.id === currentProviderId)
   const others = providers.filter((p) => p.id !== currentProviderId && p.enabled)
-
-  const open = isOpen && !disabled
-
   const menuProps = {
-    isOpen: open,
+    isOpen: isOpen && !disabled,
     onClose: () => setIsOpen(false),
     anchorRef,
     anchorSide: 'top' as const,
@@ -42,55 +88,26 @@ export function ProviderSwitchDropdown({
     style: { width: SWITCHER_WIDTH_PX },
   }
 
-  const trigger = (
-    <button
-      ref={anchorRef}
-      type="button"
-      disabled={disabled}
-      onClick={() => setIsOpen((open) => !open)}
-      className={dropdownTriggerClassName(
-        compact
-          ? 'provider-switch h-7 w-fit max-w-40 shrink-0 justify-between px-1.5 text-foreground'
-          : `-mr-[9px] h-7 ${SWITCHER_WIDTH_CLASS} shrink-0 justify-between text-foreground`,
-        'ghost',
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-1.5">
-        {current && <ProviderIcon svg={current.icon} />}
-        <span className="truncate">{current?.displayName ?? 'Provider'}</span>
-      </span>
-      <CaretUpDown size={12} className="shrink-0 text-muted-foreground" />
-    </button>
-  )
-
   return (
     <>
-      {disabled ? (
-        <WithTooltip
-          content="Wait for prompt delivery before switching providers"
-          trigger={<span className="inline-flex *:pointer-events-none">{trigger}</span>}
-        />
-      ) : (
-        trigger
+      <SwitchTrigger
+        anchorRef={anchorRef}
+        current={current}
+        className={dropdownTriggerClassName(compact ? COMPACT_SHAPE : WIDE_SHAPE, 'ghost')}
+        disabled={disabled}
+        onToggle={() => setIsOpen((open) => !open)}
+      />
+      {!disabled && others.length > 0 && (
+        <Dropdown {...menuProps} items={switchItems(others, onSwitch)} />
       )}
-      {!disabled && others.length > 0 ? (
-        <Dropdown
-          {...menuProps}
-          items={others.map((provider) => ({
-            id: provider.id,
-            label: provider.displayName,
-            icon: <ProviderIcon svg={provider.icon} />,
-            onClick: () => onSwitch(provider.id),
-          }))}
-        />
-      ) : !disabled ? (
+      {!disabled && others.length === 0 && (
         <Dropdown {...menuProps}>
           <p className="ui-font ui-text-xs px-2 py-1.5 text-muted-foreground">
             No other provider is enabled. Turn one on in Settings to switch mid-chat — this
             conversation&apos;s context comes with you.
           </p>
         </Dropdown>
-      ) : null}
+      )}
     </>
   )
 }

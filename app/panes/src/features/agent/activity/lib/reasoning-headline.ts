@@ -1,3 +1,9 @@
+const EMPHASIS = /\*{1,3}/g
+
+function strip(s: string): string {
+  return s.replace(EMPHASIS, '').trim()
+}
+
 export function reasoningHeadline(text: string): { headline: string; body: string } {
   const plain = text.replace(/^\s+/, '')
   const title = /^\*{2}([^*\n]+)\*{2}[ \t]*(?:\n|$)/.exec(plain)
@@ -7,8 +13,4 @@ export function reasoningHeadline(text: string): { headline: string; body: strin
   const nl = plain.indexOf('\n')
   const first = nl === -1 ? plain : plain.slice(0, nl)
   return { headline: strip(first), body: nl === -1 ? '' : strip(plain.slice(nl + 1)) }
-}
-
-function strip(s: string): string {
-  return s.replace(/\*{1,3}/g, '').trim()
 }

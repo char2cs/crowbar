@@ -10,7 +10,7 @@ import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import { declaredModel } from '@/features/agent/lib/staged-selection'
 import type { RowActions } from '@/features/agent/transcript/rows/transcript-row'
 import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
-import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document'
+import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document-handle'
 import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { useChatSend } from '@/features/agent/chat/use-chat-send'
 import type { AgentChatViewProps } from '@/features/agent/chat/agent-chat-view-props'
@@ -37,7 +37,7 @@ function useChatFeedState(chatId: string) {
   const handingOver = useDraftSendingStore((s) => s[chatId] ?? false)
   const telemetry = useChatTelemetry(chatId)
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
-  useChatOpenMark(facts.status !== undefined && facts.status !== 'connecting')
+  useChatOpenMark(facts.status)
   const unfollowed =
     facts.status === 'error'
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
@@ -69,7 +69,7 @@ export function useChatDraft(props: AgentChatViewProps) {
 
 function useProviderView(props: AgentChatViewProps, feed: ChatFeedState) {
   const { chatId, providerId, providers, live, model, effort, launchModel = '' } = props
-  const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live, launchModel)
+  const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live ? launchModel : null)
   const provider = providers.find((candidate) => candidate.id === providerId)
   const effectiveProvider = providers.find((candidate) => candidate.id === props.provider)
   const reportedModel = feed.telemetry?.model?.displayName || feed.telemetry?.model?.id || ''
@@ -117,11 +117,15 @@ function useRowActions(
   const { working, compacting } = feed.facts
   const actions = draft.prompts.actions
   const idle = !!provider?.compaction && live && !compacting && !working && !onTerminalSurface
+  const shellStopOffered = !!provider?.shellStop && live && !onTerminalSurface
   const onStopShell = useMemo(
-    () => offeredStopShell(wsId, chatId, !!provider?.shellStop && live && !onTerminalSurface),
-    [wsId, chatId, provider?.shellStop, live, onTerminalSurface],
+    () => offeredStopShell(wsId, chatId, shellStopOffered ? 'offered' : 'withheld'),
+    [wsId, chatId, shellStopOffered],
   )
-  const onCompact = useMemo(() => offeredCompact(wsId, chatId, idle), [wsId, chatId, idle])
+  const onCompact = useMemo(
+    () => offeredCompact(wsId, chatId, idle ? 'offered' : 'withheld'),
+    [wsId, chatId, idle],
+  )
   const rowActions = useMemo<RowActions>(
     () => ({
       ...actions,

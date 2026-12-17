@@ -16,15 +16,11 @@ describe('playArrival', () => {
     vi.useRealTimers()
   })
 
-  it('does nothing at all with no origin to arrive from', () => {
-    playArrival(node, null)
-
-    expect(node.dataset.arriving).toBeUndefined()
-    expect(node.style.transform).toBe('')
-  })
-
-  it('does nothing when the origin already sits at the resting spot', () => {
-    playArrival(node, { top: 500 })
+  it.each([
+    { name: 'no origin to arrive from', origin: null },
+    { name: 'an origin already at the resting spot', origin: { top: 500 } },
+  ])('does nothing at all with $name', ({ origin }) => {
+    playArrival(node, origin)
 
     expect(node.dataset.arriving).toBeUndefined()
     expect(node.style.transform).toBe('')

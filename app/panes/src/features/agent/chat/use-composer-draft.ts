@@ -23,16 +23,78 @@ interface DraftDeps {
   history: { reset: () => void }
 }
 
-export function useComposerDraft({ wsId, chatId, providerId, catalogActive, history }: DraftDeps) {
-  const editorRef = useRef<ChatMarkdownEditorHandle>(null)
-  const slash = useSlashCatalog({ wsId, chatId, providerId, active: catalogActive })
-  const mention = useFileMention(wsId)
-  const stashes = useSyncExternalStore(subscribePromptStashes, () =>
-    promptStashesSnapshot(wsId, chatId),
-  )
-  const [stashPickerOpen, setStashPickerOpen] = useState(false)
-  const [error, setError] = useState('')
+type ShapeNote = (shape: ComposerShape, edited: boolean) => void
 
+interface StashContext {
+  wsId: string
+  chatId: string
+  read: () => string
+  load: (text: string) => void
+  clear: () => void
+  setError: (message: string) => void
+  setStashPickerOpen: (open: boolean) => void
+  slash: { reset: () => void }
+  history: { reset: () => void }
+}
+
+const STASH_BLOCKED = 'Stash or clear the current draft before restoring another one.'
+const RESTORE_FAILED = 'Could not update saved prompt stashes. The current draft was not changed.'
+const STASH_TOO_LARGE = 'This draft is too large to stash.'
+const STASH_FAILED = 'Could not save this prompt stash. The current draft was not changed.'
+
+function restoreStash(ctx: StashContext, item: PromptStash) {
+  if (ctx.read().trim()) {
+    ctx.setStashPickerOpen(false)
+    ctx.setError(STASH_BLOCKED)
+    return
+  }
+  const remaining = loadPromptStashes(ctx.wsId, ctx.chatId).filter(
+    (candidate) => candidate.id !== item.id,
+  )
+  if (!savePromptStashes(ctx.wsId, ctx.chatId, remaining)) {
+    ctx.setError(RESTORE_FAILED)
+    return
+  }
+  ctx.setStashPickerOpen(false)
+  ctx.load(item.markdown)
+  ctx.setError('')
+  ctx.history.reset()
+}
+
+function stashDraft(ctx: StashContext, markdown: string) {
+  const item = createPromptStash(markdown)
+  if (!item) {
+    ctx.setError(STASH_TOO_LARGE)
+    return
+  }
+  const next = addPromptStash(loadPromptStashes(ctx.wsId, ctx.chatId), item)
+  if (!savePromptStashes(ctx.wsId, ctx.chatId, next)) {
+    ctx.setError(STASH_FAILED)
+    return
+  }
+  ctx.setStashPickerOpen(false)
+  ctx.clear()
+  ctx.setError('')
+  ctx.slash.reset()
+  ctx.history.reset()
+}
+
+function openStashes(ctx: StashContext, stashes: PromptStash[]) {
+  if (stashes.length === 0) return
+  if (stashes.length === 1) {
+    restoreStash(ctx, stashes[0])
+    return
+  }
+  ctx.setError('')
+  ctx.setStashPickerOpen(true)
+}
+
+function useStashes(wsId: string, chatId: string): PromptStash[] {
+  return useSyncExternalStore(subscribePromptStashes, () => promptStashesSnapshot(wsId, chatId))
+}
+
+function useEditorBridge() {
+  const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const read = useCallback(() => editorRef.current?.getMarkdown() ?? '', [])
   const load = useCallback((text: string) => editorRef.current?.setMarkdown(text), [])
   const clear = useCallback(() => editorRef.current?.clear(), [])
@@ -44,14 +106,25 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     (text: string) => editorRef.current?.completeCommand(text),
     [],
   )
-
   const putBack = useCallback((text: string) => {
     if (!editorRef.current) return false
     editorRef.current.appendMarkdown(text)
     return true
   }, [])
+  return { editorRef, read, load, clear, completeMention, completeCommand, putBack }
+}
 
-  const noteShape = (shape: ComposerShape, edited: boolean) => {
+export function useComposerDraft({ wsId, chatId, providerId, catalogActive, history }: DraftDeps) {
+  const editor = useEditorBridge()
+  const slash = useSlashCatalog({ wsId, chatId, providerId, active: catalogActive })
+  const mention = useFileMention(wsId)
+  const stashes = useStashes(wsId, chatId)
+  const [stashPickerOpen, setStashPickerOpen] = useState(false)
+  const [error, setError] = useState('')
+  const { read, load, clear } = editor
+  const stash = { wsId, chatId, read, load, clear, setError, setStashPickerOpen, slash, history }
+
+  const noteShape: ShapeNote = (shape, edited) => {
     if (edited) history.reset()
     if (error) setError('')
     if (stashPickerOpen) setStashPickerOpen(false)
@@ -59,68 +132,20 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     mention.noteQuery(shape.mentionQuery)
   }
 
-  const restoreStash = (item: PromptStash) => {
-    if (read().trim()) {
-      setStashPickerOpen(false)
-      setError('Stash or clear the current draft before restoring another one.')
-      return
-    }
-    const remaining = loadPromptStashes(wsId, chatId).filter(
-      (candidate) => candidate.id !== item.id,
-    )
-    if (!savePromptStashes(wsId, chatId, remaining)) {
-      setError('Could not update saved prompt stashes. The current draft was not changed.')
-      return
-    }
-    setStashPickerOpen(false)
-    load(item.markdown)
-    setError('')
-    history.reset()
-  }
-
   const stashOrRestore = (markdown: string) => {
-    if (markdown.trim()) {
-      const item = createPromptStash(markdown)
-      if (!item) {
-        setError('This draft is too large to stash.')
-        return
-      }
-      const next = addPromptStash(loadPromptStashes(wsId, chatId), item)
-      if (!savePromptStashes(wsId, chatId, next)) {
-        setError('Could not save this prompt stash. The current draft was not changed.')
-        return
-      }
-      setStashPickerOpen(false)
-      clear()
-      setError('')
-      slash.reset()
-      history.reset()
-      return
-    }
-    if (stashes.length === 0) return
-    if (stashes.length === 1) {
-      restoreStash(stashes[0])
-      return
-    }
-    setError('')
-    setStashPickerOpen(true)
+    if (markdown.trim()) return stashDraft(stash, markdown)
+    openStashes(stash, stashes)
   }
 
   return {
-    editorRef,
-    read,
-    load,
-    clear,
+    ...editor,
     slash,
     mention,
-    completeMention,
-    completeCommand,
-    putBack,
     noteShape,
     stashes,
     stashPickerOpen,
     closeStashPicker: () => setStashPickerOpen(false),
-    restoreStash,
+    restoreStash: (item: PromptStash) => restoreStash(stash, item),
     stashOrRestore,
     error,
     setError,

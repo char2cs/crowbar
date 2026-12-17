@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
-import { AgentContextGauge } from '@/features/agent/controls/context-gauge'
+import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/utils/platform', async (importOriginal) => ({
@@ -16,15 +16,14 @@ const chrome = vi.hoisted(() => ({
   show: vi.fn(),
   listener: null as null | ((intent: { type: string; id?: string }) => void),
 }))
+function subscribe(cb: typeof chrome.listener) {
+  chrome.listener = cb
+  return () => void (chrome.listener = null)
+}
 vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   hasNativeChrome: () => chrome.native,
   setNativePlusMenu: chrome.show,
-  onNativeChromeIntent: (cb: typeof chrome.listener) => {
-    chrome.listener = cb
-    return () => {
-      chrome.listener = null
-    }
-  },
+  onNativeChromeIntent: subscribe,
 }))
 afterEach(() => {
   platform.mobile = false
@@ -38,9 +37,32 @@ function telemetry(overrides: Partial<AgentTelemetry> = {}): AgentTelemetry {
 
 const reported = (usedPercent: number) => telemetry({ context: { usedPercent } })
 
+const FULL_REPORT = telemetry({
+  context: { usedPercent: 20, usedTokens: 40_000, capacityTokens: 200_000 },
+  rateLimits: [{ id: 'five_hour', label: '5-hour', usedPercent: 12 }],
+  cost: { totalUsd: 0.4213 },
+})
+
+const COMPACT_SHEET = {
+  open: true,
+  title: 'Context',
+  items: [
+    {
+      id: 'compact',
+      title: 'Compact conversation',
+      icon: 'ArrowClockwise',
+      hint: null,
+      divider: false,
+    },
+  ],
+}
+
 describe('AgentContextGauge', () => {
-  it('names no percentage when the provider has not reported', () => {
-    render(<AgentContextGauge telemetry={null} />)
+  it.each([
+    { name: 'the provider has not reported', report: null },
+    { name: 'a report carries no context usage', report: telemetry() },
+  ])('names no percentage when $name', ({ report }) => {
+    render(<AgentContextGauge telemetry={report} />)
     expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
   })
 
@@ -49,11 +71,6 @@ describe('AgentContextGauge', () => {
     const pill = screen.getByTestId('agent-context-gauge')
     expect(pill).toHaveTextContent(/12%\s*context/)
     expect(pill.querySelector('i')).toBeNull()
-  })
-
-  it('does the same when a report carries no context usage', () => {
-    render(<AgentContextGauge telemetry={telemetry()} />)
-    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
   })
 
   it('stands before a report, on both surfaces', () => {
@@ -97,15 +114,7 @@ describe('AgentContextGauge', () => {
   })
 
   it('shows the tokens, the limit windows and the cost in its tooltip', async () => {
-    render(
-      <AgentContextGauge
-        telemetry={telemetry({
-          context: { usedPercent: 20, usedTokens: 40_000, capacityTokens: 200_000 },
-          rateLimits: [{ id: 'five_hour', label: '5-hour', usedPercent: 12 }],
-          cost: { totalUsd: 0.4213 },
-        })}
-      />,
-    )
+    render(<AgentContextGauge telemetry={FULL_REPORT} />)
     const pill = screen.getByTestId('agent-context-gauge')
     expect(pill).not.toHaveAttribute('title')
     fireEvent.pointerEnter(pill)
@@ -154,19 +163,7 @@ describe('AgentContextGauge', () => {
       fireEvent.click(screen.getByTestId('agent-context-gauge'))
 
       expect(screen.queryByRole('menuitem')).toBeNull()
-      expect(chrome.show).toHaveBeenLastCalledWith({
-        open: true,
-        title: 'Context',
-        items: [
-          {
-            id: 'compact',
-            title: 'Compact conversation',
-            icon: 'ArrowClockwise',
-            hint: null,
-            divider: false,
-          },
-        ],
-      })
+      expect(chrome.show).toHaveBeenLastCalledWith(COMPACT_SHEET)
       act(() => chrome.listener?.({ type: 'pickPlusItem', id: 'compact' }))
       expect(onCompact).toHaveBeenCalledTimes(1)
       expect(chrome.listener).toBeNull()

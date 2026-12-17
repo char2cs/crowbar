@@ -1,5 +1,7 @@
 import type { ShellItem } from '@/features/agent/stores/lib/transcript-items'
-import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
+import type { TrayRow } from '@/features/agent/trays/lib/tray-row'
+
+const MS_PER_SECOND = 1000
 
 const lastLine = (text: string | undefined) => text?.trimEnd().split('\n').pop() ?? ''
 
@@ -10,7 +12,9 @@ function ending(shell: ShellItem): string {
 }
 
 function hint(shell: ShellItem): string {
-  const timeout = shell.timeoutMs ? `Stops after ${Math.round(shell.timeoutMs / 1000)}s` : ''
+  const timeout = shell.timeoutMs
+    ? `Stops after ${Math.round(shell.timeoutMs / MS_PER_SECOND)}s`
+    : ''
   return [
     shell.command,
     shell.cwd && `in ${shell.cwd}`,

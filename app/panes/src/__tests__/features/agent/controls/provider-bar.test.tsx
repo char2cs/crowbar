@@ -67,15 +67,23 @@ describe('ProviderBar', () => {
     expect(onCompact).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves the pill a plain report when the caller offers no onCompact', () => {
-    renderBar()
-    expect(screen.getByTestId('agent-context-gauge').tagName).toBe('SPAN')
-  })
-
-  it('draws the same context pill on the phone, short', () => {
-    platform.mobile = true
-    renderBar({ onCompact: vi.fn() })
-    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^61%$/)
+  it.each([
+    {
+      name: 'leaves the pill a plain report when the caller offers no onCompact',
+      mobile: false,
+      over: {},
+      check: (pill: HTMLElement) => expect(pill.tagName).toBe('SPAN'),
+    },
+    {
+      name: 'draws the same context pill on the phone, short',
+      mobile: true,
+      over: { onCompact: vi.fn() },
+      check: (pill: HTMLElement) => expect(pill).toHaveTextContent(/^61%$/),
+    },
+  ])('$name', ({ mobile, over, check }) => {
+    platform.mobile = mobile
+    renderBar(over)
+    check(screen.getByTestId('agent-context-gauge'))
   })
 
   it('draws the permission chip on the desktop only', () => {
@@ -93,10 +101,10 @@ describe('ProviderBar', () => {
 
   it('centres a view switch between the model chip and the pill', () => {
     const { container } = renderBar({ viewSwitch: <button>switch</button> })
-    const mid = container.querySelector('.underbar > .mid')
+    const [left, mid, right] = Array.from(container.querySelector('.underbar')?.children ?? [])
+    expect(left).not.toContainElement(screen.getByText('switch'))
     expect(mid).toContainElement(screen.getByText('switch'))
-    expect(mid?.previousElementSibling).toHaveClass('left')
-    expect(mid?.nextElementSibling).toHaveClass('right')
+    expect(right).toContainElement(screen.getByTestId('agent-context-gauge'))
   })
 
   it('names compaction at the right of the line only while it runs', () => {

@@ -57,9 +57,9 @@ describe('usePaneAttachment', () => {
     expect(resume).toHaveBeenCalledWith('w1', 'c1')
   })
 
-  it('has no sentence for any exit: the next message continues the chat', () => {
-    for (const reason of ['stopped', 'exited', 'daemon_restart', 'connection_lost']) {
-      resetChatStore()
+  it.each(['stopped', 'exited', 'daemon_restart', 'connection_lost'])(
+    'has no sentence for an exit by %s: the next message continues the chat',
+    (reason) => {
       const l = ledger('c1')
       seedChats([{ id: 'c1' }])
       seedFeed('c1', [l.row('runner_exited', { runnerId: 'r1', reason, exitCode: 0 })])
@@ -67,8 +67,8 @@ describe('usePaneAttachment', () => {
       expect(attachmentOn('c1', { presentation: 'chat' }).current.attachment).toEqual({
         state: 'idle',
       })
-    }
-  })
+    },
+  )
 
   it('says the chat is connecting while its live CLI moves onto the chat surface', () => {
     seedChats([{ id: 'c1', liveRunnerId: 'r1', phase: 'switching' }])
