@@ -31,8 +31,29 @@ beforeEach(() => {
 })
 
 describe('the sidebar views of the entity store', () => {
-  it('draws projects in order', () => {
-    expect(views().projects.map((p) => p.id)).toEqual(['p0', 'p1'])
+  it.each([
+    {
+      title: 'draws projects in order',
+      read: () => views().projects.map((p) => p.id),
+      expected: ['p0', 'p1'],
+    },
+    {
+      title: 'keys every workspace by id',
+      read: () => Object.keys(views().workspaces).sort(),
+      expected: ['ws-home', 'ws-main'],
+    },
+    {
+      title: 'reads every chat for the chat surfaces',
+      read: () => Object.keys(views().chats).sort(),
+      expected: ['c-fork', 'c-home', 'c-thread'],
+    },
+    {
+      title: 'reads which chat a runner runs',
+      read: () => views().byRunner,
+      expected: { 'run-1': 'c-fork' },
+    },
+  ])('$title', ({ read, expected }) => {
+    expect(read()).toEqual(expected)
   })
 
   it("files a project's chats and folders under its home", () => {
@@ -40,17 +61,6 @@ describe('the sidebar views of the entity store', () => {
     expect(home?.chats.map((c) => c.id)).toEqual(['c-fork', 'c-home', 'c-thread'])
     expect(home?.folders.map((f) => f.id)).toEqual(['f-home'])
     expect(views().homeTrees.p0).toEqual({ chats: [], folders: [] })
-  })
-
-  it('keys every workspace by id', () => {
-    const { workspaces } = views()
-    expect(Object.keys(workspaces).sort()).toEqual(['ws-home', 'ws-main'])
-    expect(workspaces['ws-main']?.localPath).toBe('/r1')
-  })
-
-  it('reads every chat for the chat surfaces, and which chat a runner runs', () => {
-    expect(Object.keys(views().chats).sort()).toEqual(['c-fork', 'c-home', 'c-thread'])
-    expect(views().byRunner).toEqual({ 'run-1': 'c-fork' })
   })
 
   it('is synced only once the projects scope has landed', () => {

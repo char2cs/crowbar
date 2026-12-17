@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { PlanItem } from '@/features/agent/api/chat-rows'
+import type { ComposerFacts } from '@/features/agent/chat/composer-facts'
 import { useShallow } from 'zustand/react/shallow'
 import { useFeedStatus, useLiveReasoning } from '@/features/agent/hooks/use-chat-feed'
 import { chatStore, useChatStore, type ChatStoreState } from '@/features/agent/stores/chat-store'
@@ -9,18 +9,9 @@ import {
   type AskItem,
   type ChatFeed,
   type ToolItem,
+  type TranscriptItem,
 } from '@/features/agent/stores/lib/transcript-items'
 import type { WorkingLineProps } from '@/features/agent/activity/working-line'
-
-export interface ComposerFacts {
-  status?: ChatFeed['status']
-  working: boolean
-  compacting: boolean
-  plan?: PlanItem[]
-  asks: AskItem[]
-  latestEffort: string
-  empty: boolean
-}
 
 export const isBlankChat = (facts: ComposerFacts, queued: number) =>
   facts.empty && queued === 0 && facts.status === 'live'
@@ -29,19 +20,18 @@ const lastOf = (feed: ChatFeed | undefined) => feed?.items.get(feed.order.at(-1)
 
 const TOOL_LOOKBACK = 50
 
+function isForegroundRunningTool(item: TranscriptItem | undefined): item is ToolItem {
+  if (item?.kind !== 'tool' || item.status !== 'running') return false
+  return item.family !== 'meta' && item.family !== 'plan'
+}
+
 function runningTool(order: string[], items: ItemMap, turn: string): ToolItem | undefined {
-  for (let i = order.length - 1; i >= Math.max(0, order.length - TOOL_LOOKBACK); i--) {
-    const item = items.get(order[i]!)
+  const floor = Math.max(0, order.length - TOOL_LOOKBACK)
+  for (let i = order.length - 1; i >= floor; i--) {
+    const item = items.get(order[i] ?? '')
     if (item?.kind === 'user') continue
     if (item?.turnId !== turn) break
-    if (
-      item?.kind === 'tool' &&
-      item.status === 'running' &&
-      item.family !== 'meta' &&
-      item.family !== 'plan'
-    ) {
-      return item
-    }
+    if (isForegroundRunningTool(item)) return item
   }
   return undefined
 }
@@ -50,26 +40,28 @@ const NO_ASKS: AskItem[] = []
 
 function pendingAsks(feed: ChatFeed | undefined): AskItem[] {
   const ids = feed?.facts.openAsks ?? []
-  if (ids.length === 0) return NO_ASKS
+  if (!feed || ids.length === 0) return NO_ASKS
   return ids
-    .map((id) => feed!.items.get(id))
+    .map((id) => feed.items.get(id))
     .filter((item): item is AskItem => item?.kind === 'ask' && item.choice.pending)
 }
 
 const heldBy = new WeakMap<ChatFeed['facts']['prompts'], string | null>()
 
+function earliestPending(feed: ChatFeed): string | null {
+  const times = Object.entries(feed.facts.prompts).flatMap(([requestId, fact]) => {
+    const at = fact.state === 'pending' && feed.items.get(userItemId(requestId, fact.seq))?.at
+    return at ? [at] : []
+  })
+  return times.reduce<string | null>((first, at) => (first && first < at ? first : at), null)
+}
+
 function heldSince(feed: ChatFeed | undefined): string | undefined {
   if (!feed) return undefined
-  let since = heldBy.get(feed.facts.prompts)
-  if (since === undefined) {
-    since = null
-    for (const [requestId, fact] of Object.entries(feed.facts.prompts)) {
-      if (fact.state !== 'pending') continue
-      const at = feed.items.get(userItemId(requestId, fact.seq))?.at
-      if (at && (!since || at < since)) since = at
-    }
-    heldBy.set(feed.facts.prompts, since)
-  }
+  const cached = heldBy.get(feed.facts.prompts)
+  if (cached !== undefined) return cached ?? undefined
+  const since = earliestPending(feed)
+  heldBy.set(feed.facts.prompts, since)
   return since ?? undefined
 }
 
@@ -133,19 +125,21 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
 
 const promptsBy = new WeakMap<string[], string[]>()
 
+const isPromptOrigin = (origin: string | undefined) => origin === 'crowbar' || origin === 'provider'
+
+function collectPromptTexts(feed: ChatFeed): string[] {
+  return feed.order.flatMap((id) => {
+    const item = feed.items.get(id)
+    return item?.kind === 'user' && isPromptOrigin(item.origin) ? [item.text] : []
+  })
+}
+
 export function promptTexts(chatId: string): string[] {
   const feed = chatStore.getState().feeds[chatId]
   if (!feed) return []
-  let texts = promptsBy.get(feed.order)
-  if (!texts) {
-    texts = []
-    for (const id of feed.order) {
-      const item = feed.items.get(id)
-      if (item?.kind === 'user' && (item.origin === 'crowbar' || item.origin === 'provider')) {
-        texts.push(item.text)
-      }
-    }
-    promptsBy.set(feed.order, texts)
-  }
+  const cached = promptsBy.get(feed.order)
+  if (cached) return cached
+  const texts = collectPromptTexts(feed)
+  promptsBy.set(feed.order, texts)
   return texts
 }

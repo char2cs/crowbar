@@ -1,5 +1,5 @@
 import type { IDBPDatabase } from 'idb'
-import type { CrowbarDB } from './crowbar-db'
+import type { CrowbarDb } from './crowbar-db'
 
 export const SCHEMA_VERSION = 17
 
@@ -35,7 +35,7 @@ const ENTITY_MIRRORS_V7 = [
   'crowbar_threads',
 ]
 
-type Schema = IDBPDatabase<CrowbarDB>
+type Schema = IDBPDatabase<CrowbarDb>
 
 function rawOf(db: Schema): IDBDatabase {
   return db as unknown as IDBDatabase

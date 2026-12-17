@@ -1,4 +1,6 @@
-import { entityStore, type EntityState, type StoredKind } from '@/core/entities/entity-store'
+import { entityStore } from '@/core/entities/entity-store'
+import type { EntityState } from '@/core/entities/entity-state'
+import type { StoredKind } from '@/core/entities/stored-kind'
 import { entityKey, hostScope } from '@/core/stream/host-scope'
 import type { ChatEntity } from '@/core/entities/chat-entity'
 import type { ChatType } from '@/lib/dto/chat-type'
@@ -299,8 +301,7 @@ export function seedHomeTree(
   const owned = (tree.chats ?? [])
     .filter((c) => c.ownsFolder && c.workspaceId)
     .map((c) => ({
-      ...(held[c.workspaceId!]?.data ??
-        workspaceDTO({ id: c.workspaceId!, projectId })),
+      ...(held[c.workspaceId!]?.data ?? workspaceDTO({ id: c.workspaceId!, projectId })),
       owningChatId: c.id,
     }))
   replaceEntities(

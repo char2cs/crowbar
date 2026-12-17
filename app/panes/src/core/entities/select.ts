@@ -1,15 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity-store'
-import {
-  viewsFromEntities,
-  type HomeTree,
-  type SidebarViews,
-} from '@/core/entities/views-from-entities'
+import { viewsFromEntities } from '@/core/entities/views-from-entities'
+import type { HomeTree } from '@/core/entities/home-tree'
+import type { SelectState } from '@/core/entities/select-state'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
 import type { Project } from '@/lib/project'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
-
-export type SelectState = SidebarViews
 
 function selectState(): SelectState {
   return viewsFromEntities(entityStore.getState())

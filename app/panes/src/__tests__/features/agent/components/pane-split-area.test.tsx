@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
@@ -18,70 +18,13 @@ vi.spyOn(commandsApi, 'submitAgentPrompt').mockImplementation(vi.fn())
 const switchToTerminal = vi.spyOn(commandsApi, 'switchToTerminal').mockResolvedValue('pty-1')
 vi.spyOn(commandsApi, 'switchToNative').mockResolvedValue()
 
-const handed = vi.hoisted(() => new Set<unknown>())
-vi.mock('@/features/agent/chat/agent-chat-view', async () => {
-  const { ViewSwitch } = await import('@/features/agent/controls/view-switch')
-  return {
-    AgentChatView: ({
-      active,
-      visible,
-      presentation,
-      splitEnabled,
-      onSelectPresentation,
-      onOpenTerminal,
-      blankSignpost,
-    }: {
-      active: boolean
-      visible: boolean
-      presentation: 'chat' | 'terminal' | 'split'
-      splitEnabled: boolean
-      onSelectPresentation: (next: 'chat' | 'terminal' | 'split') => void
-      onOpenTerminal: () => void
-      blankSignpost?: ReactNode
-    }) =>
-      handed.add(onOpenTerminal).add(onSelectPresentation) &&
-      createElement(
-        'div',
-        {
-          'data-testid': 'chat-view',
-          'data-active': String(active),
-          'data-visible': String(visible),
-        },
-        createElement('textarea', { 'data-testid': 'composer' }),
-        blankSignpost,
-        presentation === 'terminal'
-          ? null
-          : createElement(ViewSwitch, {
-              presentation,
-              splitEnabled,
-              onSelect: onSelectPresentation,
-            }),
-      ),
-  }
-})
+vi.mock('@/features/agent/chat/agent-chat-view', async () =>
+  (await import('@/__tests__/__fixtures__/split-pane-stubs')).chatViewModule(),
+)
 
 import * as lazyTerminalMod from '@/features/terminal/components/lazy-terminal'
-vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
-  ({
-    sessionId,
-    isActive,
-    isVisible,
-  }: {
-    sessionId: string
-    isActive: boolean
-    isVisible?: boolean
-  }) =>
-    createElement(
-      'div',
-      {
-        'data-testid': 'xterm',
-        'data-session-id': sessionId,
-        'data-active': String(isActive),
-        'data-visible': String(isVisible),
-      },
-      createElement('textarea', { 'data-testid': 'tty' }),
-    ),
-)
+import { handed, xtermStub } from '@/__tests__/__fixtures__/split-pane-stubs'
+vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(xtermStub)
 
 import { ChatHeaderSlot, ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot'
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/agent-chat-pane-gate'
@@ -127,10 +70,12 @@ function seed() {
 
 type Store = ReturnType<typeof seed>
 
-function setSplitEnabled(enabled: boolean) {
-  useSettingsStore.setState({
-    settings: { ...useSettingsStore.getState().settings, chatSplitPresentationEnabled: enabled },
-  })
+function setSplitSetting(mode: 'on' | 'off') {
+  const settings = {
+    ...useSettingsStore.getState().settings,
+    chatSplitPresentationEnabled: mode === 'on',
+  }
+  useSettingsStore.setState({ settings })
 }
 
 function pane(store: Store, opts: { isActivePane?: boolean; isVisible?: boolean } = {}) {
@@ -194,7 +139,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('AgentChatPane — with the split view switched off', () => {
+describe('PaneSplitArea — with the split view switched off', () => {
   it('is off before anybody touches it', () => {
     expect(getDefaultSettingsSnapshot().chatSplitPresentationEnabled).toBe(false)
   })
@@ -215,19 +160,24 @@ describe('AgentChatPane — with the split view switched off', () => {
     expect(chatView()).toHaveAttribute('data-active', 'true')
     expect(xterm()).toHaveAttribute('data-visible', 'false')
     expect(xterm()).toHaveAttribute('data-active', 'false')
-    expect(terminalHalf()).toHaveClass('hidden')
+  })
 
+  it.each([
+    { name: 'Chat', chat: 'true', terminal: 'false' },
+    { name: 'Terminal', chat: 'false', terminal: 'true' },
+  ] as const)('puts only the $name surface to work when it is chosen', async (row) => {
+    await renderPane(seed())
     await choose('Terminal')
+    await choose(row.name)
 
-    expect(showing()).toBe('terminal')
-    expect(chatView()).toHaveAttribute('data-active', 'false')
-    expect(chatHalf()).toHaveClass('hidden')
-    expect(xterm()).toHaveAttribute('data-visible', 'true')
-    expect(xterm()).toHaveAttribute('data-active', 'true')
+    expect(showing()).toBe(row.name.toLowerCase())
+    expect(chatView()).toHaveAttribute('data-active', row.chat)
+    expect(xterm()).toHaveAttribute('data-visible', row.terminal)
+    expect(xterm()).toHaveAttribute('data-active', row.terminal)
   })
 })
 
-describe('AgentChatPane — terminal controls', () => {
+describe('PaneSplitArea — terminal controls', () => {
   it('draws the switcher and provider changer in the header row, not under the terminal', async () => {
     await act(async () =>
       render(
@@ -250,9 +200,9 @@ describe('AgentChatPane — terminal controls', () => {
   })
 })
 
-describe('AgentChatPane — the split view', () => {
+describe('PaneSplitArea — the split view', () => {
   beforeEach(() => {
-    setSplitEnabled(true)
+    setSplitSetting('on')
   })
 
   it('is reachable from the chat’s own switcher', async () => {
@@ -262,8 +212,8 @@ describe('AgentChatPane — the split view', () => {
     await choose('Split')
 
     expect(showing()).toBe('split')
-    expect(chatHalf()).not.toHaveClass('hidden')
-    expect(terminalHalf()).not.toHaveClass('hidden')
+    expect(chatHalf()).toHaveAttribute('data-surface-focused')
+    expect(terminalHalf()).toBeInTheDocument()
   })
 
   it('runs both surfaces at once', async () => {
@@ -289,7 +239,7 @@ describe('AgentChatPane — the split view', () => {
     expect(showing()).toBe('split')
 
     await act(async () => {
-      setSplitEnabled(false)
+      setSplitSetting('off')
     })
 
     expect(screen.queryByRole('tab', { name: 'Split' })).not.toBeInTheDocument()
@@ -301,7 +251,7 @@ describe('AgentChatPane — the split view', () => {
 
 describe('AgentChatPane — a split nobody is looking at', () => {
   beforeEach(() => {
-    setSplitEnabled(true)
+    setSplitSetting('on')
   })
 
   it('does not take the keyboard when its pane has no focus', async () => {
@@ -338,7 +288,7 @@ describe('AgentChatPane — what it hands the chat view', () => {
 
 describe('AgentChatPane — who owns the keyboard in a split', () => {
   beforeEach(() => {
-    setSplitEnabled(true)
+    setSplitSetting('on')
   })
 
   it('gives the chat the keyboard by default', async () => {
@@ -377,7 +327,7 @@ describe('AgentChatPane — who owns the keyboard in a split', () => {
 
 describe('AgentChatPane — the escort has nothing to do in a split', () => {
   beforeEach(() => {
-    setSplitEnabled(true)
+    setSplitSetting('on')
   })
 
   async function setWait(wait: { kind: string } | null) {

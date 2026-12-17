@@ -125,8 +125,11 @@ describe('golden: no remote ever paired — byte-identical to the pre-host-aware
   })
 
   it.each(BUILDERS)('$name for the project home', (b) => {
-    if (b.home === THROWS) expect(() => b.call(urls, HOME_WS)).toThrow(OwningChatNotRecordedError)
-    else expect(b.call(urls, HOME_WS)).toBe(b.home)
+    if (b.home === THROWS) {
+      expect(() => b.call(urls, HOME_WS)).toThrow(OwningChatNotRecordedError)
+      return
+    }
+    expect(b.call(urls, HOME_WS)).toBe(b.home)
   })
 
   it('chat-id and chat+workspace builders return the recorded bare paths, ids encoded', () => {

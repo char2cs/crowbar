@@ -97,14 +97,17 @@ describe('MobileShell', () => {
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })
 
-  it('leaves Settings to the native sheet when native chrome is drawn', () => {
+  it.each([
+    {
+      title: 'leaves Settings to the native sheet when native chrome is drawn',
+      native: true,
+      dialogs: 0,
+    },
+    { title: 'draws Settings itself without native chrome', native: false, dialogs: 1 },
+  ])('$title', ({ native, dialogs }) => {
     useUIState.setState({ isSettingsOpen: true })
-    chrome.native = true
-    const { unmount } = render(<MobileShell />)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    unmount()
-    chrome.native = false
+    chrome.native = native
     render(<MobileShell />)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryAllByRole('dialog')).toHaveLength(dialogs)
   })
 })

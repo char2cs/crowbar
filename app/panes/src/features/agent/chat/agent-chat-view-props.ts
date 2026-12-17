@@ -17,7 +17,7 @@ export interface AgentChatViewProps {
   active: boolean
   visible: boolean
   isActivePane: boolean
-  onOpenTerminal: () => void
+  onOpenTerminal(): void
   terminalWaiting?: boolean
   terminalWaitKind?: string
   terminalWaitAnswers?: AgentTerminalAnswer[]
@@ -29,8 +29,8 @@ export interface AgentChatViewProps {
   effort: string
   launchModel?: string
   selectionKnown?: boolean
-  onSelectionChange: (provider: string, model: string, effort: string) => void
+  onSelectionChange(provider: string, model: string, effort: string): void
   presentation: ChatPresentation
   splitEnabled: boolean
-  onSelectPresentation: (next: ChatPresentation) => void
+  onSelectPresentation(next: ChatPresentation): void
 }

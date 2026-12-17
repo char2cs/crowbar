@@ -16,7 +16,7 @@ interface CachedRecord<T> {
   fetchedAt: number
 }
 
-export interface CrowbarDB extends DBSchema {
+export interface CrowbarDb extends DBSchema {
   'workspace-layout': {
     key: string
     value: WorkspaceLayout

@@ -1,7 +1,7 @@
 import { useChatTitle } from '@/features/agent/hooks/use-chat-title'
 import { useChatWorking } from '@/features/agent/hooks/use-chat-entity'
 import { selectHomeTrees, selectProjects, useSelect } from '@/core/entities/select'
-import type { HomeTree } from '@/core/entities/views-from-entities'
+import type { HomeTree } from '@/core/entities/home-tree'
 import {
   PROJECT_KIND,
   type ChatHeaderModel,

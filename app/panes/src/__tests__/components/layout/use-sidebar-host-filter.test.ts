@@ -59,17 +59,26 @@ describe('useSidebarHostFilter', () => {
       expect(setup('a').result.current.hostIds).toEqual(['local', 'h1', 'h2'])
     })
 
-    it('lists the active project’s host before any host is chosen', () => {
-      const { result } = setup('a')
-      expect(result.current.shown).toBe('local')
-      expect(result.current.shownProjects.map((p) => p.id)).toEqual(['a'])
-    })
-
-    it('lists only the chosen host’s projects', () => {
-      const { result } = setup('b-old')
-      act(() => result.current.selectHost('h1'))
-      expect(result.current.shown).toBe('h1')
-      expect(result.current.shownProjects.map((p) => p.id)).toEqual(['b-old', 'b-new'])
+    it.each([
+      {
+        title: 'lists the active project’s host before any host is chosen',
+        active: 'a',
+        chosen: undefined,
+        shown: 'local',
+        ids: ['a'],
+      },
+      {
+        title: 'lists only the chosen host’s projects',
+        active: 'b-old',
+        chosen: 'h1',
+        shown: 'h1',
+        ids: ['b-old', 'b-new'],
+      },
+    ])('$title', ({ active, chosen, shown, ids }) => {
+      const { result } = setup(active)
+      if (chosen) act(() => result.current.selectHost(chosen))
+      expect(result.current.shown).toBe(shown)
+      expect(result.current.shownProjects.map((p) => p.id)).toEqual(ids)
     })
 
     it('choosing a host opens its most recently active project', () => {

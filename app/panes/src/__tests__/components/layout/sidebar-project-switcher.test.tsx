@@ -44,9 +44,9 @@ const project = (id: string, name = id): Project => ({
 
 describe('SidebarProjectSwitcher', () => {
   it('draws the active project icon larger under the touch scale', () => {
-    const glyph = (touch: boolean) => {
+    const glyph = (metrics: typeof TOUCH_ROW_METRICS | null) => {
       const { container, unmount } = render(
-        <RowMetricsContext value={touch ? TOUCH_ROW_METRICS : null}>
+        <RowMetricsContext value={metrics}>
           <SidebarProjectSwitcher
             projects={[project('p1', 'Alpha')]}
             activeProjectId="p1"
@@ -58,7 +58,7 @@ describe('SidebarProjectSwitcher', () => {
       unmount()
       return size
     }
-    expect(glyph(true)).toBeGreaterThan(glyph(false))
+    expect(glyph(TOUCH_ROW_METRICS)).toBeGreaterThan(glyph(null))
   })
 
   it('names the active project and leaves it out of the icon list', () => {

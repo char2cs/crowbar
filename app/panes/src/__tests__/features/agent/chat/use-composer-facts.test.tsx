@@ -5,13 +5,24 @@ import {
   isBlankChat,
   useComposerFacts,
   useWorkingLineFacts,
-  type ComposerFacts,
 } from '@/features/agent/chat/use-composer-facts'
+import type { ComposerFacts } from '@/features/agent/chat/composer-facts'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 
+const sendingEntry = {
+  requestId: 'r1',
+  wsId: 'ws-1',
+  text: 'hi',
+  state: 'sending' as const,
+  acceptsDuring: [],
+  enteredAt: '2026-10-01T12:00:00Z',
+}
+
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
+
+const sendFromOutbox = () => act(() => chatStore.setState({ outbox: { 'chat-1': [sendingEntry] } }))
 
 beforeEach(() => {
   chatStore.setState({ feeds: {}, outbox: {} })
@@ -26,22 +37,7 @@ describe('useComposerFacts', () => {
       view: useComposerFacts('chat-1'),
     }))
     expect(result.current.working).toBe(false)
-    act(() =>
-      chatStore.setState({
-        outbox: {
-          'chat-1': [
-            {
-              requestId: 'r1',
-              wsId: 'ws-1',
-              text: 'hi',
-              state: 'sending',
-              acceptsDuring: [],
-              enteredAt: '2026-10-01T12:00:00Z',
-            },
-          ],
-        },
-      }),
-    )
+    sendFromOutbox()
     expect(result.current.working).toBe(true)
     expect(result.current.view.working).toBe(false)
     expect(result.current.since).toBe('2026-10-01T12:00:00Z')

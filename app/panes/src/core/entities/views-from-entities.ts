@@ -1,50 +1,14 @@
-import type { EntityState } from '@/core/entities/entity-store'
+import type { EntityState } from '@/core/entities/entity-state'
 import type { ChatEntity } from '@/core/entities/chat-entity'
+import type { Chat } from '@/core/entities/chat'
+import { EMPTY_HOME_TREE, type HomeTree } from '@/core/entities/home-tree'
+import type { SidebarViews } from '@/core/entities/sidebar-views'
 import { mapChat, type AgentChat } from '@/features/agent/api/agent-chat-reads'
 import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
-import type { ChatType } from '@/lib/dto/chat-type'
 import type { Project } from '@/lib/project'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-
-export interface Folder {
-  id: string
-  parentId?: string
-  name: string
-  order: number
-  createdAt?: string
-}
-
-export interface Chat {
-  id: string
-  type?: ChatType
-  parentId?: string
-  workspaceId?: string
-  title: string
-  order: number
-  createdAt?: string
-}
-
-export interface HomeTree {
-  chats: Chat[]
-  folders: Folder[]
-}
-
-const EMPTY_CHATS: Chat[] = []
-const EMPTY_FOLDERS: Folder[] = []
-export const EMPTY_HOME_TREE: HomeTree = { chats: EMPTY_CHATS, folders: EMPTY_FOLDERS }
-
-export interface SidebarViews {
-  projects: Project[]
-  workspaces: Record<string, WorkspaceDto>
-  homeTrees: Record<string, HomeTree>
-  chats: Record<string, AgentChat>
-  byRunner: Record<string, string>
-  synced: boolean
-}
-
-type ByKind = EntityState['byKind']
 
 function hostRank(hostId: string): number {
   if (hostId === LOCAL_HOST.id) return -1
@@ -127,7 +91,8 @@ function reconcile(previous: SidebarViews | undefined, next: SidebarViews): Side
   }
 }
 
-function derive(k: ByKind, synced: boolean): SidebarViews {
+function derive(s: EntityState): SidebarViews {
+  const k = s.byKind
   const workspaces: WorkspaceDto[] = Object.values(k.workspace).map((r) => r.data)
   const homeTrees: Record<string, HomeTree> = {}
   const home = (projectId: string): HomeTree =>
@@ -157,19 +122,34 @@ function derive(k: ByKind, synced: boolean): SidebarViews {
     homeTrees,
     chats,
     byRunner,
-    synced,
+    synced: !!s.loaded.projects,
   }
 }
 
-let memo: { key: unknown[]; views: SidebarViews } | undefined
-
-export function viewsFromEntities(s: EntityState): SidebarViews {
+function viewKey(s: EntityState): unknown[] {
   const k = s.byKind
-  const hosts = useHostConfigStore.getState().hosts
-  const key = [k.project, k.workspace, k.chat, k.folder, !!s.loaded.projects, hosts]
-  if (memo && memo.key.length === key.length && memo.key.every((part, i) => part === key[i])) {
+  return [
+    k.project,
+    k.workspace,
+    k.chat,
+    k.folder,
+    !!s.loaded.projects,
+    useHostConfigStore.getState().hosts,
+  ]
+}
+
+function sameKey(held: unknown[], key: unknown[]): boolean {
+  return held.length === key.length && held.every((part, i) => part === key[i])
+}
+
+function memoizedViews(): (s: EntityState) => SidebarViews {
+  let memo: { key: unknown[]; views: SidebarViews } | undefined
+  return (s) => {
+    const key = viewKey(s)
+    if (memo && sameKey(memo.key, key)) return memo.views
+    memo = { key, views: reconcile(memo?.views, derive(s)) }
     return memo.views
   }
-  memo = { key, views: reconcile(memo?.views, derive(k, !!s.loaded.projects)) }
-  return memo.views
 }
+
+export const viewsFromEntities = memoizedViews()

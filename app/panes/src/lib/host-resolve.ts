@@ -2,7 +2,9 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { HostNotResolvedError, type HostUnavailable } from '@/lib/host-path'
-import { entityStore, type EntityState } from '@/core/entities/entity-store'
+import type { HostKey } from '@/lib/host-key'
+import { entityStore } from '@/core/entities/entity-store'
+import type { EntityState } from '@/core/entities/entity-state'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/host-scope'
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
 import {
@@ -16,6 +18,8 @@ import {
   subscribeToWorkspaceScope,
 } from '@/lib/workspace-scope'
 
+export type { HostKey } from '@/lib/host-key'
+
 type Resolution = { hostId: string } | { reason: string; projectId?: string }
 
 const unresolved = (reason: string, projectId?: string): Resolution => ({ reason, projectId })
@@ -24,11 +28,8 @@ const listed = (s: EntityState, hostId: string) => !!s.loaded[hostScope(hostId, 
 
 export function unreadHosts(): string[] {
   const s = entityStore.getState()
-  const unread: string[] = []
-  for (const host of useHostConfigStore.getState().hosts) {
-    if (!listed(s, host.id)) unread.push(host.id)
-  }
-  return unread
+  const hostIds = useHostConfigStore.getState().hosts.map((host) => host.id)
+  return hostIds.filter((hostId) => !listed(s, hostId))
 }
 
 function listsLoaded(s: EntityState): boolean {
@@ -45,20 +46,26 @@ function heldProjects(): Project[] {
 
 const loaded = () => listsLoaded(entityStore.getState())
 
-type Placed = 'workspace' | 'chat'
+const WORKSPACE = 'workspace'
+const PROJECT = 'project'
+const HOST_ID = 'hostId'
+
+type Placed = typeof WORKSPACE | 'chat'
 const holders = new WeakMap<object, Map<string, string[]>>()
+
+function indexHolders(records: object): Map<string, string[]> {
+  const byId = new Map<string, string[]>()
+  for (const key of Object.keys(records)) {
+    const { hostId, id } = splitHostKey(key)
+    byId.set(id, [...(byId.get(id) ?? []), hostId])
+  }
+  return byId
+}
 
 function hostsHolding(s: EntityState, kind: Placed, id: string): string[] {
   const records = s.byKind[kind]
-  let byId = holders.get(records)
-  if (!byId) {
-    byId = new Map()
-    for (const key of Object.keys(records)) {
-      const { hostId, id: raw } = splitHostKey(key)
-      byId.set(raw, [...(byId.get(raw) ?? []), hostId])
-    }
-    holders.set(records, byId)
-  }
+  const byId = holders.get(records) ?? indexHolders(records)
+  holders.set(records, byId)
   return byId.get(id) ?? []
 }
 
@@ -91,24 +98,24 @@ function resolveProjectHost(projectId: string): Resolution {
       loaded() ? 'the project is not in the project list' : 'the project list is not loaded',
     )
   }
-  return ownerOf('project', [...new Set(rows.map((p) => p.hostId))])
+  return ownerOf(PROJECT, [...new Set(rows.map((p) => p.hostId))])
 }
 
 function heldOwner(kind: Placed, id: string): Resolution | null {
   const s = entityStore.getState()
   const hostIds = hostsHolding(s, kind, id)
   if (hostIds.length === 0) return null
-  const projectId = s.byKind[kind][entityKey(hostIds[0]!, id)]?.data.projectId
+  const projectId = s.byKind[kind][entityKey(hostIds[0] ?? '', id)]?.data.projectId
   return ownerOf(kind, hostIds, projectId)
 }
 
 function resolveWorkspaceHost(wsId: string): Resolution {
-  const held = wsId ? heldOwner('workspace', wsId) : null
+  const held = wsId ? heldOwner(WORKSPACE, wsId) : null
   if (held) return held
   const scope = wsId ? getWorkspaceScope(wsId) : null
   if (!scope) return absentEntity('no scope is recorded for the workspace')
   const project = resolveProjectHost(scope.projectId)
-  return 'hostId' in project ? project : unresolved(project.reason, scope.projectId)
+  return HOST_ID in project ? project : unresolved(project.reason, scope.projectId)
 }
 
 function resolveChatHost(chatId: string): Resolution {
@@ -124,26 +131,26 @@ function notResolved(
   id: string,
   { reason, projectId }: { reason: string; projectId?: string },
 ): HostNotResolvedError {
-  const project = entity === 'project' ? id : projectId
+  const project = entity === PROJECT ? id : projectId
   const unavailable = project === undefined ? null : hostUnavailability({ projectId: project })
   return new HostNotResolvedError(entity, id, reason, projectId, unavailable)
 }
 
 export function hostIdForProject(projectId: string): string {
   const resolved = resolveProjectHost(projectId)
-  if (!('hostId' in resolved)) throw notResolved('project', projectId, resolved)
+  if (!(HOST_ID in resolved)) throw notResolved(PROJECT, projectId, resolved)
   return resolved.hostId
 }
 
 export function hostIdForWorkspace(wsId: string): string {
   const resolved = resolveWorkspaceHost(wsId)
-  if (!('hostId' in resolved)) throw notResolved('workspace', wsId, resolved)
+  if (!(HOST_ID in resolved)) throw notResolved(WORKSPACE, wsId, resolved)
   return resolved.hostId
 }
 
 export function chatHostOf(chatId: string): string | null {
   const resolved = resolveChatHost(chatId)
-  return 'hostId' in resolved ? resolved.hostId : null
+  return HOST_ID in resolved ? resolved.hostId : null
 }
 
 const subscribeChatResolution = (onChange: () => void) =>
@@ -156,15 +163,13 @@ export function useChatHost(chatId: string): string | null {
 export function resolvedHostOf(key: HostKey): string | null {
   const resolved =
     key.wsId !== undefined ? resolveWorkspaceHost(key.wsId) : resolveProjectHost(key.projectId)
-  return 'hostId' in resolved ? resolved.hostId : null
+  return HOST_ID in resolved ? resolved.hostId : null
 }
-
-export type HostKey = { projectId: string; wsId?: never } | { wsId: string; projectId?: never }
 
 export function isHostResolved(key: HostKey): boolean {
   const resolved =
     key.wsId !== undefined ? resolveWorkspaceHost(key.wsId) : resolveProjectHost(key.projectId)
-  return 'hostId' in resolved
+  return HOST_ID in resolved
 }
 
 export function subscribeHostResolution(

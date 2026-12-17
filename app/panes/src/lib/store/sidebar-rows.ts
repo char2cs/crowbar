@@ -1,5 +1,6 @@
 import { createdInstant } from '@/lib/store/created-instant'
-import type { Chat, Folder } from '@/core/entities/views-from-entities'
+import type { Chat } from '@/core/entities/chat'
+import type { Folder } from '@/core/entities/folder'
 import type { ChatDto } from '@/lib/dto/chat-dto'
 import type { FolderDto } from '@/lib/dto/folder-dto'
 
