@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -19,7 +18,7 @@ var errLayoutUnreadable = errors.New("migrate: LAYOUT file is unreadable")
 func isLayoutNumber(
 	text string,
 ) bool {
-	return regexp.MustCompile(`^[0-9]+$`).MatchString(text)
+	return text != "" && strings.IndexFunc(text, func(r rune) bool { return r < '0' || r > '9' }) < 0
 }
 
 func readLayout(

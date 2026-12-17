@@ -3,14 +3,20 @@ package migrate
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"slices"
 )
 
 func validStepName(
 	name string,
 ) bool {
-	return regexp.MustCompile(`^[a-z][a-z0-9-]*$`).MatchString(name)
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if c >= 'a' && c <= 'z' || i > 0 && (c >= '0' && c <= '9' || c == '-') {
+			continue
+		}
+		return false
+	}
+	return name != ""
 }
 
 type Catalog struct {
@@ -163,7 +169,6 @@ func bumpChain(
 		}
 		from[s.From] = true
 	}
-	known = 0
 	for from[known] {
 		known++
 	}

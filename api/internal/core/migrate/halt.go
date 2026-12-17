@@ -141,7 +141,6 @@ func haltVerb(
 	case HaltVerifyFailed:
 		return "failed verification"
 	case HaltLayoutNewer, HaltLayoutUnreadable, HaltLedgerCorrupt, HaltIOFailed, HaltStepFailed:
-		return "failed"
 	}
 	return "failed"
 }
