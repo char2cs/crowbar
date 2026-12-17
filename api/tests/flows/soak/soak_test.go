@@ -24,6 +24,7 @@ func TestSoak(t *testing.T) {
 	if err != nil {
 		t.Skipf("the soak suite drives a built crowbar: %v", err)
 	}
+	require.NoError(t, soak.RequireFakes())
 	duration, err := soak.DurationFrom(os.Getenv)
 	require.NoError(t, err)
 	workdir, err := os.MkdirTemp("", "soak-*")

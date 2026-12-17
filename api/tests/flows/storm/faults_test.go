@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -272,4 +273,57 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 			require.NoError(t, storm.Storm(ctx, envOver(t, rig), route, cases[action]))
 		})
 	}
+}
+
+func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T) {
+	if engine.FakesDir() == "" {
+		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
+	}
+	script, err := filepath.Abs(filepath.Join(providerScripts, "claude-echo.yaml"))
+	require.NoError(t, err)
+	rig := startRig(t, storm.Config{Provider: script})
+	ctx, cancel := context.WithTimeout(context.Background(), faultDeadline)
+	defer cancel()
+	world := seeded(ctx, t, rig)
+	const threads = 12
+	const text = "count to ten"
+	answers := make([]client.Response, threads)
+	ids := make([]string, threads)
+	var group sync.WaitGroup
+	for i := range threads {
+		ids[i] = uuid.NewString()
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			created, createErr := attempt(ctx, rig, "home.thread.create", map[string]any{
+				"projectId": world.SpaceID, "id": ids[i], "provider": "claude",
+			})
+			if createErr != nil || created.Status != http.StatusOK {
+				answers[i] = created
+				return
+			}
+			answers[i], _ = attempt(ctx, rig, "home.thread.prompt", map[string]any{
+				"projectId": world.SpaceID, "id": ids[i], "text": text, "clientRequestId": uuid.NewString(),
+			})
+		}()
+	}
+	group.Wait()
+
+	for i, id := range ids {
+		if answers[i].Status != http.StatusOK {
+			continue
+		}
+		require.Eventually(t, func() bool {
+			got, getErr := attempt(ctx, rig, "home.thread.get", map[string]any{"projectId": world.SpaceID, "id": id})
+			if getErr != nil {
+				return false
+			}
+			var state struct {
+				Working bool   `json:"working"`
+				Title   string `json:"title"`
+			}
+			return got.Data(&state) == nil && !state.Working && state.Title == text
+		}, hangRecovery, hangPoll, "an accepted prompt of thread %s never started a turn", id)
+	}
+	require.NoError(t, rig.Healthy(ctx))
 }
