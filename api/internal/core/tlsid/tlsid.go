@@ -65,8 +65,15 @@ func Load(dir string) (
 
 func restrict(
 	dir string,
-) error {
-	if err := os.Chmod(dir, privateDirMode); err != nil {
+) (
+	err error,
+) {
+	handle, err := os.Open(dir)
+	if err != nil {
+		return fmt.Errorf("tlsid: open dir: %w", err)
+	}
+	defer func() { err = errors.Join(err, handle.Close()) }()
+	if err := handle.Chmod(privateDirMode); err != nil {
 		return fmt.Errorf("tlsid: restrict dir: %w", err)
 	}
 	return nil

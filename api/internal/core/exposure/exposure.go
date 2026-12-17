@@ -22,7 +22,11 @@ const (
 	identityDirName = "tls"
 )
 
-var ErrPortInUse = fmt.Errorf("%s", portInUseText)
+type portInUseError struct{}
+
+func (portInUseError) Error() string { return portInUseText }
+
+var ErrPortInUse error = portInUseError{}
 
 type Exposure struct {
 	cfg Config

@@ -14,18 +14,26 @@ type Metadata struct {
 	Metadata Info    `yaml:"metadata"`
 }
 
+var parsed = parse()
+
 func Get() (
 	m *Metadata,
 ) {
-	m = &Metadata{}
-	if err := yaml.Unmarshal(metadataBytes, m); err != nil {
-		return defaultMetadata()
+	copied := parsed
+	return &copied
+}
+
+func parse() (
+	m Metadata,
+) {
+	if err := yaml.Unmarshal(metadataBytes, &m); err != nil {
+		return *defaultMetadata()
 	}
 	return m
 }
 
 func GetVersion() string {
-	return Get().Version.Number
+	return parsed.Version.Number
 }
 
 func defaultMetadata() *Metadata {
