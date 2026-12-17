@@ -135,16 +135,21 @@ class BlockTokenizer {
 
 const EMPTY: HastRoot = { type: 'root', children: [] }
 
-export function createShikiLowlight() {
-  const blockTokenizer = new BlockTokenizer()
-  return {
-    highlight(lang: string, code: string): HastRoot {
-      const grammar = grammarFor(lang)
-      return grammar ? blockTokenizer.tokenize(grammar, code) : EMPTY
-    },
-    highlightAuto(_code: string): HastRoot {
-      return EMPTY
-    },
-    listLanguages: readyLanguageIds,
+class ShikiLowlight {
+  private readonly blockTokenizer = new BlockTokenizer()
+
+  highlight(lang: string, code: string): HastRoot {
+    const grammar = grammarFor(lang)
+    return grammar ? this.blockTokenizer.tokenize(grammar, code) : EMPTY
+  }
+
+  highlightAuto(_code: string): HastRoot {
+    return EMPTY
+  }
+
+  listLanguages(): string[] {
+    return readyLanguageIds()
   }
 }
+
+export const createShikiLowlight = () => new ShikiLowlight()
