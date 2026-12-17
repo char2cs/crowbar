@@ -25,7 +25,6 @@ function DraggableAttachmentBlock({
     <PlateElement
       {...props}
       ref={useComposedRef(props.ref, nodeRef)}
-      attributes={{ ...props.attributes, 'data-dragging': String(isDragging) }}
       className={cn('relative my-2', isDragging && 'opacity-50')}
     >
       <AttachmentDropLine line={dropLine} />

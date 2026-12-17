@@ -108,13 +108,12 @@ describe('DndScope', () => {
   })
 
   it('drags an attachment by its handle below a later paragraph: drop line while dragging, moved on release', async () => {
-    const { handle, block, second, markdown } = await renderDocument()
+    const { handle, second, markdown } = await renderDocument()
 
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
     fireEvent.pointerMove(document, { clientX: 5, clientY: 70 })
     fireEvent.pointerMove(document, { clientX: 5, clientY: 75 })
 
-    expect(block).toHaveAttribute('data-dragging', 'true')
     expect(second.querySelector('.-bottom-px')).not.toBeNull()
 
     fireEvent.pointerUp(document, { clientX: 5, clientY: 75 })
@@ -124,20 +123,18 @@ describe('DndScope', () => {
       expect(text.indexOf('second paragraph')).toBeLessThan(text.indexOf('text-attachment'))
     })
     expect(document.querySelector('.-top-px, .-bottom-px')).toBeNull()
-    expect(document.querySelector('.slate-code_block')).toHaveAttribute('data-dragging', 'false')
   })
 
   it.each([
-    { name: 'released where it already is', x: 5, y: 62, dragging: true },
-    { name: 'pressed without movement, as a click', x: 6, y: 31, dragging: false },
-  ])('does not move the attachment when $name', async ({ x, y, dragging }) => {
-    const { handle, block, second, markdown } = await renderDocument()
+    { name: 'released where it already is', x: 5, y: 62 },
+    { name: 'pressed without movement, as a click', x: 6, y: 31 },
+  ])('does not move the attachment when $name', async ({ x, y }) => {
+    const { handle, second, markdown } = await renderDocument()
     const before = markdown()
 
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
     fireEvent.pointerMove(document, { clientX: x, clientY: y })
 
-    expect(block).toHaveAttribute('data-dragging', String(dragging))
     expect(second.querySelector('.-top-px, .-bottom-px')).toBeNull()
     fireEvent.pointerUp(document, { clientX: x, clientY: y })
     expect(markdown()).toBe(before)
