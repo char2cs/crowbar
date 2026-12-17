@@ -17,18 +17,14 @@ function renderEquation(texExpression: string) {
 }
 
 describe('EquationElement', () => {
-  it('typesets a written expression', () => {
-    const { container } = renderEquation('x^2')
+  it.each([
+    { name: 'typesets a written expression', tex: 'x^2', typeset: true },
+    { name: 'invites the writer to add one when empty', tex: '', typeset: false },
+  ])('$name', ({ tex, typeset }) => {
+    const { container } = renderEquation(tex)
 
-    expect(container.querySelector('.katex')).not.toBeNull()
-    expect(screen.queryByText('Add a Tex equation')).toBeNull()
-  })
-
-  it('invites the writer to add one when empty', () => {
-    const { container } = renderEquation('')
-
-    expect(screen.getByText('Add a Tex equation')).toBeInTheDocument()
-    expect(container.querySelector('.katex')).toBeNull()
+    expect(container.querySelector('.katex') !== null).toBe(typeset)
+    expect(screen.queryByText('Add a Tex equation') !== null).toBe(!typeset)
   })
 
   it('opens an editor for the expression when clicked', async () => {

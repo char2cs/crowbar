@@ -44,17 +44,31 @@ function type(value: string) {
 }
 
 describe('EmojiPicker', () => {
-  it('opens on the pick prompt with the search box focused', () => {
+  it.each([
+    {
+      name: 'opens on the pick prompt with the search box focused',
+      search: '',
+      check: () => {
+        expect(screen.getByLabelText('Search')).toHaveFocus()
+        expect(screen.getByText('Pick an emoji...')).toBeInTheDocument()
+      },
+    },
+    {
+      name: 'offers a navigation button for each category the library holds',
+      search: '',
+      check: () =>
+        expect(screen.getByRole('button', { name: 'Smileys & People' })).toBeInTheDocument(),
+    },
+    {
+      name: 'says so when a search finds nothing',
+      search: 'zzzzqqqq',
+      check: () => expect(screen.getByText('😢')).toBeInTheDocument(),
+    },
+  ])('$name', ({ search, check }) => {
     renderPicker()
+    if (search) type(search)
 
-    expect(screen.getByLabelText('Search')).toHaveFocus()
-    expect(screen.getByText('Pick an emoji...')).toBeInTheDocument()
-  })
-
-  it('offers a navigation button for each category the library holds', () => {
-    renderPicker()
-
-    expect(screen.getByRole('button', { name: 'Smileys & People' })).toBeInTheDocument()
+    check()
   })
 
   it('clears a search with the clear button', () => {
@@ -65,12 +79,5 @@ describe('EmojiPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
 
     expect(screen.getByLabelText('Search')).toHaveValue('')
-  })
-
-  it('says so when a search finds nothing', () => {
-    renderPicker()
-    type('zzzzqqqq')
-
-    expect(screen.getByText('😢')).toBeInTheDocument()
   })
 })

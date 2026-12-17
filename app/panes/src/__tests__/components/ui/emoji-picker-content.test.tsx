@@ -41,20 +41,26 @@ function firstPeopleButton(container: HTMLElement) {
 }
 
 describe('EmojiPickerContent', () => {
-  it('lists the categories while nothing is searched', () => {
+  it.each([
+    {
+      name: 'lists the categories while nothing is searched',
+      query: '',
+      shown: 'people',
+      hidden: 'search',
+    },
+    {
+      name: 'swaps the categories for search results while searching',
+      query: 'grinning',
+      shown: 'search',
+      hidden: 'people',
+    },
+  ])('$name', ({ query, shown, hidden }) => {
     const { container } = renderContent()
 
-    expect(container.querySelector('[data-id="people"]')).not.toBeNull()
-    expect(container.querySelector('[data-id="search"]')).toBeNull()
-  })
+    if (query) fireEvent.change(screen.getByLabelText('query'), { target: { value: query } })
 
-  it('swaps the categories for search results while searching', () => {
-    const { container } = renderContent()
-
-    fireEvent.change(screen.getByLabelText('query'), { target: { value: 'grinning' } })
-
-    expect(container.querySelector('[data-id="search"]')).not.toBeNull()
-    expect(container.querySelector('[data-id="people"]')).toBeNull()
+    expect(container.querySelector(`[data-id="${shown}"]`)).not.toBeNull()
+    expect(container.querySelector(`[data-id="${hidden}"]`)).toBeNull()
   })
 
   it('hands the chosen emoji of a visible category to onSelectEmoji', () => {
