@@ -10,8 +10,9 @@ import (
 )
 
 type threadSource struct {
-	specs []hostthread.Spec
-	err   error
+	specs  []hostthread.Spec
+	err    error
+	listed []hostthread.Thread
 }
 
 func (s *threadSource) Create(spec hostthread.Spec) (
@@ -20,6 +21,13 @@ func (s *threadSource) Create(spec hostthread.Spec) (
 ) {
 	s.specs = append(s.specs, spec)
 	return "thread-1", s.err
+}
+
+func (s *threadSource) List(folder string) (
+	listed []hostthread.Thread,
+	err error,
+) {
+	return s.listed, s.err
 }
 
 type createCase struct {
@@ -51,5 +59,18 @@ func TestThreadsCreateInTheFolderOfTheSpace(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { checkCreate(t, tc) })
+	}
+}
+
+func TestThreadsListTheIDsInTheFolder(t *testing.T) {
+	source := &threadSource{listed: []hostthread.Thread{{ID: "a"}, {ID: "b"}}}
+	deps := wire.NewDeps(wire.Ports{Threads: source})
+	ids, err := deps.Threads.List("repo:/work/app")
+	if err != nil || !reflect.DeepEqual(ids, []string{"a", "b"}) {
+		t.Fatalf("list = (%v, %v)", ids, err)
+	}
+	source.err = errBoom
+	if _, err = deps.Threads.List("repo:/work/app"); !errors.Is(err, errBoom) {
+		t.Fatalf("err = %v", err)
 	}
 }

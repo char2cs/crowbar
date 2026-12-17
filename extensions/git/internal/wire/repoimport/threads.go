@@ -7,4 +7,8 @@ type Threads interface {
 		id string,
 		err error,
 	)
+	List(folder string) (
+		listed []hostthread.Thread,
+		err error,
+	)
 }

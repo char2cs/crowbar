@@ -15,3 +15,17 @@ func (t threadView) Create(
 ) {
 	return t.source.Create(hostthread.Spec{SpaceID: space, Folder: folder})
 }
+
+func (t threadView) List(folder string) (
+	ids []string,
+	err error,
+) {
+	listed, err := t.source.List(folder)
+	if err != nil {
+		return nil, err
+	}
+	for _, thread := range listed {
+		ids = append(ids, thread.ID)
+	}
+	return ids, nil
+}

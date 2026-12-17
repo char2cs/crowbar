@@ -48,6 +48,7 @@ type world struct {
 	addErr     error
 	threadErr  error
 	listErr    error
+	threadList error
 	topErr     error
 }
 
@@ -71,7 +72,7 @@ func (w *world) service() *repoimport.Service {
 		Upserts:    w,
 		Allocator:  w,
 		Icons:      w,
-		Threads:    w,
+		Threads:    threadView{world: w},
 		Repos:      w,
 		Branches:   w,
 		Checkouts:  w,
@@ -177,6 +178,36 @@ func (w *world) Create(
 	}
 	w.threads = append(w.threads, folderKey)
 	return fmt.Sprintf("thread-%d", len(w.threads)), nil
+}
+
+type threadView struct {
+	world *world
+}
+
+func (v threadView) Create(
+	space string,
+	folderKey string,
+) (
+	id string,
+	err error,
+) {
+	return v.world.Create(space, folderKey)
+}
+
+func (v threadView) List(folderKey string) (
+	ids []string,
+	err error,
+) {
+	w := v.world
+	if w.threadList != nil {
+		return nil, w.threadList
+	}
+	for i, placed := range w.threads {
+		if placed == folderKey {
+			ids = append(ids, fmt.Sprintf("thread-%d", i+1))
+		}
+	}
+	return ids, nil
 }
 
 func (w *world) TopLevel(dir string) (

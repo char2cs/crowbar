@@ -8,4 +8,8 @@ type Threads interface {
 		id string,
 		err error,
 	)
+	List(folder string) (
+		ids []string,
+		err error,
+	)
 }
