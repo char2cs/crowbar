@@ -14,13 +14,13 @@ func TestDiscardReparentsKeptLockedDescendantsBeforeRemoving(t *testing.T) {
 			request: withConsent(request(aKey), discard.ConsentDiscard),
 			wantCalls: []string{
 				"folder.reparent wt:l repo:/r",
-				"worktree.force /crowbar/b",
 				"folder.remove wt:b",
-				"worktree.force /crowbar/c",
+				"worktree.force /crowbar/b",
 				"folder.remove wt:c",
+				"worktree.force /crowbar/c",
 				"folder.remove ph:p",
-				"worktree.force /crowbar/a",
 				"folder.remove wt:a",
+				"worktree.force /crowbar/a",
 			},
 		},
 		{

@@ -37,6 +37,7 @@ when:
         text: again
         clientRequestId: 7a110000-0000-4000-8000-a10000000015
       expect: {status: 200}
+  - wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-000000000015", deadline: 30s, match: {/row/kind: assistant_text, /row/body/text: "you said: again"}}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000015, /data/working: false}}
     versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000015, /data/state: ready}}}}
 then:

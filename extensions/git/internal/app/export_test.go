@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 )
 
@@ -69,6 +70,13 @@ func EnterThrough(
 
 func NewSpaceRoots(imports space.Imports) spaceRoots {
 	return spaceRoots{spaces: space.New(imports)}
+}
+
+func NewOwnedRoots(
+	imports space.Imports,
+	folders folder.Imports,
+) ownedRoots {
+	return ownedRoots{spaceRoots: NewSpaceRoots(imports), folders: folder.New(folders)}
 }
 
 func PortNow(imports Imports) time.Time {

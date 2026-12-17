@@ -59,8 +59,8 @@ func TestRemoveSumsWorkAtRiskOverEveryRepoBeforeStoppingAnything(t *testing.T) {
 			setup:   func(w *world) { seedRepo(w); atRisk(w) },
 			request: repoRequest(otherKey, discard.ConsentDiscard),
 			wantCalls: []string{
-				"worktree.force /crowbar/q1",
 				"folder.remove wt:q1",
+				"worktree.force /crowbar/q1",
 				"folder.remove repo:/q",
 			},
 		},
