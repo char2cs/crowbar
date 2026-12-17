@@ -3,11 +3,14 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 )
 
 const pathsCommand = "paths"
+
+var ErrNoSocket = errors.New("develop address: paths reported no socket")
 
 type pathsReport struct {
 	Socket string `json:"socket"`
@@ -30,6 +33,9 @@ func developAddress(
 	var report pathsReport
 	if err = json.Unmarshal(output, &report); err != nil {
 		return "", fmt.Errorf("develop address: decode: %w", err)
+	}
+	if report.Socket == "" {
+		return "", ErrNoSocket
 	}
 	return unixScheme + report.Socket, nil
 }
