@@ -162,7 +162,7 @@ func (c *Container) boot(
 	if halt := c.session.Halt(); halt != nil {
 		return halt
 	}
-	if err := c.session.RunPreOpen(ctx, migration.PreOpenImpls()); err != nil {
+	if err := c.session.RunPreOpen(ctx, observeSteps(cfg.commitHook, migration.PreOpenImpls())); err != nil {
 		return fmt.Errorf("internal: migrate: %w", err)
 	}
 	crowbarBin, err := paths.SelfExecutable()
