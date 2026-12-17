@@ -1,9 +1,6 @@
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
-import {
-  createWindowPaneStore,
-  windowPaneStore,
-  type WindowPaneStore,
-} from '@/features/panes/stores/window-pane-store'
+import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
@@ -59,7 +56,7 @@ function closeTab(store: WindowPaneStore, paneId: string, id: string): void {
 describe('buffer-slice', () => {
   let store: WindowPaneStore
   beforeEach(() => {
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
   })
 
   it('starts empty', () => {
@@ -466,7 +463,7 @@ const bufferNames = (store: WindowPaneStore) => store.getState().buffers.map((b)
 
 describe('buffer slice auto-eviction', () => {
   const cappedStore = (maxOpenTabs: number) => {
-    const store = createWindowPaneStore()
+    const store = freshWindowPaneStore()
     store.setState({ maxOpenTabs })
     return store
   }

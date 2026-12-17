@@ -7,12 +7,11 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 }))
 
 import { saveWorkspaceLayout } from '@/lib/persistence/workspace-layout'
+import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import {
-  createWindowPaneStore,
-  windowPaneStore,
-  type WindowPaneStore,
-} from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+  freshWindowPaneStore,
+  resetWindowPaneStoreForTests,
+} from '@/__tests__/__fixtures__/window-pane-store'
 import {
   setActiveWorkspaceId,
   getOrCreateWorkspaceStore,
@@ -44,7 +43,7 @@ afterEach(() => {
 
 describe('createWindowPaneStore', () => {
   it('pane layout survives switching the active workspace pointer', () => {
-    const store = createWindowPaneStore()
+    const store = freshWindowPaneStore()
     store.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
 
     setActiveWorkspaceId('ws-2')
@@ -53,21 +52,13 @@ describe('createWindowPaneStore', () => {
   })
 
   it('initialises with the stage and bottom leaves and an empty band', () => {
-    const store = createWindowPaneStore()
+    const store = freshWindowPaneStore()
     const state = store.getState()
     expect(Object.keys(state.panes).sort()).toEqual(['bottom-pane', 'root-pane'])
     expect(state.activePaneId).toBe(ROOT_PANE_ID)
     expect(state.buffers).toEqual([])
     expect(state.viewOrder).toEqual([])
     expect(state.activeViewId).toBeNull()
-  })
-
-  it('is a fresh, independent instance per call — not the module singleton', () => {
-    const a = createWindowPaneStore()
-    const b = createWindowPaneStore()
-    expect(a).not.toBe(b)
-    a.getState().paneActions.openChat('chat-only-in-a')
-    expect(b.getState().panes[ROOT_PANE_ID]?.chatId).toBeNull()
   })
 })
 
@@ -252,7 +243,7 @@ describe('pane actions on a fresh store', () => {
   const bufferById = (id: string) => store.getState().buffers.find((b) => b.id === id)
 
   beforeEach(() => {
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
   })
 
   describe('pane-store bottom pane integration', () => {

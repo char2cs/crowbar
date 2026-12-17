@@ -1,3 +1,4 @@
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/persistence/workspace-layout', () => ({
@@ -7,10 +8,7 @@ vi.mock('@/features/panes/lib/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
 }))
 
-import {
-  createWindowPaneStore,
-  type WindowPaneStore,
-} from '@/features/panes/stores/window-pane-store'
+import { type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewChatIds, viewHasChat, viewMembers } from '@/features/panes/lib/view-state'
 import { buildViewState } from '@/__tests__/__fixtures__/view-state'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
@@ -22,7 +20,7 @@ describe('view records carry their members’ identity', () => {
   const paneOf = (chatId: string) => chatPaneIndex(store.getState().panes).get(chatId)!
 
   beforeEach(() => {
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
     actions().setActiveProject('p1')
   })
 

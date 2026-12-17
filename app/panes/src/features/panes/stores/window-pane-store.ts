@@ -83,7 +83,7 @@ function persistLayout(store: WindowPaneStore): void {
   })
 }
 
-export function createWindowPaneStore(): WindowPaneStore {
+function createWindowPaneStore(): WindowPaneStore {
   const store = createStore<WindowPaneState>()(
     immer((set, get, api): WindowPaneState => ({
       ...createPaneSlice(set, get, api),

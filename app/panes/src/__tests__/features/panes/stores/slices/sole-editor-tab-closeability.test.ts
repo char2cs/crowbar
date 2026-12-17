@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createWindowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { workspaceRef } from '@/lib/api/documents'
@@ -14,7 +14,7 @@ describe('sole editor tab closeability', () => {
   let store: WindowPaneStore
 
   beforeEach(() => {
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
   })
 
   it('keeps the last tab of a pane without a chat from being closed', () => {

@@ -1,3 +1,4 @@
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import type { BufferOwnershipState } from '@/features/panes/lib/buffer-ownership-state'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 
@@ -16,10 +17,7 @@ vi.mock('@/lib/browser-bridge', () => ({
 }))
 
 import { registerWebview } from '@/features/browser/lib/webview-registry'
-import {
-  createWindowPaneStore,
-  type WindowPaneStore,
-} from '@/features/panes/stores/window-pane-store'
+import { type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { releaseUnreferencedBuffers } from '@/features/panes/lib/buffer-release'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
@@ -106,7 +104,7 @@ describe('buffer ownership (invariant C2)', () => {
   beforeEach(() => {
     terminalKill.mockClear()
     browserClose.mockClear()
-    store = createWindowPaneStore()
+    store = freshWindowPaneStore()
     store.getState().paneActions.setActiveProject('p1')
   })
 
