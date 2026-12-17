@@ -8,20 +8,16 @@ import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/reports'
 
 vi.mock('@/features/agent/api/upload-chat-attachment', () => ({
-  uploadChatAttachment: vi.fn(
-    async (_ws: string, _chat: string, input: { file: File } | { path: string }) => ({
-      ref:
-        'path' in input
-          ? `chats/c1/attachments/x-${input.path}`
-          : `chats/c1/attachments/x-${input.file.name}`,
-      filename: 'path' in input ? input.path : input.file.name,
-      size: 10,
-      contentType:
-        'file' in input
-          ? input.file.type || 'application/octet-stream'
-          : 'application/octet-stream',
-    }),
-  ),
+  uploadChatAttachment: vi.fn(async ({ input }: { input: { file: File } | { path: string } }) => ({
+    ref:
+      'path' in input
+        ? `chats/c1/attachments/x-${input.path}`
+        : `chats/c1/attachments/x-${input.file.name}`,
+    filename: 'path' in input ? input.path : input.file.name,
+    size: 10,
+    contentType:
+      'file' in input ? input.file.type || 'application/octet-stream' : 'application/octet-stream',
+  })),
 }))
 
 vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({
@@ -122,8 +118,7 @@ describe('AttachFileModal', () => {
 
   it('fills the bar and says how much of the file has gone, from the upload progress', async () => {
     vi.mocked(uploadChatAttachment).mockImplementationOnce(
-      (_ws, _chat, _input, _id, options) =>
-        new Promise(() => options?.onProgress?.(512 * 1024, 2 * 1024 * 1024)),
+      ({ onProgress }) => new Promise(() => onProgress?.(512 * 1024, 2 * 1024 * 1024)),
     )
     draw()
     browse(new File([new Uint8Array(2 * 1024 * 1024)], 'big.png', { type: 'image/png' }))
@@ -136,8 +131,8 @@ describe('AttachFileModal', () => {
   it('advances the bar with each acknowledged chunk until the file is uploaded', async () => {
     let report: ((loaded: number, total: number) => void) | undefined
     let finish: ((value: UploadedChatAttachment) => void) | undefined
-    vi.mocked(uploadChatAttachment).mockImplementationOnce((_ws, _chat, _input, _id, options) => {
-      report = (loaded, total) => options?.onProgress?.(loaded, total)
+    vi.mocked(uploadChatAttachment).mockImplementationOnce(({ onProgress }) => {
+      report = (loaded, total) => onProgress?.(loaded, total)
       return new Promise((resolve) => (finish = resolve))
     })
     draw()
@@ -164,11 +159,11 @@ describe('AttachFileModal', () => {
 
   it('offers Retry on a failed upload and sends it again under the same upload id', async () => {
     const ids: Array<string | undefined> = []
-    vi.mocked(uploadChatAttachment).mockImplementationOnce(async (_ws, _chat, _input, id) => {
+    vi.mocked(uploadChatAttachment).mockImplementationOnce(async ({ id }) => {
       ids.push(id)
       throw new Error('boom')
     })
-    vi.mocked(uploadChatAttachment).mockImplementationOnce(async (_ws, _chat, input, id) => {
+    vi.mocked(uploadChatAttachment).mockImplementationOnce(async ({ input, id }) => {
       ids.push(id)
       const name = 'file' in input ? input.file.name : input.path
       return { ref: `r/${name}`, filename: name, size: 1, contentType: 't' }
@@ -187,14 +182,8 @@ describe('AttachFileModal', () => {
 
   it('aborts an upload still on its way when its row is removed or the dialog is cancelled', async () => {
     const signals: AbortSignal[] = []
-    const hang = (
-      _ws: string,
-      _chat: string,
-      _input: unknown,
-      _id?: string,
-      options?: { signal?: AbortSignal },
-    ) => {
-      if (options?.signal) signals.push(options.signal)
+    const hang = ({ signal }: { signal?: AbortSignal }) => {
+      if (signal) signals.push(signal)
       return new Promise<never>(() => {})
     }
     vi.mocked(uploadChatAttachment).mockImplementationOnce(hang).mockImplementationOnce(hang)
@@ -320,11 +309,12 @@ describe('AttachFileModal', () => {
       expect(zone).not.toHaveAttribute('data-drop-target')
       expect(await screen.findByText(/Uploaded/)).toBeInTheDocument()
       expect(uploadChatAttachment).toHaveBeenCalledWith(
-        'w1',
-        'c1',
-        { file },
-        expect.any(String),
-        expect.anything(),
+        expect.objectContaining({
+          wsId: 'w1',
+          chatId: 'c1',
+          input: { file },
+          id: expect.any(String),
+        }),
       )
     })
   })
@@ -342,11 +332,12 @@ describe('AttachFileModal', () => {
 
       expect(zone).not.toHaveAttribute('data-drop-target')
       expect(uploadChatAttachment).toHaveBeenCalledWith(
-        'w1',
-        'c1',
-        { path: '/Users/me/report.csv' },
-        expect.any(String),
-        expect.anything(),
+        expect.objectContaining({
+          wsId: 'w1',
+          chatId: 'c1',
+          input: { path: '/Users/me/report.csv' },
+          id: expect.any(String),
+        }),
       )
       expect(await screen.findByText('report.csv')).toBeInTheDocument()
       fireEvent.click(attachButton())

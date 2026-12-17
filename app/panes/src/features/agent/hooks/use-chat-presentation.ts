@@ -5,12 +5,13 @@ import {
   type ChatPresentation,
   type LandingChatPresentation,
 } from '@/features/settings/lib/chat-presentation'
-import { chatStore } from '@/features/agent/stores/chat-store'
+import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
 import { IS_MOBILE } from '@/utils/platform'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane-view-presentation'
 
 const TERMINAL = 'terminal'
 const CHAT = 'chat'
+const SPLIT = 'split'
 const SIDE_BY_SIDE = 'side-by-side'
 const TABS = 'tabs'
 
@@ -59,10 +60,6 @@ function deriveStacked(width: number): boolean {
   return width > 0 && width < SPLIT_SIDE_BY_SIDE_MIN_PX
 }
 
-function lastChosen(chatId: string): ChatPresentation | undefined {
-  return chatStore.getState().presentations[chatId]
-}
-
 function rememberChosen(chatId: string, presentation: ChatPresentation): void {
   chatStore.setState((s) => ({ presentations: { ...s.presentations, [chatId]: presentation } }))
 }
@@ -87,31 +84,57 @@ function useChosenPresentation(
   held: LandingChatPresentation | null,
   recorded: LandingChatPresentation | null,
 ) {
-  const seed = (chatId: string) =>
-    lastChosen(chatId) ?? (IS_MOBILE ? CHAT : (recorded ?? getDefaultChatPresentation()))
-  const [chosen, setChosenRaw] = useState<ChatPresentation>(() => seed(shownChatId))
+  const splitEnabled = useSplitPresentationEnabled() && !IS_MOBILE
+  const stored = useChatStore((s) => s.presentations[shownChatId])
+  const [picked, setPicked] = useState<ChatPresentation | null>(null)
   const setChosen = useCallback(
     (next: ChatPresentation) => {
       rememberChosen(shownChatId, next)
-      setChosenRaw(next)
+      setPicked(next)
     },
     [shownChatId],
   )
-  const [heldBefore, setHeldBefore] = useState(held)
-  if (heldBefore !== held) {
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: the same documented pattern as the re-seed below; an effect would paint the hidden pick for a frame first.
-    setHeldBefore(held)
-    if (heldBefore !== null && held === null) setChosenRaw(heldBefore)
+  const unchosen = IS_MOBILE ? CHAT : (recorded ?? getDefaultChatPresentation())
+  const carriesSplit = picked === SPLIT && splitEnabled && held !== TERMINAL
+  const chosen = carriesSplit ? SPLIT : (stored ?? unchosen)
+  return { chosen, setChosen, splitEnabled }
+}
+
+interface SplitPane {
+  chatId: string
+  returnOffered: boolean
+  splitFocus: 'chat' | 'terminal'
+}
+
+function freshSplitPane(chatId: string): SplitPane {
+  return { chatId, returnOffered: false, splitFocus: CHAT }
+}
+
+function useSplitPane(shownChatId: string) {
+  const [held, setHeld] = useState(() => freshSplitPane(shownChatId))
+  const pane = held.chatId === shownChatId ? held : freshSplitPane(shownChatId)
+  const patch = useCallback(
+    (next: Partial<SplitPane>) =>
+      setHeld((current) => ({
+        ...(current.chatId === shownChatId ? current : freshSplitPane(shownChatId)),
+        ...next,
+      })),
+    [shownChatId],
+  )
+  const setReturnOffered = useCallback(
+    (returnOffered: boolean) => patch({ returnOffered }),
+    [patch],
+  )
+  const setSplitFocus = useCallback(
+    (splitFocus: 'chat' | 'terminal') => patch({ splitFocus }),
+    [patch],
+  )
+  return {
+    returnOffered: pane.returnOffered,
+    splitFocus: pane.splitFocus,
+    setReturnOffered,
+    setSplitFocus,
   }
-  const [recordedBefore, setRecordedBefore] = useState(recorded)
-  if (recordedBefore !== recorded) {
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: the pattern above; an effect would paint the preference for a frame first.
-    setRecordedBefore(recorded)
-    const unchosen = !IS_MOBILE && !lastChosen(shownChatId)
-    if (recorded && unchosen) setChosenRaw(recorded)
-  }
-  const reseed = () => setChosenRaw(seed(shownChatId))
-  return { chosen, setChosen, reseed }
 }
 
 export function useChatPresentation(
@@ -120,23 +143,11 @@ export function useChatPresentation(
   held: LandingChatPresentation | null = null,
   recorded: LandingChatPresentation | null = null,
 ) {
-  const { chosen, setChosen, reseed } = useChosenPresentation(shownChatId, held, recorded)
-  const splitEnabled = useSplitPresentationEnabled() && !IS_MOBILE
+  const { chosen, setChosen, splitEnabled } = useChosenPresentation(shownChatId, held, recorded)
   const heldShown = heldPresentation(chosen, held)
-  const presentation = heldShown === 'split' && !splitEnabled ? CHAT : heldShown
-  const splitting = presentation === 'split'
-
-  const [returnOffered, setReturnOffered] = useState(false)
-  const [splitFocus, setSplitFocus] = useState<'chat' | 'terminal'>(CHAT)
-
-  const [seededFor, setSeededFor] = useState(shownChatId)
-  if (seededFor !== shownChatId) {
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: React's documented "adjust state when a prop changes" pattern. An effect would paint the previous chat's surface for a frame first, which is the flicker this exists to avoid.
-    setSeededFor(shownChatId)
-    if (!splitting) reseed()
-    setReturnOffered(false)
-    setSplitFocus(CHAT)
-  }
+  const presentation = heldShown === SPLIT && !splitEnabled ? CHAT : heldShown
+  const splitting = presentation === SPLIT
+  const splitPane = useSplitPane(shownChatId)
 
   const [splitSizes, setSplitSizes] = useState<[number, number]>(SPLIT_DEFAULT_SIZES)
   const splitStacked = useSplitMeasure(splitting ? splitContainerRef : null, deriveStacked, false)
@@ -146,10 +157,7 @@ export function useChatPresentation(
     setPresentation: setChosen,
     splitEnabled,
     splitting,
-    returnOffered,
-    setReturnOffered,
-    splitFocus,
-    setSplitFocus,
+    ...splitPane,
     splitSizes,
     setSplitSizes,
     splitStacked,

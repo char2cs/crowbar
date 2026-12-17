@@ -8,6 +8,7 @@ import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 import { chatBaseOn } from '@/lib/workspace-scope-url'
 import type { AgentPromptResult } from '@/features/agent/api/agent-prompt-result'
+import type { SubmitAgentPromptOptions } from '@/features/agent/api/submit-agent-prompt-options'
 import type { RetractAnswer } from '@/features/agent/api/retract-answer'
 
 const POST = 'POST'
@@ -27,15 +28,9 @@ export async function answerChoice(
 }
 
 export async function submitAgentPrompt(
-  wsId: string,
-  id: string,
-  text: string,
-  clientRequestId: string,
-  provider?: string,
-  model?: string,
-  effort?: string,
-  retryOf?: string,
+  options: SubmitAgentPromptOptions,
 ): Promise<AgentPromptResult> {
+  const { wsId, id, text, clientRequestId, provider, model, effort, retryOf } = options
   return apiFetch<AgentPromptResult>(`${chatBase(wsId)}/${encodeURIComponent(id)}/prompts`, {
     method: POST,
     headers: JSON_HEADERS,

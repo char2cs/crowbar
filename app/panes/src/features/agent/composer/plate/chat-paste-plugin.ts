@@ -45,7 +45,11 @@ async function attachImage(editor: PlateEditor, target: ChatTarget, file: File):
   const objectUrl = URL.createObjectURL(file)
   insertPendingImageInto(editor, objectUrl, file.name)
   try {
-    const result = await uploadChatAttachment(target.wsId, target.chatId, { file })
+    const result = await uploadChatAttachment({
+      wsId: target.wsId,
+      chatId: target.chatId,
+      input: { file },
+    })
     settlePendingImageInto(editor, objectUrl, imageMarkdown(result.filename, result.ref))
   } catch (err) {
     settlePendingImageInto(editor, objectUrl, null)

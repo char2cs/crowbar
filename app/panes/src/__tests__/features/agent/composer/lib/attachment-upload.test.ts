@@ -31,7 +31,7 @@ describe('uploadAttachmentMarkdown', () => {
 
     const markdown = await uploadAttachmentMarkdown('w1', 'c1', { file })
 
-    expect(uploadChatAttachment).toHaveBeenCalledWith('w1', 'c1', { file })
+    expect(uploadChatAttachment).toHaveBeenCalledWith({ wsId: 'w1', chatId: 'c1', input: { file } })
     expect(markdown).toBe('[huge.csv](chats/c1/attachments/x-huge.csv)')
   })
 
@@ -73,8 +73,10 @@ describe('uploadAttachmentMarkdown', () => {
 
     const markdown = await uploadAttachmentMarkdown('w1', 'c1', { path: '/Users/me/report.csv' })
 
-    expect(uploadChatAttachment).toHaveBeenCalledWith('w1', 'c1', {
-      path: '/Users/me/report.csv',
+    expect(uploadChatAttachment).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/report.csv' },
     })
     expect(markdown).toBe('[report.csv](chats/c1/attachments/x-report.csv)')
   })

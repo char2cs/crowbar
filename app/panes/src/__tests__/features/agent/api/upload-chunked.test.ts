@@ -71,7 +71,11 @@ describe('uploadChatAttachment in chunks', () => {
         seen.push(loaded)
       }
 
-      const result = await uploadChatAttachment('ws1', 'c1', { file }, 'up1', {
+      const result = await uploadChatAttachment({
+        wsId: 'ws1',
+        chatId: 'c1',
+        input: { file },
+        id: 'up1',
         onProgress: record,
       })
 
@@ -96,12 +100,12 @@ describe('uploadChatAttachment in chunks', () => {
       'fetch',
       vi.fn(async () => envelope({ ref: 'r', fileName: 'f', size: 1, contentType: 't' }, 201)),
     )
-    await uploadChatAttachment(
-      'ws1',
-      'c1',
-      { file: new File([new Uint8Array(CHUNK_BYTES)], 'a') },
-      'x',
-    )
+    await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file: new File([new Uint8Array(CHUNK_BYTES)], 'a') },
+      id: 'x',
+    })
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(daemon.calls).toEqual([])
   })
@@ -112,13 +116,21 @@ describe('uploadChatAttachment in chunks', () => {
     vi.stubGlobal('fetch', daemon.handler)
     const file = bigFile(2)
 
-    await expect(uploadChatAttachment('ws1', 'c1', { file }, 'up1')).rejects.toBeDefined()
+    await expect(
+      uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'up1' }),
+    ).rejects.toBeDefined()
     expect(daemon.held.get('up1')).toBe(CHUNK_BYTES)
 
     dropAt = undefined
     daemon.calls.length = 0
     const seen: number[] = []
-    await uploadChatAttachment('ws1', 'c1', { file }, 'up1', { onProgress: (l) => seen.push(l) })
+    await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file },
+      id: 'up1',
+      onProgress: (l) => seen.push(l),
+    })
 
     expect(seen[0]).toBe(CHUNK_BYTES)
     expect(daemon.calls).not.toContain('PUT /uploads/up1?offset=0')
@@ -136,7 +148,11 @@ describe('uploadChatAttachment in chunks', () => {
       }),
     )
 
-    const upload = uploadChatAttachment('ws1', 'c1', { file: bigFile(3) }, 'up1', {
+    const upload = uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file: bigFile(3) },
+      id: 'up1',
       signal: controller.signal,
       onProgress: (loaded) => loaded >= CHUNK_BYTES && controller.abort(),
     })

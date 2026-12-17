@@ -16,7 +16,7 @@ import { chatEntity, putEntities } from '@/__tests__/__fixtures__/sidebar-entiti
 import * as api from '@/features/agent/api/agent-chat-commands'
 import * as providersApi from '@/features/agent/api/agent-providers-api'
 
-type SubmitArgs = Parameters<typeof api.submitAgentPrompt>
+type SubmitArgs = Parameters<typeof api.submitAgentPrompt>[0]
 type AnswerBody = Parameters<typeof api.answerChoice>[3]
 
 const PROMPTS = '/v1/spaces/p1/threads/c1/prompts'
@@ -36,22 +36,38 @@ describe('agent-chat-commands', () => {
   it.each<[string, SubmitArgs, object]>([
     [
       'one completed prompt with a stable client request identity',
-      ['w1', 'c1', 'Line one\nline two', 'request-1'],
+      { wsId: 'w1', id: 'c1', text: 'Line one\nline two', clientRequestId: 'request-1' },
       { text: 'Line one\nline two', clientRequestId: 'request-1' },
     ],
     [
       'a staged model/effort onto the same prompt body, committed atomically',
-      ['w1', 'c1', 'go', 'request-1', '', 'model-b', 'high'],
+      {
+        wsId: 'w1',
+        id: 'c1',
+        text: 'go',
+        clientRequestId: 'request-1',
+        provider: '',
+        model: 'model-b',
+        effort: 'high',
+      },
       { text: 'go', clientRequestId: 'request-1', provider: '', model: 'model-b', effort: 'high' },
     ],
     [
       'a staged provider onto the same prompt body, committed atomically',
-      ['w1', 'c1', 'go', 'request-1', 'provider-b', '', ''],
+      {
+        wsId: 'w1',
+        id: 'c1',
+        text: 'go',
+        clientRequestId: 'request-1',
+        provider: 'provider-b',
+        model: '',
+        effort: '',
+      },
       { text: 'go', clientRequestId: 'request-1', provider: 'provider-b', model: '', effort: '' },
     ],
-  ])('submits %s', async (_name, args, body) => {
+  ])('submits %s', async (_name, options, body) => {
     apiFetch.mockResolvedValue({ runnerId: 'r2', terminalSessionId: 'pty2' })
-    const result = await api.submitAgentPrompt(...args)
+    const result = await api.submitAgentPrompt(options)
     expect(result).toEqual({ runnerId: 'r2', terminalSessionId: 'pty2' })
     expect(apiFetch).toHaveBeenCalledWith(
       PROMPTS,

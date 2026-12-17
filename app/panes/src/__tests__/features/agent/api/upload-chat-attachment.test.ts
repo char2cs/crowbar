@@ -56,7 +56,12 @@ describe('uploadChatAttachment', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const file = new File(['hello'], 'photo.png', { type: 'image/png' })
-    const result = await uploadChatAttachment('ws1', 'c1', { file }, 'x')
+    const result = await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file },
+      id: 'x',
+    })
 
     expect(result).toEqual({
       ref: 'chats/c1/attachments/x-photo.png',
@@ -83,7 +88,7 @@ describe('uploadChatAttachment', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const file = new File(['x'], 'weird "name"\\file.txt', { type: 'text/plain' })
-    await uploadChatAttachment('ws1', 'c1', { file }, 'x')
+    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'x' })
 
     const [, init] = fetchMock.mock.calls[0]
     const contentType = (init.headers as Record<string, string>)['Content-Type']
@@ -104,7 +109,7 @@ describe('uploadChatAttachment', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const file = new File(['x'], 'evil\r\nX-Injected: yes.txt', { type: 'text/plain' })
-    await uploadChatAttachment('ws1', 'c1', { file }, 'x')
+    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'x' })
 
     const [, init] = fetchMock.mock.calls[0]
     const contentType = (init.headers as Record<string, string>)['Content-Type']
@@ -125,7 +130,7 @@ describe('uploadChatAttachment', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const file = new File(['x'], 'untyped.bin')
-    await uploadChatAttachment('ws1', 'c1', { file }, 'x')
+    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { file }, id: 'x' })
 
     const [, init] = fetchMock.mock.calls[0]
     const text = new TextDecoder().decode(init.body as Uint8Array)
@@ -137,7 +142,12 @@ describe('uploadChatAttachment', () => {
     const fetchMock = vi.fn().mockResolvedValue(savedAttachment('dropped.png', 9))
     vi.stubGlobal('fetch', fetchMock)
 
-    const result = await uploadChatAttachment('ws1', 'c1', { path: '/tmp/dropped.png' }, 'x')
+    const result = await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { path: '/tmp/dropped.png' },
+      id: 'x',
+    })
 
     expect(result).toEqual({
       ref: 'chats/c1/attachments/x-dropped.png',
@@ -161,7 +171,7 @@ describe('uploadChatAttachment', () => {
       )
     vi.stubGlobal('fetch', fetchMock)
 
-    await uploadChatAttachment('ws1', 'c1', { path: '/tmp/x.png' })
+    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { path: '/tmp/x.png' } })
 
     const [, init] = fetchMock.mock.calls[0]
     const body = JSON.parse(init.body as string)
@@ -179,8 +189,8 @@ describe('uploadChatAttachment', () => {
       )
     vi.stubGlobal('fetch', fetchMock)
 
-    await uploadChatAttachment('ws1', 'c1', { path: '/tmp/a.png' })
-    await uploadChatAttachment('ws1', 'c1', { path: '/tmp/b.png' })
+    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { path: '/tmp/a.png' } })
+    await uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { path: '/tmp/b.png' } })
 
     const firstId = JSON.parse(fetchMock.mock.calls[0][1].body as string).id
     const secondId = JSON.parse(fetchMock.mock.calls[1][1].body as string).id
@@ -190,7 +200,9 @@ describe('uploadChatAttachment', () => {
 
   it('throws on a non-ok response', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('too big', { status: 413 })))
-    await expect(uploadChatAttachment('ws1', 'c1', { path: '/tmp/x.png' }, 'x')).rejects.toThrow()
+    await expect(
+      uploadChatAttachment({ wsId: 'ws1', chatId: 'c1', input: { path: '/tmp/x.png' }, id: 'x' }),
+    ).rejects.toThrow()
     vi.unstubAllGlobals()
   })
 
@@ -198,7 +210,12 @@ describe('uploadChatAttachment', () => {
     const refusal = { success: false, error: 'attachment exceeds 20 MB', code: 'too_large' }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(refusal, 413)))
 
-    const upload = uploadChatAttachment('ws1', 'c1', { path: '/tmp/x.png' }, 'x')
+    const upload = uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { path: '/tmp/x.png' },
+      id: 'x',
+    })
 
     await expect(upload).rejects.toBeInstanceOf(ApiError)
     await expect(upload).rejects.toMatchObject({
@@ -215,9 +232,12 @@ describe('uploadChatAttachment', () => {
     })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(notReady))
 
-    const err = await uploadChatAttachment('ws1', 'c1', { path: '/tmp/x.png' }, 'x').catch(
-      (e: unknown) => e,
-    )
+    const err = await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { path: '/tmp/x.png' },
+      id: 'x',
+    }).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ status: 503, problem: { code: 'daemon_unavailable' } })
     vi.unstubAllGlobals()
@@ -251,7 +271,12 @@ describe('uploadChatAttachment on a remote host', () => {
       )
     vi.stubGlobal('fetch', fetchMock)
 
-    await uploadChatAttachment('ws1', 'c1', { file: new File(['x'], 'x.png') }, 'x')
+    await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file: new File(['x'], 'x.png') },
+      id: 'x',
+    })
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${remoteBase}/c1/attachments`)
   })
@@ -268,12 +293,12 @@ describe('uploadChatAttachment on a remote host', () => {
   ])('fails as that host’s when the upload %s', async (_name, headers, status, code) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status, headers })))
 
-    const err = await uploadChatAttachment(
-      'ws1',
-      'c1',
-      { file: new File(['x'], 'x.png') },
-      'x',
-    ).catch((e: unknown) => e)
+    const err = await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file: new File(['x'], 'x.png') },
+      id: 'x',
+    }).catch((e: unknown) => e)
 
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ status, problem: { code }, hostId: 'h1' })
@@ -289,12 +314,12 @@ describe('uploadChatAttachment on a remote host', () => {
   ])('fails with %s', async (_name, body, message) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status: 502 })))
 
-    const err = await uploadChatAttachment(
-      'ws1',
-      'c1',
-      { file: new File(['x'], 'x.png') },
-      'x',
-    ).catch((e: unknown) => e)
+    const err = await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { file: new File(['x'], 'x.png') },
+      id: 'x',
+    }).catch((e: unknown) => e)
 
     expect(err).toMatchObject({ message, status: 502, hostId: 'h1' })
   })
@@ -305,7 +330,12 @@ describe('uploadChatAttachment on a remote host', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(
-      uploadChatAttachment('ws1', 'c1', { file: new File(['x'], 'x.png') }, 'x'),
+      uploadChatAttachment({
+        wsId: 'ws1',
+        chatId: 'c1',
+        input: { file: new File(['x'], 'x.png') },
+        id: 'x',
+      }),
     ).rejects.toThrow(/unknown host/)
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -357,7 +387,12 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     const bytes = Object.assign(new Response(null), { blob: async () => new Blob(['pixels']) })
     const { uploads, reads } = stubShell(bytes)
 
-    await uploadChatAttachment('ws1', 'c1', { path: '/Users/me/pics/pic.png' }, 'x')
+    await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { path: '/Users/me/pics/pic.png' },
+      id: 'x',
+    })
 
     expect(reads).toHaveLength(1)
     expect(reads[0].method).toBe('POST')
@@ -378,7 +413,12 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     const { uploads } = stubShell(new Response(null, { status: 413 }))
 
     await expect(
-      uploadChatAttachment('ws1', 'c1', { path: '/Users/me/big.mov' }, 'x'),
+      uploadChatAttachment({
+        wsId: 'ws1',
+        chatId: 'c1',
+        input: { path: '/Users/me/big.mov' },
+        id: 'x',
+      }),
     ).rejects.toThrow(/big\.mov.*25 MB/)
     expect(uploads).toEqual([])
   })
@@ -387,7 +427,12 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     const { uploads } = stubShell(new Response(null, { status: 403 }))
 
     await expect(
-      uploadChatAttachment('ws1', 'c1', { path: '/Volumes/usb/pic.png' }, 'x'),
+      uploadChatAttachment({
+        wsId: 'ws1',
+        chatId: 'c1',
+        input: { path: '/Volumes/usb/pic.png' },
+        id: 'x',
+      }),
     ).rejects.toThrow(/could not read pic\.png/)
     expect(uploads).toEqual([])
   })
@@ -395,7 +440,12 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
   it('keeps handing a local chat the path, whatever hosts are paired', async () => {
     const { uploads, reads } = stubShell(new Response('unused'))
 
-    await uploadChatAttachment('ws-local', 'c1', { path: '/tmp/dropped.png' }, 'x')
+    await uploadChatAttachment({
+      wsId: 'ws-local',
+      chatId: 'c1',
+      input: { path: '/tmp/dropped.png' },
+      id: 'x',
+    })
 
     expect(reads).toEqual([])
     const [url, init] = uploads[0]
@@ -446,7 +496,12 @@ describe('uploadChatAttachment from a path picked on the phone', () => {
     const uploads = stubFetch(answer)
 
     await expect(
-      uploadChatAttachment('ws1', 'c1', { path: '/Users/me/big.mov' }, 'x'),
+      uploadChatAttachment({
+        wsId: 'ws1',
+        chatId: 'c1',
+        input: { path: '/Users/me/big.mov' },
+        id: 'x',
+      }),
     ).rejects.toThrow(/big\.mov.*25 MB/)
     expect(assetMethods).toEqual(['HEAD'])
     expect(answer.blob).not.toHaveBeenCalled()
@@ -459,7 +514,12 @@ describe('uploadChatAttachment from a path picked on the phone', () => {
   ])('still sends the bytes when the asset protocol %s', async (_name, head) => {
     const uploads = stubFetch(assetResponse('pixels'), head)
 
-    await uploadChatAttachment('ws1', 'c1', { path: '/Users/me/pics/pic.png' }, 'x')
+    await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { path: '/Users/me/pics/pic.png' },
+      id: 'x',
+    })
 
     expect(assetMethods).toEqual(['HEAD', 'GET'])
     expect(parseMultipart(uploads[0][1].body, uploads[0][1].headers).get('file')?.value).toBe(
@@ -474,7 +534,12 @@ describe('uploadChatAttachment from a path picked on the phone', () => {
     const uploads = stubFetch(answer)
 
     await expect(
-      uploadChatAttachment('ws1', 'c1', { path: '/Users/me/big.mov' }, 'x'),
+      uploadChatAttachment({
+        wsId: 'ws1',
+        chatId: 'c1',
+        input: { path: '/Users/me/big.mov' },
+        id: 'x',
+      }),
     ).rejects.toThrow(/big\.mov.*25 MB/)
     expect(assetMethods).toEqual(['HEAD', 'GET'])
     expect(uploads).toEqual([])

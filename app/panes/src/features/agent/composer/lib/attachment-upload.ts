@@ -19,8 +19,6 @@ export async function uploadAttachmentMarkdown(
     const resolution = resolveCsv(bytes)
     if (resolution.kind === 'table') return rowsToMarkdownTable(resolution.rows)
   }
-  const result = options
-    ? await uploadChatAttachment(wsId, chatId, input, options.id, options)
-    : await uploadChatAttachment(wsId, chatId, input)
+  const result = await uploadChatAttachment({ wsId, chatId, input, ...options })
   return markdownForUpload(result)
 }

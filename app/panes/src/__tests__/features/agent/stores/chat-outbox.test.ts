@@ -49,7 +49,7 @@ afterEach(() => {
 
 const outbox = () => chatStore.getState().outbox.c1 ?? []
 const send = (text: string) => sendPrompt('w1', 'c1', { text, acceptsDuring: [] })
-const sentId = (call = 0) => String(submit.mock.calls[call]?.[3])
+const sentId = (call = 0) => String(submit.mock.calls[call]?.[0].clientRequestId)
 const flush = () => act(async () => {})
 
 function busy() {
@@ -260,7 +260,7 @@ describe('chat outbox', () => {
     expect(submit).not.toHaveBeenCalled()
     expect(loadPromptStashes('w1', 'c1')).toMatchObject([{ markdown: 'after this turn' }])
     seedFeed('c1', [l.end('turn-0')])
-    expect(submit.mock.calls.map((call) => call[2])).toEqual(['after this turn'])
+    expect(submit.mock.calls.map(([options]) => options.text)).toEqual(['after this turn'])
   })
 
   it('holds the outbox while a reset ledger replays', () => {
@@ -323,7 +323,7 @@ describe('chat outbox', () => {
     await flush()
 
     expect(submit).toHaveBeenCalledTimes(2)
-    expect(submit.mock.calls[1]?.[2]).toBe('two')
+    expect(submit.mock.calls[1]?.[0].text).toBe('two')
     expect(outbox().map((item) => [item.text, item.state])).toEqual([
       ['one', 'failed'],
       ['two', 'sending'],
@@ -378,7 +378,7 @@ describe('chat outbox', () => {
     seedFeed('c1', [])
     writeChat({ id: 'c1', model: 'old', effort: 'low' })
     sendPrompt('w1', 'c1', { text: 'go', acceptsDuring: [], model: 'big', effort: '' })
-    expect(submit.mock.calls[0]?.slice(4, 7)).toEqual(['', 'big', ''])
+    expect(submit.mock.calls[0]?.[0]).toMatchObject({ provider: '', model: 'big', effort: '' })
     await flush()
     expect(readSelect((s) => selectAgentChat(s, 'c1'))).toMatchObject({ model: 'big', effort: '' })
   })
@@ -390,8 +390,8 @@ describe('chat outbox', () => {
     retryPrompt('w1', 'c1', 'r1', [])
 
     expect(submit).toHaveBeenCalledTimes(1)
-    expect(submit.mock.calls[0]?.[2]).toBe('again')
-    expect(submit.mock.calls[0]?.[7]).toBe('r1')
+    expect(submit.mock.calls[0]?.[0].text).toBe('again')
+    expect(submit.mock.calls[0]?.[0].retryOf).toBe('r1')
     expect(sentId()).not.toBe('r1')
     expect(chatStore.getState().feeds.c1?.order).toEqual(['p:r1'])
   })
@@ -449,11 +449,11 @@ describe('chat outbox', () => {
     send('two')
     seedFeed('c1', [l.end('turn-0')])
     await flush()
-    expect(submit.mock.calls.map((call) => call[2])).toEqual(['one'])
+    expect(submit.mock.calls.map(([options]) => options.text)).toEqual(['one'])
 
     seedFeed('c1', [l.prompt(sentId(), 'one'), l.start('turn-1', sentId()), l.end('turn-1')])
     await flush()
-    expect(submit.mock.calls.map((call) => call[2])).toEqual(['one', 'two'])
+    expect(submit.mock.calls.map(([options]) => options.text)).toEqual(['one', 'two'])
   })
 
   it('takes back only the newest prompt behind one that is sending', async () => {

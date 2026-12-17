@@ -17,6 +17,7 @@ import {
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
+import type { SubmitAgentPromptOptions } from '@/features/agent/api/submit-agent-prompt-options'
 import type { PromptMoment } from '@/features/agent/api/prompt-moment'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed-folds'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity-store'
@@ -120,20 +121,24 @@ function rememberPick(chatId: string, item: OutboxItem) {
   patchEntities('chat', { [entityKey(hostId, chatId)]: pick })
 }
 
+function promptOptions(chatId: string, item: OutboxItem): SubmitAgentPromptOptions {
+  return {
+    wsId: item.wsId,
+    id: chatId,
+    text: item.text,
+    clientRequestId: item.requestId,
+    provider: item.provider ?? '',
+    model: item.model,
+    effort: item.effort,
+    retryOf: item.retryOf,
+  }
+}
+
 async function send(chatId: string, item: OutboxItem) {
   update(chatId, (items) => onSending(items, item.requestId))
   let failure: unknown
   try {
-    await submitAgentPrompt(
-      item.wsId,
-      chatId,
-      item.text,
-      item.requestId,
-      item.provider ?? '',
-      item.model,
-      item.effort,
-      item.retryOf,
-    )
+    await submitAgentPrompt(promptOptions(chatId, item))
     rememberPick(chatId, item)
     update(chatId, (items) => onSent(items, item.requestId))
   } catch (error) {

@@ -1,17 +1,11 @@
 import { JSON_HEADERS } from '@/features/agent/api/json-headers'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { CreateChatOptions } from '@/features/agent/api/create-chat-options'
 import { apiFetch } from '@/lib/api/fetch'
 import { operationHeaders } from '@/core/entities/run-operation'
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 
-export async function createChat(
-  id: string,
-  opId: string,
-  wsId: string,
-  provider: string,
-  parentId = '',
-  surface?: LandingChatPresentation,
-): Promise<string> {
+export async function createChat(options: CreateChatOptions): Promise<string> {
+  const { id, opId, wsId, provider, parentId = '', surface } = options
   const body = JSON.stringify({
     id,
     provider,

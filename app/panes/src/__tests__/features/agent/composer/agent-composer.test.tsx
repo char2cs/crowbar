@@ -232,7 +232,11 @@ describe('AgentComposer drag-and-drop', () => {
     await act(async () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt']))
 
     expect(registered).toBe(surface)
-    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    expect(upload).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/c.txt' },
+    })
   })
 
   it('ignores a drop that carries no files', () => {
@@ -251,7 +255,9 @@ describe('AgentComposer drag-and-drop', () => {
     fireEvent.dragOver(pill(), { dataTransfer: { types: ['Files'] } })
     drop(pill(), [file])
 
-    await waitFor(() => expect(upload).toHaveBeenCalledWith('w1', 'c1', { file }))
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith({ wsId: 'w1', chatId: 'c1', input: { file } }),
+    )
     await waitFor(() => expect(markdown()).toContain('![a.png](chats/c1/attachments/x-a.png)'))
   })
 
@@ -315,7 +321,9 @@ describe('AgentComposer drag-and-drop', () => {
 
     drop(pill(), [file])
 
-    await waitFor(() => expect(upload).toHaveBeenCalledWith('w1', 'c1', { file }))
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith({ wsId: 'w1', chatId: 'c1', input: { file } }),
+    )
     await waitFor(() =>
       expect(markdown()).toContain('[ragged.csv](chats/c1/attachments/x-ragged.csv)'),
     )
@@ -338,7 +346,11 @@ describe('AgentComposer drag-and-drop', () => {
     const onDrop = tauriHook.mock.calls.at(-1)?.[1]
     await act(async () => onDrop?.(['/Users/me/c.txt']))
 
-    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    expect(upload).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/c.txt' },
+    })
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 

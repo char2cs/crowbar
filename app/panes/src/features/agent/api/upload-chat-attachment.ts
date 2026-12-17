@@ -7,8 +7,7 @@ import { apiFetchRaw } from '@/lib/api/fetch'
 import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/desktop-file-upload'
 import { splitHostPath } from '@/lib/host-path'
 import type { UploadedChatAttachment } from '@/features/agent/api/uploaded-chat-attachment'
-import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment-input'
-import type { UploadOptions } from '@/features/agent/api/upload-options'
+import type { UploadChatAttachmentOptions } from '@/features/agent/api/upload-chat-attachment-options'
 
 const FILE = 'file'
 
@@ -17,12 +16,9 @@ interface UploadAttachmentResponseBody {
 }
 
 export async function uploadChatAttachment(
-  wsId: string,
-  chatId: string,
-  input: UploadChatAttachmentInput,
-  id: string = nanoid(),
-  options: UploadOptions = {},
+  uploadOptions: UploadChatAttachmentOptions,
 ): Promise<UploadedChatAttachment> {
+  const { wsId, chatId, input, id = nanoid(), ...options } = uploadOptions
   const base = chatBase(wsId)
   const path = `${base}/${encodeURIComponent(chatId)}/attachments`
   const file = FILE in input ? input.file : await fileForRemoteChat(base, input.path)

@@ -29,6 +29,11 @@ interface Probe {
   setState: Dispatch<SlashCatalogState>
 }
 
+interface Scoped<T> {
+  scope: string
+  value: T
+}
+
 const CLOSED: SlashCatalogState = { state: 'closed' }
 
 function isAbort(error: unknown): boolean {
@@ -81,8 +86,18 @@ function rankCatalog(state: SlashCatalogState, query: string): SlashCatalogItem[
   return [...all.filter(named), ...all.filter((item) => !named(item) && mentions(item))]
 }
 
-function useSlashMenu() {
-  const [open, setOpen] = useState(false)
+function scopeOf({ wsId, chatId, providerId }: SlashCatalogOptions): string {
+  return JSON.stringify([wsId, chatId, providerId])
+}
+
+function useScopedOpen(scope: string) {
+  const [openScope, setOpenScope] = useState<string | null>(null)
+  const setOpen = useCallback((next: boolean) => setOpenScope(next ? scope : null), [scope])
+  return [openScope === scope, setOpen] as const
+}
+
+function useSlashMenu(scope: string) {
+  const [open, setOpen] = useScopedOpen(scope)
   const [selected, setSelected] = useState(0)
   const [query, setQuery] = useState('')
   const leadingRef = useRef(false)
@@ -90,7 +105,7 @@ function useSlashMenu() {
   const openAtTop = useCallback(() => {
     setOpen(true)
     setSelected(0)
-  }, [])
+  }, [setOpen])
 
   const noteQuery = useCallback(
     (slashQuery: string | null) => {
@@ -102,34 +117,40 @@ function useSlashMenu() {
       if (leading && !was) return openAtTop()
       if (!leading) setOpen(false)
     },
-    [openAtTop],
+    [openAtTop, setOpen],
   )
 
-  const close = useCallback(() => setOpen(false), [])
+  const close = useCallback(() => setOpen(false), [setOpen])
 
   const reset = useCallback(() => {
     leadingRef.current = false
     setOpen(false)
-  }, [])
+  }, [setOpen])
 
-  const accept = useCallback((item: Pick<SlashCatalogItem, 'insertText'>) => {
-    leadingRef.current = item.insertText.startsWith('/')
-    setOpen(false)
-    return item.insertText
-  }, [])
+  const accept = useCallback(
+    (item: Pick<SlashCatalogItem, 'insertText'>) => {
+      leadingRef.current = item.insertText.startsWith('/')
+      setOpen(false)
+      return item.insertText
+    },
+    [setOpen],
+  )
 
-  return { open, setOpen, selected, setSelected, query, noteQuery, close, reset, accept }
+  return { open, selected, setSelected, query, noteQuery, close, reset, accept }
 }
 
-function useCatalogProbe({ wsId, chatId, providerId, active, open }: ProbeInput) {
-  const [state, setState] = useState<SlashCatalogState>(CLOSED)
+function useCatalogProbe(input: ProbeInput, scope: string) {
+  const { wsId, chatId, providerId, active, open } = input
+  const [held, setHeld] = useState<Scoped<SlashCatalogState>>({ scope, value: CLOSED })
+  const state = held.scope === scope ? held.value : CLOSED
+  const setState = useCallback((value: SlashCatalogState) => setHeld({ scope, value }), [scope])
   const providerRef = useRef(providerId)
   providerRef.current = providerId
 
   const probe = useCallback(
     (signal: AbortSignal) =>
       probeCatalog(wsId, chatId, { signal, providerAtRequest: providerId, providerRef, setState }),
-    [wsId, chatId, providerId],
+    [wsId, chatId, providerId, setState],
   )
 
   const cached = state.state === READY || (state.state === ERROR && state.unavailable)
@@ -145,7 +166,7 @@ function useCatalogProbe({ wsId, chatId, providerId, active, open }: ProbeInput)
     return startDebouncedProbe(probe)
   }, [open, active, probe])
 
-  return [state, setState] as const
+  return state
 }
 
 function useSlashItems(
@@ -173,17 +194,9 @@ function useSlashItems(
 }
 
 export function useSlashCatalog(options: SlashCatalogOptions) {
-  const { wsId, chatId, providerId } = options
-  const menu = useSlashMenu()
-  const [state, setState] = useCatalogProbe({ ...options, open: menu.open })
-  const { setOpen } = menu
-
-  useEffect(() => {
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- a provider switch keeps the key (see above), so only this reset closes the old CLI's menu.
-    setOpen(false)
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- same reset: the old CLI's catalog must not answer the new one's query.
-    setState(CLOSED)
-  }, [wsId, chatId, providerId, setOpen, setState])
+  const scope = scopeOf(options)
+  const menu = useSlashMenu(scope)
+  const state = useCatalogProbe({ ...options, open: menu.open }, scope)
 
   const { items, move } = useSlashItems(state, menu.query, menu.selected, menu.setSelected)
   const total = state.state === READY ? state.catalog.items.length : 0

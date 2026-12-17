@@ -16,9 +16,8 @@ const uploadedFile = (input: { file: File } | { path: string }) => {
 }
 
 vi.mock('@/features/agent/api/upload-chat-attachment', () => ({
-  uploadChatAttachment: vi.fn(
-    async (_ws: string, _chat: string, input: { file: File } | { path: string }) =>
-      uploadedFile(input),
+  uploadChatAttachment: vi.fn(async ({ input }: { input: { file: File } | { path: string } }) =>
+    uploadedFile(input),
   ),
 }))
 vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({ useTauriFileDrop: vi.fn() }))
