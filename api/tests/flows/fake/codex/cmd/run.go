@@ -2,17 +2,20 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
-	exitClean   = 0
-	exitFailure = 2
-	verbServe   = "app-server"
-	verbResume  = "resume"
-	idPrefix    = "fake"
+	exitClean    = 0
+	exitFailure  = 2
+	verbServe    = "app-server"
+	verbResume   = "resume"
+	idPrefix     = "fake"
+	sessionsName = "codex-sessions"
 )
 
 func Run(
@@ -30,7 +33,12 @@ func Run(
 	if err != nil {
 		return exitFailure
 	}
-	server, err := codex.New(selected, codex.SystemPacer, codex.Sequence(idPrefix), codex.NewMemorySessions())
+	path, found := env.Lookup(script.EnvScript)
+	if !found {
+		return exitFailure
+	}
+	sessions := codex.NewFileSessions(filepath.Join(filepath.Dir(path), sessionsName))
+	server, err := codex.New(selected, codex.SystemPacer, codex.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), sessions)
 	if err != nil {
 		return exitFailure
 	}

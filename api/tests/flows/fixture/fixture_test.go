@@ -409,7 +409,7 @@ func serveCodex(
 	t.Helper()
 	plan, err := script.Load(os.DirFS("."), fixture.ProviderScript(name))
 	require.NoError(t, err)
-	server, err := codex.New(plan, instant, codex.Sequence("id"), codex.NewMemorySessions())
+	server, err := codex.New(plan, instant, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()

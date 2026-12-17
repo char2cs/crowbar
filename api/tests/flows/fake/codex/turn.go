@@ -102,7 +102,9 @@ func (t *turn) finish(
 	end turnEnd,
 ) error {
 	if end.Status == statusCompleted {
-		t.conn.app.sessions.Remember(t.thread)
+		if err := t.conn.app.sessions.Remember(t.thread); err != nil {
+			return err
+		}
 	}
 	idle := map[string]any{"status": map[string]any{"type": statusIdle}}
 	if err := t.sendThread(notifyThreadStatus, idle); err != nil {

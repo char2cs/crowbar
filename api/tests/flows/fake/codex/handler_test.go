@@ -19,7 +19,7 @@ func TestHandlerRefusesAPayloadOfAnotherKind(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := startPlan(t, script.Script{Steps: []script.Step{tc.step}}, codex.NewMemorySessions())
+			r := startPlan(t, script.Script{Steps: []script.Step{tc.step}}, codex.NewFileSessions(t.TempDir()))
 			r.begin()
 			r.startTurn("go")
 			require.Error(t, r.waitDone())

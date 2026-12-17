@@ -20,7 +20,7 @@ func TestServeEndsWhenInputCloses(t *testing.T) {
 func TestServeEndsWhenContextIsCanceled(t *testing.T) {
 	plan, err := script.Parse([]byte("steps: [{do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewMemorySessions())
+	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	reader, writer := io.Pipe()
 	t.Cleanup(func() { _ = writer.Close() })
