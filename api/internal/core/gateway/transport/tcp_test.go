@@ -1,4 +1,4 @@
-package transports
+package transport
 
 import (
 	"bytes"
@@ -93,22 +93,25 @@ func TestNewTCP_NonLoopback_ServerTLSOnly_NoClientCertRequired(t *testing.T) {
 func acceptOne(
 	t *testing.T,
 	ln net.Listener,
-) <-chan error {
+) (
+	handshaked <-chan error,
+) {
 	t.Helper()
-	handshaked := make(chan error, 1)
+	sent := make(chan error, 1)
+	handshaked = sent
 	go func() {
 		conn, err := ln.Accept()
 		if err != nil {
-			handshaked <- err
+			sent <- err
 			return
 		}
 		defer func() { _ = conn.Close() }()
 		tlsConn, ok := conn.(*tls.Conn)
 		if !ok {
-			handshaked <- fmt.Errorf("accepted connection is %T, not *tls.Conn", conn)
+			sent <- fmt.Errorf("accepted connection is %T, not *tls.Conn", conn)
 			return
 		}
-		handshaked <- tlsConn.HandshakeContext(t.Context())
+		sent <- tlsConn.HandshakeContext(t.Context())
 	}()
 	return handshaked
 }
@@ -159,9 +162,7 @@ func TestIsNonLoopbackBind(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.addr, func(t *testing.T) {
-			if got := isNonLoopbackBind(tc.addr); got != tc.want {
-				t.Fatalf("isNonLoopbackBind(%q) = %v, want %v", tc.addr, got, tc.want)
-			}
+			assert.Equal(t, tc.want, isNonLoopbackBind(tc.addr))
 		})
 	}
 }

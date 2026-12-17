@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
+	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -40,7 +40,7 @@ func newExtDeps(
 	deps ext,
 	err error,
 ) {
-	socket, err := transports.SocketPath("unix://")
+	socket, err := transport.SocketPath("unix://")
 	if err != nil {
 		return ext{}, err
 	}

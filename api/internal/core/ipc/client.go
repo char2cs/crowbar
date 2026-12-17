@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
+	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 )
 
 type Client struct {
@@ -39,7 +39,7 @@ func NewClientWithTimeout(
 ) {
 	network, addr := "tcp", strings.TrimPrefix(host, "tcp://")
 	if addr == host {
-		sock, err := transports.SocketPath(host)
+		sock, err := transport.SocketPath(host)
 		if err != nil {
 			return nil, fmt.Errorf("ipc: socket path: %w", err)
 		}

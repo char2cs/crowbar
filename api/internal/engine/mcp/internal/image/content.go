@@ -1,4 +1,4 @@
-package images
+package image
 
 type Content struct {
 	Type     string `json:"type"`

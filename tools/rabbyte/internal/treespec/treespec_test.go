@@ -66,8 +66,8 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "terminal stage kept from develop", dir: "internal/engine/workbench/terminal/internal/session"},
 		{name: "lsp stage kept from develop", dir: "internal/engine/workbench/lsp/internal/semtok"},
 		{name: "mcp protocol", dir: "internal/engine/mcp/internal/protocol"},
-		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
-		{name: "mcp images", dir: "internal/engine/mcp/internal/images"},
+		{name: "mcp results", dir: "internal/engine/mcp/internal/result"},
+		{name: "mcp images", dir: "internal/engine/mcp/internal/image"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -113,7 +113,7 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 }
 
 func TestExcludedHoldsTheFlowsSuiteAndRetiredDirectories(t *testing.T) {
-	if got := treespec.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/core/gateway/transports", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
+	if got := treespec.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/core/gateway/transport", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
 		t.Errorf("excluded = %v", got)
 	}
 }

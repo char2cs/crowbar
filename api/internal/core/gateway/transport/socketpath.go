@@ -1,4 +1,4 @@
-package transports
+package transport
 
 import (
 	"fmt"
@@ -7,7 +7,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-func SocketPath(host string) (string, error) {
+func SocketPath(
+	host string,
+) (
+	string,
+	error,
+) {
 	if path := strings.TrimPrefix(host, "unix://"); path != "" {
 		return path, nil
 	}

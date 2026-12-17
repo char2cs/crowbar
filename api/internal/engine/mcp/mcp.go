@@ -4,16 +4,16 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/images"
+	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/image"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/results"
+	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/result"
 )
 
 const ProtocolVersion = protocol.Version
 
 type (
 	Tool  = protocol.Tool
-	Image = images.Image
+	Image = image.Image
 )
 
 type Request struct {
@@ -71,7 +71,7 @@ func dispatch(
 ) []byte {
 	switch req.Method {
 	case "initialize":
-		return protocol.Reply(req.ID, results.Initialize(request.Server, request.Version, request.Instructions))
+		return protocol.Reply(req.ID, result.Initialize(request.Server, request.Version, request.Instructions))
 	case "ping":
 		return protocol.Reply(req.ID, struct{}{})
 	case "tools/list":
@@ -111,9 +111,9 @@ func callTool(
 	}
 	text, attached, err := invoke(ctx, tools, params)
 	if err != nil {
-		return protocol.Reply(req.ID, results.ToolFailure(err.Error()))
+		return protocol.Reply(req.ID, result.ToolFailure(err.Error()))
 	}
-	return protocol.Reply(req.ID, results.ToolSuccess(text, attached))
+	return protocol.Reply(req.ID, result.ToolSuccess(text, attached))
 }
 
 func invoke(

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
+	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 )
 
@@ -54,7 +54,7 @@ func New(cfg Config) *Exposure {
 }
 
 func NetListen(addr string, id *tlsid.Identity) (net.Listener, error) {
-	ln, err := transports.NewTCP(addr, id)
+	ln, err := transport.NewTCP(addr, id)
 	if err != nil {
 		return nil, fmt.Errorf("exposure: listen: %w", err)
 	}

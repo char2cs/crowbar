@@ -1,4 +1,4 @@
-package images
+package image
 
 type Image struct {
 	MIMEType string

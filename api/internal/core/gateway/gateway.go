@@ -5,10 +5,16 @@ import (
 	"net"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
+	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 )
 
-func New(host, socket string) ([]net.Listener, error) {
+func New(
+	host string,
+	socket string,
+) (
+	[]net.Listener,
+	error,
+) {
 	switch {
 	case host == "unix://":
 		return bind("unix://" + socket)
@@ -22,21 +28,31 @@ func New(host, socket string) ([]net.Listener, error) {
 }
 
 func Exposed(host string) bool {
-	return strings.HasPrefix(host, "tcp://") && transports.IsNetworkExposed(host)
+	return strings.HasPrefix(host, "tcp://") && transport.IsNetworkExposed(host)
 }
 
-func bind(addr string) ([]net.Listener, error) {
-	var (
-		ln  net.Listener
-		err error
-	)
-	if strings.HasPrefix(addr, "unix://") {
-		ln, err = transports.NewSocket(addr)
-	} else {
-		ln, err = transports.NewTCP(addr, nil)
+func bind(
+	addr string,
+) (
+	[]net.Listener,
+	error,
+) {
+	listen := transport.NewSocket
+	if !strings.HasPrefix(addr, "unix://") {
+		listen = tcpNoIdentity
 	}
+	ln, err := listen(addr)
 	if err != nil {
 		return nil, err
 	}
 	return []net.Listener{ln}, nil
+}
+
+func tcpNoIdentity(
+	addr string,
+) (
+	net.Listener,
+	error,
+) {
+	return transport.NewTCP(addr, nil)
 }
