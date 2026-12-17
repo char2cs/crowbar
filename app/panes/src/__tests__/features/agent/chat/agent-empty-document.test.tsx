@@ -13,7 +13,7 @@ function DocumentHost(props: Overrides & { handle: React.Ref<AgentEmptyDocumentH
   const docRef = useRef<HTMLDivElement>(null)
   const { handle, ...rest } = props
   return (
-    <div>
+    <div className="docwrap">
       <div ref={docRef} className="doc" />
       <AgentEmptyDocument
         ref={handle}
@@ -204,6 +204,33 @@ describe('AgentEmptyDocument selectionchange gating', () => {
   })
 })
 
+describe('AgentEmptyDocument keeps the caret and its handle in view', () => {
+  const box = (top: number, bottom: number) => ({ top, bottom, height: bottom - top }) as DOMRect
+
+  function typeAt(caretBottom: number) {
+    const { container } = draw()
+    const scroller = container.querySelector('.docwrap') as HTMLElement
+    const handle = container.querySelector('.dochandle') as HTMLElement
+    const doc = container.querySelector('.doc') as HTMLElement
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(box(0, 600))
+    vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue(box(0, 40))
+    Range.prototype.getBoundingClientRect = () => box(caretBottom - 20, caretBottom)
+    doc.textContent = 'a line'
+    window.getSelection()?.collapse(doc.firstChild, 6)
+    fireEvent(document, new Event('selectionchange'))
+    window.getSelection()?.removeAllRanges()
+    return scroller
+  }
+
+  it('scrolls until the handle under the caret line is visible', () => {
+    expect(typeAt(600).scrollTop).toBe(52)
+  })
+
+  it('leaves the scroll alone while the caret has room below it', () => {
+    expect(typeAt(300).scrollTop).toBe(0)
+  })
+})
+
 describe('AgentEmptyDocument stop control', () => {
   it('queues the document while a turn runs, and stops when it is empty', () => {
     const onSubmit = vi.fn()
@@ -234,18 +261,14 @@ describe('AgentEmptyDocument stop control', () => {
 })
 
 describe('AgentEmptyDocument hasText', () => {
-  it('stays disabled while the box is empty', () => {
-    draw({ hasText: false })
+  it.each([
+    ['is inert while the box is empty', false],
+    ['sends once the box holds text', true],
+  ])('%s', (_name, hasText) => {
+    draw({ hasText })
 
-    const button = screen.getByRole('button', { name: 'Send prompt' })
-    expect(button).toBeDisabled()
-    expect(button.className).toMatch(/\boff\b/)
-  })
-
-  it('enables once the box holds text', () => {
-    draw({ hasText: true })
-
-    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Send prompt' })
+    expect(button.disabled).toBe(!hasText)
   })
 })
 

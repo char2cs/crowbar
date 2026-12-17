@@ -3,12 +3,12 @@ use protocol::PaneId;
 
 use crate::panes::ide::closed_item::ClosedItem;
 use crate::panes::ide::closed_tab::ClosedTab;
-use crate::panes::ide::tab_looks;
+use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::panes::kinds::pane_spec::PaneSpec;
+use crate::panes::terminals::terminal_ids::without_session;
 
 const REMEMBERED: usize = 10;
-const PATH: &str = "path";
-const PREVIEW: &str = "preview";
+const UNTITLED: &str = "untitled";
 
 #[derive(Debug, Default)]
 pub(crate) struct ClosedHistory {
@@ -31,16 +31,15 @@ impl ClosedHistory {
         command: &Command,
     ) -> Vec<ClosedItem> {
         let closed = layout.closed_by(command);
-        let files = closed
+        let panes = closed
             .iter()
             .filter_map(|pane| layout.pane(pane))
-            .filter(|instance| is_file_tab(instance))
-            .map(|instance| ClosedItem::File(PaneSpec::of(instance)));
-        let tabs = layout.tabs().iter().enumerate().rev();
-        let emptied = tabs.filter(|(_, tab)| empties(&closed, tab));
-        let owned = emptied.map(|(at, tab)| (at, tab.clone()));
-        let views = owned.map(|(at, tab)| ClosedItem::View(ClosedTab { tab, at }));
-        files.chain(views).collect()
+            .filter_map(reopenable_tab)
+            .map(ClosedItem::Pane);
+        let emptied = layout.tabs().iter().rev();
+        let emptied = emptied.filter(|tab| empties(&closed, tab)).cloned();
+        let views = emptied.map(|tab| ClosedItem::View(ClosedTab { tab }));
+        panes.chain(views).collect()
     }
 
     pub(crate) fn remember(
@@ -51,7 +50,7 @@ impl ClosedHistory {
             self.forget_superseded_by(&item);
             self.items.push(item);
         }
-        self.keep_newest(|item| matches!(item, ClosedItem::File(_)));
+        self.keep_newest(|item| matches!(item, ClosedItem::Pane(_)));
         self.keep_newest(|item| matches!(item, ClosedItem::View(_)));
     }
 
@@ -73,13 +72,13 @@ impl ClosedHistory {
         Some(found)
     }
 
-    pub(crate) fn forget_files_in(
+    pub(crate) fn forget_panes_in(
         &mut self,
         reopened: &Tab,
     ) {
         let panes = reopened.pane_ids();
         let held: Vec<&PaneInstance> = panes.iter().filter_map(|id| reopened.pane(id)).collect();
-        self.items.retain(|item| !item.shows_file_in(&held));
+        self.items.retain(|item| !item.shows_pane_in(&held));
     }
 
     pub(crate) fn forget_chatless_in(
@@ -121,13 +120,15 @@ fn empties(
     !tab.is_empty() && tab.pane_ids().iter().all(|pane| closed.contains(pane))
 }
 
-fn is_file_tab(instance: &PaneInstance) -> bool {
-    let state = instance.state.as_value();
-    let named = state
-        .get(PATH)
-        .and_then(serde_json::Value::as_str)
-        .is_some_and(|path| !path.is_empty());
-    tab_looks::is_file(instance) && named && state.get(PREVIEW).is_none()
+fn reopenable_tab(instance: &PaneInstance) -> Option<PaneSpec> {
+    let ide = !instance.type_id.is_chat()
+        && instance.params.get(THREAD_ID).is_some()
+        && instance.state.as_value().get(UNTITLED).is_none();
+    let mut spec = ide.then(|| PaneSpec::of(instance))?;
+    if let Some(state) = without_session(instance) {
+        spec.state = state;
+    }
+    Some(spec)
 }
 
 #[cfg(test)]
@@ -136,6 +137,8 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
+
+    const PATH: &str = "path";
     use crate::panes::kinds::core_panes::{chat_params, chat_type};
 
     fn open_pane(
@@ -205,25 +208,25 @@ mod tests {
     }
 
     fn file_path(item: &ClosedItem) -> Option<String> {
-        let ClosedItem::File(spec) = item else {
+        let ClosedItem::Pane(spec) = item else {
             return None;
         };
         path(spec)
     }
 
-    fn views(items: &[ClosedItem]) -> Vec<(u64, usize)> {
+    fn views(items: &[ClosedItem]) -> Vec<u64> {
         let views = items.iter().filter_map(|item| match item {
-            ClosedItem::View(closed) => Some((closed.tab.id().0, closed.at)),
-            ClosedItem::File(_) => None,
+            ClosedItem::View(closed) => Some(closed.tab.id().0),
+            ClosedItem::Pane(_) => None,
         });
         views.collect()
     }
 
     #[test]
-    fn closing_a_tab_remembers_its_file_tabs_and_then_the_tab_itself() {
+    fn closing_a_tab_remembers_its_ide_tabs_and_then_the_tab_itself() {
         let closing = ClosedHistory::closing(&mixed(), &Command::CloseTab { tab: TabId(1) });
-        assert_eq!(paths(&closing), ["src/a.ts", "src/b.ts"]);
-        assert_eq!(views(&closing), [(1, 0)]);
+        assert_eq!(paths(&closing), ["src/a.ts", "src/b.md", "src/b.ts"]);
+        assert_eq!(views(&closing), [1]);
         assert!(
             matches!(closing.last(), Some(ClosedItem::View(_))),
             "newest"
@@ -231,7 +234,7 @@ mod tests {
     }
 
     #[test]
-    fn closing_names_the_file_panes_the_command_closes_and_the_tabs_it_empties() {
+    fn closing_names_the_ide_tabs_the_command_closes_and_the_tabs_it_empties() {
         let layout = mixed();
         let one = |id: &str| PaneId::new(id).unwrap();
         let cases = [
@@ -242,8 +245,8 @@ mod tests {
             ),
             (
                 Command::ClosePane { pane: one("chat") },
-                vec!["src/a.ts", "src/b.ts"],
-                vec![(1, 0)],
+                vec!["src/a.ts", "src/b.md", "src/b.ts"],
+                vec![1],
             ),
             (
                 Command::ClosePanes {
@@ -265,7 +268,7 @@ mod tests {
         let layout = layout_of(vec![chat("c1"), file("a"), file("b")]);
         let both = ClosedHistory::closing(&layout, &Command::CloseTab { tab: TabId(1) });
         both.into_iter()
-            .filter(|item| matches!(item, ClosedItem::File(_)))
+            .filter(|item| matches!(item, ClosedItem::Pane(_)))
             .collect()
     }
 

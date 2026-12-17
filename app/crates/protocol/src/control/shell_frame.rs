@@ -35,6 +35,8 @@ pub enum ShellFrame {
     },
     #[serde(rename = "pane.save")]
     Save,
+    #[serde(rename = "shell.pressed")]
+    ShellPressed,
     Response(RpcResponse),
     #[serde(rename = "extension.event")]
     ExtensionEvent {
@@ -106,6 +108,7 @@ mod tests {
             r#"{"kind":"review.reveal","path":"src/a.ts"}"#,
             r#"{"kind":"breakpoints","cleared":["sm","md"]}"#,
             r#"{"kind":"chat.zoom","percent":120}"#,
+            r#"{"kind":"shell.pressed"}"#,
             r#"{"kind":"agents.changed"}"#,
             r#"{"kind":"hosts","hosts":[{"id":"h1","name":"rigremote","endpoint":"127.0.0.1:4747"}]}"#,
             r#"{"kind":"document.text","text":"Title\n"}"#,

@@ -1,4 +1,5 @@
 mod card;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod desktop;
 mod error;
 mod launch;
@@ -22,7 +23,8 @@ pub use linux::{
 pub use macos::{
     AppkitParent, ClipShape, ContextMenu, DropPoints, FloatPlacer, Frost, HistoryRefusal, MenuRow,
     OnPress, PageClip, PagePixels, PictureTaken, ProcessExit, ScrollMonitor, alignment_tick,
-    follow_motion, frost_window, on_main_thread, on_next_turn, picture_in_picture,
+    draw_continuous_corners, follow_motion, frost_window, on_main_thread, on_next_turn,
+    picture_in_picture,
 };
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]
 pub use macos::{DragProbe, file_drag_target, web_page};

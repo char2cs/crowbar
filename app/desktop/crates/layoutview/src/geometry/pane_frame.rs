@@ -131,7 +131,7 @@ impl PaneFrame {
         if card == self.hole {
             return self.inner_corners(card);
         }
-        let all = f32::from(ui::radius::PANE);
+        let all = f32::from(ui::radius::PANE) - layout::IDE_INSET;
         Corners {
             top_left: all,
             top_right: all,
@@ -430,7 +430,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_card_filling_the_pane_takes_the_pane_s_own_corners() {
+    fn a_card_inset_from_the_pane_rounds_concentrically_with_it() {
         let frame = PaneFrame::new(CONTENT, CONTENT, SIDEBAR_LEFT);
         let inset = Rect {
             x: frame.hole.x + 8.0,
@@ -438,7 +438,7 @@ mod tests {
         };
         let cases = [
             (frame.hole, [16.0, 0.0, 0.0, 0.0]),
-            (inset, [16.0, 16.0, 16.0, 16.0]),
+            (inset, [8.0, 8.0, 8.0, 8.0]),
         ];
         let rounded = |card| PaneFrame {
             radius: frame.card_corners(card),

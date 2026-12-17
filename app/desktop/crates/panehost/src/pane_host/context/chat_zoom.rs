@@ -14,11 +14,7 @@ impl PaneHost {
             return Ok(());
         }
         self.chat_zoom = Some(percent);
-        let frame = ShellFrame::ChatZoom { percent };
-        self.panes
-            .iter()
-            .filter(|(_, runtime)| runtime.is_mounted())
-            .try_for_each(|(id, _)| self.send(id, &frame))
+        self.send_to_mounted(&ShellFrame::ChatZoom { percent })
     }
 
     #[must_use]

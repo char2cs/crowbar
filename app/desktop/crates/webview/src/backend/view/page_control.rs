@@ -13,4 +13,10 @@ pub trait PageControl {
         id: Id,
         url: &str,
     ) -> Result<()>;
+
+    fn zoom(
+        &self,
+        id: Id,
+        factor: f64,
+    ) -> Result<()>;
 }

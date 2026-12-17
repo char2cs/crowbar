@@ -287,14 +287,29 @@ describe('AgentComposer', () => {
     expect(screen.getByRole('textbox', { name: 'Message the agent' })).toBeInTheDocument()
   })
 
-  it('marks the pill multiline once the field grows past two lines', () => {
+  it('takes its multiline shape in the same turn the field is measured, before a paint', () => {
+    const observers: Array<() => void> = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(report: () => void) {
+          observers.push(report)
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const { pill } = draw()
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       height: 60,
       width: 0,
     } as DOMRect)
-    const { pill } = draw()
 
-    expect(pill()).toHaveClass('multi')
+    for (const report of observers) report()
+
+    expect(pill()).toHaveAttribute('data-multi')
+    vi.unstubAllGlobals()
   })
 
   it('places the same editor in the document with its own controls and banner', () => {

@@ -37,6 +37,21 @@ impl Tab {
         Ok(())
     }
 
+    pub(crate) fn surface(
+        &mut self,
+        pane: &PaneId,
+    ) {
+        let Some(group) = self.tree.as_mut().and_then(|tree| tree.group_of_mut(pane)) else {
+            return;
+        };
+        let in_use = group.editor_open() && !group.chat_selected();
+        group.active = Some(pane.clone());
+        let focused = self.focused.as_ref();
+        if in_use && focused.is_some_and(|focused| group.members().contains(focused)) {
+            self.focused = Some(pane.clone());
+        }
+    }
+
     pub(crate) fn open_in_group_behind(
         &mut self,
         instance: PaneInstance,

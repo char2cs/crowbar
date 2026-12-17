@@ -35,6 +35,16 @@ impl PageControl for MockPlatform {
         });
         Ok(())
     }
+
+    fn zoom(
+        &self,
+        id: Id,
+        factor: f64,
+    ) -> Result<()> {
+        self.require_live(id)?;
+        self.record(Call::Zoom { id, factor });
+        Ok(())
+    }
 }
 
 impl ViewProbe for MockPlatform {

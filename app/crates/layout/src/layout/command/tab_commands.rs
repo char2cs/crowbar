@@ -37,7 +37,6 @@ pub(crate) fn close(
 pub(crate) fn restore(
     layout: &mut Layout,
     tab: Tab,
-    index: usize,
 ) -> Result<()> {
     if layout.tab(tab.id()).is_some() {
         return Err(Error::DuplicateTab(tab.id()));
@@ -51,7 +50,10 @@ pub(crate) fn restore(
     }
     tab.validate()?;
     let id = tab.id();
-    layout.tabs.insert(index.min(layout.tabs.len()), tab);
+    let unpinned = |held: &Tab| tab.is_pinned() && !held.is_pinned();
+    let at = layout.tabs.iter().position(unpinned);
+    let at = at.unwrap_or(layout.tabs.len());
+    layout.tabs.insert(at, tab);
     layout.show(id);
     Ok(())
 }
@@ -396,29 +398,32 @@ mod tests {
         assert_eq!(order(&layout), [(1, true), (2, true), (3, false)]);
     }
 
-    fn restore(
-        tab: &Tab,
-        index: usize,
-    ) -> Command {
+    fn restore(tab: &Tab) -> Command {
         Command::RestoreTab {
             tab: Box::new(tab.clone()),
-            index,
         }
     }
 
     #[test]
-    fn a_closed_tab_is_restored_where_it_was_as_it_was_and_shown() {
-        let commands = vec![add(1), add(2), open(2, "a"), open(2, "b"), add(3), pin(2)];
+    fn a_closed_tab_is_restored_last_as_it_was_and_shown() {
+        let commands = vec![add(1), add(2), open(2, "a"), open(2, "b"), add(3)];
         let mut layout = layout(commands);
-        let before = layout.tabs().to_vec();
+        let closed = layout.tabs()[1].clone();
         layout.apply(Command::CloseTab { tab: TabId(2) }).unwrap();
-        layout.apply(restore(&before[0], 0)).unwrap();
-        assert_eq!(layout.tabs(), before, "pin, split and place");
+        layout.apply(restore(&closed)).unwrap();
+        assert_eq!(order(&layout), [(1, false), (3, false), (2, false)]);
+        assert_eq!(layout.tabs()[2], closed, "split and focus");
         assert_eq!(active(&layout), Some(TabId(2)), "shown");
         layout.validate().unwrap();
-        layout.apply(Command::CloseTab { tab: TabId(3) }).unwrap();
-        layout.apply(restore(&before[2], 99)).unwrap();
-        assert_eq!(layout.tabs(), before, "past the end is last");
+    }
+
+    #[test]
+    fn a_restored_pinned_tab_joins_the_end_of_the_pinned() {
+        let mut layout = layout(vec![add(1), add(2), add(3), pin(1), pin(2)]);
+        let closed = layout.tabs()[0].clone();
+        layout.apply(Command::CloseTab { tab: TabId(1) }).unwrap();
+        layout.apply(restore(&closed)).unwrap();
+        assert_eq!(order(&layout), [(2, true), (1, true), (3, false)]);
     }
 
     #[test]
@@ -435,7 +440,7 @@ mod tests {
         for (name, commands, error) in cases {
             let mut layout = layout(commands);
             let before = layout.clone();
-            assert_eq!(layout.apply(restore(&closed, 0)), Err(error), "{name}");
+            assert_eq!(layout.apply(restore(&closed)), Err(error), "{name}");
             assert_eq!(layout, before, "{name}: unchanged");
         }
     }

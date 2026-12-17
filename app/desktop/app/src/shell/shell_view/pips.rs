@@ -13,6 +13,8 @@ mod pip_events;
 mod pip_layers;
 mod pip_opening;
 mod pip_options;
+pub(crate) use pip_options::WindowSpot;
+
 mod pip_parts;
 mod pip_seat;
 mod pip_sync;

@@ -46,6 +46,12 @@
   border-radius: 99px;
   font-size: 12px;
   font-weight: 400;
+  border-color: var(--input);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.chat-header .chip:hover {
+  color: var(--foreground);
 }
 .chat-header .chip svg {
   margin: 0;

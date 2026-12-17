@@ -27,7 +27,6 @@ pub enum Command {
     },
     RestoreTab {
         tab: Box<Tab>,
-        index: usize,
     },
     ActivateTab {
         tab: TabId,
@@ -65,6 +64,9 @@ pub enum Command {
     OpenPaneBehind {
         instance: PaneInstance,
         onto: PaneId,
+    },
+    SurfacePane {
+        pane: PaneId,
     },
     ReorderPane {
         pane: PaneId,
@@ -217,7 +219,6 @@ mod tests {
             Command::CloseTab { tab },
             Command::RestoreTab {
                 tab: Box::new(Tab::new(tab, String::new(), SpaceId::default())),
-                index: 0,
             },
             Command::OpenComposed {
                 pane: PaneId::new("a").unwrap(),
@@ -297,6 +298,7 @@ mod tests {
                 view: EditorView::Open,
             },
             Command::ShowIdeMenu { pane: pane.clone() },
+            Command::SurfacePane { pane: pane.clone() },
             Command::PlaceIde {
                 pane: pane.clone(),
                 edge: Edge::Top,

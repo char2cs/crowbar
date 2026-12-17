@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
-import { layoutHeight } from '@/lib/layout-size'
 import type { CSSProperties, KeyboardEvent, Ref } from 'react'
 import { NodeApi, PointApi, RangeApi, type Value } from 'platejs'
 import type { PlateEditor } from 'platejs/react'
@@ -129,7 +128,6 @@ export interface ChatMarkdownEditorProps {
     caret: CaretEdges,
     shape: ComposerShape,
   ) => void
-  onHeightChange?: (height: number) => void
   autoFocus?: boolean
   locked?: boolean
   expanded?: boolean
@@ -149,7 +147,6 @@ export function ChatMarkdownEditor({
   ariaLabel,
   onShapeChange,
   onKeyDown,
-  onHeightChange,
   autoFocus,
   locked = false,
   expanded,
@@ -380,29 +377,9 @@ export function ChatMarkdownEditor({
     }
   }, [editor, keepRewrite, load, persistAs, report])
 
-  const heightObserverRef = useRef<ResizeObserver | null>(null)
-  const reportHeightFrom = useCallback(
-    (node: HTMLDivElement | null) => {
-      heightObserverRef.current?.disconnect()
-      heightObserverRef.current = null
-      if (!node || !onHeightChange) return
-      const report = () => {
-        const height = layoutHeight(node)
-        if (height > 0) onHeightChange(height)
-      }
-      report()
-      const observer = new ResizeObserver(report)
-      // react-doctor-disable-next-line effect-needs-cleanup -- cleanup exists (disconnect() at the top of this same callback, which also runs on every detach since React calls a ref callback with node=null then); tracer expects a useEffect return, not a ref-callback's own next invocation.
-      observer.observe(node)
-      heightObserverRef.current = observer
-    },
-    [onHeightChange],
-  )
-
   return (
     <Plate editor={editor} onChange={handleChange} readOnly={locked}>
       <PlateContent
-        ref={reportHeightFrom}
         autoFocus={autoFocus && !IS_MOBILE}
         placeholder={placeholder}
         spellCheck={false}

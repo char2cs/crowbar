@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { createFollowScroll, type FollowScroll } from '@/features/agent/hooks/lib/follow-scroll'
+import { readRowAnchor, rowDrift, type RowAnchor } from '@/features/agent/hooks/lib/row-anchor'
 
 const STICK_SLACK = 96
 
@@ -73,6 +74,7 @@ export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): T
   const holding = useRef(false)
   const reading = useRef(false)
   const seen = useRef<number | null>(null)
+  const place = useRef<RowAnchor | null>(null)
   const touchY = useRef<number | null>(null)
   const wasMeasuring = useRef(false)
   const shown = useRef(options.visible ?? true)
@@ -122,10 +124,18 @@ export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): T
       landNext.current = false
       holding.current = false
       if (!stuck.current) {
+        const settled = seen.current !== null && Math.abs(el.scrollTop - seen.current) <= 1
+        const drift = land || settled ? rowDrift(el, place.current) : null
+        if (drift !== null) {
+          if (drift !== 0) write(el, el.scrollTop + drift)
+          fromBottom.current = el.scrollHeight - el.scrollTop
+          return
+        }
         const keep = land ? fromBottom.current : null
         if (keep === null || keep <= el.scrollHeight) {
           if (keep !== null) write(el, Math.max(0, el.scrollHeight - keep))
           fromBottom.current = el.scrollHeight - el.scrollTop
+          place.current = readRowAnchor(el)
           return
         }
         if (wasMeasuring.current) {
@@ -240,6 +250,7 @@ export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): T
     const rising = seen.current !== null && el.scrollTop < seen.current - 1
     seen.current = el.scrollTop
     fromBottom.current = el.scrollHeight - el.scrollTop
+    place.current = readRowAnchor(el)
     if (reading.current && rising) return
     setStuck(el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_SLACK)
     if (stuck.current) reading.current = false
@@ -253,7 +264,9 @@ export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): T
     easeFrom.current = null
     follow.current?.pause()
     const el = scrollRef.current
-    if (el) fromBottom.current = el.scrollHeight - el.scrollTop
+    if (!el) return
+    fromBottom.current = el.scrollHeight - el.scrollTop
+    place.current = readRowAnchor(el)
   }, [setStuck])
 
   const [intent] = useState<ReaderIntent>(() => ({

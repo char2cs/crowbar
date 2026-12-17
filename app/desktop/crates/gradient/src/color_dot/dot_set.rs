@@ -1,3 +1,5 @@
+mod free;
+
 use serde::{Deserialize, Serialize};
 
 use crate::color_dot::{ColorDot, DotKind, Point};
@@ -50,7 +52,7 @@ impl DotSet {
     pub fn add(&mut self) {
         let count = self.dots.len();
         if let Some(primary) = ColorDot::primary(&self.dots).filter(|_| count < MAX_DOTS) {
-            self.harmony = Harmony::with_angles(count);
+            self.widen(primary, Harmony::with_angles(count));
             self.arrange(primary);
         }
     }
@@ -60,7 +62,9 @@ impl DotSet {
         if self.dots.is_empty() {
             *self = Self::default();
         }
-        self.harmony = Harmony::with_angles(self.dots.len().saturating_sub(1));
+        if self.harmony != Harmony::Free || self.dots.len() < 2 {
+            self.harmony = Harmony::with_angles(self.dots.len().saturating_sub(1));
+        }
         if let Some(primary) = ColorDot::primary(&self.dots) {
             self.arrange(primary);
         }
@@ -167,6 +171,7 @@ mod tests {
         (DotSet::add, Harmony::SplitComplementary, 70, SPLIT),
         (DotSet::cycle_harmony, Harmony::Analogous, 69, ANALOGOUS),
         (DotSet::cycle_harmony, Harmony::Triadic, 70, TRIADIC),
+        (DotSet::cycle_harmony, Harmony::Free, 70, TRIADIC),
         (
             DotSet::cycle_harmony,
             Harmony::SplitComplementary,

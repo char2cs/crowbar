@@ -174,16 +174,14 @@ mod tests {
     }
 
     #[test]
-    fn closing_the_last_editor_tab_closes_the_editor_and_focuses_the_chat() {
+    fn closing_the_last_editor_tab_leaves_the_editor_open_on_its_menu() {
         let mut tab = tab_with(&["a"]);
         tab.open(editor("t1"), None).unwrap();
         tab.take_pane(&id("t1")).unwrap();
         let group = group_of(&tab, "a");
-        assert!(
-            group.tabs().is_empty() && !group.editor_open(),
-            "editor closed"
-        );
-        assert_eq!(tab.focused(), Some(&id("a")), "the chat");
+        assert!(group.tabs().is_empty() && group.shows_ide_menu());
+        assert!(!group.chat_selected(), "the editor keeps the focus");
+        assert_eq!(tab.focused(), Some(&id("a")), "held by its chat");
         tab.validate().unwrap();
     }
 

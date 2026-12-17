@@ -1,10 +1,10 @@
-use objc2::ffi;
 use objc2::runtime::{AnyClass, Bool, Imp, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSView};
 
 use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::page_clip::PageClip;
+use crate::macos::runtime::replace;
 
 #[expect(unsafe_code, reason = "reads the superview")]
 fn hand_keys_up(view: &NSView) {
@@ -53,27 +53,6 @@ fn keep_from_holder(holder: &NSView) {
 fn untyped(method: *const ()) -> Imp {
     // SAFETY: both are function pointers; the runtime calls it with its method's signature.
     unsafe { std::mem::transmute::<*const (), Imp>(method) }
-}
-
-// PLATFORM: macos the original is kept under `kept`; a class that has it was done before.
-#[expect(unsafe_code, reason = "adds and replaces methods of a live class")]
-fn replace(
-    class: &AnyClass,
-    (name, kept): (Sel, Sel),
-    with: Imp,
-) {
-    let Some(original) = class.instance_method(name) else {
-        return;
-    };
-    let class = std::ptr::from_ref(class).cast_mut();
-    // SAFETY: a live method has a type encoding that lives as long as it.
-    let types = unsafe { ffi::method_getTypeEncoding(original) };
-    // SAFETY: the implementation and encoding are the original method's own.
-    let added = unsafe { ffi::class_addMethod(class, kept, original.implementation(), types) };
-    if added.as_bool() {
-        // SAFETY: the replacement has the method's signature and type encoding.
-        unsafe { ffi::class_replaceMethod(class, name, with, types) };
-    }
 }
 
 // PLATFORM: macos the holder draws itself, so a subview with the keyboard is a page.

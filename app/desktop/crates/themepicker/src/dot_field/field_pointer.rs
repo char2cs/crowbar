@@ -8,8 +8,11 @@ impl ThemePicker {
         self.field.gesture = FieldGesture::Pressed;
     }
 
-    pub(super) fn grab_primary(&mut self) {
-        self.field.gesture = FieldGesture::Dragging;
+    pub(super) fn grab(
+        &mut self,
+        dot: usize,
+    ) {
+        self.field.gesture = FieldGesture::Dragging(dot);
     }
 
     pub(super) fn let_go(
@@ -32,16 +35,16 @@ impl ThemePicker {
         self.edit(|theme| theme.field_mut().place(spot), cx);
     }
 
-    pub(super) fn drag_primary(
+    pub(super) fn drag_dot(
         &mut self,
         event: &MouseMoveEvent,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.field.gesture != FieldGesture::Dragging {
+        let FieldGesture::Dragging(dot) = self.field.gesture else {
             return;
-        }
+        };
         let spot = self.field.spot(event.position);
-        self.edit(|theme| theme.field_mut().place(spot), cx);
+        self.edit(|theme| theme.field_mut().drag(dot, spot), cx);
     }
 
     pub(super) fn remove_primary(
@@ -58,6 +61,21 @@ mod tests {
     use gpui::{MouseButton, TestAppContext, point, px};
 
     use crate::test_support::{dots, open};
+
+    #[gpui::test]
+    fn in_free_mode_the_second_dot_is_dragged_on_its_own(cx: &mut TestAppContext) {
+        let mut editor = open(cx, dots(2));
+        editor.click("theme-harmony");
+        editor.click("theme-harmony");
+        let before = editor.colors();
+        let (from, to) = (editor.center("theme-dot-1"), editor.in_field(100.0, 260.0));
+        editor.press(from, MouseButton::Left);
+        editor.drag_to(to);
+        editor.release(to, MouseButton::Left);
+        let after = editor.colors();
+        assert_eq!(after[0], before[0], "the first stays");
+        assert_ne!(after[1], before[1], "the second moved");
+    }
 
     #[gpui::test]
     fn a_press_released_outside_the_field_is_forgotten(cx: &mut TestAppContext) {
