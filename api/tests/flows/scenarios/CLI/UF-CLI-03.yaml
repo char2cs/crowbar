@@ -3,9 +3,9 @@ surfaces: [cli]
 variants: [steady]
 when:
   - cli:
-      args: [mcp, --relay, relay-1]
+      args: [mcp, --relay, relay-1, --server, crw]
       stdin: '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
       exit: 0
       stdout: '"jsonrpc"'
 then:
-  - cli: {args: [mcp, --relay, relay-1], stdin: "", exit: 0}
+  - cli: {args: [mcp, --relay, relay-1, --server, crw], stdin: "", exit: 0}
