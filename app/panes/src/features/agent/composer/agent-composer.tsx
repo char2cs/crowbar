@@ -13,6 +13,7 @@ import { ComposerSignpost } from '@/features/agent/composer/composer-signpost'
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/chat-markdown-editor-props'
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
 import {
   acceptsTyping,
@@ -55,7 +56,7 @@ interface AgentComposerProps {
   greeting: string
   editorRef: RefObject<ChatMarkdownEditorHandle | null>
   slashOpen: boolean
-  onShapeChange: (shape: ComposerShape, edited: boolean) => void
+  onShapeChange: (shape: ComposerShape, origin: ShapeOrigin) => void
   onKeyDown: (
     event: KeyboardEvent<HTMLDivElement>,
     readMarkdown: () => string,
@@ -86,9 +87,9 @@ function useComposerShape(onShapeChange: AgentComposerProps['onShapeChange']) {
   const [fieldHeight, setFieldHeight] = useState(SINGLE_LINE_FIELD_PX)
   const [empty, setEmpty] = useState(true)
   const handleShape = useCallback(
-    (shape: ComposerShape, edited: boolean) => {
+    (shape: ComposerShape, origin: ShapeOrigin) => {
       setEmpty(shape.empty)
-      onShapeChange(shape, edited)
+      onShapeChange(shape, origin)
     },
     [onShapeChange],
   )

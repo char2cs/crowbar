@@ -229,8 +229,8 @@ function useEditorActions(editor: PlateEditor, props: ChatMarkdownEditorProps) {
   const shapeHandlerRef = useRef(props.onShapeChange)
   shapeHandlerRef.current = props.onShapeChange
   const loadedRef = useRef<Value | null>(null)
-  const report = useCallback(() => shapeHandlerRef.current(shapeOf(editor), true), [editor])
-  const reportLoaded = useCallback(() => shapeHandlerRef.current(shapeOf(editor), false), [editor])
+  const report = useCallback(() => shapeHandlerRef.current(shapeOf(editor), 'edit'), [editor])
+  const reportLoaded = useCallback(() => shapeHandlerRef.current(shapeOf(editor), 'load'), [editor])
   const keepRewrite = useDraftKeeper(editor, props.persistAs)
   const handleChange = useCallback(() => {
     const ops = editor.operations

@@ -157,6 +157,25 @@ describe('stashPrompt and loadPromptStashes', () => {
 })
 
 describe('savePromptStashes', () => {
+  it('round-trips rich markdown in a key scoped by encoded workspace and chat', () => {
+    const item = createPromptStash(
+      'Review this:\n\n![screen](chats/c1/attachments/screen.png)\n\n```ts\nconst ok = true\n```',
+      { id: 'rich', now: NOW },
+    )!
+
+    expect(savePromptStashes(registry, 'workspace/one', 'chat:one', [item])).toBe(true)
+    expect(localStorage.key(0)).toContain('workspace%2Fone:chat%3Aone')
+    expect(loadPromptStashes('workspace/one', 'chat:one')).toEqual([item])
+  })
+
+  it('keeps workspace and chat stashes isolated', () => {
+    savePromptStashes(registry, 'w1', 'c1', [stash('a')])
+
+    expect(loadPromptStashes('w1', 'c1')).toHaveLength(1)
+    expect(loadPromptStashes('w1', 'c2')).toEqual([])
+    expect(loadPromptStashes('w2', 'c1')).toEqual([])
+  })
+
   it('removes the entry when the list is emptied', () => {
     savePromptStashes(registry, 'w1', 'c1', [stash('a')])
 

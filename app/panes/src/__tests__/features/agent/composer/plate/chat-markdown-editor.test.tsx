@@ -181,7 +181,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     act(() => ref.current?.insertAttachmentMarkdown('```text-attachment:abc123\nhello world\n```'))
 
     expect(ref.current?.getMarkdown()).toContain('text-attachment:abc123')
-    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), 'edit')
   })
 
   it('settles a pending image to its real ref, an image alone being something to send', async () => {
@@ -189,7 +189,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     const { ref } = await renderEditor(onShapeChange)
     act(() => ref.current?.insertPendingImage('blob:local-preview', 'photo.png'))
     expect(ref.current?.getMarkdown()).toContain('blob:local-preview')
-    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), 'edit')
 
     act(() =>
       ref.current?.settlePendingImage(
@@ -214,7 +214,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     expect(editable()).toBe(before)
     expect(editable()).toHaveTextContent('never mindsecond thought')
     expect(ref.current?.getMarkdown()).toBe('**never mind**\n\nsecond thought')
-    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), false)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), 'load')
   })
 
   it('takes focus with the caret already after the draft, so the first key lands at its end', async () => {
@@ -244,7 +244,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     act(() => grabbed.editor!.undo())
 
     expect(ref.current?.getMarkdown()).toBe('')
-    expect(onShapeChange).toHaveBeenLastCalledWith(EMPTY_SHAPE, false)
+    expect(onShapeChange).toHaveBeenLastCalledWith(EMPTY_SHAPE, 'load')
   })
 })
 
@@ -255,14 +255,14 @@ describe('ChatMarkdownEditor shape and commits', () => {
     const { type } = await renderEditor(onShapeChange)
 
     await type('/')
-    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(''), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(''), 'edit')
     await type('Rev')
-    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape('Rev'), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape('Rev'), 'edit')
     await act(async () => {
       const editor = grabbed.editor!
       editor.tf.delete({ at: { anchor: editor.api.start([])!, focus: editor.api.end([])! } })
     })
-    expect(onShapeChange).toHaveBeenLastCalledWith(EMPTY_SHAPE, true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(EMPTY_SHAPE, 'edit')
     expect(serialize).not.toHaveBeenCalled()
   })
 
@@ -272,7 +272,7 @@ describe('ChatMarkdownEditor shape and commits', () => {
 
     await type('hi')
 
-    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), 'edit')
     expect(counter.commits).toBe(1)
   })
 
