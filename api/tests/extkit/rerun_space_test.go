@@ -126,6 +126,7 @@ func serveFake() int {
 	_, _ = fmt.Fprintln(os.Stdout, "crowbar: ready address=unix://"+socket)
 	<-stop
 	if engine.bug == shutdownBug {
+		engine.mu.Lock()
 		engine.commit(engine.armed)
 	}
 	return 0
