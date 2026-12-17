@@ -1,6 +1,6 @@
 //go:build package
 
-package tests
+package extension
 
 import (
 	"slices"
@@ -80,6 +80,24 @@ func TestExtkitLogMissing(t *testing.T) {
 	}
 }
 
+func actionIDs(manifest packedManifest) []string {
+	ids := make([]string, 0, len(manifest.Contributes.Actions))
+	for _, action := range manifest.Contributes.Actions {
+		ids = append(ids, action.ID)
+	}
+	return ids
+}
+
+func logExemptSteps(t *testing.T, parsed extkitLog) {
+	t.Helper()
+	for _, step := range bundledExemptSteps() {
+		if !parsed.exempt(step) {
+			continue
+		}
+		t.Logf("%s not applicable to the bundled git extension: it cannot be uninstalled or reinstalled (offon.md)", step)
+	}
+}
+
 func TestExtkitRanEveryCheckForEveryAction(t *testing.T) {
 	manifest, _, _ := loadPackage(t)
 	if len(manifest.Contributes.Actions) == 0 {
@@ -87,16 +105,8 @@ func TestExtkitRanEveryCheckForEveryAction(t *testing.T) {
 	}
 	parsed, err := readExtkitLog()
 	must(t, err)
-	actions := make([]string, 0, len(manifest.Contributes.Actions))
-	for _, action := range manifest.Contributes.Actions {
-		actions = append(actions, action.ID)
-	}
-	for _, step := range parsed.missing(actions) {
+	for _, step := range parsed.missing(actionIDs(manifest)) {
 		t.Errorf("extkit ran zero passing cases for %s", step)
 	}
-	for _, step := range bundledExemptSteps() {
-		if parsed.exempt(step) {
-			t.Logf("%s not applicable to the bundled git extension: it cannot be uninstalled or reinstalled (offon.md)", step)
-		}
-	}
+	logExemptSteps(t, parsed)
 }

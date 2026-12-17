@@ -20,15 +20,19 @@ function renderEquation(mode: 'edit' | 'read' = 'edit') {
 
 describe('EquationPopoverContent', () => {
   it.each([
-    { name: 'offers a Done button beside the expression field once opened', mode: 'edit' as const },
-    { name: 'stays closed in a read-only document', mode: 'read' as const },
-  ])('$name', async ({ mode }) => {
+    {
+      name: 'offers a Done button beside the expression field once opened',
+      mode: 'edit' as const,
+      opens: true,
+    },
+    { name: 'stays closed in a read-only document', mode: 'read' as const, opens: false },
+  ])('$name', async ({ mode, opens }) => {
     renderEquation(mode)
 
     fireEvent.click(screen.getByRole('button'))
 
-    if (mode === 'edit') expect(await screen.findByText('Done')).toBeInTheDocument()
-    else expect(screen.queryByText('Done')).toBeNull()
+    const done = opens ? await screen.findByText('Done') : screen.queryByText('Done')
+    expect(done !== null).toBe(opens)
   })
 
   it('closes when Done is pressed', async () => {

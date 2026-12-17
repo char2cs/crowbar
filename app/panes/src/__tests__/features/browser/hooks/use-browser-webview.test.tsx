@@ -47,7 +47,7 @@ describe('useBrowserWebview', () => {
     resetWindowPaneStoreForTests()
   })
 
-  function mountThenHide(hasUrl: boolean) {
+  function mountThenHide({ hasUrl }: { hasUrl: boolean }) {
     const bufferId = openBrowser('https://a.test')
     const placeholderRef = placeholder()
     const view = renderHook(
@@ -59,14 +59,14 @@ describe('useBrowserWebview', () => {
   }
 
   it('opens the page when shown and parks it again when hidden', async () => {
-    const bufferId = mountThenHide(true)
+    const bufferId = mountThenHide({ hasUrl: true })
     expect(api.open).toHaveBeenCalledTimes(1)
     await vi.waitFor(() => expect(api.park).toHaveBeenCalledWith(bufferId))
     useWebviewRegistryStore.getState().unregister(bufferId)
   })
 
   it('creates nothing and parks nothing while the tab has no url', () => {
-    mountThenHide(false)
+    mountThenHide({ hasUrl: false })
     expect(api.open).not.toHaveBeenCalled()
     expect(api.park).not.toHaveBeenCalled()
   })
