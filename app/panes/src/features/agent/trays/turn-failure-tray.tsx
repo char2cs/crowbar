@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { limitResetsAt, useChatTelemetry } from '@/features/agent/hooks/use-chat-entity'
 import { openModelPicker } from '@/features/agent/controls/model-picker-open'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { MarkerItem } from '@/features/agent/stores/lib/transcript-items'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
 import { markerFailure, type FailureActions } from '@/features/agent/transcript/lib/marker-failure'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 

@@ -1,5 +1,5 @@
-import type { ToolCallBody } from '@/features/agent/api/chat-rows'
-import type { ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 
 const VERBS: Partial<Record<ToolItem['family'], [string, string, string]>> = {
   read: ['Reading', 'Read', 'Read'],

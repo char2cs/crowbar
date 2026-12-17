@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { MoveBody } from '@/features/agent/api/chat-rows'
+import type { MoveBody } from '@/features/agent/api/move-body'
 import { setChatPlacement } from '@/features/agent/api/agent-chat-commands'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 import { report } from '@/lib/errors/report'

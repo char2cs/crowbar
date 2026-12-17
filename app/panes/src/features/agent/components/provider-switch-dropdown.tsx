@@ -4,7 +4,7 @@ import { Dropdown } from '@/components/ui/dropdown'
 import { dropdownTriggerClassName } from '@/components/ui/dropdown-styles'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { ProviderIcon } from '@/components/ui/provider-icon'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 
 const SWITCHER_WIDTH_PX = 180
 const SWITCHER_WIDTH_CLASS = 'w-[180px]'

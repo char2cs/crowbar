@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment-input'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/lib/attachment-upload'
 import { report, UNREACHED } from '@/lib/errors/report'
 

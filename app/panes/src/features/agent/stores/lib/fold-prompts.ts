@@ -1,11 +1,11 @@
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import type { FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import {
-  markerItemId,
-  userItemId,
-  type MarkerItem,
-  type PromptFact,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import { markerItemId, userItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
+import type { PromptFact } from '@/features/agent/stores/lib/prompt-fact'
+
+const RETRACTED = 'retracted'
+const MARKER = 'marker'
 
 export function setPrompt(fold: FeedFold, requestId: string, fact: PromptFact) {
   fold.record('prompts')[requestId] = fact
@@ -30,37 +30,45 @@ export function applyUserMessage(fold: FeedFold, row: LedgerRow<'user_message'>)
   if (retryOf && fold.facts.prompts[retryOf]?.state === 'refused') {
     setPrompt(fold, retryOf, { state: 'retried', by: requestId })
   }
-  const running = fold.facts.running
-  const inRunningTurn = row.turnId && running?.turnId === row.turnId
-  setPrompt(
-    fold,
-    requestId,
-    inRunningTurn
-      ? { state: 'delivered', turnId: row.turnId! }
-      : { state: 'pending', seq: row.seq, ...(delivery === 'restart' && { launch: true }) },
-  )
+  const runningTurn = fold.facts.running?.turnId
+  const fact: PromptFact =
+    row.turnId && runningTurn === row.turnId
+      ? { state: 'delivered', turnId: row.turnId }
+      : { state: 'pending', seq: row.seq, ...(delivery === 'restart' && { launch: true }) }
+  setPrompt(fold, requestId, fact)
 }
+
+const settledFact = (reason: string | undefined): PromptFact => ({
+  state: 'settled',
+  ...(reason === 'provider_builtin' && { builtin: true }),
+})
 
 export function applyPromptSettled(fold: FeedFold, row: LedgerRow<'prompt_settled'>) {
   const { requestId, consumed, reason } = row.body
-  if (consumed)
-    setPrompt(fold, requestId, {
-      state: 'settled',
-      ...(reason === 'provider_builtin' && { builtin: true }),
-    })
-  else if (reason === 'retracted') {
-    setPrompt(fold, requestId, { state: 'retracted' })
+  if (consumed) {
+    setPrompt(fold, requestId, settledFact(reason))
+    return
+  }
+  if (reason === RETRACTED) {
+    setPrompt(fold, requestId, { state: RETRACTED })
     fold.unplace(userItemId(requestId, row.seq))
-  } else setPrompt(fold, requestId, { state: 'refused', reason })
+    return
+  }
+  setPrompt(fold, requestId, { state: 'refused', reason })
 }
 
 export function retractTurn(fold: FeedFold, row: LedgerRow<'turn_ended'>) {
-  const requestId = fold.facts.running?.turnId === row.turnId && fold.facts.running?.requestId
+  const running = fold.facts.running
   const turn = row.turnId ?? ''
-  if (row.body.reason !== 'retracted' || !requestId || !turn) return
-  if (fold.facts.output[turn])
-    return setPrompt(fold, requestId, { state: 'retracted', turnId: turn })
-  setPrompt(fold, requestId, { state: 'retracted' })
+  if (row.body.reason !== RETRACTED || !turn) return
+  if (!running || running.turnId !== row.turnId) return
+  if (!running.requestId) return
+  const { requestId } = running
+  if (fold.facts.output[turn]) {
+    setPrompt(fold, requestId, { state: RETRACTED, turnId: turn })
+    return
+  }
+  setPrompt(fold, requestId, { state: RETRACTED })
   fold.record('traceless')[turn] = { requestId, marker: markerItemId(row.seq) }
   fold.unplace(userItemId(requestId, row.seq))
 }
@@ -74,7 +82,7 @@ export function reviveTurn(fold: FeedFold, turn: string) {
   if (fold.item(lost.marker)) fold.place(lost.marker, '')
 }
 
-const PILL_MARKERS = new Set([
+const PILL_MARKERS = [
   'compaction_ended',
   'provider_switched',
   'model_changed',
@@ -83,8 +91,9 @@ const PILL_MARKERS = new Set([
   'from_record',
   'session_conflict',
   'warning',
-])
-const LAUNCH_DIVIDERS = new Set(['provider_switched', 'model_changed', 'effort_changed'])
+]
+const LAUNCH_ORDER = ['provider_switched', 'model_changed', 'effort_changed']
+const COMPACT_COMMAND = '/compact'
 
 const STAMP = /\b(cf-ray|request[ _-]?id)\s*[:=]\s*[\w-]+/gi
 
@@ -94,18 +103,17 @@ export function warningShown(fold: FeedFold, detail: string | undefined) {
   const said = sameWarning(detail)
   return fold.placedOrder.some((id) => {
     const item = fold.item(id)
-    return item?.kind === 'marker' && item.marker === 'warning' && sameWarning(item.detail) === said
+    return item?.kind === MARKER && item.marker === 'warning' && sameWarning(item.detail) === said
   })
 }
-
-const LAUNCH_ORDER = ['provider_switched', 'model_changed', 'effort_changed']
 
 function joinLaunch(fold: FeedFold, drawn: string) {
   const order = fold.placedOrder
   const at = order.lastIndexOf(drawn)
   const head = fold.item<MarkerItem>(order[at - 1] ?? '')
   const item = fold.item<MarkerItem>(drawn)
-  if (!item || head?.kind !== 'marker' || !LAUNCH_DIVIDERS.has(head.marker)) return
+  if (!item || head?.kind !== MARKER) return
+  if (!LAUNCH_ORDER.includes(head.marker)) return
   const parts = (head.parts ?? [{ marker: head.marker, detail: head.detail }])
     .filter((part) => part.marker !== item.marker)
     .concat({ marker: item.marker, detail: item.detail })
@@ -117,33 +125,40 @@ function joinLaunch(fold: FeedFold, drawn: string) {
 function absorbLostSession(fold: FeedFold, drawn: string) {
   const order = fold.placedOrder
   const head = fold.item<MarkerItem>(order[order.lastIndexOf(drawn) - 1] ?? '')
-  if (head?.kind === 'marker' && head.marker === 'session_lost') fold.unplace(head.id)
+  if (head?.kind === MARKER && head.marker === 'session_lost') fold.unplace(head.id)
 }
 
 function absorbCompactCommand(fold: FeedFold, drawn: string) {
   const order = fold.placedOrder
   const head = fold.item(order[order.lastIndexOf(drawn) - 1] ?? '')
   const item = fold.item<MarkerItem>(drawn)
-  if (!item || head?.kind !== 'user' || head.text.trim() !== '/compact') return
-  fold.put({ ...item, command: '/compact' })
+  if (!item || head?.kind !== 'user') return
+  if (head.text.trim() !== COMPACT_COMMAND) return
+  fold.put({ ...item, command: COMPACT_COMMAND })
   fold.unplace(head.id)
 }
 
-export function divider(fold: FeedFold, kind: string, draw: () => string) {
-  if (!PILL_MARKERS.has(kind)) return
-  let carried: string | undefined
+function newestPendingLaunch(fold: FeedFold): string | undefined {
   let newest = -1
+  let carried: string | undefined
   for (const [requestId, fact] of Object.entries(fold.facts.prompts)) {
-    if (fact.state !== 'pending' || !fact.launch || fact.seq < newest) continue
+    if (fact.state !== 'pending' || !fact.launch) continue
+    if (fact.seq < newest) continue
     newest = fact.seq
     carried = userItemId(requestId, fact.seq)
   }
-  const launch = LAUNCH_DIVIDERS.has(kind)
-  const move = launch && carried !== undefined && fold.placed(carried)
-  if (move) fold.unplace(carried!)
+  return carried
+}
+
+export function divider(fold: FeedFold, kind: string, draw: () => string) {
+  if (!PILL_MARKERS.includes(kind)) return
+  const carried = newestPendingLaunch(fold)
+  const launch = LAUNCH_ORDER.includes(kind)
+  const moved = launch && carried !== undefined && fold.placed(carried) ? carried : undefined
+  if (moved) fold.unplace(moved)
   const drawn = draw()
   if (launch) joinLaunch(fold, drawn)
   if (kind === 'from_record') absorbLostSession(fold, drawn)
   if (kind === 'compaction_ended') absorbCompactCommand(fold, drawn)
-  if (move) fold.place(carried!, '')
+  if (moved) fold.place(moved, '')
 }

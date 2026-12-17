@@ -1,4 +1,4 @@
-import type { MarkerItem } from '@/features/agent/stores/lib/transcript-items'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
 import { describeFailure, type FailureKind } from '@/features/agent/transcript/lib/turn-failure'
 
 export type NoticeTone = 'warn' | 'limit' | 'danger'

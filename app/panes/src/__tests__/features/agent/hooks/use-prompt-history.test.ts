@@ -44,9 +44,12 @@ describe('usePromptHistory', () => {
     expect(result.current.recallNewer()).toBe('fix lint')
   })
 
-  it('finds nothing for words no earlier prompt has', () => {
-    const { result } = renderHook(() => usePromptHistory(() => ['one', 'two']))
-    expect(result.current.searchOlder('three')).toBeUndefined()
+  it.each([
+    [[], 'anything'],
+    [['one', 'two'], 'three'],
+  ])('finds nothing in %j for the words %s', (turns, words) => {
+    const { result } = renderHook(() => usePromptHistory(() => turns))
+    expect(result.current.searchOlder(words)).toBeUndefined()
     expect(result.current.recallNewer()).toBeUndefined()
   })
 })

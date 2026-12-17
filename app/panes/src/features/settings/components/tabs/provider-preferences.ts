@@ -1,5 +1,6 @@
 import { arrayMove } from '@dnd-kit/sortable'
-import type { AgentProvider, ProviderPreference } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { ProviderPreference } from '@/features/agent/api/provider-preference'
 
 export interface ProviderFlags {
   disabled: boolean

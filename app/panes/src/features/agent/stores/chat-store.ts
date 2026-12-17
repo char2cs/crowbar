@@ -1,16 +1,7 @@
 import { createStore, useStore } from 'zustand'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
-import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
 import type { Expansion } from '@/features/agent/stores/lib/expansion'
-import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
-
-export interface ChatStoreState {
-  feeds: Record<string, ChatFeed>
-  outbox: Record<string, OutboxItem[]>
-  presentations: Record<string, ChatPresentation>
-  expanded: Record<string, Record<string, Expansion>>
-}
+import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
 
 export const chatStore = createStore<ChatStoreState>()(() => ({
   feeds: {},

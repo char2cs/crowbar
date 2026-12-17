@@ -1,5 +1,5 @@
 import type { Range } from '@tanstack/react-virtual'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 
 export const ROW_GAP = 12
 

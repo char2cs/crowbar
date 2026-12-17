@@ -6,7 +6,7 @@ import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-cl
 import { useChatItem, useScopedRows } from '@/features/agent/hooks/use-chat-feed'
 import { useSubagentAction } from '@/features/agent/hooks/use-subagent-action'
 import { SubagentIcon } from '@/features/agent/shared/agent-icons'
-import type { SubagentItem } from '@/features/agent/stores/lib/transcript-items'
+import type { SubagentItem } from '@/features/agent/stores/lib/subagent-item'
 import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { TextRow } from '@/features/agent/transcript/rows/text-row'

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { ChatTabItem } from '@/features/tabs/components/chat-tab-item'

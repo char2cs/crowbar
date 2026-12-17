@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
-import {
-  useTranscriptAnchor,
-  type TranscriptScrollPosition,
-} from '@/features/agent/hooks/use-transcript-anchor'
+import { useTranscriptAnchor } from '@/features/agent/hooks/use-transcript-anchor'
+import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript-scroll-position'
 import {
   observeScrollOffsetFor,
   observeScrollRectFor,

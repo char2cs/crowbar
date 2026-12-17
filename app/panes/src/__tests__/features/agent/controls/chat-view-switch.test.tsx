@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
-import { ChatHeaderSlot, ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/utils/platform', async (importOriginal) => ({

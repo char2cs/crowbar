@@ -1,4 +1,6 @@
-import type { FeedDelta, LedgerRow, RowKind } from '@/features/agent/api/chat-rows'
+import type { FeedDelta } from '@/features/agent/api/feed-delta'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { RowKind } from '@/features/agent/api/row-kind'
 import { applyDelta, fuller, textOf } from '@/features/agent/stores/lib/fold-live'
 import {
   applyPromptSettled,
@@ -23,7 +25,7 @@ import {
   notePlan,
   endPlan,
 } from '@/features/agent/stores/lib/fold-subagents'
-import { ItemMap, type ItemDraft } from '@/features/agent/stores/lib/item-map'
+import { ItemMap } from '@/features/agent/stores/lib/item-map'
 import { placeMessage, settleRound } from '@/features/agent/stores/lib/fold-rounds'
 import { applyShell, stopShells } from '@/features/agent/stores/lib/fold-shells'
 import { applyMove } from '@/features/agent/stores/lib/fold-moves'
@@ -32,15 +34,23 @@ import {
   markerItemId,
   textItemId,
   upsertPlan,
-  type ChatFeed,
-  type MarkerItem,
-  type MarkerName,
-  type TextItem,
-  type ToolStatus,
-  type TranscriptItem,
-  type TurnFacts,
 } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
+import type { MarkerName } from '@/features/agent/stores/lib/marker-name'
+import type { TextItem } from '@/features/agent/stores/lib/text-item'
+import type { ToolStatus } from '@/features/agent/stores/lib/tool-status'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import type { TurnFacts } from '@/features/agent/stores/lib/turn-facts'
 import { regroups } from '@/features/agent/transcript/lib/work-groups'
+
+const USER = 'user'
+const MARKER = 'marker'
+const TEXT = 'text'
+const RUNNING = 'running'
+
+type ItemDraft = ReturnType<ItemMap['edit']>
+type TextRow = LedgerRow<'assistant_text'>
 
 const emptyFacts: TurnFacts = {
   running: null,
@@ -149,12 +159,7 @@ export class FeedFold {
 
   place(id: string, scope: string, before?: string) {
     if (scope) {
-      this.scoped ??= { ...this.base.scoped }
-      if (!this.ownedScopes.has(scope)) {
-        this.ownedScopes.add(scope)
-        this.scoped[scope] = [...(this.scoped[scope] ?? [])]
-      }
-      this.scoped[scope].push(id)
+      this.scopeIds(scope).push(id)
       return false
     }
     const tail = this.liveTail ?? this.base.liveTail
@@ -162,28 +167,53 @@ export class FeedFold {
     const item = this.item(id)
     const turn = item?.turnId ?? ''
     if (this.facts.traceless[turn]) {
-      if (item?.kind === 'marker') return false
+      if (item?.kind === MARKER) return false
       reviveTurn(this, turn)
     }
     this.order ??= [...this.base.order]
     let at = before ? this.order.lastIndexOf(before) : -1
     const above = at >= 0
     if (!above) at = this.order.length
-    while (item && turn !== '' && at > 0 && this.readsBelow(item, this.order[at - 1]!)) at--
+    at = this.lowerBelow(this.order, item, turn, at)
     this.order.splice(at, 0, id)
     const open = this.openIn(turn)
-    if (item && isUnsettled(item) && !open.includes(id)) this.setOpen(turn, [...open, id])
+    const tracked = item !== undefined && isUnsettled(item)
+    if (tracked && !open.includes(id)) this.setOpen(turn, [...open, id])
     return above
+  }
+
+  private scopeIds(scope: string): string[] {
+    this.scoped ??= { ...this.base.scoped }
+    const ids = this.scoped[scope] ?? []
+    if (this.ownedScopes.has(scope)) return ids
+    this.ownedScopes.add(scope)
+    const own = [...ids]
+    this.scoped[scope] = own
+    return own
+  }
+
+  private lowerBelow(
+    order: string[],
+    item: TranscriptItem | undefined,
+    turn: string,
+    from: number,
+  ): number {
+    if (!item || turn === '') return from
+    let at = from
+    while (at > 0 && this.readsBelow(item, order[at - 1] ?? '')) at--
+    return at
+  }
+
+  private awaitsDelivery(prev: TranscriptItem): boolean {
+    if (prev.kind !== USER || !prev.requestId) return false
+    return this.facts.prompts[prev.requestId]?.state === 'pending'
   }
 
   private readsBelow(item: TranscriptItem, above: string): boolean {
     const prev = this.item(above)
     if (!prev || prev.turnId === undefined) return false
-    if (prev.turnId !== item.turnId) {
-      const fact = prev.kind === 'user' && prev.requestId && this.facts.prompts[prev.requestId]
-      return item.kind !== 'user' && !!fact && fact.state === 'pending'
-    }
-    return prev.kind === 'marker' && item.kind !== 'marker'
+    if (prev.turnId !== item.turnId) return item.kind !== USER && this.awaitsDelivery(prev)
+    return prev.kind === MARKER && item.kind !== MARKER
   }
 
   placeLive(turn: string, at = '') {
@@ -201,10 +231,13 @@ export class FeedFold {
     this.order ??= [...this.base.order]
     const at = this.order.findIndex((other) => {
       const item = this.item(other)
-      return item?.turnId === turn && item.kind !== 'user'
+      return item?.turnId === turn && item.kind !== USER
     })
-    if (at < 0) this.place(id, '')
-    else this.order.splice(at, 0, id)
+    if (at < 0) {
+      this.place(id, '')
+      return
+    }
+    this.order.splice(at, 0, id)
   }
 
   placed(id: string) {
@@ -232,8 +265,11 @@ export class FeedFold {
 
   setOpen(turn: string, ids: string[]) {
     this.open ??= { ...this.base.unsettled }
-    if (ids.length > 0) this.open[turn] = ids
-    else delete this.open[turn]
+    if (ids.length === 0) {
+      delete this.open[turn]
+      return
+    }
+    this.open[turn] = ids
   }
 
   finish(): ChatFeed {
@@ -253,37 +289,51 @@ export class FeedFold {
 }
 
 const isUnsettled = (item: TranscriptItem) =>
-  (item.kind === 'text' && !item.settled) || (item.kind === 'tool' && item.status === 'running')
+  (item.kind === TEXT && !item.settled) || (item.kind === 'tool' && item.status === RUNNING)
 
 type Apply<K extends RowKind> = (fold: FeedFold, row: LedgerRow<K>) => void
 
-function marker(
-  fold: FeedFold,
-  row: LedgerRow,
-  name: MarkerName,
-  detail?: string,
-  reason?: string,
-  extra: Pick<MarkerItem, 'chat' | 'records' | 'failureKind'> = {},
-) {
+interface MarkerSpec {
+  name: MarkerName
+  detail?: string
+  reason?: string
+  extra?: Pick<MarkerItem, 'chat' | 'records' | 'failureKind'>
+}
+
+function marker(fold: FeedFold, row: LedgerRow, spec: MarkerSpec) {
   const id = markerItemId(row.seq)
   const { seq, turnId, at } = row
-  fold.put({ kind: 'marker', id, seq, turnId, at, marker: name, detail, reason, ...extra })
+  const { name, detail, reason, extra } = spec
+  fold.put({ kind: MARKER, id, seq, turnId, at, marker: name, detail, reason, ...extra })
   fold.place(id, '')
   return id
 }
 
-function endTurn(fold: FeedFold, turnId: string | null, ended: ToolStatus = 'abandoned') {
-  for (const turn of turnId === null ? fold.openTurns : [turnId]) {
-    const still: string[] = []
-    for (const id of fold.openIn(turn)) {
-      const item = fold.item(id)
-      if (!item || !isUnsettled(item)) continue
-      if (item.kind === 'text') fold.put({ ...item, settled: true })
-      else if (item.kind === 'tool' && turnId !== null) fold.put({ ...item, status: ended })
-      else still.push(id)
-    }
-    fold.setOpen(turn, still)
+function settleItem(
+  item: TranscriptItem,
+  turnId: string | null,
+  ended: ToolStatus,
+): TranscriptItem | undefined {
+  if (item.kind === TEXT) return { ...item, settled: true }
+  if (item.kind === 'tool' && turnId !== null) return { ...item, status: ended }
+  return undefined
+}
+
+function settleOpen(fold: FeedFold, turn: string, turnId: string | null, ended: ToolStatus) {
+  const still: string[] = []
+  for (const id of fold.openIn(turn)) {
+    const item = fold.item(id)
+    if (!item || !isUnsettled(item)) continue
+    const settled = settleItem(item, turnId, ended)
+    if (settled) fold.put(settled)
+    if (!settled) still.push(id)
   }
+  fold.setOpen(turn, still)
+}
+
+function endTurn(fold: FeedFold, turnId: string | null, ended: ToolStatus = 'abandoned') {
+  for (const turn of turnId === null ? fold.openTurns : [turnId])
+    settleOpen(fold, turn, turnId, ended)
 }
 
 const applyTurnStarted: Apply<'turn_started'> = (fold, row) => {
@@ -320,7 +370,8 @@ const applyTurnEnded: Apply<'turn_ended'> = (fold, row) => {
   endTurn(fold, row.turnId, interrupted ? 'interrupted' : 'abandoned')
   endPlan(fold, row.turnId)
   endSubagents(fold, row)
-  if (interrupted && ending) marker(fold, row, 'turn_interrupted', undefined, row.body.reason)
+  if (interrupted && ending)
+    marker(fold, row, { name: 'turn_interrupted', reason: row.body.reason })
 }
 
 const applyTurnFailed: Apply<'turn_failed'> = (fold, row) => {
@@ -332,7 +383,12 @@ const applyTurnFailed: Apply<'turn_failed'> = (fold, row) => {
   endSubagents(fold, row)
   const providers = fold.record('providers')
   if (!providers[row.turnId] && fold.facts.provider) providers[row.turnId] = fold.facts.provider
-  marker(fold, row, 'turn_failed', row.body.detail, row.body.reason, { failureKind: row.body.kind })
+  marker(fold, row, {
+    name: 'turn_failed',
+    detail: row.body.detail,
+    reason: row.body.reason,
+    extra: { failureKind: row.body.kind },
+  })
 }
 
 const applyRunnerExited: Apply<'runner_exited'> = (fold, row) => {
@@ -340,15 +396,19 @@ const applyRunnerExited: Apply<'runner_exited'> = (fold, row) => {
   endTurn(fold, null)
   interruptSubagents(fold, row)
   stopShells(fold, row)
-  if (!row.scope && reason === 'spawn_failed')
-    marker(fold, row, 'runner_exited', row.body.detail, reason)
+  if (!row.scope && reason === 'spawn_failed') {
+    marker(fold, row, { name: 'runner_exited', detail: row.body.detail, reason })
+  }
 }
 
 const applySessionLost: Apply<'session_lost'> = (fold, row) => {
-  if (!row.scope)
-    marker(fold, row, 'session_lost', row.body.provider, row.body.reason, {
-      chat: row.body.movedTo,
-    })
+  if (row.scope) return
+  marker(fold, row, {
+    name: 'session_lost',
+    detail: row.body.provider,
+    reason: row.body.reason,
+    extra: { chat: row.body.movedTo },
+  })
 }
 
 const applyMarker: Apply<'marker'> = (fold, row) => {
@@ -357,8 +417,10 @@ const applyMarker: Apply<'marker'> = (fold, row) => {
   if (kind === 'compaction_ended') fold.set('compacting', false)
   if (kind === 'model_changed' && !row.scope) fold.set('model', detail ?? '')
   if (kind === 'warning' && warningShown(fold, detail)) return
-  if (!row.scope)
-    divider(fold, kind, () => marker(fold, row, kind, detail, undefined, { chat: owner, records }))
+  if (row.scope) return
+  divider(fold, kind, () =>
+    marker(fold, row, { name: kind, detail, extra: { chat: owner, records } }),
+  )
 }
 
 function joinedReply(fold: FeedFold, turnId: string | undefined, item: TextItem) {
@@ -368,32 +430,37 @@ function joinedReply(fold: FeedFold, turnId: string | undefined, item: TextItem)
   return agree ? target : undefined
 }
 
-const applyAssistantText: Apply<'assistant_text'> = (fold, row) => {
-  const { messageId, index, final, text, phase, reply } = row.body
-  const id = textItemId(row.turnId, messageId)
-  const known = fold.item<TextItem>(id)
-  const item: TextItem = known
-    ? { ...known, chunks: { ...known.chunks } }
-    : {
-        kind: 'text',
-        id,
-        seq: row.seq,
-        turnId: row.turnId,
-        at: row.at,
-        messageId,
-        chunks: {},
-        text: '',
-        settled: false,
-        phase: '',
-      }
-  item.reply ??= reply
+function startText(row: TextRow, id: string): TextItem {
+  return {
+    kind: TEXT,
+    id,
+    seq: row.seq,
+    turnId: row.turnId,
+    at: row.at,
+    messageId: row.body.messageId,
+    chunks: {},
+    text: '',
+    settled: false,
+    phase: '',
+  }
+}
+
+function addChunk(item: TextItem, body: TextRow['body']) {
+  const { index, final, text, phase } = body
   if (index === -1) {
     item.complete = fuller(item.complete ?? '', text)
     item.phase = phase || item.phase
-  } else if (!(index in item.chunks)) {
-    item.chunks[index] = text
-    if (final) item.finalIndex = index
+    return
   }
+  if (index in item.chunks) return
+  item.chunks[index] = text
+  if (final) item.finalIndex = index
+}
+
+function foldText(row: TextRow, id: string, known: TextItem | undefined): TextItem {
+  const item: TextItem = known ? { ...known, chunks: { ...known.chunks } } : startText(row, id)
+  item.reply ??= row.body.reply
+  addChunk(item, row.body)
   const folded = textOf(item)
   item.text = folded.text
   item.settled = item.settled || folded.settled
@@ -401,19 +468,32 @@ const applyAssistantText: Apply<'assistant_text'> = (fold, row) => {
     item.seq = row.seq
     item.at = row.at
   }
+  return item
+}
+
+function mergeIntoReply(fold: FeedFold, id: string, item: TextItem, target: TextItem) {
+  const turn = item.turnId ?? ''
+  fold.unplace(id)
+  fold.setOpen(
+    turn,
+    fold.openIn(turn).filter((other) => other !== id),
+  )
+  if (item.settled) fold.put({ ...target, text: fuller(target.text, item.text) })
+}
+
+const applyAssistantText: Apply<'assistant_text'> = (fold, row) => {
+  const id = textItemId(row.turnId, row.body.messageId)
+  const known = fold.item<TextItem>(id)
+  const item = foldText(row, id, known)
   fold.put(item)
   markOutput(fold, row)
   const target = joinedReply(fold, row.turnId, item)
   if (target) {
-    fold.unplace(id)
-    fold.setOpen(
-      row.turnId ?? '',
-      fold.openIn(row.turnId ?? '').filter((other) => other !== id),
-    )
-    if (item.settled) fold.put({ ...target, text: fuller(target.text, item.text) })
+    mergeIntoReply(fold, id, item, target)
     return
   }
-  if (!known || (known.seq === 0 && !fold.placed(id))) placeMessage(fold, row, id)
+  const needsPlacing = !known || (known.seq === 0 && !fold.placed(id))
+  if (needsPlacing) placeMessage(fold, row, id)
 }
 
 const applyPlan: Apply<'plan'> = (fold, row) => {

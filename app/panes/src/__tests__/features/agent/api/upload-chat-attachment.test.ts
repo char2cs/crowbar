@@ -19,6 +19,16 @@ function jsonResponse(body: unknown, status = 201) {
   return new Response(JSON.stringify(body), { status })
 }
 
+function savedAttachment(name: string, size: number) {
+  const data = {
+    ref: `chats/c1/attachments/x-${name}`,
+    fileName: `x-${name}`,
+    size,
+    contentType: 'image/png',
+  }
+  return jsonResponse({ data })
+}
+
 function parseMultipart(
   body: unknown,
   headers: unknown,
@@ -42,16 +52,7 @@ function parseMultipart(
 
 describe('uploadChatAttachment', () => {
   it('uploads a File as multipart and maps the response envelope', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({
-        data: {
-          ref: 'chats/c1/attachments/x-photo.png',
-          fileName: 'x-photo.png',
-          size: 5,
-          contentType: 'image/png',
-        },
-      }),
-    )
+    const fetchMock = vi.fn().mockResolvedValue(savedAttachment('photo.png', 5))
     vi.stubGlobal('fetch', fetchMock)
 
     const file = new File(['hello'], 'photo.png', { type: 'image/png' })
@@ -133,16 +134,7 @@ describe('uploadChatAttachment', () => {
   })
 
   it('uploads a host path as a JSON body', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({
-        data: {
-          ref: 'chats/c1/attachments/x-dropped.png',
-          fileName: 'x-dropped.png',
-          size: 9,
-          contentType: 'image/png',
-        },
-      }),
-    )
+    const fetchMock = vi.fn().mockResolvedValue(savedAttachment('dropped.png', 9))
     vi.stubGlobal('fetch', fetchMock)
 
     const result = await uploadChatAttachment('ws1', 'c1', { path: '/tmp/dropped.png' }, 'x')
@@ -329,9 +321,26 @@ function seedRemoteChat() {
   loadProjects(projectOn('p1', 'host-1'), projectOn('p-local', 'local'))
 }
 
-describe('uploadChatAttachment from a path dropped on a shell pane', () => {
-  const SHELL_READ = 'crowbar://local/__crowbar/dropped-file'
+const SHELL_READ = 'crowbar://local/__crowbar/dropped-file'
 
+function stubShell(read: Response) {
+  const uploads: [string, RequestInit][] = []
+  const reads: RequestInit[] = []
+  const readShell = (init?: RequestInit) => {
+    reads.push(init ?? {})
+    return Promise.resolve(read)
+  }
+  const store = (url: string, init?: RequestInit) => {
+    uploads.push([url, init ?? {}])
+    return Promise.resolve(jsonResponse(UPLOADED))
+  }
+  const route = (url: string, init?: RequestInit) =>
+    url === SHELL_READ ? readShell(init) : store(url, init)
+  vi.stubGlobal('fetch', vi.fn(route))
+  return { uploads, reads }
+}
+
+describe('uploadChatAttachment from a path dropped on a shell pane', () => {
   beforeEach(() => {
     win.crowbar = { post: vi.fn(), onmessage: null }
     win.__CROWBAR__ = { api: 'crowbar://local', host: 'local' }
@@ -343,23 +352,6 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     resetHostWorld()
     vi.unstubAllGlobals()
   })
-
-  function stubShell(read: Response) {
-    const uploads: [string, RequestInit][] = []
-    const reads: RequestInit[] = []
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (url === SHELL_READ) {
-          reads.push(init ?? {})
-          return Promise.resolve(read)
-        }
-        uploads.push([url, init ?? {}])
-        return Promise.resolve(jsonResponse(UPLOADED))
-      }),
-    )
-    return { uploads, reads }
-  }
 
   it('sends a remote chat the bytes the shell reads for it, never the local path', async () => {
     const bytes = Object.assign(new Response(null), { blob: async () => new Blob(['pixels']) })
@@ -412,6 +404,27 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
   })
 })
 
+const assetMethods: string[] = []
+
+function stubFetch(fileResponse: Response, head?: () => Promise<Response>) {
+  const uploads: [string, RequestInit][] = []
+  assetMethods.length = 0
+  const answerAsset = (init?: RequestInit) => {
+    assetMethods.push(init?.method ?? 'GET')
+    if (init?.method === 'HEAD' && head) return head()
+    const headOnly = init?.method === 'HEAD'
+    const headers = { status: fileResponse.status, headers: fileResponse.headers }
+    return Promise.resolve(headOnly ? new Response(null, headers) : fileResponse)
+  }
+  const route = (url: string, init?: RequestInit) => {
+    if (url.startsWith('asset://')) return answerAsset(init)
+    uploads.push([url, init ?? {}])
+    return Promise.resolve(jsonResponse(UPLOADED))
+  }
+  vi.stubGlobal('fetch', vi.fn(route))
+  return uploads
+}
+
 describe('uploadChatAttachment from a path picked on the phone', () => {
   beforeEach(() => {
     win.__TAURI_INTERNALS__ = {}
@@ -422,30 +435,6 @@ describe('uploadChatAttachment from a path picked on the phone', () => {
     resetHostWorld()
     vi.unstubAllGlobals()
   })
-
-  const assetMethods: string[] = []
-
-  function stubFetch(fileResponse: Response, head?: () => Promise<Response>) {
-    const uploads: [string, RequestInit][] = []
-    assetMethods.length = 0
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (url.startsWith('asset://')) {
-          assetMethods.push(init?.method ?? 'GET')
-          if (init?.method === 'HEAD' && head) return head()
-          return Promise.resolve(
-            init?.method === 'HEAD'
-              ? new Response(null, { status: fileResponse.status, headers: fileResponse.headers })
-              : fileResponse,
-          )
-        }
-        uploads.push([url, init ?? {}])
-        return Promise.resolve(jsonResponse(UPLOADED))
-      }),
-    )
-    return uploads
-  }
 
   const assetResponse = (bytes: string, headers: Record<string, string> = {}) =>
     Object.assign(new Response(null, { headers }), {

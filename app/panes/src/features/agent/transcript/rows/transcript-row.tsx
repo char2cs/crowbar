@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useChatItem } from '@/features/agent/hooks/use-chat-feed'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { FailureActions, NoticeActions } from '@/features/agent/transcript/lib/marker-failure'

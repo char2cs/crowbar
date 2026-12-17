@@ -2,10 +2,8 @@ import { act } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttachFileModal } from '@/features/agent/composer/attach-file-modal'
-import {
-  uploadChatAttachment,
-  type UploadedChatAttachment,
-} from '@/features/agent/api/upload-chat-attachment'
+import { uploadChatAttachment } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadedChatAttachment } from '@/features/agent/api/uploaded-chat-attachment'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/reports'
 

@@ -22,17 +22,11 @@ import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { chatEntity, putEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 
 describe('agent-chat-reads: chatBase URL shape', () => {
-  beforeEach(() => {
-    apiFetch.mockReset()
-    apiFetchRaw.mockReset()
-  })
-
-  it('builds the repo-scoped chat URL for a non-home workspace', () => {
-    expect(api.chatBase('w1')).toBe('/v1/spaces/p1/threads')
-  })
-
-  it('keeps the home mount unchanged for a home workspace', () => {
-    expect(api.chatBase('ws-home')).toBe('/v1/spaces/p1/threads')
+  it.each([
+    ['builds the repo-scoped chat URL for a non-home workspace', 'w1'],
+    ['keeps the home mount unchanged for a home workspace', 'ws-home'],
+  ])('%s', (_name, wsId) => {
+    expect(api.chatBase(wsId)).toBe('/v1/spaces/p1/threads')
   })
 })
 

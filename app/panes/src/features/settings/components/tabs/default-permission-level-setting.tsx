@@ -4,7 +4,7 @@ import {
   PERMISSION_LEVEL_OPTIONS,
   updateDefaultPermissionLevel,
 } from '@/features/agent/api/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import { toast } from '@/features/window/stores/toast-store'
 import {
   Select,

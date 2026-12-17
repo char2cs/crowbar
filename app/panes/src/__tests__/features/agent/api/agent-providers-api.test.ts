@@ -13,7 +13,30 @@ vi.mock('@/lib/workspace-scope', () => ({
 }))
 
 import * as api from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useSettingsStore } from '@/features/settings/store'
+
+const BARE = { displayName: 'Claude', icon: '<svg/>' }
+const CATALOGUE_PROVIDER = {
+  id: 'codex',
+  displayName: 'Codex',
+  icon: '<svg/>',
+  connected: true,
+  enabled: true,
+  mcpEnabled: true,
+  modelSelect: true,
+  effortSelect: true,
+  models: ['gpt-5.6-sol', 'gpt-5.6-luna'],
+  efforts: {
+    '': ['low', 'medium', 'high'],
+    'gpt-5.6-sol': ['low', 'medium', 'high', 'max', 'ultra'],
+    'gpt-5.6-luna': ['low', 'medium', 'high', 'max'],
+  },
+}
+const PREFERENCES = [
+  { id: 'codex', disabled: false, mcpDisabled: true },
+  { id: 'claude', disabled: true, mcpDisabled: false },
+]
 
 describe('agent-providers-api', () => {
   beforeEach(() => apiFetch.mockReset())
@@ -25,72 +48,25 @@ describe('agent-providers-api', () => {
   })
 
   it('listProviders maps connected + enabled + mcpEnabled', async () => {
-    apiFetch.mockResolvedValueOnce([
-      {
-        id: 'codex',
-        displayName: 'Codex',
-        icon: '<svg/>',
-        connected: true,
-        enabled: true,
-        mcpEnabled: false,
-      },
-    ])
+    const sent = { id: 'codex', ...BARE, connected: true, enabled: true, mcpEnabled: false }
+    apiFetch.mockResolvedValueOnce([sent])
     const out = await api.listProviders('w1')
     expect(out[0]).toMatchObject({ id: 'codex', connected: true, enabled: true, mcpEnabled: false })
   })
 
-  it('listProviders carries compaction through', async () => {
-    apiFetch.mockResolvedValueOnce([
-      { id: 'claude', displayName: 'Claude', icon: '<svg/>', compaction: true },
-      { id: 'codex', displayName: 'Codex', icon: '<svg/>', compaction: false },
-    ])
+  it.each([
+    ['compaction:true', { compaction: true }],
+    ['compaction:false', { compaction: false }],
+    ['hasTerminal:false and hotswap:true', { hasTerminal: false, hotswap: true }],
+    ['terminalStartHere:true', { hasTerminal: true, terminalStartHere: true }],
+  ])('listProviders carries %s through unchanged', async (_name, fields) => {
+    apiFetch.mockResolvedValueOnce([{ id: 'claude', ...BARE, ...fields }])
     const out = await api.listProviders('w1')
-    expect(out[0].compaction).toBe(true)
-    expect(out[1].compaction).toBe(false)
-  })
-
-  it('listProviders carries hasTerminal:false and hotswap:true through unchanged', async () => {
-    apiFetch.mockResolvedValueOnce([
-      { id: 'claude', displayName: 'Claude', icon: '<svg/>', hasTerminal: false, hotswap: true },
-    ])
-    const out = await api.listProviders('w1')
-    expect(out[0].hasTerminal).toBe(false)
-    expect(out[0].hotswap).toBe(true)
-  })
-
-  it('listProviders carries terminalStartHere:true through unchanged', async () => {
-    apiFetch.mockResolvedValueOnce([
-      {
-        id: 'claude',
-        displayName: 'Claude',
-        icon: '<svg/>',
-        hasTerminal: true,
-        terminalStartHere: true,
-      },
-    ])
-    const out = await api.listProviders('w1')
-    expect(out[0].terminalStartHere).toBe(true)
+    expect(out[0]).toMatchObject(fields)
   })
 
   it('listProviders carries the model/effort catalogue through unchanged', async () => {
-    apiFetch.mockResolvedValueOnce([
-      {
-        id: 'codex',
-        displayName: 'Codex',
-        icon: '<svg/>',
-        connected: true,
-        enabled: true,
-        mcpEnabled: true,
-        modelSelect: true,
-        effortSelect: true,
-        models: ['gpt-5.6-sol', 'gpt-5.6-luna'],
-        efforts: {
-          '': ['low', 'medium', 'high'],
-          'gpt-5.6-sol': ['low', 'medium', 'high', 'max', 'ultra'],
-          'gpt-5.6-luna': ['low', 'medium', 'high', 'max'],
-        },
-      },
-    ])
+    apiFetch.mockResolvedValueOnce([CATALOGUE_PROVIDER])
     const out = await api.listProviders('w1')
     expect(out[0].modelSelect).toBe(true)
     expect(out[0].effortSelect).toBe(true)
@@ -100,7 +76,7 @@ describe('agent-providers-api', () => {
   })
 
   it('listProviders grounds omitted catalogues to empty', async () => {
-    apiFetch.mockResolvedValueOnce([{ id: 'claude', displayName: 'Claude', icon: '<svg/>' }])
+    apiFetch.mockResolvedValueOnce([{ id: 'claude', ...BARE }])
     const out = await api.listProviders('w1')
     expect(out[0].models).toEqual([])
     expect(out[0].permissionLevels).toEqual([])
@@ -112,21 +88,11 @@ describe('agent-providers-api', () => {
       { id: 'codex', displayName: 'Codex', icon: '', connected: true, enabled: true },
       { id: 'claude', displayName: 'Claude', icon: '', connected: true, enabled: false },
     ])
-    const out = await api.updateProviderPreferences([
-      { id: 'codex', disabled: false, mcpDisabled: true },
-      { id: 'claude', disabled: true, mcpDisabled: false },
-    ])
+    const out = await api.updateProviderPreferences(PREFERENCES)
+    const body = JSON.stringify({ providers: PREFERENCES })
     expect(apiFetch).toHaveBeenCalledWith(
       '/v1/providers',
-      expect.objectContaining({
-        method: 'PUT',
-        body: JSON.stringify({
-          providers: [
-            { id: 'codex', disabled: false, mcpDisabled: true },
-            { id: 'claude', disabled: true, mcpDisabled: false },
-          ],
-        }),
-      }),
+      expect.objectContaining({ method: 'PUT', body }),
       undefined,
       undefined,
     )
@@ -179,12 +145,12 @@ describe('createSurfaceFor', () => {
     id: 'codex',
     hasTerminal: true,
     terminalStartHere: true,
-  } as api.AgentProvider
+  } as AgentProvider
   const CANNOT_START = {
     id: 'legacy',
     hasTerminal: true,
     terminalStartHere: false,
-  } as api.AgentProvider
+  } as AgentProvider
 
   function setLandingDefault(landing: 'chat' | 'terminal'): void {
     useSettingsStore.setState((state) => ({

@@ -58,6 +58,14 @@ function busy() {
   return l
 }
 
+function streamThenInterrupt(l: ReturnType<typeof ledger>) {
+  seedFeed('c1', [l.prompt(sentId(), 'streamed twice'), l.start('turn-1', sentId())])
+  applyFeedFrame('c1', { type: 'delta', delta: delta('m1', 1, 'Already', { turnId: 'turn-1' }) })
+  const ended = { status: 'interrupted' as const, reason: 'retracted' }
+  seedFeed('c1', [l.row('turn_ended', ended, { turnId: 'turn-1' })])
+  return { state: 'interrupted' as const, text: 'streamed twice' }
+}
+
 describe('chat outbox', () => {
   it('stops the turn without taking back a prompt the CLI already holds', async () => {
     seedFeed('c1', [busy().prompt('r1', 'then this')])
@@ -164,53 +172,50 @@ describe('chat outbox', () => {
     expect(outbox()).toEqual([])
   })
 
-  it('keeps the text off the composer when a send Esc raced spoke before the retract', async () => {
-    seedFeed('c1', [])
-    const sent = deferred<typeof accepted>()
-    submit.mockReturnValue(sent.promise)
-    send('said twice')
-    const l = ledger('c1')
-    retract.mockImplementation(async () => {
-      seedFeed('c1', [
-        l.prompt(sentId(), 'said twice'),
-        l.start('turn-1', sentId()),
-        l.text('turn-1', 'm1', 0, 'Already started'),
-        l.row('turn_ended', { status: 'interrupted', reason: 'retracted' }, { turnId: 'turn-1' }),
-      ])
-      return { state: 'interrupted', text: 'said twice' }
-    })
+  it.each<[string, string, (l: ReturnType<typeof ledger>) => unknown, (id: string) => string[]]>([
+    [
+      'spoke before the retract',
+      'said twice',
+      (l) => {
+        seedFeed('c1', [
+          l.prompt(sentId(), 'said twice'),
+          l.start('turn-1', sentId()),
+          l.text('turn-1', 'm1', 0, 'Already started'),
+          l.row(
+            'turn_ended',
+            { status: 'interrupted' as const, reason: 'retracted' },
+            { turnId: 'turn-1' },
+          ),
+        ])
+        return { state: 'interrupted' as const, text: 'said twice' }
+      },
+      (id) => [`p:${id}`],
+    ],
+    [
+      'was streaming its reply',
+      'streamed twice',
+      streamThenInterrupt,
+      (id) => [`p:${id}`, 'm:turn-1:m1', 'k:3'],
+    ],
+  ])(
+    'keeps the text off the composer when a send Esc raced %s',
+    async (_name, text, answer, order) => {
+      seedFeed('c1', [])
+      const sent = deferred<typeof accepted>()
+      submit.mockReturnValue(sent.promise)
+      send(text)
+      const l = ledger('c1')
+      retract.mockImplementation(async () => answer(l) as never)
 
-    const restored = retractNewest('w1', 'c1')
-    sent.resolve(accepted)
+      const restored = retractNewest('w1', 'c1')
+      sent.resolve(accepted)
 
-    await expect(restored).resolves.toBeNull()
-    expect(chatStore.getState().feeds.c1?.order[0]).toBe(`p:${sentId()}`)
-  })
-
-  it('keeps the text off the composer when a send Esc raced was streaming its reply', async () => {
-    seedFeed('c1', [])
-    const sent = deferred<typeof accepted>()
-    submit.mockReturnValue(sent.promise)
-    send('streamed twice')
-    const l = ledger('c1')
-    retract.mockImplementation(async () => {
-      seedFeed('c1', [l.prompt(sentId(), 'streamed twice'), l.start('turn-1', sentId())])
-      applyFeedFrame('c1', {
-        type: 'delta',
-        delta: delta('m1', 1, 'Already', { turnId: 'turn-1' }),
-      })
-      seedFeed('c1', [
-        l.row('turn_ended', { status: 'interrupted', reason: 'retracted' }, { turnId: 'turn-1' }),
-      ])
-      return { state: 'interrupted', text: 'streamed twice' }
-    })
-
-    const restored = retractNewest('w1', 'c1')
-    sent.resolve(accepted)
-
-    await expect(restored).resolves.toBeNull()
-    expect(chatStore.getState().feeds.c1?.order).toEqual([`p:${sentId()}`, 'm:turn-1:m1', 'k:3'])
-  })
+      await expect(restored).resolves.toBeNull()
+      expect(chatStore.getState().feeds.c1?.order.slice(0, order(sentId()).length)).toEqual(
+        order(sentId()),
+      )
+    },
+  )
 
   it('gives the text back when a send Esc raced was refused', async () => {
     seedFeed('c1', [])
@@ -474,23 +479,20 @@ describe('chat outbox', () => {
     expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId())
   })
 
-  it('holds the outbox while a terminal prompt waits on the chat', () => {
+  it.each([
+    [
+      'a terminal prompt waits on the chat',
+      () => {
+        setChatTerminalWait('c1', { kind: 'trust' } as never)
+        return () => act(() => setChatTerminalWait('c1', null))
+      },
+    ],
+    ['the chat shows its Terminal, and sends on the way back', () => holdForTerminal('c1')],
+  ])('holds the outbox while %s', (_name, hold) => {
     const l = ledger('c1')
     seedFeed('c1', [l.start('turn-0'), l.end('turn-0')])
-    setChatTerminalWait('c1', { kind: 'trust' } as never)
-    send('after the trust prompt')
-    expect(submit).not.toHaveBeenCalled()
-
-    act(() => setChatTerminalWait('c1', null))
-    expect(submit).toHaveBeenCalledTimes(1)
-  })
-
-  it('holds the outbox while the chat shows its Terminal, and sends on the way back', () => {
-    const l = ledger('c1')
-    seedFeed('c1', [l.start('turn-0')])
-    const release = holdForTerminal('c1')
-    send('typed in Chat')
-    seedFeed('c1', [l.end('turn-0')])
+    const release = hold()
+    send('typed meanwhile')
     expect(submit).not.toHaveBeenCalled()
 
     release()

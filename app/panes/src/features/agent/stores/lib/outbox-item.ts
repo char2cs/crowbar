@@ -1,0 +1,20 @@
+import type { ProblemCode } from '@/lib/errors/problem'
+import type { PromptMoment } from '@/features/agent/api/prompt-moment'
+
+export interface OutboxItem {
+  requestId: string
+  wsId: string
+  text: string
+  state: 'queued' | 'sending' | 'failed'
+  enteredAt?: string
+  acked?: boolean
+  error?: string
+  code?: ProblemCode
+  sameIdRetry?: boolean
+  retractOnAck?: boolean
+  retryOf?: string
+  acceptsDuring: readonly PromptMoment[]
+  provider?: string
+  model?: string
+  effort?: string
+}

@@ -1,8 +1,6 @@
-import {
-  uploadChatAttachment,
-  type UploadChatAttachmentInput,
-  type UploadOptions,
-} from '@/features/agent/api/upload-chat-attachment'
+import { uploadChatAttachment } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment-input'
+import type { UploadOptions } from '@/features/agent/api/upload-options'
 import { markdownForUpload } from '@/features/agent/composer/lib/attachment-markdown'
 import {
   isCsvFile,

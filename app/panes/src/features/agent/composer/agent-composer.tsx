@@ -1,7 +1,7 @@
 import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AgentTerminalWait } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTerminalWait } from '@/features/agent/api/agent-terminal-wait'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach-file-modal'
@@ -34,7 +34,7 @@ import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 import { cn } from '@/lib/utils'
 
 interface AgentComposerProps {

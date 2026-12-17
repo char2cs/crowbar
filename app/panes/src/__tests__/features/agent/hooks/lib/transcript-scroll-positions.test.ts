@@ -11,8 +11,8 @@ describe('transcript-scroll-positions', () => {
     for (const id of ['c1', 'c2']) clearScrollPosition(id)
   })
 
-  it('returns null for a chat with no saved position', () => {
-    expect(getScrollPosition('never-seen')).toBeNull()
+  it.each([['never-seen'], ['c2']])('returns null for chat %s with no saved position', (id) => {
+    expect(getScrollPosition(id)).toBeNull()
   })
 
   it('writes and reads back a position for that chat only', () => {

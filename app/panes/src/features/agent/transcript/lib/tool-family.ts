@@ -1,4 +1,4 @@
-import type { ToolCallBody } from '@/features/agent/api/chat-rows'
+import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
 
 export type ToolFamily =
   'read' | 'search' | 'execute' | 'edit' | 'fetch' | 'mcp' | 'subagent' | 'plan' | 'meta' | 'other'

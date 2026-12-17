@@ -19,7 +19,7 @@ import { SplitDropOverlay } from './split-drop-overlay'
 import { PaneSash } from './pane-sash'
 import { PaneAccentRing } from './pane-accent-ring'
 import { PaneHandle } from './pane-handle'
-import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 import { PaneChatView } from './pane-chat-view'
 import { PaneEditorViewContent } from './pane-editor-view-content'
 import {

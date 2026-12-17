@@ -110,7 +110,7 @@ vi.spyOn(workspaceScope, 'getOwningChatId').mockImplementation(getOwningChatId)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
 import { useSettingsStore } from '@/features/settings/store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 const setProviders = (providers: Array<Partial<AgentProvider>>) =>

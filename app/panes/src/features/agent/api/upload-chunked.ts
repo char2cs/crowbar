@@ -1,4 +1,7 @@
+import { CONTENT_TYPE, JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { apiFetchRaw } from '@/lib/api/fetch'
+
+const OCTET_HEADERS = { [CONTENT_TYPE]: 'application/octet-stream' }
 
 export const CHUNK_BYTES = 1024 * 1024
 
@@ -10,37 +13,49 @@ interface ChunkedOptions {
 const heldBytes = async (response: Response) =>
   ((await response.json()) as { data: { received: number } }).data.received
 
+const put = (
+  upload: string,
+  offset: number,
+  chunk: Uint8Array<ArrayBuffer>,
+  signal?: AbortSignal,
+) =>
+  apiFetchRaw(`${upload}?offset=${offset}`, {
+    method: 'PUT',
+    headers: OCTET_HEADERS,
+    body: chunk,
+    signal,
+  })
+
+async function sendChunks(upload: string, file: File, start: number, options: ChunkedOptions) {
+  let held = start
+  while (held < file.size) {
+    const chunk = new Uint8Array(await file.slice(held, held + CHUNK_BYTES).arrayBuffer())
+    held = await heldBytes(await put(upload, held, chunk, options.signal))
+    options.onProgress?.(held, file.size)
+  }
+}
+
 export async function uploadInChunks(
   uploads: string,
   file: File,
   id: string,
-  { onProgress, signal }: ChunkedOptions,
+  options: ChunkedOptions,
 ): Promise<Response> {
+  const { onProgress, signal } = options
   const upload = `${uploads}/${encodeURIComponent(id)}`
   const json = (path: string, method: string, body: object) =>
     apiFetchRaw(path, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
       body: JSON.stringify(body),
       signal,
     })
   try {
-    let held = await heldBytes(
+    const started = await heldBytes(
       await json(uploads, 'POST', { id, fileName: file.name, size: file.size }),
     )
-    onProgress?.(held, file.size)
-    while (held < file.size) {
-      const chunk = new Uint8Array(await file.slice(held, held + CHUNK_BYTES).arrayBuffer())
-      held = await heldBytes(
-        await apiFetchRaw(`${upload}?offset=${held}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/octet-stream' },
-          body: chunk,
-          signal,
-        }),
-      )
-      onProgress?.(held, file.size)
-    }
+    onProgress?.(started, file.size)
+    await sendChunks(upload, file, started, options)
     return await json(`${upload}/complete`, 'POST', { fileName: file.name, size: file.size })
   } catch (err) {
     if (signal?.aborted) await discardStaged(upload)

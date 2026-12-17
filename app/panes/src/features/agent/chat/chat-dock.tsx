@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { PlanItem } from '@/features/agent/api/chat-rows'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { PlanItem } from '@/features/agent/api/plan-item'
 import type { FailureActions } from '@/features/agent/transcript/lib/marker-failure'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
 import { TopTray } from '@/features/agent/trays/top-tray'

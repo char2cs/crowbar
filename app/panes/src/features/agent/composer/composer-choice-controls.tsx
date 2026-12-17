@@ -1,10 +1,8 @@
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Radio, RadioGroup } from '@/components/ui/radio-group'
-import type {
-  AgentChoiceOption,
-  AgentChoiceQuestion,
-} from '@/features/agent/api/agent-chat-activity'
+import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
+import type { AgentChoiceQuestion } from '@/features/agent/api/agent-choice-question'
 import { optionLabel } from '@/features/agent/composer/lib/ask-labels'
 
 export function ChoiceQuestion({

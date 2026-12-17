@@ -1,4 +1,4 @@
-import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
 import type { Project } from '@/lib/project'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 import type { HomeTree } from '@/core/entities/home-tree'

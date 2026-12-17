@@ -4,7 +4,7 @@ import type { FolderDto } from '@/lib/dto/folder-dto'
 import type { Project } from '@/lib/project'
 import type { ThreadDto } from '@/lib/dto/thread-dto'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
-import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import type { ChatEntity } from '@/core/entities/chat-entity'
 
 interface PresenceDto {

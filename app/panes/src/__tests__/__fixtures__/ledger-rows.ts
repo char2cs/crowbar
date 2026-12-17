@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
-import type { FeedDelta, LedgerRow, RowBodies, RowKind } from '@/features/agent/api/chat-rows'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
+import type { FeedDelta } from '@/features/agent/api/feed-delta'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { RowBodies } from '@/features/agent/api/row-bodies'
+import type { RowKind } from '@/features/agent/api/row-kind'
 import { applyFeedFrame } from '@/features/agent/stores/feed-folds'
-import { applyRow } from '@/features/agent/stores/lib/fold-rows'
-import {
-  askItemId,
-  type AskItem,
-  type ChatFeed,
-} from '@/features/agent/stores/lib/transcript-items'
+import { applyRow } from '@/features/agent/stores/lib/feed-fold'
+import { askItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 
 export function ledger(chatId = 'chat-1', from = 1) {
   let seq = from - 1

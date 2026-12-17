@@ -1,4 +1,5 @@
-import type { TranscriptItem, UserItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import type { UserItem } from '@/features/agent/stores/lib/user-item'
 import { isNotice } from '@/features/agent/transcript/rows/marker-notice-words'
 import type { RowPlace } from '@/features/agent/transcript/rows/transcript-row'
 

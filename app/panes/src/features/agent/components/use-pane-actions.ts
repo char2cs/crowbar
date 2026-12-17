@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { Dispatch, MouseEvent, SetStateAction } from 'react'
 import { switchProvider } from '@/features/agent/api/agent-chat-commands'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/agent-chat-pane-body-props'
 import { IDLE, REVIVING, TERMINAL_VIEW, ATTACHED } from '@/features/agent/components/pane-views'
 import type { PaneState } from '@/features/agent/components/pane-state'

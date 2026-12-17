@@ -1,9 +1,7 @@
-import type {
-  AgentTerminalWait,
-  SlashCatalog,
-  SlashCatalogItem,
-} from '@/features/agent/api/agent-chat-reads'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentTerminalWait } from '@/features/agent/api/agent-terminal-wait'
+import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
+import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { forgetOutbox } from '@/features/agent/stores/chat-outbox'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity-store'

@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { RowKind } from '@/features/agent/api/chat-rows'
+import type { RowKind } from '@/features/agent/api/row-kind'
+import ledgerKinds from '@/__tests__/__fixtures__/ledger-kinds.json'
 
 const rowKinds: Record<RowKind, true> = {
   user_message: true,
@@ -27,10 +26,6 @@ const rowKinds: Record<RowKind, true> = {
 
 describe('LedgerRow', () => {
   it('names exactly the row kinds the daemon accepts', () => {
-    const fixture = resolve(import.meta.dirname, '../../../__fixtures__/ledger-kinds.json')
-    const { rowKinds: daemon } = JSON.parse(readFileSync(fixture, 'utf-8')) as {
-      rowKinds: string[]
-    }
-    expect(Object.keys(rowKinds).sort()).toEqual(daemon)
+    expect(Object.keys(rowKinds).sort()).toEqual(ledgerKinds.rowKinds)
   })
 })

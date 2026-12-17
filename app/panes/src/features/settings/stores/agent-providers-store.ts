@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { listGlobalProviders, listProviders } from '@/features/agent/api/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { resolvedHostOf } from '@/lib/host-resolve'

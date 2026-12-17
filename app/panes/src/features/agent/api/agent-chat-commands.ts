@@ -1,20 +1,16 @@
+import { JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { apiFetch } from '@/lib/api/fetch'
-import {
-  chatBase,
-  mapChat,
-  mapShift,
-  type AgentChat,
-  type AgentChatFolder,
-  type FolderShift,
-} from '@/features/agent/api/agent-chat-reads'
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import { chatBase, mapChat, mapShift } from '@/features/agent/api/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentChatFolder } from '@/features/agent/api/agent-chat-folder'
+import type { FolderShift } from '@/features/agent/api/folder-shift'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 import { chatBaseOn } from '@/lib/workspace-scope-url'
+import type { AgentPromptResult } from '@/features/agent/api/agent-prompt-result'
+import type { RetractAnswer } from '@/features/agent/api/retract-answer'
 
-export interface AgentPromptResult {
-  runnerId: string
-  terminalSessionId: string
-}
+const POST = 'POST'
 
 export async function answerChoice(
   wsId: string,
@@ -22,17 +18,11 @@ export async function answerChoice(
   choiceId: string,
   answer: { optionIds: string[]; content?: unknown },
 ): Promise<void> {
+  const body = JSON.stringify({ optionIds: answer.optionIds, content: answer.content })
   await apiFetch<unknown>(
     `${chatBase(wsId)}/${encodeURIComponent(chatId)}` +
       `/choices/${encodeURIComponent(choiceId)}/answer`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        optionIds: answer.optionIds,
-        content: answer.content,
-      }),
-    },
+    { method: POST, headers: JSON_HEADERS, body },
   )
 }
 
@@ -47,15 +37,10 @@ export async function submitAgentPrompt(
   retryOf?: string,
 ): Promise<AgentPromptResult> {
   return apiFetch<AgentPromptResult>(`${chatBase(wsId)}/${encodeURIComponent(id)}/prompts`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: POST,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ text, clientRequestId, provider, model, effort, retryOf }),
   })
-}
-
-export interface RetractAnswer {
-  state: 'retracted' | 'interrupted'
-  text: string
 }
 
 export async function retractPrompt(
@@ -65,7 +50,7 @@ export async function retractPrompt(
 ): Promise<RetractAnswer> {
   return apiFetch<RetractAnswer>(
     `${chatBase(wsId)}/${encodeURIComponent(chatId)}/prompts/${encodeURIComponent(requestId)}/retract`,
-    { method: 'POST' },
+    { method: POST },
   )
 }
 
@@ -76,7 +61,7 @@ export async function setChatPermissionLevel(
 ): Promise<void> {
   await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(chatId)}/permission-level`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ level }),
   })
 }
@@ -88,8 +73,8 @@ export async function switchProvider(
   surface?: LandingChatPresentation,
 ): Promise<string> {
   const res = await apiFetch<{ id: string }>(`${chatBase(wsId)}/${encodeURIComponent(id)}/switch`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: POST,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ provider, ...(surface && { surface }) }),
   })
   return res.id
@@ -97,21 +82,21 @@ export async function switchProvider(
 
 export async function resumeChat(wsId: string, id: string): Promise<string> {
   const res = await apiFetch<{ id: string }>(`${chatBase(wsId)}/${encodeURIComponent(id)}/resume`, {
-    method: 'POST',
+    method: POST,
   })
   return res.id
 }
 
 export async function compactChat(wsId: string, id: string): Promise<void> {
   await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(id)}/compact`, {
-    method: 'POST',
+    method: POST,
   })
 }
 
 export async function stopShell(wsId: string, id: string, shellId: string): Promise<void> {
   await apiFetch<unknown>(
     `${chatBase(wsId)}/${encodeURIComponent(id)}/shells/${encodeURIComponent(shellId)}/stop`,
-    { method: 'POST' },
+    { method: POST },
   )
 }
 
@@ -121,40 +106,40 @@ export async function answerTerminalWait(
   answerId: string,
 ): Promise<void> {
   await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(chatId)}/terminal-wait/answer`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: POST,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ answerId }),
   })
 }
 
 export async function stopChat(wsId: string, id: string): Promise<void> {
   await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(id)}/stop`, {
-    method: 'POST',
+    method: POST,
   })
 }
 
 export async function killChat(hostId: string, chatId: string): Promise<void> {
-  await apiFetch<unknown>(`${chatBaseOn(hostId, chatId)}/kill`, { method: 'POST' })
+  await apiFetch<unknown>(`${chatBaseOn(hostId, chatId)}/kill`, { method: POST })
 }
 
 export async function switchToTerminal(wsId: string, id: string): Promise<string> {
   const res = await apiFetch<{ id: string }>(
     `${chatBase(wsId)}/${encodeURIComponent(id)}/switch-to-terminal`,
-    { method: 'POST' },
+    { method: POST },
   )
   return res.id
 }
 
 export async function switchToNative(wsId: string, id: string): Promise<void> {
   await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(id)}/switch-to-native`, {
-    method: 'POST',
+    method: POST,
   })
 }
 
 export async function renameChat(wsId: string, id: string, title: string): Promise<void> {
   await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(id)}/rename`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: POST,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ title }),
   })
 }
@@ -168,7 +153,7 @@ export async function setChatPlacement(
     `${chatBase(wsId)}/${encodeURIComponent(chatId)}/placement`,
     {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
       body: JSON.stringify(patch),
     },
   )

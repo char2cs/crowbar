@@ -3,8 +3,8 @@ import {
   createSurfaceFor,
   defaultProvider,
   listGlobalProviders,
-  type AgentProvider,
 } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import {
   providersOf,

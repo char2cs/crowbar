@@ -1,4 +1,4 @@
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { SlotNotice } from '@/sdk/slot-notice'
 
 interface NoticeQuery {

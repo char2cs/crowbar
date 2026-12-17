@@ -9,34 +9,48 @@ function envelope(data: unknown, status = 200) {
   return new Response(JSON.stringify({ success: true, data }), { status })
 }
 
-function fakeDaemon(fail?: (offset: number) => boolean) {
-  const held = new Map<string, number>()
-  const calls: string[] = []
-  const handler = vi.fn(async (url: string, init: RequestInit) => {
+class FakeDaemon {
+  readonly held = new Map<string, number>()
+  readonly calls: string[] = []
+  readonly handler = vi.fn(async (url: string, init: RequestInit) => this.respond(url, init))
+
+  constructor(private readonly fail?: (offset: number) => boolean) {}
+
+  private respond(url: string, init: RequestInit) {
     const [path, query] = url.slice(BASE.length).split('?')
-    calls.push(`${init.method} ${path}${query ? `?${query}` : ''}`)
-    if (path === '/uploads') {
-      const { id } = JSON.parse(init.body as string) as { id: string }
-      return envelope({ received: held.get(id) ?? 0 })
-    }
+    this.calls.push(`${init.method} ${path}${query ? `?${query}` : ''}`)
+    if (path === '/uploads') return this.begin(init)
     const id = path.split('/')[2]
-    if (init.method === 'DELETE') {
-      held.delete(id)
-      return new Response(null, { status: 204 })
-    }
-    if (init.method === 'PUT') {
-      const offset = Number(new URLSearchParams(query).get('offset'))
-      if (fail?.(offset)) return Promise.reject(new TypeError('Network request failed'))
-      held.set(id, offset + (init.body as Uint8Array).length)
-      return envelope({ received: held.get(id) })
-    }
+    if (init.method === 'DELETE') return this.discard(id)
+    if (init.method === 'PUT') return this.receive(id, query, init)
     return envelope(
-      { ref: `r/${id}`, fileName: `${id}-a.bin`, size: held.get(id), contentType: 't' },
+      { ref: `r/${id}`, fileName: `${id}-a.bin`, size: this.held.get(id), contentType: 't' },
       201,
     )
-  })
-  return { handler, held, calls }
+  }
+
+  private begin(init: RequestInit) {
+    const { id } = JSON.parse(init.body as string) as { id: string }
+    return envelope({ received: this.held.get(id) ?? 0 })
+  }
+
+  private discard(id: string) {
+    this.held.delete(id)
+    return new Response(null, { status: 204 })
+  }
+
+  private receive(id: string, query: string, init: RequestInit) {
+    const offset = Number(new URLSearchParams(query).get('offset'))
+    if (this.fail?.(offset)) return Promise.reject(new TypeError('Network request failed'))
+    this.held.set(id, offset + (init.body as Uint8Array).length)
+    return envelope({ received: this.held.get(id) })
+  }
 }
+
+const fakeDaemon = (fail?: (offset: number) => boolean) => new FakeDaemon(fail)
+
+const chunkOffsets = (chunks: number) =>
+  Array.from({ length: chunks + 1 }, (_, i) => i * CHUNK_BYTES)
 
 const bigFile = (chunks: number, extra = 5) =>
   new File([new Uint8Array(chunks * CHUNK_BYTES + extra)], 'a.bin')
@@ -45,34 +59,36 @@ beforeEach(() => recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws
 afterEach(() => vi.unstubAllGlobals())
 
 describe('uploadChatAttachment in chunks', () => {
-  it('sends a file larger than a chunk piece by piece, progress rising to the whole size', async () => {
-    const daemon = fakeDaemon()
-    vi.stubGlobal('fetch', daemon.handler)
-    const file = bigFile(2)
-    const seen: number[] = []
-
-    const result = await uploadChatAttachment('ws1', 'c1', { file }, 'up1', {
-      onProgress: (loaded, total) => {
+  it.each([1, 2, 3])(
+    'sends a file of %i chunks and a bit piece by piece, progress rising to the whole size',
+    async (chunks) => {
+      const daemon = fakeDaemon()
+      vi.stubGlobal('fetch', daemon.handler)
+      const file = bigFile(chunks)
+      const seen: number[] = []
+      const record = (loaded: number, total: number) => {
         expect(total).toBe(file.size)
         seen.push(loaded)
-      },
-    })
+      }
 
-    expect(seen).toEqual([0, CHUNK_BYTES, 2 * CHUNK_BYTES, file.size])
-    expect(daemon.calls).toEqual([
-      'POST /uploads',
-      'PUT /uploads/up1?offset=0',
-      `PUT /uploads/up1?offset=${CHUNK_BYTES}`,
-      `PUT /uploads/up1?offset=${2 * CHUNK_BYTES}`,
-      'POST /uploads/up1/complete',
-    ])
-    expect(result).toEqual({
-      ref: 'r/up1',
-      filename: 'a.bin',
-      size: file.size,
-      contentType: 't',
-    })
-  })
+      const result = await uploadChatAttachment('ws1', 'c1', { file }, 'up1', {
+        onProgress: record,
+      })
+
+      expect(seen).toEqual([...chunkOffsets(chunks), file.size])
+      expect(daemon.calls).toEqual([
+        'POST /uploads',
+        ...chunkOffsets(chunks).map((offset) => `PUT /uploads/up1?offset=${offset}`),
+        'POST /uploads/up1/complete',
+      ])
+      expect(result).toEqual({
+        ref: 'r/up1',
+        filename: 'a.bin',
+        size: file.size,
+        contentType: 't',
+      })
+    },
+  )
 
   it('sends a file of one chunk or less in a single request, as before', async () => {
     const daemon = fakeDaemon()
