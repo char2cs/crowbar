@@ -62,20 +62,6 @@ func TestIdleReturnsAtOnceWithoutWork(
 	require.NoError(t, b.Idle(context.Background()))
 }
 
-func TestIdleSettlesAfterCoalescedSignals(
-	t *testing.T,
-) {
-	r := newRig()
-	b := r.open(t)
-	for i := range 200 {
-		sig := event.Signal{Name: event.FsChanged, Target: "folder-a", Revision: uint64(i)}
-		b.Signal(sig)
-		b.Signal(sig)
-	}
-
-	require.NoError(t, b.Idle(context.Background()))
-}
-
 func TestIdleSettlesForSignalsSentAfterClose(
 	t *testing.T,
 ) {

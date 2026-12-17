@@ -22,7 +22,7 @@ func settled(
 	return gauge.Wait(ctx) == nil
 }
 
-func TestIdleSettlesAfterCoalescedSignals(
+func TestNextHoldsTheGaugeOpenUntilEnded(
 	t *testing.T,
 ) {
 	gauge := idle.NewGauge()

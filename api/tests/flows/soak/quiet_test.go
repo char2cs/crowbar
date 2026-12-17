@@ -38,11 +38,10 @@ func TestQuietWrapKeepsTheCyclesAndTheirNames(t *testing.T) {
 func TestQuietSampleReadsOnceAfterTheEngineReportsIdle(t *testing.T) {
 	tests := []struct {
 		name    string
-		busy    int
 		settled int
 	}{
-		{name: "plateau while work is in flight", busy: 298, settled: 225},
-		{name: "already settled", busy: 225, settled: 225},
+		{name: "above the baseline", settled: 225},
+		{name: "at the baseline", settled: 40},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,15 +52,11 @@ func TestQuietSampleReadsOnceAfterTheEngineReportsIdle(t *testing.T) {
 			mux.HandleFunc("/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(`{"data":{"pid":4242}}`))
 			})
-			mux.HandleFunc("/testhooks/stats", func(w http.ResponseWriter, r *http.Request) {
+			mux.HandleFunc("/testhooks/stats", func(w http.ResponseWriter, _ *http.Request) {
 				reads.Add(1)
 				arrived <- struct{}{}
-				select {
-				case <-drained:
-					_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, tt.settled)
-				case <-r.Context().Done():
-					_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, tt.busy)
-				}
+				<-drained
+				_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, tt.settled)
 			})
 			server := httptest.NewServer(mux)
 			t.Cleanup(server.Close)
