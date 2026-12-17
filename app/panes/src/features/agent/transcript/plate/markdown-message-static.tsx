@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { Value } from 'platejs'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
 
@@ -19,18 +19,14 @@ interface MarkdownMessageStaticProps {
 
 const parsedValueCache = new Map<string, Value>()
 
-function parsedValue(md: string): Value {
-  const cached = parsedValueCache.get(md)
+function parsedValue(md: string, grammarsReady: number): Value {
+  const key = `${grammarsReady}:${md}`
+  const cached = parsedValueCache.get(key)
   if (cached) return structuredClone(cached)
   const value = chatMarkdownToValue(md)
-  parsedValueCache.set(md, value)
+  parsedValueCache.set(key, value)
   return structuredClone(value)
 }
-
-const sharedStaticEditor = (() => {
-  let editor: ReturnType<typeof createStaticEditor> | null = null
-  return () => (editor ??= createStaticEditor({ plugins: chatComposerPluginsStatic }))
-})()
 
 export function MarkdownMessageStatic({
   children,
@@ -39,8 +35,8 @@ export function MarkdownMessageStatic({
   className,
 }: MarkdownMessageStaticProps) {
   const grammarsReady = useSyncExternalStore(onGrammarReady, () => readyLanguageIds().length)
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- grammarsReady: a new copy per landed grammar, so its blocks decorate again
-  const value = useMemo(() => parsedValue(children), [children, grammarsReady])
+  const [editor] = useState(() => createStaticEditor({ plugins: chatComposerPluginsStatic }))
+  const value = useMemo(() => parsedValue(children, grammarsReady), [children, grammarsReady])
   const openFence = useMemo(
     () => (diagrams ? openDiagramFence(children, 0) : null),
     [diagrams, children],
@@ -50,7 +46,7 @@ export function MarkdownMessageStatic({
   return (
     <StreamingFenceContext.Provider value={fence}>
       <PlateStatic
-        editor={sharedStaticEditor()}
+        editor={editor}
         value={value}
         style={variant === 'chat' ? CHAT_PROSE_STYLE : undefined}
         className={cn('agent-prose', className)}

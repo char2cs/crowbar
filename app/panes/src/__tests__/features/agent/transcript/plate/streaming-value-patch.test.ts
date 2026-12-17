@@ -22,12 +22,12 @@ describe('applyStreamedValue performance', () => {
     expect(editor.children.length).toBe(2)
 
     const firstBlock = editor.children[0] as { children: { text: string }[] }
-    firstBlock.children[0]!.text = 'CORRUPTED'
+    firstBlock.children[0] = { text: 'CORRUPTED' }
 
     applyStreamedValue(editor, chatMarkdownToValue('First paragraph.\n\nSecond thought'))
 
     expect(editor.children[0]).toBe(firstBlock)
-    expect((editor.children[0] as { children: { text: string }[] }).children[0]!.text).toBe(
+    expect((editor.children[0] as { children: { text: string }[] }).children[0]?.text).toBe(
       'CORRUPTED',
     )
     expect(editor.children.length).toBe(2)
@@ -497,13 +497,13 @@ describe('applyStreamedValue: an ordered list streams as cheaply as prose', () =
 
     const editor = createPlateEditor({
       plugins: chatComposerPlugins,
-      value: chatMarkdownToValue(steps[0]!),
+      value: chatMarkdownToValue(steps[0] ?? ''),
     })
     let worst = 0
     for (let i = 1; i < steps.length; i++) {
       worst = Math.max(
         worst,
-        countOps(editor, () => applyStreamedValue(editor, chatMarkdownToValue(steps[i]!))),
+        countOps(editor, () => applyStreamedValue(editor, chatMarkdownToValue(steps[i] ?? ''))),
       )
     }
     return worst

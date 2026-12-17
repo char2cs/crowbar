@@ -80,7 +80,7 @@ describe('the fade is a decoration, never a document edit', () => {
       applyStreamedValue(editor, chatMarkdownToValue(after))
 
       expect(withoutIds(editor.children)).toEqual(chatMarkdownToValue(after))
-      expect((editor.children[0]!.children as unknown[]).length).toBe(1)
+      expect((editor.children[0]?.children as unknown[] | undefined)?.length).toBe(1)
     },
   )
 
@@ -96,7 +96,7 @@ describe('the fade is a decoration, never a document edit', () => {
     expect(shown.map((f) => f.text).join('')).toBe(' a CLI')
     expect(shown.length).toBe(2)
     expect(new Set(shown.map((f) => f.delay)).size).toBe(2)
-    expect(shown[1]!.delay).toBeGreaterThan(shown[0]!.delay)
+    expect(shown[1]?.delay ?? 0).toBeGreaterThan(shown[0]?.delay ?? Infinity)
   })
 
   it('gives each separately-arrived chunk its own generation, so runs do not coalesce', () => {
@@ -224,7 +224,7 @@ describe('a settling word leaves its still-fading neighbours alone', () => {
     await push('Building one two three')
 
     const held = freshDecorations(editor, [
-      editor.children[0]!.children[0]!,
+      (editor.children[0] as { children: unknown[] }).children[0],
       [0, 0],
     ] as unknown as Parameters<typeof freshDecorations>[1])
     expect(held.length).toBeLessThanOrEqual(splitIntoWords(' three').length)
