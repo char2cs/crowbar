@@ -21,19 +21,21 @@ func (m *memorySessions) Known(
 
 func (m *memorySessions) Remember(
 	id string,
-) {
+) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if known, seen := m.known[id]; seen && !known {
-		return
+		return nil
 	}
 	m.known[id] = true
+	return nil
 }
 
 func (m *memorySessions) Refuse(
 	id string,
-) {
+) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.known[id] = false
+	return nil
 }
