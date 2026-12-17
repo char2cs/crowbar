@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { MouseEvent } from 'react'
+import type { Dispatch, MouseEvent, SetStateAction } from 'react'
 import { switchProvider } from '@/features/agent/api/agent-chat-commands'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/agent-chat-pane-body-props'
@@ -81,7 +81,10 @@ async function attemptSwitch(
   return true
 }
 
-async function flagWhile<T>(setFlag: (on: boolean) => void, run: () => Promise<T>): Promise<T> {
+async function flagWhile<T>(
+  setFlag: Dispatch<SetStateAction<boolean>>,
+  run: () => Promise<T>,
+): Promise<T> {
   setFlag(true)
   try {
     return await run()
