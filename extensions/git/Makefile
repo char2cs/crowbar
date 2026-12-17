@@ -40,6 +40,8 @@ WASM_GITLESS_PACKAGES := branchout diff provision search
 WASM_GITLESS_TESTS := Codec
 WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
 PACKAGES := $(WORK)/package
+PACKAGE = $(PACKAGES)/$(ID)-$(VERSION).crowbar-ext
+EXTKIT_LOG := $(WORK)/extkit/report.txt
 
 check-tools:
 	tinygo version | grep -q '^tinygo version $(TINYGO_VERSION) '
@@ -118,7 +120,8 @@ extkit: pack
 	mkdir -p $(WORK)/extkit
 	cp "$(EXTKIT_BINARY)" $(WORK)/extkit/extkit.test
 	chmod +x $(WORK)/extkit/extkit.test
-	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext -crowbar=$(CROWBAR) -subject=$(SUBJECT)
+	$(WORK)/extkit/extkit.test -test.v -extension=$(PACKAGE) -crowbar=$(CROWBAR) -subject=$(SUBJECT) | tee $(EXTKIT_LOG)
+	GIT_PACKAGE=$(PACKAGE) GIT_EXTKIT_LOG=$(EXTKIT_LOG) go test -tags package -count=1 ./tests
 
 clean:
 	rm -rf $(WORK) $(BINDINGS)
