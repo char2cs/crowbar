@@ -17,7 +17,7 @@ import { hostsRegistered } from '@/features/hosts/lib/host-registration'
 import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 export async function hydrateCriticalStores(): Promise<void> {
-  void retireOrphanedStorage()
+  const retired = retireOrphanedStorage()
   const remoteHosts = prepareRemoteHosts()
   try {
     await Promise.all([hydrateWindowPaneLayout(), hydrateHostPlacements()])
@@ -27,12 +27,12 @@ export async function hydrateCriticalStores(): Promise<void> {
     throw err
   }
   const chatSurface = showsChat() ? preloadAgentChatPane() : undefined
-  void holdShownChatFeeds()
+  const feeds = holdShownChatFeeds()
   if (chatSurface) markStart('chat:first-row')
   if (remoteHosts) await remoteHosts
   placeRestoredPanesOnceSynced()
   try {
-    await chatSurface
+    await Promise.all([chatSurface, feeds, retired])
   } catch {
     return
   }

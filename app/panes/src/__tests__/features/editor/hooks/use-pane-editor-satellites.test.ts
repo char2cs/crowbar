@@ -14,6 +14,7 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pa
 
 const PATH = 'package.json'
 const A = documentUri(workspaceRef('ws-a', PATH))
+const UNTITLED = documentUri(workspaceRef('ws-a', 'untitled:Untitled-1'))
 
 async function openSamePathInTwoWorkspaces() {
   resetWindowPaneStoreForTests()
@@ -60,6 +61,9 @@ async function mountPane() {
     host.manager.unmountPane(fixture.paneId)
     activeEditors.clear(fixture.paneId)
     container.remove()
+    for (const uri of [A, documentUri(workspaceRef('ws-b', PATH)), UNTITLED]) {
+      host.documents.release(uri)
+    }
   })
   const satellites = () => {
     const view = renderHook(() =>
@@ -100,8 +104,7 @@ describe('usePaneEditorSatellites model language', () => {
 
       overrideLanguage(untitled, 'python')
 
-      const uri = documentUri(workspaceRef('ws-a', 'untitled:Untitled-1'))
-      expect(monacoEditor.getModel(Uri.parse(uri))?.getLanguageId()).toBe('python')
+      expect(monacoEditor.getModel(Uri.parse(UNTITLED))?.getLanguageId()).toBe('python')
     },
     MONACO_LOAD_MS,
   )
