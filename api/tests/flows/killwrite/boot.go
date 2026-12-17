@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -88,7 +89,7 @@ func bootRun(
 		}
 	}
 	totals, err = (&World{session: open, dir: dir}).totals(ctx)
-	return totals, killed, errors.Join(err, open.close(ctx))
+	return totals, killed, errors.Join(err, open.close(ctx), os.RemoveAll(dir))
 }
 
 func diedAtBoot(

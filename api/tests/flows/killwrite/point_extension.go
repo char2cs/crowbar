@@ -40,6 +40,21 @@ func seedOwned(
 	}
 }
 
+func seedDisabled(
+	subject extkit.RerunSubject,
+) func(context.Context, *World) (Scenario, error) {
+	return func(ctx context.Context, w *World) (Scenario, error) {
+		scenario, err := w.ownedThread(ctx, subject)
+		if err != nil {
+			return Scenario{}, err
+		}
+		if err = w.session.send(ctx, http.MethodPost, fmt.Sprintf(disablePathFmt, subject.ID), nil, nil); err != nil {
+			return Scenario{}, fmt.Errorf("seed disabled: %w", err)
+		}
+		return w.remember(ctx, scenario)
+	}
+}
+
 func survives(
 	scenario Scenario,
 	snap Snapshot,
@@ -160,7 +175,7 @@ func uninstall(
 ) Point {
 	return Point{
 		Name: PointUninstall,
-		Seed: seedOwned(config.Subject),
+		Seed: seedDisabled(config.Subject),
 		Fire: func(ctx context.Context, w *World, _ Scenario) error {
 			return w.session.send(ctx, http.MethodDelete, fmt.Sprintf(extensionPathFmt, config.Subject.ID), nil, nil)
 		},

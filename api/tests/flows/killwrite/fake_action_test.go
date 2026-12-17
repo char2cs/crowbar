@@ -4,9 +4,9 @@ import "net/http"
 
 const (
 	idAddRepo = "git.add-repo"
-	idNewWork = "git.new-thread"
 	idRemove  = "git.remove-done"
 	idDiscard = "git.discard-done"
+	idCreate  = "workflow.create"
 	repoID    = "repo"
 )
 
@@ -30,15 +30,13 @@ func (d *fakeDaemon) action(
 		return err
 	}
 	switch body.ID {
+	case idCreate:
+		if !d.behaviour.NoFolder {
+			held.Folders = append(held.Folders, extensionFolder(r.PathValue("ext"), held.ID))
+		}
 	case idAddRepo:
 		if !d.behaviour.NoRepo {
 			held.Folders = append(held.Folders, fakeFolder{ID: repoID, Owner: gitOwner, OwnerKey: repoID})
-		}
-	case idNewWork:
-		made := d.worktree()
-		held.Folders = append(held.Folders, made)
-		if !d.behaviour.NoThread {
-			d.addThread(held, d.store.state.next(threadPrefix), made.ID)
 		}
 	case idRemove:
 		held.dropFolders(func(candidate fakeFolder) bool { return candidate.Owner == gitOwner })

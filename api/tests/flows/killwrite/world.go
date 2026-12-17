@@ -88,7 +88,7 @@ func (w *World) repoSpace(
 	if err != nil {
 		return Scenario{}, fmt.Errorf("repo space: %w", err)
 	}
-	add := action{ID: actionAddRepo, Values: map[string]string{pathKey: repo.Path, nameKey: spaceName}}
+	add := action{Extension: gitExtension, ID: actionAddRepo, Values: map[string]string{pathKey: repo.Path, nameKey: spaceName}}
 	if err = w.act(ctx, scenario.Space, add); err != nil {
 		return Scenario{}, err
 	}
@@ -115,17 +115,19 @@ func (w *World) worktreeSpace(
 	if err != nil {
 		return Scenario{}, err
 	}
-	if err = w.act(ctx, scenario.Space, newBranchAction(scenario.Repo)); err != nil {
+	scenario.Thread = uuid.NewString()
+	if err = w.startBranch(ctx, scenario.Space, scenario.Repo, scenario.Thread); err != nil {
 		return Scenario{}, err
 	}
 	snap, err := w.settle(ctx, scenario.Space)
 	if err != nil {
 		return Scenario{}, fmt.Errorf("worktree space: %w", err)
 	}
-	if len(snap.Threads) == 0 {
+	placement, found := snap.Thread(scenario.Thread)
+	if !found {
 		return Scenario{}, fmt.Errorf("worktree space %s: %w", scenario.Space, ErrNoThread)
 	}
-	scenario.Thread, scenario.Worktree = snap.Threads[0].Thread, snap.Threads[0].Folder
+	scenario.Worktree = placement.Folder
 	return scenario, nil
 }
 
@@ -145,7 +147,7 @@ func (w *World) act(
 	request action,
 ) error {
 	request.Origin, request.SpaceID = originUser, space
-	if err := w.session.send(ctx, http.MethodPost, actionPath, request, nil); err != nil {
+	if err := w.session.send(ctx, http.MethodPost, fmt.Sprintf(actionPathFmt, request.Extension), request, nil); err != nil {
 		return fmt.Errorf("act %s: %w", request.ID, err)
 	}
 	return nil
@@ -207,6 +209,9 @@ func (w *World) ownedThread(
 	if err = w.ensureOn(ctx, subject); err != nil {
 		return Scenario{}, err
 	}
+	if err = w.act(ctx, scenario.Space, action{Extension: subject.ID, ID: actionCreate}); err != nil {
+		return Scenario{}, err
+	}
 	snap, err := w.settle(ctx, scenario.Space)
 	if err != nil {
 		return Scenario{}, fmt.Errorf("owned thread: %w", err)
@@ -228,11 +233,29 @@ func (w *World) createThread(
 	thread string,
 	folder string,
 ) error {
-	body := map[string]string{idKey: thread, surfaceKey: surfaceChat, promptKey: killPrompt}
+	body := map[string]string{idKey: thread, providerKey: providerClaude}
 	if folder != "" {
 		body[folderIDKey] = folder
 	}
 	return w.session.send(ctx, http.MethodPost, fmt.Sprintf(threadsPathFmt, space), body, nil)
+}
+
+func (w *World) startBranch(
+	ctx context.Context,
+	space string,
+	repo string,
+	thread string,
+) error {
+	footer := map[string]any{
+		footerExtKey:    gitExtension,
+		footerSubmitKey: footerNewThread,
+		footerValuesKey: map[string]string{whereKey: whereNew, nameKey: branchName},
+	}
+	body := map[string]any{idKey: thread, providerKey: providerClaude, folderIDKey: repo, footersKey: []any{footer}}
+	if err := w.session.send(ctx, http.MethodPost, fmt.Sprintf(threadsPathFmt, space), body, nil); err != nil {
+		return fmt.Errorf("start branch: %w", err)
+	}
+	return nil
 }
 
 func (w *World) pending(

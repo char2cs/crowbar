@@ -8,7 +8,7 @@ use crate::keys::{BOARD_PREFIX, DEFAULT_NAME, ICON_BOARD, PARAM_NAME, VIEW_BOARD
 use crate::wire::{describe, param, require};
 use crate::{constrain, decorate, tasks};
 
-const OPERATION_KIND: &str = "create-board";
+const OPERATION_KIND: &str = "workflow.create-board";
 const PATH_HINT: &str = "board";
 const PROGRESS_HALF: u8 = 50;
 const PROGRESS_TEXT: &str = "Allocating the board";

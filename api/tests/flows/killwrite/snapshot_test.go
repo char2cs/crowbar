@@ -44,6 +44,10 @@ func TestSnapshot_Faults(t *testing.T) {
 		{name: "running operation", snap: killwrite.Snapshot{
 			Operations: []killwrite.Operation{{ID: "o", Kind: "git.discard", State: "running"}},
 		}, want: killwrite.ErrStuck},
+		{name: "open create of a pending thread", snap: killwrite.Snapshot{
+			Operations: []killwrite.Operation{{ID: "o", Kind: "thread.create", State: "running", Thread: "t"}},
+			Records:    []killwrite.Record{{ID: "t"}},
+		}},
 		{name: "finished operation", snap: killwrite.Snapshot{
 			Operations: []killwrite.Operation{{ID: "o", State: "succeeded"}},
 		}},

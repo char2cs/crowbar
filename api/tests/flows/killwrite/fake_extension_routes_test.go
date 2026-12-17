@@ -54,11 +54,6 @@ func (d *fakeDaemon) install(
 		return ack(w)
 	}
 	state.Extensions = append(state.Extensions, fakeExtension{ID: id, Desired: desiredEnabled, Version: version})
-	for _, held := range state.Spaces {
-		if !d.behaviour.NoFolder {
-			held.Folders = append(held.Folders, extensionFolder(id, held.ID))
-		}
-	}
 	if err = d.store.commit(); err != nil {
 		return err
 	}

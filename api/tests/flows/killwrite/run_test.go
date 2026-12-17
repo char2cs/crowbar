@@ -35,11 +35,11 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 	require.NoError(t, err)
 	for _, point := range killwrite.Points(config) {
 		t.Run(point.Name, func(t *testing.T) {
-			require.NoError(t, killwrite.Run(t.Context(), config, t.TempDir(), point))
+			require.NoError(t, killwrite.Run(t.Context(), config, socketDir(t), point))
 		})
 	}
 	t.Run(killwrite.PointBootMigration, func(t *testing.T) {
-		require.NoError(t, killwrite.RunBootMigration(t.Context(), config, t.TempDir()))
+		require.NoError(t, killwrite.RunBootMigration(t.Context(), config, socketDir(t)))
 	})
 }
 
@@ -81,6 +81,16 @@ func fakeConfig(
 		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},
 		Migrate:         extkit.RerunSubject{ID: "ext", Version: "3", Package: "ext@3"},
 	}
+}
+
+func socketDir(
+	t *testing.T,
+) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "kw")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
+	return dir
 }
 
 func runPoint(

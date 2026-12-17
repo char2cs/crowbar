@@ -1,6 +1,7 @@
 package killwrite_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 )
@@ -11,11 +12,10 @@ const (
 	routeThreadDelete = "DELETE /v1/spaces/{id}/threads/{thread}"
 	routeThreadMove   = "PATCH /v1/spaces/{id}/threads/{thread}/placement"
 	routePrompt       = "POST /v1/spaces/{id}/threads/{thread}/prompts"
-	routeGitAction    = "POST /v1/ext/git/action"
+	routeAction       = "POST /v1/ext/{ext}/action"
 	threadPrefix      = "th-"
 	worktreePrefix    = "wt-"
 	phaseLive         = "live"
-	phaseDormant      = "dormant"
 	gitOwner          = "git"
 )
 
@@ -27,7 +27,7 @@ func (d *fakeDaemon) threadRoutes(
 	mux.HandleFunc(routeThreadDelete, d.locked(d.deleteThread))
 	mux.HandleFunc(routeThreadMove, d.locked(d.moveThread))
 	mux.HandleFunc(routePrompt, d.locked(d.prompt))
-	mux.HandleFunc(routeGitAction, d.locked(d.action))
+	mux.HandleFunc(routeAction, d.locked(d.action))
 }
 
 func (d *fakeDaemon) listThreads(
@@ -50,13 +50,18 @@ func (d *fakeDaemon) createThread(
 		return err
 	}
 	body, err := decode[struct {
-		ID     string `json:"id"`
-		Folder string `json:"folder"`
+		ID      string            `json:"id"`
+		Folder  string            `json:"folder"`
+		Footers []json.RawMessage `json:"footers"`
 	}](r)
 	if err != nil {
 		return err
 	}
-	d.addThread(held, body.ID, body.Folder)
+	if len(body.Footers) > 0 {
+		d.branchThread(held, body.ID)
+	} else {
+		d.addThread(held, body.ID, body.Folder)
+	}
 	if err = d.store.commit(); err != nil {
 		return err
 	}
@@ -83,12 +88,23 @@ func (d *fakeDaemon) addThread(
 	id string,
 	folder string,
 ) {
-	phase := phaseDormant
+	phase := ""
 	if d.behaviour.Live {
 		phase = phaseLive
 	}
 	held.Threads = append(held.Threads, fakeThread{Thread: id, Folder: folder})
 	held.Records = append(held.Records, fakeRecord{ID: id, Phase: phase})
+}
+
+func (d *fakeDaemon) branchThread(
+	held *fakeSpace,
+	id string,
+) {
+	made := d.worktree()
+	held.Folders = append(held.Folders, made)
+	if !d.behaviour.NoThread {
+		d.addThread(held, id, made.ID)
+	}
 }
 
 func (d *fakeDaemon) worktree() fakeFolder {

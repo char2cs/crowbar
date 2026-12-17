@@ -8,14 +8,18 @@ import (
 )
 
 const (
-	threadsPathFmt = "/v1/spaces/%s/threads"
-	threadPathFmt  = "/v1/spaces/%s/threads/%s"
-	idKey          = "id"
-	surfaceKey     = "surface"
-	surfaceChat    = "chat"
-	promptKey      = "prompt"
-	folderIDKey    = "folder"
-	killPrompt     = "kill write"
+	threadsPathFmt  = "/v1/spaces/%s/threads"
+	threadPathFmt   = "/v1/spaces/%s/threads/%s"
+	idKey           = "id"
+	folderIDKey     = "folder"
+	footersKey      = "footers"
+	footerExtKey    = "ext"
+	footerSubmitKey = "submit"
+	footerValuesKey = "values"
+	footerNewThread = "git.new-thread"
+	whereKey        = "where"
+	whereNew        = "new-branch"
+	branchName      = "killwrite-branch"
 )
 
 func hasThread(
@@ -53,10 +57,11 @@ func newOwnedThread() Point {
 			if err != nil {
 				return Scenario{}, err
 			}
+			scenario.Thread = uuid.NewString()
 			return w.remember(ctx, scenario)
 		},
 		Fire: func(ctx context.Context, w *World, scenario Scenario) error {
-			return w.act(ctx, scenario.Space, newBranchAction(scenario.Repo))
+			return w.startBranch(ctx, scenario.Space, scenario.Repo, scenario.Thread)
 		},
 		Applied: func(scenario Scenario, snap Snapshot) bool { return len(snap.Threads) > scenario.Threads },
 		Intact:  oneNewThread,

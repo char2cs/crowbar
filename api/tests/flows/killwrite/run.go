@@ -117,7 +117,7 @@ func strike(
 	if killed, err = world.session.reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, world, point, scenario, fireErr == nil)
+	return killed, verify(ctx, world, point, scenario, fireErr == nil && !point.Async)
 }
 
 func prime(

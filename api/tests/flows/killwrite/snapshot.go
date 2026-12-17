@@ -110,7 +110,18 @@ func (s Snapshot) OwnedFolders(
 func (s Snapshot) Open() (
 	open bool,
 ) {
-	return slices.ContainsFunc(s.Operations, Operation.Unfinished)
+	return slices.ContainsFunc(s.Operations, s.unfinished) ||
+		slices.ContainsFunc(s.Folders, func(folder Folder) bool { return folder.State.Kind == busyKind })
+}
+
+func (s Snapshot) unfinished(
+	operation Operation,
+) bool {
+	if !operation.Unfinished() {
+		return false
+	}
+	record, found := s.Record(operation.Thread)
+	return operation.Kind != kindThreadCreate || !found || !record.Pending()
 }
 
 func (s Snapshot) Faults() (
@@ -134,7 +145,7 @@ func (s Snapshot) Faults() (
 		}
 	}
 	for _, operation := range s.Operations {
-		if operation.Unfinished() {
+		if s.unfinished(operation) {
 			err = errors.Join(err, fmt.Errorf("operation %s %s: %w", operation.Kind, operation.ID, ErrStuck))
 		}
 	}
