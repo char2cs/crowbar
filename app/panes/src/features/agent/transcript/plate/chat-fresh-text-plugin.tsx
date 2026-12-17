@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import type { PlateLeafProps } from 'platejs/react'
 import { createPlatePlugin, PlateLeaf } from 'platejs/react'
 import {
@@ -12,28 +12,48 @@ import {
 } from '@/features/agent/transcript/plate/streaming-value-patch'
 import { resumedFadeDelay } from '@/features/agent/transcript/plate/streaming-fade-delay'
 
+const isNumber = (value: unknown): value is number => typeof value === 'number'
+
+interface FreshMarks {
+  generation: unknown
+  wordIndex: unknown
+  totalWords: unknown
+}
+
+function settleFresh(editor: PlateLeafProps['editor'], marks: FreshMarks) {
+  const { generation, wordIndex, totalWords } = marks
+  if (!isNumber(generation)) return
+  if (isNumber(wordIndex) && isNumber(totalWords)) {
+    settleFreshWord(editor, generation, wordIndex, totalWords)
+    return
+  }
+  settleFreshGeneration(editor, generation)
+}
+
+function useDelayOncePerRun(leaf: PlateLeafProps['leaf'], run: string): number {
+  const [held, setHeld] = useState({ run, delay: resumedFadeDelay(leaf) ?? 0 })
+  if (held.run === run) return held.delay
+  const next = { run, delay: resumedFadeDelay(leaf) ?? 0 }
+  setHeld(next)
+  return next.delay
+}
+
 function ChatFreshTextLeaf(props: PlateLeafProps) {
   const { editor, leaf, children } = props
   const record = leaf as unknown as Record<string, unknown>
-  const generation = record[CHAT_FRESH_MARK]
-  const wordIndex = record[CHAT_FRESH_WORD_INDEX_MARK]
-  const totalWords = record[CHAT_FRESH_WORD_TOTAL_MARK]
-  const bornAt = record[CHAT_FRESH_BORN_MARK]
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per (span, run): rewriting animation-delay mid-animation jumps it
-  const delayMs = useMemo(() => resumedFadeDelay(leaf) ?? 0, [generation, wordIndex, bornAt])
+  const marks = {
+    generation: record[CHAT_FRESH_MARK],
+    wordIndex: record[CHAT_FRESH_WORD_INDEX_MARK],
+    totalWords: record[CHAT_FRESH_WORD_TOTAL_MARK],
+  }
+  const run = JSON.stringify([marks.generation, marks.wordIndex, record[CHAT_FRESH_BORN_MARK]])
+  const delayMs = useDelayOncePerRun(leaf, run)
   return (
     <PlateLeaf {...props}>
       <span
         className="chat-fresh-text"
         style={{ animationDelay: `${delayMs}ms` }}
-        onAnimationEnd={() => {
-          if (typeof generation !== 'number') return
-          if (typeof wordIndex === 'number' && typeof totalWords === 'number') {
-            settleFreshWord(editor, generation, wordIndex, totalWords)
-          } else {
-            settleFreshGeneration(editor, generation)
-          }
-        }}
+        onAnimationEnd={() => settleFresh(editor, marks)}
       >
         {children}
       </span>

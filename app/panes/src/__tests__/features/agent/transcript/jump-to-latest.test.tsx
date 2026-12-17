@@ -42,12 +42,28 @@ describe('JumpToLatest in the phone chrome', () => {
     chrome.native = true
   })
 
-  it('raises the chrome button above the dock, until its owner goes', () => {
-    const { rerender, unmount } = render(<JumpToLatest onJump={() => {}} dockTop={92} />)
+  it.each([
+    [92, 104],
+    [140, 152],
+  ])('raises the chrome button for a dock at %i to %i', (dockTop, bottom) => {
+    render(<JumpToLatest onJump={() => {}} dockTop={dockTop} />)
+    expect(chrome.push.mock.calls.at(-1)?.[0]).toMatchObject({
+      visible: true,
+      bottom,
+      label: 'Jump to latest',
+    })
+  })
+
+  it('moves the chrome button with the dock, keeping its owner', () => {
+    const { rerender } = render(<JumpToLatest onJump={() => {}} dockTop={92} />)
     const raised = chrome.push.mock.calls.at(-1)?.[0]
-    expect(raised).toMatchObject({ visible: true, bottom: 104, label: 'Jump to latest' })
     rerender(<JumpToLatest onJump={() => {}} dockTop={140} />)
     expect(chrome.push).toHaveBeenLastCalledWith({ ...raised, bottom: 152 })
+  })
+
+  it('gives each button its own owner and hides only its own when it goes', () => {
+    const { unmount } = render(<JumpToLatest onJump={() => {}} dockTop={92} />)
+    const raised = chrome.push.mock.calls.at(-1)?.[0]
     render(<JumpToLatest onJump={() => {}} dockTop={92} />)
     expect(chrome.push.mock.calls.at(-1)?.[0].owner).not.toBe(raised.owner)
     unmount()

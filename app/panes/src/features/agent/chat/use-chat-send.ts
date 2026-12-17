@@ -10,7 +10,7 @@ import {
 import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { deliveryPending, type OutboxItem } from '@/features/agent/stores/lib/outbox'
-import type { PromptActions } from '@/features/agent/transcript/rows/user-row'
+import type { PromptActions } from '@/features/agent/transcript/rows/prompt-actions'
 
 const NO_ITEMS: OutboxItem[] = []
 

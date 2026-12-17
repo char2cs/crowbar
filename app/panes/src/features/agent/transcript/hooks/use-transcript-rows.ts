@@ -5,7 +5,7 @@ import type { ItemMap } from '@/features/agent/stores/lib/item-map'
 import { openingPrompt, type OutboxItem } from '@/features/agent/stores/lib/outbox'
 import type { TranscriptItem, UserItem } from '@/features/agent/stores/lib/transcript-items'
 import { placesOf, samePlace } from '@/features/agent/transcript/lib/row-places'
-import type { RowPlace } from '@/features/agent/transcript/rows/transcript-row'
+import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 
 export const NO_OUTBOX: OutboxItem[] = []
 

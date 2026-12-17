@@ -27,36 +27,62 @@ type Decoration = Record<string, unknown> & {
   focus: { path: number[]; offset: number }
 }
 
-function fades(editor: ReturnType<typeof createPlateEditor>) {
-  const out: { text: string; delay: number; generation: number }[] = []
-  for (const entry of editor.api.nodes({ at: [] })) {
-    const [node] = entry
-    if (typeof (node as { text?: string }).text !== 'string') continue
-    const text = (node as { text: string }).text
-    for (const range of freshDecorations(editor, entry) as Decoration[]) {
-      if (range[CHAT_FRESH_MARK] === undefined) continue
-      out.push({
-        text: text.slice(range.anchor.offset, range.focus.offset),
-        delay: range[CHAT_FRESH_DELAY_MARK] as number,
-        generation: range[CHAT_FRESH_MARK] as number,
-      })
-    }
-  }
-  return out
+type PlateTestEditor = ReturnType<typeof createPlateEditor>
+
+const textEntries = (editor: PlateTestEditor) =>
+  [...editor.api.nodes({ at: [] })].filter(
+    ([node]) => typeof (node as { text?: string }).text === 'string',
+  )
+
+type TextEntry = ReturnType<typeof textEntries>[number]
+
+const freshRanges = (editor: PlateTestEditor, entry: TextEntry) =>
+  freshDecorations(editor, entry) as Decoration[]
+
+const fadeOf = (range: Decoration, text: string) => ({
+  text: text.slice(range.anchor.offset, range.focus.offset),
+  delay: range[CHAT_FRESH_DELAY_MARK] as number,
+  generation: range[CHAT_FRESH_MARK] as number,
+})
+
+function fades(editor: PlateTestEditor) {
+  return textEntries(editor).flatMap((entry) => {
+    const text = (entry[0] as { text: string }).text
+    return freshRanges(editor, entry)
+      .filter((range) => range[CHAT_FRESH_MARK] !== undefined)
+      .map((range) => fadeOf(range, text))
+  })
 }
 
-describe('the fade is a decoration, never a document edit', () => {
-  it('leaves the document byte-identical to a fresh parse of the same markdown', () => {
-    const editor = createPlateEditor({
-      plugins: chatComposerPlugins,
-      value: chatMarkdownToValue('Building'),
-    })
-
-    applyStreamedValue(editor, chatMarkdownToValue('Building a CLI'))
-
-    expect(withoutIds(editor.children)).toEqual(chatMarkdownToValue('Building a CLI'))
-    expect((editor.children[0]!.children as unknown[]).length).toBe(1)
+const growTo = (editor: PlateTestEditor, markdown: string) =>
+  act(async () => {
+    applyStreamedValue(editor, chatMarkdownToValue(markdown))
   })
+
+const settleLive = (editor: PlateTestEditor) =>
+  act(async () => {
+    for (const generation of liveGenerations(editor)) settleFreshGeneration(editor, generation)
+  })
+
+describe('the fade is a decoration, never a document edit', () => {
+  it.each([
+    ['Building', 'Building a CLI'],
+    ['one two', 'one two three'],
+    ['# Title', '# Title here'],
+  ])(
+    'leaves the document byte-identical to a fresh parse after %j grows to %j',
+    (before, after) => {
+      const editor = createPlateEditor({
+        plugins: chatComposerPlugins,
+        value: chatMarkdownToValue(before),
+      })
+
+      applyStreamedValue(editor, chatMarkdownToValue(after))
+
+      expect(withoutIds(editor.children)).toEqual(chatMarkdownToValue(after))
+      expect((editor.children[0]!.children as unknown[]).length).toBe(1)
+    },
+  )
 
   it('fades exactly the appended words, each on its own staggered delay', () => {
     const editor = createPlateEditor({
@@ -130,11 +156,7 @@ describe('a settling word leaves its still-fading neighbours alone', () => {
         <PlateContent readOnly />
       </Plate>,
     )
-    const push = async (markdown: string) => {
-      await act(async () => {
-        applyStreamedValue(editor, chatMarkdownToValue(markdown))
-      })
-    }
+    const push = (markdown: string) => growTo(editor, markdown)
     return { editor, view, push }
   }
 
@@ -226,12 +248,8 @@ describe('finished fades do not pile up in the DOM', () => {
     let markdown = listItem(0)
     for (let i = 1; i < 12; i++) {
       markdown += `\n${listItem(i)}`
-      await act(async () => {
-        applyStreamedValue(editor, chatMarkdownToValue(markdown))
-      })
-      await act(async () => {
-        for (const generation of liveGenerations(editor)) settleFreshGeneration(editor, generation)
-      })
+      await growTo(editor, markdown)
+      await settleLive(editor)
     }
     await act(async () => {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
@@ -243,16 +261,11 @@ describe('finished fades do not pile up in the DOM', () => {
   })
 })
 
-function liveGenerations(editor: ReturnType<typeof createPlateEditor>): number[] {
-  const out = new Set<number>()
-  for (const entry of editor.api.nodes({ at: [] })) {
-    if (typeof (entry[0] as { text?: string }).text !== 'string') continue
-    for (const range of freshDecorations(editor, entry) as unknown as Record<string, unknown>[]) {
-      const generation = range[CHAT_FRESH_MARK]
-      if (typeof generation === 'number') out.add(generation)
-    }
-  }
-  return [...out]
+function liveGenerations(editor: PlateTestEditor): number[] {
+  const marks = textEntries(editor).flatMap((entry) =>
+    freshRanges(editor, entry).map((range) => range[CHAT_FRESH_MARK]),
+  )
+  return [...new Set(marks.filter((mark): mark is number => typeof mark === 'number'))]
 }
 
 describe('a code fence streaming in', () => {

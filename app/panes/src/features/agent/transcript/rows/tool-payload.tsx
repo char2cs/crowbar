@@ -1,36 +1,80 @@
 import { useEffect, useState } from 'react'
 import { readBlob } from '@/features/agent/api/agent-chat-reads'
+import { payloadCache } from '@/features/agent/transcript/lib/payload-cache'
 import { payloadText } from '@/features/agent/transcript/lib/payload-text'
 import { useChatHost } from '@/lib/host-resolve'
 
 type Read = { state: 'loading' } | { state: 'read'; text: string | null } | { state: 'failed' }
 
-const HELD_CHARS = 4_000_000
-const held = new Map<string, string | null>()
-let heldChars = 0
+type KeyedRead = Read & { key: string }
 
-const costOf = (source: string, text: string | null) => source.length + (text?.length ?? 0)
+const LOADING: Read = { state: 'loading' }
+const FAILED: Read = { state: 'failed' }
+const STATUS_CLASS = 'payload-status'
 
-function drop(source: string) {
-  const text = held.get(source)
-  if (text === undefined) return
-  held.delete(source)
-  heldChars -= costOf(source, text)
+interface PayloadRequest {
+  hostId: string
+  chatId: string
+  blobRef: string
+  source: string
+  key: string
+  signal: AbortSignal
+  setRead: (read: KeyedRead) => void
 }
 
-function hold(source: string, text: string | null) {
-  drop(source)
-  held.set(source, text)
-  heldChars += costOf(source, text)
-  for (const oldest of held.keys()) {
-    if (heldChars <= HELD_CHARS) return
-    drop(oldest)
+function firstRead(source: string, key: string): KeyedRead {
+  const text = payloadCache.get(source)
+  return text === undefined ? { ...LOADING, key: '' } : { state: 'read', text, key }
+}
+
+function loadPayload(request: PayloadRequest): void {
+  const { hostId, chatId, blobRef, source, key, signal, setRead } = request
+  readBlob(hostId, chatId, blobRef, signal).then(
+    (text) => {
+      payloadCache.hold(source, text)
+      setRead({ state: 'read', text, key })
+    },
+    () => {
+      if (!signal.aborted) setRead({ ...FAILED, key })
+    },
+  )
+}
+
+function usePayload(chatId: string, blobRef: string, attempt: number): Read {
+  const hostId = useChatHost(chatId)
+  const source = `${hostId}#${chatId}#${blobRef}`
+  const key = `${source}#${attempt}`
+  const [read, setRead] = useState(() => firstRead(source, key))
+  const settled = read.key === key
+
+  useEffect(() => {
+    if (!hostId || settled) return
+    const controller = new AbortController()
+    loadPayload({ hostId, chatId, blobRef, source, key, signal: controller.signal, setRead })
+    return () => controller.abort()
+  }, [hostId, chatId, blobRef, source, key, settled])
+
+  return settled ? read : LOADING
+}
+
+function PayloadBody({ current, retry }: { current: Read; retry: () => void }) {
+  if (current.state === 'loading') return <p className={STATUS_CLASS}>Loading…</p>
+  if (current.state === 'failed') {
+    return (
+      <p className={STATUS_CLASS}>
+        Couldn’t load this.{' '}
+        <button type="button" className="payload-retry" onClick={retry}>
+          Try again
+        </button>
+      </p>
+    )
   }
-}
-
-function firstRead(source: string, key: string): Read & { key: string } {
-  const text = held.get(source)
-  return text === undefined ? { state: 'loading', key: '' } : { state: 'read', text, key }
+  if (current.text === null) return <p className={STATUS_CLASS}>No longer available</p>
+  return (
+    <pre data-selectable>
+      <code>{payloadText(current.text)}</code>
+    </pre>
+  )
 }
 
 function PayloadSide({
@@ -43,47 +87,11 @@ function PayloadSide({
   blobRef: string
 }) {
   const [attempt, setAttempt] = useState(0)
-  const hostId = useChatHost(chatId)
-  const source = `${hostId}#${chatId}#${blobRef}`
-  const key = `${source}#${attempt}`
-  const [read, setRead] = useState(() => firstRead(source, key))
-  const settled = read.key === key
-
-  useEffect(() => {
-    if (!hostId || settled) return
-    const controller = new AbortController()
-    readBlob(hostId, chatId, blobRef, controller.signal).then(
-      (text) => {
-        hold(source, text)
-        setRead({ state: 'read', text, key })
-      },
-      () => {
-        if (!controller.signal.aborted) setRead({ state: 'failed', key })
-      },
-    )
-    return () => controller.abort()
-  }, [hostId, chatId, blobRef, source, key, settled])
-
-  const current: Read = read.key === key ? read : { state: 'loading' }
+  const current = usePayload(chatId, blobRef, attempt)
   return (
     <div className="payload-side">
       <p className="payload-label">{label}</p>
-      {current.state === 'loading' ? (
-        <p className="payload-status">Loading…</p>
-      ) : current.state === 'failed' ? (
-        <p className="payload-status">
-          Couldn’t load this.{' '}
-          <button type="button" className="payload-retry" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>
-        </p>
-      ) : current.text === null ? (
-        <p className="payload-status">No longer available</p>
-      ) : (
-        <pre data-selectable>
-          <code>{payloadText(current.text)}</code>
-        </pre>
-      )}
+      <PayloadBody current={current} retry={() => setAttempt((n) => n + 1)} />
     </div>
   )
 }

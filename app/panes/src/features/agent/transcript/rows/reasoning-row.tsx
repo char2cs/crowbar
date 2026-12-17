@@ -5,9 +5,14 @@ import type { ReasoningItem } from '@/features/agent/stores/lib/transcript-items
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 
+const MS_PER_SECOND = 1000
+const CARET_SIZE = 12
+
 function ReasoningRowBody({ chatId, item }: { chatId: string; item: ReasoningItem }) {
   const open = useRowOpen(chatId, item.id)
-  const seconds = Math.round((Date.parse(item.endedAt) - Date.parse(item.startedAt)) / 1000)
+  const seconds = Math.round(
+    (Date.parse(item.endedAt) - Date.parse(item.startedAt)) / MS_PER_SECOND,
+  )
   const label = seconds > 0 ? `Thought for ${seconds}s` : 'Thought'
   return (
     <article className="row reasoning-row" data-row-id={item.id}>
@@ -19,7 +24,7 @@ function ReasoningRowBody({ chatId, item }: { chatId: string; item: ReasoningIte
           onClick={() => toggleRow(chatId, item.id)}
         >
           {label}
-          <CaretRightIcon size={12} />
+          <CaretRightIcon size={CARET_SIZE} />
         </button>
         {open && (
           <MarkdownMessageStatic variant="chat" className="reasoning-text">

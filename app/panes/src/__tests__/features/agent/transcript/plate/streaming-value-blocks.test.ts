@@ -10,110 +10,105 @@ const p = (text: string, extra: Record<string, unknown> = {}) => ({
   children: [{ text, ...extra }],
 })
 
+const block = (type: string, ...children: Record<string, unknown>[]) => ({ type, children })
+
 describe('stableBlockCount', () => {
-  it('is the full length when every block matches', () => {
-    const a = [p('one'), p('two')]
-    const b = [p('one'), p('two')]
-    expect(stableBlockCount(a, b)).toBe(2)
-  })
-
-  it('stops at the first block that differs', () => {
-    const a = [p('one'), p('two')]
-    const b = [p('one'), p('two, growing')]
-    expect(stableBlockCount(a, b)).toBe(1)
-  })
-
-  it('ignores id — a fresh reparse mints a new one for every block', () => {
-    const a = [{ type: 'p', id: 'a1', children: [{ text: 'same' }] }]
-    const b = [{ type: 'p', id: 'a2', children: [{ text: 'same' }] }]
-    expect(stableBlockCount(a, b)).toBe(1)
-  })
-
-  it('is 0 when nothing in common, and never exceeds the shorter array', () => {
-    expect(stableBlockCount([p('a')], [p('b'), p('c')])).toBe(0)
-    expect(stableBlockCount([p('a'), p('b')], [p('a')])).toBe(1)
+  it.each([
+    ['the full length when every block matches', [p('one'), p('two')], [p('one'), p('two')], 2],
+    [
+      'the count before the first block that differs',
+      [p('one'), p('two')],
+      [p('one'), p('two, growing')],
+      1,
+    ],
+    [
+      'the full length though a fresh reparse mints a new id for every block',
+      [{ type: 'p', id: 'a1', children: [{ text: 'same' }] }],
+      [{ type: 'p', id: 'a2', children: [{ text: 'same' }] }],
+      1,
+    ],
+    ['0 when nothing is in common', [p('a')], [p('b'), p('c')], 0],
+    ['no more than the shorter array', [p('a'), p('b')], [p('a')], 1],
+  ])('is %s', (_, prev, next, count) => {
+    expect(stableBlockCount(prev, next)).toBe(count)
   })
 })
 
 describe('trailingTextDivergence', () => {
-  it('is a pure append (keep = the whole of prev) for a plain growing paragraph', () => {
-    const prevText = p('Building a').children![0]!
-    expect(trailingTextDivergence(prevText, p('Building a CLI').children![0]!)).toEqual({
-      keep: (prevText.text as string).length,
-      replacement: ' CLI',
-    })
-  })
-
-  it('is a pure append walking down through unchanged wrapper elements', () => {
-    const prev = { type: 'p', children: [{ text: 'partial' }] }
-    const next = { type: 'p', children: [{ text: 'partial text' }] }
-    expect(trailingTextDivergence(prev, next)).toEqual({ keep: 7, replacement: ' text' })
-  })
-
-  it('keeps the shared prefix and reports only the diverging tail when reconciliation changes wording partway through', () => {
-    const prev = { type: 'p', children: [{ text: 'The cat sat on the mat' }] }
-    const next = { type: 'p', children: [{ text: 'The cat sat on the rug' }] }
-    expect(trailingTextDivergence(prev, next)).toEqual({
-      keep: 'The cat sat on the '.length,
-      replacement: 'rug',
-    })
-  })
-
-  it('reports keep: 0 when nothing at all is shared, rather than refusing structurally', () => {
-    const prev = { type: 'p', children: [{ text: 'hello' }] }
-    const next = { type: 'p', children: [{ text: 'goodbye' }] }
-    expect(trailingTextDivergence(prev, next)).toEqual({ keep: 0, replacement: 'goodbye' })
-  })
-
-  it('reports an empty replacement when reconciliation only shortens the tail', () => {
-    const prev = { type: 'p', children: [{ text: 'hello world' }] }
-    const next = { type: 'p', children: [{ text: 'hello' }] }
-    expect(trailingTextDivergence(prev, next)).toEqual({ keep: 5, replacement: '' })
-  })
-
-  it('returns null when a mark changed rather than the text growing or reconciling', () => {
-    const prev = { type: 'p', children: [{ text: 'run make', code: true }] }
-    const next = { type: 'p', children: [{ text: 'run make' }] }
-    expect(trailingTextDivergence(prev, next)).toBeNull()
-  })
-
-  it('returns null when a non-trailing leaf changed', () => {
-    const prev = { type: 'p', children: [{ text: 'a' }, { text: 'b' }] }
-    const next = { type: 'p', children: [{ text: 'A' }, { text: 'b' }] }
-    expect(trailingTextDivergence(prev, next)).toBeNull()
-  })
-
-  it('recurses into the last child when only the final inline run changed', () => {
-    const prev = {
-      type: 'p',
-      children: [{ text: 'see ' }, { text: 'bold', bold: true }],
-    }
-    const next = {
-      type: 'p',
-      children: [{ text: 'see ' }, { text: 'bolder', bold: true }],
-    }
-    expect(trailingTextDivergence(prev, next)).toEqual({ keep: 4, replacement: 'er' })
-  })
-
-  it('returns null when the child count changed (a new inline run started)', () => {
-    const prev = { type: 'p', children: [{ text: 'see ' }] }
-    const next = { type: 'p', children: [{ text: 'see ' }, { text: 'bold', bold: true }] }
-    expect(trailingTextDivergence(prev, next)).toBeNull()
-  })
-
-  it('returns null when the block type changed', () => {
-    const prev = { type: 'p', children: [{ text: 'x' }] }
-    const next = { type: 'h1', children: [{ text: 'x' }] }
-    expect(trailingTextDivergence(prev, next)).toBeNull()
-  })
-
-  it('keeps everything and replaces nothing for two identical blocks', () => {
-    expect(trailingTextDivergence(p('same'), p('same'))).toEqual({ keep: 4, replacement: '' })
-  })
-
-  it('ignores id when comparing element props', () => {
-    const prev = { type: 'p', id: 'a1', children: [{ text: 'grow' }] }
-    const next = { type: 'p', id: 'a2', children: [{ text: 'growing' }] }
-    expect(trailingTextDivergence(prev, next)).toEqual({ keep: 4, replacement: 'ing' })
+  it.each([
+    [
+      'is a pure append (keep = the whole of prev) for a plain growing paragraph',
+      { text: 'Building a' },
+      { text: 'Building a CLI' },
+      { keep: 'Building a'.length, replacement: ' CLI' },
+    ],
+    [
+      'is a pure append walking down through unchanged wrapper elements',
+      block('p', { text: 'partial' }),
+      block('p', { text: 'partial text' }),
+      { keep: 7, replacement: ' text' },
+    ],
+    [
+      'keeps the shared prefix and reports only the diverging tail when wording changes partway through',
+      block('p', { text: 'The cat sat on the mat' }),
+      block('p', { text: 'The cat sat on the rug' }),
+      { keep: 'The cat sat on the '.length, replacement: 'rug' },
+    ],
+    [
+      'reports keep: 0 when nothing at all is shared, rather than refusing structurally',
+      block('p', { text: 'hello' }),
+      block('p', { text: 'goodbye' }),
+      { keep: 0, replacement: 'goodbye' },
+    ],
+    [
+      'reports an empty replacement when reconciliation only shortens the tail',
+      block('p', { text: 'hello world' }),
+      block('p', { text: 'hello' }),
+      { keep: 5, replacement: '' },
+    ],
+    [
+      'returns null when a mark changed rather than the text growing or reconciling',
+      block('p', { text: 'run make', code: true }),
+      block('p', { text: 'run make' }),
+      null,
+    ],
+    [
+      'returns null when a non-trailing leaf changed',
+      block('p', { text: 'a' }, { text: 'b' }),
+      block('p', { text: 'A' }, { text: 'b' }),
+      null,
+    ],
+    [
+      'recurses into the last child when only the final inline run changed',
+      block('p', { text: 'see ' }, { text: 'bold', bold: true }),
+      block('p', { text: 'see ' }, { text: 'bolder', bold: true }),
+      { keep: 4, replacement: 'er' },
+    ],
+    [
+      'returns null when the child count changed (a new inline run started)',
+      block('p', { text: 'see ' }),
+      block('p', { text: 'see ' }, { text: 'bold', bold: true }),
+      null,
+    ],
+    [
+      'returns null when the block type changed',
+      block('p', { text: 'x' }),
+      block('h1', { text: 'x' }),
+      null,
+    ],
+    [
+      'keeps everything and replaces nothing for two identical blocks',
+      p('same'),
+      p('same'),
+      { keep: 4, replacement: '' },
+    ],
+    [
+      'ignores id when comparing element props',
+      { type: 'p', id: 'a1', children: [{ text: 'grow' }] },
+      { type: 'p', id: 'a2', children: [{ text: 'growing' }] },
+      { keep: 4, replacement: 'ing' },
+    ],
+  ])('%s', (_, prev, next, divergence) => {
+    expect(trailingTextDivergence(prev, next)).toEqual(divergence)
   })
 })

@@ -1,10 +1,11 @@
 import { Visible } from '@/features/agent/composer/visible-text'
 
 const HUES = 5
+const HASH_MULTIPLIER = 31
 
 function hueOf(name: string): number {
   let hash = 0
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0
+  for (const char of name) hash = (hash * HASH_MULTIPLIER + char.charCodeAt(0)) | 0
   return (Math.abs(hash) % HUES) + 1
 }
 

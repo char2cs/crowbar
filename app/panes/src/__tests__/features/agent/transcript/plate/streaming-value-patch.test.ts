@@ -34,37 +34,53 @@ describe('applyStreamedValue performance', () => {
   })
 })
 
-function leaves(editor: ReturnType<typeof createPlateEditor>): { text: string; fresh: boolean }[] {
-  const block = editor.children[0] as { children: { text: string }[] }
-  const fresh = new Set<string>()
-  for (const entry of editor.api.nodes({ at: [] })) {
-    const [node] = entry
-    if (typeof (node as { text?: string }).text !== 'string') continue
-    const text = (node as { text: string }).text
-    for (const range of freshDecorations(editor, entry) as {
-      anchor: { offset: number }
-      focus: { offset: number }
-      chatFresh?: number
-    }[]) {
-      if (range.chatFresh === undefined) continue
-      fresh.add(text.slice(range.anchor.offset, range.focus.offset))
-    }
-  }
-  return block.children.flatMap((child) => {
-    const text = child.text
-    const covered = [...fresh].filter((f) => f.length > 0 && text.includes(f))
-    if (covered.length === 0) return [{ text, fresh: false }]
-    const freshText = covered.join('')
-    const at = text.lastIndexOf(freshText)
-    if (at < 0) return [{ text, fresh: true }]
-    const out: { text: string; fresh: boolean }[] = []
-    if (at > 0) out.push({ text: text.slice(0, at), fresh: false })
-    out.push({ text: freshText, fresh: true })
-    if (at + freshText.length < text.length)
-      out.push({ text: text.slice(at + freshText.length), fresh: false })
-    return out
+type TestEditor = ReturnType<typeof createPlateEditor>
+
+type FreshRange = {
+  anchor: { offset: number }
+  focus: { offset: number }
+  chatFresh?: number
+}
+
+const textEntries = (editor: TestEditor) =>
+  [...editor.api.nodes({ at: [] })].filter(
+    ([node]) => typeof (node as { text?: string }).text === 'string',
+  )
+
+type TextEntry = ReturnType<typeof textEntries>[number]
+
+const rangesOf = (editor: TestEditor, entry: TextEntry) =>
+  freshDecorations(editor, entry) as unknown as FreshRange[]
+
+function fadeWords(editor: TestEditor): string[] {
+  return textEntries(editor).flatMap((entry) => {
+    const text = (entry[0] as { text: string }).text
+    return rangesOf(editor, entry)
+      .filter((range) => range.chatFresh !== undefined)
+      .map((range) => text.slice(range.anchor.offset, range.focus.offset))
   })
 }
+
+function splitLeaf(text: string, fresh: Set<string>): { text: string; fresh: boolean }[] {
+  const covered = [...fresh].filter((f) => f.length > 0 && text.includes(f))
+  if (covered.length === 0) return [{ text, fresh: false }]
+  const freshText = covered.join('')
+  const at = text.lastIndexOf(freshText)
+  if (at < 0) return [{ text, fresh: true }]
+  const before = at > 0 ? [{ text: text.slice(0, at), fresh: false }] : []
+  const after =
+    at + freshText.length < text.length
+      ? [{ text: text.slice(at + freshText.length), fresh: false }]
+      : []
+  return [...before, { text: freshText, fresh: true }, ...after]
+}
+
+function leaves(editor: TestEditor): { text: string; fresh: boolean }[] {
+  const block = editor.children[0] as { children: { text: string }[] }
+  const fresh = new Set(fadeWords(editor))
+  return block.children.flatMap((child) => splitLeaf(child.text, fresh))
+}
+
 describe('applyStreamedValue: reconciliation replaces part of a paragraph', () => {
   it('keeps the untouched prefix out of the fresh-marked (re-animated) leaves', () => {
     const editor = createPlateEditor({
@@ -120,43 +136,38 @@ describe('applyStreamedValue: reconciliation replaces part of a paragraph', () =
 })
 
 describe('applyStreamedValue: a completing mark does not re-fade the rest of the paragraph', () => {
-  it('marks only the genuinely new text fresh when a bold span closes mid-paragraph', () => {
+  it.each([
+    [
+      'a bold span closes mid-paragraph',
+      'The cat is very ',
+      'The cat is very **special**',
+      'The cat is very special',
+      (words: string[]) => expect(words.join('')).toBe(' special'),
+    ],
+    [
+      'an inline code span closes mid-paragraph',
+      'Run the ',
+      'Run the `build` command',
+      'Run the build command',
+      (words: string[]) => expect(words.join('')).not.toContain('Run the '),
+    ],
+    [
+      'a NON-trailing mark completes mid-paragraph',
+      'Use `code and more text that was already visible',
+      'Use `code` and more text that was already visible',
+      'Use code and more text that was already visible',
+      (words: string[]) => expect(words).toEqual([]),
+    ],
+  ])('marks only the genuinely new text fresh when %s', (_, before, after, text, expectFade) => {
     const editor = createPlateEditor({
       plugins: chatComposerPlugins,
-      value: chatMarkdownToValue('The cat is very '),
+      value: chatMarkdownToValue(before),
     })
 
-    applyStreamedValue(editor, chatMarkdownToValue('The cat is very **special**'))
+    applyStreamedValue(editor, chatMarkdownToValue(after))
 
-    expect(editor.api.string([0])).toBe('The cat is very special')
-    expect(fadeWords(editor).join('')).toBe(' special')
-  })
-
-  it('marks only the genuinely new text fresh when an inline code span closes mid-paragraph', () => {
-    const editor = createPlateEditor({
-      plugins: chatComposerPlugins,
-      value: chatMarkdownToValue('Run the '),
-    })
-
-    applyStreamedValue(editor, chatMarkdownToValue('Run the `build` command'))
-
-    expect(editor.api.string([0])).toBe('Run the build command')
-    expect(fadeWords(editor).join('')).not.toContain('Run the ')
-  })
-
-  it('does not re-fade already-visible text after a NON-trailing mark completes mid-paragraph', () => {
-    const editor = createPlateEditor({
-      plugins: chatComposerPlugins,
-      value: chatMarkdownToValue('Use `code and more text that was already visible'),
-    })
-
-    applyStreamedValue(
-      editor,
-      chatMarkdownToValue('Use `code` and more text that was already visible'),
-    )
-
-    expect(editor.api.string([0])).toBe('Use code and more text that was already visible')
-    expect(fadeWords(editor)).toEqual([])
+    expect(editor.api.string([0])).toBe(text)
+    expectFade(fadeWords(editor))
   })
 })
 
@@ -196,24 +207,6 @@ describe('settleFreshWord: a per-word cascade does not retire on its first word 
     }
   })
 })
-
-function fadeWords(editor: ReturnType<typeof createPlateEditor>): string[] {
-  const out: string[] = []
-  for (const entry of editor.api.nodes({ at: [] })) {
-    const [node] = entry
-    if (typeof (node as { text?: string }).text !== 'string') continue
-    const text = (node as { text: string }).text
-    for (const range of freshDecorations(editor, entry) as {
-      anchor: { offset: number }
-      focus: { offset: number }
-      chatFresh?: number
-    }[]) {
-      if (range.chatFresh === undefined) continue
-      out.push(text.slice(range.anchor.offset, range.focus.offset))
-    }
-  }
-  return out
-}
 
 function countOps(editor: ReturnType<typeof createPlateEditor>, run: () => void): number {
   const target = editor as unknown as { apply: (op: unknown) => void }
@@ -320,6 +313,14 @@ describe('applyStreamedValue: the patched document matches a fresh parse at ever
       })
       .join('|')
 
+  const divergenceFrom = (editor: TestEditor, text: string, fresh: unknown[]) => {
+    const got = shapeOf(editor.children as unknown[])
+    const want = shapeOf(fresh)
+    return got === want
+      ? undefined
+      : `at ${text.length} (${JSON.stringify(text.slice(-20))}): ${got} != ${want}`
+  }
+
   const streamCharByChar = (markdown: string) => {
     const editor = createPlateEditor({
       plugins: chatComposerPlugins,
@@ -330,11 +331,8 @@ describe('applyStreamedValue: the patched document matches a fresh parse at ever
       const text = markdown.slice(0, i)
       const fresh = chatMarkdownToValue(text)
       applyStreamedValue(editor, fresh)
-      const got = shapeOf(editor.children as unknown[])
-      const want = shapeOf(fresh as unknown[])
-      if (got !== want) {
-        divergences.push(`at ${i} (${JSON.stringify(text.slice(-20))}): ${got} != ${want}`)
-      }
+      const divergence = divergenceFrom(editor, text, fresh)
+      if (divergence) divergences.push(divergence)
     }
     return { editor, divergences }
   }
@@ -375,15 +373,12 @@ describe('applyStreamedValue: the patched document matches a fresh parse at ever
 })
 
 describe('applyStreamedValue: a rebuild does not re-fade text already on screen', () => {
-  const settleEverything = (editor: ReturnType<typeof createPlateEditor>) => {
-    for (const entry of editor.api.nodes({ at: [] })) {
-      const [node] = entry
-      if (typeof (node as { text?: string }).text !== 'string') continue
-      for (const range of freshDecorations(editor, entry) as { chatFresh?: number }[]) {
-        if (typeof range.chatFresh === 'number') settleFreshGeneration(editor, range.chatFresh)
-      }
-    }
-  }
+  const settleEverything = (editor: TestEditor) =>
+    textEntries(editor).forEach((entry) =>
+      rangesOf(editor, entry).forEach(({ chatFresh }) => {
+        if (typeof chatFresh === 'number') settleFreshGeneration(editor, chatFresh)
+      }),
+    )
 
   it('leaves the finished paragraph alone when the next one starts in the same delta', () => {
     const editor = createPlateEditor({

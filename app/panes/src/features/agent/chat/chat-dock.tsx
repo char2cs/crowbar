@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import type { PlanItem } from '@/features/agent/api/chat-rows'
-import type { FailureActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { FailureActions } from '@/features/agent/transcript/lib/failure-actions'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
 import { TopTray } from '@/features/agent/trays/top-tray'
 import { useModelHot } from '@/features/agent/trays/use-model-hot'
