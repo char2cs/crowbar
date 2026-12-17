@@ -68,6 +68,9 @@ func (s *HarnessSession) boot(
 ) (
 	err error,
 ) {
+	if err = s.awaitPreviousReleased(ctx); err != nil {
+		return err
+	}
 	engine, err := Start(ctx, s.config.Binary, s.home)
 	if err != nil {
 		return err

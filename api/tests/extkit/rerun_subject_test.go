@@ -45,7 +45,7 @@ func identifiedPackage(
 	t.Helper()
 	dir := t.TempDir()
 	source := filepath.Join(dir, "crowbar.extension.yaml")
-	manifest := "id: " + id + "\nversion: " + version + "\nstorage-version: " + strconv.Itoa(storage) + "\ncontributes:\n  actions:\n    - id: sample.make\n    - id: sample.noop\n    - id: sample.import\n      opens: { new-thread: { mode: import } }\n    - id: sample.panel\n      opens: { sidebar: panel }\nevents:\n  subscribe: [space.opened, thread.created]\n"
+	manifest := "id: " + id + "\nversion: " + version + "\nstorage-version: " + strconv.Itoa(storage) + "\ncontributes:\n  folders:\n    remove: sample.remove\n  actions:\n    - id: sample.make\n    - id: sample.noop\n    - id: sample.retry\n      retry: true\n    - id: sample.import\n      opens: { new-thread: { mode: import } }\n    - id: sample.panel\n      opens: { sidebar: panel }\nevents:\n  subscribe: [space.opened, thread.created]\n"
 	require.NoError(t, os.WriteFile(source, []byte(manifest), 0o600))
 	stage := filepath.Join(dir, "stage")
 	require.NoError(t, os.MkdirAll(stage, 0o700))
@@ -101,8 +101,10 @@ func TestLoadSubject(t *testing.T) {
 				Package: good,
 				ID:      "sample",
 				Version: "1.2.3",
-				Actions: []string{"sample.make", "sample.noop"},
+				Actions: []string{"sample.make", "sample.noop", "sample.retry"},
 				Events:  []string{"space.opened", "thread.created"},
+				Remove:  "sample.remove",
+				Retries: []string{"sample.retry"},
 			},
 		},
 		{name: "package without manifest", path: bare, want: extkit.RerunSubject{}, wantErr: extkit.ErrNoManifest},
@@ -122,7 +124,7 @@ func TestLoadSubjectRefusesMissingPackage(t *testing.T) {
 }
 
 func TestApplySubjectFile(t *testing.T) {
-	base := extkit.RerunSubject{Package: "p.crowbar-ext", ID: "sample", Version: "1.0.0", Actions: []string{"sample.make", "sample.retry"}}
+	base := extkit.RerunSubject{Package: "p.crowbar-ext", ID: "sample", Version: "1.0.0", Actions: []string{"sample.make"}}
 	tests := []struct {
 		name    string
 		content string
@@ -135,24 +137,13 @@ func TestApplySubjectFile(t *testing.T) {
 				Package: "p.crowbar-ext",
 				ID:      "sample",
 				Version: "1.0.0",
-				Actions: []string{"sample.make", "sample.retry"},
+				Actions: []string{"sample.make"},
 				Repos:   []string{"a", "b/c"},
 				Seed:    []extkit.HarnessAction{{ID: "sample.make", Origin: extkit.OriginUser}},
 				Pending: []string{"hello"},
 				Inputs:  map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"x"}`)},
 				Update:  "u.crowbar-ext",
 				Migrate: "m.crowbar-ext",
-			},
-		},
-		{
-			name:    "exclusions leave the actions the subject cannot seed out",
-			content: `{"exclude":["sample.retry"]}`,
-			want: extkit.RerunSubject{
-				Package: "p.crowbar-ext",
-				ID:      "sample",
-				Version: "1.0.0",
-				Actions: []string{"sample.make"},
-				Exclude: []string{"sample.retry"},
 			},
 		},
 		{name: "empty object keeps identity", content: `{}`, want: base},
@@ -185,14 +176,6 @@ func writeSubjectFile(
 	path := filepath.Join(t.TempDir(), "subject.json")
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 	return path
-}
-
-func TestApplySubjectFileRefusesAnExclusionOfNoAction(t *testing.T) {
-	base := extkit.RerunSubject{Actions: []string{"sample.make"}}
-
-	_, err := extkit.ApplySubjectFile(base, writeSubjectFile(t, `{"exclude":["sample.typo"]}`))
-
-	require.ErrorIs(t, err, extkit.ErrUnknownExclusion)
 }
 
 func TestApplySubjectFileRefusesMalformedJSON(t *testing.T) {

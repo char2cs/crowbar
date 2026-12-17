@@ -78,6 +78,7 @@ type fakeWorld struct {
 	Keys      map[string]string
 	Roots     map[string]string
 	Taken     []string
+	Retried   []string
 	Refusals  int
 }
 
@@ -310,6 +311,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/health", e.reply(`{"status":"ok"}`))
 	mux.HandleFunc("POST /testhooks/exit", e.arm)
+	mux.HandleFunc("DELETE /testhooks/exit", e.disarm)
 	mux.HandleFunc("GET /v1/extensions", e.locked(e.list))
 	mux.HandleFunc("POST /v1/extensions", e.locked(e.install))
 	mux.HandleFunc("DELETE /v1/extensions/{id}", e.locked(e.uninstall))
@@ -320,6 +322,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux.HandleFunc("POST /v1/spaces/{space}/threads", e.locked(e.createThread))
 	mux.HandleFunc("GET /v1/spaces/{space}/threads/{thread}", e.locked(e.thread))
 	mux.HandleFunc("POST /v1/ext/{id}/action", e.locked(e.action))
+	mux.HandleFunc("POST /v1/spaces/{space}/threads/{thread}/retry", e.locked(e.retry))
 	e.routeCauses(mux)
 	return mux
 }
@@ -368,19 +371,26 @@ func (e *fakeEngine) arm(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	var body struct {
-		Fact   string
-		Disarm bool
-	}
-	if json.NewDecoder(r.Body).Decode(&body) != nil || (body.Fact == "") == !body.Disarm {
+	var body struct{ Fact string }
+	if json.NewDecoder(r.Body).Decode(&body) != nil || body.Fact == "" {
 		http.Error(w, "bad", http.StatusBadRequest)
 		return
 	}
-	if body.Disarm && e.bug == lateKillBug {
+	e.mu.Lock()
+	e.armed = body.Fact
+	e.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (e *fakeEngine) disarm(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	if e.bug == lateKillBug {
 		os.Exit(extkit.KillExitCode)
 	}
 	e.mu.Lock()
-	e.armed = body.Fact
+	e.armed = ""
 	e.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -553,16 +563,35 @@ func (e *fakeEngine) thread(
 	e.send(w, "ok")
 }
 
+func (e *fakeEngine) retry(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	found := slices.ContainsFunc(e.world.Threads, func(held fakeThread) bool { return held.ID == r.PathValue("thread") })
+	if !found {
+		e.refuse(w, http.StatusNotFound)
+		return
+	}
+	e.world.Retried = append(e.world.Retried, r.PathValue("thread"))
+	e.commit("")
+	e.send(w, map[string]string{"id": r.PathValue("thread")})
+}
+
 func (e *fakeEngine) action(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
 	var body struct {
-		ID      string
-		Values  struct{ Name string }
-		SpaceID string
+		ID       string
+		Values   struct{ Name string }
+		SpaceID  string
+		FolderID string
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.ID == "sample.remove" {
+		e.removeOwned(w, body.SpaceID, body.FolderID)
+		return
+	}
 	key := r.Header.Get("Idempotency-Key")
 	saved, seen := e.world.Keys[key]
 	repeated := seen && key != ""

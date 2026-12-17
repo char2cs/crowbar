@@ -55,12 +55,12 @@ func (s *HarnessSession) sameKey(
 		return nil, nil, err
 	}
 	key := newKey()
-	first, firstErr := s.actKeyed(ctx, subject.ID, action, key)
+	first, firstErr := s.fireKeyed(ctx, subject, action, key)
 	once, err := s.settled(ctx, space)
 	if err != nil {
 		return nil, nil, err
 	}
-	second, secondErr := s.actKeyed(ctx, subject.ID, action, key)
+	second, secondErr := s.fireKeyed(ctx, subject, action, key)
 	twice, err := s.settled(ctx, space)
 	if err != nil {
 		return nil, nil, err
@@ -84,13 +84,13 @@ func (s *HarnessSession) afterPartial(
 		return err
 	}
 	killed, err := s.killAt(ctx, fact, func(inner context.Context) error {
-		_, actErr := s.actKeyed(inner, subject.ID, action, newKey())
+		_, actErr := s.fireKeyed(inner, subject, action, newKey())
 		return actErr
 	})
 	if err != nil || !killed {
 		return err
 	}
-	if _, err = s.actKeyed(ctx, subject.ID, action, newKey()); !sameOutcome(err, outcome) {
+	if _, err = s.fireKeyed(ctx, subject, action, newKey()); !sameOutcome(err, outcome) {
 		return errors.Join(ErrCall, fmt.Errorf("re-run: outcome %v differs from the clean run's %v", err, outcome))
 	}
 	after, err := s.settled(ctx, space)
@@ -109,11 +109,14 @@ func (s *HarnessSession) prepared(
 	action HarnessAction,
 	err error,
 ) {
-	space, err = s.seedSpace(ctx, subject)
+	space, bound, err := s.seedBound(ctx, subject)
 	if err != nil {
 		return "", HarnessAction{}, err
 	}
-	action, err = s.actionFor(ctx, subject, id, space)
+	if err = s.setupFor(ctx, subject, id, space, bound); err != nil {
+		return "", HarnessAction{}, err
+	}
+	action, err = s.actionFor(ctx, subject, id, space, bound)
 	return space, action, err
 }
 

@@ -32,8 +32,7 @@ func TestArmsExit(
 	}{
 		{name: "arms at a commit", method: http.MethodPost, target: "/testhooks/exit", body: `{"commit":3}`, status: http.StatusNoContent, wantCommit: 3},
 		{name: "arms at a fact type", method: http.MethodPost, target: "/testhooks/exit", body: `{"fact":"folder.created"}`, status: http.StatusNoContent, wantFact: "folder.created"},
-		{name: "disarms", method: http.MethodPost, target: "/testhooks/exit", body: `{"disarm":true}`, status: http.StatusNoContent, wantOff: true},
-		{name: "refuses disarm beside a fact", method: http.MethodPost, target: "/testhooks/exit", body: `{"disarm":true,"fact":"x"}`, status: http.StatusBadRequest},
+		{name: "disarms", method: http.MethodDelete, target: "/testhooks/exit", status: http.StatusNoContent, wantOff: true},
 		{name: "refuses both", method: http.MethodPost, target: "/testhooks/exit", body: `{"commit":1,"fact":"x"}`, status: http.StatusBadRequest},
 		{name: "refuses neither", method: http.MethodPost, target: "/testhooks/exit", body: `{}`, status: http.StatusBadRequest},
 		{name: "refuses garbage", method: http.MethodPost, target: "/testhooks/exit", body: `nope`, status: http.StatusBadRequest},

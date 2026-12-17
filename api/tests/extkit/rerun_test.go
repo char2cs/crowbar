@@ -1,6 +1,8 @@
 package extkit_test
 
 import (
+	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -30,6 +32,76 @@ func TestRerun(t *testing.T) {
 				subject.Actions = tt.actions
 			}
 			require.ErrorIs(t, session.Rerun(ctx, subject), tt.wantErr)
+		})
+	}
+}
+
+func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
+	tests := []struct {
+		name   string
+		action string
+		mutate func(*extkit.RerunSubject)
+		check  func(*testing.T, fakeWorld)
+	}{
+		{
+			name:   "setup seeds only the space of its own action",
+			action: "sample.noop",
+			mutate: func(subject *extkit.RerunSubject) {
+				subject.Setup = map[string][]extkit.HarnessAction{
+					"sample.noop": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: extkit.OriginUser}},
+				}
+			},
+			check: func(t *testing.T, world fakeWorld) {
+				require.Contains(t, ownerKeys(world), "board-prepared")
+			},
+		},
+		{
+			name:   "setup of another action leaves the space as seeded",
+			action: "sample.noop",
+			mutate: func(subject *extkit.RerunSubject) {
+				subject.Setup = map[string][]extkit.HarnessAction{
+					"sample.make": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: extkit.OriginUser}},
+				}
+			},
+			check: func(t *testing.T, world fakeWorld) {
+				require.NotContains(t, ownerKeys(world), "board-prepared")
+			},
+		},
+		{
+			name:   "a call resolves its tokens against the seeded space",
+			action: "sample.make",
+			mutate: func(subject *extkit.RerunSubject) {
+				subject.Calls = map[string]extkit.HarnessAction{
+					"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"{space.id}"}`)},
+				}
+			},
+			check: func(t *testing.T, world fakeWorld) {
+				require.True(t, slices.ContainsFunc(world.Spaces, func(space string) bool {
+					return slices.Contains(ownerKeys(world), "board-"+space)
+				}))
+			},
+		},
+		{
+			name:   "a retry action goes through the thread's retry",
+			action: "sample.retry",
+			mutate: func(subject *extkit.RerunSubject) {
+				subject.Pending = []string{"hello"}
+				subject.Calls = map[string]extkit.HarnessAction{"sample.retry": {ID: "sample.retry", ThreadID: "{thread.id}"}}
+			},
+			check: func(t *testing.T, world fakeWorld) {
+				require.NotEmpty(t, world.Retried)
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, session, subject := fakeSubject(t, "")
+			subject.Actions = []string{tt.action}
+			tt.mutate(&subject)
+
+			require.NoError(t, session.Rerun(ctx, subject))
+
+			tt.check(t, readWorld(t, session))
 		})
 	}
 }

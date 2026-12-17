@@ -8,15 +8,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"gopkg.in/yaml.v3"
 )
 
-var (
-	ErrNoManifest       = errors.New("extkit: package holds no manifest")
-	ErrUnknownExclusion = errors.New("extkit: excluded action is not an action of the package")
-)
+var ErrNoManifest = errors.New("extkit: package holds no manifest")
 
 type RerunSubject struct {
 	Package string   `json:"-"`
@@ -24,9 +20,12 @@ type RerunSubject struct {
 	Version string   `json:"-"`
 	Actions []string `json:"-"`
 	Events  []string `json:"-"`
+	Remove  string   `json:"-"`
+	Retries []string `json:"-"`
 	Repos   []string
 	Seed    []HarnessAction
-	Exclude []string
+	Setup   map[string][]HarnessAction
+	Calls   map[string]HarnessAction
 	Pending []string
 	Inputs  map[string]json.RawMessage
 	Update  string
@@ -47,30 +46,7 @@ func ApplySubjectFile(
 	if err = json.Unmarshal(raw, &subject); err != nil {
 		return RerunSubject{}, fmt.Errorf("apply subject file %s: %w", path, err)
 	}
-	if subject.Actions, err = without(subject.Actions, subject.Exclude); err != nil {
-		return RerunSubject{}, fmt.Errorf("apply subject file %s: %w", path, err)
-	}
 	return subject, nil
-}
-
-func without(
-	actions []string,
-	excluded []string,
-) (
-	kept []string,
-	err error,
-) {
-	for _, id := range excluded {
-		if !slices.Contains(actions, id) {
-			err = errors.Join(err, fmt.Errorf("%s: %w", id, ErrUnknownExclusion))
-		}
-	}
-	for _, id := range actions {
-		if !slices.Contains(excluded, id) {
-			kept = append(kept, id)
-		}
-	}
-	return kept, err
 }
 
 func LoadSubject(
@@ -95,10 +71,15 @@ func LoadSubject(
 		ID:      manifest.ID,
 		Version: manifest.Version,
 		Events:  manifest.Events.Subscribe,
+		Remove:  manifest.Contributes.Folders.Remove,
 	}
 	for _, action := range manifest.Contributes.Actions {
-		if !action.opensCoreTarget() {
-			subject.Actions = append(subject.Actions, action.ID)
+		if action.opensCoreTarget() {
+			continue
+		}
+		subject.Actions = append(subject.Actions, action.ID)
+		if action.Retry {
+			subject.Retries = append(subject.Retries, action.ID)
 		}
 	}
 	return subject, nil

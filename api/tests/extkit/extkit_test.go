@@ -106,6 +106,7 @@ func newFake() http.Handler {
 	mux.HandleFunc("GET /v1/ext/{id}/status", state.reply(`{"state":"on"}`))
 	mux.HandleFunc("POST /v1/relays/{relay}/mcp/{server}", state.relay)
 	mux.HandleFunc("POST /testhooks/exit", state.arm)
+	mux.HandleFunc("DELETE /testhooks/exit", state.disarm)
 	mux.HandleFunc("GET /v1/stream", state.stream)
 	return mux
 }
@@ -125,15 +126,20 @@ func (f *fake) arm(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	var body struct {
-		Fact   string
-		Disarm bool
-	}
-	if json.NewDecoder(r.Body).Decode(&body) != nil || (body.Fact == "") == !body.Disarm {
+	var body struct{ Fact string }
+	if json.NewDecoder(r.Body).Decode(&body) != nil || body.Fact == "" {
 		http.Error(w, "bad", http.StatusBadRequest)
 		return
 	}
-	f.armed.Store(!body.Disarm)
+	f.armed.Store(true)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (f *fake) disarm(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	f.armed.Store(false)
 	w.WriteHeader(http.StatusNoContent)
 }
 

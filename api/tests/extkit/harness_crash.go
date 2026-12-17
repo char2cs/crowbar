@@ -8,9 +8,8 @@ import (
 )
 
 const (
-	exitPath  = "/testhooks/exit"
-	factKey   = "fact"
-	disarmKey = "disarm"
+	exitPath = "/testhooks/exit"
+	factKey  = "fact"
 )
 
 var ErrNotKilled = errors.New("extkit: engine was not killed at the fact")
@@ -38,7 +37,7 @@ func (s *HarnessSession) CrashAt(
 func (s *HarnessSession) disarm(
 	ctx context.Context,
 ) error {
-	if err := s.client.Call(ctx, http.MethodPost, exitPath, map[string]bool{disarmKey: true}, nil); err != nil {
+	if err := s.client.Call(ctx, http.MethodDelete, exitPath, nil, nil); err != nil {
 		return fmt.Errorf("disarm: %w", err)
 	}
 	return nil
