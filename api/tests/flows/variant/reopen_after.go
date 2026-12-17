@@ -8,15 +8,15 @@ import (
 )
 
 type reopenAfter struct {
-	restart fault.Handler
-	link    Link
+	fault fault.Handler
+	link  Link
 }
 
 func (r *reopenAfter) Inject(
 	ctx context.Context,
 	on string,
 ) error {
-	if err := r.restart.Inject(ctx, on); err != nil {
+	if err := r.fault.Inject(ctx, on); err != nil {
 		return fmt.Errorf("inject fault: %w", err)
 	}
 	if err := r.link.Reopen(ctx); err != nil {

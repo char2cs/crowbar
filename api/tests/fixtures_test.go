@@ -3,11 +3,13 @@
 package tests
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -261,18 +263,16 @@ func owningChatID(
 	h.Quiesce()
 	rows, err := h.app.Usecases.AgentChat.ListChatsByWorkspace(ctx, wsID)
 	require.NoError(t, err, "owningChatID: list the chats holding %s", wsID)
-	var owner domain.Chat
-	found := false
-	for _, row := range rows {
-		if !row.OwnsWorkspace {
-			continue
-		}
-		if !found || row.CreatedAt.Before(owner.CreatedAt) || (row.CreatedAt.Equal(owner.CreatedAt) && row.ID < owner.ID) {
-			owner, found = row, true
-		}
-	}
-	require.Truef(t, found, "workspace %s must be held by an owning chat", wsID)
-	return owner.ID
+	owners := slices.DeleteFunc(rows, func(row domain.Chat) bool { return !row.OwnsWorkspace })
+	require.NotEmptyf(t, owners, "workspace %s must be held by an owning chat", wsID)
+	return slices.MinFunc(owners, olderChat).ID
+}
+
+func olderChat(
+	a domain.Chat,
+	b domain.Chat,
+) int {
+	return cmp.Or(a.CreatedAt.Compare(b.CreatedAt), cmp.Compare(a.ID, b.ID))
 }
 
 type repoDTO struct {
