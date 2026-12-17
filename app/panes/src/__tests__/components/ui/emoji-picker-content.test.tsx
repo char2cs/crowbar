@@ -36,30 +36,53 @@ function renderContent(onSelect = vi.fn()) {
   )
 }
 
+interface Rig {
+  container: HTMLElement
+  onSelect: ReturnType<typeof vi.fn>
+}
+
+function search(rig: Rig) {
+  fireEvent.change(screen.getByLabelText('query'), { target: { value: 'grinning' } })
+  return rig
+}
+
+function clickFirst(rig: Rig) {
+  fireEvent.click(rig.container.querySelector('[data-id="people"] button') as HTMLButtonElement)
+  return rig
+}
+
+function idle(rig: Rig) {
+  return rig
+}
+
+function hasId(rig: Rig, id: string) {
+  return rig.container.querySelector(`[data-id="${id}"]`) !== null
+}
+
+function pickedFirst(rig: Rig) {
+  const first = rig.container.querySelector('[data-id="people"] button') as HTMLButtonElement
+  return rig.onSelect.mock.calls.flat().join() === first.getAttribute('aria-label')
+}
+
+const CASES: [string, (rig: Rig) => Rig, (rig: Rig) => boolean][] = [
+  [
+    'lists the categories while nothing is searched',
+    idle,
+    (rig) => hasId(rig, 'people') && !hasId(rig, 'search'),
+  ],
+  [
+    'swaps the categories for search results while searching',
+    search,
+    (rig) => hasId(rig, 'search') && !hasId(rig, 'people'),
+  ],
+  ['hands the chosen emoji of a visible category to onSelectEmoji', clickFirst, pickedFirst],
+]
+
 describe('EmojiPickerContent', () => {
-  it('lists the categories while nothing is searched', () => {
-    const { container } = renderContent()
-
-    expect(container.querySelector('[data-id="people"]')).not.toBeNull()
-    expect(container.querySelector('[data-id="search"]')).toBeNull()
-  })
-
-  it('swaps the categories for search results while searching', () => {
-    const { container } = renderContent()
-
-    fireEvent.change(screen.getByLabelText('query'), { target: { value: 'grinning' } })
-
-    expect(container.querySelector('[data-id="search"]')).not.toBeNull()
-    expect(container.querySelector('[data-id="people"]')).toBeNull()
-  })
-
-  it('hands the chosen emoji of a visible category to onSelectEmoji', () => {
+  it.each(CASES)('%s', (_name, act, holds) => {
     const onSelect = vi.fn()
-    const { container } = renderContent(onSelect)
+    const rig = act({ container: renderContent(onSelect).container, onSelect })
 
-    const first = container.querySelector('[data-id="people"] button') as HTMLButtonElement
-    fireEvent.click(first)
-
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(first.getAttribute('aria-label'))
+    expect(holds(rig)).toBe(true)
   })
 })

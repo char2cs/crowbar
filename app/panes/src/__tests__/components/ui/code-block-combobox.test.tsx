@@ -5,16 +5,12 @@ import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
 import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit'
 import { TooltipProvider } from '@/components/ui/tooltip-provider'
 
+const CODE_LINE = { type: 'code_line', children: [{ text: 'plain words' }] }
+
 function renderBlock(lang: string | undefined, readOnly = false) {
   const editor = createPlateEditor({
     plugins: CodeBlockKit,
-    value: [
-      {
-        type: 'code_block',
-        lang,
-        children: [{ type: 'code_line', children: [{ text: 'plain words' }] }],
-      },
-    ],
+    value: [{ type: 'code_block', lang, children: [CODE_LINE] }],
   })
 
   render(

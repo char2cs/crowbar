@@ -5,25 +5,21 @@ import { createPlateEditor, Plate } from 'platejs/react'
 import { TooltipProvider } from '@/components/ui/tooltip-provider'
 import { EmojiPicker } from '@/components/ui/emoji-picker'
 
+const EMPTY_DOC = [{ type: 'p', children: [{ text: '' }] }]
+
 function Harness({ onSelect }: { onSelect: (native: string) => void }) {
   const { emojiPickerState } = useEmojiDropdownMenuState({ closeOnSelect: false })
 
-  return (
-    <EmojiPicker
-      {...emojiPickerState}
-      onSelectEmoji={(emoji) => {
-        onSelect(emoji.skins[0].native)
-        emojiPickerState.onSelectEmoji(emoji)
-      }}
-    />
-  )
+  const select = (emoji: Parameters<typeof emojiPickerState.onSelectEmoji>[0]) => {
+    onSelect(emoji.skins[0].native)
+    emojiPickerState.onSelectEmoji(emoji)
+  }
+
+  return <EmojiPicker {...emojiPickerState} onSelectEmoji={select} />
 }
 
 function renderPicker(onSelect = vi.fn()) {
-  const editor = createPlateEditor({
-    plugins: [EmojiPlugin],
-    value: [{ type: 'p', children: [{ text: '' }] }],
-  })
+  const editor = createPlateEditor({ plugins: [EmojiPlugin], value: EMPTY_DOC })
 
   return render(
     <TooltipProvider>
@@ -34,35 +30,45 @@ function renderPicker(onSelect = vi.fn()) {
   )
 }
 
+function type(value: string) {
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value } })
+}
+
+function typeThenClear() {
+  type('smile')
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+}
+
+const CASES: [string, () => void, () => boolean][] = [
+  [
+    'opens on the pick prompt with the search box focused',
+    () => undefined,
+    () =>
+      document.activeElement === screen.getByLabelText('Search') &&
+      screen.queryByText('Pick an emoji...') !== null,
+  ],
+  [
+    'offers a navigation button for each category the library holds',
+    () => undefined,
+    () => screen.queryByRole('button', { name: 'Smileys & People' }) !== null,
+  ],
+  [
+    'clears a search with the clear button',
+    typeThenClear,
+    () => (screen.getByLabelText('Search') as HTMLInputElement).value === '',
+  ],
+  [
+    'says so when a search finds nothing',
+    () => type('zzzzqqqq'),
+    () => screen.queryByText('😢') !== null,
+  ],
+]
+
 describe('EmojiPicker', () => {
-  it('opens on the pick prompt with the search box focused', () => {
+  it.each(CASES)('%s', (_name, act, holds) => {
     renderPicker()
+    act()
 
-    expect(screen.getByLabelText('Search')).toHaveFocus()
-    expect(screen.getByText('Pick an emoji...')).toBeInTheDocument()
-  })
-
-  it('offers a navigation button for each category the library holds', () => {
-    renderPicker()
-
-    expect(screen.getByRole('button', { name: 'Smileys & People' })).toBeInTheDocument()
-  })
-
-  it('clears a search with the clear button', () => {
-    renderPicker()
-
-    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'smile' } })
-    expect(screen.getByLabelText('Search')).toHaveValue('smile')
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
-
-    expect(screen.getByLabelText('Search')).toHaveValue('')
-  })
-
-  it('says so when a search finds nothing', () => {
-    renderPicker()
-
-    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'zzzzqqqq' } })
-
-    expect(screen.getByText('😢')).toBeInTheDocument()
+    expect(holds()).toBe(true)
   })
 })

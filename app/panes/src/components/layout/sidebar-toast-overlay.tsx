@@ -90,7 +90,13 @@ function SidebarToastItem({
         </div>
         {toast.actionProps && (
           <div className="flex justify-end" data-slot="toast-action-row">
-            <Toast.Action className={buttonVariants({ size: 'xs' })} data-slot="toast-action" />
+            <Toast.Action
+              className={buttonVariants({ size: 'xs' })}
+              data-slot="toast-action"
+              onClick={toast.actionProps.onClick}
+            >
+              {toast.actionProps.children}
+            </Toast.Action>
           </div>
         )}
       </Toast.Content>

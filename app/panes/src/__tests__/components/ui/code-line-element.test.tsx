@@ -3,19 +3,15 @@ import { expect, it } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
 import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit'
 
+const LINES = [
+  { type: 'code_line', children: [{ text: 'first line' }] },
+  { type: 'code_line', children: [{ text: 'second line' }] },
+]
+
 it('draws each code line as a node of its own inside the block', () => {
   const editor = createPlateEditor({
     plugins: CodeBlockKit,
-    value: [
-      {
-        type: 'code_block',
-        lang: 'plaintext',
-        children: [
-          { type: 'code_line', children: [{ text: 'first line' }] },
-          { type: 'code_line', children: [{ text: 'second line' }] },
-        ],
-      },
-    ],
+    value: [{ type: 'code_block', lang: 'plaintext', children: LINES }],
   })
   render(
     <Plate editor={editor}>

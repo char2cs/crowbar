@@ -10,7 +10,9 @@ import { TooltipProvider } from '@/components/ui/tooltip-provider'
 
 const ALL_BUTTONS = 7
 
-function renderButtons(readOnly: boolean) {
+type Mode = 'editable' | 'readOnly'
+
+function renderButtons(mode: Mode) {
   const editor = createPlateEditor({
     plugins: [...BasicMarksKit, ...LinkKit, ...MathKit],
     value: [{ type: 'p', children: [{ text: 'text' }] }],
@@ -18,7 +20,7 @@ function renderButtons(readOnly: boolean) {
 
   const view = render(
     <TooltipProvider>
-      <Plate editor={editor} readOnly={readOnly}>
+      <Plate editor={editor} readOnly={mode === 'readOnly'}>
         <Toolbar>
           <FloatingToolbarButtons />
         </Toolbar>
@@ -29,25 +31,28 @@ function renderButtons(readOnly: boolean) {
   return { ...view, editor }
 }
 
-describe('FloatingToolbarButtons', () => {
-  it('offers the five marks, the equation and the link when editable', () => {
-    renderButtons(false)
+function countButtons() {
+  return screen.queryAllByRole('button').length
+}
 
-    expect(screen.getAllByRole('button')).toHaveLength(ALL_BUTTONS)
+function boldText() {
+  const { editor } = renderButtons('editable')
+  act(() => editor.tf.select([]))
+  fireEvent.click(screen.getAllByRole('button')[0])
+  return editor.api.node([0, 0])?.[0]
+}
+
+describe('FloatingToolbarButtons', () => {
+  it.each<[string, Mode, number]>([
+    ['offers the five marks, the equation and the link when editable', 'editable', ALL_BUTTONS],
+    ['draws nothing in a read-only document', 'readOnly', 0],
+  ])('%s', (_name, mode, expected) => {
+    renderButtons(mode)
+
+    expect(countButtons()).toBe(expected)
   })
 
   it('applies bold to the selection from the first button', () => {
-    const { editor } = renderButtons(false)
-    act(() => editor.tf.select([]))
-
-    fireEvent.click(screen.getAllByRole('button')[0])
-
-    expect(editor.api.node([0, 0])?.[0]).toMatchObject({ text: 'text', bold: true })
-  })
-
-  it('draws nothing in a read-only document', () => {
-    renderButtons(true)
-
-    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    expect(boldText()).toMatchObject({ text: 'text', bold: true })
   })
 })

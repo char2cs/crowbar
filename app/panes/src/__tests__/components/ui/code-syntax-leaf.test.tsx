@@ -4,15 +4,14 @@ import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
 import { CodeSyntaxPlugin } from '@platejs/code-block/react'
 import { CodeSyntaxLeaf } from '@/components/ui/code-syntax-leaf'
 
+const DOC = [
+  { type: 'p', children: [{ text: 'func', code_syntax: true, className: 'hljs-keyword' }] },
+]
+
 it('wraps a highlighted token in a span carrying its token class', () => {
   const editor = createPlateEditor({
     plugins: [CodeSyntaxPlugin.withComponent(CodeSyntaxLeaf)],
-    value: [
-      {
-        type: 'p',
-        children: [{ text: 'func', code_syntax: true, className: 'hljs-keyword' }],
-      },
-    ],
+    value: DOC,
   })
   render(
     <Plate editor={editor}>
