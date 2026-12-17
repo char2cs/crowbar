@@ -112,6 +112,19 @@ func (e *ExtensionThreads) Post(
 	return nil
 }
 
+func (e *ExtensionThreads) moveTarget(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	spaceID string,
+	key folder.Key,
+	prepare string,
+) (string, error) {
+	if prepare != "" {
+		return e.owned.TargetID(ctx, owner, spaceID, key)
+	}
+	return e.owned.FolderID(ctx, owner, spaceID, key)
+}
+
 func (e *ExtensionThreads) Move(
 	ctx context.Context,
 	owner domain.ExtensionID,
@@ -124,11 +137,7 @@ func (e *ExtensionThreads) Move(
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
-	resolve := e.owned.FolderID
-	if prepare != "" {
-		resolve = e.owned.TargetID
-	}
-	target, err := resolve(ctx, owner, record.SpaceID, key)
+	target, err := e.moveTarget(ctx, owner, record.SpaceID, key, prepare)
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
