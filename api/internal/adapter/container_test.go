@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -194,7 +194,7 @@ func TestClose_ReleasesEveryDatabase(t *testing.T) {
 func TestNew_OpensAHomeItsMigrationSessionHolds(t *testing.T) {
 	h, err := home.At(t.TempDir())
 	require.NoError(t, err)
-	sess, err := migrations.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
