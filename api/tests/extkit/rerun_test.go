@@ -82,6 +82,28 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			},
 		},
 		{
+			name:   "an action that opens a core target without a call is left to the shell",
+			action: "sample.make",
+			mutate: func(subject *extkit.RerunSubject) {
+				subject.Opening = []string{"sample.make"}
+				subject.Inputs = map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"ran"}`)}
+			},
+			check: func(t *testing.T, world fakeWorld) {
+				require.NotContains(t, ownerKeys(world), "board-ran")
+			},
+		},
+		{
+			name:   "an action that opens a core target and has a call is rerun",
+			action: "sample.make",
+			mutate: func(subject *extkit.RerunSubject) {
+				subject.Opening = []string{"sample.make"}
+				subject.Calls = map[string]extkit.HarnessAction{"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"ran"}`)}}
+			},
+			check: func(t *testing.T, world fakeWorld) {
+				require.Contains(t, ownerKeys(world), "board-ran")
+			},
+		},
+		{
 			name:   "a retry action goes through the thread's retry",
 			action: "sample.retry",
 			mutate: func(subject *extkit.RerunSubject) {

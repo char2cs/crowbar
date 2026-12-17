@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 )
 
 func (s *HarnessSession) Rerun(
@@ -17,9 +18,19 @@ func (s *HarnessSession) Rerun(
 		return fmt.Errorf("rerun: %w", err)
 	}
 	for _, id := range subject.Actions {
+		if subject.shellOnly(id) {
+			continue
+		}
 		err = errors.Join(err, s.rerunAction(ctx, subject, id))
 	}
 	return err
+}
+
+func (r RerunSubject) shellOnly(
+	id string,
+) bool {
+	_, called := r.Calls[id]
+	return slices.Contains(r.Opening, id) && !called
 }
 
 func (s *HarnessSession) rerunAction(
