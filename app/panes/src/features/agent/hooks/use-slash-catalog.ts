@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
 import { getSlashCatalog } from '@/features/agent/api/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
@@ -109,13 +102,11 @@ function useSlashMenu(scope: string) {
   const [selected, setSelected] = useState(0)
   const [query, setQuery] = useState('')
   const leadingRef = useRef(false)
-
   const close = useCallback(() => setOpen(false), [setOpen])
   const openAtTop = useCallback(() => {
     setOpen(true)
     setSelected(0)
   }, [setOpen])
-
   const noteQuery = useCallback(
     (slashQuery: string | null) => {
       const leading = slashQuery !== null
@@ -128,12 +119,10 @@ function useSlashMenu(scope: string) {
     },
     [openAtTop, close],
   )
-
   const reset = useCallback(() => {
     leadingRef.current = false
     close()
   }, [close])
-
   const accept = useCallback(
     (item: Pick<SlashCatalogItem, 'insertText'>) => {
       leadingRef.current = item.insertText.startsWith('/')
@@ -142,7 +131,6 @@ function useSlashMenu(scope: string) {
     },
     [close],
   )
-
   return { open, selected, setSelected, query, noteQuery, close, reset, accept }
 }
 
