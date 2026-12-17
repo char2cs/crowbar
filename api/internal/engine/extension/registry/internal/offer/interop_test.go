@@ -46,15 +46,17 @@ func TestInterop_Refuses(t *testing.T) {
 	tests := []struct {
 		name string
 		pack pack
+		ref  string
 	}{
-		{name: "interface file missing", pack: pack{manifest: manifestWith(t, interopEdits()...), missing: "interfaces/hosting.json"}},
-		{name: "interface file malformed", pack: pack{manifest: manifestWith(t, interopEdits()...)}},
+		{name: "interface file missing", pack: pack{manifest: manifestWith(t, interopEdits()...), missing: "interfaces/hosting.json"}, ref: "crowbar:forge/hosting@1.0.0"},
+		{name: "interface file malformed", pack: pack{manifest: manifestWith(t, interopEdits()...), files: map[string][]byte{"interfaces/hosting.json": []byte("{not json")}}, ref: "crowbar:forge/hosting@1.0.0"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, _, _, err := offer.NewReader(tt.pack).Read(bundle.Unpacked{ID: gitID})
 
 			require.Error(t, err)
+			assert.Contains(t, err.Error(), tt.ref)
 		})
 	}
 }

@@ -55,3 +55,14 @@ func TestOpeningASampleScenarioInstallsAndEnablesTheSamplePackages(t *testing.T)
 	require.Equal(t, []string{"approve:workflow:mcp", "enable:workflow", "approve:forge:mcp", "enable:forge", "enable:consumer"}, rig.extensionRoutes())
 	require.NoError(t, session.Close(context.Background()))
 }
+
+func TestExtensionControlEnableDoesNotApprove(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, session.Extensions.Toggler.Enable(ctx, "workflow"))
+	require.Equal(t, []string{"enable:workflow"}, rig.extensionRoutes())
+	require.NoError(t, session.Extensions.Approver.Approve(ctx, "workflow"))
+	require.Equal(t, []string{"enable:workflow", "approve:workflow:mcp"}, rig.extensionRoutes())
+	require.NoError(t, session.Close(ctx))
+}

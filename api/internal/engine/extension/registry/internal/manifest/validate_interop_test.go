@@ -2,6 +2,10 @@ package manifest_test
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
 func TestValidateInterop(t *testing.T) {
@@ -14,4 +18,8 @@ func TestValidateInterop(t *testing.T) {
 		{name: "uses unknown key", old: "uses: []", replacement: "uses: [{ iface: crowbar:forge/hosting@1.0.0, optional: true }]", key: "optional"},
 		{name: "uses repeated", old: "uses: []", replacement: "uses: [{ iface: crowbar:forge/hosting@1.0.0 }, { iface: crowbar:forge/hosting@1.0.0 }]", key: "uses"},
 	})
+}
+
+func TestInterfaceFile(t *testing.T) {
+	assert.Equal(t, "interfaces/hosting.json", manifest.InterfaceFile("crowbar:forge/hosting@1.0.0"))
 }

@@ -94,6 +94,9 @@ func installSamples(
 		}
 	}
 	for _, pack := range samplePackages() {
+		if err := session.Extensions.Approver.Approve(ctx, pack.id); err != nil {
+			return fmt.Errorf("approve sample %q: %w", pack.id, err)
+		}
 		if err := session.Extensions.Toggler.Enable(ctx, pack.id); err != nil {
 			return fmt.Errorf("enable sample %q: %w", pack.id, err)
 		}

@@ -11,11 +11,8 @@ import (
 )
 
 const (
-	versionSeparator   = "@"
-	interfaceSeparator = "/"
-	interfacesDir      = "interfaces/"
-	interfaceSuffix    = ".json"
-	interfaceFailure   = "interface %s: %w"
+	versionSeparator = "@"
+	interfaceFailure = "interface %s: %w"
 )
 
 type interfaceDocument struct {
@@ -31,11 +28,9 @@ func (r *Reader) provides(
 	err error,
 ) {
 	for _, ref := range refs {
-		name, _, _ := strings.Cut(ref, versionSeparator)
-		_, iface, _ := strings.Cut(name, interfaceSeparator)
-		body, failure := r.packages.File(id, interfacesDir+iface+interfaceSuffix)
+		body, failure := r.packages.File(id, manifest.InterfaceFile(ref))
 		if failure != nil {
-			return nil, failure
+			return nil, fmt.Errorf(interfaceFailure, ref, failure)
 		}
 		var document interfaceDocument
 		if failure := json.Unmarshal(body, &document); failure != nil {

@@ -36,9 +36,6 @@ func (c extensionControl) Enable(
 	ctx context.Context,
 	extension string,
 ) error {
-	if err := c.approvePending(ctx, extension); err != nil {
-		return err
-	}
 	return c.act(ctx, ActionExtensionEnable, extension)
 }
 
@@ -96,7 +93,7 @@ type permission struct {
 	State      string `json:"state"`
 }
 
-func (c extensionControl) approvePending(
+func (c extensionControl) Approve(
 	ctx context.Context,
 	extension string,
 ) error {

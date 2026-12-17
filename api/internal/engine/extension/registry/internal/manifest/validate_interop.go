@@ -52,11 +52,17 @@ func isInterfaceRef(reference string) bool {
 
 func requireInterfaceFiles(parsed Manifest) error {
 	for _, provided := range parsed.Provides {
-		name, _, _ := strings.Cut(provided, worldSeparator)
-		_, iface, _ := strings.Cut(name, interfaceSeparator)
-		if err := requireFile(parsed, keyProvides, interfacesDir+iface+interfaceSuffix); err != nil {
+		if err := requireFile(parsed, keyProvides, InterfaceFile(provided)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func InterfaceFile(
+	reference string,
+) string {
+	name, _, _ := strings.Cut(reference, worldSeparator)
+	_, iface, _ := strings.Cut(name, interfaceSeparator)
+	return interfacesDir + iface + interfaceSuffix
 }
