@@ -37,21 +37,28 @@ describe('QueuedTray', () => {
     expect(chatStore.getState().outbox['chat-1']).toBeUndefined()
   })
 
-  it('counts several and removes only the one asked', () => {
+  it.each([
+    {
+      name: 'removes only the one asked',
+      button: 'Remove queued message',
+      index: 0,
+      left: ['r2'],
+      edited: undefined,
+    },
+    {
+      name: 'takes it back into the composer and drops it',
+      button: 'Edit queued message',
+      index: 1,
+      left: ['r1'],
+      edited: 'second',
+    },
+  ])('counts several and $name', ({ button, index, left, edited }) => {
     const items = [item('r1', 'first'), item('r2', 'second')]
     hold(items)
     render(<QueuedTray chatId="chat-1" items={items} onEdit={onEdit} />)
     expect(screen.getByText('2 queued')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove queued message' })[0]!)
-    expect(chatStore.getState().outbox['chat-1']?.map((i) => i.requestId)).toEqual(['r2'])
-  })
-
-  it('takes a queued message back into the composer and drops it from the queue', () => {
-    const items = [item('r1', 'first'), item('r2', 'second')]
-    hold(items)
-    render(<QueuedTray chatId="chat-1" items={items} onEdit={onEdit} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit queued message' })[1]!)
-    expect(onEdit).toHaveBeenCalledWith('second')
-    expect(chatStore.getState().outbox['chat-1']?.map((i) => i.requestId)).toEqual(['r1'])
+    fireEvent.click(screen.getAllByRole('button', { name: button }).at(index) as HTMLElement)
+    expect(chatStore.getState().outbox['chat-1']?.map((i) => i.requestId)).toEqual(left)
+    expect(onEdit.mock.calls).toEqual(edited ? [[edited]] : [])
   })
 })

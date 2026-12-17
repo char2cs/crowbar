@@ -22,10 +22,8 @@ import {
   resolveComposerState,
   type ComposerState,
 } from '@/features/agent/composer/lib/composer-state'
-import {
-  AgentEmptyDocument,
-  type AgentEmptyDocumentHandle,
-} from '@/features/agent/chat/agent-empty-document'
+import { AgentEmptyDocument } from '@/features/agent/chat/agent-empty-document'
+import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/lib/plus-menu'
 import { isMultiline } from '@/features/agent/composer/lib/handle-geometry'
 import { IS_MOBILE } from '@/utils/platform'

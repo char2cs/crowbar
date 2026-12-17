@@ -15,8 +15,15 @@ beforeEach(() => {
 })
 
 describe('useWorkRows', () => {
-  it('has no rows while nothing runs', () => {
+  it.each([
+    { name: 'while nothing runs', start: (_l: ReturnType<typeof ledger>) => {} },
+    {
+      name: 'for a turn that spawned nothing',
+      start: (l: ReturnType<typeof ledger>) => push(l.start('turn-1')),
+    },
+  ])('has no rows $name', ({ start }) => {
     const { result } = renderHook(() => useWorkRows('chat-1'))
+    start(ledger())
     expect(result.current).toEqual([])
   })
 

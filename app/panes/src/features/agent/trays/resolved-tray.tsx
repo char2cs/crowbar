@@ -3,31 +3,47 @@ import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
 import type { AgentChoice } from '@/features/agent/api/agent-choice'
 import { describeChoice, optionLabel } from '@/features/agent/composer/lib/ask-labels'
 
-type Outcome = 'allowed' | 'denied' | 'timed out' | 'not answered'
+const CARET_PX = 12
+const ALLOWED = 'allowed'
+
+type Outcome = typeof ALLOWED | 'denied' | 'timed out' | 'not answered'
 
 interface Verdict {
   outcome: Outcome
   words: string
 }
 
+const BY_RESOLUTION: Record<string, Verdict> = {
+  proceeded: { outcome: ALLOWED, words: 'Allowed in terminal' },
+  refused: { outcome: 'timed out', words: 'Timed out' },
+  abandoned: { outcome: 'not answered', words: 'Not answered' },
+}
+
+const ORDER: Outcome[] = [ALLOWED, 'denied', 'timed out', 'not answered']
+const UNANSWERED: Outcome[] = ['timed out', 'not answered']
+
 function pickedOption(choice: AgentChoice) {
   const picked = new Set(choice.answeredOptionIds)
   return choice.options.find((option) => picked.has(option.id))
 }
 
-function verdict(choice: AgentChoice): Verdict | null {
-  if (choice.resolution === 'proceeded') return { outcome: 'allowed', words: 'Allowed in terminal' }
-  if (choice.resolution === 'refused') return { outcome: 'timed out', words: 'Timed out' }
-  if (choice.resolution === 'abandoned') return { outcome: 'not answered', words: 'Not answered' }
+function optionVerdict(choice: AgentChoice): Verdict | null {
   const option = pickedOption(choice)
   if (!option) return null
   if (option.kind === 'deny') return { outcome: 'denied', words: 'Denied' }
   if (option.kind !== 'allow') return null
-  const label = optionLabel(option)
-  return { outcome: 'allowed', words: label.replace(/^Allow\b/, 'Allowed') }
+  return { outcome: ALLOWED, words: optionLabel(option).replace(/^Allow\b/, 'Allowed') }
 }
 
-const ORDER: Outcome[] = ['allowed', 'denied', 'timed out', 'not answered']
+function resolutionVerdict(resolution: string | undefined): Verdict | undefined {
+  return resolution !== undefined && Object.hasOwn(BY_RESOLUTION, resolution)
+    ? BY_RESOLUTION[resolution]
+    : undefined
+}
+
+function verdict(choice: AgentChoice): Verdict | null {
+  return resolutionVerdict(choice.resolution) ?? optionVerdict(choice)
+}
 
 function split(verdicts: (Verdict | null)[]): string {
   return ORDER.map(
@@ -43,13 +59,39 @@ const clock = (at?: string) =>
     ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
     : ''
 
+function ResolvedRow({ choice, found }: { choice: AgentChoice; found: Verdict | null }) {
+  return (
+    <li className="rq-hrow">
+      <span className="rq-hverdict" data-outcome={found?.outcome}>
+        {found?.words ?? 'Answered'}
+      </span>
+      <span className="rq-hwhat">{choice.toolName || describeChoice(choice)}</span>
+      <span className="rq-htime">{clock(choice.resolvedAt)}</span>
+    </li>
+  )
+}
+
+function ResolvedList({
+  choices,
+  verdicts,
+}: {
+  choices: AgentChoice[]
+  verdicts: (Verdict | null)[]
+}) {
+  return (
+    <ul className="rq-hrows">
+      {choices.map((choice, i) => (
+        <ResolvedRow key={choice.id} choice={choice} found={verdicts[i] ?? null} />
+      ))}
+    </ul>
+  )
+}
+
 export function ResolvedTray({ choices }: { choices: AgentChoice[] }) {
   const [open, setOpen] = useState(false)
   if (choices.length === 0) return null
   const verdicts = choices.map(verdict)
-  const unanswered = verdicts.some(
-    (v) => v?.outcome === 'timed out' || v?.outcome === 'not answered',
-  )
+  const unanswered = verdicts.some((v) => v && UNANSWERED.includes(v.outcome))
   const noun = choices.length === 1 ? 'request' : 'requests'
   return (
     <section className="tray-section rq-hist" data-testid="agent-resolved-tray">
@@ -67,25 +109,10 @@ export function ResolvedTray({ choices }: { choices: AgentChoice[] }) {
         </span>
         <span className="rq-hsum-toggle">
           {open ? 'Hide' : 'Show'}
-          {open ? <CaretUpIcon size={12} /> : <CaretDownIcon size={12} />}
+          {open ? <CaretUpIcon size={CARET_PX} /> : <CaretDownIcon size={CARET_PX} />}
         </span>
       </button>
-      {open && (
-        <ul className="rq-hrows">
-          {choices.map((choice, i) => {
-            const v = verdicts[i]
-            return (
-              <li key={choice.id} className="rq-hrow">
-                <span className="rq-hverdict" data-outcome={v?.outcome}>
-                  {v?.words ?? 'Answered'}
-                </span>
-                <span className="rq-hwhat">{choice.toolName || describeChoice(choice)}</span>
-                <span className="rq-htime">{clock(choice.resolvedAt)}</span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      {open && <ResolvedList choices={choices} verdicts={verdicts} />}
     </section>
   )
 }

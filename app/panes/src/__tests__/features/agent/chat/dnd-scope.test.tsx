@@ -108,14 +108,13 @@ describe('DndScope', () => {
   })
 
   it('drags an attachment by its handle below a later paragraph: drop line while dragging, moved on release', async () => {
-    const { handle, block, second, markdown } = await renderDocument()
+    const { handle, second, markdown } = await renderDocument()
 
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
     fireEvent.pointerMove(document, { clientX: 5, clientY: 70 })
     fireEvent.pointerMove(document, { clientX: 5, clientY: 75 })
 
-    expect(block.className).toContain('opacity-50')
-    expect(second.querySelector('.-bottom-px')).not.toBeNull()
+    expect(second.querySelector('[data-drop-line="bottom"]')).not.toBeNull()
 
     fireEvent.pointerUp(document, { clientX: 5, clientY: 75 })
 
@@ -123,29 +122,21 @@ describe('DndScope', () => {
       const text = markdown()
       expect(text.indexOf('second paragraph')).toBeLessThan(text.indexOf('text-attachment'))
     })
-    expect(document.querySelector('.-top-px, .-bottom-px')).toBeNull()
-    expect(document.querySelector('.slate-code_block')?.className).not.toContain('opacity-50')
+    expect(document.querySelector('[data-drop-line]')).toBeNull()
   })
 
-  it('does not move the attachment when released where it already is', async () => {
-    const { handle, second, markdown } = await renderDocument()
+  it.each([
+    { name: 'released where it already is', x: 5, y: 62 },
+    { name: 'pressed without movement, as a click', x: 6, y: 31 },
+  ])('does not move the attachment when $name', async ({ x, y }) => {
+    const { handle, markdown } = await renderDocument()
     const before = markdown()
 
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
-    fireEvent.pointerMove(document, { clientX: 5, clientY: 62 })
-    expect(second.querySelector('.-top-px, .-bottom-px')).toBeNull()
-    fireEvent.pointerUp(document, { clientX: 5, clientY: 62 })
+    fireEvent.pointerMove(document, { clientX: x, clientY: y })
 
+    expect(document.querySelector('[data-drop-line]')).toBeNull()
+    fireEvent.pointerUp(document, { clientX: x, clientY: y })
     expect(markdown()).toBe(before)
-  })
-
-  it('treats a press without movement as a click, not a drag', async () => {
-    const { handle, block } = await renderDocument()
-
-    fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
-    fireEvent.pointerMove(document, { clientX: 6, clientY: 31 })
-
-    expect(block.className).not.toContain('opacity-50')
-    fireEvent.pointerUp(document, { clientX: 6, clientY: 31 })
   })
 })

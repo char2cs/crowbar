@@ -121,7 +121,8 @@ function useDraftPromotion(
 
   const send = (raw: string) => {
     const prompt = raw.trim()
-    if ((!prompt && files.length === 0) || sending) return
+    const nothingToSend = !prompt && files.length === 0
+    if (nothingToSend || sending) return
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
@@ -153,7 +154,7 @@ function takeDroppedFiles(event: DragEvent, take?: (files: File[]) => void) {
   take?.(Array.from(event.dataTransfer.files))
 }
 
-export function DraftChatPane(props: DraftChatPaneProps) {
+function useDraftSurface(props: DraftChatPaneProps) {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const surfaceRef = useRef<HTMLElement>(null)
   const [hasText, setHasText] = useState(false)
@@ -162,6 +163,12 @@ export function DraftChatPane(props: DraftChatPaneProps) {
   const draft = useDraftPromotion(props, editorRef, pick)
   const greeting = useNewThreadGreeting(props)
   useTauriFileDrop(surfaceRef, draft.attachPaths)
+  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
+}
+
+export function DraftChatPane(props: DraftChatPaneProps) {
+  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
+    useDraftSurface(props)
 
   return (
     <section

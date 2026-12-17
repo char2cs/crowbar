@@ -204,6 +204,8 @@ export function AttachmentDropLine({ line }: { line: DropLine | undefined }) {
   if (!line) return null
   return (
     <div
+      role="separator"
+      data-drop-line={line}
       className={cn(
         'absolute inset-x-0 left-2 z-50 h-0.5 bg-brand/50',
         line === 'top' ? '-top-px' : '-bottom-px',

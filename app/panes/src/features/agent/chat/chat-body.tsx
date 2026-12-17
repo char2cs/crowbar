@@ -1,4 +1,4 @@
-import { DockDissolve } from '@/features/agent/chat/dock-stack'
+import { DockDissolve } from '@/features/agent/chat/dock-dissolve'
 import { ChatDock } from '@/features/agent/chat/chat-dock'
 import { ChatWorkingLine } from '@/features/agent/chat/chat-working-line'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'

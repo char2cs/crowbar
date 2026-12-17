@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
-export function useConfirmedModel(key: string, live: boolean, launchModel: string) {
+export function useConfirmedModel(key: string, liveModel: string | null) {
   const [confirmed, setConfirmed] = useState({ key, model: '' })
-  // react-doctor-disable-next-line no-derived-state-effect -- it must outlive `launchModel` going absent
-  useEffect(() => {
-    // react-doctor-disable-next-line no-derived-state -- see above
-    if (live && launchModel) setConfirmed({ key, model: launchModel })
-  }, [key, live, launchModel])
-  if (live) return launchModel
+  const stale = confirmed.key !== key || confirmed.model !== liveModel
+  if (liveModel && stale) setConfirmed({ key, model: liveModel })
+  if (liveModel !== null) return liveModel
   return confirmed.key === key ? confirmed.model : ''
 }

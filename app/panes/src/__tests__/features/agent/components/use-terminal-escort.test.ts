@@ -33,34 +33,31 @@ interface Props {
 
 const startSession = vi.fn(() => records.push('start'))
 
-function renderPane(initial: Props) {
-  return renderHook(
-    ({ recorded, waiting = false, dormant = false }: Props) => {
-      const view = useChatPresentation('c1', { current: null }, null, recorded)
-      const escort = useTerminalEscort({
-        wsId: 'w1',
-        chatId: 'c1',
-        providers: [provider('claude', 'Claude')],
-        activeProviderId: 'claude',
-        onTerminalSurface: false,
-        recordedSurface: recorded,
-        waiting,
-        isVisible: true,
-        presentation: view.presentation,
-        setPresentation: view.setPresentation,
-        splitting: view.splitting,
-        setSplitFocus: view.setSplitFocus,
-        setReturnOffered: view.setReturnOffered,
-        terminalApiRef: { current: null },
-        dormant,
-        offline: false,
-        startSession,
-      })
-      return { ...view, ...escort }
-    },
-    { initialProps: initial },
-  )
+function useEscortPane({ recorded, waiting = false, dormant = false }: Props) {
+  const view = useChatPresentation('c1', { current: null }, null, recorded)
+  const escort = useTerminalEscort({
+    wsId: 'w1',
+    chatId: 'c1',
+    providers: [provider('claude', 'Claude')],
+    activeProviderId: 'claude',
+    onTerminalSurface: false,
+    recordedSurface: recorded,
+    waiting,
+    isVisible: true,
+    presentation: view.presentation,
+    setPresentation: view.setPresentation,
+    splitting: view.splitting,
+    setSplitFocus: view.setSplitFocus,
+    setReturnOffered: view.setReturnOffered,
+    terminalApiRef: { current: null },
+    dormant,
+    offline: false,
+    startSession,
+  })
+  return { ...view, ...escort }
 }
+
+const renderPane = (initial: Props) => renderHook(useEscortPane, { initialProps: initial })
 
 const preferring = (landing: LandingChatPresentation) =>
   useSettingsStore.setState({
