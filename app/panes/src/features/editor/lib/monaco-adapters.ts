@@ -1,9 +1,11 @@
 import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import '@/features/editor/monaco/language-contributions'
-import type { IEditorLike, MonacoEditorApi } from '@/features/editor/lib/editor-manager'
-import type { IModelLike, MonacoModelApi } from '@/features/editor/documents/document-registry'
+import type { IEditorLike } from '@/features/editor/lib/i-editor-like'
+import type { MonacoEditorApi } from '@/features/editor/lib/monaco-editor-api'
+import type { IModelLike } from '@/features/editor/documents/i-model-like'
+import type { MonacoModelApi } from '@/features/editor/documents/monaco-model-api'
 import { refFromUri } from '@/features/editor/documents/document-ref'
-import { getLanguageIdFromPath } from '@/features/editor/utils/language-id'
+import { getLanguageIdFromPath } from '@/features/editor/lib/language-id'
 import { toMonacoLanguageId } from '@/features/editor/monaco/language'
 
 export const EDITOR_CREATE_OPTIONS: monacoEditor.IStandaloneEditorConstructionOptions = {
@@ -35,85 +37,120 @@ export function langForUri(uri: string): string {
   return toMonacoLanguageId(getLanguageIdFromPath(refFromUri(uri)?.path ?? ''))
 }
 
-function wrapModel(model: monacoEditor.ITextModel): IModelLike {
-  return {
-    get uri() {
-      return model.uri.toString()
-    },
-    dispose() {
-      model.dispose()
-    },
-    getValue() {
-      return model.getValue()
-    },
-    getValueLength() {
-      return model.getValueLength()
-    },
-    getAlternativeVersionId() {
-      return model.getAlternativeVersionId()
-    },
-    onDidChangeContent(listener) {
-      return model.onDidChangeContent(() => listener())
-    },
-    replaceAll(text, preserveSelections) {
-      const showing = preserveSelections
-        ? monacoEditor.getEditors().filter((e) => e.getModel() === model)
-        : []
-      const carets = showing.map((e) => e.getSelections())
-      model.pushStackElement()
-      model.pushEditOperations(null, [{ range: model.getFullModelRange(), text }], () => null)
-      model.pushStackElement()
-      showing.forEach((e, i) => {
-        const selections = carets[i]
-        if (selections) e.setSelections(selections)
-      })
-    },
+class ModelAdapter implements IModelLike {
+  constructor(private readonly model: monacoEditor.ITextModel) {}
+
+  get uri(): string {
+    return this.model.uri.toString()
+  }
+
+  dispose(): void {
+    this.model.dispose()
+  }
+
+  getValue(): string {
+    return this.model.getValue()
+  }
+
+  getValueLength(): number {
+    return this.model.getValueLength()
+  }
+
+  getAlternativeVersionId(): number {
+    return this.model.getAlternativeVersionId()
+  }
+
+  onDidChangeContent(listener: () => void): { dispose(): void } {
+    return this.model.onDidChangeContent(() => listener())
+  }
+
+  replaceAll(text: string): void {
+    this.rewrite(text)
+  }
+
+  replaceAllKeepingSelections(text: string): void {
+    const showing = monacoEditor.getEditors().filter((e) => e.getModel() === this.model)
+    const carets = showing.map((e) => e.getSelections())
+    this.rewrite(text)
+    showing.forEach((e, i) => this.restoreCaret(e, carets[i]))
+  }
+
+  private restoreCaret(
+    editor: monacoEditor.ICodeEditor,
+    selections: ReturnType<monacoEditor.ICodeEditor['getSelections']>,
+  ) {
+    if (selections) editor.setSelections(selections)
+  }
+
+  private rewrite(text: string): void {
+    this.model.pushStackElement()
+    this.model.pushEditOperations(
+      null,
+      [{ range: this.model.getFullModelRange(), text }],
+      () => null,
+    )
+    this.model.pushStackElement()
+  }
+}
+
+class EditorAdapter implements IEditorLike {
+  constructor(private readonly editor: monacoEditor.IStandaloneCodeEditor) {}
+
+  setModel(model: IModelLike | null): void {
+    this.editor.setModel(model ? monacoEditor.getModel(Uri.parse(model.uri)) : null)
+  }
+
+  getModel(): IModelLike | null {
+    const model = this.editor.getModel()
+    return model ? new ModelAdapter(model) : null
+  }
+
+  saveViewState(): unknown {
+    return this.editor.saveViewState()
+  }
+
+  restoreViewState(state: unknown): void {
+    this.editor.restoreViewState(state as monacoEditor.ICodeEditorViewState | null)
+  }
+
+  layout(): void {
+    this.editor.layout()
+  }
+
+  dispose(): void {
+    this.editor.dispose()
+  }
+
+  raw(): unknown {
+    return this.editor
+  }
+}
+
+class RealModelApi implements MonacoModelApi {
+  createModel(value: string, languageId: string, uri: string): IModelLike {
+    return new ModelAdapter(monacoEditor.createModel(value, languageId, Uri.parse(uri)))
+  }
+
+  getModel(uri: string): IModelLike | null {
+    const model = monacoEditor.getModel(Uri.parse(uri))
+    return model ? new ModelAdapter(model) : null
+  }
+}
+
+class RealEditorApi implements MonacoEditorApi {
+  constructor(private readonly options: monacoEditor.IStandaloneEditorConstructionOptions) {}
+
+  create(container: HTMLElement): IEditorLike {
+    return new EditorAdapter(monacoEditor.create(container, { ...this.options }))
   }
 }
 
 export function realModelApi(): MonacoModelApi {
-  return {
-    createModel(value, languageId, uri) {
-      return wrapModel(monacoEditor.createModel(value, languageId, Uri.parse(uri)))
-    },
-    getModel(uri) {
-      const model = monacoEditor.getModel(Uri.parse(uri))
-      return model ? wrapModel(model) : null
-    },
-  }
+  return new RealModelApi()
 }
 
 export function realEditorApi(
   options: monacoEditor.IStandaloneEditorConstructionOptions,
 ): MonacoEditorApi {
-  return {
-    create(container) {
-      const editor = monacoEditor.create(container, { ...options })
-      const adapter: IEditorLike = {
-        setModel(model) {
-          editor.setModel(model ? monacoEditor.getModel(Uri.parse(model.uri)) : null)
-        },
-        getModel() {
-          const model = editor.getModel()
-          return model ? wrapModel(model) : null
-        },
-        saveViewState() {
-          return editor.saveViewState()
-        },
-        restoreViewState(state) {
-          editor.restoreViewState(state as monacoEditor.ICodeEditorViewState | null)
-        },
-        layout() {
-          editor.layout()
-        },
-        dispose() {
-          editor.dispose()
-        },
-        raw() {
-          return editor
-        },
-      }
-      return adapter
-    },
-  }
+  return new RealEditorApi(options)
 }

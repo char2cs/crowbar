@@ -1,6 +1,6 @@
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 import { apiUrl } from '@/lib/api/fetch'
-import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
 
 export interface ParsedChatAttachmentRef {
   chatId: string

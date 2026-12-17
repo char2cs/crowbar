@@ -2,51 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 
-vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => {
-  class FakeUri {
-    constructor(public value: string) {}
-    static parse(v: string) {
-      return new FakeUri(v)
-    }
-    toString() {
-      return this.value
-    }
-  }
-  return {
-    Uri: FakeUri,
-    editor: {
-      createModel: vi.fn((value: string) => {
-        let text = value
-        return {
-          uri: FakeUri.parse('crowbar://editor/x'),
-          dispose: vi.fn(),
-          getValue: vi.fn(() => text),
-          getFullModelRange: vi.fn(() => ({})),
-          pushStackElement: vi.fn(),
-          pushEditOperations: vi.fn((_s: unknown, edits: Array<{ text: string }>) => {
-            text = edits[0].text
-            return null
-          }),
-        }
-      }),
-      getModel: vi.fn(() => null),
-      getEditors: vi.fn(() => []),
-      create: vi.fn(() => ({
-        setModel: vi.fn(),
-        getModel: vi.fn(() => null),
-        saveViewState: vi.fn(),
-        restoreViewState: vi.fn(),
-        layout: vi.fn(),
-        dispose: vi.fn(),
-      })),
-    },
-    languages: {
-      getLanguages: vi.fn(() => []),
-      register: vi.fn(),
-      setMonarchTokensProvider: vi.fn(),
-      registerDocumentRangeSemanticTokensProvider: vi.fn(),
-    },
-  }
+vi.mock('monaco-editor/esm/vs/editor/editor.api.js', async () => {
+  const { fakeMonacoApi } = await import('@/__tests__/__fixtures__/fake-monaco-api')
+  return fakeMonacoApi()
 })
 
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
@@ -58,25 +16,24 @@ import {
 } from '@/features/editor/lib/monaco-adapters'
 
 describe('monaco-adapters', () => {
-  it('realModelApi exposes createModel + getModel functions', () => {
-    const api = realModelApi()
-    expect(typeof api.createModel).toBe('function')
-    expect(typeof api.getModel).toBe('function')
+  it.each([
+    ['realModelApi', 'createModel', () => realModelApi()],
+    ['realModelApi', 'getModel', () => realModelApi()],
+    ['realEditorApi', 'create', () => realEditorApi(EDITOR_CREATE_OPTIONS)],
+  ])('%s exposes %s as a function', (_name, member, build) => {
+    expect(typeof (build() as unknown as Record<string, unknown>)[member]).toBe('function')
   })
 
-  it('realEditorApi exposes a create function', () => {
-    const api = realEditorApi(EDITOR_CREATE_OPTIONS)
-    expect(typeof api.create).toBe('function')
+  it.each([
+    ['editContext', false],
+    ['automaticLayout', false],
+    ['extraEditorClassName', 'no-user-select'],
+  ] as const)('EDITOR_CREATE_OPTIONS sets %s to %s', (key, expected) => {
+    expect(EDITOR_CREATE_OPTIONS[key]).toBe(expected)
   })
 
-  it('EDITOR_CREATE_OPTIONS excludes model and disables editContext', () => {
+  it('EDITOR_CREATE_OPTIONS excludes the model', () => {
     expect('model' in EDITOR_CREATE_OPTIONS).toBe(false)
-    expect(EDITOR_CREATE_OPTIONS.editContext).toBe(false)
-    expect(EDITOR_CREATE_OPTIONS.automaticLayout).toBe(false)
-  })
-
-  it('EDITOR_CREATE_OPTIONS requests no-user-select to close the WKWebView native-selection gap', () => {
-    expect(EDITOR_CREATE_OPTIONS.extraEditorClassName).toBe('no-user-select')
   })
 
   it('createModel wraps the model with a string uri and dispose()', () => {
@@ -89,7 +46,7 @@ describe('monaco-adapters', () => {
     const model = realModelApi().createModel('hello', 'typescript', 'crowbar://editor/x')
     const raw = vi.mocked(monacoEditor.createModel).mock.results.at(-1)?.value
 
-    model.replaceAll('world', false)
+    model.replaceAll('world')
 
     expect(model.getValue()).toBe('world')
     expect(raw.pushStackElement).toHaveBeenCalledTimes(2)

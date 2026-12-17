@@ -7,18 +7,11 @@ import {
 const roundTrip = (md: string) => plateValueToMarkdown(parseMarkdown(md).value)
 
 describe('markdown image round-trip', () => {
-  it('preserves a simple local image', () => {
-    const md = '![Logo](public/logo.png)\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
-  })
-
-  it('preserves alt text and a title', () => {
-    const md = '![Alt text](img/x.png "A title")\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
-  })
-
-  it('preserves a remote image', () => {
-    const md = '![](https://example.com/badge.svg)\n'
+  it.each([
+    ['a simple local image', '![Logo](public/logo.png)\n'],
+    ['alt text and a title', '![Alt text](img/x.png "A title")\n'],
+    ['a remote image', '![](https://example.com/badge.svg)\n'],
+  ])('preserves %s', (_label, md) => {
     expect(roundTrip(md).trim()).toBe(md.trim())
   })
 

@@ -25,14 +25,13 @@ describe('jump list — back/forward over file navigation history', () => {
     actions().pushEntry(at('b'))
   }
 
-  it('cannot go back or forward with no history', () => {
-    expect(actions().canGoBack()).toBe(false)
-    expect(actions().canGoForward()).toBe(false)
-  })
+  it.each([
+    ['no history', 0, false],
+    ['a single file switch recorded', 1, true],
+  ])('with %s, canGoBack is %s and canGoForward is false', (_label, visits, canBack) => {
+    for (const name of ['a', 'b'].slice(0, visits)) actions().pushEntry(at(name))
 
-  it('enables back once a single file switch is recorded', () => {
-    actions().pushEntry(at('a'))
-    expect(actions().canGoBack()).toBe(true)
+    expect(actions().canGoBack()).toBe(canBack)
     expect(actions().canGoForward()).toBe(false)
   })
 

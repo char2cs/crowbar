@@ -1,9 +1,21 @@
 import { resolveCssVar } from '@/features/editor/theme/resolve-css-color'
-import { isDarkMode, useThemeVersion } from '@/features/editor/theme/use-theme-version'
+import { isDarkMode } from '@/features/editor/theme/use-theme-version'
 
-export { useThemeVersion as useMermaidThemeVersion }
+type Tone = readonly [name: string, light: string, dark: string]
 
-function color(name: string, light: string, dark: string): string {
+const BACKGROUND: Tone = ['--background', '#faf9f5', '#141413']
+const SECONDARY: Tone = ['--secondary', '#ece9df', '#2a2a28']
+const FOREGROUND: Tone = ['--foreground', '#141413', '#f5f5f5']
+const BORDER: Tone = ['--border', '#e5e3da', '#3a3a38']
+const MUTED: Tone = ['--muted', '#f5f4ee', '#242422']
+const ACCENT: Tone = ['--accent', '#f5f4ee', '#242422']
+const ACCENT_FOREGROUND: Tone = ['--accent-foreground', '#141413', '#f5f5f5']
+const MUTED_FOREGROUND: Tone = ['--muted-foreground', '#7c7b74', '#a3a29c']
+const CARD: Tone = ['--card', '#ffffff', '#1c1c1a']
+const DESTRUCTIVE: Tone = ['--destructive', '#ef4444', '#ef4444']
+const DESTRUCTIVE_FOREGROUND: Tone = ['--destructive-foreground', '#ffffff', '#ffffff']
+
+function color([name, light, dark]: Tone): string {
   return resolveCssVar(name) ?? (isDarkMode() ? dark : light)
 }
 
@@ -19,30 +31,30 @@ function resolveFontFamily(): string {
 
 export function buildMermaidThemeVariables(): Record<string, string> {
   return {
-    background: color('--background', '#faf9f5', '#141413'),
+    background: color(BACKGROUND),
     fontFamily: resolveFontFamily(),
-    primaryColor: color('--secondary', '#ece9df', '#2a2a28'),
-    primaryTextColor: color('--foreground', '#141413', '#f5f5f5'),
-    primaryBorderColor: color('--border', '#e5e3da', '#3a3a38'),
-    secondaryColor: color('--muted', '#f5f4ee', '#242422'),
-    secondaryTextColor: color('--foreground', '#141413', '#f5f5f5'),
-    secondaryBorderColor: color('--border', '#e5e3da', '#3a3a38'),
-    tertiaryColor: color('--accent', '#f5f4ee', '#242422'),
-    tertiaryTextColor: color('--foreground', '#141413', '#f5f5f5'),
-    tertiaryBorderColor: color('--border', '#e5e3da', '#3a3a38'),
-    lineColor: color('--muted-foreground', '#7c7b74', '#a3a29c'),
-    textColor: color('--foreground', '#141413', '#f5f5f5'),
-    mainBkg: color('--card', '#ffffff', '#1c1c1a'),
-    nodeTextColor: color('--foreground', '#141413', '#f5f5f5'),
-    edgeLabelBackground: color('--background', '#faf9f5', '#141413'),
-    clusterBkg: color('--muted', '#f5f4ee', '#242422'),
-    clusterBorder: color('--border', '#e5e3da', '#3a3a38'),
-    defaultLinkColor: color('--muted-foreground', '#7c7b74', '#a3a29c'),
-    titleColor: color('--foreground', '#141413', '#f5f5f5'),
-    errorBkgColor: color('--destructive', '#ef4444', '#ef4444'),
-    errorTextColor: color('--destructive-foreground', '#ffffff', '#ffffff'),
-    noteBkgColor: color('--accent', '#f5f4ee', '#242422'),
-    noteTextColor: color('--accent-foreground', '#141413', '#f5f5f5'),
-    noteBorderColor: color('--border', '#e5e3da', '#3a3a38'),
+    primaryColor: color(SECONDARY),
+    primaryTextColor: color(FOREGROUND),
+    primaryBorderColor: color(BORDER),
+    secondaryColor: color(MUTED),
+    secondaryTextColor: color(FOREGROUND),
+    secondaryBorderColor: color(BORDER),
+    tertiaryColor: color(ACCENT),
+    tertiaryTextColor: color(FOREGROUND),
+    tertiaryBorderColor: color(BORDER),
+    lineColor: color(MUTED_FOREGROUND),
+    textColor: color(FOREGROUND),
+    mainBkg: color(CARD),
+    nodeTextColor: color(FOREGROUND),
+    edgeLabelBackground: color(BACKGROUND),
+    clusterBkg: color(MUTED),
+    clusterBorder: color(BORDER),
+    defaultLinkColor: color(MUTED_FOREGROUND),
+    titleColor: color(FOREGROUND),
+    errorBkgColor: color(DESTRUCTIVE),
+    errorTextColor: color(DESTRUCTIVE_FOREGROUND),
+    noteBkgColor: color(ACCENT),
+    noteTextColor: color(ACCENT_FOREGROUND),
+    noteBorderColor: color(BORDER),
   }
 }

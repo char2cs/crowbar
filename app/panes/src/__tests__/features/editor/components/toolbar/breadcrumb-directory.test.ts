@@ -13,16 +13,12 @@ const mockFetchFileTree = fetchFileTree as ReturnType<typeof vi.fn>
 beforeEach(() => vi.clearAllMocks())
 
 describe('breadcrumbSegmentPath', () => {
-  it('builds a workspace-relative path from the segments alone', () => {
-    expect(breadcrumbSegmentPath(['web', 'src', 'a.ts'], 1)).toBe('web/src')
-  })
-
-  it('returns the first segment for index 0', () => {
-    expect(breadcrumbSegmentPath(['web', 'src', 'a.ts'], 0)).toBe('web')
-  })
-
-  it('returns the full path for the last segment', () => {
-    expect(breadcrumbSegmentPath(['web', 'src', 'a.ts'], 2)).toBe('web/src/a.ts')
+  it.each([
+    ['builds a workspace-relative path from the segments alone', 1, 'web/src'],
+    ['returns the first segment for index 0', 0, 'web'],
+    ['returns the full path for the last segment', 2, 'web/src/a.ts'],
+  ])('%s', (_label, index, expected) => {
+    expect(breadcrumbSegmentPath(['web', 'src', 'a.ts'], index)).toBe(expected)
   })
 })
 

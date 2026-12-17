@@ -39,14 +39,18 @@ beforeEach(() => {
 })
 
 describe('document text', () => {
-  it('returns the text of an open document and null for one that is not open', async () => {
-    const ref = await open('src/a.ts', 'on disk')
+  it.each([
+    ['documentText', documentText],
+    ['savedDocumentText', savedDocumentText],
+  ])(
+    '%s returns the text of an open document and null for one that is not open',
+    async (_name, read) => {
+      const ref = await open('src/a.ts', 'on disk')
 
-    expect(documentText(ref)).toBe('on disk')
-    expect(savedDocumentText(ref)).toBe('on disk')
-    expect(documentText(workspaceRef('ws-2', 'src/a.ts'))).toBeNull()
-    expect(savedDocumentText(workspaceRef('ws-2', 'src/a.ts'))).toBeNull()
-  })
+      expect(read(ref)).toBe('on disk')
+      expect(read(workspaceRef('ws-2', 'src/a.ts'))).toBeNull()
+    },
+  )
 
   it('a user replace marks the buffer dirty; replacing back to the saved text marks it clean', async () => {
     const ref = await open('src/a.ts', 'saved')

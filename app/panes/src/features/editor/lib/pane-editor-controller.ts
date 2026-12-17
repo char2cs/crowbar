@@ -1,18 +1,8 @@
-import type { DocumentRef } from '@/lib/api/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import type {
-  ActiveEditorContext,
-  ActiveEditorRegistry,
-} from '@/features/editor/lib/active-editor-context'
-
-export interface PaneSwitchManager {
-  showBuffer(paneId: string, uri: string): boolean
-  getRawEditor(paneId: string): unknown
-}
-
-export interface ActiveBufferInfo {
-  doc: DocumentRef
-}
+import type { ActiveEditorContext } from '@/features/editor/lib/active-editor-context'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-registry'
+import type { ActiveBufferInfo } from '@/features/editor/lib/active-buffer-info'
+import type { PaneSwitchManager } from '@/features/editor/lib/pane-switch-manager'
 
 interface EditorWithModel {
   getModel(): unknown

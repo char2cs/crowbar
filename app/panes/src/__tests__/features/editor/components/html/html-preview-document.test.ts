@@ -131,8 +131,10 @@ describe('buildHtmlPreviewDocument', () => {
       expect(doc.querySelector('iframe')?.hasAttribute('srcdoc')).toBe(false)
     })
 
-    it('leaves remote and unloadable frame references untouched', async () => {
-      const html = '<iframe src="https://x.dev/a.svg"></iframe><iframe src="missing.svg"></iframe>'
+    it.each([
+      ['a remote frame reference', '<iframe src="https://x.dev/a.svg"></iframe>'],
+      ['an unloadable frame reference', '<iframe src="missing.svg"></iframe>'],
+    ])('leaves %s untouched', async (_label, html) => {
       expect(await buildHtmlPreviewDocument(html, loadFile)).toBe(html)
     })
 

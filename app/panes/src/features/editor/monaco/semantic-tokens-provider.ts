@@ -1,7 +1,7 @@
 import { editor, languages, type Range } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { onGrammarReady } from '@/features/editor/lib/shiki-grammars'
 import { lspViewportTokens } from '@/features/editor/lsp/semantic-tokens'
-import { getLanguageIdFromPath } from '@/features/editor/utils/language-id'
+import { getLanguageIdFromPath } from '@/features/editor/lib/language-id'
 import { SEMANTIC_TOKEN_LEGEND, encodeShikiTokens } from './semantic-tokens-legend'
 import { shikiTokensInRange } from './shiki-token'
 

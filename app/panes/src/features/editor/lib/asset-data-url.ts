@@ -25,6 +25,8 @@ const MIME_BY_EXT: Record<string, string> = {
   wav: 'audio/wav',
 }
 
+const TEXT_CHARSET = 'utf-8'
+const TEXT_DATA_URL_HEADER = new RegExp(`^data:([^;,]+);charset=${TEXT_CHARSET},`)
 const TEXT_MIME = /^(text\/|image\/svg\+xml|application\/json)/
 
 export function mimeForPath(path: string): string | null {
@@ -38,12 +40,12 @@ export function isImagePath(path: string): boolean {
 
 export function toDataUrl(mime: string, bytes: string): string {
   return TEXT_MIME.test(mime)
-    ? `data:${mime};charset=utf-8,${encodeURIComponent(bytes)}`
+    ? `data:${mime};charset=${TEXT_CHARSET},${encodeURIComponent(bytes)}`
     : `data:${mime};base64,${btoa(bytes)}`
 }
 
 export function textFromDataUrl(url: string): string | null {
-  const header = /^data:([^;,]+);charset=utf-8,/.exec(url)
+  const header = TEXT_DATA_URL_HEADER.exec(url)
   if (!header?.[1] || !TEXT_MIME.test(header[1])) return null
   try {
     return decodeURIComponent(url.slice(header[0].length))
@@ -52,16 +54,21 @@ export function textFromDataUrl(url: string): string | null {
   }
 }
 
+function applySegment(out: string[], seg: string): void {
+  if (seg === '..') {
+    out.pop()
+    return
+  }
+  if (seg !== '.' && seg !== '') out.push(seg)
+}
+
 export function resolveAssetPath(fileDir: string, src: string): string {
   const cleanSrc = src.split(/[?#]/)[0] ?? ''
   const segments = cleanSrc.startsWith('/')
     ? cleanSrc.split('/')
     : [...fileDir.split('/'), ...cleanSrc.split('/')]
   const out: string[] = []
-  for (const seg of segments) {
-    if (seg === '..') out.pop()
-    else if (seg !== '.' && seg !== '') out.push(seg)
-  }
+  for (const seg of segments) applySegment(out, seg)
   return out.join('/')
 }
 

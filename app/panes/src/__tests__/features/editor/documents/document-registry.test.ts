@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import {
-  DocumentRegistry,
-  type DocumentListener,
-} from '@/features/editor/documents/document-registry'
+import { DocumentRegistry } from '@/features/editor/documents/document-registry'
+import type { DocumentListener } from '@/features/editor/documents/document-listener'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import {
   cancelPendingWrites,
@@ -23,9 +21,8 @@ const URI = documentUri(DOC)
 
 function recordingListener() {
   return {
-    dirtyChanged: vi.fn((uri: string, dirty: boolean) =>
-      dirty ? markDocumentDirty(uri) : markDocumentClean(uri),
-    ),
+    becameDirty: vi.fn(markDocumentDirty),
+    becameClean: vi.fn(markDocumentClean),
     contentChanged: vi.fn(noteDocumentEdited),
     opened: vi.fn(),
     released: vi.fn(cancelPendingWrites),
@@ -66,8 +63,8 @@ describe('DocumentRegistry', () => {
     for (let i = 0; i < 50; i++) edit(String(i % 10))
 
     stop()
-    expect(listener.dirtyChanged).toHaveBeenCalledTimes(1)
-    expect(listener.dirtyChanged).toHaveBeenCalledWith(URI, true)
+    expect(listener.becameDirty).toHaveBeenCalledTimes(1)
+    expect(listener.becameDirty).toHaveBeenCalledWith(URI)
     expect(listener.contentChanged).toHaveBeenCalledTimes(50)
     expect(writes).toHaveBeenCalledTimes(1)
   })
@@ -97,7 +94,7 @@ describe('DocumentRegistry', () => {
 
     expect(live().getValue()).toBe('saved')
     expect(documents.isDirty(URI)).toBe(false)
-    expect(listener.dirtyChanged.mock.calls.at(-1)).toEqual([URI, false])
+    expect(listener.becameClean).toHaveBeenLastCalledWith(URI)
   })
 
   it('a save marks clean only if the model still holds what was written', () => {
@@ -128,13 +125,14 @@ describe('DocumentRegistry', () => {
     const heard = vi.fn()
     documents.onDidApplyExternal(URI, heard)
 
-    documents.applyExternal(URI, 'line one\nline 2\n', true)
+    documents.applyExternalSaved(URI, 'line one\nline 2\n')
 
     expect(a.getPosition()).toMatchObject({ lineNumber: 2, column: 7 })
     expect(b.getPosition()).toMatchObject({ lineNumber: 1, column: 3 })
     expect(heard).toHaveBeenCalledTimes(1)
     expect(documents.isDirty(URI)).toBe(false)
-    expect(listener.dirtyChanged).not.toHaveBeenCalled()
+    expect(listener.becameDirty).not.toHaveBeenCalled()
+    expect(listener.becameClean).not.toHaveBeenCalled()
     a.dispose()
     b.dispose()
   })
@@ -144,11 +142,11 @@ describe('DocumentRegistry', () => {
     const heard = vi.fn()
     documents.onDidApplyExternal(URI, heard)
 
-    documents.applyExternal(URI, 'same', true)
+    documents.applyExternalSaved(URI, 'same')
 
     expect(heard).not.toHaveBeenCalled()
     expect(listener.contentChanged).not.toHaveBeenCalled()
-    documents.applyExternal(URI, 'other', true)
+    documents.applyExternalSaved(URI, 'other')
     expect(heard).toHaveBeenCalledTimes(1)
   })
 

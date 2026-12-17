@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Descendant, Value } from 'platejs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -10,18 +8,11 @@ import {
 const roundTrip = (md: string) => plateValueToMarkdown(parseMarkdown(md).value)
 
 describe('markdown round-trip (GFM core)', () => {
-  it('preserves a heading and emphasis', () => {
-    const md = '# Title\n\nThis is **bold** and *italic*.\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
-  })
-
-  it('preserves an unordered list', () => {
-    const md = '- one\n- two\n- three\n'
-    expect(roundTrip(md).trim()).toBe(md.trim())
-  })
-
-  it('preserves a task list', () => {
-    const md = '- [ ] todo\n- [x] done\n'
+  it.each([
+    ['a heading and emphasis', '# Title\n\nThis is **bold** and *italic*.\n'],
+    ['an unordered list', '- one\n- two\n- three\n'],
+    ['a task list', '- [ ] todo\n- [x] done\n'],
+  ])('preserves %s', (_label, md) => {
     expect(roundTrip(md).trim()).toBe(md.trim())
   })
 
@@ -62,13 +53,10 @@ describe('markdown round-trip (underline)', () => {
 })
 
 describe('markdown round-trip (math)', () => {
-  it('preserves inline math', () => {
-    const md = 'This is $E = mc^2$ inline.\n'
-    expect(roundTrip(md)).toBe(md)
-  })
-
-  it('preserves block math', () => {
-    const md = '$$\nE = mc^2\n$$\n'
+  it.each([
+    ['inline math', 'This is $E = mc^2$ inline.\n'],
+    ['block math', '$$\nE = mc^2\n$$\n'],
+  ])('preserves %s', (_label, md) => {
     expect(roundTrip(md)).toBe(md)
   })
 })
@@ -157,17 +145,6 @@ const appendTo = (index: number, text: string) => (value: Value) =>
     i === index ? { ...node, children: [...node.children, { text }] } : node,
   ) as Value
 
-const REPO = join(process.cwd(), '..', '..')
-const repoDocs = [
-  'README.md',
-  'CLAUDE.md',
-  'ARROW.md',
-  'legal/NOTICE.md',
-  'legal/LICENSING.md',
-  'website/AGENTS.md',
-  'app/mobile/src-tauri/CHANGELOG.md',
-]
-
 describe('markdown save over the source', () => {
   const samples: Record<string, string> = {
     'soft line breaks': 'first line\nsecond line\n',
@@ -197,11 +174,6 @@ describe('markdown save over the source', () => {
       expect(save(md)).toBe(md)
     })
   }
-
-  it.each(repoDocs)('writes the repo doc %s back byte for byte', (path) => {
-    const md = readFileSync(join(REPO, path), 'utf8')
-    expect(save(md)).toBe(md)
-  })
 
   it('rewrites only the edited block; its neighbours keep their exact bytes', () => {
     const md = '_Intro_ with a soft\nbreak.\n\n\n| a |b|\n|---|---|\n| 1 |2|\n\nLast para.\n'

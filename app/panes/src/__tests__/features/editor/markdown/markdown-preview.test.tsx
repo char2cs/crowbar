@@ -74,6 +74,20 @@ function makePreview(
   }
 }
 
+type PaneState = ReturnType<typeof windowPaneStore.getState>['panes'][string]
+
+function paneShowing(pane: PaneState, buffers: PaneContent[], activeId: string): PaneState {
+  return { ...pane, editorTabIds: buffers.map((b) => b.id), activeEditorTabId: activeId }
+}
+
+function showBuffers(buffers: PaneContent[], activeId: string) {
+  windowPaneStore.setState((s) => {
+    s.buffers = buffers
+    s.panes[ROOT_PANE_ID] = paneShowing(s.panes[ROOT_PANE_ID], buffers, activeId)
+    return s
+  })
+}
+
 function setupStore(paths: string[]) {
   const store = createWorkspaceStore('w1')
   resetWindowPaneStoreForTests()
@@ -81,15 +95,7 @@ function setupStore(paths: string[]) {
     makeSource(workspaceRef('w1', path), MARKDOWN),
     makePreview(path),
   ])
-  windowPaneStore.setState((s) => {
-    s.buffers = buffers
-    s.panes[ROOT_PANE_ID] = {
-      ...s.panes[ROOT_PANE_ID],
-      editorTabIds: buffers.map((b) => b.id),
-      activeEditorTabId: `preview-${paths[0]}`,
-    }
-    return s
-  })
+  showBuffers(buffers, `preview-${paths[0]}`)
   return store
 }
 
@@ -172,15 +178,7 @@ describe('MarkdownPreview links', () => {
     resetWindowPaneStoreForTests()
     const source = makeSource(ref, text)
     const preview = makePreview(ref.path, ref)
-    windowPaneStore.setState((s) => {
-      s.buffers = [source, preview]
-      s.panes[ROOT_PANE_ID] = {
-        ...s.panes[ROOT_PANE_ID],
-        editorTabIds: [source.id, preview.id],
-        activeEditorTabId: preview.id,
-      }
-      return s
-    })
+    showBuffers([source, preview], preview.id)
     const view = renderPreview(createWorkspaceStore('w1'), preview.id)
     fireEvent.click(view.container.querySelector('a') as HTMLAnchorElement)
   }
@@ -260,15 +258,7 @@ describe('MarkdownPreview links to a loopback address', () => {
     const ref = workspaceRef(wsId, 'README.md')
     const source = makeSource(ref, `[the app](${url})\n`)
     const preview = makePreview(ref.path, ref)
-    windowPaneStore.setState((s) => {
-      s.buffers = [source, preview]
-      s.panes[ROOT_PANE_ID] = {
-        ...s.panes[ROOT_PANE_ID],
-        editorTabIds: [source.id, preview.id],
-        activeEditorTabId: preview.id,
-      }
-      return s
-    })
+    showBuffers([source, preview], preview.id)
     const view = renderPreview(createWorkspaceStore(wsId), preview.id)
     fireEvent.click(view.container.querySelector('a') as HTMLAnchorElement)
   }
@@ -281,17 +271,13 @@ describe('MarkdownPreview links to a loopback address', () => {
     expect(openExternalUrl).not.toHaveBeenCalled()
   })
 
-  it('from a Local workspace opens here', async () => {
-    clickLinkIn('w-local', 'http://localhost:3000/')
+  it.each([
+    ['a Local workspace', 'w-local', 'http://localhost:3000/'],
+    ['a remote workspace, for a public address', 'w-remote', 'https://example.com/docs'],
+  ])('a link from %s opens here', async (_label, wsId, url) => {
+    clickLinkIn(wsId, url)
 
-    await waitFor(() => expect(openExternalUrl).toHaveBeenCalledWith('http://localhost:3000/'))
-    expect(toast.info).not.toHaveBeenCalled()
-  })
-
-  it('is not why a public address from a remote workspace stays shut', async () => {
-    clickLinkIn('w-remote', 'https://example.com/docs')
-
-    await waitFor(() => expect(openExternalUrl).toHaveBeenCalledWith('https://example.com/docs'))
+    await waitFor(() => expect(openExternalUrl).toHaveBeenCalledWith(url))
     expect(toast.info).not.toHaveBeenCalled()
   })
 })

@@ -1,14 +1,7 @@
 import { useEffect, useRef } from 'react'
-import type { StoreApi } from 'zustand'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import {
-  applyActiveBuffer,
-  type ActiveBufferInfo,
-  type PaneSwitchManager,
-} from '@/features/editor/lib/pane-editor-controller'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-context'
-
-type SubscribableStore<S> = Pick<StoreApi<S>, 'getState' | 'subscribe'>
+import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
+import type { PaneEditorControllerDeps } from '@/features/editor/hooks/pane-editor-controller-deps'
 
 interface Disposable {
   dispose(): void
@@ -19,15 +12,54 @@ interface ControlledEditor {
   onDidChangeCursorSelection(cb: () => void): Disposable
 }
 
-export interface PaneEditorControllerDeps<S> {
-  store: SubscribableStore<S>
-  selectActiveBuffer(state: S): ActiveBufferInfo | null
-  manager: PaneSwitchManager
-  registry: ActiveEditorRegistry
-  onDidOpen(listener: (uri: string) => void): () => void
-  mountPane(container: HTMLElement): void
-  unmountPane(): void
-  syncCursorAndSelection(): void
+class PaneEditorBinding<S> {
+  private currentUri: string | null = null
+  private readonly disposables: Disposable[] = []
+  private stops: Array<() => void> = []
+  private mounted: PaneEditorControllerDeps<S>
+
+  constructor(
+    private readonly paneId: string,
+    private readonly latest: { current: PaneEditorControllerDeps<S> },
+  ) {
+    this.mounted = latest.current
+  }
+
+  attach(container: HTMLElement): () => void {
+    const { store, mountPane, manager, onDidOpen } = this.mounted
+    mountPane(container)
+    this.followEditorChanges(manager.getRawEditor(this.paneId) as ControlledEditor | null)
+    this.applySwitch()
+    this.stops = [store.subscribe(this.applySwitch), onDidOpen(this.applySwitch)]
+    return () => this.detach()
+  }
+
+  private followEditorChanges(editor: ControlledEditor | null): void {
+    if (!editor) return
+    const sync = () => this.latest.current.syncCursorAndSelection()
+    this.disposables.push(
+      editor.onDidChangeModelContent(sync),
+      editor.onDidChangeCursorSelection(sync),
+    )
+  }
+
+  private readonly applySwitch = (): void => {
+    const { store, manager, registry } = this.mounted
+    const buffer = this.latest.current.selectActiveBuffer(store.getState())
+    const nextUri = buffer ? documentUri(buffer.doc) : null
+    if (nextUri === this.currentUri) return
+    const shown = buffer ? applyActiveBuffer({ manager, registry }, this.paneId, buffer) : undefined
+    if (!shown && this.currentUri) registry.clearIfActive(this.paneId, this.currentUri)
+    this.currentUri = shown ? nextUri : null
+  }
+
+  private detach(): void {
+    const { unmountPane, registry } = this.mounted
+    for (const stop of this.stops) stop()
+    for (const d of this.disposables) d.dispose()
+    unmountPane()
+    registry.clear(this.paneId)
+  }
 }
 
 export function usePaneEditorController<S>(
@@ -41,36 +73,6 @@ export function usePaneEditorController<S>(
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const { store, mountPane, unmountPane, manager, registry, onDidOpen } = depsRef.current
-
-    mountPane(container)
-
-    const editor = manager.getRawEditor(paneId) as ControlledEditor | null
-    const sync = () => depsRef.current.syncCursorAndSelection()
-    const disposables: Disposable[] = editor
-      ? [editor.onDidChangeModelContent(sync), editor.onDidChangeCursorSelection(sync)]
-      : []
-
-    let currentUri: string | null = null
-    const applySwitch = () => {
-      const buffer = depsRef.current.selectActiveBuffer(store.getState())
-      const nextUri = buffer ? documentUri(buffer.doc) : null
-      if (nextUri === currentUri) return
-      const shown = buffer ? applyActiveBuffer({ manager, registry }, paneId, buffer) : undefined
-      if (!shown && currentUri) registry.clearIfActive(paneId, currentUri)
-      currentUri = shown ? nextUri : null
-    }
-
-    applySwitch()
-    const unsubscribe = store.subscribe(applySwitch)
-    const stopOpen = onDidOpen(applySwitch)
-
-    return () => {
-      unsubscribe()
-      stopOpen()
-      for (const d of disposables) d.dispose()
-      unmountPane()
-      registry.clear(paneId)
-    }
+    return new PaneEditorBinding(paneId, depsRef).attach(container)
   }, [paneId, containerRef])
 }

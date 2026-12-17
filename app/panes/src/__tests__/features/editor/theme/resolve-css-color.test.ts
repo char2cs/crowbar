@@ -7,40 +7,47 @@ import {
   withAlpha,
 } from '@/features/editor/theme/resolve-css-color'
 
+const rootStyle = {
+  getPropertyValue: (name: string) =>
+    name === '--syntax-comment' ? 'var(--muted-foreground)' : '',
+} as unknown as CSSStyleDeclaration
+
+const probeStyle = {
+  color: 'rgb(105, 105, 105)',
+  getPropertyValue: () => '',
+} as unknown as CSSStyleDeclaration
+
+function styleForVarChain(el: Element) {
+  return el === document.documentElement ? rootStyle : probeStyle
+}
+
 describe('withAlpha', () => {
-  it('appends an alpha byte to an opaque hex', () => {
-    expect(withAlpha('#2a2a2a', 0.5)).toBe('#2a2a2a80')
-  })
-
-  it('replaces an existing alpha byte rather than stacking it', () => {
-    expect(withAlpha('#33445566', 0.1)).toBe('#3344551a')
-  })
-
-  it('clamps to a fully transparent or fully opaque byte at the extremes', () => {
-    expect(withAlpha('#2a2a2a', 0)).toBe('#2a2a2a00')
-    expect(withAlpha('#2a2a2a', 1)).toBe('#2a2a2aff')
+  it.each([
+    ['appends an alpha byte to an opaque hex', '#2a2a2a', 0.5, '#2a2a2a80'],
+    ['replaces an existing alpha byte rather than stacking it', '#33445566', 0.1, '#3344551a'],
+    ['clamps to a fully transparent byte at the low extreme', '#2a2a2a', 0, '#2a2a2a00'],
+    ['clamps to a fully opaque byte at the high extreme', '#2a2a2a', 1, '#2a2a2aff'],
+  ])('%s', (_label, hex, alpha, expected) => {
+    expect(withAlpha(hex, alpha)).toBe(expected)
   })
 })
 
 describe('cssColorToHex', () => {
-  it('passes through and expands hex', () => {
-    expect(cssColorToHex('#aabbcc')).toBe('#aabbcc')
-    expect(cssColorToHex('#abc')).toBe('#aabbcc')
-    expect(cssColorToHex('  #ABCDEF ')).toBe('#abcdef')
-  })
-
-  it('converts rgb/rgba', () => {
-    expect(cssColorToHex('rgb(255, 0, 0)')).toBe('#ff0000')
-    expect(cssColorToHex('rgba(0, 0, 0, 0.5)')).toBe('#00000080')
-  })
-
-  it('converts oklch endpoints exactly', () => {
-    expect(cssColorToHex('oklch(1 0 0)')).toBe('#ffffff')
-    expect(cssColorToHex('oklch(0 0 0)')).toBe('#000000')
-  })
-
-  it('handles oklch alpha', () => {
-    expect(cssColorToHex('oklch(1 0 0 / 50%)')).toBe('#ffffff80')
+  it.each([
+    ['passes through hex', '#aabbcc', '#aabbcc'],
+    ['expands short hex', '#abc', '#aabbcc'],
+    ['trims and lowercases hex', '  #ABCDEF ', '#abcdef'],
+    ['converts rgb', 'rgb(255, 0, 0)', '#ff0000'],
+    ['converts rgba', 'rgba(0, 0, 0, 0.5)', '#00000080'],
+    ['converts the oklch white endpoint exactly', 'oklch(1 0 0)', '#ffffff'],
+    ['converts the oklch black endpoint exactly', 'oklch(0 0 0)', '#000000'],
+    ['handles oklch alpha', 'oklch(1 0 0 / 50%)', '#ffffff80'],
+    ['passes through 8-digit hex (rrggbbaa)', '#aabbccdd', '#aabbccdd'],
+    ['converts space-separated rgb', 'rgb(255 0 0)', '#ff0000'],
+    ['returns null for an empty string', '', null],
+    ['returns null for unparseable input', 'not-a-color', null],
+  ])('%s', (_label, input, expected) => {
+    expect(cssColorToHex(input)).toBe(expected)
   })
 
   it('converts a known chromatic oklch within tolerance of sRGB red', () => {
@@ -52,19 +59,6 @@ describe('cssColorToHex', () => {
     expect(r).toBeGreaterThan(250)
     expect(g).toBeLessThan(20)
     expect(b).toBeLessThan(20)
-  })
-
-  it('passes through 8-digit hex (rrggbbaa)', () => {
-    expect(cssColorToHex('#aabbccdd')).toBe('#aabbccdd')
-  })
-
-  it('converts space-separated rgb', () => {
-    expect(cssColorToHex('rgb(255 0 0)')).toBe('#ff0000')
-  })
-
-  it('returns null for unparseable input', () => {
-    expect(cssColorToHex('')).toBeNull()
-    expect(cssColorToHex('not-a-color')).toBeNull()
   })
 })
 
@@ -88,18 +82,7 @@ describe('DOM resolver', () => {
   })
 
   it('resolveCssVar resolves var() chains via a temporary element', () => {
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-      if (el === document.documentElement) {
-        return {
-          getPropertyValue: (name: string) =>
-            name === '--syntax-comment' ? 'var(--muted-foreground)' : '',
-        } as unknown as CSSStyleDeclaration
-      }
-      return {
-        color: 'rgb(105, 105, 105)',
-        getPropertyValue: () => '',
-      } as unknown as CSSStyleDeclaration
-    })
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(styleForVarChain)
     const appendSpy = vi.spyOn(document.body, 'appendChild').mockImplementation((n) => n as never)
     const removeSpy = vi.spyOn(document.body, 'removeChild').mockImplementation((n) => n as never)
     expect(resolveCssVar('--syntax-comment')).toBe('#696969')

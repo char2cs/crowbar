@@ -1,17 +1,7 @@
-import type { DocumentRegistry, IModelLike } from '@/features/editor/documents/document-registry'
-
-export interface IEditorLike {
-  setModel(model: IModelLike | null): void
-  getModel(): IModelLike | null
-  saveViewState(): unknown
-  restoreViewState(state: unknown): void
-  layout(): void
-  dispose(): void
-  raw(): unknown
-}
-export interface MonacoEditorApi {
-  create(container: HTMLElement): IEditorLike
-}
+import type { DocumentRegistry } from '@/features/editor/documents/document-registry'
+import type { IModelLike } from '@/features/editor/documents/i-model-like'
+import type { IEditorLike } from '@/features/editor/lib/i-editor-like'
+import type { MonacoEditorApi } from '@/features/editor/lib/monaco-editor-api'
 
 interface PaneState {
   editor: IEditorLike
