@@ -1,12 +1,9 @@
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select'
+import { Select, SelectContent } from '@/components/ui/select'
+import { SelectTrigger } from '@/components/ui/select-trigger'
+import { SelectValue } from '@/components/ui/select-value'
+import { SelectItem } from '@/components/ui/select-item'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
 import Section from '@/features/settings/components/settings-section'

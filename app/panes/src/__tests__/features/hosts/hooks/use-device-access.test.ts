@@ -9,13 +9,7 @@ vi.mock('@/features/hosts/lib/device-access', () => ({
   setDeviceAccess: vi.fn(),
 }))
 
-import {
-  getDeviceAccess,
-  listPairedDevices,
-  mintPairingOffer,
-  revokeDevice,
-  setDeviceAccess,
-} from '@/features/hosts/lib/device-access'
+import { getDeviceAccess, listPairedDevices, mintPairingOffer, revokeDevice, setDeviceAccess } from '@/features/hosts/lib/device-access'
 import { useDeviceAccess } from '@/features/hosts/hooks/use-device-access'
 import { ApiError } from '@/lib/errors/api-error'
 

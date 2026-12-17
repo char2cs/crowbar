@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  getDeviceAccess,
-  listPairedDevices,
-  mintPairingOffer,
-  revokeDevice,
-  setDeviceAccess,
-} from '@/features/hosts/lib/device-access'
+import { getDeviceAccess, listPairedDevices, mintPairingOffer, revokeDevice, setDeviceAccess } from '@/features/hosts/lib/device-access'
 import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
 import type { PairedDevice } from '@/features/hosts/types/paired-device'
 import type { DeviceAccess } from '@/features/hosts/types/device-access'

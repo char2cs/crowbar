@@ -3,13 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: vi.fn() }))
 
 import { apiFetch } from '@/lib/api/fetch'
-import {
-  getDeviceAccess,
-  listPairedDevices,
-  mintPairingOffer,
-  revokeDevice,
-  setDeviceAccess,
-} from '@/features/hosts/lib/device-access'
+import { getDeviceAccess, listPairedDevices, mintPairingOffer, revokeDevice, setDeviceAccess } from '@/features/hosts/lib/device-access'
 
 const call = (n = 0) => vi.mocked(apiFetch).mock.calls[n]
 

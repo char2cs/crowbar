@@ -5,7 +5,7 @@ import { SelectItem } from '@/components/ui/select-item'
 import { SelectTrigger } from '@/components/ui/select-trigger'
 import { SelectValue } from '@/components/ui/select-value'
 
-function renderSelect(onValueChange = (_onValueChange = vi.fn()), value = 'apple') {
+function renderSelect(onValueChange = vi.fn(), value = 'apple') {
   render(
     <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger aria-label="Fruit">

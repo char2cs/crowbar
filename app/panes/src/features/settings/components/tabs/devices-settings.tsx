@@ -9,7 +9,7 @@ import { useDeviceConnections } from '@/features/settings/hooks/use-device-conne
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { sidebarHostIds } from '@/features/hosts/lib/host-filter'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 
 const THIS_INSTANCE = 'this instance'
 

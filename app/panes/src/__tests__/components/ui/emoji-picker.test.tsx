@@ -8,14 +8,21 @@ import { EmojiPicker } from '@/components/ui/emoji-picker'
 const EMPTY_DOC = [{ type: 'p', children: [{ text: '' }] }]
 
 function Harness({ onSelect }: { onSelect: (native: string) => void }) {
-  const { emojiPickerState } = useEmojiDropdownMenuState({ closeOnSelect: false })
+  const { emojiPickerState, isOpen, setIsOpen } = useEmojiDropdownMenuState({
+    closeOnSelect: false,
+  })
 
   const select = (emoji: Parameters<typeof emojiPickerState.onSelectEmoji>[0]) => {
     onSelect(emoji.skins[0].native)
     emojiPickerState.onSelectEmoji(emoji)
   }
 
-  return <EmojiPicker {...emojiPickerState} onSelectEmoji={select} />
+  return <EmojiPicker
+      {...emojiPickerState}
+      isOpen={isOpen}
+      setIsOpen={setIsOpen}
+      onSelectEmoji={select}
+    />
 }
 
 function renderPicker(onSelect = vi.fn()) {

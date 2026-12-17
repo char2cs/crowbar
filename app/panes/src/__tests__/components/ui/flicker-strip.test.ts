@@ -53,7 +53,7 @@ describe('buildFlickerStrip', () => {
     expect(strip!.duration).toBe('0.72s')
     expect(strip!.markup).not.toContain('<animate')
 
-    const root = parse(strip.markup)
+    const root = parse(strip!.markup)
     expect(root.getAttribute('viewBox')).toBe('0 0 120 30')
     expect(dotsOf(root)).toEqual([
       { cx: 3, cy: 3, r: 2, fill: 'currentColor', opacity: '1' },
@@ -66,7 +66,7 @@ describe('buildFlickerStrip', () => {
   it('emits every dot in every frame, so no dot is ever painted twice', () => {
     const strip = buildFlickerStrip(svg(dot(3, 3, '1;0.15') + dot(9, 3, null)))
 
-    const dots = dotsOf(parse(strip.markup))
+    const dots = dotsOf(parse(strip!.markup))
     expect(dots).toHaveLength(4)
     expect(dots).toEqual([
       { cx: 3, cy: 3, r: 2, fill: 'currentColor', opacity: '1' },

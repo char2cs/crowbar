@@ -1,4 +1,4 @@
-import { COMMON_TERMINAL_NERD_FONTS } from '@/features/terminal/utils/terminal-fonts'
+import { COMMON_TERMINAL_NERD_FONTS } from '@/features/terminal/lib/terminal-fonts'
 import type { FontInfo } from '@/features/settings/stores/types/font-info'
 
 interface TerminalFontOption {

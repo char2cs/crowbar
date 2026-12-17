@@ -7,7 +7,8 @@ import { Toolbar } from '@/components/ui/toolbar'
 import { TableCellColorMenu } from '@/components/ui/table-cell-color-menu'
 
 function firstCell(editor: PlateEditor) {
-  return editor.children[0]?.children?.[0]?.children?.[0] as { background?: string }
+  const table = editor.children[0] as { children: { children: { background?: string }[] }[] }
+  return table.children[0]?.children[0]
 }
 
 function renderMenu() {

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
-import type { Minted } from '@/features/hosts/components/add-device-dialog'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
+import type { Minted } from '@/features/hosts/types/minted'
 import { useDeviceAccess } from '@/features/hosts/hooks/use-device-access'
-import type { PairedDevice } from '@/features/hosts/lib/device-access'
+import type { PairedDevice } from '@/features/hosts/types/paired-device'
 
 type DeviceAccessView = ReturnType<typeof useDeviceAccess>
 type SetError = (error: string | null) => void

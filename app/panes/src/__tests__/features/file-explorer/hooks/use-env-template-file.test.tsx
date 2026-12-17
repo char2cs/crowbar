@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/errors/api-error'
 
 const { readDocument, writeDocument } = vi.hoisted(() => ({
   readDocument: vi.fn(),
-  writeDocument: vi.fn(async () => {}),
+  writeDocument: vi.fn<(ref: { path: string }, text: string) => Promise<void>>(async () => {}),
 }))
 vi.mock('@/lib/api/documents', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/documents')>()),
@@ -55,7 +55,7 @@ describe('useEnvTemplateFile', () => {
     await act(() => result.current.createEnvTemplateFile(source, '.env.example'))
 
     expect(handlers.onCreateNewFileInDirectory.mock.calls).toEqual(created)
-    expect(writeDocument.mock.calls.map(([ref]) => (ref as { path: string }).path)).toEqual(written)
+    expect(writeDocument.mock.calls.map(([ref]) => ref.path)).toEqual(written)
     expect(writeDocument.mock.calls.every(([, text]) => !String(text).includes('secret'))).toBe(
       true,
     )

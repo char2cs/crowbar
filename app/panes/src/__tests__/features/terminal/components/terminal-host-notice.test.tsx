@@ -11,7 +11,7 @@ vi.mock('@/lib/host-unavailability', () => ({ useHostUnavailable: () => hosts.un
 vi.mock('@/features/hosts/hooks/use-host-status', () => ({ useHostView: () => hosts.view }))
 
 import { TerminalHostNotice } from '@/features/terminal/components/terminal-host-notice'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 
 describe('TerminalHostNotice', () => {
   beforeEach(() => {

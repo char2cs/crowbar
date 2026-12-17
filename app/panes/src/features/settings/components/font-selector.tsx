@@ -1,12 +1,9 @@
 import { useEffect } from 'react'
 import { useFontSelection } from '@/features/settings/hooks/use-font-selection'
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select'
+import { Select, SelectContent } from '@/components/ui/select'
+import { SelectTrigger } from '@/components/ui/select-trigger'
+import { SelectValue } from '@/components/ui/select-value'
+import { SelectItem } from '@/components/ui/select-item'
 
 interface FontSelectorProps {
   value: string

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/features/hosts/hooks/use-device-access', () => ({ useDeviceAccess: vi.fn() }))
 vi.mock('@/components/ui/primitive-dialog-service', () => ({ primitiveConfirm: vi.fn() }))
 
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { useDeviceAccess } from '@/features/hosts/hooks/use-device-access'
 import { useDeviceConnections } from '@/features/settings/hooks/use-device-connections'
 

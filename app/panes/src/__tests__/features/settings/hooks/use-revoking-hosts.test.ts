@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/features/hosts/lib/host-revoke', () => ({ revokeHost: vi.fn() }))
 
 import { revokeHost } from '@/features/hosts/lib/host-revoke'
-import type { Host } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
 import { useRevokingHosts } from '@/features/settings/hooks/use-revoking-hosts'
 
 const host = { id: 'h1', name: 'homelab' } as Host

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { revokeHost } from '@/features/hosts/lib/host-revoke'
-import type { Host } from '@/features/hosts/types'
+import type { Host } from '@/features/hosts/types/host'
 
 function withId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   return new Set(ids).add(id)

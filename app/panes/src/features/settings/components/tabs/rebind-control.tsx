@@ -1,6 +1,6 @@
 import { Warning } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 import { formatChord } from '@/features/keymaps/lib/chord'
 import { getCommand } from '@/features/keymaps/registry'
 import type { Command } from '@/features/keymaps/types/command'

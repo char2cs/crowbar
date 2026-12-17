@@ -16,7 +16,7 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { isNotFoundError } from '@/lib/errors/api-error'
 import type { WorkspaceFileTreeOptions } from '@/features/workspace/types/workspace-file-tree-options'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { AppFile } from '@/features/file-system/types/app'
+import type { AppFile } from '@/features/file-system/types/app-file'
 import type { Problem } from '@/lib/errors/problem'
 
 const IDLE = 'idle'
