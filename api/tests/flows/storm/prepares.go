@@ -197,6 +197,10 @@ const (
 	guardedLevel  = "guarded"
 	turnText      = "count to ten"
 	trustKind     = "workspace_trust"
+	shellKind     = "shell"
+	shellStart    = "start"
+	shellID       = "dev-server"
+	shellText     = "start a background server"
 )
 
 var ErrNotReady = errors.New("storm: the thread never reached the state the route needs")
@@ -237,6 +241,47 @@ func finishTurn(
 		state, ok := stateOf(body)
 		return ok && !state.Working && state.Title == turnText
 	})
+}
+
+func startShell(
+	ctx context.Context,
+	env Env,
+	world World,
+) (
+	World,
+	error,
+) {
+	request := thread(world, map[string]any{"text": shellText, "clientRequestId": fresh("prepare")})
+	if _, err := callOK(ctx, env, "home.thread.prompt", request); err != nil {
+		return World{}, err
+	}
+	rows := map[string]any{"projectId": world.SpaceID, "chatId": world.ThreadID, "before": 50}
+	return world, until(ctx, env, "thread.row.list", rows, runningShell)
+}
+
+func runningShell(
+	body []byte,
+) bool {
+	var listed struct {
+		Data struct {
+			Rows []struct {
+				Kind string `json:"kind"`
+				Body struct {
+					ShellID string `json:"shellId"`
+					Phase   string `json:"phase"`
+				} `json:"body"`
+			} `json:"rows"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &listed) != nil {
+		return false
+	}
+	for _, row := range listed.Data.Rows {
+		if row.Kind == shellKind && row.Body.ShellID == shellID && row.Body.Phase == shellStart {
+			return true
+		}
+	}
+	return false
 }
 
 func startLongTurn(

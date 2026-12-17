@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -136,4 +137,39 @@ func TestClose_AfterShutdownSucceeds(t *testing.T) {
 	require.ErrorIs(t, <-served, http.ErrServerClosed)
 
 	assert.NoError(t, l.Close())
+}
+
+const heldDeadline = 3 * time.Second
+
+func TestShutdown_ReleasesRequestsHeldOpen(t *testing.T) {
+	entered := make(chan struct{})
+	held := http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		<-r.Context().Done()
+	})
+	l, _ := newListener(t, held)
+	go func() { _ = l.Serve() }()
+	client := make(chan error, 1)
+	go func() {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, l.URL()+"/v1/runners/r/mcp/s", nil)
+		if err != nil {
+			client <- err
+			return
+		}
+		response, err := http.DefaultClient.Do(request)
+		if err == nil {
+			err = response.Body.Close()
+		}
+		client <- err
+	}()
+	<-entered
+
+	ctx, cancel := context.WithTimeout(t.Context(), heldDeadline)
+	defer cancel()
+
+	require.NoError(t, l.Shutdown(ctx))
+	<-client
 }

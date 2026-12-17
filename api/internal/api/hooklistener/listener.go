@@ -18,6 +18,7 @@ const (
 type Listener struct {
 	listener net.Listener
 	server   *http.Server
+	release  context.CancelFunc
 }
 
 func Listen(
@@ -33,10 +34,14 @@ func Listen(
 	if err != nil {
 		return nil, fmt.Errorf("hooklistener: listen: %w", err)
 	}
-	listener = &Listener{
-		listener: bound,
-		server:   &http.Server{Handler: Gate(next), ReadHeaderTimeout: readHeaderTimeout},
+	requests, release := context.WithCancel(context.WithoutCancel(ctx))
+	server := &http.Server{
+		Handler:           Gate(next),
+		ReadHeaderTimeout: readHeaderTimeout,
+		BaseContext:       func(net.Listener) context.Context { return requests },
 	}
+	server.RegisterOnShutdown(release)
+	listener = &Listener{listener: bound, server: server, release: release}
 	if err = publisher.Publish(listener.URL()); err != nil {
 		return nil, errors.Join(fmt.Errorf("hooklistener: publish: %w", err), listener.Close())
 	}
@@ -58,6 +63,7 @@ func (l *Listener) Shutdown(
 }
 
 func (l *Listener) Close() (err error) {
+	l.release()
 	err = l.server.Close()
 	if closeErr := l.listener.Close(); closeErr != nil && !errors.Is(closeErr, net.ErrClosed) {
 		err = errors.Join(err, fmt.Errorf("hooklistener: close listener: %w", closeErr))

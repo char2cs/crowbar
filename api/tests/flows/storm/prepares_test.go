@@ -51,7 +51,7 @@ func provisioned() *answeringEngine {
 		"/pair.redeem":          `{"data":{"clientId":"client-1"}}`,
 		"/space.create":         `{"data":{"id":"space-2"}}`,
 		"/home.thread.get":      `{"data":{"working":false,"title":"count to ten","terminalWait":{"kind":"workspace_trust","answers":[{"id":"answer-1"}]}}}`,
-		"/thread.row.list":      `{"data":{"rows":[{"kind":"ask","body":{"askId":"ask-1","answerable":true}}]}}`,
+		"/thread.row.list":      `{"data":{"rows":[{"kind":"ask","body":{"askId":"ask-1","answerable":true}},{"kind":"shell","body":{"shellId":"dev-server","phase":"start"}}]}}`,
 	}}
 }
 
