@@ -81,6 +81,15 @@ async function attemptSwitch(
   return true
 }
 
+async function flagWhile<T>(setFlag: (on: boolean) => void, run: () => Promise<T>): Promise<T> {
+  setFlag(true)
+  try {
+    return await run()
+  } finally {
+    setFlag(false)
+  }
+}
+
 function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: Escort) {
   const [switchInFlight, setSwitchInFlight] = useState(false)
   const reviving = state.attach.attachment.state === REVIVING
@@ -88,12 +97,7 @@ function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: 
     state.fields.working || switchInFlight || state.outbox.deliveryPending || reviving
   const handleSwitch = async (providerId: string): Promise<boolean> => {
     if (switchBlocked) return false
-    setSwitchInFlight(true)
-    try {
-      return await attemptSwitch(props, state, escort, providerId)
-    } finally {
-      setSwitchInFlight(false)
-    }
+    return flagWhile(setSwitchInFlight, () => attemptSwitch(props, state, escort, providerId))
   }
   const chords = useEffectiveChordMap()
   const watched = props.isActivePane && props.isVisible
