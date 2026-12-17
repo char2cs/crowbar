@@ -23,11 +23,11 @@ describe('exportDiagnostics', () => {
   })
 
   it.each([
-    { name: 'in the phone app', mobile: true, internals: { invoke } },
-    { name: 'outside the desktop app', mobile: false, internals: undefined },
-  ])('rejects $name without invoking', async ({ mobile, internals }) => {
+    { name: 'in the phone app', mobile: true, stubs: { [INTERNALS]: { invoke } } },
+    { name: 'outside the desktop app', mobile: false, stubs: {} },
+  ])('rejects $name without invoking', async ({ mobile, stubs }) => {
     platform.mobile = mobile
-    vi.stubGlobal(INTERNALS, internals)
+    Object.entries(stubs).forEach(([name, value]) => vi.stubGlobal(name, value))
 
     await expect(exportDiagnostics()).rejects.toThrow('desktop app')
     expect(invoke).not.toHaveBeenCalled()
