@@ -16,17 +16,14 @@ import {
 } from '@/features/keymaps/registry'
 
 describe('keymap registry — New Tab commands', () => {
-  it('binds mod+t to New Tab, not New Terminal', () => {
-    expect(getCommand(TAB_NEW)?.defaultChord).toBe('mod+t')
-  })
-
-  it('moves New Terminal to mod+j', () => {
-    expect(getCommand(TAB_NEW_TERMINAL)?.defaultChord).toBe('mod+j')
-  })
-
-  it('binds New Chat to mod+n and New File to mod+shift+n', () => {
-    expect(getCommand(AGENT_NEW_CHAT)?.defaultChord).toBe('mod+n')
-    expect(getCommand(TAB_NEW_FILE)?.defaultChord).toBe('mod+shift+n')
+  it.each([
+    ['New Tab', TAB_NEW, 'mod+t'],
+    ['New Terminal', TAB_NEW_TERMINAL, 'mod+j'],
+    ['New Chat', AGENT_NEW_CHAT, 'mod+n'],
+    ['New File', TAB_NEW_FILE, 'mod+shift+n'],
+    ['Cycle chat provider', AGENT_CYCLE_PROVIDER, ''],
+  ])('binds %s to its default chord', (_label, id, chord) => {
+    expect(getCommand(id)?.defaultChord).toBe(chord)
   })
 
   it('binds Open file… to mod+o under Tabs', () => {
@@ -35,10 +32,6 @@ describe('keymap registry — New Tab commands', () => {
       category: 'Tabs',
       defaultChord: 'mod+o',
     })
-  })
-
-  it('leaves Cycle chat provider unbound by default', () => {
-    expect(getCommand(AGENT_CYCLE_PROVIDER)?.defaultChord).toBe('')
   })
 
   it('advertises no split shortcut that would do nothing', () => {
@@ -75,22 +68,16 @@ describe('keymap registry — New Tab commands', () => {
 })
 
 describe('keymap registry — chat zoom commands', () => {
-  it('binds zoom in/out/reset to mod+=, mod+- and mod+0', () => {
-    expect(getCommand(AGENT_ZOOM_IN)?.defaultChord).toBe('mod+=')
-    expect(getCommand(AGENT_ZOOM_OUT)?.defaultChord).toBe('mod+-')
-    expect(getCommand(AGENT_ZOOM_RESET)?.defaultChord).toBe('mod+0')
-  })
-
-  it('files the zoom commands under Chats', () => {
-    expect(getCommand(AGENT_ZOOM_IN)?.category).toBe('Chats')
-    expect(getCommand(AGENT_ZOOM_OUT)?.category).toBe('Chats')
-    expect(getCommand(AGENT_ZOOM_RESET)?.category).toBe('Chats')
-  })
-
-  it('makes the zoom commands live-editable', () => {
-    expect(getCommand(AGENT_ZOOM_IN)?.liveEditable).toBe(true)
-    expect(getCommand(AGENT_ZOOM_OUT)?.liveEditable).toBe(true)
-    expect(getCommand(AGENT_ZOOM_RESET)?.liveEditable).toBe(true)
+  it.each([
+    ['in', AGENT_ZOOM_IN, 'mod+='],
+    ['out', AGENT_ZOOM_OUT, 'mod+-'],
+    ['reset', AGENT_ZOOM_RESET, 'mod+0'],
+  ])('files zoom %s under Chats, live-editable, on its chord', (_label, id, chord) => {
+    expect(getCommand(id)).toMatchObject({
+      defaultChord: chord,
+      category: 'Chats',
+      liveEditable: true,
+    })
   })
 })
 

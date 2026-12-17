@@ -73,29 +73,14 @@ describe('useSaveKeyboard', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  it("does nothing on plain 's'", () => {
+  it.each([
+    ['plain s', { key: 's' }],
+    ['a repeated mod+s', { key: 's', ctrlKey: true, repeat: true }],
+    ['another mod shortcut', { key: 'p', ctrlKey: true }],
+  ])('does nothing on %s', (_label, init) => {
     renderHook(() => useSaveKeyboard())
 
-    const event = dispatchKeydown({ key: 's' })
-
-    expect(handleSave).not.toHaveBeenCalled()
-    expect(handleSaveAll).not.toHaveBeenCalled()
-    expect(event.defaultPrevented).toBe(false)
-  })
-
-  it('ignores repeated key events', () => {
-    renderHook(() => useSaveKeyboard())
-
-    dispatchKeydown({ key: 's', ctrlKey: true, repeat: true })
-
-    expect(handleSave).not.toHaveBeenCalled()
-    expect(handleSaveAll).not.toHaveBeenCalled()
-  })
-
-  it('does not swallow other mod shortcuts', () => {
-    renderHook(() => useSaveKeyboard())
-
-    const event = dispatchKeydown({ key: 'p', ctrlKey: true })
+    const event = dispatchKeydown(init)
 
     expect(handleSave).not.toHaveBeenCalled()
     expect(handleSaveAll).not.toHaveBeenCalled()

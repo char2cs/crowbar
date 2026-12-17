@@ -2,8 +2,12 @@ import {
   cacheFontsForBootstrap,
   cacheThemeForBootstrap,
 } from '@/features/settings/lib/appearance-bootstrap'
+import { hasDocument, hasWindow } from '@/features/settings/lib/browser-environment'
+import { DARK, LIGHT, SYSTEM, getSystemThemePreference } from '@/features/settings/lib/system-theme'
+import { SystemThemeSync } from '@/features/settings/lib/system-theme-sync'
 import { setMacOSWindowAppearance } from '@/lib/crowbar-bridge'
 import type { Settings } from '@/features/settings/types/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
 const ALL_THEME_CLASSES = [
   'force-crowbar-light',
@@ -12,107 +16,85 @@ const ALL_THEME_CLASSES = [
   'force-vitesse-dark',
 ]
 
+const TYPOGRAPHY_KEYS: ReadonlyArray<keyof Settings> = [
+  'fontFamily',
+  'uiFontFamily',
+  'uiFontSize',
+  'markdownFontSize',
+  'headingFontFamily',
+]
+
+const DARK_CLASS = 'dark'
+const WINDOW_TRANSPARENCY_ATTRIBUTE = 'data-window-transparency'
+
+const systemThemeSync = new SystemThemeSync()
+
+type ThemeRegistry = typeof import('@/extensions/themes/theme-registry').themeRegistry
+
 function applyFallbackTheme(theme: string) {
-  ALL_THEME_CLASSES.forEach((cls) => document.documentElement.classList.remove(cls))
-  document.documentElement.classList.add(`force-${theme}`)
-  document.documentElement.classList.toggle('dark', !theme.includes('light'))
+  const root = document.documentElement
+  ALL_THEME_CLASSES.forEach((cls) => root.classList.remove(cls))
+  root.classList.add(`force-${theme}`)
+  root.classList.toggle(DARK_CLASS, !theme.includes(LIGHT))
 }
 
-type SystemThemePreference = 'light' | 'dark'
-
-let removeThemeSyncListener: (() => void) | null = null
-
-function applyWindowTransparency(enabled: boolean) {
-  if (typeof document === 'undefined') return
-
-  document.documentElement.setAttribute(
-    'data-window-transparency',
-    enabled ? 'enabled' : 'disabled',
-  )
+function applyWindowTransparency(settings: Pick<Settings, 'windowTransparency'>) {
+  if (!hasDocument()) return
+  const state = settings.windowTransparency ? 'enabled' : 'disabled'
+  document.documentElement.setAttribute(WINDOW_TRANSPARENCY_ATTRIBUTE, state)
 }
 
-function getSystemThemePreference(): SystemThemePreference {
-  if (typeof window !== 'undefined' && window.matchMedia) {
-    try {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-    } catch (error) {
-      console.warn('matchMedia not available:', error)
-    }
-  }
-
-  return 'dark'
+function applyThemeMode(themeMode: ThemeMode) {
+  if (!hasDocument()) return
+  const isDark = themeMode === SYSTEM ? getSystemThemePreference() === DARK : themeMode === DARK
+  document.documentElement.classList.toggle(DARK_CLASS, isDark)
 }
 
-function applyThemeMode(themeMode: 'light' | 'dark' | 'system') {
-  if (typeof document === 'undefined') return
-  if (themeMode === 'system') {
-    const systemIsDark = getSystemThemePreference() === 'dark'
-    document.documentElement.classList.toggle('dark', systemIsDark)
-  } else {
-    document.documentElement.classList.toggle('dark', themeMode === 'dark')
-  }
+function syncMacOSWindowAppearance(themeType: typeof LIGHT | typeof DARK) {
+  void setMacOSWindowAppearance(themeType).catch((error) => {
+    console.warn('Failed to sync macOS window appearance', error)
+  })
 }
 
-function stopSystemThemeSync() {
-  removeThemeSyncListener?.()
-  removeThemeSyncListener = null
-}
-
-function syncThemeWithSystem(themeMode: 'light' | 'dark' | 'system', onModeChanged?: () => void) {
-  if (typeof window === 'undefined' || !window.matchMedia) return
-  if (themeMode !== 'system') {
-    stopSystemThemeSync()
+function syncAppliedTheme(registry: ThemeRegistry, theme: string) {
+  registry.applyTheme(theme)
+  const appliedTheme = registry.getActiveTheme()
+  if (appliedTheme) {
+    cacheThemeForBootstrap(appliedTheme)
+    syncMacOSWindowAppearance(appliedTheme.isDark ? DARK : LIGHT)
     return
   }
 
-  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-  stopSystemThemeSync()
+  const isDark = !theme.includes(LIGHT)
+  document.documentElement.classList.toggle(DARK_CLASS, isDark)
+  syncMacOSWindowAppearance(isDark ? DARK : LIGHT)
+}
 
-  const handleChange = () => {
-    applyThemeMode('system')
-    onModeChanged?.()
+async function applyThemeViaRegistry(theme: string) {
+  const { themeRegistry } = await import('@/extensions/themes/theme-registry')
+  if (!themeRegistry.isRegistryReady()) {
+    themeRegistry.onReady(() => syncAppliedTheme(themeRegistry, theme))
+    return
   }
-
-  mediaQuery.addEventListener('change', handleChange)
-  removeThemeSyncListener = () => mediaQuery.removeEventListener('change', handleChange)
+  syncAppliedTheme(themeRegistry, theme)
 }
 
 async function applyTheme(theme: string) {
-  if (typeof window === 'undefined') return
-
+  if (!hasWindow()) return
   try {
-    const { themeRegistry } = await import('@/extensions/themes/theme-registry')
-
-    const syncAppliedTheme = () => {
-      themeRegistry.applyTheme(theme)
-      const appliedTheme = themeRegistry.getActiveTheme()
-      if (appliedTheme) {
-        cacheThemeForBootstrap(appliedTheme)
-        syncMacOSWindowAppearance(appliedTheme.isDark ? 'dark' : 'light')
-        return
-      }
-
-      const isDark = !theme.includes('light')
-      document.documentElement.classList.toggle('dark', isDark)
-      syncMacOSWindowAppearance(isDark ? 'dark' : 'light')
-    }
-
-    if (!themeRegistry.isRegistryReady()) {
-      themeRegistry.onReady(syncAppliedTheme)
-      return
-    }
-
-    syncAppliedTheme()
+    await applyThemeViaRegistry(theme)
   } catch (error) {
     console.error('Failed to apply theme via registry:', error)
     applyFallbackTheme(theme)
   }
 }
 
-function syncMacOSWindowAppearance(themeType: 'light' | 'dark') {
-  void setMacOSWindowAppearance(themeType).catch((error) => {
-    console.warn('Failed to sync macOS window appearance', error)
-  })
+function syncThemeWithSystem(settings: Pick<Settings, 'theme' | 'themeMode'>) {
+  const reapplyForSystem = () => {
+    applyThemeMode(SYSTEM)
+    void applyTheme(settings.theme)
+  }
+  systemThemeSync.sync(settings.themeMode, reapplyForSystem)
 }
 
 export function applyTypographySettings(
@@ -132,10 +114,21 @@ export function applyTypographySettings(
 
 export function applySettingsSideEffects(settings: Settings) {
   applyTypographySettings(settings)
-  applyWindowTransparency(settings.windowTransparency)
+  applyWindowTransparency(settings)
   applyThemeMode(settings.themeMode)
   void applyTheme(settings.theme)
-  syncThemeWithSystem(settings.themeMode, () => void applyTheme(settings.theme))
+  syncThemeWithSystem(settings)
+}
+
+function applyThemeChange(settings: Settings) {
+  void applyTheme(settings.theme)
+  applyThemeMode(settings.themeMode)
+}
+
+function applyThemeModeChange(settings: Settings) {
+  applyThemeMode(settings.themeMode)
+  syncThemeWithSystem(settings)
+  void applyTheme(settings.theme)
 }
 
 export function applySettingSideEffect<K extends keyof Settings>(
@@ -143,30 +136,9 @@ export function applySettingSideEffect<K extends keyof Settings>(
   value: Settings[K],
   getSettings: () => Settings,
 ) {
-  if (key === 'theme') {
-    const settings = getSettings()
-    void applyTheme(settings.theme)
-    applyThemeMode(settings.themeMode)
-  }
-
-  if (key === 'themeMode') {
-    const settings = getSettings()
-    applyThemeMode(settings.themeMode)
-    syncThemeWithSystem(settings.themeMode, () => void applyTheme(settings.theme))
-    void applyTheme(settings.theme)
-  }
-
-  if (
-    key === 'fontFamily' ||
-    key === 'uiFontFamily' ||
-    key === 'uiFontSize' ||
-    key === 'markdownFontSize' ||
-    key === 'headingFontFamily'
-  ) {
-    applyTypographySettings(getSettings())
-  }
-
-  if (key === 'windowTransparency') {
-    applyWindowTransparency(value as boolean)
-  }
+  if (key === 'theme') applyThemeChange(getSettings())
+  if (key === 'themeMode') applyThemeModeChange(getSettings())
+  if (TYPOGRAPHY_KEYS.includes(key)) applyTypographySettings(getSettings())
+  if (key === 'windowTransparency')
+    applyWindowTransparency({ windowTransparency: value as boolean })
 }

@@ -5,6 +5,7 @@ import {
   DEFAULT_UI_FONT_FAMILY,
 } from '@/features/settings/config/typography-defaults'
 import { useSettingsStore } from '@/features/settings/store'
+import type { Settings } from '@/features/settings/types/settings'
 import { currentPlatform, IS_WINDOWS } from '@/utils/platform'
 import { normalizeMarkdownFontSize } from '../lib/markdown-font-size'
 import { getUiFontScale, normalizeUiFontSize } from '../lib/ui-font-size'
@@ -32,60 +33,59 @@ function buildFontVariable(primary: string, fallback: string): string {
   const normalized = stripWrappingQuotes(primary)
   if (!normalized) return fallback
 
-  if (normalized.includes(',')) {
-    return `${normalized}, ${fallback}`
-  }
+  if (normalized.includes(',')) return `${normalized}, ${fallback}`
 
   return `"${normalized}", ${fallback}`
 }
 
+type FontSettings = Pick<
+  Settings,
+  'fontFamily' | 'uiFontFamily' | 'uiFontSize' | 'markdownFontSize' | 'headingFontFamily'
+>
+
+function requestedFont(configured: string, fallback: string): string {
+  return stripWrappingQuotes(configured || '') || fallback
+}
+
+function setRootProperty(name: string, value: string): void {
+  document.documentElement.style.setProperty(name, value)
+}
+
+function applyFontFamilies(settings: FontSettings): void {
+  const monoFallback = IS_WINDOWS ? WINDOWS_MONO_FALLBACK : DEFAULT_MONO_FALLBACK
+  const sansFallback = IS_WINDOWS ? WINDOWS_SANS_FALLBACK : DEFAULT_SANS_FALLBACK
+  const editorFont = requestedFont(settings.fontFamily, DEFAULT_MONO_FONT_FAMILY)
+  const uiFont = requestedFont(settings.uiFontFamily, DEFAULT_UI_FONT_FAMILY)
+  const headingFont = requestedFont(settings.headingFontFamily, DEFAULT_HEADING_FONT_FAMILY)
+
+  setRootProperty('--editor-font-family', buildFontVariable(editorFont, monoFallback))
+  setRootProperty('--app-font-family', buildFontVariable(uiFont, sansFallback))
+  setRootProperty('--app-heading-font-family', buildFontVariable(headingFont, HEADING_FALLBACK))
+}
+
+function applyFontScales(settings: FontSettings): void {
+  const normalizedUiFontSize = normalizeUiFontSize(settings.uiFontSize)
+  setRootProperty('--app-ui-font-size', `${normalizedUiFontSize}px`)
+  setRootProperty('--app-ui-scale', `${getUiFontScale(normalizedUiFontSize)}`)
+  setRootProperty(
+    '--md-base-font-size',
+    `${normalizeMarkdownFontSize(settings.markdownFontSize)}px`,
+  )
+}
+
 export const FontStyleInjector = () => {
-  const settings = useSettingsStore((s) => s.settings)
+  const fontFamily = useSettingsStore((s) => s.settings.fontFamily)
+  const uiFontFamily = useSettingsStore((s) => s.settings.uiFontFamily)
+  const uiFontSize = useSettingsStore((s) => s.settings.uiFontSize)
+  const markdownFontSize = useSettingsStore((s) => s.settings.markdownFontSize)
+  const headingFontFamily = useSettingsStore((s) => s.settings.headingFontFamily)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-platform', currentPlatform)
-
-    const requestedEditorFont =
-      stripWrappingQuotes(settings.fontFamily || '') || DEFAULT_MONO_FONT_FAMILY
-    const requestedUiFont =
-      stripWrappingQuotes(settings.uiFontFamily || '') || DEFAULT_UI_FONT_FAMILY
-    const requestedHeadingFont =
-      stripWrappingQuotes(settings.headingFontFamily || '') || DEFAULT_HEADING_FONT_FAMILY
-
-    const monoFallback = IS_WINDOWS ? WINDOWS_MONO_FALLBACK : DEFAULT_MONO_FALLBACK
-    const sansFallback = IS_WINDOWS ? WINDOWS_SANS_FALLBACK : DEFAULT_SANS_FALLBACK
-
-    document.documentElement.style.setProperty(
-      '--editor-font-family',
-      buildFontVariable(requestedEditorFont, monoFallback),
-    )
-    document.documentElement.style.setProperty(
-      '--app-font-family',
-      buildFontVariable(requestedUiFont, sansFallback),
-    )
-    document.documentElement.style.setProperty(
-      '--app-heading-font-family',
-      buildFontVariable(requestedHeadingFont, HEADING_FALLBACK),
-    )
-
-    const normalizedUiFontSize = normalizeUiFontSize(settings.uiFontSize)
-    document.documentElement.style.setProperty('--app-ui-font-size', `${normalizedUiFontSize}px`)
-    document.documentElement.style.setProperty(
-      '--app-ui-scale',
-      `${getUiFontScale(normalizedUiFontSize)}`,
-    )
-
-    document.documentElement.style.setProperty(
-      '--md-base-font-size',
-      `${normalizeMarkdownFontSize(settings.markdownFontSize)}px`,
-    )
-  }, [
-    settings.fontFamily,
-    settings.uiFontFamily,
-    settings.uiFontSize,
-    settings.markdownFontSize,
-    settings.headingFontFamily,
-  ])
+    const settings = { fontFamily, uiFontFamily, uiFontSize, markdownFontSize, headingFontFamily }
+    applyFontFamilies(settings)
+    applyFontScales(settings)
+  }, [fontFamily, uiFontFamily, uiFontSize, markdownFontSize, headingFontFamily])
 
   return null
 }

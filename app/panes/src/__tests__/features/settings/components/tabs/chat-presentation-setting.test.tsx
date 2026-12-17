@@ -17,9 +17,7 @@ vi.mock('@/features/agent/api/agent-providers-api', () => ({
 }))
 
 if (typeof window.PointerEvent !== 'function') {
-  class PointerEventShim extends MouseEvent {}
-  // @ts-expect-error install the shim onto the jsdom window
-  window.PointerEvent = PointerEventShim
+  vi.stubGlobal('PointerEvent', class PointerEventShim extends MouseEvent {})
 }
 
 import { ChatPresentationSetting } from '@/features/settings/components/tabs/chat-presentation-setting'
@@ -53,11 +51,13 @@ describe('Chat By Default', () => {
     expect(toggle()).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('says plainly that it only picks the surface you land on', () => {
-    render(<ChatPresentationSetting />)
-    expect(screen.getByText(/only picks the one you land on/i)).toBeInTheDocument()
-    expect(screen.getByText(/both surfaces stay in every chat/i)).toBeInTheDocument()
-  })
+  it.each([[/only picks the one you land on/i], [/both surfaces stay in every chat/i]])(
+    'says plainly %s',
+    (text) => {
+      render(<ChatPresentationSetting />)
+      expect(screen.getByText(text)).toBeInTheDocument()
+    },
+  )
 
   it('turns off, and the chat then lands on Terminal', async () => {
     const user = userEvent.setup()

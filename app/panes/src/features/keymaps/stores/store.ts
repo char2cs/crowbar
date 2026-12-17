@@ -1,45 +1,16 @@
 import { create } from 'zustand'
 import { createSelectors } from '@/utils/zustand-selectors'
-import { isKeymapPresetId } from '@/features/keymaps/defaults/keybinding-presets'
-import { normalizeChord } from '@/features/keymaps/utils/chord'
-import type { KeymapOverrides, KeymapPresetId } from '@/features/keymaps/types'
-
-const STORAGE_PREFIX = 'crowbar:settings:'
-const PRESET_KEY = STORAGE_PREFIX + 'keybindingPreset'
-const OVERRIDES_KEY = STORAGE_PREFIX + 'keybindingUserOverrides'
-
-function readPreset(): KeymapPresetId {
-  try {
-    const raw = localStorage.getItem(PRESET_KEY)
-    if (raw === null) return 'default'
-    const parsed = JSON.parse(raw)
-    return isKeymapPresetId(parsed) ? parsed : 'default'
-  } catch {
-    return 'default'
-  }
-}
-
-function readOverrides(): KeymapOverrides {
-  try {
-    const raw = localStorage.getItem(OVERRIDES_KEY)
-    if (raw === null) return {}
-    const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as KeymapOverrides
-    }
-    return {}
-  } catch {
-    return {}
-  }
-}
-
-function persist(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch (error) {
-    console.warn('Failed to persist keymap state:', key, error)
-  }
-}
+import { normalizeChord } from '@/features/keymaps/lib/chord'
+import {
+  OVERRIDES_KEY,
+  PRESET_KEY,
+  isChordMap,
+  persist,
+  readOverrides,
+  readPreset,
+} from '@/features/keymaps/lib/keymap-storage'
+import type { KeymapOverrides } from '@/features/keymaps/types/keymap-overrides'
+import type { KeymapPresetId } from '@/features/keymaps/types/keymap-preset-id'
 
 interface KeymapStoreState {
   preset: KeymapPresetId
@@ -53,40 +24,47 @@ interface KeymapStoreState {
   }
 }
 
+type StoreSet = (
+  partial: Partial<KeymapStoreState> | ((state: KeymapStoreState) => Partial<KeymapStoreState>),
+) => void
+
+function withoutOverride(overrides: KeymapOverrides, commandId: string): KeymapOverrides {
+  return Object.fromEntries(Object.entries(overrides).filter(([id]) => id !== commandId))
+}
+
+function persistOverrides(overrides: KeymapOverrides): Pick<KeymapStoreState, 'overrides'> {
+  persist(OVERRIDES_KEY, overrides)
+  return { overrides }
+}
+
+function withOverride(state: KeymapStoreState, commandId: string, chord: string) {
+  return persistOverrides({ ...state.overrides, [commandId]: normalizeChord(chord) })
+}
+
+function clearedOverride(state: KeymapStoreState, commandId: string) {
+  if (!(commandId in state.overrides)) return state
+  return persistOverrides(withoutOverride(state.overrides, commandId))
+}
+
+function applyPreset(set: StoreSet, preset: KeymapPresetId): void {
+  persist(PRESET_KEY, preset)
+  set({ preset })
+}
+
+function createActions(set: StoreSet): KeymapStoreState['actions'] {
+  return {
+    setPreset: (preset) => applyPreset(set, preset),
+    setOverride: (commandId, chord) => set((state) => withOverride(state, commandId, chord)),
+    clearOverride: (commandId) => set((state) => clearedOverride(state, commandId)),
+    adoptShellOverrides: (overrides) => set({ overrides: isChordMap(overrides) ? overrides : {} }),
+    resetOverrides: () => set(persistOverrides({})),
+  }
+}
+
 const useKeymapStoreBase = create<KeymapStoreState>((set) => ({
   preset: readPreset(),
   overrides: readOverrides(),
-  actions: {
-    setPreset: (preset) => {
-      persist(PRESET_KEY, preset)
-      set({ preset })
-    },
-    setOverride: (commandId, chord) => {
-      set((state) => {
-        const next = { ...state.overrides, [commandId]: normalizeChord(chord) }
-        persist(OVERRIDES_KEY, next)
-        return { overrides: next }
-      })
-    },
-    clearOverride: (commandId) => {
-      set((state) => {
-        if (!(commandId in state.overrides)) return state
-        const next = { ...state.overrides }
-        delete next[commandId]
-        persist(OVERRIDES_KEY, next)
-        return { overrides: next }
-      })
-    },
-    adoptShellOverrides: (overrides) => {
-      const isChordMap =
-        overrides !== null && typeof overrides === 'object' && !Array.isArray(overrides)
-      set({ overrides: isChordMap ? (overrides as KeymapOverrides) : {} })
-    },
-    resetOverrides: () => {
-      persist(OVERRIDES_KEY, {})
-      set({ overrides: {} })
-    },
-  },
+  actions: createActions(set),
 }))
 
 export const useKeymapStore = createSelectors(useKeymapStoreBase)

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
-import { eventMatchesChord } from '@/features/keymaps/utils/chord'
+import { eventMatchesChord } from '@/features/keymaps/lib/chord'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 
 export function useWindowChord(

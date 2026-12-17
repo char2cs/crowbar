@@ -11,19 +11,8 @@ import {
   TerminalWindow,
   TreeStructure,
 } from '@phosphor-icons/react'
-import type * as React from 'react'
 import { isTauri } from '@/lib/crowbar-bridge'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
-
-export interface SettingsTabItem {
-  id: SettingsTab
-  label: string
-  icon: React.ComponentType<{
-    size?: string | number
-    className?: string
-    weight?: 'regular' | 'duotone'
-  }>
-}
+import type { SettingsTabItem } from '@/features/settings/components/settings-tab-item'
 
 const HOSTS_TAB: SettingsTabItem = { id: 'hosts', label: 'Hosts', icon: HardDrives }
 

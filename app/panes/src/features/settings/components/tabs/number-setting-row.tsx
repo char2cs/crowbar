@@ -1,7 +1,7 @@
 import NumberInput from '@/components/ui/number-input'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import type { Settings } from '@/features/settings/types/settings'
-import { SettingRow } from '../settings-section'
+import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
 
 type NumberSetting = {
@@ -15,6 +15,7 @@ interface NumberSettingRowProps {
   min: string
   max: string
   step?: string | number
+  width?: keyof typeof SETTINGS_CONTROL_WIDTHS
   ariaLabelOf?: (value: number) => string
 }
 
@@ -25,6 +26,7 @@ export function NumberSettingRow({
   min,
   max,
   step,
+  width = 'numberCompact',
   ariaLabelOf,
 }: NumberSettingRowProps) {
   const field = useSettingField(setting)
@@ -41,7 +43,7 @@ export function NumberSettingRow({
         step={step}
         value={field.value}
         onChange={field.set}
-        className={SETTINGS_CONTROL_WIDTHS.numberCompact}
+        className={SETTINGS_CONTROL_WIDTHS[width]}
         size="xs"
         aria-label={ariaLabelOf?.(field.value)}
       />

@@ -47,9 +47,9 @@ describe('NativeHostsSettingsFeed', () => {
     expect(last().shownHost).toBeNull()
   })
 
-  it('says which host the chat list shows', () => {
-    render(<NativeHostsSettingsFeed shownHost="h1" />)
-    expect(last().shownHost).toBe('h1')
+  it.each([['h1'], [null]])('says which host the chat list shows: %s', (shown) => {
+    render(<NativeHostsSettingsFeed shownHost={shown} />)
+    expect(last().shownHost).toBe(shown)
   })
 
   it('asks natively before revoking, and keeps the host on no', async () => {

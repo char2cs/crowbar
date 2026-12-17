@@ -7,7 +7,12 @@ import {
 } from '@/features/settings/components/tabs/provider-preferences'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 
-const provider = (id: string, enabled: boolean, mcpEnabled = true): AgentProvider => ({
+interface ProviderSwitches {
+  enabled: boolean
+  mcpEnabled?: boolean
+}
+
+const provider = (id: string, { enabled, mcpEnabled = true }: ProviderSwitches): AgentProvider => ({
   id,
   displayName: id,
   icon: '',
@@ -25,8 +30,8 @@ const provider = (id: string, enabled: boolean, mcpEnabled = true): AgentProvide
 describe('provider-preferences', () => {
   it('providerDisabledMap inverts both switches per id', () => {
     const map = providerDisabledMap([
-      provider('codex', true, false),
-      provider('claude', false, true),
+      provider('codex', { enabled: true, mcpEnabled: false }),
+      provider('claude', { enabled: false, mcpEnabled: true }),
     ])
     expect(map).toEqual({
       codex: { disabled: false, mcpDisabled: true },
@@ -45,17 +50,16 @@ describe('provider-preferences', () => {
     ])
   })
 
-  it('reorderProviderIds moves the dragged id into the target slot', () => {
-    expect(reorderProviderIds(['claude', 'codex'], 'codex', 'claude')).toEqual(['codex', 'claude'])
-  })
-
-  it('reorderProviderIds is a no-op when the drag did not move or an id is unknown', () => {
-    expect(reorderProviderIds(['claude', 'codex'], 'codex', 'codex')).toEqual(['claude', 'codex'])
-    expect(reorderProviderIds(['claude', 'codex'], 'ghost', 'claude')).toEqual(['claude', 'codex'])
+  it.each([
+    ['moves the dragged id into the target slot', 'codex', 'claude', ['codex', 'claude']],
+    ['is a no-op when the drag did not move', 'codex', 'codex', ['claude', 'codex']],
+    ['is a no-op when an id is unknown', 'ghost', 'claude', ['claude', 'codex']],
+  ])('reorderProviderIds %s', (_name, active, over, expected) => {
+    expect(reorderProviderIds(['claude', 'codex'], active, over)).toEqual(expected)
   })
 
   it('reorder → payload: a drag produces the full ordered preference set', () => {
-    const providers = [provider('claude', true), provider('codex', false)]
+    const providers = [provider('claude', { enabled: true }), provider('codex', { enabled: false })]
     const reordered = reorderProviderIds(
       providers.map((p) => p.id),
       'codex',
@@ -68,7 +72,10 @@ describe('provider-preferences', () => {
   })
 
   it('a reorder preserves mcpDisabled on every row', () => {
-    const providers = [provider('claude', true, false), provider('codex', true, true)]
+    const providers = [
+      provider('claude', { enabled: true, mcpEnabled: false }),
+      provider('codex', { enabled: true, mcpEnabled: true }),
+    ]
     const reordered = reorderProviderIds(
       providers.map((p) => p.id),
       'codex',
@@ -81,7 +88,7 @@ describe('provider-preferences', () => {
   })
 
   it('an enable toggle preserves mcpDisabled on the row it flips', () => {
-    const providers = [provider('claude', true, false)]
+    const providers = [provider('claude', { enabled: true, mcpEnabled: false })]
     const flags = providerDisabledMap(providers)
     const next = { ...flags, claude: { disabled: true, mcpDisabled: flags.claude.mcpDisabled } }
     expect(buildProviderPreferences(['claude'], next)).toEqual([
@@ -91,16 +98,24 @@ describe('provider-preferences', () => {
 
   describe('applyProviderPreferences', () => {
     it('reorders the list and rewrites both switches from the flags map', () => {
-      const providers = [provider('claude', true), provider('codex', true)]
+      const providers = [
+        provider('claude', { enabled: true }),
+        provider('codex', { enabled: true }),
+      ]
       expect(
         applyProviderPreferences(providers, ['codex', 'claude'], {
           claude: { disabled: true, mcpDisabled: true },
         }),
-      ).toEqual([provider('codex', true, true), provider('claude', false, false)])
+      ).toEqual([
+        provider('codex', { enabled: true, mcpEnabled: true }),
+        provider('claude', { enabled: false, mcpEnabled: false }),
+      ])
     })
 
     it('keeps every other field of the provider row untouched', () => {
-      const providers = [{ ...provider('codex', true), displayName: 'Codex', connected: false }]
+      const providers = [
+        { ...provider('codex', { enabled: true }), displayName: 'Codex', connected: false },
+      ]
       expect(applyProviderPreferences(providers, ['codex'], {})[0]).toMatchObject({
         displayName: 'Codex',
         connected: false,
@@ -110,15 +125,15 @@ describe('provider-preferences', () => {
     })
 
     it('ignores ids the list does not have', () => {
-      const providers = [provider('codex', true)]
+      const providers = [provider('codex', { enabled: true })]
       expect(applyProviderPreferences(providers, ['ghost', 'codex'], {})).toEqual([
-        provider('codex', true),
+        provider('codex', { enabled: true }),
       ])
     })
   })
 
   it('toggle → payload: flipping one id keeps order and the other flags', () => {
-    const providers = [provider('codex', true), provider('claude', true)]
+    const providers = [provider('codex', { enabled: true }), provider('claude', { enabled: true })]
     const flags = providerDisabledMap(providers)
     const disabled = { ...flags, codex: { disabled: true, mcpDisabled: false } }
     expect(

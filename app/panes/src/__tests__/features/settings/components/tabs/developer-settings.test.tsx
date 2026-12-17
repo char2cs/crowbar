@@ -17,24 +17,14 @@ beforeEach(() => {
 })
 
 describe('DeveloperSettings build badge cycle button', () => {
-  it('advances auto to the next mode (dev)', async () => {
-    buildBadgeOverride = 'auto'
+  it.each([
+    ['advances auto to dev', 'auto', 'dev'],
+    ['advances release to off', 'release', 'off'],
+    ['wraps from the last mode (off) back to auto', 'off', 'auto'],
+  ])('%s', async (_name, current, next) => {
+    buildBadgeOverride = current
     render(<DeveloperSettings />)
     await userEvent.click(screen.getByRole('button', { name: /cycle build badge mode/i }))
-    expect(updateSetting).toHaveBeenCalledWith('buildBadgeOverride', 'dev')
-  })
-
-  it('advances release to off', async () => {
-    buildBadgeOverride = 'release'
-    render(<DeveloperSettings />)
-    await userEvent.click(screen.getByRole('button', { name: /cycle build badge mode/i }))
-    expect(updateSetting).toHaveBeenCalledWith('buildBadgeOverride', 'off')
-  })
-
-  it('wraps from the last mode (off) back to the first (auto)', async () => {
-    buildBadgeOverride = 'off'
-    render(<DeveloperSettings />)
-    await userEvent.click(screen.getByRole('button', { name: /cycle build badge mode/i }))
-    expect(updateSetting).toHaveBeenCalledWith('buildBadgeOverride', 'auto')
+    expect(updateSetting).toHaveBeenCalledWith('buildBadgeOverride', next)
   })
 })

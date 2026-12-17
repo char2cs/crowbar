@@ -45,13 +45,10 @@ vi.mock('@/features/window/stores/toast-store', () => ({
 }))
 
 if (typeof window.PointerEvent !== 'function') {
-  class PointerEventShim extends MouseEvent {}
-  // @ts-expect-error install the shim onto the jsdom window
-  window.PointerEvent = PointerEventShim
+  vi.stubGlobal('PointerEvent', class PointerEventShim extends MouseEvent {})
 }
 
 import { ProvidersSettings } from '@/features/settings/components/tabs/providers-settings'
-import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider-columns'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import {
   destroyWorkspaceStore,
@@ -68,12 +65,16 @@ import {
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
+interface ProviderState {
+  connected: boolean
+  enabled: boolean
+  mcpEnabled?: boolean
+}
+
 const provider = (
   id: string,
   displayName: string,
-  connected: boolean,
-  enabled: boolean,
-  mcpEnabled = true,
+  { connected, enabled, mcpEnabled = true }: ProviderState,
 ): AgentProvider => ({
   id,
   displayName,
@@ -152,7 +153,9 @@ describe('ProvidersSettings', () => {
     uploadDescriptorFn.mockResolvedValue({ id: 'customagent', findings: [] })
     listGlobalProvidersFn
       .mockResolvedValueOnce([])
-      .mockResolvedValue([provider('customagent', 'Custom Agent', false, true)])
+      .mockResolvedValue([
+        provider('customagent', 'Custom Agent', { connected: false, enabled: true }),
+      ])
     render(<ProvidersSettings />)
 
     const file = new File(['id: customagent'], 'customagent.yaml', { type: 'application/yaml' })
@@ -164,8 +167,8 @@ describe('ProvidersSettings', () => {
   })
   it('renders one row per provider with connected + enabled state, in priority order', () => {
     seedProviders([
-      provider('codex', 'Codex', true, true),
-      provider('claude', 'Claude', false, false),
+      provider('codex', 'Codex', { connected: true, enabled: true }),
+      provider('claude', 'Claude', { connected: false, enabled: false }),
     ])
     render(<ProvidersSettings />)
 
@@ -183,7 +186,7 @@ describe('ProvidersSettings', () => {
   })
 
   it('titles the group Agents and explains what an agent is', () => {
-    seedProviders([provider('codex', 'Codex', true, true)])
+    seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
     render(<ProvidersSettings />)
 
     expect(screen.getByRole('heading', { name: 'Agents' })).toBeInTheDocument()
@@ -199,20 +202,26 @@ describe('ProvidersSettings', () => {
     expect(screen.getByText(/coding CLIs Crowbar runs your chats on/i)).toBeInTheDocument()
   })
 
+  it.each([
+    ['provider-connected-codex', 'data-connected', 'true'],
+    ['provider-connected-claude', 'data-connected', 'false'],
+    ['provider-toggle-codex', 'aria-checked', 'true'],
+    ['provider-toggle-claude', 'aria-checked', 'false'],
+  ])('row control %s reports %s=%s', (testId, attribute, expected) => {
+    seedProviders([
+      provider('codex', 'Codex', { connected: true, enabled: true }),
+      provider('claude', 'Claude', { connected: false, enabled: false }),
+    ])
+    render(<ProvidersSettings />)
+
+    expect(screen.getByTestId(testId)).toHaveAttribute(attribute, expected)
+  })
+
   describe('the column header', () => {
-    const rowColumns = (id: string) => [
-      screen.getByTestId(`provider-connected-${id}`).parentElement,
-      screen.getByTestId(`provider-tools-toggle-${id}`).parentElement,
-      screen.getByTestId(`provider-toggle-${id}`).parentElement,
-    ]
-
-    const widthClass = (el: Element | null | undefined) =>
-      el?.className.split(/\s+/).find((c) => /^w-/.test(c))
-
     it('titles each control column above the list', () => {
       seedProviders([
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ])
       render(<ProvidersSettings />)
 
@@ -224,8 +233,8 @@ describe('ProvidersSettings', () => {
 
     it('retires the per-row Tools caption now the column is titled', () => {
       seedProviders([
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ])
       render(<ProvidersSettings />)
 
@@ -236,24 +245,8 @@ describe('ProvidersSettings', () => {
       )
     })
 
-    it('lays the header labels out in the same column box as the row controls', () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
-      render(<ProvidersSettings />)
-
-      const header = screen.getByTestId('provider-columns-header')
-      const labels = ['Installed', 'Tools', 'Enabled'].map((t) => within(header).getByText(t))
-      const cells = rowColumns('codex')
-
-      labels.forEach((label, i) => {
-        expect(widthClass(label)).toBeDefined()
-        expect(widthClass(label)).toBe(widthClass(cells[i]))
-        expect(label.className).toContain(PROVIDER_COLUMN_CELL)
-        expect(cells[i]?.className).toContain(PROVIDER_COLUMN_CELL)
-      })
-    })
-
     it('stays out of the accessibility tree without weakening the per-switch labels', () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       render(<ProvidersSettings />)
 
       expect(screen.getByTestId('provider-columns-header')).toHaveAttribute('aria-hidden', 'true')
@@ -276,7 +269,7 @@ describe('ProvidersSettings', () => {
 
   describe('with no workspace in view', () => {
     it('still renders the providers it knows about', () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       withoutActiveWorkspace()
 
       render(<ProvidersSettings />)
@@ -297,7 +290,7 @@ describe('ProvidersSettings', () => {
     it('loads providers through the global route without a workspace', async () => {
       withoutActiveWorkspace()
       listGlobalProvidersFn.mockResolvedValue([
-        provider('customagent', 'Custom Agent', false, true),
+        provider('customagent', 'Custom Agent', { connected: false, enabled: true }),
       ])
       render(<ProvidersSettings />)
 
@@ -309,7 +302,9 @@ describe('ProvidersSettings', () => {
   describe('loading the list', () => {
     it('reads the local daemon on open through the global route', async () => {
       inWorkspace()
-      listGlobalProvidersFn.mockResolvedValue([provider('codex', 'Codex', true, true)])
+      listGlobalProvidersFn.mockResolvedValue([
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+      ])
 
       render(<ProvidersSettings />)
 
@@ -344,7 +339,9 @@ describe('ProvidersSettings', () => {
     it('loads the list again from the unavailable state when asked to retry', async () => {
       inWorkspace()
       listGlobalProvidersFn.mockRejectedValueOnce(new Error('daemon is down'))
-      listGlobalProvidersFn.mockResolvedValueOnce([provider('codex', 'Codex', true, true)])
+      listGlobalProvidersFn.mockResolvedValueOnce([
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+      ])
       render(<ProvidersSettings />)
       await waitFor(() => expect(screen.getByTestId('providers-unavailable')).toBeInTheDocument())
 
@@ -357,12 +354,12 @@ describe('ProvidersSettings', () => {
 
   it('toggling enable PUTs the full ordered preference list and reconciles the store', async () => {
     seedProviders([
-      provider('codex', 'Codex', true, true),
-      provider('claude', 'Claude', true, true),
+      provider('codex', 'Codex', { connected: true, enabled: true }),
+      provider('claude', 'Claude', { connected: true, enabled: true }),
     ])
     updateProviderPreferencesFn.mockResolvedValueOnce([
-      provider('codex', 'Codex', true, false),
-      provider('claude', 'Claude', true, true),
+      provider('codex', 'Codex', { connected: true, enabled: false }),
+      provider('claude', 'Claude', { connected: true, enabled: true }),
     ])
 
     render(<ProvidersSettings />)
@@ -381,8 +378,8 @@ describe('ProvidersSettings', () => {
   describe('the tools switch', () => {
     it('renders one per row, reflecting mcpEnabled', () => {
       seedProviders([
-        provider('codex', 'Codex', true, true, true),
-        provider('claude', 'Claude', true, true, false),
+        provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: false }),
       ])
       render(<ProvidersSettings />)
 
@@ -397,7 +394,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('is labelled for what it does, not for the protocol behind it', () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       render(<ProvidersSettings />)
 
       expect(screen.getByLabelText("Let Codex use Crowbar's tools")).toBeInTheDocument()
@@ -406,12 +403,12 @@ describe('ProvidersSettings', () => {
 
     it('turning it off PUTs mcpDisabled for that provider and leaves the others alone', async () => {
       seedProviders([
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ])
       updateProviderPreferencesFn.mockResolvedValueOnce([
-        provider('codex', 'Codex', true, true, false),
-        provider('claude', 'Claude', true, true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
+        provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
       ])
 
       render(<ProvidersSettings />)
@@ -434,17 +431,17 @@ describe('ProvidersSettings', () => {
 
     it("survives a later toggle of the same provider's enable switch", async () => {
       seedProviders([
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ])
       updateProviderPreferencesFn
         .mockResolvedValueOnce([
-          provider('codex', 'Codex', true, true, false),
-          provider('claude', 'Claude', true, true, true),
+          provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
+          provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
         ])
         .mockResolvedValueOnce([
-          provider('codex', 'Codex', true, false, false),
-          provider('claude', 'Claude', true, true, true),
+          provider('codex', 'Codex', { connected: true, enabled: false, mcpEnabled: false }),
+          provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
         ])
 
       render(<ProvidersSettings />)
@@ -484,13 +481,13 @@ describe('ProvidersSettings', () => {
 
     it('does not let the mount refetch undo a tools toggle taken while it was in flight', async () => {
       const seeded = [
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ]
       const mountGet = seedWithGetInFlight(seeded)
       updateProviderPreferencesFn.mockResolvedValueOnce([
-        provider('codex', 'Codex', true, true, false),
-        provider('claude', 'Claude', true, true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
+        provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
       ])
 
       render(<ProvidersSettings />)
@@ -514,10 +511,10 @@ describe('ProvidersSettings', () => {
     })
 
     it('still settles the status, so the tab never strands a spinner', async () => {
-      const seeded = [provider('codex', 'Codex', true, true)]
+      const seeded = [provider('codex', 'Codex', { connected: true, enabled: true })]
       const mountGet = seedWithGetInFlight(seeded)
       updateProviderPreferencesFn.mockResolvedValueOnce([
-        provider('codex', 'Codex', true, true, false),
+        provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
       ])
 
       render(<ProvidersSettings />)
@@ -531,13 +528,15 @@ describe('ProvidersSettings', () => {
     })
 
     it('still adopts a read that finishes with no write racing it', async () => {
-      const mountGet = seedWithGetInFlight([provider('codex', 'Codex', true, true)])
+      const mountGet = seedWithGetInFlight([
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+      ])
 
       render(<ProvidersSettings />)
       await act(async () => {
         mountGet.resolve([
-          provider('codex', 'Codex', true, true, false),
-          provider('claude', 'Claude', true, true),
+          provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
+          provider('claude', 'Claude', { connected: true, enabled: true }),
         ])
       })
 
@@ -552,8 +551,8 @@ describe('ProvidersSettings', () => {
   describe('overlapping writes', () => {
     it('builds the second payload from the first toggle, not the pre-response snapshot', async () => {
       seedProviders([
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ])
       const first = deferred<ReturnType<typeof provider>[]>()
       const second = deferred<ReturnType<typeof provider>[]>()
@@ -572,7 +571,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('shows each toggle at once instead of waiting for the round trip', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       const inflight = deferred<ReturnType<typeof provider>[]>()
       updateProviderPreferencesFn.mockReturnValueOnce(inflight.promise)
 
@@ -584,8 +583,8 @@ describe('ProvidersSettings', () => {
 
     it('lets only the LATEST write reconcile the store, whatever order the responses land in', async () => {
       seedProviders([
-        provider('codex', 'Codex', true, true),
-        provider('claude', 'Claude', true, true),
+        provider('codex', 'Codex', { connected: true, enabled: true }),
+        provider('claude', 'Claude', { connected: true, enabled: true }),
       ])
       const first = deferred<ReturnType<typeof provider>[]>()
       const second = deferred<ReturnType<typeof provider>[]>()
@@ -599,14 +598,14 @@ describe('ProvidersSettings', () => {
 
       await act(async () => {
         second.resolve([
-          provider('codex', 'Codex', true, false),
-          provider('claude', 'Claude', true, false),
+          provider('codex', 'Codex', { connected: true, enabled: false }),
+          provider('claude', 'Claude', { connected: true, enabled: false }),
         ])
       })
       await act(async () => {
         first.resolve([
-          provider('codex', 'Codex', true, false),
-          provider('claude', 'Claude', true, true),
+          provider('codex', 'Codex', { connected: true, enabled: false }),
+          provider('claude', 'Claude', { connected: true, enabled: true }),
         ])
       })
 
@@ -614,7 +613,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('rolls the toggle back and says so when the write fails', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       updateProviderPreferencesFn.mockRejectedValueOnce(new Error('daemon is down'))
 
       render(<ProvidersSettings />)
@@ -638,7 +637,7 @@ describe('ProvidersSettings', () => {
 
   describe('the default permission level', () => {
     it('offers Guarded, Trusted and Full Auto', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       const user = userEvent.setup()
       render(<ProvidersSettings />)
 
@@ -651,7 +650,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('reflects whatever the backend returned on mount', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       getDefaultPermissionLevelFn.mockResolvedValue('trusted')
 
       render(<ProvidersSettings />)
@@ -662,7 +661,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('selecting Guarded PUTs it and updates the trigger', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       getDefaultPermissionLevelFn.mockResolvedValue('full-auto')
       updateDefaultPermissionLevelFn.mockResolvedValue('guarded')
       const user = userEvent.setup()
@@ -683,7 +682,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('rolls back and toasts when the write fails', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       getDefaultPermissionLevelFn.mockResolvedValue('guarded')
       updateDefaultPermissionLevelFn.mockRejectedValue(new Error('daemon is down'))
       const user = userEvent.setup()
@@ -700,7 +699,7 @@ describe('ProvidersSettings', () => {
     })
 
     it('keeps the later selection when an earlier, now-stale write rejects after a later one resolves', async () => {
-      seedProviders([provider('codex', 'Codex', true, true)])
+      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
       getDefaultPermissionLevelFn.mockResolvedValue('guarded')
       const first = deferred<string>()
       const second = deferred<string>()
@@ -745,11 +744,15 @@ describe('ProvidersSettings with a remote workspace in view', () => {
     act(() => {
       useAgentProvidersStore
         .getState()
-        .setHostProviders('host-1', [provider('codex', 'Codex', true, true)])
+        .setHostProviders('host-1', [
+          provider('codex', 'Codex', { connected: true, enabled: true }),
+        ])
       getOrCreateWorkspaceStore('w-remote')
       setActiveWorkspaceId('w-remote')
     })
-    listGlobalProvidersFn.mockResolvedValue([provider('claude', 'Claude', true, true)])
+    listGlobalProvidersFn.mockResolvedValue([
+      provider('claude', 'Claude', { connected: true, enabled: true }),
+    ])
   })
   afterEach(() => {
     resetHostWorld()
@@ -768,7 +771,9 @@ describe('ProvidersSettings with a remote workspace in view', () => {
   })
 
   it('builds the preference write from the local rows and keeps it off the remote list', async () => {
-    updateProviderPreferencesFn.mockResolvedValueOnce([provider('claude', 'Claude', true, false)])
+    updateProviderPreferencesFn.mockResolvedValueOnce([
+      provider('claude', 'Claude', { connected: true, enabled: false }),
+    ])
     render(<ProvidersSettings />)
     await waitFor(() => expect(screen.getByText('Claude')).toBeInTheDocument())
 

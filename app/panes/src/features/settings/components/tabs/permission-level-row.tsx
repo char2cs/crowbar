@@ -1,0 +1,48 @@
+import {
+  PERMISSION_LEVEL_OPTIONS,
+  type PermissionLevel,
+} from '@/features/agent/api/agent-providers-api'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { SettingRow } from '@/features/settings/components/setting-row'
+import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
+
+interface PermissionLevelRowProps {
+  level: PermissionLevel
+  onChange: (value: PermissionLevel | null) => void
+}
+
+export function PermissionLevelRow({ level, onChange }: PermissionLevelRowProps) {
+  return (
+    <SettingRow
+      label="Default permission level"
+      description="How much of a new chat's tool-call approval is answered automatically."
+    >
+      <Select items={PERMISSION_LEVEL_OPTIONS} value={level} onValueChange={onChange}>
+        <SelectTrigger
+          data-testid="default-permission-level-trigger"
+          size="sm"
+          className={SETTINGS_CONTROL_WIDTHS.default}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {PERMISSION_LEVEL_OPTIONS.map((opt) => (
+            <SelectItem
+              key={opt.value}
+              value={opt.value}
+              data-testid={`default-permission-level-option-${opt.value}`}
+            >
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </SettingRow>
+  )
+}

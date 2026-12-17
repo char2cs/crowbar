@@ -1,11 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 if (typeof window.PointerEvent !== 'function') {
-  class PointerEventShim extends MouseEvent {}
-  // @ts-expect-error install the shim onto the jsdom window
-  window.PointerEvent = PointerEventShim
+  vi.stubGlobal('PointerEvent', class PointerEventShim extends MouseEvent {})
 }
 
 import { ChatSplitViewSetting } from '@/features/settings/components/tabs/chat-split-view-setting'
@@ -70,10 +68,13 @@ describe('the split-view switch', () => {
     expect(gate()).toBe(String(import.meta.env.DEV === true))
   })
 
-  it('says what it costs, so nobody leaves it on by accident', () => {
-    render(<ChatSplitViewSetting />)
-    expect(screen.getByText(/both surfaces render at once/i)).toBeInTheDocument()
-  })
+  it.each([[/both surfaces render at once/i], [/reconstructed chat and its live terminal/i]])(
+    'describes itself with %s',
+    (text) => {
+      render(<ChatSplitViewSetting />)
+      expect(screen.getAllByText(text).length).toBeGreaterThan(0)
+    },
+  )
 
   it('offers a reset once it differs from the default, and not before', async () => {
     const user = userEvent.setup()
