@@ -288,6 +288,7 @@ func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T
 	const threads = 12
 	const text = "count to ten"
 	answers := make([]client.Response, threads)
+	failures := make([]error, threads)
 	ids := make([]string, threads)
 	var group sync.WaitGroup
 	for i := range threads {
@@ -299,16 +300,26 @@ func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T
 				"projectId": world.SpaceID, "id": ids[i], "provider": "claude",
 			})
 			if createErr != nil || created.Status != http.StatusOK {
-				answers[i] = created
+				answers[i], failures[i] = created, createErr
 				return
 			}
-			answers[i], _ = attempt(ctx, rig, "home.thread.prompt", map[string]any{
+			answers[i], failures[i] = attempt(ctx, rig, "home.thread.prompt", map[string]any{
 				"projectId": world.SpaceID, "id": ids[i], "text": text, "clientRequestId": uuid.NewString(),
 			})
 		}()
 	}
 	group.Wait()
 
+	accepted := 0
+	for i := range ids {
+		require.NoError(t, failures[i], "thread %d got no answer", i)
+		if answers[i].Status == http.StatusOK {
+			accepted++
+			continue
+		}
+		require.GreaterOrEqual(t, answers[i].Status, http.StatusBadRequest, "thread %d was neither accepted nor refused", i)
+	}
+	require.Positive(t, accepted, "every create or prompt was refused")
 	for i, id := range ids {
 		if answers[i].Status != http.StatusOK {
 			continue
