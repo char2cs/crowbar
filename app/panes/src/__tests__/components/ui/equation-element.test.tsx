@@ -16,33 +16,26 @@ function renderEquation(texExpression: string) {
   )
 }
 
-async function open() {
-  fireEvent.click(screen.getByRole('button'))
-  return (await screen.findAllByRole('textbox')).length
-}
-
-function typeset(container: HTMLElement) {
-  return (
-    container.querySelector('.katex') !== null && screen.queryByText('Add a Tex equation') === null
-  )
-}
-
-function invites(container: HTMLElement) {
-  return (
-    screen.queryByText('Add a Tex equation') !== null && container.querySelector('.katex') === null
-  )
-}
-
-const CASES: [string, string, (container: HTMLElement) => Promise<unknown>, unknown][] = [
-  ['typesets a written expression', 'x^2', async (c) => typeset(c), true],
-  ['invites the writer to add one when empty', '', async (c) => invites(c), true],
-  ['opens an editor for the expression when clicked', 'x^2', async () => open(), 2],
-]
-
 describe('EquationElement', () => {
-  it.each(CASES)('%s', async (_name, expression, observe, expected) => {
-    const { container } = renderEquation(expression)
+  it('typesets a written expression', () => {
+    const { container } = renderEquation('x^2')
 
-    expect(await observe(container)).toBe(expected)
+    expect(container.querySelector('.katex')).not.toBeNull()
+    expect(screen.queryByText('Add a Tex equation')).toBeNull()
+  })
+
+  it('invites the writer to add one when empty', () => {
+    const { container } = renderEquation('')
+
+    expect(screen.getByText('Add a Tex equation')).toBeInTheDocument()
+    expect(container.querySelector('.katex')).toBeNull()
+  })
+
+  it('opens an editor for the expression when clicked', async () => {
+    renderEquation('x^2')
+
+    fireEvent.click(screen.getByRole('button'))
+
+    expect(await screen.findAllByRole('textbox')).toHaveLength(2)
   })
 })

@@ -18,33 +18,29 @@ function renderEquation(mode: 'edit' | 'read' = 'edit') {
   )
 }
 
-async function opened() {
-  fireEvent.click(screen.getByRole('button'))
-  return (await screen.findByText('Done')) !== null
-}
-
-async function closedByDone() {
-  fireEvent.click(screen.getByRole('button'))
-  fireEvent.click(await screen.findByText('Done'))
-  await waitFor(() => expect(screen.queryByText('Done')).toBeNull())
-  return true
-}
-
-async function stayedClosed() {
-  fireEvent.click(screen.getByRole('button'))
-  return screen.queryByText('Done') === null
-}
-
-const CASES: [string, 'edit' | 'read', () => Promise<boolean>][] = [
-  ['offers a Done button beside the expression field once opened', 'edit', opened],
-  ['closes when Done is pressed', 'edit', closedByDone],
-  ['stays closed in a read-only document', 'read', stayedClosed],
-]
-
 describe('EquationPopoverContent', () => {
-  it.each(CASES)('%s', async (_name, mode, run) => {
-    renderEquation(mode)
+  it('offers a Done button beside the expression field once opened', async () => {
+    renderEquation('edit')
 
-    expect(await run()).toBe(true)
+    fireEvent.click(screen.getByRole('button'))
+
+    expect(await screen.findByText('Done')).toBeInTheDocument()
+  })
+
+  it('closes when Done is pressed', async () => {
+    renderEquation('edit')
+    fireEvent.click(screen.getByRole('button'))
+
+    fireEvent.click(await screen.findByText('Done'))
+
+    await waitFor(() => expect(screen.queryByText('Done')).toBeNull())
+  })
+
+  it('stays closed in a read-only document', () => {
+    renderEquation('read')
+
+    fireEvent.click(screen.getByRole('button'))
+
+    expect(screen.queryByText('Done')).toBeNull()
   })
 })
