@@ -174,5 +174,5 @@ func exists(
 }
 
 func bundledDirs() []string {
-	return []string{"tools", "events", "ui"}
+	return []string{"tools", "events", "interfaces", "ui"}
 }

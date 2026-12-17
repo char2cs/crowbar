@@ -159,7 +159,7 @@ func (l Live) connect(
 		link:     link,
 		commands: cli,
 		version:  l.config.Version,
-		fixtures: l.config.Fixtures,
+		packages: filepath.Join(l.config.Testdata, ExtensionsDir),
 	}
 	device, err := deviceLinkTo(placement.DeviceURL)
 	if err != nil {
@@ -176,7 +176,7 @@ func (l Live) connect(
 		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, fault.NewEngineError(locateEngine(host))),
 		Engine:     fault.NewEngineClock(locateEngine(host)),
 		Health:     hostHealth{host: host},
-		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},
+		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
 	}, nil
 }
 

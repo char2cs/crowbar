@@ -8,10 +8,13 @@ import (
 )
 
 const (
-	extensionArg     = "id"
-	extCommand       = "ext"
-	installCommand   = "install"
-	uninstallCommand = "uninstall"
+	extensionArg       = "id"
+	grantExtensionArg  = "extension"
+	grantCapabilityArg = "grant"
+	grantNeedsApproval = "needs-approval"
+	extCommand         = "ext"
+	installCommand     = "install"
+	uninstallCommand   = "uninstall"
 )
 
 type extensionControl struct {
@@ -19,7 +22,7 @@ type extensionControl struct {
 	link     Link
 	commands Commands
 	version  engine.APIVersion
-	fixtures string
+	packages string
 }
 
 func (c extensionControl) Disable(
@@ -54,7 +57,7 @@ func (c extensionControl) Install(
 	ctx context.Context,
 	extension string,
 ) error {
-	return c.run(ctx, extCommand, installCommand, extensionPackage(c.fixtures, extension))
+	return c.run(ctx, extCommand, installCommand, extensionPackage(c.packages, extension))
 }
 
 func (c extensionControl) act(
@@ -82,4 +85,59 @@ func (c extensionControl) run(
 		return fmt.Errorf("run %v: %w", args, err)
 	}
 	return expectCommand(result, 0, "", "")
+}
+
+type permission struct {
+	Extension  string `json:"extension"`
+	Capability string `json:"capability"`
+	State      string `json:"state"`
+}
+
+func (c extensionControl) Approve(
+	ctx context.Context,
+	extension string,
+) error {
+	list, err := c.resolver.Resolve(c.version, ActionPermissionList, nil)
+	if err != nil {
+		return fmt.Errorf("list permissions: %w", err)
+	}
+	response, err := c.link.Do(ctx, list)
+	if err != nil {
+		return fmt.Errorf("list permissions: %w", err)
+	}
+	if err = expectResponse(response, nil); err != nil {
+		return fmt.Errorf("list permissions: %w", err)
+	}
+	var held []permission
+	if err = response.Data(&held); err != nil {
+		return fmt.Errorf("list permissions: %w", err)
+	}
+	for _, grant := range held {
+		if grant.Extension != extension || grant.State != grantNeedsApproval {
+			continue
+		}
+		if err = c.approve(ctx, grant); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c extensionControl) approve(
+	ctx context.Context,
+	grant permission,
+) error {
+	request, err := c.resolver.Resolve(
+		c.version,
+		ActionPermissionApprove,
+		map[string]any{grantExtensionArg: grant.Extension, grantCapabilityArg: grant.Capability},
+	)
+	if err != nil {
+		return fmt.Errorf("approve %s %s: %w", grant.Extension, grant.Capability, err)
+	}
+	response, err := c.link.Do(ctx, request)
+	if err != nil {
+		return fmt.Errorf("approve %s %s: %w", grant.Extension, grant.Capability, err)
+	}
+	return expectResponse(response, nil)
 }

@@ -31,6 +31,7 @@ type edit struct {
 type pack struct {
 	manifest []byte
 	missing  string
+	files    map[string][]byte
 	err      error
 }
 
@@ -52,6 +53,9 @@ func (p pack) File(
 ) {
 	if name == p.missing {
 		return nil, errMissing
+	}
+	if body, held := p.files[name]; held {
+		return body, nil
 	}
 	return []byte("schema:" + name), nil
 }

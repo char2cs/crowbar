@@ -18,7 +18,7 @@ func TestExtensionTreatmentsTargetTheFixtureExtensionOrBundledGit(t *testing.T) 
 		want  string
 	}{
 		{name: "bundled git by default", want: "disable:git"},
-		{name: "the sample extension when given", given: []scenario.Fixture{{Space: "main"}, {Extension: "sample"}}, want: "disable:sample"},
+		{name: "the sample extension when given", given: []scenario.Fixture{{Space: "main"}, {Extension: "sample"}}, want: "disable:workflow"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

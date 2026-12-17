@@ -307,6 +307,13 @@ func (r *rig) Enable(
 	return r.record("enable:" + extension)
 }
 
+func (r *rig) Approve(
+	_ context.Context,
+	extension string,
+) error {
+	return r.record("approve:" + extension)
+}
+
 func (r *rig) Crash(
 	_ context.Context,
 	extension string,
@@ -370,6 +377,7 @@ func (r *rig) Open(
 			Toggler:     r,
 			Crasher:     r,
 			Reinstaller: r,
+			Approver:    r,
 		},
 		Keep:  func() error { return r.record("keep") },
 		Close: r.Close,

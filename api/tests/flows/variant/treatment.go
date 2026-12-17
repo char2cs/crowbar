@@ -74,6 +74,9 @@ func extensionOf(
 	declared scenario.Scenario,
 ) string {
 	for _, fixture := range declared.Given {
+		if fixture.Extension == sampleFixture {
+			return sampleExtensionID
+		}
 		if fixture.Extension != "" {
 			return fixture.Extension
 		}

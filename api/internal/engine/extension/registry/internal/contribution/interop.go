@@ -1,18 +1,44 @@
 package contribution
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
-const versionSeparator = "@"
+const (
+	versionSeparator = "@"
+	interfaceFailure = "interface %s: %w"
+)
 
-func provided(
-	ref string,
-) Interface {
-	return Interface{Ref: ref}
+type interfaceDocument struct {
+	Functions []Function `json:"functions"`
+	Events    []Event    `json:"events"`
+}
+
+func (r *Reader) provides(
+	id domain.ExtensionID,
+	refs []string,
+) (
+	provided []Interface,
+	err error,
+) {
+	for _, ref := range refs {
+		body, failure := r.packages.File(id, manifest.InterfaceFile(ref))
+		if failure != nil {
+			return nil, fmt.Errorf(interfaceFailure, ref, failure)
+		}
+		var document interfaceDocument
+		if failure := json.Unmarshal(body, &document); failure != nil {
+			return nil, fmt.Errorf(interfaceFailure, ref, failure)
+		}
+		provided = append(provided, Interface{Ref: ref, Functions: document.Functions, Events: document.Events})
+	}
+	return provided, nil
 }
 
 func used(

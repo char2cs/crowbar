@@ -42,11 +42,15 @@ func (r *Reader) Read(
 	if err != nil {
 		return Offer{}, grant.Ask{}, 0, err
 	}
+	provides, err := r.provides(unpacked.ID, parsed.Provides)
+	if err != nil {
+		return Offer{}, grant.Ask{}, 0, err
+	}
 	declared = ask(parsed, sources)
 	offer = Offer{
 		ID:        unpacked.ID,
 		Entry:     Entry{ID: parsed.ID, Name: parsed.Name, Author: parsed.Author, Description: parsed.Description, Contributions: set(parsed)},
-		Provides:  each(parsed.Provides, provided),
+		Provides:  provides,
 		Uses:      each(parsed.Uses, used),
 		Tools:     sources,
 		Templates: maps.Clone(declared.Templates),
