@@ -5,15 +5,15 @@ import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures
 beforeEach(() => {
   resetEntities()
   putEntities('workspace', [
-    workspaceDTO({ id: 'ws-a', branch: 'feat/x', localPath: '/w/a' }),
-    workspaceDTO({ id: 'ws-b', branch: '', localPath: '/w/b-tree/' }),
-    workspaceDTO({ id: 'ws-c', branch: '', localPath: '' }),
+    workspaceDTO({ id: 'ws-a', localPath: '/w/a' }),
+    workspaceDTO({ id: 'ws-b', localPath: '/w/b-tree/' }),
+    workspaceDTO({ id: 'ws-c', localPath: '' }),
   ])
 })
 
 describe('workspaceLabel', () => {
   it.each([
-    ['ws-a', 'feat/x'],
+    ['ws-a', 'a'],
     ['ws-b', 'b-tree'],
     ['ws-c', 'ws-c'],
     ['ws-gone', 'ws-gone'],

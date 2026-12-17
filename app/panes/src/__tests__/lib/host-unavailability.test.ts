@@ -10,7 +10,7 @@ import {
 } from '@/features/hosts/stores/host-runtime-registry'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import type { Host, HostStatus } from '@/features/hosts/types'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const host = (id: string): Host => ({
@@ -69,15 +69,15 @@ describe('a host that will not resolve', () => {
     expect(result.current).toBe('project-missing')
   })
 
-  it('is never unavailable for an install that cannot hold a remote project', () => {
+  it.each([
+    {
+      title: 'is never unavailable for an install that cannot hold a remote project',
+      key: { projectId: 'p-unknown' },
+    },
+    { title: 'has nothing to wait on without a key, however final the list', key: null },
+  ])('$title', ({ key }) => {
     loadProjects(project('p-local', 'local'))
-    const { result } = renderHook(() => useHostUnavailable({ projectId: 'p-unknown' }))
-    expect(result.current).toBeNull()
-  })
-
-  it('has nothing to wait on without a key, however final the list', () => {
-    loadProjects(project('p-local', 'local'))
-    const { result } = renderHook(() => useHostUnavailable(null))
+    const { result } = renderHook(() => useHostUnavailable(key))
     expect(result.current).toBeNull()
   })
 

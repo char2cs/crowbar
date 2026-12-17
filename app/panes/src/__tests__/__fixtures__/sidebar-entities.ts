@@ -1,7 +1,13 @@
-import { entityStore, type EntityState, type StoredKind } from '@/core/entities/entity-store'
+import { entityStore } from '@/core/entities/entity-store'
+import type { EntityState } from '@/core/entities/entity-state'
+import type { StoredKind } from '@/core/entities/stored-kind'
 import { entityKey, hostScope } from '@/core/stream/host-scope'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import type { ChatType, FolderDTO, Project, RepoDTO, WorkspaceDTO } from '@/lib/types'
+import type { ChatType } from '@/lib/dto/chat-type'
+import type { RepoDto } from '@/lib/dto/repo-dto'
+import type { FolderDto } from '@/lib/dto/folder-dto'
+import type { Project } from '@/lib/project'
+import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'
@@ -21,7 +27,7 @@ export interface Chat {
   type?: ChatType
   parentId?: string
   workspaceId?: string
-  ownsWorktree?: boolean
+  ownsFolder?: boolean
   title: string
   order: number
   createdAt?: string
@@ -39,13 +45,11 @@ export interface Workspace {
   deleted?: number
   age: string
   working?: boolean
-  canMergeLocally?: boolean
   mergeConflicts?: boolean
-  parentBranch?: string
   prUrl?: string
   localPath?: string
   heldByPath?: string
-  provisioning?: WorkspaceDTO['provisioning']
+  provisioning?: WorkspaceDto['provisioning']
   owningChatId?: string
 }
 
@@ -62,7 +66,6 @@ export interface Repo {
   folders?: Folder[]
   chats?: Chat[]
   defaultWorkspaceId?: string
-  defaultBranch?: string
   defaultWorkspaceStatus?: WorkspaceStatus
   defaultOwningChatId?: string
   defaultWorking?: boolean
@@ -112,24 +115,18 @@ export function projectDTO(over: Partial<Project> & { id: string }): Project {
   return { name: over.id, path: `/${over.id}`, lastActivity: new Date(0), hostId: 'local', ...over }
 }
 
-export function workspaceDTO(over: Partial<WorkspaceDTO> & { id: string }): WorkspaceDTO {
+export function workspaceDTO(over: Partial<WorkspaceDto> & { id: string }): WorkspaceDto {
   return {
     repoId: '',
     projectId: 'p1',
-    branch: over.id,
     parentId: '',
-    forkPointSha: '',
-    status: '' as WorkspaceDTO['status'],
+    status: '' as WorkspaceDto['status'],
     working: false,
     added: 0,
     deleted: 0,
-    mergeStrategy: '',
-    canMergeLocally: false,
     mergeConflicts: false,
-    parentBranch: '',
     prUrl: '',
     prTitle: '',
-    prTargetBranch: '',
     provisioning: 'provisioned',
     ...over,
   }
@@ -154,20 +151,17 @@ export function chatEntity(over: Partial<ChatEntity> & { id: string }): ChatEnti
   }
 }
 
-function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDTO {
+function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDto {
   return workspaceDTO({
     id: ws.id,
     repoId: repo.id,
     projectId: repo.projectId ?? '',
-    branch: ws.branch,
     parentId: ws.parentId ?? '',
-    status: (ws.status ?? '') as WorkspaceDTO['status'],
+    status: (ws.status ?? '') as WorkspaceDto['status'],
     working: ws.working ?? false,
     added: ws.added ?? 0,
     deleted: ws.deleted ?? 0,
-    canMergeLocally: ws.canMergeLocally ?? false,
     mergeConflicts: ws.mergeConflicts ?? false,
-    parentBranch: ws.parentBranch ?? '',
     prUrl: ws.prUrl ?? '',
     ...(ws.provisioning && { provisioning: ws.provisioning }),
     ...(ws.localPath && { localPath: ws.localPath }),
@@ -179,7 +173,7 @@ function fromWorkspace(repo: Repo, ws: Workspace): WorkspaceDTO {
   })
 }
 
-function fromFolder(projectId: string, f: Folder): FolderDTO {
+function fromFolder(projectId: string, f: Folder): FolderDto {
   return {
     id: f.id,
     repoId: f.repoId ?? '',
@@ -206,9 +200,9 @@ function fromChat(projectId: string, repoId: string, c: Chat): ChatEntity {
 }
 
 function fromRepo(repo: Repo): {
-  repo: RepoDTO
-  workspaces: WorkspaceDTO[]
-  folders: FolderDTO[]
+  repo: RepoDto
+  workspaces: WorkspaceDto[]
+  folders: FolderDto[]
   chats: ChatEntity[]
 } {
   const projectId = repo.projectId ?? ''
@@ -219,9 +213,8 @@ function fromRepo(repo: Repo): {
         id: repo.defaultWorkspaceId,
         repoId: repo.id,
         projectId,
-        branch: repo.defaultBranch ?? 'main',
         isDefault: true,
-        status: (repo.defaultWorkspaceStatus ?? '') as WorkspaceDTO['status'],
+        status: (repo.defaultWorkspaceStatus ?? '') as WorkspaceDto['status'],
         working: repo.defaultWorking ?? false,
         owningChatId: repo.defaultOwningChatId ?? '',
       }),
@@ -229,7 +222,7 @@ function fromRepo(repo: Repo): {
   }
   for (const c of repo.chats ?? []) {
     const ws = workspaces.find((w) => w.id === c.workspaceId)
-    if (c.ownsWorktree && ws && !ws.owningChatId) ws.owningChatId = c.id
+    if (c.ownsFolder && ws && !ws.owningChatId) ws.owningChatId = c.id
   }
   return {
     repo: {
@@ -237,7 +230,6 @@ function fromRepo(repo: Repo): {
       projectId,
       name: repo.name ?? repo.id,
       path: repo.localPath ?? '',
-      defaultBranch: repo.defaultBranch ?? '',
       avatarLabel: repo.avatarLabel ?? '',
       avatarColor: repo.avatarColor ?? '',
       avatarUrl: '',
@@ -307,10 +299,9 @@ export function seedHomeTree(
     row.projectId === projectId && !row.repoId
   const held = entityStore.getState().byKind.workspace
   const owned = (tree.chats ?? [])
-    .filter((c) => c.ownsWorktree && c.workspaceId)
+    .filter((c) => c.ownsFolder && c.workspaceId)
     .map((c) => ({
-      ...(held[c.workspaceId!]?.data ??
-        workspaceDTO({ id: c.workspaceId!, projectId, kind: 'home' })),
+      ...(held[c.workspaceId!]?.data ?? workspaceDTO({ id: c.workspaceId!, projectId })),
       owningChatId: c.id,
     }))
   replaceEntities(
@@ -323,10 +314,10 @@ export function seedHomeTree(
   )
 }
 
-export function seedHome(projectId: string, wsId: string, over: Partial<WorkspaceDTO> = {}): void {
+export function seedHome(projectId: string, wsId: string, over: Partial<WorkspaceDto> = {}): void {
   replaceEntities(
     { workspace: (w) => w.projectId === projectId && !w.repoId },
-    { workspace: [workspaceDTO({ id: wsId, projectId, kind: 'home', ...over })] },
+    { workspace: [workspaceDTO({ id: wsId, projectId, ...over })] },
   )
 }
 

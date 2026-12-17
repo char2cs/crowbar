@@ -6,7 +6,7 @@ import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-sto
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 import { entityStore } from '@/core/entities/entity-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 import { useSettingsStore } from '@/features/settings/store'
@@ -185,18 +185,24 @@ describe('useNativeSidebar', () => {
     })
   })
 
-  it('opens Settings over a closed list', () => {
+  it.each([
+    {
+      title: 'opens Settings over a closed list',
+      intent: { type: 'openSettings' } as NativeChromeIntent,
+      opened: () => useUIState.getState().isSettingsOpen,
+    },
+    {
+      title: 'opens the host picker over a closed list',
+      intent: { type: 'openHostPicker' } as NativeChromeIntent,
+      opened: () => useUIState.getState().isHostPickerOpen,
+    },
+  ])('$title', ({ intent, opened }) => {
     mount()
-    send({ type: 'openSettings' })
-    expect(useUIState.getState().isSettingsOpen).toBe(true)
+    send(intent)
+    expect(opened()).toBe(true)
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })
-  it('opens the host picker over a closed list', () => {
-    mount()
-    send({ type: 'openHostPicker' })
-    expect(useUIState.getState().isHostPickerOpen).toBe(true)
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
-  })
+
   it('opens pairing for Add host and puts the host picker and Settings away', () => {
     useUIState.setState({ isHostPickerOpen: true, isSettingsOpen: true })
     mount()

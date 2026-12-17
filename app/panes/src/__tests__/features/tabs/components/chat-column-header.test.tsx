@@ -30,7 +30,7 @@ function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
 const REPO = {
   id: 'repo-1',
   name: 'crowbar',
-  workspaces: [{ id: 'w1', branch: 'fix/refactor-chats', parentBranch: 'develop' } as Workspace],
+  workspaces: [{ id: 'w1', branch: 'fix/refactor-chats' } as Workspace],
 } as Repo
 
 function renderHeader() {
@@ -54,7 +54,7 @@ describe('ChatColumnHeader', () => {
   afterEach(resetEntities)
 
   it.each([
-    ['branch route, the extension pushes it', 'chat-branch-header-route'],
+    ['branch route, the extension pushes it', 'chat-thread-header-route'],
     ['branch-review shortcut', 'branch-review-shortcut'],
   ])('draws no %s of its own', (_, testId) => {
     seedRepos([REPO])
@@ -69,7 +69,7 @@ describe('ChatColumnHeader', () => {
 
   it("renders the chat's own identity header", () => {
     renderHeader()
-    expect(screen.getByTestId('chat-branch-header')).toHaveTextContent('My Chat')
+    expect(screen.getByTestId('chat-thread-header')).toHaveTextContent('My Chat')
   })
 
   it('takes the chat’s own glass: the progressive-blur dissolve', () => {

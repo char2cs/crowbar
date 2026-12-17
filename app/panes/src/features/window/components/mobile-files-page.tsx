@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FolderSimpleIcon } from '@phosphor-icons/react'
-import { ChatBranchHeaderView } from '@/features/tabs/components/chat-branch-header-view'
+import { ChatThreadHeaderView } from '@/features/tabs/components/chat-thread-header-view'
 import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 import { receiveShellSnapshots } from '@/lib/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
@@ -34,7 +34,7 @@ export function MobileFilesPage() {
       {snapshot?.header ? (
         <>
           <header className="flex shrink-0 flex-col gap-2 px-4 pt-1 pb-2">
-            <ChatBranchHeaderView model={snapshot.header} />
+            <ChatThreadHeaderView model={snapshot.header} />
             <MobileFilesSearch query={query} onQueryChange={setQuery} />
           </header>
           <MobileFilesList snapshot={snapshot} query={query} />

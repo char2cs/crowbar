@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import type { Project } from '@/lib/types'
+import type { Project } from '@/lib/project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
@@ -97,14 +97,17 @@ describe('MobileShell', () => {
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })
 
-  it('leaves Settings to the native sheet when native chrome is drawn', () => {
+  it.each([
+    {
+      title: 'leaves Settings to the native sheet when native chrome is drawn',
+      native: true,
+      dialogs: 0,
+    },
+    { title: 'draws Settings itself without native chrome', native: false, dialogs: 1 },
+  ])('$title', ({ native, dialogs }) => {
     useUIState.setState({ isSettingsOpen: true })
-    chrome.native = true
-    const { unmount } = render(<MobileShell />)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    unmount()
-    chrome.native = false
+    chrome.native = native
     render(<MobileShell />)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryAllByRole('dialog')).toHaveLength(dialogs)
   })
 })

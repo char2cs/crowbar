@@ -18,8 +18,12 @@ beforeEach(() => {
 })
 
 describe('a project-home row', () => {
-  it('is no home row before its home workspace is known', () => {
-    expect(resolveHomeRowScope('c-home')).toBeNull()
+  it.each([
+    { title: 'is no home row before its home workspace is known', id: 'c-home', home: false },
+    { title: 'never claims a row the store does not hold', id: 'nowhere', home: true },
+  ])('$title', ({ id, home }) => {
+    if (home) seedHome('p1', 'ws-home')
+    expect(resolveHomeRowScope(id)).toBeNull()
   })
 
   it('resolves a home chat or folder to its project and home workspace', () => {
@@ -34,20 +38,11 @@ describe('a project-home row', () => {
 
   it('resolves a home chat of a remote host, whose rows are stored under a host-qualified key', () => {
     putEntities('chat', [chatEntity({ id: 'c-remote', projectId: 'p2', title: 'Far' })], 'remote-1')
-    putEntities(
-      'workspace',
-      [workspaceDTO({ id: 'ws-remote', projectId: 'p2', kind: 'home' })],
-      'remote-1',
-    )
+    putEntities('workspace', [workspaceDTO({ id: 'ws-remote', projectId: 'p2' })], 'remote-1')
     expect(resolveHomeRowScope('c-remote')).toEqual({
       kind: 'chat',
       projectId: 'p2',
       homeWorkspaceId: 'ws-remote',
     })
-  })
-
-  it('never claims a row the store does not hold', () => {
-    seedHome('p1', 'ws-home')
-    expect(resolveHomeRowScope('nowhere')).toBeNull()
   })
 })
