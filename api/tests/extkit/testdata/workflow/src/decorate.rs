@@ -4,7 +4,7 @@ use crate::crowbar::extension::types::{
 };
 use crate::crowbar::extension::{decorations, settings, threads};
 use crate::keys::{
-    ICON_BOARD, SETTING_BADGES, SURFACE_BADGES, SURFACE_CHIPS, SURFACE_NOTICES, SURFACE_SUBTITLE,
+    ICON_BOARD, SETTING_BADGES, SURFACE_ACTIONS, SURFACE_BADGES, SURFACE_CHIPS, SURFACE_NOTICES, SURFACE_SUBTITLE,
     TOOLTIP_TASKS,
 };
 
@@ -32,26 +32,24 @@ pub fn board(folder: &str, key: &str, tasks: u64) -> Result<(), Error> {
         priority: SUBTITLE_PRIORITY,
     });
     decorations::set(&target, SURFACE_SUBTITLE, &[subtitle])?;
-    decorations::set(&target, SURFACE_BADGES, &badges(tasks, locked))?;
+    decorations::set(&target, SURFACE_BADGES, &badges(tasks))?;
+    decorations::set(&target, SURFACE_ACTIONS, &[Decoration::Actions(lock_state(locked))])?;
     Ok(())
 }
 
-fn badges(tasks: u64, locked: bool) -> Vec<Decoration> {
+fn badges(tasks: u64) -> Vec<Decoration> {
     let shown = settings::get(SETTING_BADGES).is_none_or(|value| value != "false");
     if !shown {
-        return vec![Decoration::Actions(lock_state(locked))];
+        return Vec::new();
     }
-    vec![
-        Decoration::Badge(Badge {
-            icon: Some(ICON_BOARD.to_string()),
-            text: Some(tasks.to_string()),
-            tone: Tone::Accent,
-            tooltip: Some(TOOLTIP_TASKS.to_string()),
-            lead: false,
-            compact: true,
-        }),
-        Decoration::Actions(lock_state(locked)),
-    ]
+    vec![Decoration::Badge(Badge {
+        icon: Some(ICON_BOARD.to_string()),
+        text: Some(tasks.to_string()),
+        tone: Tone::Accent,
+        tooltip: Some(TOOLTIP_TASKS.to_string()),
+        lead: false,
+        compact: true,
+    })]
 }
 
 fn lock_state(locked: bool) -> Vec<ActionState> {

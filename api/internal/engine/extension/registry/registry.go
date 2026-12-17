@@ -152,6 +152,15 @@ func (r *Registry) Disable(
 	return nil
 }
 
+func (r *Registry) BeginRemoval(
+	ctx context.Context,
+	id domain.ExtensionID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	return r.records.Change(ctx, id, (*Record).BeginUninstall)
+}
+
 func (r *Registry) Remove(
 	ctx context.Context,
 	id domain.ExtensionID,
