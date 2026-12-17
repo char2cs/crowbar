@@ -1,6 +1,6 @@
 //go:build package
 
-package tests
+package acceptance
 
 import (
 	"bufio"
@@ -15,21 +15,30 @@ const (
 	passSuffix   = " ("
 )
 
-func passedSteps(t *testing.T, path string) map[string]bool {
+func recordPass(
+	passed map[string]bool,
+	line string,
+) {
+	rest, found := strings.CutPrefix(line, passPrefix)
+	if !found {
+		return
+	}
+	step, _, _ := strings.Cut(rest, passSuffix)
+	passed[step] = true
+}
+
+func passedSteps(
+	t *testing.T,
+	path string,
+) (passed map[string]bool) {
 	t.Helper()
 	handle, err := os.Open(path)
 	must(t, err)
 	defer func() { must(t, handle.Close()) }()
-	passed := map[string]bool{}
+	passed = map[string]bool{}
 	scanner := bufio.NewScanner(handle)
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		rest, found := strings.CutPrefix(line, passPrefix)
-		if !found {
-			continue
-		}
-		step, _, _ := strings.Cut(rest, passSuffix)
-		passed[step] = true
+		recordPass(passed, strings.TrimSpace(scanner.Text()))
 	}
 	must(t, scanner.Err())
 	return passed

@@ -1,6 +1,6 @@
 //go:build package
 
-package tests
+package acceptance
 
 import (
 	"archive/zip"
@@ -30,14 +30,20 @@ type packedManifest struct {
 	} `yaml:"contributes"`
 }
 
-func must(t *testing.T, err error) {
+func must(
+	t *testing.T,
+	err error,
+) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
-func openPackage(t *testing.T) (*zip.ReadCloser, os.FileInfo) {
+func openPackage(t *testing.T) (
+	archive *zip.ReadCloser,
+	info os.FileInfo,
+) {
 	t.Helper()
 	path := os.Getenv(envPackage)
 	if path == "" {
@@ -45,13 +51,16 @@ func openPackage(t *testing.T) (*zip.ReadCloser, os.FileInfo) {
 	}
 	info, err := os.Stat(path)
 	must(t, err)
-	archive, err := zip.OpenReader(path)
+	archive, err = zip.OpenReader(path)
 	must(t, err)
 	t.Cleanup(func() { must(t, archive.Close()) })
 	return archive, info
 }
 
-func readEntry(t *testing.T, file *zip.File) []byte {
+func readEntry(
+	t *testing.T,
+	file *zip.File,
+) []byte {
 	t.Helper()
 	handle, err := file.Open()
 	must(t, err)
@@ -61,7 +70,13 @@ func readEntry(t *testing.T, file *zip.File) []byte {
 	return data
 }
 
-func packedEntries(t *testing.T, archive *zip.ReadCloser) (manifest packedManifest, entries map[string][]byte) {
+func packedEntries(
+	t *testing.T,
+	archive *zip.ReadCloser,
+) (
+	manifest packedManifest,
+	entries map[string][]byte,
+) {
 	t.Helper()
 	entries = map[string][]byte{}
 	for _, file := range archive.File {
@@ -82,30 +97,52 @@ func TestPackageWithinSizeBudget(t *testing.T) {
 	}
 }
 
+func (manifest packedManifest) complete() bool {
+	hasIdentity := manifest.ID != "" && manifest.Version != ""
+	return hasIdentity && len(manifest.Files) > 0
+}
+
+func requireHash(
+	t *testing.T,
+	entries map[string][]byte,
+	path string,
+	want string,
+) {
+	t.Helper()
+	data, packed := entries[path]
+	if !packed {
+		t.Fatalf("listed file %s missing from package", path)
+	}
+	sum := sha256.Sum256(data)
+	if got := hex.EncodeToString(sum[:]); got != want {
+		t.Fatalf("%s hash %s, manifest says %s", path, got, want)
+	}
+}
+
+func requireListed(
+	t *testing.T,
+	manifest packedManifest,
+	entries map[string][]byte,
+) {
+	t.Helper()
+	for name := range entries {
+		_, listed := manifest.Files[name]
+		if !listed && name != manifestName {
+			t.Fatalf("packed file %s is not listed", name)
+		}
+	}
+}
+
 func TestManifestHashesMatchPackedFiles(t *testing.T) {
 	archive, _ := openPackage(t)
 	manifest, entries := packedEntries(t, archive)
-	if manifest.ID == "" || manifest.Version == "" || len(manifest.Files) == 0 {
+	if !manifest.complete() {
 		t.Fatalf("manifest lacks id, version or files: %+v", manifest)
 	}
 	for path, want := range manifest.Files {
 		t.Run(path, func(t *testing.T) {
-			data, packed := entries[path]
-			if !packed {
-				t.Fatalf("listed file %s missing from package", path)
-			}
-			sum := sha256.Sum256(data)
-			if got := hex.EncodeToString(sum[:]); got != want {
-				t.Fatalf("%s hash %s, manifest says %s", path, got, want)
-			}
+			requireHash(t, entries, path, want)
 		})
 	}
-	for name := range entries {
-		if name == manifestName {
-			continue
-		}
-		if _, listed := manifest.Files[name]; !listed {
-			t.Fatalf("packed file %s is not listed", name)
-		}
-	}
+	requireListed(t, manifest, entries)
 }
