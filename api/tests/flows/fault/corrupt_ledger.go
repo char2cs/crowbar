@@ -8,15 +8,16 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
+
+	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
-	crowbarDirName = ".crowbar"
-	stateDirName   = "state"
-	storeDirName   = "store"
-	ledgerFile     = "agents.db"
-	brokenTime     = "not-a-time"
-	firstRowSeq    = 1
+	stateDirName = "state"
+	storeDirName = "store"
+	ledgerFile   = "agents.db"
+	brokenTime   = "not-a-time"
+	firstRowSeq  = 1
 )
 
 var ErrNoLedgerRow = errors.New("fault: the chat has no first ledger row to corrupt")
@@ -26,7 +27,7 @@ func LedgerPath(
 ) (
 	path string,
 ) {
-	return filepath.Join(root, crowbarDirName, stateDirName, storeDirName, ledgerFile)
+	return filepath.Join(corehome.DefaultRootIn(root), stateDirName, storeDirName, ledgerFile)
 }
 
 type CorruptLedger struct {

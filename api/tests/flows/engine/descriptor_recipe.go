@@ -8,10 +8,11 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
-	crowbarDirName     = ".crowbar"
 	descriptorsDirName = "descriptors"
 	descriptorFileMode = 0o600
 	idKey              = "id"
@@ -38,7 +39,7 @@ func InstallDescriptors(
 	if len(sources) == 0 {
 		return nil
 	}
-	dir := filepath.Join(home.Root, crowbarDirName, descriptorsDirName)
+	dir := filepath.Join(corehome.DefaultRootIn(home.Root), descriptorsDirName)
 	if err = os.MkdirAll(dir, dirMode); err != nil {
 		return fmt.Errorf("install descriptors: create %s: %w", dir, err)
 	}
