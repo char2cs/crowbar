@@ -55,6 +55,23 @@ async function providerOnceHostsRead(
   return hostsReady ? enabledProvider(spec.projectId, spec.providerId) : null
 }
 
+function chatRequest(
+  spec: ThreadCreate,
+  provider: AgentProvider,
+  chatId: string,
+  opId: string,
+  surface: LandingChatPresentation | undefined,
+) {
+  return {
+    id: chatId,
+    opId,
+    wsId: spec.workspaceId,
+    provider: provider.id,
+    parentId: spec.parentId,
+    surface,
+  }
+}
+
 function createThreadChat(
   spec: ThreadCreate,
   provider: AgentProvider,
@@ -72,14 +89,7 @@ function createThreadChat(
       items: [threadItem(chatId, parentId, 'accepted')],
     },
     (opId) => {
-      created = createChat({
-        id: chatId,
-        opId,
-        wsId: workspaceId,
-        provider: provider.id,
-        parentId,
-        surface,
-      })
+      created = createChat(chatRequest(spec, provider, chatId, opId, surface))
       return created.then(() => ({ items: [threadItem(chatId, parentId, 'succeeded')] }))
     },
   )
