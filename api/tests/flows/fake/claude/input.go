@@ -60,15 +60,20 @@ func (i *Input) DiscardInterrupt() {
 
 func (i *Input) Drain() string {
 	var queued strings.Builder
-	for {
-		select {
-		case line, open := <-i.lines:
-			if !open {
-				return queued.String()
-			}
-			queued.WriteString(strings.TrimSpace(line))
-		default:
-			return queued.String()
-		}
+	for line, ok := i.nextQueued(); ok; line, ok = i.nextQueued() {
+		queued.WriteString(strings.TrimSpace(line))
+	}
+	return queued.String()
+}
+
+func (i *Input) nextQueued() (
+	line string,
+	ok bool,
+) {
+	select {
+	case next, open := <-i.lines:
+		return next, open
+	default:
+		return "", false
 	}
 }

@@ -33,7 +33,7 @@ func (i *Input) pumpComposer(
 		if err != nil {
 			return
 		}
-		if r == escapeKey && reader.Buffered() == 0 && !strings.Contains(typed.String(), pasteOpen) {
+		if standaloneEscape(r, reader, typed.String()) {
 			i.interrupt()
 			continue
 		}
@@ -64,4 +64,18 @@ func (i *Input) interrupt() {
 	case i.interrupts <- struct{}{}:
 	default:
 	}
+}
+
+func standaloneEscape(
+	r rune,
+	reader *bufio.Reader,
+	typed string,
+) bool {
+	if r != escapeKey {
+		return false
+	}
+	if reader.Buffered() > 0 {
+		return false
+	}
+	return !strings.Contains(typed, pasteOpen)
 }

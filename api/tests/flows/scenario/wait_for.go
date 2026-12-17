@@ -30,18 +30,32 @@ func (w *WaitFor) Validate() error {
 	if w.Deadline <= 0 {
 		return fmt.Errorf("validate wait-for %q: %w", w.Event, ErrNoDeadline)
 	}
-	if w.Exactly < 0 || (w.Exactly > 0 && w.Until == "") {
+	negativeCount := w.Exactly < 0
+	countWithoutEnd := w.Exactly > 0 && w.Until == ""
+	if negativeCount || countWithoutEnd {
 		return fmt.Errorf("validate wait-for %q: %w", w.Event, ErrBadCount)
 	}
 	if len(w.UntilMatch) > 0 && w.Until == "" {
 		return fmt.Errorf("validate wait-for %q: %w", w.Event, ErrUntilNeedsEnd)
 	}
 	for _, match := range []map[string]any{w.Match, w.UntilMatch} {
-		for pointer := range match {
-			if !strings.HasPrefix(pointer, pointerPrefix) {
-				return fmt.Errorf("validate wait-for %q: match %q: %w", w.Event, pointer, ErrBadPointer)
-			}
+		if pointer, bad := firstBadPointer(match); bad {
+			return fmt.Errorf("validate wait-for %q: match %q: %w", w.Event, pointer, ErrBadPointer)
 		}
 	}
 	return nil
+}
+
+func firstBadPointer(
+	match map[string]any,
+) (
+	pointer string,
+	bad bool,
+) {
+	for pointer = range match {
+		if !strings.HasPrefix(pointer, pointerPrefix) {
+			return pointer, true
+		}
+	}
+	return "", false
 }
