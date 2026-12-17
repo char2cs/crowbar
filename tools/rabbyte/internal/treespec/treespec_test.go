@@ -58,17 +58,38 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "domain ledger value types", dir: "internal/domain/ledger"},
 		{name: "domain lsp value types", dir: "internal/domain/lsp"},
 		{name: "adapter ledger", dir: "internal/adapter/store/ledger"},
-		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
+		{name: "migration suite", dir: "tests/migration"},
+		{name: "auth middleware", dir: "internal/api/middleware/auth"},
+		{name: "trace middleware", dir: "internal/api/middleware/trace"},
 		{name: "workbench stage", dir: "internal/engine/workbench/file/internal/watch"},
 		{name: "workbench search stage", dir: "internal/engine/workbench/search/internal/replace"},
 		{name: "terminal stage kept from develop", dir: "internal/engine/workbench/terminal/internal/session"},
 		{name: "lsp stage kept from develop", dir: "internal/engine/workbench/lsp/internal/semtok"},
+		{name: "mcp protocol", dir: "internal/engine/mcp/internal/protocol"},
+		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
+		{name: "mcp images", dir: "internal/engine/mcp/internal/images"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertListed(t, test.dir)
+		})
+	}
+}
+
+func TestAllowedAddsOptionalLeaves(t *testing.T) {
+	tests := []struct {
+		name string
+		dir  string
+	}{
 		{name: "port of a sub-engine", dir: "internal/engine/extension/broker/port"},
 		{name: "model of the bus", dir: "internal/engine/bus/internal/model"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			assertListed(t, test.dir)
+			assertUnlisted(t, test.dir)
+			if !slices.Contains(treespec.Allowed(), test.dir) {
+				t.Errorf("%q is not allowed", test.dir)
+			}
 		})
 	}
 }

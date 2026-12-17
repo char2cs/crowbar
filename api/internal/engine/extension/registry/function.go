@@ -1,5 +1,5 @@
 package registry
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/offer"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 
-type Function = offer.Function
+type Function = contribution.Function

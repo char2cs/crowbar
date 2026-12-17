@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -39,6 +38,8 @@ func worktreeStyle(
 	return style
 }
 
+const legacyIconFile = "icon"
+
 func repoImage(
 	h home.Home,
 	r legacyRepository,
@@ -49,7 +50,7 @@ func repoImage(
 	if r.AvatarEmoji != "" || !r.AvatarHasIcon {
 		return nil, nil
 	}
-	path := worktreepath.RepoIconPath(h.Root(), r.ProjectID, r.ID)
+	path := filepath.Join(h.Root(), projectsDir, r.ProjectID, r.ID, legacyIconFile)
 	image, err = os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

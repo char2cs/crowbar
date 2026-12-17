@@ -85,7 +85,7 @@ func unexpected(root string) (
 	if err != nil {
 		return nil, err
 	}
-	allowed := treespec.Directories()
+	allowed := treespec.Allowed()
 	for _, dir := range dirs {
 		if !slices.Contains(allowed, dir) && !isExcluded(dir) {
 			message := fmt.Sprintf(unexpectedMessage, dir)

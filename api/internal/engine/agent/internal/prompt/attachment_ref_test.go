@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
+	corepaths "github.com/char2cs/crowbar/api/internal/core/paths"
 )
 
 func stored(
@@ -17,7 +17,7 @@ func stored(
 	name string,
 ) string {
 	t.Helper()
-	dir := worktreepath.AttachmentsDir(w.home, threadID)
+	dir := corepaths.AttachmentsDir(w.home, threadID)
 	require.NoError(t, os.MkdirAll(dir, 0o755))
 	path := filepath.Join(dir, name)
 	require.NoError(t, os.WriteFile(path, []byte("x"), 0o600))

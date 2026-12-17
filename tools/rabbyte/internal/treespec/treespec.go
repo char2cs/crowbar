@@ -3,6 +3,10 @@ package treespec
 import "slices"
 
 func Directories() []string {
+	return named()
+}
+
+func Allowed() []string {
 	return slices.Concat(named(), leaves())
 }
 
@@ -119,6 +123,8 @@ func named() []string {
 		"internal/adapter",
 		"internal/adapter/store",
 		"internal/adapter/store/ledger",
+		"internal/adapter/store/sqlite",
+		"internal/adapter/extension",
 		"internal/adapter/eventstore",
 		"internal/adapter/blob",
 		"internal/adapter/log",
@@ -201,9 +207,18 @@ func named() []string {
 		"internal/api/stream",
 		"internal/api/hooklistener",
 		"internal/api/middleware",
+		"internal/api/middleware/auth",
+		"internal/api/middleware/origin",
+		"internal/api/middleware/idempotency",
+		"internal/api/middleware/trace",
 		"tests",
 		"tests/flows",
+		"internal/core/gateway/transports",
+		"internal/testutil",
+		"internal/testutil/migratetest",
+		"third_party/x-vt",
 		"tests/extkit",
+		"tests/migration",
 		"tools/witbind",
 		"wit/crowbar-extension@1",
 	}

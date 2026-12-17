@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
+	corepaths "github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -355,7 +355,7 @@ func (paths) AttachmentsDir(
 	crowbarHome string,
 	threadID string,
 ) string {
-	return worktreepath.AttachmentsDir(crowbarHome, threadID)
+	return corepaths.AttachmentsDir(crowbarHome, threadID)
 }
 
 func (h *handoffs) Turns(
