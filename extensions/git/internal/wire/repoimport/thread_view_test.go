@@ -62,15 +62,37 @@ func TestThreadsCreateInTheFolderOfTheSpace(t *testing.T) {
 	}
 }
 
-func TestThreadsListTheIDsInTheFolder(t *testing.T) {
-	source := &threadSource{listed: []hostthread.Thread{{ID: "a"}, {ID: "b"}}}
+type listCase struct {
+	name    string
+	err     error
+	wantIDs []string
+	wantErr error
+}
+
+func checkList(
+	t *testing.T,
+	tc listCase,
+) {
+	source := &threadSource{
+		err:    tc.err,
+		listed: []hostthread.Thread{{ID: "a"}, {ID: "b"}},
+	}
 	deps := wire.NewDeps(wire.Ports{Threads: source})
 	ids, err := deps.Threads.List("repo:/work/app")
-	if err != nil || !reflect.DeepEqual(ids, []string{"a", "b"}) {
-		t.Fatalf("list = (%v, %v)", ids, err)
+	if !errors.Is(err, tc.wantErr) {
+		t.Fatalf("err = %v, want %v", err, tc.wantErr)
 	}
-	source.err = errBoom
-	if _, err = deps.Threads.List("repo:/work/app"); !errors.Is(err, errBoom) {
-		t.Fatalf("err = %v", err)
+	if tc.wantErr == nil && !reflect.DeepEqual(ids, tc.wantIDs) {
+		t.Fatalf("ids = %v, want %v", ids, tc.wantIDs)
+	}
+}
+
+func TestThreadsListTheIDsInTheFolder(t *testing.T) {
+	cases := []listCase{
+		{"listed", nil, []string{"a", "b"}, nil},
+		{"host failure", errBoom, nil, errBoom},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { checkList(t, tc) })
 	}
 }

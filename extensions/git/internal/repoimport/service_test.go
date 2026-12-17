@@ -48,7 +48,7 @@ type world struct {
 	addErr     error
 	threadErr  error
 	listErr    error
-	threadList error
+	threadListErr error
 	topErr     error
 }
 
@@ -199,8 +199,8 @@ func (v threadView) List(folderKey string) (
 	err error,
 ) {
 	w := v.world
-	if w.threadList != nil {
-		return nil, w.threadList
+	if w.threadListErr != nil {
+		return nil, w.threadListErr
 	}
 	for i, placed := range w.threads {
 		if placed == folderKey {

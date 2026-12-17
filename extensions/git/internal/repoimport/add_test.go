@@ -107,7 +107,7 @@ func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
 
 func TestAddFailsWhenTheHomeThreadsCannotBeListed(t *testing.T) {
 	w := newWorld()
-	w.threadList = errBoom
+	w.threadListErr = errBoom
 	_, err := w.add(repoPath)
 	if !errors.Is(err, errBoom) || len(w.threads) != 0 {
 		t.Fatalf("err = %v, threads = %v", err, w.threads)
