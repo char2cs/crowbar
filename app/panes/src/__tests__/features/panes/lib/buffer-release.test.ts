@@ -15,7 +15,7 @@ vi.mock('@/lib/browser-bridge', () => ({
   browserApi: { close: browserClose },
 }))
 
-import { webviewRegistry } from '@/features/browser/lib/webview-registry'
+import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 import {
   createWindowPaneStore,
   type WindowPaneStore,
@@ -69,7 +69,7 @@ describe('buffer ownership (invariant C2)', () => {
     const { paneActions, bufferActions } = store.getState()
     paneActions.openChat('chat-a')
     const id = bufferActions.openContent({ type: 'browser', workspaceId: 'ws-test' })
-    webviewRegistry.register(id, Promise.resolve())
+    useWebviewRegistryStore.getState().register(id, Promise.resolve())
 
     paneActions.closeView(store.getState().activeViewId!)
 

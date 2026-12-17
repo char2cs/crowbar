@@ -1,4 +1,5 @@
-const MAX_ENTRIES = 20_000
+import { useInputTapeStore } from '@/features/terminal/stores/input-tape-store'
+
 const C0_MAX = 0x1f
 const DELETE = 0x7f
 const HEX_RADIX = 16
@@ -9,7 +10,7 @@ type InputTapeKind = 'dom' | 'write' | 'send'
 
 type TapeMeta = Record<string, string | number | boolean>
 
-interface InputTapeEntry {
+export interface InputTapeEntry {
   t: number
   kind: InputTapeKind
   label: string
@@ -17,7 +18,7 @@ interface InputTapeEntry {
   meta?: TapeMeta
 }
 
-interface InputTapeDump {
+export interface InputTapeDump {
   dropped: number
   entries: InputTapeEntry[]
 }
@@ -43,37 +44,13 @@ function readable(data: string): string {
   return [...data].map(readableChar).join('')
 }
 
-class InputTape {
-  private entries: InputTapeEntry[] = []
-  private dropped = 0
-
-  record(entry: InputTapeEntry): void {
-    if (this.entries.length >= MAX_ENTRIES) {
-      this.entries.shift()
-      this.dropped++
-    }
-    this.entries.push(entry)
-  }
-
-  dump(): InputTapeDump {
-    return { dropped: this.dropped, entries: this.entries.slice() }
-  }
-
-  clear(): void {
-    this.entries.length = 0
-    this.dropped = 0
-  }
-}
-
-const tape = new InputTape()
-
 export function recordInputTape(
   kind: InputTapeKind,
   label: string,
   data?: string,
   meta?: TapeMeta,
 ): void {
-  tape.record({
+  useInputTapeStore.getState().record({
     t: Math.round(typeof performance !== 'undefined' ? performance.now() : 0),
     kind,
     label,
@@ -134,9 +111,9 @@ export function installInputTapeGlobal(): void {
   if (typeof window === 'undefined') return
   const host = window as unknown as Record<string, unknown>
   host.__crowbarInputTape = (options?: { copy?: boolean; clear?: boolean }) => {
-    const dump = tape.dump()
+    const dump = useInputTapeStore.getState().dump()
     if (options?.copy) void navigator.clipboard?.writeText(JSON.stringify(dump, null, 2))
-    if (options?.clear) tape.clear()
+    if (options?.clear) useInputTapeStore.getState().clear()
     return dump
   }
 }

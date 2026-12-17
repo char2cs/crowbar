@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
 
 import { useBrowserWebview } from '@/features/browser/hooks/use-browser-webview'
-import { webviewRegistry } from '@/features/browser/lib/webview-registry'
+import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
@@ -47,28 +47,27 @@ describe('useBrowserWebview', () => {
     resetWindowPaneStoreForTests()
   })
 
-  it.each([
-    {
-      name: 'opens the page when shown and parks it again when hidden',
-      hasUrl: true,
-      parks: true,
-    },
-    {
-      name: 'creates nothing while the tab has no url',
-      hasUrl: false,
-      parks: false,
-    },
-  ])('$name', async ({ hasUrl, parks }) => {
+  function mountThenHide(hasUrl: boolean) {
     const bufferId = openBrowser('https://a.test')
     const placeholderRef = placeholder()
-    const { rerender } = renderHook(
+    const view = renderHook(
       ({ visible }) => useBrowserWebview({ bufferId, hasUrl, visible, placeholderRef }),
       { initialProps: { visible: true } },
     )
-    expect(api.open).toHaveBeenCalledTimes(hasUrl ? 1 : 0)
-    rerender({ visible: false })
-    if (parks) await vi.waitFor(() => expect(api.park).toHaveBeenCalledWith(bufferId))
-    else expect(api.park).not.toHaveBeenCalled()
-    webviewRegistry.unregister(bufferId)
+    view.rerender({ visible: false })
+    return bufferId
+  }
+
+  it('opens the page when shown and parks it again when hidden', async () => {
+    const bufferId = mountThenHide(true)
+    expect(api.open).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(api.park).toHaveBeenCalledWith(bufferId))
+    useWebviewRegistryStore.getState().unregister(bufferId)
+  })
+
+  it('creates nothing and parks nothing while the tab has no url', () => {
+    mountThenHide(false)
+    expect(api.open).not.toHaveBeenCalled()
+    expect(api.park).not.toHaveBeenCalled()
   })
 })

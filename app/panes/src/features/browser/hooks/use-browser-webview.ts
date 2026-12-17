@@ -3,7 +3,7 @@ import { report } from '@/lib/errors/report'
 import { browserApi, type BrowserRect } from '@/lib/browser-bridge'
 import { observeRect } from '@/features/browser/lib/observe-rect'
 import { ensureWebview } from '@/features/browser/lib/ensure-webview'
-import { webviewRegistry } from '@/features/browser/lib/webview-registry'
+import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 
 function rectOf(node: HTMLElement): BrowserRect {
   const { x, y, width, height } = node.getBoundingClientRect()
@@ -14,7 +14,7 @@ const after = (created: Promise<unknown>, step: () => Promise<unknown>, action: 
   void created.then(step).catch((err: unknown) => report(err, { action }))
 
 function parkWhenCreated(bufferId: string) {
-  const created = webviewRegistry.get(bufferId)
+  const created = useWebviewRegistryStore.getState().get(bufferId)
   if (created) after(created, () => browserApi.park(bufferId), 'Hide the page')
 }
 
@@ -30,7 +30,7 @@ function syncWebview(
   node: HTMLElement,
 ) {
   if (!visible) return parkWhenCreated(bufferId)
-  const existing = webviewRegistry.get(bufferId)
+  const existing = useWebviewRegistryStore.getState().get(bufferId)
   const ready = existing ?? ensureWebview(bufferId, rectOf(node))
   if (!ready) return
   if (existing) after(existing, () => browserApi.unpark(bufferId, rectOf(node)), 'Show the page')

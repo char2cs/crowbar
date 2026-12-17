@@ -15,7 +15,7 @@ import { getEditorHost } from '@/features/editor/host/editor-host'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
 import { reportBackground } from '@/lib/errors/report'
 import { browserApi } from '@/lib/browser-bridge'
-import { webviewRegistry } from '@/features/browser/lib/webview-registry'
+import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 
 function referencedIds(state: BufferOwnershipState): Set<string> {
   const ids = Object.values(state.panes).flatMap((pane) => pane.editorTabIds)
@@ -66,7 +66,7 @@ function stopTerminalOf(buf: PaneContent): void {
 }
 
 function closeBrowserOf(buf: PaneContent): void {
-  const webview = buf.type === 'browser' ? webviewRegistry.unregister(buf.id) : undefined
+  const webview = buf.type === 'browser' ? useWebviewRegistryStore.getState().unregister(buf.id) : undefined
   if (!webview) return
   void webview
     .then(() => browserApi.close(buf.id))

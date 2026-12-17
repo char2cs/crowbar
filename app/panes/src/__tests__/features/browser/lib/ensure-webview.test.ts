@@ -4,7 +4,7 @@ const api = vi.hoisted(() => ({ open: vi.fn() }))
 vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
 
 import { ensureWebview } from '@/features/browser/lib/ensure-webview'
-import { webviewRegistry } from '@/features/browser/lib/webview-registry'
+import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
@@ -32,8 +32,8 @@ describe('ensureWebview', () => {
         expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', RECT, 1, false)
         expect(ensureWebview(id, RECT)).toBe(first)
         expect(api.open).toHaveBeenCalledTimes(1)
-        expect(webviewRegistry.get(id)).toBe(first)
-        webviewRegistry.unregister(id)
+        expect(useWebviewRegistryStore.getState().get(id)).toBe(first)
+        useWebviewRegistryStore.getState().unregister(id)
       },
     },
     {

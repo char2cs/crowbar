@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { webviewRegistry } from '@/features/browser/lib/webview-registry'
+import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 
 describe('webview registry', () => {
   it.each([
@@ -23,14 +23,14 @@ describe('webview registry', () => {
     },
   ])('$name', ({ id, register, unregister }) => {
     const created = Promise.resolve()
-    if (register) webviewRegistry.register(id, created)
+    if (register) useWebviewRegistryStore.getState().register(id, created)
     const expected = register ? created : undefined
     if (unregister) {
-      expect(webviewRegistry.unregister(id)).toBe(expected)
-      expect(webviewRegistry.get(id)).toBeUndefined()
-      expect(webviewRegistry.unregister(id)).toBeUndefined()
+      expect(useWebviewRegistryStore.getState().unregister(id)).toBe(expected)
+      expect(useWebviewRegistryStore.getState().get(id)).toBeUndefined()
+      expect(useWebviewRegistryStore.getState().unregister(id)).toBeUndefined()
       return
     }
-    expect(webviewRegistry.get(id)).toBe(expected)
+    expect(useWebviewRegistryStore.getState().get(id)).toBe(expected)
   })
 })

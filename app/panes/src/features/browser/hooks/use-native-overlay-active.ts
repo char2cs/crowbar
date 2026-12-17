@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { useOverlayWatchStore } from '@/features/browser/stores/overlay-watch-store'
 
 const NON_BLOCKING = '[data-slot="tooltip-content"], [data-slot*="toast"]'
 const IGNORED_TAGS = ['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'INPUT', 'TEXTAREA', 'SELECT']
@@ -37,29 +38,7 @@ function snapshot(): boolean {
   return Array.from(document.body.children).some(isBlocking)
 }
 
-class OverlayWatcher {
-  private readonly listeners = new Set<() => void>()
-  private observer: MutationObserver | null = null
-
-  readonly subscribe = (notify: () => void): (() => void) => {
-    this.listeners.add(notify)
-    if (!this.observer) {
-      this.observer = new MutationObserver(() => this.listeners.forEach((l) => l()))
-      this.observer.observe(document.body, { childList: true })
-    }
-    return () => this.unsubscribe(notify)
-  }
-
-  private unsubscribe(notify: () => void) {
-    this.listeners.delete(notify)
-    if (this.listeners.size > 0) return
-    this.observer?.disconnect()
-    this.observer = null
-  }
-}
-
-const overlayWatcher = new OverlayWatcher()
-
 export function useNativeOverlayActive(): boolean {
-  return useSyncExternalStore(overlayWatcher.subscribe, snapshot)
+  const subscribe = useOverlayWatchStore((state) => state.subscribe)
+  return useSyncExternalStore(subscribe, snapshot)
 }
