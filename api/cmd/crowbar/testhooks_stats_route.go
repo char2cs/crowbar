@@ -12,11 +12,6 @@ import (
 
 const statsPath = "/testhooks/stats"
 
-type statsReply struct {
-	Goroutines    int `json:"goroutines"`
-	ExpiredLeases int `json:"expiredLeases"`
-}
-
 func readsStats(
 	next http.Handler,
 	stats hookStats,
@@ -33,11 +28,7 @@ func readsStats(
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
-		if err := stats.idle(r.Context()); err != nil {
-			http.Error(w, err.Error(), http.StatusServiceUnavailable)
-			return
-		}
-		expired, err := stats.expired(r.Context())
+		expired, err := stats.settled(r.Context())
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return

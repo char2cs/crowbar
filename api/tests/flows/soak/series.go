@@ -10,7 +10,9 @@ import (
 
 type Series []Sample
 
-var seriesHeader = []string{"at_ms", "pid", "rss_kib", "goroutines", "expired_leases", "dead_letters"}
+func seriesHeader() []string {
+	return []string{"at_ms", "pid", "rss_kib", "goroutines", "expired_leases", "dead_letters"}
+}
 
 func (s Series) After(
 	warmup time.Duration,
@@ -29,7 +31,7 @@ func (s Series) WriteCSV(
 	w io.Writer,
 ) error {
 	out := csv.NewWriter(w)
-	if err := out.Write(seriesHeader); err != nil {
+	if err := out.Write(seriesHeader()); err != nil {
 		return fmt.Errorf("write series: %w", err)
 	}
 	for _, sample := range s {

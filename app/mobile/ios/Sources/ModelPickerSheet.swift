@@ -30,7 +30,6 @@ struct ModelPickerSheet: View {
     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
     .navigationTitle("Model")
     .navigationBarTitleDisplayMode(.inline)
-    // PLATFORM: ios: Rows scroll under the bar and fade through the system's edge effect.
     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     .toolbar { toolbarContent }
   }
@@ -154,7 +153,7 @@ struct ModelPickerSheet: View {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("setPermissionLevel", ["level": item.value]))
       }
     }
@@ -236,7 +235,7 @@ struct ModelPickerSheet: View {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("selectModel", ["providerId": providerId, "modelId": item.id]))
       }
     }

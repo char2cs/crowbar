@@ -9,8 +9,10 @@ import (
 
 func feedFrameView(
 	frame agent.Frame,
-) model.FeedFrameView {
-	view := model.FeedFrameView{
+) (
+	view model.FeedFrameView,
+) {
+	view = model.FeedFrameView{
 		Type:  string(frame.Type),
 		Row:   frame.Row,
 		Seq:   frame.Seq,

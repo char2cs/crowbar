@@ -29,15 +29,23 @@ func TestCheckCovered(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := storm.CheckCovered(routes, tc.cases)
-			if len(tc.wantErr) == 0 {
-				require.NoError(t, err)
-				return
-			}
-			for _, want := range tc.wantErr {
-				require.ErrorIs(t, err, want)
-			}
+			requireEveryError(t, storm.CheckCovered(routes, tc.cases), tc.wantErr)
 		})
+	}
+}
+
+func requireEveryError(
+	t *testing.T,
+	err error,
+	wants []error,
+) {
+	t.Helper()
+	if len(wants) == 0 {
+		require.NoError(t, err)
+		return
+	}
+	for _, want := range wants {
+		require.ErrorIs(t, err, want)
 	}
 }
 

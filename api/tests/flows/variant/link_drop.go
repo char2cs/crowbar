@@ -11,8 +11,8 @@ import (
 const proxyScheme = "http://"
 
 type linkDrop struct {
-	proxy *fault.Proxy
-	link  Link
+	proxy   *fault.Proxy
+	streams Streams
 }
 
 func (d *linkDrop) Inject(
@@ -25,7 +25,7 @@ func (d *linkDrop) Inject(
 	if err := d.proxy.Restore(ctx); err != nil {
 		return fmt.Errorf("drop link: restore: %w", err)
 	}
-	if err := d.link.Reopen(ctx); err != nil {
+	if err := d.streams.Reopen(ctx); err != nil {
 		return fmt.Errorf("drop link: %w", err)
 	}
 	return nil

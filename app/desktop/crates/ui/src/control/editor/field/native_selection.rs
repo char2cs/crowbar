@@ -1,6 +1,5 @@
 use gpui::{Hsla, rgba};
 
-// PLATFORM: linux WebKitGTK draws Adwaita's accent at 30% since develop sets no selection colour.
 const WEBKIT_GTK_SELECTION: u32 = 0x3584_e44d;
 
 pub(crate) fn native_selection() -> Hsla {

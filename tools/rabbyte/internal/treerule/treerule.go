@@ -18,6 +18,7 @@ import (
 const (
 	treeRule          = 15
 	firstLine         = 1
+	testdataDir       = "testdata"
 	unexpectedMessage = "directory %s is not in the RFC tree"
 	missingMessage    = "RFC tree directory %s does not exist"
 )
@@ -131,6 +132,9 @@ func packageDirs(
 }
 
 func isExcluded(dir string) bool {
+	if slices.Contains(strings.Split(dir, "/"), testdataDir) {
+		return true
+	}
 	return slices.ContainsFunc(treespec.Excluded(), func(excluded string) bool {
 		return dir == excluded || strings.HasPrefix(dir, excluded+"/")
 	})

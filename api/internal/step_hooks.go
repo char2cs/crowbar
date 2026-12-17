@@ -5,18 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
-	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 )
-
-type hookPublisher struct {
-	home string
-}
-
-func (p hookPublisher) Publish(
-	url string,
-) error {
-	return hookurl.Publish(p.home, url)
-}
 
 func openHooks(
 	ctx context.Context,

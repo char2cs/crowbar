@@ -109,16 +109,25 @@ func TestChaos(t *testing.T) {
 				Every:    time.Millisecond,
 			}
 			outcome, err := storm.Chaos(ctx, load)
-			if tc.wantErr != nil {
-				require.ErrorIs(t, err, tc.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			require.Equal(t, tc.wantKills, outcome.Kills)
-			require.Equal(t, []byte("a"), outcome.Answers[0].Body)
-			require.Equal(t, []byte("c"), outcome.Answers[2].Body)
+			require.ErrorIs(t, err, tc.wantErr)
+			requireSettledAnswers(t, outcome, tc.wantErr, tc.wantKills)
 		})
 	}
+}
+
+func requireSettledAnswers(
+	t *testing.T,
+	outcome storm.Outcome,
+	wantErr error,
+	wantKills int,
+) {
+	t.Helper()
+	if wantErr != nil {
+		return
+	}
+	require.Equal(t, wantKills, outcome.Kills)
+	require.Equal(t, []byte("a"), outcome.Answers[0].Body)
+	require.Equal(t, []byte("c"), outcome.Answers[2].Body)
 }
 
 const (

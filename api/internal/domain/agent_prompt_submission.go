@@ -7,9 +7,10 @@ type AgentPromptSubmission struct {
 	TerminalSessionID string
 }
 
-type promptRetryOfKey struct{}
-
-func WithPromptRetryOf(ctx context.Context, requestID string) context.Context {
+func WithPromptRetryOf(
+	ctx context.Context,
+	requestID string,
+) context.Context {
 	if requestID == "" {
 		return ctx
 	}

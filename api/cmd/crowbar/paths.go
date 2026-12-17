@@ -9,19 +9,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-type pathsReport struct {
-	Home   string `json:"home"`
-	Socket string `json:"socket"`
-	Log    string `json:"log"`
-}
-
 func newPathsCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:          "paths",
 		Short:        "Print the resolved Crowbar home, daemon socket and daemon log as JSON",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		RunE: func(
+			cmd *cobra.Command,
+			_ []string,
+		) error {
 			h, err := home.Resolve()
 			if err != nil {
 				return fmt.Errorf("paths: %w", err)

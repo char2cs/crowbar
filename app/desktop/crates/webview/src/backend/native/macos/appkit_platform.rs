@@ -157,7 +157,6 @@ impl ViewFocus for AppkitPlatform {
         &self,
         id: Id,
     ) -> Result<()> {
-        // PLATFORM: macos wry would focus the clip, which types nothing; the shell's view holds it.
         self.page(id)?.clip.hand_keys_to_parent();
         Ok(())
     }

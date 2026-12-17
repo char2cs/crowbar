@@ -15,9 +15,11 @@ import (
 
 func fieldNames(
 	v any,
-) []string {
+) (
+	names []string,
+) {
 	typ := reflect.TypeOf(v)
-	names := make([]string, 0, typ.NumField())
+	names = make([]string, 0, typ.NumField())
 	for i := range typ.NumField() {
 		names = append(names, typ.Field(i).Name)
 	}

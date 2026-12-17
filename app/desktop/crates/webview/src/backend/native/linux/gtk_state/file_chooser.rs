@@ -9,7 +9,6 @@ const OPEN_MANY: &str = "Select Files";
 const CANCEL: &str = "_Cancel";
 const OPEN: &str = "_Open";
 
-// PLATFORM: linux WebKit makes its chooser transient for the page's GtkWindow, reparented into the shell window, so the WM neither centres it on the shell nor returns focus after it.
 pub(crate) fn choose_over(
     view: &webkit2gtk::WebView,
     top: u32,

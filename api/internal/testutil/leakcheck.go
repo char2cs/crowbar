@@ -52,7 +52,12 @@ func awaitNoSurvivors(entry string) int {
 	}
 }
 
-func survivors(entry string) ([]string, error) {
+func survivors(
+	entry string,
+) (
+	left []string,
+	err error,
+) {
 	cmd := exec.CommandContext(context.Background(), "ps", "-axeww", "-o", "pid=,command=")
 	cmd.Env = withoutEnv(os.Environ(), leakRunEnv+"=")
 	out, err := cmd.Output()
@@ -60,21 +65,23 @@ func survivors(entry string) ([]string, error) {
 		return nil, fmt.Errorf("list processes: %w", err)
 	}
 	self := strconv.Itoa(os.Getpid())
-	var left []string
 	for line := range strings.SplitSeq(string(out), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) == 0 || fields[0] == self {
-			continue
-		}
-		if slices.Contains(fields, entry) {
+		carriesMarker := len(fields) > 0 && slices.Contains(fields, entry)
+		if carriesMarker && fields[0] != self {
 			left = append(left, fields[0])
 		}
 	}
 	return left, nil
 }
 
-func withoutEnv(env []string, prefix string) []string {
-	kept := make([]string, 0, len(env))
+func withoutEnv(
+	env []string,
+	prefix string,
+) (
+	kept []string,
+) {
+	kept = make([]string, 0, len(env))
 	for _, kv := range env {
 		if !strings.HasPrefix(kv, prefix) {
 			kept = append(kept, kv)

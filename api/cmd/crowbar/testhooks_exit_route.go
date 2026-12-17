@@ -30,22 +30,12 @@ func armsExit(
 		decoded := json.NewDecoder(r.Body).Decode(&request) == nil
 		atCommit := request.Commit > 0
 		atFact := request.Fact != ""
-		if r.Method != http.MethodPost || !decoded || atCommit == atFact {
+		wellFormed := decoded && atCommit != atFact
+		if r.Method != http.MethodPost || !wellFormed {
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
-		arm(exit, request)
+		exit.arm(request)
 		w.WriteHeader(http.StatusNoContent)
 	})
-}
-
-func arm(
-	exit hookExit,
-	request exitRequest,
-) {
-	if request.Commit > 0 {
-		exit.armAtCommit(request.Commit)
-		return
-	}
-	exit.armAtFact(request.Fact)
 }

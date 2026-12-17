@@ -108,7 +108,6 @@ final class AppScheme: NSObject, WKURLSchemeHandler {
     _ task: WKURLSchemeTask,
     _ reply: SchemeReply
   ) {
-    // PLATFORM: WebKit raises if a task it already stopped is answered.
     guard stopped.remove(ObjectIdentifier(task)) == nil else { return }
     guard
       let response = HTTPURLResponse(

@@ -44,7 +44,6 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 [lints]
 workspace = true
 
-# AppKit views need the main thread, which libtest never gives a test, so main runs the cases.
 [[test]]
 name = "platform"
 path = "tests/platform.rs"

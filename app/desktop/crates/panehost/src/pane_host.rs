@@ -2,14 +2,13 @@ mod browser;
 mod context;
 mod desktop;
 mod extension_types;
-mod ipc;
+mod frames;
 mod lifecycle;
 mod modal_page;
 mod picture;
 mod probe;
 mod read_only;
 mod reconcile;
-mod refusals;
 mod sidebar_panel;
 
 pub use browser::BrowseAction;

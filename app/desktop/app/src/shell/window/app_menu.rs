@@ -7,10 +7,8 @@ actions!(crowbar_menu, [Quit, Cut, Copy, Paste, SelectAll]);
 const APP_MENU: &str = "Crowbar";
 const EDIT_MENU: &str = "Edit";
 const QUIT_CHORD: &str = "cmd-q";
-// PLATFORM: macos no element has this context; the bindings only hand the menu its shortcuts.
 const PAGE_EDIT: &str = "CrowbarPageEdit";
 
-// PLATFORM: macos only draws the menu bar; its Edit menu routes editing shortcuts to a web view.
 pub(crate) fn install(
     cx: &mut App,
     window: WindowHandle<ShellView>,

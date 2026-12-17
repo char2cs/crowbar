@@ -18,7 +18,7 @@ type Deps struct {
 	Launches     Launches
 	Agents       Agents
 	Homes        Homes
-	PromptPlans  PromptPlans
+	PromptPlans  Plans
 	SessionArgs  SessionArgs
 	RestartPlans RestartPlans
 	Paths        Paths

@@ -4,4 +4,6 @@ package main
 
 import "embed"
 
-var embeddedWeb embed.FS
+func embeddedWeb() embed.FS {
+	return embed.FS{}
+}

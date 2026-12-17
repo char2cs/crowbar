@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strconv"
 
-	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
@@ -63,7 +62,7 @@ func bootRun(
 	if err != nil {
 		return Totals{}, bootCompleted, err
 	}
-	legacy := corehome.DefaultRootIn(home.Root)
+	legacy := engine.CrowbarDirIn(home.Root)
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
@@ -71,18 +70,34 @@ func bootRun(
 	if commits > 0 {
 		spec.Env[EnvExitAt] = strconv.Itoa(commits)
 	}
+	end = bootCompleted
 	open, err := openSession(ctx, spec)
 	if err != nil {
-		if !diedAtBoot(err) {
-			return Totals{}, bootCompleted, err
-		}
-		end = bootKilled
-		if open, err = openSession(ctx, specFor(config, home)); err != nil {
-			return Totals{}, bootKilled, fmt.Errorf("restart: %w", err)
+		if open, end, err = restartAfterBootKill(ctx, config, home, err); err != nil {
+			return Totals{}, end, err
 		}
 	}
 	totals, err = (&World{session: open, dir: dir}).totals(ctx)
 	return totals, end, errors.Join(err, open.close(ctx), os.RemoveAll(dir))
+}
+
+func restartAfterBootKill(
+	ctx context.Context,
+	config Config,
+	home engine.Home,
+	bootErr error,
+) (
+	open *session,
+	end bootEnd,
+	err error,
+) {
+	if !diedAtBoot(bootErr) {
+		return nil, bootCompleted, bootErr
+	}
+	if open, err = openSession(ctx, specFor(config, home)); err != nil {
+		return nil, bootKilled, fmt.Errorf("restart: %w", err)
+	}
+	return open, bootKilled, nil
 }
 
 func diedAtBoot(

@@ -12,7 +12,6 @@ pub(super) fn hand_keys_up(view: &NSView) {
     }
 }
 
-// PLATFORM: macos the holder is asked for a key before the page it holds, and takes back only a chord, as a key equivalent: gpui drops a keyDown repeating one.
 pub(super) fn keep_from_holder(holder: &NSView) {
     // SAFETY: `class` returns the view's class, which lives for the process.
     #[expect(unsafe_code, reason = "asks a view its class")]
@@ -38,7 +37,6 @@ fn untyped(method: *const ()) -> Imp {
     unsafe { std::mem::transmute::<*const (), Imp>(method) }
 }
 
-// PLATFORM: macos the original is kept under `kept`; a class that has it was done before.
 #[expect(unsafe_code, reason = "adds and replaces methods of a live class")]
 fn replace(
     class: &AnyClass,
@@ -59,7 +57,6 @@ fn replace(
     }
 }
 
-// PLATFORM: macos the holder draws itself, so a subview with the keyboard is a page.
 fn page_holds_keys(holder: &NSView) -> bool {
     let responder = holder.window().and_then(|window| window.firstResponder());
     let held = responder.and_then(|responder| responder.downcast::<NSView>().ok());

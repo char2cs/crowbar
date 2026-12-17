@@ -18,14 +18,23 @@ func TestOn(t *testing.T) {
 		prep func(t *testing.T, reg *registry.Registry)
 		want bool
 	}{
-		{"an undeclared extension is off", "ghost", func(t *testing.T, reg *registry.Registry) {
+		{"an undeclared extension is off", "ghost", func(
+			t *testing.T,
+			reg *registry.Registry,
+		) {
 			t.Helper()
 		}, false},
-		{"a declared and enabled extension is on", "alpha", func(t *testing.T, reg *registry.Registry) {
+		{"a declared and enabled extension is on", "alpha", func(
+			t *testing.T,
+			reg *registry.Registry,
+		) {
 			t.Helper()
 			require.NoError(t, reg.Enable(ctx, "alpha"))
 		}, true},
-		{"a disabled extension is off", "alpha", func(t *testing.T, reg *registry.Registry) {
+		{"a disabled extension is off", "alpha", func(
+			t *testing.T,
+			reg *registry.Registry,
+		) {
 			t.Helper()
 			require.NoError(t, reg.Enable(ctx, "alpha"))
 			require.NoError(t, reg.Disable(ctx, "alpha"))

@@ -163,7 +163,11 @@ func (b *fseventsBackend) errors() <-chan error {
 	return nil
 }
 
-func (b *fseventsBackend) created(context.Context, string) {}
+func (b *fseventsBackend) created(
+	context.Context,
+	string,
+) {
+}
 
 func (b *fseventsBackend) removed(string) {}
 

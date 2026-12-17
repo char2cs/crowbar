@@ -46,7 +46,6 @@ impl EntityInputHandler for TextArea {
             .map(|range| self.buffer.range_to_utf16(&range))
     }
 
-    // PLATFORM: linux a press unmarks, and GTK's input method drops the preedit; macOS commits it.
     fn unmark_text(
         &mut self,
         window: &mut Window,

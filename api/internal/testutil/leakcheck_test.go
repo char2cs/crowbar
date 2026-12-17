@@ -22,16 +22,28 @@ func TestSurvivorsReportsOnlyProcessesCarryingTheMarker(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cmd := exec.CommandContext(context.Background(), "sleep", "30")
-			cmd.Env = append(os.Environ(), tt.env...)
-			require.NoError(t, cmd.Start())
-			t.Cleanup(func() {
-				_ = cmd.Process.Kill()
-				_ = cmd.Wait()
-			})
+			pid := startMarked(t, tt.env)
+
 			left, err := survivors(entry)
 			require.NoError(t, err)
-			require.ElementsMatch(t, tt.wantLeft(cmd.Process.Pid), left)
+			require.ElementsMatch(t, tt.wantLeft(pid), left)
 		})
 	}
+}
+
+func startMarked(
+	t *testing.T,
+	env []string,
+) (
+	pid int,
+) {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "sleep", "30")
+	cmd.Env = append(os.Environ(), env...)
+	require.NoError(t, cmd.Start())
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
+	return cmd.Process.Pid
 }

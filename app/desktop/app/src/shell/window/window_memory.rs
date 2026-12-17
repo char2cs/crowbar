@@ -39,7 +39,6 @@ impl WindowMemory {
             app_id: Some(APP_ID.to_owned()),
             window_background: background(),
             app_owns_titlebar_drag: true,
-            // PLATFORM: linux X11 shows the icon a window carries; macOS takes the bundle's.
             icon: image::load_from_memory_with_format(ICON, image::ImageFormat::Png)
                 .ok()
                 .map(|icon| Arc::new(icon.into_rgba8())),
@@ -106,7 +105,6 @@ fn window_bounds(placement: &Placement) -> WindowBounds {
     WindowBounds::Windowed(bounds)
 }
 
-// PLATFORM: macos the blur behind the window shows only through a see-through one.
 const fn background() -> WindowBackgroundAppearance {
     if cfg!(target_os = "macos") {
         return WindowBackgroundAppearance::Transparent;
@@ -115,7 +113,6 @@ const fn background() -> WindowBackgroundAppearance {
 }
 
 const MAC_OVERLAY: bool = cfg!(target_os = "macos");
-// PLATFORM: macos overlays the title bar; Linux keeps the system frame.
 fn titlebar() -> TitlebarOptions {
     TitlebarOptions {
         title: Some(SharedString::from(WINDOW_TITLE)),
@@ -170,7 +167,6 @@ mod tests {
         assert_eq!(background, seen_here());
     }
 
-    // PLATFORM: macos blurs what is behind the sidebar; X11 and Wayland windows are opaque.
     fn seen_here() -> WindowBackgroundAppearance {
         if cfg!(target_os = "macos") {
             return WindowBackgroundAppearance::Transparent;

@@ -148,23 +148,14 @@ func waitExactly(
 		if readErr != nil {
 			return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, readErr)
 		}
-		if frame.Is(wait.Until) {
-			ended, matchErr := frameHolds(frame, untilMatch)
-			if matchErr != nil {
-				return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, matchErr)
-			}
-			if ended {
-				return countMatches(wait, seen, want)
-			}
-			continue
+		ended, counted, tallyErr := tallyFrame(frame, wait, match, untilMatch)
+		if tallyErr != nil {
+			return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, tallyErr)
 		}
-		counted, matchErr := countsFrame(frame, wait.Event, match)
-		if matchErr != nil {
-			return fmt.Errorf("wait for %q until %q: %w", wait.Event, wait.Until, matchErr)
+		if ended {
+			return countMatches(wait, seen, want)
 		}
-		if counted {
-			seen++
-		}
+		seen += counted
 	}
 }
 
@@ -228,4 +219,25 @@ func frameHolds(
 		}
 	}
 	return true, nil
+}
+
+func tallyFrame(
+	frame client.Frame,
+	wait scenario.WaitFor,
+	match map[string]any,
+	untilMatch map[string]any,
+) (
+	ended bool,
+	counted int,
+	err error,
+) {
+	if frame.Is(wait.Until) {
+		ended, err = frameHolds(frame, untilMatch)
+		return ended, 0, err
+	}
+	matched, err := countsFrame(frame, wait.Event, match)
+	if matched {
+		counted = 1
+	}
+	return false, counted, err
 }

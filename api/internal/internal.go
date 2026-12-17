@@ -49,7 +49,7 @@ func New(
 	c *Container,
 	err error,
 ) {
-	cfg := rootOpts{clock: wallClock{}}
+	cfg := rootOpts{clock: newWallClock()}
 	for _, o := range options {
 		o(&cfg)
 	}

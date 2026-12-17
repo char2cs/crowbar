@@ -6,7 +6,7 @@ type HostContents interface {
 	ReadHostContent(
 		absPath string,
 	) (
-		content workbench.FileContent,
+		content workbench.Content,
 		err error,
 	)
 	WriteHostContent(

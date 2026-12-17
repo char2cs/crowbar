@@ -17,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
@@ -43,7 +42,7 @@ type Bus struct {
 	log     *buslog.Log
 	relay   *outbox.Relay
 	live    *fanout.Registry
-	gauge   *idle.Gauge
+	gauge   *signal.Gauge
 	signals *signal.Queue
 	clock   port.Clock
 	write   func(ctx context.Context, tx any, fact []byte) error
@@ -69,7 +68,7 @@ func New(
 	bus *Bus,
 ) {
 	busLog := buslog.New(log, log, spaces)
-	gauge := idle.NewGauge()
+	gauge := signal.NewGauge()
 	live := fanout.NewRegistry(gauge)
 	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(letters, clock)}
 	bus = &Bus{

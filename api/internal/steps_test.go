@@ -105,3 +105,49 @@ func TestBuildSteps_PublishTheHookURLBeforeAnyAgentIsBuilt(t *testing.T) {
 	require.NotNil(t, listening)
 	assert.Equal(t, listening.URL(), published)
 }
+
+func stackChecks() map[string]func(
+	t *testing.T,
+	built layers,
+) {
+	return map[string]func(
+		t *testing.T,
+		built layers,
+	){
+		"OpenRows_OpensAScopedStoreOverTheDatabase":            checkOpenRows_OpensAScopedStoreOverTheDatabase,
+		"OpenAdapter_BuildsTheStores":                          checkOpenAdapter_BuildsTheStores,
+		"OpenAgent_BuildsTheAgentEngine":                       checkOpenAgent_BuildsTheAgentEngine,
+		"OpenAPI_BuildsTheHandler":                             checkOpenAPI_BuildsTheHandler,
+		"OpenApp_AndReconcile_BuildAndBootTheApplication":      checkOpenApp_AndReconcile_BuildAndBootTheApplication,
+		"OpenBroker_BuildsTheBrokerAndItsRunDirectory":         checkOpenBroker_BuildsTheBrokerAndItsRunDirectory,
+		"OpenBus_BuildsTheBus":                                 checkOpenBus_BuildsTheBus,
+		"OpenExtension_BuildsTheExtensionHost":                 checkOpenExtension_BuildsTheExtensionHost,
+		"OpenExtension_CreatesTheDecorationTables":             checkOpenExtension_CreatesTheDecorationTables,
+		"BindExtensionCrash":                                   checkBindExtensionCrash,
+		"ExtensionStores_SaveAConstraintBesideIdempotencyRows": checkExtensionStores_SaveAConstraintBesideIdempotencyRows,
+		"OpenHooks_ListensOnLoopback":                          checkOpenHooks_ListensOnLoopback,
+		"OpenHub_BuildsTheStreamHub":                           checkOpenHub_BuildsTheStreamHub,
+		"OpenMCP_BuildsTheProtocolEngine":                      checkOpenMCP_BuildsTheProtocolEngine,
+		"OpenRegistry_AndToolset_BuildBothRoots":               checkOpenRegistry_AndToolset_BuildBothRoots,
+		"OpenRepositories_BuildsTheRepositories":               checkOpenRepositories_BuildsTheRepositories,
+		"OpenWasm_BuildsTheRuntime":                            checkOpenWasm_BuildsTheRuntime,
+		"OpenWorkbench_BuildsEveryCapability":                  checkOpenWorkbench_BuildsEveryCapability,
+		"MigrateSpaces_PutSpaceAndFolder":                      checkMigrateSpaces_PutSpaceAndFolder,
+		"MigrateFolders_PutFolderAndMintThread":                checkMigrateFolders_PutFolderAndMintThread,
+		"MigratePending_PutOperation":                          checkMigratePending_PutOperation,
+		"MigrateThreads_PutThread":                             checkMigrateThreads_PutThread,
+		"MigrateTerminals_SessionsLandInTheOwnersStore":        checkMigrateTerminals_SessionsLandInTheOwnersStore,
+		"MigrateMoves_MoveThreadToFolder":                      checkMigrateMoves_MoveThreadToFolder,
+		"MigrateDrop_PutOperation":                             checkMigrateDrop_PutOperation,
+		"ImportArgs_WireEverySession":                          checkImportArgs_WireEverySession,
+	}
+}
+
+func TestFullStack(
+	t *testing.T,
+) {
+	built := fullLayers(t)
+	for name, check := range stackChecks() {
+		t.Run(name, func(t *testing.T) { check(t, built) })
+	}
+}

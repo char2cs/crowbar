@@ -62,7 +62,7 @@ mod tests {
     #[test]
     fn a_settings_pane_is_found_and_other_panes_are_not() {
         let pane = PaneId::new("p1").unwrap();
-        let cases = [(SETTINGS, true), ("terminal", false)];
+        let cases = [(SETTINGS, true), ("core.chat", false)];
         for (type_id, expected) in cases {
             let layout = holding(&pane, type_id);
             assert_eq!(is_settings(&layout, &pane), expected, "{type_id}");

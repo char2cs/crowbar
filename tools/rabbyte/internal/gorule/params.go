@@ -26,7 +26,7 @@ func signatureFindings(
 	file *source.File,
 	signature *ast.FuncType,
 ) (findings []finding.Finding) {
-	if !listed(file, file.Line(signature.Func), signature.Params) {
+	if !listed(file, signatureAnchor(file, signature), signature.Params) {
 		findings = append(findings, file.Finding(signature.Params.Opening, paramsRule, paramsMessage))
 	}
 	if signature.Results == nil {
@@ -36,6 +36,16 @@ func signatureFindings(
 		findings = append(findings, file.Finding(signature.Results.Opening, paramsRule, paramsMessage))
 	}
 	return findings
+}
+
+func signatureAnchor(
+	file *source.File,
+	signature *ast.FuncType,
+) int {
+	if signature.TypeParams != nil {
+		return file.Line(signature.TypeParams.Closing)
+	}
+	return file.Line(signature.Func)
 }
 
 func listed(

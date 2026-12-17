@@ -66,7 +66,6 @@ impl Root {
         host.shape(raw, &painted.seen, &painted.hit);
     }
 
-    // PLATFORM: linux the pop-up window stays above other applications, so it shows nothing while they are active.
     fn shape(
         &self,
         window: &Window,

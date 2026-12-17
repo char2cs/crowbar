@@ -4,12 +4,10 @@ import (
 	"context"
 	"fmt"
 	"sync"
-
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
 type Queue struct {
-	gauge   *idle.Gauge
+	gauge   *Gauge
 	mu      sync.Mutex
 	order   [][3]string
 	pending map[[3]string]Signal
@@ -18,7 +16,7 @@ type Queue struct {
 }
 
 func NewQueue(
-	gauge *idle.Gauge,
+	gauge *Gauge,
 ) *Queue {
 	return &Queue{
 		gauge:   gauge,

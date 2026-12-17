@@ -18,6 +18,7 @@ func TestParams(t *testing.T) {
 		Body("results one per line", "func f(a int) (\n\tx int,\n\ty error,\n) {\n\treturn 0, nil\n}\n"),
 		Body("single result is fine", "func f() error { return nil }\n"),
 		Body("func literal with two params", "var _ = func(a int, b int) {}\n", At(1)),
+		Body("params open on the line closing a multi-line type parameter list", "func f[S interface {\n\tA()\n}](\n\ta int,\n\tb int,\n) {}\n"),
 		Body("method receiver is not a param", "func (r T) f(a int) {}\n"),
 	})
 }

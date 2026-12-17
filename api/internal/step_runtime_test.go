@@ -6,8 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOpenWasm_BuildsTheRuntime(t *testing.T) {
-	built := fullLayers(t)
-
+func checkOpenWasm_BuildsTheRuntime(
+	t *testing.T,
+	built layers,
+) {
 	assert.NotNil(t, built.wasm)
 }

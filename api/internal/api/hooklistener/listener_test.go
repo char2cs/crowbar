@@ -148,22 +148,66 @@ func TestClose_AfterShutdownSucceeds(t *testing.T) {
 func postHeld(
 	t *testing.T,
 	url string,
-) <-chan error {
+) (
+	done <-chan error,
+) {
 	t.Helper()
-	done := make(chan error, 1)
+	result := make(chan error, 1)
 	go func() {
 		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url+heldPath, nil)
 		if err != nil {
-			done <- err
+			result <- err
 			return
 		}
 		response, err := http.DefaultClient.Do(request)
 		if err == nil {
 			err = response.Body.Close()
 		}
-		done <- err
+		result <- err
 	}()
-	return done
+	return result
+}
+
+func deadlineContext(t *testing.T) (ctx context.Context) {
+	var cancel context.CancelFunc
+	ctx, cancel = context.WithTimeout(t.Context(), drainDeadline)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+func canceledContext(t *testing.T) (ctx context.Context) {
+	var cancel context.CancelFunc
+	ctx, cancel = context.WithCancel(t.Context())
+	cancel()
+	return ctx
+}
+
+func serveInBackground(l *hooklistener.Listener) {
+	go func() { _ = l.Serve() }()
+}
+
+func holdUntilDone(entered chan struct{}) http.Handler {
+	return http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		<-r.Context().Done()
+	})
+}
+
+func requireReleased(
+	t *testing.T,
+	client <-chan error,
+) {
+	t.Helper()
+	wait, cancelWait := context.WithTimeout(t.Context(), heldDeadline)
+	defer cancelWait()
+	select {
+	case <-client:
+	case <-wait.Done():
+		t.Fatal("the held request outlived Shutdown")
+	}
 }
 
 func TestShutdown_ReleasesHeldRequests(t *testing.T) {
@@ -172,48 +216,21 @@ func TestShutdown_ReleasesHeldRequests(t *testing.T) {
 		ctx     func(*testing.T) context.Context
 		wantErr error
 	}{
-		{
-			name: "deadline",
-			ctx: func(t *testing.T) context.Context {
-				ctx, cancel := context.WithTimeout(t.Context(), drainDeadline)
-				t.Cleanup(cancel)
-				return ctx
-			},
-		},
-		{
-			name: "canceled context",
-			ctx: func(t *testing.T) context.Context {
-				ctx, cancel := context.WithCancel(t.Context())
-				cancel()
-				return ctx
-			},
-			wantErr: context.Canceled,
-		},
+		{name: "deadline", ctx: deadlineContext},
+		{name: "canceled context", ctx: canceledContext, wantErr: context.Canceled},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			entered := make(chan struct{})
-			l, _ := newListener(t, http.HandlerFunc(func(
-				_ http.ResponseWriter,
-				r *http.Request,
-			) {
-				close(entered)
-				<-r.Context().Done()
-			}))
-			go func() { _ = l.Serve() }()
+			l, _ := newListener(t, holdUntilDone(entered))
+			serveInBackground(l)
 			client := postHeld(t, l.URL())
 			<-entered
 
 			err := l.Shutdown(tt.ctx(t))
 
 			require.ErrorIs(t, err, tt.wantErr)
-			wait, cancelWait := context.WithTimeout(t.Context(), heldDeadline)
-			defer cancelWait()
-			select {
-			case <-client:
-			case <-wait.Done():
-				t.Fatal("the held request outlived Shutdown")
-			}
+			requireReleased(t, client)
 		})
 	}
 }

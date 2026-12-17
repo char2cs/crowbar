@@ -24,6 +24,13 @@ type stubEngine struct {
 	failSeed bool
 }
 
+func fixedDir() (
+	string,
+	error,
+) {
+	return "/tmp/dir", nil
+}
+
 func (e *stubEngine) Resolve(
 	_ engine.APIVersion,
 	action string,
@@ -63,13 +70,15 @@ func (e *stubEngine) seedSpace() client.Response {
 
 func (e *stubEngine) probe(
 	key string,
-) client.Response {
-	if answer, held := e.answers[key]; held && !e.rerun {
-		return answer
+) (
+	answer client.Response,
+) {
+	if stored, held := e.answers[key]; held && !e.rerun {
+		return stored
 	}
 	id := fmt.Sprintf("extra-%d", len(e.spaces))
 	e.spaces = append(e.spaces, id)
-	answer := client.Response{Status: 201, Body: []byte(`{"data":{"id":"` + id + `"}}`)}
+	answer = client.Response{Status: 201, Body: []byte(`{"data":{"id":"` + id + `"}}`)}
 	e.answers[key] = answer
 	return answer
 }
@@ -85,11 +94,11 @@ func (e *stubEngine) listed() string {
 func envOf(
 	stub *stubEngine,
 ) storm.Env {
-	return storm.Env{Caller: stub, Resolver: stub, NewDir: func() (string, error) { return "/tmp/dir", nil }}
+	return storm.Env{Caller: stub, Resolver: stub, NewDir: fixedDir}
 }
 
 func TestStorm(t *testing.T) {
-	probe := func(storm.World) map[string]any { return nil }
+	probe := noArgs
 	tests := []struct {
 		name    string
 		stub    *stubEngine
@@ -102,13 +111,7 @@ func TestStorm(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := storm.Storm(context.Background(), envOf(tc.stub), storm.Route{Action: "probe"}, probe)
-			if len(tc.wantErr) == 0 {
-				require.NoError(t, err)
-				return
-			}
-			for _, want := range tc.wantErr {
-				require.ErrorIs(t, err, want)
-			}
+			requireEveryError(t, err, tc.wantErr)
 		})
 	}
 }
@@ -127,24 +130,36 @@ func TestEveryMutatingRouteTwiceWithOneKeyHasOneEffect(t *testing.T) {
 	require.NoError(t, err)
 	cases := storm.Cases()
 	require.NoError(t, storm.CheckCovered(routes, cases))
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-	defer cancel()
 	for script, group := range byProvider(routes) {
 		t.Run("provider "+script, func(t *testing.T) {
 			env := envOver(t, startRig(t, rigConfig(t, script)))
-			for _, route := range group {
-				t.Run(route.Action, func(t *testing.T) {
-					require.NoError(t, storm.Storm(ctx, env, route, cases[route.Action]))
-				})
-			}
+			stormEveryRoute(t, env, group, cases)
+		})
+	}
+}
+
+func stormEveryRoute(
+	t *testing.T,
+	env storm.Env,
+	routes []storm.Route,
+	cases map[string]storm.Args,
+) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Minute)
+	defer cancel()
+	for _, route := range routes {
+		t.Run(route.Action, func(t *testing.T) {
+			require.NoError(t, storm.Storm(ctx, env, route, cases[route.Action]))
 		})
 	}
 }
 
 func byProvider(
 	routes []storm.Route,
-) map[string][]storm.Route {
-	grouped := map[string][]storm.Route{}
+) (
+	grouped map[string][]storm.Route,
+) {
+	grouped = map[string][]storm.Route{}
 	for _, route := range routes {
 		script := storm.Provisions()[route.Action].Provider
 		grouped[script] = append(grouped[script], route)
@@ -154,24 +169,20 @@ func byProvider(
 
 func TestReached(t *testing.T) {
 	tests := []struct {
-		name    string
-		status  int
-		wantErr bool
+		name     string
+		status   int
+		wantErrs []error
 	}{
 		{name: "created", status: http.StatusCreated},
 		{name: "no content", status: http.StatusNoContent},
-		{name: "bad request", status: http.StatusBadRequest, wantErr: true},
-		{name: "not found", status: http.StatusNotFound, wantErr: true},
-		{name: "server error", status: http.StatusInternalServerError, wantErr: true},
+		{name: "bad request", status: http.StatusBadRequest, wantErrs: []error{storm.ErrNotReached}},
+		{name: "not found", status: http.StatusNotFound, wantErrs: []error{storm.ErrNotReached}},
+		{name: "server error", status: http.StatusInternalServerError, wantErrs: []error{storm.ErrNotReached}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := storm.Reached("probe", client.Response{Status: tc.status})
-			if tc.wantErr {
-				require.ErrorIs(t, err, storm.ErrNotReached)
-				return
-			}
-			require.NoError(t, err)
+			requireEveryError(t, err, tc.wantErrs)
 		})
 	}
 }

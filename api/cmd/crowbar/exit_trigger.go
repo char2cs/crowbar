@@ -22,19 +22,17 @@ func (t *exitTrigger) observe(
 	}
 }
 
-func (t *exitTrigger) armAtCommit(
-	n int64,
+func (t *exitTrigger) arm(
+	request exitRequest,
 ) {
-	t.remaining.Store(n)
+	if request.Commit > 0 {
+		t.remaining.Store(request.Commit)
+		return
+	}
+	t.fact.Store(&request.Fact)
 }
 
 func (t *exitTrigger) disarm() {
 	t.remaining.Store(0)
 	t.fact.Store(nil)
-}
-
-func (t *exitTrigger) armAtFact(
-	fact string,
-) {
-	t.fact.Store(&fact)
 }

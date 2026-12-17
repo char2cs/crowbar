@@ -1,10 +1,15 @@
-// swiftlint:disable:this file_name - named after the source file it covers
-
 import UIKit
 import WebKit
 import XCTest
 
 @testable import tauri_plugin_crowbar_chrome
+
+@available(iOS 26.0, *)
+extension ChromeOverlays {
+  fileprivate func insetLayer(_ page: WKWebView) -> UIView {
+    pageLayer(page, leading: OverlaysRig.leadingInset, trailing: OverlaysRig.trailingInset)
+  }
+}
 
 @available(iOS 26.0, *)
 final class ChromeOverlaysLayersTests: XCTestCase {
@@ -16,11 +21,7 @@ final class ChromeOverlaysLayersTests: XCTestCase {
     XCTAssertEqual(rig.overlays.hosted.count, 2)
 
     let page = WKWebView()
-    let layer = rig.overlays.pageLayer(
-      page,
-      leading: OverlaysRig.leadingInset,
-      trailing: OverlaysRig.trailingInset
-    )
+    let layer = rig.overlays.insetLayer(page)
     layer.frame = OverlaysRig.screen
     layer.layoutIfNeeded()
     XCTAssertTrue(page.superview === layer)

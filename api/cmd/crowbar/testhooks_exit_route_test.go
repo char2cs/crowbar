@@ -67,14 +67,9 @@ func (r *recordingExit) disarm() {
 
 func (*recordingExit) observe(string) {}
 
-func (r *recordingExit) armAtCommit(
-	n int64,
+func (r *recordingExit) arm(
+	request exitRequest,
 ) {
-	r.commit = n
-}
-
-func (r *recordingExit) armAtFact(
-	fact string,
-) {
-	r.fact = fact
+	r.commit = request.Commit
+	r.fact = request.Fact
 }

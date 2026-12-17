@@ -18,6 +18,8 @@ const (
 	envPairFmt  = "%s=%s"
 	logFileName = "engine.log"
 
+	crowbarDirName = ".crowbar"
+
 	gitConfigName = ".gitconfig"
 	gitConfigBody = "[user]\n\tname = Flows\n\temail = flows@example.invalid\n"
 	gitConfigMode = 0o600
@@ -59,6 +61,12 @@ func writeGitConfig(
 		return fmt.Errorf("new home: write %s: %w", path, err)
 	}
 	return nil
+}
+
+func CrowbarDirIn(
+	root string,
+) string {
+	return filepath.Join(root, crowbarDirName)
 }
 
 func (h Home) LogPath() string {

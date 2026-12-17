@@ -62,7 +62,7 @@ func (f *fakeConstraints) Constraints(
 }
 
 type fakeStore struct {
-	read     workbench.FileContent
+	read     workbench.Content
 	readErr  error
 	writeErr error
 	reads    []string
@@ -73,7 +73,7 @@ func (f *fakeStore) ReadContent(
 	root string,
 	path string,
 ) (
-	content workbench.FileContent,
+	content workbench.Content,
 	err error,
 ) {
 	f.reads = append(f.reads, root+"|"+path)
@@ -93,7 +93,7 @@ func (f *fakeStore) WriteContent(
 func (f *fakeStore) ReadHostContent(
 	absPath string,
 ) (
-	content workbench.FileContent,
+	content workbench.Content,
 	err error,
 ) {
 	f.reads = append(f.reads, "host|"+absPath)
@@ -126,7 +126,7 @@ func newRig(
 	dir := t.TempDir()
 	state := filepath.Join(dir, "state")
 	require.NoError(t, os.Mkdir(state, dirMode))
-	store := &fakeStore{read: workbench.FileContent{Content: text, Encoding: encoding}}
+	store := &fakeStore{read: workbench.Content{Content: text, Encoding: encoding}}
 	constraints := &fakeConstraints{}
 	service := access.New(fakeFolders{place: place, err: folderErr}, constraints, store, store, state)
 	return rig{service: service, store: store, constraints: constraints, state: state, dir: dir}

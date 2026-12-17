@@ -50,7 +50,7 @@ func buildRepo(
 }
 
 func paths(
-	results []search.SearchResult,
+	results []search.Result,
 ) (names []string) {
 	names = make([]string, 0, len(results))
 	for _, r := range results {
@@ -60,7 +60,7 @@ func paths(
 }
 
 func lines(
-	results []search.SearchResult,
+	results []search.Result,
 ) (numbers []int) {
 	numbers = make([]int, 0, len(results))
 	for _, r := range results {
@@ -83,7 +83,7 @@ func readFile(
 type matchCase struct {
 	name      string
 	files     map[string]string
-	req       search.SearchRequest
+	req       search.Request
 	wantPaths []string
 	wantLines []int
 }
@@ -108,56 +108,56 @@ func TestSearch_Matching(
 		{
 			name:      "case sensitive match reports line",
 			files:     map[string]string{"src/main.go": "package main\n\nfunc main() {\n\t// hello world\n}\n"},
-			req:       search.SearchRequest{Query: "hello", CaseSensitive: true},
+			req:       search.Request{Query: "hello", CaseSensitive: true},
 			wantPaths: []string{"src/main.go"},
 			wantLines: []int{4},
 		},
 		{
 			name:      "case insensitive",
 			files:     map[string]string{"file.go": "HELLO world\n"},
-			req:       search.SearchRequest{Query: "hello"},
+			req:       search.Request{Query: "hello"},
 			wantPaths: []string{"file.go"},
 			wantLines: []int{1},
 		},
 		{
 			name:      "whole word",
 			files:     map[string]string{"file.go": "hellofoo\nhello world\n"},
-			req:       search.SearchRequest{Query: "hello", CaseSensitive: true, WholeWord: true},
+			req:       search.Request{Query: "hello", CaseSensitive: true, WholeWord: true},
 			wantPaths: []string{"file.go"},
 			wantLines: []int{2},
 		},
 		{
 			name:      "regex",
 			files:     map[string]string{"file.go": "foo123\nfoobar\n"},
-			req:       search.SearchRequest{Query: `foo\d+`, CaseSensitive: true, Regex: true},
+			req:       search.Request{Query: `foo\d+`, CaseSensitive: true, Regex: true},
 			wantPaths: []string{"file.go"},
 			wantLines: []int{1},
 		},
 		{
 			name:      "multiple matches on one line",
 			files:     map[string]string{"file.go": "foo foo foo\n"},
-			req:       search.SearchRequest{Query: "foo", CaseSensitive: true},
+			req:       search.Request{Query: "foo", CaseSensitive: true},
 			wantPaths: []string{"file.go", "file.go", "file.go"},
 			wantLines: []int{1, 1, 1},
 		},
 		{
 			name:      "binary file skipped",
 			files:     map[string]string{"text.go": "hello\n", "binary.bin": "\x00\x01hello"},
-			req:       search.SearchRequest{Query: "hello", CaseSensitive: true},
+			req:       search.Request{Query: "hello", CaseSensitive: true},
 			wantPaths: []string{"text.go"},
 			wantLines: []int{1},
 		},
 		{
 			name:      "include glob",
 			files:     map[string]string{"a.go": "hello\n", "b.txt": "hello\n"},
-			req:       search.SearchRequest{Query: "hello", Include: []string{"*.go"}},
+			req:       search.Request{Query: "hello", Include: []string{"*.go"}},
 			wantPaths: []string{"a.go"},
 			wantLines: []int{1},
 		},
 		{
 			name:      "exclude glob",
 			files:     map[string]string{"a.go": "hello\n", "b.txt": "hello\n"},
-			req:       search.SearchRequest{Query: "hello", Exclude: []string{"*.txt"}},
+			req:       search.Request{Query: "hello", Exclude: []string{"*.txt"}},
 			wantPaths: []string{"a.go"},
 			wantLines: []int{1},
 		},
@@ -185,7 +185,7 @@ func (c skipCase) run(
 		"binary.bin":         "\x00\x01hello",
 	})
 
-	resp, err := newEngine().Search(context.Background(), dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, c.skipper)
+	resp, err := newEngine().Search(context.Background(), dir, search.Request{Query: "hello", CaseSensitive: true}, c.skipper)
 
 	require.NoError(t, err)
 	assert.ElementsMatch(t, c.wantPaths, paths(resp.Results))
@@ -233,7 +233,7 @@ func (c truncationCase) run(
 		require.NoError(t, os.WriteFile(name, []byte(content), fileMode))
 	}
 
-	resp, err := newEngine().Search(context.Background(), dir, search.SearchRequest{Query: "needle", CaseSensitive: true}, nameSkipper{})
+	resp, err := newEngine().Search(context.Background(), dir, search.Request{Query: "needle", CaseSensitive: true}, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.True(t, resp.Truncated)
@@ -257,7 +257,7 @@ type searchErrorCase struct {
 	name    string
 	files   map[string]string
 	sub     string
-	req     search.SearchRequest
+	req     search.Request
 	wantErr error
 }
 
@@ -279,11 +279,11 @@ func TestSearch_Errors(
 ) {
 	files := map[string]string{"a.go": "hello\n"}
 	tests := []searchErrorCase{
-		{name: "empty query", files: files, req: search.SearchRequest{}, wantErr: search.ErrBadPattern},
-		{name: "invalid regex", files: files, req: search.SearchRequest{Query: "[invalid", Regex: true}, wantErr: search.ErrBadPattern},
-		{name: "bad include glob", files: files, req: search.SearchRequest{Query: "hello", Include: []string{"[a-"}}, wantErr: search.ErrBadPattern},
-		{name: "bad exclude glob", files: files, req: search.SearchRequest{Query: "hello", Exclude: []string{"[a-"}}, wantErr: search.ErrBadPattern},
-		{name: "missing root", files: files, sub: "missing", req: search.SearchRequest{Query: "hello"}},
+		{name: "empty query", files: files, req: search.Request{}, wantErr: search.ErrBadPattern},
+		{name: "invalid regex", files: files, req: search.Request{Query: "[invalid", Regex: true}, wantErr: search.ErrBadPattern},
+		{name: "bad include glob", files: files, req: search.Request{Query: "hello", Include: []string{"[a-"}}, wantErr: search.ErrBadPattern},
+		{name: "bad exclude glob", files: files, req: search.Request{Query: "hello", Exclude: []string{"[a-"}}, wantErr: search.ErrBadPattern},
+		{name: "missing root", files: files, sub: "missing", req: search.Request{Query: "hello"}},
 	}
 
 	for _, tt := range tests {
@@ -308,7 +308,7 @@ func (c unreadableCase) run(
 	require.NoError(t, os.Chmod(denied, 0o000))
 	t.Cleanup(func() { assert.NoError(t, os.Chmod(denied, dirMode)) })
 
-	resp, err := newEngine().Search(context.Background(), dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, nameSkipper{})
+	resp, err := newEngine().Search(context.Background(), dir, search.Request{Query: "hello", CaseSensitive: true}, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.Contains(t, paths(resp.Results), "readable.go")
@@ -340,7 +340,7 @@ func TestSearch_CancelledContextStops(
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	resp, err := newEngine().Search(ctx, dir, search.SearchRequest{Query: "hello", CaseSensitive: true}, nameSkipper{})
+	resp, err := newEngine().Search(ctx, dir, search.Request{Query: "hello", CaseSensitive: true}, nameSkipper{})
 
 	require.NoError(t, err)
 	assert.LessOrEqual(t, len(resp.Results), 100)

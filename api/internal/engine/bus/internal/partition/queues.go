@@ -3,11 +3,11 @@ package partition
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 type queues[E any] struct {
-	gauge  *idle.Gauge
+	gauge  *signal.Gauge
 	mu     sync.Mutex
 	closed bool
 	queued map[Key][]E
@@ -16,7 +16,7 @@ type queues[E any] struct {
 }
 
 func newQueues[E any](
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 ) *queues[E] {
 	return &queues[E]{
 		gauge:  gauge,

@@ -31,7 +31,7 @@ struct TabPill: View {
 
   private var choose: () -> Void {
     {
-      Haptics.select()
+      Haptics.system.select()
       send(.of("selectTab", ["id": tab.id]))
     }
   }
@@ -74,7 +74,7 @@ struct TabPill: View {
 
   private var closeTab: () -> Void {
     {
-      Haptics.tap()
+      Haptics.system.tap()
       send(.of("closeTab", ["id": tab.id]))
     }
   }

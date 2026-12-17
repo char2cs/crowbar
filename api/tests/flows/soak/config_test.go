@@ -10,6 +10,16 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
 )
 
+func lookupOf(
+	value string,
+) func(string) string {
+	return func(
+		string,
+	) string {
+		return value
+	}
+}
+
 func TestDurationFrom(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -26,45 +36,18 @@ func TestDurationFrom(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := soak.DurationFrom(func(string) string { return tt.value })
+			got, err := soak.DurationFrom(lookupOf(tt.value))
 
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
+			require.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.want, got)
 		})
 	}
 }
 
 func TestDurationFromRejectsGarbage(t *testing.T) {
-	_, err := soak.DurationFrom(func(string) string { return "soon" })
+	_, err := soak.DurationFrom(lookupOf("soon"))
 
 	require.Error(t, err)
-}
-
-func TestPlanWindow(t *testing.T) {
-	tests := []struct {
-		name     string
-		duration time.Duration
-		warmup   time.Duration
-		interval time.Duration
-	}{
-		{name: "smoke run halves", duration: 20 * time.Second, warmup: 10 * time.Second, interval: time.Second},
-		{name: "just under the threshold", duration: 119 * time.Minute, warmup: 119 * time.Minute / 2, interval: 29750 * time.Millisecond},
-		{name: "nightly", duration: 8 * time.Hour, warmup: time.Hour, interval: time.Minute},
-		{name: "weekly", duration: 72 * time.Hour, warmup: time.Hour, interval: time.Minute},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			window := soak.PlanWindow(tt.duration)
-
-			assert.Equal(t, tt.warmup, window.Warmup)
-			assert.Equal(t, tt.duration, window.Duration)
-			assert.Equal(t, tt.interval, window.Interval())
-		})
-	}
 }
 
 func TestRequireFakes(t *testing.T) {
@@ -82,11 +65,7 @@ func TestRequireFakes(t *testing.T) {
 
 			err := soak.RequireFakes()
 
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
+			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
 }

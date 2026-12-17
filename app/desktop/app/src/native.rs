@@ -12,7 +12,6 @@ pub(crate) fn install(
     cx: &mut App,
 ) {
     let desktop = host.desktop();
-    // PLATFORM: macos gpui's own NSOpenPanel chooses files there.
     #[cfg(target_os = "linux")]
     file_chooser::install(desktop.clone(), cx);
     menu::install(desktop.clone(), cx);

@@ -23,7 +23,7 @@ struct GlassCircle: View {
 
   private var tap: () -> Void {
     {
-      Haptics.tap()
+      Haptics.system.tap()
       action()
     }
   }

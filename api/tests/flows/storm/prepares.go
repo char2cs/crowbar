@@ -2,6 +2,7 @@ package storm
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -264,7 +265,8 @@ func runningShell(
 	body []byte,
 ) bool {
 	for _, row := range decodeRows(body) {
-		if row.Kind == shellKind && row.Body.ShellID == shellID && row.Body.Phase == shellStart {
+		startedShell := row.Body.ShellID == shellID && row.Body.Phase == shellStart
+		if row.Kind == shellKind && startedShell {
 			return true
 		}
 	}
@@ -300,14 +302,25 @@ func waitOnTrust(
 		return World{}, err
 	}
 	err := until(ctx, env, "home.thread.get", thread(world, nil), func(body []byte) bool {
-		state, ok := stateOf(body)
-		if !ok || state.TerminalWait == nil || state.TerminalWait.Kind != trustKind || len(state.TerminalWait.Answers) == 0 {
-			return false
-		}
-		world.AnswerID = state.TerminalWait.Answers[0].ID
-		return true
+		answerID := trustAnswerOf(body)
+		world.AnswerID = cmp.Or(answerID, world.AnswerID)
+		return answerID != ""
 	})
 	return world, err
+}
+
+func trustAnswerOf(
+	body []byte,
+) string {
+	state, ok := stateOf(body)
+	if !ok || state.TerminalWait == nil {
+		return ""
+	}
+	waiting := state.TerminalWait.Kind == trustKind && len(state.TerminalWait.Answers) > 0
+	if !waiting {
+		return ""
+	}
+	return state.TerminalWait.Answers[0].ID
 }
 
 func askPermission(
@@ -341,16 +354,6 @@ func pendingAsk(
 		}
 	}
 	return ""
-}
-
-type threadRow struct {
-	Kind string `json:"kind"`
-	Body struct {
-		AskID      string `json:"askId"`
-		Answerable bool   `json:"answerable"`
-		ShellID    string `json:"shellId"`
-		Phase      string `json:"phase"`
-	} `json:"body"`
 }
 
 func decodeRows(
@@ -399,7 +402,8 @@ func until(
 	defer tick.Stop()
 	for {
 		response, doErr := env.Caller.Do(ctx, request)
-		if doErr == nil && response.Status == http.StatusOK && ready(response.Body) {
+		accepted := doErr == nil && response.Status == http.StatusOK
+		if accepted && ready(response.Body) {
 			return nil
 		}
 		select {

@@ -12,9 +12,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestOpenAgent_BuildsTheAgentEngine(t *testing.T) {
-	built := fullLayers(t)
-
+func checkOpenAgent_BuildsTheAgentEngine(
+	t *testing.T,
+	built layers,
+) {
 	assert.NotNil(t, built.agent)
 }
 

@@ -4,7 +4,6 @@ use crate::chooser::FileChoice;
 use crate::error::{Error, Result};
 use crate::view::ParentWindow;
 
-// PLATFORM: macos the shell keeps gpui's own NSOpenPanel, so the web view backend opens no chooser.
 fn refused() -> Error {
     Error::UnsupportedParent("macOS files are chosen through gpui's NSOpenPanel")
 }

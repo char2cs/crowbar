@@ -30,7 +30,7 @@ func TestEngine_Search_HonoursItsState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			resp, err := search.New(tt.exclude, tt.max).Search(context.Background(), root, search.SearchRequest{Query: "needle"}, nameSkipper{})
+			resp, err := search.New(tt.exclude, tt.max).Search(context.Background(), root, search.Request{Query: "needle"}, nameSkipper{})
 			require.NoError(t, err)
 			assert.Len(t, resp.Results, tt.wantCount)
 			assert.Subset(t, tt.wantPaths, paths(resp.Results))

@@ -1,5 +1,3 @@
-//go:build testhooks
-
 package main
 
 type exitRequest struct {

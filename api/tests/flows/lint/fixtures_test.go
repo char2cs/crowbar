@@ -27,10 +27,6 @@ func TestScanFixtures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			scenarios := fstest.MapFS{"THR/UF-THR-01.yaml": {Data: []byte(scenarioBody)}}
 			err := lint.ScanFixtures(tc.fixtures, scenarios)
-			if tc.wantErr == nil {
-				require.NoError(t, err)
-				return
-			}
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

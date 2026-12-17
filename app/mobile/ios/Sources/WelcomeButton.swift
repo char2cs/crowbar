@@ -6,7 +6,7 @@ struct WelcomeButton: View {
 
   var body: some View {
     Button {
-      Haptics.tap()
+      Haptics.system.tap()
       model.send(.start)
     } label: {
       Text(model.welcome?.label ?? "")

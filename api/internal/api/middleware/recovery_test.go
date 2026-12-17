@@ -14,7 +14,8 @@ func TestRecovery_PanicReturns500(t *testing.T) {
 	r := gin.New()
 	r.Use(Recovery())
 	r.GET("/panic", func(c *gin.Context) {
-		panic("test panic")
+		var unset map[string]int
+		unset["boom"] = 1
 	})
 
 	w := httptest.NewRecorder()
