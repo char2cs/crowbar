@@ -44,6 +44,11 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: keyed(scoped("", "repo", ""))}},
 		},
 		{
+			name: "a host document signal is placed in the folder that holds its path",
+			fact: event.Fact{Name: event.FsChanged, Target: "/work/repo/src/main.go", Trace: "tr1"},
+			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "repo", payload: "{}", call: keyed(scoped("", "repo", ""))}},
+		},
+		{
 			name: "a signal for a folder no space holds carries no space",
 			fact: event.Fact{Name: event.FsChanged, Target: "ghost", Trace: "tr1"},
 			want: []sentCall{{signal: true, id: gitID, name: "fs.changed", target: "ghost", payload: "{}", call: unplaced("ghost")}},

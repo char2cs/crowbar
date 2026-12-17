@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -153,6 +154,22 @@ func (f *deliverFolders) Folder(
 	owners := map[string]folder.Owner{"repo": folder.ExtensionOwner(gitID), "mine": folder.UserOwner()}
 	owner, known := owners[id]
 	return folder.Restore(folder.Folder{ID: id, Space: space, OwnerKey: "repo-key", Path: "/work/" + id}, owner, ""), known, f.err
+}
+
+func (f *deliverFolders) FolderByPath(
+	ctx context.Context,
+	space string,
+	path string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	id, found := strings.CutPrefix(path, "/work/")
+	if !found || strings.Contains(id, "/") {
+		return folder.Folder{}, false, f.err
+	}
+	return f.Folder(ctx, space, id)
 }
 
 type deliverRig struct {
