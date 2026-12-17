@@ -3,21 +3,11 @@ package logring
 type openStream struct {
 	ring       *ringBuffer
 	subscriber *subscriber
-	replay     []Record
-	seq        uint64
-	reset      bool
+	snapshot   Snapshot
 }
 
-func (s *openStream) Replay() []Record {
-	return s.replay
-}
-
-func (s *openStream) Seq() uint64 {
-	return s.seq
-}
-
-func (s *openStream) Reset() bool {
-	return s.reset
+func (s *openStream) Snapshot() Snapshot {
+	return s.snapshot
 }
 
 func (s *openStream) Live() <-chan Record {

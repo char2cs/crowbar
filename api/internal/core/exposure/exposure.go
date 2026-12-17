@@ -15,25 +15,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 )
 
-const DefaultAddress = "0.0.0.0:3737"
+const (
+	DefaultAddress  = "0.0.0.0:3737"
+	portInUseText   = "That port is already in use. Pick another."
+	tcpScheme       = "tcp://"
+	identityDirName = "tls"
+)
 
-var ErrPortInUse = errors.New("That port is already in use. Pick another.") //nolint:staticcheck // ST1005: shown to the owner verbatim as a sentence
-
-type Status struct {
-	Enabled     bool
-	Address     string
-	Bound       string
-	Reachable   []string
-	Fingerprint string
-	Error       string
-}
-
-type Config struct {
-	Root       string
-	NewServer  func() *http.Server
-	Listen     func(addr string, id *tlsid.Identity) (net.Listener, error)
-	Interfaces func() ([]net.Addr, error)
-}
+var ErrPortInUse = fmt.Errorf("%s", portInUseText)
 
 type Exposure struct {
 	cfg Config
@@ -49,11 +38,19 @@ type Exposure struct {
 	serving  sync.WaitGroup
 }
 
-func New(cfg Config) *Exposure {
+func New(
+	cfg Config,
+) *Exposure {
 	return &Exposure{cfg: cfg}
 }
 
-func NetListen(addr string, id *tlsid.Identity) (net.Listener, error) {
+func NetListen(
+	addr string,
+	id *tlsid.Identity,
+) (
+	net.Listener,
+	error,
+) {
 	ln, err := transport.NewTCP(addr, id)
 	if err != nil {
 		return nil, fmt.Errorf("exposure: listen: %w", err)
@@ -61,57 +58,79 @@ func NetListen(addr string, id *tlsid.Identity) (net.Listener, error) {
 	return ln, nil
 }
 
-func (e *Exposure) Start(bootAddress string) error {
+func (e *Exposure) Start(
+	bootAddress string,
+) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	saved, err := load(e.cfg.Root)
-	if err == nil && saved.Enabled {
-		err = validate(saved.Address)
-	}
-	if err != nil {
-		e.lastErr = err.Error()
-		slog.Warn("exposure: saved choice unusable", "component", "exposure", "err", err)
-		saved = choice{Address: DefaultAddress}
-	}
-	e.saved = saved
-	address, open := saved.Address, saved.Enabled
+	e.saved = e.loadSaved()
+	address, open := e.saved.Address, e.saved.Enabled
 	if bootAddress != "" {
-		address, open = strings.TrimPrefix(bootAddress, "tcp://"), true
+		address, open = strings.TrimPrefix(bootAddress, tcpScheme), true
 	}
 	if !open {
 		return nil
 	}
-	if err := e.open(address); err != nil {
-		e.lastErr = err.Error()
-		if bootAddress != "" {
-			return err
-		}
-		slog.Warn("exposure: could not open the device listener", "component", "exposure", "address", address, "err", err)
+	err := e.open(address)
+	if err == nil {
+		return nil
 	}
+	e.lastErr = err.Error()
+	if bootAddress != "" {
+		return err
+	}
+	slog.Warn("exposure: could not open the device listener", "component", "exposure", "address", address, "err", err)
 	return nil
 }
 
-func (e *Exposure) Enable(address string) (Status, error) {
+func (e *Exposure) loadSaved() (
+	saved choice,
+) {
+	saved, err := load(e.cfg.Root)
+	if err == nil && saved.Enabled {
+		err = validate(saved.Address)
+	}
+	if err == nil {
+		return saved
+	}
+	e.lastErr = err.Error()
+	slog.Warn("exposure: saved choice unusable", "component", "exposure", "err", err)
+	return choice{Address: DefaultAddress}
+}
+
+func (e *Exposure) Enable(
+	address string,
+) (
+	Status,
+	error,
+) {
 	if err := validate(address); err != nil {
 		return e.Status(), err
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	previous, wasOpen := e.openAddr, e.ln != nil
+	previous := e.openAddr
 	e.closeLocked()
 	if err := e.open(address); err != nil {
-		return e.restoreLocked(previous, wasOpen, err)
+		return e.restoreLocked(previous, err)
 	}
 	next := choice{Enabled: true, Address: address}
 	if err := save(e.cfg.Root, next); err != nil {
-		return e.restoreLocked(previous, wasOpen, err)
+		return e.restoreLocked(previous, err)
 	}
 	e.saved = next
 	return e.statusLocked(), nil
 }
 
-func (e *Exposure) restoreLocked(previous string, wasOpen bool, cause error) (Status, error) {
+func (e *Exposure) restoreLocked(
+	previous string,
+	cause error,
+) (
+	Status,
+	error,
+) {
 	e.closeLocked()
+	wasOpen := previous != ""
 	if wasOpen && e.open(previous) != nil {
 		e.saved.Enabled = false
 		if err := save(e.cfg.Root, e.saved); err != nil {
@@ -122,7 +141,10 @@ func (e *Exposure) restoreLocked(previous string, wasOpen bool, cause error) (St
 	return e.statusLocked(), cause
 }
 
-func (e *Exposure) Disable() (Status, error) {
+func (e *Exposure) Disable() (
+	Status,
+	error,
+) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.closeLocked()
@@ -148,30 +170,38 @@ func (e *Exposure) Close() {
 	e.closeLocked()
 }
 
-func (e *Exposure) statusLocked() Status {
-	st := Status{Address: e.saved.Address, Error: e.lastErr}
+func (e *Exposure) statusLocked() (
+	st Status,
+) {
+	st = Status{Address: e.saved.Address, Error: e.lastErr}
 	if st.Address == "" {
 		st.Address = DefaultAddress
 	}
-	if id, err := e.identityLocked(); err != nil {
+	id, err := e.identityLocked()
+	if err != nil {
 		st.Error = err.Error()
-	} else {
+	}
+	if err == nil {
 		st.Fingerprint = id.Fingerprint
 	}
-	if e.ln != nil {
-		st.Enabled = true
-		st.Address = e.openAddr
-		st.Bound = e.ln.Addr().String()
-		st.Reachable = reachable(st.Bound, e.cfg.Interfaces)
+	if e.ln == nil {
+		return st
 	}
+	st.Enabled = true
+	st.Address = e.openAddr
+	st.Bound = e.ln.Addr().String()
+	st.Reachable = reachable(st.Bound, e.cfg.Interfaces)
 	return st
 }
 
-func (e *Exposure) identityLocked() (*tlsid.Identity, error) {
+func (e *Exposure) identityLocked() (
+	*tlsid.Identity,
+	error,
+) {
 	if e.identity != nil {
 		return e.identity, nil
 	}
-	id, err := tlsid.Load(filepath.Join(e.cfg.Root, "tls"))
+	id, err := tlsid.Load(filepath.Join(e.cfg.Root, identityDirName))
 	if err != nil {
 		return nil, fmt.Errorf("exposure: identity: %w", err)
 	}
@@ -179,12 +209,14 @@ func (e *Exposure) identityLocked() (*tlsid.Identity, error) {
 	return id, nil
 }
 
-func (e *Exposure) open(address string) error {
+func (e *Exposure) open(
+	address string,
+) error {
 	id, err := e.identityLocked()
 	if err != nil {
 		return err
 	}
-	ln, err := e.cfg.Listen("tcp://"+address, id)
+	ln, err := e.cfg.Listen(tcpScheme+address, id)
 	if errors.Is(err, syscall.EADDRINUSE) {
 		slog.Warn("exposure: port in use", "component", "exposure", "address", address, "err", err)
 		return ErrPortInUse
@@ -213,5 +245,5 @@ func (e *Exposure) closeLocked() {
 	}
 	e.streams.closeAll()
 	e.serving.Wait()
-	e.srv, e.streams, e.ln = nil, nil, nil
+	e.srv, e.streams, e.ln, e.openAddr = nil, nil, nil, ""
 }

@@ -1,11 +1,7 @@
 package logring
 
 type Stream interface {
-	Replay() []Record
-
-	Seq() uint64
-
-	Reset() bool
+	Snapshot() Snapshot
 
 	Live() <-chan Record
 

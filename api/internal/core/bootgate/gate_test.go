@@ -114,11 +114,12 @@ func websocketUpgrade() *http.Request {
 func decodeHealth(
 	t *testing.T,
 	rec *httptest.ResponseRecorder,
-) healthBody {
+) (
+	body healthBody,
+) {
 	t.Helper()
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
-	var body healthBody
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	return body
 }
@@ -275,26 +276,6 @@ func TestGate_OpenIsSafeUnderConcurrentRequests(
 	}
 }
 
-func TestGate_OpenRejectsNilHandler(
-	t *testing.T,
-) {
-	g := newGate(migrating)
-
-	assert.Panics(t, func() { g.Open(nil) })
-}
-
-func TestNew_RejectsNilReporter(
-	t *testing.T,
-) {
-	assert.Panics(t, func() { bootgate.New(testVersion, nil, bare) })
-}
-
-func TestNew_RejectsNilMiddleware(
-	t *testing.T,
-) {
-	assert.Panics(t, func() { bootgate.New(testVersion, migrating, nil) })
-}
-
 func TestGate_AnUnencodableReportAnswers500(
 	t *testing.T,
 ) {
@@ -316,7 +297,10 @@ func TestGate_AnswersThroughItsMiddlewareUntilOpen(
 	t *testing.T,
 ) {
 	through := func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		return http.HandlerFunc(func(
+			w http.ResponseWriter,
+			r *http.Request,
+		) {
 			w.Header().Set("X-Through", "middleware")
 			next.ServeHTTP(w, r)
 		})

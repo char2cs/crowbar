@@ -22,7 +22,7 @@ func TestClient_PostJSON_OverUnixSocket(t *testing.T) {
 	sock := filepath.Join(tmpDir, "t.sock")
 	defer func() { _ = os.RemoveAll(tmpDir) }()
 	_ = os.MkdirAll(tmpDir, 0o755)
-	ln, err := net.Listen("unix", sock)
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", sock)
 	require.NoError(t, err)
 	defer func() { _ = ln.Close() }()
 
@@ -72,7 +72,7 @@ func TestClient_Get_OverUnixSocket(t *testing.T) {
 	sock := filepath.Join(tmpDir, "t.sock")
 	defer func() { _ = os.RemoveAll(tmpDir) }()
 	_ = os.MkdirAll(tmpDir, 0o755)
-	ln, err := net.Listen("unix", sock)
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", sock)
 	require.NoError(t, err)
 	defer func() { _ = ln.Close() }()
 
@@ -80,8 +80,8 @@ func TestClient_Get_OverUnixSocket(t *testing.T) {
 		w http.ResponseWriter,
 		r *http.Request,
 	) {
-		require.Equal(t, http.MethodGet, r.Method)
-		require.Equal(t, "/v0/chats/c1/handoff", r.URL.Path)
+		assert.Equal(t, http.MethodGet, r.Method)
+		assert.Equal(t, "/v0/chats/c1/handoff", r.URL.Path)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"success":true,"data":{"handoff":"X"}}`))
 	})}

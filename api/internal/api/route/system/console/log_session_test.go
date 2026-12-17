@@ -48,16 +48,8 @@ func newFakeStream() *fakeStream {
 	return &fakeStream{live: make(chan logring.Record), closed: make(chan struct{})}
 }
 
-func (s *fakeStream) Replay() []logring.Record {
-	return nil
-}
-
-func (s *fakeStream) Seq() uint64 {
-	return 0
-}
-
-func (s *fakeStream) Reset() bool {
-	return false
+func (s *fakeStream) Snapshot() logring.Snapshot {
+	return logring.Snapshot{}
 }
 
 func (s *fakeStream) Live() <-chan logring.Record {

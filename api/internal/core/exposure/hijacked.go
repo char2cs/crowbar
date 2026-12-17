@@ -16,7 +16,10 @@ type hijacked struct {
 
 func (h *hijacked) watch(srv *http.Server) {
 	prev := srv.ConnState
-	srv.ConnState = func(c net.Conn, s http.ConnState) {
+	srv.ConnState = func(
+		c net.Conn,
+		s http.ConnState,
+	) {
 		if prev != nil {
 			prev(c, s)
 		}

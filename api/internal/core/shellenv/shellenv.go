@@ -14,8 +14,6 @@ import (
 	"time"
 )
 
-type ExecFn func(ctx context.Context, name string, args ...string) *exec.Cmd
-
 const resolveTimeout = 5 * time.Second
 
 func ApplyLoginShellPath(ctx context.Context) string {
@@ -34,7 +32,10 @@ func ApplyLoginShellPath(ctx context.Context) string {
 	return merged
 }
 
-func LoginShellPath(ctx context.Context) (string, error) {
+func LoginShellPath(ctx context.Context) (
+	string,
+	error,
+) {
 	return loginShellPath(ctx, exec.CommandContext, runtime.GOOS, os.Getenv)
 }
 
@@ -43,7 +44,10 @@ func loginShellPath(
 	execFn ExecFn,
 	goos string,
 	getenv func(string) string,
-) (string, error) {
+) (
+	string,
+	error,
+) {
 	shell := resolveShell(ctx, execFn, goos, getenv)
 
 	var stdout, stderr bytes.Buffer

@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -50,7 +51,7 @@ func listenSocket(
 		return nil, err
 	}
 
-	ln, err := net.Listen("unix", path)
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", path)
 	if err != nil {
 		return nil, fmt.Errorf("gateway: socket: listen %s: %w", path, err)
 	}
@@ -87,7 +88,7 @@ func handleStale(
 		return nil
 	}
 
-	conn, err := net.Dial("unix", path)
+	conn, err := (&net.Dialer{}).DialContext(context.Background(), "unix", path)
 	if err != nil {
 		return os.Remove(path)
 	}

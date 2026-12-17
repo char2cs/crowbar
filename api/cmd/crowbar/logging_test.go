@@ -20,7 +20,7 @@ func TestInstallLogRing_DefaultLoggerAndStdlibLog_FeedTheRing(t *testing.T) {
 
 	stream := ring.Stream(0, slog.LevelDebug)
 	defer stream.Close()
-	replay := stream.Replay()
+	replay := stream.Snapshot().Records
 	require.Len(t, replay, 2)
 	assert.Equal(t, "via slog", replay[0].Msg)
 	assert.Equal(t, "t", replay[0].Component)

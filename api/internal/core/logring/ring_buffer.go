@@ -33,18 +33,20 @@ func (r *ringBuffer) Stream(
 	}
 	sub := newSubscriber(level)
 	r.subscribers[sub] = struct{}{}
-	return &openStream{ring: r, subscriber: sub, replay: r.replay(since, level), seq: r.seq, reset: reset}
+	snapshot := Snapshot{Records: r.replay(since, level), Seq: r.seq, Reset: reset}
+	return &openStream{ring: r, subscriber: sub, snapshot: snapshot}
 }
 
 func (r *ringBuffer) replay(
 	since uint64,
 	level slog.Level,
-) []Record {
+) (
+	replay []Record,
+) {
 	limit := uint64(capacity)
 	if since == 0 {
 		limit = replayLast
 	}
-	var replay []Record
 	for seq := max(since+1, r.seq-min(r.seq, limit)+1); seq <= r.seq; seq++ {
 		replay = r.appendAtLevel(replay, seq, level)
 	}

@@ -3,7 +3,6 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,8 +11,6 @@ import (
 
 func TestGetPrompts_FromEmbeddedDefaults(t *testing.T) {
 	t.Setenv("CROWBAR_HOME", t.TempDir())
-	resetForTesting()
-	t.Cleanup(resetForTesting)
 
 	p := GetPrompts()
 	assert.Contains(t, p.HandoffWrapper, "{conversation}")
@@ -58,7 +55,6 @@ func TestGetPrompts_UserConfigOverlays(t *testing.T) {
 	t.Setenv("CROWBAR_HOME", dir)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.yaml"),
 		[]byte("config:\n  prompts:\n    handoff_wrapper: \"CUSTOM {conversation}\"\n"), 0o644))
-	resetForTesting()
 
 	p := GetPrompts()
 	assert.Equal(t, "CUSTOM {conversation}", p.HandoffWrapper)
@@ -67,13 +63,6 @@ func TestGetPrompts_UserConfigOverlays(t *testing.T) {
 
 func TestGetPrompts_UnresolvableHomeKeepsDefaults(t *testing.T) {
 	t.Setenv("CROWBAR_HOME", "relative/home")
-	resetForTesting()
-	t.Cleanup(resetForTesting)
 
 	assert.Contains(t, GetPrompts().HandoffPointer, "{chat_id}")
-}
-
-func resetForTesting() {
-	config = nil
-	once = sync.Once{}
 }

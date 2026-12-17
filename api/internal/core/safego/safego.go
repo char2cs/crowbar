@@ -5,7 +5,10 @@ import (
 	"runtime/debug"
 )
 
-func Go(name string, fn func()) {
+func Go(
+	name string,
+	fn func(),
+) {
 	go func() {
 		defer Recover(name)
 		fn()
@@ -22,7 +25,10 @@ func Recover(name string) {
 	}
 }
 
-func RecoverFn(name string, onPanic func(recovered any)) {
+func RecoverFn(
+	name string,
+	onPanic func(recovered any),
+) {
 	if r := recover(); r != nil {
 		slog.Error("recovered panic in goroutine",
 			"goroutine", name,

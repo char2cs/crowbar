@@ -13,8 +13,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func fakeCmd(output string, code int) ExecFn {
-	return func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
+func fakeCmd(
+	output string,
+	code int,
+) ExecFn {
+	return func(
+		ctx context.Context,
+		_ string,
+		_ ...string,
+	) *exec.Cmd {
 		script := "printf '%s' " + shellQuote(output) + "; exit " + strconv.Itoa(code)
 		return exec.CommandContext(ctx, "/bin/sh", "-c", script)
 	}
