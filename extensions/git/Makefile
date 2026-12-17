@@ -1,4 +1,4 @@
-.PHONY: check-tools fetch bindings vet-handwritten no-reflect-json wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
+.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact sdk-artifacts engine fetch bindings vet-handwritten no-reflect-json wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -25,13 +25,14 @@ BINDINGS := internal/bindings
 
 ROOT := $(abspath ../..)
 ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
-CROWBAR ?= $(ROOT)/api/crowbar
 SUBJECT := tests/extkit-subject.json
 EXTKIT_BINARY = $(or $(EXTKIT),$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION)))
 UI_LOCK := $(UI_DIR)/bun.lock
 PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
 export ARTIFACT_DIR := $(or $(ARTIFACT_DIR),$(ROOT)/.artifacts)
 WORK := $(ARTIFACT_DIR)/.work/git
+CROWBAR ?= $(WORK)/crowbar
+ENGINE_TAGS := testhooks,noEmbed,gitBundle
 STAGE := $(WORK)/stage
 WASM_TARGET := $(WORK)/wasip1-node.json
 WASM_RUNNER := $(CURDIR)/tests/wasm-runner.mjs
@@ -48,7 +49,18 @@ check-tools:
 	wasm-tools --version | grep -q '^wasm-tools $(WASM_TOOLS_VERSION)'
 	wit-bindgen --version | grep -q '^wit-bindgen-cli $(WIT_BINDGEN_VERSION)$$'
 
-fetch: check-tools
+wit-artifact:
+	@$(ARTIFACT) resolve wit crowbar-extension $(WIT_VERSION) >/dev/null 2>&1 || $(MAKE) -C $(ROOT)/api wit-package
+
+extkit-artifact:
+	@$(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION) >/dev/null 2>&1 || $(MAKE) -C $(ROOT)/api extkit-package
+
+pane-sdk-artifact:
+	@$(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION) >/dev/null 2>&1 || $(MAKE) -C $(ROOT)/app pane-sdk
+
+sdk-artifacts: wit-artifact extkit-artifact pane-sdk-artifact
+
+fetch: check-tools wit-artifact
 	rm -rf $(WORK)/wit $(WORK)/crowbar-extension
 	mkdir -p $(WORK)/wit $(WORK)/crowbar-extension
 	wasm-tools component wit "$$($(ARTIFACT) resolve wit crowbar-extension $(WIT_VERSION))" --out-dir $(WORK)/crowbar-extension
@@ -86,7 +98,7 @@ build: bindings
 	wasm-tools component wit $(WORK)/extension.wasm >$(WORK)/extension.wit
 	! grep -E '^[[:space:]]*import ' $(WORK)/extension.wit | sed 's/^[[:space:]]*//' | grep -Ev '$(IMPORT_ALLOWED)'
 
-ui-lock-verify:
+ui-lock-verify: pane-sdk-artifact
 	@actual=$$(openssl dgst -sha512 -binary "$(PANE_SDK_TARBALL)" | openssl base64 -A); \
 		locked=$$(sed -n 's/.*"@crowbar\/pane-sdk@[^"]*", {}, "sha512-\([^"]*\)".*/\1/p' $(UI_LOCK)); \
 		test "$$actual" = "$$locked" || { \
@@ -94,7 +106,7 @@ ui-lock-verify:
 			echo 'any change to app/panes sdk republishes the tarball; refresh the lock in the same PR with: make -C extensions/git ui-lock'; \
 			exit 1; }
 
-ui-lock:
+ui-lock: pane-sdk-artifact
 	rm -rf $(UI_DIR)/.deps && mkdir -p $(UI_DIR)/.deps
 	cp "$(PANE_SDK_TARBALL)" $(UI_DIR)/.deps/
 	cd $(UI_DIR) && bun install --lockfile-only
@@ -116,7 +128,11 @@ pack: build ui ui-lock-verify
 	if [ -d $(UI_DIR)/dist ]; then cp -R $(UI_DIR)/dist $(STAGE)/ui; fi
 	scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
 
-extkit: pack
+engine: pack
+	$(MAKE) -C $(ROOT)/api generate bundle-git
+	cd $(ROOT)/api && go build -tags '$(ENGINE_TAGS)' -o $(CROWBAR) ./cmd/crowbar
+
+extkit: engine extkit-artifact
 	mkdir -p $(WORK)/extkit
 	cp "$(EXTKIT_BINARY)" $(WORK)/extkit/extkit.test
 	chmod +x $(WORK)/extkit/extkit.test
