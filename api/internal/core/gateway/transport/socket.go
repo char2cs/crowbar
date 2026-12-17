@@ -1,4 +1,4 @@
-package transports
+package transport
 
 import (
 	"errors"
@@ -16,13 +16,24 @@ const (
 	groupOtherWriteBits = 0o022
 )
 
-var chmod = os.Chmod
-
 var ErrDaemonRunning = errors.New("gateway: socket: daemon already running")
 
 func NewSocket(
 	host string,
-) (net.Listener, error) {
+) (
+	net.Listener,
+	error,
+) {
+	return listenSocket(host, os.Chmod)
+}
+
+func listenSocket(
+	host string,
+	chmod func(string, os.FileMode) error,
+) (
+	net.Listener,
+	error,
+) {
 	path, err := SocketPath(host)
 	if err != nil {
 		return nil, err
@@ -53,12 +64,14 @@ func NewSocket(
 	return &socketListener{Listener: ln, path: path}, nil
 }
 
-func privateDir(dir string) error {
+func privateDir(
+	dir string,
+) error {
 	info, err := os.Stat(dir)
 	if err != nil {
 		return fmt.Errorf("gateway: socket: %w", err)
 	}
-	if st, ok := info.Sys().(*syscall.Stat_t); ok && st.Uid != 0 && int(st.Uid) != os.Getuid() {
+	if foreignOwner(info) {
 		return fmt.Errorf("gateway: socket: %s belongs to another user", dir)
 	}
 	if info.Mode()&os.ModeSticky == 0 && info.Mode().Perm()&groupOtherWriteBits != 0 {
@@ -83,4 +96,15 @@ func handleStale(
 		return errors.Join(ErrDaemonRunning, closeErr)
 	}
 	return ErrDaemonRunning
+}
+
+func foreignOwner(
+	info os.FileInfo,
+) bool {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return false
+	}
+	owned := st.Uid == 0 || int(st.Uid) == os.Getuid()
+	return !owned
 }

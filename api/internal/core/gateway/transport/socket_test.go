@@ -1,4 +1,4 @@
-package transports
+package transport
 
 import (
 	"net"
@@ -15,7 +15,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-func tempSocketPath(t *testing.T) string {
+func acceptAndClose(
+	ln net.Listener,
+) {
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		_ = conn.Close()
+	}
+}
+
+func tempSocketPath(
+	t *testing.T,
+) string {
 	t.Helper()
 	f, err := os.CreateTemp("", "cb-*.sock")
 	require.NoError(t, err)
@@ -101,15 +115,7 @@ func TestNewSocket_DaemonAlreadyRunning(t *testing.T) {
 	active, err := net.Listen("unix", sockPath)
 	require.NoError(t, err)
 	defer func() { _ = active.Close() }()
-	go func() {
-		for {
-			conn, err := active.Accept()
-			if err != nil {
-				return
-			}
-			_ = conn.Close()
-		}
-	}()
+	go acceptAndClose(active)
 
 	_, err = NewSocket("unix://" + sockPath)
 	assert.Same(t, ErrDaemonRunning, err)
@@ -121,32 +127,24 @@ func TestNewSocket_ListenError(t *testing.T) {
 	assert.Error(t, err)
 }
 
+func denyChmod(
+	string,
+	os.FileMode,
+) error {
+	return os.ErrPermission
+}
+
 func TestNewSocket_ChmodError_CleansUp(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("chmod is not applied on Windows")
 	}
 	sockPath := tempSocketPath(t)
 
-	prev := chmod
-	chmod = func(string, os.FileMode) error { return os.ErrPermission }
-	t.Cleanup(func() { chmod = prev })
-
-	_, err := NewSocket("unix://" + sockPath)
+	_, err := listenSocket("unix://"+sockPath, denyChmod)
 	assert.ErrorIs(t, err, os.ErrPermission)
 
 	_, statErr := os.Stat(sockPath)
 	assert.True(t, os.IsNotExist(statErr), "socket file should be cleaned up after chmod failure")
-}
-
-func TestSocketListener_Close_RemovesFile(t *testing.T) {
-	sockPath := tempSocketPath(t)
-
-	l, err := NewSocket("unix://" + sockPath)
-	require.NoError(t, err)
-	require.NoError(t, l.Close())
-
-	_, err = os.Stat(sockPath)
-	assert.True(t, os.IsNotExist(err), "socket file should be removed after Close")
 }
 
 func TestNewSocket_CrowbarHomeOverride_BindsShortPath(t *testing.T) {

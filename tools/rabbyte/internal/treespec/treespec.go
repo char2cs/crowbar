@@ -110,8 +110,8 @@ func named() []string {
 		"internal/engine/workbench/lsp/internal/server",
 		"internal/engine/mcp",
 		"internal/engine/mcp/internal/protocol",
-		"internal/engine/mcp/internal/results",
-		"internal/engine/mcp/internal/images",
+		"internal/engine/mcp/internal/result",
+		"internal/engine/mcp/internal/image",
 		"internal/engine/bus",
 		"internal/engine/bus/internal/log",
 		"internal/engine/bus/internal/outbox",
@@ -223,7 +223,7 @@ func named() []string {
 func Excluded() []string {
 	return []string{
 		"tests/flows",
-		"internal/core/gateway/transports",
+		"internal/core/gateway/transport",
 		"internal/testutil",
 		"internal/testutil/migratetest",
 		"third_party/x-vt",

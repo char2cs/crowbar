@@ -1,4 +1,4 @@
-package transports
+package transport
 
 import (
 	"context"
@@ -15,7 +15,10 @@ import (
 func NewTCP(
 	host string,
 	id *tlsid.Identity,
-) (net.Listener, error) {
+) (
+	net.Listener,
+	error,
+) {
 	addr := strings.TrimPrefix(host, "tcp://")
 	if !isNonLoopbackBind(addr) {
 		return listenPlaintext(addr)
@@ -33,7 +36,12 @@ func NewTCP(
 	return tlsListen(ln, id), nil
 }
 
-func listenPlaintext(addr string) (net.Listener, error) {
+func listenPlaintext(
+	addr string,
+) (
+	net.Listener,
+	error,
+) {
 	ln, err := listenTCP(addr)
 	if err != nil {
 		return nil, err
@@ -44,11 +52,19 @@ func listenPlaintext(addr string) (net.Listener, error) {
 	return ln, nil
 }
 
-func listenTCP(addr string) (net.Listener, error) {
+func listenTCP(
+	addr string,
+) (
+	net.Listener,
+	error,
+) {
 	return (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
 }
 
-func tlsListen(ln net.Listener, id *tlsid.Identity) net.Listener {
+func tlsListen(
+	ln net.Listener,
+	id *tlsid.Identity,
+) net.Listener {
 	return tls.NewListener(ln, &tls.Config{
 		Certificates: []tls.Certificate{id.Certificate},
 		ClientAuth:   tls.NoClientCert,
@@ -56,11 +72,15 @@ func tlsListen(ln net.Listener, id *tlsid.Identity) net.Listener {
 	})
 }
 
-func IsNetworkExposed(host string) bool {
+func IsNetworkExposed(
+	host string,
+) bool {
 	return isNonLoopbackBind(strings.TrimPrefix(host, "tcp://"))
 }
 
-func isNonLoopbackBind(addr string) bool {
+func isNonLoopbackBind(
+	addr string,
+) bool {
 	h, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		h = addr

@@ -1,7 +1,7 @@
-package results
+package result
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/images"
+	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/image"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/protocol"
 )
 
@@ -20,11 +20,11 @@ func Initialize(
 
 func ToolSuccess(
 	text string,
-	attached []images.Image,
+	attached []image.Image,
 ) protocol.CallToolResult {
 	content := []any{protocol.TextContent{Type: "text", Text: text}}
 	for _, img := range attached {
-		content = append(content, images.Content{Type: "image", Data: img.Data, MIMEType: img.MIMEType})
+		content = append(content, image.Content{Type: "image", Data: img.Data, MIMEType: img.MIMEType})
 	}
 	return protocol.CallToolResult{Content: content}
 }

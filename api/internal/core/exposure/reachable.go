@@ -5,11 +5,11 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transports"
+	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 )
 
 func isExposed(host string) bool {
-	return transports.IsNetworkExposed("tcp://" + net.JoinHostPort(host, "1"))
+	return transport.IsNetworkExposed("tcp://" + net.JoinHostPort(host, "1"))
 }
 
 func reachable(bound string, interfaces func() ([]net.Addr, error)) []string {
