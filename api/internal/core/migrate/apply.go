@@ -10,13 +10,6 @@ import (
 
 const runIDLayout = "20060102T150405.000000000Z"
 
-type runState struct {
-	id     string
-	total  int
-	done   int
-	counts Counts
-}
-
 func (s *Session) RunPreOpen(
 	ctx context.Context,
 	impls Impls,
@@ -84,7 +77,8 @@ func (s *Session) admit(
 		return err
 	}
 	pending := s.pending()
-	if phase == PostOpen && len(pending) > 0 && pending[0].Phase == PreOpen {
+	blockedByPreOpen := phase == PostOpen && len(pending) > 0 && pending[0].Phase == PreOpen
+	if blockedByPreOpen {
 		return fmt.Errorf("migrate: post-open steps cannot run while pre-open step %d %q is pending",
 			pending[0].Number, pending[0].Name)
 	}
@@ -99,7 +93,10 @@ var errNoImpl = errors.New("no implementation in this build")
 func unimplemented(
 	steps []Step,
 	implemented func(number int) bool,
-) (Step, bool) {
+) (
+	Step,
+	bool,
+) {
 	i := slices.IndexFunc(steps, func(s Step) bool { return !implemented(s.Number) })
 	if i < 0 {
 		return Step{}, false
@@ -319,8 +316,10 @@ func (s *Session) stepRecord(
 
 func stepNumbers(
 	steps []Step,
-) []int {
-	out := make([]int, 0, len(steps))
+) (
+	out []int,
+) {
+	out = make([]int, 0, len(steps))
 	for _, s := range steps {
 		out = append(out, s.Number)
 	}

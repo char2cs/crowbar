@@ -3,11 +3,40 @@ package migrate
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"slices"
+	"strings"
 )
 
-var stepName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+func isASCIIDigit(
+	r rune,
+) bool {
+	return r >= '0' && r <= '9'
+}
+
+func isLowerLetter(
+	r rune,
+) bool {
+	return r >= 'a' && r <= 'z'
+}
+
+func isStepNameRest(
+	r rune,
+) bool {
+	return isLowerLetter(r) || isASCIIDigit(r) || r == '-'
+}
+
+func validStepName(
+	name string,
+) bool {
+	notRest := func(r rune) bool { return !isStepNameRest(r) }
+	present := name != ""
+	if !present {
+		return false
+	}
+	startsLower := isLowerLetter(rune(name[0]))
+	restValid := strings.IndexFunc(name[1:], notRest) < 0
+	return startsLower && restValid
+}
 
 type Catalog struct {
 	steps []Step
@@ -16,9 +45,15 @@ type Catalog struct {
 
 func NewCatalog(
 	steps ...Step,
-) (*Catalog, error) {
+) (
+	*Catalog,
+	error,
+) {
 	sorted := slices.Clone(steps)
-	slices.SortStableFunc(sorted, func(a, b Step) int {
+	slices.SortStableFunc(sorted, func(
+		a Step,
+		b Step,
+	) int {
 		return cmp.Compare(a.Number, b.Number)
 	})
 	if err := checkSteps(sorted); err != nil {
@@ -47,7 +82,10 @@ func (c *Catalog) has(
 
 func (c *Catalog) step(
 	number int,
-) (Step, bool) {
+) (
+	Step,
+	bool,
+) {
 	i := slices.IndexFunc(c.steps, func(s Step) bool { return s.Number == number })
 	if i < 0 {
 		return Step{}, false
@@ -58,8 +96,9 @@ func (c *Catalog) step(
 func (c *Catalog) order(
 	layout int,
 	applied func(Step) bool,
-) []Step {
-	var out []Step
+) (
+	out []Step,
+) {
 	for at := layout; at <= c.known; at++ {
 		out = c.appendPreOpen(out, at, applied)
 	}
@@ -116,7 +155,7 @@ func stepFault(
 	switch {
 	case s.Number < 1:
 		return "step number must be >= 1"
-	case !stepName.MatchString(s.Name):
+	case !validStepName(s.Name):
 		return "invalid step name"
 	case s.Phase != PreOpen && s.Phase != PostOpen:
 		return fmt.Sprintf("invalid phase %d", uint8(s.Phase))
@@ -135,7 +174,10 @@ func stepFault(
 
 func bumpChain(
 	sorted []Step,
-) (int, error) {
+) (
+	known int,
+	err error,
+) {
 	from := make(map[int]bool)
 	for _, s := range sorted {
 		if !s.bumps() {
@@ -146,7 +188,6 @@ func bumpChain(
 		}
 		from[s.From] = true
 	}
-	known := 0
 	for from[known] {
 		known++
 	}

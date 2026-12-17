@@ -64,7 +64,10 @@ func restoreHint(
 
 func listBackups(
 	h home.Home,
-) ([]string, error) {
+) (
+	out []string,
+	err error,
+) {
 	dir := filepath.Join(h.MigrateDir(), backupsDirName)
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -73,7 +76,6 @@ func listBackups(
 	if err != nil {
 		return nil, fmt.Errorf("migrate: backup: list %s: %w", dir, err)
 	}
-	var out []string
 	for _, entry := range entries {
 		run := strings.TrimSuffix(entry.Name(), backupExt)
 		if _, err := time.Parse(runIDLayout, run); err != nil || entry.IsDir() == (run != entry.Name()) {
@@ -81,7 +83,10 @@ func listBackups(
 		}
 		out = append(out, entry.Name())
 	}
-	slices.SortFunc(out, func(a, b string) int {
+	slices.SortFunc(out, func(
+		a string,
+		b string,
+	) int {
 		return strings.Compare(strings.TrimSuffix(a, backupExt), strings.TrimSuffix(b, backupExt))
 	})
 	for i, name := range out {
@@ -124,37 +129,4 @@ func treeSize(
 		return 0
 	}
 	return stats.bytes
-}
-
-type History struct {
-	home home.Home
-	view ledgerView
-}
-
-func (h History) CompletedAt(
-	layout int,
-) bool {
-	return slices.ContainsFunc(h.view.records, func(r record) bool {
-		return r.Kind == kindRunEnd && r.Outcome == outcomeCompleted && layoutOf(r.To) >= layout
-	})
-}
-
-func (h History) Notes(
-	id ID,
-) map[string]Note {
-	return h.view.notes(id.Number, id.Name)
-}
-
-func (h History) Marks(
-	id ID,
-) Marks {
-	return h.view.checkpoints(id.Number, id.Name)
-}
-
-func (h History) Backup() (string, error) {
-	backups, err := listBackups(h.home)
-	if err != nil || len(backups) == 0 {
-		return "", err
-	}
-	return backups[len(backups)-1], nil
 }

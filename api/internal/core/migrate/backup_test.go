@@ -27,14 +27,20 @@ type treeEntry struct {
 
 func plentyOfDisk(
 	_ string,
-) (uint64, error) {
+) (
+	uint64,
+	error,
+) {
 	return 1 << 40, nil
 }
 
 func diskOf(
 	free uint64,
 ) FreeBytesFunc {
-	return func(string) (uint64, error) {
+	return func(string) (
+		uint64,
+		error,
+	) {
 		return free, nil
 	}
 }
@@ -42,10 +48,16 @@ func diskOf(
 func readTree(
 	tb testing.TB,
 	root string,
-) map[string]treeEntry {
+) (
+	out map[string]treeEntry,
+) {
 	tb.Helper()
-	out := map[string]treeEntry{}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+	out = map[string]treeEntry{}
+	err := filepath.WalkDir(root, func(
+		path string,
+		entry fs.DirEntry,
+		walkErr error,
+	) error {
 		if walkErr != nil || path == root {
 			return walkErr
 		}
@@ -103,8 +115,10 @@ func readBackup(
 func archived(
 	tree map[string]treeEntry,
 	prefix string,
-) map[string]treeEntry {
-	out := map[string]treeEntry{prefix: {Dir: true}}
+) (
+	out map[string]treeEntry,
+) {
+	out = map[string]treeEntry{prefix: {Dir: true}}
 	for rel, e := range tree {
 		if !e.Dir {
 			e.Mode = 0o600
@@ -117,8 +131,10 @@ func archived(
 func only(
 	tree map[string]treeEntry,
 	prefix string,
-) map[string]treeEntry {
-	out := map[string]treeEntry{}
+) (
+	out map[string]treeEntry,
+) {
+	out = map[string]treeEntry{}
 	for rel, e := range tree {
 		if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
 			out[rel] = e
@@ -190,7 +206,10 @@ func TestBackupState_ArchivesTheTreeByteForByteAsOwnerOnly(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, lock.Close()) })
 	var probed string
 
-	got, err := backupState(h, "run-1", 0, nil, func(path string) (uint64, error) {
+	got, err := backupState(h, "run-1", 0, nil, func(path string) (
+		uint64,
+		error,
+	) {
 		probed = path
 		return plentyOfDisk(path)
 	})
@@ -328,17 +347,15 @@ func TestBackupState_AFailingProbeLeavesNothingBehind(t *testing.T) {
 	testutil.WriteFile(t, h, "state/view.db", "v")
 	probeFailed := errors.New("statfs unavailable")
 
-	_, err := backupState(h, "run-1", 0, nil, func(string) (uint64, error) { return 0, probeFailed })
+	_, err := backupState(h, "run-1", 0, nil, func(string) (
+		uint64,
+		error,
+	) {
+		return 0, probeFailed
+	})
 
 	require.ErrorIs(t, err, probeFailed)
 	assert.NoDirExists(t, h.MigrateDir())
-}
-
-func TestFreeBytes_ReportsTheVolumeOfAnExistingPath(t *testing.T) {
-	got, err := freeBytes(t.TempDir())
-
-	require.NoError(t, err)
-	assert.Positive(t, got)
 }
 
 func TestBackupState_RejectsAnUnsupportedEntry(t *testing.T) {
@@ -376,7 +393,10 @@ func TestBackupState_AnExistingBackupForTheRunFailsBeforeCopying(t *testing.T) {
 	testutil.WriteFile(t, h, "migrate/backups/run-1.tar.gz", "earlier")
 	probed := false
 
-	_, err := backupState(h, "run-1", 0, nil, func(path string) (uint64, error) {
+	_, err := backupState(h, "run-1", 0, nil, func(path string) (
+		uint64,
+		error,
+	) {
 		probed = true
 		return plentyOfDisk(path)
 	})

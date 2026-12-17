@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -16,11 +15,18 @@ import (
 
 var errLayoutUnreadable = errors.New("migrate: LAYOUT file is unreadable")
 
-var layoutNumber = regexp.MustCompile(`^[0-9]+$`)
+func isLayoutNumber(
+	text string,
+) bool {
+	return text != "" && strings.IndexFunc(text, func(r rune) bool { return !isASCIIDigit(r) }) < 0
+}
 
 func readLayout(
 	h home.Home,
-) (int, error) {
+) (
+	int,
+	error,
+) {
 	path := h.LayoutFile()
 	raw, err := os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -30,7 +36,7 @@ func readLayout(
 		return 0, fmt.Errorf("%w: %s: %w", errLayoutUnreadable, path, err)
 	}
 	text := strings.TrimSpace(string(raw))
-	if !layoutNumber.MatchString(text) {
+	if !isLayoutNumber(text) {
 		return 0, fmt.Errorf("%w: %s: not a non-negative integer", errLayoutUnreadable, path)
 	}
 	layout, err := strconv.Atoi(text)

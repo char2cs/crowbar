@@ -21,21 +21,16 @@ const (
 
 var errInsufficientDisk = errors.New("migrate: not enough free disk space for the state backup")
 
-type FreeBytesFunc func(path string) (uint64, error)
-
-type backupResult struct {
-	Path   string
-	Bytes  int64
-	Packed int64
-}
-
 func backupState(
 	h home.Home,
 	runID string,
 	layout int,
 	extra []string,
 	free FreeBytesFunc,
-) (backupResult, error) {
+) (
+	backupResult,
+	error,
+) {
 	if !singleSegment(runID) {
 		return backupResult{}, fmt.Errorf("migrate: backup: run id %q is not a single path segment", runID)
 	}
@@ -102,7 +97,10 @@ func probeRoom(
 	root string,
 	size int64,
 	free FreeBytesFunc,
-) (uint64, error) {
+) (
+	uint64,
+	error,
+) {
 	available, err := free(root)
 	if err != nil {
 		return 0, fmt.Errorf("migrate: backup: probe free space under %s: %w", root, err)
@@ -119,7 +117,10 @@ func writeBackup(
 	runID string,
 	layout int,
 	extra []string,
-) (backupResult, error) {
+) (
+	backupResult,
+	error,
+) {
 	backups := filepath.Join(h.MigrateDir(), backupsDirName)
 	final := backupPath(h, runID)
 	partial := final + partialSuffix
@@ -178,7 +179,13 @@ func fillBackup(
 	return nil
 }
 
-func noSkip(string, string, fs.DirEntry) bool { return false }
+func noSkip(
+	string,
+	string,
+	fs.DirEntry,
+) bool {
+	return false
+}
 
 func homeRel(
 	h home.Home,
@@ -194,14 +201,17 @@ func homeRel(
 func extraMatches(
 	h home.Home,
 	patterns []string,
-) ([]string, error) {
-	var out []string
+) (
+	out []string,
+	err error,
+) {
 	for _, pattern := range patterns {
 		local := filepath.FromSlash(pattern)
 		if !filepath.IsLocal(local) || strings.HasPrefix(pattern, filepath.Base(h.State())+"/") {
 			return nil, fmt.Errorf("migrate: backup: %q is not a path under the home outside state/", pattern)
 		}
-		matches, err := filepath.Glob(filepath.Join(h.Root(), local))
+		var matches []string
+		matches, err = filepath.Glob(filepath.Join(h.Root(), local))
 		if err != nil {
 			return nil, fmt.Errorf("migrate: backup: %q: %w", pattern, err)
 		}
@@ -213,7 +223,10 @@ func extraMatches(
 func measureBackup(
 	h home.Home,
 	extra []string,
-) (treeStats, error) {
+) (
+	treeStats,
+	error,
+) {
 	stats, err := measureState(h.State())
 	if err != nil || stats.files == 0 {
 		return stats, err
@@ -292,7 +305,11 @@ func entryKind(
 
 func resolveRoot(
 	dir string,
-) (root string, found bool, err error) {
+) (
+	root string,
+	found bool,
+	err error,
+) {
 	_, err = os.Lstat(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return dir, false, nil
@@ -315,21 +332,21 @@ func isHomeLock(
 	return path == filepath.Join(root, homeLockName) && !entry.IsDir()
 }
 
-type treeStats struct {
-	files       int
-	bytes       int64
-	unsupported error
-}
-
 func scanTree(
 	dir string,
-) (treeStats, error) {
-	var stats treeStats
+) (
+	stats treeStats,
+	err error,
+) {
 	root, found, err := resolveRoot(dir)
 	if err != nil || !found {
 		return stats, err
 	}
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+	err = filepath.WalkDir(root, func(
+		path string,
+		entry fs.DirEntry,
+		walkErr error,
+	) error {
 		return stats.visit(root, path, entry, walkErr)
 	})
 	return stats, err
@@ -337,7 +354,10 @@ func scanTree(
 
 func measureState(
 	dir string,
-) (treeStats, error) {
+) (
+	treeStats,
+	error,
+) {
 	stats, err := scanTree(dir)
 	if err != nil {
 		return treeStats{}, fmt.Errorf("migrate: backup: measure %s: %w", dir, err)

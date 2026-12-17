@@ -83,8 +83,8 @@ func TestInspect_IsReadOnly(t *testing.T) {
 		b := newBench(t, steps...)
 		testutil.WriteFile(t, b.home, "state/x.db", "database bytes")
 		b.seedLedger(
-			record{Kind: kindRunStart, At: ledgerEpoch, Run: "r1", From: intPtr(0), Pending: []int{1, 2, 3}},
-			record{Kind: kindRunEnd, At: ledgerEpoch, Run: "r1", To: intPtr(0), Outcome: outcomeInterrupted},
+			record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r1", From: intPtr(0), Pending: []int{1, 2, 3}},
+			record{Kind: kindRunEnd, At: ledgerEpoch(), Run: "r1", To: intPtr(0), Outcome: outcomeInterrupted},
 		)
 		before := testutil.TreeSnapshot(t, b.home)
 
@@ -100,7 +100,7 @@ func TestInspect_IsReadOnly(t *testing.T) {
 
 	t.Run("a dangling run is not closed", func(t *testing.T) {
 		b := newBench(t, steps...)
-		b.seedLedger(record{Kind: kindRunStart, At: ledgerEpoch, Run: "r1", From: intPtr(0), Pending: []int{1}})
+		b.seedLedger(record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r1", From: intPtr(0), Pending: []int{1}})
 		before := testutil.TreeSnapshot(t, b.home)
 
 		report, err := b.inspect()
@@ -156,9 +156,9 @@ func TestInspect_ListsWhatASessionWouldRun(t *testing.T) {
 		newStep(4, "d", PostOpen, 1, 1),
 	)
 	b.seedLedger(
-		record{Kind: kindRunStart, At: ledgerEpoch, Run: "r1", From: intPtr(0), Pending: []int{1, 2, 3, 4}},
-		record{Kind: kindStepDone, At: ledgerEpoch, Run: "r1", Step: 3, Name: "c", Outcome: outcomeApplied},
-		record{Kind: kindRunEnd, At: ledgerEpoch, Run: "r1", To: intPtr(0), Outcome: outcomeInterrupted},
+		record{Kind: kindRunStart, At: ledgerEpoch(), Run: "r1", From: intPtr(0), Pending: []int{1, 2, 3, 4}},
+		record{Kind: kindStepDone, At: ledgerEpoch(), Run: "r1", Step: 3, Name: "c", Outcome: outcomeApplied},
+		record{Kind: kindRunEnd, At: ledgerEpoch(), Run: "r1", To: intPtr(0), Outcome: outcomeInterrupted},
 	)
 
 	report, err := b.inspect()

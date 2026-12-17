@@ -16,24 +16,29 @@ import (
 )
 
 func NoPostOpen() migrate.PostOpenRunner {
-	return noPostOpen{}
+	return postOpenFunc(func(
+		context.Context,
+		migrate.Impls,
+	) error {
+		return nil
+	})
 }
 
-type noPostOpen struct{}
-
-func (noPostOpen) RunPostOpen(
-	context.Context,
-	migrate.Impls,
+func (f postOpenFunc) RunPostOpen(
+	ctx context.Context,
+	impls migrate.Impls,
 ) error {
-	return nil
+	return f(ctx, impls)
 }
 
 func Applied(
 	tb testing.TB,
 	h home.Home,
-) map[int][]migrate.Counts {
+) (
+	out map[int][]migrate.Counts,
+) {
 	tb.Helper()
-	out := map[int][]migrate.Counts{}
+	out = map[int][]migrate.Counts{}
 	for _, r := range records(tb, h) {
 		if r.Kind == "step.done" {
 			out[r.Step] = append(out[r.Step], r.Counts)
@@ -45,9 +50,11 @@ func Applied(
 func Notes(
 	tb testing.TB,
 	h home.Home,
-) map[int]map[string]migrate.Note {
+) (
+	out map[int]map[string]migrate.Note,
+) {
 	tb.Helper()
-	out := map[int]map[string]migrate.Note{}
+	out = map[int]map[string]migrate.Note{}
 	for _, r := range records(tb, h) {
 		if r.Kind != "note" {
 			continue
@@ -60,18 +67,12 @@ func Notes(
 	return out
 }
 
-type record struct {
-	Kind   string         `json:"kind"`
-	Step   int            `json:"step"`
-	Key    string         `json:"key"`
-	Detail string         `json:"detail"`
-	Counts migrate.Counts `json:"counts"`
-}
-
 func records(
 	tb testing.TB,
 	h home.Home,
-) []record {
+) (
+	out []record,
+) {
 	tb.Helper()
 	raw, err := os.ReadFile(filepath.Join(h.MigrateDir(), "ledger.jsonl"))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -80,7 +81,6 @@ func records(
 	if err != nil {
 		tb.Fatalf("migratetest: read ledger: %v", err)
 	}
-	var out []record
 	lines := bufio.NewScanner(bytes.NewReader(raw))
 	for lines.Scan() {
 		var r record

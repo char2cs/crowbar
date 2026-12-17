@@ -5,8 +5,6 @@ import (
 	"fmt"
 )
 
-type HaltReason string
-
 const (
 	HaltLayoutNewer      HaltReason = "layout_newer"
 	HaltLayoutUnreadable HaltReason = "layout_unreadable"
@@ -54,7 +52,8 @@ func (s *Session) fail(
 	step Step,
 	cause error,
 ) error {
-	return s.stop(reason, step, cause, true)
+	h := s.announce(reason, step, cause)
+	return haltOrJoin(h, s.recordStepFailure(step, cause, h))
 }
 
 func (s *Session) failUnstarted(
@@ -62,39 +61,52 @@ func (s *Session) failUnstarted(
 	step Step,
 	cause error,
 ) error {
-	return s.stop(reason, step, cause, false)
+	h := s.announce(reason, step, cause)
+	return haltOrJoin(h, s.recordRunFailure(h))
 }
 
-func (s *Session) stop(
+func (s *Session) announce(
 	reason HaltReason,
 	step Step,
 	cause error,
-	stepRan bool,
-) error {
+) *Halt {
 	h := s.newHalt(reason, step, cause)
 	s.halted.Store(h)
 	s.opts.Log.Info("migrate: halted", "reason", string(reason), "message", h.Message, "err", cause)
-	if err := s.recordFailure(step, cause, h, stepRan); err != nil {
+	return h
+}
+
+func haltOrJoin(
+	h *Halt,
+	err error,
+) error {
+	if err != nil {
 		return errors.Join(h, err)
 	}
 	return h
 }
 
-func (s *Session) recordFailure(
+func (s *Session) recordStepFailure(
 	step Step,
 	cause error,
 	h *Halt,
-	stepRan bool,
 ) error {
 	if s.run == nil {
 		return nil
 	}
-	if stepRan {
-		failed := s.stepRecord(kindStepFail, step)
-		failed.Error = cause.Error()
-		if err := s.led.append(failed); err != nil {
-			return fmt.Errorf("migrate: record step failure: %w", err)
-		}
+	failed := s.stepRecord(kindStepFail, step)
+	failed.Error = cause.Error()
+	if err := s.led.append(failed); err != nil {
+		return fmt.Errorf("migrate: record step failure: %w", err)
+	}
+	return s.endRun(outcomeFailed, h.Message)
+}
+
+func (s *Session) recordRunFailure(
+	h *Halt,
+) error {
+	if s.run == nil {
+		return nil
 	}
 	return s.endRun(outcomeFailed, h.Message)
 }
@@ -118,11 +130,19 @@ func (s *Session) baseHalt(
 	return h
 }
 
-var haltVerbs = map[HaltReason]string{
-	HaltPlanFailed:   "could not be planned",
-	HaltPreflight:    "cannot run",
-	HaltVerifyFailed: "failed verification",
-	HaltNoImpl:       "cannot run",
+func haltVerb(
+	reason HaltReason,
+) string {
+	switch reason {
+	case HaltPlanFailed:
+		return "could not be planned"
+	case HaltPreflight, HaltNoImpl:
+		return "cannot run"
+	case HaltVerifyFailed:
+		return "failed verification"
+	case HaltLayoutNewer, HaltLayoutUnreadable, HaltLedgerCorrupt, HaltIOFailed, HaltStepFailed:
+	}
+	return "failed"
 }
 
 func haltMessage(
@@ -130,9 +150,5 @@ func haltMessage(
 	step Step,
 	cause error,
 ) string {
-	what, ok := haltVerbs[reason]
-	if !ok {
-		what = "failed"
-	}
-	return fmt.Sprintf("migration step %d %q %s: %v", step.Number, step.Name, what, cause)
+	return fmt.Sprintf("migration step %d %q %s: %v", step.Number, step.Name, haltVerb(reason), cause)
 }

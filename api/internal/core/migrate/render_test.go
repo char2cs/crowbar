@@ -3,6 +3,7 @@ package migrate
 import (
 	"bytes"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,15 +64,7 @@ func TestRender_Format(t *testing.T) {
 func TestRender_Order(t *testing.T) {
 	lines := render(t, pendingReport())
 
-	at := func(line string) int {
-		for i, l := range lines {
-			if l == line {
-				return i
-			}
-		}
-		t.Fatalf("line %q is missing", line)
-		return -1
-	}
+	at := func(line string) int { return lineIndex(t, lines, line) }
 	assert.Less(t, at("lock      free"), at("last run  none"))
 	assert.Less(t, at("last run  none"), at("2 pending steps, in execution order"))
 	assert.Less(t, at("2 pending steps, in execution order"), at("  #2 workspace-paths-table   pre-open   layout 0"))
@@ -165,7 +158,10 @@ type failingWriter struct{}
 
 func (failingWriter) Write(
 	[]byte,
-) (int, error) {
+) (
+	int,
+	error,
+) {
 	return 0, errors.New("broken pipe")
 }
 
@@ -205,4 +201,17 @@ func TestRender_StateBackupSizeNeverGoesNegative(t *testing.T) {
 			assert.Contains(t, render(t, r), tt.want)
 		})
 	}
+}
+
+func lineIndex(
+	t *testing.T,
+	lines []string,
+	line string,
+) int {
+	t.Helper()
+	index := slices.Index(lines, line)
+	if index < 0 {
+		t.Fatalf("line %q is missing", line)
+	}
+	return index
 }

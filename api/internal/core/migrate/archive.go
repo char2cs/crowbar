@@ -16,14 +16,6 @@ import (
 
 const backupExt = ".tar.gz"
 
-type digests map[string][sha256.Size]byte
-
-type archiver struct {
-	tw    *tar.Writer
-	sums  digests
-	bytes int64
-}
-
 func newArchiver(
 	w io.Writer,
 ) *archiver {
@@ -84,7 +76,11 @@ func (a *archiver) addTree(
 	if err != nil || !found {
 		return err
 	}
-	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+	return filepath.WalkDir(root, func(
+		path string,
+		entry fs.DirEntry,
+		walkErr error,
+	) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -118,7 +114,10 @@ func (a *archiver) close() error {
 func writeArchive(
 	path string,
 	fill func(*archiver) error,
-) (*archiver, error) {
+) (
+	*archiver,
+	error,
+) {
 	out, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, privateFileMode)
 	if err != nil {
 		return nil, err
@@ -140,7 +139,10 @@ func writeArchive(
 
 func readDigests(
 	path string,
-) (_ digests, err error) {
+) (
+	_ digests,
+	err error,
+) {
 	in, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, err
@@ -192,12 +194,15 @@ func SameInBackup(
 	path string,
 	root string,
 	rels []string,
-) (map[string]bool, error) {
+) (
+	same map[string]bool,
+	err error,
+) {
 	held, err := backupDigests(path, rels)
 	if err != nil {
 		return nil, err
 	}
-	same := map[string]bool{}
+	same = map[string]bool{}
 	for _, rel := range rels {
 		want, ok := held[rel]
 		if !ok {
@@ -215,7 +220,10 @@ func SameInBackup(
 func backupDigests(
 	path string,
 	rels []string,
-) (digests, error) {
+) (
+	held digests,
+	err error,
+) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: backup: inspect %s: %w", path, err)
@@ -223,7 +231,7 @@ func backupDigests(
 	if !info.IsDir() {
 		return readDigests(path)
 	}
-	held := digests{}
+	held = digests{}
 	for _, rel := range rels {
 		if !strings.HasPrefix(rel, "state/") {
 			continue
@@ -242,7 +250,10 @@ func backupDigests(
 
 func fileDigest(
 	path string,
-) (_ [sha256.Size]byte, err error) {
+) (
+	_ [sha256.Size]byte,
+	err error,
+) {
 	in, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return [sha256.Size]byte{}, err
