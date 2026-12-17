@@ -1,5 +1,5 @@
 import { fetchFileTree } from '@/features/files/lib/file-tree-api'
-import type { FileEntry } from '@/features/file-system/types/app'
+import type { FileEntry } from '@/features/file-system/types/file-entry'
 
 export function breadcrumbSegmentPath(segments: string[], index: number): string {
   return segments.slice(0, index + 1).join('/')

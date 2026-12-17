@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchFileTree } from '@/features/files/lib/file-tree-api'
-import type { AppFile } from '@/features/file-system/types/app'
+import type { AppFile } from '@/features/file-system/types/app-file'
 
 export interface MentionItem {
   id: string

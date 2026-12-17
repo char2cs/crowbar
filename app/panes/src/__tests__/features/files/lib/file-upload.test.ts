@@ -14,6 +14,13 @@ import { pickAndUploadFiles } from '@/features/files/lib/file-upload'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { workspaceRef } from '@/lib/api/documents'
 
+function pickerReturning(files: File[]) {
+  return function (this: HTMLInputElement) {
+    Object.defineProperty(this, 'files', { value: files })
+    this.onchange?.(new Event('change'))
+  }
+}
+
 describe('pickAndUploadFiles', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -22,12 +29,9 @@ describe('pickAndUploadFiles', () => {
 
   it('creates and writes each picked file in the workspace it is given', async () => {
     setActiveWorkspaceId('ws-in-view')
-    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (
-      this: HTMLInputElement,
-    ) {
-      Object.defineProperty(this, 'files', { value: [new File(['hi'], 'a.txt')] })
-      this.onchange?.(new Event('change'))
-    })
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(
+      pickerReturning([new File(['hi'], 'a.txt')]),
+    )
 
     const written = await pickAndUploadFiles('ws-b', 'docs')
 
@@ -44,14 +48,9 @@ describe('pickAndUploadFiles', () => {
     ['binary bytes (invalid UTF-8 + NUL)', [0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x01, 0x80]],
     ['an empty file', []],
   ])('uploads %s byte-for-byte as base64', async (_name, bytes) => {
-    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (
-      this: HTMLInputElement,
-    ) {
-      Object.defineProperty(this, 'files', {
-        value: [new File([new Uint8Array(bytes)], 'f.bin')],
-      })
-      this.onchange?.(new Event('change'))
-    })
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(
+      pickerReturning([new File([new Uint8Array(bytes)], 'f.bin')]),
+    )
 
     await pickAndUploadFiles('ws-b', '')
 

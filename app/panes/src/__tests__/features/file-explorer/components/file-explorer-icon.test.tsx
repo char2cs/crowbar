@@ -19,15 +19,12 @@ describe('FileExplorerIcon', () => {
     expect(svg?.getAttribute('height')).toBe('28')
   })
 
-  it('badges a symlink', () => {
-    render(<FileExplorerIcon fileName="link" isSymlink />)
+  it.each([
+    { name: 'badges a symlink', isSymlink: true, badged: true },
+    { name: 'draws a plain icon for a non-symlink', isSymlink: false, badged: false },
+  ])('$name', ({ isSymlink, badged }) => {
+    render(<FileExplorerIcon fileName="plain.txt" isSymlink={isSymlink} />)
 
-    expect(screen.getByRole('img', { name: 'Symlink' })).toBeTruthy()
-  })
-
-  it('draws a plain icon for a non-symlink', () => {
-    render(<FileExplorerIcon fileName="plain.txt" />)
-
-    expect(screen.queryByRole('img', { name: 'Symlink' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Symlink' }) !== null).toBe(badged)
   })
 })

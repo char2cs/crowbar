@@ -1,6 +1,8 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { filesBaseForWorkspace } from '@/lib/workspace-scope-url'
-import type { AppFile } from '@/features/file-system/types/app'
+import type { AppFile } from '@/features/file-system/types/app-file'
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
 interface FileNodeDTO {
   name: string
@@ -36,7 +38,7 @@ export async function createFileNode(
 ): Promise<void> {
   await apiFetch(filesBaseForWorkspace(wsId), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ path, type }),
   })
 }
@@ -44,7 +46,7 @@ export async function createFileNode(
 export async function renameFileNode(wsId: string, path: string, newPath: string): Promise<void> {
   await apiFetch(filesBaseForWorkspace(wsId), {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ path, newPath }),
   })
 }
@@ -52,7 +54,7 @@ export async function renameFileNode(wsId: string, path: string, newPath: string
 export async function deleteFileNode(wsId: string, path: string): Promise<void> {
   await apiFetch(filesBaseForWorkspace(wsId), {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ path }),
   })
 }
@@ -64,7 +66,7 @@ export async function copyFileNode(
 ): Promise<void> {
   await apiFetch(`${filesBaseForWorkspace(wsId)}/copy`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ sourcePath, destPath }),
   })
 }
@@ -72,10 +74,8 @@ export async function copyFileNode(
 export function findNode(tree: AppFile[], path: string): AppFile | null {
   for (const node of tree) {
     if (node.path === path) return node
-    if (node.children) {
-      const found = findNode(node.children, path)
-      if (found) return found
-    }
+    const found = node.children ? findNode(node.children, path) : null
+    if (found) return found
   }
   return null
 }
@@ -83,9 +83,7 @@ export function findNode(tree: AppFile[], path: string): AppFile | null {
 export function mergeChildren(tree: AppFile[], parentPath: string, children: AppFile[]): AppFile[] {
   return tree.map((node) => {
     if (node.path === parentPath) return { ...node, children }
-    if (node.children) {
-      return { ...node, children: mergeChildren(node.children, parentPath, children) }
-    }
-    return node
+    if (!node.children) return node
+    return { ...node, children: mergeChildren(node.children, parentPath, children) }
   })
 }

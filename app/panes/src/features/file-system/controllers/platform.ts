@@ -1,14 +1,7 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { isNotFoundError } from '@/lib/errors/api-error'
 import { filesBaseForWorkspace } from '@/lib/workspace-scope-url'
-
-export interface DirectoryEntry {
-  name: string
-  path: string
-  isDirectory: boolean
-  is_dir: boolean
-  isFile: boolean
-}
+import type { DirectoryEntry } from './directory-entry'
 
 interface FileTreeNode {
   name: string
@@ -16,19 +9,23 @@ interface FileTreeNode {
   type: 'file' | 'directory'
 }
 
+const JSON_HEADERS = { 'Content-Type': 'application/json' }
+
+function toDirectoryEntry(node: FileTreeNode): DirectoryEntry {
+  const isDirectory = node.type === 'directory'
+  return {
+    name: node.name,
+    path: node.path,
+    isDirectory,
+    is_dir: isDirectory,
+    isFile: !isDirectory,
+  }
+}
+
 export async function readDirectory(workspaceId: string, path: string): Promise<DirectoryEntry[]> {
   const query = path ? `?path=${encodeURIComponent(path)}` : ''
   const nodes = await apiFetch<FileTreeNode[]>(`${filesBaseForWorkspace(workspaceId)}/tree${query}`)
-  return nodes.map((node) => {
-    const isDirectory = node.type === 'directory'
-    return {
-      name: node.name,
-      path: node.path,
-      isDirectory,
-      is_dir: isDirectory,
-      isFile: !isDirectory,
-    }
-  })
+  return nodes.map(toDirectoryEntry)
 }
 
 export async function exists(workspaceId: string, path: string): Promise<boolean> {
@@ -50,7 +47,7 @@ export async function exists(workspaceId: string, path: string): Promise<boolean
 export async function moveFile(workspaceId: string, src: string, dest: string): Promise<void> {
   await apiFetch(filesBaseForWorkspace(workspaceId), {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ path: src, newPath: dest }),
   })
 }

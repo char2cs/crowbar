@@ -40,16 +40,19 @@ describe('readDirectory', () => {
     ])
   })
 
-  it('lists the workspace root when the path is empty', async () => {
+  it.each([
+    { name: 'the workspace root when the path is empty', path: '', url: `${CHAT_BASE}/files/tree` },
+    {
+      name: 'a percent-encoded directory path',
+      path: 'src/my dir',
+      url: `${CHAT_BASE}/files/tree?path=src%2Fmy%20dir`,
+    },
+  ])('lists $name', async ({ path, url }) => {
     mockFetch.mockResolvedValue([])
-    await readDirectory('ws-1', '')
-    expect(mockFetch).toHaveBeenCalledWith(`${CHAT_BASE}/files/tree`)
-  })
 
-  it('percent-encodes the directory path', async () => {
-    mockFetch.mockResolvedValue([])
-    await readDirectory('ws-1', 'src/my dir')
-    expect(mockFetch).toHaveBeenCalledWith(`${CHAT_BASE}/files/tree?path=src%2Fmy%20dir`)
+    await readDirectory('ws-1', path)
+
+    expect(mockFetch).toHaveBeenCalledWith(url)
   })
 
   it('propagates a daemon failure instead of answering with an empty listing', async () => {
@@ -59,25 +62,35 @@ describe('readDirectory', () => {
 })
 
 describe('exists', () => {
-  it('is true when the parent listing contains the path', async () => {
-    mockFetch.mockResolvedValue([
-      { name: 'a.md', path: 'docs/a.md', type: 'file' },
-      { name: 'b.md', path: 'docs/b.md', type: 'file' },
-    ])
+  it.each([
+    {
+      name: 'true when the parent listing contains the path',
+      path: 'docs/b.md',
+      listing: ['docs/a.md', 'docs/b.md'],
+      url: `${CHAT_BASE}/files/tree?path=docs`,
+      expected: true,
+    },
+    {
+      name: 'false when the parent listing does not contain the path',
+      path: 'docs/missing.md',
+      listing: ['docs/a.md'],
+      url: `${CHAT_BASE}/files/tree?path=docs`,
+      expected: false,
+    },
+    {
+      name: 'resolved against the root listing for a workspace-root path',
+      path: 'README.md',
+      listing: ['README.md'],
+      url: `${CHAT_BASE}/files/tree`,
+      expected: true,
+    },
+  ])('is $name', async ({ path, listing, url, expected }) => {
+    mockFetch.mockResolvedValue(
+      listing.map((entry) => ({ name: entry.split('/').pop(), path: entry, type: 'file' })),
+    )
 
-    await expect(exists('ws-1', 'docs/b.md')).resolves.toBe(true)
-    expect(mockFetch).toHaveBeenCalledWith(`${CHAT_BASE}/files/tree?path=docs`)
-  })
-
-  it('is false when the parent listing does not contain the path', async () => {
-    mockFetch.mockResolvedValue([{ name: 'a.md', path: 'docs/a.md', type: 'file' }])
-    await expect(exists('ws-1', 'docs/missing.md')).resolves.toBe(false)
-  })
-
-  it('resolves a workspace-root path against the root listing', async () => {
-    mockFetch.mockResolvedValue([{ name: 'README.md', path: 'README.md', type: 'file' }])
-    await expect(exists('ws-1', 'README.md')).resolves.toBe(true)
-    expect(mockFetch).toHaveBeenCalledWith(`${CHAT_BASE}/files/tree`)
+    await expect(exists('ws-1', path)).resolves.toBe(expected)
+    expect(mockFetch).toHaveBeenCalledWith(url)
   })
 
   it('is false when the parent directory itself is missing (404)', async () => {

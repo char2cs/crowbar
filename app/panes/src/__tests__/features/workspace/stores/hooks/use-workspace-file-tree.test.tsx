@@ -7,7 +7,7 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { setWorkspaceScope } from '@/lib/workspace-scope'
-import type { AppFile } from '@/features/file-system/types/app'
+import type { AppFile } from '@/features/file-system/types/app-file'
 import { toastManager } from '@/lib/toast-manager'
 import { heldScopes, reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 import { holding } from '@/core/stream/stream'
