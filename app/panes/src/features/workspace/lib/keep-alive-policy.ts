@@ -6,7 +6,8 @@ export function planRetention(entries: RetentionEntry[], activeWsId: string | nu
   const evict: string[] = []
   for (const entry of entries) {
     const keep = entry.wsId === activeWsId || entry.hasViewChat
-    ;(keep ? retain : evict).push(entry.wsId)
+    const target = keep ? retain : evict
+    target.push(entry.wsId)
   }
   return { retain, evict }
 }

@@ -35,7 +35,7 @@ export function mountBar(store: ReturnType<typeof createWorkspaceStore>, paneId 
   )
 }
 
-export function makeSoleTab(id: string, isUncloseable = false): EditorContent {
+function makeUncloseableSoleTab(id: string): EditorContent {
   return {
     id,
     type: 'editor',
@@ -46,7 +46,7 @@ export function makeSoleTab(id: string, isUncloseable = false): EditorContent {
     isVirtual: false,
     isPinned: false,
     isPreview: false,
-    isUncloseable,
+    isUncloseable: true,
     workspaceId: 'w1',
   }
 }
@@ -107,7 +107,7 @@ export function createProfiledTabBar(store: ReturnType<typeof createWorkspaceSto
 
 export function setupSoleTabStore() {
   const store = createWorkspaceStore('w1')
-  const nt = makeSoleTab('nt-1', true)
+  const nt = makeUncloseableSoleTab('nt-1')
   resetWindowPaneStoreForTests()
   windowPaneStore.setState((s) => {
     s.buffers = [nt]
@@ -120,7 +120,7 @@ export function setupSoleTabStore() {
 export function setupMultiPaneStore() {
   const store = createWorkspaceStore('w1')
   const editors = [0, 1, 2].map((i) => makeEditorBuffer(i))
-  const nt = makeSoleTab('nt-1', true)
+  const nt = makeUncloseableSoleTab('nt-1')
   resetWindowPaneStoreForTests()
   windowPaneStore.setState((s) => {
     s.buffers = [...editors, nt]

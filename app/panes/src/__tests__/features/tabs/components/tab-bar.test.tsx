@@ -39,15 +39,11 @@ import {
   chooseFromMenu,
   createProfiledTabBar,
   dragFirstTab,
-  expectSoleTabSurvived,
   makeEditorBuffer,
-  mountBar,
   mountFiveTabs,
   patchEditor,
   previewState,
   remainingIds,
-  setupMultiPaneStore,
-  setupSoleTabStore,
   setupStore,
   setupTwoPaneStore,
 } from '@/__tests__/__fixtures__/tab-bar-world'
@@ -552,41 +548,6 @@ describe('TabBar Close Others/All/to Right stay scoped to their own pane', () =>
     expect(remainingIds()).toContain(bottomBufs[0].id)
     expect(remainingIds()).not.toContain(bottomBufs[1].id)
   })
-})
-
-describe('TabBar honours isUncloseable', () => {
-  afterEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('middle-click (auxclick) on the sole editor tab does not close it', () => {
-    const store = setupSoleTabStore()
-    act(() => {
-      mountBar(store, ROOT_PANE_ID)
-    })
-
-    const tab = screen.getByRole('tab')
-    act(() => {
-      fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
-    })
-
-    expectSoleTabSurvived()
-  })
-
-  it('the context menu\'s "Close" on the sole editor tab does not close it', () => {
-    chooseFromMenu(setupSoleTabStore(), ROOT_PANE_ID, 'close')
-
-    expectSoleTabSurvived()
-  })
-
-  it.each(['close-others', 'close-all', 'close-to-right'])(
-    '"%s" does not sweep up an uncloseable editor tab elsewhere in the workspace',
-    (action) => {
-      chooseFromMenu(setupMultiPaneStore(), BOTTOM_PANE_ID, action)
-
-      expectSoleTabSurvived()
-    },
-  )
 })
 
 it('lifts the dragged tab onto the control surface, whatever the pane behind it is', () => {

@@ -15,7 +15,8 @@ import { PAIRING_STAGE } from '@/features/hosts/types/pairing-stage'
 
 export const CODE_SHAPE_NOTICE = 'A pairing code is exactly 6 digits.'
 
-const CODE_PATTERN = /^\d{6}$/
+export const CODE_LENGTH = 6
+export const CODE_PATTERN = new RegExp(`^\\d{${CODE_LENGTH}}$`)
 const NON_SLUG_CHARACTERS = /[^a-z0-9]+/g
 const EDGE_DASHES = /^-+|-+$/g
 const HOST_ID_SUFFIX_LENGTH = 8
