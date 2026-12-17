@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -339,6 +340,7 @@ func runLive(
 	}
 	live := variant.NewLive(variant.Config{
 		Binary:    binary,
+		Builds:    developBuilds(t),
 		Version:   config.Version,
 		Timeouts:  engine.DefaultTimeouts(),
 		Scratch:   t.TempDir(),
@@ -359,6 +361,28 @@ func runLive(
 	failed, err := conclude(t, config.JUnit, platform, append(outcomes, extra...))
 	require.NoError(t, err)
 	return failed
+}
+
+func developBuilds(
+	t *testing.T,
+) (
+	builds map[scenario.HostBuild]engine.Binary,
+) {
+	t.Helper()
+	locators := map[scenario.HostBuild]func(func(string) string) (engine.Binary, error){
+		scenario.BuildDevelopDev:     engine.LocateDevelopDev,
+		scenario.BuildDevelopRelease: engine.LocateDevelopRelease,
+	}
+	builds = map[scenario.HostBuild]engine.Binary{}
+	for build, locate := range locators {
+		binary, err := locate(os.Getenv)
+		if errors.Is(err, engine.ErrNoBinary) {
+			continue
+		}
+		require.NoError(t, err)
+		builds[build] = binary
+	}
+	return builds
 }
 
 func conclude(
