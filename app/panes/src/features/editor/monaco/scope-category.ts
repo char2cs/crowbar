@@ -115,12 +115,23 @@ function lookupScope(
   return lookupScope(probe.slice(0, dot), structuralHits)
 }
 
-export function scopeCategory(scopes: readonly string[], structural = false): ShikiCategory | null {
-  if (scopes.some(isCommentScope)) return structural ? C.comment : null
-  const structuralHits = structural ? STRUCTURAL_CATEGORY : NO_STRUCTURAL_CATEGORY
+function categoryOf(
+  scopes: readonly string[],
+  structuralHits: ReadonlyMap<string, StructuralCategory>,
+): ShikiCategory | null {
   for (const scope of [...scopes].reverse()) {
     const hit = lookupScope(scope, structuralHits)
     if (hit !== undefined) return hit
   }
   return null
+}
+
+export function scopeCategory(scopes: readonly string[]): ShikiCategory | null {
+  if (scopes.some(isCommentScope)) return null
+  return categoryOf(scopes, NO_STRUCTURAL_CATEGORY)
+}
+
+export function structuralScopeCategory(scopes: readonly string[]): ShikiCategory | null {
+  if (scopes.some(isCommentScope)) return C.comment
+  return categoryOf(scopes, STRUCTURAL_CATEGORY)
 }

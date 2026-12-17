@@ -1,7 +1,7 @@
 import type { StateStack } from 'shiki/textmate'
 import { grammarFor, type ShikiGrammar } from '@/features/editor/lib/shiki-grammars'
 import { toMonacoLanguageId } from './language'
-import { scopeCategory, SHIKI_CATEGORY } from './scope-category'
+import { scopeCategory, SHIKI_CATEGORY, structuralScopeCategory } from './scope-category'
 
 export interface ShikiToken {
   category: (typeof SHIKI_CATEGORY)[keyof typeof SHIKI_CATEGORY]
@@ -36,7 +36,7 @@ interface RowSource {
 interface TokenizeRequest extends RowSource {
   startRow: number
   endRow: number
-  structural: boolean
+  categorize: (scopes: readonly string[]) => ShikiToken['category'] | null
 }
 
 interface ModelState {
@@ -49,9 +49,6 @@ interface ModelState {
   versionId: number | null
   watchesContent: boolean
 }
-
-const compiledLanguages = new Set<string>()
-const modelStates = new Map<string, ModelState>()
 
 function trimmedBounds(line: string, start: number, end: number): { start: number; end: number } {
   const text = line.slice(start, end)
@@ -67,7 +64,7 @@ function tokensOfLine(
   result: ReturnType<ShikiGrammar['tokenizeLine']>,
 ): ShikiToken[] {
   return result.tokens.flatMap((token) => {
-    const category = scopeCategory(token.scopes, request.structural)
+    const category = request.categorize(token.scopes)
     if (category === null) return []
     const bounds = trimmedBounds(line, token.startIndex, Math.min(token.endIndex, line.length))
     return bounds.start >= bounds.end ? [] : [{ category, row, ...bounds }]
@@ -112,15 +109,6 @@ function advanceStacks(source: RowSource, targetRow: number, budget: number): bo
   return source.stacks.length - 1 >= targetRow
 }
 
-function disposeModelState(key: string): void {
-  const state = modelStates.get(key)
-  if (!state) return
-  state.disposed = true
-  if (state.catchUpTimer !== null) clearTimeout(state.catchUpTimer)
-  for (const d of state.disposables) d.dispose()
-  modelStates.delete(key)
-}
-
 function truncateStacks(
   state: ModelState,
   changes: readonly { range: { startLineNumber: number } }[],
@@ -128,39 +116,6 @@ function truncateStacks(
   if (changes.length === 0) return
   const firstRow = Math.min(...changes.map((change) => change.range.startLineNumber - 1))
   if (state.stacks.length > firstRow + 1) state.stacks.length = firstRow + 1
-}
-
-function evictOldest(keep: string): void {
-  if (modelStates.size <= MAX_MODEL_STATES) return
-  const oldest = modelStates.keys().next().value
-  if (oldest !== undefined && oldest !== keep) disposeModelState(oldest)
-}
-
-function createModelState(
-  model: TokenizerModel,
-  binding: { languageId: string; grammar: ShikiGrammar },
-  versionId: number | null,
-): ModelState {
-  const key = model.uri.toString()
-  const state: ModelState = {
-    ...binding,
-    stacks: [null],
-    disposables: [],
-    catchUpTimer: null,
-    disposed: false,
-    versionId,
-    watchesContent: false,
-  }
-  const onChange = model.onDidChangeContent?.((e) => truncateStacks(state, e.changes))
-  if (onChange) {
-    state.disposables.push(onChange)
-    state.watchesContent = true
-  }
-  const onDispose = model.onWillDispose?.(() => disposeModelState(key))
-  if (onDispose) state.disposables.push(onDispose)
-  modelStates.set(key, state)
-  evictOldest(key)
-  return state
 }
 
 function refreshedState(state: ModelState, versionId: number | null): ModelState {
@@ -171,63 +126,150 @@ function refreshedState(state: ModelState, versionId: number | null): ModelState
   return state
 }
 
-function getModelState(
-  model: TokenizerModel,
-  languageId: string,
-  grammar: ShikiGrammar,
-): ModelState {
-  const key = model.uri.toString()
-  const versionId = model.getVersionId?.() ?? null
-  const existing = modelStates.get(key)
-  const sameBinding = existing?.languageId === languageId && existing.grammar === grammar
-  if (existing && sameBinding) return refreshedState(existing, versionId)
-  if (existing) disposeModelState(key)
-  return createModelState(model, { languageId, grammar }, versionId)
+class ShikiTokenizer {
+  private readonly compiledLanguages = new Set<string>()
+  private readonly modelStates = new Map<string, ModelState>()
+
+  private disposeModelState(key: string): void {
+    const state = this.modelStates.get(key)
+    if (!state) return
+    state.disposed = true
+    if (state.catchUpTimer !== null) clearTimeout(state.catchUpTimer)
+    for (const d of state.disposables) d.dispose()
+    this.modelStates.delete(key)
+  }
+
+  private evictOldest(keep: string): void {
+    if (this.modelStates.size <= MAX_MODEL_STATES) return
+    const oldest = this.modelStates.keys().next().value
+    if (oldest !== undefined && oldest !== keep) this.disposeModelState(oldest)
+  }
+
+  private createModelState(
+    model: TokenizerModel,
+    binding: { languageId: string; grammar: ShikiGrammar },
+    versionId: number | null,
+  ): ModelState {
+    const key = model.uri.toString()
+    const state: ModelState = {
+      ...binding,
+      stacks: [null],
+      disposables: [],
+      catchUpTimer: null,
+      disposed: false,
+      versionId,
+      watchesContent: false,
+    }
+    const onChange = model.onDidChangeContent?.((e) => truncateStacks(state, e.changes))
+    if (onChange) {
+      state.disposables.push(onChange)
+      state.watchesContent = true
+    }
+    const onDispose = model.onWillDispose?.(() => this.disposeModelState(key))
+    if (onDispose) state.disposables.push(onDispose)
+    this.modelStates.set(key, state)
+    this.evictOldest(key)
+    return state
+  }
+
+  private getModelState(
+    model: TokenizerModel,
+    languageId: string,
+    grammar: ShikiGrammar,
+  ): ModelState {
+    const key = model.uri.toString()
+    const versionId = model.getVersionId?.() ?? null
+    const existing = this.modelStates.get(key)
+    const sameBinding = existing?.languageId === languageId && existing.grammar === grammar
+    if (existing && sameBinding) return refreshedState(existing, versionId)
+    if (existing) this.disposeModelState(key)
+    return this.createModelState(model, { languageId, grammar }, versionId)
+  }
+
+  private stepCatchUp(
+    state: ModelState,
+    model: TokenizerModel,
+    targetRow: number,
+    onReady: () => void,
+  ): void {
+    const target = Math.min(targetRow, model.getLineCount() - 1)
+    const source = {
+      grammar: state.grammar,
+      getLine: (row: number) => model.getLineContent(row + 1),
+      stacks: state.stacks,
+    }
+    if (advanceStacks(source, target, MAX_ADVANCE_LINES)) {
+      onReady()
+      return
+    }
+    state.catchUpTimer = setTimeout(() => this.runCatchUp(state, model, targetRow, onReady), 0)
+  }
+
+  private runCatchUp(
+    state: ModelState,
+    model: TokenizerModel,
+    targetRow: number,
+    onReady: () => void,
+  ): void {
+    state.catchUpTimer = null
+    if (state.disposed) return
+    try {
+      this.stepCatchUp(state, model, targetRow, onReady)
+    } catch {
+      this.disposeModelState(model.uri.toString())
+    }
+  }
+
+  private scheduleCatchUp(
+    state: ModelState,
+    model: TokenizerModel,
+    targetRow: number,
+    onReady: () => void,
+  ): void {
+    if (state.catchUpTimer !== null) return
+    state.catchUpTimer = setTimeout(() => this.runCatchUp(state, model, targetRow, onReady), 0)
+  }
+
+  tokensInRange(
+    model: TokenizerModel,
+    languageId: string,
+    rows: { start: number; end: number },
+    onReady: () => void,
+  ): ShikiToken[] | null {
+    const grammar = grammarFor(languageId)
+    if (!grammar) return null
+
+    const start = Math.max(0, rows.start)
+    const end = Math.min(rows.end, model.getLineCount() - 1)
+    if (start > end) return null
+
+    const state = this.getModelState(model, languageId, grammar)
+    const source = {
+      grammar: state.grammar,
+      getLine: (row: number) => model.getLineContent(row + 1),
+      stacks: state.stacks,
+    }
+
+    if (!this.compiledLanguages.has(languageId)) {
+      this.compiledLanguages.add(languageId)
+      this.scheduleCatchUp(state, model, end, onReady)
+      return null
+    }
+
+    if (!advanceStacks(source, start, MAX_ADVANCE_LINES)) {
+      this.scheduleCatchUp(state, model, start, onReady)
+      return null
+    }
+
+    const categorize =
+      toMonacoLanguageId(languageId) === PLAINTEXT_LANGUAGE
+        ? structuralScopeCategory
+        : scopeCategory
+    return tokenizeRows({ ...source, startRow: start, endRow: end, categorize })
+  }
 }
 
-function stepCatchUp(
-  state: ModelState,
-  model: TokenizerModel,
-  targetRow: number,
-  onReady: () => void,
-): void {
-  const target = Math.min(targetRow, model.getLineCount() - 1)
-  const source = {
-    grammar: state.grammar,
-    getLine: (row: number) => model.getLineContent(row + 1),
-    stacks: state.stacks,
-  }
-  if (advanceStacks(source, target, MAX_ADVANCE_LINES)) {
-    onReady()
-    return
-  }
-  state.catchUpTimer = setTimeout(() => runCatchUp(state, model, targetRow, onReady), 0)
-}
-
-function runCatchUp(
-  state: ModelState,
-  model: TokenizerModel,
-  targetRow: number,
-  onReady: () => void,
-): void {
-  state.catchUpTimer = null
-  if (state.disposed) return
-  try {
-    stepCatchUp(state, model, targetRow, onReady)
-  } catch {
-    disposeModelState(model.uri.toString())
-  }
-}
-
-function scheduleCatchUp(
-  state: ModelState,
-  model: TokenizerModel,
-  targetRow: number,
-  onReady: () => void,
-): void {
-  if (state.catchUpTimer !== null) return
-  state.catchUpTimer = setTimeout(() => runCatchUp(state, model, targetRow, onReady), 0)
-}
+const tokenizer = new ShikiTokenizer()
 
 export function shikiTokensInRange(
   model: TokenizerModel,
@@ -235,31 +277,5 @@ export function shikiTokensInRange(
   rows: { start: number; end: number },
   onReady: () => void,
 ): ShikiToken[] | null {
-  const grammar = grammarFor(languageId)
-  if (!grammar) return null
-
-  const start = Math.max(0, rows.start)
-  const end = Math.min(rows.end, model.getLineCount() - 1)
-  if (start > end) return null
-
-  const state = getModelState(model, languageId, grammar)
-  const source = {
-    grammar: state.grammar,
-    getLine: (row: number) => model.getLineContent(row + 1),
-    stacks: state.stacks,
-  }
-
-  if (!compiledLanguages.has(languageId)) {
-    compiledLanguages.add(languageId)
-    scheduleCatchUp(state, model, end, onReady)
-    return null
-  }
-
-  if (!advanceStacks(source, start, MAX_ADVANCE_LINES)) {
-    scheduleCatchUp(state, model, start, onReady)
-    return null
-  }
-
-  const structural = toMonacoLanguageId(languageId) === PLAINTEXT_LANGUAGE
-  return tokenizeRows({ ...source, startRow: start, endRow: end, structural })
+  return tokenizer.tokensInRange(model, languageId, rows, onReady)
 }

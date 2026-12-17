@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scopeCategory } from '@/features/editor/monaco/scope-category'
+import { scopeCategory, structuralScopeCategory } from '@/features/editor/monaco/scope-category'
 
 describe('scope classification', () => {
   it.each([
@@ -65,7 +65,7 @@ describe('scope classification', () => {
     [['source.nix', 'comment.line.number-sign.nix'], 'comment'],
     [['source.nix', 'entity.name.function.nix'], 'function'],
   ])('also classifies %j as %s where Monaco has no grammar', (scopes, expected) => {
-    expect(scopeCategory(scopes, true)).toBe(expected)
+    expect(structuralScopeCategory(scopes)).toBe(expected)
   })
 
   it('takes the innermost scope over its container', () => {

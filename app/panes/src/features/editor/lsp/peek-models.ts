@@ -27,28 +27,36 @@ export function toMonacoLocations(
     }))
 }
 
-const peekModels = new Set<Monaco.editor.ITextModel>()
-
 function isHeld(model: Monaco.editor.ITextModel): boolean {
   const ref = refFromUri(model.uri.toString())
   if (ref && getEditorHost()?.documents.has(documentUri(ref))) return true
   return monacoEditor.getEditors().some((e) => e.getModel() === model)
 }
 
-export async function ensurePreviewModels(locations: Monaco.languages.Location[]): Promise<void> {
-  for (const model of peekModels) {
-    if (!model.isDisposed() && !isHeld(model)) model.dispose()
+class PreviewModels {
+  private readonly models = new Set<Monaco.editor.ITextModel>()
+
+  async ensure(locations: Monaco.languages.Location[]): Promise<void> {
+    for (const model of this.models) {
+      if (!model.isDisposed() && !isHeld(model)) model.dispose()
+    }
+    this.models.clear()
+    const uris = new Set(locations.map((l) => l.uri.toString()))
+    await Promise.all(
+      [...uris].map(async (raw) => {
+        const ref = refFromUri(raw)
+        if (!ref || monacoEditor.getModel(Uri.parse(raw))) return
+        const text = await readDocumentFromDisk(ref, PREVIEW_ABSENT)
+        if (text === null || monacoEditor.getModel(Uri.parse(raw))) return
+        const uri = documentUri(ref)
+        this.models.add(monacoEditor.createModel(text, langForUri(uri), Uri.parse(uri)))
+      }),
+    )
   }
-  peekModels.clear()
-  const uris = new Set(locations.map((l) => l.uri.toString()))
-  await Promise.all(
-    [...uris].map(async (raw) => {
-      const ref = refFromUri(raw)
-      if (!ref || monacoEditor.getModel(Uri.parse(raw))) return
-      const text = await readDocumentFromDisk(ref, PREVIEW_ABSENT)
-      if (text === null || monacoEditor.getModel(Uri.parse(raw))) return
-      const uri = documentUri(ref)
-      peekModels.add(monacoEditor.createModel(text, langForUri(uri), Uri.parse(uri)))
-    }),
-  )
+}
+
+const previewModels = new PreviewModels()
+
+export function ensurePreviewModels(locations: Monaco.languages.Location[]): Promise<void> {
+  return previewModels.ensure(locations)
 }
