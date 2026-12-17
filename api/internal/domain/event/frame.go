@@ -19,7 +19,6 @@ const (
 )
 
 const (
-	SignalGitStatus   = "git_status"
 	SignalFileChange  = "file_change"
 	SignalDiagnostics = "diagnostics"
 )
