@@ -23,6 +23,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { required } from '@/__tests__/__fixtures__/required'
 
 type Props = Parameters<typeof useTerminalAttachment>[0]
 
@@ -291,7 +292,7 @@ describe('on an install that has paired a remote host', () => {
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 
-    act(() => getHostRuntime('host-1')!.getState().setStatus('up'))
+    act(() => required(getHostRuntime('host-1')).getState().setStatus('up'))
     await settle()
     expect(bridge.opened.map((c) => c.base)).toEqual([REMOTE_TERMINALS])
     expect(result.current.connection).toBe(bridge.opened[0])
@@ -307,7 +308,7 @@ describe('on an install that has paired a remote host', () => {
     expect(bridge.listCalls).toHaveLength(1)
 
     act(() => reportChannelOpened(REMOTE_CHANNEL, 'host-1'))
-    act(() => getHostRuntime('host-1')!.getState().setStatus('up'))
+    act(() => required(getHostRuntime('host-1')).getState().setStatus('up'))
     await settle()
     expect(bridge.listCalls).toHaveLength(1)
 

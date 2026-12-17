@@ -3,6 +3,7 @@ import { domAgentBody } from '@/features/browser/lib/dom-agent'
 import type { DomOp } from '@/features/browser/lib/dom-op'
 import type { PointerOp } from '@/features/browser/lib/pointer-op'
 import type { PickResult } from '@/features/browser/lib/pick-result'
+import { required } from '@/__tests__/__fixtures__/required'
 
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (
   body: string,
@@ -136,7 +137,7 @@ describe('dom agent', () => {
     it('scrolls an element into view or the page by direction', async () => {
       document.body.innerHTML = '<button>Far</button>'
       let scrolled = 0
-      document.querySelector('button')!.scrollIntoView = () => void scrolled++
+      required(document.querySelector('button')).scrollIntoView = () => void scrolled++
       vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
       const ref = refOf(await run('snapshot'), '"Far"')
       expect(String(await run('scroll', { ref }))).toMatch(/^scrolled to/)
@@ -401,7 +402,7 @@ describe('pointer agent', () => {
       const pending = run<PickResult | null>('pick')
       await Promise.resolve()
       click(place(el, [1, 1, 5, 5]) as HTMLElement)
-      return (await pending)!.items[0].s
+      return required(await pending).items[0].s
     }
 
     it('prefers id, then data-testid, then aria-label', async () => {

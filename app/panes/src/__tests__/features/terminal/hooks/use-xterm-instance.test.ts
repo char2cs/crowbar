@@ -56,20 +56,24 @@ describe('useXtermInstance file links', () => {
     )[2].links
   }
 
-  it('opens a linked file in the terminal’s own workspace', async () => {
-    const links = await fileLinks()
-
-    links.openFile('/disk/worktrees/a/src/index.ts')
-
-    expect(revealInEditor).toHaveBeenCalledExactlyOnceWith({
-      doc: { authority: 'workspace', workspaceId: 'ws-terminal', path: 'src/index.ts' },
-      position: undefined,
-    })
-  })
-
-  it('resolves relative links against the terminal’s own workspace root', async () => {
-    const links = await fileLinks()
-
-    expect(links.getRoot()).toBe('/disk/worktrees/a')
+  it.each([
+    {
+      name: 'opens a linked file in the terminal’s own workspace',
+      check: (links: TerminalLinksOptions) => {
+        links.openFile('/disk/worktrees/a/src/index.ts')
+        expect(revealInEditor).toHaveBeenCalledExactlyOnceWith({
+          doc: { authority: 'workspace', workspaceId: 'ws-terminal', path: 'src/index.ts' },
+          position: undefined,
+        })
+      },
+    },
+    {
+      name: 'resolves relative links against the terminal’s own workspace root',
+      check: (links: TerminalLinksOptions) => {
+        expect(links.getRoot()).toBe('/disk/worktrees/a')
+      },
+    },
+  ])('$name', async ({ check }) => {
+    check(await fileLinks())
   })
 })

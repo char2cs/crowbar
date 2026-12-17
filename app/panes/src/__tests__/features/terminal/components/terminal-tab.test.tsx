@@ -35,6 +35,7 @@ vi.mock('@/utils/platform', async (importOriginal) => ({
 vi.mock('@/lib/crowbar-bridge', () => ({ terminalKill: vi.fn(async () => {}) }))
 
 import { TerminalTab } from '@/features/terminal/components/terminal-tab'
+import { required } from '@/__tests__/__fixtures__/required'
 
 function seedTerminalBuffer(paneId: string, bufferId: string) {
   resetWindowPaneStoreForTests()
@@ -46,7 +47,8 @@ function seedTerminalBuffer(paneId: string, bufferId: string) {
   })
 }
 
-const mouseDownOnTerminal = () => fireEvent.mouseDown(screen.getByTestId('xterm').parentElement!)
+const mouseDownOnTerminal = () =>
+  fireEvent.mouseDown(required(screen.getByTestId('xterm').parentElement))
 
 function renderTab(paneId: string | undefined, bufferId: string, ambient = 'w1') {
   const store = createWorkspaceStore(ambient)

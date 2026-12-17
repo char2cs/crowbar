@@ -24,30 +24,39 @@ describe('usePointerPick', () => {
     toasts.success.mockClear()
   })
 
-  it('picks, copies and returns to idle', async () => {
-    api.evaluate.mockResolvedValueOnce(JSON.stringify(picked))
-    const { result } = renderHook(() => usePointerPick({ bufferId: 'b1', visible: true }))
-    await act(async () => result.current.toggle())
-    expect(api.copyText).toHaveBeenCalledOnce()
-    expect(toasts.success).toHaveBeenCalledWith('Pointer copied', undefined)
-    expect(result.current.picking).toBe(false)
-  })
-
-  it('cancels the page pick when the tab leaves the screen', async () => {
-    api.evaluate.mockImplementation((_id: string, body: string) =>
-      body.includes('"pick"') ? new Promise<string>(() => {}) : Promise.resolve('true'),
-    )
-    const { result, rerender } = renderHook(
-      ({ visible }) => usePointerPick({ bufferId: 'b1', visible }),
-      { initialProps: { visible: true } },
-    )
-    act(() => result.current.toggle())
-    expect(result.current.picking).toBe(true)
-    rerender({ visible: false })
-    expect(api.evaluate).toHaveBeenLastCalledWith(
-      'b1',
-      expect.stringContaining('"cancelPick"'),
-      5000,
-    )
+  it.each([
+    {
+      name: 'picks, copies and returns to idle',
+      run: async () => {
+        api.evaluate.mockResolvedValueOnce(JSON.stringify(picked))
+        const { result } = renderHook(() => usePointerPick({ bufferId: 'b1', visible: true }))
+        await act(async () => result.current.toggle())
+        expect(api.copyText).toHaveBeenCalledOnce()
+        expect(toasts.success).toHaveBeenCalledWith('Pointer copied', undefined)
+        expect(result.current.picking).toBe(false)
+      },
+    },
+    {
+      name: 'cancels the page pick when the tab leaves the screen',
+      run: async () => {
+        api.evaluate.mockImplementation((_id: string, body: string) =>
+          body.includes('"pick"') ? new Promise<string>(() => {}) : Promise.resolve('true'),
+        )
+        const { result, rerender } = renderHook(
+          ({ visible }) => usePointerPick({ bufferId: 'b1', visible }),
+          { initialProps: { visible: true } },
+        )
+        act(() => result.current.toggle())
+        expect(result.current.picking).toBe(true)
+        rerender({ visible: false })
+        expect(api.evaluate).toHaveBeenLastCalledWith(
+          'b1',
+          expect.stringContaining('"cancelPick"'),
+          5000,
+        )
+      },
+    },
+  ])('$name', async ({ run }) => {
+    await run()
   })
 })

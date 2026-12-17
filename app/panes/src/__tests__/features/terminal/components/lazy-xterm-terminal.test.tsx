@@ -8,8 +8,11 @@ vi.mock('@/features/terminal/components/terminal', () => ({
 import { LazyXtermTerminal } from '@/features/terminal/components/lazy-xterm-terminal'
 
 describe('LazyXtermTerminal', () => {
-  it('loads the terminal on demand and passes its props through', async () => {
-    render(<LazyXtermTerminal sessionId="pty-7" workspaceId="ws-1" isActive />)
-    expect((await screen.findByTestId('xterm')).textContent).toBe('pty-7')
-  })
+  it.each([{ sessionId: 'pty-7' }, { sessionId: 'pty-9' }])(
+    'loads the terminal on demand and passes $sessionId through',
+    async ({ sessionId }) => {
+      render(<LazyXtermTerminal sessionId={sessionId} workspaceId="ws-1" isActive />)
+      expect((await screen.findByTestId('xterm')).textContent).toBe(sessionId)
+    },
+  )
 })

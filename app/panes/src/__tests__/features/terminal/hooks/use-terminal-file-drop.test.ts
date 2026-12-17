@@ -15,21 +15,28 @@ describe('useTerminalFileDrop', () => {
     drop.handler = null
   })
 
-  it('types the dropped paths into the shell and focuses the terminal', () => {
+  it.each([
+    {
+      name: 'types the dropped paths into the shell and focuses the terminal',
+      paths: ['/Users/test/My Image.png'],
+      written: ['"/Users/test/My Image.png" ', 'file-drop'],
+    },
+    {
+      name: 'ignores a drop that carries no usable path',
+      paths: ['https://example.com'],
+      written: null,
+    },
+  ])('$name', ({ paths, written }) => {
     const write = vi.fn()
     const focus = vi.fn()
     renderHook(() => useTerminalFileDrop({ current: null }, write, focus))
-    drop.handler?.(['/Users/test/My Image.png'])
-    expect(write).toHaveBeenCalledExactlyOnceWith('"/Users/test/My Image.png" ', 'file-drop')
+    drop.handler?.(paths)
+    if (written === null) {
+      expect(write).not.toHaveBeenCalled()
+      expect(focus).not.toHaveBeenCalled()
+      return
+    }
+    expect(write).toHaveBeenCalledExactlyOnceWith(...written)
     expect(focus).toHaveBeenCalledOnce()
-  })
-
-  it('ignores a drop that carries no usable path', () => {
-    const write = vi.fn()
-    const focus = vi.fn()
-    renderHook(() => useTerminalFileDrop({ current: null }, write, focus))
-    drop.handler?.(['https://example.com'])
-    expect(write).not.toHaveBeenCalled()
-    expect(focus).not.toHaveBeenCalled()
   })
 })

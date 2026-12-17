@@ -25,99 +25,101 @@ const log = (seq: number) => ({ type: 'log', seq, time: '', level: 'info', msg: 
 const ready = (seq: number) => ({ type: 'ready', seq })
 const resetReady = (seq: number) => ({ type: 'ready', seq, reset: true })
 
-let sockets: FakeSocket[]
-let controller: ReturnType<typeof createConsoleController>
-const last = () => sockets[sockets.length - 1]
-const shown = () =>
-  useConsoleStore.getState().entries.map((e) => (e.kind === 'log' ? e.record.msg : e.kind))
-const openConsole = () => useConsoleStore.getState().setOpen(true)
+describe('console', () => {
+  let sockets: FakeSocket[]
+  let controller: ReturnType<typeof createConsoleController>
+  const last = () => sockets[sockets.length - 1]
+  const shown = () =>
+    useConsoleStore.getState().entries.map((e) => (e.kind === 'log' ? e.record.msg : e.kind))
+  const openConsole = () => useConsoleStore.getState().setOpen(true)
 
-function openSocket(path: string): FakeSocket {
-  const socket = new FakeSocket(path)
-  sockets.push(socket)
-  return socket
-}
+  function openSocket(path: string): FakeSocket {
+    const socket = new FakeSocket(path)
+    sockets.push(socket)
+    return socket
+  }
 
-const timers = {
-  set: (fn: () => void, ms: number) => setTimeout(fn, ms),
-  clear: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-}
+  const timers = {
+    set: (fn: () => void, ms: number) => setTimeout(fn, ms),
+    clear: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  }
 
-beforeEach(() => {
-  vi.useFakeTimers()
-  useConsoleStore.setState(useConsoleStore.getInitialState())
-  sockets = []
-  controller = createConsoleController({ store: useConsoleStore, open: openSocket, timers })
-})
-
-afterEach(() => {
-  controller.dispose()
-  vi.useRealTimers()
-})
-
-describe('console controller', () => {
-  it('opens no socket until the console is opened, and closes it when it is closed', () => {
-    expect(sockets).toHaveLength(0)
-    openConsole()
-    expect(sockets).toHaveLength(1)
-    expect(last().path).toBe(PATH)
-    useConsoleStore.getState().setOpen(false)
-    expect(last().closed).toBe(true)
-    expect(useConsoleStore.getState().stream).toBe('idle')
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useConsoleStore.setState(useConsoleStore.getInitialState())
+    sockets = []
+    controller = createConsoleController({ store: useConsoleStore, open: openSocket, timers })
   })
 
-  it('shows nothing of a replay until its ready, then folds it in as a batch', () => {
-    openConsole()
-    last().send(log(1))
-    last().send(log(2))
-    vi.advanceTimersByTime(FLUSH_MS * 2)
-    expect(shown()).toEqual([])
-    last().send(ready(2))
-    vi.advanceTimersByTime(FLUSH_MS)
-    expect(shown()).toEqual(['m1', 'm2'])
+  afterEach(() => {
+    controller.dispose()
+    vi.useRealTimers()
   })
 
-  it.each([
-    ['passes live frames after ready through on the next flush', [ready(0), log(1)]],
-    ['holds frames that arrive before onopen as part of the replay', [log(1), ready(1)]],
-  ])('%s', (_case, frames) => {
-    openConsole()
-    frames.forEach((frame) => last().send(frame))
-    vi.advanceTimersByTime(FLUSH_MS)
-    expect(shown()).toEqual(['m1'])
-  })
+  describe('console controller', () => {
+    it('opens no socket until the console is opened, and closes it when it is closed', () => {
+      expect(sockets).toHaveLength(0)
+      openConsole()
+      expect(sockets).toHaveLength(1)
+      expect(last().path).toBe(PATH)
+      useConsoleStore.getState().setOpen(false)
+      expect(last().closed).toBe(true)
+      expect(useConsoleStore.getState().stream).toBe('idle')
+    })
 
-  it('goes live when the socket opens', () => {
-    openConsole()
-    last().onopen?.()
-    expect(useConsoleStore.getState().stream).toBe('live')
-  })
+    it('shows nothing of a replay until its ready, then folds it in as a batch', () => {
+      openConsole()
+      last().send(log(1))
+      last().send(log(2))
+      vi.advanceTimersByTime(FLUSH_MS * 2)
+      expect(shown()).toEqual([])
+      last().send(ready(2))
+      vi.advanceTimersByTime(FLUSH_MS)
+      expect(shown()).toEqual(['m1', 'm2'])
+    })
 
-  it('reconnects from the cursor, and a reset replay replaces what was shown', () => {
-    openConsole()
-    last().send(log(1))
-    last().send(log(2))
-    last().send(ready(2))
-    vi.advanceTimersByTime(FLUSH_MS)
+    it.each([
+      ['passes live frames after ready through on the next flush', [ready(0), log(1)]],
+      ['holds frames that arrive before onopen as part of the replay', [log(1), ready(1)]],
+    ])('%s', (_case, frames) => {
+      openConsole()
+      frames.forEach((frame) => last().send(frame))
+      vi.advanceTimersByTime(FLUSH_MS)
+      expect(shown()).toEqual(['m1'])
+    })
 
-    last().onclose?.()
-    expect(useConsoleStore.getState().stream).toBe('reconnecting')
-    vi.advanceTimersByTime(RECONNECT_MS)
-    expect(sockets).toHaveLength(2)
-    expect(last().path).toBe(`${PATH}&since=2`)
+    it('goes live when the socket opens', () => {
+      openConsole()
+      last().onopen?.()
+      expect(useConsoleStore.getState().stream).toBe('live')
+    })
 
-    last().send(log(1))
-    last().send(resetReady(1))
-    vi.advanceTimersByTime(FLUSH_MS)
-    expect(shown()).toEqual(['restarted', 'm1'])
-  })
+    it('reconnects from the cursor, and a reset replay replaces what was shown', () => {
+      openConsole()
+      last().send(log(1))
+      last().send(log(2))
+      last().send(ready(2))
+      vi.advanceTimersByTime(FLUSH_MS)
 
-  it('resumes from the cursor when the console is closed and reopened', () => {
-    openConsole()
-    last().send(ready(0))
-    last().send(log(5))
-    useConsoleStore.getState().setOpen(false)
-    openConsole()
-    expect(last().path).toBe(`${PATH}&since=5`)
+      last().onclose?.()
+      expect(useConsoleStore.getState().stream).toBe('reconnecting')
+      vi.advanceTimersByTime(RECONNECT_MS)
+      expect(sockets).toHaveLength(2)
+      expect(last().path).toBe(`${PATH}&since=2`)
+
+      last().send(log(1))
+      last().send(resetReady(1))
+      vi.advanceTimersByTime(FLUSH_MS)
+      expect(shown()).toEqual(['restarted', 'm1'])
+    })
+
+    it('resumes from the cursor when the console is closed and reopened', () => {
+      openConsole()
+      last().send(ready(0))
+      last().send(log(5))
+      useConsoleStore.getState().setOpen(false)
+      openConsole()
+      expect(last().path).toBe(`${PATH}&since=5`)
+    })
   })
 })

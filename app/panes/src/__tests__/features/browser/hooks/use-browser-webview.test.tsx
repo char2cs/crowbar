@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
 
 import { useBrowserWebview } from '@/features/browser/hooks/use-browser-webview'
-import { unregisterWebview } from '@/features/browser/lib/webview-registry'
+import { webviewRegistry } from '@/features/browser/lib/webview-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
@@ -47,24 +47,28 @@ describe('useBrowserWebview', () => {
     resetWindowPaneStoreForTests()
   })
 
-  it('opens the page when shown and parks it again when hidden', async () => {
+  it.each([
+    {
+      name: 'opens the page when shown and parks it again when hidden',
+      hasUrl: true,
+      parks: true,
+    },
+    {
+      name: 'creates nothing while the tab has no url',
+      hasUrl: false,
+      parks: false,
+    },
+  ])('$name', async ({ hasUrl, parks }) => {
     const bufferId = openBrowser('https://a.test')
     const placeholderRef = placeholder()
     const { rerender } = renderHook(
-      ({ visible }) => useBrowserWebview({ bufferId, hasUrl: true, visible, placeholderRef }),
+      ({ visible }) => useBrowserWebview({ bufferId, hasUrl, visible, placeholderRef }),
       { initialProps: { visible: true } },
     )
-    expect(api.open).toHaveBeenCalledOnce()
+    expect(api.open).toHaveBeenCalledTimes(hasUrl ? 1 : 0)
     rerender({ visible: false })
-    await vi.waitFor(() => expect(api.park).toHaveBeenCalledWith(bufferId))
-    unregisterWebview(bufferId)
-  })
-
-  it('creates nothing while the tab has no url', () => {
-    const bufferId = openBrowser('https://a.test')
-    renderHook(() =>
-      useBrowserWebview({ bufferId, hasUrl: false, visible: true, placeholderRef: placeholder() }),
-    )
-    expect(api.open).not.toHaveBeenCalled()
+    if (parks) await vi.waitFor(() => expect(api.park).toHaveBeenCalledWith(bufferId))
+    else expect(api.park).not.toHaveBeenCalled()
+    webviewRegistry.unregister(bufferId)
   })
 })
