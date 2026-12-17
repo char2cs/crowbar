@@ -45,7 +45,7 @@ func identifiedPackage(
 	t.Helper()
 	dir := t.TempDir()
 	source := filepath.Join(dir, "crowbar.extension.yaml")
-	manifest := "id: " + id + "\nversion: " + version + "\nstorage-version: " + strconv.Itoa(storage) + "\ncontributes:\n  actions:\n    - id: sample.make\n    - id: sample.noop\nevents:\n  subscribe: [space.opened, thread.created]\n"
+	manifest := "id: " + id + "\nversion: " + version + "\nstorage-version: " + strconv.Itoa(storage) + "\ncontributes:\n  folders:\n    remove: sample.remove\n  actions:\n    - id: sample.make\n    - id: sample.noop\n    - id: sample.retry\n      retry: true\n    - id: sample.import\n      opens: { new-thread: { mode: import } }\n    - id: sample.panel\n      opens: { sidebar: panel }\nevents:\n  subscribe: [space.opened, thread.created]\n"
 	require.NoError(t, os.WriteFile(source, []byte(manifest), 0o600))
 	stage := filepath.Join(dir, "stage")
 	require.NoError(t, os.MkdirAll(stage, 0o700))
@@ -101,8 +101,11 @@ func TestLoadSubject(t *testing.T) {
 				Package: good,
 				ID:      "sample",
 				Version: "1.2.3",
-				Actions: []string{"sample.make", "sample.noop"},
+				Actions: []string{"sample.make", "sample.noop", "sample.retry", "sample.import", "sample.panel"},
 				Events:  []string{"space.opened", "thread.created"},
+				Remove:  "sample.remove",
+				Retries: []string{"sample.retry"},
+				Opening: []string{"sample.import", "sample.panel"},
 			},
 		},
 		{name: "package without manifest", path: bare, want: extkit.RerunSubject{}, wantErr: extkit.ErrNoManifest},

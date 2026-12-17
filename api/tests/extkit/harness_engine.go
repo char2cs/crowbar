@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"syscall"
 	"time"
 )
@@ -55,13 +56,14 @@ func Start(
 		Env:         home.Env(nil),
 		Stdout:      io.MultiWriter(log, ready),
 		Stderr:      log,
-		SysProcAttr: &syscall.SysProcAttr{Setpgid: true},
+		SysProcAttr: &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL},
 		WaitDelay:   pipeDrain,
 	}
-	if err = engine.cmd.Start(); err != nil {
+	started := make(chan error, 1)
+	go engine.run(started)
+	if err = <-started; err != nil {
 		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
 	}
-	go engine.reap()
 	if err = engine.awaitReady(ctx, ready); err != nil {
 		return nil, errors.Join(err, engine.kill())
 	}
@@ -147,7 +149,16 @@ func (e *HarnessEngine) recordSlowStop() (
 	return nil
 }
 
-func (e *HarnessEngine) reap() {
+func (e *HarnessEngine) run(
+	started chan<- error,
+) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	err := e.cmd.Start()
+	started <- err
+	if err != nil {
+		return
+	}
 	e.waitErr = errors.Join(e.cmd.Wait(), e.log.Close())
 	close(e.exited)
 }

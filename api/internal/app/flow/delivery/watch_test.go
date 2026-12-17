@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -130,4 +131,19 @@ func TestStartReadFailures(t *testing.T) {
 			require.ErrorIs(t, flow.Start(t.Context()), boom)
 		})
 	}
+}
+
+func TestWatchOnFolderFactReadsTheSpaceOnce(t *testing.T) {
+	var reads int
+	files := &fakeFiles{}
+	bus := &fakeBus{}
+	tree := domainfolder.Load(spaceID, []domainfolder.Folder{owned(t, "repo", gitOwner, "/work/repo")}, map[domain.ThreadID]domainfolder.Placement{})
+	held := fakeFolders{trees: map[string]domainfolder.Tree{spaceID: tree}, reads: &reads}
+	flow := delivery.New(bus, files, fakeSpaces{ids: []string{spaceID}}, held, fakeOwners{gitOwner: nil})
+	require.NoError(t, flow.Start(t.Context()))
+	reads = 0
+
+	require.NoError(t, bus.handler(t.Context(), event.Fact{Name: event.FolderChanged, Target: "repo", Space: spaceID}))
+
+	assert.Equal(t, 1, reads)
 }

@@ -184,7 +184,29 @@ func (s *HarnessSession) killAt(
 	if !errors.Is(err, context.Canceled) || ctx.Err() != nil {
 		return false, err
 	}
-	return false, s.Restart(ctx)
+	return s.unkilled(ctx)
+}
+
+func (s *HarnessSession) unkilled(
+	ctx context.Context,
+) (
+	killed bool,
+	err error,
+) {
+	disarmErr := s.disarm(ctx)
+	if disarmErr == nil {
+		return false, s.Restart(ctx)
+	}
+	select {
+	case <-s.engine.Exited():
+	case <-ctx.Done():
+		return false, errors.Join(disarmErr, ctx.Err())
+	}
+	if s.engine.ExitCode() != KillExitCode {
+		return false, disarmErr
+	}
+	s.client.Close()
+	return true, s.boot(ctx)
 }
 
 func (s *HarnessSession) untilKilled(

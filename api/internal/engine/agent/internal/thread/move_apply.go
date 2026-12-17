@@ -118,7 +118,14 @@ func (t *Thread) targetDir(
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: target path: %w", record.ID, err)
 	}
-	return dir, nil
+	if dir != "" {
+		return dir, nil
+	}
+	root, err := t.deps.Roots.Root(ctx, record.SpaceID)
+	if err != nil {
+		return "", fmt.Errorf("thread: apply move %s: space root: %w", record.ID, err)
+	}
+	return root, nil
 }
 
 func (t *Thread) finish(

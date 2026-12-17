@@ -21,12 +21,16 @@ func armsExit(
 			next.ServeHTTP(w, r)
 			return
 		}
+		if r.Method == http.MethodDelete {
+			exit.disarm()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		var request exitRequest
 		decoded := json.NewDecoder(r.Body).Decode(&request) == nil
 		atCommit := request.Commit > 0
 		atFact := request.Fact != ""
-		accepted := r.Method == http.MethodPost && decoded && atCommit != atFact
-		if !accepted {
+		if r.Method != http.MethodPost || !decoded || atCommit == atFact {
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
