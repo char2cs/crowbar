@@ -10,7 +10,9 @@ export const CodeBlockKit = [
   CodeBlockPlugin.configure({
     inputRules: [CodeBlockRules.markdown({ on: 'match' })],
     node: { component: CodeBlockElement },
-    options: { lowlight: createShikiLowlight() as unknown as CodeBlockConfig['options']['lowlight'] },
+    options: {
+      lowlight: createShikiLowlight() as unknown as CodeBlockConfig['options']['lowlight'],
+    },
     shortcuts: { toggle: { keys: 'mod+alt+8' } },
   }),
   CodeLinePlugin.withComponent(CodeLineElement),
