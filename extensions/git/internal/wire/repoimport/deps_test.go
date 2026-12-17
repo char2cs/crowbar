@@ -168,7 +168,7 @@ func (idle) SyncProtected(folder lock.Folder) error {
 	return nil
 }
 
-func (idle) Reconcile(space string) error {
+func (idle) ReconcileRepo(space string, key string) error {
 	return nil
 }
 
