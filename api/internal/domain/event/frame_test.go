@@ -22,7 +22,7 @@ func TestFrame_EveryTypeMarshalsAsTheGoldenFile(t *testing.T) {
 		{T: event.FrameEntity, Scope: "projects", Kind: string(event.KindOperation), ID: "op1", V: 8, Gone: true},
 		event.Synced("projects"),
 		{T: event.FrameEntity, Scope: "ws:w1", Kind: string(event.KindReviewThread), ID: "th1", V: 9, Data: json.RawMessage(`{"id":"th1"}`)},
-		{T: event.FrameSignal, Scope: "git:w1", Kind: "git_status", Data: json.RawMessage(`{"branch":"main"}`)},
+		{T: event.FrameSignal, Scope: "git:w1", Kind: "file_change", Data: json.RawMessage(`{"branch":"main"}`)},
 		event.Closed("nope:x", event.ReasonRefused, &refused),
 		event.Closed("projects", event.ReasonResync, nil),
 		event.Errored(problem.Problem{Code: problem.InvalidArgument, Message: "stream: unknown op \"gossip\""}),

@@ -43,15 +43,12 @@ func TestFail_MapsEveryCodeToItsStatus(t *testing.T) {
 		problem.CatalogSuperseded:                  http.StatusConflict,
 		problem.HostDocumentRequiresLocalTransport: http.StatusForbidden,
 		problem.DaemonStateDocument:                http.StatusForbidden,
-		problem.WorkAtRisk:                         http.StatusConflict,
 		problem.IDConflict:                         http.StatusConflict,
 		problem.OperationIDConflict:                http.StatusConflict,
 		problem.OperationRunning:                   http.StatusConflict,
 		problem.TreeCycle:                          http.StatusConflict,
 		problem.TreeNotAContainer:                  http.StatusConflict,
 		problem.TreeCrossContext:                   http.StatusConflict,
-		problem.TreeCrossWorkspace:                 http.StatusConflict,
-		problem.TreeForkChain:                      http.StatusConflict,
 		problem.TreeSubtreeWorking:                 http.StatusConflict,
 		problem.WatchLimit:                         http.StatusInsufficientStorage,
 		problem.DaemonMigrating:                    http.StatusServiceUnavailable,
@@ -109,12 +106,12 @@ func TestFail_UncodedErrorIsInternalAndNoted(t *testing.T) {
 
 func TestFail_CarriesData(t *testing.T) {
 	ctx, rec := newContext(t)
-	refused := &problem.Error{Code: problem.WorkAtRisk, Message: "refused", Data: map[string]any{"k": "v"}}
+	refused := &problem.Error{Code: problem.Conflict, Message: "refused", Data: map[string]any{"k": "v"}}
 
 	response.Fail(ctx, refused)
 
 	assert.Equal(t, http.StatusConflict, rec.Code)
-	assert.JSONEq(t, `{"success":false,"error":"refused","code":"work_at_risk","data":{"k":"v"}}`, rec.Body.String())
+	assert.JSONEq(t, `{"success":false,"error":"refused","code":"conflict","data":{"k":"v"}}`, rec.Body.String())
 }
 
 func TestWriteErr(t *testing.T) {

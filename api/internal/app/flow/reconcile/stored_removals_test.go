@@ -323,7 +323,7 @@ func TestStoredRemovalsResumeRunsLapsedOperationsWithTheResumeConsent(t *testing
 }
 
 func TestStoredRemovalsRefusedRunStopsTheOperation(t *testing.T) {
-	refused := problem.New(problem.WorkAtRisk, "work at risk")
+	refused := problem.New(problem.Conflict, "work at risk")
 	fake := &storedFake{
 		unfinished: []domainoperation.Operation{storedOperation(domainoperation.Accepted, "wt")},
 		tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
@@ -431,7 +431,7 @@ func holdRequest() domainoperation.HoldRequest {
 func TestStoredRemovalsHold(t *testing.T) {
 	busyTree := treeOf(withThread(ownedFolder(t, "wt", "/work/wt", domainfolder.Busy("create")), "t1"))
 	readyTree := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))
-	refused := problem.New(problem.WorkAtRisk, "work at risk")
+	refused := problem.New(problem.Conflict, "work at risk")
 	tests := []holdCase{
 		{name: "an idle folder runs the action at once", tree: readyTree, wantRuns: 1, wantStored: 1},
 		{

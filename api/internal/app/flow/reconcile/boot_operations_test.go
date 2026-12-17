@@ -385,7 +385,7 @@ func orEmpty(
 }
 
 func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
-	failure := problem.Problem{Code: problem.WorkAtRisk, Message: "work at risk"}
+	failure := problem.Problem{Code: problem.Conflict, Message: "work at risk"}
 	tests := []struct {
 		name         string
 		standing     reconcile.BootOpStanding
