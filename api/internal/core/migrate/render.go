@@ -93,7 +93,7 @@ func (r Report) renderBackup(
 	case b.Kept != "":
 		p.linef("\nstate backup  kept from run %s", b.Kept)
 	case b.Required:
-		size := unsigned(b.Bytes)
+		size := nonNegative(b.Bytes)
 		p.linef("\nstate backup  required   %s to copy, %s free", byteSize(size), byteSize(b.FreeBytes))
 	default:
 		p.linef("\nstate backup  not needed")

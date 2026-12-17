@@ -213,10 +213,6 @@ func named() []string {
 		"internal/api/middleware/trace",
 		"tests",
 		"tests/flows",
-		"internal/core/gateway/transports",
-		"internal/testutil",
-		"internal/testutil/migratetest",
-		"third_party/x-vt",
 		"tests/extkit",
 		"tests/migration",
 		"tools/witbind",
@@ -227,6 +223,10 @@ func named() []string {
 func Excluded() []string {
 	return []string{
 		"tests/flows",
+		"internal/core/gateway/transports",
+		"internal/testutil",
+		"internal/testutil/migratetest",
+		"third_party/x-vt",
 	}
 }
 

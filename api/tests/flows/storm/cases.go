@@ -122,6 +122,9 @@ func threadCases() map[string]Args {
 		"home.thread.choice-answer": func(w World) map[string]any {
 			return thread(w, map[string]any{"choiceId": w.ChoiceID, "optionIds": []string{"allow"}})
 		},
+		"home.thread.placement": func(w World) map[string]any {
+			return thread(w, map[string]any{"repoId": fresh("repo"), "parentId": "", "order": 0})
+		},
 		"thread.placement": func(w World) map[string]any {
 			return thread(w, map[string]any{"repoId": fresh("repo"), "parentId": "", "order": 0})
 		},

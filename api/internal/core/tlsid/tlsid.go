@@ -40,8 +40,8 @@ func Load(dir string) (*Identity, error) {
 	if err := os.MkdirAll(dir, privateDirMode); err != nil {
 		return nil, fmt.Errorf("tlsid: create dir: %w", err)
 	}
-	if err := os.Chmod(dir, privateDirMode); err != nil { //nolint:gosec // G302: the identity directory needs the owner execute bit
-		return nil, fmt.Errorf("tlsid: restrict dir: %w", err)
+	if err := restrict(dir); err != nil {
+		return nil, err
 	}
 	certPath := filepath.Join(dir, certName)
 	keyPath := filepath.Join(dir, keyName)
@@ -63,6 +63,22 @@ func Load(dir string) (*Identity, error) {
 		return nil, fmt.Errorf("tlsid: keypair carries no certificate")
 	}
 	return &Identity{Certificate: pair, Fingerprint: FingerprintOf(pair.Certificate[0])}, nil
+}
+
+func restrict(
+	dir string,
+) (
+	err error,
+) {
+	handle, err := os.Open(dir)
+	if err != nil {
+		return fmt.Errorf("tlsid: open dir: %w", err)
+	}
+	defer func() { err = errors.Join(err, handle.Close()) }()
+	if err := handle.Chmod(privateDirMode); err != nil {
+		return fmt.Errorf("tlsid: restrict dir: %w", err)
+	}
+	return nil
 }
 
 func FingerprintOf(der []byte) string {

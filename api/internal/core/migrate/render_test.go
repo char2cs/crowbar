@@ -186,3 +186,23 @@ func TestRender_ListsTheBackupsOnDiskEvenWithNothingToDo(t *testing.T) {
 	assert.Contains(t, lines, "backups on disk, newest kept   restore: see /home/me/.crowbar/migrate/backups/README.txt")
 	assert.Contains(t, lines, "  /home/me/.crowbar/migrate/backups/20261106T101010.000000000Z.tar.gz  5.0 MiB")
 }
+
+func TestRender_StateBackupSizeNeverGoesNegative(t *testing.T) {
+	tests := []struct {
+		name  string
+		bytes int64
+		want  string
+	}{
+		{name: "negative", bytes: -5, want: "state backup  required   0 B to copy, 1.0 GiB free"},
+		{name: "zero", bytes: 0, want: "state backup  required   0 B to copy, 1.0 GiB free"},
+		{name: "positive", bytes: 2048, want: "state backup  required   2.0 KiB to copy, 1.0 GiB free"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := pendingReport()
+			r.Backup = BackupPlan{Required: true, Bytes: tt.bytes, FreeBytes: 1 << 30}
+
+			assert.Contains(t, render(t, r), tt.want)
+		})
+	}
+}

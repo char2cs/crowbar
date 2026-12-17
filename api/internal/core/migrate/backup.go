@@ -95,7 +95,7 @@ func singleSegment(
 func backupRoom(
 	size int64,
 ) uint64 {
-	return unsigned(size) + backupHeadroom
+	return nonNegative(size) + backupHeadroom
 }
 
 func probeRoom(
@@ -372,7 +372,7 @@ func (s *treeStats) visit(
 	return nil
 }
 
-func unsigned(n int64) uint64 {
+func nonNegative(n int64) uint64 {
 	if n < 0 {
 		return 0
 	}
