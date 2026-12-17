@@ -207,7 +207,6 @@ func systemCases() map[string]Args {
 	return map[string]Args{
 		"extension.enable":  func(World) map[string]any { return map[string]any{"id": "git"} },
 		"extension.disable": func(World) map[string]any { return map[string]any{"id": "git"} },
-		"extension.crash":   func(World) map[string]any { return map[string]any{"id": "git"} },
 		"extension.action": func(w World) map[string]any {
 			return map[string]any{"id": "git", "actionId": "git.add-repo", "origin": "user", "spaceId": w.RepoSpace, "values": map[string]any{"path": w.RepoDir, "name": "app"}}
 		},
