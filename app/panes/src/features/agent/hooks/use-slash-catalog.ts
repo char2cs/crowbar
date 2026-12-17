@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+} from 'react'
 import { getSlashCatalog } from '@/features/agent/api/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
@@ -96,6 +104,26 @@ function useScopedOpen(scope: string) {
   return [openScope === scope, setOpen] as const
 }
 
+function useQueryNotes(
+  leadingRef: MutableRefObject<boolean>,
+  setQuery: (query: string) => void,
+  setOpen: (open: boolean) => void,
+  openAtTop: () => void,
+) {
+  return useCallback(
+    (slashQuery: string | null) => {
+      const leading = slashQuery !== null
+      const was = leadingRef.current
+      leadingRef.current = leading
+      if (!leading && !was) return
+      setQuery((slashQuery ?? '').trim().toLowerCase())
+      if (leading && !was) return openAtTop()
+      if (!leading) setOpen(false)
+    },
+    [leadingRef, setQuery, setOpen, openAtTop],
+  )
+}
+
 function useSlashMenu(scope: string) {
   const [open, setOpen] = useScopedOpen(scope)
   const [selected, setSelected] = useState(0)
@@ -107,19 +135,7 @@ function useSlashMenu(scope: string) {
     setSelected(0)
   }, [setOpen])
 
-  const noteQuery = useCallback(
-    (slashQuery: string | null) => {
-      const leading = slashQuery !== null
-      const was = leadingRef.current
-      leadingRef.current = leading
-      if (!leading && !was) return
-      setQuery((slashQuery ?? '').trim().toLowerCase())
-      if (leading && !was) return openAtTop()
-      if (!leading) setOpen(false)
-    },
-    [openAtTop, setOpen],
-  )
-
+  const noteQuery = useQueryNotes(leadingRef, setQuery, setOpen, openAtTop)
   const close = useCallback(() => setOpen(false), [setOpen])
 
   const reset = useCallback(() => {
@@ -142,6 +158,7 @@ function useSlashMenu(scope: string) {
 function useCatalogProbe(input: ProbeInput, scope: string) {
   const { wsId, chatId, providerId, active, open } = input
   const [held, setHeld] = useState<Scoped<SlashCatalogState>>({ scope, value: CLOSED })
+  if (held.scope !== scope) setHeld({ scope, value: CLOSED })
   const state = held.scope === scope ? held.value : CLOSED
   const setState = useCallback((value: SlashCatalogState) => setHeld({ scope, value }), [scope])
   const providerRef = useRef(providerId)
