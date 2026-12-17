@@ -19,7 +19,7 @@ type statsReply struct {
 
 func readsStats(
 	next http.Handler,
-	leases hookLeases,
+	stats hookStats,
 ) http.Handler {
 	return http.HandlerFunc(func(
 		w http.ResponseWriter,
@@ -33,7 +33,11 @@ func readsStats(
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
-		expired, err := leases.expired(r.Context())
+		if err := stats.idle(r.Context()); err != nil {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		expired, err := stats.expired(r.Context())
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return

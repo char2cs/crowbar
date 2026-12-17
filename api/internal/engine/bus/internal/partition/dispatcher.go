@@ -5,12 +5,15 @@ import (
 	"fmt"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
 type Dispatcher[E any] struct {
 	handler Handler[E]
 	sink    Sink[E]
 	clock   Clock
+	gauge   *idle.Gauge
 	queues  *queues[E]
 }
 
@@ -18,12 +21,14 @@ func NewDispatcher[E any](
 	handler Handler[E],
 	sink Sink[E],
 	clock Clock,
+	gauge *idle.Gauge,
 ) *Dispatcher[E] {
 	return &Dispatcher[E]{
 		handler: handler,
 		sink:    sink,
 		clock:   clock,
-		queues:  newQueues[E](),
+		gauge:   gauge,
+		queues:  newQueues[E](gauge),
 	}
 }
 
@@ -43,7 +48,7 @@ func (d *Dispatcher[E]) Run(
 			continue
 		}
 		if !d.awaitWork(groupCtx) {
-			return finish(ctx, group)
+			return d.finish(ctx, group)
 		}
 	}
 }
@@ -71,11 +76,13 @@ func (d *Dispatcher[E]) awaitWork(
 	}
 }
 
-func finish(
+func (d *Dispatcher[E]) finish(
 	ctx context.Context,
 	group *errgroup.Group,
 ) error {
-	if err := group.Wait(); err != nil {
+	err := group.Wait()
+	d.queues.discard()
+	if err != nil {
 		return err
 	}
 	return fmt.Errorf("partition: run: %w", ctx.Err())
@@ -90,7 +97,9 @@ func (d *Dispatcher[E]) drain(
 		if !ok {
 			return nil
 		}
-		if err := d.deliver(ctx, key, event); err != nil {
+		err := d.deliver(ctx, key, event)
+		d.gauge.End(1)
+		if err != nil {
 			return err
 		}
 	}

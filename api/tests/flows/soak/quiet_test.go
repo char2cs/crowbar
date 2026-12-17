@@ -35,47 +35,79 @@ func TestQuietWrapKeepsTheCyclesAndTheirNames(t *testing.T) {
 	assert.Equal(t, int64(11), ran.Load())
 }
 
-func goroutineEngine(
-	t *testing.T,
-	counts []int,
-) client.Endpoint {
-	t.Helper()
-	var reads atomic.Int64
+func TestQuietSampleReadsOnceAfterTheEngineReportsIdle(t *testing.T) {
+	tests := []struct {
+		name    string
+		busy    int
+		settled int
+	}{
+		{name: "plateau while work is in flight", busy: 298, settled: 225},
+		{name: "already settled", busy: 225, settled: 225},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var reads atomic.Int64
+			arrived := make(chan struct{}, 1)
+			drained := make(chan struct{})
+			mux := http.NewServeMux()
+			mux.HandleFunc("/v1/health", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"data":{"pid":4242}}`))
+			})
+			mux.HandleFunc("/testhooks/stats", func(w http.ResponseWriter, r *http.Request) {
+				reads.Add(1)
+				arrived <- struct{}{}
+				select {
+				case <-drained:
+					_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, tt.settled)
+				case <-r.Context().Done():
+					_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, tt.busy)
+				}
+			})
+			server := httptest.NewServer(mux)
+			t.Cleanup(server.Close)
+			endpoint, err := client.NewEndpoint(server.URL)
+			require.NoError(t, err)
+			rss := func(context.Context, int) (int64, error) { return 1, nil }
+			probe := soak.NewProbe(endpoint, rss, &steppedClock{at: time.Unix(0, 0)})
+			var quiet soak.Quiet
+			type outcome struct {
+				sample soak.Sample
+				err    error
+			}
+			done := make(chan outcome, 1)
+
+			go func() {
+				sample, sampleErr := quiet.Sample(t.Context(), probe)
+				done <- outcome{sample: sample, err: sampleErr}
+			}()
+			<-arrived
+			close(drained)
+			got := <-done
+
+			require.NoError(t, got.err)
+			assert.Equal(t, tt.settled, got.sample.Goroutines)
+			assert.Equal(t, int64(1), reads.Load())
+		})
+	}
+}
+
+func TestQuietSampleFailsWhenTheEngineNeverReachesIdle(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"data":{"pid":4242}}`))
 	})
 	mux.HandleFunc("/testhooks/stats", func(w http.ResponseWriter, _ *http.Request) {
-		index := min(int(reads.Add(1))-1, len(counts)-1)
-		_, _ = fmt.Fprintf(w, `{"goroutines":%d}`, counts[index])
+		http.Error(w, "bus still busy", http.StatusServiceUnavailable)
 	})
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	endpoint, err := client.NewEndpoint(server.URL)
 	require.NoError(t, err)
-	return endpoint
-}
+	rss := func(context.Context, int) (int64, error) { return 1, nil }
+	probe := soak.NewProbe(endpoint, rss, &steppedClock{at: time.Unix(0, 0)})
+	var quiet soak.Quiet
 
-func TestQuietSampleWaitsForInFlightEngineWorkToDrain(t *testing.T) {
-	tests := []struct {
-		name   string
-		counts []int
-		want   int
-	}{
-		{name: "already settled", counts: []int{225, 225}, want: 225},
-		{name: "work draining", counts: []int{301, 250, 226, 225, 226}, want: 225},
-		{name: "a rise after the floor is ignored", counts: []int{225, 240}, want: 225},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rss := func(context.Context, int) (int64, error) { return 1, nil }
-			probe := soak.NewProbe(goroutineEngine(t, tt.counts), rss, &steppedClock{at: time.Unix(0, 0)})
-			var quiet soak.Quiet
+	_, err = quiet.Sample(t.Context(), probe)
 
-			sample, err := quiet.Sample(t.Context(), probe)
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, sample.Goroutines)
-		})
-	}
+	require.ErrorIs(t, err, soak.ErrProbeStatus)
 }

@@ -2,7 +2,6 @@ package soak
 
 import (
 	"context"
-	"fmt"
 	"sync"
 )
 
@@ -43,28 +42,5 @@ func (q *Quiet) Sample(
 ) {
 	q.gate.Lock()
 	defer q.gate.Unlock()
-	return settled(ctx, probe)
-}
-
-func settled(
-	ctx context.Context,
-	probe Probe,
-) (
-	Sample,
-	error,
-) {
-	floor, err := probe.Sample(ctx)
-	if err != nil {
-		return Sample{}, fmt.Errorf("settle: %w", err)
-	}
-	for {
-		next, nextErr := probe.Sample(ctx)
-		if nextErr != nil {
-			return Sample{}, fmt.Errorf("settle: %w", nextErr)
-		}
-		if next.Goroutines >= floor.Goroutines {
-			return floor, nil
-		}
-		floor = next
-	}
+	return probe.Sample(ctx)
 }

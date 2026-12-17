@@ -23,6 +23,7 @@ func openBus(
 		return layers{}, nil, err
 	}
 	in.bus = buildBus(in.adapters, opener, e.clock)
+	bindBusIdle(e.cfg.bindIdle, in.bus)
 	events := in.bus
 	return in, func(context.Context) error { return events.Close() }, nil
 }

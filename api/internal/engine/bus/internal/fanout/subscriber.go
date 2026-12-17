@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 )
 
 type Subscriber struct {
 	filter   Filter
 	capacity int
+	gauge    *idle.Gauge
 	release  func()
 	ready    chan struct{}
 	done     chan struct{}
@@ -22,11 +25,13 @@ type Subscriber struct {
 func newSubscriber(
 	filter Filter,
 	capacity int,
+	gauge *idle.Gauge,
 	release func(),
 ) *Subscriber {
 	return &Subscriber{
 		filter:   filter,
 		capacity: capacity,
+		gauge:    gauge,
 		release:  release,
 		ready:    make(chan struct{}, 1),
 		done:     make(chan struct{}),
@@ -57,7 +62,15 @@ func (s *Subscriber) Close() {
 	s.once.Do(func() {
 		close(s.done)
 		s.release()
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.gauge.End(len(s.queue))
+		s.queue = nil
 	})
+}
+
+func (s *Subscriber) Settled() {
+	s.gauge.End(1)
 }
 
 func (s *Subscriber) offer(
@@ -68,15 +81,22 @@ func (s *Subscriber) offer(
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	select {
+	case <-s.done:
+		return
+	default:
+	}
 	if s.resync {
 		return
 	}
 	if len(s.queue) >= s.capacity {
+		s.gauge.End(len(s.queue))
 		s.queue = nil
 		s.resync = true
 		s.wake()
 		return
 	}
+	s.gauge.Begin()
 	s.queue = append(s.queue, event)
 	s.wake()
 }

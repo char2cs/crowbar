@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLeaseOptions_ExposeNothingWithoutTheTag(
+func TestStatsOptions_ExposeNothingWithoutTheTag(
 	t *testing.T,
 ) {
-	assert.Nil(t, newHookLeases())
-	assert.Empty(t, leaseOptions(newHookLeases()))
+	assert.Nil(t, newHookStats())
+	assert.Empty(t, statsOptions(newHookStats()))
 }

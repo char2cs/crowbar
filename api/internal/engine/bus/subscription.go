@@ -12,6 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
@@ -24,6 +25,7 @@ type subscription struct {
 	seen       map[string]int64
 	sources    []string
 	log        *buslog.Log
+	gauge      *idle.Gauge
 	clock      partition.Clock
 	feed       *fanout.Subscriber
 	dispatcher *partition.Dispatcher[event.Fact]
@@ -43,9 +45,10 @@ func newSubscription(
 		seen:       seen,
 		sources:    b.sources,
 		log:        b.log,
+		gauge:      b.gauge,
 		clock:      b.clock,
 		feed:       feed,
-		dispatcher: partition.NewDispatcher(outcomeOf(handler), b.bridge, b.clock),
+		dispatcher: partition.NewDispatcher(outcomeOf(handler), b.bridge, b.clock, b.gauge),
 	}
 }
 
@@ -150,7 +153,9 @@ func (s *subscription) follow(
 		if err != nil {
 			return fmt.Errorf("bus: follow %s: %w", s.name, err)
 		}
-		if err := s.accept(live); err != nil {
+		err = s.accept(live)
+		s.feed.Settled()
+		if err != nil {
 			return err
 		}
 	}

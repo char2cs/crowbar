@@ -1,14 +1,21 @@
 package fanout
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+)
 
 type Registry struct {
+	gauge       *idle.Gauge
 	mu          sync.RWMutex
 	subscribers map[*Subscriber]struct{}
 }
 
-func NewRegistry() *Registry {
-	return &Registry{subscribers: make(map[*Subscriber]struct{})}
+func NewRegistry(
+	gauge *idle.Gauge,
+) *Registry {
+	return &Registry{gauge: gauge, subscribers: make(map[*Subscriber]struct{})}
 }
 
 func (r *Registry) Subscribe(
@@ -24,7 +31,7 @@ func (r *Registry) Subscribe(
 	if capacity < 1 {
 		return nil, ErrCapacity
 	}
-	subscriber = newSubscriber(filter, capacity, func() { r.remove(subscriber) })
+	subscriber = newSubscriber(filter, capacity, r.gauge, func() { r.remove(subscriber) })
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.subscribers[subscriber] = struct{}{}

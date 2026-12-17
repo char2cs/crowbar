@@ -14,7 +14,7 @@ func announceReady(
 	_ hookClock,
 	_ hookExit,
 	_ hookCrash,
-	_ hookLeases,
+	_ hookStats,
 ) error {
 	return nil
 }

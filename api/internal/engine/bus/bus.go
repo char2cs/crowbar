@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
@@ -42,6 +43,7 @@ type Bus struct {
 	log     *buslog.Log
 	relay   *outbox.Relay
 	live    *fanout.Registry
+	gauge   *idle.Gauge
 	signals *signal.Queue
 	clock   port.Clock
 	write   func(ctx context.Context, tx any, fact []byte) error
@@ -67,13 +69,15 @@ func New(
 	bus *Bus,
 ) {
 	busLog := buslog.New(log, log, spaces)
-	live := fanout.NewRegistry()
+	gauge := idle.NewGauge()
+	live := fanout.NewRegistry(gauge)
 	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(letters, clock)}
 	bus = &Bus{
 		bridge:  link,
 		log:     busLog,
 		relay:   outbox.New(link, link, sources),
 		live:    live,
+		gauge:   gauge,
 		signals: signal.NewQueue(),
 		clock:   clock,
 		write:   write,
@@ -132,6 +136,7 @@ func (b *Bus) Append(
 func (b *Bus) Signal(
 	sig event.Signal,
 ) {
+	b.gauge.Begin()
 	b.signals.Push(signal.Signal{
 		Kind:     string(sig.Name),
 		Target:   sig.Target,
@@ -171,6 +176,23 @@ func (b *Bus) Drain(
 		return fmt.Errorf("bus: drain: %w", err)
 	}
 	return nil
+}
+
+func (b *Bus) Idle(
+	ctx context.Context,
+) error {
+	for {
+		if err := b.gauge.Wait(ctx); err != nil {
+			return fmt.Errorf("bus: idle: %w", err)
+		}
+		relayed := b.gauge.Total()
+		if err := b.Drain(ctx); err != nil {
+			return fmt.Errorf("bus: idle: %w", err)
+		}
+		if b.gauge.Total() == relayed {
+			return nil
+		}
+	}
 }
 
 func (b *Bus) Head(
@@ -281,6 +303,7 @@ func (b *Bus) signalLoop(
 			return ignoreStop(err)
 		}
 		b.fanOutSignal(ctx, sig)
+		b.gauge.End(1)
 	}
 }
 
