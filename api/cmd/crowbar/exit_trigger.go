@@ -28,6 +28,11 @@ func (t *exitTrigger) armAtCommit(
 	t.remaining.Store(n)
 }
 
+func (t *exitTrigger) disarm() {
+	t.remaining.Store(0)
+	t.fact.Store(nil)
+}
+
 func (t *exitTrigger) armAtFact(
 	fact string,
 ) {

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"gorm.io/gorm"
@@ -57,7 +58,7 @@ func (s Store) read(
 		snapshot.Ignore = aggregate.Ignore
 		snapshot.Allocations = aggregate.Allocations
 		return err
-	})
+	}, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("folder store: get %s: %w", space, err)
 	}

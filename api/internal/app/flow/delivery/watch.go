@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/core/readonce"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -28,6 +29,8 @@ func (d *Delivery) syncSpace(
 	spaceID string,
 	chosen func(held domainfolder.Folder) bool,
 ) error {
+	ctx, end := readonce.Begin(ctx)
+	defer end()
 	snapshot, err := d.folders.Tree(ctx, spaceID)
 	if err != nil {
 		return fmt.Errorf("delivery: read tree of %s: %w", spaceID, err)

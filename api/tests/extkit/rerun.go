@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 )
 
 func (s *HarnessSession) Rerun(
@@ -28,12 +29,12 @@ func (s *HarnessSession) rerunAction(
 ) (
 	err error,
 ) {
-	clean, err := s.sameKey(ctx, subject, id)
+	clean, outcome, err := s.sameKey(ctx, subject, id)
 	if err != nil {
 		return fmt.Errorf("rerun %s: same key: %w", id, err)
 	}
 	for _, fact := range writeFacts() {
-		if factErr := s.afterPartial(ctx, subject, id, fact, clean); factErr != nil {
+		if factErr := s.afterPartial(ctx, subject, id, fact, clean, outcome); factErr != nil {
 			err = errors.Join(err, fmt.Errorf("rerun %s: partial at %s: %w", id, fact, factErr))
 		}
 	}
@@ -46,27 +47,28 @@ func (s *HarnessSession) sameKey(
 	id string,
 ) (
 	clean map[string]int,
+	outcome error,
 	err error,
 ) {
 	space, action, err := s.prepared(ctx, subject, id)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	key := newKey()
-	first, firstErr := s.actKeyed(ctx, subject.ID, action, key)
+	first, firstErr := s.fireKeyed(ctx, subject, action, key)
 	once, err := s.settled(ctx, space)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	second, secondErr := s.actKeyed(ctx, subject.ID, action, key)
+	second, secondErr := s.fireKeyed(ctx, subject, action, key)
 	twice, err := s.settled(ctx, space)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if (firstErr == nil) != (secondErr == nil) || first != second {
-		return nil, errors.Join(ErrChanged, firstErr, secondErr)
+	if !sameOutcome(firstErr, secondErr) || first != second {
+		return nil, nil, errors.Join(ErrChanged, firstErr, secondErr)
 	}
-	return once.shape(), errors.Join(twice.sameShape(once.shape()), twice.faults())
+	return once.shape(), firstErr, errors.Join(twice.sameShape(once.shape()), twice.faults())
 }
 
 func (s *HarnessSession) afterPartial(
@@ -75,20 +77,21 @@ func (s *HarnessSession) afterPartial(
 	id string,
 	fact string,
 	clean map[string]int,
+	outcome error,
 ) error {
 	space, action, err := s.prepared(ctx, subject, id)
 	if err != nil {
 		return err
 	}
 	killed, err := s.killAt(ctx, fact, func(inner context.Context) error {
-		_, actErr := s.actKeyed(inner, subject.ID, action, newKey())
+		_, actErr := s.fireKeyed(inner, subject, action, newKey())
 		return actErr
 	})
 	if err != nil || !killed {
 		return err
 	}
-	if _, err = s.actKeyed(ctx, subject.ID, action, newKey()); err != nil {
-		return fmt.Errorf("re-run: %w", err)
+	if _, err = s.fireKeyed(ctx, subject, action, newKey()); !sameOutcome(err, outcome) {
+		return errors.Join(ErrCall, fmt.Errorf("re-run: outcome %v differs from the clean run's %v", err, outcome))
 	}
 	after, err := s.settled(ctx, space)
 	if err != nil {
@@ -106,10 +109,37 @@ func (s *HarnessSession) prepared(
 	action HarnessAction,
 	err error,
 ) {
-	space, err = s.seedSpace(ctx, subject)
+	space, bound, err := s.seedBound(ctx, subject)
 	if err != nil {
 		return "", HarnessAction{}, err
 	}
-	action, err = s.actionFor(ctx, subject, id, space)
+	if err = s.setupFor(ctx, subject, id, space, bound); err != nil {
+		return "", HarnessAction{}, err
+	}
+	action, err = s.actionFor(ctx, subject, id, space, bound)
 	return space, action, err
+}
+
+func refusalOf(
+	err error,
+) (
+	refusal *HarnessCallError,
+) {
+	if !errors.As(err, &refusal) || refusal.Status >= http.StatusInternalServerError {
+		return nil
+	}
+	return refusal
+}
+
+func sameOutcome(
+	first error,
+	second error,
+) (
+	same bool,
+) {
+	if first == nil || second == nil {
+		return first == nil && second == nil
+	}
+	a, b := refusalOf(first), refusalOf(second)
+	return a != nil && b != nil && a.Status == b.Status && a.Code == b.Code
 }

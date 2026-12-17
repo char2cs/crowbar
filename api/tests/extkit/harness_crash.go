@@ -34,6 +34,15 @@ func (s *HarnessSession) CrashAt(
 	return nil
 }
 
+func (s *HarnessSession) disarm(
+	ctx context.Context,
+) error {
+	if err := s.client.Call(ctx, http.MethodDelete, exitPath, nil, nil); err != nil {
+		return fmt.Errorf("disarm: %w", err)
+	}
+	return nil
+}
+
 func (s *HarnessSession) awaitKill(
 	ctx context.Context,
 	fact string,

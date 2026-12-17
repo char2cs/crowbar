@@ -20,8 +20,12 @@ type RerunSubject struct {
 	Version string   `json:"-"`
 	Actions []string `json:"-"`
 	Events  []string `json:"-"`
+	Remove  string   `json:"-"`
+	Retries []string `json:"-"`
 	Repos   []string
 	Seed    []HarnessAction
+	Setup   map[string][]HarnessAction
+	Calls   map[string]HarnessAction
 	Pending []string
 	Inputs  map[string]json.RawMessage
 	Update  string
@@ -67,9 +71,16 @@ func LoadSubject(
 		ID:      manifest.ID,
 		Version: manifest.Version,
 		Events:  manifest.Events.Subscribe,
+		Remove:  manifest.Contributes.Folders.Remove,
 	}
 	for _, action := range manifest.Contributes.Actions {
+		if action.opensCoreTarget() {
+			continue
+		}
 		subject.Actions = append(subject.Actions, action.ID)
+		if action.Retry {
+			subject.Retries = append(subject.Retries, action.ID)
+		}
 	}
 	return subject, nil
 }

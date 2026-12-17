@@ -3,10 +3,13 @@ package store_test
 import (
 	"context"
 	"testing"
+	"time"
 
+	"github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -58,3 +61,22 @@ func TestGet_ReadsOncePerReadSession(t *testing.T) {
 	assert.Equal(t, seen, again)
 	assert.Len(t, fresh.Tree.Folders(), 2)
 }
+
+func TestGet_ReadsWhileAWriterHoldsTheDatabase(t *testing.T) {
+	f := open(t)
+	ctx, cancel := context.WithTimeout(context.Background(), readWindow)
+	defer cancel()
+	var snapshot store.Snapshot
+	var readErr error
+
+	writeErr := f.events.Atomically(context.Background(), func(models.Tx) error {
+		snapshot, readErr = f.store.Get(ctx, testSpace)
+		return nil
+	})
+
+	require.NoError(t, writeErr)
+	require.NoError(t, readErr)
+	assert.Equal(t, folder.Empty(testSpace), snapshot.Tree)
+}
+
+const readWindow = 2 * time.Second

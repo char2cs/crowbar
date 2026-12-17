@@ -10,4 +10,5 @@ type hookExit interface {
 	armAtFact(
 		fact string,
 	)
+	disarm()
 }
