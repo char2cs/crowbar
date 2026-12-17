@@ -42,6 +42,7 @@ func (f *Flows) start(
 	err := errors.Join(
 		f.Extension.delivery.Start(ctx),
 		f.Extension.relay.Start(ctx),
+		f.Extension.presence.Start(ctx),
 		f.Reconcile.watch.Start(ctx),
 		f.Structure.due.Start(ctx),
 		in.Engines.Bus.Subscribe(ctx, newthreadSubscriber, map[string]int64{}, f.Newthread.start.Heard),
