@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 type Subscriber struct {
 	filter   Filter
 	capacity int
-	gauge    *idle.Gauge
+	gauge    *signal.Gauge
 	release  func()
 	ready    chan struct{}
 	done     chan struct{}
@@ -25,7 +25,7 @@ type Subscriber struct {
 func newSubscriber(
 	filter Filter,
 	capacity int,
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 	release func(),
 ) *Subscriber {
 	return &Subscriber{

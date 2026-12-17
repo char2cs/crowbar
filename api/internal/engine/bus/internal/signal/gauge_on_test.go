@@ -1,6 +1,6 @@
 //go:build testhooks
 
-package idle_test
+package signal_test
 
 import (
 	"context"
@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 func beginUnits(
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 	count int,
 ) {
 	for range count {
@@ -22,7 +22,7 @@ func beginUnits(
 }
 
 func endUnits(
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 	units []int,
 ) {
 	for _, n := range units {
@@ -32,10 +32,8 @@ func endUnits(
 
 func waitInBackground(
 	ctx context.Context,
-	gauge *idle.Gauge,
-) (
-	woke <-chan error,
-) {
+	gauge *signal.Gauge,
+) <-chan error {
 	result := make(chan error, 1)
 	go func() { result <- gauge.Wait(ctx) }()
 	return result
@@ -54,7 +52,7 @@ func TestGaugeWaitReturnsOnceEveryBeganUnitEnded(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gauge := idle.NewGauge()
+			gauge := signal.NewGauge()
 			beginUnits(gauge, tt.begin)
 			woke := waitInBackground(t.Context(), gauge)
 			endUnits(gauge, tt.end)
@@ -66,7 +64,7 @@ func TestGaugeWaitReturnsOnceEveryBeganUnitEnded(t *testing.T) {
 }
 
 func TestGaugeWaitHoldsWhileUnitsAreOpen(t *testing.T) {
-	gauge := idle.NewGauge()
+	gauge := signal.NewGauge()
 	gauge.Begin()
 	gauge.Begin()
 	gauge.End(1)
@@ -81,7 +79,7 @@ func TestGaugeWaitHoldsWhileUnitsAreOpen(t *testing.T) {
 }
 
 func TestGaugeTotalCountsEveryBegin(t *testing.T) {
-	gauge := idle.NewGauge()
+	gauge := signal.NewGauge()
 	gauge.Begin()
 	gauge.End(1)
 	gauge.Begin()
@@ -99,7 +97,7 @@ func TestGaugeEndIgnoresNonPositiveUnits(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gauge := idle.NewGauge()
+			gauge := signal.NewGauge()
 			gauge.Begin()
 			gauge.Begin()
 			ctx, cancel := context.WithCancel(t.Context())
@@ -110,4 +108,50 @@ func TestGaugeEndIgnoresNonPositiveUnits(t *testing.T) {
 			require.ErrorIs(t, gauge.Wait(ctx), context.Canceled)
 		})
 	}
+}
+
+func settled(
+	t *testing.T,
+	gauge *signal.Gauge,
+) bool {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	return gauge.Wait(ctx) == nil
+}
+
+func TestNextHoldsTheGaugeOpenUntilEnded(
+	t *testing.T,
+) {
+	gauge := signal.NewGauge()
+	q := signal.NewQueue(gauge)
+	sig := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a"}
+	for range 200 {
+		q.Push(sig)
+		q.Push(sig)
+	}
+
+	_, err := q.Next(t.Context())
+	require.NoError(t, err)
+	require.False(t, settled(t, gauge))
+	gauge.End(1)
+
+	require.True(t, settled(t, gauge))
+}
+
+func TestCloseSettlesQueuedSignalsAndDiscardsLaterOnes(
+	t *testing.T,
+) {
+	gauge := signal.NewGauge()
+	q := signal.NewQueue(gauge)
+	q.Push(signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a"})
+	q.Push(signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/b"})
+	require.False(t, settled(t, gauge))
+
+	q.Close()
+	q.Push(signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/c"})
+
+	require.True(t, settled(t, gauge))
+	q.Close()
+	require.True(t, settled(t, gauge))
 }

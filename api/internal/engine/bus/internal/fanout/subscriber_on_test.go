@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 func settled(
 	t *testing.T,
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 ) bool {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -66,7 +66,7 @@ func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gauge := idle.NewGauge()
+			gauge := signal.NewGauge()
 			registry := fanout.NewRegistry(gauge)
 			s, err := registry.Subscribe(everything, tt.capacity)
 			require.NoError(t, err)

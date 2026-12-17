@@ -1,6 +1,6 @@
 //go:build testhooks
 
-package idle
+package signal
 
 import (
 	"context"
@@ -25,7 +25,7 @@ func (g *Gauge) Wait(
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("idle: wait: %w", ctx.Err())
+			return fmt.Errorf("signal: wait: %w", ctx.Err())
 		case <-drained:
 		}
 	}

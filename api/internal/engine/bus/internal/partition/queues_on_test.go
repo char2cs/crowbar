@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 func failingHandler(
@@ -52,7 +52,7 @@ func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gauge := idle.NewGauge()
+			gauge := signal.NewGauge()
 			clock := newFakeClock()
 			d := partition.NewDispatcher(failingHandler, newSink(), clock, gauge)
 			ctx, cancel := context.WithCancel(t.Context())

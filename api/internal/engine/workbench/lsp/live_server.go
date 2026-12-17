@@ -4,7 +4,7 @@ import "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/ma
 
 type liveServer interface {
 	manager.Server
-	manager.Messenger
-	manager.Executor
-	manager.Restorer
+	messenger
+	executor
+	restorer
 }

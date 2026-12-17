@@ -1,4 +1,4 @@
-package manager
+package lsp
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
 
-type Restorer interface {
+type restorer interface {
 	SemanticTokens() semtok.Support
 	Replay(
 		ctx context.Context,

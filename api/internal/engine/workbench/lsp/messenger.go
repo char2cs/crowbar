@@ -1,11 +1,11 @@
-package manager
+package lsp
 
 import (
 	"context"
 	"encoding/json"
 )
 
-type Messenger interface {
+type messenger interface {
 	Request(
 		ctx context.Context,
 		method string,

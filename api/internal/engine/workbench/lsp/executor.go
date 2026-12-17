@@ -1,11 +1,11 @@
-package manager
+package lsp
 
 import (
 	"context"
 	"encoding/json"
 )
 
-type Executor interface {
+type executor interface {
 	CanExecute(
 		command string,
 	) bool
