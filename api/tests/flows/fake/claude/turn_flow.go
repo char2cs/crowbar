@@ -155,6 +155,14 @@ func (t *turn) post(
 	if err != nil {
 		return fmt.Errorf("post %s: %w", action.Event, err)
 	}
-	t.session.config.Emitter.EmitRoute(ctx, action.Event, body)
-	return nil
+	if action.Reply == 0 {
+		t.session.config.Emitter.EmitRoute(ctx, action.Event, body)
+		return nil
+	}
+	status := t.session.config.Emitter.RouteStatus(ctx, action.Event, body)
+	if status == action.Reply {
+		return nil
+	}
+	t.screen().Line(fmt.Sprintf("[post %s answered %d, wanted %d]", action.Event, status, action.Reply))
+	return ExitError{Code: exitReplyMismatch}
 }

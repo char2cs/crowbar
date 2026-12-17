@@ -98,16 +98,6 @@ func TestRegression_Symptom3_ATailChunkAfterStopNeverOverwritesTheReply(t *testi
 	assert.NotContains(t, assistantTexts(c.messages(t)), tail)
 }
 
-func TestRegression_Symptom3_ASubagentsToolCallsAreRecorded(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	subagent := fixtureField(t, "05-SubagentStart.json", "agent_id")
-
-	c.replayRange(t, 0, 11)
-
-	assert.Equal(t, []string{fixtureField(t, "10-PreToolUse.json", "tool_use_id")}, c.scopedToolIDs(t, subagent),
-		"the subagent's own tool call is recorded under it")
-}
-
 func (c turnChat) backgroundActivity(t *testing.T, files ...string) map[string]string {
 	t.Helper()
 	rows := ledgerRows(t, c.h, c.chatID)
@@ -167,29 +157,6 @@ func TestRegression_ABackgroundSubagentKeepsTheChatWorkingUntilItStops(t *testin
 	assert.False(t, c.working(t), "every subagent stopped and the hand-back's turn closed")
 	assert.Contains(t, assistantTexts(c.messages(t)), fixtureField(t, "28-Stop.json", "last_assistant_message"),
 		"the hand-back's reply is recorded")
-}
-
-func TestRegression_ATodoListBecomesPlanRows(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	for id, subject := range map[string]string{"1": "Read a.txt", "2": "Run echo"} {
-		c.hook(t, c.launch, "plan_step", map[string]any{
-			"hook_event_name": "TaskCreated", "prompt_id": "A", "task_id": id, "task_subject": subject,
-		})
-	}
-	c.hook(t, c.launch, "plan_step", map[string]any{
-		"hook_event_name": "PostToolUse", "prompt_id": "A", "tool_name": "TaskUpdate",
-		"tool_input":    map[string]any{"taskId": "1", "status": "in_progress"},
-		"tool_response": map[string]any{"statusChange": map[string]any{"from": "pending", "to": "in_progress"}},
-	})
-
-	c.h.Quiesce()
-	steps := map[string]string{}
-	for _, s := range chatState(t, c.h, c.chatID).Plan() {
-		steps[s.Text] = s.Status
-	}
-	assert.Equal(t, map[string]string{"Read a.txt": "active", "Run echo": "pending"}, steps)
 }
 
 func TestRegression_AChildsEarlyFrameSurvivesALateTurnEnd(t *testing.T) {
@@ -263,31 +230,6 @@ func TestRegression_ARetriedHookDeliveryRecordsItsFactOnce(t *testing.T) {
 
 	assert.Len(t, toolCalls(t, h, chatID), 1, "a retried tool hook is one tool call")
 	assert.Len(t, asksOf(t, h, chatID), 1, "a retried permission is one card")
-}
-
-func TestRegression_ATurnFailureReasonStaysVisible(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	c.hook(t, c.launch, "turn_failed", map[string]any{
-		"prompt_id": "A", "error": "rate_limit", "last_assistant_message": "usage limit reached",
-	})
-	assert.False(t, c.working(t))
-
-	failures := rowsOf(t, c.feedRows(t), ledger.KindTurnFailed, func(ledger.TurnFailed) bool { return true })
-	require.Len(t, failures, 1, "the failure is one notice")
-	assert.Contains(t, cmp.Or(failures[0].Detail, failures[0].Reason), "usage limit")
-}
-
-func TestRegression_ATurnFailureCarriesTheKindItsDescriptorClassified(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	c.hook(t, c.launch, "turn_failed", map[string]any{"prompt_id": "A", "error": "rate_limit"})
-
-	failures := rowsOf(t, c.feedRows(t), ledger.KindTurnFailed, func(ledger.TurnFailed) bool { return true })
-	require.Len(t, failures, 1)
-	assert.Equal(t, "limit", failures[0].Kind)
 }
 
 func TestRegression_Symptom3_AReplyIsOneMessageWhicheverOfItsHooksLandsFirst(t *testing.T) {

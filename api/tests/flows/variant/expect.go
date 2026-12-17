@@ -64,6 +64,44 @@ func expectContains(
 	return nil
 }
 
+func expectOrdered(
+	response client.Response,
+	ordered map[string]any,
+) error {
+	if len(ordered) == 0 {
+		return nil
+	}
+	data, err := responseData(response)
+	if err != nil {
+		return fmt.Errorf("expect ordered: %w", err)
+	}
+	for _, key := range slices.Sorted(maps.Keys(ordered)) {
+		got := lookup(data, key)
+		if !includesInOrder(got, ordered[key]) {
+			return fmt.Errorf("expect ordered %q: got %v, want %v in this order: %w", key, got, ordered[key], ErrUnexpected)
+		}
+	}
+	return nil
+}
+
+func includesInOrder(
+	got any,
+	want any,
+) bool {
+	gotList, isList := got.([]any)
+	wantList, wanted := want.([]any)
+	if !isList || !wanted {
+		return false
+	}
+	next := 0
+	for _, item := range gotList {
+		if next < len(wantList) && includes(item, wantList[next]) {
+			next++
+		}
+	}
+	return next == len(wantList)
+}
+
 func responseData(
 	response client.Response,
 ) (

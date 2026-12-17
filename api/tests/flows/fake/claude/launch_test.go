@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -78,6 +79,22 @@ func TestOpenLaunch(t *testing.T) {
 			assertLaunch(t, launch, err, launchWant{err: tc.wantErr, fail: tc.wantFail, session: tc.wantSession, resumed: tc.wantResumed, prompt: tc.invocation.Prompt})
 		})
 	}
+}
+
+func TestOpenLaunchRecordsItsArgvCwdAndPid(t *testing.T) {
+	root := t.TempDir()
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
+	env := Environment{
+		Args:   []string{"--session-id", "fixed"},
+		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: Sleep,
+	}
+	_, err := OpenLaunch(env, Invocation{SessionID: "fixed"}, NewScreen(&strings.Builder{}))
+	require.NoError(t, err)
+	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "fixed"))
+	require.NoError(t, err)
+	require.Contains(t, string(recorded), "argv: --session-id fixed\ncwd: "+root+"\npid: "+strconv.Itoa(os.Getpid())+"\n")
 }
 
 func TestOpenLaunchGeneratesASessionId(t *testing.T) {

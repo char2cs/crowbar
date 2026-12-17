@@ -8,14 +8,15 @@ import (
 )
 
 const (
-	exitKilled    = 143
-	exitRefused   = 1
-	exitFailure   = 2
-	exitClean     = 0
-	versionText   = "2.1.281 (Claude Code)"
-	pluginListing = "[]"
-	readyNotice   = "claude ready"
-	refusedNotice = "No conversation found with session ID: "
+	exitKilled        = 143
+	exitRefused       = 1
+	exitFailure       = 2
+	exitReplyMismatch = 3
+	exitClean         = 0
+	versionText       = "2.1.281 (Claude Code)"
+	pluginListing     = "[]"
+	readyNotice       = "claude ready"
+	refusedNotice     = "No conversation found with session ID: "
 )
 
 func Run(

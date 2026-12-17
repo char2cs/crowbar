@@ -7,8 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -17,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/stream"
 	"github.com/char2cs/crowbar/api/tests/kit"
@@ -77,30 +74,6 @@ func TestRegression_Symptom4_ARunnerExitClosesItsTurnAndTheNextPromptGoesThrough
 
 	next := promptLaunch(t, c.h, c.imported, c.fake, c.chatID, "two", "")
 	assert.NotEqual(t, l.RunnerID, next.RunnerID, "the next prompt launched a new CLI")
-}
-
-func TestRegression_Symptom4_StopClosesTheTurnAtOnce(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
-
-	_ = c.h.raw(http.MethodPost, repoBase(c.imported)+"/chats/"+c.chatID+"/stop", nil, http.StatusNoContent).Body.Close()
-	assert.False(t, c.working(t), "Stop records the turn's end before it returns")
-
-	c.feed.awaitRunnerGone(c.chatID, c.launch.RunnerID)
-	var kinds []string
-	for _, r := range c.feed.liveRows() {
-		if r.Kind != string(stream.KindChatEntity) || r.ID != c.chatID || r.Gone {
-			continue
-		}
-		onRunner := r.Data["liveRunnerId"] == c.launch.RunnerID
-		switch {
-		case onRunner && r.Data["working"] != true && len(kinds) == 0:
-			kinds = append(kinds, "turn_stopped")
-		case !onRunner && !slices.Contains(kinds, "exited"):
-			kinds = append(kinds, "exited")
-		}
-	}
-	assert.Equal(t, []string{"turn_stopped", "exited"}, kinds, "the turn closes before the CLI is told to quit")
 }
 
 func TestRegression_Symptom4_ProviderIdleClosesARunningTurn(t *testing.T) {
@@ -216,15 +189,6 @@ func TestRegression_HooksAfterChatDeleteAreRefusedNotResurrected(t *testing.T) {
 	_ = c.h.raw(http.MethodGet, repoBase(c.imported)+"/chats/"+c.chatID, nil, http.StatusNotFound).Body.Close()
 }
 
-func TestRegression_AnUnmappableHookIsRefusedVisibly(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	before := chatDeadLetters(t, c.h)
-
-	resp := c.launch.PostHook(t, c.h.url+repoBase(c.imported), "claude", "user_prompt", []byte(`{"session_id":"s"}`)) //nolint:bodyclose // PostHook closes the body and returns a buffered copy
-	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode, "a prompt hook without its prompt")
-	assert.Equal(t, before+1, chatDeadLetters(t, c.h))
-}
-
 func TestRegression_AHookRepliesOnlyAfterItsRowsAreReadable(t *testing.T) {
 	c := newTurnChat(t, newHarness(t))
 	c.hook(t, c.launch, "user_prompt", map[string]any{"prompt": "readable on the reply", "prompt_id": "R"})
@@ -238,19 +202,4 @@ func TestRegression_AHookRepliesOnlyAfterItsRowsAreReadable(t *testing.T) {
 		}
 	}
 	assert.Contains(t, texts, "readable on the reply")
-}
-
-func TestRegression_APlainTurnKeepsNoDeadLetter(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.hook(t, c.launch, "user_prompt", map[string]any{"prompt": "plain", "prompt_id": "P"})
-	c.hook(t, c.launch, "subagent_post", map[string]any{"agent_id": "a-housekeeping", "prompt_id": "P"})
-	c.hook(t, c.launch, "turn_stop", map[string]any{"prompt_id": "P", "last_assistant_message": "done"})
-	c.h.QuiesceReactors()
-
-	db := openSQLite(t, filepath.Join(homeAt(t, c.h.home).Store(), ledgerstore.FileName))
-	defer closeSQLite(t, db)
-	var letters []string
-	require.NoError(t, db.Raw(`SELECT event || ':' || reason FROM ledger_dead_letters`).Scan(&letters).Error)
-	assert.Empty(t, letters, "a plain turn leaves no dead letter")
-	assert.Zero(t, chatDeadLetters(t, c.h))
 }

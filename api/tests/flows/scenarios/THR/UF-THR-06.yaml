@@ -25,6 +25,10 @@ when:
       action: home.thread.stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {status: 204}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
+      expect: {working: false}
   - post:
       action: home.thread.prompt
       args:
@@ -38,3 +42,7 @@ then:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000006}
       expect: {id: 7a110000-0000-4000-8000-000000000006}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
+      ordered: {/rows: [{kind: turn_ended}, {kind: runner_exited}]}

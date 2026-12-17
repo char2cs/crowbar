@@ -90,6 +90,34 @@ func TestEmitterEmitRoute(t *testing.T) {
 	require.Empty(t, out.String())
 }
 
+func TestEmitterRouteStatus(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		route  string
+		want   int
+	}{
+		{name: "accepted", route: "tool_post", want: http.StatusOK},
+		{name: "refused", status: http.StatusUnprocessableEntity, route: "tool_post", want: http.StatusUnprocessableEntity},
+		{name: "unrouted", route: "unknown", want: http.StatusOK},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(&hookReceiver{status: tc.status})
+			defer server.Close()
+			hooks := Hooks{"PostToolUse": {{Hook: Hook{Type: "http", URL: server.URL + "/tool_post"}}}}
+			emitter := NewEmitter(hooks, NewScreen(&bytes.Buffer{}))
+			require.Equal(t, tc.want, emitter.RouteStatus(context.Background(), tc.route, []byte("{}")))
+		})
+	}
+}
+
+func TestEmitterRouteStatusIsZeroWhenTheHookCannotBeReached(t *testing.T) {
+	hooks := Hooks{"PostToolUse": {{Hook: Hook{Type: "http", URL: "http://127.0.0.1:1/tool_post"}}}}
+	emitter := NewEmitter(hooks, NewScreen(&bytes.Buffer{}))
+	require.Zero(t, emitter.RouteStatus(context.Background(), "tool_post", []byte("{}")))
+}
+
 func TestEmitterReportsUnmarshalablePayload(t *testing.T) {
 	var out bytes.Buffer
 	emitter := NewEmitter(Hooks{}, NewScreen(&out))

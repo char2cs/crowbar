@@ -23,6 +23,26 @@ func runExpectation(
 	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
 }
 
+func TestOrderedExpectationsRequireTheListInOrder(t *testing.T) {
+	const body = `{"data":{"rows":[{"kind":"a"},{"kind":"b"},{"kind":"c"}],"n":1}}`
+	tests := []struct {
+		name    string
+		ordered map[string]any
+		wantErr error
+	}{
+		{name: "in order", ordered: map[string]any{"/rows": []any{map[string]any{"kind": "a"}, map[string]any{"kind": "c"}}}},
+		{name: "out of order", ordered: map[string]any{"/rows": []any{map[string]any{"kind": "c"}, map[string]any{"kind": "a"}}}, wantErr: variant.ErrUnexpected},
+		{name: "missing", ordered: map[string]any{"/rows": []any{map[string]any{"kind": "z"}}}, wantErr: variant.ErrUnexpected},
+		{name: "not a list", ordered: map[string]any{"/n": []any{1}}, wantErr: variant.ErrUnexpected},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := runExpectation(t, body, scenario.Call{Action: "a", Ordered: tc.ordered})
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
+
 func TestExpectedPointersReachInsideArrays(t *testing.T) {
 	const body = `{"data":{"rows":[{"kind":"say","seq":1},{"kind":"ask","seq":2}],"meta":{"n":3}}}`
 	tests := []struct {

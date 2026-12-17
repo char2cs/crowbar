@@ -3,4 +3,4 @@ steps:
   - do: fail
     reason: Usage limit reached
     kind: rate_limit
-    detail: resets at 18:00
+    message: usage limit reached

@@ -10,6 +10,7 @@ const (
 	predicateClose  = "]"
 	predicateEquals = "="
 	decodeKey       = "@json"
+	fieldSeparator  = "."
 )
 
 type segment struct {
@@ -65,11 +66,25 @@ func (s segment) pick(
 	}
 	for _, item := range items {
 		fields, isObject := item.(map[string]any)
-		if isObject && fmt.Sprint(fields[s.field]) == s.value {
+		if isObject && s.matches(fields) {
 			return item, true
 		}
 	}
 	return nil, false
+}
+
+func (s segment) matches(
+	fields map[string]any,
+) bool {
+	var current any = fields
+	for _, token := range strings.Split(s.field, fieldSeparator) {
+		next, found := child(current, token)
+		if !found {
+			return false
+		}
+		current = next
+	}
+	return fmt.Sprint(current) == s.value
 }
 
 func decodeString(

@@ -127,6 +127,34 @@ func TestTurnFlowSteps(t *testing.T) {
 	}
 }
 
+func TestTurnPostChecksTheReplyItExpects(t *testing.T) {
+	tests := []struct {
+		name     string
+		steps    string
+		status   int
+		wantExit bool
+	}{
+		{name: "matching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 422},
+		{name: "mismatching", steps: "steps:\n  - {do: post, event: telemetry, reply: 422}\n", status: 200, wantExit: true},
+		{name: "accepted by default", steps: "steps:\n  - {do: post, event: telemetry, reply: 200}\n", status: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, tc.steps, nil, "")
+			h.receiver.status = tc.status
+			err := h.session.Prompt(context.Background(), "go")
+			if !tc.wantExit {
+				require.NoError(t, err)
+				return
+			}
+			var exit ExitError
+			require.ErrorAs(t, err, &exit)
+			require.Equal(t, exitReplyMismatch, exit.Code)
+			require.Contains(t, h.out.String(), "wanted 422")
+		})
+	}
+}
+
 func TestTurnExitStopsTheProcessWithItsCode(t *testing.T) {
 	tests := []struct {
 		name  string

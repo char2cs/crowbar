@@ -6,6 +6,7 @@ type Call struct {
 	Headers  map[string]string `yaml:"headers"`
 	Expect   map[string]any    `yaml:"expect"`
 	Contains map[string]any    `yaml:"contains"`
+	Ordered  map[string]any    `yaml:"ordered"`
 }
 
 func (c *Call) Validate() error {

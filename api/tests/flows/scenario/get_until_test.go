@@ -24,6 +24,7 @@ func TestGetUntilValidate(t *testing.T) {
 	}{
 		{name: "expect with deadline", until: scenario.GetUntil{Call: call("thread.get", map[string]any{"working": false}, nil), Deadline: time.Second}},
 		{name: "contains with deadline", until: scenario.GetUntil{Call: call("thread.row.list", nil, map[string]any{"/rows": []any{}}), Deadline: time.Second}},
+		{name: "ordered with deadline", until: scenario.GetUntil{Call: scenario.Call{Action: "thread.row.list", Ordered: map[string]any{"/rows": []any{}}}, Deadline: time.Second}},
 		{name: "no action", until: scenario.GetUntil{Call: call("", map[string]any{"a": 1}, nil), Deadline: time.Second}, wantErr: scenario.ErrMissingField},
 		{name: "no deadline", until: scenario.GetUntil{Call: call("thread.get", map[string]any{"a": 1}, nil)}, wantErr: scenario.ErrNoDeadline},
 		{name: "nothing to wait for", until: scenario.GetUntil{Call: call("thread.get", nil, nil), Deadline: time.Second}, wantErr: scenario.ErrNoCondition},

@@ -333,6 +333,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		{name: "claude-output", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-narrate", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-tool", until: "Stop", want: []string{"PostToolUseFailure", "PreToolUse", "PostToolUse"}},
+		{name: "claude-mcp-tool", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-git-tool", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-branch-out", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-context", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},

@@ -103,21 +103,6 @@ func untilExitedWith(t *testing.T, h *harness, chatID, reason string) {
 		10*time.Second, 10*time.Millisecond, "the chat's runner never exited with %s", reason)
 }
 
-func TestRegression_Symptom2_ALaunchCarriesASessionIDTheChatAlreadyOwns(t *testing.T) {
-	h := newHarness(t)
-	imported := importWritableWorkspace(t, h)
-	fake := kit.InstallFakeProvider(t, h.home, kit.FakeSpec{Base: "claude"})
-
-	chatID, l := createFakeChat(t, h, imported, fake)
-
-	s := argAfter(l.Argv, "--session-id")
-	_, err := uuid.Parse(s)
-	require.NoError(t, err, "the first launch names the session the chat owns: %v", l.Argv)
-	view := readChatSession(t, h, imported, chatID)
-	require.NotNil(t, view.Conversation, "the chat owns its session before the CLI says a word")
-	assert.Equal(t, chatConversationView{ProviderID: "claude", SessionID: s, State: "bound"}, *view.Conversation)
-}
-
 func TestRegression_Symptom2_EveryLaterLaunchResumesTheBoundSession(t *testing.T) {
 	home := t.TempDir()
 	h := newHarnessAt(t, home)
