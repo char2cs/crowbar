@@ -22,32 +22,33 @@ describe('exportDiagnostics', () => {
     vi.unstubAllGlobals()
   })
 
-  it('rejects in the phone app without invoking', async () => {
-    platform.mobile = true
-    vi.stubGlobal(INTERNALS, { invoke })
+  it.each([
+    { name: 'in the phone app', mobile: true, global: INTERNALS },
+    { name: 'outside the desktop app', mobile: false, global: 'NOT_TAURI' },
+  ])('rejects $name without invoking', async ({ mobile, global }) => {
+    platform.mobile = mobile
+    vi.stubGlobal(global, { invoke })
 
     await expect(exportDiagnostics()).rejects.toThrow('desktop app')
     expect(invoke).not.toHaveBeenCalled()
   })
 
-  it('rejects outside the desktop app instead of invoking nothing', async () => {
-    await expect(exportDiagnostics()).rejects.toThrow('desktop app')
-    expect(invoke).not.toHaveBeenCalled()
-  })
-
-  it('resolves the bundle path from the diagnostics_export command', async () => {
-    invoke.mockResolvedValue(BUNDLE)
+  it.each([
+    {
+      name: 'resolves the bundle path',
+      setup: () => invoke.mockResolvedValue(BUNDLE),
+      expected: BUNDLE,
+    },
+    {
+      name: 'propagates command failures so the caller can toast them',
+      setup: () => invoke.mockRejectedValueOnce(new Error('daemon socket unknown')),
+      expected: new Error('daemon socket unknown'),
+    },
+  ])('$name', async ({ setup, expected }) => {
+    setup()
     vi.stubGlobal(INTERNALS, { invoke })
 
-    await expect(exportDiagnostics()).resolves.toBe(BUNDLE)
-    expect(invoke).toHaveBeenCalledTimes(1)
-  })
-
-  it('propagates command failures so the caller can toast them', async () => {
-    invoke.mockRejectedValueOnce(new Error('daemon socket unknown'))
-    vi.stubGlobal(INTERNALS, { invoke })
-
-    await expect(exportDiagnostics()).rejects.toThrow('daemon socket unknown')
+    await expect(exportDiagnostics().catch((error: unknown) => error)).resolves.toEqual(expected)
     expect(invoke).toHaveBeenCalledTimes(1)
   })
 })
