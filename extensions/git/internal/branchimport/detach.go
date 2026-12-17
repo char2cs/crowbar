@@ -72,6 +72,24 @@ func (s *Service) rehome(
 	branch string,
 	stored folder.Stored,
 ) error {
+	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
+	if err != nil {
+		return fmt.Errorf("branchimport: start operation: %w", err)
+	}
+	if err = s.readd(call, repo, branch, stored); err != nil {
+		s.warn(operation.Fail(err.Error()))
+		return err
+	}
+	s.warn(operation.Succeed())
+	return nil
+}
+
+func (s *Service) readd(
+	call guest.Call,
+	repo string,
+	branch string,
+	stored folder.Stored,
+) error {
 	path, err := s.allocate(call.SpaceID, branch)
 	if err != nil {
 		return err
