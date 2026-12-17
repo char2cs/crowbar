@@ -79,7 +79,7 @@ func (s *Service) heldFailure(a attempt) (
 		return failure{}, false
 	case holder.Kind == worktree.HeldByManaged:
 		return refusal(reasonHeldManaged, retryAction), true
-	case !inside(a.spaceRoot, holder.Path):
+	case !folder.Inside(a.spaceRoot, holder.Path):
 		return refusal(reasonHeldOutside), true
 	}
 	return refusal(fmt.Sprintf(reasonHeldAt, a.branch, holder.Path), detachAction), true

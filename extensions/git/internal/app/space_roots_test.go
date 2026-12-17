@@ -18,7 +18,7 @@ type rootsCase struct {
 }
 
 func (tc rootsCase) run(t *testing.T) {
-	known := []types.SpaceInfo{{ID: "s1", Name: "One", Root: "/work/one"}, {ID: "s2", Name: "Two", Root: "/work/two"}}
+	known := []types.SpaceInfo{{ID: "s1", Name: "One", Root: "/work/one"}, {ID: "s2", Name: "Two", Root: "/work/two"}, {ID: "s4", Name: "Four", Root: "/"}}
 	store := fake.NewFolders(fake.NewFaults(), t.TempDir())
 	for _, spec := range tc.folders {
 		if _, err := store.Upsert(spec, nil); err != nil {
@@ -46,6 +46,12 @@ func TestSpaceRootsAreTheRootOfTheSpaceAskedFor(t *testing.T) {
 				worktreeSpec("s2", "/work/two", "/home/.crowbar/spaces/s2/git/other.1"),
 			},
 			want: []string{"/work/one", "/home/.crowbar/spaces/s1/git"},
+		},
+		{
+			name:    "worktree below a Space rooted at the filesystem root adds nothing",
+			space:   "s4",
+			folders: []fake.FolderSpec{worktreeSpec("s4", "/", "/work/feat.1")},
+			want:    []string{"/"},
 		},
 	}
 	for _, tc := range cases {

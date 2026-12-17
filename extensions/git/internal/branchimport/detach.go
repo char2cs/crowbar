@@ -2,8 +2,6 @@ package branchimport
 
 import (
 	"fmt"
-	"path/filepath"
-	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -14,7 +12,6 @@ const (
 	reasonNotHeld   = "this row has no held branch"
 	reasonNoFolder  = "no folder %s"
 	reasonAddFailed = "worktree add: %v"
-	parentPrefix    = ".."
 )
 
 func (s *Service) Detach(
@@ -57,7 +54,7 @@ func (s *Service) release(
 		return nil
 	case holder.Kind == worktree.HeldByManaged:
 		return guest.Failed(reasonHeldManaged)
-	case !inside(call.SpaceRoot, holder.Path):
+	case !folder.Inside(call.SpaceRoot, holder.Path):
 		return guest.Failed(reasonHeldOutside)
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
@@ -106,15 +103,4 @@ func (s *Service) readd(
 	}
 	s.warn(s.offer(ready.ID, nil))
 	return nil
-}
-
-func inside(
-	root string,
-	path string,
-) bool {
-	relative, err := filepath.Rel(filepath.Clean(root), filepath.Clean(path))
-	if err != nil {
-		return false
-	}
-	return relative != parentPrefix && !strings.HasPrefix(relative, parentPrefix+string(filepath.Separator))
 }

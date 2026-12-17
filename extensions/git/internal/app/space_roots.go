@@ -3,7 +3,6 @@ package app
 import (
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -44,7 +43,7 @@ func withWorktreeDir(
 		return roots
 	}
 	dir := filepath.Dir(*spec.Path)
-	if strings.HasPrefix(dir+"/", filepath.Clean(spaceRoot)+"/") || slices.Contains(roots, dir) {
+	if folder.Inside(spaceRoot, dir) || slices.Contains(roots, dir) {
 		return roots
 	}
 	return append(roots, dir)
