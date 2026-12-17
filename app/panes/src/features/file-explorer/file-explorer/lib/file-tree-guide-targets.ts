@@ -1,4 +1,4 @@
-import type { TreeGuideTarget } from '@/components/sidebar/sidebar-file-row'
+import type { TreeGuideTarget } from '@/components/sidebar/tree-guide-target'
 import {
   getGuideAncestorRows,
   type VisibleFileTreeRow,

@@ -4,8 +4,8 @@ import {
   formatReadout,
   hostNetStateOf,
   netStateOf,
-  type ReadoutSnapshot,
 } from '@/components/layout/build-readout-lines'
+import type { ReadoutSnapshot } from '@/components/layout/readout-snapshot'
 
 const snapshot = (over: Partial<ReadoutSnapshot> = {}): ReadoutSnapshot => ({
   info: { channel: 'dev', timestamp: new Date(2026, 9, 24, 16, 47).toISOString() },
@@ -23,11 +23,13 @@ const line1 = (s: ReadoutSnapshot) => {
 const line2 = (s: ReadoutSnapshot) => formatReadout(s).stats
 
 describe('netStateOf', () => {
-  it('maps the connection owner onto the readout states', () => {
-    expect(netStateOf('connected', false)).toBe('ok')
-    expect(netStateOf('connected', true)).toBe('reconnecting')
-    expect(netStateOf('disconnected', false)).toBe('down')
-    expect(netStateOf('idle', false)).toBe('idle')
+  it.each([
+    { status: 'connected', degraded: false, state: 'ok' },
+    { status: 'connected', degraded: true, state: 'reconnecting' },
+    { status: 'disconnected', degraded: false, state: 'down' },
+    { status: 'idle', degraded: false, state: 'idle' },
+  ] as const)('maps $status degraded=$degraded onto $state', ({ status, degraded, state }) => {
+    expect(netStateOf({ status, degraded })).toBe(state)
   })
 })
 
@@ -97,24 +99,28 @@ describe('formatReadout', () => {
 })
 
 describe('hostNetStateOf', () => {
-  it('maps a remote host’s state onto the readout states', () => {
-    expect(hostNetStateOf('up')).toBe('ok')
-    expect(hostNetStateOf('no-live-stream')).toBe('reconnecting')
-    expect(hostNetStateOf('down')).toBe('down')
-    expect(hostNetStateOf('not-available')).toBe('down')
-    expect(hostNetStateOf('needs-repair')).toBe('repair')
-    expect(hostNetStateOf('unknown')).toBe('idle')
-    expect(hostNetStateOf('probing')).toBe('idle')
+  it.each([
+    ['up', 'ok'],
+    ['no-live-stream', 'reconnecting'],
+    ['down', 'down'],
+    ['not-available', 'down'],
+    ['needs-repair', 'repair'],
+    ['unknown', 'idle'],
+    ['probing', 'idle'],
+  ] as const)('maps a remote host in %s onto %s', (state, net) => {
+    expect(hostNetStateOf(state)).toBe(net)
   })
 })
 
 describe('formatHostEntry', () => {
-  it('names a host and its state in the net segment’s words', () => {
-    expect(formatHostEntry('homelab', 'ok')).toBe('homelab ok')
-    expect(formatHostEntry('homelab', 'reconnecting')).toBe('homelab reconnecting')
-    expect(formatHostEntry('homelab', 'down')).toBe('homelab DOWN')
-    expect(formatHostEntry('homelab', 'repair')).toBe('homelab repair')
-    expect(formatHostEntry('homelab', 'idle')).toBe('homelab --')
+  it.each([
+    ['ok', 'homelab ok'],
+    ['reconnecting', 'homelab reconnecting'],
+    ['down', 'homelab DOWN'],
+    ['repair', 'homelab repair'],
+    ['idle', 'homelab --'],
+  ] as const)('names a host in state %s in the net segment’s words', (net, entry) => {
+    expect(formatHostEntry('homelab', net)).toBe(entry)
   })
 
   it('cuts a long name to 14 characters', () => {

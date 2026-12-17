@@ -1,11 +1,9 @@
 import type React from 'react'
 import { memo } from 'react'
 import type { FileEntry } from '@/features/file-system/types/app'
-import {
-  SIDEBAR_FILE_ROW_BASE_INDENT,
-  TreeGuides,
-  type TreeGuideTarget,
-} from '@/components/sidebar/sidebar-file-row'
+import { SIDEBAR_FILE_ROW_BASE_INDENT } from '@/components/sidebar/sidebar-file-row'
+import type { TreeGuideTarget } from '@/components/sidebar/tree-guide-target'
+import { TreeGuides } from '@/components/sidebar/tree-guides'
 import type { FileTreeRowState } from '../lib/file-tree-row-state'
 import { FileExplorerEditRow } from './file-explorer-edit-row'
 import { FileExplorerEntryRow } from './file-explorer-entry-row'

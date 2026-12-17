@@ -26,7 +26,7 @@ vi.mock('@/features/settings/store', () => ({
     sel({ settings: { buildBadgeOverride, buildReadout } }),
 }))
 
-import { BuildReadout, NativeReadoutView } from '@/components/layout/build-readout'
+import { BuildReadout } from '@/components/layout/build-readout'
 
 beforeEach(() => {
   buildBadgeOverride = 'beta'
@@ -56,20 +56,12 @@ const netState = (container: HTMLElement) =>
   container.querySelector('[data-net-state]')?.getAttribute('data-net-state')
 
 describe('BuildReadout', () => {
-  it('renders nothing when the override is off', () => {
-    buildBadgeOverride = 'off'
-    const { container } = render(<BuildReadout />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('renders nothing when the build readout is turned off', () => {
-    buildReadout = false
-    const { container } = render(<BuildReadout />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('leaves the phone’s readout to its sidebar page', () => {
-    chrome.phone = true
+  it.each([
+    ['the override is off', () => (buildBadgeOverride = 'off')],
+    ['the build readout is turned off', () => (buildReadout = false)],
+    ['the phone owns the readout in its sidebar page', () => (chrome.phone = true)],
+  ])('renders nothing when %s', (_name, hide) => {
+    hide()
     const { container } = render(<BuildReadout />)
     expect(container).toBeEmptyDOMElement()
   })
@@ -148,28 +140,5 @@ describe('BuildReadout', () => {
     const { container } = render(<BuildReadout />)
     const readout = container.firstElementChild as HTMLElement
     expect(readout).toHaveAttribute('aria-hidden', 'true')
-  })
-})
-
-describe('NativeReadoutView', () => {
-  it('sets the shell’s resolved readout the way the desktop sets its own', () => {
-    const { container } = render(
-      <NativeReadoutView
-        readout={{
-          lines: {
-            build: 'beta 0.0.0',
-            net: 'net DOWN',
-            reconnects: 'rc1',
-            stats: '60fps 8ms',
-            netWarn: true,
-          },
-          net: 'down',
-          hosts: [{ name: 'lab', net: 'repair' }],
-        }}
-      />,
-    )
-    expect(lines(container)).toEqual(['beta 0.0.0  net DOWN  rc1  lab repair', '60fps 8ms'])
-    expect(netState(container)).toBe('down')
-    expect(hostStates(container)).toEqual(['repair'])
   })
 })

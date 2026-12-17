@@ -25,6 +25,36 @@ function op(over: Partial<Operation>): Operation {
   }
 }
 
+const removeFailure = {
+  id: 'op2',
+  label: 'Remove feature/a',
+  state: 'failed' as const,
+  error: { code: 'internal' as const, message: 'rm: busy' },
+}
+
+const removeBusy = { key: 'op2', message: 'Remove feature/a failed', description: 'rm: busy' }
+
+const branch = (id: string, label: string) => ({ ref: { kind: 'chat' as const, id }, label })
+
+const partialImportFailure = {
+  state: 'failed' as const,
+  version: 2,
+  error: { code: 'partial' as const, message: '2 of 3 failed' },
+  items: [
+    { ...branch('c1', 'feature/a'), state: 'succeeded' as const },
+    {
+      ...branch('c2', 'feature/b'),
+      state: 'failed' as const,
+      error: { code: 'not_found' as const, message: "branch 'feature/b' is not on origin" },
+    },
+    {
+      ...branch('c3', 'feature/c'),
+      state: 'failed' as const,
+      error: { code: 'conflict' as const, message: 'a worktree already uses feature/c' },
+    },
+  ],
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   resetOperations()
@@ -49,43 +79,19 @@ describe('OperationsWatcher', () => {
     })
   })
 
-  it('does not toast an operation that was already failed when first seen', () => {
+  it.each([
+    { name: 'does not toast a snapshot operation first seen failed', snapshot: true, shown: [] },
+    {
+      name: 'toasts an operation first seen failed on a live frame',
+      snapshot: false,
+      shown: [expect.objectContaining(removeBusy)],
+    },
+  ])('$name', ({ snapshot, shown }) => {
     streamOperation(op({ state: 'failed', error: { code: 'internal', message: 'old' } }))
     render(<OperationsWatcher />)
-    act(() =>
-      streamOperation(
-        op({
-          id: 'op2',
-          state: 'failed',
-          snapshot: true,
-          error: { code: 'internal', message: 'snapshot' },
-        }),
-      ),
-    )
+    act(() => streamOperation(op({ ...removeFailure, snapshot })))
 
-    expect(toast.show).not.toHaveBeenCalled()
-  })
-
-  it('toasts an operation first seen failed on a live frame', () => {
-    render(<OperationsWatcher />)
-    act(() =>
-      streamOperation(
-        op({
-          id: 'op3',
-          label: 'Remove feature/a',
-          state: 'failed',
-          error: { code: 'internal', message: 'rm: busy' },
-        }),
-      ),
-    )
-
-    expect(toast.show).toHaveBeenCalledWith(
-      expect.objectContaining({
-        key: 'op3',
-        message: 'Remove feature/a failed',
-        description: 'rm: busy',
-      }),
-    )
+    expect(vi.mocked(toast.show).mock.calls.map(([shownToast]) => shownToast)).toEqual(shown)
   })
 
   it('an operation refused while the daemon migrates shows the migrating state, not a toast', () => {
@@ -100,31 +106,10 @@ describe('OperationsWatcher', () => {
   })
 
   it('a partly failed import names each failed branch and its reason', () => {
-    const branch = (id: string, label: string) => ({ ref: { kind: 'chat' as const, id }, label })
     const running = op({ kind: 'branch.import', label: 'Import 3 branches' })
     render(<OperationsWatcher />)
     act(() => streamOperation(running))
-    act(() =>
-      streamOperation({
-        ...running,
-        state: 'failed',
-        version: 2,
-        error: { code: 'partial', message: '2 of 3 failed' },
-        items: [
-          { ...branch('c1', 'feature/a'), state: 'succeeded' },
-          {
-            ...branch('c2', 'feature/b'),
-            state: 'failed',
-            error: { code: 'not_found', message: "branch 'feature/b' is not on origin" },
-          },
-          {
-            ...branch('c3', 'feature/c'),
-            state: 'failed',
-            error: { code: 'conflict', message: 'a worktree already uses feature/c' },
-          },
-        ],
-      }),
-    )
+    act(() => streamOperation({ ...running, ...partialImportFailure }))
 
     expect(toast.show).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -20,33 +20,41 @@ beforeEach(() => {
   resetHostWorld()
 })
 
-describe('useRedirectIfProjectMissing where no remote host was ever paired', () => {
-  it('leaves at the first synced list that lacks the project, not before it syncs', () => {
-    openRoute('p1')
-    expect(navigate).not.toHaveBeenCalled()
+describe('useRedirectIfProjectMissing', () => {
+  it.each([
+    {
+      name: 'no remote host: leaves at the first synced list that lacks the project, not before it syncs',
+      paired: false,
+      initial: [],
+      route: 'p1',
+      synced: ['p2'],
+      leaves: true,
+    },
+    {
+      name: 'no remote host: leaves exactly once when the project is deleted while open',
+      paired: false,
+      initial: ['p1', 'p2'],
+      route: 'p1',
+      synced: ['p2'],
+      leaves: true,
+    },
+    {
+      name: 'a paired remote host: keeps a route to a project the synced list does not hold',
+      paired: true,
+      initial: [],
+      route: 'p-remote',
+      synced: ['p-local'],
+      leaves: false,
+    },
+  ])('$name', ({ paired, initial, route, synced, leaves }) => {
+    if (paired) pairRemoteHost('h1')
+    if (initial.length) loadProjects(...initial.map((id) => projectOn(id, 'local')))
+    openRoute(route)
+    if (!initial.length && !paired) expect(navigate).not.toHaveBeenCalled()
 
-    act(() => loadProjects(projectOn('p2', 'local')))
+    act(() => loadProjects(...synced.map((id) => projectOn(id, 'local'))))
 
-    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: '/' })
-  })
-
-  it('leaves exactly once when the project is deleted while open', () => {
-    loadProjects(projectOn('p1', 'local'), projectOn('p2', 'local'))
-    openRoute('p1')
-
-    act(() => loadProjects(projectOn('p2', 'local')))
-
-    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: '/' })
-  })
-})
-
-describe('useRedirectIfProjectMissing on an install that paired a remote host', () => {
-  it('keeps a route to a project the synced list does not hold', () => {
-    pairRemoteHost('h1')
-    openRoute('p-remote')
-
-    act(() => loadProjects(projectOn('p-local', 'local')))
-
-    expect(navigate).not.toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledTimes(leaves ? 1 : 0)
+    if (leaves) expect(navigate).toHaveBeenCalledWith({ to: '/' })
   })
 })

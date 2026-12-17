@@ -15,55 +15,6 @@ export const SIDEBAR_FILE_ROW_ICON_SIZE = 14
 export const SIDEBAR_FILE_ROW_BASE_INDENT = 6
 const CONTROL_SLOT = 22
 
-export interface TreeGuideTarget {
-  path: string
-  name: string
-  isDir: boolean
-  isActive: boolean
-}
-
-interface TreeGuidesProps {
-  depth: number
-  baseIndent: number
-  indentSize: number
-  previousDepth: number
-  nextDepth: number
-  targets?: ReadonlyArray<TreeGuideTarget | null>
-}
-
-export function TreeGuides({
-  depth,
-  baseIndent,
-  indentSize,
-  previousDepth,
-  nextDepth,
-  targets,
-}: TreeGuidesProps) {
-  if (depth <= 0) return null
-  return (
-    <div className="file-tree-guides">
-      {Array.from({ length: depth }, (_, level) => {
-        const target = targets?.[level]
-        return (
-          <span
-            key={level}
-            className="file-tree-guide"
-            data-file-path={target?.path}
-            data-is-dir={target?.isDir}
-            data-path={target?.path}
-            data-active={target?.isActive ? 'true' : undefined}
-            style={{
-              left: `calc(${baseIndent + level * indentSize}px + var(--file-tree-guide-icon-offset, 7px))`,
-              top: previousDepth <= level ? '4px' : '0',
-              bottom: nextDepth <= level ? '4px' : '0',
-            }}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
 type SidebarFileRowProps = Omit<React.ComponentProps<'button'>, 'children'> & {
   depth?: number
   indentSize?: number
@@ -82,6 +33,55 @@ type SidebarFileRowProps = Omit<React.ComponentProps<'button'>, 'children'> & {
   editor?: React.ReactNode
   guides?: React.ReactNode
   containerClassName?: string
+}
+
+function ControlSlot({ indent, children }: { indent: number; children: React.ReactNode }) {
+  return (
+    <span className="absolute inset-y-0 z-3 flex items-center" style={{ left: indent }}>
+      <span className={ROW_GLYPH_BOX}>{children}</span>
+    </span>
+  )
+}
+
+function IconColumn({ icon }: { icon: React.ReactNode }) {
+  if (icon === undefined) return null
+  return <span className={cn(ROW_GLYPH_BOX, 'file-tree-glyph')}>{icon}</span>
+}
+
+type RowTailProps = Pick<
+  SidebarFileRowProps,
+  'label' | 'labelClassName' | 'badge' | 'detail' | 'trailing'
+>
+
+function RowTail({ label, labelClassName, badge, detail, trailing }: RowTailProps) {
+  return (
+    <>
+      <span className={cn('min-w-0 truncate', labelClassName)}>{label}</span>
+      {badge}
+      {Boolean(detail) && <span className="min-w-0 truncate text-muted-foreground">{detail}</span>}
+      {Boolean(trailing) && (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">{trailing}</span>
+      )}
+    </>
+  )
+}
+
+interface RowClassInput {
+  dropTarget: boolean
+  selected: boolean
+  editing: boolean
+  className?: string
+}
+
+function rowClassNameOf({ dropTarget, selected, editing, className }: RowClassInput): string {
+  return cn(
+    ROW_SHAPE,
+    'file-tree-row w-full whitespace-nowrap text-left',
+    dropTarget ? ROW_NEST_TARGET : ROW_INACTIVE,
+    selected && !dropTarget && ROW_HAS_VIEW_IDLE,
+    editing && 'cursor-default',
+    className,
+  )
 }
 
 export function SidebarFileRow({
@@ -106,51 +106,29 @@ export function SidebarFileRow({
   style,
   ...buttonProps
 }: SidebarFileRowProps) {
-  const rowClassName = cn(
-    ROW_SHAPE,
-    'file-tree-row w-full whitespace-nowrap text-left',
-    dropTarget ? ROW_NEST_TARGET : ROW_INACTIVE,
-    selected && !dropTarget && ROW_HAS_VIEW_IDLE,
-    editor !== undefined && 'cursor-default',
-    className,
-  )
+  const editing = editor !== undefined
+  const rowClassName = rowClassNameOf({ dropTarget, selected, editing, className })
   const indent = baseIndent + depth * indentSize
   const hasControl = control !== undefined
-  const rowStyle = {
-    height,
-    paddingLeft: indent + (hasControl ? CONTROL_SLOT : 0),
-    ...style,
-  }
-  const iconColumn = icon !== undefined && (
-    <span className={cn(ROW_GLYPH_BOX, 'file-tree-glyph')}>{icon}</span>
-  )
+  const paddingLeft = indent + (hasControl ? CONTROL_SLOT : 0)
+  const rowStyle = { height, paddingLeft, ...style }
+  const tail = { label, labelClassName, badge, detail, trailing }
 
   return (
     <div className={cn('file-tree-item w-full', containerClassName)} data-depth={depth}>
       {guides}
-      {hasControl && (
-        <span className="absolute inset-y-0 z-3 flex items-center" style={{ left: indent }}>
-          <span className={ROW_GLYPH_BOX}>{control}</span>
-        </span>
-      )}
-      {editor !== undefined ? (
+      {hasControl && <ControlSlot indent={indent}>{control}</ControlSlot>}
+      {editing ? (
         <div className={rowClassName} style={rowStyle}>
           {leading}
-          {iconColumn}
+          <IconColumn icon={icon} />
           {editor}
         </div>
       ) : (
         <button type="button" className={rowClassName} style={rowStyle} {...buttonProps}>
           {leading}
-          {iconColumn}
-          <span className={cn('min-w-0 truncate', labelClassName)}>{label}</span>
-          {badge}
-          {Boolean(detail) && (
-            <span className="min-w-0 truncate text-muted-foreground">{detail}</span>
-          )}
-          {Boolean(trailing) && (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">{trailing}</span>
-          )}
+          <IconColumn icon={icon} />
+          <RowTail {...tail} />
         </button>
       )}
     </div>

@@ -67,14 +67,14 @@ export function useShellRouteState() {
   const home = useHomeScope(activeProjectId, isHomeRoute ? activeProjectId : undefined)
   const allProjects = useSelect(selectProjects)
   const projectPath = allProjects.find((p) => p.id === activeProjectId)?.path ?? ''
-  const retention = useIdeShellWorkspaceRetention(
+  const retention = useIdeShellWorkspaceRetention({
     activeWorkspaceId,
-    home.wsId,
-    activeProjectId,
+    homeWorkspaceId: home.wsId,
+    activeProjectIdFromRoute: activeProjectId,
     isHomeRoute,
-    home.localPath,
+    homeWorkspacePath: home.localPath,
     projectPath,
-  )
+  })
   const spaceCreation = useSpaceCreation(navigate)
 
   useEffect(() => {

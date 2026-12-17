@@ -10,8 +10,11 @@ function row(): HTMLElement {
 }
 
 describe('lifted drag ghost surface', () => {
-  it('lifts a cloned row onto the control surface, not the ambient background', () => {
-    const { nodes } = cloneGhostRows([row()], 1)
+  it.each([
+    ['row', (el: HTMLElement) => cloneGhostRows([el], 1)],
+    ['view tab', (el: HTMLElement) => cloneGhostTab(el)],
+  ])('lifts a cloned %s onto the control surface, not the ambient background', (_kind, clone) => {
+    const { nodes } = clone(row())
     expect(nodes[0].classList.contains('control-surface')).toBe(true)
     expect(nodes[0].classList.contains('bg-background')).toBe(false)
   })
@@ -27,11 +30,6 @@ describe('lifted drag ghost surface', () => {
     expect(nodes[0].classList.contains('text-foreground-inverse')).toBe(false)
     expect(nodes[0].querySelector('.text-foreground-inverse')).toBeNull()
     expect(el.classList.contains('text-foreground-inverse')).toBe(true)
-  })
-
-  it('lifts a cloned view tab onto the control surface too', () => {
-    const { nodes } = cloneGhostTab(row())
-    expect(nodes[0].classList.contains('control-surface')).toBe(true)
   })
 
   it("strips an idle view tab's resting treatment, as it does a row's", () => {

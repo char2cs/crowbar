@@ -1,3 +1,6 @@
+import type { EdgeScroller } from './edge-scroller'
+import type { EdgeScrollHandlers } from './edge-scroll-handlers'
+
 const EDGE_SCROLL_BAND_PX = 36
 
 const EDGE_SCROLL_MAX_STEP_PX = 14
@@ -16,29 +19,46 @@ function edgeScrollStep(pointer: number, top: number, height: number): number {
   return 0
 }
 
-export interface EdgeScroller {
-  update: (pointer: number) => void
-  stop: () => void
+type ScrollBox = { top: number; height: number } | { left: number; width: number }
+
+type ScrollProperty = 'scrollLeft' | 'scrollTop'
+
+interface ScrollAxis {
+  start: number
+  size: number
+  read: () => number
+  write: (value: number) => void
 }
 
-export interface EdgeScrollHandlers {
-  onScrolled: () => void
-  onRunningChange?: (running: boolean) => void
+function setScroll(el: HTMLElement, property: ScrollProperty, value: number) {
+  el[property] = value
+}
+
+function axisOf(
+  el: HTMLElement,
+  property: ScrollProperty,
+  start: number,
+  size: number,
+): ScrollAxis {
+  return {
+    start,
+    size,
+    read: () => el[property],
+    write: (value) => setScroll(el, property, value),
+  }
+}
+
+function scrollAxis(el: HTMLElement, box: ScrollBox): ScrollAxis {
+  if ('left' in box) return axisOf(el, 'scrollLeft', box.left, box.width)
+  return axisOf(el, 'scrollTop', box.top, box.height)
 }
 
 export function createEdgeScroller(
   el: HTMLElement,
-  box: { top: number; height: number } | { left: number; width: number },
+  box: ScrollBox,
   handlers: EdgeScrollHandlers,
 ): EdgeScroller {
-  const horizontal = 'left' in box
-  const start = horizontal ? box.left : box.top
-  const size = horizontal ? box.width : box.height
-  const read = () => (horizontal ? el.scrollLeft : el.scrollTop)
-  const write = (v: number) => {
-    if (horizontal) el.scrollLeft = v
-    else el.scrollTop = v
-  }
+  const axis = scrollAxis(el, box)
   let frame: number | null = null
   let step = 0
 
@@ -49,27 +69,26 @@ export function createEdgeScroller(
     handlers.onRunningChange?.(false)
   }
 
-  const tick = () => {
-    if (step === 0) {
-      halt()
-      return
-    }
-    const before = read()
-    write(before + step)
-    if (read() !== before) handlers.onScrolled()
+  const advance = () => {
+    const before = axis.read()
+    axis.write(before + step)
+    if (axis.read() !== before) handlers.onScrolled()
     frame = requestAnimationFrame(tick)
   }
 
-  return {
-    update: (pointer: number) => {
-      step = edgeScrollStep(pointer, start, size)
-      if (step === 0 || frame !== null) return
-      handlers.onRunningChange?.(true)
-      frame = requestAnimationFrame(tick)
-    },
-    stop: () => {
-      step = 0
-      halt()
-    },
+  const tick = () => (step === 0 ? halt() : advance())
+
+  const update = (pointer: number) => {
+    step = edgeScrollStep(pointer, axis.start, axis.size)
+    if (step === 0 || frame !== null) return
+    handlers.onRunningChange?.(true)
+    frame = requestAnimationFrame(tick)
   }
+
+  const stop = () => {
+    step = 0
+    halt()
+  }
+
+  return { update, stop }
 }
