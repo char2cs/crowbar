@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useState, type KeyboardEvent } from 'react'
 import { answerChoice } from '@/features/agent/api/agent-chat-commands'
-import type { AgentChoice, AgentChoiceOption } from '@/features/agent/api/agent-chat-activity'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
+import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
 import { choiceQuestions } from '@/features/agent/composer/lib/ask-labels'
 import { ApiError } from '@/lib/errors/api-error'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'

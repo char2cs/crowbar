@@ -3,8 +3,8 @@ import {
   createSurfaceFor,
   defaultProvider,
   listGlobalProviders,
-  type AgentProvider,
 } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import {
   providersOf,
@@ -72,7 +72,14 @@ function createThreadChat(
       items: [threadItem(chatId, parentId, 'accepted')],
     },
     (opId) => {
-      created = createChat(chatId, opId, workspaceId, provider.id, parentId, surface)
+      created = createChat({
+        id: chatId,
+        opId,
+        wsId: workspaceId,
+        provider: provider.id,
+        parentId,
+        surface,
+      })
       return created.then(() => ({ items: [threadItem(chatId, parentId, 'succeeded')] }))
     },
   )

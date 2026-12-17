@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { nanoid } from 'nanoid'
-import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment-input'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/lib/attachment-upload'
 import { LIMIT_MB, type Staged } from '@/features/agent/composer/lib/attach-staged'
 import { fileNameOf } from '@/lib/desktop-file-upload'

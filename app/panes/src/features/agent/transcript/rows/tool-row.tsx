@@ -14,7 +14,8 @@ import { TurnDiffPreview } from '@/features/agent/activity/turn-diff-preview'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { describeResolvedChoice } from '@/features/agent/composer/lib/ask-labels'
 import { toggleRow, useRowOpen } from '@/features/agent/stores/chat-store'
-import type { AskItem, ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 import { FAMILY_ICONS, OTHER_ICON } from '@/features/agent/transcript/lib/family-icons'
 import {
   diffStat,

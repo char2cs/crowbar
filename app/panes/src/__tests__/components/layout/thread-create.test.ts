@@ -63,7 +63,7 @@ beforeEach(() => {
 const ANY = expect.any(String)
 
 function mintedChatId(): string {
-  return (createChat.mock.calls.at(-1) as unknown as [string])[0]
+  return (createChat.mock.calls.at(-1) as unknown as [{ id: string }])[0].id
 }
 
 describe('starting a thread on a remote host with no provider enabled', () => {
@@ -98,7 +98,14 @@ describe('starting a thread on a real workspace', () => {
 
     await createThread('ws-a', vi.fn())
 
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'ws-a', 'chat')
+    expect(createChat).toHaveBeenCalledExactlyOnceWith({
+      id: ANY,
+      opId: ANY,
+      wsId: 'ws-a',
+      provider: 'claude',
+      parentId: 'ws-a',
+      surface: 'chat',
+    })
   })
 
   it('presets the new chat onto Terminal when asked for one', async () => {
@@ -131,7 +138,14 @@ describe('starting a thread on a real workspace', () => {
 
     await createThread('ws-a', vi.fn())
 
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'ws-a', 'chat')
+    expect(createChat).toHaveBeenCalledExactlyOnceWith({
+      id: ANY,
+      opId: ANY,
+      wsId: 'ws-a',
+      provider: 'claude',
+      parentId: 'ws-a',
+      surface: 'chat',
+    })
     await vi.waitFor(() =>
       expect(presetChatLandingPresentation).toHaveBeenCalledExactlyOnceWith(mintedChatId(), 'chat'),
     )

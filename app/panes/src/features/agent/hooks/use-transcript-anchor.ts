@@ -1,14 +1,16 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { createFollowScroll, type FollowScroll } from '@/features/agent/hooks/lib/follow-scroll'
+import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript-scroll-position'
+import type { TranscriptAnchor } from '@/features/agent/hooks/transcript-anchor'
 
 const STICK_SLACK = 96
-
 const AWAY_VIEWPORTS = 1 / 3
-
-export interface TranscriptScrollPosition {
-  stuck: boolean
-  distanceFromBottom: number
-}
+const EASE_DONE_PX = 1
+const SCROLL_ECHO_PX = 1
+const READ_UP_KEYS = ['ArrowUp', 'PageUp', 'Home']
+const TYPING_TAGS = ['INPUT', 'TEXTAREA']
+const WHEEL_JITTER_PX = 4
+const WHEEL_PIXEL_MODE = 0
 
 interface UseTranscriptAnchorOptions {
   loadingHistory?: boolean
@@ -19,30 +21,15 @@ interface UseTranscriptAnchorOptions {
   onWrite?: (top: number) => void
 }
 
-export interface TranscriptAnchor {
-  scrollRef: React.RefObject<HTMLDivElement | null>
-  onScroll: () => void
-  afterCommit: (measuring: boolean) => void
-  notifyReflow: () => void
-  noteScrollWrite: () => void
-  stick: () => void
-  keepPlace: () => void
-  intent: ReaderIntent
-  holdsBottom: () => boolean
-  awayFromEnd: () => boolean
-  subscribe: (listener: () => void) => () => void
+const MEASURED = 'measured'
+const SETTLED = 'settled'
+
+type CommitPhase = typeof MEASURED | typeof SETTLED
+
+interface Arrival {
+  land: boolean
+  correcting: boolean
 }
-
-interface ReaderIntent {
-  onWheel: (event: React.WheelEvent) => void
-  onKeyDown: (event: React.KeyboardEvent) => void
-  onTouchStart: (event: React.TouchEvent) => void
-  onTouchMove: (event: React.TouchEvent) => void
-}
-
-const READ_UP_KEYS = new Set(['ArrowUp', 'PageUp', 'Home'])
-
-const WHEEL_JITTER_PX = 4
 
 function takenInside(target: EventTarget, scroller: HTMLElement | null): boolean {
   for (let el = target instanceof Element ? target : null; el && el !== scroller;) {
@@ -56,237 +43,288 @@ function takenInside(target: EventTarget, scroller: HTMLElement | null): boolean
 
 const typing = (target: EventTarget) =>
   target instanceof HTMLElement &&
-  (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+  (target.isContentEditable || TYPING_TAGS.includes(target.tagName))
 
 const readsUp = (event: React.KeyboardEvent) =>
-  READ_UP_KEYS.has(event.key) || (event.key === ' ' && event.shiftKey)
+  READ_UP_KEYS.includes(event.key) || (event.key === ' ' && event.shiftKey)
 
-export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): TranscriptAnchor {
-  const scrollRef = useRef<HTMLDivElement | null>(null)
-  const stuck = useRef(options.initialPosition?.stuck ?? true)
-  const fromBottom = useRef<number | null>(options.initialPosition?.distanceFromBottom ?? null)
-  const follow = useRef<FollowScroll | null>(null)
-  const written = useRef<number | null>(null)
-  const easeFrom = useRef<number | null>(null)
-  const landNext = useRef(true)
-  const bottom = useRef<number | null>(null)
-  const holding = useRef(false)
-  const reading = useRef(false)
-  const seen = useRef<number | null>(null)
-  const touchY = useRef<number | null>(null)
-  const wasMeasuring = useRef(false)
-  const shown = useRef(options.visible ?? true)
-  const away = useRef(false)
-  const [listeners] = useState(() => new Set<() => void>())
-  const judgeAway = useCallback(() => {
-    const el = scrollRef.current
+const distanceFromBottomOf = (el: HTMLElement) => el.scrollHeight - el.scrollTop
+
+class AnchorEngine {
+  options: UseTranscriptAnchorOptions
+  readonly scrollRef: { current: HTMLDivElement | null } = { current: null }
+  private stuck: boolean
+  private fromBottom: number | null
+  private follow: FollowScroll | null = null
+  private written: number | null = null
+  private easeFrom: number | null = null
+  private landNext = true
+  private bottom: number | null = null
+  private holding = false
+  private reading = false
+  private seen: number | null = null
+  private touchY: number | null = null
+  private wasMeasuring = false
+  private shown: boolean
+  private away = false
+  private readonly listeners = new Set<() => void>()
+
+  constructor(options: UseTranscriptAnchorOptions) {
+    this.options = options
+    this.stuck = options.initialPosition?.stuck ?? true
+    this.fromBottom = options.initialPosition?.distanceFromBottom ?? null
+    this.shown = options.visible ?? true
+  }
+
+  private notify() {
+    for (const listener of this.listeners) listener()
+  }
+
+  judgeAway = () => {
+    const el = this.scrollRef.current
     if (!el || el.clientHeight === 0) return
     const room = el.scrollHeight - el.scrollTop - el.clientHeight
-    const next = !stuck.current && room > el.clientHeight * AWAY_VIEWPORTS
-    if (next === away.current || (next && wasMeasuring.current)) return
-    away.current = next
-    for (const listener of listeners) listener()
-  }, [listeners])
-  const setStuck = useCallback(
-    (next: boolean) => {
-      if (stuck.current === next) return
-      stuck.current = next
-      for (const listener of listeners) listener()
-      judgeAway()
-    },
-    [listeners, judgeAway],
-  )
-  const optionsRef = useRef(options)
-  optionsRef.current = options
+    const next = !this.stuck && room > el.clientHeight * AWAY_VIEWPORTS
+    const unchanged = next === this.away || (next && this.wasMeasuring)
+    if (unchanged) return
+    this.away = next
+    this.notify()
+  }
 
-  const wrote = useCallback((top: number) => {
-    written.current = top
-    seen.current = top
-    optionsRef.current.onWrite?.(top)
-  }, [])
+  setStuck = (next: boolean) => {
+    if (this.stuck === next) return
+    this.stuck = next
+    this.notify()
+    this.judgeAway()
+  }
 
-  const write = useCallback(
-    (el: HTMLElement, top: number) => {
-      el.scrollTop = top
-      wrote(el.scrollTop)
-    },
-    [wrote],
-  )
+  wrote = (top: number) => {
+    this.written = top
+    this.seen = top
+    this.options.onWrite?.(top)
+  }
 
-  const resync = useCallback(
-    (correcting = false) => {
-      const el = scrollRef.current
-      if (!el) return
-      if (el.clientHeight === 0) return
-      const land = landNext.current
-      landNext.current = false
-      holding.current = false
-      if (!stuck.current) {
-        const keep = land ? fromBottom.current : null
-        if (keep === null || keep <= el.scrollHeight) {
-          if (keep !== null) write(el, Math.max(0, el.scrollHeight - keep))
-          fromBottom.current = el.scrollHeight - el.scrollTop
-          return
-        }
-        if (wasMeasuring.current) {
-          landNext.current = holding.current = true
-          return
-        }
-        setStuck(true)
-      }
-      const target = el.scrollHeight - el.clientHeight
-      const moved = target !== bottom.current
-      bottom.current = target
-      if (!moved && !land) return
-      const gap = target - el.scrollTop
-      if (gap <= 1) easeFrom.current = null
-      const from = Math.min(easeFrom.current ?? el.scrollTop, el.scrollTop)
-      const reposition =
-        land ||
-        optionsRef.current.loadingHistory === true ||
-        optionsRef.current.arriving !== true ||
-        target - from > el.clientHeight ||
-        (correcting && easeFrom.current === null)
-      if (reposition) {
-        if (el.scrollTop < target) write(el, target)
-        easeFrom.current = null
-      } else if (gap > 1) {
-        easeFrom.current = from
-        follow.current?.setTarget(target)
-      }
-      fromBottom.current = el.scrollHeight - el.scrollTop
-    },
-    [write, setStuck],
-  )
+  private write(el: HTMLElement, top: number) {
+    el.scrollTop = top
+    this.wrote(el.scrollTop)
+  }
 
-  useLayoutEffect(() => {
-    const el = scrollRef.current
+  private keepAway(el: HTMLElement, keep: number | null): boolean {
+    if (keep === null || keep <= el.scrollHeight) {
+      if (keep !== null) this.write(el, Math.max(0, el.scrollHeight - keep))
+      this.fromBottom = distanceFromBottomOf(el)
+      return true
+    }
+    if (this.wasMeasuring) {
+      this.landNext = this.holding = true
+      return true
+    }
+    this.setStuck(true)
+    return false
+  }
+
+  private repositions(el: HTMLElement, target: number, from: number, arrival: Arrival): boolean {
+    const { loadingHistory, arriving } = this.options
+    const settling = arrival.land || loadingHistory === true || arriving !== true
+    return (
+      settling || target - from > el.clientHeight || (arrival.correcting && this.easeFrom === null)
+    )
+  }
+
+  private jumpTo(el: HTMLElement, target: number) {
+    if (el.scrollTop < target) this.write(el, target)
+    this.easeFrom = null
+  }
+
+  private followBottom(el: HTMLElement, arrival: Arrival) {
+    const target = el.scrollHeight - el.clientHeight
+    const moved = target !== this.bottom
+    this.bottom = target
+    if (!moved && !arrival.land) return
+    const gap = target - el.scrollTop
+    if (gap <= EASE_DONE_PX) this.easeFrom = null
+    const from = Math.min(this.easeFrom ?? el.scrollTop, el.scrollTop)
+    const reposition = this.repositions(el, target, from, arrival)
+    if (reposition) this.jumpTo(el, target)
+    if (!reposition && gap > EASE_DONE_PX) this.easeToward(from, target)
+    this.fromBottom = distanceFromBottomOf(el)
+  }
+
+  private easeToward(from: number, target: number) {
+    this.easeFrom = from
+    this.follow?.setTarget(target)
+  }
+
+  resync = (correcting = false) => {
+    const el = this.scrollRef.current
+    if (!el || el.clientHeight === 0) return
+    const land = this.landNext
+    this.landNext = false
+    this.holding = false
+    if (!this.stuck && this.keepAway(el, land ? this.fromBottom : null)) return
+    this.followBottom(el, { land, correcting })
+  }
+
+  private position(el: HTMLElement): TranscriptScrollPosition {
+    const live = el.clientHeight > 0 && !this.holding
+    return {
+      stuck: this.stuck,
+      distanceFromBottom: live
+        ? distanceFromBottomOf(el)
+        : (this.fromBottom ?? distanceFromBottomOf(el)),
+    }
+  }
+
+  attach(): (() => void) | undefined {
+    const el = this.scrollRef.current
     if (!el) return
-    const build = () => createFollowScroll(el, wrote)
-    follow.current = build()
+    const build = () => createFollowScroll(el, this.wrote)
+    this.follow = build()
     const onFocus = () => {
-      follow.current?.stop()
-      follow.current = build()
-      bottom.current = null
-      resync()
+      this.follow?.stop()
+      this.follow = build()
+      this.bottom = null
+      this.resync()
     }
     window.addEventListener('focus', onFocus)
     return () => {
       window.removeEventListener('focus', onFocus)
-      follow.current?.stop()
-      follow.current = null
-      optionsRef.current.onPositionChange?.({
-        stuck: stuck.current,
-        distanceFromBottom:
-          el.clientHeight > 0 && !holding.current
-            ? el.scrollHeight - el.scrollTop
-            : (fromBottom.current ?? el.scrollHeight - el.scrollTop),
-      })
+      this.follow?.stop()
+      this.follow = null
+      this.options.onPositionChange?.(this.position(el))
     }
-  }, [resync, wrote])
+  }
 
-  const afterCommit = useCallback(
-    (measuring: boolean) => {
-      const correcting = wasMeasuring.current
-      wasMeasuring.current = measuring
-      resync(correcting)
-      judgeAway()
-    },
-    [resync, judgeAway],
-  )
+  reveal() {
+    if (!this.shown) {
+      this.landNext = true
+      this.resync()
+    }
+    this.shown = true
+  }
+
+  hide() {
+    this.shown = false
+  }
+
+  private commit(phase: CommitPhase) {
+    const correcting = this.wasMeasuring
+    this.wasMeasuring = phase === MEASURED
+    this.resync(correcting)
+    this.judgeAway()
+  }
+
+  afterMeasuredCommit = () => this.commit(MEASURED)
+
+  afterSettledCommit = () => this.commit(SETTLED)
+
+  notifyReflow = () => {
+    this.landNext = true
+    this.resync()
+  }
+
+  noteScrollWrite = () => {
+    this.written = this.scrollRef.current?.scrollTop ?? null
+    this.seen = this.written
+  }
+
+  stick = () => {
+    this.setStuck(true)
+    this.reading = false
+  }
+
+  keepPlace = () => {
+    this.landNext = true
+  }
+
+  holdsBottom = () => this.stuck
+
+  awayFromEnd = () => this.away
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => void this.listeners.delete(listener)
+  }
+
+  onScroll = () => {
+    const el = this.scrollRef.current
+    if (!el) return
+    const echo = this.written !== null && Math.abs(el.scrollTop - this.written) <= SCROLL_ECHO_PX
+    if (echo) return
+    this.written = null
+    const rising = this.seen !== null && el.scrollTop < this.seen - SCROLL_ECHO_PX
+    this.seen = el.scrollTop
+    this.fromBottom = distanceFromBottomOf(el)
+    if (this.reading && rising) return
+    this.setStuck(el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_SLACK)
+    if (this.stuck) this.reading = false
+    this.judgeAway()
+  }
+
+  private letGo() {
+    if (!this.stuck) return
+    this.setStuck(false)
+    this.reading = true
+    this.easeFrom = null
+    this.follow?.pause()
+    const el = this.scrollRef.current
+    if (el) this.fromBottom = distanceFromBottomOf(el)
+  }
+
+  private onWheel = (event: React.WheelEvent) => {
+    const jitter = event.deltaMode === WHEEL_PIXEL_MODE && event.deltaY > -WHEEL_JITTER_PX
+    const sideways = Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+    const ignored = event.deltaY >= 0 || jitter || sideways || event.ctrlKey
+    if (ignored) return
+    if (!takenInside(event.target, this.scrollRef.current)) this.letGo()
+  }
+
+  private onKeyDown = (event: React.KeyboardEvent) => {
+    if (!readsUp(event) || typing(event.target)) return
+    if (!takenInside(event.target, this.scrollRef.current)) this.letGo()
+  }
+
+  private onTouchStart = (event: React.TouchEvent) => {
+    this.touchY = event.touches[0]?.clientY ?? null
+  }
+
+  private onTouchMove = (event: React.TouchEvent) => {
+    const y = event.touches[0]?.clientY
+    const rising = y !== undefined && this.touchY !== null && y > this.touchY
+    if (rising) this.letGo()
+  }
+
+  readonly intent = {
+    onWheel: this.onWheel,
+    onKeyDown: this.onKeyDown,
+    onTouchStart: this.onTouchStart,
+    onTouchMove: this.onTouchMove,
+  }
+}
+
+export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): TranscriptAnchor {
+  const [anchor] = useState(() => new AnchorEngine(options))
+  anchor.options = options
+
+  useLayoutEffect(() => anchor.attach(), [anchor])
 
   useLayoutEffect(() => {
-    const visible = options.visible ?? true
-    if (visible && !shown.current) {
-      landNext.current = true
-      resync()
-    }
-    shown.current = visible
-  }, [options.visible, resync])
-
-  const notifyReflow = useCallback(() => {
-    landNext.current = true
-    resync()
-  }, [resync])
-
-  const noteScrollWrite = useCallback(() => {
-    written.current = scrollRef.current?.scrollTop ?? null
-    seen.current = written.current
-  }, [])
-
-  const stick = useCallback(() => {
-    setStuck(true)
-    reading.current = false
-  }, [setStuck])
-
-  const keepPlace = useCallback(() => {
-    landNext.current = true
-  }, [])
-
-  const holdsBottom = useCallback(() => stuck.current, [])
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
-    [listeners],
-  )
-
-  const onScroll = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    if (written.current !== null && Math.abs(el.scrollTop - written.current) <= 1) return
-    written.current = null
-    const rising = seen.current !== null && el.scrollTop < seen.current - 1
-    seen.current = el.scrollTop
-    fromBottom.current = el.scrollHeight - el.scrollTop
-    if (reading.current && rising) return
-    setStuck(el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_SLACK)
-    if (stuck.current) reading.current = false
-    judgeAway()
-  }, [setStuck, judgeAway])
-
-  const letGo = useCallback(() => {
-    if (!stuck.current) return
-    setStuck(false)
-    reading.current = true
-    easeFrom.current = null
-    follow.current?.pause()
-    const el = scrollRef.current
-    if (el) fromBottom.current = el.scrollHeight - el.scrollTop
-  }, [setStuck])
-
-  const [intent] = useState<ReaderIntent>(() => ({
-    onWheel: (event) => {
-      const jitter = event.deltaMode === 0 && event.deltaY > -WHEEL_JITTER_PX
-      const sideways = Math.abs(event.deltaX) >= Math.abs(event.deltaY)
-      if (event.deltaY >= 0 || jitter || sideways || event.ctrlKey) return
-      if (!takenInside(event.target, scrollRef.current)) letGo()
-    },
-    onKeyDown: (event) => {
-      if (!readsUp(event) || typing(event.target)) return
-      if (!takenInside(event.target, scrollRef.current)) letGo()
-    },
-    onTouchStart: (event) => {
-      touchY.current = event.touches[0]?.clientY ?? null
-    },
-    onTouchMove: (event) => {
-      const y = event.touches[0]?.clientY
-      if (y !== undefined && touchY.current !== null && y > touchY.current) letGo()
-    },
-  }))
+    if (options.visible ?? true) anchor.reveal()
+    if (!(options.visible ?? true)) anchor.hide()
+  }, [anchor, options.visible])
 
   return {
-    scrollRef,
-    onScroll,
-    intent,
-    afterCommit,
-    notifyReflow,
-    noteScrollWrite,
-    stick,
-    keepPlace,
-    holdsBottom,
-    awayFromEnd: () => away.current,
-    subscribe,
+    scrollRef: anchor.scrollRef,
+    onScroll: anchor.onScroll,
+    intent: anchor.intent,
+    afterMeasuredCommit: anchor.afterMeasuredCommit,
+    afterSettledCommit: anchor.afterSettledCommit,
+    notifyReflow: anchor.notifyReflow,
+    noteScrollWrite: anchor.noteScrollWrite,
+    stick: anchor.stick,
+    keepPlace: anchor.keepPlace,
+    holdsBottom: anchor.holdsBottom,
+    awayFromEnd: anchor.awayFromEnd,
+    subscribe: anchor.subscribe,
   }
 }

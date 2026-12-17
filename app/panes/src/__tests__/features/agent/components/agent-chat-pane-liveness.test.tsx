@@ -40,7 +40,7 @@ describe('AgentChatPane liveness and lifecycle', () => {
       typeAndSend('while it starts')
 
       await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
-      expect(submitPromptFn.mock.calls[0]?.[2]).toBe('while it starts')
+      expect(submitPromptFn.mock.calls[0]?.[0].text).toBe('while it starts')
     })
 
     it('never revives from the pending state (the chat list has not landed)', async () => {

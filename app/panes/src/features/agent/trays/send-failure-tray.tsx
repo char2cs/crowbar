@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { discardPrompt, retryPrompt } from '@/features/agent/stores/chat-outbox'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
 import { describeSendFailure } from '@/features/agent/trays/lib/send-failure'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
 import {
   isBlankChat,
   useComposerFacts,

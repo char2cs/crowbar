@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
 import {
   landOnTerminal,
   liveChat,

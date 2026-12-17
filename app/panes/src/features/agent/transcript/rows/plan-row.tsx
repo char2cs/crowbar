@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
-import type { PlanSnapshotItem } from '@/features/agent/stores/lib/transcript-items'
+import type { PlanSnapshotItem } from '@/features/agent/stores/lib/plan-snapshot-item'
 
 function PlanRowBody({ item }: { item: PlanSnapshotItem }) {
   const [open, setOpen] = useState(false)

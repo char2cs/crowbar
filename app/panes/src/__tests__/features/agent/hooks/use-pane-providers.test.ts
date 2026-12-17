@@ -13,7 +13,7 @@ vi.mock('@/features/agent/api/agent-providers-api', () => ({
 
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { ApiError } from '@/lib/errors/api-error'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'

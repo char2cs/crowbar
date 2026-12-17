@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
 import { useFeedHost } from '@/features/hosts/lib/host-resolve-cached'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import {
-  liveKey,
-  type ChatFeed,
-  type TranscriptItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import { liveKey } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { ItemMap } from '@/features/agent/stores/lib/item-map'
 import { workRows } from '@/features/agent/transcript/lib/work-groups'
 import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'

@@ -5,11 +5,12 @@ import {
   retryPrompt,
   sendPrompt,
   stopTurn,
-  type PromptInput,
 } from '@/features/agent/stores/chat-outbox'
-import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
+import type { PromptInput } from '@/features/agent/stores/prompt-input'
+import type { PromptMoment } from '@/features/agent/api/prompt-moment'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { deliveryPending, type OutboxItem } from '@/features/agent/stores/lib/outbox'
+import { deliveryPending } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
 import type { PromptActions } from '@/features/agent/transcript/rows/user-row'
 
 const NO_ITEMS: OutboxItem[] = []

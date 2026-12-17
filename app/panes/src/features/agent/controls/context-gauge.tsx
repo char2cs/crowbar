@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactElement } from 'react'
-import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { Dropdown } from '@/components/ui/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu-sheet'

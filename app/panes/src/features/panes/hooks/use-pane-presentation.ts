@@ -7,7 +7,7 @@ export function usePanePresentation(
   sidebarPosition: 'left' | 'right',
   viewsContainerRef: RefObject<HTMLDivElement | null>,
 ) {
-  const presentation = usePaneViewPresentation(pane.editorOpen, viewsContainerRef)
+  const presentation = usePaneViewPresentation(pane.editorOpen ? viewsContainerRef : null)
   const hasChat = Boolean(pane.chatId)
   const chatFillsPane = hasChat && pane.editorTabIds.length === 0 && !pane.editorOpen
   const chatSelectedInTabsMode = pane.chatSelected !== false

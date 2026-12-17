@@ -72,7 +72,7 @@ beforeEach(() => {
 })
 
 const ANY = expect.any(String)
-const mintedChatId = () => (createChat.mock.calls.at(-1) as unknown as [string])[0]
+const mintedChatId = () => (createChat.mock.calls.at(-1) as unknown as [{ id: string }])[0].id
 
 async function openThreadDraft(
   projectId: string,
@@ -129,7 +129,14 @@ describe('handleCreateHomeThread', () => {
 
     await handleCreateHomeThread('p1', 'home-ws-1')
 
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'home-ws-1', 'claude', '', 'chat')
+    expect(createChat).toHaveBeenCalledExactlyOnceWith({
+      id: ANY,
+      opId: ANY,
+      wsId: 'home-ws-1',
+      provider: 'claude',
+      parentId: '',
+      surface: 'chat',
+    })
   })
 
   it("starts on the user's default terminal surface, opened in the pane", async () => {
@@ -146,14 +153,14 @@ describe('handleCreateHomeThread', () => {
 
     await openHomeDraft('p1', 'home-ws-1', vi.fn())
 
-    expect(createChat).toHaveBeenCalledExactlyOnceWith(
-      ANY,
-      ANY,
-      'home-ws-1',
-      'claude',
-      '',
-      'terminal',
-    )
+    expect(createChat).toHaveBeenCalledExactlyOnceWith({
+      id: ANY,
+      opId: ANY,
+      wsId: 'home-ws-1',
+      provider: 'claude',
+      parentId: '',
+      surface: 'terminal',
+    })
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId())
   })
 
@@ -194,7 +201,9 @@ describe('handleCreateHomeThread', () => {
 describe('a project-home thread on an install that has paired a remote host', () => {
   const offered = (id: string, enabled = true) => ({ id, enabled }) as never
   const started = () =>
-    (createChat.mock.calls as unknown as string[][]).map((call) => [call[2], call[3]])
+    (createChat.mock.calls as unknown as [{ wsId: string; provider: string }][]).map(
+      ([options]) => [options.wsId, options.provider],
+    )
 
   beforeEach(() => {
     resetHostWorld()

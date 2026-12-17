@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/composer-choice-carousel'
 import { choice } from '@/__tests__/__fixtures__/agent-choice'
 

@@ -1,4 +1,4 @@
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 
 export type NativeModelPicker = {
   open: boolean

@@ -29,8 +29,10 @@ describe('effectiveSelection', () => {
 })
 
 describe('declaredModel', () => {
-  it('keeps any model for a provider with no catalogue to check against', () => {
-    expect(declaredModel({ models: [] }, 'haiku')).toBe('haiku')
-    expect(declaredModel(undefined, 'haiku')).toBe('haiku')
-  })
+  it.each([[{ models: [] }], [undefined]])(
+    'keeps any model for a provider with no catalogue to check against (%j)',
+    (provider) => {
+      expect(declaredModel(provider, 'haiku')).toBe('haiku')
+    },
+  )
 })

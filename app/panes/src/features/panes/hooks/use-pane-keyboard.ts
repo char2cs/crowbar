@@ -104,14 +104,13 @@ export function usePaneKeyboard() {
           provider,
           wantsTerminal && providerCanStartOnTerminal(provider) ? 'terminal' : undefined,
         )
-        createChat(
-          crypto.randomUUID(),
-          crypto.randomUUID(),
-          state.workspaceId,
-          provider.id,
-          '',
+        createChat({
+          id: crypto.randomUUID(),
+          opId: crypto.randomUUID(),
+          wsId: state.workspaceId,
+          provider: provider.id,
           surface,
-        )
+        })
           .then((chatId) => {
             if (surface === 'terminal') {
               presetChatLandingPresentation(chatId, 'terminal')

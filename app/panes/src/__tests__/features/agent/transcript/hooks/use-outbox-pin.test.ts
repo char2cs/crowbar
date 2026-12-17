@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
 import { useOutboxPin } from '@/features/agent/transcript/hooks/use-outbox-pin'
 
 const item = (requestId: string, state: OutboxItem['state'] = 'sending'): OutboxItem => ({

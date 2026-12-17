@@ -5,17 +5,37 @@ import {
   type ChatPresentation,
   type LandingChatPresentation,
 } from '@/features/settings/lib/chat-presentation'
-import { chatStore } from '@/features/agent/stores/chat-store'
+import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
 import { IS_MOBILE } from '@/utils/platform'
+import type { PaneViewPresentation } from '@/features/agent/hooks/pane-view-presentation'
+
+const TERMINAL = 'terminal'
+const CHAT = 'chat'
+const SPLIT = 'split'
+const SIDE_BY_SIDE = 'side-by-side'
+const TABS = 'tabs'
+
+type Container = { current: HTMLElement | null }
 
 export const SPLIT_MIN_HALF_PX = 340
 const SPLIT_SIDE_BY_SIDE_MIN_PX = 780
 export const SPLIT_MIN_STACKED_PX = 160
 export const SPLIT_DEFAULT_SIZES: [number, number] = [45, 55]
 
+const finiteOrZero = (size: number) => (Number.isFinite(size) ? size : 0)
+
+function measureInto<T>(
+  containerRef: Container,
+  deriveRef: { current: (width: number, height: number) => T },
+  setValue: (value: T) => void,
+) {
+  const el = containerRef.current
+  if (!el) return
+  setValue(deriveRef.current(finiteOrZero(el.clientWidth), finiteOrZero(el.clientHeight)))
+}
+
 function useSplitMeasure<T>(
-  active: boolean,
-  containerRef: { current: HTMLElement | null },
+  containerRef: Container | null,
   derive: (width: number, height: number) => T,
   initial: T,
 ): T {
@@ -24,30 +44,20 @@ function useSplitMeasure<T>(
   const [value, setValue] = useState<T>(initial)
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!active || !container) return
-    const measure = () => {
-      const el = containerRef.current
-      if (!el) return
-      const w = el.clientWidth
-      const h = el.clientHeight
-      setValue(deriveRef.current(Number.isFinite(w) ? w : 0, Number.isFinite(h) ? h : 0))
-    }
+    const container = containerRef?.current
+    if (!containerRef || !container) return
+    const measure = () => measureInto(containerRef, deriveRef, setValue)
     const observer = new ResizeObserver(measure)
     observer.observe(container)
     measure()
     return () => observer.disconnect()
-  }, [active, containerRef])
+  }, [containerRef])
 
   return value
 }
 
 function deriveStacked(width: number): boolean {
   return width > 0 && width < SPLIT_SIDE_BY_SIDE_MIN_PX
-}
-
-function lastChosen(chatId: string): ChatPresentation | undefined {
-  return chatStore.getState().presentations[chatId]
 }
 
 function rememberChosen(chatId: string, presentation: ChatPresentation): void {
@@ -61,143 +71,154 @@ export function presetChatLandingPresentation(
   rememberChosen(chatId, presentation)
 }
 
-function shownPresentation(
+function heldPresentation(
   chosen: ChatPresentation,
   held: LandingChatPresentation | null,
-  splitEnabled: boolean,
 ): ChatPresentation {
-  if (held === 'terminal') return 'terminal'
-  const wanted = held === 'chat' && chosen === 'terminal' ? 'chat' : chosen
-  return wanted === 'split' && !splitEnabled ? 'chat' : wanted
+  if (held === TERMINAL) return TERMINAL
+  return held === CHAT && chosen === TERMINAL ? CHAT : chosen
+}
+
+function useChosenPresentation(
+  shownChatId: string,
+  held: LandingChatPresentation | null,
+  recorded: LandingChatPresentation | null,
+) {
+  const splitEnabled = useSplitPresentationEnabled() && !IS_MOBILE
+  const stored = useChatStore((s) => s.presentations[shownChatId])
+  const [picked, setPicked] = useState<ChatPresentation | null>(null)
+  const setChosen = useCallback(
+    (next: ChatPresentation) => {
+      rememberChosen(shownChatId, next)
+      setPicked(next)
+    },
+    [shownChatId],
+  )
+  const unchosen = IS_MOBILE ? CHAT : (recorded ?? getDefaultChatPresentation())
+  const carriesSplit = picked === SPLIT && splitEnabled && held !== TERMINAL
+  const chosen = carriesSplit ? SPLIT : (stored ?? unchosen)
+  return { chosen, setChosen, splitEnabled }
+}
+
+interface SplitPane {
+  chatId: string
+  returnOffered: boolean
+  splitFocus: 'chat' | 'terminal'
+}
+
+function freshSplitPane(chatId: string): SplitPane {
+  return { chatId, returnOffered: false, splitFocus: CHAT }
+}
+
+function useSplitPane(shownChatId: string) {
+  const [held, setHeld] = useState(() => freshSplitPane(shownChatId))
+  const pane = held.chatId === shownChatId ? held : freshSplitPane(shownChatId)
+  const patch = useCallback(
+    (next: Partial<SplitPane>) =>
+      setHeld((current) => ({
+        ...(current.chatId === shownChatId ? current : freshSplitPane(shownChatId)),
+        ...next,
+      })),
+    [shownChatId],
+  )
+  const setReturnOffered = useCallback(
+    (returnOffered: boolean) => patch({ returnOffered }),
+    [patch],
+  )
+  const setSplitFocus = useCallback(
+    (splitFocus: 'chat' | 'terminal') => patch({ splitFocus }),
+    [patch],
+  )
+  return {
+    returnOffered: pane.returnOffered,
+    splitFocus: pane.splitFocus,
+    setReturnOffered,
+    setSplitFocus,
+  }
 }
 
 export function useChatPresentation(
   shownChatId: string,
-  splitContainerRef: {
-    current: HTMLElement | null
-  },
+  splitContainerRef: Container,
   held: LandingChatPresentation | null = null,
   recorded: LandingChatPresentation | null = null,
 ) {
-  const seed = (chatId: string) =>
-    lastChosen(chatId) ?? (IS_MOBILE ? 'chat' : (recorded ?? getDefaultChatPresentation()))
-  const [chosen, setChosenRaw] = useState<ChatPresentation>(() => seed(shownChatId))
-  const setChosen = useCallback(
-    (next: ChatPresentation) => {
-      rememberChosen(shownChatId, next)
-      setChosenRaw(next)
-    },
-    [shownChatId],
-  )
-  const [heldBefore, setHeldBefore] = useState(held)
-  if (heldBefore !== held) {
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: the same documented pattern as the re-seed below; an effect would paint the hidden pick for a frame first.
-    setHeldBefore(held)
-    if (heldBefore !== null && held === null) setChosenRaw(heldBefore)
-  }
-  const [recordedBefore, setRecordedBefore] = useState(recorded)
-  if (recordedBefore !== recorded) {
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: the pattern above; an effect would paint the preference for a frame first.
-    setRecordedBefore(recorded)
-    if (recorded && !IS_MOBILE && !lastChosen(shownChatId)) setChosenRaw(recorded)
-  }
-  const splitEnabled = useSplitPresentationEnabled() && !IS_MOBILE
-  const presentation = shownPresentation(chosen, held, splitEnabled)
-  const splitting = presentation === 'split'
-
-  const [returnOffered, setReturnOffered] = useState(false)
-  const [splitFocus, setSplitFocus] = useState<'chat' | 'terminal'>('chat')
-
-  const [seededFor, setSeededFor] = useState(shownChatId)
-  if (seededFor !== shownChatId) {
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: React's documented "adjust state when a prop changes" pattern. An effect would paint the previous chat's surface for a frame first, which is the flicker this exists to avoid.
-    setSeededFor(shownChatId)
-    if (!splitting) setChosenRaw(seed(shownChatId))
-    setReturnOffered(false)
-    setSplitFocus('chat')
-  }
+  const { chosen, setChosen, splitEnabled } = useChosenPresentation(shownChatId, held, recorded)
+  const heldShown = heldPresentation(chosen, held)
+  const presentation = heldShown === SPLIT && !splitEnabled ? CHAT : heldShown
+  const splitting = presentation === SPLIT
+  const splitPane = useSplitPane(shownChatId)
 
   const [splitSizes, setSplitSizes] = useState<[number, number]>(SPLIT_DEFAULT_SIZES)
-  const splitStacked = useSplitMeasure(splitting, splitContainerRef, deriveStacked, false)
+  const splitStacked = useSplitMeasure(splitting ? splitContainerRef : null, deriveStacked, false)
 
   return {
     presentation,
     setPresentation: setChosen,
     splitEnabled,
     splitting,
-    returnOffered,
-    setReturnOffered,
-    splitFocus,
-    setSplitFocus,
+    ...splitPane,
     splitSizes,
     setSplitSizes,
     splitStacked,
   }
 }
 
-export type PaneViewPresentation = 'side-by-side' | 'stacked' | 'tabs'
-
 function derivePaneViewPresentation(width: number, height: number): PaneViewPresentation {
-  if (width === 0 && height === 0) return 'side-by-side'
-  if (Math.max(width, height) < SPLIT_SIDE_BY_SIDE_MIN_PX) return 'tabs'
-  return width >= height ? 'side-by-side' : 'stacked'
+  if (width === 0 && height === 0) return SIDE_BY_SIDE
+  if (Math.max(width, height) < SPLIT_SIDE_BY_SIDE_MIN_PX) return TABS
+  return width >= height ? SIDE_BY_SIDE : 'stacked'
 }
 
 export function usePaneViewPresentation(
-  editorOpen: boolean,
-  containerRef: RefObject<HTMLElement | null> | { current: HTMLElement | null },
+  containerRef: RefObject<HTMLElement | null> | Container | null,
 ): PaneViewPresentation {
-  const measured = useSplitMeasure(
-    editorOpen,
-    containerRef,
-    derivePaneViewPresentation,
-    'side-by-side',
-  )
+  const measured = useSplitMeasure(containerRef, derivePaneViewPresentation, SIDE_BY_SIDE)
 
-  return editorOpen ? measured : 'tabs'
+  return containerRef ? measured : TABS
 }
 
-export function useTerminalGridSlack(
-  columnRef: { current: HTMLElement | null },
-  measuring: boolean,
-) {
+function measureGridSlack(column: HTMLElement): number | undefined {
+  const element = column.querySelector('.xterm')
+  const canvas = column.querySelector('.xterm canvas')
+  if (!element || !canvas) return undefined
+  const slack = element.getBoundingClientRect().right - canvas.getBoundingClientRect().right
+  return Math.max(0, Math.round(slack))
+}
+
+function watchGridSlack(column: HTMLElement, setGridSlack: (slack: number) => void) {
+  let frame = 0
+  const measure = () => {
+    const slack = measureGridSlack(column)
+    if (slack !== undefined) setGridSlack(slack)
+  }
+  const remeasure = () => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(measure)
+  }
+
+  const resize = new ResizeObserver(remeasure)
+  resize.observe(column)
+  const mutation = new MutationObserver(remeasure)
+  mutation.observe(column, { childList: true, subtree: true })
+  remeasure()
+
+  return () => {
+    cancelAnimationFrame(frame)
+    resize.disconnect()
+    mutation.disconnect()
+  }
+}
+
+export function useTerminalGridSlack(columnRef: Container | null) {
   const [gridSlack, setGridSlack] = useState(0)
-  const ref = useRef(columnRef)
-  ref.current = columnRef
 
   useEffect(() => {
-    const column = ref.current.current
-    if (!measuring || !column) {
-      setGridSlack(0)
-      return
-    }
-
-    const measure = () => {
-      const element = column.querySelector('.xterm')
-      const canvas = column.querySelector('.xterm canvas')
-      if (!element || !canvas) return
-      const slack = element.getBoundingClientRect().right - canvas.getBoundingClientRect().right
-      setGridSlack(Math.max(0, Math.round(slack)))
-    }
-
-    let frame = 0
-    const remeasure = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(measure)
-    }
-
-    const resize = new ResizeObserver(remeasure)
-    resize.observe(column)
-    const mutation = new MutationObserver(remeasure)
-    mutation.observe(column, { childList: true, subtree: true })
-    remeasure()
-
-    return () => {
-      cancelAnimationFrame(frame)
-      resize.disconnect()
-      mutation.disconnect()
-    }
-  }, [measuring])
+    const column = columnRef?.current
+    if (column) return watchGridSlack(column, setGridSlack)
+    setGridSlack(0)
+    return undefined
+  }, [columnRef])
 
   return gridSlack
 }

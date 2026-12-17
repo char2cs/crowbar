@@ -1,4 +1,4 @@
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import type { DraftFile } from '@/features/agent/composer/lib/draft-files'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 

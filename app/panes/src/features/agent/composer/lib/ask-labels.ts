@@ -1,8 +1,6 @@
-import type {
-  AgentChoice,
-  AgentChoiceOption,
-  AgentChoiceQuestion,
-} from '@/features/agent/api/agent-chat-activity'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
+import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
+import type { AgentChoiceQuestion } from '@/features/agent/api/agent-choice-question'
 import type { ToolFamily } from '@/features/agent/transcript/lib/tool-family'
 
 export function choiceQuestions(choice: AgentChoice): AgentChoiceQuestion[] {

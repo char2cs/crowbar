@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { applyRow, emptyFeed, FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import type { AskItem, TextItem, ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import { applyRow, emptyFeed, FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
+import type { TextItem } from '@/features/agent/stores/lib/text-item'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 
 describe('applyRow', () => {
@@ -104,11 +106,17 @@ describe('applyRow', () => {
     expect(feed.order).toEqual(order)
   })
 
-  it('settles every text of a turn when the turn ends', () => {
-    const l = ledger()
-    const feed = applyRows(emptyFeed(), [l.text('turn-1', 'm1', 0, 'Hel'), l.end('turn-1')])
-    expect(feed.items.get('m:turn-1:m1')).toMatchObject({ text: 'Hel', settled: true })
-  })
+  it.each(['done', 'interrupted'] as const)(
+    'settles every text of a turn when the turn ends %s',
+    (status) => {
+      const l = ledger()
+      const feed = applyRows(emptyFeed(), [
+        l.text('turn-1', 'm1', 0, 'Hel'),
+        l.end('turn-1', status),
+      ])
+      expect(feed.items.get('m:turn-1:m1')).toMatchObject({ text: 'Hel', settled: true })
+    },
+  )
 
   it('reads a tool still running when its turn was interrupted as interrupted', () => {
     const l = ledger()

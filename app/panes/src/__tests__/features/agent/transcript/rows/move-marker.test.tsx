@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MoveBody } from '@/features/agent/api/chat-rows'
+import type { MoveBody } from '@/features/agent/api/move-body'
 import * as chatCommands from '@/features/agent/api/agent-chat-commands'
 import { MoveMarker, moveLabel } from '@/features/agent/transcript/rows/move-marker'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'

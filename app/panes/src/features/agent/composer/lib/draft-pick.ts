@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 
 export interface DraftPick {
   provider: string

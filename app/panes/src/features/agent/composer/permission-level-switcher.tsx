@@ -3,8 +3,8 @@ import { LockSimpleIcon } from '@phosphor-icons/react'
 import {
   getDefaultPermissionLevel,
   PERMISSION_LEVEL_OPTIONS,
-  type PermissionLevel,
 } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'

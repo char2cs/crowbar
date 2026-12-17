@@ -1,4 +1,4 @@
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 
 export function effortLevelsFor(provider: AgentProvider | undefined, model: string): string[] {
   if (!provider?.effortSelect) return []

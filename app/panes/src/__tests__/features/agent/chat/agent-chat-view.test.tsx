@@ -57,7 +57,16 @@ afterEach(() => {
 
 const DOCUMENT = /describe the change/i
 
-const plainSend = (text: string) => [text, expect.any(String), '', '', '', undefined]
+const plainSend = (text: string) => ({
+  wsId: 'w1',
+  id: 'c1',
+  text,
+  clientRequestId: expect.any(String),
+  provider: '',
+  model: '',
+  effort: '',
+  retryOf: undefined,
+})
 
 const transcriptReads = () =>
   fetchSpy.mock.calls.filter(([url]) => /\/(messages|activity)\b/.test(String(url)))
@@ -98,7 +107,7 @@ describe('AgentChatView', () => {
     await type('what changed?')
     await press('Enter')
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    const requestId = String(submit.mock.calls[0]?.[3])
+    const requestId = String(submit.mock.calls[0]?.[0].clientRequestId)
 
     act(() =>
       seedFeed('c1', [
@@ -187,7 +196,7 @@ describe('AgentChatView', () => {
     await type('/compact')
     await press('Enter')
 
-    await waitFor(() => expect(submit).toHaveBeenCalledWith('w1', 'c1', ...plainSend('/compact')))
+    await waitFor(() => expect(submit).toHaveBeenCalledWith(plainSend('/compact')))
   })
 
   it('lists the commands a `/` matches in a chat with nothing in it yet', async () => {
@@ -217,11 +226,11 @@ describe('AgentChatView', () => {
     )
     await press('Enter', DOCUMENT, { metaKey: true })
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    const requestId = String(submit.mock.calls[0]?.[3])
+    const requestId = String(submit.mock.calls[0]?.[0].clientRequestId)
     act(() => seedFeed('c1', [l.prompt(requestId, long), l.start('turn-1', requestId)]))
     act(() => seedFeed('c1', [l.text('turn-1', 'm1', 0, '1\n2\n3', true), l.end('turn-1')]))
 
-    expect(submit.mock.calls[0]?.[2]).toBe(`# ${long}`)
+    expect(submit.mock.calls[0]?.[0].text).toBe(`# ${long}`)
     expect(await screen.findByText(/line 60 of the count/)).toBeInTheDocument()
     expect(String(consoleError.mock.calls)).not.toMatch(/Maximum update depth/)
   })
@@ -257,7 +266,7 @@ describe('AgentChatView one composer', () => {
     await press('Enter')
 
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    expect(submit.mock.calls[0]?.[2]).toBe('ship snake_case_file.py')
+    expect(submit.mock.calls[0]?.[0].text).toBe('ship snake_case_file.py')
     expect(serialize).toHaveBeenCalledTimes(1)
   })
 
@@ -288,9 +297,7 @@ describe('AgentChatView one composer', () => {
     await press('Enter', DOCUMENT, { metaKey: true })
 
     expect(await screen.findByTestId('queued-prompt')).toHaveTextContent('add a flag')
-    await waitFor(() =>
-      expect(submit).toHaveBeenCalledWith('w1', 'c1', ...plainSend('# add a flag')),
-    )
+    await waitFor(() => expect(submit).toHaveBeenCalledWith(plainSend('# add a flag')))
     expect(screen.getAllByRole('textbox')).toEqual([box()])
     expect(box()).toBe(editable)
     expect(markdown()).toBe('')
@@ -316,7 +323,11 @@ describe('AgentChatView one composer', () => {
     act(() => void (taken = deliverShellFileDrop({ x: 10, y: 10 }, ['/Users/me/c.txt'])))
 
     expect([hovering, taken, outlined()]).toEqual([true, true, false])
-    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    expect(upload).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/c.txt' },
+    })
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 })
@@ -351,7 +362,7 @@ describe('AgentChatView Esc', () => {
     await type('held')
     await press('Enter')
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    act(() => seedFeed('c1', [l.prompt(String(submit.mock.calls[0]?.[3]), 'held')]))
+    act(() => seedFeed('c1', [l.prompt(String(submit.mock.calls[0]?.[0].clientRequestId), 'held')]))
 
     await act(async () => vi.advanceTimersByTime(60_000))
     expect(screen.queryByRole('button', { name: /open terminal/i })).not.toBeInTheDocument()

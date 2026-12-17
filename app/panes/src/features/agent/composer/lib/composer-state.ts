@@ -1,5 +1,6 @@
-import { type AgentTerminalWait, TERMINAL_WAIT_TRUST } from '@/features/agent/api/agent-chat-reads'
-import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
+import { TERMINAL_WAIT_TRUST } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTerminalWait } from '@/features/agent/api/agent-terminal-wait'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 
 export type ComposerState =
   | { kind: 'input' }

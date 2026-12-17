@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LedgerRow, MarkerKind } from '@/features/agent/api/chat-rows'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { MarkerKind } from '@/features/agent/api/marker-kind'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'

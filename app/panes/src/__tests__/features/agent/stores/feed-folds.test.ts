@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { FeedFrame } from '@/features/agent/api/chat-rows'
+import type { FeedFrame } from '@/features/agent/api/feed-frame'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import {
   applyFeedBatch,

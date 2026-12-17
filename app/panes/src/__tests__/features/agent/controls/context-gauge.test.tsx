@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { AgentContextGauge } from '@/features/agent/controls/context-gauge'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
