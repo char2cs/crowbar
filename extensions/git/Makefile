@@ -127,7 +127,9 @@ pack: build ui ui-lock-verify
 	scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
 
 engine: pack
-	$(MAKE) -C $(ROOT)/api generate bundle-git
+	sha=$$($(ARTIFACT) publish extension $(ID) $(VERSION) $(PACKAGE)); \
+		printf 'name=%s\nversion=%s\nsha256=%s\n' '$(ID)' '$(VERSION)' "$$sha" >$(WORK)/bundled-extensions.lock
+	$(MAKE) -C $(ROOT)/api generate bundle-git BUNDLE_LOCK=$(WORK)/bundled-extensions.lock
 	cd $(ROOT)/api && go build -tags '$(ENGINE_TAGS)' -o $(CROWBAR) ./cmd/crowbar
 
 extkit: engine extkit-artifact
