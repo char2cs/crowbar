@@ -33,72 +33,82 @@ describe('fileNameOf', () => {
   })
 })
 
+type Row = {
+  name: string
+  tauri: boolean
+  config: null | { api: string }
+  fetches: Response[]
+}
+
+function arrange({ tauri, config, fetches }: Row) {
+  runtime.tauri = tauri
+  shell.config = config
+  const queue = [...fetches]
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => queue.shift()),
+  )
+}
+
 describe('readDesktopFile', () => {
-  it.each([
+  it.each<Row>([
     {
       name: 'reads a dropped file through the shell api',
       tauri: false,
       config: { api: 'crowbar://x' },
       fetches: [respond('hello', { headers: { 'content-type': 'text/plain' } })],
-      outcome: { name: 'a.txt' },
     },
     {
       name: 'reads an asset file in the tauri runtime',
       tauri: true,
       config: null,
       fetches: [respond('', { headers: { 'content-length': '5' } }), respond('hello')],
-      outcome: { name: 'a.txt' },
     },
+  ])('$name', async (row) => {
+    arrange(row)
+    const file = await readDesktopFile('/tmp/a.txt', LIMIT)
+    expect({ name: file.name }).toEqual({ name: 'a.txt' })
+  })
+
+  it.each<Row & { message: string }>([
     {
       name: 'rejects a dropped file the shell calls too large',
       tauri: false,
       config: { api: 'crowbar://x' },
       fetches: [respond('', { status: 413 })],
-      outcome: 'a.txt is larger than the 10 B limit',
+      message: 'a.txt is larger than the 10 B limit',
     },
     {
       name: 'rejects an asset whose declared size exceeds the limit',
       tauri: true,
       config: null,
       fetches: [respond('', { headers: { 'content-length': '99' } })],
-      outcome: 'a.txt is larger than the 10 B limit',
+      message: 'a.txt is larger than the 10 B limit',
     },
     {
       name: 'rejects a body that turns out larger than the limit',
       tauri: false,
       config: { api: 'crowbar://x' },
       fetches: [respond('x'.repeat(11))],
-      outcome: 'a.txt is larger than the 10 B limit',
+      message: 'a.txt is larger than the 10 B limit',
     },
     {
       name: 'reports an unreadable file when the response is not ok',
       tauri: false,
       config: { api: 'crowbar://x' },
       fetches: [respond('', { status: 500 })],
-      outcome: 'could not read a.txt to send it to the remote host',
+      message: 'could not read a.txt to send it to the remote host',
     },
     {
       name: 'reports an unreadable file when the page is not hosted by the shell',
       tauri: false,
       config: null,
       fetches: [],
-      outcome: 'could not read a.txt to send it to the remote host',
+      message: 'could not read a.txt to send it to the remote host',
     },
-  ])('$name', async ({ tauri, config, fetches, outcome }) => {
-    runtime.tauri = tauri
-    shell.config = config
-    const queue = [...fetches]
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => queue.shift()),
-    )
-    const result = readDesktopFile('/tmp/a.txt', LIMIT)
-    if (typeof outcome === 'string') {
-      await expect(result).rejects.toThrow(new UserFacingError(outcome))
-      return
-    }
-    const file = await result
-    expect({ name: file.name }).toEqual(outcome)
+  ])('$name', async ({ message, ...row }) => {
+    arrange(row)
+    await expect(readDesktopFile('/tmp/a.txt', LIMIT)).rejects.toThrow(new UserFacingError(message))
   })
 })
 
