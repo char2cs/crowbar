@@ -41,7 +41,7 @@ export interface WorkspaceDTO {
   owningChatId?: string
 }
 
-export type WorkspaceProvisioning = 'provisioned' | 'placeholder' | 'shared'
+type WorkspaceProvisioning = 'provisioned' | 'placeholder' | 'shared'
 
 export interface RepoDTO {
   id: string

@@ -1,14 +1,7 @@
 import { entityStore, type EntityState, type StoredKind } from '@/core/entities/entity-store'
 import { entityKey, hostScope } from '@/core/stream/host-scope'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import type {
-  ChatType,
-  FolderDTO,
-  Project,
-  RepoDTO,
-  WorkspaceDTO,
-  WorkspaceProvisioning,
-} from '@/lib/types'
+import type { ChatType, FolderDTO, Project, RepoDTO, WorkspaceDTO } from '@/lib/types'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'
@@ -52,7 +45,7 @@ export interface Workspace {
   prUrl?: string
   localPath?: string
   heldByPath?: string
-  provisioning?: WorkspaceProvisioning
+  provisioning?: WorkspaceDTO['provisioning']
   owningChatId?: string
 }
 
