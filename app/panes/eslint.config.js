@@ -124,7 +124,15 @@ const TAURI_IMPORTS = {
 }
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'dist-panes/**', 'public/mockServiceWorker.js', 'src/routeTree.gen.ts'] },
+  {
+    ignores: [
+      'dist/**',
+      'dist-panes/**',
+      'public/mockServiceWorker.js',
+      'src/lib/scroll-probe.js',
+      'src/routeTree.gen.ts',
+    ],
+  },
   {
     files: ['scripts/**/*.{js,mjs,cjs}'],
     languageOptions: { globals: { ...globals.node } },

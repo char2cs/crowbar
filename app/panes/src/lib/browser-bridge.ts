@@ -1,21 +1,10 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core'
 import type { UnlistenFn } from '@tauri-apps/api/event'
+import type { BrowserRect } from '@/lib/browser-rect'
+import type { BrowserScreenshot } from '@/lib/browser-screenshot'
 import { isDesktopApp } from '@/lib/crowbar-bridge'
 
-export interface BrowserRect {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
 type TabEvent<K extends string, V> = { id: string } & Record<K, V>
-
-export interface BrowserScreenshot {
-  png: string
-  width: number
-  height: number
-}
 
 function invoke<T = void>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!isDesktopApp()) return Promise.reject(new Error(`${cmd}: needs the desktop app`))

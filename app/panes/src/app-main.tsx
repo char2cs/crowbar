@@ -18,11 +18,15 @@ import { startStream } from '@/core/stream/stream'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { followWorkspaceScopes } from '@/lib/follow-workspace-scopes'
 import '@/core/entities/entity-store'
+import { installRemoteLoopbackNotice } from '@/lib/workspace-link'
+import { noticeRemoteLoopback } from '@/features/hosts/lib/remote-loopback-notice'
 import { installAppEditor } from '@/features/editor/host/app-editor'
 
 installAppEditor()
 
 installPerfObserver()
+
+installRemoteLoopbackNotice(noticeRemoteLoopback)
 
 disposeOnHotReload(import.meta.hot, installGlobalReporting())
 

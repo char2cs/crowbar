@@ -1,5 +1,3 @@
-/* global document, getComputedStyle -- runs in the page, not the app */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the host evaluates this file as text, so nothing here references the name
 function scrollProbe(x, y) {
   const SLACK = 1
   const EITHER_WAY = { back: true, ahead: true }

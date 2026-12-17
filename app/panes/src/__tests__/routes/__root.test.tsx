@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Route as RootRoute } from '@/routes/__root'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { useDaemonHaltStore } from '@/lib/ws/daemon-halt-store'
 
 const REASON = 'this home is at layout 9 but this Crowbar only knows layout 0'
 

@@ -8,6 +8,8 @@ import { initializeIconThemes } from '@/extensions/icon-themes/icon-theme-initia
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
 import { followWorkspaceScopes } from '@/lib/follow-workspace-scopes'
+import { installRemoteLoopbackNotice } from '@/lib/workspace-link'
+import { noticeRemoteLoopback } from '@/features/hosts/lib/remote-loopback-notice'
 import { shellChannel } from '@/sdk/shell-channel'
 import { PaneClient } from '@/sdk/pane-client'
 import { followTheme } from '@/sdk/theme'
@@ -33,6 +35,7 @@ export function bootPane(typeId: string): BootedPane {
   enableMapSet()
   installGlobalReporting()
   followWorkspaceScopes()
+  installRemoteLoopbackNotice(noticeRemoteLoopback)
   startStream()
   connectDaemonEvents()
   initializeIconThemes()

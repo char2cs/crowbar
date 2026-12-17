@@ -12,7 +12,8 @@ import {
   getHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import { HostNotConfiguredError, proxyMarkerError } from '@/lib/api/errors'
+import { proxyMarkerError } from '@/lib/api/errors'
+import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { ApiError } from '@/lib/errors/api-error'
 import { HostNotResolvedError } from '@/lib/host-path'
 import { hostIdForProject, hostIdForWorkspace } from '@/lib/host-resolve'

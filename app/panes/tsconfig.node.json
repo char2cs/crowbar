@@ -5,8 +5,10 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
+    "allowImportingTsExtensions": true,
+    "emitDeclarationOnly": true,
     "strict": true,
     "composite": true
   },
-  "include": ["vite.config.ts", "vite.pane.config.ts"]
+  "include": ["vite.config.ts", "git-revision.ts", "vite.pane.config.ts"]
 }

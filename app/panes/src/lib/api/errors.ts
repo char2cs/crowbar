@@ -1,13 +1,6 @@
 import { ApiError } from '@/lib/errors/api-error'
 import type { ProblemCode } from '@/lib/errors/problem'
 
-export class HostNotConfiguredError extends Error {
-  constructor(readonly hostId: string) {
-    super(`unknown host "${hostId}"`)
-    this.name = 'HostNotConfiguredError'
-  }
-}
-
 export const PROXY_HEADER = 'x-crowbar-proxy'
 const DAEMON_UNAVAILABLE_CODE = 'daemon_unavailable' satisfies ProblemCode
 const HOST_UNREACHABLE_CODE = 'host_unreachable' satisfies ProblemCode
@@ -21,31 +14,33 @@ export function isHostIdentityChangedError(err: unknown): boolean {
   return err instanceof ApiError && err.problem.code === HOST_IDENTITY_CHANGED_CODE
 }
 
-const PROXY_FAILURES = new Map([
-  [
-    'daemon-unavailable',
-    { code: DAEMON_UNAVAILABLE_CODE, message: 'the daemon is not running yet', status: 503 },
-  ],
-  [
-    'host-unreachable',
-    { code: HOST_UNREACHABLE_CODE, message: 'the remote host is unreachable', status: 503 },
-  ],
-  [
-    'host-identity-changed',
-    {
-      code: HOST_IDENTITY_CHANGED_CODE,
-      message: "this host's identity changed — its certificate no longer matches what was pinned",
-      status: 502,
-    },
-  ],
-])
+const PROXY_FAILURES: Readonly<
+  Record<string, { code: ProblemCode; message: string; status: number }>
+> = Object.freeze({
+  'daemon-unavailable': {
+    code: DAEMON_UNAVAILABLE_CODE,
+    message: 'the daemon is not running yet',
+    status: 503,
+  },
+  'host-unreachable': {
+    code: HOST_UNREACHABLE_CODE,
+    message: 'the remote host is unreachable',
+    status: 503,
+  },
+  'host-identity-changed': {
+    code: HOST_IDENTITY_CHANGED_CODE,
+    message: "this host's identity changed — its certificate no longer matches what was pinned",
+    status: 502,
+  },
+})
 
 export function proxyMarkerError(
   marker: string | null | undefined,
   hostId: string,
   status?: number,
 ): ApiError | null {
-  const failure = marker ? PROXY_FAILURES.get(marker) : undefined
+  const failure =
+    marker && Object.hasOwn(PROXY_FAILURES, marker) ? PROXY_FAILURES[marker] : undefined
   if (!failure) return null
   return new ApiError(failure.message, status ?? failure.status, failure.code, undefined, hostId)
 }

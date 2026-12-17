@@ -3,16 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import path from 'path'
-import { execSync } from 'child_process'
-
-const gitSHA = (() => {
-  try {
-    // react-doctor-disable-next-line import-metadata-execution-risk -- FALSE POSITIVE: the exec argument is a hardcoded static `git rev-parse` literal, not imported metadata/upload/manifest. The rule's regex only fires because the unrelated word "plugin" (Vite's `plugins:` array below) falls within 200 semicolon-free chars of this call in a semicolon-less file. Build-time only; no attacker-influenceable input reaches exec.
-    return execSync('git rev-parse --short HEAD').toString().trim()
-  } catch {
-    return 'dev'
-  }
-})()
+import { gitRevision } from './git-revision.ts'
 
 export default defineConfig({
   plugins: [
@@ -21,7 +12,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(gitSHA),
+    __APP_VERSION__: JSON.stringify(gitRevision()),
   },
   worker: { format: 'es' },
   server: { port: 5173 },

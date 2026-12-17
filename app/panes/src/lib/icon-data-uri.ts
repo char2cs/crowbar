@@ -38,7 +38,6 @@ const subscribe = (listener: () => void) => {
 export function useIconDataUris(urls: readonly string[]): ReadonlyMap<string, string | null> {
   useSyncExternalStore(subscribe, () => version)
   const key = urls.join('\n')
-  // react-doctor-disable-next-line no-fetch-in-effect -- each URL is fetched once into the module cache and settled by URL, so a rerun or unmount can neither race nor double-fire it; the app has no data-fetching layer.
   useEffect(() => {
     for (const url of key.split('\n')) if (url && !read.has(url)) void load(url)
   }, [key])

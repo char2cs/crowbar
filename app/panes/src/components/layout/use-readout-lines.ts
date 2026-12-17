@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { getBuildInfo } from '@/lib/build-info'
-import type { BuildChannel, BuildInfo } from '@/lib/build-info'
+import type { BuildChannel } from '@/lib/build-channel'
+import type { BuildInfo } from '@/lib/build-info'
 import { useSettingsStore } from '@/features/settings/store'
 import { useFrameStats, type FrameStats } from '@/lib/frame-stats'
 import { useConnectionStore } from '@/lib/ws/connection-store'
