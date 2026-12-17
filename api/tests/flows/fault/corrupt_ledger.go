@@ -9,7 +9,7 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
-	corehome "github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const (
@@ -27,7 +27,7 @@ func LedgerPath(
 ) (
 	path string,
 ) {
-	return filepath.Join(corehome.DefaultRootIn(root), stateDirName, storeDirName, ledgerFile)
+	return filepath.Join(engine.CrowbarDirIn(root), stateDirName, storeDirName, ledgerFile)
 }
 
 type CorruptLedger struct {

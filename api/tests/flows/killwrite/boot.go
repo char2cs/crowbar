@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strconv"
 
-	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
@@ -63,7 +62,7 @@ func bootRun(
 	if err != nil {
 		return Totals{}, bootCompleted, err
 	}
-	legacy := corehome.DefaultRootIn(home.Root)
+	legacy := engine.CrowbarDirIn(home.Root)
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
