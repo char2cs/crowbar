@@ -129,7 +129,7 @@ describe('DndScope', () => {
     { name: 'released where it already is', x: 5, y: 62 },
     { name: 'pressed without movement, as a click', x: 6, y: 31 },
   ])('does not move the attachment when $name', async ({ x, y }) => {
-    const { handle, second, markdown } = await renderDocument()
+    const { handle, markdown } = await renderDocument()
     const before = markdown()
 
     fireEvent.pointerDown(handle, { clientX: 5, clientY: 30, button: 0, isPrimary: true })
