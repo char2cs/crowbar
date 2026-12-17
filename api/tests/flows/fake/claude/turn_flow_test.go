@@ -155,17 +155,26 @@ func TestTurnPostChecksTheReplyItExpects(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarness(t, tc.steps, nil, "")
 			h.receiver.status = tc.status
-			err := h.session.Prompt(context.Background(), "go")
-			if !tc.wantExit {
-				require.NoError(t, err)
-				return
-			}
-			var exit ExitError
-			require.ErrorAs(t, err, &exit)
-			require.Equal(t, exitReplyMismatch, exit.Code)
-			require.Contains(t, h.out.String(), "wanted 422")
+			requireReplyOutcome(t, h, h.session.Prompt(context.Background(), "go"), tc.wantExit)
 		})
 	}
+}
+
+func requireReplyOutcome(
+	t *testing.T,
+	h *harness,
+	err error,
+	wantExit bool,
+) {
+	t.Helper()
+	if !wantExit {
+		require.NoError(t, err)
+		return
+	}
+	var exit ExitError
+	require.ErrorAs(t, err, &exit)
+	require.Equal(t, exitReplyMismatch, exit.Code)
+	require.Contains(t, h.out.String(), "wanted 422")
 }
 
 func TestTurnExitStopsTheProcessWithItsCode(t *testing.T) {

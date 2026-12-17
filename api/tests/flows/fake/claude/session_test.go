@@ -340,14 +340,18 @@ func TestSessionReceiptOverridesTheWordsTheHookCarries(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarness(t, "steps:\n  - "+tc.receipt+"\n", nil, "")
 			require.NoError(t, h.session.Prompt(context.Background(), tc.prompt))
-			var got []any
-			for _, body := range h.named("UserPromptSubmit") {
-				got = append(got, body["prompt"])
-			}
-			require.Equal(t, tc.wantPrompt, got)
+			require.Equal(t, tc.wantPrompt, submittedPrompts(h))
 			require.Len(t, h.named("Stop"), 1)
 		})
 	}
+}
+
+func submittedPrompts(h *harness) []any {
+	var got []any
+	for _, body := range h.named("UserPromptSubmit") {
+		got = append(got, body["prompt"])
+	}
+	return got
 }
 
 func TestSessionPlaysAStepOnlyForItsPrompt(t *testing.T) {

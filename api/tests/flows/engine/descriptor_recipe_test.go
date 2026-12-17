@@ -63,17 +63,27 @@ func TestInstallDescriptors(t *testing.T) {
 			err = engine.InstallDescriptors(home, []string{source})
 
 			require.ErrorIs(t, err, tc.wantErr)
-			installed, readErr := os.ReadFile(filepath.Join(home.Root, ".crowbar", "descriptors", "derived.yaml"))
-			if tc.wantErr != nil {
-				require.ErrorIs(t, readErr, os.ErrNotExist)
-				return
-			}
-			require.NoError(t, readErr)
-			var got map[string]any
-			require.NoError(t, yaml.Unmarshal(installed, &got))
-			require.Equal(t, tc.want, got)
+			requireInstalled(t, home, tc.wantErr, tc.want)
 		})
 	}
+}
+
+func requireInstalled(
+	t *testing.T,
+	home engine.Home,
+	wantErr error,
+	want map[string]any,
+) {
+	t.Helper()
+	installed, readErr := os.ReadFile(filepath.Join(home.Root, ".crowbar", "descriptors", "derived.yaml"))
+	if wantErr != nil {
+		require.ErrorIs(t, readErr, os.ErrNotExist)
+		return
+	}
+	require.NoError(t, readErr)
+	var got map[string]any
+	require.NoError(t, yaml.Unmarshal(installed, &got))
+	require.Equal(t, want, got)
 }
 
 func TestInstallDescriptorsWithNoSources(t *testing.T) {
