@@ -181,21 +181,23 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 		require.Equal(t, http.StatusCreated, call(ctx, t, rig, "thread.create", args).Status)
 	}
 
-	var states []string
-	listStates := func() {
-		tree := call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
-		states, err = storm.FolderStates(tree.Body)
-		require.NoError(t, err)
+	listStates := func() ([]string, error) {
+		tree, err := attempt(ctx, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
+		if err != nil {
+			return nil, err
+		}
+		return storm.FolderStates(tree.Body)
 	}
+	hasState := func(want string) bool {
+		states, err := listStates()
+		return err == nil && slices.Contains(states, want)
+	}
+	require.Eventually(t, func() bool { return hasState("busy") }, hangRecovery, hangPoll, "the worktree folder never turned busy")
 	require.Eventually(t, func() bool {
-		listStates()
-		return slices.Contains(states, "busy")
-	}, hangRecovery, hangPoll, "the worktree folder never turned busy")
-	require.Eventually(t, func() bool {
-		require.NoError(t, rig.Advance(ctx, hangAdvance))
-		listStates()
-		return slices.Contains(states, "failed")
+		return rig.Advance(ctx, hangAdvance) == nil && hasState("failed")
 	}, hangRecovery, hangPoll, "the hanging git call never reached its wall-clock stop")
+	states, err := listStates()
+	require.NoError(t, err)
 
 	require.NoError(t, rig.Healthy(ctx))
 	require.Equal(t, http.StatusOK, call(ctx, t, rig, "space.list", nil).Status)

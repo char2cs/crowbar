@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -89,12 +90,23 @@ func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
 }
 
 func TestRigPinsTheLoginPathToTheConfiguredPath(t *testing.T) {
-	rig := startRig(t, storm.Config{Path: "/storm/shims:/usr/bin"})
+	for _, path := range []string{
+		"/storm/shims:/usr/bin",
+		"/storm/$HOME/shims:/usr/bin",
+		"/storm/`id`/shims:/usr/bin",
+		"/storm/it's/shims:/usr/bin",
+		"/storm/$x`y`'z:/usr/bin",
+	} {
+		t.Run(path, func(t *testing.T) {
+			rig := startRig(t, storm.Config{Path: path})
+			profile := filepath.Join(rig.Home(), ".profile")
 
-	profile, err := os.ReadFile(filepath.Join(rig.Home(), ".profile"))
+			printed, err := exec.Command("sh", "-c", `. "$1" && printf %s "$PATH"`, "sh", profile).Output()
 
-	require.NoError(t, err)
-	require.Equal(t, "export PATH=\"/storm/shims:/usr/bin\"\n", string(profile))
+			require.NoError(t, err)
+			require.Equal(t, path, string(printed))
+		})
+	}
 }
 
 func rigConfig(
