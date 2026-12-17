@@ -48,8 +48,8 @@ func (r *Reconcile) failFolder(
 	if err != nil {
 		return fmt.Errorf("reconcile: lapse %s: read tree: %w", op.ID, err)
 	}
-	held, found := snapshot.Tree.Folder(op.Folder)
-	if !found || !busyOn(held, op.ID) {
+	held, found := busyFolder(snapshot.Tree.Folders(), op.ID)
+	if !found {
 		return nil
 	}
 	if _, err := r.lapseFolders.Upsert(ctx, failedUpsert(held, reason)); err != nil {
@@ -80,6 +80,21 @@ func (r *Reconcile) failThread(
 		return fmt.Errorf("reconcile: lapse %s: fail thread %s: %w", op.ID, op.Thread, err)
 	}
 	return nil
+}
+
+func busyFolder(
+	folders []domainfolder.Folder,
+	operation string,
+) (
+	held domainfolder.Folder,
+	found bool,
+) {
+	for _, candidate := range folders {
+		if busyOn(candidate, operation) {
+			return candidate, true
+		}
+	}
+	return domainfolder.Folder{}, false
 }
 
 func busyOn(

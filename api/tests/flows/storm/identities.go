@@ -3,6 +3,7 @@ package storm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -218,4 +219,31 @@ func FolderStates(
 		states = append(states, folder.State.Kind)
 	}
 	return states, nil
+}
+
+var ErrNoRepoFolder = errors.New("storm: the tree holds no top-level folder")
+
+func RepoFolder(
+	body []byte,
+) (
+	id string,
+	err error,
+) {
+	var tree struct {
+		Data struct {
+			Folders []struct {
+				ID       string  `json:"id"`
+				ParentID *string `json:"parentId"`
+			} `json:"folders"`
+		} `json:"data"`
+	}
+	if err = json.Unmarshal(body, &tree); err != nil {
+		return "", fmt.Errorf("repo folder: %w", err)
+	}
+	for _, folder := range tree.Data.Folders {
+		if folder.ParentID == nil {
+			return folder.ID, nil
+		}
+	}
+	return "", ErrNoRepoFolder
 }

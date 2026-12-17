@@ -110,5 +110,5 @@ func StartOperation(
 	string,
 	error,
 ) {
-	return extension.operations.Start(ctx, owner, "demo.job", "job", "", "", domain.UserOrigin())
+	return extension.operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", domain.UserOrigin())
 }

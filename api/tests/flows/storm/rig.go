@@ -78,9 +78,11 @@ func engineEnv(
 	env = map[string]string{}
 	if config.Path != "" {
 		env[engine.EnvPath] = config.Path
-		if err = pinLoginPath(homeRoot, config.Path, env); err != nil {
-			return nil, err
+		shell, pinErr := pinLoginPath(homeRoot, config.Path)
+		if pinErr != nil {
+			return nil, pinErr
 		}
+		env[envShell] = shell
 	}
 	if config.Provider == "" {
 		return env, nil
@@ -97,14 +99,15 @@ func engineEnv(
 func pinLoginPath(
 	homeRoot string,
 	path string,
-	env map[string]string,
-) error {
+) (
+	shell string,
+	err error,
+) {
 	profile := filepath.Join(homeRoot, loginProfile)
-	if err := os.WriteFile(profile, []byte(fmt.Sprintf(profileFormat, path)), profileMode); err != nil {
-		return fmt.Errorf("start rig: pin login path: %w", err)
+	if err = os.WriteFile(profile, []byte(fmt.Sprintf(profileFormat, path)), profileMode); err != nil {
+		return "", fmt.Errorf("start rig: pin login path: %w", err)
 	}
-	env[envShell] = loginShell
-	return nil
+	return loginShell, nil
 }
 
 func (r *Rig) Do(

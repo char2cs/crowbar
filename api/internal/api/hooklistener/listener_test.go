@@ -219,3 +219,30 @@ func TestShutdown_LetsARequestFinishWhileItDrains(t *testing.T) {
 	require.NoError(t, <-client)
 	require.NoError(t, <-shutdown)
 }
+
+func TestShutdown_ReturnsAnErrorThatIsNotTheDeadline(t *testing.T) {
+	entered := make(chan struct{})
+	l, _ := newListener(t, http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		<-r.Context().Done()
+	}))
+	go func() { _ = l.Serve() }()
+	client := postHeld(t, l.URL())
+	<-entered
+	aborted, abort := context.WithCancel(t.Context())
+	abort()
+
+	err := l.Shutdown(aborted)
+
+	require.ErrorIs(t, err, context.Canceled)
+	wait, cancelWait := context.WithTimeout(t.Context(), heldDeadline)
+	defer cancelWait()
+	select {
+	case <-client:
+	case <-wait.Done():
+		t.Fatal("the held request outlived the failed Shutdown")
+	}
+}

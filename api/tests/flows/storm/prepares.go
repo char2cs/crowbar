@@ -263,21 +263,7 @@ func startShell(
 func runningShell(
 	body []byte,
 ) bool {
-	var listed struct {
-		Data struct {
-			Rows []struct {
-				Kind string `json:"kind"`
-				Body struct {
-					ShellID string `json:"shellId"`
-					Phase   string `json:"phase"`
-				} `json:"body"`
-			} `json:"rows"`
-		} `json:"data"`
-	}
-	if json.Unmarshal(body, &listed) != nil {
-		return false
-	}
-	for _, row := range listed.Data.Rows {
+	for _, row := range decodeRows(body) {
 		if row.Kind == shellKind && row.Body.ShellID == shellID && row.Body.Phase == shellStart {
 			return true
 		}
@@ -349,26 +335,36 @@ func askPermission(
 func pendingAsk(
 	body []byte,
 ) string {
-	var listed struct {
-		Data struct {
-			Rows []struct {
-				Kind string `json:"kind"`
-				Body struct {
-					AskID      string `json:"askId"`
-					Answerable bool   `json:"answerable"`
-				} `json:"body"`
-			} `json:"rows"`
-		} `json:"data"`
-	}
-	if json.Unmarshal(body, &listed) != nil {
-		return ""
-	}
-	for _, row := range listed.Data.Rows {
+	for _, row := range decodeRows(body) {
 		if row.Kind == askKind && row.Body.Answerable {
 			return row.Body.AskID
 		}
 	}
 	return ""
+}
+
+type threadRow struct {
+	Kind string `json:"kind"`
+	Body struct {
+		AskID      string `json:"askId"`
+		Answerable bool   `json:"answerable"`
+		ShellID    string `json:"shellId"`
+		Phase      string `json:"phase"`
+	} `json:"body"`
+}
+
+func decodeRows(
+	body []byte,
+) []threadRow {
+	var listed struct {
+		Data struct {
+			Rows []threadRow `json:"rows"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &listed) != nil {
+		return nil
+	}
+	return listed.Data.Rows
 }
 
 func stateOf(

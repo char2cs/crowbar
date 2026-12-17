@@ -38,7 +38,7 @@ func startedExtension(
 	at := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
 	extension, err := operation.NewExtensionOperations(ctx, db, stepClock{at: &at})
 	require.NoError(t, err)
-	id, err = extension.Start(ctx, gitExtension, kind, "Adding worktree", "wt-key", threadID, domain.UserOrigin())
+	id, err = extension.Start(ctx, gitExtension, "space-1", kind, "Adding worktree", "wt-key", threadID, domain.UserOrigin())
 	require.NoError(t, err)
 	return repo, extension, id
 }
@@ -55,6 +55,7 @@ func TestExtensionOperationsStart(t *testing.T) {
 	assert.Equal(t, domainoperation.Running, held.State)
 	assert.Equal(t, kind, held.Kind)
 	assert.Equal(t, "wt-key", held.Folder)
+	assert.Equal(t, "space-1", held.Space)
 	assert.Equal(t, threadID, held.Thread)
 }
 
@@ -63,7 +64,7 @@ func TestExtensionOperationsStartRefusesTheSameWorkTwice(t *testing.T) {
 
 	_, extension, _ := startedExtension(t)
 
-	_, err := extension.Start(context.Background(), gitExtension, kind, "again", "wt-key", threadID, domain.UserOrigin())
+	_, err := extension.Start(context.Background(), gitExtension, "space-1", kind, "again", "wt-key", threadID, domain.UserOrigin())
 
 	require.Error(t, err)
 }

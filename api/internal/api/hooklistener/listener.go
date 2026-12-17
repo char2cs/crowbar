@@ -58,11 +58,16 @@ func (l *Listener) Serve() error {
 func (l *Listener) Shutdown(
 	ctx context.Context,
 ) error {
-	if l.server.Shutdown(ctx) == nil {
+	err := l.server.Shutdown(ctx)
+	switch {
+	case err == nil:
 		return nil
+	case errors.Is(err, context.DeadlineExceeded):
+		l.release()
+		return l.server.Close()
+	default:
+		return errors.Join(err, l.Close())
 	}
-	l.release()
-	return l.server.Close()
 }
 
 func (l *Listener) Close() (err error) {

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -58,9 +59,18 @@ func call(
 	return answer
 }
 
-type hungAnswer struct {
-	answer client.Response
-	err    error
+func countOf(
+	states []string,
+	want string,
+) (
+	count int,
+) {
+	for _, state := range states {
+		if state == want {
+			count++
+		}
+	}
+	return count
 }
 
 func namedCount(
@@ -144,34 +154,53 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 	world := seeded(ctx, t, rig)
 	repo, err := engine.BuildRepo(ctx, world.SpaceDir, engine.RepoSpec{Commits: 1})
 	require.NoError(t, err)
+	added := call(ctx, t, rig, "git.action", map[string]any{
+		"actionId": "git.add-repo", "origin": "user", "spaceId": world.SpaceID,
+		"values": map[string]any{"path": repo.Path, "name": "hung"},
+	})
+	require.Equal(t, http.StatusOK, added.Status)
+	repoFolder, err := storm.RepoFolder(call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID}).Body)
+	require.NoError(t, err)
 
-	finished := make(chan hungAnswer, 1)
-	go func() {
-		answer, callErr := attempt(ctx, rig, "git.action", map[string]any{
-			"actionId": "git.add-repo", "origin": "user", "spaceId": world.SpaceID,
-			"values": map[string]any{"path": repo.Path, "name": "hung"},
-		})
-		finished <- hungAnswer{answer: answer, err: callErr}
-	}()
-	var result hungAnswer
+	first := uuid.NewString()
+	for _, request := range []struct {
+		id     string
+		parent string
+		values map[string]any
+	}{
+		{id: first, values: map[string]any{"where": "this-worktree"}},
+		{id: uuid.NewString(), parent: first, values: map[string]any{"where": "new-branch", "name": "feature/hung"}},
+	} {
+		args := map[string]any{
+			"projectId": world.SpaceID, "id": request.id, "folder": repoFolder, "provider": "claude",
+			"footers": []map[string]any{{"ext": "git", "submit": "git.new-thread", "values": request.values}},
+		}
+		if request.parent != "" {
+			args["parentThreadId"] = request.parent
+		}
+		require.Equal(t, http.StatusCreated, call(ctx, t, rig, "thread.create", args).Status)
+	}
+
+	var states []string
+	listStates := func() {
+		tree := call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
+		states, err = storm.FolderStates(tree.Body)
+		require.NoError(t, err)
+	}
+	require.Eventually(t, func() bool {
+		listStates()
+		return slices.Contains(states, "busy")
+	}, hangRecovery, hangPoll, "the worktree folder never turned busy")
 	require.Eventually(t, func() bool {
 		require.NoError(t, rig.Advance(ctx, hangAdvance))
-		select {
-		case result = <-finished:
-			return true
-		default:
-			return false
-		}
+		listStates()
+		return slices.Contains(states, "failed")
 	}, hangRecovery, hangPoll, "the hanging git call never reached its wall-clock stop")
-	require.NoError(t, result.err)
-	require.Equal(t, http.StatusInternalServerError, result.answer.Status)
 
 	require.NoError(t, rig.Healthy(ctx))
 	require.Equal(t, http.StatusOK, call(ctx, t, rig, "space.list", nil).Status)
-	tree := call(ctx, t, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
-	states, err := storm.FolderStates(tree.Body)
-	require.NoError(t, err)
-	require.Empty(t, states, "the hung call died before any folder or lease existed: %v", states)
+	require.Equal(t, 1, countOf(states, "failed"), "the folder of the hung call is failed in place: %v", states)
+	require.Zero(t, countOf(states, "busy"), "no folder stays busy: %v", states)
 }
 
 func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {

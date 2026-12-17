@@ -31,6 +31,7 @@ func newOperationLedger(
 func (l *operationLedger) Start(
 	ctx context.Context,
 	owner domain.ExtensionID,
+	space string,
 	kind operation.Kind,
 	label string,
 	folder model.FolderKey,
@@ -40,7 +41,7 @@ func (l *operationLedger) Start(
 	id string,
 	err error,
 ) {
-	id, err = l.starter.Start(ctx, owner, kind, label, folder, thread, origin)
+	id, err = l.starter.Start(ctx, owner, space, kind, label, folder, thread, origin)
 	if err != nil {
 		return "", err
 	}

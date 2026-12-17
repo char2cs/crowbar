@@ -17,6 +17,7 @@ import (
 const opID = "op-7"
 
 type startedOp struct {
+	space  string
 	kind   operation.Kind
 	label  string
 	folder model.FolderKey
@@ -48,6 +49,7 @@ func newOpsRig() *opsRig {
 func (r *opsRig) Start(
 	_ context.Context,
 	_ domain.ExtensionID,
+	space string,
 	kind operation.Kind,
 	label string,
 	folder model.FolderKey,
@@ -57,7 +59,7 @@ func (r *opsRig) Start(
 	string,
 	error,
 ) {
-	r.started = append(r.started, startedOp{kind: kind, label: label, folder: folder, thread: thread, origin: origin})
+	r.started = append(r.started, startedOp{space: space, kind: kind, label: label, folder: folder, thread: thread, origin: origin})
 	return opID, r.startErr
 }
 
@@ -158,9 +160,9 @@ func TestOperationsStart(t *testing.T) {
 		{
 			name: "an own kind with a folder and a thread",
 			kind: "git.worktree-add", folder: &folder, thread: &thread,
-			opened: []startedOp{{kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: domain.UserOrigin()}},
+			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: domain.UserOrigin()}},
 		},
-		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{kind: "git.fetch", label: "Adding", origin: domain.UserOrigin()}}},
+		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: domain.UserOrigin()}}},
 		{name: "another extension's kind", kind: "other.fetch", want: runtime.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{name: "a kind with no name", kind: "git.", want: runtime.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{name: "no prefix", kind: "fetch", want: runtime.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
@@ -168,7 +170,7 @@ func TestOperationsStart(t *testing.T) {
 			name: "the starter fails",
 			kind: "git.fetch", fail: assertErr("busy"),
 			want:   runtime.ErrorFailed{Value: "contract: operations start git.fetch: busy"},
-			opened: []startedOp{{kind: "git.fetch", label: "Adding", origin: domain.UserOrigin()}},
+			opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: domain.UserOrigin()}},
 		},
 	}
 	for _, tt := range tests {

@@ -48,6 +48,14 @@ func TestLapse(t *testing.T) {
 			wantThreads: map[string]string{"t1": "timed out"},
 		},
 		{
+			name:        "an extension operation naming its folder by owner key still fails the busy folder",
+			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt-key", Thread: "t1", State: domainoperation.Lapsed},
+			folder:      ownedFolder(t, "wt", "/work/wt", busy),
+			thread:      pending,
+			wantUpserts: 1,
+			wantThreads: map[string]string{"t1": "timed out"},
+		},
+		{
 			name:        "a ready thread is left alone",
 			operation:   lapsedOperation(domainoperation.Lapsed),
 			folder:      ownedFolder(t, "wt", "/work/wt", busy),

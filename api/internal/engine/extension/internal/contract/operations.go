@@ -73,7 +73,7 @@ func (o *Operations) start(
 		[]byte,
 		error,
 	) {
-		opened, openErr := o.ports.Starter.Start(ctx, o.owner, args.Kind, args.Label, args.Folder, args.Thread, call.Origin)
+		opened, openErr := o.ports.Starter.Start(ctx, o.owner, call.SpaceID, args.Kind, args.Label, args.Folder, args.Thread, call.Origin)
 		return []byte(opened), openErr
 	})
 	if err != nil {
