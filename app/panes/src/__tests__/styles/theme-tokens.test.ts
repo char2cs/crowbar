@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { cssColorToHex, readSyntaxPalette } from '@/features/editor/theme/resolve-css-color'
+import { cssColorToHex } from '@/lib/css-color'
+import { readSyntaxPalette } from '@/features/editor/theme/resolve-css-color'
 
 const css = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../../styles/theme.css'),

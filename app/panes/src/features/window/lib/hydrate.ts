@@ -20,7 +20,7 @@ import { restoreDocuments } from '@/features/editor/documents/restore-documents'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 
 export async function hydrateWindowPaneLayout(): Promise<void> {
-  const stored = await loadWindowPaneLayout()
+  const stored = await loadWindowPaneLayout<WorkspaceLayout>()
   if (!stored) return
   const layout = await upgradeWindowPaneLayout(stored)
   if (layout !== stored) await saveWorkspaceLayout(layout)

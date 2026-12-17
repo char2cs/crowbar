@@ -7,6 +7,7 @@ vi.mock('@/lib/external-open', () => ({
 import { openExternalUrl } from '@/lib/external-open'
 import { handleMarkdownAnchorClick } from '@/lib/markdown-link'
 import { toast } from '@/features/window/stores/toast-store'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
   loadProjects,
@@ -15,6 +16,8 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+
+beforeEach(installRemoteLoopbackNotice)
 
 function fakeClick() {
   return { preventDefault: vi.fn(), stopPropagation: vi.fn(), metaKey: false, ctrlKey: false }

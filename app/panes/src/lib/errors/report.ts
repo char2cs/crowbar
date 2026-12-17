@@ -1,6 +1,5 @@
-import { hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
-import { reportHostFailure } from '@/features/hosts/lib/host-failures'
-import { hostFailureWords } from '@/features/hosts/lib/host-failure-notice'
+import { hostFailureKind } from '@/lib/api/errors'
+import { hostFailureReporting } from '@/lib/errors/host-failure-reporting'
 import { ApiError } from '@/lib/errors/api-error'
 import { OperationFailedError } from '@/lib/errors/operation-failed'
 import { problemOf, type ProblemCode } from '@/lib/errors/problem'
@@ -55,7 +54,7 @@ export function report(error: unknown, context: ReportContext): void {
   const kind = classify(error)
   if (kind === 'cancelled' || kind === 'shown') return
   if (reportDaemonRefusal(problemOf(error))) return
-  const hostWords = hostFailureWords(error)
+  const hostWords = hostFailureReporting().words(error)
   if (hostWords === null && error instanceof Error && !isWorded(error)) {
     console.error(`${context.action}:`, error)
   }
@@ -65,7 +64,7 @@ export function report(error: unknown, context: ReportContext): void {
 
 export function reportBackground(error: unknown, context: BackgroundContext): void {
   if (reportDaemonRefusal(problemOf(error))) return
-  reportHostFailure(error)
+  hostFailureReporting().note(error)
   if (classify(error) === 'unexpected') console.error(`${context.action}:`, error)
 }
 

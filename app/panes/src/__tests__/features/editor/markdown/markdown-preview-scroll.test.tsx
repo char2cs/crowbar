@@ -30,6 +30,7 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { toast } from '@/features/window/stores/toast-store'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
   loadProjects,
@@ -241,6 +242,7 @@ describe('MarkdownPreview text', () => {
 
 describe('MarkdownPreview links to a loopback address', () => {
   beforeEach(() => {
+    installRemoteLoopbackNotice()
     vi.clearAllMocks()
     resetHostWorld()
     useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())

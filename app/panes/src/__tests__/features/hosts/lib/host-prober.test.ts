@@ -287,6 +287,7 @@ describe('startHostProber', () => {
     config.useHostConfigStore.setState({
       hosts: [{ id: 'h1', name: 'h1', endpoint: 'h1:1', pairedFingerprint: '', clientId: 'c' }],
     })
+    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
     const prober = await import('@/features/hosts/lib/host-prober')
     answers = { h1: healthy }
 

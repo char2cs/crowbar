@@ -1,28 +1,3 @@
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-
-type PageIntent = Extract<
-  NativeChromeIntent,
-  {
-    type:
-      | 'selectRow'
-      | 'selectProject'
-      | 'toggleFold'
-      | 'openSettings'
-      | 'toggleProvider'
-      | 'toggleProviderTools'
-      | 'reorderProviders'
-      | 'setDefaultPermission'
-      | 'toggleDir'
-      | 'openFile'
-  }
->
-type PageMessage =
-  | { type: 'sidebarReady' }
-  | { type: 'agentsSettingsReady' }
-  | { type: 'settingsTabReady' }
-  | { type: 'filesReady' }
-  | PageIntent
-
 const CHANNELS = {
   sidebar: { handler: 'sidebar', receiver: '__crowbarSidebar', ready: 'sidebarReady' },
   agents: {
@@ -36,7 +11,7 @@ const CHANNELS = {
 type Channel = keyof typeof CHANNELS
 type Handler = (typeof CHANNELS)[Channel]['handler']
 
-type Handlers = Partial<Record<Handler, { postMessage: (message: PageMessage) => void }>>
+type Handlers = Partial<Record<Handler, { postMessage: (message: unknown) => void }>>
 interface ShellWindow {
   webkit?: { messageHandlers?: Handlers }
   [receiver: string]: unknown
@@ -44,14 +19,21 @@ interface ShellWindow {
 
 const shell = () => window as unknown as ShellWindow
 
-export function postToShell(channel: Channel, message: PageMessage): void {
+function post(channel: Channel, message: unknown): void {
   shell().webkit?.messageHandlers?.[CHANNELS[channel].handler]?.postMessage(message)
+}
+
+export function postToShell<Intent extends { type: string }>(
+  channel: Channel,
+  intent: Intent,
+): void {
+  post(channel, intent)
 }
 
 export function receiveShellSnapshots<T>(channel: Channel, onSnapshot: (snapshot: T) => void) {
   const { receiver, ready } = CHANNELS[channel]
   shell()[receiver] = onSnapshot
-  postToShell(channel, { type: ready })
+  post(channel, { type: ready })
   return () => {
     if (shell()[receiver] === onSnapshot) delete shell()[receiver]
   }

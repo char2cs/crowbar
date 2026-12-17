@@ -5,9 +5,8 @@ import { UnreachableError } from '@/lib/errors/user-facing-error'
 import { reportDaemonRefusal } from '@/lib/ws/connection-store'
 import { isTauri } from '@/lib/tauri-runtime'
 import { inShell } from '@/lib/ws/in-shell'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { hostSources } from '@/lib/host-sources'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { PROXY_HEADER, proxyMarkerError } from '@/lib/api/errors'
 import type { RetryConfig } from '@/lib/api/retry-config'
@@ -19,11 +18,11 @@ function localApiBase(): string {
 }
 
 export function apiBaseFor(hostId: string): string {
-  if (hostId === LOCAL_HOST.id) return localApiBase()
+  if (hostId === LOCAL_HOST_ID) return localApiBase()
   if (!isTauri() && !inShell()) {
     throw new Error(`remote host "${hostId}" is only reachable from the desktop app`)
   }
-  const known = useHostConfigStore.getState().hosts.some((h) => h.id === hostId)
+  const known = hostSources().hostIds().includes(hostId)
   if (!known) throw new HostNotConfiguredError(hostId)
   return `crowbar://${hostId}`
 }
@@ -101,10 +100,7 @@ async function refusalOf(res: Response, hostId: string): Promise<ApiError> {
 }
 
 function planFor(init: RequestInit | undefined, retry: RetryConfig): RetryPlan {
-  if (!isIdempotentRead(init)) {
-    noteDaemonChange()
-    return { maxAttempts: 1, retry, failure: writeFailure }
-  }
+  if (!isIdempotentRead(init)) return { maxAttempts: 1, retry, failure: writeFailure }
   return { maxAttempts: Math.max(1, retry.attempts), retry, failure: readFailure }
 }
 
@@ -115,7 +111,7 @@ export async function apiFetchRaw(
   hostId?: string,
 ): Promise<Response> {
   const target = routeToHost(path, hostId)
-  if (target.hostId === LOCAL_HOST.id && !hasLocalDaemon()) {
+  if (target.hostId === LOCAL_HOST_ID && !hostSources().hasLocalDaemon()) {
     throw new ApiError(
       'this install has no local daemon',
       HTTP_SERVICE_UNAVAILABLE,
@@ -124,6 +120,7 @@ export async function apiFetchRaw(
       target.hostId,
     )
   }
+  if (!isIdempotentRead(init)) noteDaemonChange()
   const plan = planFor(init, retry)
   const res = await fetchWithRetry(`${apiBaseFor(target.hostId)}${target.path}`, init, plan)
   if (!res.ok) throw await refusalOf(res, target.hostId)

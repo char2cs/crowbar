@@ -3,9 +3,10 @@ import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { PermissionLevelRow } from '@/features/settings/components/tabs/default-permission-level-setting'
 import { ProvidersSettingsView } from '@/features/settings/components/tabs/providers-settings-view'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/native-agents-settings'
+import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'
 
-const send = (intent: Parameters<typeof postToShell>[1]) => postToShell('agents', intent)
+const send = (intent: PageIntent) => postToShell('agents', intent)
 const setLevel = (level: PermissionLevel | null) => {
   if (level) send({ type: 'setDefaultPermission', level })
 }

@@ -1,5 +1,5 @@
 import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
-import { hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
+import { hostFailureKind } from '@/lib/api/errors'
 import { actionErrorMessage, carriesOnlyStatus } from '@/features/hosts/lib/host-failure-notice'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types'

@@ -1,8 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import {
-  getHostRuntime,
-  subscribeHostStatuses,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { hostSources } from '@/lib/host-sources'
 import {
   hostUnavailability,
   subscribeHostResolution,
@@ -16,7 +13,7 @@ function paneUnavailability(key: HostKey): HostUnavailable | null {
   const final = hostUnavailability(key)
   if (final !== null || unplacedProject(key) === null) return final
   const unreached = unreadHosts().every((hostId) => {
-    const status = getHostRuntime(hostId)?.getState().status
+    const status = hostSources().statusOf(hostId)
     return status === 'down' || status === 'needs-repair'
   })
   return unreached ? 'host-unavailable' : null
@@ -26,7 +23,10 @@ export function useHostUnavailable(key: HostKey | null): HostUnavailable | null 
   const wsId = key?.wsId
   const subscribe = useCallback(
     (onChange: () => void) => {
-      const stops = [subscribeHostResolution(wsId, onChange), subscribeHostStatuses(onChange)]
+      const stops = [
+        subscribeHostResolution(wsId, onChange),
+        hostSources().subscribeStatuses(onChange),
+      ]
       return () => stops.forEach((stop) => stop())
     },
     [wsId],

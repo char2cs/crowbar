@@ -12,15 +12,17 @@ import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import { cn } from '@/lib/utils'
 import { NativeReadoutView } from '@/components/layout/build-readout'
+import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 
 const CLEAR_FLOATING_BUTTONS_PB = 'pb-[calc(env(safe-area-inset-bottom)+84px)]'
 
-const selectRow = (id: string) => postToShell('sidebar', { type: 'selectRow', id })
-const toggleFold = (id: string) => postToShell('sidebar', { type: 'toggleFold', id })
-const selectProject = (id: string) => postToShell('sidebar', { type: 'selectProject', id })
-const openSettings = () => postToShell('sidebar', { type: 'openSettings' })
+const selectRow = (id: string) => postToShell<PageIntent>('sidebar', { type: 'selectRow', id })
+const toggleFold = (id: string) => postToShell<PageIntent>('sidebar', { type: 'toggleFold', id })
+const selectProject = (id: string) =>
+  postToShell<PageIntent>('sidebar', { type: 'selectProject', id })
+const openSettings = () => postToShell<PageIntent>('sidebar', { type: 'openSettings' })
 
 function childrenByParent(rows: readonly SidebarRowType[]) {
   const ids = new Set(rows.map((r) => r.id))

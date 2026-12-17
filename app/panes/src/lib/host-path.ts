@@ -1,4 +1,4 @@
-import { LOCAL_HOST } from '@/features/hosts/types'
+import { LOCAL_HOST_ID } from '@/lib/ws/local-host-id'
 
 const SCHEME = 'crowbar://'
 const QUALIFIED = /^crowbar:\/\/([^/]*)([\s\S]*)$/
@@ -28,7 +28,7 @@ export class HostNotResolvedError extends Error {
 }
 
 function assertRemoteHostId(hostId: string): void {
-  const reserved = hostId === DESKTOP_LOCAL_AUTHORITY || hostId === LOCAL_HOST.id
+  const reserved = hostId === DESKTOP_LOCAL_AUTHORITY || hostId === LOCAL_HOST_ID
   if (reserved || !REMOTE_HOST_ID.test(hostId)) throw new Error(`invalid host id "${hostId}"`)
 }
 
@@ -38,7 +38,7 @@ function assertRemotePath(path: string): void {
 }
 
 export function qualify(hostId: string, path: string): string {
-  if (hostId === LOCAL_HOST.id) {
+  if (hostId === LOCAL_HOST_ID) {
     if (SCHEME_LIKE.test(path)) throw new Error(`local host path must not be qualified: "${path}"`)
     return path
   }
@@ -52,9 +52,9 @@ export function splitHostPath(input: string): HostPath {
     throw new Error(`host path scheme must be exactly "${SCHEME}": "${input}"`)
   }
   const match = QUALIFIED.exec(input)
-  if (!match) return { hostId: LOCAL_HOST.id, path: input }
+  if (!match) return { hostId: LOCAL_HOST_ID, path: input }
   const [, authority, path] = match
-  if (authority === DESKTOP_LOCAL_AUTHORITY) return { hostId: LOCAL_HOST.id, path }
+  if (authority === DESKTOP_LOCAL_AUTHORITY) return { hostId: LOCAL_HOST_ID, path }
   assertRemoteHostId(authority)
   assertRemotePath(path)
   return { hostId: authority, path }

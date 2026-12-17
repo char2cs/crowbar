@@ -18,7 +18,7 @@ function webUrl(link: string): string {
   return link.startsWith('//') ? `https:${link}` : link
 }
 
-type RemoteLoopbackNotice = (hostId: string) => void
+type RemoteLoopbackNotice = (hostId: string | null) => void
 
 class RemoteLoopbackNotifier {
   private notice: RemoteLoopbackNotice | null = null
@@ -27,7 +27,7 @@ class RemoteLoopbackNotifier {
     this.notice = notice
   }
 
-  refused(hostId: string): void {
+  refused(hostId: string | null): void {
     this.notice?.(hostId)
   }
 }
