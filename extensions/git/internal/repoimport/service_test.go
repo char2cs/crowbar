@@ -23,33 +23,33 @@ const (
 var errBoom = errors.New("boom")
 
 type world struct {
-	spaces     []repoimport.Space
-	folders    map[string]map[string]folder.Stored
-	issued     int
-	threads    []string
-	tops       map[string]string
-	verified   map[string]bool
-	head       string
-	local      map[string]bool
-	tracking   map[string]bool
-	holders    map[string]worktree.Holder
-	checkedOut []string
-	protected  []string
-	owner      []byte
-	ownerErr   error
-	files      map[string][]byte
-	statErr    error
-	stored     [][]byte
-	putErr     error
-	locks      []lock.Folder
-	reconciled []string
-	warnings   []string
-	allocated  []string
-	addErr     error
-	threadErr  error
-	listErr    error
+	spaces        []repoimport.Space
+	folders       map[string]map[string]folder.Stored
+	issued        int
+	threads       []string
+	tops          map[string]string
+	verified      map[string]bool
+	head          string
+	local         map[string]bool
+	tracking      map[string]bool
+	holders       map[string]worktree.Holder
+	checkedOut    []string
+	protected     []string
+	owner         []byte
+	ownerErr      error
+	files         map[string][]byte
+	statErr       error
+	stored        [][]byte
+	putErr        error
+	locks         []lock.Folder
+	reconciled    []string
+	warnings      []string
+	allocated     []string
+	addErr        error
+	threadErr     error
+	listErr       error
 	threadListErr error
-	topErr     error
+	topErr        error
 }
 
 func newWorld() *world {
