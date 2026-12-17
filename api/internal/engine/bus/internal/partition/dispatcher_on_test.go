@@ -61,12 +61,12 @@ func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 			<-clock.waited
 			stuck, stop := context.WithCancel(t.Context())
 			stop()
-			require.Error(t, gauge.Wait(stuck))
+			require.Error(t, d.Wait(stuck))
 
 			cancel()
 			require.ErrorIs(t, <-done, context.Canceled)
 
-			require.NoError(t, gauge.Wait(t.Context()))
+			require.NoError(t, d.Wait(t.Context()))
 		})
 	}
 }

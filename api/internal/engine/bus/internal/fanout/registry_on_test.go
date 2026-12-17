@@ -14,12 +14,12 @@ import (
 
 func settled(
 	t *testing.T,
-	gauge *signal.Gauge,
+	registry *fanout.Registry,
 ) bool {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	return gauge.Wait(ctx) == nil
+	return registry.Wait(ctx) == nil
 }
 
 func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
@@ -74,7 +74,7 @@ func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
 
 			tt.act(t, s)
 
-			require.True(t, settled(t, gauge))
+			require.True(t, settled(t, registry))
 		})
 	}
 }

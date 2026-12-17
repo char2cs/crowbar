@@ -41,32 +41,42 @@ func TestRecordChanges_ObserversSeeEveryApplyAndForget(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := open(t)
-			seen := make([]*[]thread.Change, tt.observers)
-			for i := range seen {
-				seen[i] = collectChanges(h)
-			}
+			seen := collectAll(h, tt.observers)
 
 			h.create(t, threadID, spaceID)
 			if tt.forget {
 				require.NoError(t, h.records.Forget(t.Context(), threadID))
 			}
 
-			requireLastChange(t, seen, tt.wantPerWatch, tt.wantForgotten)
+			requireLastChange(t, seen, tt.wantPerWatch, thread.Change{ThreadID: threadID, Forgotten: tt.wantForgotten})
 		})
 	}
+}
+
+func collectAll(
+	h harness,
+	observers int,
+) (
+	seen []*[]thread.Change,
+) {
+	seen = make([]*[]thread.Change, observers)
+	for i := range seen {
+		seen[i] = collectChanges(h)
+	}
+	return seen
 }
 
 func requireLastChange(
 	t *testing.T,
 	seen []*[]thread.Change,
 	count int,
-	forgotten bool,
+	want thread.Change,
 ) {
 	t.Helper()
 	for _, changes := range seen {
 		require.Len(t, *changes, count)
 		last := (*changes)[len(*changes)-1]
-		assert.Equal(t, threadID, last.ThreadID)
-		assert.Equal(t, forgotten, last.Forgotten)
+		assert.Equal(t, want.ThreadID, last.ThreadID)
+		assert.Equal(t, want.Forgotten, last.Forgotten)
 	}
 }

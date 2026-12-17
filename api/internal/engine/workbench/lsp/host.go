@@ -5,7 +5,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
-type host[S liveServer] struct {
+type host[S interface {
+	manager.Server
+	messenger
+	executor
+	restorer
+}] struct {
 	*requests[S]
 	*documentSync[S]
 	*semanticTokens[S]
@@ -14,7 +19,12 @@ type host[S liveServer] struct {
 	mgr  *manager.Manager[S]
 }
 
-func newHost[S liveServer](
+func newHost[S interface {
+	manager.Server
+	messenger
+	executor
+	restorer
+}](
 	emitter Emitter,
 	reg registry.Registry,
 	mgr *manager.Manager[S],

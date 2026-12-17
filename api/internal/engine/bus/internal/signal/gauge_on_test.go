@@ -33,10 +33,12 @@ func endUnits(
 func waitInBackground(
 	ctx context.Context,
 	gauge *signal.Gauge,
-) <-chan error {
-	result := make(chan error, 1)
-	go func() { result <- gauge.Wait(ctx) }()
-	return result
+) (
+	result <-chan error,
+) {
+	woke := make(chan error, 1)
+	go func() { woke <- gauge.Wait(ctx) }()
+	return woke
 }
 
 func TestGaugeWaitReturnsOnceEveryBeganUnitEnded(t *testing.T) {
