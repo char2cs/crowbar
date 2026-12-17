@@ -31,7 +31,14 @@ func (budget *Budget) Run(
 	defer runtime.UnlockOSThread()
 	callCtx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	meter := newBudgetMeter(budget.clock, budget.clock.ThreadCPU(), limits.CPU, cancel)
+	cpu, err := budget.clock.ThreadCPU()
+	if err != nil {
+		return fmt.Errorf("budget: %w", err)
+	}
+	meter, err := newBudgetMeter(budget.clock, cpu, limits.CPU, cancel)
+	if err != nil {
+		return fmt.Errorf("budget: %w", err)
+	}
 	defer meter.stop()
 	budget.attach(meter)
 	defer budget.attach(nil)
@@ -76,7 +83,8 @@ func budgetFailure(
 		return nil
 	}
 	cause := context.Cause(ctx)
-	if errors.Is(cause, ErrCpuBudget) || errors.Is(cause, ErrWallClock) {
+	if errors.Is(cause, ErrCpuBudget) || errors.Is(cause, ErrWallClock) ||
+		errors.Is(cause, ErrThreadCPU) {
 		return fmt.Errorf(budgetCauseFailure, cause, err)
 	}
 	return err

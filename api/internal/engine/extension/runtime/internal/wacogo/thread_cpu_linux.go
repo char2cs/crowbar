@@ -3,6 +3,7 @@
 package wacogo
 
 import (
+	"fmt"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -11,25 +12,26 @@ import (
 const (
 	cpuClockPerThread = 4
 	cpuClockSched     = 2
+	cpuClockIDShift   = 3
 )
 
 type threadCPU struct {
 	clockID int32
-	started time.Time
 }
 
-func NewThreadCPU() (cpu ThreadCPU) {
+func NewThreadCPU() (cpu ThreadCPU, err error) {
 	tid := uint32(unix.Gettid())
-	return threadCPU{
-		clockID: int32(^tid<<3 | cpuClockPerThread | cpuClockSched),
-		started: time.Now(),
+	probe := threadCPU{clockID: int32(^tid<<cpuClockIDShift | cpuClockPerThread | cpuClockSched)}
+	if _, err = probe.Used(); err != nil {
+		return nil, err
 	}
+	return probe, nil
 }
 
-func (cpu threadCPU) Used() (used time.Duration) {
+func (cpu threadCPU) Used() (used time.Duration, err error) {
 	var spec unix.Timespec
-	if err := unix.ClockGettime(cpu.clockID, &spec); err != nil {
-		return time.Since(cpu.started)
+	if err = unix.ClockGettime(cpu.clockID, &spec); err != nil {
+		return 0, fmt.Errorf("%w: clock_gettime: %w", ErrThreadCPU, err)
 	}
-	return time.Duration(spec.Nano())
+	return time.Duration(spec.Nano()), nil
 }

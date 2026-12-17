@@ -46,6 +46,7 @@ func (systemClock) AfterFunc(
 
 func (systemClock) ThreadCPU() (
 	cpu wacogo.ThreadCPU,
+	err error,
 ) {
 	return runtime.NewThreadCPU()
 }

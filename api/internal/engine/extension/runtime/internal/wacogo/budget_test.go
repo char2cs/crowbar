@@ -65,12 +65,12 @@ func (clock *manualClock) next(target time.Time) (timer *manualTimer) {
 	return timer
 }
 
-func (clock *manualClock) ThreadCPU() (cpu ThreadCPU) {
-	return clock
+func (clock *manualClock) ThreadCPU() (cpu ThreadCPU, err error) {
+	return clock, nil
 }
 
-func (clock *manualClock) Used() (used time.Duration) {
-	return clock.cpu
+func (clock *manualClock) Used() (used time.Duration, err error) {
+	return clock.cpu, nil
 }
 
 func (clock *manualClock) Advance(elapsed time.Duration) {

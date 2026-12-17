@@ -4,6 +4,6 @@ import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/interna
 
 type ThreadCPU = wacogo.ThreadCPU
 
-func NewThreadCPU() (cpu ThreadCPU) {
+func NewThreadCPU() (cpu ThreadCPU, err error) {
 	return wacogo.NewThreadCPU()
 }

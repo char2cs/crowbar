@@ -129,7 +129,9 @@ func verifyMeter(
 	clock := newManualClock()
 	ctx, cancel := context.WithCancelCause(t.Context())
 	defer cancel(nil)
-	playMeter(clock, newBudgetMeter(clock, clock, limit, cancel), steps)
+	meter, err := newBudgetMeter(clock, clock, limit, cancel)
+	require.NoError(t, err)
+	playMeter(clock, meter, steps)
 	if wantCause != nil {
 		require.ErrorIs(t, context.Cause(ctx), wantCause)
 		return
