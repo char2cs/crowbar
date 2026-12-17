@@ -3,7 +3,8 @@
 import { MathRules } from '@platejs/math'
 import { EquationPlugin, InlineEquationPlugin } from '@platejs/math/react'
 
-import { EquationElement, InlineEquationElement } from '@/components/ui/equation-node'
+import { EquationElement } from '@/components/ui/equation-element'
+import { InlineEquationElement } from '@/components/ui/inline-equation-element'
 
 export const MathKit = [
   InlineEquationPlugin.configure({

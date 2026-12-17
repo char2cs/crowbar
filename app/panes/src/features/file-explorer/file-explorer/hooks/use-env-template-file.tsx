@@ -1,7 +1,7 @@
 import { Warning } from '@phosphor-icons/react'
 import { useCallback, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { AppDialog as Dialog } from '@/components/ui/dialog'
+import { AppDialog as Dialog } from '@/components/ui/app-dialog'
 import { findDocumentBuffer } from '@/features/editor/documents/open-document'
 import { buildEnvTemplateContent } from '@/features/file-explorer/lib/env-template'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

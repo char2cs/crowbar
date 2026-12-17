@@ -5,12 +5,14 @@ import type { SVGProps } from 'react'
 type TableIconProps = SVGProps<SVGSVGElement>
 type Edge = 'top' | 'right' | 'bottom' | 'left'
 
-const GRID = [1, 3, 5, 7, 9, 11, 13]
-const FRAME = new Set([1, 7, 13])
+const FAR = 13
+const MID = 7
+const GRID = [1, 3, 5, 7, 9, 11, FAR]
+const isFrame = (n: number) => n === 1 || n === MID || n === FAR
 const ON_EDGE: Record<Edge, (x: number, y: number) => boolean> = {
   top: (_x, y) => y === 1,
-  right: (x) => x === 13,
-  bottom: (_x, y) => y === 13,
+  right: (x) => x === FAR,
+  bottom: (_x, y) => y === FAR,
   left: (x) => x === 1,
 }
 const EDGE_BAR: Record<Edge, string> = {
@@ -26,7 +28,7 @@ const OUTLINE =
 function BorderIcon({ edges, ...props }: TableIconProps & { edges: Edge[] }) {
   const dots = GRID.flatMap((x) =>
     GRID.filter(
-      (y) => (FRAME.has(x) || FRAME.has(y)) && !edges.some((edge) => ON_EDGE[edge](x, y)),
+      (y) => (isFrame(x) || isFrame(y)) && !edges.some((edge) => ON_EDGE[edge](x, y)),
     ).map((y) => [x, y] as const),
   )
   const bars = edges.length === ALL_EDGES.length ? [OUTLINE] : edges.map((edge) => EDGE_BAR[edge])

@@ -19,16 +19,16 @@ export const blockSelectionVariants = cva(
   },
 )
 
+const UNSELECTABLE_KEYS = ['tr', 'table']
+
 export function BlockSelection(props: PlateElementProps) {
   const isBlockSelected = useBlockSelected()
 
-  if (!isBlockSelected || props.plugin.key === 'tr' || props.plugin.key === 'table') return null
+  if (!isBlockSelected || UNSELECTABLE_KEYS.includes(props.plugin.key)) return null
 
   return (
     <div
-      className={blockSelectionVariants({
-        active: isBlockSelected,
-      })}
+      className={blockSelectionVariants({ active: isBlockSelected })}
       data-slot="block-selection"
     />
   )

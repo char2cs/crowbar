@@ -4,12 +4,17 @@ import { buildFlickerStrip } from '@/components/ui/flicker-strip'
 const svg = (body: string, viewBox = '0 0 30 30') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="currentColor">${body}</svg>`
 
-const dot = (cx: number, cy: number, values: string | null, dur = '0.72s', opacity = '0.15') =>
-  values === null
+type DotLook = { dur?: string; opacity?: string }
+
+const dot = (cx: number, cy: number, values: string | null, look: DotLook = {}) => {
+  const { dur = '0.72s', opacity = '0.15' } = look
+
+  return values === null
     ? `<circle cx="${cx}" cy="${cy}" r="2" fill="currentColor" fill-opacity="${opacity}"/>`
     : `<circle cx="${cx}" cy="${cy}" r="2" fill="currentColor" fill-opacity="${opacity}">` +
-      `<animate attributeName="fill-opacity" values="${values}" dur="${dur}" calcMode="discrete" repeatCount="indefinite"/>` +
-      `</circle>`
+        `<animate attributeName="fill-opacity" values="${values}" dur="${dur}" calcMode="discrete" repeatCount="indefinite"/>` +
+        `</circle>`
+}
 
 const parse = (markup: string) => {
   const doc = new DOMParser().parseFromString(markup, 'image/svg+xml')
@@ -26,6 +31,18 @@ const dotsOf = (root: Element) =>
     fill: c.getAttribute('fill'),
     opacity: c.getAttribute('fill-opacity'),
   }))
+
+function expectedDot(circle: Element, frame: number, width: number) {
+  const values = circle.querySelector('animate')?.getAttribute('values')?.split(';')
+
+  return {
+    cx: Number(circle.getAttribute('cx')) + frame * width,
+    cy: Number(circle.getAttribute('cy')),
+    r: Number(circle.getAttribute('r')),
+    fill: circle.getAttribute('fill'),
+    opacity: values ? values[frame] : circle.getAttribute('fill-opacity'),
+  }
+}
 
 describe('buildFlickerStrip', () => {
   it('lays the frames out horizontally and drops the SMIL entirely', () => {
@@ -70,38 +87,24 @@ describe('buildFlickerStrip', () => {
   })
 
   describe('refuses to bake anything it cannot reproduce exactly', () => {
-    it('rejects interpolated (non-discrete) animation', () => {
-      const source = svg(dot(3, 3, '1;0.15')).replace('calcMode="discrete"', 'calcMode="linear"')
+    const animated = svg(dot(3, 3, '1;0.15'))
+
+    it.each([
+      [
+        'interpolated (non-discrete) animation',
+        animated.replace('calcMode="discrete"', 'calcMode="linear"'),
+      ],
+      [
+        'an animated attribute other than fill-opacity',
+        animated.replace('attributeName="fill-opacity"', 'attributeName="r"'),
+      ],
+      ['a finite repeatCount', animated.replace('repeatCount="indefinite"', 'repeatCount="3"')],
+      ['mixed durations', svg(dot(3, 3, '1;0.15') + dot(9, 3, '1;0.15', { dur: '1.08s' }))],
+      ['mixed frame counts', svg(dot(3, 3, '1;0.15') + dot(9, 3, '1;0.15;1'))],
+      ['markup with nothing animated', svg(dot(3, 3, null))],
+      ['an unreadable viewBox', svg(dot(3, 3, '1;0.15'), 'nonsense')],
+    ])('rejects %s', (_name, source) => {
       expect(buildFlickerStrip(source)).toBeNull()
-    })
-
-    it('rejects an animated attribute other than fill-opacity', () => {
-      const source = svg(dot(3, 3, '1;0.15')).replace(
-        'attributeName="fill-opacity"',
-        'attributeName="r"',
-      )
-      expect(buildFlickerStrip(source)).toBeNull()
-    })
-
-    it('rejects a finite repeatCount', () => {
-      const source = svg(dot(3, 3, '1;0.15')).replace('repeatCount="indefinite"', 'repeatCount="3"')
-      expect(buildFlickerStrip(source)).toBeNull()
-    })
-
-    it('rejects mixed durations', () => {
-      expect(buildFlickerStrip(svg(dot(3, 3, '1;0.15') + dot(9, 3, '1;0.15', '1.08s')))).toBeNull()
-    })
-
-    it('rejects mixed frame counts', () => {
-      expect(buildFlickerStrip(svg(dot(3, 3, '1;0.15') + dot(9, 3, '1;0.15;1')))).toBeNull()
-    })
-
-    it('rejects markup with nothing animated', () => {
-      expect(buildFlickerStrip(svg(dot(3, 3, null)))).toBeNull()
-    })
-
-    it('rejects an unreadable viewBox', () => {
-      expect(buildFlickerStrip(svg(dot(3, 3, '1;0.15'), 'nonsense'))).toBeNull()
     })
   })
 
@@ -126,20 +129,9 @@ describe('buildFlickerStrip', () => {
       const strip = buildFlickerStrip(assets[path])
       expect(strip, `${path} must be bakeable`).not.toBeNull()
 
-      const expected: ReturnType<typeof dotsOf> = []
-      for (let f = 0; f < strip!.frames; f++) {
-        for (const c of sourceDots) {
-          const animate = c.querySelector('animate')
-          const values = animate?.getAttribute('values')?.split(';')
-          expected.push({
-            cx: Number(c.getAttribute('cx')) + f * width,
-            cy: Number(c.getAttribute('cy')),
-            r: Number(c.getAttribute('r')),
-            fill: c.getAttribute('fill'),
-            opacity: values ? values[f] : c.getAttribute('fill-opacity'),
-          })
-        }
-      }
+      const expected = Array.from({ length: strip!.frames }, (_, frame) =>
+        sourceDots.map((circle) => expectedDot(circle, frame, width)),
+      ).flat()
 
       expect(dotsOf(parse(strip!.markup))).toEqual(expected)
     })

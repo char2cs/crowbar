@@ -9,15 +9,12 @@ import type { Settings } from '@/features/settings/types/settings'
 import { downloadSettingsFile } from '@/features/settings/lib/settings-download'
 import { exportDiagnostics } from '@/lib/crowbar-bridge'
 import { isDesktopApp } from '@/lib/crowbar-bridge'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { toast } from '@/features/window/stores/toast-store'
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select'
+import { Select, SelectContent } from '@/components/ui/select'
+import { SelectTrigger } from '@/components/ui/select-trigger'
+import { SelectValue } from '@/components/ui/select-value'
+import { SelectItem } from '@/components/ui/select-item'
 import { ChatSplitViewSetting } from './chat-split-view-setting'
 import { report } from '@/lib/errors/report'
 

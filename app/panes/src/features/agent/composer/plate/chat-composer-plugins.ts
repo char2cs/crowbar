@@ -8,7 +8,7 @@ import { CalloutKit } from '@/components/editor/plugins/callout-kit'
 import { IndentPlugin } from '@platejs/indent/react'
 import { ListKit } from '@/components/editor/plugins/list-kit'
 import { ParagraphPlugin } from 'platejs/react'
-import { ParagraphElement } from '@/components/ui/paragraph-node'
+import { ParagraphElement } from '@/components/ui/paragraph-element'
 import {
   ChatLinkKit,
   ChatLinkKitStatic,
@@ -32,7 +32,7 @@ import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fres
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
 import { shikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
-import { CodeSyntaxLeaf } from '@/components/ui/code-block-node'
+import { CodeSyntaxLeaf } from '@/components/ui/code-syntax-leaf'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
 import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
 import { CodePlugin } from '@platejs/basic-nodes/react'

@@ -6,13 +6,10 @@ import {
 } from '@/features/agent/api/agent-providers-api'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { toast } from '@/features/window/stores/toast-store'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent } from '@/components/ui/select'
+import { SelectItem } from '@/components/ui/select-item'
+import { SelectTrigger } from '@/components/ui/select-trigger'
+import { SelectValue } from '@/components/ui/select-value'
 import { SettingRow } from '../settings-section'
 import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
 

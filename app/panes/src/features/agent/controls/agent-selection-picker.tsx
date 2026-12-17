@@ -17,7 +17,7 @@ import { IS_MOBILE } from '@/utils/platform'
 import { effortLevelsFor, resolveEffort } from './agent-selection-efforts'
 import { fuzzyScore } from './agent-selection-search'
 import { NativeModelPicker } from './native-model-picker'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 
 const MENU_WIDTH_PX = 280
 

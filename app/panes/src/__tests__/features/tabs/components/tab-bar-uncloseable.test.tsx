@@ -12,8 +12,8 @@ vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({
   FileExplorerIcon: () => createElement('span', { 'data-testid': 'file-icon' }),
 }))
 
-vi.mock('@/components/ui/sidebar', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/ui/sidebar')>()
+vi.mock('@/components/ui/sidebar-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/sidebar-context')>()
   return {
     ...actual,
     useSidebar: () => ({ open: true, toggleSidebar: () => {} }),

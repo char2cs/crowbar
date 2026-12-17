@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useStore } from 'zustand'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Popover, PopoverContent } from '@/components/ui/popover'
+import { PopoverTrigger } from '@/components/ui/popover-trigger'
 import { Skeleton } from '@/components/ui/skeleton'
 import { chatSession } from '@/entries/chat-session'
 import type { SlotField } from '@/sdk/slot-field'

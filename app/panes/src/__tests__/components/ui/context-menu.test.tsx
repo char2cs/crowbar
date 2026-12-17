@@ -1,49 +1,28 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
-import { ContextMenu, type ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenu } from '@/components/ui/context-menu'
+import { type ContextMenuItem } from '@/components/ui/context-menu-item'
 
 describe('ContextMenu keyboard dismiss', () => {
-  it('calls onClose when Escape is pressed', () => {
+  it.each([
+    ['Escape while open', true, 'Escape', 1],
+    ['another key while open', true, 'Enter', 0],
+    ['Escape while closed', false, 'Escape', 0],
+  ])('closes %s: %i time(s)', (_name, isOpen, key, calls) => {
     const onClose = vi.fn()
     render(
       <ContextMenu
-        isOpen={true}
+        isOpen={isOpen}
         position={{ x: 100, y: 100 }}
         items={[{ id: 'item-1', label: 'Item', onClick: vi.fn() }]}
         onClose={onClose}
       />,
     )
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(onClose).toHaveBeenCalledOnce()
-  })
 
-  it('does not call onClose for non-Escape keys', () => {
-    const onClose = vi.fn()
-    render(
-      <ContextMenu
-        isOpen={true}
-        position={{ x: 100, y: 100 }}
-        items={[{ id: 'item-1', label: 'Item', onClick: vi.fn() }]}
-        onClose={onClose}
-      />,
-    )
-    fireEvent.keyDown(document, { key: 'Enter' })
-    expect(onClose).not.toHaveBeenCalled()
-  })
+    fireEvent.keyDown(document, { key })
 
-  it('does not call onClose when menu is closed', () => {
-    const onClose = vi.fn()
-    render(
-      <ContextMenu
-        isOpen={false}
-        position={{ x: 100, y: 100 }}
-        items={[{ id: 'item-1', label: 'Item', onClick: vi.fn() }]}
-        onClose={onClose}
-      />,
-    )
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(onClose).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledTimes(calls)
   })
 })
 
@@ -59,21 +38,17 @@ function OwnedMenu({ items }: { items: ContextMenuItem[] }) {
   )
 }
 
+const turnIntoItem = (onNested: VoidFunction): ContextMenuItem => ({
+  id: 'turn-into',
+  label: 'Turn into',
+  onClick: () => {},
+  items: [{ id: 'h1', label: 'Heading 1', onClick: onNested }],
+})
+
 describe('ContextMenu submenus', () => {
   it('opens a submenu on hover and fires the nested item onClick', async () => {
     const onNested = vi.fn()
-    const { findByText, getByRole } = render(
-      <OwnedMenu
-        items={[
-          {
-            id: 'turn-into',
-            label: 'Turn into',
-            onClick: () => {},
-            items: [{ id: 'h1', label: 'Heading 1', onClick: onNested }],
-          },
-        ]}
-      />,
-    )
+    const { findByText, getByRole } = render(<OwnedMenu items={[turnIntoItem(onNested)]} />)
 
     const menu = getByRole('menu')
     fireEvent.mouseMove(menu)

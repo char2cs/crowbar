@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { SearchPopover } from '@/components/ui/search'
+import { SearchPopover } from '@/components/ui/search-popover'
 import { SEARCH_TOGGLE_ICONS } from '@/components/ui/search-toggle-icons'
 
 export interface TerminalSearchOptions {

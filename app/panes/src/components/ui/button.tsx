@@ -2,25 +2,53 @@
 
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import type { VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button-variants'
+import type { ButtonProps } from '@/components/ui/button-props'
 import Keybinding from '@/components/ui/keybinding'
 import { Spinner } from '@/components/ui/spinner'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 
-export interface ButtonProps extends useRender.ComponentProps<'button'> {
-  variant?: VariantProps<typeof buttonVariants>['variant']
-  size?: VariantProps<typeof buttonVariants>['size']
-  pill?: boolean
-  loading?: boolean
-  active?: boolean
-  compact?: boolean
-  tooltip?: string
-  shortcut?: string
-  tooltipSide?: 'top' | 'right' | 'bottom' | 'left'
-  commandId?: string
+const BUTTON = 'button'
+const TOP = 'top'
+
+type ButtonContentProps = { children: React.ReactNode; loading: boolean }
+
+function ButtonContent({ children, loading }: ButtonContentProps) {
+  return (
+    <>
+      {children}
+      {loading && (
+        <Spinner className="pointer-events-none absolute" data-slot="button-loading-indicator" />
+      )}
+    </>
+  )
+}
+
+type ButtonTooltipProps = {
+  button: React.ReactElement
+  shortcut: string | undefined
+  side: NonNullable<ButtonProps['tooltipSide']>
+  tooltip: string
+}
+
+function ButtonTooltip({ button, shortcut, side, tooltip }: ButtonTooltipProps) {
+  const content = (
+    <>
+      {tooltip}
+      {shortcut && <Keybinding binding={shortcut} />}
+    </>
+  )
+
+  return (
+    <WithTooltip
+      trigger={button}
+      side={side}
+      className={cn(shortcut && 'flex items-center gap-2')}
+      content={content}
+    />
+  )
 }
 
 export function Button({
@@ -36,24 +64,13 @@ export function Button({
   compact: _compact,
   tooltip,
   shortcut,
-  tooltipSide = 'top',
+  tooltipSide = TOP,
   commandId: _commandId,
   ...props
 }: ButtonProps): React.ReactElement {
-  const isDisabled: boolean = Boolean(loading || disabledProp)
-  const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>['type'] = render
-    ? undefined
-    : 'button'
-
+  const type: typeof BUTTON | undefined = render ? undefined : BUTTON
   const defaultProps = {
-    children: (
-      <>
-        {children}
-        {loading && (
-          <Spinner className="pointer-events-none absolute" data-slot="button-loading-indicator" />
-        )}
-      </>
-    ),
+    children: <ButtonContent loading={loading}>{children}</ButtonContent>,
     className: cn(
       buttonVariants({ className, size, variant }),
       pill && 'rounded-full before:rounded-full',
@@ -61,30 +78,17 @@ export function Button({
     ),
     'aria-disabled': loading || undefined,
     'data-loading': loading ? '' : undefined,
-    'data-slot': 'button',
-    disabled: isDisabled,
-    type: typeValue,
+    'data-slot': BUTTON,
+    disabled: Boolean(loading || disabledProp),
+    type,
   }
-
-  const buttonEl = useRender({
-    defaultTagName: 'button',
-    props: mergeProps<'button'>(defaultProps, props),
+  const button = useRender({
+    defaultTagName: BUTTON,
+    props: mergeProps<typeof BUTTON>(defaultProps, props),
     render,
   })
 
-  if (!tooltip) return buttonEl
+  if (!tooltip) return button
 
-  return (
-    <WithTooltip
-      trigger={buttonEl}
-      side={tooltipSide}
-      className={cn(shortcut && 'flex items-center gap-2')}
-      content={
-        <>
-          {tooltip}
-          {shortcut && <Keybinding binding={shortcut} />}
-        </>
-      }
-    />
-  )
+  return <ButtonTooltip button={button} shortcut={shortcut} side={tooltipSide} tooltip={tooltip} />
 }

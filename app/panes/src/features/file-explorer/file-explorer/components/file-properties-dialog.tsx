@@ -1,5 +1,5 @@
 import { Info } from '@phosphor-icons/react'
-import { AppDialog as Dialog } from '@/components/ui/dialog'
+import { AppDialog as Dialog } from '@/components/ui/app-dialog'
 import type { FileProperties } from '@/features/file-explorer/file-explorer/lib/file-properties'
 
 export function FilePropertiesDialog({

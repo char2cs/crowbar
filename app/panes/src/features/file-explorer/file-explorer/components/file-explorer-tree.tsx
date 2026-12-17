@@ -5,7 +5,7 @@ import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-
 import { fileOpenBenchmark } from '@/features/editor/utils/file-open-benchmark'
 import type { FileEntry } from '@/features/file-system/types/app'
 import { selectWorkspaces, useSelect } from '@/core/entities/select'
-import { SidebarEmptyActionState } from '@/components/ui/sidebar'
+import { SidebarEmptyActionState } from '@/components/ui/sidebar-empty-action-state'
 import { cn } from '@/utils/cn'
 import { useFileExplorerContextMenu } from '../hooks/use-file-explorer-context-menu'
 import { useFileExplorerDialogs } from '../hooks/use-file-explorer-dialogs'

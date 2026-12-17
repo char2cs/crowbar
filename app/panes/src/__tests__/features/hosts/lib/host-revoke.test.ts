@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: vi.fn() }))
-vi.mock('@/components/ui/primitive-dialog-service', () => ({ primitiveConfirm: vi.fn() }))
+vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/lib/crowbar-bridge', () => ({
   forgetHostToken: vi.fn(),
   unregisterRemoteHost: vi.fn(),
 }))
 
-import { primitiveConfirm } from '@/components/ui/primitive-dialog-service'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { revokeHost } from '@/features/hosts/lib/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types'

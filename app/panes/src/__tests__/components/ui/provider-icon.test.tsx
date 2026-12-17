@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -154,20 +154,24 @@ const DESCRIPTOR_DIR = resolve(
   '../../../../../../api/internal/engine/agent/descriptor/descriptors',
 )
 
-function shippedIcons(): Array<[string, string]> {
-  return readdirSync(DESCRIPTOR_DIR)
-    .filter((name) => name.endsWith('.yaml'))
-    .flatMap((name): Array<[string, string]> => {
-      const match = /^icon: '(.*)'$/m.exec(readFileSync(resolve(DESCRIPTOR_DIR, name), 'utf8'))
-      return match?.[1] ? [[name, match[1].replace(/''/g, "'")]] : []
-    })
+async function shippedIcons(): Promise<Array<[string, string]>> {
+  const names = (await readdir(DESCRIPTOR_DIR)).filter((name) => name.endsWith('.yaml'))
+  const sources = await Promise.all(
+    names.map((name) => readFile(resolve(DESCRIPTOR_DIR, name), 'utf8')),
+  )
+
+  return names.flatMap((name, index): Array<[string, string]> => {
+    const match = /^icon: '(.*)'$/m.exec(sources[index])
+
+    return match?.[1] ? [[name, match[1].replace(/''/g, "'")]] : []
+  })
 }
 
 const SHAPES = 'path, circle, ellipse, line, polyline, polygon, rect'
 
-describe('ProviderIcon with the shipped descriptor icons', () => {
-  const icons = shippedIcons()
+const icons = await shippedIcons()
 
+describe('ProviderIcon with the shipped descriptor icons', () => {
   it('finds the shipped icons (so the cases below are not vacuous)', () => {
     expect(icons.map(([name]) => name)).toEqual(
       expect.arrayContaining(['claude.yaml', 'codex.yaml']),

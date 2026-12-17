@@ -4,17 +4,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  PopoverTrigger: ({ children, ...props }: React.ComponentProps<'button'>) => (
-    <button {...props}>{children}</button>
-  ),
   PopoverContent: ({ children, ...props }: React.ComponentProps<'div'>) => (
     <div {...props}>{children}</div>
   ),
 }))
-vi.mock('@/components/ui/avatar', () => ({
-  Avatar: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+vi.mock('@/components/ui/popover-trigger', () => ({
+  PopoverTrigger: ({ children, ...props }: React.ComponentProps<'button'>) => (
+    <button {...props}>{children}</button>
+  ),
+}))
+vi.mock('@/components/ui/avatar-image', () => ({
   AvatarImage: (props: React.ComponentProps<'img'>) => <img alt="" {...props} />,
-  AvatarFallback: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
 import * as fetchApi from '@/lib/api/fetch'

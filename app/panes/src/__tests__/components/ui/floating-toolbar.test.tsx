@@ -4,7 +4,7 @@ import { EventEditorStore, Plate, PlateContent, usePlateEditor } from 'platejs/r
 import type { PlateEditor } from 'platejs/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MarkFloatingToolbarKit } from '@/components/editor/plugins/mark-floating-toolbar-kit'
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip-provider'
 
 let editor: PlateEditor
 

@@ -1,15 +1,15 @@
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { DialogFooter } from '@/components/ui/dialog-footer'
+import { DialogHeader } from '@/components/ui/dialog-header'
+import { DialogContent } from '@/components/ui/dialog-content'
+import { DialogTitle } from '@/components/ui/dialog-title'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { OTPField, OTPFieldInput, OTPFieldSeparator } from '@/components/ui/otp-field'
+import { OtpField } from '@/components/ui/otp-field'
+import { OtpFieldInput } from '@/components/ui/otp-field-input'
+import { OtpFieldSeparator } from '@/components/ui/otp-field-separator'
 import { DEFAULT_PORT } from '@/features/hosts/lib/endpoint'
 import {
   CODE_SHAPE_NOTICE,
@@ -45,7 +45,7 @@ export function AddHostDialog({ open, onOpenChange, onPaired }: AddHostDialogPro
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPopup className="max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Add remote host</DialogTitle>
         </DialogHeader>
@@ -58,7 +58,7 @@ export function AddHostDialog({ open, onOpenChange, onPaired }: AddHostDialogPro
             onPaired?.(hostId)
           }}
         />
-      </DialogPopup>
+      </DialogContent>
     </Dialog>
   )
 }
@@ -207,7 +207,7 @@ function AddHostForm({ pending, onPendingChange, onCancel, onPaired }: AddHostFo
         <form onSubmit={handleRedeem}>
           <div className="space-y-2 px-6 py-5">
             <Label htmlFor="add-host-code">Pairing code</Label>
-            <OTPField
+            <OtpField
               ref={fieldRef}
               id="add-host-code"
               length={6}
@@ -223,14 +223,14 @@ function AddHostForm({ pending, onPendingChange, onCancel, onPaired }: AddHostFo
               onKeyDownCapture={holdWhileComposing}
               onCompositionEnd={replayCommittedText}
             >
-              <OTPFieldInput autoFocus aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 2 of 6" aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 3 of 6" aria-describedby={codeHintId} />
-              <OTPFieldSeparator />
-              <OTPFieldInput aria-label="Character 4 of 6" aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 5 of 6" aria-describedby={codeHintId} />
-              <OTPFieldInput aria-label="Character 6 of 6" aria-describedby={codeHintId} />
-            </OTPField>
+              <OtpFieldInput autoFocus aria-describedby={codeHintId} />
+              <OtpFieldInput aria-label="Character 2 of 6" aria-describedby={codeHintId} />
+              <OtpFieldInput aria-label="Character 3 of 6" aria-describedby={codeHintId} />
+              <OtpFieldSeparator />
+              <OtpFieldInput aria-label="Character 4 of 6" aria-describedby={codeHintId} />
+              <OtpFieldInput aria-label="Character 5 of 6" aria-describedby={codeHintId} />
+              <OtpFieldInput aria-label="Character 6 of 6" aria-describedby={codeHintId} />
+            </OtpField>
             <div className="text-[12px]">
               <p id={codeHintId} className="text-muted-foreground">
                 The 6-digit code shown on the host.

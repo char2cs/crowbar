@@ -36,7 +36,7 @@ import {
   useConnectionStore,
 } from '@/lib/ws/connection-store'
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
+import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { startHostStatus } from '@/features/hosts/lib/host-status'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'

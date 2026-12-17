@@ -7,32 +7,33 @@ afterEach(cleanup)
 const CLAUDE = '<svg data-p="claude"></svg>'
 
 describe('ChatGlyph', () => {
-  it('draws the provider’s own artwork when there is any', () => {
-    const { container } = render(<ChatGlyph svg={CLAUDE} />)
-    expect(container.querySelector('[data-provider-icon]')).not.toBeNull()
-    expect(container.querySelector('[data-p="claude"]')).not.toBeNull()
-    expect(container.querySelector('[data-chat-glyph]')).toBeNull()
+  it.each([
+    [
+      'the provider’s own artwork when there is any',
+      CLAUDE,
+      '[data-provider-icon]',
+      '[data-chat-glyph]',
+    ],
+    ['a CHAT glyph when the provider is gone', '', '[data-chat-glyph]', '[data-provider-icon]'],
+  ])('draws %s', (_name, svg, present, absent) => {
+    const { container } = render(<ChatGlyph svg={svg} />)
+
+    expect(container.querySelector(present)).not.toBeNull()
+    expect(container.querySelector(absent)).toBeNull()
   })
 
-  it('falls back to a CHAT glyph when the provider is gone', () => {
-    const { container } = render(<ChatGlyph svg="" />)
-    expect(container.querySelector('[data-chat-glyph]')).not.toBeNull()
-    expect(container.querySelector('[data-provider-icon]')).toBeNull()
+  it.each([
+    [CLAUDE, '[data-provider-icon]'],
+    ['', '[data-chat-glyph]'],
+  ])('takes the host’s sizing on either branch (%j)', (svg, selector) => {
+    const { container } = render(<ChatGlyph svg={svg} className="size-3.5" />)
+
+    expect(container.querySelector(selector)?.getAttribute('class')).toContain('size-3.5')
   })
 
-  it('takes the host’s sizing on either branch', () => {
-    const { container, rerender } = render(<ChatGlyph svg={CLAUDE} className="size-3.5" />)
-    expect(container.querySelector('[data-provider-icon]')?.getAttribute('class')).toContain(
-      'size-3.5',
-    )
-    rerender(<ChatGlyph svg="" className="size-3.5" />)
-    expect(container.querySelector('[data-chat-glyph]')?.getAttribute('class')).toContain(
-      'size-3.5',
-    )
-  })
-
-  it('is inert to assistive tech — the row’s label is what names the chat', () => {
+  it('is inert to assistive tech since the row’s label names the chat', () => {
     render(<ChatGlyph svg={CLAUDE} />)
+
     expect(screen.queryByRole('img')).toBeNull()
   })
 })

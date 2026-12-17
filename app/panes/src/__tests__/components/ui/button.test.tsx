@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { Button } from '@/components/ui/button'
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip-provider'
 
 describe('Button', () => {
   it('renders a button element by default', () => {
@@ -75,15 +75,13 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toBeDisabled()
   })
 
-  it('renders secondary variant as accent alias', () => {
-    expect(() => render(<Button variant="secondary">Secondary</Button>)).not.toThrow()
-  })
+  it.each([
+    ['secondary', 'Secondary'],
+    ['ghost', 'Ghost alias'],
+    ['destructive', 'Destructive'],
+  ] as const)('renders the %s variant as a button', (variant, label) => {
+    render(<Button variant={variant}>{label}</Button>)
 
-  it('renders ghost variant as muted alias', () => {
-    expect(() => render(<Button variant="ghost">Ghost alias</Button>)).not.toThrow()
-  })
-
-  it('renders destructive variant as danger alias', () => {
-    expect(() => render(<Button variant="destructive">Destructive</Button>)).not.toThrow()
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
   })
 })
