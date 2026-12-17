@@ -23,7 +23,7 @@ when:
     get:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 262144}
-      expect: {status: 200}
+      expect: {status: 200, /rows/0/seq: 1, /rows/1/seq: 2, /rows/2/seq: 3, /rows/3/seq: 4, /rows/4/seq: 5, /rows/5/seq: 6}
   - post:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000118, provider: claude}
@@ -63,3 +63,7 @@ then:
       action: thread.blob.get
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, ref: sha256:0000000000000000000000000000000000000000000000000000000000000000}
       expect: {status: 404}
+  - get:
+      action: thread.blob.get
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, ref: not-a-ref}
+      expect: {status: 400}
