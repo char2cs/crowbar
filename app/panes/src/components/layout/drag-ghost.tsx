@@ -1,12 +1,10 @@
-import { forwardRef, useCallback, type ReactNode } from 'react'
+import { forwardRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { STACK_STEP_PX } from './drag-ghost-rows'
 import { ROW_HAS_VIEW_IDLE, ROW_INACTIVE, ROW_NEST_TARGET, TAB_IDLE } from './workspace-row-base'
-
-export interface GrabOffset {
-  dx: number
-  dy: number
-}
+import type { GrabOffset } from './grab-offset'
+import type { GhostRows } from './ghost-rows'
 
 export function grabOffsetFrom(rect: DOMRect, pointerX: number, pointerY: number): GrabOffset {
   return {
@@ -16,8 +14,6 @@ export function grabOffsetFrom(rect: DOMRect, pointerX: number, pointerY: number
 }
 
 const DRAG_GHOST_MAX_ROWS = 3
-
-const STACK_STEP_PX = 4
 
 const STACK_BACK_OPACITY = '0.25'
 
@@ -31,6 +27,10 @@ export function ghostTransform(x: number, y: number): string {
   return `translate3d(${x}px, ${y}px, 0)`
 }
 
+function ghostStyle(origin: DragGhostProps['origin']) {
+  return { transform: ghostTransform(origin?.x ?? 0, origin?.y ?? 0) }
+}
+
 export const DragGhost = forwardRef<HTMLDivElement, DragGhostProps>(function DragGhost(
   { origin, children, className },
   ref,
@@ -40,9 +40,7 @@ export const DragGhost = forwardRef<HTMLDivElement, DragGhostProps>(function Dra
       ref={ref}
       data-drag-ghost=""
       className={cn('pointer-events-none fixed top-0 left-0 z-50', className)}
-      style={{
-        transform: ghostTransform(origin?.x ?? 0, origin?.y ?? 0),
-      }}
+      style={ghostStyle(origin)}
     >
       {children}
     </div>,
@@ -50,55 +48,22 @@ export const DragGhost = forwardRef<HTMLDivElement, DragGhostProps>(function Dra
   )
 })
 
-export interface GhostRows {
-  nodes: HTMLElement[]
-  width: number
-  height: number
-  count: number
-}
-
-export function DragGhostRows({ rows }: { rows: GhostRows }) {
-  const mount = useCallback(
-    (el: HTMLDivElement | null) => {
-      if (!el) return
-      for (const node of rows.nodes) el.appendChild(node)
-    },
-    [rows.nodes],
-  )
-
-  const depth = Math.max(0, rows.nodes.length - 1) * STACK_STEP_PX
-  return (
-    <div
-      className="relative"
-      style={{ width: rows.width + depth, height: rows.height + depth }}
-      data-drag-ghost-rows={rows.count}
-    >
-      <div ref={mount} className="absolute inset-0" />
-      {rows.count > 1 && (
-        <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground tabular-nums shadow-sm">
-          {rows.count}
-        </span>
-      )}
-    </div>
-  )
-}
-
 export const LIFTED =
   'control-surface outline outline-1 outline-border! shadow-md shadow-black/15 ' +
   'inset-shadow-[0_1px_var(--elevated-highlight)]'
 
 const AMBIENT = `${ROW_INACTIVE} ${ROW_HAS_VIEW_IDLE} ${ROW_NEST_TARGET} ${TAB_IDLE}`.split(/\s+/)
 
+const INVERSE_MARKER = 'foreground-inverse'
+
+function stripInverseClasses(el: HTMLElement): void {
+  for (const cls of [...el.classList]) if (cls.includes(INVERSE_MARKER)) el.classList.remove(cls)
+}
+
 function liftClone(clone: HTMLElement): void {
   for (const cls of AMBIENT) clone.classList.remove(cls)
-  for (const el of [
-    clone,
-    ...clone.querySelectorAll<HTMLElement>('[class*="foreground-inverse"]'),
-  ]) {
-    for (const cls of [...el.classList]) {
-      if (cls.includes('foreground-inverse')) el.classList.remove(cls)
-    }
-  }
+  const inverse = clone.querySelectorAll<HTMLElement>(`[class*="${INVERSE_MARKER}"]`)
+  for (const el of [clone, ...inverse]) stripInverseClasses(el)
   for (const cls of LIFTED.split(/\s+/)) clone.classList.add(cls)
 }
 

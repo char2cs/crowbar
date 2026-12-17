@@ -8,7 +8,8 @@ export function useLaunchDraft(
 ): void {
   const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || !projectId || !homeWorkspaceId) return
+    const unresolved = !projectId || !homeWorkspaceId
+    if (opened.current || unresolved) return
     opened.current = true
     void handleCreateHomeThread(projectId, homeWorkspaceId, navigate)
   }, [projectId, homeWorkspaceId, navigate])

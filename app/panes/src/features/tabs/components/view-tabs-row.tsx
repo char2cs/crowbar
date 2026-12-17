@@ -17,7 +17,8 @@ import {
   performSidebarPaneDrop,
 } from '@/components/sidebar/lib/pane-drop-actions'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
-import { DragGhost, DragGhostRows } from '@/components/layout/drag-ghost'
+import { DragGhost } from '@/components/layout/drag-ghost'
+import { DragGhostRows } from '@/components/layout/drag-ghost-rows'
 import { DropIndicator } from '@/components/layout/drop-indicator'
 import { recentsRowOf, registerRecentsRow } from '@/components/sidebar/lib/recents-row-registry'
 import { BuildReadout } from '@/components/layout/build-readout'

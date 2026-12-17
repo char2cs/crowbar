@@ -51,26 +51,30 @@ describe('SidebarFilesPanel reveal in Finder', () => {
     resetHostWorld()
   })
 
-  it('offers it for a workspace on the local host', () => {
-    focus('ws-local', 'p-local')
+  it.each([
+    {
+      name: 'offers it for a workspace on the local host',
+      arrange: () => focus('ws-local', 'p-local'),
+      offered: true,
+    },
+    {
+      name: 'offers nothing for a workspace on a remote host',
+      arrange: () => focus('ws-remote', 'p-remote'),
+      offered: false,
+    },
+    {
+      name: 'offers nothing while the workspace’s host is not known yet',
+      arrange: () => {
+        resetHostWorld()
+        pairRemoteHost('host-1')
+        focus('ws-local', 'p-local')
+      },
+      offered: false,
+    },
+  ])('$name', ({ arrange, offered }) => {
+    arrange()
     render(<SidebarFilesPanel />)
 
-    expect(tree.onRevealInFinder).toBeTypeOf('function')
-  })
-
-  it('offers nothing for a workspace on a remote host', () => {
-    focus('ws-remote', 'p-remote')
-    render(<SidebarFilesPanel />)
-
-    expect(tree.onRevealInFinder).toBeUndefined()
-  })
-
-  it('offers nothing while the workspace’s host is not known yet', () => {
-    resetHostWorld()
-    pairRemoteHost('host-1')
-    focus('ws-local', 'p-local')
-    render(<SidebarFilesPanel />)
-
-    expect(tree.onRevealInFinder).toBeUndefined()
+    expect(typeof tree.onRevealInFinder).toBe(offered ? 'function' : 'undefined')
   })
 })

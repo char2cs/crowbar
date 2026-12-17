@@ -1,50 +1,42 @@
 import type { HostDotState } from '@/features/hosts/types'
 import type { BuildInfo } from '@/lib/build-info'
 import type { FrameStats } from '@/lib/frame-stats'
-import type { ConnectionStatus } from '@/lib/ws/connection-status'
+import type { NetState } from './net-state'
+import type { HostNetState } from './host-net-state'
+import type { ReadoutSnapshot } from './readout-snapshot'
+import type { ReadoutLines } from './readout-lines'
+import type { ConnectionHealth } from './connection-health'
 
-export type NetState = 'ok' | 'reconnecting' | 'down' | 'idle'
+const NET = {
+  ok: 'ok',
+  reconnecting: 'reconnecting',
+  down: 'down',
+  idle: 'idle',
+  repair: 'repair',
+} as const
 
-export type HostNetState = NetState | 'repair'
-
-export interface ReadoutSnapshot {
-  info: BuildInfo
-  net: NetState
-  reconnects: number
-  frame: FrameStats
-  counts: { pty: number; ag: number; ws: number }
-}
-
-export interface ReadoutLines {
-  build: string
-  net: string
-  reconnects: string
-  stats: string
-  netWarn: boolean
-}
-
-export function netStateOf(status: ConnectionStatus, degraded: boolean): NetState {
-  if (status === 'idle') return 'idle'
-  if (status === 'disconnected') return 'down'
-  return degraded ? 'reconnecting' : 'ok'
+export function netStateOf({ status, degraded }: ConnectionHealth): NetState {
+  if (status === NET.idle) return NET.idle
+  if (status === 'disconnected') return NET.down
+  return degraded ? NET.reconnecting : NET.ok
 }
 
 const NET_LABEL: Record<HostNetState, string> = {
-  ok: 'ok',
-  reconnecting: 'reconnecting',
-  down: 'DOWN',
-  repair: 'repair',
-  idle: '--',
+  [NET.ok]: 'ok',
+  [NET.reconnecting]: NET.reconnecting,
+  [NET.down]: 'DOWN',
+  [NET.repair]: NET.repair,
+  [NET.idle]: '--',
 }
 
 const HOST_NET: Record<HostDotState, HostNetState> = {
-  up: 'ok',
-  'no-live-stream': 'reconnecting',
-  down: 'down',
-  'not-available': 'down',
-  'needs-repair': 'repair',
-  unknown: 'idle',
-  probing: 'idle',
+  up: NET.ok,
+  'no-live-stream': NET.reconnecting,
+  down: NET.down,
+  'not-available': NET.down,
+  'needs-repair': NET.repair,
+  unknown: NET.idle,
+  probing: NET.idle,
 }
 
 export function hostNetStateOf(state: HostDotState): HostNetState {
@@ -87,7 +79,7 @@ export function formatReadout(s: ReadoutSnapshot): ReadoutLines {
     build: formatBuild(s.info),
     net: `net ${NET_LABEL[s.net]}`,
     reconnects: s.reconnects > 0 ? `rc${s.reconnects}` : '',
-    stats: s.net === 'down' ? frame : `${frame}  pty${pty} ag${ag} ws${ws}`,
-    netWarn: s.net === 'reconnecting' || s.net === 'down',
+    stats: s.net === NET.down ? frame : `${frame}  pty${pty} ag${ag} ws${ws}`,
+    netWarn: s.net === NET.reconnecting || s.net === NET.down,
   }
 }

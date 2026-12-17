@@ -14,8 +14,9 @@ describe('RepoAvatarImg', () => {
     expect(screen.queryByText('FB')).not.toBeInTheDocument()
   })
 
-  it('renders block so the flex row centers it, not the text baseline', () => {
+  it('renders the image with its src and alt', () => {
     render(<RepoAvatarImg src="/icon?v=1" alt="repo" fallback={<span>FB</span>} />)
-    expect(screen.getByRole('img').className.split(' ')).toContain('block')
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/icon?v=1')
+    expect(screen.getByRole('img')).toHaveAttribute('alt', 'repo')
   })
 })

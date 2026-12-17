@@ -18,30 +18,43 @@ function reason(op: Operation): string | undefined {
   return failed.length ? `${op.error.message}: ${failed.join('; ')}` : op.error.message
 }
 
-function isNews(op: Operation, before: OperationState | undefined, mounted: boolean): boolean {
-  if (op.state !== 'failed' || op.dismissed || before === 'failed') return false
-  return before !== undefined || (mounted && !op.snapshot)
+const PHASE = { snapshot: 'snapshot', live: 'live' } as const
+
+type Phase = (typeof PHASE)[keyof typeof PHASE]
+
+function isNews(op: Operation, before: OperationState | undefined, phase: Phase): boolean {
+  const alreadyHandled = op.dismissed || before === 'failed'
+  if (op.state !== 'failed' || alreadyHandled) return false
+  const seenBefore = before !== undefined
+  const firstSeenLive = phase === PHASE.live && !op.snapshot
+  return seenBefore || firstSeenLive
+}
+
+function announceFailure(op: Operation) {
+  if (op.error && reportDaemonRefusal(op.error)) return
+  toast.show({
+    key: op.id,
+    type: 'error',
+    message: `${op.label} failed`,
+    description: reason(op),
+  })
+}
+
+function observe(seen: Map<string, OperationState>, ops: Record<string, Operation>, phase: Phase) {
+  for (const op of Object.values(ops)) {
+    const before = seen.get(op.id)
+    seen.set(op.id, op.state)
+    if (isNews(op, before, phase)) announceFailure(op)
+  }
+}
+
+function watchOperations(): () => void {
+  const seen = new Map<string, OperationState>()
+  observe(seen, operationsState().ops, PHASE.snapshot)
+  return subscribeOperations(() => observe(seen, operationsState().ops, PHASE.live))
 }
 
 export function OperationsWatcher() {
-  useEffect(() => {
-    const seen = new Map<string, OperationState>()
-    const look = (ops: Record<string, Operation>, mounted: boolean) => {
-      for (const op of Object.values(ops)) {
-        const before = seen.get(op.id)
-        seen.set(op.id, op.state)
-        if (!isNews(op, before, mounted)) continue
-        if (op.error && reportDaemonRefusal(op.error)) continue
-        toast.show({
-          key: op.id,
-          type: 'error',
-          message: `${op.label} failed`,
-          description: reason(op),
-        })
-      }
-    }
-    look(operationsState().ops, false)
-    return subscribeOperations(() => look(operationsState().ops, true))
-  }, [])
+  useEffect(watchOperations, [])
   return null
 }

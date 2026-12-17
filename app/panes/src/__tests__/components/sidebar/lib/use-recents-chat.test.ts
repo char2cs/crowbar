@@ -4,16 +4,18 @@ import { useRecentsChat } from '@/components/sidebar/lib/use-recents-chat'
 import { seedChats, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 
 describe('useRecentsChat', () => {
-  it('reads the title, workspace and working flag of the chat', () => {
-    seedChats([{ id: 'c1', title: 'Hello', workspaceId: 'w2', working: true }])
-    const { result } = renderHook(() => useRecentsChat('w1', 'c1'))
-    expect(result.current).toEqual({ id: 'c1', title: 'Hello', workspaceId: 'w2', working: true })
-  })
-
-  it('is null for a chat the store does not hold', () => {
-    seedChats([])
-    const { result } = renderHook(() => useRecentsChat('w1', 'gone'))
-    expect(result.current).toBeNull()
+  it.each([
+    {
+      name: 'reads the title, workspace and working flag of the chat',
+      chats: [{ id: 'c1', title: 'Hello', workspaceId: 'w2', working: true }],
+      chatId: 'c1',
+      read: { id: 'c1', title: 'Hello', workspaceId: 'w2', working: true },
+    },
+    { name: 'is null for a chat the store does not hold', chats: [], chatId: 'gone', read: null },
+  ])('$name', ({ chats, chatId, read }) => {
+    seedChats(chats)
+    const { result } = renderHook(() => useRecentsChat('w1', chatId))
+    expect(result.current).toEqual(read)
   })
 
   it('renders only when what the row draws changes', () => {

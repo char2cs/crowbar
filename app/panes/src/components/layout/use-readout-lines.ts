@@ -10,12 +10,9 @@ import {
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
 import type { NativeReadout } from '@/features/window/native-chrome/types/native-readout'
-import {
-  formatReadout,
-  netStateOf,
-  type NetState,
-  type ReadoutLines,
-} from '@/components/layout/build-readout-lines'
+import { formatReadout, netStateOf } from '@/components/layout/build-readout-lines'
+import type { ReadoutLines } from '@/components/layout/readout-lines'
+import type { NetState } from '@/components/layout/net-state'
 
 function previewInfo(channel: BuildChannel): BuildInfo {
   const timestamp = new Date().toISOString()
@@ -43,7 +40,7 @@ export function useReadoutLines(
   const ag = useWorkingChatCount()
   const ws = useOpenWorkspaceCount()
   if (!info) return null
-  const net = netStateOf(status, degraded)
+  const net = netStateOf({ status, degraded })
   return { net, lines: formatReadout({ info, net, reconnects, frame, counts: { pty, ag, ws } }) }
 }
 

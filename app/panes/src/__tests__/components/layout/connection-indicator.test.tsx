@@ -16,6 +16,18 @@ import { ConnectionIndicator } from '@/components/layout/connection-indicator'
 
 const SHOW_DELAY_MS = 500
 
+function flapConnection() {
+  act(() => {
+    useConnectionStore.setState({ status: 'disconnected' })
+  })
+  act(() => {
+    vi.advanceTimersByTime(SHOW_DELAY_MS)
+  })
+  act(() => {
+    useConnectionStore.setState({ status: 'connected' })
+  })
+}
+
 function shown() {
   return vi.mocked(toast.show).mock.calls.map(([opts]) => opts)
 }
@@ -105,17 +117,7 @@ describe('ConnectionIndicator', () => {
   it('does not stack duplicate toasts across repeated reconnect attempts', () => {
     render(<ConnectionIndicator />)
 
-    for (let i = 0; i < 3; i++) {
-      act(() => {
-        useConnectionStore.setState({ status: 'disconnected' })
-      })
-      act(() => {
-        vi.advanceTimersByTime(SHOW_DELAY_MS)
-      })
-      act(() => {
-        useConnectionStore.setState({ status: 'connected' })
-      })
-    }
+    for (const _attempt of [1, 2, 3]) flapConnection()
 
     const keysUsed = new Set(
       (toast.show as unknown as { mock: { calls: unknown[][] } }).mock.calls.map(
@@ -126,28 +128,37 @@ describe('ConnectionIndicator', () => {
     expect(toast.show).toHaveBeenCalledTimes(6)
   })
 
-  it('a migrating daemon shows its step instead of Reconnecting', () => {
+  it.each([
+    {
+      name: 'a migrating daemon shows its step instead of Reconnecting',
+      report: {
+        message: 'Crowbar is upgrading its data (step 2 of 5: chat-ledger)',
+        step: { index: 2, total: 5, name: 'chat-ledger' },
+      },
+      toast: {
+        message: 'Crowbar is upgrading its data',
+        description: 'Step 2 of 5: chat-ledger',
+        key: 'connection-indicator',
+        duration: 0,
+      },
+    },
+    {
+      name: 'a daemon starting before its first step says Crowbar is starting',
+      report: { message: 'Crowbar is starting' },
+      toast: { message: 'Crowbar is starting', description: undefined },
+    },
+  ])('$name', ({ report, toast: expected }) => {
     render(<ConnectionIndicator />)
 
     act(() => {
       reportChannelClosed('/v1/ws/git', 'local')
-      reportMigrating({
-        message: 'Crowbar is upgrading its data (step 2 of 5: chat-ledger)',
-        step: { index: 2, total: 5, name: 'chat-ledger' },
-      })
+      reportMigrating(report)
     })
     act(() => {
       vi.advanceTimersByTime(SHOW_DELAY_MS)
     })
 
-    expect(shown()).toEqual([
-      expect.objectContaining({
-        message: 'Crowbar is upgrading its data',
-        description: 'Step 2 of 5: chat-ledger',
-        key: 'connection-indicator',
-        duration: 0,
-      }),
-    ])
+    expect(shown()).toEqual([expect.objectContaining(expected)])
   })
 
   it('the upgrade toast gives way to Reconnected when a socket opens', () => {
@@ -165,17 +176,5 @@ describe('ConnectionIndicator', () => {
     expect(shown().at(-1)).toEqual(
       expect.objectContaining({ message: 'Reconnected', key: 'connection-indicator' }),
     )
-  })
-
-  it('a daemon starting before its first step says Crowbar is starting', () => {
-    render(<ConnectionIndicator />)
-
-    act(() => {
-      reportMigrating({ message: 'Crowbar is starting' })
-    })
-
-    expect(shown()).toEqual([
-      expect.objectContaining({ message: 'Crowbar is starting', description: undefined }),
-    ])
   })
 })

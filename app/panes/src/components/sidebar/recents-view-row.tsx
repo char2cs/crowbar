@@ -13,7 +13,7 @@ import {
   TAB_FADE,
   TAB_SHELL,
 } from '@/components/sidebar/lib/view-tab-classes'
-import type { SidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
+import type { SidebarDrag } from '@/components/sidebar/hooks/sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'

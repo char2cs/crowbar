@@ -1,19 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  ALL_MODES,
-  EDGE_BAND_HEAVY,
-  NO_MODES,
-  type AllowedModes,
-  type DragSubjectBase,
-  type DropPolicy,
-  type DropTargetBase,
-} from '@/components/tree-dnd/drop-core'
-import {
-  createDropHitTest,
-  createDropRowDom,
-  type DropRowSpec,
-  type DropZone,
-} from '@/components/tree-dnd/drop-dom'
+import { ALL_MODES, EDGE_BAND_HEAVY, NO_MODES } from '@/components/tree-dnd/drop-core'
+import type { DropPolicy } from '@/components/tree-dnd/drop-policy'
+import type { DropTargetBase } from '@/components/tree-dnd/drop-target-base'
+import type { DragSubjectBase } from '@/components/tree-dnd/drag-subject-base'
+import type { AllowedModes } from '@/components/tree-dnd/allowed-modes'
+import { createDropHitTest, createDropRowDom } from '@/components/tree-dnd/drop-dom'
+import type { DropZone } from '@/components/tree-dnd/drop-zone'
+import type { DropRowSpec } from '@/components/tree-dnd/drop-row-spec'
 
 const REORDER_MODES: AllowedModes = { before: true, after: true, into: false }
 const EDGE_BAND_CONTAINER = 0.2
@@ -189,15 +182,21 @@ describe('the hit test, bound to a table and a policy', () => {
   const findNote = createDropHitTest(notes, notePolicy)
   const dragged: DragSubjectBase = { kind: 'note', id: 'dragged' }
 
-  it('resolves the pointer against the band the policy gave for that kind', () => {
+  it.each([
+    [0.1, 'before'],
+    [0.5, 'into'],
+    [0.9, 'after'],
+  ])('resolves the pointer at %f of the row to %s', (ratio, mode) => {
     stackAt(mount(notes.props({ kind: 'note', id: 'n1' })))
 
-    expect(findNote(0, at(0.1), [dragged])).toMatchObject({ row: { id: 'n1', mode: 'before' } })
-    expect(findNote(0, at(0.5), [dragged])).toMatchObject({ row: { mode: 'into' } })
-    expect(findNote(0, at(0.9), [dragged])).toMatchObject({ row: { mode: 'after' } })
+    expect(findNote(0, at(ratio), [dragged])).toMatchObject({ row: { id: 'n1', mode } })
   })
 
-  it('reads the pointer across the row, not down it, inside a side-by-side strip', () => {
+  it.each([
+    [20, 'before'],
+    [100, 'into'],
+    [180, 'after'],
+  ])('reads the pointer at x=%i across a side-by-side strip as %s', (x, mode) => {
     const strip = document.createElement('div')
     strip.setAttribute('data-drop-axis', 'x')
     const row = mount(notes.props({ kind: 'note', id: 'n1' }))
@@ -205,9 +204,7 @@ describe('the hit test, bound to a table and a policy', () => {
     document.body.appendChild(strip)
     stackAt(row)
 
-    expect(findNote(20, at(0.5), [dragged])).toMatchObject({ axis: 'x', row: { mode: 'before' } })
-    expect(findNote(100, at(0.5), [dragged])).toMatchObject({ row: { mode: 'into' } })
-    expect(findNote(180, at(0.5), [dragged])).toMatchObject({ row: { mode: 'after' } })
+    expect(findNote(x, at(0.5), [dragged])).toMatchObject({ axis: 'x', row: { mode } })
   })
 
   it('uses the narrower band on the kind the policy calls a container', () => {

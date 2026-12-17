@@ -1,24 +1,15 @@
 import { dropLineBox, dropLineBoxX } from '@/components/layout/drop-indicator'
-import { anyModeAllowed, NO_MODES, type DropPolicy } from '@/components/tree-dnd/drop-core'
-import {
-  createDropHitTest,
-  createDropRowDom,
-  type DropRowSpec,
-  type DropZone,
-} from '@/components/tree-dnd/drop-dom'
+import { anyModeAllowed, NO_MODES } from '@/components/tree-dnd/drop-core'
+import type { DropPolicy } from '@/components/tree-dnd/drop-policy'
+import { createDropHitTest, createDropRowDom } from '@/components/tree-dnd/drop-dom'
+import type { DropZone } from '@/components/tree-dnd/drop-zone'
+import type { DropRowSpec } from '@/components/tree-dnd/drop-row-spec'
 import { getPaneDropZoneFromRect, type PaneDropZone } from '@/features/panes/utils/pane-drop-zones'
 import { setDropHover } from '@/features/panes/stores/drag-store'
 import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/lib/sidebar-drop-policy'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-
-export interface RowDragExtra {
-  path?: string
-  expanded?: boolean
-  hasChildren?: boolean
-  inRecents?: boolean
-}
-
-export type DragRow = SidebarRow & RowDragExtra
+import type { DragRow } from './drag-row'
+import type { SidebarPaneHit } from './sidebar-pane-hit'
+import type { ResolvedPaneHit } from './resolved-pane-hit'
 
 const SIDEBAR_DRAG_ROW_SPEC: DropRowSpec = {
   kinds: {
@@ -50,21 +41,9 @@ const SIDEBAR_DRAG_POLICY: DropPolicy<DragRow, DragRow> = {
   edgeBandFor: SIDEBAR_DROP_POLICY.edgeBandFor,
 }
 
-export type SidebarPaneZone = 'center' | 'left' | 'right' | 'top' | 'bottom'
-
-export interface SidebarPaneHit {
-  kind: 'pane'
-  paneId: string
-  zone: SidebarPaneZone
-}
-
 export const PANE_DROP_ATTR = 'data-pane-drop'
 
 const PANE_HIT_ATTR = 'data-pane-hit'
-
-export interface ResolvedPaneHit extends SidebarPaneHit {
-  el: Element
-}
 
 const paneZone: DropZone<DragRow, ResolvedPaneHit> = {
   attr: PANE_DROP_ATTR,
@@ -84,7 +63,16 @@ export const hitTest = createDropHitTest<DragRow, DragRow, ResolvedPaneHit>(
   [paneZone],
 )
 
-export type Hit = ReturnType<typeof hitTest>
+type Hit = ReturnType<typeof hitTest>
+
+function setDropLineBox(el: HTMLDivElement, box: ReturnType<typeof dropLineBox>) {
+  const left = `${box.left}px`
+  const top = `${box.top}px`
+  const width = `${box.width}px`
+  if (el.style.left !== left) el.style.left = left
+  if (el.style.top !== top) el.style.top = top
+  if (el.style.width !== width) el.style.width = width
+}
 
 export function paintDropLine(el: HTMLDivElement | null, hit: Hit): void {
   if (!el) return
@@ -98,17 +86,15 @@ export function paintDropLine(el: HTMLDivElement | null, hit: Hit): void {
   if (el.dataset.dropIndicator !== hit.row.mode) el.dataset.dropIndicator = hit.row.mode
   const height = 'height' in box ? `${box.height}px` : ''
   if (el.style.height !== height) el.style.height = height
-  const left = `${box.left}px`
-  const top = `${box.top}px`
-  const width = `${box.width}px`
-  if (el.style.left !== left) el.style.left = left
-  if (el.style.top !== top) el.style.top = top
-  if (el.style.width !== width) el.style.width = width
+  setDropLineBox(el, box)
 }
 
-export function setDropLineTracking(el: HTMLDivElement | null, tracking: boolean): void {
-  if (!el) return
-  el.style.transition = tracking ? 'none' : ''
+export function followDropLine(el: HTMLDivElement | null): void {
+  if (el) el.style.transition = 'none'
+}
+
+export function settleDropLine(el: HTMLDivElement | null): void {
+  if (el) el.style.transition = ''
 }
 
 export function samePaneHit(a: SidebarPaneHit | null, b: SidebarPaneHit | null): boolean {
