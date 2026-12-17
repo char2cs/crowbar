@@ -44,16 +44,29 @@ export default defineConfig({
     setupFiles: ['./src/__tests__/setup.ts'],
     css: { include: [/\/styles\/selection\.css$/] },
     env: { VITE_API_URL: '' },
-    alias: {
-      '@tauri-apps/api/core': path.resolve(
-        import.meta.dirname,
-        './src/__tests__/__mocks__/tauri-api-core.ts',
-      ),
-      'katex/dist/katex.min.css': path.resolve(
-        import.meta.dirname,
-        './src/__tests__/__mocks__/katex-css-stub.ts',
-      ),
-    },
+    alias: [
+      {
+        find: '@tauri-apps/api/core',
+        replacement: path.resolve(
+          import.meta.dirname,
+          './src/__tests__/__mocks__/tauri-api-core.ts',
+        ),
+      },
+      {
+        find: 'katex/dist/katex.min.css',
+        replacement: path.resolve(
+          import.meta.dirname,
+          './src/__tests__/__mocks__/katex-css-stub.ts',
+        ),
+      },
+      {
+        find: /^monaco-editor\/esm\/vs\/(?:[^/]+\/)+(\w+)\.worker\?worker$/,
+        replacement: path.resolve(
+          import.meta.dirname,
+          './src/__tests__/__mocks__/monaco-workers/$1.ts',
+        ),
+      },
+    ],
     server: {
       deps: {
         inline: [/@platejs\/math/, /katex/],
