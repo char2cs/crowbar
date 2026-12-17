@@ -1,6 +1,8 @@
-description: starts a background shell that outlives the turn
+description: starts background shells that outlive the turn and ends them when told
+composer: {ghost: run the tests}
 steps:
   - do: tool
+    on: start a background server
     name: Bash
     kind: execute
     target: npm run dev
@@ -8,4 +10,106 @@ steps:
     spawns_shell: dev-server
     shell_persistent: true
   - do: text
+    on: start a background server
     text: the dev server is running
+  - do: tool
+    on: hold the shell
+    name: Bash
+    kind: execute
+    target: npm run dev
+    title: dev server
+    spawns_shell: dev-server
+    shell_persistent: true
+  - do: screen
+    on: hold the shell
+    text: holding until the stop is asked
+    wait: true
+  - do: screen
+    on: hold the shell
+    text: holding until the go-ahead
+    wait: true
+  - do: tool
+    on: hold the shell
+    name: TaskStop
+    kind: meta
+    stops_shell: dev-server
+  - do: text
+    on: hold the shell
+    text: the shell is stopped
+  - do: tool
+    on: Stop the background task dev-server
+    name: TaskStop
+    kind: meta
+    stops_shell: dev-server
+  - do: tool
+    on: fan out
+    name: Bash
+    kind: execute
+    target: make serve
+    title: main shell
+    spawns_shell: main-shell
+    shell_persistent: true
+  - do: tool
+    on: fan out
+    name: Monitor
+    kind: execute
+    target: tail -f log
+    title: main monitor
+    spawns_shell: main-monitor
+  - do: subagent
+    on: fan out
+    id: agent-a
+    steps:
+      - do: tool
+        name: Bash
+        kind: execute
+        target: make worker
+        title: sub shell
+        spawns_shell: sub-shell
+        shell_persistent: true
+      - do: tool
+        name: Monitor
+        kind: execute
+        target: tail -f worker
+        title: sub monitor
+        spawns_shell: sub-monitor
+  - do: compact
+    on: fan out
+    ms: 10
+  - do: subagent
+    on: fan out
+    id: agent-b
+  - do: text
+    on: fan out
+    text: compacted
+  - do: release
+    on: fan out
+    shells: [sub-shell, sub-monitor]
+  - do: subagent
+    on: fan out
+    id: agent-c
+  - do: text
+    on: fan out
+    text: subs done
+  - do: release
+    on: fan out
+    shells: [main-monitor]
+  - do: post
+    on: fan out
+    event: user_prompt
+    body:
+      prompt: "<task-notification>\n<task-id>main-monitor</task-id>\n<status>completed</status>\n<summary>Monitor \"main monitor\" stream ended</summary>\n</task-notification>"
+  - do: text
+    on: fan out
+    text: monitor done
+  - do: release
+    on: fan out
+    shells: [main-shell]
+  - do: post
+    on: fan out
+    event: user_prompt
+    body:
+      prompt: "<task-notification>\n<task-id>main-shell</task-id>\n<status>completed</status>\n<summary>Background command \"main shell\" completed (exit code 0)</summary>\n</task-notification>"
+  - do: text
+    on: carry on
+    text: ok

@@ -95,6 +95,29 @@ func (s *Stream) ReadUntil(
 	return Frame{}, fmt.Errorf("read until %q: %w", event, ctx.Err())
 }
 
+func (s *Stream) Read(
+	ctx context.Context,
+	deadline time.Time,
+) (
+	frame Frame,
+	err error,
+) {
+	if limit, bounded := ctx.Deadline(); bounded && limit.Before(deadline) {
+		deadline = limit
+	}
+	if err = s.conn.SetReadDeadline(deadline); err != nil {
+		return Frame{}, fmt.Errorf("read frame: %w", err)
+	}
+	if err = ctx.Err(); err != nil {
+		return Frame{}, fmt.Errorf("read frame: %w", err)
+	}
+	frame, err = s.next()
+	if err != nil {
+		return Frame{}, s.readFailure(ctx, "any frame", err)
+	}
+	return frame, nil
+}
+
 func (s *Stream) Close() error {
 	return errors.Join(s.conn.Close(), s.capture.Close())
 }

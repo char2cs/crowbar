@@ -94,10 +94,13 @@ func TestContainsMatchesSubsets(t *testing.T) {
 func TestExpectedValuesCompareAsJSON(t *testing.T) {
 	tests := []struct {
 		name    string
+		status  int
 		body    string
 		expect  map[string]any
 		wantErr error
 	}{
+		{name: "refusal body read whole", status: 404, body: `{"error":"gone"}`, expect: map[string]any{"status": 404, "/error": "gone"}},
+		{name: "refusal body differing fails", status: 404, body: `{"error":"gone"}`, expect: map[string]any{"status": 404, "/error": "here"}, wantErr: variant.ErrUnexpected},
 		{name: "integer against float", body: `{"data":{"n":3}}`, expect: map[string]any{"n": 3}},
 		{name: "nested object", body: `{"data":{"o":{"a":[1,2]}}}`, expect: map[string]any{"o": map[string]any{"a": []any{1, 2}}}},
 		{name: "list order matters", body: `{"data":{"l":[1,2]}}`, expect: map[string]any{"l": []any{2, 1}}, wantErr: variant.ErrUnexpected},
@@ -109,6 +112,9 @@ func TestExpectedValuesCompareAsJSON(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
 			r.body = tc.body
+			if tc.status != 0 {
+				r.status = tc.status
+			}
 			step := scenario.Step{Get: &scenario.Call{Action: "a", Expect: tc.expect}}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
 			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)

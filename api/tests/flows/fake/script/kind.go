@@ -41,6 +41,7 @@ const (
 	KindIgnore      Kind = "ignore"
 	KindQuitStop    Kind = "quit-stop"
 	KindRetry       Kind = "retry"
+	KindRelease     Kind = "release"
 )
 
 func (k Kind) payload() (
@@ -87,5 +88,6 @@ func payloads() map[Kind]func() Action {
 		KindIgnore:      func() Action { return nil },
 		KindQuitStop:    func() Action { return &QuitStop{} },
 		KindRetry:       func() Action { return &Retry{} },
+		KindRelease:     func() Action { return &Release{} },
 	}
 }

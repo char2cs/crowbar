@@ -109,6 +109,9 @@ func responseData(
 	err error,
 ) {
 	var payload json.RawMessage
+	if response.Status >= http.StatusMultipleChoices {
+		return decode(response.Body)
+	}
 	if err = response.Data(&payload); err != nil {
 		return nil, err
 	}

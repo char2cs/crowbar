@@ -308,6 +308,58 @@ when:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000092}
     capture: {sessionB2: /conversation/sessionId}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {status: 204}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {activeProviderId: claude, liveRunnerId: "", terminalSessionId: "", conversation: null}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000a0009, before: 80}
+      expect: {/rows/0: null}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {/1/id: {not: null}, /2: null}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000a0009}
+      expect: {activeProviderId: claude}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {/1/id: {not: null}, /2: null}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {status: 201}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {status: 404, /error: "lifecycle: this thread no longer records which provider it ran"}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000b0009}
+      expect: {activeProviderId: ""}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000b0009, before: 80}
+      expect: {/rows/0: null}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {/2/id: {not: null}, /3: null}
 then:
   - get:
       action: home.thread.get

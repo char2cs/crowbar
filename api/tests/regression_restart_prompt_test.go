@@ -92,13 +92,6 @@ func newRestartFixture(t *testing.T) restartFixture {
 	return f
 }
 
-func (f restartFixture) launchCount(t *testing.T) int {
-	t.Helper()
-	n, err := f.launched()
-	require.NoError(t, err)
-	return n
-}
-
 func (f restartFixture) launched() (int, error) {
 	raw, err := os.ReadFile(f.launches)
 	if errors.Is(err, os.ErrNotExist) {
@@ -151,23 +144,4 @@ func TestRegression_TheCompactionCommandIsSettledByItsOwnCompaction(t *testing.T
 				settledAs(t, chatRows(t, f.h, f.chatID), requestID))
 		})
 	}
-}
-
-func TestRegression_CommandSentMidTurnIsRefused(t *testing.T) {
-	f := newRestartFixture(t)
-	f.hook(t, "session_start", `{"session_id":"sid-1"}`)
-	f.hook(t, "user_prompt", `{"prompt":"first"}`)
-
-	f.submit(t, "/compact", uuid.NewString(), http.StatusConflict)
-
-	assert.Equal(t, 1, f.launchCount(t))
-}
-
-func TestRegression_PromptSentWhileIdleStillRestartsTheCLI(t *testing.T) {
-	f := newRestartFixture(t)
-	f.hook(t, "session_start", `{"session_id":"sid-1"}`)
-
-	f.submit(t, "hello", uuid.NewString(), http.StatusOK)
-
-	require.Eventually(t, f.launchedTimes(2), 10*time.Second, 5*time.Millisecond)
 }

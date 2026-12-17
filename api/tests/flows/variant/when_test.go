@@ -100,6 +100,43 @@ func TestWhenWaitForHoldsUntilTheFrameMatches(t *testing.T) {
 	}
 }
 
+func TestWhenWaitForExactlyCountsMatchingFramesUntilTheEndEvent(t *testing.T) {
+	start := client.Frame{Event: "row", Raw: []byte(`{"scope":"a","kind":"start"}`)}
+	other := client.Frame{Event: "row", Raw: []byte(`{"scope":"a","kind":"end"}`)}
+	elsewhere := client.Frame{Event: "synced", Raw: []byte(`{"scope":"b"}`)}
+	synced := client.Frame{Event: "synced", Raw: []byte(`{"scope":"a"}`)}
+	tests := []struct {
+		name    string
+		feed    []client.Frame
+		exactly int
+		wantErr error
+	}{
+		{name: "one match", feed: []client.Frame{other, start, elsewhere, synced}, exactly: 1},
+		{name: "default is one", feed: []client.Frame{start, synced}},
+		{name: "two matches", feed: []client.Frame{start, start, synced}, exactly: 2},
+		{name: "a duplicate", feed: []client.Frame{start, start, synced}, exactly: 1, wantErr: variant.ErrUnexpected},
+		{name: "none", feed: []client.Frame{other, synced}, exactly: 1, wantErr: variant.ErrUnexpected},
+		{name: "end never arrives", feed: []client.Frame{start}, exactly: 1, wantErr: client.ErrEventNotSeen},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.feed = slices.Clone(tc.feed)
+			wait := &scenario.WaitFor{
+				Event: "row", Deadline: time.Minute, Exactly: tc.exactly,
+				Match: map[string]any{"/kind": "start"}, Until: "synced", UntilMatch: map[string]any{"/scope": "a"},
+			}
+			job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
+			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			if tc.wantErr == nil {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
+
 func TestWhenWaitForFailsWhenNoFrameMatches(t *testing.T) {
 	r := newRig()
 	r.frames = map[string][]string{"row": {`{"scope":{"id":"a"}}`}}

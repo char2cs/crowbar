@@ -14,6 +14,7 @@ const (
 	spacesDirName   = "spaces"
 	reposDirName    = "repos"
 	providersDir    = "providers"
+	descriptorsDir  = "descriptors"
 	extensionsDir   = "extensions"
 	scriptExtension = ".yaml"
 	packageSuffix   = ".crowbar-ext"
@@ -26,6 +27,7 @@ type Placement struct {
 	Repo         string
 	Repos        map[string]string
 	Provider     string
+	Descriptors  []string
 	Missing      []string
 	Path         string
 	ClaudeConfig string
@@ -75,6 +77,8 @@ func (p *Placement) apply(
 		return p.buildRepo(ctx, *fixture.Repo)
 	case fixture.Provider != "":
 		p.Provider = providerScript(fixtures, fixture.Provider)
+	case fixture.Descriptor != "":
+		p.Descriptors = append(p.Descriptors, filepath.Join(fixtures, descriptorsDir, fixture.Descriptor+scriptExtension))
 	case fixture.MissingCLI != "":
 		p.Missing = append(p.Missing, fixture.MissingCLI)
 	}

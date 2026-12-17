@@ -16,7 +16,7 @@ func TestKindsAreAccepted(t *testing.T) {
 		script.KindSubagent, script.KindPlan, script.KindPlanStep, script.KindTelemetry, script.KindDiff,
 		script.KindCompact, script.KindRepeat, script.KindSlowExit, script.KindLoseSession, script.KindStop,
 		script.KindFail, script.KindScreen, script.KindExit, script.KindMCP, script.KindReceipt, script.KindRefuse,
-		script.KindDraft, script.KindJoin, script.KindIgnore, script.KindQuitStop, script.KindRetry,
+		script.KindDraft, script.KindJoin, script.KindIgnore, script.KindQuitStop, script.KindRetry, script.KindRelease,
 	}
 	for _, kind := range kinds {
 		t.Run(string(kind), func(t *testing.T) {

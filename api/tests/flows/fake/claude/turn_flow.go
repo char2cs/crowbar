@@ -210,3 +210,14 @@ func (t *turn) quitStop(
 	t.session.quitReply = &reply
 	return nil
 }
+
+func (t *turn) release(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	for _, id := range actionOf[script.Release](step).Shells {
+		t.session.background.Finish(id)
+	}
+	return nil
+}

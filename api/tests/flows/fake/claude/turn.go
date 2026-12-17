@@ -92,6 +92,7 @@ func (t *turn) handlers() map[script.Kind]stepHandler {
 		script.KindIgnore:      t.ignore,
 		script.KindQuitStop:    t.quitStop,
 		script.KindRetry:       t.retry,
+		script.KindRelease:     t.release,
 	}
 }
 

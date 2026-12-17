@@ -4,6 +4,7 @@ variants: [steady]
 given:
   - space: main
   - provider: claude-shell
+  - descriptor: claude-no-shell-stop
 when:
   - post:
       action: home.thread.create
@@ -26,14 +27,149 @@ when:
         id: 7a110000-0000-4000-8000-000000000008
         shellId: dev-server
       expect: {status: 202}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000008, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: user_message, body: {text: "Stop the background task dev-server now.", delivery: type}}, {kind: shell, body: {shellId: dev-server, phase: end, status: stopped}}]}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: dev-server}
+      expect: {status: 409}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008c1, provider: claude-no-shell-stop}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000008c1
+        text: start a background server
+        clientRequestId: 7a110000-0000-4000-8000-a000000008c1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008c1, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: shell, body: {shellId: dev-server, phase: start}}]}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008c1, shellId: dev-server}
+      expect: {status: 404}
   - get:
       action: home.thread.providers
       args: {projectId: "${space.main.id}"}
-      expect: {status: 200, /0/id: claude, /0/shellStop: true, /1/id: codex, /1/shellStop: false}
+      expect: {status: 200, /0/id: claude, /0/shellStop: true, /1/id: claude-no-shell-stop, /1/shellStop: false, /2/id: codex, /2/shellStop: false}
   - post:
       action: home.thread.shell-stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, shellId: nope}
       expect: {status: 409}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008d1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000008d1
+        text: hold the shell
+        clientRequestId: 7a110000-0000-4000-8000-a000000008d1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008d1, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: shell, body: {shellId: dev-server, phase: start}}]}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008d1, shellId: dev-server}
+      expect: {status: 202}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008d1, shellId: dev-server}
+      expect: {status: 202}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008d1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {text: "Stop the background task dev-server now.", delivery: type}}, {kind: shell, body: {shellId: dev-server, phase: stopping}}]}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008d1, text: carry on, clientRequestId: 7a110000-0000-4000-8000-b000000008d1}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008d1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {text: "Stop the background task dev-server now."}}, {kind: shell, body: {shellId: dev-server, phase: stopping}}, {kind: user_message, body: {text: carry on}}, {kind: shell, body: {shellId: dev-server, phase: end, status: stopped}}]}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008d1, before: 1000, bytes: 262144}
+      expect: {/rows/7/kind: user_message, /rows/7/body/text: "Stop the background task dev-server now.", /rows/8/kind: shell, /rows/8/body/phase: stopping, /rows/9/kind: user_message, /rows/9/body/text: carry on, /rows/12/kind: shell, /rows/12/body/phase: end, /rows/12/body/status: stopped}
+  - post:
+      action: home.thread.shell-stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008d1, shellId: dev-server}
+      expect: {status: 409}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008e1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000008e1
+        text: fan out
+        clientRequestId: 7a110000-0000-4000-8000-a000000008e1
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008e1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: shell, body: {shellId: main-shell, phase: start}}, {kind: shell, body: {shellId: main-monitor, phase: start}}, {kind: shell, body: {shellId: sub-shell, phase: start}}, {kind: shell, body: {shellId: sub-monitor, phase: start}}, {kind: assistant_text, body: {text: compacted}}, {kind: shell, body: {shellId: sub-monitor, phase: end, status: finished}}, {kind: shell, body: {shellId: sub-shell, phase: end, status: finished}}, {kind: assistant_text, body: {text: subs done}}, {kind: shell, body: {shellId: main-monitor, phase: end, status: finished}}, {kind: assistant_text, body: {text: monitor done}}, {kind: shell, body: {shellId: main-shell, phase: end, status: finished}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008f1, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008f1, text: start a background server, clientRequestId: 7a110000-0000-4000-8000-a000000008f1}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008f1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: turn_ended}]}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008f1, text: carry on 1, clientRequestId: 7a110000-0000-4000-8000-b000000001f1}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008f1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: turn_ended}, {kind: turn_ended}]}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008f1, text: carry on 2, clientRequestId: 7a110000-0000-4000-8000-b000000002f1}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008f1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: turn_ended}, {kind: turn_ended}, {kind: turn_ended}]}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008f1, text: carry on 3, clientRequestId: 7a110000-0000-4000-8000-b000000003f1}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008f1, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: turn_ended}, {kind: turn_ended}, {kind: turn_ended}, {kind: turn_ended}]}
+  - wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-0000000008f1", deadline: 30s, exactly: 1, match: {/scope: "chat:7a110000-0000-4000-8000-0000000008f1", /row/kind: shell, /row/body/shellId: dev-server, /row/body/phase: start}, until: synced, until-match: {/scope: "chat:7a110000-0000-4000-8000-0000000008f1"}}
 then:
   - get:
       action: home.thread.get
