@@ -37,12 +37,13 @@ function OptionRow({ option, place, children }: OptionRowProps) {
 }
 
 function MultiOptions({ question, picked, busy, onPick }: ChoiceQuestionProps) {
+  const pickedIds = new Set(picked)
   return (
     <div className="rq-opts" data-testid={OPTIONS_TESTID}>
       {question.options.map((option, place) => (
         <OptionRow key={option.id} option={option} place={place}>
           <Checkbox
-            checked={picked.includes(option.id)}
+            checked={pickedIds.has(option.id)}
             disabled={busy}
             onChange={() => onPick(toggledPicks(picked, option.id))}
           />

@@ -50,6 +50,9 @@ describe('AnchoredToastProvider', () => {
       expect(await screen.findByText('Saved')).toBeInTheDocument()
       expect(screen.getByText('All good')).toBeInTheDocument()
       expect(document.querySelector('[data-slot="toast-icon"] svg')).not.toBeNull()
+      expect(document.querySelector('[data-slot="toast-icon"]')).toHaveAttribute(
+        'data-essential-motion',
+      )
     },
   )
 

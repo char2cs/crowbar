@@ -21,7 +21,7 @@ import {
 import { openDocument } from '@/features/editor/documents/open-document'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { workspaceRef } from '@/lib/api/documents'
-import { getDirName, getPathSeparator, joinPath } from '@/utils/file-paths'
+import { getDirName, getPathSeparator, joinPath } from '@/lib/file-paths'
 
 const ROOT_DROP = '__ROOT__'
 const AUTO_EXPAND_DELAY_MS = 550

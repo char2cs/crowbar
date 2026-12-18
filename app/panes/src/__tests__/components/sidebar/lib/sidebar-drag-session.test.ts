@@ -37,7 +37,7 @@ function newSession() {
     onPaneDrop: vi.fn(),
   }
   const session = new SidebarDragSession({ current: options }, view)
-  return { session, view, options, stop: session.listen() }
+  return { session, view, options, stop: session.attach() }
 }
 
 function press(session: SidebarDragSession, button: number) {

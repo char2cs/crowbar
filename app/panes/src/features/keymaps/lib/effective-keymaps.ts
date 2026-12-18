@@ -33,7 +33,7 @@ export function findConflictingCommands(
 ): string[] {
   const normalized = normalizeChord(chord)
   if (!normalized) return []
-  return getEffectiveBindings(opts)
-    .filter((b) => b.commandId !== commandId && b.chord === normalized)
-    .map((b) => b.commandId)
+  return getEffectiveBindings(opts).flatMap((b) =>
+    b.commandId !== commandId && b.chord === normalized ? [b.commandId] : [],
+  )
 }

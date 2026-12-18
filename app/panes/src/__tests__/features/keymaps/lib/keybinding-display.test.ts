@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keybindingToDisplay } from '@/utils/keybinding-display'
+import { keybindingToDisplay } from '@/features/keymaps/lib/keybinding-display'
 
 describe('keybindingToDisplay', () => {
   it.each([

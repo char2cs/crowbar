@@ -1,4 +1,4 @@
-import { currentPlatform } from '@/utils/platform'
+import { currentPlatform } from '@/lib/platform'
 
 export function paintPaneSurface(
   body: HTMLElement,

@@ -1,6 +1,6 @@
 import { convertFileSrc as tauriConvertFileSrc } from '@tauri-apps/api/core'
 
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 export function isTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window

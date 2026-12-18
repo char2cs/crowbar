@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesSearchQuery, scoreSearchQuery } from '@/utils/search-match'
+import { matchesSearchQuery, scoreSearchQuery } from '@/lib/search/search-match'
 
 describe('matchesSearchQuery', () => {
   it.each([

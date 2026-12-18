@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frontendTrace } from '@/utils/frontend-trace'
+import { frontendTrace } from '@/lib/frontend-trace'
 
 describe('frontendTrace', () => {
   it.each([[undefined], [{}], [{ filePath: '/a/b/c', n: 1 }], [{ path: 5 }]])(

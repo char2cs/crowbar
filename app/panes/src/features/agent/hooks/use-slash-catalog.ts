@@ -173,9 +173,8 @@ function useSlashItems(
     [state, query],
   )
 
-  useEffect(() => {
-    if (selected >= items.length) setSelected(Math.max(0, items.length - 1))
-  }, [items.length, selected, setSelected])
+  const last = Math.max(0, items.length - 1)
+  if (selected > last) setSelected(last)
 
   const move = useCallback(
     (direction: 1 | -1) =>

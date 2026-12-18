@@ -20,13 +20,11 @@ interface Selection {
 
 function modelRows(candidate: AgentProvider, query: string, selection: Selection): ModelRow[] {
   const sectionScore = fuzzyScore(query, candidate.displayName)
-  return (candidate.models ?? [])
-    .map((model) => ({
-      model,
-      picked: candidate.id === selection.provider?.id && model === selection.model,
-      score: sectionScore > 0 ? Math.max(sectionScore, 1) : fuzzyScore(query, model),
-    }))
-    .filter((row) => row.score > 0)
+  return (candidate.models ?? []).flatMap((model) => {
+    const score = sectionScore > 0 ? Math.max(sectionScore, 1) : fuzzyScore(query, model)
+    const picked = candidate.id === selection.provider?.id && model === selection.model
+    return score > 0 ? [{ model, picked, score }] : []
+  })
 }
 
 export function buildSections(
@@ -34,9 +32,10 @@ export function buildSections(
   query: string,
   selection: Selection,
 ): ProviderSection[] {
-  const withRows = providers
-    .map((provider) => ({ provider, rows: modelRows(provider, query, selection) }))
-    .filter((section) => section.rows.length > 0)
+  const withRows = providers.flatMap((provider) => {
+    const rows = modelRows(provider, query, selection)
+    return rows.length > 0 ? [{ provider, rows }] : []
+  })
   return withRows.map((section, index) => ({
     ...section,
     start: withRows.slice(0, index).reduce((count, earlier) => count + earlier.rows.length, 0),

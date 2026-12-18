@@ -4,7 +4,7 @@ import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 interface EscortOptions {
   wsId: string
@@ -170,13 +170,15 @@ function usePhoneRecall(options: EscortOptions) {
   }, [options.chatId, options.isVisible, recordedKnown])
 }
 
+function settleReturnOffer(options: EscortOptions, escortRef: EscortContext['escortRef']) {
+  if (options.waiting) return
+  const sent = escortRef.current === SENT
+  escortRef.current = NONE
+  options.setReturnOffered(sent && options.presentation === TERMINAL)
+}
+
 function useReturnOffer(options: EscortOptions, escortRef: EscortContext['escortRef']) {
-  const onWaitEdge = useEffectEvent(() => {
-    if (options.waiting) return
-    const sent = escortRef.current === SENT
-    escortRef.current = NONE
-    options.setReturnOffered(sent && options.presentation === TERMINAL)
-  })
+  const onWaitEdge = useEffectEvent(() => settleReturnOffer(options, escortRef))
   useEffect(() => {
     onWaitEdge()
   }, [options.waiting])
@@ -186,7 +188,7 @@ export function useTerminalEscort(options: EscortOptions) {
   const escortRef = useRef<EscortMark>(NONE)
   usePhoneRecall(options)
   useReturnOffer(options, escortRef)
-  const latest = useRef(escortHandlers({ options, escortRef }))
+  const [latest] = useState(() => ({ current: escortHandlers({ options, escortRef }) }))
   useLayoutEffect(() => {
     latest.current = escortHandlers({ options, escortRef })
   })

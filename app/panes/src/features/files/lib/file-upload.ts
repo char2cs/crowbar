@@ -1,5 +1,5 @@
 import { workspaceRef, writeDocument } from '@/lib/api/documents'
-import { joinPath } from '@/utils/file-paths'
+import { joinPath } from '@/lib/file-paths'
 import { createFileNode } from './file-tree-api'
 
 function pickFiles(): Promise<File[]> {
@@ -38,10 +38,19 @@ async function uploadFile(wsId: string, directoryPath: string, file: File): Prom
   return dest
 }
 
+async function uploadFiles(
+  wsId: string,
+  directoryPath: string,
+  files: File[],
+  written: string[],
+): Promise<string[]> {
+  const [file, ...rest] = files
+  if (!file) return written
+  const dest = await uploadFile(wsId, directoryPath, file)
+  return uploadFiles(wsId, directoryPath, rest, [...written, dest])
+}
+
 export async function pickAndUploadFiles(wsId: string, directoryPath: string): Promise<string[]> {
   const files = await pickFiles()
-  return files.reduce<Promise<string[]>>(
-    async (written, file) => [...(await written), await uploadFile(wsId, directoryPath, file)],
-    Promise.resolve([]),
-  )
+  return uploadFiles(wsId, directoryPath, files, [])
 }

@@ -1,6 +1,7 @@
 import { MarkerSeverity } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
-import type { Position, Range } from '../types/editor'
+import type { Position } from '../types/position'
+import type { Range } from '../types/range'
 import type { LspDiagnostic } from '../lsp/lsp-diagnostic'
 
 export function toEditorPosition(

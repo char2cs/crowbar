@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const platform = vi.hoisted(() => ({ IS_MOBILE: false }))
-vi.mock('@/utils/platform', () => platform)
+vi.mock('@/lib/platform', () => platform)
 
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
 

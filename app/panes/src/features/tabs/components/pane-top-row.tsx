@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { cn } from '@/lib/class-names'
 import { EdgeDissolve } from '@/components/ui/edge-dissolve'
-import { IS_MAC } from '@/utils/platform'
+import { IS_MAC } from '@/lib/platform'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
 
 const ROW_HEIGHT_PX = CHROME_ROW_HEIGHT_PX

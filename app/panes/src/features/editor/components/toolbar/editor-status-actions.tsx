@@ -1,5 +1,13 @@
 import { Check, SlidersHorizontal } from '@phosphor-icons/react'
-import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -7,7 +15,7 @@ import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { setSyntaxHighlightingFilePath } from '@/features/editor/extensions/builtin/syntax-highlighting'
 import { isMarkdownPath } from '@/features/editor/markdown/plate/is-markdown-path'
 import { MarkdownViewToggle } from '@/features/editor/markdown/plate/markdown-view-toggle'
-import type { Position } from '@/features/editor/types/editor'
+import type { Position } from '@/features/editor/types/position'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import {
   getAllLanguages,
@@ -20,7 +28,7 @@ import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Dropdown } from '@/components/ui/dropdown'
 import { dropdownItemClassName } from '@/components/ui/dropdown-styles'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/class-names'
 import { LspStatusMenu } from './lsp-status-menu'
 
 const BUTTON_TYPE = 'button'
@@ -172,19 +180,21 @@ function LanguageSearch({
   onChange: (value: string) => void
   onEscape: () => void
 }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => inputRef.current?.focus(), [])
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') onEscape()
   }
   return (
     <div className="px-1.5 pb-1.5">
       <input
+        ref={inputRef}
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
         placeholder="Search languages..."
         className="ui-font w-full rounded-md border border-border/70 bg-background px-2 py-1 ui-text-xs text-foreground outline-none placeholder:text-muted-foreground/50 focus:border-secondary/50"
-        autoFocus
         aria-label="Search languages"
       />
     </div>

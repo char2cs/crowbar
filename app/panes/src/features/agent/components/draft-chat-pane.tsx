@@ -39,7 +39,7 @@ import {
   defaultProvider,
   providerCanStartOnTerminal,
 } from '@/features/agent/api/agent-providers-api'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/use-draft-fit'

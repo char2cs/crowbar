@@ -17,6 +17,7 @@ const WHEEL_LINES_PER_NOTCH = 3
 
 type Write = (data: string, origin?: string) => void
 type Unbind = () => void
+type TerminalTheme = NonNullable<XtermTerminal['options']['theme']>
 
 function withReset(data: Uint8Array): Uint8Array {
   const chunk = new Uint8Array(RIS.length + data.length)
@@ -33,7 +34,7 @@ function revealEnd(terminal: XtermTerminal): void {
 interface UseTerminalConnectionOptions {
   connection: TerminalConnection | null
   created: boolean
-  getTerminalTheme: () => NonNullable<XtermTerminal['options']['theme']>
+  getTerminalTheme: () => TerminalTheme
   initialCommand?: string
   onTerminalExit?: (sessionId: string) => void
   sessionId: string
@@ -116,7 +117,7 @@ function bindInput(terminal: XtermTerminal, write: Write, report: (title: string
 function bindTheme(
   terminal: XtermTerminal,
   connection: TerminalConnection,
-  getTerminalTheme: () => NonNullable<XtermTerminal['options']['theme']>,
+  getTerminalTheme: () => TerminalTheme,
 ): Unbind {
   connection.setTheme(readTerminalThemePayload())
   return themeRegistry.onThemeChange(() => {
@@ -161,6 +162,40 @@ function flushPending(connection: TerminalConnection | null, pending: RefObject<
   if (!connection?.alive || !pending.current) return
   connection.write(pending.current)
   pending.current = ''
+}
+
+function releaseAll(unbinds: Unbind[], unlisten: Unbind) {
+  unbinds.reverse().forEach((unbind) => unbind())
+  unlisten()
+}
+
+interface Attached {
+  terminal: XtermTerminal
+  connection: TerminalConnection
+  command: PendingCommand | null
+}
+
+interface Wiring {
+  write: Write
+  getTerminalTheme: () => TerminalTheme
+  sessionId: string
+  onTerminalExitRef: RefObject<((sessionId: string) => void) | undefined>
+  updateSession: UseTerminalConnectionOptions['updateSession']
+}
+
+function attachTerminal({ terminal, connection, command }: Attached, wiring: Wiring): Unbind {
+  const { write, sessionId } = wiring
+  const pump = new FramePump(terminal, connection, command, () =>
+    wiring.onTerminalExitRef.current?.(sessionId),
+  )
+  const unlisten = connection.listen((frame) => pump.handle(frame))
+  const unbinds = [
+    bindInput(terminal, write, (title) => wiring.updateSession(sessionId, { title })),
+    bindTheme(terminal, connection, wiring.getTerminalTheme),
+    bindWheel(terminal),
+    bindFocusReports(terminal, write),
+  ]
+  return () => releaseAll(unbinds, unlisten)
 }
 
 function useConnectionWrite(connection: TerminalConnection | null) {
@@ -209,17 +244,8 @@ export function useTerminalConnection({
     if (!terminal || !connection) return
     const sentTo = initialCommandSentToRef
     const command = pendingCommand({ initialCommand, created, sentTo, connection })
-    const pump = new FramePump(terminal, connection, command, () =>
-      onTerminalExitRef.current?.(sessionId),
-    )
-    const unbinds = [
-      connection.listen(pump.handle),
-      bindInput(terminal, write, (title) => updateSession(sessionId, { title })),
-      bindTheme(terminal, connection, getTerminalTheme),
-      bindWheel(terminal),
-      bindFocusReports(terminal, write),
-    ]
-    return () => unbinds.reverse().forEach((unbind) => unbind())
+    const wiring = { write, getTerminalTheme, sessionId, onTerminalExitRef, updateSession }
+    return attachTerminal({ terminal, connection, command }, wiring)
   }, [
     connection,
     created,

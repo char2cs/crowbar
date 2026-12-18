@@ -5,8 +5,8 @@ import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

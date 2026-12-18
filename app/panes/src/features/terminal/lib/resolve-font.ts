@@ -68,7 +68,10 @@ function splitFontFamilyList(fontFamily: string): string[] {
 }
 
 function uniqueFontFamilies(families: string[]): string[] {
-  const normalized = families.map(stripWrappingQuotes).filter(Boolean)
+  const normalized = families.flatMap((family) => {
+    const name = stripWrappingQuotes(family)
+    return name ? [name] : []
+  })
   const lower = normalized.map((name) => name.toLowerCase())
   return normalized.filter((_, index) => lower.indexOf(lower[index]) === index)
 }

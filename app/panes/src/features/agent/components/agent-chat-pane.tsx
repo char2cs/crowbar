@@ -6,7 +6,7 @@ import { usePaneActions } from '@/features/agent/components/use-pane-actions'
 import { usePaneSignpost } from '@/features/agent/components/use-pane-signpost'
 import { usePaneState } from '@/features/agent/components/use-pane-state'
 import { cn } from '@/lib/class-names'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)

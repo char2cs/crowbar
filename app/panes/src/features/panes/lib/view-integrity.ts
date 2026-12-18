@@ -75,12 +75,12 @@ function viewOrderViolations(state: ViewState): string[] {
     firstUnpinned >= 0 && state.viewOrder.slice(firstUnpinned).some((id) => state.views[id]?.pinned)
   return [
     ...present([order.size !== state.viewOrder.length ? 'viewOrder has duplicates' : null]),
-    ...state.viewOrder
-      .filter((id) => !state.views[id])
-      .map((id) => `viewOrder names missing view ${id}`),
-    ...Object.keys(state.views)
-      .filter((id) => !order.has(id))
-      .map((id) => `view ${id} missing from viewOrder`),
+    ...state.viewOrder.flatMap((id) =>
+      state.views[id] ? [] : [`viewOrder names missing view ${id}`],
+    ),
+    ...Object.keys(state.views).flatMap((id) =>
+      order.has(id) ? [] : [`view ${id} missing from viewOrder`],
+    ),
     ...present([pinnedAfterUnpinned ? 'a pinned view follows an unpinned one in viewOrder' : null]),
   ]
 }

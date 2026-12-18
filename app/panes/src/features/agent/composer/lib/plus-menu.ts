@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { IS_MAC } from '@/utils/platform'
+import { IS_MAC } from '@/lib/platform'
 
 export const ATTACH_SHORTCUT_LABEL = IS_MAC ? '⌘U' : 'Ctrl+U'
 export const PASTE_SHORTCUT_LABEL = IS_MAC ? '⌘V' : 'Ctrl+V'

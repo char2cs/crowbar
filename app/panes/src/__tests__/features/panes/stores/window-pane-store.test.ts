@@ -412,6 +412,50 @@ const rendersSomething = (paneId: string): boolean => {
   return pane.editorTabIds.includes(pane.activeEditorTabId)
 }
 
+describe('preview buffers on a fresh store', () => {
+  let store: WindowPaneStore
+
+  const bufferById = (id: string) => store.getState().buffers.find((b) => b.id === id)
+  const openPreview = (path: string) =>
+    store.getState().bufferActions.openContent({
+      type: 'editor',
+      doc: workspaceRef('test-ws', path),
+      name: path,
+      isPreview: true,
+    })
+
+  beforeEach(() => {
+    store = freshWindowPaneStore()
+  })
+
+  it('marks each preview on the tab, one preview slot per pane', () => {
+    const firstPreviewId = openPreview('/workspace/a.ts')
+    const rightPaneId = store.getState().paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
+    expect(rightPaneId).not.toBeNull()
+    if (!rightPaneId) return
+
+    const secondPreviewId = openPreview('/workspace/b.ts')
+
+    const { buffers, paneActions } = store.getState()
+    expect(buffers.map((buffer) => buffer.id)).toEqual([firstPreviewId, secondPreviewId])
+    expect(paneActions.getPaneById(ROOT_PANE_ID)?.editorTabIds).toEqual([firstPreviewId])
+    expect(paneActions.getPaneById(rightPaneId)?.editorTabIds).toEqual([secondPreviewId])
+    expect(bufferById(firstPreviewId)?.isPreview).toBe(true)
+    expect(bufferById(secondPreviewId)?.isPreview).toBe(true)
+  })
+
+  it('clears the preview mark when a preview becomes definite, and a promoted preview can be pinned', () => {
+    const previewId = openPreview('/workspace/preview.ts')
+    expect(bufferById(previewId)?.isPreview).toBe(true)
+
+    store.getState().bufferActions.promotePreview(previewId)
+    store.getState().paneActions.pinEditorTab(ROOT_PANE_ID, previewId)
+
+    expect(bufferById(previewId)?.isPreview).toBe(false)
+    expect(bufferById(previewId)?.isPinned).toBe(true)
+  })
+})
+
 describe('jump navigation — pane membership invariant', () => {
   it('renders the file when it is already a tab in the active pane', () => {
     resetWindowPaneStoreForTests()

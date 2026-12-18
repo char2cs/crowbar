@@ -9,7 +9,7 @@ import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { Button } from '@/components/ui/button'
 import { Dropdown } from '@/components/ui/dropdown'
 import { dropdownItemClassName } from '@/components/ui/dropdown-styles'
-import { normalizePath } from '@/utils/file-paths'
+import { normalizePath } from '@/lib/file-paths'
 import { breadcrumbSegmentPath, loadDirectoryEntries } from './breadcrumb-directory'
 import { PathBreadcrumb } from './path-breadcrumb'
 

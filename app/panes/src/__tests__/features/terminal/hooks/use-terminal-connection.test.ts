@@ -177,6 +177,17 @@ describe('terminal connection', () => {
     })
   })
 
+  describe('useTerminalConnection — teardown', () => {
+    it('stops listening to the connection once unmounted', () => {
+      const released = vi.fn()
+      bridge.listen.mockImplementationOnce(() => released)
+      const { unmount } = renderConnection(new FakeTerminal())
+      expect(released).not.toHaveBeenCalled()
+      unmount()
+      expect(released).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('useTerminalConnection — theme propagation', () => {
     beforeEach(() => {
       themeReg.listener = null

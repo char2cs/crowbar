@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { BuildInfo } from '@/lib/build-info'
 import { useSettingsStore } from '@/features/settings/store'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/class-names'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { useFrameStats, type FrameStats } from '@/lib/frame-stats'
 import { useHostDotState } from '@/features/hosts/hooks/use-host-status'

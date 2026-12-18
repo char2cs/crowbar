@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { documentSession } from '@/entries/document-session'
 import { ShellRichEditor } from '@/entries/shell-rich-editor'
-import { IS_MAC } from '@/utils/platform'
+import { IS_MAC } from '@/lib/platform'
+import { SHELL_BOOTSTRAP_SOURCE } from '@/__tests__/__fixtures__/shell-bootstrap'
 
 afterEach(() => {
   cleanup()
@@ -26,7 +25,6 @@ async function shown(text: string) {
 }
 
 const MOD = { metaKey: IS_MAC, ctrlKey: !IS_MAC }
-const BOOTSTRAP = resolve(process.cwd(), '../desktop/crates/panehost/src/slot/bootstrap.js')
 
 describe('ShellRichEditor', () => {
   it('takes text the shell sends later while it holds no edits', async () => {
@@ -58,52 +56,58 @@ describe('ShellRichEditor', () => {
   })
 })
 
-describe('ShellRichEditor in a page the shell bootstrapped', () => {
-  const ran: string[] = []
-  const bindings = [
-    { keys: 'mod+b', command: 'navigation.toggleSidebar' },
-    { keys: 'mod+/', command: 'panes.toggleEditor' },
-    { keys: 'mod+s', command: 'a.command.on.the.save.chord' },
-    { keys: 'mod+alt+n', command: 'agent.newChatTerminal' },
-  ]
+const ran: string[] = []
+const bindings = [
+  { keys: 'mod+b', command: 'navigation.toggleSidebar' },
+  { keys: 'mod+/', command: 'panes.toggleEditor' },
+  { keys: 'mod+s', command: 'a.command.on.the.save.chord' },
+  { keys: 'mod+alt+n', command: 'agent.newChatTerminal' },
+]
 
+class NotFoundRequest {
+  status = 404
+  open() {}
+  send() {}
+}
+
+function recordCommands(text: string) {
+  const frame = JSON.parse(text.slice(text.indexOf(':') + 1))
+  if (frame.kind === 'command.run') ran.push(frame.command)
+}
+
+function insideContentEditable(this: HTMLElement) {
+  return this.closest('[contenteditable="true"]') !== null
+}
+
+function stubEditableDom() {
+  Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
+    get: insideContentEditable,
+    configurable: true,
+  })
+  Object.defineProperty(navigator, 'platform', {
+    value: IS_MAC ? 'MacIntel' : 'Linux x86_64',
+    configurable: true,
+  })
+}
+
+function bootstrapShell() {
+  vi.stubGlobal('XMLHttpRequest', NotFoundRequest)
+  Object.assign(window, { __CROWBAR__: { api: '' }, ipc: { postMessage: recordCommands } })
+  new Function(SHELL_BOOTSTRAP_SOURCE)()
+  const receive = (window as unknown as { __crowbarReceive: (text: string) => void })
+    .__crowbarReceive
+  receive(JSON.stringify({ kind: 'keybindings', bindings }))
+  vi.unstubAllGlobals()
+}
+
+describe('ShellRichEditor in a page the shell bootstrapped', () => {
   afterAll(() => {
     Reflect.deleteProperty(HTMLElement.prototype, 'isContentEditable')
   })
 
   beforeAll(() => {
-    Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
-      get(this: HTMLElement) {
-        return this.closest('[contenteditable="true"]') !== null
-      },
-      configurable: true,
-    })
-    Object.defineProperty(navigator, 'platform', {
-      value: IS_MAC ? 'MacIntel' : 'Linux x86_64',
-      configurable: true,
-    })
-    vi.stubGlobal(
-      'XMLHttpRequest',
-      class {
-        status = 404
-        open() {}
-        send() {}
-      },
-    )
-    Object.assign(window, {
-      __CROWBAR__: { api: '' },
-      ipc: {
-        postMessage: (text: string) => {
-          const frame = JSON.parse(text.slice(text.indexOf(':') + 1))
-          if (frame.kind === 'command.run') ran.push(frame.command)
-        },
-      },
-    })
-    new Function(readFileSync(BOOTSTRAP, 'utf8'))()
-    const receive = (window as unknown as { __crowbarReceive: (text: string) => void })
-      .__crowbarReceive
-    receive(JSON.stringify({ kind: 'keybindings', bindings }))
-    vi.unstubAllGlobals()
+    stubEditableDom()
+    bootstrapShell()
   })
 
   afterEach(() => {

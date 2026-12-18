@@ -6,7 +6,7 @@ import {
 } from '@/features/settings/lib/chat-presentation'
 import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane-view-presentation'
 
 const TERMINAL = 'terminal'
@@ -207,6 +207,7 @@ function watchGridSlack(column: HTMLElement, setGridSlack: (slack: number) => vo
     cancelAnimationFrame(frame)
     resize.disconnect()
     mutation.disconnect()
+    setGridSlack(0)
   }
 }
 
@@ -215,9 +216,8 @@ export function useTerminalGridSlack(columnRef: Container | null) {
 
   useEffect(() => {
     const column = columnRef?.current
-    if (column) return watchGridSlack(column, setGridSlack)
-    setGridSlack(0)
-    return undefined
+    if (!column) return undefined
+    return watchGridSlack(column, setGridSlack)
   }, [columnRef])
 
   return gridSlack

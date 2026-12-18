@@ -5,8 +5,8 @@ import { settingRowMatchesQuery } from '@/features/settings/lib/settings-row-sea
 import { useSettingsStore } from '@/features/settings/store'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/utils/cn'
-import { IS_MOBILE } from '@/utils/platform'
+import { cn } from '@/lib/class-names'
+import { IS_MOBILE } from '@/lib/platform'
 
 const LAYOUT_INLINE = 'inline'
 const INTERACTIVE_SELECTOR =

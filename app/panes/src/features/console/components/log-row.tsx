@@ -3,7 +3,7 @@ import { formatLogTime, jsonLines } from '@/features/console/lib/frames'
 import type { FieldKind } from '@/features/console/lib/field-kind'
 import type { LogLevel } from '@/features/console/lib/log-level'
 import type { LogRecord } from '@/features/console/lib/log-record'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/class-names'
 
 const TONE = {
   muted: 'text-muted-foreground',

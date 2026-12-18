@@ -1,14 +1,22 @@
 import type { SVGProps } from 'react'
 import { cn } from '@/lib/class-names'
 
-type AgentIconSize = 12 | 14 | 16
+const ICON_SIZES = {
+  small: 12,
+  default: 14,
+  large: 16,
+} as const
+const ICON_STROKE_WIDTH = 1.6
+const SUBAGENT_NODE_RADIUS = '2.4'
+
+type AgentIconSize = (typeof ICON_SIZES)[keyof typeof ICON_SIZES]
 
 interface AgentIconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
   size?: AgentIconSize
 }
 
 function icon(path: React.ReactNode, displayName: string) {
-  function AgentIcon({ size = 14, className, ...rest }: AgentIconProps) {
+  function AgentIcon({ size = ICON_SIZES.default, className, ...rest }: AgentIconProps) {
     return (
       <svg
         viewBox="0 0 24 24"
@@ -16,7 +24,7 @@ function icon(path: React.ReactNode, displayName: string) {
         height={size}
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.6}
+        strokeWidth={ICON_STROKE_WIDTH}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -84,9 +92,9 @@ export const StopIcon = icon(
 
 export const SubagentIcon = icon(
   <>
-    <circle cx="12" cy="5.5" r="2.4" />
-    <circle cx="5.5" cy="18" r="2.4" />
-    <circle cx="18.5" cy="18" r="2.4" />
+    <circle cx="12" cy="5.5" r={SUBAGENT_NODE_RADIUS} />
+    <circle cx="5.5" cy="18" r={SUBAGENT_NODE_RADIUS} />
+    <circle cx="18.5" cy="18" r={SUBAGENT_NODE_RADIUS} />
     <path d="M10.3 7.4 6.9 15.7" />
     <path d="M13.7 7.4l3.4 8.3" />
   </>,

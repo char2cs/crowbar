@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type KeyboardEvent } from 'react'
 import { findFileInTree } from '@/features/file-system/controllers/find-file-in-tree'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
-import { getDirName, joinPath, stripTrailingPathSeparators } from '@/utils/file-paths'
+import { getDirName, joinPath, stripTrailingPathSeparators } from '@/lib/file-paths'
 import { report } from '@/lib/errors/report'
 
 interface UseFileExplorerInlineEditingProps {
@@ -48,12 +48,11 @@ function clearEditingFlag(items: FileEntry[], path: string): FileEntry[] {
 }
 
 function removeNewItems(items: FileEntry[]): FileEntry[] {
-  return items
-    .filter((item) => !(item.isNewItem && item.isEditing))
-    .map((item) => ({
-      ...item,
-      children: item.children ? removeNewItems(item.children) : undefined,
-    }))
+  return items.flatMap((item) =>
+    item.isNewItem && item.isEditing
+      ? []
+      : [{ ...item, children: item.children ? removeNewItems(item.children) : undefined }],
+  )
 }
 
 function insertIntoItem(item: FileEntry, targetPath: string, newItem: FileEntry): FileEntry {

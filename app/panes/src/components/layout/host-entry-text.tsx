@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/class-names'
 import { formatHostEntry } from './build-readout-lines'
 import type { HostNetState } from './host-net-state'
 import { NET_INK, READOUT_SEGMENT } from './readout-ink'

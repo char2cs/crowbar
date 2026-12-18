@@ -59,8 +59,8 @@ async function collectPending(
 
   const entries = currentPath ? await walk.readDirectory(currentPath) : []
   const visible = entries.filter((entry) => isVisibleEntry(entry, walk.isVisible))
-  pending.push(...visible.filter((entry) => entry.is_dir).map((entry) => entry.path))
-  collected.push(...visible.filter((entry) => !entry.is_dir).map((entry) => entry.path))
+  pending.push(...visible.flatMap((entry) => (entry.is_dir ? [entry.path] : [])))
+  collected.push(...visible.flatMap((entry) => (entry.is_dir ? [] : [entry.path])))
   return collectPending(pending, collected, walk)
 }
 
