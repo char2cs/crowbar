@@ -2,7 +2,7 @@ use std::fmt;
 
 use tauri::http;
 
-use crate::net::api_proxy::proxy_answer::proxy_error;
+use crate::net::api_proxy::answer::proxy_error;
 use crate::net::api_proxy::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE};
 
 #[derive(Debug)]

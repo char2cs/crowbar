@@ -1,9 +1,9 @@
-pub(in crate::host::token) mod store;
 pub(in crate::host::token) mod os;
 mod read_error;
+pub(in crate::host::token) mod vault;
 
-use read_error::ReadError;
 use crate::host::error::TokenError;
+use read_error::ReadError;
 
 pub(in crate::host::token) trait Keychain: Send + Sync {
     fn read(

@@ -8,7 +8,7 @@ use crate::host::error::HostError;
 
 const COMMAND: &str = "ws_open";
 
-pub(in crate::net::ws_bridge) struct OpenArgs {
+pub(in crate::net::ws_bridge) struct Args {
     pub(in crate::net::ws_bridge) conn_id: String,
     pub(in crate::net::ws_bridge) path: String,
     pub(in crate::net::ws_bridge) host_id: Option<String>,
@@ -33,7 +33,7 @@ fn optional_text(
     args.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
-impl OpenArgs {
+impl Args {
     pub(in crate::net::ws_bridge) fn from_json(args: &Value) -> Result<Self, HostError> {
         Ok(Self {
             conn_id: required(args, "connId")?,
@@ -44,7 +44,9 @@ impl OpenArgs {
         })
     }
 
-    pub(in crate::net::ws_bridge) fn from_request(request: &Request<'_>) -> Result<Self, HostError> {
+    pub(in crate::net::ws_bridge) fn from_request(
+        request: &Request<'_>
+    ) -> Result<Self, HostError> {
         match request.body() {
             InvokeBody::Json(args) => Self::from_json(args),
             InvokeBody::Raw(_) => Err(HostError::JsonExpected(COMMAND)),
@@ -72,7 +74,7 @@ mod tests {
             "connId": "c1", "path": "/v0/x", "hostId": "h1",
             "onMessage": "__CHANNEL__:7", "idleTimeoutMs": 30000,
         });
-        let args = OpenArgs::from_json(&full).unwrap();
+        let args = Args::from_json(&full).unwrap();
         assert_eq!(args.conn_id, "c1");
         assert_eq!(args.path, "/v0/x");
         assert_eq!(args.host_id.as_deref(), Some("h1"));
@@ -95,7 +97,7 @@ mod tests {
         ];
         for (text, accepted) in CASES {
             let value: Value = serde_json::from_str(text).unwrap();
-            assert_eq!(OpenArgs::from_json(&value).is_ok(), *accepted, "{text}");
+            assert_eq!(Args::from_json(&value).is_ok(), *accepted, "{text}");
         }
     }
 }

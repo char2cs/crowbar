@@ -6,32 +6,32 @@ use tauri::{Manager as _, Runtime, State, Webview};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::host::error::HostError;
-use crate::host::token::TokenStore;
-use crate::host::registry::{is_remote_host, HostRegistry};
+use crate::host::registry::{is_remote_host, Registry};
+use crate::host::token::Store;
 
 mod connection;
 mod open;
 pub(crate) mod stream;
 
-use open::{open_remote_bridge, paired_host, OpenArgs, OpenRequest};
 pub(crate) use connection::manager::Manager;
+use open::{open_remote_bridge, paired_host};
 
 fn remote_host(host_id: Option<String>) -> Option<String> {
     host_id.filter(|host| is_remote_host(host))
 }
 
 async fn open_remote<R: Runtime>(
-    args: OpenArgs,
+    args: open::Args,
     webview: &Webview<R>,
 ) -> Result<(), HostError> {
     let host_id = remote_host(args.host_id.clone()).ok_or(HostError::NoLocalDaemon)?;
     let on_message = args.channel(webview)?;
-    let registry = webview.state::<HostRegistry>();
-    let tokens = webview.state::<Arc<dyn TokenStore>>();
+    let registry = webview.state::<Registry>();
+    let tokens = webview.state::<Arc<dyn Store>>();
     let paired = paired_host(&registry, &tokens, &host_id)
         .await
         .inspect_err(|e| log::error!("ws_open: remote host {host_id}: {e}"))?;
-    let request = OpenRequest {
+    let request = open::Request {
         conn_id: args.conn_id,
         path: args.path,
         host_id: None,
@@ -49,7 +49,7 @@ pub(crate) async fn ws_open<R: Runtime>(
     request: Request<'_>,
     webview: Webview<R>,
 ) -> Result<(), HostError> {
-    open_remote(OpenArgs::from_request(&request)?, &webview).await
+    open_remote(open::Args::from_request(&request)?, &webview).await
 }
 
 #[tauri::command]
@@ -79,7 +79,7 @@ pub(crate) async fn ws_close(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::net::ws_bridge::connection::Connection;
+    use crate::net::ws_bridge::connection::Entry;
     use tauri::test::{mock_builder, mock_context, noop_assets, MockRuntime};
     use tokio::sync::{mpsc, oneshot};
 
@@ -107,7 +107,7 @@ mod tests {
             .unwrap();
         let (tx, queue) = mpsc::unbounded_channel();
         let (cancel, _cancelled) = oneshot::channel();
-        let connection = Connection {
+        let connection = Entry {
             generation: 0,
             window_label: "main".to_owned(),
             host_id: None,

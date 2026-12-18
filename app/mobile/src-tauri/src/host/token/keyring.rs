@@ -1,19 +1,19 @@
-use super::keychain::store::Store;
 use super::keychain::os::Os;
-use super::token_store::TokenStore;
+use super::keychain::vault::Vault;
+use super::store::Store;
 use crate::host::error::TokenError;
 
 const SERVICE: &str = "crowbar-desktop";
 
-pub(crate) struct KeyringTokenStore(Store<Os>);
+pub(crate) struct Keyring(Vault<Os>);
 
-impl Default for KeyringTokenStore {
+impl Default for Keyring {
     fn default() -> Self {
-        Self(Store::new(Os::new(SERVICE)))
+        Self(Vault::new(Os::new(SERVICE)))
     }
 }
 
-impl TokenStore for KeyringTokenStore {
+impl Store for Keyring {
     fn get(
         &self,
         host_id: &str,
@@ -44,7 +44,7 @@ mod tests {
     #[test]
     #[ignore = "needs the OS keychain"]
     fn the_production_store_roundtrips_against_the_real_keychain() {
-        let store = KeyringTokenStore::default();
+        let store = Keyring::default();
         let host_id = "crowbar-desktop-test-task3-keychain-roundtrip";
         store.delete(host_id).unwrap();
         assert_eq!(store.get(host_id).unwrap(), None);

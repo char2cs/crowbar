@@ -40,8 +40,14 @@ mod tests {
     fn only_clearly_transient_failures_are_not_a_denial() {
         let cases = [
             (keyring::Error::NoEntry, ReadFailure::Denied),
-            (keyring::Error::PlatformFailure("boom".into()), ReadFailure::Transient),
-            (keyring::Error::NoStorageAccess("locked".into()), ReadFailure::Transient),
+            (
+                keyring::Error::PlatformFailure("boom".into()),
+                ReadFailure::Transient,
+            ),
+            (
+                keyring::Error::NoStorageAccess("locked".into()),
+                ReadFailure::Transient,
+            ),
             (keyring::Error::BadEncoding(vec![0xff]), ReadFailure::Denied),
         ];
         for (error, failure) in cases {

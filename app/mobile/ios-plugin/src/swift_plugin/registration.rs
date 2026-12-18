@@ -2,8 +2,8 @@
 use std::collections::HashMap;
 use std::error::Error;
 
-use tauri::Runtime;
 use tauri::plugin::PluginApi;
+use tauri::Runtime;
 
 use super::SwiftPlugin;
 

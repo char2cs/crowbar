@@ -6,9 +6,9 @@ use super::validate_host_id;
 use crate::host::error::HostError;
 
 #[derive(Default)]
-pub(crate) struct HostRegistry(Mutex<HashMap<String, Endpoint>>);
+pub(crate) struct Registry(Mutex<HashMap<String, Endpoint>>);
 
-impl HostRegistry {
+impl Registry {
     pub(crate) fn get(
         &self,
         host_id: &str,
@@ -57,7 +57,7 @@ mod tests {
 
     #[test]
     fn insert_get_and_remove_follow_the_registry_contents() {
-        let reg = HostRegistry::default();
+        let reg = Registry::default();
         assert!(reg.get("host-1").is_none(), "unknown host");
         reg.insert("host-1".into(), at(ENDPOINT)).unwrap();
         assert_eq!(reg.get("host-1"), Some(at(ENDPOINT)));
@@ -75,7 +75,7 @@ mod tests {
             ("host-1", true),
             ("0f3c9a2e-7b1d-4e6a-9c55-2d8f1b0a6e43", true),
         ];
-        let reg = HostRegistry::default();
+        let reg = Registry::default();
         for (host_id, accepted) in CASES {
             let outcome = reg.insert((*host_id).into(), at(ENDPOINT));
             assert_eq!(outcome.is_ok(), *accepted, "{host_id:?}");

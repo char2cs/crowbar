@@ -1,5 +1,5 @@
-use super::Keychain;
 use super::read_error::ReadError;
+use super::Keychain;
 use crate::host::error::TokenError;
 
 pub(in crate::host::token) struct Os {

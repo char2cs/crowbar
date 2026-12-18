@@ -11,9 +11,9 @@ use super::remote::server_name;
 use crate::host::error::HostError;
 use crate::host::registry::endpoint::{parse_endpoint, Endpoint};
 use crate::net::tls_pin::fingerprint_of;
-use unpinned_probe_verifier::UnpinnedProbeVerifier;
+use unpinned::Unpinned;
 
-mod unpinned_probe_verifier;
+mod unpinned;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -53,7 +53,7 @@ fn presented_fingerprint(tls: &TlsStream<TcpStream>) -> Option<String> {
 
 fn unpinned_probe_config() -> Result<Arc<rustls::ClientConfig>, HostError> {
     let provider = Arc::new(aws_lc_rs::default_provider());
-    let verifier = Arc::new(UnpinnedProbeVerifier {
+    let verifier = Arc::new(Unpinned {
         algorithms: provider.signature_verification_algorithms,
     });
     let config = rustls::ClientConfig::builder_with_provider(provider)

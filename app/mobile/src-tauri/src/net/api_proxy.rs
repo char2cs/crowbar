@@ -4,16 +4,16 @@ use std::time::Duration;
 use tauri::http;
 use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
-use crate::host::token::TokenStore;
 use crate::host::registry::is_remote_host;
-use crate::host::registry::HostRegistry;
-use proxy_answer::{error_response, readable_by};
-pub(crate) use proxy_answer::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, PROXY_HEADER};
+use crate::host::registry::Registry;
+use crate::host::token::Store;
+use answer::{error_response, readable_by};
+pub(crate) use answer::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, PROXY_HEADER};
 
+mod answer;
 mod channel;
 pub(crate) mod pairing;
 pub(crate) mod probe;
-mod proxy_answer;
 pub(crate) mod remote;
 
 const PROXY_TIMEOUT: Duration = Duration::from_secs(300);
@@ -60,8 +60,8 @@ async fn route<R: Runtime>(
         );
     };
     remote::forward_remote(
-        &app.state::<HostRegistry>(),
-        &app.state::<Arc<dyn TokenStore>>(),
+        &app.state::<Registry>(),
+        &app.state::<Arc<dyn Store>>(),
         &host_id,
         request,
     )

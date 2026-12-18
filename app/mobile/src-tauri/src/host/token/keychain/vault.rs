@@ -1,19 +1,19 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
-use super::Keychain;
 use super::read_error::{ReadError, ReadFailure};
-use crate::host::token::token_store::TokenStore;
+use super::Keychain;
 use crate::host::error::TokenError;
+use crate::host::token::store::Store;
 
 type Cache = HashMap<String, Result<Option<String>, TokenError>>;
 
-pub(in crate::host::token) struct Store<K: Keychain> {
+pub(in crate::host::token) struct Vault<K: Keychain> {
     keychain: K,
     cache: Mutex<Cache>,
 }
 
-impl<K: Keychain> Store<K> {
+impl<K: Keychain> Vault<K> {
     pub(in crate::host::token) fn new(keychain: K) -> Self {
         Self {
             keychain,
@@ -28,7 +28,7 @@ impl<K: Keychain> Store<K> {
     }
 }
 
-impl<K: Keychain> TokenStore for Store<K> {
+impl<K: Keychain> Store for Vault<K> {
     fn get(
         &self,
         host_id: &str,
@@ -141,10 +141,7 @@ mod tests {
         }
     }
 
-    type Fixture = (
-        Store<Arc<CountingKeychain>>,
-        Arc<CountingKeychain>,
-    );
+    type Fixture = (Vault<Arc<CountingKeychain>>, Arc<CountingKeychain>);
 
     fn cached(entries: &[(&str, &str)]) -> Fixture {
         let keychain = Arc::new(CountingKeychain {
@@ -155,7 +152,7 @@ mod tests {
         for (host, token) in entries {
             keychain.write(host, token).unwrap();
         }
-        (Store::new(Arc::clone(&keychain)), keychain)
+        (Vault::new(Arc::clone(&keychain)), keychain)
     }
 
     fn assert_gets(

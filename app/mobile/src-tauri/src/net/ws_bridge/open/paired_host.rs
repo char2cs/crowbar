@@ -2,20 +2,20 @@ use std::sync::Arc;
 
 use tauri::http::HeaderValue;
 
-use crate::net::api_proxy::remote::{bearer, stored_credential, RemoteHost};
 use crate::host::error::HostError;
-use crate::host::token::TokenStore;
-use crate::host::registry::HostRegistry;
+use crate::host::registry::Registry;
+use crate::host::token::Store;
+use crate::net::api_proxy::remote::{bearer, stored_credential, Host};
 
 pub(in crate::net::ws_bridge) struct PairedHost {
     pub(in crate::net::ws_bridge) host_id: String,
-    pub(in crate::net::ws_bridge) host: RemoteHost,
+    pub(in crate::net::ws_bridge) host: Host,
     pub(in crate::net::ws_bridge) authorization: HeaderValue,
 }
 
 pub(in crate::net::ws_bridge) async fn paired_host(
-    registry: &HostRegistry,
-    tokens: &Arc<dyn TokenStore>,
+    registry: &Registry,
+    tokens: &Arc<dyn Store>,
     host_id: &str,
 ) -> Result<PairedHost, HostError> {
     let endpoint = registry
@@ -28,7 +28,7 @@ pub(in crate::net::ws_bridge) async fn paired_host(
     Ok(PairedHost {
         host_id: host_id.to_owned(),
         authorization: bearer(&credential.token)?,
-        host: RemoteHost::paired(endpoint, &credential),
+        host: Host::paired(endpoint, &credential),
     })
 }
 
@@ -39,7 +39,7 @@ mod tests {
 
     const NONE: &str = "no stored credential";
 
-    type Scenario = (Arc<dyn TokenStore>, &'static str);
+    type Scenario = (Arc<dyn Store>, &'static str);
 
     fn keychains() -> Vec<Scenario> {
         vec![

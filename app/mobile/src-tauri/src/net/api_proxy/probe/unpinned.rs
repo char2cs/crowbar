@@ -7,11 +7,11 @@ use rustls::{DigitallySignedStruct, Error as TlsError, SignatureScheme};
 // SAFETY: nothing is sent and a human compares the result with `crowbar pair`; signatures are
 // SAFETY: still checked, so the host must hold the key of the certificate it presents.
 #[derive(Debug)]
-pub(super) struct UnpinnedProbeVerifier {
+pub(super) struct Unpinned {
     pub(super) algorithms: WebPkiSupportedAlgorithms,
 }
 
-impl ServerCertVerifier for UnpinnedProbeVerifier {
+impl ServerCertVerifier for Unpinned {
     fn verify_server_cert(
         &self,
         _end_entity: &CertificateDer<'_>,
@@ -52,8 +52,8 @@ mod tests {
 
     use super::*;
 
-    fn verifier() -> UnpinnedProbeVerifier {
-        UnpinnedProbeVerifier {
+    fn verifier() -> Unpinned {
+        Unpinned {
             algorithms: aws_lc_rs::default_provider().signature_verification_algorithms,
         }
     }

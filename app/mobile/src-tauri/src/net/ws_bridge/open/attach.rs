@@ -4,18 +4,18 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::WebSocketStream;
 
-use crate::net::ws_bridge::connection::Connection;
-use crate::net::ws_bridge::stream::frame_sink::FrameSink;
-use super::open_request::OpenRequest;
-use crate::net::ws_bridge::connection::session::Session;
-use crate::net::ws_bridge::stream::writer::write_frames;
+use super::request::Request;
 use crate::net::ws_bridge::connection::manager::Manager;
+use crate::net::ws_bridge::connection::session::Session;
+use crate::net::ws_bridge::connection::Entry;
+use crate::net::ws_bridge::stream::frame_sink::FrameSink;
+use crate::net::ws_bridge::stream::writer::write_frames;
 
 pub(in crate::net::ws_bridge) fn attach<T, S>(
     ws: WebSocketStream<T>,
     on_message: S,
     manager: &Manager,
-    request: OpenRequest,
+    request: Request,
 ) -> JoinHandle<()>
 where
     T: AsyncRead + AsyncWrite + Unpin + Send + 'static,
@@ -27,7 +27,7 @@ where
     let writer = tokio::spawn(write_frames(write, queue, dead));
     let generation = manager.claim_generation();
     let (cancel, cancelled) = oneshot::channel();
-    let connection = Connection {
+    let connection = Entry {
         generation,
         window_label: request.window_label,
         host_id: request.host_id,
@@ -52,15 +52,15 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::bridge_fakes::{frames, sentinel_sink, silent_sink, ws_pair};
-    use crate::net::ws_bridge::stream::frame::Frame;
     use crate::net::ws_bridge::connection::manager::locked;
+    use crate::net::ws_bridge::stream::frame::Frame;
+    use crate::test_support::bridge_fakes::{frames, sentinel_sink, silent_sink, ws_pair};
     use futures_util::SinkExt;
     use std::time::Duration;
     use tokio_tungstenite::tungstenite::Message;
 
-    fn request(idle: Option<Duration>) -> OpenRequest {
-        OpenRequest {
+    fn request(idle: Option<Duration>) -> Request {
+        Request {
             conn_id: "c1".to_owned(),
             path: "/v0/x".to_owned(),
             host_id: Some("h1".to_owned()),

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-pub(in crate::net::ws_bridge) struct OpenRequest {
+pub(in crate::net::ws_bridge) struct Request {
     pub(in crate::net::ws_bridge) conn_id: String,
     pub(in crate::net::ws_bridge) path: String,
     pub(in crate::net::ws_bridge) host_id: Option<String>,

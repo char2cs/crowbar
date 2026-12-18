@@ -10,9 +10,16 @@ use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_tungstenite::WebSocketStream;
 
+use crate::net::ws_bridge::connection::manager::{retire_generation, Connections};
 use crate::net::ws_bridge::stream::frame::{Frame, WS_CLOSE_SENTINEL};
 use crate::net::ws_bridge::stream::frame_sink::FrameSink;
-use crate::net::ws_bridge::connection::manager::{retire_generation, Connections};
+
+#[derive(Debug, PartialEq, Eq)]
+enum Step {
+    Continue,
+    DaemonClosed,
+    Cancelled,
+}
 
 type Read = Result<Option<Result<Message, WsError>>, Elapsed>;
 
@@ -44,25 +51,25 @@ where
 fn forward<S: FrameSink>(
     sink: &S,
     read: Read,
-) -> Option<bool> {
+) -> Step {
     match read {
         Ok(Some(Ok(Message::Text(text)))) => {
             sink.send(Frame::Text(text.to_string()));
-            None
+            Step::Continue
         },
         Ok(Some(Ok(Message::Binary(bytes)))) => {
             sink.send(Frame::Binary(bytes.to_vec()));
-            None
+            Step::Continue
         },
-        Ok(Some(Ok(_))) => None,
+        Ok(Some(Ok(_))) => Step::Continue,
         Ok(Some(Err(error))) => {
             log::debug!("ws bridge: the daemon stream failed: {error}");
-            Some(true)
+            Step::DaemonClosed
         },
-        Ok(None) => Some(true),
+        Ok(None) => Step::DaemonClosed,
         Err(elapsed) => {
             log::debug!("ws bridge: the daemon stream went idle: {elapsed}");
-            Some(true)
+            Step::DaemonClosed
         },
     }
 }
@@ -96,18 +103,22 @@ where
     }
 
     async fn pump(&mut self) -> bool {
-        let mut verdict = self.step().await;
-        while verdict.is_none() {
-            verdict = self.step().await;
+        loop {
+            match self.step().await {
+                Step::Continue => {},
+                step => return step == Step::DaemonClosed,
+            }
         }
-        verdict.unwrap_or(true)
     }
 
-    async fn step(&mut self) -> Option<bool> {
+    async fn step(&mut self) -> Step {
         let next = read_next(&mut self.read, self.idle);
         tokio::select! {
-            _ = &mut self.cancelled => Some(false),
-            writer_result = &mut self.writer_dead => Some(writer_result.is_ok()),
+            _ = &mut self.cancelled => Step::Cancelled,
+            writer_result = &mut self.writer_dead => match writer_result {
+                Ok(()) => Step::DaemonClosed,
+                Err(_) => Step::Cancelled,
+            },
             frame = next => forward(&self.on_message, frame),
         }
     }
@@ -142,14 +153,14 @@ mod tests {
     }
 
     async fn forward_relays_data_frames_and_ends_on_c_run() {
-        type Case = (&'static str, Option<bool>, &'static str);
+        type Case = (&'static str, Step, &'static str);
         const CASES: &[Case] = &[
-            ("text", None, "text:hi"),
-            ("binary", None, "binary:[0, 240]"),
-            ("ping", None, ""),
-            ("error", Some(true), ""),
-            ("end", Some(true), ""),
-            ("idle", Some(true), ""),
+            ("text", Step::Continue, "text:hi"),
+            ("binary", Step::Continue, "binary:[0, 240]"),
+            ("ping", Step::Continue, ""),
+            ("error", Step::DaemonClosed, ""),
+            ("end", Step::DaemonClosed, ""),
+            ("idle", Step::DaemonClosed, ""),
         ];
         for (kind, verdict, sent) in CASES {
             let (sink, mut received) = frames();

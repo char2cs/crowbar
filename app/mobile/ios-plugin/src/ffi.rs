@@ -3,7 +3,7 @@
     reason = "the C ABI Swift calls into is the plugin's one unsafe boundary"
 )]
 
-use crate::frontend::Frontend;
+use crate::frontend::Source;
 use asset_reply::AssetReply;
 use font::font;
 use std::ffi::{c_char, c_void, CStr, CString};
@@ -14,10 +14,10 @@ mod font;
 
 #[no_mangle]
 pub(crate) unsafe extern "C" fn crowbar_chrome_dev_url(frontend: *const c_void) -> *const c_char {
-    // SAFETY: Swift passes back the address `Frontend::address` gave it, which tauri state keeps alive.
-    let frontend = unsafe { frontend.cast::<Frontend>().as_ref() };
+    // SAFETY: Swift passes back the address `Source::address` gave it, which tauri state keeps alive.
+    let frontend = unsafe { frontend.cast::<Source>().as_ref() };
     frontend
-        .and_then(Frontend::dev_url)
+        .and_then(Source::dev_url)
         .map_or(null(), CStr::as_ptr)
 }
 
@@ -27,8 +27,8 @@ pub(crate) unsafe extern "C" fn crowbar_chrome_asset(
     path: *const c_char,
     reply: *mut AssetReply,
 ) -> *mut u8 {
-    // SAFETY: Swift passes back the address `Frontend::address` gave it, which tauri state keeps alive.
-    let Some(frontend) = (unsafe { frontend.cast::<Frontend>().as_ref() }) else {
+    // SAFETY: Swift passes back the address `Source::address` gave it, which tauri state keeps alive.
+    let Some(frontend) = (unsafe { frontend.cast::<Source>().as_ref() }) else {
         return null_mut();
     };
     // SAFETY: the caller passes a NUL-terminated string that outlives this call.
@@ -79,22 +79,22 @@ pub(crate) unsafe extern "C" fn crowbar_chrome_font(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frontend::FrontendAsset;
+    use crate::frontend::Asset;
     use tauri::Url;
 
-    fn fixture_asset(path: &str) -> Option<FrontendAsset> {
-        (path == "/index.html").then(|| FrontendAsset {
+    fn fixture_asset(path: &str) -> Option<Asset> {
+        (path == "/index.html").then(|| Asset {
             bytes: b"<html>".to_vec(),
             mime_type: "text/html".to_owned(),
         })
     }
 
-    fn fixture() -> Frontend {
+    fn fixture() -> Source {
         let dev_url = Url::parse("http://localhost:1420/").expect("fixture url parses");
-        Frontend::new(Some(dev_url), |path| fixture_asset(&path))
+        Source::new(Some(dev_url), |path| fixture_asset(&path))
     }
 
-    fn address(frontend: &Frontend) -> *const c_void {
+    fn address(frontend: &Source) -> *const c_void {
         std::ptr::with_exposed_provenance(frontend.address())
     }
 

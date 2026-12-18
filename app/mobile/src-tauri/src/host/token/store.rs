@@ -1,6 +1,6 @@
 use crate::host::error::TokenError;
 
-pub(crate) trait TokenStore: Send + Sync {
+pub(crate) trait Store: Send + Sync {
     fn get(
         &self,
         host_id: &str,

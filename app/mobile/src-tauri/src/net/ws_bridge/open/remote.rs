@@ -5,13 +5,13 @@ use tokio_tungstenite::tungstenite::handshake::client::Request;
 use tokio_tungstenite::WebSocketStream;
 
 use super::attach::attach;
-use crate::net::ws_bridge::stream::frame_sink::FrameSink;
-use super::open_request::OpenRequest;
 use super::paired_host::PairedHost;
+use super::request;
 use super::upgrade::{upgrade, upgrade_request};
-use crate::net::ws_bridge::connection::manager::Manager;
-use crate::net::api_proxy::remote::{dial, DialError, RemoteHost, DIAL_TIMEOUT};
 use crate::host::error::HostError;
+use crate::net::api_proxy::remote::{dial, DialError, Host, DIAL_TIMEOUT};
+use crate::net::ws_bridge::connection::manager::Manager;
+use crate::net::ws_bridge::stream::frame_sink::FrameSink;
 
 fn rejected(error: DialError) -> HostError {
     log::error!("ws_open: {error}");
@@ -24,7 +24,7 @@ fn rejected(error: DialError) -> HostError {
 async fn upgraded_within_deadline<T>(
     stream: T,
     request: Request,
-    host: &RemoteHost,
+    host: &Host,
 ) -> Result<WebSocketStream<T>, HostError>
 where
     T: AsyncRead + AsyncWrite + Unpin,
@@ -43,7 +43,7 @@ pub(in crate::net::ws_bridge) async fn open_remote_bridge<S: FrameSink>(
     paired: PairedHost,
     on_message: S,
     manager: &Manager,
-    request: OpenRequest,
+    request: request::Request,
 ) -> Result<JoinHandle<()>, HostError> {
     let mut handshake = upgrade_request(&request.path)?;
     handshake
@@ -51,7 +51,7 @@ pub(in crate::net::ws_bridge) async fn open_remote_bridge<S: FrameSink>(
         .insert(AUTHORIZATION, paired.authorization);
     let tls = dial(&paired.host).await.map_err(rejected)?;
     let ws = upgraded_within_deadline(tls, handshake, &paired.host).await?;
-    let request = OpenRequest {
+    let request = request::Request {
         host_id: Some(paired.host_id),
         ..request
     };
@@ -72,18 +72,18 @@ mod tests {
     };
     use tokio_tungstenite::tungstenite::Message;
 
+    use super::super::paired_host::paired_host;
     use super::*;
-    use crate::net::api_proxy::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE};
     use crate::host::registry::endpoint::parse_endpoint;
-    use crate::host::registry::HostRegistry;
+    use crate::host::registry::Registry;
+    use crate::net::api_proxy::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE};
+    use crate::net::ws_bridge::connection::manager::locked;
+    use crate::net::ws_bridge::stream::frame::Frame;
     use crate::test_support::bridge_fakes::{frames, silent_sink, ws_pair, Frames};
     use crate::test_support::proxy_fakes::{
         header, identity, paired, refused_endpoint, registry, serve_once_tls, tls_acceptor,
         unrelated_key, Keychain, HOST_ID,
     };
-    use crate::net::ws_bridge::stream::frame::Frame;
-    use super::super::paired_host::paired_host;
-    use crate::net::ws_bridge::connection::manager::locked;
 
     const GREETING: &str = "hello-remote";
     const OTHER_HOST: &str = "host-2";
@@ -150,8 +150,8 @@ mod tests {
         (addr, reported)
     }
 
-    fn request(conn_id: &str) -> OpenRequest {
-        OpenRequest {
+    fn request(conn_id: &str) -> request::Request {
+        request::Request {
             conn_id: conn_id.to_owned(),
             path: "/v0/x".to_owned(),
             host_id: None,
@@ -162,7 +162,7 @@ mod tests {
 
     async fn open_to(
         target: Target<'_>,
-        registry: &HostRegistry,
+        registry: &Registry,
         manager: &Manager,
         sink: Frames,
     ) -> Result<JoinHandle<()>, HostError> {
@@ -173,7 +173,7 @@ mod tests {
     }
 
     async fn open_as_paired(
-        registry: &HostRegistry,
+        registry: &Registry,
         cert: &[u8],
         manager: &Manager,
         sink: Frames,
@@ -226,7 +226,7 @@ mod tests {
     }
 
     #[ignore = "real-infra: pins certificates against a loopback TLS server; the rustls verifier is the unit under test"]
-    async fn two_remote_hosts(registry: &HostRegistry) -> (Vec<u8>, Vec<u8>) {
+    async fn two_remote_hosts(registry: &Registry) -> (Vec<u8>, Vec<u8>) {
         let (cert, key) = identity();
         let (addr, _reported) = serve_ws_once(cert.clone(), key).await;
         registry
@@ -267,7 +267,7 @@ mod tests {
             .await
             .unwrap();
         let (local_ws, _daemon) = ws_pair().await;
-        let local_request = OpenRequest {
+        let local_request = request::Request {
             host_id: None,
             ..request("local")
         };

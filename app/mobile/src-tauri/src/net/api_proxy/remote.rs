@@ -10,18 +10,18 @@ use tokio::net::TcpStream;
 use tokio_rustls::client::TlsStream;
 use tokio_rustls::TlsConnector;
 
+use super::answer::error_response;
 use super::channel::proxy;
-use super::proxy_answer::error_response;
 use crate::host::error::HostError;
-use crate::host::token::{Credential, TokenStore};
-use crate::host::registry::HostRegistry;
+use crate::host::registry::Registry;
+use crate::host::token::{Credential, Store};
 use crate::net::tls_pin::pinned_client_config;
 
 mod dial_error;
-mod remote_host;
+mod host;
 
 pub(crate) use dial_error::DialError;
-pub(crate) use remote_host::RemoteHost;
+pub(crate) use host::Host;
 
 pub(crate) const REMOTE_BODY_LIMIT: usize = 256 * 1024 * 1024;
 
@@ -39,7 +39,7 @@ pub(super) fn server_name() -> Result<ServerName<'static>, HostError> {
     })
 }
 
-pub(crate) async fn dial(host: &RemoteHost) -> Result<TlsStream<TcpStream>, DialError> {
+pub(crate) async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, DialError> {
     tokio::time::timeout(DIAL_TIMEOUT, connect_pinned(host))
         .await
         .unwrap_or_else(|_| {
@@ -48,7 +48,7 @@ pub(crate) async fn dial(host: &RemoteHost) -> Result<TlsStream<TcpStream>, Dial
         })
 }
 
-async fn connect_pinned(host: &RemoteHost) -> Result<TlsStream<TcpStream>, DialError> {
+async fn connect_pinned(host: &Host) -> Result<TlsStream<TcpStream>, DialError> {
     let tcp = host
         .endpoint
         .connect()
@@ -76,7 +76,7 @@ fn probe_when_idle(tcp: &TcpStream) -> io::Result<()> {
 }
 
 fn handshake_failure(
-    host: &RemoteHost,
+    host: &Host,
     e: &io::Error,
 ) -> DialError {
     let rejected = e
@@ -93,8 +93,8 @@ fn handshake_failure(
 }
 
 pub(super) async fn forward_remote(
-    registry: &HostRegistry,
-    tokens: &Arc<dyn TokenStore>,
+    registry: &Registry,
+    tokens: &Arc<dyn Store>,
     host_id: &str,
     mut request: http::Request<Vec<u8>>,
 ) -> http::Response<Vec<u8>> {
@@ -114,7 +114,7 @@ pub(super) async fn forward_remote(
     request
         .headers_mut()
         .insert(http::header::AUTHORIZATION, authorization);
-    relay(RemoteHost::paired(endpoint, &credential), request).await
+    relay(Host::paired(endpoint, &credential), request).await
 }
 
 fn unpaired() -> http::Response<Vec<u8>> {
@@ -130,7 +130,7 @@ fn lookup_failed(error: &HostError) -> http::Response<Vec<u8>> {
 }
 
 async fn relay(
-    host: RemoteHost,
+    host: Host,
     request: http::Request<Vec<u8>>,
 ) -> http::Response<Vec<u8>> {
     let tls = match dial(&host).await {
@@ -154,7 +154,7 @@ fn relay_failure(e: &(dyn std::error::Error + Send + Sync + 'static)) -> http::R
 }
 
 pub(crate) async fn stored_credential(
-    tokens: &Arc<dyn TokenStore>,
+    tokens: &Arc<dyn Store>,
     host_id: &str,
 ) -> Result<Option<Credential>, HostError> {
     let tokens = Arc::clone(tokens);
@@ -177,15 +177,15 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::net::api_proxy::channel::collect_capped;
-    use crate::net::api_proxy::proxy_answer::readable_by;
-    use crate::net::api_proxy::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, PROXY_HEADER};
     use crate::host::registry::endpoint::parse_endpoint;
+    use crate::net::api_proxy::answer::readable_by;
+    use crate::net::api_proxy::channel::collect_capped;
+    use crate::net::api_proxy::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, PROXY_HEADER};
+    use crate::net::tls_pin::{certificate_digest, Pin};
     use crate::test_support::proxy_fakes::{
         header, identity, marker, paired, refused_endpoint, registry, response, serve_once_tls,
         unrelated_key, Keychain, HOST_ID,
     };
-    use crate::net::tls_pin::{certificate_digest, Pin};
 
     fn request() -> http::Request<Vec<u8>> {
         http::Request::builder()
@@ -199,12 +199,12 @@ mod tests {
         String::from_utf8_lossy(resp.body()).into_owned()
     }
 
-    fn keychain_pinning(cert: &[u8]) -> Arc<dyn TokenStore> {
+    fn keychain_pinning(cert: &[u8]) -> Arc<dyn Store> {
         Keychain::holding(&[(HOST_ID, &paired("sometoken", cert))])
     }
 
     async fn forward_as_paired_with(
-        registry: &HostRegistry,
+        registry: &Registry,
         cert: &[u8],
     ) -> http::Response<Vec<u8>> {
         forward_remote(registry, &keychain_pinning(cert), HOST_ID, request()).await
@@ -387,7 +387,7 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let (cert, key) = identity();
         let (addr, _reported) = serve_once_tls(cert.clone(), key, None).await;
-        let host = RemoteHost {
+        let host = Host {
             endpoint: parse_endpoint(&addr.to_string()).unwrap(),
             pin: Pin::Paired(certificate_digest(&cert)),
         };

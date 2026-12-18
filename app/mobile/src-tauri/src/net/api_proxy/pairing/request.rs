@@ -6,7 +6,7 @@ use crate::host::error::HostError;
 
 const COMMAND: &str = "pair_remote_host";
 
-pub(crate) struct PairingRequest {
+pub(crate) struct Request {
     pub(super) host_id: String,
     pub(super) endpoint: String,
     pub(super) fingerprint: String,
@@ -14,7 +14,7 @@ pub(crate) struct PairingRequest {
     pub(super) name: String,
 }
 
-impl PairingRequest {
+impl Request {
     pub(super) fn from_body(body: &Value) -> Result<Self, HostError> {
         let field = |key: &str| {
             body.get(key)
@@ -32,7 +32,7 @@ impl PairingRequest {
     }
 }
 
-impl<'de, R: Runtime> CommandArg<'de, R> for PairingRequest {
+impl<'de, R: Runtime> CommandArg<'de, R> for Request {
     fn from_command(command: CommandItem<'de, R>) -> Result<Self, InvokeError> {
         let InvokeBody::Json(body) = command.message.payload() else {
             return Err(InvokeError::from_error(HostError::JsonExpected(COMMAND)));
@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn a_body_with_every_key_reads_back_as_sent() {
-        let request = PairingRequest::from_body(&whole()).unwrap();
+        let request = Request::from_body(&whole()).unwrap();
 
         let read = [
             request.host_id,
@@ -87,7 +87,7 @@ mod tests {
                 None => drop(body.as_object_mut().unwrap().remove(key)),
             }
 
-            let err = PairingRequest::from_body(&body).err().expect(key);
+            let err = Request::from_body(&body).err().expect(key);
 
             assert!(
                 err.to_string()

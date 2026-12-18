@@ -1,11 +1,11 @@
 use crate::host::error::HostError;
 
 pub(crate) mod endpoint;
-mod host_registry;
 mod host_route;
+mod hosts;
 
-pub(crate) use host_registry::HostRegistry;
 pub(crate) use host_route::is_remote_host;
+pub(crate) use hosts::Registry;
 
 pub(crate) fn validate_host_id(host_id: &str) -> Result<(), HostError> {
     let well_formed = host_id

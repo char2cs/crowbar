@@ -2,7 +2,7 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime, Url};
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Navigation {
+pub(crate) enum Decision {
     Allow,
     OpenExternally,
     Block,
@@ -15,17 +15,17 @@ const APP_HOST: &str = "tauri.localhost";
 pub(crate) fn classify(
     url: &Url,
     dev_url: Option<&Url>,
-) -> Navigation {
+) -> Decision {
     if APP_SCHEMES.contains(&url.scheme()) || url.host_str() == Some(APP_HOST) {
-        return Navigation::Allow;
+        return Decision::Allow;
     }
     if dev_url.is_some_and(|dev| dev.origin() == url.origin()) {
-        return Navigation::Allow;
+        return Decision::Allow;
     }
     if EXTERNAL_SCHEMES.contains(&url.scheme()) {
-        return Navigation::OpenExternally;
+        return Decision::OpenExternally;
     }
-    Navigation::Block
+    Decision::Block
 }
 
 fn open_externally(url: &Url) {
@@ -39,12 +39,12 @@ fn guard(
     dev_url: Option<&Url>,
 ) -> bool {
     match classify(url, dev_url) {
-        Navigation::Allow => true,
-        Navigation::OpenExternally => {
+        Decision::Allow => true,
+        Decision::OpenExternally => {
             open_externally(url);
             false
         },
-        Navigation::Block => false,
+        Decision::Block => false,
     }
 }
 
@@ -67,28 +67,28 @@ mod tests {
 
     #[test]
     fn classify_sorts_every_origin_into_stay_leave_or_block() {
-        const CASES: &[(&str, bool, Navigation)] = &[
-            ("tauri://localhost/index.html", false, Navigation::Allow),
-            ("http://tauri.localhost/", false, Navigation::Allow),
-            ("crowbar://localhost/v0/x", false, Navigation::Allow),
-            ("http://localhost:5173/#/a", true, Navigation::Allow),
-            ("about:srcdoc", false, Navigation::Allow),
-            ("about:blank", false, Navigation::Allow),
-            ("https://example.com/a", true, Navigation::OpenExternally),
-            ("http://localhost:3000/", true, Navigation::OpenExternally),
-            ("mailto:a@b.c", false, Navigation::OpenExternally),
+        const CASES: &[(&str, bool, Decision)] = &[
+            ("tauri://localhost/index.html", false, Decision::Allow),
+            ("http://tauri.localhost/", false, Decision::Allow),
+            ("crowbar://localhost/v0/x", false, Decision::Allow),
+            ("http://localhost:5173/#/a", true, Decision::Allow),
+            ("about:srcdoc", false, Decision::Allow),
+            ("about:blank", false, Decision::Allow),
+            ("https://example.com/a", true, Decision::OpenExternally),
+            ("http://localhost:3000/", true, Decision::OpenExternally),
+            ("mailto:a@b.c", false, Decision::OpenExternally),
             (
                 "data:text/html,<script>alert(1)</script>",
                 false,
-                Navigation::Block,
+                Decision::Block,
             ),
             (
                 "blob:tauri://localhost/0b1c6a52-4f0e-4f43-9d8e-1f2a3b4c5d6e",
                 false,
-                Navigation::Block,
+                Decision::Block,
             ),
-            ("file:///etc/passwd", false, Navigation::Block),
-            ("javascript:alert(1)", false, Navigation::Block),
+            ("file:///etc/passwd", false, Decision::Block),
+            ("javascript:alert(1)", false, Decision::Block),
         ];
         let dev = Url::parse(DEV).unwrap();
         for (target, with_dev, expected) in CASES {

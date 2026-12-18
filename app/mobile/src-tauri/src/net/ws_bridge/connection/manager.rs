@@ -5,9 +5,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::net::ws_bridge::connection::Connection;
+use crate::net::ws_bridge::connection::Entry;
 
-pub(in crate::net::ws_bridge) type Connections = Arc<Mutex<HashMap<String, Connection>>>;
+pub(in crate::net::ws_bridge) type Connections = Arc<Mutex<HashMap<String, Entry>>>;
 
 #[derive(Default)]
 pub(crate) struct Manager {
@@ -15,7 +15,9 @@ pub(crate) struct Manager {
     next_generation: AtomicU64,
 }
 
-pub(in crate::net::ws_bridge) fn locked(connections: &Connections) -> MutexGuard<'_, HashMap<String, Connection>> {
+pub(in crate::net::ws_bridge) fn locked(
+    connections: &Connections
+) -> MutexGuard<'_, HashMap<String, Entry>> {
     connections.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -72,7 +74,7 @@ impl Manager {
     pub(in crate::net::ws_bridge) fn register(
         &self,
         conn_id: String,
-        connection: Connection,
+        connection: Entry,
     ) {
         locked(&self.connections).insert(conn_id, connection);
     }
@@ -91,10 +93,10 @@ mod tests {
         generation: u64,
         window: &str,
         host: Option<&str>,
-    ) -> Connection {
+    ) -> Entry {
         let (tx, _rx) = mpsc::unbounded_channel();
         let (cancel, _cancelled) = oneshot::channel();
-        Connection {
+        Entry {
             generation,
             window_label: window.to_owned(),
             host_id: host.map(str::to_owned),

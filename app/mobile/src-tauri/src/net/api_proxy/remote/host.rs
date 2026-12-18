@@ -1,14 +1,14 @@
-use crate::host::token::Credential;
 use crate::host::registry::endpoint::Endpoint;
+use crate::host::token::Credential;
 use crate::net::tls_pin::Pin;
 
 #[derive(Clone, Debug)]
-pub(crate) struct RemoteHost {
+pub(crate) struct Host {
     pub(crate) endpoint: Endpoint,
     pub(crate) pin: Pin,
 }
 
-impl RemoteHost {
+impl Host {
     pub(crate) fn paired(
         endpoint: Endpoint,
         credential: &Credential,
@@ -33,7 +33,7 @@ mod tests {
             pin: std::array::from_fn(|i| u8::try_from(i).unwrap()),
         };
 
-        let host = RemoteHost::paired(endpoint.clone(), &credential);
+        let host = Host::paired(endpoint.clone(), &credential);
 
         assert_eq!(host.endpoint, endpoint);
         assert!(matches!(host.pin, Pin::Paired(pin) if pin == credential.pin));

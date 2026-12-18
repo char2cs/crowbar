@@ -6,17 +6,17 @@ use crate::host::error::HostError;
 
 mod credential;
 mod keychain;
-mod keyring_token_store;
-pub(in crate::host::token) mod token_store;
+mod keyring;
+pub(in crate::host::token) mod store;
 
 pub(crate) use credential::Credential;
-pub(crate) use keyring_token_store::KeyringTokenStore;
-pub(crate) use token_store::TokenStore;
+pub(crate) use keyring::Keyring;
+pub(crate) use store::Store;
 
 #[tauri::command]
 pub(crate) async fn forget_host_token(
     host_id: String,
-    store: State<'_, Arc<dyn TokenStore>>,
+    store: State<'_, Arc<dyn Store>>,
 ) -> Result<(), HostError> {
     let store = Arc::clone(store.inner());
     tokio::task::spawn_blocking(move || store.delete(&host_id))
@@ -36,7 +36,7 @@ mod tests {
 
     struct FakeStore(Mutex<HashMap<String, String>>);
 
-    impl TokenStore for FakeStore {
+    impl Store for FakeStore {
         fn get(
             &self,
             host_id: &str,
@@ -68,9 +68,9 @@ mod tests {
         let store = FakeStore(Mutex::default());
         store.set("a", "ta").unwrap();
         store.set("b", "tb").unwrap();
-        app.manage(Arc::new(store) as Arc<dyn TokenStore>);
+        app.manage(Arc::new(store) as Arc<dyn Store>);
         tauri::async_runtime::block_on(forget_host_token("a".into(), app.state())).unwrap();
-        let store = app.state::<Arc<dyn TokenStore>>();
+        let store = app.state::<Arc<dyn Store>>();
         assert_eq!(store.get("a").unwrap(), None);
         assert_eq!(store.get("b").unwrap(), Some("tb".to_owned()));
     }

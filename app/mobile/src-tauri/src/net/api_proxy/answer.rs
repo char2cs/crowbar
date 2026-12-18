@@ -5,7 +5,7 @@ pub(crate) const HOST_UNREACHABLE: &str = "host-unreachable";
 pub(crate) const HOST_IDENTITY_CHANGED: &str = "host-identity-changed";
 
 #[derive(Clone)]
-pub(crate) struct ProxyAnswer(());
+pub(crate) struct Answer(());
 
 pub(crate) fn error_response(
     status: http::StatusCode,
@@ -17,7 +17,7 @@ pub(crate) fn error_response(
         http::header::CONTENT_TYPE,
         http::HeaderValue::from_static("text/plain"),
     );
-    resp.extensions_mut().insert(ProxyAnswer(()));
+    resp.extensions_mut().insert(Answer(()));
     resp
 }
 
@@ -39,7 +39,7 @@ pub(crate) fn readable_by(
     let Some(origin) = origin else {
         return resp;
     };
-    if resp.extensions().get::<ProxyAnswer>().is_none() {
+    if resp.extensions().get::<Answer>().is_none() {
         return resp;
     }
     let headers = resp.headers_mut();

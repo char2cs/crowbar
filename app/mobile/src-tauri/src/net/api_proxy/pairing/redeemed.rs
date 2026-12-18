@@ -1,5 +1,5 @@
-use crate::net::api_proxy::channel::Channel;
 use crate::host::token::Credential;
+use crate::net::api_proxy::channel::Channel;
 
 pub(super) struct Redeemed {
     pub(super) credential: Credential,
