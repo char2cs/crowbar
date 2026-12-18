@@ -13,7 +13,7 @@ pub(crate) struct Drag {
 }
 
 impl Drag {
-    pub(crate) fn halfway(
+    pub(super) fn halfway(
         from: Point<Pixels>,
         to: Point<Pixels>,
     ) -> Point<Pixels> {

@@ -31,7 +31,7 @@ fn side_of(docked: DockSide) -> SidebarSide {
     }
 }
 
-pub(super) fn tint_of(tint: &Tint) -> SpaceTint {
+fn tint_of(tint: &Tint) -> SpaceTint {
     let chrome = match tint.chrome() {
         Scheme::Light => Appearance::Light,
         Scheme::Dark => Appearance::Dark,

@@ -37,7 +37,7 @@ impl FirstRunState {
         self.stage.as_ref().map(|stage| &stage.editor.picker)
     }
 
-    pub(crate) fn picked_theme(
+    pub(super) fn picked_theme(
         &self,
         cx: &App,
     ) -> Option<SpaceTheme> {

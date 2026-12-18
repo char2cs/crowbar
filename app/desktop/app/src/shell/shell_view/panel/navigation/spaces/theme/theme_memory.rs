@@ -11,13 +11,13 @@ use crate::shell::shell_view::panel::settings::font::family_names::FamilyNames;
 pub(crate) struct ThemeMemory {
     pub(crate) applied: Option<(ThemeSource, Theme, Conditions)>,
     pub(crate) picker: PickerMemory,
-    pub(crate) tints: WornTints,
+    pub(super) tints: WornTints,
     pub(crate) families: FamilyNames,
     pub(crate) followed: Followed,
 }
 
 impl ThemeMemory {
-    pub(crate) fn is_sliding(&self) -> bool {
+    pub(super) fn is_sliding(&self) -> bool {
         self.applied
             .as_ref()
             .is_some_and(|(source, ..)| source.is_sliding())

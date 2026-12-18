@@ -7,7 +7,7 @@ pub(crate) struct CloseRequest {
 }
 
 impl CloseRequest {
-    pub(crate) fn also_left(
+    pub(super) fn also_left(
         &mut self,
         gone: Vec<String>,
     ) {

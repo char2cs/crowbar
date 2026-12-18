@@ -71,7 +71,7 @@ impl ShellView {
         }
     }
 
-    pub(in crate::shell::shell_view) fn export_diagnostics(&self) {
+    pub(super) fn export_diagnostics(&self) {
         let data_dir = data_dir_of(&self.preferences_path);
         diagnostics_export::start(
             &self.link,

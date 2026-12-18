@@ -1,5 +1,5 @@
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum ClipboardError {
+pub(super) enum ClipboardError {
     #[error("clipboard.set needs exactly one of text or image")]
     NotOneSource,
     #[error("{0:?} is not a png, jpeg, webp or gif image path")]

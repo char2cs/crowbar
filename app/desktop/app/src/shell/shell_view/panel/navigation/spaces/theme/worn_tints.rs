@@ -6,7 +6,7 @@ const HELD: usize = 2;
 type Look = (SpaceTheme, Conditions);
 
 #[derive(Default)]
-pub(crate) struct WornTints {
+pub(super) struct WornTints {
     held: Vec<(Look, SpaceTint)>,
 }
 

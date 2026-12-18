@@ -61,7 +61,7 @@ impl ShellView {
         self.send_preview_texts(pane, cx);
     }
 
-    pub(crate) fn show_pane_view(
+    pub(super) fn show_pane_view(
         &mut self,
         pane: &PaneId,
         view: PaneView,
@@ -75,7 +75,7 @@ impl ShellView {
         self.refresh(cx);
     }
 
-    pub(crate) fn open_file_preview(
+    pub(super) fn open_file_preview(
         &mut self,
         pane: &PaneId,
         cx: &mut Context<'_, Self>,

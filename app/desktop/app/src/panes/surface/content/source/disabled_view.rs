@@ -14,7 +14,7 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 
 const PAGE_PREFIX: &str = "extension-";
 
-pub(crate) type Standings = Rc<dyn Fn(&str, &str) -> Option<Standing>>;
+type Standings = Rc<dyn Fn(&str, &str) -> Option<Standing>>;
 
 type Held = BTreeMap<PaneId, (String, String)>;
 
@@ -51,7 +51,7 @@ impl DisabledView {
         Self::new(standings, requests)
     }
 
-    pub(crate) fn unwatched() -> Self {
+    pub(super) fn unwatched() -> Self {
         Self::new(Rc::new(|_, _| None), async_channel::unbounded().0)
     }
 
@@ -62,7 +62,7 @@ impl DisabledView {
         *self.held.borrow_mut() = views_in(layout);
     }
 
-    pub(crate) fn is_off(
+    pub(super) fn is_off(
         &self,
         pane: &PaneId,
     ) -> bool {

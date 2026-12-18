@@ -9,7 +9,7 @@ use crate::panes::surface::terminals::session::terminal_owner::TerminalOwner;
 const PROJECT_ID: &str = "projectId";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PrunedSession {
+pub(super) enum PrunedSession {
     Chat {
         owner: TerminalOwner,
         session: String,

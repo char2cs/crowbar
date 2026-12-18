@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Prefill {
+pub(super) enum Prefill {
     CaretAtEnd,
     Selected,
 }

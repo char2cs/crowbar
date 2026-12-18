@@ -58,11 +58,11 @@ impl ThemeSource {
         Some((ends, blend.progress))
     }
 
-    pub(crate) fn is_sliding(&self) -> bool {
+    pub(super) fn is_sliding(&self) -> bool {
         matches!(self, Self::Sliding(..))
     }
 
-    pub(crate) fn is_held(&self) -> bool {
+    pub(super) fn is_held(&self) -> bool {
         matches!(self, Self::Held(_))
     }
 }

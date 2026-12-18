@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct Field {
+pub(super) struct Field {
     name: &'static str,
     value: String,
 }

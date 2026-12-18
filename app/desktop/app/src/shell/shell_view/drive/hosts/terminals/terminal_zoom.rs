@@ -9,7 +9,7 @@ use zoom_event::ZoomEvent;
 const FONT_SIZE: &str = "terminalFontSize";
 
 impl ShellView {
-    pub(crate) fn store_terminal_font_size(
+    pub(super) fn store_terminal_font_size(
         &mut self,
         size: f32,
     ) {

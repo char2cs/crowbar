@@ -106,7 +106,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn restore_held_row(
+    fn restore_held_row(
         &mut self,
         row: &RowId,
         cx: &mut Context<'_, Self>,

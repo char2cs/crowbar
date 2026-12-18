@@ -10,7 +10,7 @@ impl EditorPanes {
         self.key_at(followed).map(|key| key.uri)
     }
 
-    pub(crate) fn key_at(
+    pub(super) fn key_at(
         &self,
         followed: &Followed,
     ) -> Option<DocumentKey> {

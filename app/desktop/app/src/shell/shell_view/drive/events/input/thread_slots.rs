@@ -10,7 +10,7 @@ impl ShellView {
         self.relay_thread_slots(|_| true);
     }
 
-    pub(crate) fn resend_thread_slots(
+    fn resend_thread_slots(
         &self,
         mounted: &[PaneId],
     ) {
@@ -29,7 +29,7 @@ impl ShellView {
         pushed.for_each(|(pane, slots)| self.tell_thread_slots(&pane, slots));
     }
 
-    pub(crate) fn tell_thread_slots(
+    fn tell_thread_slots(
         &self,
         pane: &PaneId,
         slots: ThreadSlots,

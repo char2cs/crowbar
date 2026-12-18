@@ -184,7 +184,7 @@ fn physical_of(
     None
 }
 
-pub(super) fn keystroke_of(
+fn keystroke_of(
     stroke: &gpui::Keystroke,
     physical: Option<PhysicalKey>,
 ) -> Keystroke {

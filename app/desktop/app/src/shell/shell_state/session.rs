@@ -1,4 +1,4 @@
-pub(super) mod accessors;
+mod accessors;
 pub(crate) mod active_space;
 pub(crate) mod persistence;
 pub(crate) mod reopening;

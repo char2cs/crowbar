@@ -102,7 +102,7 @@ impl ShellView {
         .detach();
     }
 
-    pub(crate) fn import_folder_chosen(
+    fn import_folder_chosen(
         &mut self,
         path: &str,
         cx: &mut Context<'_, Self>,
@@ -137,7 +137,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn show_remote_folders(
+    fn show_remote_folders(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

@@ -3,7 +3,7 @@ use std::sync::mpsc::Sender;
 
 use crate::system::automation::drive::outcome::Outcome;
 
-pub(crate) struct PageAnswer {
+pub(super) struct PageAnswer {
     sink: Cell<Option<Sender<Outcome>>>,
     unanswered: Outcome,
 }

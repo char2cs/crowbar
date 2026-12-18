@@ -37,7 +37,7 @@ pub(super) fn spaces(cx: &mut TestAppContext) -> Rig {
     rig
 }
 
-pub(super) fn ask_to_edit(
+fn ask_to_edit(
     shell: &mut ShellView,
     window: &mut Window,
     cx: &mut Context<'_, ShellView>,

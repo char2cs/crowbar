@@ -38,7 +38,7 @@ impl ShellView {
         view
     }
 
-    pub(super) fn assemble(
+    fn assemble(
         parts: ShellParts,
         built: Built,
         requests: async_channel::Sender<ShellRequest>,

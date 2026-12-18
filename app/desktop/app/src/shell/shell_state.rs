@@ -23,7 +23,7 @@ use crate::shell::shell_state::session::persistence::disk::loaded_layout::{
     LoadedLayout, notice_for,
 };
 
-pub(crate) mod bridge;
+pub(super) mod bridge;
 mod change;
 pub(crate) mod session;
 
@@ -108,18 +108,18 @@ impl ShellState {
         })
     }
 
-    pub(crate) fn layout_unread(&self) -> bool {
+    pub(super) fn layout_unread(&self) -> bool {
         self.unread
     }
 
-    pub(crate) fn set_open_limit(
+    pub(super) fn set_open_limit(
         &mut self,
         setting: Option<f64>,
     ) {
         self.open_limit = tab_cap::limit(setting);
     }
 
-    pub(crate) fn take_evicted(&mut self) -> Vec<String> {
+    pub(super) fn take_evicted(&mut self) -> Vec<String> {
         std::mem::take(&mut self.evicted)
     }
 
@@ -153,7 +153,7 @@ impl ShellState {
         self.run(commands);
     }
 
-    pub(crate) fn apply_from_strip(
+    pub(super) fn apply_from_strip(
         &mut self,
         commands: Vec<Command>,
     ) {
@@ -161,7 +161,7 @@ impl ShellState {
         self.keyboard.keep_in_shell();
     }
 
-    pub(crate) fn close_web_views(&mut self) {
+    pub(super) fn close_web_views(&mut self) {
         if let Err(error) = self.host.close_web_views() {
             tracing::warn!(%error, "the web views did not close before their window");
         }

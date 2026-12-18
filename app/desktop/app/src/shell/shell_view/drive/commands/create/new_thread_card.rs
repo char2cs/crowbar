@@ -74,7 +74,7 @@ impl ShellView {
         self.dismiss_pane_modal(window, cx);
     }
 
-    pub(crate) fn dismiss_new_thread(
+    fn dismiss_new_thread(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,

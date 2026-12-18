@@ -1,4 +1,4 @@
-pub(super) mod focusing;
+mod focusing;
 pub(crate) mod keyboard;
 pub(super) mod locking;
-pub(super) mod scrolling;
+mod scrolling;

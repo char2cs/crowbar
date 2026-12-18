@@ -2,7 +2,7 @@ use serde::Serialize;
 use settingsview::ShownRow;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct SettingRow {
+pub(super) struct SettingRow {
     key: String,
     label: String,
     value: String,

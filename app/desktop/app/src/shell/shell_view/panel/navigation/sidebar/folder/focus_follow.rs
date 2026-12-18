@@ -9,7 +9,7 @@ use sidebar::Mode;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::sidebar::panel::sidebar_surface::surface_of;
 
-pub(super) const SIDEBAR_FOLLOWS_FOCUS: &str = "sidebarFollowsFocus";
+const SIDEBAR_FOLLOWS_FOCUS: &str = "sidebarFollowsFocus";
 
 type FocusedSection = Option<(PaneId, Option<Mode>)>;
 

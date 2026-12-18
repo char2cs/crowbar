@@ -47,7 +47,7 @@ fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
         .once(link.readiness())
 }
 
-pub(super) fn build_panes<V: 'static>(
+fn build_panes<V: 'static>(
     (wiring, clock): (PaneWiring<'_>, Rc<dyn layoutview::Clock>),
     cx: &mut Context<'_, V>,
 ) -> Panes {
@@ -156,7 +156,7 @@ fn glyphs_of(
     Rc::new(move |chat| data.chat_glyph(chat))
 }
 
-pub(super) fn build_sidebar<V: 'static>(
+fn build_sidebar<V: 'static>(
     wiring: &SidebarWiring<'_>,
     cx: &mut Context<'_, V>,
 ) -> Entity<Sidebar> {
@@ -177,7 +177,7 @@ pub(super) fn build_sidebar<V: 'static>(
     })
 }
 
-pub(super) fn build_startup<V: 'static>(
+fn build_startup<V: 'static>(
     requests: &async_channel::Sender<ShellRequest>,
     cx: &mut Context<'_, V>,
 ) -> Entity<startup::View> {

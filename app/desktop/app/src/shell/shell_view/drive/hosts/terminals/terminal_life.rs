@@ -33,7 +33,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn close_terminal(
+    pub(super) fn close_terminal(
         &mut self,
         pane: &PaneId,
         cx: &mut Context<'_, Self>,

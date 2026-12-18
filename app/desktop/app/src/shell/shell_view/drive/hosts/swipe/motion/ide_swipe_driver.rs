@@ -16,7 +16,7 @@ pub(crate) struct IdeSwipeDriver {
     pub(crate) wire: Rc<SwipeWire>,
     pub(crate) inputs: Receiver<SwipeInput>,
     pub(crate) gesture: IdeGesture,
-    pub(crate) aims: BTreeMap<u64, SwipeAim>,
+    pub(super) aims: BTreeMap<u64, SwipeAim>,
     pub(crate) latest: u64,
     pub(crate) aimed: Option<u64>,
     pub(crate) live: Option<LiveSwipe>,

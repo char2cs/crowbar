@@ -10,7 +10,7 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::logged;
 use crate::shell::shell_view::ShellView;
 
-pub(super) fn keymap_for(
+fn keymap_for(
     (stored, preset): (Option<&Value>, Option<&Value>),
     commands: &[ExtensionCommand],
 ) -> Keymap {
@@ -48,7 +48,7 @@ impl ShellView {
         self.reload_keymap();
     }
 
-    pub(crate) fn reload_keymap(&mut self) {
+    fn reload_keymap(&mut self) {
         self.keymap = self.built_keymap();
     }
 

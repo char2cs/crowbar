@@ -60,7 +60,7 @@ impl Driver {
         cx.update(|cx| self.execute(job.request, &job.reply, cx));
     }
 
-    pub(crate) fn execute(
+    fn execute(
         &self,
         request: Request,
         reply: &Sender<Outcome>,

@@ -1,3 +1,3 @@
-pub(super) mod new_thread_footer;
-pub(super) mod thread_slots;
-pub(super) mod window_keyboard;
+mod new_thread_footer;
+mod thread_slots;
+mod window_keyboard;

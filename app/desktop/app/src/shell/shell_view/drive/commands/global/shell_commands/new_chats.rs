@@ -70,7 +70,7 @@ impl ShellView {
         self.open_new_thread(&draft, window, cx);
     }
 
-    pub(super) fn start_chat(
+    fn start_chat(
         &self,
         create: fn(sidebar::ProjectId) -> sidebar::Command,
     ) {

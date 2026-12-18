@@ -30,7 +30,7 @@ impl ShellState {
         self.dirty.clear(pane);
     }
 
-    pub(crate) fn keep_if_preview(
+    fn keep_if_preview(
         &mut self,
         pane: &PaneId,
     ) {

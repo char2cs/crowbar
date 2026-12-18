@@ -22,7 +22,7 @@ impl ClosedItem {
         Some(&closed.tab)
     }
 
-    pub(crate) fn shows_file_in(
+    pub(super) fn shows_file_in(
         &self,
         held: &[&PaneInstance],
     ) -> bool {
@@ -33,7 +33,7 @@ impl ClosedItem {
             .any(|pane| pane.type_id == spec.type_id && pane.params == spec.params)
     }
 
-    pub(crate) fn is_chatless_in(
+    pub(super) fn is_chatless_in(
         &self,
         spaces: &[String],
     ) -> bool {

@@ -1,4 +1,4 @@
-pub(super) mod event_commands;
-pub(super) mod host_events;
+mod event_commands;
+mod host_events;
 pub(crate) mod outcome;
 pub(crate) mod slot_requests;

@@ -3,7 +3,7 @@ use browseragent::{AgentCommand, AgentOp};
 use panehost::BrowseAction;
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum PageStep {
+pub(super) enum PageStep {
     Browse(BrowseAction, &'static str),
     Script(String),
     Shot,

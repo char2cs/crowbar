@@ -1,4 +1,4 @@
 pub(crate) mod browser;
-pub(super) mod editing;
+mod editing;
 pub(crate) mod swipe;
 pub(crate) mod terminals;

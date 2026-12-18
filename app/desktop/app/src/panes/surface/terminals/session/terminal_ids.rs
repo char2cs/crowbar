@@ -69,7 +69,7 @@ impl TerminalIds {
         *self.sessions.borrow_mut() = sessions.collect();
     }
 
-    pub(crate) fn take_left(&self) -> Left {
+    pub(super) fn take_left(&self) -> Left {
         self.left.take()
     }
 

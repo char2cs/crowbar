@@ -184,7 +184,7 @@ impl EditorPanes {
         }
     }
 
-    pub(crate) fn start_read(
+    fn start_read(
         &self,
         pane: &PaneId,
         target: &EditorTarget,

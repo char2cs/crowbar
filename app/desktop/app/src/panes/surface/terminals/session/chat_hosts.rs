@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::panes::surface::terminals::session::terminal_owner::TerminalOwner;
 
-pub(crate) type HostOf = Rc<dyn Fn(&str) -> Option<String>>;
+type HostOf = Rc<dyn Fn(&str) -> Option<String>>;
 
 #[derive(Clone)]
 pub(crate) struct ChatHosts {
@@ -33,7 +33,7 @@ impl ChatHosts {
         (self.chat)(owner.chat())
     }
 
-    pub(crate) fn project_host(
+    pub(super) fn project_host(
         &self,
         project: &str,
     ) -> Option<String> {

@@ -4,7 +4,7 @@ use ui::ToastKind;
 const COPIED: &str = "Pointer copied";
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct PickEffect {
+pub(super) struct PickEffect {
     pub(crate) copy: Option<String>,
     pub(crate) notice: Option<(ToastKind, String)>,
 }

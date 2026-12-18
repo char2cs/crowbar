@@ -38,7 +38,7 @@ impl ShellState {
         })
     }
 
-    pub(crate) fn open_agent_browser(
+    pub(super) fn open_agent_browser(
         &mut self,
         chat: &str,
         url: Option<&PageUrl>,

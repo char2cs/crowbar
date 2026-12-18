@@ -50,7 +50,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn serve_footer(
+    pub(super) fn serve_footer(
         &self,
         mounted: &[PaneId],
         retries: &[PaneId],

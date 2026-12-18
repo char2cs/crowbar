@@ -1,5 +1,5 @@
 pub(crate) mod followed;
-pub(super) mod space_drops;
-pub(super) mod space_switch;
-pub(super) mod strip_space;
+mod space_drops;
+mod space_switch;
+mod strip_space;
 pub(crate) mod visiting;

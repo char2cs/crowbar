@@ -13,7 +13,7 @@ const CANNOT_OPEN: &str = "Cannot open file";
 const LINE: &str = "line";
 
 impl ShellView {
-    pub(crate) fn terminal_chat(
+    pub(super) fn terminal_chat(
         &self,
         pane: &PaneId,
     ) -> Option<String> {
@@ -21,7 +21,7 @@ impl ShellView {
         Some(owner.chat().to_owned())
     }
 
-    pub(crate) fn open_printed_file(
+    pub(super) fn open_printed_file(
         &mut self,
         pane: &PaneId,
         (printed, line): (&str, Option<u32>),

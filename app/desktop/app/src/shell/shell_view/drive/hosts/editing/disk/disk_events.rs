@@ -44,7 +44,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn disk_taken(
+    pub(super) fn disk_taken(
         &mut self,
         pane: &PaneId,
         took: editorview::DiskTake,

@@ -5,7 +5,7 @@ use panehost::BrowseAction;
 use protocol::PaneId;
 
 #[derive(Debug, Default)]
-pub(crate) struct PickingPanes {
+pub(super) struct PickingPanes {
     active: RefCell<BTreeSet<PaneId>>,
 }
 
@@ -28,7 +28,7 @@ impl PickingPanes {
         self.active.borrow_mut().remove(pane)
     }
 
-    pub(crate) fn is_picking(
+    pub(super) fn is_picking(
         &self,
         pane: &PaneId,
     ) -> bool {

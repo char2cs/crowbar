@@ -33,7 +33,7 @@ impl ShellView {
         self.show_settings_page(Some(page), window, cx);
     }
 
-    pub(crate) fn show_settings_page(
+    fn show_settings_page(
         &mut self,
         page: Option<PageId>,
         window: &mut Window,

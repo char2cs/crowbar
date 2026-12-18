@@ -21,14 +21,14 @@ impl PendingFile {
         }
     }
 
-    pub(crate) fn confirm_label(&self) -> &'static str {
+    pub(super) fn confirm_label(&self) -> &'static str {
         match self {
             Self::OpenAll(_) => "Open",
             Self::Overwrite { .. } => "Overwrite",
         }
     }
 
-    pub(crate) fn destroys(&self) -> bool {
+    pub(super) fn destroys(&self) -> bool {
         matches!(self, Self::Overwrite { .. })
     }
 }

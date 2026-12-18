@@ -5,7 +5,7 @@ use crate::panes::strip::frozen::page_painted::PagePainted;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
-    pub(crate) fn on_page_notice(
+    pub(super) fn on_page_notice(
         &mut self,
         notice: PageNotice,
         _: &mut Window,

@@ -93,7 +93,7 @@ pub(in crate::shell::shell_view) fn shell_rig(cx: &mut TestAppContext) -> Rig {
     }
 }
 
-pub(in crate::shell::shell_view) fn window_over(
+pub(super) fn window_over(
     rig: Rig,
     cx: &mut TestAppContext,
 ) -> Opened {

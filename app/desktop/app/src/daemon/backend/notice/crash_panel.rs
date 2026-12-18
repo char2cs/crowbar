@@ -46,7 +46,7 @@ impl CrashPanel {
         }
     }
 
-    pub(crate) fn copy_report(
+    fn copy_report(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

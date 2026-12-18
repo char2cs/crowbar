@@ -10,14 +10,14 @@ use crate::panes::surface::kinds::core::serials::Serials;
 
 pub(crate) mod chat_name;
 pub(crate) mod file_icon;
-pub(crate) mod pane_chrome;
+mod pane_chrome;
 mod pane_detach;
 mod read_only;
 
 pub(crate) type ChatGlyphs = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
-pub(crate) type ChatNames = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
+type ChatNames = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
 pub(crate) use crate::panes::surface::editor::chat::chat_locks::ChatLocks;
-pub(crate) type FileIcons = std::rc::Rc<dyn Fn() -> sidebar::IconTheme>;
+type FileIcons = std::rc::Rc<dyn Fn() -> sidebar::IconTheme>;
 pub(crate) type PanePreviews = std::rc::Rc<dyn Fn(&PaneId, &App) -> Option<AnyElement>>;
 
 pub(crate) struct ShellPaneSource {

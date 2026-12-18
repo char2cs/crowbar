@@ -1,4 +1,4 @@
-pub(super) mod definitions;
+mod definitions;
 pub(super) mod documents;
-pub(super) mod page_documents;
-pub(super) mod pane_menu;
+mod page_documents;
+mod pane_menu;

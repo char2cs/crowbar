@@ -6,7 +6,7 @@ use viewtabs::TabBar;
 
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
 
-pub(crate) type JoinedCorners = Rc<dyn Fn(&App) -> (f32, f32)>;
+pub(super) type JoinedCorners = Rc<dyn Fn(&App) -> (f32, f32)>;
 
 impl ShellPaneSource {
     pub(crate) fn following_strip(

@@ -55,7 +55,7 @@ impl ClosedTab {
         panes.filter_map(thread).collect()
     }
 
-    pub(crate) fn supersedes(
+    pub(super) fn supersedes(
         &self,
         older: &Self,
     ) -> bool {

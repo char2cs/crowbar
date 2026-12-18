@@ -14,7 +14,7 @@ use crate::shell::shell_view::compose::assembly::space::workspace_event::Workspa
 const LANDING_PADDING: f32 = 24.0;
 const STAGE_SELECTOR: &str = "workspace-stage";
 
-pub(crate) type ProjectsFailing = Rc<dyn Fn() -> bool>;
+type ProjectsFailing = Rc<dyn Fn() -> bool>;
 pub(crate) type StageViews = (Entity<TabBar>, Entity<LayoutView>, Entity<FrozenLayer>);
 
 pub(crate) struct Workspace {

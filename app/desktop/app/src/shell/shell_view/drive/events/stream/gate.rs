@@ -21,7 +21,7 @@ impl ShellView {
         self.startup.read(cx).covers() || self.backend.crash.is_some()
     }
 
-    pub(crate) fn withdraw_covered_save_as(
+    pub(super) fn withdraw_covered_save_as(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
@@ -50,7 +50,7 @@ impl ShellView {
         self.gated(cx) && !diagnostic
     }
 
-    pub(crate) fn on_startup_command(
+    pub(super) fn on_startup_command(
         &mut self,
         command: startup::Command,
         cx: &mut Context<'_, Self>,

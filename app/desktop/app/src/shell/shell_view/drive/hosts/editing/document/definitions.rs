@@ -10,7 +10,7 @@ use crate::shell::shell_view::drive::hosts::terminals::terminal_files::at_line;
 const OUTSIDE: &str = "Definition is outside this workspace";
 
 impl ShellView {
-    pub(crate) fn open_definition(
+    pub(super) fn open_definition(
         &mut self,
         found: (&PaneId, &str, (u32, u32)),
         window: &mut Window,
@@ -39,7 +39,7 @@ impl ShellView {
         editors.focus(&open, window, cx);
     }
 
-    pub(crate) fn definition_outside(
+    pub(super) fn definition_outside(
         &self,
         path: String,
         cx: &mut Context<'_, Self>,

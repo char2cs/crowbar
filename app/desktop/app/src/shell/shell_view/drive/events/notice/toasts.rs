@@ -1,2 +1,2 @@
 pub(crate) mod notices;
-pub(super) mod pane_toasts;
+mod pane_toasts;

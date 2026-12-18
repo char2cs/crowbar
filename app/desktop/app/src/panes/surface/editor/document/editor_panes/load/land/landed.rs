@@ -53,7 +53,7 @@ impl Landed {
         send(requests, ShellRequest::Document(dirty));
     }
 
-    pub(crate) fn draft_over_moved_disk(&self) -> bool {
+    pub(super) fn draft_over_moved_disk(&self) -> bool {
         let (Some(draft), Some(disk)) = (&self.draft, &self.disk) else {
             return false;
         };

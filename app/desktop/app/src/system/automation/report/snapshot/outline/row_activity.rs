@@ -3,7 +3,7 @@ use sidebar::{Activity, OperationPhase, Row};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum RowActivity {
+pub(super) enum RowActivity {
     Working,
     Idle,
     Waiting,

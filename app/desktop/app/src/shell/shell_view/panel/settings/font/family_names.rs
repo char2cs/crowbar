@@ -6,7 +6,7 @@ pub(crate) struct FamilyNames {
 }
 
 impl FamilyNames {
-    pub(crate) fn intern(
+    pub(super) fn intern(
         &mut self,
         name: &str,
     ) -> Option<&'static str> {

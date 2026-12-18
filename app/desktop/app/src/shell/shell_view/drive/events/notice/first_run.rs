@@ -1,4 +1,4 @@
-pub(crate) mod first_run_stage;
+mod first_run_stage;
 pub(crate) mod first_run_state;
 mod first_space;
 mod space_name;
@@ -140,7 +140,7 @@ impl ShellView {
         self.open_new_thread(&draft, window, cx);
     }
 
-    pub(crate) fn tell_first_run(
+    pub(super) fn tell_first_run(
         &self,
         reason: &str,
         cx: &mut Context<'_, Self>,

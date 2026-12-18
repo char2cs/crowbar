@@ -99,7 +99,7 @@ impl NativePanes {
             || self.disabled.is_off(pane)
     }
 
-    pub(crate) fn empty_editor(
+    pub(super) fn empty_editor(
         &self,
         chat: &PaneId,
     ) -> AnyElement {

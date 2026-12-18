@@ -32,7 +32,7 @@ impl PaneModal {
         Bounds::new(point(left, top), size(width, height))
     }
 
-    pub(super) fn body_bounds(
+    fn body_bounds(
         &self,
         window: Size<Pixels>,
     ) -> Bounds<Pixels> {
