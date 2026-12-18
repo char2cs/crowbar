@@ -1,7 +1,7 @@
 use daemonapi::Switch;
 use serde::Deserialize;
 
-use crate::live::held::entities::ChatRecord;
+use crate::model::live::held::entities::ChatRecord;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

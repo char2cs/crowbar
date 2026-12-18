@@ -2,16 +2,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::extensions::follow::change::Change;
-use crate::extensions::follow::reception::Reception;
-use crate::extensions::follow::snapshot::Snapshot;
-use crate::extensions::lifecycle::desired::Desired;
-use crate::extensions::lifecycle::stage::Stage;
-use crate::extensions::permissions::grant_view::GrantView;
-use crate::extensions::views::entry_view::EntryView;
-use crate::extensions::views::record_view::RecordView;
-use crate::extensions::views::row::Row;
-use crate::extensions::views::safe_mode_view::SafeModeView;
+use crate::extensions::declaration::permissions::grant_view::GrantView;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::declaration::views::row::Row;
+use crate::extensions::declaration::views::settings_page::record_view::RecordView;
+use crate::extensions::declaration::views::settings_page::safe_mode_view::SafeModeView;
+use crate::extensions::runtime::follow::change_feed::change::Change;
+use crate::extensions::runtime::follow::handshake::reception::Reception;
+use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
+use crate::extensions::runtime::lifecycle::state::desired::Desired;
+use crate::extensions::runtime::lifecycle::state::stage::Stage;
 
 type SettingSlot = (String, Option<String>);
 
@@ -166,7 +166,7 @@ impl Registry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::views::contributions_view::ContributionsView;
+    use crate::extensions::declaration::views::placement::contributions_view::ContributionsView;
 
     fn snapshot() -> Snapshot {
         Snapshot {

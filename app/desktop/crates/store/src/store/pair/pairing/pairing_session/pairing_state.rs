@@ -1,5 +1,5 @@
-use crate::store::pairing::pairing_session::pairing_pending::PairingPending;
-use crate::store::pairing::pairing_session::pairing_stage::PairingStage;
+use crate::store::pair::pairing::pairing_session::pairing_pending::PairingPending;
+use crate::store::pair::pairing::pairing_session::pairing_stage::PairingStage;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PairingState {

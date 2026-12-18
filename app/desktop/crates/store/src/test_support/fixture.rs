@@ -3,10 +3,10 @@ use std::sync::Arc;
 
 use protocol::HostId;
 
-use crate::live::Entities;
-use crate::live::HostSlot;
-use crate::live::HostSpec;
-use crate::live::State;
+use crate::model::live::Entities;
+use crate::model::live::HostSlot;
+use crate::model::live::HostSpec;
+use crate::model::live::State;
 
 use super::FakeDaemon;
 
@@ -105,7 +105,7 @@ pub(crate) fn store_of(rows: &[(&str, &str, &str)]) -> Entities {
     store
 }
 
-pub(crate) fn quiet() -> crate::live::ChangeSignal {
+pub(crate) fn quiet() -> crate::model::live::ChangeSignal {
     Arc::new(|| ())
 }
 

@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::watch;
 
-use crate::live::state::State;
-use crate::live::state::change_signal::ChangeSignal;
+use crate::model::live::state::State;
+use crate::model::live::state::change_signal::ChangeSignal;
 
 pub(crate) struct Hub {
     state: Mutex<State>,

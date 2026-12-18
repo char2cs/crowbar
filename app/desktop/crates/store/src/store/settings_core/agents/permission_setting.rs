@@ -3,7 +3,7 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, Key, Value};
 
-use crate::live::Outcome;
+use crate::model::live::Outcome;
 
 use crate::store::settings_core::agents::permission_key::{PERMISSION, PERMISSION_PATH};
 use crate::store::settings_core::engine_target::EngineTarget;

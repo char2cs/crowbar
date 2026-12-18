@@ -1,17 +1,17 @@
 use serde::Deserialize;
 use slotview::SpaceAction;
 
-use crate::extensions::declared::action_decl::ActionDecl;
-use crate::extensions::declared::attachment_type_decl::AttachmentTypeDecl;
-use crate::extensions::declared::block_renderer_decl::BlockRendererDecl;
-use crate::extensions::declared::command_decl::CommandDecl;
-use crate::extensions::declared::folders_decl::FoldersDecl;
-use crate::extensions::declared::setting_decl::SettingDecl;
-use crate::extensions::declared::sidebar_decl::SidebarDecl;
-use crate::extensions::declared::view_decl::ViewDecl;
-use crate::extensions::modal::modal_decl::ModalDecl;
-use crate::extensions::views::ide_tab::IdeTab;
-use crate::extensions::views::row::Row;
+use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
+use crate::extensions::declaration::declared::command::command_decl::CommandDecl;
+use crate::extensions::declaration::declared::content::attachment_type_decl::AttachmentTypeDecl;
+use crate::extensions::declaration::declared::content::block_renderer_decl::BlockRendererDecl;
+use crate::extensions::declaration::declared::surface::folders_decl::FoldersDecl;
+use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
+use crate::extensions::declaration::declared::surface::sidebar_decl::SidebarDecl;
+use crate::extensions::declaration::declared::surface::view_decl::ViewDecl;
+use crate::extensions::declaration::modal::modal_decl::ModalDecl;
+use crate::extensions::declaration::views::placement::ide_tab::IdeTab;
+use crate::extensions::declaration::views::row::Row;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,6 +1,6 @@
-use crate::extensions::modal::modal_opening::ModalOpening;
-use crate::extensions::views::entry_view::EntryView;
-use crate::live::DraftThread;
+use crate::extensions::declaration::modal::modal_opening::ModalOpening;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::model::live::DraftThread;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum RowOpening {

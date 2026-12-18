@@ -1,5 +1,5 @@
-use crate::live::panel_loader::load_directory;
-use crate::live::state::Hub;
+use crate::model::live::panel_loader::load_directory;
+use crate::model::live::state::Hub;
 
 pub(crate) struct ReloadTarget {
     pub(crate) client: Option<daemonapi::Client>,

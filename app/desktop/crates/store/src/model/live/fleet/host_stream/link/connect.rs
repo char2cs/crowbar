@@ -1,11 +1,11 @@
 use tokio::sync::mpsc;
 
 use crate::journal_sink::emit;
-use crate::live::fleet::host_stream::HostStream;
-use crate::live::fleet::host_stream::backoff::Backoff;
-use crate::live::fleet::host_stream::ended::Ended;
-use crate::live::fleet::host_stream::host_stream_event::HostStreamEvent;
-use crate::live::fleet::stream_control::StreamControl;
+use crate::model::live::fleet::host_stream::HostStream;
+use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
+use crate::model::live::fleet::host_stream::link::backoff::Backoff;
+use crate::model::live::fleet::host_stream::link::ended::Ended;
+use crate::model::live::fleet::stream::stream_control::StreamControl;
 
 impl HostStream {
     pub(in super::super) async fn cycle(
@@ -62,8 +62,8 @@ mod tests {
     use tokio::sync::Notify;
 
     use super::*;
-    use crate::live::held::{HostSpec, LinkState};
-    use crate::live::state::{Hub, State};
+    use crate::model::live::held::{HostSpec, LinkState};
+    use crate::model::live::state::{Hub, State};
     use crate::test_support::{FakeDaemon, local};
 
     struct Refuses(u16);

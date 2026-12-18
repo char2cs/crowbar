@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use protocol::{CommandId, ComposerAction, Contribution, DisplayText, ExtensionId, SlotItems};
 use slotview::ActionState;
 
-use crate::extensions::declared::action_decl::ActionDecl;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
+use crate::extensions::declaration::views::entry_view::EntryView;
 
 pub(crate) const SURFACE: &str = "composer.actions";
 

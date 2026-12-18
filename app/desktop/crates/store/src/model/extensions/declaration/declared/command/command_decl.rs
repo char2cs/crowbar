@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::extensions::declared::opens_decl::OpensDecl;
+use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct CommandDecl {

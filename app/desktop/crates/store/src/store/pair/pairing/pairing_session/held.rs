@@ -1,8 +1,8 @@
-use crate::live::PairingRequest;
-use crate::store::pairing::pairing_session::host_id_text;
-use crate::store::pairing::pairing_session::pairing_pending::PairingPending;
-use crate::store::pairing::pairing_session::pairing_stage::PairingStage;
-use crate::store::pairing::pairing_session::pairing_state::PairingState;
+use crate::model::live::PairingRequest;
+use crate::store::pair::pairing::pairing_session::host_id_text;
+use crate::store::pair::pairing::pairing_session::pairing_pending::PairingPending;
+use crate::store::pair::pairing::pairing_session::pairing_stage::PairingStage;
+use crate::store::pair::pairing::pairing_session::pairing_state::PairingState;
 
 #[derive(Debug, Default)]
 pub(crate) struct Held {

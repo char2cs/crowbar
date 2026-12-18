@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use crate::extensions::Command;
-use crate::live::SettingScope;
-use crate::live::State;
+use crate::model::live::SettingScope;
+use crate::model::live::State;
 use crate::store::settings_core::SettingsCore;
 use crate::store::settings_core::extension_sources::values::{held_value, json_value};
 

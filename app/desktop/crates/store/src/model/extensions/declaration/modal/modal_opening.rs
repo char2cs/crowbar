@@ -1,9 +1,9 @@
-use crate::extensions::actions::action_target::ActionTarget;
-use crate::extensions::modal::modal_decl::ModalDecl;
-use crate::extensions::modal::modal_params::{ModalParams, resolve};
-use crate::extensions::modal::modal_params_refused::ModalParamsRefused;
-use crate::extensions::views::entry_view::EntryView;
-use crate::live::HostSpec;
+use crate::extensions::declaration::modal::modal_decl::ModalDecl;
+use crate::extensions::declaration::modal::modal_params::{ModalParams, resolve};
+use crate::extensions::declaration::modal::modal_params_refused::ModalParamsRefused;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::invocation::actions::request::action_target::ActionTarget;
+use crate::model::live::HostSpec;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModalOpening {

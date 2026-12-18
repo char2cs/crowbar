@@ -4,10 +4,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use daemonapi::Frame;
 use tokio::runtime::Handle;
 
-use crate::footer::command::Command;
-use crate::footer::opened::Opened;
-use crate::footer::session::Session;
-use crate::live::OutcomeSink;
+use crate::footer::asking::command::Command;
+use crate::footer::asking::opened::Opened;
+use crate::footer::running::session::Session;
+use crate::model::live::OutcomeSink;
 
 pub(crate) struct Footers {
     handle: Handle,
@@ -112,9 +112,9 @@ mod tests {
     use tokio::sync::mpsc;
 
     use super::*;
-    use crate::footer::mode::Mode;
-    use crate::footer::question::Question;
-    use crate::live::Outcome;
+    use crate::footer::asking::mode::Mode;
+    use crate::footer::asking::question::Question;
+    use crate::model::live::Outcome;
     use crate::test_support::FakeDaemon;
 
     const PATH: &str = "/v1/slots/new-thread.footer?space=s1&folder=f1&mode=new";

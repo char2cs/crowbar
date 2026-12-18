@@ -1,4 +1,4 @@
-use crate::store::pairing::pairing_session::endpoint_text::ipv6_form::Ipv6Form;
+use crate::store::pair::pairing::pairing_session::endpoint_text::ipv6_form::Ipv6Form;
 
 pub(crate) struct HostPort<'a> {
     pub(crate) host: &'a str,

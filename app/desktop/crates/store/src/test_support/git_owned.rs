@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::extensions::HostExtensions;
-use crate::live::{HostSpec, State};
+use crate::model::live::{HostSpec, State};
 
 pub(crate) fn git_owned_state() -> (State, Arc<HostExtensions>) {
     let client = daemonapi::Client::new(super::git_daemon(), super::local());

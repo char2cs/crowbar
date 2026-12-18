@@ -1,16 +1,15 @@
-mod tree;
-use tree::{pending_move, tree_scopes};
 pub(crate) mod records;
 mod stamp;
 mod table;
+pub(crate) mod tree;
 mod write_deny;
 
-pub(crate) use records::chat_record::ChatRecord;
-pub(crate) use records::folder_record::FolderRecord;
-pub(crate) use records::folder_state_kind::FolderStateKind;
-pub(crate) use records::operation_record::{Item, OperationRecord};
+pub(crate) use records::folder::folder_record::FolderRecord;
+pub(crate) use records::folder::folder_state_kind::FolderStateKind;
 pub(crate) use records::project_record::ProjectRecord;
-pub(crate) use records::thread_record::ThreadRecord;
+pub(crate) use records::thread::chat_record::ChatRecord;
+pub(crate) use records::thread::operation_record::{Item, OperationRecord};
+pub(crate) use records::thread::thread_record::ThreadRecord;
 pub(crate) use records::workspace_record::WorkspaceRecord;
 
 use std::collections::HashSet;
@@ -19,10 +18,10 @@ use daemonapi::Frame;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::live::held::entities::records::presence_record::PresenceRecord;
-use crate::live::held::entities::stamp::Stamp;
-use crate::live::held::entities::table::Table;
-use crate::live::held::entities::tree_scopes::{TreeScopes, is_tree_scope};
+use crate::model::live::held::entities::records::thread::presence_record::PresenceRecord;
+use crate::model::live::held::entities::stamp::Stamp;
+use crate::model::live::held::entities::table::Table;
+use crate::model::live::held::entities::tree::tree_scopes::{TreeScopes, is_tree_scope};
 
 pub(crate) const PROJECTS_SCOPE: &str = "spaces";
 const PROJECT: &str = "project";

@@ -1,7 +1,7 @@
 use protocol::{BlockRenderer, Contribution, DisplayText, ExtensionId, SlotItems};
 
-use crate::extensions::declared::block_renderer_decl::BlockRendererDecl;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::declared::content::block_renderer_decl::BlockRendererDecl;
+use crate::extensions::declaration::views::entry_view::EntryView;
 
 pub(crate) fn declared(entries: &[EntryView]) -> SlotItems<BlockRenderer> {
     SlotItems(entries.iter().filter_map(of_entry).flatten().collect())

@@ -1,7 +1,7 @@
-use crate::extensions::follow::snapshot::Snapshot;
-use crate::extensions::views::contributions_view::ContributionsView;
-use crate::extensions::views::list_view::ListView;
-use crate::live::{FolderRecord, HostSlot, State};
+use crate::extensions::declaration::views::placement::contributions_view::ContributionsView;
+use crate::extensions::declaration::views::settings_page::list_view::ListView;
+use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
+use crate::model::live::{FolderRecord, HostSlot, State};
 use crate::store::Store;
 
 impl Store {

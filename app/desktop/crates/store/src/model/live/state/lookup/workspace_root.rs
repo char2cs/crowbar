@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::live::state::State;
+use crate::model::live::state::State;
 
 fn non_empty(path: &str) -> Option<PathBuf> {
     Some(path)
@@ -52,7 +52,7 @@ pub(crate) fn host_id_of(
 fn host_of<'a>(
     state: &'a State,
     chat_id: &str,
-) -> Option<&'a crate::live::held::HostSlot> {
+) -> Option<&'a crate::model::live::held::HostSlot> {
     state
         .hosts
         .iter()
@@ -66,7 +66,7 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
-    fn workspace(local_path: &str) -> crate::live::held::WorkspaceRecord {
+    fn workspace(local_path: &str) -> crate::model::live::held::WorkspaceRecord {
         serde_json::from_value(json!({"id": "hw", "projectId": "p", "localPath": local_path}))
             .unwrap()
     }

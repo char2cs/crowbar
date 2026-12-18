@@ -1,11 +1,8 @@
-mod scope;
-pub(crate) use scope::scope_wire;
-use scope::{file_change, scope_hold, terminal_offer};
-mod link;
-use link::{backoff, ended, step};
 mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
+pub(crate) mod link;
+pub(crate) mod scope;
 
 use std::sync::Arc;
 
@@ -15,18 +12,18 @@ use tokio::sync::{Notify, mpsc};
 
 use crate::footer::Footers;
 use crate::journal_sink::emit;
-use crate::live::OutcomeSink;
-use crate::live::fleet::host_stream::backoff::Backoff;
-use crate::live::fleet::host_stream::ended::Ended;
-use crate::live::fleet::host_stream::host_stream_event::HostStreamEvent;
-use crate::live::fleet::host_stream::scope_hold::ScopeHold;
-use crate::live::fleet::host_stream::step::{Step, next_step};
-use crate::live::fleet::host_stream::terminal_offer::read_terminal_support;
-use crate::live::fleet::stream_control::StreamControl;
-use crate::live::held::LinkState;
-use crate::live::held::PROJECTS_SCOPE;
-use crate::live::panel_loader::followed_ask;
-use crate::live::state::Hub;
+use crate::model::live::OutcomeSink;
+use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
+use crate::model::live::fleet::host_stream::link::backoff::Backoff;
+use crate::model::live::fleet::host_stream::link::ended::Ended;
+use crate::model::live::fleet::host_stream::link::step::{Step, next_step};
+use crate::model::live::fleet::host_stream::scope::scope_hold::ScopeHold;
+use crate::model::live::fleet::host_stream::scope::terminal_offer::read_terminal_support;
+use crate::model::live::fleet::stream::stream_control::StreamControl;
+use crate::model::live::held::LinkState;
+use crate::model::live::held::PROJECTS_SCOPE;
+use crate::model::live::panel_loader::followed_ask;
+use crate::model::live::state::Hub;
 
 const RESYNC: &str = "resync";
 
@@ -201,7 +198,7 @@ mod tests {
     use daemonapi::Opening;
 
     use super::*;
-    use crate::live::state::State;
+    use crate::model::live::state::State;
     use crate::test_support::FakeDaemon;
     use crate::test_support::stream_rig::*;
 

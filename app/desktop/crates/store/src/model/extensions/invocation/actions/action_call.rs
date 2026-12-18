@@ -1,8 +1,8 @@
 use daemonapi::Call;
 use serde_json::{Map, Value, json};
 
-use crate::extensions::actions::action_origin::ActionOrigin;
-use crate::extensions::actions::action_target::ActionTarget;
+use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
+use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ActionCall {

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use crate::live::fleet::SlotWiring;
-use crate::live::held::HostSlot;
-use crate::live::held::HostSpec;
+use crate::model::live::fleet::SlotWiring;
+use crate::model::live::held::HostSlot;
+use crate::model::live::held::HostSpec;
 use daemonapi::{CORE_ORIGIN, Dial, HelloDial, RelayDial};
 use protocol::{DaemonTransport, HostId};
 

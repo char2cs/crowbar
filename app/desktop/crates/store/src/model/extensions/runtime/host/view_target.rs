@@ -1,9 +1,9 @@
 use crate::Store;
-use crate::extensions::host::host_extensions::HostExtensions;
-use crate::extensions::lifecycle::standing::Standing;
-use crate::live::{FolderRecord, State};
-use crate::sidebar_model::reads::host_of;
-use crate::sidebar_model::reads::owner_of::{is_owned, nearest};
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
+use crate::extensions::runtime::lifecycle::state::standing::Standing;
+use crate::model::live::{FolderRecord, State};
+use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::reads::owner_of::{is_owned, nearest};
 
 const THREAD_VIEW: &str = "thread";
 

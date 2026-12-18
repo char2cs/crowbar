@@ -1,4 +1,4 @@
-use crate::extensions::permissions::add_view::AddView;
+use crate::extensions::declaration::permissions::add_view::AddView;
 
 const FOLDER: &str = "folder";
 const IDE_TAB: &str = "ide-tab";

@@ -1,8 +1,8 @@
 use std::sync::Mutex;
 
-use crate::live::BookError;
-use crate::live::PairingRequest;
-use crate::live::{BookFuture, HostBook};
+use crate::model::live::BookError;
+use crate::model::live::PairingRequest;
+use crate::model::live::{BookFuture, HostBook};
 
 #[derive(Default)]
 pub(crate) struct FakeBook {
@@ -77,8 +77,8 @@ impl HostBook for FakeBook {
     }
 }
 
-pub(crate) fn desk() -> crate::live::HostDesk {
-    crate::live::HostDesk {
+pub(crate) fn desk() -> crate::model::live::HostDesk {
+    crate::model::live::HostDesk {
         book: std::sync::Arc::new(FakeBook::default()),
         notes: std::sync::Arc::new(super::notes()),
         extensions: std::sync::Arc::new(crate::extensions::HostExtensionSet::new(
@@ -87,19 +87,22 @@ pub(crate) fn desk() -> crate::live::HostDesk {
     }
 }
 
-pub(crate) fn desk_on(files: &std::sync::Arc<super::FakeFiles>) -> crate::live::HostDesk {
+pub(crate) fn desk_on(files: &std::sync::Arc<super::FakeFiles>) -> crate::model::live::HostDesk {
     let files = std::sync::Arc::<super::FakeFiles>::clone(files);
-    let notes = crate::live::HostNotes::open_on("/state/notes.json".into(), files).unwrap();
+    let notes = crate::model::live::HostNotes::open_on("/state/notes.json".into(), files).unwrap();
     let mut kept = desk();
     kept.notes = std::sync::Arc::new(notes);
     kept
 }
 
 pub(crate) fn fleet_and_desk(
-    hub: &std::sync::Arc<crate::live::Hub>
-) -> (std::sync::Arc<crate::live::Fleet>, crate::live::HostDesk) {
+    hub: &std::sync::Arc<crate::model::live::Hub>
+) -> (
+    std::sync::Arc<crate::model::live::Fleet>,
+    crate::model::live::HostDesk,
+) {
     let transport: std::sync::Arc<dyn protocol::DaemonTransport> = super::FakeDaemon::shared();
-    let fleet = crate::live::Fleet::new(
+    let fleet = crate::model::live::Fleet::new(
         &tokio::runtime::Handle::current(),
         hub,
         (&transport, std::sync::Arc::new(|_| {})),

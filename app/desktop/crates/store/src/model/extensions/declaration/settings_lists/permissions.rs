@@ -1,11 +1,11 @@
 use settings::{Line, Record, RecordAction, Tone};
 
-use crate::extensions::permissions::grant_state::GrantState;
-use crate::extensions::permissions::grant_view::GrantView;
-use crate::extensions::permissions::permission_label::permission_label;
-use crate::extensions::settings_lists::{APPROVE, REVOKE};
-use crate::extensions::views::row::Row;
-use crate::store::pairing::local_dates::day;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_view::GrantView;
+use crate::extensions::declaration::permissions::permission_label::permission_label;
+use crate::extensions::declaration::settings_lists::{APPROVE, REVOKE};
+use crate::extensions::declaration::views::row::Row;
+use crate::store::pair::pairing::local_dates::day;
 
 pub(crate) fn permissions(row: &Row) -> Vec<Record> {
     row.grants.iter().map(grant).collect()
@@ -40,8 +40,8 @@ fn approved_when(grant: &GrantView) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::lifecycle::run_state::RunState;
-    use crate::extensions::settings_lists::test_support::{grant, row};
+    use crate::extensions::declaration::settings_lists::test_support::{grant, row};
+    use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
     #[test]
     fn an_approved_grant_offers_revoke_and_any_other_offers_approve() {

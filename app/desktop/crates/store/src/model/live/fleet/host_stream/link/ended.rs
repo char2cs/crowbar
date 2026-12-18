@@ -1,4 +1,4 @@
-use crate::live::held::LinkState;
+use crate::model::live::held::LinkState;
 
 pub(crate) enum Ended {
     Dropped,

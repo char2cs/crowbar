@@ -7,9 +7,9 @@ pub(crate) use document_body::DocumentBody;
 pub(crate) use file_target::FileTarget;
 pub(crate) use reload_target::ReloadTarget;
 
-use crate::live::held::FileEntry;
-use crate::live::state::Hub;
-use crate::live::{Outcome, OutcomeSink};
+use crate::model::live::held::FileEntry;
+use crate::model::live::state::Hub;
+use crate::model::live::{Outcome, OutcomeSink};
 
 const ROOT_QUERY: &str = ".";
 const LOAD_TREE: &str = "Load the file tree";
@@ -158,7 +158,7 @@ mod tests {
             let said = (title.to_owned(), "rig fault: injected 500".to_owned());
             assert_eq!(heard, [said], "{directory:?}");
         }
-        let phase = hub.read(crate::sidebar_model::reads::files::phase);
+        let phase = hub.read(crate::model::sidebar::reads::file::files::phase);
         assert_eq!(phase, sidebar::FolderPhase::Listed);
     }
 

@@ -4,8 +4,8 @@ use daemonapi::Frame;
 use serde_json::json;
 use tokio::sync::mpsc;
 
-use crate::live::panel_loader::ReloadTarget;
-use crate::live::state::{Hub, State};
+use crate::model::live::panel_loader::ReloadTarget;
+use crate::model::live::state::{Hub, State};
 
 const FILES_KIND: &str = "files";
 const SPACE_KIND: &str = "space";
@@ -118,7 +118,7 @@ pub(crate) fn send(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::live::HostSpec;
+    use crate::model::live::HostSpec;
     use crate::test_support::{state, state_on};
 
     #[test]

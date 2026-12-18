@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use daemonapi::Call;
 
-use crate::live::{Outcome, OutcomeSink};
+use crate::model::live::{Outcome, OutcomeSink};
 use settings::{Error, RecordCommand, Records};
 
 use crate::store::settings_core::agents::{descriptor_records, records as agent_records};
@@ -106,7 +106,7 @@ impl SettingsCore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::live::Outcome;
+    use crate::model::live::Outcome;
     use crate::test_support::{KILL, KILL_PATH, SettingsRig};
 
     fn kill() -> RecordCommand {

@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::extensions::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]

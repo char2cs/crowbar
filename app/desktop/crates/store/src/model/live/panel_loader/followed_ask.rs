@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use tokio::runtime::Handle;
 
-use crate::live::OutcomeSink;
-use crate::live::panel_loader::load_reported;
-use crate::live::state::{Hub, State};
+use crate::model::live::OutcomeSink;
+use crate::model::live::panel_loader::load_reported;
+use crate::model::live::state::{Hub, State};
 
 type Asked = (String, daemonapi::Client, Vec<String>);
 
@@ -12,13 +12,10 @@ fn begin(state: &mut State) -> Option<Asked> {
     let chat = state.panels.chat.clone()?;
     let client = state.client_of_chat(&chat)?;
     state.panels.ask()?;
-    let open =
-        state
-            .panels
-            .expansions
-            .paths(crate::sidebar_model::reads::files::followed_workspace_id(
-                state,
-            ));
+    let open = state
+        .panels
+        .expansions
+        .paths(crate::model::sidebar::reads::file::files::followed_workspace_id(state));
     Some((chat, client, open))
 }
 

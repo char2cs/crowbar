@@ -1,6 +1,6 @@
 use base64::Engine as _;
 
-use crate::live::DocumentBody;
+use crate::model::live::DocumentBody;
 
 const BASE64: &str = "base64";
 

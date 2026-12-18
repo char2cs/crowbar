@@ -3,9 +3,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use daemonapi::Call;
 use tokio::runtime::Handle;
 
-use crate::live::ChangeSignal;
-use crate::store::pairing::offer::Offer;
-use crate::store::pairing::offer_state::OfferState;
+use crate::model::live::ChangeSignal;
+use crate::store::pair::pairing::offer::Offer;
+use crate::store::pair::pairing::offer_state::OfferState;
 
 const CODE_PATH: &str = "/v1/pair/code";
 
@@ -81,7 +81,7 @@ mod tests {
     use tokio::sync::Notify;
 
     use super::*;
-    use crate::store::pairing::local_dates;
+    use crate::store::pair::pairing::local_dates;
     use crate::test_support::{FakeDaemon, local};
 
     const MINTED: &str = r#"{"code":"123456","serverFingerprint":"SHA256:ab","addresses":["192.168.1.4:3737"],"expiresAt":"2026-11-26T01:15:00Z"}"#;

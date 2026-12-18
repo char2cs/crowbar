@@ -1,5 +1,5 @@
-use crate::live::plan_error::PlanError;
-use crate::live::state::State;
+use crate::model::live::results::plan_error::PlanError;
+use crate::model::live::state::State;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FileTarget {

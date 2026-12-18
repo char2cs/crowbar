@@ -4,14 +4,14 @@ use daemonapi::{Client, Uuid};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::extensions::commands::command::Command;
-use crate::extensions::follow::change::Change;
-use crate::extensions::follow::changed::Changed;
-use crate::extensions::follow::reception::Reception;
-use crate::extensions::follow::snapshot::Snapshot;
-use crate::extensions::lifecycle::registry::Registry;
-use crate::extensions::views::entry_view::EntryView;
-use crate::extensions::views::row::Row;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::declaration::views::row::Row;
+use crate::extensions::invocation::commands::dispatch::command::Command;
+use crate::extensions::runtime::follow::change_feed::change::Change;
+use crate::extensions::runtime::follow::change_feed::changed::Changed;
+use crate::extensions::runtime::follow::handshake::reception::Reception;
+use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
+use crate::extensions::runtime::lifecycle::registry::Registry;
 
 #[derive(Debug)]
 pub struct HostExtensions {
@@ -398,7 +398,7 @@ mod tests {
         assert!(!git.enabled());
         assert_eq!(
             git.grants.first().map(|grant| grant.state),
-            Some(crate::extensions::permissions::grant_state::GrantState::Revoked)
+            Some(crate::extensions::declaration::permissions::grant_state::GrantState::Revoked)
         );
     }
 
@@ -422,7 +422,7 @@ mod tests {
         let git = row(&extensions, "git");
         assert_eq!(
             git.state,
-            crate::extensions::lifecycle::run_state::RunState::Crashed
+            crate::extensions::runtime::lifecycle::state::run_state::RunState::Crashed
         );
         assert_eq!(git.last_error.as_deref(), Some("busy"));
     }

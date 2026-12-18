@@ -1,10 +1,10 @@
 use daemonapi::Client;
 
 use crate::error::Result;
+use crate::footer::asking::question::Question;
 use crate::footer::contribution::contributor::Contributor;
 use crate::footer::contribution::contributor_state::ContributorState;
-use crate::footer::deadline::Deadline;
-use crate::footer::question::Question;
+use crate::footer::running::deadline::Deadline;
 use crate::footer::views::answer_view::AnswerView;
 
 #[derive(Debug)]
@@ -76,7 +76,7 @@ mod tests {
     use protocol::HostId;
 
     use super::*;
-    use crate::footer::mode::Mode;
+    use crate::footer::asking::mode::Mode;
     use crate::footer::views::footer_view::FooterView;
     use crate::test_support::FakeDaemon;
 

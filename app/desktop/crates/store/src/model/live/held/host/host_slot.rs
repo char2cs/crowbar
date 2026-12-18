@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::extensions::HostExtensions;
-use crate::live::held::entities::Entities;
-use crate::live::held::host_spec::HostSpec;
-use crate::live::held::link_state::LinkState;
+use crate::model::live::held::entities::Entities;
+use crate::model::live::held::host::host_spec::HostSpec;
+use crate::model::live::held::host::link_state::LinkState;
 use crate::slots::SlotStore;
 
 #[derive(Debug)]

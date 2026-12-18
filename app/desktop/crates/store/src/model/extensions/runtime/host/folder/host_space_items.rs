@@ -1,7 +1,7 @@
 use slotview::SpaceAction;
 
-use crate::extensions::host::host_extensions::HostExtensions;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
 
 impl HostExtensions {
     pub fn space_items(&self) -> Vec<SpaceAction> {
@@ -50,7 +50,7 @@ mod tests {
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let extensions = HostExtensions::new(
             Client::new(transport, HostId::new("local").unwrap()),
-            crate::extensions::follow::changed::Changed::new(|_| ()),
+            crate::extensions::runtime::follow::change_feed::changed::Changed::new(|_| ()),
         );
         assert_eq!(extensions.space_items(), []);
         extensions.connect().await.unwrap();

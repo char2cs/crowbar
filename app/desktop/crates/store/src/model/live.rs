@@ -1,12 +1,10 @@
-mod report;
-use report::{draft_thread, outcome, plan_error};
 mod files;
 pub(crate) mod fleet;
 mod held;
 pub(crate) mod panel_loader;
+pub(crate) mod results;
 mod state;
 
-pub use draft_thread::DraftThread;
 pub(crate) use files::{DiskFiles, Files, read_text};
 pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use fleet::{
@@ -20,8 +18,10 @@ pub(crate) use held::{
     LinkState, OperationRecord, PanelState, PendingRow, ProjectRecord, SettingScope, SettingsSlot,
     ThreadRecord, WorkspaceRecord,
 };
-pub use outcome::{Outcome, OutcomeSink};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
-pub(crate) use plan_error::PlanError;
+pub use results::draft_thread::DraftThread;
+pub use results::outcome::{Outcome, OutcomeSink};
+pub(crate) use results::plan_error::PlanError;
 pub use state::ChangeSignal;
-pub(crate) use state::{Hub, State, chat_project, workspace_root};
+pub(crate) use state::lookup::{chat_project, workspace_root};
+pub(crate) use state::{Hub, State};

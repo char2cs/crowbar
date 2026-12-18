@@ -1,16 +1,15 @@
-mod stream;
-use stream::{member, slot_wiring, stream_control};
 pub(crate) mod catalog;
 mod host_desk;
 mod host_dialling;
 pub(crate) mod host_stream;
+pub(crate) mod stream;
 
 pub(crate) use catalog::{Provider, Surface};
 pub(crate) use host_desk::Roster;
 pub use host_desk::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use host_dialling::{Dialled, relay_for, slot_for};
-pub(crate) use slot_wiring::SlotWiring;
-pub(crate) use stream_control::StreamControl;
+pub(crate) use stream::slot_wiring::SlotWiring;
+pub(crate) use stream::stream_control::StreamControl;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -23,11 +22,11 @@ use tokio::sync::{Notify, mpsc};
 use crate::error::{Error, Result};
 use crate::extensions::HostExtensionSet;
 use crate::footer::Footers;
-use crate::live::OutcomeSink;
-use crate::live::fleet::host_stream::HostStream;
-use crate::live::fleet::member::Member;
-use crate::live::held::HostSpec;
-use crate::live::state::Hub;
+use crate::model::live::OutcomeSink;
+use crate::model::live::fleet::host_stream::HostStream;
+use crate::model::live::fleet::stream::member::Member;
+use crate::model::live::held::HostSpec;
+use crate::model::live::state::Hub;
 
 pub(crate) struct Fleet {
     handle: Handle,

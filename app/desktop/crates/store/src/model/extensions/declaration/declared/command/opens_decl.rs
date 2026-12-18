@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::extensions::declared::new_thread_decl::NewThreadDecl;
+use crate::extensions::declaration::declared::content::new_thread_decl::NewThreadDecl;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]

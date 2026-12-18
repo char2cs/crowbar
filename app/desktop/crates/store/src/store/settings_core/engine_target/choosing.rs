@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use settings::{Change, EngineHost, Error};
 
-use crate::live::State;
+use crate::model::live::State;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, DAEMON_HELD, DESCRIPTORS, SESSIONS};
 use crate::store::settings_core::{SettingsCore, locked};
@@ -83,7 +83,7 @@ fn moved_from(
 mod tests {
     use settings::{Change, Key, Records, Value};
 
-    use crate::live::State;
+    use crate::model::live::State;
     use crate::test_support::{FakeDaemon, SettingsRig, box_daemon, ids, level};
 
     const LEVEL: &str = "defaultPermissionLevel";

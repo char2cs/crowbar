@@ -1,4 +1,4 @@
-use crate::footer::deadline::Deadline;
+use crate::footer::running::deadline::Deadline;
 use crate::footer::views::answer_view::AnswerView;
 use crate::footer::views::footer_view::FooterView;
 

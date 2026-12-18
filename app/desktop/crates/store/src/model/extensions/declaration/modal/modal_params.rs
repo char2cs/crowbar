@@ -1,6 +1,6 @@
-use crate::extensions::actions::action_target::ActionTarget;
-use crate::extensions::modal::modal_decl::ModalDecl;
-use crate::extensions::modal::modal_params_refused::ModalParamsRefused;
+use crate::extensions::declaration::modal::modal_decl::ModalDecl;
+use crate::extensions::declaration::modal::modal_params_refused::ModalParamsRefused;
+use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 
 type Pair = (String, String);
 

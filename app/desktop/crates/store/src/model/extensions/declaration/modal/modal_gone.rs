@@ -1,7 +1,7 @@
-use crate::extensions::lifecycle::run_state::RunState;
-use crate::extensions::views::row::Row;
-use crate::live::State;
-use crate::live::{HostSlot, LinkState};
+use crate::extensions::declaration::views::row::Row;
+use crate::extensions::runtime::lifecycle::state::run_state::RunState;
+use crate::model::live::State;
+use crate::model::live::{HostSlot, LinkState};
 
 pub(crate) fn reason(
     state: &State,

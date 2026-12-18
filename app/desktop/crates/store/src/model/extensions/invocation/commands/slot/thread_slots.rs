@@ -1,10 +1,11 @@
 use protocol::{AttachmentType, BlockRenderer, Chip, ComposerAction, Notice, SlotItems};
 use slotview::ActionState;
 
-use crate::extensions::commands::{attachment_slots, block_renderer_slots, composer_actions};
+use crate::extensions::invocation::commands::composer_actions;
+use crate::extensions::invocation::commands::slot::{attachment_slots, block_renderer_slots};
 
-use crate::extensions::follow::pushed::Pushed;
-use crate::live::State;
+use crate::extensions::runtime::follow::change_feed::pushed::Pushed;
+use crate::model::live::State;
 use crate::slots::DecorationKind;
 use crate::store::Store;
 
@@ -33,8 +34,8 @@ fn of(
     state: &State,
     thread: &str,
 ) -> Option<ThreadSlots> {
-    let space = crate::live::chat_project::of(state, thread)?;
-    let slot = crate::sidebar_model::reads::host_of(state, &space)?;
+    let space = crate::model::live::chat_project::of(state, thread)?;
+    let slot = crate::model::sidebar::reads::host_of(state, &space)?;
     let pushed = Pushed::new(slot, &space, thread);
     let entries = pushed.entries();
     let states: SlotItems<Vec<ActionState>> =

@@ -108,8 +108,8 @@ mod tests {
     use std::cell::Cell;
 
     use super::*;
-    use crate::live::ChangeSignal;
-    use crate::live::OutcomeSink;
+    use crate::model::live::ChangeSignal;
+    use crate::model::live::OutcomeSink;
     use settings::Change;
 
     use crate::store::settings_core::parts::Parts;
@@ -132,7 +132,7 @@ mod tests {
     #[tokio::test]
     async fn changes_the_core_made_reach_a_listener_until_it_is_dropped() {
         let (state, _) = state();
-        let hub = crate::live::Hub::new(state, quiet_signal());
+        let hub = crate::model::live::Hub::new(state, quiet_signal());
         let file = crate::store::settings_core::file_store::json_file::JsonFile::new(
             "/s.json".into(),
             Arc::new(FakeFiles::default()),

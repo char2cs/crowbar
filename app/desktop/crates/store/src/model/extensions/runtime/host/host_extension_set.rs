@@ -6,10 +6,10 @@ use protocol::{DaemonTransport, HostId};
 use tokio::runtime::Handle;
 
 use crate::error::Result;
-use crate::extensions::follow::changed::{Changed, Listeners};
-use crate::extensions::follow::connected::Connected;
-use crate::extensions::host::host_extensions::HostExtensions;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::runtime::follow::change_feed::changed::{Changed, Listeners};
+use crate::extensions::runtime::follow::handshake::connected::Connected;
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
 
 pub type Dials = Arc<dyn Fn(&HostId) -> Arc<dyn Dial> + Send + Sync>;
 
@@ -150,8 +150,8 @@ mod tests {
     use super::*;
     use crate::extensions::test_support::peer::{Peer, pair};
     use crate::extensions::test_support::scripted_dial::ScriptedDial;
-    use crate::live::{HostSlot, HostSpec, IconCache};
-    use crate::sidebar_model::rows::decor::Decor;
+    use crate::model::live::{HostSlot, HostSpec, IconCache};
+    use crate::model::sidebar::rows::appearance::decor::Decor;
 
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":["#,

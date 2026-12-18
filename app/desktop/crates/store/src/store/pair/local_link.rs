@@ -1,4 +1,4 @@
-use crate::live::{LinkState, State};
+use crate::model::live::{LinkState, State};
 use crate::store::Store;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,6 +1,6 @@
-use crate::live::fleet::catalog as providers;
-use crate::live::fleet::catalog::Provider;
-use crate::live::state::Hub;
+use crate::model::live::fleet::catalog as providers;
+use crate::model::live::fleet::catalog::Provider;
+use crate::model::live::state::Hub;
 
 pub(crate) async fn read_terminal_support(
     hub: &Hub,

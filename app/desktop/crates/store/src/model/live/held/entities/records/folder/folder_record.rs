@@ -2,9 +2,9 @@ use serde::Deserialize;
 
 const IMAGE_PREFIX: &str = "image:";
 
-use crate::live::held::entities::records::folder_state::FolderState;
-use crate::live::held::entities::records::folder_style::FolderStyle;
-use crate::live::held::entities::write_deny::WriteDeny;
+use crate::model::live::held::entities::records::folder::folder_state::FolderState;
+use crate::model::live::held::entities::records::folder::folder_style::FolderStyle;
+use crate::model::live::held::entities::write_deny::WriteDeny;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

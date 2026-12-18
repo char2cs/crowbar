@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
-use crate::slots::target::Target;
-use crate::slots::target_kind::TargetKind;
+use crate::slots::marking::target::Target;
+use crate::slots::marking::target_kind::TargetKind;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct TargetView {

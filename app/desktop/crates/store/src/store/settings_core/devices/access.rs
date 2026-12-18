@@ -4,7 +4,7 @@ use daemonapi::Call;
 use serde::Deserialize;
 use settings::{Change, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING, Key, Value};
 
-use crate::live::Outcome;
+use crate::model::live::Outcome;
 use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 

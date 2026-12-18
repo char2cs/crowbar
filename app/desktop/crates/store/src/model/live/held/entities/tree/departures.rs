@@ -1,4 +1,4 @@
-use crate::live::held::entities::{ChatRecord, Entities};
+use crate::model::live::held::entities::{ChatRecord, Entities};
 
 impl Entities {
     pub(crate) fn take_departed(&mut self) -> Vec<String> {

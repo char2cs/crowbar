@@ -7,7 +7,7 @@ use std::sync::Arc;
 use settings::Value;
 
 use crate::error::{Error, Result};
-use crate::live::{Files, read_text};
+use crate::model::live::{Files, read_text};
 use crate::store::settings_core::file_store::json_file::stored_value::{from_json, to_json};
 
 #[derive(Debug, Clone)]

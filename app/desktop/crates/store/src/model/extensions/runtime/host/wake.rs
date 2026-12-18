@@ -1,5 +1,5 @@
-use crate::extensions::host::host_extension_set::HostExtensionSet;
-use crate::live::ChangeSignal;
+use crate::extensions::runtime::host::host_extension_set::HostExtensionSet;
+use crate::model::live::ChangeSignal;
 
 impl HostExtensionSet {
     pub(crate) fn wake(

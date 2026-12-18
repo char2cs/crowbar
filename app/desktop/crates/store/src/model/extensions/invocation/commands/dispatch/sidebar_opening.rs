@@ -9,7 +9,7 @@ impl SidebarCommands {
         (row, extension, action): (&sidebar::RowId, &str, &str),
     ) -> Result<RowOpening, Error> {
         self.hub.read(|state| {
-            crate::sidebar_model::plan::row_action::opening(state, (row, extension, action))
+            crate::model::sidebar::plan::row_action::opening(state, (row, extension, action))
         })
     }
 
@@ -17,8 +17,9 @@ impl SidebarCommands {
         &self,
         (host, extension): (&str, &str),
     ) -> Option<String> {
-        self.hub
-            .read(|state| crate::extensions::modal::modal_gone::reason(state, (host, extension)))
+        self.hub.read(|state| {
+            crate::extensions::declaration::modal::modal_gone::reason(state, (host, extension))
+        })
     }
 }
 

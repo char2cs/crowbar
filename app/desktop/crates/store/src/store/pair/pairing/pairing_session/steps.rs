@@ -2,15 +2,17 @@ mod pairing_event;
 
 use crate::error::Error;
 use crate::journal_sink::emit;
-use crate::live::HostSpec;
-use crate::live::Note;
-use crate::live::PairingRequest;
-use crate::store::pairing::pairing_session::PairingSession;
-use crate::store::pairing::pairing_session::pairing_pending::PairingPending;
-use crate::store::pairing::pairing_session::pairing_stage::PairingStage;
-use crate::store::pairing::pairing_session::steps::pairing_event::PairingEvent;
-use crate::store::pairing::pairing_session::words::Words;
-use crate::store::pairing::pairing_session::words::{already_paired, failure as pairing_failure};
+use crate::model::live::HostSpec;
+use crate::model::live::Note;
+use crate::model::live::PairingRequest;
+use crate::store::pair::pairing::pairing_session::PairingSession;
+use crate::store::pair::pairing::pairing_session::pairing_pending::PairingPending;
+use crate::store::pair::pairing::pairing_session::pairing_stage::PairingStage;
+use crate::store::pair::pairing::pairing_session::steps::pairing_event::PairingEvent;
+use crate::store::pair::pairing::pairing_session::words::Words;
+use crate::store::pair::pairing::pairing_session::words::{
+    already_paired, failure as pairing_failure,
+};
 
 impl PairingSession {
     pub(crate) async fn probe(
@@ -110,15 +112,15 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::live::HostBook;
-    use crate::live::HostDesk;
+    use crate::model::live::HostBook;
+    use crate::model::live::HostDesk;
     use crate::test_support::{CLIENT, FakeBook, PRINT, notes, state};
 
     fn session_over(book: FakeBook) -> (Arc<PairingSession>, Arc<FakeBook>) {
         let (state, daemon) = state();
         let transport: Arc<dyn protocol::DaemonTransport> = daemon;
-        let hub = crate::live::Hub::new(state, Arc::new(|| {}));
-        let fleet = crate::live::Fleet::new(
+        let hub = crate::model::live::Hub::new(state, Arc::new(|| {}));
+        let fleet = crate::model::live::Fleet::new(
             &tokio::runtime::Handle::current(),
             &hub,
             (&transport, Arc::new(|_| {})),

@@ -1,9 +1,9 @@
 use settings::{Line, Record, RecordAction, Tone};
 
-use crate::extensions::lifecycle::run_state::RunState;
-use crate::extensions::settings_lists::RESTART;
-use crate::extensions::settings_lists::overview::state_line;
-use crate::extensions::views::row::Row;
+use crate::extensions::declaration::settings_lists::RESTART;
+use crate::extensions::declaration::settings_lists::overview::state_line;
+use crate::extensions::declaration::views::row::Row;
+use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
 pub(crate) fn activity(row: &Row) -> Vec<Record> {
     let record = Record::new(row.id.as_str(), "State").line(state_line(row));
@@ -19,7 +19,7 @@ pub(crate) fn activity(row: &Row) -> Vec<Record> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::settings_lists::test_support::row;
+    use crate::extensions::declaration::settings_lists::test_support::row;
 
     #[test]
     fn a_crashed_extension_offers_restart_and_a_failed_one_shows_its_error() {

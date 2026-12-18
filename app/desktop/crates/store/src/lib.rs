@@ -1,27 +1,24 @@
 mod model;
-pub(crate) use model::sidebar_model;
-use model::{editing, live};
 pub use model::{extensions, footer, slots};
 mod error;
 mod journal_sink;
-pub use store::space_scope;
 mod store;
 #[cfg(test)]
 mod test_support;
 
 pub use daemonapi::EntryKind;
-pub use editing::documents::Documents;
-pub use editing::language_servers::LanguageServers;
 pub use error::{Error, Result};
-pub use live::{
+pub use model::editing::documents::Documents;
+pub use model::editing::language_servers::LanguageServers;
+pub use model::live::{
     BookError, BookFuture, ChangeSignal, DraftThread, HostBook, HostDesk, HostNotes, HostSpec,
     Note, Outcome, OutcomeSink, PairingRequest,
 };
-pub use sidebar_model::reads::owner_of::OwnerOf;
-pub use sidebar_model::sidebar_commands::{
+pub use model::sidebar::reads::owner_of::OwnerOf;
+pub use model::sidebar::sidebar_commands::{
     FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome,
 };
-pub use sidebar_model::sidebar_view::SidebarView;
+pub use model::sidebar::sidebar_view::SidebarView;
 pub use store::{
     BrowseEntry, DeviceOffer, FolderBrowse, FolderChoice, FolderListing, Landing, LocalLink, Offer,
     OfferState, PairingPending, PairingSession, PairingStage, PairingState, Ports, ProjectsLoad,

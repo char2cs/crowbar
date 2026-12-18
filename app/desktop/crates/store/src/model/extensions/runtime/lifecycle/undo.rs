@@ -1,8 +1,8 @@
 use serde_json::Value;
 
-use crate::extensions::lifecycle::desired::Desired;
-use crate::extensions::lifecycle::run_state::RunState;
-use crate::extensions::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::runtime::lifecycle::state::desired::Desired;
+use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Undo {

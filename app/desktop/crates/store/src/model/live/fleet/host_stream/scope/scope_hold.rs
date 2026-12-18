@@ -5,12 +5,12 @@ use daemonapi::Frame;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
-use crate::live::fleet::host_stream::file_change::FileChange;
-use crate::live::fleet::host_stream::scope_wire::{
+use crate::model::live::fleet::host_stream::scope::file_change::FileChange;
+use crate::model::live::fleet::host_stream::scope::scope_wire::{
     followed_scope, is_files, listed_of, load_all, resubscribe, send, wanted_scopes,
 };
-use crate::live::state::Hub;
-use crate::live::{Outcome, OutcomeSink};
+use crate::model::live::state::Hub;
+use crate::model::live::{Outcome, OutcomeSink};
 
 const FILE_CHANGE: &str = "file_change";
 const ROOT: &str = "";
@@ -157,7 +157,7 @@ fn thread_of(scope: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::live::Outcome;
+    use crate::model::live::Outcome;
     use crate::test_support::state;
 
     const HELD: &str = r#"{"t":"closed","scope":"files:hc","reason":"resync"}"#;

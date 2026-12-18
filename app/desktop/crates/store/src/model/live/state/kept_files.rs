@@ -1,6 +1,6 @@
-use crate::live::State;
-use crate::live::fleet::HostNotes;
-use crate::live::held::{IconCache, SpaceChoices};
+use crate::model::live::State;
+use crate::model::live::fleet::HostNotes;
+use crate::model::live::held::{IconCache, SpaceChoices};
 
 impl State {
     pub(crate) fn keep_files_beside(

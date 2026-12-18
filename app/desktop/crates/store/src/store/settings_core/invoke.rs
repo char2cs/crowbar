@@ -1,6 +1,6 @@
 use settings::Error;
 
-use crate::live::Outcome;
+use crate::model::live::Outcome;
 use crate::store::settings_core::SettingsCore;
 
 const UPLOAD_DESCRIPTOR: &str = "agents.uploadDescriptor";

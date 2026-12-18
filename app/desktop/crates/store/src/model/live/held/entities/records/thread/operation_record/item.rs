@@ -1,7 +1,7 @@
 use daemonapi::Problem;
 use serde::Deserialize;
 
-use crate::live::held::entities::records::operation_record::entity_ref::EntityRef;
+use crate::model::live::held::entities::records::thread::operation_record::entity_ref::EntityRef;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

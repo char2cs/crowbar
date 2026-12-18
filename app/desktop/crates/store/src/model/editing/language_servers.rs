@@ -5,9 +5,9 @@ use serde_json::Value;
 use tokio::runtime::Handle;
 
 use crate::Store;
-use crate::live::Hub;
-use crate::live::State;
-use crate::sidebar_model::sidebar_commands::{FileDone, FileError};
+use crate::model::live::Hub;
+use crate::model::live::State;
+use crate::model::sidebar::sidebar_commands::{FileDone, FileError};
 
 #[derive(Clone)]
 pub struct LanguageServers {

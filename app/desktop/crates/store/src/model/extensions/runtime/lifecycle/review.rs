@@ -1,14 +1,14 @@
 use settings::{Review, ReviewAsk, ReviewTool};
 
-use crate::extensions::host::host_extensions::HostExtensions;
-use crate::extensions::lifecycle::registry::Registry;
-use crate::extensions::permissions::add_sentence::add_sentence;
-use crate::extensions::permissions::grant_state::GrantState;
-use crate::extensions::permissions::grant_view::GrantView;
-use crate::extensions::permissions::permission_label::permission_label;
-use crate::extensions::permissions::permission_sentence::permission_sentence;
-use crate::extensions::views::record_view::RecordView;
-use crate::extensions::views::row::Row;
+use crate::extensions::declaration::permissions::add_sentence::add_sentence;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_view::GrantView;
+use crate::extensions::declaration::permissions::permission_label::permission_label;
+use crate::extensions::declaration::permissions::permission_sentence::permission_sentence;
+use crate::extensions::declaration::views::row::Row;
+use crate::extensions::declaration::views::settings_page::record_view::RecordView;
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
+use crate::extensions::runtime::lifecycle::registry::Registry;
 
 const MCP: &str = "mcp";
 
@@ -90,7 +90,7 @@ fn label(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::follow::snapshot::Snapshot;
+    use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
 
     fn registry(
         records: &str,
@@ -103,7 +103,8 @@ mod tests {
             )
             .unwrap(),
             records: serde_json::from_str(records).unwrap(),
-            safe_mode: crate::extensions::views::safe_mode_view::SafeModeView::default(),
+            safe_mode:
+                crate::extensions::declaration::views::settings_page::safe_mode_view::SafeModeView::default(),
             grants: serde_json::from_str(grants).unwrap(),
             settings: Vec::new(),
         });

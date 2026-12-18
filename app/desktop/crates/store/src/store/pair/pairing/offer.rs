@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::store::pairing::local_dates;
+use crate::store::pair::pairing::local_dates;
 
 const CODE_GROUP: usize = 3;
 

@@ -1,8 +1,8 @@
 use settings::{Line, Record, RecordAction, RecordFlag, Tone};
 
-use crate::extensions::lifecycle::run_state::RunState;
-use crate::extensions::settings_lists::{ENABLED, REVIEW};
-use crate::extensions::views::row::Row;
+use crate::extensions::declaration::settings_lists::{ENABLED, REVIEW};
+use crate::extensions::declaration::views::row::Row;
+use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
 pub(crate) fn overview(rows: &[Row]) -> Vec<Record> {
     rows.iter().map(entry).collect()
@@ -61,7 +61,7 @@ pub(super) fn switch(row: &Row) -> RecordFlag {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::settings_lists::test_support::row;
+    use crate::extensions::declaration::settings_lists::test_support::row;
 
     type Fact<'a> = (&'a str, Option<&'a str>, usize, bool);
 

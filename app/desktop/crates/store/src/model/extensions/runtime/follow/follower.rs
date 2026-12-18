@@ -6,10 +6,10 @@ use serde_json::json;
 use tokio::task::JoinHandle;
 
 use crate::error::{Error, Result};
-use crate::extensions::follow::announcement::Announcement;
-use crate::extensions::follow::change::Change;
-use crate::extensions::follow::next::Next;
-use crate::extensions::host::host_extensions::HostExtensions;
+use crate::extensions::runtime::follow::change_feed::change::Change;
+use crate::extensions::runtime::follow::change_feed::next::Next;
+use crate::extensions::runtime::follow::handshake::announcement::Announcement;
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
 
 const SCOPE: &str = "spaces";
 const RESYNC: &str = "resync";
@@ -130,7 +130,7 @@ mod tests {
     use protocol::{DaemonTransport, HostId};
 
     use super::*;
-    use crate::extensions::follow::changed::Changed;
+    use crate::extensions::runtime::follow::change_feed::changed::Changed;
     use crate::extensions::test_support::peer::{Peer, pair};
     use crate::extensions::test_support::scripted_dial::ScriptedDial;
 

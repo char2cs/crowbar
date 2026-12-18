@@ -2,9 +2,9 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use slotview::SpaceAction;
 
-use crate::extensions::actions::action_input::ActionInput;
-use crate::extensions::declared::confirm_decl::ConfirmDecl;
-use crate::extensions::declared::opens_decl::OpensDecl;
+use crate::extensions::declaration::declared::command::confirm_decl::ConfirmDecl;
+use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
+use crate::extensions::invocation::actions::request::action_input::ActionInput;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ActionDecl {

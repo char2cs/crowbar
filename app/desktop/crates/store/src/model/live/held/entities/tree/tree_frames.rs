@@ -1,7 +1,7 @@
 use daemonapi::Frame;
 use serde_json::Value;
 
-use crate::live::held::entities::{CHAT, Entities, FOLDER, THREAD, ThreadRecord, put};
+use crate::model::live::held::entities::{CHAT, Entities, FOLDER, THREAD, ThreadRecord, put};
 
 impl Entities {
     pub(in super::super) fn tree_entity(

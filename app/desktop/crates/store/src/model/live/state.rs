@@ -1,8 +1,9 @@
-mod lookup;
-pub(crate) use lookup::{chat_project, workspace_root};
 mod change_signal;
+mod engine_choice;
 mod hub;
 mod kept_files;
+mod local_rows;
+pub(crate) mod lookup;
 
 pub use change_signal::ChangeSignal;
 pub(crate) use hub::Hub;
@@ -10,14 +11,14 @@ pub(crate) use hub::Hub;
 use daemonapi::{Frame, Switch};
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::live::held::HostSlot;
-use crate::live::held::IconCache;
-use crate::live::held::LeftBehind;
-use crate::live::held::LinkState;
-use crate::live::held::PanelState;
-use crate::live::held::PendingRow;
-use crate::live::held::SettingsSlot;
-use crate::live::held::SpaceChoices;
+use crate::model::live::held::HostSlot;
+use crate::model::live::held::IconCache;
+use crate::model::live::held::LeftBehind;
+use crate::model::live::held::LinkState;
+use crate::model::live::held::PanelState;
+use crate::model::live::held::PendingRow;
+use crate::model::live::held::SettingsSlot;
+use crate::model::live::held::SpaceChoices;
 
 #[derive(Debug)]
 pub(crate) struct State {
@@ -169,9 +170,12 @@ mod tests {
     #[test]
     fn frames_and_links_reach_the_named_host_only() {
         let (mut state, _) = state();
-        state.link("local", crate::live::held::LinkState::Down);
-        assert_eq!(state.hosts[0].link, crate::live::held::LinkState::Down);
-        state.link("elsewhere", crate::live::held::LinkState::Live);
+        state.link("local", crate::model::live::held::LinkState::Down);
+        assert_eq!(
+            state.hosts[0].link,
+            crate::model::live::held::LinkState::Down
+        );
+        state.link("elsewhere", crate::model::live::held::LinkState::Live);
         state.begin_snapshot("local");
         assert!(state.host_mut("local").is_some());
     }

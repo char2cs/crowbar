@@ -1,5 +1,5 @@
-use crate::live::HostNotes;
-use crate::live::Hub;
+use crate::model::live::HostNotes;
+use crate::model::live::Hub;
 
 const REMEDY: &str = "Remove it in Settings → Hosts to pair it again.";
 
@@ -29,7 +29,7 @@ pub(crate) fn reason(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::live::Note;
+    use crate::model::live::Note;
     use crate::test_support::{notes, state};
 
     #[test]

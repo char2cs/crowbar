@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use crate::slots::change::Change;
-use crate::slots::decoration::Decoration;
-use crate::slots::reception::Reception;
+use crate::slots::marking::decoration::Decoration;
+use crate::slots::marking::target::Target;
+use crate::slots::slot_sync::change::Change;
+use crate::slots::slot_sync::reception::Reception;
 use crate::slots::space_slots::SpaceSlots;
-use crate::slots::target::Target;
 use crate::slots::views::snapshot_view::SnapshotView;
 
 #[derive(Debug, Default)]
@@ -75,7 +75,7 @@ impl SlotStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::slots::target_kind::TargetKind;
+    use crate::slots::marking::target_kind::TargetKind;
 
     const ENTRIES: &str = r#"[{"owner":"git","targetKind":"thread","targetId":"t","surface":"row.subtitle","items":[{"kind":"subtitle","data":{"priority":1}}]}]"#;
     const KEY: &str = r#"{"owner":"git","space":"s","target":{"kind":"thread","id":"t"},"surface":"row.subtitle"}"#;

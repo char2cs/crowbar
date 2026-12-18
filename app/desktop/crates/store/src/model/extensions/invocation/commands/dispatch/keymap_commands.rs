@@ -1,8 +1,8 @@
 use keymap::{ExtensionCommand, Opens};
 
-use crate::extensions::declared::command_decl::CommandDecl;
-use crate::extensions::views::entry_view::EntryView;
-use crate::extensions::views::row::Row;
+use crate::extensions::declaration::declared::command::command_decl::CommandDecl;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::declaration::views::row::Row;
 
 pub(crate) fn listed(
     rows: &[Row],

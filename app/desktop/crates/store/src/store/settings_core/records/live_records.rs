@@ -2,11 +2,11 @@ use daemonapi::Switch;
 use settings::{Confirm, Line, Record, RecordAction, Tone};
 use sidebar::{HostState, HostTone};
 
-use crate::live::ChatRecord;
-use crate::live::HostSlot;
-use crate::live::LinkState;
-use crate::live::State;
-use crate::sidebar_model::rows::title_of;
+use crate::model::live::ChatRecord;
+use crate::model::live::HostSlot;
+use crate::model::live::LinkState;
+use crate::model::live::State;
+use crate::model::sidebar::rows::title_of;
 
 pub(crate) const KILL: &str = "kill";
 pub(crate) const REVOKE: &str = "revoke";

@@ -3,7 +3,7 @@ use std::fmt;
 use journal::Level;
 
 use crate::error::Error;
-use crate::live::BookError;
+use crate::model::live::BookError;
 
 pub(crate) enum PairingEvent<'a> {
     Unkept { error: &'a Error, host: &'a str },

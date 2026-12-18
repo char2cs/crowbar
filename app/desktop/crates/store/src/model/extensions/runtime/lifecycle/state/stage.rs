@@ -1,4 +1,4 @@
-use crate::extensions::follow::change::Change;
+use crate::extensions::runtime::follow::change_feed::change::Change;
 
 #[derive(Debug)]
 pub(crate) enum Stage {

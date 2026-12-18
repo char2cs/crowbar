@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tokio::sync::{Notify, mpsc};
 use tokio::task::JoinHandle;
 
-use crate::live::fleet::stream_control::StreamControl;
+use crate::model::live::fleet::stream::stream_control::StreamControl;
 
 #[derive(Debug)]
 pub(crate) struct Member {

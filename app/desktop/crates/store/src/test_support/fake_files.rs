@@ -3,7 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 
-use crate::live::Files;
+use crate::model::live::Files;
 
 #[derive(Debug, Default)]
 pub(crate) struct FakeFiles {
@@ -18,9 +18,12 @@ fn held<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-pub(crate) fn notes() -> crate::live::HostNotes {
-    crate::live::HostNotes::open_on("/state/notes.json".into(), Arc::new(FakeFiles::default()))
-        .unwrap()
+pub(crate) fn notes() -> crate::model::live::HostNotes {
+    crate::model::live::HostNotes::open_on(
+        "/state/notes.json".into(),
+        Arc::new(FakeFiles::default()),
+    )
+    .unwrap()
 }
 
 impl FakeFiles {

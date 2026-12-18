@@ -1,4 +1,4 @@
-use crate::extensions::host::host_extensions::HostExtensions;
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
 
 impl HostExtensions {
     pub fn folder_rename(

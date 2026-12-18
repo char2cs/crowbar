@@ -1,4 +1,4 @@
-use crate::live::state::State;
+use crate::model::live::state::State;
 
 pub(crate) fn of(
     state: &State,

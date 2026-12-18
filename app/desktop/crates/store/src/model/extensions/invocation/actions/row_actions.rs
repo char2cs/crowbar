@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 use slotview::Action;
 
-use crate::extensions::declared::action_decl::ActionDecl;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
+use crate::extensions::declaration::views::entry_view::EntryView;
 
 const ROW_SURFACE: &str = "row";
 
@@ -38,7 +38,9 @@ fn action_of(
     Some(action.of_extension(&entry.id, display_name(entry)))
 }
 
-fn confirm_of(confirm: &crate::extensions::declared::confirm_decl::ConfirmDecl) -> Value {
+fn confirm_of(
+    confirm: &crate::extensions::declaration::declared::command::confirm_decl::ConfirmDecl
+) -> Value {
     json!({
         "title": confirm.title,
         "body": confirm.body,

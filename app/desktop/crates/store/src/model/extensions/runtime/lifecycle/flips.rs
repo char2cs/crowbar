@@ -1,11 +1,11 @@
 use serde_json::Value;
 
-use crate::extensions::commands::command::Command;
-use crate::extensions::lifecycle::desired::Desired;
-use crate::extensions::lifecycle::registry::Registry;
-use crate::extensions::lifecycle::run_state::RunState;
-use crate::extensions::lifecycle::undo::Undo;
-use crate::extensions::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::invocation::commands::dispatch::command::Command;
+use crate::extensions::runtime::lifecycle::registry::Registry;
+use crate::extensions::runtime::lifecycle::state::desired::Desired;
+use crate::extensions::runtime::lifecycle::state::run_state::RunState;
+use crate::extensions::runtime::lifecycle::undo::Undo;
 
 impl Registry {
     pub(crate) fn flip(
@@ -131,9 +131,9 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::extensions::follow::snapshot::Snapshot;
-    use crate::extensions::views::contributions_view::ContributionsView;
-    use crate::extensions::views::safe_mode_view::SafeModeView;
+    use crate::extensions::declaration::views::placement::contributions_view::ContributionsView;
+    use crate::extensions::declaration::views::settings_page::safe_mode_view::SafeModeView;
+    use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
 
     fn loaded() -> Registry {
         let records = r#"[{"id":"dw","desired":"disabled","state":"off"}]"#;

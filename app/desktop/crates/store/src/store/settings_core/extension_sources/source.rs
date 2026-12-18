@@ -1,7 +1,7 @@
 use settings::{EXTENSION_RECORDS, EXTENSION_SAFE_MODE, ExtensionSection};
 
 use crate::extensions::Row;
-use crate::extensions::settings_lists;
+use crate::extensions::declaration::settings_lists;
 
 pub(super) enum Source<'a> {
     Overview,

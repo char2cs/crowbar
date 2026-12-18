@@ -1,4 +1,4 @@
-use crate::live::HostSpec;
+use crate::model::live::HostSpec;
 use crate::store::Store;
 
 impl Store {
@@ -18,14 +18,14 @@ impl Store {
         project: &str,
     ) -> Option<String> {
         self.hub.read(|state| {
-            crate::sidebar_model::reads::host_of(state, project).map(|slot| slot.spec.id.clone())
+            crate::model::sidebar::reads::host_of(state, project).map(|slot| slot.spec.id.clone())
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::live::HostSpec;
+    use crate::model::live::HostSpec;
     use crate::test_support::paired_store;
 
     #[tokio::test]

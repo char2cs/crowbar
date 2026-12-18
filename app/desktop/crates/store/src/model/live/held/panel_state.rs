@@ -7,7 +7,7 @@ pub(crate) use file_entry::FileEntry;
 
 use std::collections::HashMap;
 
-use crate::live::held::panel_state::asking::Asking;
+use crate::model::live::held::panel_state::asking::Asking;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct PanelState {

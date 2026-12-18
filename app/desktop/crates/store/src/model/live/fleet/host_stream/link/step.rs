@@ -1,6 +1,6 @@
 use tokio::sync::mpsc;
 
-use crate::live::fleet::stream_control::StreamControl;
+use crate::model::live::fleet::stream::stream_control::StreamControl;
 
 pub(crate) enum Step {
     Frame(Option<String>),

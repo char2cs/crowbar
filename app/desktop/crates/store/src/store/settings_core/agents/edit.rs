@@ -4,9 +4,9 @@ use std::sync::atomic::Ordering;
 use daemonapi::{Call, Switch};
 use settings::{Change, Error, RecordCommand};
 
-use crate::live::Outcome;
-use crate::live::Provider;
-use crate::live::State;
+use crate::model::live::Outcome;
+use crate::model::live::Provider;
+use crate::model::live::State;
 use crate::store::settings_core::agents::{
     records as agent_records,
     records::{ENABLED, TOOLS},

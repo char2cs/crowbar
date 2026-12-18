@@ -1,4 +1,4 @@
-use crate::slots::target_kind::TargetKind;
+use crate::slots::marking::target_kind::TargetKind;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Target {

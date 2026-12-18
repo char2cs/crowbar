@@ -3,14 +3,14 @@ use std::sync::Arc;
 
 use serde_json::json;
 
-use crate::extensions::actions::action_call::ActionCall;
-use crate::extensions::actions::action_origin::ActionOrigin;
-use crate::extensions::actions::action_target::ActionTarget;
-use crate::live::State;
-use crate::sidebar_model::plan::outcome::after::After;
-use crate::sidebar_model::plan::outcome::follow_up::Followed;
-use crate::sidebar_model::plan::{Plan, runner};
-use crate::sidebar_model::reads::host_of;
+use crate::extensions::invocation::actions::action_call::ActionCall;
+use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
+use crate::extensions::invocation::actions::request::action_target::ActionTarget;
+use crate::model::live::State;
+use crate::model::sidebar::plan::execution::outcome::after::After;
+use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
+use crate::model::sidebar::plan::{Plan, execution::runner};
+use crate::model::sidebar::reads::host_of;
 use crate::store::Store;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,7 +45,7 @@ fn plan_of(
     (pane, thread): (&str, &str),
     action: &SlotAction,
 ) -> Option<Plan> {
-    let space = crate::live::chat_project::of(state, thread)?;
+    let space = crate::model::live::chat_project::of(state, thread)?;
     let slot = host_of(state, &space)?;
     let followed = Followed::new(&action.extension, Some(&space)).started_by(pane);
     let failure = format!("Failed to run {}", action.action);

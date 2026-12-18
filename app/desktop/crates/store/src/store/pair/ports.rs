@@ -1,6 +1,6 @@
-use crate::live::ChangeSignal;
-use crate::live::HostDesk;
-use crate::live::OutcomeSink;
+use crate::model::live::ChangeSignal;
+use crate::model::live::HostDesk;
+use crate::model::live::OutcomeSink;
 
 pub struct Ports {
     pub desk: HostDesk,

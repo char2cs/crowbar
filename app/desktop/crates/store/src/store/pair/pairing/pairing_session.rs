@@ -13,11 +13,11 @@ pub use pairing_state::PairingState;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::live::ChangeSignal;
+use crate::model::live::ChangeSignal;
 
-use crate::live::Fleet;
-use crate::live::HostDesk;
-use crate::store::pairing::pairing_session::held::Held;
+use crate::model::live::Fleet;
+use crate::model::live::HostDesk;
+use crate::store::pair::pairing::pairing_session::held::Held;
 
 const CODE_SHAPE_NOTICE: &str = "A pairing code is exactly 6 digits.";
 
@@ -151,8 +151,8 @@ mod tests {
     use tokio::sync::Notify;
 
     use super::*;
-    use crate::live::HostBook;
-    use crate::live::Hub;
+    use crate::model::live::HostBook;
+    use crate::model::live::Hub;
     use crate::test_support::{CLIENT, FakeBook, PRINT, notes, state};
 
     struct Rig {

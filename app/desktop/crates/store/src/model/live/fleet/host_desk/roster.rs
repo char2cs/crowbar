@@ -8,11 +8,11 @@ use tokio::runtime::Handle;
 
 use crate::error::Error;
 use crate::journal_sink::emit;
-use crate::live::fleet::Fleet;
-use crate::live::fleet::host_desk::HostDesk;
-use crate::live::fleet::host_desk::roster::roster_event::RosterEvent;
-use crate::live::outcome::{Outcome, OutcomeSink};
-use crate::live::state::ChangeSignal;
+use crate::model::live::fleet::Fleet;
+use crate::model::live::fleet::host_desk::HostDesk;
+use crate::model::live::fleet::host_desk::roster::roster_event::RosterEvent;
+use crate::model::live::results::outcome::{Outcome, OutcomeSink};
+use crate::model::live::state::ChangeSignal;
 
 const REFUSED_BY_HOST: u16 = 401;
 const NO_CLIENT_ID: &str =
@@ -127,9 +127,9 @@ mod tests {
 
     use super::*;
     use crate::extensions::HostExtensionSet;
-    use crate::live::fleet::host_desk::note::Note;
-    use crate::live::held::HostSpec;
-    use crate::live::state::Hub;
+    use crate::model::live::fleet::host_desk::note::Note;
+    use crate::model::live::held::HostSpec;
+    use crate::model::live::state::Hub;
     use crate::test_support::{CLIENT, FakeBook, FakeDaemon, notes, state};
 
     struct Rig {

@@ -1,8 +1,8 @@
-use crate::extensions::lifecycle::desired::Desired;
-use crate::extensions::lifecycle::run_state::RunState;
-use crate::extensions::permissions::grant_state::GrantState;
-use crate::extensions::permissions::grant_view::GrantView;
-use crate::extensions::views::record_view::RecordView;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_view::GrantView;
+use crate::extensions::declaration::views::settings_page::record_view::RecordView;
+use crate::extensions::runtime::lifecycle::state::desired::Desired;
+use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {

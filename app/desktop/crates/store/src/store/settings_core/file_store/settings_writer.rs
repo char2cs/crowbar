@@ -6,7 +6,7 @@ use std::thread::JoinHandle;
 
 use settings::Value;
 
-use crate::live::{Outcome, OutcomeSink};
+use crate::model::live::{Outcome, OutcomeSink};
 use crate::store::settings_core::file_store::json_file::JsonFile;
 use crate::store::settings_core::file_store::settings_writer::pending_save::PendingSave;
 

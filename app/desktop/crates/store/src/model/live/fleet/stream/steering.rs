@@ -1,4 +1,4 @@
-use crate::live::fleet::{Fleet, StreamControl};
+use crate::model::live::fleet::{Fleet, StreamControl};
 
 impl Fleet {
     pub(crate) fn steer(
@@ -33,8 +33,8 @@ mod tests {
     use tokio::sync::{Notify, mpsc, oneshot};
 
     use super::*;
-    use crate::live::fleet::member::Member;
-    use crate::live::fleet::tests::fleet;
+    use crate::model::live::fleet::stream::member::Member;
+    use crate::model::live::fleet::tests::fleet;
 
     struct Host {
         inbox: mpsc::UnboundedReceiver<StreamControl>,

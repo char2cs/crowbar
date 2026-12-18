@@ -1,4 +1,4 @@
-use crate::store::pairing::offer::Offer;
+use crate::store::pair::pairing::offer::Offer;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OfferState {

@@ -1,5 +1,5 @@
-use crate::extensions::host::host_extensions::HostExtensions;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::runtime::host::host_extensions::HostExtensions;
 
 impl HostExtensions {
     pub(in crate::model::extensions) fn enabled_entry(

@@ -1,8 +1,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use crate::live::fleet::host_desk::book_error::BookError;
-use crate::live::fleet::host_desk::pairing_request::PairingRequest;
+use crate::model::live::fleet::host_desk::book_error::BookError;
+use crate::model::live::fleet::host_desk::pairing_request::PairingRequest;
 
 pub type BookFuture<T> = Pin<Box<dyn Future<Output = Result<T, BookError>> + Send>>;
 

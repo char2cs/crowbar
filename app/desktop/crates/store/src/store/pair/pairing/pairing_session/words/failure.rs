@@ -1,4 +1,4 @@
-use crate::store::pairing::pairing_session::words::refusal::Refusal;
+use crate::store::pair::pairing::pairing_session::words::refusal::Refusal;
 
 const KEYCHAIN_MARK: &str = "could not be recorded (keychain: ";
 const STILL_LISTED: &str = "revoking the token on the host failed";

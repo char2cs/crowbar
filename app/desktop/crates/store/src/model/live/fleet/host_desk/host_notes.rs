@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::error::{Error, Result};
-use crate::live::files::DiskFiles;
-use crate::live::files::{Files, read_text};
-use crate::live::fleet::host_desk::note::Note;
+use crate::model::live::files::DiskFiles;
+use crate::model::live::files::{Files, read_text};
+use crate::model::live::fleet::host_desk::note::Note;
 
 #[derive(Debug)]
 pub struct HostNotes {

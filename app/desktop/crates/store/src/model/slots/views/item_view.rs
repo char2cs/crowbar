@@ -1,8 +1,8 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::slots::decoration::Decoration;
-use crate::slots::decoration_kind::DecorationKind;
+use crate::slots::marking::decoration::Decoration;
+use crate::slots::marking::decoration_kind::DecorationKind;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ItemView {

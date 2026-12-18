@@ -2,13 +2,13 @@ use std::sync::Arc;
 
 use keymap::ExtensionCommand;
 
-use crate::extensions::actions::action_call::ActionCall;
-use crate::extensions::actions::action_origin::ActionOrigin;
-use crate::extensions::actions::action_target::ActionTarget;
-use crate::extensions::commands::keymap_commands;
-use crate::live::{HostSlot, State};
-use crate::sidebar_model::plan::{Plan, runner};
-use crate::sidebar_model::reads::{active_project, files, host_of};
+use crate::extensions::invocation::actions::action_call::ActionCall;
+use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
+use crate::extensions::invocation::actions::request::action_target::ActionTarget;
+use crate::extensions::invocation::commands::dispatch::keymap_commands;
+use crate::model::live::{HostSlot, State};
+use crate::model::sidebar::plan::{Plan, execution::runner};
+use crate::model::sidebar::reads::{active_project, file::files, host_of};
 use crate::store::Store;
 
 impl Store {

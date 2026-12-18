@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use crate::slots::decoration_kind::DecorationKind;
+use crate::slots::marking::decoration_kind::DecorationKind;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Decoration {

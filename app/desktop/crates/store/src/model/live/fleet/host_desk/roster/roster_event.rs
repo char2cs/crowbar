@@ -3,7 +3,7 @@ use std::fmt;
 use journal::Level;
 
 use crate::error::Error;
-use crate::live::fleet::host_desk::BookError;
+use crate::model::live::fleet::host_desk::BookError;
 
 pub(crate) enum RosterEvent<'a> {
     KeyKept { error: &'a BookError, host: &'a str },

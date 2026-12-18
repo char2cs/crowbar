@@ -1,5 +1,3 @@
-mod sync;
-pub(crate) use sync::{announcement, connected, reception, snapshot};
-mod delta;
-pub(crate) use delta::{change, changed, next, pushed};
+pub(crate) mod change_feed;
 pub(crate) mod follower;
+pub(crate) mod handshake;

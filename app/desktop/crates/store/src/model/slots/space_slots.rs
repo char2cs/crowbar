@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use crate::slots::change::Change;
-use crate::slots::decoration::Decoration;
-use crate::slots::reception::Reception;
-use crate::slots::space_sync::SpaceSync;
-use crate::slots::target::Target;
-use crate::slots::target_kind::TargetKind;
+use crate::slots::marking::decoration::Decoration;
+use crate::slots::marking::target::Target;
+use crate::slots::marking::target_kind::TargetKind;
+use crate::slots::slot_sync::change::Change;
+use crate::slots::slot_sync::reception::Reception;
+use crate::slots::slot_sync::space_sync::SpaceSync;
 use crate::slots::views::entry_view::EntryView;
 use crate::slots::views::item_view::ItemView;
 use crate::slots::views::key_view::KeyView;
@@ -164,7 +164,7 @@ impl SpaceSlots {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::slots::target_kind::TargetKind;
+    use crate::slots::marking::target_kind::TargetKind;
 
     const FILLED: &str = r#"[
         {"owner":"git","targetKind":"file","targetId":"a.go","surface":"row.badges","items":[{"kind":"badge","data":{"text":"M"}},{"kind":"sparkle"}]},

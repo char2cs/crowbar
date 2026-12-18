@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::live::HostSpec;
+use crate::model::live::HostSpec;
 use crate::store::Ports;
 use crate::store::Store;
 
@@ -19,7 +19,7 @@ pub(crate) fn paired_store_on(
 
 fn paired_over(
     id: &str,
-    desk: crate::live::HostDesk,
+    desk: crate::model::live::HostDesk,
 ) -> Store {
     let transport: Arc<dyn protocol::DaemonTransport> = FakeDaemon::shared();
     let local = HostSpec {

@@ -1,7 +1,7 @@
 use daemonapi::Switch;
 use serde::Deserialize;
 
-use crate::live::held::entities::pending_move::PendingMove;
+use crate::model::live::held::entities::tree::pending_move::PendingMove;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

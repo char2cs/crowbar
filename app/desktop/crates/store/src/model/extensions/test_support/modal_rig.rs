@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use daemonapi::FakeDaemon;
 
-use crate::live::{HostSpec, State};
+use crate::model::live::{HostSpec, State};
 
 const GET: &str = "GET";
 

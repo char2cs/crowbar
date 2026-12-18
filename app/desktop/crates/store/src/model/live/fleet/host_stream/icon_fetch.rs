@@ -5,11 +5,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::journal_sink::emit;
-use crate::live::Entities;
-use crate::live::fleet::host_stream::icon_ask::IconAsk;
-use crate::live::fleet::host_stream::icon_fetch::icon_fetch_event::IconFetchEvent;
-use crate::live::state::Hub;
-use crate::live::state::State;
+use crate::model::live::Entities;
+use crate::model::live::fleet::host_stream::icon_ask::IconAsk;
+use crate::model::live::fleet::host_stream::icon_fetch::icon_fetch_event::IconFetchEvent;
+use crate::model::live::state::Hub;
+use crate::model::live::state::State;
 
 const MAX_ICON_BYTES: usize = 8 * 1024 * 1024;
 
@@ -122,7 +122,7 @@ mod tests {
     use super::*;
     use daemonapi::Frame;
 
-    use crate::live::held::IconCache;
+    use crate::model::live::held::IconCache;
     use crate::test_support::state;
 
     fn hub_of(state: State) -> Arc<Hub> {

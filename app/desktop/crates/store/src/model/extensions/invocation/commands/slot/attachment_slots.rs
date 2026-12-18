@@ -1,7 +1,7 @@
 use protocol::{AttachmentType, CommandId, Contribution, DisplayText, ExtensionId, SlotItems};
 
-use crate::extensions::declared::attachment_type_decl::AttachmentTypeDecl;
-use crate::extensions::views::entry_view::EntryView;
+use crate::extensions::declaration::declared::content::attachment_type_decl::AttachmentTypeDecl;
+use crate::extensions::declaration::views::entry_view::EntryView;
 
 pub(crate) fn declared(entries: &[EntryView]) -> SlotItems<AttachmentType> {
     SlotItems(entries.iter().filter_map(of_entry).flatten().collect())

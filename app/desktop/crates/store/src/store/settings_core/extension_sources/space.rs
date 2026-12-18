@@ -3,8 +3,8 @@ use std::sync::{Arc, Weak};
 use settings::Change;
 
 use super::values::held_value;
-use crate::live::Hub;
-use crate::sidebar_model::reads::active_project;
+use crate::model::live::Hub;
+use crate::model::sidebar::reads::active_project;
 use crate::store::settings_core::SettingsCore;
 
 pub(super) async fn watch(
