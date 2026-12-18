@@ -1,15 +1,16 @@
-package migration
+package legacyworld
 
 import (
 	"errors"
 
-	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
 func reconcile(
 	counts migrate.Counts,
-	before legacy.LegacySnapshot,
+	before snapshot.Snapshot,
 ) error {
 	accounted := sumOf(counts, labelThreads, labelTombstonedChats, labelUnplacedChats, labelDroppedChats)
 	return errors.Join(
@@ -32,12 +33,12 @@ func mismatch(
 }
 
 func rehungBefore(
-	before legacy.LegacySnapshot,
+	before snapshot.Snapshot,
 ) (
 	rehung int64,
 ) {
-	for _, row := range before.Rows {
-		if row.Fate == legacy.FateRehungToRoot && !hiddenByDesign(row.Class) {
+	for _, entry := range before.Rows {
+		if entry.Fate == row.FateRehungToRoot && !hiddenByDesign(entry.Class) {
 			rehung++
 		}
 	}
@@ -45,18 +46,18 @@ func rehungBefore(
 }
 
 func hiddenByDesign(
-	class legacy.LegacyClass,
+	class row.Class,
 ) bool {
-	return class == legacy.ClassHomeWorkspace || class == legacy.ClassDefaultCheckout
+	return class == row.ClassHomeWorkspace || class == row.ClassDefaultCheckout
 }
 
 func shownOutsideRepos(
-	before legacy.LegacySnapshot,
+	before snapshot.Snapshot,
 ) (
 	shownCount int64,
 ) {
-	for _, row := range before.Rows {
-		if row.Class == legacy.ClassRepoOutsidePath && shown(row.Fate) {
+	for _, entry := range before.Rows {
+		if entry.Class == row.ClassRepoOutsidePath && shown(entry.Fate) {
 			shownCount++
 		}
 	}
@@ -64,7 +65,7 @@ func shownOutsideRepos(
 }
 
 func shown(
-	fate legacy.LegacyFate,
+	fate row.Fate,
 ) bool {
-	return fate == legacy.FatePlaced || fate == legacy.FateRehungToRoot
+	return fate == row.FatePlaced || fate == row.FateRehungToRoot
 }

@@ -71,7 +71,7 @@ func TestConvertChat_AChangedConversionRaisesTheConverterVersion(t *testing.T) {
 		require.NoError(t, err)
 		sum.Write(raw)
 	}
-	_, err := convert.ConvertChat(legacychat.Chat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, fixture.Nobody)
+	_, err := convert.Chat(legacychat.Chat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, fixture.Nobody)
 	sum.Write([]byte(err.Error()))
 
 	assert.Equal(t, convertedByVersion(plan.ConverterVersion), hex.EncodeToString(sum.Sum(nil)))

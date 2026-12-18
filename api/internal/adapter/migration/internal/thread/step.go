@@ -67,7 +67,7 @@ func (s threadStep) plan(
 	if err != nil {
 		return nil, fmt.Errorf("migration: threads: read legacy chats: %w", err)
 	}
-	return threadplan.PlanThreads(env.Home, snapshot, chats)
+	return threadplan.Threads(env.Home, snapshot, chats)
 }
 
 func writeThreadItems(

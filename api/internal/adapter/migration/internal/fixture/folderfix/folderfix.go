@@ -82,53 +82,64 @@ func foldersLegacyHome(
 	corpus FoldersCorpus,
 	managed string,
 ) snapshot.Home {
-	live := corpus.Live
 	return snapshot.Home{
-		Projects: []workspace.Project{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
-		Workspaces: []workspace.Workspace{
-			{ID: "home1", ProjectID: "p1", Kind: workspace.KindHome},
-			{ID: "dw1", RepositoryID: "r1", ProjectID: "p1", RefName: "main", IsDefault: true, Provisioning: workspace.Shared},
-			{ID: "w1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: filepath.Join(live, "w1"), Provisioning: workspace.Provisioned},
-			{ID: "w2", RepositoryID: "r1", ProjectID: "p1", RefName: "old", CheckoutPath: corpus.Missing, Provisioning: workspace.Provisioned},
-			{ID: "w3", RepositoryID: "r1", ProjectID: "p1", RefName: "release", Status: workspace.StatusLocked, HeldByPath: "/code/p1/main", Provisioning: workspace.Placeholder},
-			{ID: "w4", RepositoryID: "r1", ProjectID: "p1", RefName: "hotfix", HeldByPath: "/code/p1/main", Provisioning: workspace.Placeholder},
-			{ID: "w5", RepositoryID: "r1", ProjectID: "p1", RefName: "stable", Status: workspace.StatusLocked, HeldByPath: "/elsewhere/checkout", Provisioning: workspace.Placeholder},
-			{ID: "w6", RepositoryID: "r1", ProjectID: "p1", RefName: "managed", HeldByPath: managed, Provisioning: workspace.Placeholder},
-			{ID: "w7", RepositoryID: "r1", ProjectID: "p1", RefName: "lts", Status: workspace.StatusLocked, Provisioning: workspace.Placeholder},
-			{ID: "w8", RepositoryID: "r1", ProjectID: "p1", RefName: "nested", CheckoutPath: filepath.Join(live, "w8"), Provisioning: workspace.Provisioned},
-			{ID: "w9", RepositoryID: "r1", ProjectID: "p1", RefName: "dead", Status: workspace.StatusDeleted, Provisioning: workspace.Provisioned},
-			{ID: "w11", RepositoryID: "r1", ProjectID: "p1", RefName: "orphaned", CheckoutPath: filepath.Join(live, "w11"), Provisioning: workspace.Provisioned},
-			{ID: "dw2", RepositoryID: "r2", ProjectID: "p1", RefName: "main", IsDefault: true, Provisioning: workspace.Shared},
-			{ID: "w10", RepositoryID: "r2", ProjectID: "p1", RefName: "side", CheckoutPath: filepath.Join(live, "w10"), Provisioning: workspace.Provisioned},
-		},
+		Projects:   []workspace.Project{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
+		Workspaces: foldersWorkspaces(corpus, managed),
 		Repos: []workspace.Repository{
 			{ID: "r1", ProjectID: "p1", Name: "app", Path: "/code/p1/app", AvatarEmoji: "🧪"},
 			{ID: "r2", ProjectID: "p1", Name: "elsewhere", Path: "/srv/elsewhere"},
 			{ID: "r3", ProjectID: "p1", Name: "lib", Path: "/code/p1/lib", AvatarHasIcon: true},
 		},
-		Nodes: []node.Node{
-			{ID: "home1", Kind: node.KindWorkspace},
-			{ID: "f1", Kind: node.KindFolder, Order: 0},
-			{ID: "r1", Kind: node.KindRepo, ParentID: "f1", Order: 3},
-			{ID: "r2", Kind: node.KindRepo, Order: 1},
-			{ID: "r3", Kind: node.KindRepo, Order: 4},
-			{ID: "dw1", Kind: node.KindWorkspace, ParentID: "r1", Order: 0},
-			{ID: "w1", Kind: node.KindWorkspace, ParentID: "dw1", Order: 1},
-			{ID: "w2", Kind: node.KindWorkspace, ParentID: "r1", Order: 2},
-			{ID: "w3", Kind: node.KindWorkspace, ParentID: "r1", Order: 3},
-			{ID: "w4", Kind: node.KindWorkspace, ParentID: "r1", Order: 4},
-			{ID: "w5", Kind: node.KindWorkspace, ParentID: "r1", Order: 5},
-			{ID: "w6", Kind: node.KindWorkspace, ParentID: "r1", Order: 6},
-			{ID: "w7", Kind: node.KindWorkspace, ParentID: "r1", Order: 7},
-			{ID: "c4", Kind: node.KindChat, ParentID: "dw1", Order: 8},
-			{ID: "w8", Kind: node.KindWorkspace, ParentID: "c4", Order: 0},
-			{ID: "w9", Kind: node.KindWorkspace, ParentID: "r1", Order: 9},
-			{ID: "w11", Kind: node.KindWorkspace, ParentID: "ghost", Order: 10},
-			{ID: "dw2", Kind: node.KindWorkspace, ParentID: "r2", Order: 0},
-			{ID: "w10", Kind: node.KindWorkspace, ParentID: "dw2", Order: 1},
-		},
+		Nodes:   foldersNodes(),
 		Folders: []node.Folder{{ID: "f1", Name: "Docs", HomeID: "home1"}},
 		Chats:   []chat.Chat{{ID: "c4", Workspace: "dw1", Placement: node.Placement{ParentID: "dw1", Order: 8}}},
+	}
+}
+
+func foldersWorkspaces(
+	corpus FoldersCorpus,
+	managed string,
+) []workspace.Workspace {
+	live := corpus.Live
+	return []workspace.Workspace{
+		{ID: "home1", ProjectID: "p1", Kind: workspace.KindHome},
+		{ID: "dw1", RepositoryID: "r1", ProjectID: "p1", RefName: "main", IsDefault: true, Provisioning: workspace.Shared},
+		{ID: "w1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: filepath.Join(live, "w1"), Provisioning: workspace.Provisioned},
+		{ID: "w2", RepositoryID: "r1", ProjectID: "p1", RefName: "old", CheckoutPath: corpus.Missing, Provisioning: workspace.Provisioned},
+		{ID: "w3", RepositoryID: "r1", ProjectID: "p1", RefName: "release", Status: workspace.StatusLocked, HeldByPath: "/code/p1/main", Provisioning: workspace.Placeholder},
+		{ID: "w4", RepositoryID: "r1", ProjectID: "p1", RefName: "hotfix", HeldByPath: "/code/p1/main", Provisioning: workspace.Placeholder},
+		{ID: "w5", RepositoryID: "r1", ProjectID: "p1", RefName: "stable", Status: workspace.StatusLocked, HeldByPath: "/elsewhere/checkout", Provisioning: workspace.Placeholder},
+		{ID: "w6", RepositoryID: "r1", ProjectID: "p1", RefName: "managed", HeldByPath: managed, Provisioning: workspace.Placeholder},
+		{ID: "w7", RepositoryID: "r1", ProjectID: "p1", RefName: "lts", Status: workspace.StatusLocked, Provisioning: workspace.Placeholder},
+		{ID: "w8", RepositoryID: "r1", ProjectID: "p1", RefName: "nested", CheckoutPath: filepath.Join(live, "w8"), Provisioning: workspace.Provisioned},
+		{ID: "w9", RepositoryID: "r1", ProjectID: "p1", RefName: "dead", Status: workspace.StatusDeleted, Provisioning: workspace.Provisioned},
+		{ID: "w11", RepositoryID: "r1", ProjectID: "p1", RefName: "orphaned", CheckoutPath: filepath.Join(live, "w11"), Provisioning: workspace.Provisioned},
+		{ID: "dw2", RepositoryID: "r2", ProjectID: "p1", RefName: "main", IsDefault: true, Provisioning: workspace.Shared},
+		{ID: "w10", RepositoryID: "r2", ProjectID: "p1", RefName: "side", CheckoutPath: filepath.Join(live, "w10"), Provisioning: workspace.Provisioned},
+	}
+}
+
+func foldersNodes() []node.Node {
+	return []node.Node{
+		{ID: "home1", Kind: node.KindWorkspace},
+		{ID: "f1", Kind: node.KindFolder, Order: 0},
+		{ID: "r1", Kind: node.KindRepo, ParentID: "f1", Order: 3},
+		{ID: "r2", Kind: node.KindRepo, Order: 1},
+		{ID: "r3", Kind: node.KindRepo, Order: 4},
+		{ID: "dw1", Kind: node.KindWorkspace, ParentID: "r1", Order: 0},
+		{ID: "w1", Kind: node.KindWorkspace, ParentID: "dw1", Order: 1},
+		{ID: "w2", Kind: node.KindWorkspace, ParentID: "r1", Order: 2},
+		{ID: "w3", Kind: node.KindWorkspace, ParentID: "r1", Order: 3},
+		{ID: "w4", Kind: node.KindWorkspace, ParentID: "r1", Order: 4},
+		{ID: "w5", Kind: node.KindWorkspace, ParentID: "r1", Order: 5},
+		{ID: "w6", Kind: node.KindWorkspace, ParentID: "r1", Order: 6},
+		{ID: "w7", Kind: node.KindWorkspace, ParentID: "r1", Order: 7},
+		{ID: "c4", Kind: node.KindChat, ParentID: "dw1", Order: 8},
+		{ID: "w8", Kind: node.KindWorkspace, ParentID: "c4", Order: 0},
+		{ID: "w9", Kind: node.KindWorkspace, ParentID: "r1", Order: 9},
+		{ID: "w11", Kind: node.KindWorkspace, ParentID: "ghost", Order: 10},
+		{ID: "dw2", Kind: node.KindWorkspace, ParentID: "r2", Order: 0},
+		{ID: "w10", Kind: node.KindWorkspace, ParentID: "dw2", Order: 1},
 	}
 }
 

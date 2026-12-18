@@ -35,14 +35,14 @@ func FolderItems(
 	items []Item,
 	err error,
 ) {
-	plan, err := PlanUserFolders(snapshot, outside, spaces)
+	plan, err := UserFolders(snapshot, outside, spaces)
 	if err != nil {
 		return nil, err
 	}
 	return append(plan.skipped, orderedFolderItems(plan.rooted)...), nil
 }
 
-func PlanUserFolders(
+func UserFolders(
 	snapshot snapshotpkg.Snapshot,
 	outside map[string]workspace.Repository,
 	spaces []string,

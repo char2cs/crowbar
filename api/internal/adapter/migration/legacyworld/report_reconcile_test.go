@@ -1,4 +1,4 @@
-package migration
+package legacyworld
 
 import (
 	"testing"
@@ -6,18 +6,20 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func reportBefore() legacy.LegacySnapshot {
-	return legacy.LegacySnapshot{
-		Home: legacy.LegacyHome{Chats: []legacy.LegacyChat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
-		Rows: []legacy.LegacyRow{
-			{ID: "c1", Class: legacy.ClassChat, Fate: legacy.FatePlaced},
-			{ID: "c2", Class: legacy.ClassChat, Fate: legacy.FateRehungToRoot},
-			{ID: "r1", Class: legacy.ClassRepoOutsidePath, Fate: legacy.FateRehungToRoot},
-			{ID: "r2", Class: legacy.ClassRepoOutsidePath, Fate: legacy.FateDroppedOrphan},
+func reportBefore() snapshot.Snapshot {
+	return snapshot.Snapshot{
+		Home: snapshot.Home{Chats: []chat.Chat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
+		Rows: []row.Row{
+			{ID: "c1", Class: row.ClassChat, Fate: row.FatePlaced},
+			{ID: "c2", Class: row.ClassChat, Fate: row.FateRehungToRoot},
+			{ID: "r1", Class: row.ClassRepoOutsidePath, Fate: row.FateRehungToRoot},
+			{ID: "r2", Class: row.ClassRepoOutsidePath, Fate: row.FateDroppedOrphan},
 		},
 	}
 }
@@ -63,7 +65,7 @@ func TestReportOf_RefusesACountThatDoesNotMatchTheLegacyHome(t *testing.T) {
 			counts := reportAfter()
 			tt.change(counts)
 
-			_, err := ReportCountsOf(counts, reportBefore())
+			_, err := reportCountsOf(counts, reportBefore())
 
 			require.ErrorIs(t, err, ErrReportMismatch)
 			var got ReportMismatch
@@ -78,26 +80,26 @@ func TestReportOf_NamesEveryMismatchAtOnce(t *testing.T) {
 	counts["placements"] = 1
 	counts["repo_spaces"] = 0
 
-	_, err := ReportCountsOf(counts, reportBefore())
+	_, err := reportCountsOf(counts, reportBefore())
 
 	require.ErrorContains(t, err, "placements: 3 before the migration, 1 after")
 	require.ErrorContains(t, err, "orphan Spaces: 1 before the migration, 0 after")
 }
 
 func reHungRow(
-	class legacy.LegacyClass,
-) legacy.LegacySnapshot {
-	return legacy.LegacySnapshot{Rows: []legacy.LegacyRow{
-		{ID: "x", Class: class, Fate: legacy.FateRehungToRoot},
+	class row.Class,
+) snapshot.Snapshot {
+	return snapshot.Snapshot{Rows: []row.Row{
+		{ID: "x", Class: class, Fate: row.FateRehungToRoot},
 	}}
 }
 
 func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
-	for _, class := range []legacy.LegacyClass{
-		legacy.ClassChat, legacy.ClassUserFolder, legacy.ClassDeletedWorkspace,
+	for _, class := range []row.Class{
+		row.ClassChat, row.ClassUserFolder, row.ClassDeletedWorkspace,
 	} {
 		t.Run(string(class), func(t *testing.T) {
-			_, err := ReportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
+			_, err := reportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
 
 			require.NoError(t, err)
 		})
@@ -105,9 +107,9 @@ func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
 }
 
 func TestReportOf_LeavesOutReHungRowsHiddenByDesign(t *testing.T) {
-	for _, class := range []legacy.LegacyClass{legacy.ClassHomeWorkspace, legacy.ClassDefaultCheckout} {
+	for _, class := range []row.Class{row.ClassHomeWorkspace, row.ClassDefaultCheckout} {
 		t.Run(string(class), func(t *testing.T) {
-			_, err := ReportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
+			_, err := reportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
 
 			var got ReportMismatch
 			require.ErrorAs(t, err, &got)

@@ -1,6 +1,6 @@
 package placements
 
 type Tree interface {
-	Placements
+	Source
 	Folders
 }

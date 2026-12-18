@@ -66,7 +66,24 @@ func Plan(
 	if err != nil {
 		return migrate.Plan{}, err
 	}
-	r := Recorded{
+	r := recordedOf(env)
+	owed := map[Duty]int64{}
+	for chatID, n := range counts {
+		owed[r.Owed(chatID, n)]++
+	}
+	ranBefore := len(env.Earlier)+len(env.Notes) > 0
+	plan = owedActions(owed, ranBefore)
+	changedSince := ranBefore && !seen
+	if plan.Empty() && changedSince {
+		plan.Actions = []migrate.Action{{Kind: migrate.Record, Subject: "legacy files changed since the last run", Count: 1}}
+	}
+	return plan, nil
+}
+
+func recordedOf(
+	env migrate.Env,
+) Recorded {
+	return Recorded{
 		Marked: func(key string) (
 			migrate.Counts,
 			bool,
@@ -82,11 +99,14 @@ func Plan(
 			return n, ok
 		},
 	}
-	owed := map[Duty]int64{}
-	for chatID, n := range counts {
-		owed[r.Owed(chatID, n)]++
-	}
-	ranBefore := len(env.Earlier)+len(env.Notes) > 0
+}
+
+func owedActions(
+	owed map[Duty]int64,
+	ranBefore bool,
+) (
+	plan migrate.Plan,
+) {
 	if n := owed[DutyConvert]; n > 0 {
 		plan.Actions = append(plan.Actions, migrate.Action{Kind: migrate.Convert, Subject: "legacy chats → chat ledger", Count: n})
 		plan.RewritesState = !ranBefore
@@ -99,11 +119,7 @@ func Plan(
 			Kind: migrate.Convert, Subject: "converted chats an older build added to", Count: n,
 		})
 	}
-	changedSince := ranBefore && !seen
-	if plan.Empty() && changedSince {
-		plan.Actions = []migrate.Action{{Kind: migrate.Record, Subject: "legacy files changed since the last run", Count: 1}}
-	}
-	return plan, nil
+	return plan
 }
 
 func Settled(

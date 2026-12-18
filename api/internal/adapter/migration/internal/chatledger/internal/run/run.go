@@ -203,7 +203,7 @@ func convertSafely(
 			res, err = output.Result{}, fmt.Errorf("chatledger: convert %s: panic: %v", chat.ChatID, p)
 		}
 	}()
-	return convert.ConvertChat(chat, owner)
+	return convert.Chat(chat, owner)
 }
 
 func WithStore(

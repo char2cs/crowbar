@@ -83,7 +83,7 @@ func TestReadLegacy_AnUnreadablePromptIsNamedNotFatal(t *testing.T) {
 	assert.Empty(t, got[0].Prompts)
 	require.Len(t, got[0].Unreadable, 1)
 	assert.Contains(t, got[0].Unreadable[0], "prompt bad.json: unreadable")
-	_, err = convert.ConvertChat(got[0], fixture.Nobody)
+	_, err = convert.Chat(got[0], fixture.Nobody)
 	require.ErrorIs(t, err, convert.ErrUnreadable)
 	assert.Contains(t, err.Error(), got[0].Unreadable[0])
 }
@@ -126,7 +126,7 @@ func checkLostBinding(
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
-	res, err := convert.ConvertChat(got[1], fixture.Nobody)
+	res, err := convert.Chat(got[1], fixture.Nobody)
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.LeftOut)
 	kinds := kindsOf(res.Rows)
@@ -145,7 +145,7 @@ func TestReadLegacy_AConversationWithAnUnreadableTimeKeepsItsBinding(t *testing.
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
-	res, err := convert.ConvertChat(got[1], fixture.Nobody)
+	res, err := convert.Chat(got[1], fixture.Nobody)
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.LeftOut)
 	marker := fixture.RowsOf(res, ledger.KindMarker)
@@ -332,7 +332,7 @@ func convertNoPanic(
 			t.Fatalf("%s: chat %s: the conversion panicked: %v", damaged, chat.ChatID, p)
 		}
 	}()
-	return convert.ConvertChat(chat, fixture.Nobody)
+	return convert.Chat(chat, fixture.Nobody)
 }
 
 func readLegacy(

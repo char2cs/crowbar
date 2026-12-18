@@ -8,7 +8,7 @@ import (
 
 type Sources struct {
 	Records    workspace.Records
-	Placements placements.Placements
+	Placements placements.Source
 	Ledger     handoffrecord.Ledger
 	Store      Store
 }

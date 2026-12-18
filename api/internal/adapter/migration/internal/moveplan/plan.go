@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func PlanMoves(
+func Moves(
 	targets moveTargets,
 	pending []Pending,
 ) (

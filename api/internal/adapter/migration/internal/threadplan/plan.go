@@ -24,7 +24,7 @@ type threadPlan struct {
 	kept    map[string]string
 }
 
-func PlanThreads(
+func Threads(
 	h home.Home,
 	snapshot snapshotpkg.Snapshot,
 	chats []chat.Record,
@@ -32,7 +32,7 @@ func PlanThreads(
 	items []Item,
 	err error,
 ) {
-	folders, err := folderplan.NewFolderPlan(h, snapshot, chats)
+	folders, err := folderplan.New(h, snapshot, chats)
 	if err != nil {
 		return nil, err
 	}

@@ -1,4 +1,4 @@
-package migration
+package legacyworld
 
 import (
 	"testing"
@@ -6,16 +6,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
 func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
-	before := legacy.LegacySnapshot{
-		Home: legacy.LegacyHome{Chats: []legacy.LegacyChat{{ID: "c1"}, {ID: "c2"}}},
-		Rows: []legacy.LegacyRow{
-			{ID: "c1", Class: legacy.ClassChat, Fate: legacy.FatePlaced},
-			{ID: "c2", Class: legacy.ClassChat, Fate: legacy.FateRehungToRoot},
+	before := snapshot.Snapshot{
+		Home: snapshot.Home{Chats: []chat.Chat{{ID: "c1"}, {ID: "c2"}}},
+		Rows: []row.Row{
+			{ID: "c1", Class: row.ClassChat, Fate: row.FatePlaced},
+			{ID: "c2", Class: row.ClassChat, Fate: row.FateRehungToRoot},
 		},
 	}
 	after := migrate.Counts{
@@ -24,7 +26,7 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 		"repo_spaces": 0, "pending-moves": 2,
 	}
 
-	got, err := ReportCountsOf(after, before)
+	got, err := reportCountsOf(after, before)
 
 	require.NoError(t, err)
 	assert.Equal(t, ReportCounts{
@@ -41,7 +43,7 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 }
 
 func TestReportOf_AnEmptyHomeReportsZeros(t *testing.T) {
-	got, err := ReportCountsOf(migrate.Counts{}, legacy.LegacySnapshot{})
+	got, err := reportCountsOf(migrate.Counts{}, snapshot.Snapshot{})
 
 	require.NoError(t, err)
 	assert.Equal(t, ReportCounts{}, got)

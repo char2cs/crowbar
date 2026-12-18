@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func PlanDrop(
+func Drop(
 	legacy []legacyoperation.Operation,
 ) (
 	items []Item,

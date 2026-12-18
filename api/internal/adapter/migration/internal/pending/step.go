@@ -51,7 +51,7 @@ func (s pendingStep) apply(
 	if err != nil {
 		return nil, fmt.Errorf("migration: pending: read legacy chats: %w", err)
 	}
-	items, err := pendingplan.PlanPending(env.Home, snapshot, chats, s.clock.Now())
+	items, err := pendingplan.Pending(env.Home, snapshot, chats, s.clock.Now())
 	if err != nil {
 		return nil, err
 	}

@@ -71,7 +71,7 @@ func (s moveStep) plan(
 	if err != nil {
 		return nil, fmt.Errorf("migration: moves: read legacy chats: %w", err)
 	}
-	plan, err := folderplan.NewFolderPlan(env.Home, snapshot, chats)
+	plan, err := folderplan.New(env.Home, snapshot, chats)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (s moveStep) plan(
 	if err != nil {
 		return nil, err
 	}
-	threads, err := threadplan.PlanThreads(env.Home, snapshot, chats)
+	threads, err := threadplan.Threads(env.Home, snapshot, chats)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +87,7 @@ func (s moveStep) plan(
 	if err != nil {
 		return nil, err
 	}
-	return moveplan.PlanMoves(moveplan.NewMoveTargets(plan, folders), pending), nil
+	return moveplan.Moves(moveplan.NewTargets(plan, folders), pending), nil
 }
 
 func (s moveStep) pending(

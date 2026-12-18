@@ -21,6 +21,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -59,7 +60,7 @@ func expected(
 }
 
 func talliesOf(
-	c migration.ReportCounts,
+	c legacyworld.ReportCounts,
 ) tallies {
 	return tallies{c.Threads, c.Folders, c.Placements, c.Rehung, c.Skipped, c.Flattened}
 }
@@ -132,6 +133,8 @@ func TestMigration_TranscriptsPointAtThreads(t *testing.T) {
 	assert.Equal(t, u.Want.Attachments, count(t, agents, refs, threadsDir+"/"))
 }
 
+const splitViewDBStep = 17
+
 func lockOverrides(
 	t *testing.T,
 	r *migration.Recorder,
@@ -140,7 +143,9 @@ func lockOverrides(
 ) {
 	t.Helper()
 	for _, key := range r.Keys(migration.HandoffPrefix + migration.HandoffLocks) {
-		var lock legacy.HandoffLock
+		var lock struct {
+			LockOverride *bool `json:"lockOverride"`
+		}
 		require.NoError(t, json.Unmarshal(r.Values[strings.TrimPrefix(key, migration.HandoffPrefix)], &lock))
 		if lock.LockOverride != nil && *lock.LockOverride {
 			locked++
@@ -405,7 +410,7 @@ func TestMigration_SplitRoutesNeverLandOnATableAnOwnerCreated(t *testing.T) {
 
 	boot(t, u)
 
-	carried := migratetest.Applied(t, u.Home)[legacy.StepSplitViewDB]
+	carried := migratetest.Applied(t, u.Home)[splitViewDBStep]
 	require.NotEmpty(t, carried)
 	for table := range carried[0] {
 		assertSameShape(t, owners, table, legacyShapes[table])

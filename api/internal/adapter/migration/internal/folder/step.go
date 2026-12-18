@@ -51,7 +51,7 @@ func (s folderStep) apply(
 	if err != nil {
 		return nil, fmt.Errorf("migration: folders: read legacy chats: %w", err)
 	}
-	items, err := folderplan.PlanFolders(env.Home, snapshot, chats)
+	items, err := folderplan.Folders(env.Home, snapshot, chats)
 	if err != nil {
 		return nil, err
 	}

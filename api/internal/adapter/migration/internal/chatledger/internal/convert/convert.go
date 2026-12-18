@@ -33,7 +33,7 @@ const (
 	ruleRunner
 )
 
-func ConvertChat(
+func Chat(
 	in legacychat.Chat,
 	owner output.Owner,
 ) (

@@ -39,7 +39,7 @@ type Plan struct {
 	SpaceIDs  []string
 }
 
-func PlanFolders(
+func Folders(
 	h home.Home,
 	snapshot snapshotpkg.Snapshot,
 	chats []chat.Record,
@@ -47,14 +47,14 @@ func PlanFolders(
 	items []Item,
 	err error,
 ) {
-	plan, err := NewFolderPlan(h, snapshot, chats)
+	plan, err := New(h, snapshot, chats)
 	if err != nil {
 		return nil, err
 	}
 	return plan.Items()
 }
 
-func NewFolderPlan(
+func New(
 	h home.Home,
 	snapshot snapshotpkg.Snapshot,
 	chats []chat.Record,
@@ -194,7 +194,7 @@ func (p Plan) Items() (
 	items []Item,
 	err error,
 ) {
-	userPlan, err := spaceplan.PlanUserFolders(p.Snapshot, p.Spaces.Outside, p.SpaceIDs)
+	userPlan, err := spaceplan.UserFolders(p.Snapshot, p.Spaces.Outside, p.SpaceIDs)
 	if err != nil {
 		return nil, err
 	}

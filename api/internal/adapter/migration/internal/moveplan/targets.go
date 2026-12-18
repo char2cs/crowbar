@@ -9,7 +9,7 @@ type moveTargets struct {
 	checkouts map[string]string
 }
 
-func NewMoveTargets(
+func NewTargets(
 	plan folderplan.Plan,
 	items []folderplan.Item,
 ) (

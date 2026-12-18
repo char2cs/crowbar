@@ -27,7 +27,7 @@ type pendingPlan struct {
 	now      time.Time
 }
 
-func PlanPending(
+func Pending(
 	h home.Home,
 	snapshot snapshotpkg.Snapshot,
 	chats []chat.Record,
@@ -36,7 +36,7 @@ func PlanPending(
 	items []Item,
 	err error,
 ) {
-	folders, err := folderplan.NewFolderPlan(h, snapshot, chats)
+	folders, err := folderplan.New(h, snapshot, chats)
 	if err != nil {
 		return nil, err
 	}

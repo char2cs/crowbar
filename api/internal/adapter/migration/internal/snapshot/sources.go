@@ -10,7 +10,7 @@ import (
 
 type Sources struct {
 	Records    workspace.Records
-	Placements placements.Placements
+	Placements placements.Source
 	Folders    placements.Folders
 }
 

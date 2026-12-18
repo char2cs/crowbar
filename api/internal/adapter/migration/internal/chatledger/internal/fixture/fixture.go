@@ -43,7 +43,25 @@ func At(
 func Ptr(t time.Time) *time.Time { return &t }
 
 func ChatA() legacychat.Chat {
-	const p, run, chat = "claude", "run-1", "chat-a"
+	const chat = "chat-a"
+	return legacychat.Chat{
+		ChatID: chat,
+		Conversations: []dialogue.Conversation{
+			{ChatID: chat, ProviderID: "claude", SessionID: "S-old", FirstSeenAt: At(10, 0, 0), LastActiveAt: At(10, 30, 0)},
+			{ChatID: chat, ProviderID: "claude", SessionID: "S-new", FirstSeenAt: At(10, 40, 0), LastActiveAt: At(10, 45, 0)},
+		},
+		Turns:         chatATurns(chat),
+		Tools:         chatATools(chat),
+		Subagents:     chatASubagents(chat),
+		Interruptions: chatAInterruptions(chat),
+		Choices:       chatAChoices(chat),
+		Prompts:       chatAPrompts(),
+	}
+}
+
+func chatATurns(
+	chat string,
+) []turnpkg.Turn {
 	turn := func(
 		id string,
 		role string,
@@ -54,7 +72,7 @@ func ChatA() legacychat.Chat {
 		text string,
 	) turnpkg.Turn {
 		return turnpkg.Turn{
-			ID: id, ChatID: chat, Role: role, ProviderID: p, RunnerID: run, SessionID: "S-old",
+			ID: id, ChatID: chat, Role: role, ProviderID: "claude", RunnerID: "run-1", SessionID: "S-old",
 			Text: text, Seq: seq, DisplayOrder: order, StartedAt: start, EndedAt: end,
 		}
 	}
@@ -69,50 +87,66 @@ func ChatA() legacychat.Chat {
 		turn("n-1", convert.RoleNotice, 13, 4, At(10, 16, 0), nil, "usage limit reached"),
 	}
 	turns[1].Effort, turns[1].Plan = "high", `[{"text":"look","status":"completed"}]`
-	return legacychat.Chat{
-		ChatID: chat,
-		Conversations: []dialogue.Conversation{
-			{ChatID: chat, ProviderID: p, SessionID: "S-old", FirstSeenAt: At(10, 0, 0), LastActiveAt: At(10, 30, 0)},
-			{ChatID: chat, ProviderID: p, SessionID: "S-new", FirstSeenAt: At(10, 40, 0), LastActiveAt: At(10, 45, 0)},
+	return turns
+}
+
+func chatATools(
+	chat string,
+) []turnpkg.Tool {
+	return []turnpkg.Tool{
+		{
+			ID: "t-1", TurnID: "open-chat-a-run-1", ChatID: chat, Name: "Read", Kind: "read", Seq: 2,
+			Locations: `[{"path":"/w/a.go","line":3}]`, RequestRef: "req/t-1", ResultRef: "res/t-1",
+			Status: "ok", DurationMS: 40, StartedAt: At(10, 1, 30), EndedAt: Ptr(At(10, 1, 31)),
 		},
-		Turns: turns,
-		Tools: []turnpkg.Tool{
-			{
-				ID: "t-1", TurnID: "open-chat-a-run-1", ChatID: chat, Name: "Read", Kind: "read", Seq: 2,
-				Locations: `[{"path":"/w/a.go","line":3}]`, RequestRef: "req/t-1", ResultRef: "res/t-1",
-				Status: "ok", DurationMS: 40, StartedAt: At(10, 1, 30), EndedAt: Ptr(At(10, 1, 31)),
-			},
-			{
-				ID: "t-2", ChatID: chat, Name: "Bash", Kind: "execute", SubagentID: "sa-1", Seq: 6,
-				RequestRef: "req/t-2", ResultRef: "res/t-2", Status: "error", Error: "exit 1",
-				StartedAt: At(10, 5, 40), EndedAt: Ptr(At(10, 5, 41)),
-			},
+		{
+			ID: "t-2", ChatID: chat, Name: "Bash", Kind: "execute", SubagentID: "sa-1", Seq: 6,
+			RequestRef: "req/t-2", ResultRef: "res/t-2", Status: "error", Error: "exit 1",
+			StartedAt: At(10, 5, 40), EndedAt: Ptr(At(10, 5, 41)),
 		},
-		Subagents: []turnpkg.Subagent{
-			{
-				ID: "sa-1", TurnID: "msg-2", ChatID: chat, AgentType: "explore", Seq: 5,
-				Messages: `[{"text":"looking"},{"text":"found it"}]`, StartedAt: At(10, 5, 30), EndedAt: Ptr(At(10, 5, 50)),
-			},
-			{ID: "sa-2", TurnID: "msg-3", ChatID: chat, AgentType: "general", Seq: 10, StartedAt: At(10, 13, 0)},
+	}
+}
+
+func chatASubagents(
+	chat string,
+) []turnpkg.Subagent {
+	return []turnpkg.Subagent{
+		{
+			ID: "sa-1", TurnID: "msg-2", ChatID: chat, AgentType: "explore", Seq: 5,
+			Messages: `[{"text":"looking"},{"text":"found it"}]`, StartedAt: At(10, 5, 30), EndedAt: Ptr(At(10, 5, 50)),
 		},
-		Interruptions: []turnpkg.Interruption{
-			{ID: "i-2", TurnID: "msg-1", ChatID: chat, Kind: convert.KindPermission, Seq: 2, DisplayOrder: 1, At: At(10, 1, 40)},
-			{
-				ID: "i-1", TurnID: "msg-2", ChatID: chat, Kind: convert.KindCompaction, Seq: 8, DisplayOrder: 2,
-				At: At(10, 7, 0), ResolvedAt: Ptr(At(10, 7, 10)),
-			},
+		{ID: "sa-2", TurnID: "msg-3", ChatID: chat, AgentType: "general", Seq: 10, StartedAt: At(10, 13, 0)},
+	}
+}
+
+func chatAInterruptions(
+	chat string,
+) []turnpkg.Interruption {
+	return []turnpkg.Interruption{
+		{ID: "i-2", TurnID: "msg-1", ChatID: chat, Kind: convert.KindPermission, Seq: 2, DisplayOrder: 1, At: At(10, 1, 40)},
+		{
+			ID: "i-1", TurnID: "msg-2", ChatID: chat, Kind: convert.KindCompaction, Seq: 8, DisplayOrder: 2,
+			At: At(10, 7, 0), ResolvedAt: Ptr(At(10, 7, 10)),
 		},
-		Choices: []dialogue.Choice{
-			{
-				ID: "ch-1", TurnID: "msg-1", ChatID: chat, Kind: "tool_permission", ToolID: "t-1", ToolName: "Read",
-				Title: "Allow Read?", Options: `[{"id":"allow","kind":"allow","label":"Allow"}]`, Seq: 2,
-				At: At(10, 1, 40), ResolvedAt: Ptr(At(10, 1, 45)), Resolution: "answered", AnsweredOptionIDs: `["allow"]`,
-			},
+	}
+}
+
+func chatAChoices(
+	chat string,
+) []dialogue.Choice {
+	return []dialogue.Choice{
+		{
+			ID: "ch-1", TurnID: "msg-1", ChatID: chat, Kind: "tool_permission", ToolID: "t-1", ToolName: "Read",
+			Title: "Allow Read?", Options: `[{"id":"allow","kind":"allow","label":"Allow"}]`, Seq: 2,
+			At: At(10, 1, 40), ResolvedAt: Ptr(At(10, 1, 45)), Resolution: "answered", AnsweredOptionIDs: `["allow"]`,
 		},
-		Prompts: []dialogue.Prompt{
-			{RequestID: "req-1", Text: "first prompt", State: "accepted", ProviderID: p, CreatedAt: At(10, 0, 50), UpdatedAt: At(10, 1, 0)},
-			{RequestID: "req-9", Text: "lost prompt", State: "uncertain", ProviderID: p, CreatedAt: At(10, 20, 0), UpdatedAt: At(10, 20, 5)},
-		},
+	}
+}
+
+func chatAPrompts() []dialogue.Prompt {
+	return []dialogue.Prompt{
+		{RequestID: "req-1", Text: "first prompt", State: "accepted", ProviderID: "claude", CreatedAt: At(10, 0, 50), UpdatedAt: At(10, 1, 0)},
+		{RequestID: "req-9", Text: "lost prompt", State: "uncertain", ProviderID: "claude", CreatedAt: At(10, 20, 0), UpdatedAt: At(10, 20, 5)},
 	}
 }
 
@@ -153,7 +187,7 @@ func Convert(
 	owner output.Owner,
 ) output.Result {
 	t.Helper()
-	res, err := convert.ConvertChat(in, owner)
+	res, err := convert.Chat(in, owner)
 	require.NoError(t, err)
 	return res
 }

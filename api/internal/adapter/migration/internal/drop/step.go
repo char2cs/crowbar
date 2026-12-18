@@ -47,7 +47,7 @@ func (s dropStep) apply(
 		return nil, fmt.Errorf("migration: drop: open destination: %w", err)
 	}
 	defer func() { err = errors.Join(err, session.Close()) }()
-	if err := writeDropItems(ctx, session, cp, dropplan.PlanDrop(legacy)); err != nil {
+	if err := writeDropItems(ctx, session, cp, dropplan.Drop(legacy)); err != nil {
 		return nil, err
 	}
 	if err := dropLegacyState(ctx, session, cp); err != nil {

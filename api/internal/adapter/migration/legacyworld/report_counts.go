@@ -1,7 +1,7 @@
-package migration
+package legacyworld
 
 import (
-	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
@@ -38,9 +38,9 @@ type ReportCounts struct {
 	PendingMoves       int64
 }
 
-func ReportCountsOf(
+func reportCountsOf(
 	counts migrate.Counts,
-	before legacy.LegacySnapshot,
+	before snapshot.Snapshot,
 ) (
 	report ReportCounts,
 	err error,
@@ -69,4 +69,13 @@ func sumOf(
 		total += counts[label]
 	}
 	return total
+}
+
+func (w World) ReportCounts(
+	counts migrate.Counts,
+) (
+	ReportCounts,
+	error,
+) {
+	return reportCountsOf(counts, w.snapshot)
 }
