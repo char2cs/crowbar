@@ -9,7 +9,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -419,8 +420,8 @@ func (r *rig) repoKey() string {
 	return repoPrefix + r.repo.Dir()
 }
 
-func (r *rig) call() guest.Call {
-	return guest.Call{
+func (r *rig) call() invocation.Call {
+	return invocation.Call{
 		SpaceID:   spaceID,
 		FolderKey: r.repoKey(),
 		ThreadID:  threadID,
@@ -428,7 +429,7 @@ func (r *rig) call() guest.Call {
 	}
 }
 
-func (r *rig) callAt(key string) guest.Call {
+func (r *rig) callAt(key string) invocation.Call {
 	call := r.call()
 	call.FolderKey = key
 	return call
@@ -539,10 +540,10 @@ func (r *rig) head() string {
 func requireKind(
 	t *testing.T,
 	err error,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) {
 	t.Helper()
-	var guestErr guest.Error
+	var guestErr problem.Error
 	if !errors.As(err, &guestErr) || guestErr.Kind != kind {
 		t.Fatalf("err = %v, want kind %s", err, kind)
 	}

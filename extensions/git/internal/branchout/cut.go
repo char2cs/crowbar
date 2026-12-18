@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -21,25 +23,25 @@ const (
 )
 
 func (s *Service) Cut(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	c, err := s.prepare(call, raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	note, err := s.run(c)
 	if err != nil {
-		return guest.ActionResult{}, s.fail(c, err)
+		return answer.ActionResult{}, s.fail(c, err)
 	}
 	return noteResult(note)
 }
 
 func (s *Service) prepare(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
 	c cutting,
@@ -50,13 +52,13 @@ func (s *Service) prepare(
 		return cutting{}, err
 	}
 	if values.Branch == "" {
-		return cutting{}, guest.Invalid(noBranch)
+		return cutting{}, problem.Invalid(noBranch)
 	}
 	if call.CWD == "" {
-		return cutting{}, guest.Invalid(noCheckout)
+		return cutting{}, problem.Invalid(noCheckout)
 	}
 	if ownedKey(call) == "" {
-		return cutting{}, guest.Invalid(noParent)
+		return cutting{}, problem.Invalid(noParent)
 	}
 	thread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
@@ -64,7 +66,7 @@ func (s *Service) prepare(
 	}
 	target, found := s.deps.Keys.Parse(thread.PendingMove)
 	if !found || target.Kind != KindWorktree {
-		return cutting{}, guest.Invalid(noPending)
+		return cutting{}, problem.Invalid(noPending)
 	}
 	return cutting{
 		space:  call.SpaceID,
@@ -127,11 +129,11 @@ func (s *Service) fail(
 	cause error,
 ) error {
 	s.warn(s.deps.Notices.Set(c.thread, failed(c.branch, cause.Error(), c.turn)))
-	var denied guest.Error
-	if errors.As(cause, &denied) && denied.Kind == guest.KindNeedsApproval {
+	var denied problem.Error
+	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return denied
 	}
-	return guest.Failed(cause.Error())
+	return problem.Failed(cause.Error())
 }
 
 func (s *Service) warn(err error) {

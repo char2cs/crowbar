@@ -4,9 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
@@ -22,13 +24,13 @@ type patternPush struct {
 }
 
 type folders struct {
-	listed  []hostfolder.Folder
+	listed  []spec.Folder
 	pushed  []patternPush
 	failure error
 }
 
 func (f *folders) List(space string) (
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
@@ -48,11 +50,11 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 	deps := wire.NewDeps(wire.Ports{
 		Index:       source,
 		Pusher:      source,
-		Files:       disk{failure: guest.Error{Kind: guest.KindNotFound}},
+		Files:       disk{failure: problem.Error{Kind: problem.KindNotFound}},
 		Git:         &git{},
 		Decorations: (&screen{}).imports(),
 	})
-	checkout := ignore.Checkout{Key: "repo:/r", Root: "/r", Kind: ignore.KindRepo, BadgeKey: "repo:/r"}
+	checkout := listing.Checkout{Key: "repo:/r", Root: "/r", Kind: listing.KindRepo, BadgeKey: "repo:/r"}
 	if err := ignore.New(deps).Sync("space", checkout); err == nil {
 		t.Fatal("sync of a checkout whose directory is missing succeeded")
 	}

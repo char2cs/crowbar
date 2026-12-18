@@ -3,7 +3,7 @@ package diff
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
@@ -13,9 +13,9 @@ func GuestError(err error) error {
 	var notRegular side.NotRegularError
 	switch {
 	case errors.As(err, &invalid), errors.As(err, &sideInvalid):
-		return guest.Invalid(err.Error())
+		return problem.Invalid(err.Error())
 	case errors.As(err, &notRegular):
-		return guest.Refused(err.Error())
+		return problem.Refused(err.Error())
 	}
-	return guest.Failed(err.Error())
+	return problem.Failed(err.Error())
 }

@@ -4,7 +4,9 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -15,33 +17,33 @@ const (
 )
 
 func (s *Service) Detach(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	owner, owned := folder.ParseKey(call.FolderKey)
 	if !owned || owner.Kind == folder.KindRepo {
-		return guest.ActionResult{}, guest.Invalid(reasonNotHeld)
+		return answer.ActionResult{}, problem.Invalid(reasonNotHeld)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	stored, found := known.byKey[call.FolderKey]
 	if !found {
-		return guest.ActionResult{}, guest.Error{Kind: guest.KindNotFound, Message: fmt.Sprintf(reasonNoFolder, call.FolderKey)}
+		return answer.ActionResult{}, problem.Error{Kind: problem.KindNotFound, Message: fmt.Sprintf(reasonNoFolder, call.FolderKey)}
 	}
 	branch := branchOf(owner, stored.Spec)
 	if err = s.release(call, owner.Root, branch); err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
-	return guest.ActionResult{}, s.rehome(call, owner.Root, branch, stored)
+	return answer.ActionResult{}, s.rehome(call, owner.Root, branch, stored)
 }
 
 func (s *Service) release(
-	call guest.Call,
+	call invocation.Call,
 	repo string,
 	branch string,
 ) error {
@@ -53,9 +55,9 @@ func (s *Service) release(
 	case holder.Kind == worktree.Free:
 		return nil
 	case holder.Kind == worktree.HeldByManaged:
-		return guest.Failed(reasonHeldManaged)
+		return problem.Failed(reasonHeldManaged)
 	case !folder.Inside(call.SpaceRoot, holder.Path):
-		return guest.Failed(reasonHeldOutside)
+		return problem.Failed(reasonHeldOutside)
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
 		return fmt.Errorf("branchimport: detach %s: %w", holder.Path, err)
@@ -64,7 +66,7 @@ func (s *Service) release(
 }
 
 func (s *Service) rehome(
-	call guest.Call,
+	call invocation.Call,
 	repo string,
 	branch string,
 	stored folder.Stored,
@@ -82,7 +84,7 @@ func (s *Service) rehome(
 }
 
 func (s *Service) readd(
-	call guest.Call,
+	call invocation.Call,
 	repo string,
 	branch string,
 	stored folder.Stored,
@@ -92,7 +94,7 @@ func (s *Service) readd(
 		return err
 	}
 	if _, err = s.deps.Checkouts.AddExisting(repo, path, branch); err != nil {
-		return guest.Failed(fmt.Sprintf(reasonAddFailed, err))
+		return problem.Failed(fmt.Sprintf(reasonAddFailed, err))
 	}
 	spec := stored.Spec
 	spec.Path = &path

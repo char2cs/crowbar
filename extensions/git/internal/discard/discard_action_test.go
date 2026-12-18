@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type discardActionCase struct {
 	name      string
 	id        string
-	call      guest.Call
+	call      invocation.Call
 	values    string
 	wantCalls []string
 	wantErr   bool
@@ -37,27 +37,27 @@ func TestDiscardActionsReachDiscardWithConsentRetryStateAndBranchChoice(t *testi
 		{
 			name:    "the hold run refuses work at risk under keep",
 			id:      discard.ActionDiscard,
-			call:    guest.Call{Consent: guest.ConsentKeep},
+			call:    invocation.Call{Consent: invocation.ConsentKeep},
 			values:  `{}`,
 			wantErr: true,
 		},
 		{
 			name:      "delete anyway removes it and ticks the branch",
 			id:        discard.ActionDiscardDone,
-			call:      guest.Call{Consent: guest.ConsentDiscard},
+			call:      invocation.Call{Consent: invocation.ConsentDiscard},
 			values:    `{"dropBranch":true}`,
 			wantCalls: []string{"folder.remove wt:a", "git /r branch -D feat/a"},
 		},
 		{
 			name:      "a checked retry state removes without checking again",
 			id:        discard.ActionDiscard,
-			call:      guest.Call{Consent: guest.ConsentKeep, RetryState: checkedJSON},
+			call:      invocation.Call{Consent: invocation.ConsentKeep, RetryState: checkedJSON},
 			wantCalls: []string{"folder.remove wt:a"},
 		},
 		{
 			name:      "the owned folder wins over the call folder",
 			id:        discard.ActionDiscardDone,
-			call:      guest.Call{Consent: guest.ConsentDiscard, OwnedFolder: bKey},
+			call:      invocation.Call{Consent: invocation.ConsentDiscard, OwnedFolder: bKey},
 			values:    `{}`,
 			wantCalls: []string{"folder.remove wt:b"},
 		},

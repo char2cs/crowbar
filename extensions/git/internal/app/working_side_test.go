@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type workingCase struct {
@@ -24,7 +25,7 @@ func (tc workingCase) run(t *testing.T) {
 	if tc.fault != nil {
 		w.host.Faults.Inject(fake.CallFsRead, *tc.fault, 1)
 	}
-	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), CWD: w.repo.Dir()}
+	call := invocation.Call{SpaceID: testSpace, FolderKey: w.repoKey(), CWD: w.repo.Dir()}
 	result, err := w.router.Action("git.diff", call, `{"view":"sides","path":"scratch.txt"}`)
 	if err != nil {
 		t.Fatalf("sides: %v", err)
@@ -41,7 +42,7 @@ func newSide(
 	var texts struct {
 		New *string `json:"new"`
 	}
-	if err := guest.DecodeJSON([]byte(value), &texts); err != nil || texts.New == nil {
+	if err := codec.DecodeJSON([]byte(value), &texts); err != nil || texts.New == nil {
 		t.Fatalf("sides = %s: %v", value, err)
 	}
 	return *texts.New

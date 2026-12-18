@@ -3,7 +3,7 @@ package tool_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -28,14 +28,14 @@ func TestPostFailures(t *testing.T) {
 		built := outlineRig()
 		built.scopes.err = errPort
 		failure := built.failure(t, tool.NamePost, postArgsFor("a.go", 1, 1, "right", "b"))
-		equal(t, guest.KindFailed, failure.Kind)
+		equal(t, problem.KindFailed, failure.Kind)
 		contains(t, failure.Message, "agenttools: post_review_comment: outline: port down")
 	})
 	t.Run("write refused", func(t *testing.T) {
 		built := outlineRig(tool.FileOutline{Path: "a.go", Hunks: []tool.Hunk{{NewStart: 1, NewLines: 5}}})
 		built.threads.writeErr = errPort
 		failure := built.failure(t, tool.NamePost, postArgsFor("a.go", 1, 1, "right", "b"))
-		equal(t, guest.KindFailed, failure.Kind)
+		equal(t, problem.KindFailed, failure.Kind)
 		contains(t, failure.Message, "agenttools: post_review_comment: port down")
 	})
 }

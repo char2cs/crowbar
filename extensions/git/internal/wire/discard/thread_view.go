@@ -2,7 +2,7 @@ package discard
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type threadView struct {
@@ -18,7 +18,7 @@ func (t threadView) List(folder string) (
 		return nil, err
 	}
 	for _, thread := range found {
-		listed = append(listed, discard.Thread{ID: thread.ID, Running: thread.State == hostthread.StateRunning})
+		listed = append(listed, discard.Thread{ID: thread.ID, Running: thread.State == state.Running})
 	}
 	return listed, nil
 }

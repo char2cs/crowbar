@@ -3,25 +3,26 @@ package tool
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 const scopeFailed = "agenttools: get_review_scope: %w"
 
 func (s *Service) getScope(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := decode[scopeArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	scope, err := s.deps.Scopes.Scope(ownerOf(call))
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(scopeFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(scopeFailed, err)
 	}
 	page := forwardWindow(len(scope.Files), in.Offset, in.Limit, defaultScopeFiles, maxScopeFiles)
 	note := forwardNote("changed files", NameScope, page)

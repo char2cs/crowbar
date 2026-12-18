@@ -1,32 +1,35 @@
 package discard
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+)
 
 func (s *Service) removeAction(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	return removal(call, s.Remove)
 }
 
 func (s *Service) removeDoneAction(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	return removal(call, s.RemoveDone)
 }
 
 func removal(
-	call guest.Call,
+	call invocation.Call,
 	run func(RepoRequest) error,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	err = run(RepoRequest{
@@ -35,7 +38,7 @@ func removal(
 		Consent: Consent(call.Consent),
 	})
 	if err != nil {
-		return guest.ActionResult{}, actionError(err)
+		return answer.ActionResult{}, actionError(err)
 	}
-	return guest.ActionResult{}, nil
+	return answer.ActionResult{}, nil
 }

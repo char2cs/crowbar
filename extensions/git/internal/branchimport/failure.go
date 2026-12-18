@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -54,15 +54,15 @@ func (s *Service) failureOf(
 	a attempt,
 	cause error,
 ) failure {
-	var denied guest.Error
-	if errors.As(cause, &denied) && denied.Kind == guest.KindNeedsApproval {
+	var denied problem.Error
+	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return failure{reason: needsApprovalReason, actions: []string{retryAction}, err: denied}
 	}
 	if held, found := s.heldFailure(a); found {
 		return held
 	}
 	reason := reasonOf(cause, a.branch)
-	return failure{reason: reason, actions: []string{retryAction}, err: guest.Failed(reason)}
+	return failure{reason: reason, actions: []string{retryAction}, err: problem.Failed(reason)}
 }
 
 func (s *Service) heldFailure(a attempt) (
@@ -89,7 +89,7 @@ func refusal(
 	reason string,
 	actions ...string,
 ) failure {
-	return failure{reason: reason, actions: actions, err: guest.Failed(reason)}
+	return failure{reason: reason, actions: actions, err: problem.Failed(reason)}
 }
 
 func reasonOf(
@@ -108,8 +108,8 @@ func (s *Service) offer(
 	actions []string,
 ) error {
 	kept := slices.DeleteFunc(slices.Clone(s.deps.Actions.Get(folderID)), isRepair)
-	for _, action := range actions {
-		kept = append(kept, lock.ActionState{ID: action, Enabled: true})
+	for _, actionValue := range actions {
+		kept = append(kept, action.State{ID: actionValue, Enabled: true})
 	}
 	if err := s.deps.Actions.Set(folderID, kept); err != nil {
 		return fmt.Errorf("branchimport: offer %s: %w", folderID, err)
@@ -117,6 +117,6 @@ func (s *Service) offer(
 	return nil
 }
 
-func isRepair(state lock.ActionState) bool {
+func isRepair(state action.State) bool {
 	return state.ID == retryAction || state.ID == detachAction
 }

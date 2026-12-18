@@ -1,23 +1,25 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 const surfaceActions = "row.actions"
 
 type Actions struct {
-	store client
+	store surface.Client
 }
 
-func NewActions(imports Imports) Actions {
-	return Actions{store: client{imports: imports}}
+func NewActions(imports surface.Imports) Actions {
+	return Actions{store: surface.Client{Imports: imports}}
 }
 
-func (a Actions) Get(folder string) (states []lock.ActionState) {
-	for _, item := range a.store.get(types.TargetFolder(folder), surfaceActions) {
+func (a Actions) Get(folder string) (states []action.State) {
+	for _, item := range a.store.Get(types.TargetFolder(folder), surfaceActions) {
 		if actions := item.Actions(); actions != nil {
 			states = append(states, decodeStates(actions.Slice())...)
 		}
@@ -27,7 +29,7 @@ func (a Actions) Get(folder string) (states []lock.ActionState) {
 
 func (a Actions) Set(
 	folder string,
-	items []lock.ActionState,
+	items []action.State,
 ) error {
 	encoded := make([]types.ActionState, 0, len(items))
 	for _, item := range items {
@@ -39,13 +41,13 @@ func (a Actions) Set(
 			Tooltip: cm.None[string](),
 		})
 	}
-	return a.store.set(types.TargetFolder(folder), surfaceActions, []types.Decoration{types.DecorationActions(cm.ToList(encoded))})
+	return a.store.Set(types.TargetFolder(folder), surfaceActions, []types.Decoration{types.DecorationActions(cm.ToList(encoded))})
 }
 
-func decodeStates(states []types.ActionState) (decoded []lock.ActionState) {
-	decoded = make([]lock.ActionState, 0, len(states))
+func decodeStates(states []types.ActionState) (decoded []action.State) {
+	decoded = make([]action.State, 0, len(states))
 	for _, state := range states {
-		decoded = append(decoded, lock.ActionState{ID: state.ID, Enabled: state.Enabled})
+		decoded = append(decoded, action.State{ID: state.ID, Enabled: state.Enabled})
 	}
 	return decoded
 }

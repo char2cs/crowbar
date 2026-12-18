@@ -1,6 +1,8 @@
 package repoimport
 
-import hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+)
 
 type threadView struct {
 	source Threads
@@ -13,7 +15,7 @@ func (t threadView) Create(
 	id string,
 	err error,
 ) {
-	return t.source.Create(hostthread.Spec{SpaceID: space, Folder: folder})
+	return t.source.Create(state.Spec{SpaceID: space, Folder: folder})
 }
 
 func (t threadView) List(folder string) (

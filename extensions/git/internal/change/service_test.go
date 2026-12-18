@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
@@ -28,7 +28,7 @@ type world struct {
 	point     status.ForkPoint
 	summaries []diff.Summary
 	threads   []review.Thread
-	strategy  lock.Strategy
+	strategy  scope.Strategy
 	pull      *forge.PRInfo
 	faults    map[string]error
 	diffRefs  []string
@@ -47,7 +47,7 @@ func newWorld() *world {
 		parents:  map[string]change.Folder{childKey: {Key: parentKey, Kind: change.KindWorktree, Path: "/w/parent", Branch: parentName}},
 		snap:     status.Snapshot{Branch: childName},
 		point:    status.ForkPoint{Commit: forkCommit, HasCommits: true},
-		strategy: lock.StrategyMerge,
+		strategy: scope.StrategyMerge,
 		faults:   map[string]error{},
 	}
 }
@@ -128,7 +128,7 @@ func (w *world) List(_ string) (
 }
 
 func (w *world) Strategy(_ string) (
-	strategy lock.Strategy,
+	strategy scope.Strategy,
 	err error,
 ) {
 	return w.strategy, w.faults["strategy"]

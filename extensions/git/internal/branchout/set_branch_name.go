@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -21,27 +23,27 @@ const (
 )
 
 func (s *Service) SetBranchName(
-	call guest.Call,
+	call invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	name, err := decodeName(args)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	if name == "" {
-		return guest.ToolOutcome{}, guest.Invalid(emptyName)
+		return answer.ToolOutcome{}, problem.Invalid(emptyName)
 	}
 	target, err := s.locate(call)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	if err = s.rename(target, name); err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: renamedText + name}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: renamedText + name}}, nil
 }
 
 func (s *Service) rename(
@@ -69,14 +71,14 @@ func (s *Service) rename(
 	return nil
 }
 
-func (s *Service) locate(call guest.Call) (
+func (s *Service) locate(call invocation.Call) (
 	target renaming,
 	err error,
 ) {
 	key := ownedKey(call)
 	owner, found := s.deps.Keys.Parse(key)
 	if !found {
-		return renaming{}, guest.Refused(notInRepository)
+		return renaming{}, problem.Refused(notInRepository)
 	}
 	if err = requireWorktree(owner); err != nil {
 		return renaming{}, err
@@ -86,7 +88,7 @@ func (s *Service) locate(call guest.Call) (
 		return renaming{}, fmt.Errorf("branchout: lock state: %w", err)
 	}
 	if locked {
-		return renaming{}, guest.Refused(lockedReason)
+		return renaming{}, problem.Refused(lockedReason)
 	}
 	specs, err := s.deps.Folders.List(call.SpaceID)
 	if err != nil {
@@ -96,7 +98,7 @@ func (s *Service) locate(call guest.Call) (
 		return spec.Key == key
 	})
 	if index < 0 {
-		return renaming{}, guest.Error{Kind: guest.KindNotFound, Message: "no folder " + key}
+		return renaming{}, problem.Error{Kind: problem.KindNotFound, Message: "no folder " + key}
 	}
 	return renaming{space: call.SpaceID, key: key, root: owner.Root, path: owner.Path, spec: specs[index]}, nil
 }
@@ -106,9 +108,9 @@ func requireWorktree(owner Owner) error {
 	case KindWorktree:
 		return nil
 	case KindPlaceholder:
-		return guest.Refused(unbornReason)
+		return problem.Refused(unbornReason)
 	}
-	return guest.Refused(adoptedReason)
+	return problem.Refused(adoptedReason)
 }
 
 func (s *Service) currentBranch(path string) (
@@ -120,7 +122,7 @@ func (s *Service) currentBranch(path string) (
 		return "", fmt.Errorf("branchout: current branch: %w", err)
 	}
 	if result.ExitCode == missingExit {
-		return "", guest.Refused(detachedHead)
+		return "", problem.Refused(detachedHead)
 	}
 	if err = cli.RequireSuccess("symbolic-ref", result); err != nil {
 		return "", fmt.Errorf("branchout: current branch: %w", err)
@@ -137,7 +139,7 @@ func (s *Service) requireFree(
 		return fmt.Errorf("branchout: resolve %s: %w", name, err)
 	}
 	if result.ExitCode == 0 {
-		return guest.Refused(fmt.Sprintf(takenReason, name))
+		return problem.Refused(fmt.Sprintf(takenReason, name))
 	}
 	if result.ExitCode != missingExit {
 		return fmt.Errorf("branchout: resolve %s: %w", name, cli.RequireSuccess("rev-parse", result))

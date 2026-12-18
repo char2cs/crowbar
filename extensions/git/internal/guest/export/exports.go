@@ -1,10 +1,12 @@
 package export
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"go.bytecodealliance.org/cm"
 
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
 type exports struct {
@@ -30,7 +32,7 @@ func (e exports) onEvent(
 	payload witguest.JSON,
 	context witguest.Context,
 ) cm.Result[witguest.Error, struct{}, witguest.Error] {
-	event := guest.Event{ID: id, Name: name, Payload: string(payload)}
+	event := invocation.Event{ID: id, Name: name, Payload: string(payload)}
 	if err := e.router.Event(decodeCall(context), event); err != nil {
 		return cm.Err[cm.Result[witguest.Error, struct{}, witguest.Error]](encodeError(err))
 	}
@@ -77,7 +79,7 @@ func (e exports) serve(
 	context witguest.Context,
 ) cm.Result[witguest.ErrorShape, witguest.JSON, witguest.Error] {
 	type result = cm.Result[witguest.ErrorShape, witguest.JSON, witguest.Error]
-	key := guest.ServeKey{Interface: iface, Function: function}
+	key := slot.ServeKey{Interface: iface, Function: function}
 	value, err := e.router.Serve(key, decodeCall(context), string(args))
 	if err != nil {
 		return cm.Err[result](encodeError(err))

@@ -4,22 +4,25 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func (a *actions) diff(
-	call guest.Call,
+	call invocation.Call,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	var req request
 	if err = guest.DecodeValues(call, values, &req); err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	ref, err := Resolve(a.refs, call, req.Commit)
 	if err != nil {
-		return guest.ActionResult{}, GuestError(err)
+		return answer.ActionResult{}, GuestError(err)
 	}
 	view := scoped{reader: a.reader, dir: call.CWD, ref: ref, ranged: req.Commit != ""}
 	switch req.View {
@@ -32,5 +35,5 @@ func (a *actions) diff(
 	case viewSides:
 		return reply(a.sides.Read(call.CWD, ref, req.Path, req.OldPath))
 	}
-	return guest.ActionResult{}, guest.Invalid(fmt.Sprintf(unknownViewFmt, req.View))
+	return answer.ActionResult{}, problem.Invalid(fmt.Sprintf(unknownViewFmt, req.View))
 }

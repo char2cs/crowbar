@@ -3,6 +3,8 @@ package thread
 import (
 	"fmt"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 func (p *Port) Running(folder string) (
@@ -16,6 +18,6 @@ func (p *Port) Running(folder string) (
 	return slices.ContainsFunc(listed, isRunning), nil
 }
 
-func isRunning(thread Thread) bool {
-	return thread.State == StateRunning
+func isRunning(thread state.Thread) bool {
+	return thread.State == state.Running
 }

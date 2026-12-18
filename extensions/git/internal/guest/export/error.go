@@ -2,31 +2,31 @@ package export
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func encodeError(err error) types.Error {
-	failure := guest.AsError(err)
+	failure := problem.AsError(err)
 	switch failure.Kind {
-	case guest.KindRefused:
+	case problem.KindRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case guest.KindNeedsApproval:
+	case problem.KindNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case guest.KindUnavailable:
+	case problem.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case guest.KindInvalid:
+	case problem.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case guest.KindNotFound:
+	case problem.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case guest.KindConflict:
+	case problem.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case guest.KindTimeout:
+	case problem.KindTimeout:
 		return types.ErrorTimeout()
-	case guest.KindCancelled:
+	case problem.KindCancelled:
 		return types.ErrorCancelled()
-	case guest.KindFull:
+	case problem.KindFull:
 		return types.ErrorFull()
-	case guest.KindFailed:
+	case problem.KindFailed:
 		return types.ErrorFailed(failure.Message)
 	}
 	return types.ErrorFailed(failure.Message)

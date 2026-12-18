@@ -3,7 +3,8 @@ package migrate
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 )
 
 const defaultStrategy = "merge"
@@ -26,17 +27,17 @@ func (r lockRecord) empty() bool {
 
 func (s *Service) carryLock(
 	owner string,
-	entry Entry,
+	entry record.Entry,
 ) error {
-	var record lockRecord
-	if err := guest.DecodeJSON(entry.Value, &record); err != nil {
-		return RecordError{Key: entry.Key, Reason: err.Error()}
+	var recordValue lockRecord
+	if err := codec.DecodeJSON(entry.Value, &recordValue); err != nil {
+		return record.Error{Key: entry.Key, Reason: err.Error()}
 	}
-	record = record.nonDefault()
-	if record.empty() {
+	recordValue = recordValue.nonDefault()
+	if recordValue.empty() {
 		return nil
 	}
-	data, err := guest.EncodeJSON(record)
+	data, err := codec.EncodeJSON(recordValue)
 	if err != nil {
 		return fmt.Errorf("migrate: encode lock %s: %w", owner, err)
 	}

@@ -4,23 +4,24 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type unusable struct {
 	name   string
 	queued bool
-	call   func(r *rig) guest.Call
+	call   func(r *rig) invocation.Call
 	fault  fake.CallName
-	want   guest.ErrorKind
+	want   problem.ErrorKind
 }
 
 func TestCutRejectsWhatItCannotRun(t *testing.T) {
 	tests := []unusable{
-		{name: "nothing pending", call: (*rig).call, want: guest.KindInvalid},
-		{name: "no working directory", queued: true, call: withoutCheckout, want: guest.KindInvalid},
-		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: guest.KindInvalid},
-		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fake.CallThreadsGet, want: guest.KindFailed},
+		{name: "nothing pending", call: (*rig).call, want: problem.KindInvalid},
+		{name: "no working directory", queued: true, call: withoutCheckout, want: problem.KindInvalid},
+		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: problem.KindInvalid},
+		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fake.CallThreadsGet, want: problem.KindFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -29,13 +30,13 @@ func TestCutRejectsWhatItCannotRun(t *testing.T) {
 	}
 }
 
-func withoutCheckout(r *rig) guest.Call {
+func withoutCheckout(r *rig) invocation.Call {
 	call := r.call()
 	call.CWD = ""
 	return call
 }
 
-func withoutFolder(r *rig) guest.Call {
+func withoutFolder(r *rig) invocation.Call {
 	call := r.call()
 	call.FolderKey = ""
 	return call
@@ -54,7 +55,7 @@ func requireUnusable(
 		r.fail(tt.fault)
 	}
 	_, err := r.service.Cut(tt.call(r), cutValues)
-	requireKind(t, guest.AsError(err), tt.want)
+	requireKind(t, problem.AsError(err), tt.want)
 	requireEqual(t, len(r.host.Operations.Started()), 0)
 }
 

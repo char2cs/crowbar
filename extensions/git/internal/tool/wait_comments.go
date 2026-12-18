@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 const (
@@ -17,33 +18,33 @@ const (
 )
 
 func (s *Service) waitForComments(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := decode[waitArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	owner := ownerOf(call)
 	threads, err := s.deps.Reader.List(owner)
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(waitFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}
 	if waiting := needingAttention(threads); len(waiting) > 0 {
 		return done(renderPending(waiting)), nil
 	}
 	waitID, err := s.deps.Pending.Pending(
 		waitMillis(in.TimeoutSeconds),
-		guest.ToolResult{Text: waitTimedOut},
+		answer.ToolResult{Text: waitTimedOut},
 		owner,
 	)
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(waitFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}
-	return guest.ToolOutcome{WaitID: waitID}, nil
+	return answer.ToolOutcome{WaitID: waitID}, nil
 }
 
 func needingAttention(threads []Thread) []Thread {

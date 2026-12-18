@@ -4,17 +4,18 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 )
 
 func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
 	store := fake.NewStorage(fake.NewFaults())
 	_, err := store.Set("review/a/1", []byte("one"), nil)
-	requireNoError(t, err)
+	kvfix.RequireNoError(t, err)
 	revision, err := store.Set("review/a/1", []byte("two"), nil)
-	requireNoError(t, err)
-	reader := storage.NewReviewReader(tableOf(store))
+	kvfix.RequireNoError(t, err)
+	reader := storage.NewReviewReader(kvfix.TableOf(store))
 	cases := []struct {
 		name      string
 		key       string
@@ -28,10 +29,10 @@ func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			entry, found, err := reader.Get(tc.key)
-			requireNoError(t, err)
-			requireEqual(t, found, tc.wantFound)
-			requireEqual(t, string(entry.Value), tc.wantValue)
-			requireEqual(t, entry.Revision, tc.wantRev)
+			kvfix.RequireNoError(t, err)
+			kvfix.RequireEqual(t, found, tc.wantFound)
+			kvfix.RequireEqual(t, string(entry.Value), tc.wantValue)
+			kvfix.RequireEqual(t, entry.Revision, tc.wantRev)
 		})
 	}
 }
@@ -55,8 +56,8 @@ func TestReviewReaderPropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fake.NewFaults()
 			faults.Inject(tc.call, fake.NewError(fake.KindUnavailable, "down"), 1)
-			reader := storage.NewReviewReader(tableOf(fake.NewStorage(faults)))
-			requireKind(t, tc.run(reader), guest.KindUnavailable)
+			reader := storage.NewReviewReader(kvfix.TableOf(fake.NewStorage(faults)))
+			kvfix.RequireKind(t, tc.run(reader), problem.KindUnavailable)
 		})
 	}
 }

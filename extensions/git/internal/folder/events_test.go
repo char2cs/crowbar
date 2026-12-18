@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestEventsKeysAreTheRoutedNames(t *testing.T) {
@@ -28,7 +29,7 @@ func TestOpeningEventsReconcileThenRefreshEveryRepoTree(t *testing.T) {
 		w.present["/gone"] = false
 		live := w.addWorktree(wtPath, "feat")
 		w.worktrees = []folder.Worktree{{Path: wtPath, Branch: "feat"}}
-		err := w.service().Events()[name](guest.Call{SpaceID: space}, guest.Event{Name: name})
+		err := w.service().Events()[name](invocation.Call{SpaceID: space}, invocation.Event{Name: name})
 		requireNoError(t, err)
 		if !slices.Equal(w.removed, []string{gone.Spec.Key}) {
 			t.Fatalf("%s removed = %v", name, w.removed)
@@ -48,23 +49,23 @@ func TestFsChangedRefreshesOnlyTheSignalledFolder(t *testing.T) {
 	w.addRepo()
 	live := w.addWorktree(wtPath, "feat")
 	w.worktrees = []folder.Worktree{{Path: wtPath, Branch: "feat"}}
-	call := guest.Call{SpaceID: space, FolderKey: live.Spec.Key}
-	requireNoError(t, w.service().Events()["fs.changed"](call, guest.Event{Name: "fs.changed"}))
+	call := invocation.Call{SpaceID: space, FolderKey: live.Spec.Key}
+	requireNoError(t, w.service().Events()["fs.changed"](call, invocation.Event{Name: "fs.changed"}))
 	if !slices.Equal(w.refreshed, []string{live.Spec.Key}) {
 		t.Fatalf("refreshed = %v", w.refreshed)
 	}
 }
 
 func TestEventsWithoutContextAreInvalid(t *testing.T) {
-	cases := map[string]guest.Call{
+	cases := map[string]invocation.Call{
 		"space.opened":        {},
 		"extension.activated": {},
 		"permission.granted":  {},
 		"fs.changed":          {SpaceID: space},
 	}
 	for name, call := range cases {
-		err := newWorld().service().Events()[name](call, guest.Event{Name: name})
-		if guest.AsError(err).Kind != guest.KindInvalid {
+		err := newWorld().service().Events()[name](call, invocation.Event{Name: name})
+		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("%s = %v, want invalid", name, err)
 		}
 	}

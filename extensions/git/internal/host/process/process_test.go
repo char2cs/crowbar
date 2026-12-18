@@ -5,13 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"go.bytecodealliance.org/cm"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
-	"go.bytecodealliance.org/cm"
 )
 
 type (
@@ -120,10 +121,10 @@ func witError(err error) types.Error {
 func requireKind(
 	t *testing.T,
 	err error,
-	want guest.ErrorKind,
+	want problem.ErrorKind,
 ) {
 	t.Helper()
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != want {
 		t.Fatalf("got %v, want kind %s", err, want)
 	}

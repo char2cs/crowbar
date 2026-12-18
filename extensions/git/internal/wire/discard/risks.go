@@ -2,7 +2,7 @@ package discard
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 )
 
 type risks struct {
@@ -13,11 +13,11 @@ func (r risks) Assess(query discard.RiskQuery) (
 	risk discard.Risk,
 	err error,
 ) {
-	removal := merge.RemovalPlain
+	removal := audit.RemovalPlain
 	if query.Forced {
-		removal = merge.RemovalForced
+		removal = audit.RemovalForced
 	}
-	found, err := r.merge.WorkAtRisk(merge.RiskRequest{
+	found, err := r.merge.WorkAtRisk(audit.RiskRequest{
 		Repo:       query.Repo,
 		Worktree:   query.Worktree,
 		Removal:    removal,

@@ -12,8 +12,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -64,9 +66,9 @@ type world struct {
 	protected       []string
 	links           []forge.PRLink
 	defaultName     string
-	locks           []lock.Folder
+	locks           []site.Folder
 	lockErr         error
-	actions         map[string][]lock.ActionState
+	actions         map[string][]action.State
 	warnings        []string
 	allocated       []string
 	threadErr       error
@@ -83,7 +85,7 @@ func newWorld() *world {
 		createErr:   map[string]error{},
 		holders:     map[string]worktree.Holder{},
 		tips:        map[string]string{},
-		actions:     map[string][]lock.ActionState{},
+		actions:     map[string][]action.State{},
 		defaultName: main,
 	}
 }
@@ -210,7 +212,7 @@ func (o operationView) Fail(reason string) error {
 	return nil
 }
 
-func (w *world) Lock(locked lock.Folder) error {
+func (w *world) Lock(locked site.Folder) error {
 	if w.lockErr != nil {
 		return w.lockErr
 	}
@@ -218,13 +220,13 @@ func (w *world) Lock(locked lock.Folder) error {
 	return nil
 }
 
-func (w *world) Get(folderID string) []lock.ActionState {
+func (w *world) Get(folderID string) []action.State {
 	return w.actions[folderID]
 }
 
 func (w *world) Set(
 	folderID string,
-	items []lock.ActionState,
+	items []action.State,
 ) error {
 	w.actions[folderID] = items
 	return nil
@@ -353,8 +355,8 @@ func (w *world) get(key string) folder.Stored {
 	return w.folders[key]
 }
 
-func call(branchRow string) guest.Call {
-	return guest.Call{SpaceID: space, SpaceRoot: spaceRoot, FolderKey: branchRow, PendingThreadID: pending}
+func call(branchRow string) invocation.Call {
+	return invocation.Call{SpaceID: space, SpaceRoot: spaceRoot, FolderKey: branchRow, PendingThreadID: pending}
 }
 
 func deref(value *string) string {
@@ -405,10 +407,10 @@ func expectDeep(
 func requireKind(
 	t *testing.T,
 	err error,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) (message string) {
 	t.Helper()
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v, want a %s error", err, kind)
 	}

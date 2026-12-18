@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -22,12 +22,12 @@ func TestReplyFailures(t *testing.T) {
 		name string
 		args string
 		err  error
-		kind guest.ErrorKind
+		kind problem.ErrorKind
 		want string
 	}{
-		{"blank body", `{"threadId":"t3","body":" "}`, nil, guest.KindInvalid, "agenttools: reply_to_review_thread: body must not be empty"},
-		{"oversized body", `{"threadId":"t3","body":"` + strings.Repeat("a", 4001) + `"}`, nil, guest.KindInvalid, "agenttools: reply_to_review_thread: body is 4001 characters, over the 4000-character limit; shorten it and call again"},
-		{"store refuses", `{"threadId":"t3","body":"ok"}`, errPort, guest.KindFailed, "agenttools: reply_to_review_thread: port down"},
+		{"blank body", `{"threadId":"t3","body":" "}`, nil, problem.KindInvalid, "agenttools: reply_to_review_thread: body must not be empty"},
+		{"oversized body", `{"threadId":"t3","body":"` + strings.Repeat("a", 4001) + `"}`, nil, problem.KindInvalid, "agenttools: reply_to_review_thread: body is 4001 characters, over the 4000-character limit; shorten it and call again"},
+		{"store refuses", `{"threadId":"t3","body":"ok"}`, errPort, problem.KindFailed, "agenttools: reply_to_review_thread: port down"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

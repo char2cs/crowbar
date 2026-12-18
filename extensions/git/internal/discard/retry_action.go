@@ -1,22 +1,26 @@
 package discard
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+)
 
 const retryNeedsFolder = "retry needs the folder to repair"
 
 func (s *Service) Retry(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	if call.RetryOf == "" {
-		return guest.ActionResult{}, guest.Invalid(retryNeedsFolder)
+		return answer.ActionResult{}, problem.Invalid(retryNeedsFolder)
 	}
 	values, err := decodeValues[discardValues](raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	err = s.Discard(Request{
 		Space:      call.SpaceID,
@@ -26,7 +30,7 @@ func (s *Service) Retry(
 		DropBranch: values.DropBranch,
 	})
 	if err != nil {
-		return guest.ActionResult{}, actionError(err)
+		return answer.ActionResult{}, actionError(err)
 	}
-	return guest.ActionResult{}, nil
+	return answer.ActionResult{}, nil
 }

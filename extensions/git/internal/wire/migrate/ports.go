@@ -1,11 +1,15 @@
 package migrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/migrate"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
+)
 
 type Ports struct {
-	Handoff   migrate.Handoff
-	Store     migrate.Store
+	Handoff   record.Handoff
+	Store     record.Store
 	Threads   Threads
-	Allocator migrate.Allocator
-	Notices   migrate.Notices
+	Allocator thread.Allocator
+	Notices   report.Notices
 }

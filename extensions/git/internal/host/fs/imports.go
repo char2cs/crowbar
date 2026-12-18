@@ -1,8 +1,9 @@
 package fs
 
 import (
-	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"go.bytecodealliance.org/cm"
+
+	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 )
 
 type Imports struct {

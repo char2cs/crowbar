@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const operationKind = "git.worktree-add"
@@ -28,15 +28,15 @@ type breakage struct {
 	name  string
 	setup func(r *rig)
 	fault fake.CallName
-	want  guest.ErrorKind
+	want  problem.ErrorKind
 }
 
 func TestCutFailureLeavesNothingBehind(t *testing.T) {
 	tests := []breakage{
-		{name: "branch already exists", setup: takeBranch, want: guest.KindFailed},
-		{name: "notice cannot be set", fault: fake.CallDecorationsSet, want: guest.KindFailed},
-		{name: "folder cannot be upserted", fault: fake.CallFoldersUpsert, want: guest.KindFailed},
-		{name: "the grant is not approved", setup: denyProcess, want: guest.KindNeedsApproval},
+		{name: "branch already exists", setup: takeBranch, want: problem.KindFailed},
+		{name: "notice cannot be set", fault: fake.CallDecorationsSet, want: problem.KindFailed},
+		{name: "folder cannot be upserted", fault: fake.CallFoldersUpsert, want: problem.KindFailed},
+		{name: "the grant is not approved", setup: denyProcess, want: problem.KindNeedsApproval},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -50,7 +50,7 @@ func takeBranch(r *rig) {
 }
 
 func denyProcess(r *rig) {
-	r.worktrees.failure = guest.NeedsApproval("process:git")
+	r.worktrees.failure = problem.NeedsApproval("process:git")
 }
 
 func requireClean(
@@ -83,7 +83,7 @@ func TestCutReportsAnOperationThatCannotStart(t *testing.T) {
 	r.queue()
 	r.fail(fake.CallOperationsStart)
 	_, err := r.service.Cut(r.call(), cutValues)
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 	requireEqual(t, len(r.host.Operations.Started()), 0)
 }
 

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
@@ -30,7 +32,7 @@ import (
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -42,9 +44,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"go.bytecodealliance.org/cm"
 )
 
 type tcallCompleteResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]
@@ -273,8 +274,8 @@ func tdecorationWireOf(item fake.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func tdecorationTableOf(source *fake.Decorations) decoration.Imports {
-	return decoration.Imports{
+func tdecorationTableOf(source *fake.Decorations) surface.Imports {
+	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -1050,8 +1051,8 @@ func tstorageEncodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func tstorageTableOf(store *fake.Storage) storage.Imports {
-	return storage.Imports{
+func tstorageTableOf(store *fake.Storage) kv.Imports {
+	return kv.Imports{
 		Get: func(key string) tstorageGetResult {
 			entry, found, err := store.Get(key)
 			if err != nil {

@@ -1,11 +1,13 @@
 package tool
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+)
 
 type Pending interface {
 	Pending(
 		timeoutMS uint64,
-		onTimeout guest.ToolResult,
+		onTimeout answer.ToolResult,
 		topic string,
 	) (
 		waitID string,

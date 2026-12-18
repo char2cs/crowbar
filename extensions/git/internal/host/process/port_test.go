@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 )
 
@@ -56,20 +56,20 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 func TestRunReportsTheDeadlineAsTimeout(t *testing.T) {
 	table := newTable(fake.NewFaults())
 	_, err := process.New(table.imports()).Run(cli.Command{Template: "sh", Args: []string{"-c", "while :; do :; done"}, Cwd: "/", TimeoutMs: 50})
-	requireKind(t, err, guest.KindTimeout)
+	requireKind(t, err, problem.KindTimeout)
 }
 
 type errorCase struct {
 	name    string
 	failure fake.Error
-	want    guest.Error
+	want    problem.Error
 }
 
 func (tc errorCase) run(t *testing.T) {
 	faults := fake.NewFaults()
 	faults.Inject(fake.CallProcessRun, tc.failure, 1)
 	_, err := process.New(newTable(faults).imports()).Run(cli.Command{Template: "sh"})
-	var got guest.Error
+	var got problem.Error
 	if !errors.As(err, &got) || got != tc.want {
 		t.Fatalf("got %v, want %+v", err, tc.want)
 	}
@@ -77,8 +77,8 @@ func (tc errorCase) run(t *testing.T) {
 
 func TestHostErrorsMapToGuestKinds(t *testing.T) {
 	cases := []errorCase{
-		{"refused", fake.NewError(fake.KindDeniedRefused, "no grant"), guest.Refused("no grant")},
-		{"needs approval", fake.NewError(fake.KindDeniedNeedsApproval, "process:git"), guest.NeedsApproval("process:git")},
+		{"refused", fake.NewError(fake.KindDeniedRefused, "no grant"), problem.Refused("no grant")},
+		{"needs approval", fake.NewError(fake.KindDeniedNeedsApproval, "process:git"), problem.NeedsApproval("process:git")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

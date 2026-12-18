@@ -5,7 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
@@ -40,10 +41,10 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 
 func TestDiffActionRefuses(t *testing.T) {
 	cases := []actionCase{
-		{name: "unknown view", action: diff.ActionDiff, values: `{"view":"blame"}`, kind: guest.KindInvalid},
-		{name: "option as commit", action: diff.ActionDiff, values: `{"view":"files","commit":"--all"}`, kind: guest.KindInvalid},
+		{name: "unknown view", action: diff.ActionDiff, values: `{"view":"blame"}`, kind: problem.KindInvalid},
+		{name: "option as commit", action: diff.ActionDiff, values: `{"view":"files","commit":"--all"}`, kind: problem.KindInvalid},
 		{
-			name: "base cannot be resolved", action: diff.ActionDiff, values: `{"view":"files"}`, kind: guest.KindFailed,
+			name: "base cannot be resolved", action: diff.ActionDiff, values: `{"view":"files"}`, kind: problem.KindFailed,
 			refs: func(string) fixedRefs { return fixedRefs{err: errBase} },
 		},
 	}
@@ -56,7 +57,7 @@ func TestSidesReceiveTheRenameAndTheResolvedRef(t *testing.T) {
 	repo := fake.NewRepo(t)
 	sides := &fixedSides{texts: side.Texts{}}
 	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{ref: "base"}, sides)
-	_, err := routes[diff.ActionDiff](guest.Call{CWD: repo.Dir()}, `{"view":"sides","path":"n.ts","oldPath":"o.ts"}`)
+	_, err := routes[diff.ActionDiff](invocation.Call{CWD: repo.Dir()}, `{"view":"sides","path":"n.ts","oldPath":"o.ts"}`)
 	if err != nil {
 		t.Fatalf("sides: %v", err)
 	}

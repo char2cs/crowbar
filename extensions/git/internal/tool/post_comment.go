@@ -3,7 +3,8 @@ package tool
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 const (
@@ -13,27 +14,27 @@ const (
 )
 
 func (s *Service) postComment(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := decode[postArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	side, err := checkPost(in)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	owner := ownerOf(call)
 	scope, err := s.deps.Scopes.Scope(owner)
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(outlineFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(outlineFailed, err)
 	}
 	if err = validateAnchor(scope.Outline, in.FilePath, in.StartLine, in.EndLine, side); err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	stored, err := s.deps.Writer.Post(owner, Posting{
 		Comment:   commentBy(call, in.Body),
@@ -43,7 +44,7 @@ func (s *Service) postComment(
 		Side:      side,
 	})
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(postFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(postFailed, err)
 	}
 	return done(fmt.Sprintf(postedText, stored.ID, stored.FilePath, stored.StartLine, stored.EndLine, stored.Side)), nil
 }

@@ -2,7 +2,7 @@ package folder
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 type Listing struct {
@@ -28,7 +28,7 @@ func (l Listing) List(space string) (
 	return stored, nil
 }
 
-func storedOf(listed hostfolder.Folder) folder.Stored {
+func storedOf(listed spec.Folder) folder.Stored {
 	return folder.Stored{
 		ID:       listed.ID,
 		Rev:      listed.Rev,
@@ -37,7 +37,7 @@ func storedOf(listed hostfolder.Folder) folder.Stored {
 	}
 }
 
-func specOf(spec hostfolder.Spec) folder.Spec {
+func specOf(spec spec.Spec) folder.Spec {
 	return folder.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,

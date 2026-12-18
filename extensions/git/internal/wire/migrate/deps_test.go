@@ -5,9 +5,12 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
 )
 
@@ -24,7 +27,7 @@ type hostHandoff struct {
 }
 
 func (h hostHandoff) Handoff() (
-	entries []migrate.Entry,
+	entries []record.Entry,
 	err error,
 ) {
 	provided, err := h.host.Migration.Handoff()
@@ -32,7 +35,7 @@ func (h hostHandoff) Handoff() (
 		return nil, err
 	}
 	for _, entry := range provided {
-		entries = append(entries, migrate.Entry{Key: entry.Name, Value: entry.Data})
+		entries = append(entries, record.Entry{Key: entry.Name, Value: entry.Data})
 	}
 	return entries, nil
 }
@@ -64,12 +67,12 @@ func (a hostAllocator) AllocatePath(
 }
 
 type recordedNotices struct {
-	byThread map[string]migrate.Notice
+	byThread map[string]report.Notice
 }
 
 func (n recordedNotices) Set(
 	id string,
-	notice migrate.Notice,
+	notice report.Notice,
 ) error {
 	n.byThread[id] = notice
 	return nil
@@ -80,20 +83,20 @@ type hostThreads struct {
 }
 
 func (h hostThreads) Get(id string) (
-	found thread.Thread,
+	found state.Thread,
 	err error,
 ) {
 	info, err := h.host.Threads.Get(id)
 	var failure fake.Error
 	if errors.As(err, &failure) && failure.Kind == fake.KindNotFound {
-		return thread.Thread{}, guest.Error{Kind: guest.KindNotFound, Message: failure.Message}
+		return state.Thread{}, problem.Error{Kind: problem.KindNotFound, Message: failure.Message}
 	}
 	if err != nil {
-		return thread.Thread{}, err
+		return state.Thread{}, err
 	}
-	found = thread.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove}
+	found = state.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove}
 	if info.LastTurn != nil {
-		found.LastTurn = &thread.Turn{ID: info.LastTurn.ID}
+		found.LastTurn = &turn.Turn{ID: info.LastTurn.ID}
 	}
 	return found, nil
 }
@@ -112,14 +115,14 @@ func runMigration(
 	entries ...fake.HandoffEntry,
 ) (
 	host *fake.Host,
-	notices map[string]migrate.Notice,
+	notices map[string]report.Notice,
 ) {
 	t.Helper()
 	host = fake.NewHost(t.TempDir())
 	turn := fake.TurnInfo{ID: turnID}
 	host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	host.Migration.Provide(entries...)
-	notices = map[string]migrate.Notice{}
+	notices = map[string]report.Notice{}
 	deps := wire.NewDeps(wire.Ports{
 		Handoff:   hostHandoff{host: host},
 		Store:     hostStore{host: host},

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type footerCase struct {
@@ -15,8 +15,8 @@ type footerCase struct {
 
 func (tc footerCase) run(t *testing.T) {
 	w := newTestWorld(t)
-	call := guest.Call{SpaceID: testSpace, FolderKey: tc.key(w), CWD: w.repo.Dir()}
-	items := w.router.Slot("new-thread.footer", []guest.Call{call})
+	call := invocation.Call{SpaceID: testSpace, FolderKey: tc.key(w), CWD: w.repo.Dir()}
+	items := w.router.Slot("new-thread.footer", []invocation.Call{call})
 	if len(items) != 1 || len(items[0]) != tc.wantItems {
 		t.Fatalf("items = %+v, want %d", items, tc.wantItems)
 	}
@@ -34,7 +34,7 @@ func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
 	w := newTestWorld(t)
 	turn := fake.TurnInfo{ID: "turn-1"}
 	w.host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
-	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
+	call := invocation.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
 	if _, err := w.router.Tool("branch_out", call, `{"name":"feat-x"}`); err != nil {
 		t.Fatalf("branch_out: %v", err)
 	}

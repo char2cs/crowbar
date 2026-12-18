@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func listThreadsText(
 	t *testing.T,
 	w *testWorld,
-	call guest.Call,
+	call invocation.Call,
 ) string {
 	outcome, err := w.router.Tool("list_review_threads", call, "{}")
 	if err != nil {
@@ -21,7 +21,7 @@ func listThreadsText(
 
 func TestAgentToolsSeeWhatTheReviewPagePosted(t *testing.T) {
 	w := newTestWorld(t)
-	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), OwnedFolder: "o1"}
+	call := invocation.Call{SpaceID: testSpace, FolderKey: w.repoKey(), OwnedFolder: "o1"}
 	if text := listThreadsText(t, w, call); strings.Contains(text, "note") {
 		t.Fatalf("before the post: %q", text)
 	}
@@ -37,7 +37,7 @@ func TestIdentityComesFromTheGitConfigOfTheCheckout(t *testing.T) {
 	w := newTestWorld(t)
 	w.repo.Git("config", "user.name", "Ana")
 	w.repo.Git("config", "user.email", "ana@example.com")
-	result, err := w.router.Action("git.identity", guest.Call{SpaceID: testSpace, CWD: w.repo.Dir()}, "")
+	result, err := w.router.Action("git.identity", invocation.Call{SpaceID: testSpace, CWD: w.repo.Dir()}, "")
 	if err != nil || !strings.Contains(result.Value, "ana@example.com") {
 		t.Fatalf("identity = %q, %v", result.Value, err)
 	}

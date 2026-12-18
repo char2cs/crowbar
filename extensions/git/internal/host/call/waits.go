@@ -3,12 +3,12 @@ package call
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
+	"go.bytecodealliance.org/cm"
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"go.bytecodealliance.org/cm"
 )
 
 type Waits struct {
@@ -21,7 +21,7 @@ func New(imports Imports) Waits {
 
 func (c Waits) Pending(
 	timeoutMS uint64,
-	onTimeout guest.ToolResult,
+	onTimeout answer.ToolResult,
 	topic string,
 ) (
 	waitID string,
@@ -39,14 +39,14 @@ func (c Waits) Complete(
 	waitID string,
 	value review.ToolResult,
 ) error {
-	result := c.imports.Complete(waitID, encodeResult(guest.ToolResult{Text: value.Text}))
+	result := c.imports.Complete(waitID, encodeResult(answer.ToolResult{Text: value.Text}))
 	if problem := result.Err(); problem != nil {
 		return fmt.Errorf("call: complete %s: %w", waitID, wit.Error(*problem))
 	}
 	return nil
 }
 
-func encodeResult(result guest.ToolResult) witcalls.ToolResult {
+func encodeResult(result answer.ToolResult) witcalls.ToolResult {
 	images := make([]cm.Tuple[string, cm.List[uint8]], 0, len(result.Images))
 	for _, image := range result.Images {
 		images = append(images, cm.Tuple[string, cm.List[uint8]]{F0: image.Name, F1: cm.ToList(image.Data)})

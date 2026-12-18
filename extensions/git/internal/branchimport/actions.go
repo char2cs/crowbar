@@ -1,11 +1,13 @@
 package branchimport
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+)
 
 type Actions interface {
-	Get(folder string) []lock.ActionState
+	Get(folder string) []action.State
 	Set(
 		folder string,
-		items []lock.ActionState,
+		items []action.State,
 	) error
 }

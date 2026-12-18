@@ -3,12 +3,12 @@ package branchout
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func (s *Service) Changed(
-	call guest.Call,
-	_ guest.Event,
+	call invocation.Call,
+	_ invocation.Event,
 ) error {
 	if call.ThreadID == "" {
 		return nil

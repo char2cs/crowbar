@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/fixture/rootfix"
 )
 
 func TestRunCarriesLocksAndMergeStrategies(t *testing.T) {
@@ -34,10 +36,10 @@ func requireLockCarried(
 	t.Helper()
 	r := newRig(t)
 	r.provide(entry("locks/"+worktreeKey, value))
-	requireEqual(t, r.service.Run(), nil)
+	rootfix.RequireEqual(t, r.service.Run(), nil)
 	got, found := r.stored("locks/" + worktreeKey)
-	requireEqual(t, found, want != "")
-	requireEqual(t, got, want)
+	rootfix.RequireEqual(t, found, want != "")
+	rootfix.RequireEqual(t, got, want)
 }
 
 func TestRunKeepsEveryRecordDistinct(t *testing.T) {
@@ -51,5 +53,5 @@ func TestRunKeepsEveryRecordDistinct(t *testing.T) {
 	}
 	want := []string{"locks/" + repoKey, "locks/" + worktreeKey}
 	slices.Sort(want)
-	requireEqual(t, strings.Join(r.keys(), ","), strings.Join(want, ","))
+	rootfix.RequireEqual(t, strings.Join(r.keys(), ","), strings.Join(want, ","))
 }

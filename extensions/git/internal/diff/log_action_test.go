@@ -5,7 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func TestLogActionServesThePages(t *testing.T) {
@@ -21,12 +22,12 @@ func TestLogActionServesThePages(t *testing.T) {
 func TestLogActionRepliesWithAJSONList(t *testing.T) {
 	repo := fake.NewRepo(t)
 	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{}, &fixedSides{})
-	result, err := routes[diff.ActionLog](guest.Call{CWD: repo.Dir()}, `{"limit":1}`)
+	result, err := routes[diff.ActionLog](invocation.Call{CWD: repo.Dir()}, `{"limit":1}`)
 	if err != nil {
 		t.Fatalf("log: %v", err)
 	}
 	var commits []diff.Commit
-	if err = guest.DecodeJSON([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
+	if err = codec.DecodeJSON([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
 		t.Fatalf("log value = %s (%v)", result.Value, err)
 	}
 }

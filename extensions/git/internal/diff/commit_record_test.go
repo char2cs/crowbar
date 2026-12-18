@@ -4,10 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 )
 
 const (
@@ -20,7 +19,7 @@ func encoded(
 	commits []diff.Commit,
 ) string {
 	t.Helper()
-	raw, err := guest.EncodeJSON(commits)
+	raw, err := codec.EncodeJSON(commits)
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}

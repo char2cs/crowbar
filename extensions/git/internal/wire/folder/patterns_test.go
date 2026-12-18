@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
@@ -40,9 +40,9 @@ func (tc refusalCase) run(t *testing.T) {
 
 func TestPatternsMapDenialsToRefusals(t *testing.T) {
 	cases := []refusalCase{
-		{"refused", denied(guest.KindRefused), true},
-		{"needs approval", denied(guest.KindNeedsApproval), true},
-		{"failed", denied(guest.KindFailed), false},
+		{"refused", denied(problem.KindRefused), true},
+		{"needs approval", denied(problem.KindNeedsApproval), true},
+		{"failed", denied(problem.KindFailed), false},
 		{"plain", errors.New("boom"), false},
 	}
 	for _, tc := range cases {

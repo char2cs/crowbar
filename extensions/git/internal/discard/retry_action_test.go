@@ -4,14 +4,15 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type retryActionCase struct {
 	name      string
-	call      guest.Call
+	call      invocation.Call
 	values    string
-	wantKind  guest.ErrorKind
+	wantKind  problem.ErrorKind
 	wantCalls []string
 }
 
@@ -37,32 +38,32 @@ func TestRetryDiscardsTheFolderTheRetryNamesWithoutCheckingAgain(t *testing.T) {
 	cases := []retryActionCase{
 		{
 			name:      "a checked state removes the retried folder",
-			call:      guest.Call{RetryOf: aKey, Consent: guest.ConsentKeep, RetryState: checkedJSON},
+			call:      invocation.Call{RetryOf: aKey, Consent: invocation.ConsentKeep, RetryState: checkedJSON},
 			values:    `{}`,
 			wantCalls: []string{"folder.remove wt:a"},
 		},
 		{
 			name:      "the branch choice survives the retry",
-			call:      guest.Call{RetryOf: aKey, RetryState: checkedJSON},
+			call:      invocation.Call{RetryOf: aKey, RetryState: checkedJSON},
 			values:    `{"dropBranch":true}`,
 			wantCalls: []string{"folder.remove wt:a", "git /r branch -D feat/a"},
 		},
 		{
 			name:     "a retry without a folder is invalid",
-			call:     guest.Call{RetryState: checkedJSON},
-			wantKind: guest.KindInvalid,
+			call:     invocation.Call{RetryState: checkedJSON},
+			wantKind: problem.KindInvalid,
 		},
 		{
 			name:     "unreadable values are invalid",
-			call:     guest.Call{RetryOf: aKey, RetryState: checkedJSON},
+			call:     invocation.Call{RetryOf: aKey, RetryState: checkedJSON},
 			values:   "{",
-			wantKind: guest.KindInvalid,
+			wantKind: problem.KindInvalid,
 		},
 		{
 			name:     "an unchecked state still refuses work at risk",
-			call:     guest.Call{RetryOf: aKey, Consent: guest.ConsentKeep},
+			call:     invocation.Call{RetryOf: aKey, Consent: invocation.ConsentKeep},
 			values:   `{}`,
-			wantKind: guest.KindRefused,
+			wantKind: problem.KindRefused,
 		},
 	}
 	for _, tc := range cases {

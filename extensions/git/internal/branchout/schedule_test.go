@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -59,7 +59,7 @@ func requireRefused(
 		tt.setup(r)
 	}
 	_, err := r.service.BranchOut(call, `{"name":"x"}`)
-	requireKind(t, err, guest.KindRefused)
+	requireKind(t, err, problem.KindRefused)
 	if !strings.Contains(err.Error(), tt.want) {
 		t.Fatalf("err = %v, want %q", err, tt.want)
 	}
@@ -102,7 +102,7 @@ func TestScheduleReportsFailures(t *testing.T) {
 			r := newRig(t)
 			r.fail(fault)
 			_, err := r.service.BranchOut(r.call(), `{"name":"x"}`)
-			requireKind(t, guest.AsError(err), guest.KindFailed)
+			requireKind(t, problem.AsError(err), problem.KindFailed)
 		})
 	}
 }
@@ -112,5 +112,5 @@ func TestScheduleNeedsAThread(t *testing.T) {
 	call := r.call()
 	call.ThreadID = ""
 	_, err := r.service.BranchOut(call, `{}`)
-	requireKind(t, err, guest.KindInvalid)
+	requireKind(t, err, problem.KindInvalid)
 }

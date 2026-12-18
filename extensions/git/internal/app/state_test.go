@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type lockCase struct {
@@ -16,7 +16,7 @@ type lockCase struct {
 
 func (tc lockCase) in(
 	w *testWorld,
-	call guest.Call,
+	call invocation.Call,
 	target fake.Target,
 ) func(t *testing.T) {
 	return func(t *testing.T) {
@@ -40,7 +40,7 @@ func TestLockActionsWriteAndLiftTheFolderConstraints(t *testing.T) {
 	w.seedRepo(t)
 	key, id := w.seedWorktree(t, "feat")
 	target := fake.Target{Kind: fake.TargetFolder, ID: id}
-	call := guest.Call{SpaceID: testSpace, FolderKey: key, FolderID: id}
+	call := invocation.Call{SpaceID: testSpace, FolderKey: key, FolderID: id}
 	cases := []lockCase{
 		{"lock", "git.lock", true},
 		{"unlock", "git.unlock", false},
@@ -53,7 +53,7 @@ func TestLockActionsWriteAndLiftTheFolderConstraints(t *testing.T) {
 func TestSpaceOpenedReconcilesTheRepositoryFoldersOfTheSpace(t *testing.T) {
 	w := newTestWorld(t)
 	w.seedRepo(t)
-	if err := w.router.Event(guest.Call{SpaceID: testSpace}, guest.Event{Name: "space.opened"}); err != nil {
+	if err := w.router.Event(invocation.Call{SpaceID: testSpace}, invocation.Event{Name: "space.opened"}); err != nil {
 		t.Fatalf("space.opened: %v", err)
 	}
 	if listed, err := w.host.Folders.List(testSpace); err != nil || len(listed) == 0 {

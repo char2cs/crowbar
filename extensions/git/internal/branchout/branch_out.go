@@ -3,7 +3,8 @@ package branchout
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 const (
@@ -13,20 +14,20 @@ const (
 )
 
 func (s *Service) BranchOut(
-	call guest.Call,
+	call invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	name, err := decodeName(args)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	if err = s.schedule(call, name); err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: scheduledText(name)}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: scheduledText(name)}}, nil
 }
 
 func scheduledText(name string) string {

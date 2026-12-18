@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 )
 
@@ -60,9 +60,9 @@ func TestChildKillReleasesOnce(t *testing.T) {
 		t.Fatalf("killed %v dropped %d", table.children[1].Killed(), len(table.dropped))
 	}
 	_, _, err := child.Read()
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 	_, err = child.Wait()
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 }
 
 func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
@@ -74,8 +74,8 @@ func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
 	}
 	runner := cli.New(process.New(imports), fake.NewClock(time.Time{}), nil)
 	_, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", "printf out"}, Cwd: t.TempDir()})
-	var failure guest.Error
-	if !errors.As(err, &failure) || failure.Kind != guest.KindTimeout {
+	var failure problem.Error
+	if !errors.As(err, &failure) || failure.Kind != problem.KindTimeout {
 		t.Fatalf("got %v", err)
 	}
 	if !table.children[1].Killed() || len(table.dropped) != 1 {
@@ -95,7 +95,7 @@ func TestChildWaitFailureIsMapped(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = child.Wait()
-	requireKind(t, err, guest.KindCancelled)
+	requireKind(t, err, problem.KindCancelled)
 	if len(table.dropped) != 1 {
 		t.Fatalf("dropped %d", len(table.dropped))
 	}

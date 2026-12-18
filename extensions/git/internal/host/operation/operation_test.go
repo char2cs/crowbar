@@ -6,7 +6,7 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 )
 
@@ -56,8 +56,8 @@ func (c finishCase) run(t *testing.T) {
 	if !finished || got != c.want {
 		t.Fatalf("result = %+v finished %v, want %+v", got, finished, c.want)
 	}
-	requireKind(t, operation.Succeed("again"), guest.KindInvalid)
-	requireKind(t, operation.Fail("again"), guest.KindInvalid)
+	requireKind(t, operation.Succeed("again"), problem.KindInvalid)
+	requireKind(t, operation.Fail("again"), problem.KindInvalid)
 	requireDrops(t, h, 1)
 }
 
@@ -95,7 +95,7 @@ func TestFinishDropsEvenWhenTheHostRefuses(t *testing.T) {
 	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
 	h.host.Faults.Inject(fake.CallOperationFinish, fake.NewError(fake.KindUnavailable, "down"), 1)
-	requireKind(t, operation.Succeed(""), guest.KindUnavailable)
+	requireKind(t, operation.Succeed(""), problem.KindUnavailable)
 	requireDrops(t, h, 1)
 }
 

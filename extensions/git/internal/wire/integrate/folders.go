@@ -1,16 +1,18 @@
 package integrate
 
-import hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+)
 
 type Folders interface {
 	List(space string) (
-		folders []hostfolder.Folder,
+		folders []spec.Folder,
 		err error,
 	)
 	SetState(
 		space string,
 		key string,
-		state hostfolder.State,
+		state spec.State,
 	) error
 	Move(
 		space string,

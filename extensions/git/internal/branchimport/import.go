@@ -5,9 +5,11 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 )
 
 const (
@@ -18,8 +20,8 @@ const (
 )
 
 func (s *Service) Import(
-	call guest.Call,
-	request provision.ImportRequest,
+	call invocation.Call,
+	request intake.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -41,7 +43,7 @@ func (s *Service) Import(
 }
 
 func (s *Service) targetOf(
-	call guest.Call,
+	call invocation.Call,
 	branch string,
 ) (
 	t target,
@@ -49,14 +51,14 @@ func (s *Service) targetOf(
 ) {
 	owner, owned := folder.ParseKey(call.FolderKey)
 	if !owned || owner.Kind == folder.KindPlaceholder {
-		return target{}, guest.Invalid(reasonNoRepository)
+		return target{}, problem.Invalid(reasonNoRepository)
 	}
 	if call.PendingThreadID == "" {
-		return target{}, guest.Invalid(reasonNoPendingThread)
+		return target{}, problem.Invalid(reasonNoPendingThread)
 	}
 	defaultBranch := s.deps.Defaults.DefaultBranch(owner.Root)
 	if branch == defaultBranch {
-		return target{}, guest.Invalid(fmt.Sprintf(reasonDefaultBranch, branch))
+		return target{}, problem.Invalid(fmt.Sprintf(reasonDefaultBranch, branch))
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
@@ -76,7 +78,7 @@ func (s *Service) targetOf(
 		roster:        known,
 	}
 	if holder, taken := known.byBranch[branch]; taken && holder != t.key {
-		return target{}, guest.Refused(fmt.Sprintf(reasonImported, branch))
+		return target{}, problem.Refused(fmt.Sprintf(reasonImported, branch))
 	}
 	return t, nil
 }
@@ -95,13 +97,13 @@ func (s *Service) settle(t target) (
 }
 
 func (s *Service) lockRequested(
-	request provision.ImportRequest,
+	request intake.ImportRequest,
 	stored folder.Stored,
 ) error {
 	if !request.Lock || stored.ID == "" {
 		return nil
 	}
-	err := s.deps.Locks.Lock(lock.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: lock.KindWorktree})
+	err := s.deps.Locks.Lock(site.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: scope.KindWorktree})
 	if err != nil {
 		return fmt.Errorf("branchimport: lock %s: %w", stored.Spec.Key, err)
 	}

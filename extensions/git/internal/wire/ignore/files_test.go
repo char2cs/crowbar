@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
 type disk struct {
 	content []byte
-	entries []hostfs.Entry
+	entries []entry.Entry
 	failure error
 }
 
@@ -38,7 +38,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []hostfs.Entry,
+	entries []entry.Entry,
 	err error,
 ) {
 	return d.entries, d.failure
@@ -56,13 +56,13 @@ func (d disk) Remove(path string) error {
 }
 
 func TestFilesReadContentAndEntries(t *testing.T) {
-	files := wire.NewFiles(disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
+	files := wire.NewFiles(disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
 	content, err := files.ReadFile("/r/.gitignore")
 	if err != nil || string(content) != "*.log\n" {
 		t.Fatalf("content = %q err = %v", content, err)
 	}
 	entries, err := files.ReadDir("/r")
-	want := []ignore.Entry{{Name: "a"}, {Name: "d", Dir: true}}
+	want := []listing.Entry{{Name: "a"}, {Name: "d", Dir: true}}
 	if err != nil || !reflect.DeepEqual(entries, want) {
 		t.Fatalf("entries = %+v err = %v, want %+v", entries, err, want)
 	}
@@ -87,8 +87,8 @@ func (tc missingCase) run(t *testing.T) {
 
 func TestFilesReportMissingPathsAsNotExisting(t *testing.T) {
 	cases := []missingCase{
-		{"not found", guest.Error{Kind: guest.KindNotFound}, true},
-		{"denied", guest.Error{Kind: guest.KindNeedsApproval}, false},
+		{"not found", problem.Error{Kind: problem.KindNotFound}, true},
+		{"denied", problem.Error{Kind: problem.KindNeedsApproval}, false},
 		{"other", errors.New("boom"), false},
 	}
 	for _, tc := range cases {

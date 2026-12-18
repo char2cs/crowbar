@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const exhaustedNames = 20
@@ -26,7 +26,7 @@ func TestGeneratedNamesGiveUpWhenEveryCandidateIsTaken(t *testing.T) {
 	r.repo.Git("branch", "chat-same")
 	r.names.queue = slices.Repeat([]string{"same"}, exhaustedNames)
 	_, err := r.service.BranchOut(r.call(), `{}`)
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 	r.requireNothingQueued()
 }
 

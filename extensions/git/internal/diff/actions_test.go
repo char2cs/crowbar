@@ -9,7 +9,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
@@ -20,7 +21,7 @@ type fixedRefs struct {
 	err error
 }
 
-func (f fixedRefs) Base(guest.Call) (
+func (f fixedRefs) Base(invocation.Call) (
 	ref string,
 	err error,
 ) {
@@ -54,7 +55,7 @@ type actionCase struct {
 	refs   func(base string) fixedRefs
 	sides  *fixedSides
 	want   string
-	kind   guest.ErrorKind
+	kind   problem.ErrorKind
 }
 
 func withBase(base string) fixedRefs {
@@ -75,7 +76,7 @@ func (tc actionCase) run(t *testing.T) {
 		refs = tc.refs
 	}
 	routes := diff.New(diff.NewExecGit(repo)).Actions(refs(base), sides)
-	call := guest.Call{CWD: repo.Dir()}
+	call := invocation.Call{CWD: repo.Dir()}
 	if tc.bare {
 		call.CWD = ""
 	}
@@ -95,9 +96,9 @@ func (tc actionCase) run(t *testing.T) {
 func requireKind(
 	t *testing.T,
 	err error,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) {
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != kind {
 		t.Fatalf("error = %v, want kind %s", err, kind)
 	}
@@ -119,7 +120,7 @@ func TestActionsRouteBothIDs(t *testing.T) {
 func TestLogActionCodec(t *testing.T) {
 	const record = "\x1eabc123\nabc\nsubject\nbody\n\x1fAda\nada@example.com\n2024-05-06T07:08:09Z"
 	routes := diff.New(diff.NewFixedGit(cli.Result{Stdout: record})).Actions(fixedRefs{}, &fixedSides{})
-	result, err := routes[diff.ActionLog](guest.Call{CWD: "/repo"}, `{"limit":5,"skip":1}`)
+	result, err := routes[diff.ActionLog](invocation.Call{CWD: "/repo"}, `{"limit":5,"skip":1}`)
 	if err != nil {
 		t.Fatalf("log: %v", err)
 	}

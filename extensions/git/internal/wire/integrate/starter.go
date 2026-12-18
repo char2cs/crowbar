@@ -1,6 +1,8 @@
 package integrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/integrate"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
+)
 
 type starter struct {
 	operations Operations
@@ -11,7 +13,7 @@ func (s starter) Start(
 	label string,
 	folder string,
 ) (
-	operation integrate.Operation,
+	operation port.Operation,
 	err error,
 ) {
 	started, err := s.operations.Start(kind, label, &folder, nil)

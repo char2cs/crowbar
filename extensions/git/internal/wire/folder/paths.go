@@ -3,7 +3,7 @@ package folder
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type Paths struct {
@@ -22,8 +22,8 @@ func (p Paths) Exists(path string) (
 	if err == nil {
 		return true, nil
 	}
-	var failure guest.Error
-	if errors.As(err, &failure) && failure.Kind == guest.KindNotFound {
+	var failure problem.Error
+	if errors.As(err, &failure) && failure.Kind == problem.KindNotFound {
 		return false, nil
 	}
 	return false, denial(err, opFs)

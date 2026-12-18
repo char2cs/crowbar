@@ -5,7 +5,7 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
@@ -59,7 +59,7 @@ func (o *Operation) Fail(reason string) error {
 
 func (o *Operation) finish(outcome witoperations.Outcome) error {
 	if o.finished {
-		return guest.Invalid(finishedMessage)
+		return problem.Invalid(finishedMessage)
 	}
 	o.finished = true
 	result := o.imports.Finish(o.handle, outcome)

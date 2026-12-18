@@ -1,22 +1,26 @@
 package storage
 
-import "go.bytecodealliance.org/cm"
+import (
+	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+)
 
 type ScheduleStorage struct {
-	store client
+	store kv.Client
 }
 
-func NewScheduleStorage(imports Imports) ScheduleStorage {
-	return ScheduleStorage{store: client{imports: imports}}
+func NewScheduleStorage(imports kv.Imports) ScheduleStorage {
+	return ScheduleStorage{store: kv.Client{Imports: imports}}
 }
 
 func (s ScheduleStorage) List(prefix string) (
 	keys []string,
 	err error,
 ) {
-	return s.store.list(prefix)
+	return s.store.List(prefix)
 }
 
 func (s ScheduleStorage) Delete(key string) error {
-	return s.store.delete(key, cm.None[uint64]())
+	return s.store.Delete(key, cm.None[uint64]())
 }

@@ -3,7 +3,9 @@ package app_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type statusView struct {
@@ -16,7 +18,7 @@ type statusCase struct {
 	setup      func(t *testing.T, w *testWorld) string
 	wantBranch string
 	wantParent string
-	wantKind   guest.ErrorKind
+	wantKind   problem.ErrorKind
 }
 
 func parentOf(view statusView) string {
@@ -29,15 +31,15 @@ func parentOf(view statusView) string {
 func (tc statusCase) run(t *testing.T) {
 	w := newTestWorld(t)
 	key := tc.setup(t, w)
-	result, err := w.router.Action("git.status", guest.Call{SpaceID: testSpace, FolderKey: key}, "")
+	result, err := w.router.Action("git.status", invocation.Call{SpaceID: testSpace, FolderKey: key}, "")
 	if tc.wantKind != "" {
-		if guest.AsError(err).Kind != tc.wantKind {
+		if problem.AsError(err).Kind != tc.wantKind {
 			t.Fatalf("err = %v, want kind %s", err, tc.wantKind)
 		}
 		return
 	}
 	var view statusView
-	if err != nil || guest.DecodeJSON([]byte(result.Value), &view) != nil {
+	if err != nil || codec.DecodeJSON([]byte(result.Value), &view) != nil {
 		t.Fatalf("status = %q, %v", result.Value, err)
 	}
 	if view.Branch != tc.wantBranch || parentOf(view) != tc.wantParent {
@@ -73,7 +75,7 @@ func TestStatusReadsTheFolderAndItsOwnedParentFromTheTree(t *testing.T) {
 	cases := []statusCase{
 		{name: "a repository has no parent", setup: repositoryFolder, wantBranch: "main"},
 		{name: "a worktree reports the branch of its owned parent", setup: worktreeFolder, wantBranch: "feat", wantParent: "main"},
-		{name: "a folder the tree does not know is refused", setup: unknownFolder, wantKind: guest.KindRefused},
+		{name: "a folder the tree does not know is refused", setup: unknownFolder, wantKind: problem.KindRefused},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
 
@@ -13,14 +13,14 @@ func TestUpsertsCreateThenReviseWithTheStoredRevision(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
 	folders := hostFolders{host: host}
 	deps := wire.NewDeps(wire.Ports{Listing: folders, Upserts: folders})
-	spec := provision.Spec{Key: "repo:/work/app/wt:/work/wt", State: provision.State{Phase: provision.PhaseBusy}}
-	for _, phase := range []provision.Phase{provision.PhaseBusy, provision.PhaseReady, provision.PhaseFailed} {
-		spec.State.Phase = phase
-		if err := deps.Upserts.Upsert(spaceID, spec); err != nil {
+	specValue := spec.Spec{Key: "repo:/work/app/wt:/work/wt", State: spec.State{Phase: spec.PhaseBusy}}
+	for _, phase := range []spec.Phase{spec.PhaseBusy, spec.PhaseReady, spec.PhaseFailed} {
+		specValue.State.Phase = phase
+		if err := deps.Upserts.Upsert(spaceID, specValue); err != nil {
 			t.Fatalf("upsert %s: %v", phase, err)
 		}
 	}
-	stored, found := host.Folders.Find(spaceID, spec.Key)
+	stored, found := host.Folders.Find(spaceID, specValue.Key)
 	if !found {
 		t.Fatal("folder not stored")
 	}
@@ -34,7 +34,7 @@ func TestUpsertsReturnListingFailures(t *testing.T) {
 	host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindUnavailable, "down"), 1)
 	folders := hostFolders{host: host}
 	deps := wire.NewDeps(wire.Ports{Listing: folders, Upserts: folders})
-	if err := deps.Upserts.Upsert(spaceID, provision.Spec{Key: "k"}); err == nil {
+	if err := deps.Upserts.Upsert(spaceID, spec.Spec{Key: "k"}); err == nil {
 		t.Fatal("want an error")
 	}
 }

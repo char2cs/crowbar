@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -53,28 +54,28 @@ func (f changeFolders) OwnedParent(
 }
 
 func (f changeFolders) viewOf(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	key string,
 ) (
 	view change.Folder,
 	ok bool,
 	err error,
 ) {
-	index := slices.IndexFunc(listed, func(candidate hostfolder.Folder) bool {
+	index := slices.IndexFunc(listed, func(candidate spec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
 	owner, owned := folder.ParseKey(key)
 	if index < 0 || !owned {
 		return change.Folder{}, false, nil
 	}
-	spec := listed[index].Spec
+	specValue := listed[index].Spec
 	view = change.Folder{
 		Key:     key,
 		Kind:    change.Kind(owner.Kind),
-		Merging: spec.State.Phase == hostfolder.PhaseBusy,
+		Merging: specValue.State.Phase == spec.PhaseBusy,
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if specValue.Path != nil {
+		view.Path = *specValue.Path
 	}
 	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
 		return change.Folder{}, false, err
@@ -109,7 +110,7 @@ func (f changeFolders) branchOf(
 }
 
 func ancestorsOf(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	key string,
 ) (keys []string) {
 	for next := parentKey(listed, key); next != "" && !slices.Contains(keys, next); next = parentKey(listed, next) {
@@ -119,10 +120,10 @@ func ancestorsOf(
 }
 
 func parentKey(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	key string,
 ) string {
-	index := slices.IndexFunc(listed, func(candidate hostfolder.Folder) bool {
+	index := slices.IndexFunc(listed, func(candidate spec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
 	if index < 0 || listed[index].Spec.Parent == nil {

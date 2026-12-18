@@ -5,22 +5,25 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 type retryCase struct {
 	name     string
 	state    string
 	want     string
-	wantKind guest.ErrorKind
+	wantKind problem.ErrorKind
 }
 
 func (tc retryCase) run(t *testing.T) {
 	var ran []string
 	retry := app.NewRetryRoutes(recording("provision", &ran), recording("integrate", &ran), recording("discard", &ran))
-	result, err := retry.Retry(guest.Call{RetryState: tc.state}, "")
+	result, err := retry.Retry(invocation.Call{RetryState: tc.state}, "")
 	if tc.wantKind != "" {
-		if guest.AsError(err).Kind != tc.wantKind || len(ran) > 0 {
+		if problem.AsError(err).Kind != tc.wantKind || len(ran) > 0 {
 			t.Fatalf("err = %v, ran = %v", err, ran)
 		}
 		return
@@ -34,16 +37,16 @@ func (tc retryCase) run(t *testing.T) {
 func recording(
 	name string,
 	ran *[]string,
-) guest.ActionFunc {
+) route.ActionFunc {
 	return func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ActionResult,
+		answer.ActionResult,
 		error,
 	) {
 		*ran = append(*ran, name)
-		return guest.ActionResult{Value: name}, nil
+		return answer.ActionResult{Value: name}, nil
 	}
 }
 
@@ -52,10 +55,10 @@ func TestRetryDispatchesOnTheKindOfTheRetryState(t *testing.T) {
 		{name: "provision state", state: `{"kind":"provision","branch":"b"}`, want: "provision"},
 		{name: "integrate state", state: `{"kind":"integrate","folders":["a"]}`, want: "integrate"},
 		{name: "discard state", state: `{"kind":"discard","checked":true}`, want: "discard"},
-		{name: "unknown kind", state: `{"kind":"other"}`, wantKind: guest.KindInvalid},
-		{name: "state without a kind", state: `{"checked":true}`, wantKind: guest.KindInvalid},
-		{name: "unreadable state", state: "{", wantKind: guest.KindInvalid},
-		{name: "no state", wantKind: guest.KindInvalid},
+		{name: "unknown kind", state: `{"kind":"other"}`, wantKind: problem.KindInvalid},
+		{name: "state without a kind", state: `{"checked":true}`, wantKind: problem.KindInvalid},
+		{name: "unreadable state", state: "{", wantKind: problem.KindInvalid},
+		{name: "no state", wantKind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

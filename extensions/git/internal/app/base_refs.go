@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -16,7 +16,7 @@ type baseRefs struct {
 	status  *status.Reader
 }
 
-func (b baseRefs) Base(call guest.Call) (
+func (b baseRefs) Base(call invocation.Call) (
 	ref string,
 	err error,
 ) {

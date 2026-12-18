@@ -3,7 +3,7 @@ package tool_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -31,7 +31,7 @@ func TestDecodeRejectsMalformedArguments(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			failure := newRig().failure(t, name, `{"threadId":`)
-			equal(t, guest.KindInvalid, failure.Kind)
+			equal(t, problem.KindInvalid, failure.Kind)
 			contains(t, failure.Message, "agenttools: arguments are not valid for this tool: ")
 		})
 	}

@@ -5,12 +5,13 @@ import (
 	"reflect"
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
-	"go.bytecodealliance.org/cm"
 )
 
 type emitResult = cm.Result[witevents.Error, struct{}, witevents.Error]
@@ -60,17 +61,17 @@ func TestEmitMapsHostErrors(t *testing.T) {
 	cases := []struct {
 		name  string
 		fault fake.Error
-		want  guest.ErrorKind
+		want  problem.ErrorKind
 	}{
-		{"full", fake.NewError(fake.KindFull, "quota"), guest.KindFull},
-		{"failed", fake.NewError(fake.KindFailed, "boom"), guest.KindFailed},
+		{"full", fake.NewError(fake.KindFull, "quota"), problem.KindFull},
+		{"failed", fake.NewError(fake.KindFailed, "boom"), problem.KindFailed},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fake.NewFaults()
 			faults.Inject(fake.CallEventsEmit, tc.fault, 1)
 			err := event.New(tableOf(fake.NewEvents(faults))).Emit("x", "{}")
-			var failure guest.Error
+			var failure problem.Error
 			requireEqual(t, errors.As(err, &failure), true)
 			requireEqual(t, failure.Kind, tc.want)
 		})

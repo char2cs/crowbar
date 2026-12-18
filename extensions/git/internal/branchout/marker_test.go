@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestBecomingNoticeCarriesTheBranchAndTurn(t *testing.T) {
@@ -37,7 +38,7 @@ func TestFailedNoticeOffersRetryWithTheBranch(t *testing.T) {
 	r.queue()
 	r.repo.Git("branch", cutBranch)
 	_, err := r.service.Cut(r.call(), cutValues)
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 	notice := r.notice()
 	if !strings.HasPrefix(notice.Text, "Making a branch failed: ") {
 		t.Fatalf("notice = %q", notice.Text)
@@ -53,7 +54,7 @@ func TestCancelledNoticeHasNoRetry(t *testing.T) {
 		t.Fatalf("BranchOut: %v", err)
 	}
 	delete(r.threads.pending, threadID)
-	if err := r.service.Changed(r.call(), guest.Event{}); err != nil {
+	if err := r.service.Changed(r.call(), invocation.Event{}); err != nil {
 		t.Fatalf("Changed: %v", err)
 	}
 	notice := r.notice()

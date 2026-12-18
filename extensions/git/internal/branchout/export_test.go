@@ -1,6 +1,8 @@
 package branchout
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+)
 
 func DecodeCutValues(raw string) (
 	branch string,
@@ -25,7 +27,7 @@ func DecodeName(raw string) (
 }
 
 func NoteResult(note string) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	return noteResult(note)

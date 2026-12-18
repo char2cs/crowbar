@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type decodeShape struct {
@@ -12,19 +14,19 @@ type decodeShape struct {
 
 func TestDecodeValues(t *testing.T) {
 	cases := []struct {
-		name   string
-		call   guest.Call
+		Name   string
+		call   invocation.Call
 		values string
 		want   decodeShape
-		kind   guest.ErrorKind
+		kind   problem.ErrorKind
 	}{
-		{name: "decodes", call: guest.Call{CWD: "/r"}, values: `{"name":"x"}`, want: decodeShape{Name: "x"}},
-		{name: "blank values", call: guest.Call{CWD: "/r"}, values: "  "},
-		{name: "no folder", values: `{}`, kind: guest.KindInvalid},
-		{name: "malformed", call: guest.Call{CWD: "/r"}, values: `{`, kind: guest.KindInvalid},
+		{Name: "decodes", call: invocation.Call{CWD: "/r"}, values: `{"name":"x"}`, want: decodeShape{Name: "x"}},
+		{Name: "blank values", call: invocation.Call{CWD: "/r"}, values: "  "},
+		{Name: "no folder", values: `{}`, kind: problem.KindInvalid},
+		{Name: "malformed", call: invocation.Call{CWD: "/r"}, values: `{`, kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(tc.Name, func(t *testing.T) {
 			var got decodeShape
 			err := guest.DecodeValues(tc.call, tc.values, &got)
 			requireOutcome(t, got, err, tc.want, tc.kind)
@@ -37,7 +39,7 @@ func requireOutcome(
 	got decodeShape,
 	err error,
 	want decodeShape,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) {
 	t.Helper()
 	if kind != "" {
@@ -50,11 +52,11 @@ func requireOutcome(
 func requireKind(
 	t *testing.T,
 	err error,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) {
 	t.Helper()
-	if guest.AsError(err).Kind != kind {
-		t.Fatalf("kind %v, want %v", guest.AsError(err).Kind, kind)
+	if problem.AsError(err).Kind != kind {
+		t.Fatalf("kind %v, want %v", problem.AsError(err).Kind, kind)
 	}
 }
 
@@ -71,10 +73,10 @@ func requireDecoded(
 }
 
 func TestRequireFolder(t *testing.T) {
-	if err := guest.RequireFolder(guest.Call{CWD: "/r"}); err != nil {
+	if err := guest.RequireFolder(invocation.Call{CWD: "/r"}); err != nil {
 		t.Fatalf("unexpected %v", err)
 	}
-	if guest.AsError(guest.RequireFolder(guest.Call{})).Kind != guest.KindInvalid {
+	if problem.AsError(guest.RequireFolder(invocation.Call{})).Kind != problem.KindInvalid {
 		t.Fatal("want invalid")
 	}
 }

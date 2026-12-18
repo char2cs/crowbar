@@ -1,17 +1,20 @@
 package branchout
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+)
 
 func (s *Service) Retry(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	values, err := decodeCutValues(raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
-	return guest.ActionResult{}, s.schedule(call, values.Branch)
+	return answer.ActionResult{}, s.schedule(call, values.Branch)
 }

@@ -3,7 +3,8 @@ package tool
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 const (
@@ -12,18 +13,18 @@ const (
 )
 
 func (s *Service) resolveThread(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := decode[resolveArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	if err = s.deps.Writer.Resolve(ownerOf(call), in.ThreadID); err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(resolveFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(resolveFailed, err)
 	}
 	return done(fmt.Sprintf(resolvedText, in.ThreadID)), nil
 }

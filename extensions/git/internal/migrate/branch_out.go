@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
 )
 
 const (
@@ -14,7 +17,7 @@ const (
 	ownerBoundary = "/"
 )
 
-func (s *Service) carryMove(entry Entry) error {
+func (s *Service) carryMove(entry record.Entry) error {
 	rest, found := strings.CutPrefix(entry.Key, movePrefix)
 	if !found {
 		return nil
@@ -46,17 +49,17 @@ func (s *Service) carryMove(entry Entry) error {
 	return s.announce(record, thread)
 }
 
-func decodeMove(entry Entry) (
-	record moveRecord,
+func decodeMove(entry record.Entry) (
+	recordValue thread.MoveRecord,
 	err error,
 ) {
-	if err = guest.DecodeJSON(entry.Value, &record); err != nil {
-		return moveRecord{}, RecordError{Key: entry.Key, Reason: err.Error()}
+	if err = codec.DecodeJSON(entry.Value, &recordValue); err != nil {
+		return thread.MoveRecord{}, record.Error{Key: entry.Key, Reason: err.Error()}
 	}
-	if record.ThreadID == "" {
-		return moveRecord{}, RecordError{Key: entry.Key, Reason: "no thread id"}
+	if recordValue.ThreadID == "" {
+		return thread.MoveRecord{}, record.Error{Key: entry.Key, Reason: "no thread id"}
 	}
-	return record, nil
+	return recordValue, nil
 }
 
 func (s *Service) sourceRoot(
@@ -68,25 +71,25 @@ func (s *Service) sourceRoot(
 ) {
 	boundary := strings.LastIndex(rest, ownerBoundary)
 	if boundary < 0 {
-		return "", RecordError{Key: key, Reason: "no source folder"}
+		return "", record.Error{Key: key, Reason: "no source folder"}
 	}
 	root, found := s.deps.Keys.Root(rest[:boundary])
 	if !found {
-		return "", RecordError{Key: key, Reason: "source folder is not a repository"}
+		return "", record.Error{Key: key, Reason: "source folder is not a repository"}
 	}
 	return root, nil
 }
 
 func (s *Service) requestCut(
-	record moveRecord,
-	thread Thread,
+	record thread.MoveRecord,
+	threadValue thread.Thread,
 	root string,
 ) error {
-	path, err := s.deps.Allocator.AllocatePath(thread.SpaceID, strings.ReplaceAll(record.Branch, "/", "-"))
+	path, err := s.deps.Allocator.AllocatePath(threadValue.SpaceID, strings.ReplaceAll(record.Branch, "/", "-"))
 	if err != nil {
 		return fmt.Errorf("migrate: allocate path for thread %s: %w", record.ThreadID, err)
 	}
-	values, err := guest.EncodeJSON(cutValues{Branch: record.Branch})
+	values, err := codec.EncodeJSON(thread.CutValues{Branch: record.Branch})
 	if err != nil {
 		return fmt.Errorf("migrate: encode branch-out values: %w", err)
 	}
@@ -98,14 +101,14 @@ func (s *Service) requestCut(
 }
 
 func (s *Service) announce(
-	record moveRecord,
-	thread Thread,
+	record thread.MoveRecord,
+	thread thread.Thread,
 ) error {
-	notice := Notice{
+	notice := report.Notice{
 		Text:   textBecoming,
-		Tone:   ToneNeutral,
+		Tone:   report.ToneNeutral,
 		TurnID: thread.LastTurn,
-		Params: []Param{{Key: branchParam, Value: record.Branch}},
+		Params: []report.Param{{Key: branchParam, Value: record.Branch}},
 	}
 	if err := s.deps.Notices.Set(record.ThreadID, notice); err != nil {
 		return fmt.Errorf("migrate: set notice on thread %s: %w", record.ThreadID, err)

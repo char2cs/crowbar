@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type nameArgs struct {
@@ -19,8 +20,8 @@ func decodeName(raw string) (
 		return "", nil
 	}
 	var args nameArgs
-	if err = guest.DecodeJSON([]byte(raw), &args); err != nil {
-		return "", guest.Invalid(fmt.Sprintf("arguments: %v", err))
+	if err = codec.DecodeJSON([]byte(raw), &args); err != nil {
+		return "", problem.Invalid(fmt.Sprintf("arguments: %v", err))
 	}
 	return strings.TrimSpace(args.Name), nil
 }

@@ -6,24 +6,26 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	hostfolders "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type store struct {
-	folders map[string]hostfolders.Folder
+	folders map[string]spec.Folder
 }
 
 func (s *store) List(space string) (
-	folders []hostfolders.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	for _, stored := range s.folders {
@@ -33,10 +35,10 @@ func (s *store) List(space string) (
 }
 
 func (s *store) Upsert(
-	spec hostfolders.Spec,
+	spec spec.Spec,
 	expectedRev *uint64,
 ) (
-	folder hostfolders.Folder,
+	folder spec.Folder,
 	err error,
 ) {
 	stored := s.folders[spec.Key]
@@ -61,7 +63,7 @@ func (noFiles) Stat(path string) (
 	entry cli.Entry,
 	err error,
 ) {
-	return cli.Entry{}, guest.Error{Kind: guest.KindNotFound, Message: path}
+	return cli.Entry{}, problem.Error{Kind: problem.KindNotFound, Message: path}
 }
 
 func (noFiles) Remove(path string) error {
@@ -76,18 +78,18 @@ func (noFiles) Read(
 	data []byte,
 	err error,
 ) {
-	return nil, guest.Error{Kind: guest.KindNotFound, Message: path}
+	return nil, problem.Error{Kind: problem.KindNotFound, Message: path}
 }
 
 func (noFiles) ReadFile(path string) (
 	content []byte,
 	err error,
 ) {
-	return nil, guest.Error{Kind: guest.KindNotFound, Message: path}
+	return nil, problem.Error{Kind: problem.KindNotFound, Message: path}
 }
 
 func (noFiles) ReadDir(path string) (
-	entries []hostfs.Entry,
+	entries []entry.Entry,
 	err error,
 ) {
 	return nil, nil
@@ -164,7 +166,7 @@ func (idle) OwnerImage(repo string) (
 	return nil, nil
 }
 
-func (idle) SyncProtected(folder lock.Folder) error {
+func (idle) SyncProtected(folder site.Folder) error {
 	return nil
 }
 
@@ -180,7 +182,7 @@ func (idle) Warn(message string) {}
 func newWorld() *world {
 	return &world{
 		spaces:  spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: "/work"}}},
-		store:   &store{folders: map[string]hostfolders.Folder{}},
+		store:   &store{folders: map[string]spec.Folder{}},
 		threads: &threadSource{},
 		git:     &runner{result: cli.Result{Stdout: "/work/app\n"}},
 	}
@@ -220,8 +222,8 @@ func checkImport(
 	tc importCase,
 ) {
 	w := newWorld()
-	key, err := w.service().Add(repoimport.Request{Space: "space-1", Path: tc.path, Name: tc.label})
-	var refused repoimport.RefusedError
+	key, err := w.service().Add(locale.Request{Space: "space-1", Path: tc.path, Name: tc.label})
+	var refused reject.RefusedError
 	if tc.wantErr != "" {
 		if !errors.As(err, &refused) || refused.Reason != tc.wantErr {
 			t.Fatalf("err = %v, want refusal %q", err, tc.wantErr)
@@ -238,7 +240,7 @@ func checkImport(
 	if stored.ForThread == nil || *stored.ForThread != "thread-1" {
 		t.Fatalf("for-thread = %v, want thread-1", stored.ForThread)
 	}
-	want := []hostthread.Spec{{SpaceID: "space-1", Folder: key}}
+	want := []state.Spec{{SpaceID: "space-1", Folder: key}}
 	if !reflect.DeepEqual(w.threads.specs, want) {
 		t.Fatalf("threads = %+v, want %+v", w.threads.specs, want)
 	}

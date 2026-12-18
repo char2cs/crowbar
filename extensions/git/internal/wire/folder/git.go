@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -54,8 +54,8 @@ func denial(
 	err error,
 	op string,
 ) error {
-	var failure guest.Error
-	if errors.As(err, &failure) && failure.Kind == guest.KindNeedsApproval {
+	var failure problem.Error
+	if errors.As(err, &failure) && failure.Kind == problem.KindNeedsApproval {
 		return folder.DeniedError{Op: op}
 	}
 	return err

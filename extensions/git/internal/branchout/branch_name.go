@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -34,7 +34,7 @@ func (s *Service) branchFor(
 			return candidate, nil
 		}
 	}
-	return "", guest.Failed(fmt.Sprintf("no free branch name after %d attempts", maxNameAttempts))
+	return "", problem.Failed(fmt.Sprintf("no free branch name after %d attempts", maxNameAttempts))
 }
 
 func (s *Service) branches(repo string) (

@@ -1,10 +1,12 @@
 package discard
 
-import "github.com/char2cs/crowbar/extensions/git/internal/merge"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+)
 
 type Merge interface {
-	WorkAtRisk(req merge.RiskRequest) (
-		risk merge.Risk,
+	WorkAtRisk(req audit.RiskRequest) (
+		risk audit.Risk,
 		err error,
 	)
 }

@@ -1,6 +1,13 @@
 package guest
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
+)
 
 type Router struct {
 	routes Routes
@@ -12,37 +19,37 @@ func NewRouter(routes Routes) *Router {
 
 func (r *Router) Action(
 	id string,
-	call Call,
+	call invocation.Call,
 	values string,
 ) (
-	result ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	handler, found := r.routes.Actions[id]
 	if !found {
-		return ActionResult{}, unknown("action", id)
+		return answer.ActionResult{}, unknown("action", id)
 	}
 	return handler(call, values)
 }
 
 func (r *Router) Tool(
 	name string,
-	call Call,
+	call invocation.Call,
 	args string,
 ) (
-	outcome ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	handler, found := r.routes.Tools[name]
 	if !found {
-		return ToolOutcome{}, unknown("tool", name)
+		return answer.ToolOutcome{}, unknown("tool", name)
 	}
 	return handler(call, args)
 }
 
 func (r *Router) Event(
-	call Call,
-	event Event,
+	call invocation.Call,
+	event invocation.Event,
 ) error {
 	handler, found := r.routes.Events[event.Name]
 	if !found {
@@ -57,9 +64,9 @@ func (r *Router) Event(
 
 func (r *Router) Slot(
 	surface string,
-	calls []Call,
-) (items [][]SlotItem) {
-	items = make([][]SlotItem, len(calls))
+	calls []invocation.Call,
+) (items [][]slot.Item) {
+	items = make([][]slot.Item, len(calls))
 	handler, found := r.routes.Slots[surface]
 	if !found {
 		return items
@@ -75,8 +82,8 @@ func (r *Router) Slot(
 }
 
 func (r *Router) Serve(
-	key ServeKey,
-	call Call,
+	key slot.ServeKey,
+	call invocation.Call,
 	args string,
 ) (
 	value string,
@@ -98,13 +105,13 @@ func (r *Router) Migrate(from uint32) error {
 }
 
 func needsApproval(err error) bool {
-	var guestErr Error
-	return errors.As(err, &guestErr) && guestErr.Kind == KindNeedsApproval
+	var guestErr problem.Error
+	return errors.As(err, &guestErr) && guestErr.Kind == problem.KindNeedsApproval
 }
 
 func unknown(
 	kind string,
 	id string,
-) Error {
-	return Invalid("unknown " + kind + ": " + id)
+) problem.Error {
+	return problem.Invalid("unknown " + kind + ": " + id)
 }

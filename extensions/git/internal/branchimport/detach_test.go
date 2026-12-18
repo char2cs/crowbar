@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -22,7 +22,7 @@ func (w *world) hold(
 	stored := w.folders[key]
 	stored.Spec.State = state
 	w.folders[key] = stored
-	w.actions[stored.ID] = []lock.ActionState{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
+	w.actions[stored.ID] = []action.State{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
 }
 
 type detachCase struct {
@@ -82,7 +82,7 @@ type detachRefusal struct {
 	row        string
 	holder     worktree.Holder
 	wantReason string
-	wantKind   guest.ErrorKind
+	wantKind   problem.ErrorKind
 }
 
 func (c detachRefusal) run(t *testing.T) {
@@ -103,22 +103,22 @@ func TestDetachRefusesWhatItMustNotTouch(t *testing.T) {
 			row:        heldKey,
 			holder:     worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
 			wantReason: "held outside this Space",
-			wantKind:   guest.KindFailed,
+			wantKind:   problem.KindFailed,
 		},
 		{
 			name:       "a holder under the Crowbar home",
 			row:        heldKey,
 			holder:     worktree.Holder{Kind: worktree.HeldByManaged, Path: "/work/.crowbar/x"},
 			wantReason: "branch is checked out in another Crowbar workspace",
-			wantKind:   guest.KindFailed,
+			wantKind:   problem.KindFailed,
 		},
-		{name: "a repo row", row: repoKey, wantReason: "this row has no held branch", wantKind: guest.KindInvalid},
-		{name: "a user folder", row: "plain", wantReason: "this row has no held branch", wantKind: guest.KindInvalid},
+		{name: "a repo row", row: repoKey, wantReason: "this row has no held branch", wantKind: problem.KindInvalid},
+		{name: "a user folder", row: "plain", wantReason: "this row has no held branch", wantKind: problem.KindInvalid},
 		{
 			name:       "a row that is gone",
 			row:        "repo:/work/app/branch:gone",
 			wantReason: "no folder repo:/work/app/branch:gone",
-			wantKind:   guest.KindNotFound,
+			wantKind:   problem.KindNotFound,
 		},
 	}
 	for _, tc := range cases {

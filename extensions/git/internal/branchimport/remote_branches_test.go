@@ -4,7 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type listed struct {
@@ -24,7 +25,7 @@ func choicesOf(
 	if err != nil {
 		t.Fatalf("remote branches: %v", err)
 	}
-	if err = guest.DecodeJSON([]byte(result.Value), &choices); err != nil {
+	if err = codec.DecodeJSON([]byte(result.Value), &choices); err != nil {
 		t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	return choices
@@ -84,7 +85,7 @@ func TestRemoteBranchesAnswersOneDisabledChoiceWhenThereIsNothingToPick(t *testi
 func TestRemoteBranchesRefusesRowsWithoutARepository(t *testing.T) {
 	for _, row := range []string{"plain", heldKey} {
 		_, err := newWorld().service().RemoteBranches(call(row), "")
-		requireKind(t, err, guest.KindInvalid)
+		requireKind(t, err, problem.KindInvalid)
 	}
 }
 

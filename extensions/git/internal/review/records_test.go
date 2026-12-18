@@ -3,9 +3,8 @@ package review_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
@@ -71,9 +70,9 @@ func TestConflictRereadsAndReappliesSoNoReplyIsLost(t *testing.T) {
 	stored, _, err := r.host.Storage.Get(key)
 	requireNoError(t, err)
 	var concurrent review.Thread
-	requireNoError(t, guest.DecodeJSON(stored.Value, &concurrent))
+	requireNoError(t, codec.DecodeJSON(stored.Value, &concurrent))
 	concurrent.Messages = append(concurrent.Messages, review.Message{ID: "other", Body: "from another instance"})
-	raced, err := guest.EncodeJSON(concurrent)
+	raced, err := codec.EncodeJSON(concurrent)
 	requireNoError(t, err)
 	r.host.Storage.RaceWrite(key, raced)
 	thread, err := r.service.Reply(ownerOne, posted.ID, agentComment("mine"))

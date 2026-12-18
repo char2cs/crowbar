@@ -2,14 +2,14 @@ package schedule
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 func placement(
 	listed tree,
 	key string,
 ) (
-	target hostfolder.Folder,
+	target spec.Folder,
 	owner folder.Owner,
 	placeable bool,
 ) {

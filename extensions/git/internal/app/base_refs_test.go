@@ -4,12 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type baseCase struct {
 	name  string
-	setup func(t *testing.T, w *testWorld) guest.Call
+	setup func(t *testing.T, w *testWorld) invocation.Call
 	want  []string
 }
 
@@ -20,7 +21,7 @@ func changedPaths(
 	var files []struct {
 		Path string `json:"path"`
 	}
-	if err := guest.DecodeJSON([]byte(value), &files); err != nil {
+	if err := codec.DecodeJSON([]byte(value), &files); err != nil {
 		t.Fatalf("payload %q: %v", value, err)
 	}
 	for _, file := range files {
@@ -45,20 +46,20 @@ func (tc baseCase) run(t *testing.T) {
 func repositoryWithAScratchFile(
 	t *testing.T,
 	w *testWorld,
-) guest.Call {
+) invocation.Call {
 	w.seedRepo(t)
 	w.repo.Write("scratch.txt", "new\n")
-	return guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), CWD: w.repo.Dir()}
+	return invocation.Call{SpaceID: testSpace, FolderKey: w.repoKey(), CWD: w.repo.Dir()}
 }
 
 func worktreeBesideAChangedParent(
 	t *testing.T,
 	w *testWorld,
-) guest.Call {
+) invocation.Call {
 	w.seedRepo(t)
 	key, _ := w.seedWorktree(t, "feat")
 	w.repo.Write("only-in-parent.txt", "parent\n")
-	return guest.Call{SpaceID: testSpace, FolderKey: key, CWD: worktreePath(key)}
+	return invocation.Call{SpaceID: testSpace, FolderKey: key, CWD: worktreePath(key)}
 }
 
 func TestDiffBaseIsTheForkPointOfTheOwnedParent(t *testing.T) {

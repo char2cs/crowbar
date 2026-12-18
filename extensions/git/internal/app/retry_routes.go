@@ -2,9 +2,13 @@ package app
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
 
 const (
@@ -14,35 +18,35 @@ const (
 )
 
 type retryRoutes struct {
-	byKind map[string]guest.ActionFunc
+	byKind map[string]route.ActionFunc
 }
 
 func newRetryRoutes(
-	provisionRetry guest.ActionFunc,
-	integrateRetry guest.ActionFunc,
-	discardRetry guest.ActionFunc,
+	provisionRetry route.ActionFunc,
+	integrateRetry route.ActionFunc,
+	discardRetry route.ActionFunc,
 ) retryRoutes {
-	return retryRoutes{byKind: map[string]guest.ActionFunc{
-		provision.RetryKind: provisionRetry,
-		integrate.RetryKind: integrateRetry,
+	return retryRoutes{byKind: map[string]route.ActionFunc{
+		trial.RetryKind:     provisionRetry,
+		lifecycle.RetryKind: integrateRetry,
 		discard.RetryKind:   discardRetry,
 	}}
 }
 
 func (r retryRoutes) Retry(
-	call guest.Call,
+	call invocation.Call,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	var state retryKind
-	if err = guest.DecodeJSON([]byte(call.RetryState), &state); err != nil {
-		return guest.ActionResult{}, guest.Invalid(unreadableKind + err.Error())
+	if err = codec.DecodeJSON([]byte(call.RetryState), &state); err != nil {
+		return answer.ActionResult{}, problem.Invalid(unreadableKind + err.Error())
 	}
 	handler, found := r.byKind[state.Kind]
 	if !found {
-		return guest.ActionResult{}, guest.Invalid(unknownRetry)
+		return answer.ActionResult{}, problem.Invalid(unknownRetry)
 	}
 	return handler(call, values)
 }

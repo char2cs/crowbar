@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 const missingFolder = "no folder with key "
@@ -12,7 +13,7 @@ const missingFolder = "no folder with key "
 func (p *Port) SetState(
 	space string,
 	key string,
-	state State,
+	state spec.State,
 ) error {
 	folder, err := p.find(space, key)
 	if err != nil {
@@ -39,23 +40,23 @@ func (p *Port) find(
 	space string,
 	key string,
 ) (
-	folder Folder,
+	folder spec.Folder,
 	err error,
 ) {
 	listed, err := p.List(space)
 	if err != nil {
-		return Folder{}, err
+		return spec.Folder{}, err
 	}
-	index := slices.IndexFunc(listed, func(candidate Folder) bool {
+	index := slices.IndexFunc(listed, func(candidate spec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
 	if index < 0 {
-		return Folder{}, guest.Error{Kind: guest.KindNotFound, Message: missingFolder + key}
+		return spec.Folder{}, problem.Error{Kind: problem.KindNotFound, Message: missingFolder + key}
 	}
 	return listed[index], nil
 }
 
-func (p *Port) write(folder Folder) error {
+func (p *Port) write(folder spec.Folder) error {
 	if _, err := p.Upsert(folder.Spec, &folder.Rev); err != nil {
 		return fmt.Errorf("folder: write %s: %w", folder.Spec.Key, err)
 	}

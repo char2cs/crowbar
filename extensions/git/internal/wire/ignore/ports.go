@@ -1,17 +1,17 @@
 package ignore
 
 import (
-	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 type Ports struct {
 	Index       Index
 	Pusher      Pusher
-	Files       hostfs.Files
+	Files       entry.Files
 	Git         Git
-	Decorations decoration.Imports
+	Decorations surface.Imports
 }
 
 func NewDeps(ports Ports) ignore.Deps {

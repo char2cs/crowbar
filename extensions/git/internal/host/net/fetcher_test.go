@@ -6,13 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"go.bytecodealliance.org/cm"
+
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
-	"go.bytecodealliance.org/cm"
 )
 
 func requireEqual[T any](
@@ -111,9 +112,9 @@ func TestFetchSendsAGetWithTheTimeoutInMilliseconds(t *testing.T) {
 func TestFetchSurfacesHostFailures(t *testing.T) {
 	source := fake.NewNet(fake.NewFaults())
 	_, err := hostnet.New(tableOf(source)).Fetch(forge.FetchRequest{URL: "https://unrouted.test/"})
-	var failure guest.Error
+	var failure problem.Error
 	requireEqual(t, errors.As(err, &failure), true)
-	requireEqual(t, failure.Kind, guest.KindUnavailable)
+	requireEqual(t, failure.Kind, problem.KindUnavailable)
 }
 
 func millis(value uint32) *uint32 {

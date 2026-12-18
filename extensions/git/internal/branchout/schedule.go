@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -14,11 +15,11 @@ const (
 )
 
 func (s *Service) schedule(
-	call guest.Call,
+	call invocation.Call,
 	name string,
 ) error {
 	if call.ThreadID == "" {
-		return guest.Invalid(needsThread)
+		return problem.Invalid(needsThread)
 	}
 	owner, err := s.repository(call)
 	if err != nil {
@@ -38,7 +39,7 @@ func (s *Service) schedule(
 }
 
 func (s *Service) request(
-	call guest.Call,
+	call invocation.Call,
 	owner Owner,
 	name string,
 	thread Thread,
@@ -65,18 +66,18 @@ func (s *Service) request(
 	return nil
 }
 
-func (s *Service) repository(call guest.Call) (
+func (s *Service) repository(call invocation.Call) (
 	owner Owner,
 	err error,
 ) {
 	owner, found := s.deps.Keys.Parse(ownedKey(call))
 	if !found || owner.Kind == KindPlaceholder {
-		return Owner{}, guest.Refused(notInRepository)
+		return Owner{}, problem.Refused(notInRepository)
 	}
 	return owner, nil
 }
 
-func (s *Service) requireNoBranch(call guest.Call) error {
+func (s *Service) requireNoBranch(call invocation.Call) error {
 	specs, err := s.deps.Folders.List(call.SpaceID)
 	if err != nil {
 		return fmt.Errorf("branchout: list folders: %w", err)
@@ -85,12 +86,12 @@ func (s *Service) requireNoBranch(call guest.Call) error {
 		return spec.ForThread != nil && *spec.ForThread == call.ThreadID
 	})
 	if drawn {
-		return guest.Refused(ownsBranch)
+		return problem.Refused(ownsBranch)
 	}
 	return nil
 }
 
-func ownedKey(call guest.Call) string {
+func ownedKey(call invocation.Call) string {
 	if call.OwnedFolder != "" {
 		return call.OwnedFolder
 	}

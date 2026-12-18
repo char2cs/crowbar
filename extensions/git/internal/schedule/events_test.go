@@ -4,7 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
@@ -31,7 +32,7 @@ func TestTimerEventsRunTheirJobInTheCallsSpace(t *testing.T) {
 	}
 	for name, tc := range cases {
 		w := newWorld(worktree("a", "feat-a"))
-		err := w.service().Events()[name](guest.Call{SpaceID: space}, guest.Event{Name: name})
+		err := w.service().Events()[name](invocation.Call{SpaceID: space}, invocation.Event{Name: name})
 		if err != nil {
 			t.Fatalf("%s = %v", name, err)
 		}
@@ -45,8 +46,8 @@ func TestThreadEventsPlaceChipsOfTheCallsThread(t *testing.T) {
 	for _, name := range []string{"thread.created", "thread.moved"} {
 		w := newWorld(worktree("a", "feat-a"))
 		w.threads.known["t1"] = schedule.Thread{ID: "t1", Owned: "a"}
-		call := guest.Call{SpaceID: space, ThreadID: "t1"}
-		if err := w.service().Events()[name](call, guest.Event{Name: name}); err != nil {
+		call := invocation.Call{SpaceID: space, ThreadID: "t1"}
+		if err := w.service().Events()[name](call, invocation.Event{Name: name}); err != nil {
 			t.Fatalf("%s = %v", name, err)
 		}
 		if want := []placed{{folder: "a", threads: []string{"t1"}}}; !slices.EqualFunc(w.chips.placed, want, samePlace) {
@@ -59,8 +60,8 @@ func TestThreadOpenedEventPollsTheThreadsBranch(t *testing.T) {
 	w := newWorld(worktree("a", "feat-a"))
 	w.threads.known["t1"] = schedule.Thread{ID: "t1", Owned: "a"}
 	w.forge.pulls["feat-a"] = &schedule.PullRequest{Status: "open"}
-	call := guest.Call{SpaceID: space, ThreadID: "t1"}
-	if err := w.service().Events()["thread.opened"](call, guest.Event{Name: "thread.opened"}); err != nil {
+	call := invocation.Call{SpaceID: space, ThreadID: "t1"}
+	if err := w.service().Events()["thread.opened"](call, invocation.Event{Name: "thread.opened"}); err != nil {
 		t.Fatalf("opened = %v", err)
 	}
 	if want := []pulled{{folder: "a", pull: schedule.PullOpen}}; !slices.Equal(w.chips.pulls, want) {
@@ -71,8 +72,8 @@ func TestThreadOpenedEventPollsTheThreadsBranch(t *testing.T) {
 func TestFolderDeletedEventCleansTheCallsFolder(t *testing.T) {
 	w := newWorld()
 	w.storage.keys = []string{"locks/wt-a"}
-	call := guest.Call{SpaceID: space, FolderID: "id-a", FolderKey: "wt-a"}
-	if err := w.service().Events()["folder.deleted"](call, guest.Event{Name: "folder.deleted"}); err != nil {
+	call := invocation.Call{SpaceID: space, FolderID: "id-a", FolderKey: "wt-a"}
+	if err := w.service().Events()["folder.deleted"](call, invocation.Event{Name: "folder.deleted"}); err != nil {
 		t.Fatalf("deleted = %v", err)
 	}
 	if !slices.Equal(w.storage.deleted, []string{"locks/wt-a"}) {
@@ -83,8 +84,8 @@ func TestFolderDeletedEventCleansTheCallsFolder(t *testing.T) {
 func TestFolderDeletedEventLeavesAFolderWithoutAKeyAlone(t *testing.T) {
 	w := newWorld()
 	w.storage.keys = []string{"locks/"}
-	call := guest.Call{SpaceID: space, FolderID: "id-a"}
-	if err := w.service().Events()["folder.deleted"](call, guest.Event{Name: "folder.deleted"}); err != nil {
+	call := invocation.Call{SpaceID: space, FolderID: "id-a"}
+	if err := w.service().Events()["folder.deleted"](call, invocation.Event{Name: "folder.deleted"}); err != nil {
 		t.Fatalf("deleted = %v", err)
 	}
 	if len(w.storage.deleted) != 0 {
@@ -93,7 +94,7 @@ func TestFolderDeletedEventLeavesAFolderWithoutAKeyAlone(t *testing.T) {
 }
 
 func TestEventsWithoutContextAreInvalid(t *testing.T) {
-	cases := map[string]guest.Call{
+	cases := map[string]invocation.Call{
 		"folder.deleted":    {SpaceID: space},
 		"thread.created":    {SpaceID: space},
 		"thread.opened":     {ThreadID: "t1"},
@@ -103,8 +104,8 @@ func TestEventsWithoutContextAreInvalid(t *testing.T) {
 		"timer:pr-sweep":    {},
 	}
 	for name, call := range cases {
-		err := newWorld().service().Events()[name](call, guest.Event{Name: name})
-		if guest.AsError(err).Kind != guest.KindInvalid {
+		err := newWorld().service().Events()[name](call, invocation.Event{Name: name})
+		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("%s = %v, want invalid", name, err)
 		}
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -65,7 +65,7 @@ func TestGitVerifyClassifiesTheOutcome(t *testing.T) {
 	cases := []verifyCase{
 		{"repository", &runner{}, nil},
 		{"not a repository", &runner{result: cli.Result{ExitCode: 128}}, folder.NotRepositoryError{Dir: "/r"}},
-		{"process denied", &runner{failure: denied(guest.KindNeedsApproval)}, folder.DeniedError{Op: "process"}},
+		{"process denied", &runner{failure: denied(problem.KindNeedsApproval)}, folder.DeniedError{Op: "process"}},
 		{"other failure", &runner{failure: boom}, boom},
 	}
 	for _, tc := range cases {
@@ -98,7 +98,7 @@ func TestGitWorktreesListsPathAndBranch(t *testing.T) {
 func TestGitWorktreesClassifyFailures(t *testing.T) {
 	boom := errors.New("boom")
 	cases := []worktreesCase{
-		{"denied", denied(guest.KindNeedsApproval), folder.DeniedError{Op: "process"}},
+		{"denied", denied(problem.KindNeedsApproval), folder.DeniedError{Op: "process"}},
 		{"other", boom, boom},
 	}
 	for _, tc := range cases {

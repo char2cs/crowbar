@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestIdentityAction(t *testing.T) {
@@ -14,7 +15,7 @@ func TestIdentityAction(t *testing.T) {
 		cwd   string
 		setup func(r *identityRig)
 		want  string
-		kind  guest.ErrorKind
+		kind  problem.ErrorKind
 	}{
 		{
 			name: "gh user as the ui reads it",
@@ -35,7 +36,7 @@ func TestIdentityAction(t *testing.T) {
 			},
 			want: `{"login":"","displayName":"Ana","email":"a@b","avatarUrl":""}`,
 		},
-		{name: "no folder", setup: func(*identityRig) {}, kind: guest.KindInvalid},
+		{name: "no folder", setup: func(*identityRig) {}, kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -49,14 +50,14 @@ func runIdentityAction(
 	cwd string,
 	setup func(r *identityRig),
 	want string,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) {
 	r := &identityRig{exec: newScriptedExec(), fetcher: newScriptedFetcher()}
 	setup(r)
 	identities := forge.NewIdentities(r.exec, forge.NewAvatars(r.fetcher))
-	result, err := identities.Actions()[forge.ActionIdentity](guest.Call{CWD: cwd}, `{"workspace":"w1"}`)
+	result, err := identities.Actions()[forge.ActionIdentity](invocation.Call{CWD: cwd}, `{"workspace":"w1"}`)
 	if kind != "" {
-		var failure guest.Error
+		var failure problem.Error
 		if !errors.As(err, &failure) || failure.Kind != kind {
 			t.Fatalf("error = %v, want kind %s", err, kind)
 		}

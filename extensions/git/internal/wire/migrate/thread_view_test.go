@@ -5,9 +5,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
 )
 
@@ -19,13 +20,13 @@ type movedThread struct {
 }
 
 type scriptedThreads struct {
-	found thread.Thread
+	found state.Thread
 	err   error
 	moved []movedThread
 }
 
 func (s *scriptedThreads) Get(string) (
-	found thread.Thread,
+	found state.Thread,
 	err error,
 ) {
 	return s.found, s.err
@@ -48,7 +49,7 @@ func text(value string) *string {
 type getCase struct {
 	name      string
 	host      *scriptedThreads
-	want      migrate.Thread
+	want      thread.Thread
 	wantFound bool
 	wantErr   error
 }
@@ -71,15 +72,15 @@ func TestThreadGetMapsTheHostThread(t *testing.T) {
 	cases := []getCase{
 		{
 			name: "idle thread",
-			host: &scriptedThreads{found: thread.Thread{SpaceID: "s", LastTurn: &thread.Turn{ID: "t1"}}},
-			want: migrate.Thread{SpaceID: "s", LastTurn: "t1"}, wantFound: true,
+			host: &scriptedThreads{found: state.Thread{SpaceID: "s", LastTurn: &turn.Turn{ID: "t1"}}},
+			want: thread.Thread{SpaceID: "s", LastTurn: "t1"}, wantFound: true,
 		},
 		{
 			name: "pending move",
-			host: &scriptedThreads{found: thread.Thread{SpaceID: "s", PendingMove: text("folder-1")}},
-			want: migrate.Thread{SpaceID: "s", PendingMove: "folder-1"}, wantFound: true,
+			host: &scriptedThreads{found: state.Thread{SpaceID: "s", PendingMove: text("folder-1")}},
+			want: thread.Thread{SpaceID: "s", PendingMove: "folder-1"}, wantFound: true,
 		},
-		{name: "unknown thread", host: &scriptedThreads{err: guest.Error{Kind: guest.KindNotFound}}},
+		{name: "unknown thread", host: &scriptedThreads{err: problem.Error{Kind: problem.KindNotFound}}},
 		{name: "host failure", host: &scriptedThreads{err: errDown}, wantErr: errDown},
 	}
 	for _, tc := range cases {

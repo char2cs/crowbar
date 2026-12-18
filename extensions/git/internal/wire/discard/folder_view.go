@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -71,25 +71,25 @@ func (f folderView) Remove(
 }
 
 func (f folderView) viewOf(
-	spec hostfolder.Spec,
+	specValue spec.Spec,
 	branches map[string][]worktree.Entry,
 ) (
 	view discard.Folder,
 	err error,
 ) {
 	view = discard.Folder{
-		Key:   spec.Key,
-		Label: spec.Style.Label,
+		Key:   specValue.Key,
+		Label: specValue.Style.Label,
 		Kind:  discard.KindUser,
-		Busy:  spec.State.Phase == hostfolder.PhaseBusy,
+		Busy:  specValue.State.Phase == spec.PhaseBusy,
 	}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	if specValue.Parent != nil {
+		view.Parent = *specValue.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if specValue.Path != nil {
+		view.Path = *specValue.Path
 	}
-	owner, found := folder.ParseKey(spec.Key)
+	owner, found := folder.ParseKey(specValue.Key)
 	if !found {
 		return view, nil
 	}
@@ -101,7 +101,7 @@ func (f folderView) viewOf(
 	if owner.Kind == folder.KindWorktree {
 		view.Branch = f.branchAt(owner, branches)
 	}
-	view.Locked, err = f.locks.Locked(spec.Key)
+	view.Locked, err = f.locks.Locked(specValue.Key)
 	return view, err
 }
 

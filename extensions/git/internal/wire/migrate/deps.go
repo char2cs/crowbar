@@ -1,6 +1,8 @@
 package migrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/migrate"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+)
 
 func NewDeps(ports Ports) migrate.Deps {
 	return migrate.Deps{

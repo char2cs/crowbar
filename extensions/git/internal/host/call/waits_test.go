@@ -6,13 +6,15 @@ import (
 	"testing"
 	"time"
 
+	"go.bytecodealliance.org/cm"
+
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"go.bytecodealliance.org/cm"
 )
 
 type completeResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]
@@ -87,9 +89,9 @@ func newWaits() (
 
 func TestPendingOpensAWaitListedUnderItsTopic(t *testing.T) {
 	_, _, waits := newWaits()
-	first, err := waits.Pending(1000, guest.ToolResult{Text: "timed out"}, "owner-a")
+	first, err := waits.Pending(1000, answer.ToolResult{Text: "timed out"}, "owner-a")
 	requireEqual(t, err, nil)
-	second, err := waits.Pending(1000, guest.ToolResult{}, "owner-b")
+	second, err := waits.Pending(1000, answer.ToolResult{}, "owner-b")
 	requireEqual(t, err, nil)
 	cases := []struct {
 		name  string
@@ -109,9 +111,9 @@ func TestPendingOpensAWaitListedUnderItsTopic(t *testing.T) {
 
 func TestPendingCarriesTheTimeoutResultIncludingImages(t *testing.T) {
 	source, clock, waits := newWaits()
-	onTimeout := guest.ToolResult{
+	onTimeout := answer.ToolResult{
 		Text:    "still waiting",
-		Images:  []guest.Image{{Name: "shot.png", Data: []byte{1, 2}}},
+		Images:  []answer.Image{{Name: "shot.png", Data: []byte{1, 2}}},
 		IsError: true,
 	}
 	waitID, err := waits.Pending(500, onTimeout, "owner-a")
@@ -131,7 +133,7 @@ func TestPendingCarriesTheTimeoutResultIncludingImages(t *testing.T) {
 
 func TestCompleteSettlesTheWaitOnce(t *testing.T) {
 	source, _, waits := newWaits()
-	waitID, err := waits.Pending(1000, guest.ToolResult{}, "owner-a")
+	waitID, err := waits.Pending(1000, answer.ToolResult{}, "owner-a")
 	requireEqual(t, err, nil)
 	requireEqual(t, waits.Complete(waitID, review.ToolResult{Text: "unresolved comments"}), nil)
 	requireEqual(t, len(waits.List("owner-a")), 0)
@@ -139,20 +141,20 @@ func TestCompleteSettlesTheWaitOnce(t *testing.T) {
 		WaitID: waitID,
 		Result: fake.ToolResult{Text: "unresolved comments", Images: nil},
 	}})
-	var failure guest.Error
+	var failure problem.Error
 	err = waits.Complete(waitID, review.ToolResult{})
 	requireEqual(t, errors.As(err, &failure), true)
-	requireEqual(t, failure.Kind, guest.KindNotFound)
+	requireEqual(t, failure.Kind, problem.KindNotFound)
 }
 
 func TestCompletePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
 		kind fake.ErrorKind
-		want guest.ErrorKind
+		want problem.ErrorKind
 	}{
-		{"unavailable", fake.KindUnavailable, guest.KindUnavailable},
-		{"not found", fake.KindNotFound, guest.KindNotFound},
+		{"unavailable", fake.KindUnavailable, problem.KindUnavailable},
+		{"not found", fake.KindNotFound, problem.KindNotFound},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -160,9 +162,9 @@ func TestCompletePropagatesFaults(t *testing.T) {
 			faults.Inject(fake.CallCallsComplete, fake.NewError(tc.kind, "fault"), 1)
 			source := fake.NewCalls(faults, fake.NewClock(time.Unix(0, 0)))
 			waits := call.New(tableOf(source))
-			waitID, err := waits.Pending(1000, guest.ToolResult{}, "owner-a")
+			waitID, err := waits.Pending(1000, answer.ToolResult{}, "owner-a")
 			requireEqual(t, err, nil)
-			var failure guest.Error
+			var failure problem.Error
 			err = waits.Complete(waitID, review.ToolResult{})
 			requireEqual(t, errors.As(err, &failure), true)
 			requireEqual(t, failure.Kind, tc.want)

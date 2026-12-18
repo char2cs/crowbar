@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -77,6 +77,6 @@ func TestScopeFailure(t *testing.T) {
 	built := newRig()
 	built.scopes.err = errPort
 	failure := built.failure(t, tool.NameScope, `{}`)
-	equal(t, guest.KindFailed, failure.Kind)
+	equal(t, problem.KindFailed, failure.Kind)
 	contains(t, failure.Message, "agenttools: get_review_scope: port down")
 }

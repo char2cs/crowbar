@@ -1,6 +1,9 @@
 package discard
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+)
 
 const (
 	ActionDiscard     = "git.discard"
@@ -11,8 +14,8 @@ const (
 	ActionRemoveDone  = "git.remove-done"
 )
 
-func (s *Service) Actions() map[string]guest.ActionFunc {
-	return map[string]guest.ActionFunc{
+func (s *Service) Actions() map[string]route.ActionFunc {
+	return map[string]route.ActionFunc{
 		ActionDiscard:     s.discardAction,
 		ActionDiscardDone: s.discardAction,
 		ActionWorkAtRisk:  s.workAtRiskAction,
@@ -22,7 +25,7 @@ func (s *Service) Actions() map[string]guest.ActionFunc {
 	}
 }
 
-func ownedKey(call guest.Call) string {
+func ownedKey(call invocation.Call) string {
 	if call.OwnedFolder != "" {
 		return call.OwnedFolder
 	}

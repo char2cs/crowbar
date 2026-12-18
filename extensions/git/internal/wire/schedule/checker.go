@@ -1,10 +1,12 @@
 package schedule
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+)
 
 type Checker interface {
 	Check(
 		owner string,
-		operation lock.Operation,
+		operation scope.Operation,
 	) error
 }

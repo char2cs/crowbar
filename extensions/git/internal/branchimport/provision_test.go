@@ -3,13 +3,13 @@ package branchimport_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 )
 
 func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -23,7 +23,7 @@ func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 
 func TestProvisioningStoresTheCreatedPlacement(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/deep/name"})
+	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/deep/name"})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -35,7 +35,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 	w := newWorld()
 	w.tips[feature] = "abc123"
 	w.createErr[feature] = errBoom
-	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err == nil {
+	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("import succeeded")
 	}
 	expectDeep(t, "saved state", w.states, []string{`{"kind":"provision","branch":"feat/x","sha":"abc123"}`})
@@ -44,7 +44,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 func TestProvisioningFailsWhenTheLocalTipCannotBeResolved(t *testing.T) {
 	w := newWorld()
 	w.tipErr = errBoom
-	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
-	requireKind(t, err, guest.KindFailed)
+	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	requireKind(t, err, problem.KindFailed)
 	expect(t, "created", len(w.created), 0)
 }

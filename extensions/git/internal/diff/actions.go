@@ -1,7 +1,10 @@
 package diff
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 const (
@@ -18,9 +21,9 @@ type actions struct {
 func (r *Reader) Actions(
 	refs Refs,
 	sides Sides,
-) map[string]guest.ActionFunc {
+) map[string]route.ActionFunc {
 	routes := &actions{reader: r, refs: refs, sides: sides}
-	return map[string]guest.ActionFunc{
+	return map[string]route.ActionFunc{
 		ActionDiff: routes.diff,
 		ActionLog:  routes.log,
 	}
@@ -30,15 +33,15 @@ func reply(
 	value any,
 	err error,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	failure error,
 ) {
 	if err != nil {
-		return guest.ActionResult{}, GuestError(err)
+		return answer.ActionResult{}, GuestError(err)
 	}
-	encoded, err := guest.EncodeJSON(value)
+	encoded, err := codec.EncodeJSON(value)
 	if err != nil {
-		return guest.ActionResult{}, guest.Failed(err.Error())
+		return answer.ActionResult{}, problem.Failed(err.Error())
 	}
-	return guest.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: string(encoded)}, nil
 }

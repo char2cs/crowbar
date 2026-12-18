@@ -5,17 +5,19 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func invoke(
 	t *testing.T,
 	w *world,
 	id string,
-	call guest.Call,
+	call invocation.Call,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	t.Helper()
@@ -30,10 +32,10 @@ func invoke(
 func requireKind(
 	t *testing.T,
 	err error,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) {
 	t.Helper()
-	if err == nil || guest.AsError(err).Kind != kind {
+	if err == nil || problem.AsError(err).Kind != kind {
 		t.Fatalf("err = %v, want kind %q", err, kind)
 	}
 }

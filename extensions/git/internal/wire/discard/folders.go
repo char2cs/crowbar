@@ -1,17 +1,19 @@
 package discard
 
-import hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+)
 
 type Folders interface {
 	List(space string) (
-		folders []hostfolder.Folder,
+		folders []spec.Folder,
 		err error,
 	)
 	Upsert(
-		spec hostfolder.Spec,
+		spec spec.Spec,
 		expectedRev *uint64,
 	) (
-		folder hostfolder.Folder,
+		folder spec.Folder,
 		err error,
 	)
 	Remove(

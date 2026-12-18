@@ -3,7 +3,8 @@ package branchout
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type cutValues struct {
@@ -17,8 +18,8 @@ func decodeCutValues(raw string) (
 	if raw == "" {
 		return cutValues{}, nil
 	}
-	if err = guest.DecodeJSON([]byte(raw), &values); err != nil {
-		return cutValues{}, guest.Invalid(fmt.Sprintf("branch-out values: %v", err))
+	if err = codec.DecodeJSON([]byte(raw), &values); err != nil {
+		return cutValues{}, problem.Invalid(fmt.Sprintf("branch-out values: %v", err))
 	}
 	return values, nil
 }
@@ -27,7 +28,7 @@ func (v cutValues) encode() (
 	encoded string,
 	err error,
 ) {
-	raw, err := guest.EncodeJSON(v)
+	raw, err := codec.EncodeJSON(v)
 	if err != nil {
 		return "", fmt.Errorf("branchout: encode values: %w", err)
 	}

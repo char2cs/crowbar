@@ -6,7 +6,7 @@ import (
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
@@ -24,7 +24,7 @@ func (c *child) Read() (
 	err error,
 ) {
 	if c.released {
-		return cli.Chunk{}, false, guest.Failed(releasedMessage)
+		return cli.Chunk{}, false, problem.Failed(releasedMessage)
 	}
 	result := c.imports.Read(c.handle)
 	if witErr := result.Err(); witErr != nil {
@@ -42,7 +42,7 @@ func (c *child) Wait() (
 	err error,
 ) {
 	if c.released {
-		return 0, guest.Failed(releasedMessage)
+		return 0, problem.Failed(releasedMessage)
 	}
 	defer c.release()
 	result := c.imports.Wait(c.handle)

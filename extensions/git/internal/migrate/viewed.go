@@ -3,23 +3,24 @@ package migrate
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 )
 
 const viewedSegment = "/viewed"
 
 func (s *Service) carryViewed(
 	owner string,
-	entry Entry,
+	entry record.Entry,
 ) error {
 	var marks map[string]string
-	if err := guest.DecodeJSON(entry.Value, &marks); err != nil {
-		return RecordError{Key: entry.Key, Reason: err.Error()}
+	if err := codec.DecodeJSON(entry.Value, &marks); err != nil {
+		return record.Error{Key: entry.Key, Reason: err.Error()}
 	}
 	if len(marks) == 0 {
 		return nil
 	}
-	data, err := guest.EncodeJSON(marks)
+	data, err := codec.EncodeJSON(marks)
 	if err != nil {
 		return fmt.Errorf("migrate: encode viewed marks %s: %w", owner, err)
 	}

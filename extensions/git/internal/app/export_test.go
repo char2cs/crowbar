@@ -4,67 +4,68 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 )
 
 type Session = session
 
-func (s *Session) Enter(call guest.Call) {
+func (s *Session) Enter(call invocation.Call) {
 	s.enter(call)
 }
 
 func NewRetryRoutes(
-	provisionRetry guest.ActionFunc,
-	integrateRetry guest.ActionFunc,
-	discardRetry guest.ActionFunc,
+	provisionRetry route.ActionFunc,
+	integrateRetry route.ActionFunc,
+	discardRetry route.ActionFunc,
 ) retryRoutes {
 	return newRetryRoutes(provisionRetry, integrateRetry, discardRetry)
 }
 
 func UnionActions(
 	kind string,
-	parts ...map[string]guest.ActionFunc,
+	parts ...map[string]route.ActionFunc,
 ) (
-	merged map[string]guest.ActionFunc,
+	merged map[string]route.ActionFunc,
 	err error,
 ) {
 	return union(kind, parts...)
 }
 
 func EnteringAction(
-	handler guest.ActionFunc,
+	handler route.ActionFunc,
 	calls *Session,
-) guest.ActionFunc {
+) route.ActionFunc {
 	return enteringAction(handler, calls.enter)
 }
 
 func EnteringTool(
-	handler guest.ToolFunc,
+	handler route.ToolFunc,
 	calls *Session,
-) guest.ToolFunc {
+) route.ToolFunc {
 	return enteringTool(handler, calls.enter)
 }
 
 func EnteringEvent(
-	handler guest.EventFunc,
+	handler route.EventFunc,
 	calls *Session,
-) guest.EventFunc {
+) route.EventFunc {
 	return enteringEvent(handler, calls.enter)
 }
 
 func EnteringSlot(
-	handler guest.SlotFunc,
+	handler route.SlotFunc,
 	calls *Session,
-) guest.SlotFunc {
+) route.SlotFunc {
 	return enteringSlot(handler, calls.enter)
 }
 
 func EnterThrough(
 	calls *Session,
-	routes map[string]guest.ActionFunc,
-) map[string]guest.ActionFunc {
+	routes map[string]route.ActionFunc,
+) map[string]route.ActionFunc {
 	return entering(calls, routes, enteringAction)
 }
 

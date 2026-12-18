@@ -7,6 +7,10 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/fixture/rootfix"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
 )
 
 const (
@@ -25,7 +29,7 @@ type hostHandoff struct {
 }
 
 func (h hostHandoff) Handoff() (
-	entries []migrate.Entry,
+	entries []record.Entry,
 	err error,
 ) {
 	provided, err := h.host.Migration.Handoff()
@@ -33,7 +37,7 @@ func (h hostHandoff) Handoff() (
 		return nil, err
 	}
 	for _, entry := range provided {
-		entries = append(entries, migrate.Entry{Key: entry.Name, Value: entry.Data})
+		entries = append(entries, record.Entry{Key: entry.Name, Value: entry.Data})
 	}
 	return entries, nil
 }
@@ -56,23 +60,23 @@ type hostThreads struct {
 }
 
 func (t hostThreads) Get(id string) (
-	thread migrate.Thread,
+	threadValue thread.Thread,
 	found bool,
 	err error,
 ) {
 	info, err := t.host.Threads.Get(id)
 	var hostErr fake.Error
 	if errors.As(err, &hostErr) && hostErr.Kind == fake.KindNotFound {
-		return migrate.Thread{}, false, nil
+		return thread.Thread{}, false, nil
 	}
 	if err != nil {
-		return migrate.Thread{}, false, err
+		return thread.Thread{}, false, err
 	}
-	thread = migrate.Thread{SpaceID: info.SpaceID, PendingMove: t.pending[id]}
+	threadValue = thread.Thread{SpaceID: info.SpaceID, PendingMove: t.pending[id]}
 	if info.LastTurn != nil {
-		thread.LastTurn = info.LastTurn.ID
+		threadValue.LastTurn = info.LastTurn.ID
 	}
-	return thread, true, nil
+	return threadValue, true, nil
 }
 
 func (t hostThreads) Move(
@@ -108,7 +112,7 @@ type hostNotices struct {
 
 func (n hostNotices) Set(
 	thread string,
-	notice migrate.Notice,
+	notice report.Notice,
 ) error {
 	stored := fake.Notice{Text: notice.Text, Tone: string(notice.Tone)}
 	if notice.TurnID != "" {
@@ -200,17 +204,6 @@ func entry(
 	return fake.HandoffEntry{Name: key, Data: []byte(value)}
 }
 
-func requireEqual[T comparable](
-	t *testing.T,
-	got T,
-	want T,
-) {
-	t.Helper()
-	if got != want {
-		t.Fatalf("got %v, want %v", got, want)
-	}
-}
-
 func TestRunIsIdempotent(t *testing.T) {
 	r := newRig(t)
 	r.provide(
@@ -222,10 +215,10 @@ func TestRunIsIdempotent(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 	}
-	requireEqual(t, len(r.host.Threads.Moves()), 1)
-	requireEqual(t, len(r.host.Folders.Allocations()), 1)
+	rootfix.RequireEqual(t, len(r.host.Threads.Moves()), 1)
+	rootfix.RequireEqual(t, len(r.host.Folders.Allocations()), 1)
 	got, _ := r.stored("locks/" + worktreeKey)
-	requireEqual(t, got, `{"lockOverride":true}`)
+	rootfix.RequireEqual(t, got, `{"lockOverride":true}`)
 }
 
 func TestRunRejectsMalformedRecords(t *testing.T) {
@@ -254,10 +247,10 @@ func requireRecordError(
 	t.Helper()
 	r := newRig(t)
 	r.provide(handed)
-	var recordErr migrate.RecordError
+	var recordErr record.Error
 	err := r.service.Run()
-	requireEqual(t, errors.As(err, &recordErr), true)
-	requireEqual(t, recordErr.Key, handed.Name)
+	rootfix.RequireEqual(t, errors.As(err, &recordErr), true)
+	rootfix.RequireEqual(t, recordErr.Key, handed.Name)
 }
 
 func TestRunReportsHostFailuresAndLeavesTheRecords(t *testing.T) {
@@ -291,6 +284,6 @@ func requireRetryable(
 	)
 	failure := fake.NewError(fake.KindUnavailable, "down")
 	r.host.Faults.Inject(call, failure, 1)
-	requireEqual(t, errors.Is(r.service.Run(), failure), true)
-	requireEqual(t, r.service.Run(), nil)
+	rootfix.RequireEqual(t, errors.Is(r.service.Run(), failure), true)
+	rootfix.RequireEqual(t, r.service.Run(), nil)
 }

@@ -2,7 +2,7 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 )
 
 type upserts struct {
@@ -12,7 +12,7 @@ type upserts struct {
 
 func (u upserts) Upsert(
 	space string,
-	spec provision.Spec,
+	spec spec.Spec,
 ) error {
 	rev, err := u.revisionOf(space, spec.Key)
 	if err != nil {
@@ -41,7 +41,7 @@ func (u upserts) revisionOf(
 	return 0, nil
 }
 
-func folderSpecOf(spec provision.Spec) folder.Spec {
+func folderSpecOf(spec spec.Spec) folder.Spec {
 	return folder.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,

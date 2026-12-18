@@ -1,10 +1,12 @@
 package tool
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+)
 
 const anonymousAgent = "agent"
 
-func ownerOf(call guest.Call) string {
+func ownerOf(call invocation.Call) string {
 	if call.OwnedFolder != "" {
 		return call.OwnedFolder
 	}
@@ -12,7 +14,7 @@ func ownerOf(call guest.Call) string {
 }
 
 func commentBy(
-	call guest.Call,
+	call invocation.Call,
 	body string,
 ) Comment {
 	author := anonymousAgent

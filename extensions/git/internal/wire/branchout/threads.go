@@ -1,10 +1,12 @@
 package branchout
 
-import hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+)
 
 type Threads interface {
 	Get(id string) (
-		found hostthread.Thread,
+		found state.Thread,
 		err error,
 	)
 	Move(

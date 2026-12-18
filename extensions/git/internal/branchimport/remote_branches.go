@@ -5,7 +5,10 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -20,25 +23,25 @@ const (
 )
 
 func (s *Service) RemoteBranches(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	owner, owned := folder.ParseKey(call.FolderKey)
 	if !owned || owner.Kind == folder.KindPlaceholder {
-		return guest.ActionResult{}, guest.Invalid(reasonNoRepository)
+		return answer.ActionResult{}, problem.Invalid(reasonNoRepository)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
-	encoded, err := guest.EncodeJSON(s.choicesFor(owner.Root, known))
+	encoded, err := codec.EncodeJSON(s.choicesFor(owner.Root, known))
 	if err != nil {
-		return guest.ActionResult{}, fmt.Errorf("branchimport: encode choices: %w", err)
+		return answer.ActionResult{}, fmt.Errorf("branchimport: encode choices: %w", err)
 	}
-	return guest.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: string(encoded)}, nil
 }
 
 func (s *Service) choicesFor(

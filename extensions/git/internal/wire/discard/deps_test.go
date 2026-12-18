@@ -7,10 +7,10 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -23,7 +23,7 @@ const (
 type scenario struct {
 	folders  *folderSource
 	threads  *threadSource
-	risk     merge.Risk
+	risk     audit.Risk
 	removed  []string
 	git      []string
 	service  *discard.Service
@@ -51,8 +51,8 @@ func (s *scenario) ReattachMain(
 	s.removed = append(s.removed, "reattach "+branch)
 }
 
-func (s *scenario) WorkAtRisk(req merge.RiskRequest) (
-	risk merge.Risk,
+func (s *scenario) WorkAtRisk(req audit.RiskRequest) (
+	risk audit.Risk,
 	err error,
 ) {
 	return s.risk, nil
@@ -72,7 +72,7 @@ func (s *scenario) Run(
 func newScenario() (s *scenario) {
 	s = &scenario{
 		folders:  &folderSource{folders: scenarioFolders()},
-		threads:  &threadSource{listed: map[string][]hostthread.Thread{scenarioWtKey: {{ID: "t-1", State: hostthread.StateReady}}}},
+		threads:  &threadSource{listed: map[string][]state.Thread{scenarioWtKey: {{ID: "t-1", State: state.Ready}}}},
 		recorder: &recorder{},
 	}
 	entries := []worktree.Entry{{Path: "/work/app", Branch: "main"}, {Path: "/alloc/feat", Branch: "feat"}}
@@ -92,10 +92,10 @@ func newScenario() (s *scenario) {
 	return s
 }
 
-func scenarioFolders() []hostfolder.Folder {
-	return []hostfolder.Folder{
-		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", hostfolder.PhaseReady),
-		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", hostfolder.PhaseReady),
+func scenarioFolders() []spec.Folder {
+	return []spec.Folder{
+		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", spec.PhaseReady),
+		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", spec.PhaseReady),
 	}
 }
 
@@ -121,7 +121,7 @@ func TestDiscardThroughTheServiceRemovesTheSubtree(t *testing.T) {
 
 func TestDiscardThroughTheServiceRefusesWorkAtRisk(t *testing.T) {
 	s := newScenario()
-	s.risk = merge.Risk{UncommittedFiles: 2}
+	s.risk = audit.Risk{UncommittedFiles: 2}
 	err := s.service.Discard(keepRequest(scenarioWtKey))
 	var atRisk discard.WorkAtRiskError
 	if !errors.As(err, &atRisk) || atRisk.Total().UncommittedFiles != 2 {

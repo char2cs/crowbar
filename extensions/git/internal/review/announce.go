@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 )
 
 const changedEvent = "git.review-changed"
@@ -39,7 +39,7 @@ func (s *Service) emitChanged(
 	owner string,
 	marks map[string]string,
 ) error {
-	payload, err := guest.EncodeJSON(changedFrame{Workspace: owner, Viewed: marks})
+	payload, err := codec.EncodeJSON(changedFrame{Workspace: owner, Viewed: marks})
 	if err != nil {
 		return fmt.Errorf("review: encode %s: %w", changedEvent, err)
 	}

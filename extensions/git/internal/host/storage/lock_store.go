@@ -1,28 +1,31 @@
 package storage
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type LockStore struct {
-	store client
+	store kv.Client
 }
 
-func NewLockStore(imports Imports) LockStore {
-	return LockStore{store: client{imports: imports}}
+func NewLockStore(imports kv.Imports) LockStore {
+	return LockStore{store: kv.Client{Imports: imports}}
 }
 
 func (s LockStore) Get(key string) (
-	entry lock.Entry,
+	entry scope.Entry,
 	found bool,
 	err error,
 ) {
-	current, found, err := s.store.get(key)
+	current, found, err := s.store.Get(key)
 	if err != nil || !found {
-		return lock.Entry{}, false, err
+		return scope.Entry{}, false, err
 	}
-	return lock.Entry{Value: current.value, Revision: current.revision}, true, nil
+	return scope.Entry{Value: current.Value, Revision: current.Revision}, true, nil
 }
 
 func (s LockStore) Set(
@@ -30,9 +33,9 @@ func (s LockStore) Set(
 	value []byte,
 	ifRevision uint64,
 ) error {
-	err := s.store.set(key, value, cm.Some(ifRevision))
-	if revision, conflicted := conflictRevision(err); conflicted {
-		return lock.ConflictError{Revision: revision}
+	err := s.store.Set(key, value, cm.Some(ifRevision))
+	if revision, conflicted := kv.ConflictRevision(err); conflicted {
+		return veto.ConflictError{Revision: revision}
 	}
 	return err
 }

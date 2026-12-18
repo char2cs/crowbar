@@ -1,6 +1,9 @@
 package app
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+)
 
 const firstMigration uint32 = 0
 
@@ -16,7 +19,7 @@ func assemble(
 	err error,
 ) {
 	integrateActions, integrateRetry := w.integrate.Actions()
-	retry := newRetryRoutes(w.provision.Retry, guest.ActionFunc(integrateRetry), r.discard.Retry)
+	retry := newRetryRoutes(w.provision.Retry, route.ActionFunc(integrateRetry), r.discard.Retry)
 	actions, err := union(
 		"action",
 		w.branchimport.Actions(),
@@ -32,7 +35,7 @@ func assemble(
 		c.diff.Actions(q.refs, c.sides),
 		c.search.Actions(q.refs),
 		q.tool.Actions(),
-		map[string]guest.ActionFunc{ActionRetry: retry.Retry},
+		map[string]route.ActionFunc{ActionRetry: retry.Retry},
 	)
 	if err != nil {
 		return guest.Routes{}, err
@@ -46,6 +49,6 @@ func assemble(
 		Tools:      entering(calls, q.tool.Tools(), enteringTool),
 		Events:     entering(calls, events, enteringEvent),
 		Slots:      entering(calls, w.provision.Slots(), enteringSlot),
-		Migrations: map[uint32]guest.MigrateFunc{firstMigration: r.migrate.Run},
+		Migrations: map[uint32]route.MigrateFunc{firstMigration: r.migrate.Run},
 	}, nil
 }

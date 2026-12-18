@@ -3,7 +3,7 @@ package review_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
@@ -28,5 +28,5 @@ func TestViewedDispatchesByTheRequest(t *testing.T) {
 func TestViewedRefusesMarkAndClearTogether(t *testing.T) {
 	r := newRig(t)
 	_, err := r.act(review.ActionViewed, `{"workspace":"o1","mark":[{"path":"a","signature":"s"}],"clear":["b"]}`)
-	requireEqual(t, guest.AsError(err).Kind, guest.KindInvalid)
+	requireEqual(t, problem.AsError(err).Kind, problem.KindInvalid)
 }

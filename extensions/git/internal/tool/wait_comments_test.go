@@ -3,7 +3,8 @@ package tool_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -27,7 +28,7 @@ func TestWaitParksWhenNothingNeedsAttention(t *testing.T) {
 			equal(t, nil, err)
 			equal(t, "git/w-1", outcome.WaitID)
 			equal(t, "", outcome.Result.Text)
-			equal(t, []pendingCall{{timeoutMS: tc.want, onTimeout: guest.ToolResult{Text: timedOut}, topic: "worktree"}}, built.pending.calls)
+			equal(t, []pendingCall{{timeoutMS: tc.want, onTimeout: answer.ToolResult{Text: timedOut}, topic: "worktree"}}, built.pending.calls)
 			equal(t, 0, len(built.threads.posted)+len(built.threads.replied)+len(built.threads.resolved))
 		})
 	}
@@ -57,7 +58,7 @@ func TestWaitFailures(t *testing.T) {
 		built := newRig()
 		built.pending.err = errPort
 		failure := built.failure(t, tool.NameWaitComments, `{}`)
-		equal(t, guest.KindFailed, failure.Kind)
+		equal(t, problem.KindFailed, failure.Kind)
 		contains(t, failure.Message, "agenttools: wait_for_review_comments: port down")
 	})
 }

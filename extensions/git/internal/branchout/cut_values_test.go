@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestCutNeedsWellFormedValues(t *testing.T) {
@@ -14,7 +14,7 @@ func TestCutNeedsWellFormedValues(t *testing.T) {
 			r := newRig(t)
 			r.queue()
 			_, err := r.service.Cut(r.call(), values)
-			requireKind(t, err, guest.KindInvalid)
+			requireKind(t, err, problem.KindInvalid)
 			requireEqual(t, len(r.host.Operations.Started()), 0)
 		})
 	}
@@ -23,7 +23,7 @@ func TestCutNeedsWellFormedValues(t *testing.T) {
 func TestRetryNeedsWellFormedValues(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.Retry(r.call(), `{`)
-	requireKind(t, err, guest.KindInvalid)
+	requireKind(t, err, problem.KindInvalid)
 	r.requireNothingQueued()
 }
 
@@ -47,5 +47,5 @@ func TestCutValuesCodec(t *testing.T) {
 	}
 	requireEqual(t, branch, "feat")
 	_, err = branchout.DecodeCutValues(`{"branch":3}`)
-	requireKind(t, err, guest.KindInvalid)
+	requireKind(t, err, problem.KindInvalid)
 }

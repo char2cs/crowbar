@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -22,7 +22,7 @@ func (s *Service) Read(req Request) (
 		return Payload{}, fmt.Errorf("changes: find %s: %w", req.Key, err)
 	}
 	if !found || !hasWorktree(folder) {
-		return Payload{}, guest.Refused(noWorktreeRefusal)
+		return Payload{}, problem.Refused(noWorktreeRefusal)
 	}
 	parent, err := s.parentOf(req, folder)
 	if err != nil {

@@ -8,10 +8,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -28,12 +30,12 @@ const (
 type recorder struct {
 	calls    []string
 	snapshot status.Snapshot
-	threads  map[string][]hostthread.Thread
+	threads  map[string][]state.Thread
 	pull     *forge.PRInfo
 	checkout decorate.Checkout
 	listed   []string
-	ignored  ignore.Checkout
-	locked   lock.Folder
+	ignored  listing.Checkout
+	locked   site.Folder
 	bases    []string
 	failures map[string]error
 }
@@ -61,21 +63,21 @@ func (r *recorder) Refresh(
 
 func (r *recorder) Sync(
 	space string,
-	checkout ignore.Checkout,
+	checkout listing.Checkout,
 ) error {
 	r.calls = append(r.calls, "ignore")
 	r.ignored = checkout
 	return r.failures["ignore"]
 }
 
-func (r *recorder) SyncUnprotected(folder lock.Folder) error {
+func (r *recorder) SyncUnprotected(folder site.Folder) error {
 	r.calls = append(r.calls, "lock")
 	r.locked = folder
 	return r.failures["lock"]
 }
 
 func (r *recorder) List(folder string) (
-	listed []hostthread.Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	return r.threads[folder], r.failures["threads"]
@@ -112,12 +114,12 @@ func hostFolder(
 	key string,
 	path string,
 	label string,
-) hostfolder.Folder {
-	spec := hostfolder.Spec{SpaceID: spaceID, Key: key, Style: hostfolder.Style{Icon: "icon-" + label, Label: label}}
+) spec.Folder {
+	specValue := spec.Spec{SpaceID: spaceID, Key: key, Style: style.Style{Icon: "icon-" + label, Label: label}}
 	if path != "" {
-		spec.Path = pointerTo(path)
+		specValue.Path = pointerTo(path)
 	}
-	return hostfolder.Folder{ID: id, Spec: spec}
+	return spec.Folder{ID: id, Spec: specValue}
 }
 
 func storedTree() folder.Stored {
@@ -125,7 +127,7 @@ func storedTree() folder.Stored {
 }
 
 func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
-	source := &folders{listed: []hostfolder.Folder{
+	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
 		hostFolder("f2", treeKey, treePath, "feat"),
 	}}
@@ -137,7 +139,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 			Entries:   []status.Entry{{Path: "a.go", Kind: status.KindModified}, {Path: "b.go", Kind: status.KindModified}},
 			Conflicts: []string{"b.go"},
 		},
-		threads: map[string][]hostthread.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}},
+		threads: map[string][]state.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}},
 	}
 	entries := []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}
 	if err := run.refresher(source, entries).Refresh(spaceID, storedTree()); err != nil {
@@ -160,8 +162,8 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	if !sameCheckout || run.bases[0] != "main" {
 		t.Fatalf("checkout = %+v threads = %v bases = %v", run.checkout, run.listed, run.bases)
 	}
-	wantIgnore := ignore.Checkout{Key: treeKey, Root: treePath, Kind: ignore.KindWorktree, BadgeKey: repoKey}
-	wantLock := lock.Folder{ID: "f2", Owner: treeKey, Kind: lock.KindWorktree}
+	wantIgnore := listing.Checkout{Key: treeKey, Root: treePath, Kind: listing.KindWorktree, BadgeKey: repoKey}
+	wantLock := site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}
 	if run.ignored != wantIgnore || run.locked != wantLock {
 		t.Fatalf("ignored = %+v locked = %+v", run.ignored, run.locked)
 	}
@@ -170,9 +172,9 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 type parentCase struct {
 	name     string
 	stored   folder.Stored
-	listed   []hostfolder.Folder
+	listed   []spec.Folder
 	wantBase string
-	wantKind ignore.Kind
+	wantKind listing.Kind
 	ignores  bool
 }
 
@@ -181,7 +183,7 @@ func (tc parentCase) run(t *testing.T) {
 	if err := run.refresher(&folders{listed: tc.listed}, nil).Refresh(spaceID, tc.stored); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
-	synced := run.ignored != ignore.Checkout{}
+	synced := run.ignored != listing.Checkout{}
 	kindMatches := !synced || run.ignored.Kind == tc.wantKind
 	placed := run.bases[0] == tc.wantBase && synced == tc.ignores
 	if !placed || !kindMatches {
@@ -195,22 +197,22 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 		{
 			name:     "repo without parent",
 			stored:   folder.Stored{ID: "f1", Spec: folder.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
-			listed:   []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")},
-			wantKind: ignore.KindRepo,
+			listed:   []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")},
+			wantKind: listing.KindRepo,
 			ignores:  true,
 		},
 		{
 			name:     "placeholder parent",
 			stored:   folder.Stored{ID: "f2", Spec: folder.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
-			listed:   []hostfolder.Folder{hostFolder("f3", placeholderKey, "", "dev")},
+			listed:   []spec.Folder{hostFolder("f3", placeholderKey, "", "dev")},
 			wantBase: "dev",
-			wantKind: ignore.KindWorktree,
+			wantKind: listing.KindWorktree,
 			ignores:  true,
 		},
 		{
 			name:   "placeholder is not synced for ignores",
 			stored: folder.Stored{ID: "f3", Spec: folder.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
-			listed: []hostfolder.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
+			listed: []spec.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
 		},
 	}
 	for _, tc := range cases {
@@ -244,7 +246,7 @@ func TestRefresherSkipsFoldersItDoesNotOwnOrWithoutPath(t *testing.T) {
 func TestRefresherKeepsGoingAndJoinsEveryFailure(t *testing.T) {
 	statusFail, ignoreFail, lockFail := errors.New("status"), errors.New("ignore"), errors.New("lock")
 	run := &recorder{failures: map[string]error{"status": statusFail, "ignore": ignoreFail, "lock": lockFail}}
-	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	err := run.refresher(source, nil).Refresh(spaceID, storedTree())
 	for _, want := range []error{statusFail, ignoreFail, lockFail} {
 		if !errors.Is(err, want) {
@@ -299,7 +301,7 @@ func (tc pullCase) run(t *testing.T) {
 		pull:     tc.pull,
 		failures: map[string]error{"pull": tc.failure},
 	}
-	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
@@ -332,7 +334,7 @@ func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *test
 	other.Spec.Parent = pointerTo(treeKey)
 	nestedUnderOther := hostFolder("f6", "elsewhere", "", "elsewhere")
 	nestedUnderOther.Spec.Parent = pointerTo(other.Spec.Key)
-	source := &folders{listed: []hostfolder.Folder{
+	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
 		hostFolder("f2", treeKey, treePath, "feat"),
 		notes,
@@ -340,7 +342,7 @@ func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *test
 		other,
 		nestedUnderOther,
 	}}
-	run := &recorder{threads: map[string][]hostthread.Thread{
+	run := &recorder{threads: map[string][]state.Thread{
 		treeKey:          {{ID: "t1"}},
 		"notes":          {{ID: "t2"}},
 		"deeper":         {{ID: "t3"}},
@@ -364,14 +366,14 @@ func TestRefresherStopsAtParentCyclesAmongUserFolders(t *testing.T) {
 	notes.Spec.Parent = pointerTo("loop")
 	again := hostFolder("f5", "notes", "", "notes")
 	again.Spec.Parent = pointerTo(treeKey)
-	source := &folders{listed: []hostfolder.Folder{
+	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
 		hostFolder("f2", treeKey, treePath, "feat"),
 		again,
 		loop,
 		notes,
 	}}
-	run := &recorder{threads: map[string][]hostthread.Thread{
+	run := &recorder{threads: map[string][]state.Thread{
 		treeKey: {{ID: "t1"}},
 		"notes": {{ID: "t2"}},
 		"loop":  {{ID: "t3"}},

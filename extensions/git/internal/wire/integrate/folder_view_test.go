@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 )
 
 func TestFolderViewListDescribesEveryFolder(t *testing.T) {
@@ -26,15 +26,15 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	byKey := map[string]integrate.Folder{}
+	byKey := map[string]kind.Folder{}
 	for _, entry := range listed {
 		byKey[entry.Key] = entry
 	}
-	want := map[string]integrate.Folder{
-		r.repoKey(): {Key: r.repoKey(), Kind: integrate.KindRepo, Root: r.repo.Dir(), Path: r.repo.Dir(), Branch: mainBranch},
-		key:         {Key: key, Parent: r.repoKey(), Kind: integrate.KindWorktree, Root: r.repo.Dir(), Path: path, Branch: "feat", Busy: true},
-		placeholder: {Key: placeholder, Parent: r.repoKey(), Kind: integrate.KindPlaceholder, Root: r.repo.Dir(), Branch: "held", Locked: true},
-		"user:1":    {Key: "user:1", Parent: key, Kind: integrate.KindUser, Path: "/somewhere"},
+	want := map[string]kind.Folder{
+		r.repoKey(): {Key: r.repoKey(), Kind: kind.Repo, Root: r.repo.Dir(), Path: r.repo.Dir(), Branch: mainBranch},
+		key:         {Key: key, Parent: r.repoKey(), Kind: kind.Worktree, Root: r.repo.Dir(), Path: path, Branch: "feat", Busy: true},
+		placeholder: {Key: placeholder, Parent: r.repoKey(), Kind: kind.Placeholder, Root: r.repo.Dir(), Branch: "held", Locked: true},
+		"user:1":    {Key: "user:1", Parent: key, Kind: kind.User, Path: "/somewhere"},
 	}
 	requireEqual(t, len(byKey), len(want))
 	for name, expected := range want {
@@ -79,7 +79,7 @@ func TestFolderViewSetStateAndMoveWriteTheHostFolder(t *testing.T) {
 	r.setup()
 	key, _ := r.branch("feat", "")
 	folders := r.deps().Folders
-	if err := folders.SetState(spaceID, key, integrate.State{Phase: integrate.PhaseBusy, Detail: "Merging"}); err != nil {
+	if err := folders.SetState(spaceID, key, kind.State{Phase: kind.PhaseBusy, Detail: "Merging"}); err != nil {
 		t.Fatalf("SetState: %v", err)
 	}
 	if err := folders.Move(spaceID, key, r.repoKey()); err != nil {

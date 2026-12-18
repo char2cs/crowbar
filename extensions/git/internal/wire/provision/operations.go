@@ -1,6 +1,8 @@
 package provision
 
-import "github.com/char2cs/crowbar/extensions/git/internal/provision"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+)
 
 type operations struct {
 	starter Starter
@@ -12,7 +14,7 @@ func (o operations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation provision.Operation,
+	operation port.Operation,
 	err error,
 ) {
 	started, err := o.starter.Start(kind, label, folder, thread)

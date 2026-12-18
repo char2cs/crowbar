@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func TestActionsAndEventsAreRouted(t *testing.T) {
@@ -37,7 +37,7 @@ func TestRoutedThreadChangedSettlesTheNotice(t *testing.T) {
 		t.Fatalf("BranchOut: %v", err)
 	}
 	r.threads.pending[threadID] = ""
-	if err := r.service.Events()["thread.changed"](r.call(), guest.Event{}); err != nil {
+	if err := r.service.Events()["thread.changed"](r.call(), invocation.Event{}); err != nil {
 		t.Fatalf("Changed: %v", err)
 	}
 	requireEqual(t, r.notice().Text, "Branch cancelled")

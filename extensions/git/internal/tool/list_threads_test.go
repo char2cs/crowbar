@@ -3,7 +3,7 @@ package tool_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -36,14 +36,14 @@ func TestListFailures(t *testing.T) {
 		built := newRig()
 		built.threads.threads = plainThreads(1)
 		failure := built.failure(t, tool.NameList, `{"threadId":"zzz"}`)
-		equal(t, guest.KindNotFound, failure.Kind)
+		equal(t, problem.KindNotFound, failure.Kind)
 		equal(t, "no review thread zzz", failure.Message)
 	})
 	t.Run("store failure", func(t *testing.T) {
 		built := newRig()
 		built.threads.listErr = errPort
 		failure := built.failure(t, tool.NameList, `{}`)
-		equal(t, guest.KindFailed, failure.Kind)
+		equal(t, problem.KindFailed, failure.Kind)
 		contains(t, failure.Message, "agenttools: list_review_threads: port down")
 	})
 }

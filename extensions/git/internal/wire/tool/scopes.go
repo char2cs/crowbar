@@ -5,7 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -29,7 +30,7 @@ func (s scopes) Scope(owner string) (
 	if err != nil {
 		return tool.Scope{}, err
 	}
-	base, err := s.refs.Base(guest.Call{FolderKey: owner, OwnedFolder: owner, CWD: dir})
+	base, err := s.refs.Base(invocation.Call{FolderKey: owner, OwnedFolder: owner, CWD: dir})
 	if err != nil {
 		return tool.Scope{}, fmt.Errorf(baseFailed, err)
 	}
@@ -55,7 +56,7 @@ func checkoutOf(owner string) (
 	case found && parsed.Kind == folder.KindRepo:
 		return parsed.Root, nil
 	}
-	return "", guest.Invalid(fmt.Sprintf(notCheckout, owner))
+	return "", problem.Invalid(fmt.Sprintf(notCheckout, owner))
 }
 
 func scopeFiles(files []diff.Summary) (

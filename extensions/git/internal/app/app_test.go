@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type serveCase struct {
@@ -23,14 +23,14 @@ func (tc serveCase) run(t *testing.T) {
 }
 
 func serveAddRepo(w *testWorld) error {
-	_, err := w.router.Action("git.add-repo", guest.Call{SpaceID: testSpace}, `{"path":"`+w.repo.Dir()+`"}`)
+	_, err := w.router.Action("git.add-repo", invocation.Call{SpaceID: testSpace}, `{"path":"`+w.repo.Dir()+`"}`)
 	return err
 }
 
 func serveBranchOut(w *testWorld) error {
 	turn := fake.TurnInfo{ID: "turn-1"}
 	w.host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
-	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
+	call := invocation.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
 	_, err := w.router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
 }

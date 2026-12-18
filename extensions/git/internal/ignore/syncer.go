@@ -4,6 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/collect"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 type Syncer struct {
@@ -18,19 +22,19 @@ func New(deps Deps) *Syncer {
 
 func (s *Syncer) Sync(
 	space string,
-	checkout Checkout,
+	checkout listing.Checkout,
 ) error {
-	patterns, err := collect(s.deps.Files, checkout)
+	patterns, err := collect.Collect(s.deps.Files, checkout)
 	if err != nil {
 		return fmt.Errorf("ignore: collect %s: %w", checkout.Root, err)
 	}
-	reason, over := overflow(patterns)
+	reason, over := collect.Overflow(patterns)
 	if over {
-		patterns, err = listed(s.deps.Runner, checkout.Root)
+		patterns, err = collect.Listed(s.deps.Runner, checkout.Root)
 		if err != nil {
 			return err
 		}
-		reason, over = overflow(patterns)
+		reason, over = collect.Overflow(patterns)
 	}
 	if over {
 		return s.flag(space, checkout, reason)
@@ -40,7 +44,7 @@ func (s *Syncer) Sync(
 
 func (s *Syncer) push(
 	space string,
-	checkout Checkout,
+	checkout listing.Checkout,
 	patterns []string,
 ) error {
 	at := slot{space: space, key: checkout.Key}
@@ -61,10 +65,10 @@ func (s *Syncer) push(
 
 func (s *Syncer) flag(
 	space string,
-	checkout Checkout,
+	checkout listing.Checkout,
 	reason string,
 ) error {
-	badge := Badge{Icon: IconWarning, Tone: ToneNegative, Tooltip: reason}
+	badge := badge.Badge{Icon: badge.IconWarning, Tone: badge.ToneNegative, Tooltip: reason}
 	if err := s.deps.Badges.Set(space, checkout.BadgeKey, badge); err != nil {
 		return fmt.Errorf("ignore: badge %s: %w", checkout.BadgeKey, err)
 	}
@@ -74,7 +78,7 @@ func (s *Syncer) flag(
 
 func (s *Syncer) unflag(
 	space string,
-	checkout Checkout,
+	checkout listing.Checkout,
 ) error {
 	at := slot{space: space, key: checkout.Key}
 	if _, found := s.flagged[at]; !found {

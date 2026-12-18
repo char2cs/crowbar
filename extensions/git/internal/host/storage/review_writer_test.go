@@ -5,8 +5,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
@@ -50,11 +51,11 @@ func TestReviewWriterGuardsWritesByRevision(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := fake.NewStorage(fake.NewFaults())
 			current, err := store.Set("review/a/1", []byte("old"), nil)
-			requireNoError(t, err)
-			err = tc.write(storage.NewReviewWriter(tableOf(store)), current+tc.stale)
+			kvfix.RequireNoError(t, err)
+			err = tc.write(storage.NewReviewWriter(kvfix.TableOf(store)), current+tc.stale)
 			_, conflicted := conflictOf(err)
-			requireEqual(t, conflicted, tc.stale != 0)
-			requireEqual(t, err == nil, tc.stale == 0)
+			kvfix.RequireEqual(t, conflicted, tc.stale != 0)
+			kvfix.RequireEqual(t, err == nil, tc.stale == 0)
 		})
 	}
 }
@@ -62,17 +63,17 @@ func TestReviewWriterGuardsWritesByRevision(t *testing.T) {
 func TestReviewWriterReportsTheRevisionItLostTo(t *testing.T) {
 	store := fake.NewStorage(fake.NewFaults())
 	current, err := store.Set("review/a/1", []byte("old"), nil)
-	requireNoError(t, err)
-	err = storage.NewReviewWriter(tableOf(store)).Set("review/a/1", nil, current+1)
+	kvfix.RequireNoError(t, err)
+	err = storage.NewReviewWriter(kvfix.TableOf(store)).Set("review/a/1", nil, current+1)
 	revision, _ := conflictOf(err)
-	requireEqual(t, revision, current)
+	kvfix.RequireEqual(t, revision, current)
 }
 
 func TestReviewWriterLeavesOtherFailuresUntouched(t *testing.T) {
 	faults := fake.NewFaults()
 	faults.Inject(fake.CallStorageSet, fake.NewError(fake.KindFull, "quota"), 1)
-	err := storage.NewReviewWriter(tableOf(fake.NewStorage(faults))).Set("review/a/1", nil, 0)
-	requireKind(t, err, guest.KindFull)
+	err := storage.NewReviewWriter(kvfix.TableOf(fake.NewStorage(faults))).Set("review/a/1", nil, 0)
+	kvfix.RequireKind(t, err, problem.KindFull)
 	_, conflicted := conflictOf(err)
-	requireEqual(t, conflicted, false)
+	kvfix.RequireEqual(t, conflicted, false)
 }

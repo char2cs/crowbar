@@ -3,7 +3,7 @@ package migrate_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
 )
 
@@ -14,7 +14,7 @@ type rootCase struct {
 	wantFound bool
 }
 
-func (tc rootCase) run(keys migrate.Keys) func(t *testing.T) {
+func (tc rootCase) run(keys record.Keys) func(t *testing.T) {
 	return func(t *testing.T) {
 		root, found := keys.Root(tc.key)
 		if root != tc.wantRoot {

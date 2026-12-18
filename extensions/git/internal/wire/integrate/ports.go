@@ -2,20 +2,21 @@ package integrate
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/repo"
 )
 
 type Ports struct {
 	Folders    Folders
 	Lister     Lister
 	Locks      Checker
-	Threads    integrate.Threads
+	Threads    port.Threads
 	Operations Operations
-	Merging    integrate.Merging
-	Git        integrate.Git
+	Merging    repo.Merging
+	Git        repo.Git
 	Files      Files
-	Strategies integrate.Strategies
+	Strategies repo.Strategies
 	Listing    folder.Listing
 	Refresher  folder.Refresher
-	Logger     integrate.Logger
+	Logger     port.Logger
 }

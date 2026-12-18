@@ -6,16 +6,17 @@ import (
 	"io/fs"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
 )
 
 type Files struct {
 	files folder.Files
 }
 
-func NewFiles(files hostfs.Files) Files {
-	return Files{files: hostfs.Folder(files)}
+func NewFiles(files entry.Files) Files {
+	return Files{files: view.Folder(files)}
 }
 
 func (f Files) ReadFile(path string) (
@@ -35,8 +36,8 @@ func (f Files) ReadDir(path string) (
 }
 
 func missing(err error) error {
-	var failure guest.Error
-	if errors.As(err, &failure) && failure.Kind == guest.KindNotFound {
+	var failure problem.Error
+	if errors.As(err, &failure) && failure.Kind == problem.KindNotFound {
 		return fmt.Errorf("%w: %w", fs.ErrNotExist, err)
 	}
 	return err

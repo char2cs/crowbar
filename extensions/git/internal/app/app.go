@@ -1,6 +1,8 @@
 package app
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 func Build(host Imports) (
 	routes guest.Routes,

@@ -4,8 +4,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 )
 
 func writeAll(
@@ -15,7 +16,7 @@ func writeAll(
 ) {
 	t.Helper()
 	for _, value := range values {
-		requireNoError(t, migrated.Set("locks/a", []byte(value)))
+		kvfix.RequireNoError(t, migrated.Set("locks/a", []byte(value)))
 	}
 }
 
@@ -32,13 +33,13 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			store := fake.NewStorage(fake.NewFaults())
-			migrated := storage.NewMigrateStore(tableOf(store))
+			migrated := storage.NewMigrateStore(kvfix.TableOf(store))
 			writeAll(t, migrated, tc.writes)
 			entry, found, err := store.Get("locks/a")
-			requireNoError(t, err)
-			requireEqual(t, found, true)
-			requireEqual(t, string(entry.Value), tc.wantValue)
-			requireEqual(t, entry.Revision, tc.wantRev)
+			kvfix.RequireNoError(t, err)
+			kvfix.RequireEqual(t, found, true)
+			kvfix.RequireEqual(t, string(entry.Value), tc.wantValue)
+			kvfix.RequireEqual(t, entry.Revision, tc.wantRev)
 		})
 	}
 }
@@ -47,17 +48,17 @@ func TestMigrateStorePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
 		kind fake.ErrorKind
-		want guest.ErrorKind
+		want problem.ErrorKind
 	}{
-		{"full", fake.KindFull, guest.KindFull},
-		{"unavailable", fake.KindUnavailable, guest.KindUnavailable},
+		{"full", fake.KindFull, problem.KindFull},
+		{"unavailable", fake.KindUnavailable, problem.KindUnavailable},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fake.NewFaults()
 			faults.Inject(fake.CallStorageSet, fake.NewError(tc.kind, "fault"), 1)
-			migrated := storage.NewMigrateStore(tableOf(fake.NewStorage(faults)))
-			requireKind(t, migrated.Set("locks/a", nil), tc.want)
+			migrated := storage.NewMigrateStore(kvfix.TableOf(fake.NewStorage(faults)))
+			kvfix.RequireKind(t, migrated.Set("locks/a", nil), tc.want)
 		})
 	}
 }

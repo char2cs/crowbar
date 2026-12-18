@@ -1,9 +1,11 @@
 package branchimport
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+)
 
 type target struct {
-	call          guest.Call
+	call          invocation.Call
 	repo          string
 	branch        string
 	path          string

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
 
@@ -42,7 +42,7 @@ func TestPostRefusesBadArgumentsBeforeAnyWrite(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			built := outlineRig(tool.FileOutline{Path: "a.go", Hunks: []tool.Hunk{{NewStart: 1, NewLines: 9}}})
 			failure := built.failure(t, tool.NamePost, tc.args)
-			equal(t, guest.KindInvalid, failure.Kind)
+			equal(t, problem.KindInvalid, failure.Kind)
 			equal(t, tc.want, failure.Message)
 			equal(t, 0, len(built.threads.posted))
 		})
@@ -118,7 +118,7 @@ func TestPostRefusesAnchorsOutsideAHunk(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			built := outlineRig(tc.file)
 			failure := built.failure(t, tool.NamePost, tc.args)
-			equal(t, guest.KindInvalid, failure.Kind)
+			equal(t, problem.KindInvalid, failure.Kind)
 			equal(t, tc.want, failure.Message)
 			equal(t, 0, len(built.threads.posted))
 		})

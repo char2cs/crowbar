@@ -1,6 +1,8 @@
 package review
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+)
 
 const (
 	ActionList          = "git.review-list"
@@ -13,8 +15,8 @@ const (
 	ActionViewed        = "git.viewed"
 )
 
-func (s *Service) Actions() map[string]guest.ActionFunc {
-	return map[string]guest.ActionFunc{
+func (s *Service) Actions() map[string]route.ActionFunc {
+	return map[string]route.ActionFunc{
 		ActionList:          handle(s.list),
 		ActionPost:          handle(s.post),
 		ActionReply:         handle(s.reply),

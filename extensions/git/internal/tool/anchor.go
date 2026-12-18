@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -40,10 +40,10 @@ func checkBody(
 	body string,
 ) error {
 	if strings.TrimSpace(body) == "" {
-		return guest.Invalid(fmt.Sprintf(emptyBody, tool))
+		return problem.Invalid(fmt.Sprintf(emptyBody, tool))
 	}
 	if count := utf8.RuneCountInString(body); count > maxBodyChars {
-		return guest.Invalid(fmt.Sprintf(longBody, tool, count, maxBodyChars))
+		return problem.Invalid(fmt.Sprintf(longBody, tool, count, maxBodyChars))
 	}
 	return nil
 }
@@ -56,7 +56,7 @@ func parseSide(raw string) (
 	if side == SideLeft || side == SideRight {
 		return side, nil
 	}
-	return "", guest.Invalid(fmt.Sprintf(badSide, raw))
+	return "", problem.Invalid(fmt.Sprintf(badSide, raw))
 }
 
 func checkRange(
@@ -64,7 +64,7 @@ func checkRange(
 	end int,
 ) error {
 	if start < 1 || end < start {
-		return guest.Invalid(fmt.Sprintf(badRange, start, end))
+		return problem.Invalid(fmt.Sprintf(badRange, start, end))
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ func validateAnchor(
 		return file.named(path)
 	})
 	if index < 0 {
-		return guest.Invalid(fmt.Sprintf(unreviewed, path))
+		return problem.Invalid(fmt.Sprintf(unreviewed, path))
 	}
 	file := outline[index]
 	if file.holds(start, end, side) {
@@ -101,7 +101,7 @@ func rejection(
 		return sidelessRejection(file, path, start, end, side)
 	}
 	shown, hidden := nearestRanges(ranges, start, end)
-	return guest.Invalid(fmt.Sprintf(
+	return problem.Invalid(fmt.Sprintf(
 		outsideHunk,
 		start, end, path, side, path, side, joinSpans(shown), caveat(hidden, file),
 	))
@@ -117,10 +117,10 @@ func sidelessRejection(
 	other := side.other()
 	elsewhere := file.ranges(other)
 	if len(elsewhere) == 0 {
-		return guest.Invalid(fmt.Sprintf(binaryFile, start, end, path))
+		return problem.Invalid(fmt.Sprintf(binaryFile, start, end, path))
 	}
 	shown, hidden := nearestRanges(elsewhere, start, end)
-	return guest.Invalid(fmt.Sprintf(
+	return problem.Invalid(fmt.Sprintf(
 		wrongSide,
 		start, end, path, side, other, joinSpans(shown), caveat(hidden, file), other,
 	))

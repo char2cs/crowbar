@@ -4,11 +4,11 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
-func decodeCall(context types.Context) guest.Call {
-	return guest.Call{
+func decodeCall(context types.Context) invocation.Call {
+	return invocation.Call{
 		HostID:          context.HostID,
 		SpaceID:         context.SpaceID,
 		SpaceRoot:       context.SpaceRoot,
@@ -30,36 +30,36 @@ func decodeCall(context types.Context) guest.Call {
 	}
 }
 
-func decodeCalls(contexts cm.List[types.Context]) (calls []guest.Call) {
-	calls = make([]guest.Call, 0, contexts.Len())
+func decodeCalls(contexts cm.List[types.Context]) (calls []invocation.Call) {
+	calls = make([]invocation.Call, 0, contexts.Len())
 	for _, context := range contexts.Slice() {
 		calls = append(calls, decodeCall(context))
 	}
 	return calls
 }
 
-func decodeOrigin(origin types.Origin) guest.Origin {
+func decodeOrigin(origin types.Origin) invocation.Origin {
 	if name := origin.Agent(); name != nil {
-		return guest.Origin{Kind: guest.OriginAgent, Name: *name}
+		return invocation.Origin{Kind: invocation.OriginAgent, Name: *name}
 	}
 	if name := origin.Event(); name != nil {
-		return guest.Origin{Kind: guest.OriginEvent, Name: *name}
+		return invocation.Origin{Kind: invocation.OriginEvent, Name: *name}
 	}
 	if name := origin.Page(); name != nil {
-		return guest.Origin{Kind: guest.OriginPage, Name: *name}
+		return invocation.Origin{Kind: invocation.OriginPage, Name: *name}
 	}
-	return guest.Origin{Kind: guest.OriginUser}
+	return invocation.Origin{Kind: invocation.OriginUser}
 }
 
-func decodeConsent(option cm.Option[types.DeleteConsent]) guest.Consent {
+func decodeConsent(option cm.Option[types.DeleteConsent]) invocation.Consent {
 	consent := option.Some()
 	if consent == nil {
-		return guest.ConsentNone
+		return invocation.ConsentNone
 	}
 	if *consent == types.DeleteConsentDiscardWorkAtRisk {
-		return guest.ConsentDiscard
+		return invocation.ConsentDiscard
 	}
-	return guest.ConsentKeep
+	return invocation.ConsentKeep
 }
 
 func decodePairs(pairs cm.List[[2]string]) (decoded map[string]string) {

@@ -3,7 +3,7 @@ package branchout_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestRetryQueuesAFreshCutOnANewPath(t *testing.T) {
@@ -31,6 +31,6 @@ func TestRetryQueuesAFreshCutOnANewPath(t *testing.T) {
 func TestRetryRefusesOutsideARepository(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.Retry(r.callAt("folder-1"), cutValues)
-	requireKind(t, err, guest.KindRefused)
+	requireKind(t, err, problem.KindRefused)
 	r.requireNothingQueued()
 }

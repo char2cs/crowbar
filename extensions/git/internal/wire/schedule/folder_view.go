@@ -5,8 +5,9 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -46,21 +47,21 @@ func (v folderView) Reparent(
 }
 
 func (v folderView) viewOf(
-	entry hostfolder.Folder,
+	entry spec.Folder,
 	known map[string][]worktree.Entry,
 ) (
 	view schedule.Folder,
 	err error,
 ) {
-	spec := entry.Spec
-	view = schedule.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == hostfolder.PhaseBusy}
-	if spec.Parent != nil {
-		view.Parent = *spec.Parent
+	specValue := entry.Spec
+	view = schedule.Folder{ID: entry.ID, Key: specValue.Key, Busy: specValue.State.Phase == spec.PhaseBusy}
+	if specValue.Parent != nil {
+		view.Parent = *specValue.Parent
 	}
-	if spec.Path != nil {
-		view.Path = *spec.Path
+	if specValue.Path != nil {
+		view.Path = *specValue.Path
 	}
-	owner, owned := folder.ParseKey(spec.Key)
+	owner, owned := folder.ParseKey(specValue.Key)
 	if !owned {
 		return view, nil
 	}
@@ -72,7 +73,7 @@ func (v folderView) viewOf(
 	if owner.Kind == folder.KindRepo || owner.Kind == folder.KindWorktree {
 		view.Kind = schedule.Kind(owner.Kind)
 	}
-	view.Locked, err = v.locked(spec.Key)
+	view.Locked, err = v.locked(specValue.Key)
 	return view, err
 }
 
@@ -80,8 +81,8 @@ func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.checker.Check(key, lock.Rename)
-	var refused lock.RefusedError
+	err = v.checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

@@ -6,24 +6,26 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 type unionCase struct {
 	name    string
-	parts   []map[string]guest.ActionFunc
+	parts   []map[string]route.ActionFunc
 	want    []string
 	wantErr string
 }
 
 func idleAction(
-	guest.Call,
+	invocation.Call,
 	string,
 ) (
-	guest.ActionResult,
+	answer.ActionResult,
 	error,
 ) {
-	return guest.ActionResult{}, nil
+	return answer.ActionResult{}, nil
 }
 
 func (tc unionCase) run(t *testing.T) {
@@ -47,12 +49,12 @@ func TestUnionMergesDisjointRoutesAndRefusesDuplicates(t *testing.T) {
 		{name: "no parts"},
 		{
 			name:  "disjoint parts",
-			parts: []map[string]guest.ActionFunc{{"git.a": idleAction}, {"git.b": idleAction}},
+			parts: []map[string]route.ActionFunc{{"git.a": idleAction}, {"git.b": idleAction}},
 			want:  []string{"git.a", "git.b"},
 		},
 		{
 			name:    "an id in two parts",
-			parts:   []map[string]guest.ActionFunc{{"git.a": idleAction}, {"git.a": idleAction}},
+			parts:   []map[string]route.ActionFunc{{"git.a": idleAction}, {"git.a": idleAction}},
 			wantErr: "app: duplicate action \"git.a\"",
 		},
 	}

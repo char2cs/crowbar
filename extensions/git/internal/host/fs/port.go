@@ -6,6 +6,7 @@ import (
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
@@ -47,15 +48,15 @@ func (p port) ReadFile(path string) (
 }
 
 func (p port) ReadDir(path string) (
-	entries []Entry,
+	entries []entry.Entry,
 	err error,
 ) {
 	result := p.imports.List(path)
 	if witErr := result.Err(); witErr != nil {
 		return nil, fmt.Errorf("fs: list %s: %w", path, wit.Error(*witErr))
 	}
-	for _, entry := range result.OK().Slice() {
-		entries = append(entries, Entry{Name: entry.Name, Dir: entry.Dir})
+	for _, entryValue := range result.OK().Slice() {
+		entries = append(entries, entry.Entry{Name: entryValue.Name, Dir: entryValue.Dir})
 	}
 	return entries, nil
 }

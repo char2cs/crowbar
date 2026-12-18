@@ -1,10 +1,12 @@
 package change
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+)
 
 type Strategies interface {
 	Strategy(owner string) (
-		strategy lock.Strategy,
+		strategy scope.Strategy,
 		err error,
 	)
 }

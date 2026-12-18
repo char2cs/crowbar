@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -19,8 +20,8 @@ func decode[T any](raw string) (
 	if strings.TrimSpace(raw) == "" {
 		raw = emptyArgs
 	}
-	if err = guest.DecodeJSON([]byte(raw), &args); err != nil {
-		return args, guest.Invalid(fmt.Sprintf(invalidArgs, err))
+	if err = codec.DecodeJSON([]byte(raw), &args); err != nil {
+		return args, problem.Invalid(fmt.Sprintf(invalidArgs, err))
 	}
 	return args, nil
 }

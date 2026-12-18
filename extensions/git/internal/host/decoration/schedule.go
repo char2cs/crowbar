@@ -2,26 +2,28 @@ package decoration
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
 type Schedule struct {
-	store client
+	store surface.Client
 }
 
-func NewSchedule(imports Imports) Schedule {
-	return Schedule{store: client{imports: imports}}
+func NewSchedule(imports surface.Imports) Schedule {
+	return Schedule{store: surface.Client{Imports: imports}}
 }
 
 func (s Schedule) Get(
 	target schedule.Target,
 	surface string,
 ) (items []schedule.Decoration) {
-	encoded, err := encodeTarget(string(target.Kind), target.ID, target.Path)
+	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return nil
 	}
-	for _, item := range s.store.get(encoded, surface) {
+	for _, item := range s.store.Get(encoded, surface) {
 		if chip := item.Chip(); chip != nil {
 			items = append(items, schedule.Decoration{Chip: decodeChip(*chip)})
 		}
@@ -33,11 +35,11 @@ func (s Schedule) Clear(
 	target schedule.Target,
 	surface string,
 ) error {
-	encoded, err := encodeTarget(string(target.Kind), target.ID, target.Path)
+	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return err
 	}
-	return s.store.clear(encoded, surface)
+	return s.store.Clear(encoded, surface)
 }
 
 func decodeChip(chip types.Chip) *schedule.Chip {

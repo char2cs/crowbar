@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type resolveCase struct {
@@ -16,7 +16,7 @@ type resolveCase struct {
 }
 
 func (tc resolveCase) run(t *testing.T) {
-	got, err := diff.Resolve(tc.refs, guest.Call{}, tc.commit)
+	got, err := diff.Resolve(tc.refs, invocation.Call{}, tc.commit)
 	if (err != nil) != tc.wantErr || got != tc.want {
 		t.Fatalf("Resolve = %q, %v; want %q (error %v)", got, err, tc.want, tc.wantErr)
 	}

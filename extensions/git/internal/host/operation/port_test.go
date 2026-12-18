@@ -10,7 +10,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 )
 
@@ -136,18 +136,18 @@ func text(value string) *string {
 func failureOf(
 	t *testing.T,
 	err error,
-) guest.Error {
+) problem.Error {
 	t.Helper()
 	if err == nil {
 		t.Fatal("want an error, got nil")
 	}
-	return guest.AsError(err)
+	return problem.AsError(err)
 }
 
 func requireKind(
 	t *testing.T,
 	err error,
-	want guest.ErrorKind,
+	want problem.ErrorKind,
 ) {
 	t.Helper()
 	if got := failureOf(t, err).Kind; got != want {
@@ -201,5 +201,5 @@ func TestStartReturnsHostFailures(t *testing.T) {
 	h := newHarness(t)
 	h.host.Faults.Inject(fake.CallOperationsStart, fake.NewError(fake.KindFull, ""), 1)
 	_, err := h.port.Start("git.merge", "Merging", nil, nil)
-	requireKind(t, err, guest.KindFull)
+	requireKind(t, err, problem.KindFull)
 }

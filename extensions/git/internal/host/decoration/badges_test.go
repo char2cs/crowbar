@@ -4,17 +4,18 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/fixture/rootfix"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
 func TestBadgesSetPushesLeadBadgesOnTheFolderRow(t *testing.T) {
 	source := fake.NewDecorations(fake.NewFaults())
-	badges := decoration.NewBadges(tableOf(source))
+	badges := decoration.NewBadges(rootfix.TableOf(source))
 	folder := fake.Target{Kind: fake.TargetFolder, ID: "f1"}
 	icon := "lock-fill"
-	requireEqual(t, badges.Set("f1", []lock.Badge{{Icon: icon, Lead: true}, {}}), nil)
-	requireEqual(t, source.Get(folder, "row.badges"), []fake.Decoration{
+	rootfix.RequireEqual(t, badges.Set("f1", []badge.Badge{{Icon: icon, Lead: true}, {}}), nil)
+	rootfix.RequireEqual(t, source.Get(folder, "row.badges"), []fake.Decoration{
 		{Badge: &fake.Badge{Icon: &icon, Tone: "neutral", Lead: true}},
 		{Badge: &fake.Badge{Tone: "neutral"}},
 	})
@@ -22,9 +23,9 @@ func TestBadgesSetPushesLeadBadgesOnTheFolderRow(t *testing.T) {
 
 func TestBadgesClearRemovesTheRowBadges(t *testing.T) {
 	source := fake.NewDecorations(fake.NewFaults())
-	badges := decoration.NewBadges(tableOf(source))
+	badges := decoration.NewBadges(rootfix.TableOf(source))
 	folder := fake.Target{Kind: fake.TargetFolder, ID: "f1"}
-	requireEqual(t, badges.Set("f1", []lock.Badge{{Lead: true}}), nil)
-	requireEqual(t, badges.Clear("f1"), nil)
-	requireEqual(t, len(source.Get(folder, "row.badges")), 0)
+	rootfix.RequireEqual(t, badges.Set("f1", []badge.Badge{{Lead: true}}), nil)
+	rootfix.RequireEqual(t, badges.Clear("f1"), nil)
+	rootfix.RequireEqual(t, len(source.Get(folder, "row.badges")), 0)
 }

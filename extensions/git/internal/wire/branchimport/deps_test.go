@@ -14,11 +14,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -180,7 +183,7 @@ type hostThreads struct {
 	host *fake.Host
 }
 
-func (h hostThreads) Create(spec hostthread.Spec) (
+func (h hostThreads) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
@@ -201,25 +204,25 @@ func (f stubForge) OpenPullRequests(string) []forge.PRLink {
 }
 
 type recordingLocks struct {
-	locked []lock.Folder
+	locked []site.Folder
 }
 
-func (l *recordingLocks) Lock(folder lock.Folder) error {
+func (l *recordingLocks) Lock(folder site.Folder) error {
 	l.locked = append(l.locked, folder)
 	return nil
 }
 
 type memoryActions struct {
-	states map[string][]lock.ActionState
+	states map[string][]action.State
 }
 
-func (a memoryActions) Get(folder string) []lock.ActionState {
+func (a memoryActions) Get(folder string) []action.State {
 	return a.states[folder]
 }
 
 func (a memoryActions) Set(
 	folder string,
-	items []lock.ActionState,
+	items []action.State,
 ) error {
 	a.states[folder] = items
 	return nil
@@ -271,7 +274,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]lock.ActionState{}},
+		Actions:    memoryActions{states: map[string][]action.State{}},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -282,13 +285,13 @@ func newRig(t *testing.T) (r *rig) {
 	return r
 }
 
-func (r *rig) call() guest.Call {
-	return guest.Call{SpaceID: spaceID, FolderKey: folder.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
+func (r *rig) call() invocation.Call {
+	return invocation.Call{SpaceID: spaceID, FolderKey: folder.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
 }
 
 func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 	r := newRig(t)
-	key, err := r.service.Import(r.call(), provision.ImportRequest{Branch: remoteTip, Lock: true})
+	key, err := r.service.Import(r.call(), intake.ImportRequest{Branch: remoteTip, Lock: true})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -313,9 +316,9 @@ func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 
 func TestImportRefusesTheDefaultBranch(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.Import(r.call(), provision.ImportRequest{Branch: "main"})
-	var failure guest.Error
-	if !errors.As(err, &failure) || failure.Kind != guest.KindInvalid {
+	_, err := r.service.Import(r.call(), intake.ImportRequest{Branch: "main"})
+	var failure problem.Error
+	if !errors.As(err, &failure) || failure.Kind != problem.KindInvalid {
 		t.Fatalf("err = %v", err)
 	}
 	if len(r.host.Operations.Started()) != 0 {
@@ -334,7 +337,7 @@ func TestRemoteBranchesListsTheDefaultFirstAndTheRest(t *testing.T) {
 		Enabled bool   `json:"enabled"`
 	}
 	var choices []choiceView
-	if err = guest.DecodeJSON([]byte(result.Value), &choices); err != nil {
+	if err = codec.DecodeJSON([]byte(result.Value), &choices); err != nil {
 		t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	want := []choiceView{{Value: "main"}, {Value: remoteTip, Enabled: true}}

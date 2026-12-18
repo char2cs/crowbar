@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -62,7 +62,7 @@ func (c *recordingCheckouts) AddExisting(
 func TestWorktreesForwardEachCheckout(t *testing.T) {
 	checkouts := &recordingCheckouts{}
 	worktrees := wire.NewDeps(wire.Ports{Checkouts: checkouts}).Worktrees
-	parent := provision.Parent{Branch: "dev", Worktree: "/work/wt"}
+	parent := lineage.Parent{Branch: "dev", Worktree: "/work/wt"}
 	for _, err := range []error{
 		worktrees.Create("/r", "/p", "b", parent),
 		worktrees.AddBranch("/r", "/p", "b", "start"),
@@ -86,7 +86,7 @@ func TestWorktreesReturnCheckoutFailures(t *testing.T) {
 	boom := errors.New("boom")
 	worktrees := wire.NewDeps(wire.Ports{Checkouts: &recordingCheckouts{failure: boom}}).Worktrees
 	for name, err := range map[string]error{
-		"create":       worktrees.Create("/r", "/p", "b", provision.Parent{}),
+		"create":       worktrees.Create("/r", "/p", "b", lineage.Parent{}),
 		"add branch":   worktrees.AddBranch("/r", "/p", "b", "s"),
 		"add existing": worktrees.AddExisting("/r", "/p", "b"),
 	} {

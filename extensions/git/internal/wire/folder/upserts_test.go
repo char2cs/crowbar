@@ -6,33 +6,34 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
 func TestUpsertsSendTheSpecInTheSpaceGuardedByTheRevision(t *testing.T) {
 	source := &folders{}
-	spec := folder.Spec{
+	specValue := folder.Spec{
 		Key:   "repo:/r",
 		Path:  pointerTo("/r"),
 		Style: folder.Style{Font: folder.FontText, Label: "r", TitleFrom: folder.TitleFromThread},
 		State: folder.State{Phase: folder.PhaseReady},
 	}
-	stored, err := wire.NewUpserts(source).Upsert("space", spec, 7)
+	stored, err := wire.NewUpserts(source).Upsert("space", specValue, 7)
 	if err != nil {
 		t.Fatalf("upsert: %v", err)
 	}
-	wantSpec := hostfolder.Spec{
+	wantSpec := spec.Spec{
 		SpaceID: "space",
 		Key:     "repo:/r",
 		Path:    pointerTo("/r"),
-		Style:   hostfolder.Style{Font: hostfolder.FontText, Label: "r", TitleFrom: hostfolder.TitleFromThread},
-		State:   hostfolder.State{Phase: hostfolder.PhaseReady},
+		Style:   style.Style{Font: style.FontText, Label: "r", TitleFrom: style.TitleFromThread},
+		State:   spec.State{Phase: spec.PhaseReady},
 	}
-	if !reflect.DeepEqual(source.upserted, []hostfolder.Spec{wantSpec}) || *source.revisions[0] != 7 {
+	if !reflect.DeepEqual(source.upserted, []spec.Spec{wantSpec}) || *source.revisions[0] != 7 {
 		t.Fatalf("sent %+v revisions %v", source.upserted, source.revisions)
 	}
-	want := folder.Stored{ID: "id-1", Rev: 8, Spec: spec}
+	want := folder.Stored{ID: "id-1", Rev: 8, Spec: specValue}
 	if !reflect.DeepEqual(stored, want) {
 		t.Fatalf("stored = %+v, want %+v", stored, want)
 	}

@@ -4,17 +4,23 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/follow"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
-func actionReturning(result guest.ActionResult) guest.ActionFunc {
+func actionReturning(result answer.ActionResult) route.ActionFunc {
 	return func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ActionResult,
+		answer.ActionResult,
 		error,
 	) {
 		return result, nil
@@ -22,14 +28,14 @@ func actionReturning(result guest.ActionResult) guest.ActionFunc {
 }
 
 func toolReturning(
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
-) guest.ToolFunc {
+) route.ToolFunc {
 	return func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ToolOutcome,
+		answer.ToolOutcome,
 		error,
 	) {
 		return outcome, err
@@ -70,20 +76,20 @@ func joinPairs(pairs [][2]string) string {
 func TestActionFollowUps(t *testing.T) {
 	cases := []struct {
 		name string
-		then guest.FollowUp
+		then follow.Up
 		want string
 	}{
-		{"ide tab", guest.FollowUp{Kind: guest.FollowOpenIDETab, Target: "review", Params: map[string]string{"b": "2", "a": "1"}}, "ide-tab:review:a=1,b=2"},
-		{"thread", guest.FollowUp{Kind: guest.FollowOpenThread, Target: "t"}, "thread:t"},
-		{"enter folder", guest.FollowUp{Kind: guest.FollowEnterFolder, Target: "f"}, "enter:f"},
-		{"reveal folder", guest.FollowUp{Kind: guest.FollowRevealFolder, Target: "f"}, "reveal:f"},
-		{"panel", guest.FollowUp{Kind: guest.FollowShowPanel, Target: "changes"}, "panel:changes"},
-		{"new thread", guest.FollowUp{Kind: guest.FollowOpenNewThread, Target: "repo:/a", Value: "import"}, "new-thread:repo:/a:import"},
-		{"attach", guest.FollowUp{Kind: guest.FollowAttach, Target: "drawing", Value: "id-1"}, "attach:drawing:id-1"},
+		{"ide tab", follow.Up{Kind: follow.OpenIDETab, Target: "review", Params: map[string]string{"b": "2", "a": "1"}}, "ide-tab:review:a=1,b=2"},
+		{"thread", follow.Up{Kind: follow.OpenThread, Target: "t"}, "thread:t"},
+		{"enter folder", follow.Up{Kind: follow.EnterFolder, Target: "f"}, "enter:f"},
+		{"reveal folder", follow.Up{Kind: follow.RevealFolder, Target: "f"}, "reveal:f"},
+		{"panel", follow.Up{Kind: follow.ShowPanel, Target: "changes"}, "panel:changes"},
+		{"new thread", follow.Up{Kind: follow.OpenNewThread, Target: "repo:/a", Value: "import"}, "new-thread:repo:/a:import"},
+		{"attach", follow.Up{Kind: follow.Attach, Target: "drawing", Value: "id-1"}, "attach:drawing:id-1"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			bound(guest.Routes{Actions: map[string]guest.ActionFunc{"git.x": actionReturning(guest.ActionResult{Value: "v", Then: &tc.then})}})
+			bound(guest.Routes{Actions: map[string]route.ActionFunc{"git.x": actionReturning(answer.ActionResult{Value: "v", Then: &tc.then})}})
 			result := witguest.Exports.Action("git.x", types.Context{}, "{}")
 			requireEqual(t, result.OK().Value, types.JSON("v"))
 			requireEqual(t, describeFollowUp(result.OK().Then.Some()), tc.want)
@@ -92,7 +98,7 @@ func TestActionFollowUps(t *testing.T) {
 }
 
 func TestActionWithoutFollowUp(t *testing.T) {
-	bound(guest.Routes{Actions: map[string]guest.ActionFunc{"git.x": actionReturning(guest.ActionResult{Value: "v"})}})
+	bound(guest.Routes{Actions: map[string]route.ActionFunc{"git.x": actionReturning(answer.ActionResult{Value: "v"})}})
 	result := witguest.Exports.Action("git.x", types.Context{}, "{}")
 	requireEqual(t, result.OK().Then.None(), true)
 }
@@ -103,14 +109,14 @@ func mcpOutcome(name string) types.ToolOutcome {
 }
 
 func TestMcpCallOutcomes(t *testing.T) {
-	bound(guest.Routes{Tools: map[string]guest.ToolFunc{
-		"done": toolReturning(guest.ToolOutcome{Result: guest.ToolResult{
+	bound(guest.Routes{Tools: map[string]route.ToolFunc{
+		"done": toolReturning(answer.ToolOutcome{Result: answer.ToolResult{
 			Text:    "done",
-			Images:  []guest.Image{{Name: "a.png", Data: []byte{1, 2}}},
+			Images:  []answer.Image{{Name: "a.png", Data: []byte{1, 2}}},
 			IsError: true,
 		}}, nil),
-		"wait":   toolReturning(guest.ToolOutcome{WaitID: "wait-1"}, nil),
-		"denied": toolReturning(guest.ToolOutcome{}, guest.NeedsApproval("process:git")),
+		"wait":   toolReturning(answer.ToolOutcome{WaitID: "wait-1"}, nil),
+		"denied": toolReturning(answer.ToolOutcome{}, problem.NeedsApproval("process:git")),
 	}})
 	outcome := mcpOutcome("done")
 	done := outcome.Done()
@@ -125,7 +131,7 @@ func TestMcpCallOutcomes(t *testing.T) {
 }
 
 func TestMcpCallWithoutImages(t *testing.T) {
-	bound(guest.Routes{Tools: map[string]guest.ToolFunc{"plain": toolReturning(guest.ToolOutcome{Result: guest.ToolResult{Text: "ok"}}, nil)}})
+	bound(guest.Routes{Tools: map[string]route.ToolFunc{"plain": toolReturning(answer.ToolOutcome{Result: answer.ToolResult{Text: "ok"}}, nil)}})
 	outcome := mcpOutcome("plain")
 	done := outcome.Done()
 	requireEqual(t, done.Images.Len(), uintptr(0))

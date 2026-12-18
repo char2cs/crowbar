@@ -4,13 +4,19 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"reflect"
 	"regexp"
 	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/form"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/internal/fixture/rootfix"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
 const (
@@ -28,17 +34,6 @@ const (
 )
 
 var errMigrate = errors.New("handoff failed")
-
-func requireEqual[T any](
-	t *testing.T,
-	got T,
-	want T,
-) {
-	t.Helper()
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
-	}
-}
 
 func manifestText(t *testing.T) string {
 	t.Helper()
@@ -80,51 +75,51 @@ func manifestEvents(text string) (names []string) {
 	return append(names, "extension.activated", "permission.granted")
 }
 
-func echoAction(id string) guest.ActionFunc {
+func echoAction(id string) route.ActionFunc {
 	return func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ActionResult,
+		answer.ActionResult,
 		error,
 	) {
-		return guest.ActionResult{Value: id}, nil
+		return answer.ActionResult{Value: id}, nil
 	}
 }
 
-func echoTool(name string) guest.ToolFunc {
+func echoTool(name string) route.ToolFunc {
 	return func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ToolOutcome,
+		answer.ToolOutcome,
 		error,
 	) {
-		return guest.ToolOutcome{WaitID: name}, nil
+		return answer.ToolOutcome{WaitID: name}, nil
 	}
 }
 
-func failingEvent(err error) guest.EventFunc {
+func failingEvent(err error) route.EventFunc {
 	return func(
-		guest.Call,
-		guest.Event,
+		invocation.Call,
+		invocation.Event,
 	) error {
 		return err
 	}
 }
 
 func describeAction(
-	call guest.Call,
+	call invocation.Call,
 	values string,
 ) (
-	guest.ActionResult,
+	answer.ActionResult,
 	error,
 ) {
-	return guest.ActionResult{Value: call.SpaceID + "/" + call.FolderKey + "/" + values}, nil
+	return answer.ActionResult{Value: call.SpaceID + "/" + call.FolderKey + "/" + values}, nil
 }
 
 func serveCaller(
-	call guest.Call,
+	call invocation.Call,
 	args string,
 ) (
 	string,
@@ -133,14 +128,14 @@ func serveCaller(
 	return call.Caller + args, nil
 }
 
-func footerSlot(call guest.Call) (
-	items []guest.SlotItem,
+func footerSlot(call invocation.Call) (
+	items []slot.Item,
 	err error,
 ) {
 	if call.Params["mode"] == "denied" {
-		return nil, guest.NeedsApproval("process:git")
+		return nil, problem.NeedsApproval("process:git")
 	}
-	return []guest.SlotItem{{Footer: guest.Footer{Submit: "Create"}}}, nil
+	return []slot.Item{{Footer: form.Footer{Submit: "Create"}}}, nil
 }
 
 func failMigration() error {
@@ -149,9 +144,9 @@ func failMigration() error {
 
 func manifestRoutes(text string) (routes guest.Routes) {
 	routes = guest.Routes{
-		Actions: map[string]guest.ActionFunc{},
-		Tools:   map[string]guest.ToolFunc{},
-		Events:  map[string]guest.EventFunc{},
+		Actions: map[string]route.ActionFunc{},
+		Tools:   map[string]route.ToolFunc{},
+		Events:  map[string]route.EventFunc{},
 	}
 	for _, id := range manifestActions(text) {
 		routes.Actions[id] = echoAction(id)
@@ -170,7 +165,7 @@ func dispatchedActions(
 	ids []string,
 ) (values []string) {
 	for _, id := range ids {
-		result, err := router.Action(id, guest.Call{}, "{}")
+		result, err := router.Action(id, invocation.Call{}, "{}")
 		values = append(values, fmt.Sprint(result.Value, "|", err))
 	}
 	return values
@@ -181,7 +176,7 @@ func dispatchedTools(
 	names []string,
 ) (values []string) {
 	for _, name := range names {
-		outcome, err := router.Tool(name, guest.Call{}, "{}")
+		outcome, err := router.Tool(name, invocation.Call{}, "{}")
 		values = append(values, fmt.Sprint(outcome.WaitID, "|", err))
 	}
 	return values
@@ -192,7 +187,7 @@ func dispatchedEvents(
 	names []string,
 ) (values []string) {
 	for _, name := range names {
-		values = append(values, fmt.Sprint(router.Event(guest.Call{}, guest.Event{Name: name})))
+		values = append(values, fmt.Sprint(router.Event(invocation.Call{}, invocation.Event{Name: name})))
 	}
 	return values
 }
@@ -220,13 +215,13 @@ func TestRouterRoutesEveryManifestID(t *testing.T) {
 	actions := manifestActions(text)
 	tools := firstGroups(toolPattern, text)
 	events := manifestEvents(text)
-	requireEqual(t, len(actions) >= minimumActions, true)
-	requireEqual(t, len(tools), toolCount)
-	requireEqual(t, len(events), eventCount)
+	rootfix.RequireEqual(t, len(actions) >= minimumActions, true)
+	rootfix.RequireEqual(t, len(tools), toolCount)
+	rootfix.RequireEqual(t, len(events), eventCount)
 	router := guest.NewRouter(manifestRoutes(text))
-	requireEqual(t, dispatchedActions(router, actions), expected(actions, routed))
-	requireEqual(t, dispatchedTools(router, tools), expected(tools, routed))
-	requireEqual(t, dispatchedEvents(router, events), expected(events, routedEvent))
+	rootfix.RequireEqual(t, dispatchedActions(router, actions), expected(actions, routed))
+	rootfix.RequireEqual(t, dispatchedTools(router, tools), expected(tools, routed))
+	rootfix.RequireEqual(t, dispatchedEvents(router, events), expected(events, routedEvent))
 }
 
 func unroutedError(
@@ -235,16 +230,16 @@ func unroutedError(
 ) error {
 	switch kind {
 	case "action":
-		_, err := router.Action("git.missing", guest.Call{}, "{}")
+		_, err := router.Action("git.missing", invocation.Call{}, "{}")
 		return err
 	case "tool":
-		_, err := router.Tool("missing", guest.Call{}, "{}")
+		_, err := router.Tool("missing", invocation.Call{}, "{}")
 		return err
 	case "serve":
-		_, err := router.Serve(guest.ServeKey{Interface: "forge", Function: "missing"}, guest.Call{}, "{}")
+		_, err := router.Serve(slot.ServeKey{Interface: "forge", Function: "missing"}, invocation.Call{}, "{}")
 		return err
 	default:
-		return router.Event(guest.Call{}, guest.Event{Name: "missing"})
+		return router.Event(invocation.Call{}, invocation.Event{Name: "missing"})
 	}
 }
 
@@ -252,84 +247,84 @@ func TestRouterRejectsUnroutedIDs(t *testing.T) {
 	router := guest.NewRouter(guest.Routes{})
 	cases := []struct {
 		kind string
-		want guest.Error
+		want problem.Error
 	}{
-		{"action", guest.Invalid("unknown action: git.missing")},
-		{"tool", guest.Invalid("unknown tool: missing")},
-		{"event", guest.Invalid("unknown event: missing")},
-		{"serve", guest.Invalid("unknown serve: forge.missing")},
+		{"action", problem.Invalid("unknown action: git.missing")},
+		{"tool", problem.Invalid("unknown tool: missing")},
+		{"event", problem.Invalid("unknown event: missing")},
+		{"serve", problem.Invalid("unknown serve: forge.missing")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.kind, func(t *testing.T) {
-			requireEqual(t, guest.AsError(unroutedError(router, tc.kind)), tc.want)
+			rootfix.RequireEqual(t, problem.AsError(unroutedError(router, tc.kind)), tc.want)
 		})
 	}
 }
 
 func TestRouterPassesCallAndPayload(t *testing.T) {
 	router := guest.NewRouter(guest.Routes{
-		Actions: map[string]guest.ActionFunc{"git.status": describeAction},
-		Serves:  map[guest.ServeKey]guest.ServeFunc{{Interface: "forge", Function: "pr"}: serveCaller},
+		Actions: map[string]route.ActionFunc{"git.status": describeAction},
+		Serves:  map[slot.ServeKey]route.ServeFunc{{Interface: "forge", Function: "pr"}: serveCaller},
 	})
-	call := guest.Call{SpaceID: "space-1", FolderKey: "repo:/a"}
+	call := invocation.Call{SpaceID: "space-1", FolderKey: "repo:/a"}
 	result, err := router.Action("git.status", call, `{"a":1}`)
-	requireEqual(t, err, nil)
-	requireEqual(t, result.Value, `space-1/repo:/a/{"a":1}`)
-	served, err := router.Serve(guest.ServeKey{Interface: "forge", Function: "pr"}, guest.Call{Caller: "ext-"}, "7")
-	requireEqual(t, err, nil)
-	requireEqual(t, served, "ext-7")
+	rootfix.RequireEqual(t, err, nil)
+	rootfix.RequireEqual(t, result.Value, `space-1/repo:/a/{"a":1}`)
+	served, err := router.Serve(slot.ServeKey{Interface: "forge", Function: "pr"}, invocation.Call{Caller: "ext-"}, "7")
+	rootfix.RequireEqual(t, err, nil)
+	rootfix.RequireEqual(t, served, "ext-7")
 }
 
 func TestRouterEventAcksNeedsApproval(t *testing.T) {
 	plain := errors.New("boom")
-	refused := guest.Refused("loop cap")
-	failed := guest.Failed("exit 1")
+	refused := problem.Refused("loop cap")
+	failed := problem.Failed("exit 1")
 	cases := []struct {
-		name    string
+		Name    string
 		failure error
 		want    error
 	}{
 		{"success", nil, nil},
-		{"needs approval", guest.NeedsApproval("process:git"), nil},
-		{"wrapped needs approval", fmt.Errorf("status: %w", guest.NeedsApproval("process:git")), nil},
+		{"needs approval", problem.NeedsApproval("process:git"), nil},
+		{"wrapped needs approval", fmt.Errorf("status: %w", problem.NeedsApproval("process:git")), nil},
 		{"refused", refused, refused},
 		{"failed", failed, failed},
 		{"plain", plain, plain},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			router := guest.NewRouter(guest.Routes{Events: map[string]guest.EventFunc{"fs.changed": failingEvent(tc.failure)}})
-			requireEqual(t, router.Event(guest.Call{}, guest.Event{Name: "fs.changed"}), tc.want)
+		t.Run(tc.Name, func(t *testing.T) {
+			router := guest.NewRouter(guest.Routes{Events: map[string]route.EventFunc{"fs.changed": failingEvent(tc.failure)}})
+			rootfix.RequireEqual(t, router.Event(invocation.Call{}, invocation.Event{Name: "fs.changed"}), tc.want)
 		})
 	}
 }
 
 func TestRouterSlot(t *testing.T) {
-	router := guest.NewRouter(guest.Routes{Slots: map[string]guest.SlotFunc{"new-thread.footer": footerSlot}})
-	calls := []guest.Call{
+	router := guest.NewRouter(guest.Routes{Slots: map[string]route.SlotFunc{"new-thread.footer": footerSlot}})
+	calls := []invocation.Call{
 		{Params: map[string]string{"mode": "import"}},
 		{Params: map[string]string{"mode": "denied"}},
 	}
-	footer := []guest.SlotItem{{Footer: guest.Footer{Submit: "Create"}}}
+	footer := []slot.Item{{Footer: form.Footer{Submit: "Create"}}}
 	cases := []struct {
-		name    string
+		Name    string
 		surface string
-		want    [][]guest.SlotItem
+		want    [][]slot.Item
 	}{
-		{"routed surface", "new-thread.footer", [][]guest.SlotItem{footer, nil}},
-		{"unknown surface", "other", [][]guest.SlotItem{nil, nil}},
+		{"routed surface", "new-thread.footer", [][]slot.Item{footer, nil}},
+		{"unknown surface", "other", [][]slot.Item{nil, nil}},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			requireEqual(t, router.Slot(tc.surface, calls), tc.want)
+		t.Run(tc.Name, func(t *testing.T) {
+			rootfix.RequireEqual(t, router.Slot(tc.surface, calls), tc.want)
 		})
 	}
 }
 
 func TestRouterMigrate(t *testing.T) {
-	router := guest.NewRouter(guest.Routes{Migrations: map[uint32]guest.MigrateFunc{1: failMigration}})
+	router := guest.NewRouter(guest.Routes{Migrations: map[uint32]route.MigrateFunc{1: failMigration}})
 	cases := []struct {
-		name string
+		Name string
 		from uint32
 		want error
 	}{
@@ -338,8 +333,8 @@ func TestRouterMigrate(t *testing.T) {
 		{"unknown version", 7, nil},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			requireEqual(t, router.Migrate(tc.from), tc.want)
+		t.Run(tc.Name, func(t *testing.T) {
+			rootfix.RequireEqual(t, router.Migrate(tc.from), tc.want)
 		})
 	}
 }

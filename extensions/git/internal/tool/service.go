@@ -1,6 +1,8 @@
 package tool
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+)
 
 const (
 	NameBranchOut    = "branch_out"
@@ -22,8 +24,8 @@ func New(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-func (s *Service) Tools() map[string]guest.ToolFunc {
-	return map[string]guest.ToolFunc{
+func (s *Service) Tools() map[string]route.ToolFunc {
+	return map[string]route.ToolFunc{
 		NameBranchOut:    s.deps.BranchOut.BranchOut,
 		NameSetBranch:    s.deps.Rename.SetBranchName,
 		NamePost:         s.postComment,

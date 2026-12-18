@@ -2,7 +2,8 @@ package folder
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
 
 type Upserts struct {
@@ -37,22 +38,22 @@ func expectedRev(rev uint64) *uint64 {
 
 func hostSpecOf(
 	space string,
-	spec folder.Spec,
-) hostfolder.Spec {
-	return hostfolder.Spec{
+	specValue folder.Spec,
+) spec.Spec {
+	return spec.Spec{
 		SpaceID: space,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
-		Style: hostfolder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      hostfolder.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: hostfolder.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+		Key:     specValue.Key,
+		Parent:  specValue.Parent,
+		Path:    specValue.Path,
+		Style: style.Style{
+			Icon:      specValue.Style.Icon,
+			Font:      style.Font(specValue.Style.Font),
+			Label:     specValue.Style.Label,
+			Subtext:   specValue.Style.Subtext,
+			TitleFrom: style.TitleFrom(specValue.Style.TitleFrom),
+			View:      specValue.Style.View,
 		},
-		State:     hostfolder.State{Phase: hostfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     spec.State{Phase: spec.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
+		ForThread: specValue.ForThread,
 	}
 }

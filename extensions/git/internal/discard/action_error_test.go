@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type actionErrorCase struct {
@@ -13,16 +14,16 @@ type actionErrorCase struct {
 	id    string
 	key   string
 	setup func(*world)
-	kind  guest.ErrorKind
+	kind  problem.ErrorKind
 	text  string
 }
 
 func (tc actionErrorCase) run(t *testing.T) {
 	w := newWorld()
 	tc.setup(w)
-	_, err := invoke(t, w, tc.id, guest.Call{FolderKey: tc.key}, `{}`)
+	_, err := invoke(t, w, tc.id, invocation.Call{FolderKey: tc.key}, `{}`)
 	requireKind(t, err, tc.kind)
-	if message := guest.AsError(err).Message; !strings.HasPrefix(message, tc.text) {
+	if message := problem.AsError(err).Message; !strings.HasPrefix(message, tc.text) {
 		t.Fatalf("message = %q, want prefix %q", message, tc.text)
 	}
 }
@@ -34,7 +35,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			id:    discard.ActionDiscard,
 			key:   aKey,
 			setup: atRisk,
-			kind:  guest.KindRefused,
+			kind:  problem.KindRefused,
 			text:  "work-at-risk 2 uncommitted files · 1 unmerged commit",
 		},
 		{
@@ -42,7 +43,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			id:    discard.ActionDiscard,
 			key:   aKey,
 			setup: func(w *world) { w.seed(bKey, discard.Thread{ID: "t", Running: true}) },
-			kind:  guest.KindRefused,
+			kind:  problem.KindRefused,
 			text:  "a chat in here",
 		},
 		{
@@ -50,7 +51,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			id:    discard.ActionDiscard,
 			key:   aKey,
 			setup: func(w *world) { w.edit(bKey, func(folder *discard.Folder) { folder.Busy = true }) },
-			kind:  guest.KindRefused,
+			kind:  problem.KindRefused,
 			text:  "Something in here is busy",
 		},
 		{
@@ -58,7 +59,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			id:    discard.ActionFolderLabel,
 			key:   "wt:none",
 			setup: nothing,
-			kind:  guest.KindNotFound,
+			kind:  problem.KindNotFound,
 			text:  "discard: no such row",
 		},
 		{
@@ -66,7 +67,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			id:    discard.ActionDiscard,
 			key:   aKey,
 			setup: func(w *world) { w.failures["folders.list"] = errBoom },
-			kind:  guest.KindFailed,
+			kind:  problem.KindFailed,
 			text:  "",
 		},
 	}

@@ -1,13 +1,16 @@
 package tool
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+)
 
 type BranchOuter interface {
 	BranchOut(
-		call guest.Call,
+		call invocation.Call,
 		args string,
 	) (
-		outcome guest.ToolOutcome,
+		outcome answer.ToolOutcome,
 		err error,
 	)
 }

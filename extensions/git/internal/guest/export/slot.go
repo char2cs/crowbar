@@ -4,10 +4,12 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/choice"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/form"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
-func encodeSlots(rows [][]guest.SlotItem) cm.List[cm.List[types.SlotItem]] {
+func encodeSlots(rows [][]slot.Item) cm.List[cm.List[types.SlotItem]] {
 	encoded := make([]cm.List[types.SlotItem], 0, len(rows))
 	for _, items := range rows {
 		row := make([]types.SlotItem, 0, len(items))
@@ -19,7 +21,7 @@ func encodeSlots(rows [][]guest.SlotItem) cm.List[cm.List[types.SlotItem]] {
 	return cm.ToList(encoded)
 }
 
-func encodeFooter(footer guest.Footer) types.Footer {
+func encodeFooter(footer form.Footer) types.Footer {
 	fields := make([]types.Field, 0, len(footer.Fields))
 	for _, field := range footer.Fields {
 		fields = append(fields, encodeField(field))
@@ -27,7 +29,7 @@ func encodeFooter(footer guest.Footer) types.Footer {
 	return types.Footer{Fields: cm.ToList(fields), Submit: footer.Submit}
 }
 
-func encodeField(field guest.Field) (encoded types.Field) {
+func encodeField(field form.Field) (encoded types.Field) {
 	encoded = types.Field{
 		ID:          field.ID,
 		Label:       field.Label,
@@ -44,21 +46,21 @@ func encodeField(field guest.Field) (encoded types.Field) {
 	return encoded
 }
 
-func encodeFieldKind(kind guest.FieldKind) types.FieldKind {
+func encodeFieldKind(kind form.FieldKind) types.FieldKind {
 	switch kind.Type {
-	case guest.FieldToggle:
+	case form.FieldToggle:
 		return types.FieldKindToggle(kind.Toggle)
-	case guest.FieldSelect:
+	case form.FieldSelect:
 		return types.FieldKindSelect(encodeOptions(kind.Options))
-	case guest.FieldMultiselect:
+	case form.FieldMultiselect:
 		return types.FieldKindMultiselect(encodeOptions(kind.Options))
-	case guest.FieldText:
+	case form.FieldText:
 		return types.FieldKindText()
 	}
 	return types.FieldKindText()
 }
 
-func encodeOptions(source guest.OptionsSource) types.OptionsSource {
+func encodeOptions(source choice.OptionsSource) types.OptionsSource {
 	if source.FromAction != "" {
 		return types.OptionsSourceFromAction(source.FromAction)
 	}
