@@ -95,11 +95,16 @@ function flagsWith(providers: AgentProvider[], id: string, patch: Partial<Provid
   return { ...flagsById, [id]: { ...current, ...patch } }
 }
 
+export interface ProviderToggle {
+  id: string
+  enabled: boolean
+}
+
 export function useProvidersSettings(hostId: string = LOCAL_HOST.id) {
   const { providers, status, retry } = useHostProviders(hostId)
 
   const toggle = useCallback(
-    (id: string, enabled: boolean) =>
+    ({ id, enabled }: ProviderToggle) =>
       void commitPreferences(
         hostId,
         providers.map((p) => p.id),
@@ -109,7 +114,7 @@ export function useProvidersSettings(hostId: string = LOCAL_HOST.id) {
   )
 
   const toggleTools = useCallback(
-    (id: string, enabled: boolean) =>
+    ({ id, enabled }: ProviderToggle) =>
       void commitPreferences(
         hostId,
         providers.map((p) => p.id),

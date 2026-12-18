@@ -24,10 +24,10 @@ export function NativeAgentsSettingsFeed({
   const onIntent = useEffectEvent((intent: NativeChromeIntent) => {
     switch (intent.type) {
       case 'toggleProvider':
-        toggle(intent.id, intent.enabled)
+        toggle({ id: intent.id, enabled: intent.enabled })
         return
       case 'toggleProviderTools':
-        toggleTools(intent.id, intent.enabled)
+        toggleTools({ id: intent.id, enabled: intent.enabled })
         return
       case 'reorderProviders':
         reorder(intent.ids)

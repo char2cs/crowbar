@@ -20,13 +20,14 @@ import { reorderProviderIds } from '@/features/settings/components/tabs/provider
 import { SortableProviderRow } from '@/features/settings/components/tabs/provider-order/sortable-provider-row'
 import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/lib/platform'
+import type { ProviderToggle } from '@/features/settings/hooks/provider/use-providers-settings'
 
 const DRAG_ACTIVATION_DISTANCE = 6
 
 interface SortableProviderListProps {
   providers: AgentProvider[]
-  onToggle: (id: string, enabled: boolean) => void
-  onToggleTools: (id: string, enabled: boolean) => void
+  onToggle: (change: ProviderToggle) => void
+  onToggleTools: (change: ProviderToggle) => void
   onReorder: (orderedIds: string[]) => void
 }
 

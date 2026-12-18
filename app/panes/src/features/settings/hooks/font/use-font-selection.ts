@@ -22,11 +22,11 @@ interface FontScope {
 function useLoadedFonts({ monospaceOnly }: FontScope) {
   const availableFonts = useFontStore.use.availableFonts()
   const monospaceFonts = useFontStore.use.monospaceFonts()
-  const { loadAvailableFonts, loadMonospaceFonts } = useFontStore.use.actions()
+  const { refreshAvailableFonts, refreshMonospaceFonts } = useFontStore.use.actions()
 
   useEffect(() => {
-    void (monospaceOnly ? loadMonospaceFonts(true) : loadAvailableFonts(true))
-  }, [monospaceOnly, loadAvailableFonts, loadMonospaceFonts])
+    void (monospaceOnly ? refreshMonospaceFonts() : refreshAvailableFonts())
+  }, [monospaceOnly, refreshAvailableFonts, refreshMonospaceFonts])
 
   return monospaceOnly ? monospaceFonts : availableFonts
 }

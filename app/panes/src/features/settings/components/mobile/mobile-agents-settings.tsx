@@ -18,8 +18,8 @@ export function MobileAgentsSettings() {
     <ProvidersSettingsView
       providers={snapshot?.providers ?? []}
       status={snapshot?.status ?? 'loading'}
-      onToggle={(id, enabled) => send({ type: 'toggleProvider', id, enabled })}
-      onToggleTools={(id, enabled) => send({ type: 'toggleProviderTools', id, enabled })}
+      onToggle={({ id, enabled }) => send({ type: 'toggleProvider', id, enabled })}
+      onToggleTools={({ id, enabled }) => send({ type: 'toggleProviderTools', id, enabled })}
       onReorder={(ids) => send({ type: 'reorderProviders', ids })}
       permission={
         snapshot && <PermissionLevelRow level={snapshot.permissionLevel} onChange={setLevel} />

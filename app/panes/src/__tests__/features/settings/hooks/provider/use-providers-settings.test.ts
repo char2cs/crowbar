@@ -49,7 +49,7 @@ describe('useProvidersSettings', () => {
       vi.mocked(updateProviderPreferences).mockResolvedValue(seeded)
       const { result } = renderHook(() => useProvidersSettings())
 
-      act(() => result.current[method]('claude', false))
+      act(() => result.current[method]({ id: 'claude', enabled: false }))
 
       await waitFor(() => expect(updateProviderPreferences).toHaveBeenCalledTimes(1))
       expect(updateProviderPreferences).toHaveBeenCalledWith([
@@ -76,7 +76,7 @@ describe('useProvidersSettings', () => {
     vi.mocked(updateProviderPreferences).mockRejectedValue(new Error('down'))
     const { result } = renderHook(() => useProvidersSettings())
 
-    act(() => result.current.toggle('claude', false))
+    act(() => result.current.toggle({ id: 'claude', enabled: false }))
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Could not save providers', expect.any(String)),
@@ -89,7 +89,7 @@ describe('useProvidersSettings', () => {
     useAgentProvidersStore.setState({ remote: { h1: seeded } })
     const { result } = renderHook(() => useProvidersSettings('h1'))
 
-    act(() => result.current.toggle('claude', false))
+    act(() => result.current.toggle({ id: 'claude', enabled: false }))
 
     await waitFor(() =>
       expect(updateProviderPreferences).toHaveBeenCalledWith(expect.any(Array), 'h1'),

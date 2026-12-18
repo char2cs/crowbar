@@ -7,12 +7,13 @@ import { SortableProviderList } from '@/features/settings/components/tabs/provid
 import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
 import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/lib/platform'
+import type { ProviderToggle } from '@/features/settings/hooks/provider/use-providers-settings'
 
 interface ProvidersSettingsViewProps {
   providers: AgentProvider[]
   status: AgentProvidersStatus
-  onToggle: (id: string, enabled: boolean) => void
-  onToggleTools: (id: string, enabled: boolean) => void
+  onToggle: (change: ProviderToggle) => void
+  onToggleTools: (change: ProviderToggle) => void
   onReorder: (orderedIds: string[]) => void
   permission: ReactNode
   descriptor?: ReactNode

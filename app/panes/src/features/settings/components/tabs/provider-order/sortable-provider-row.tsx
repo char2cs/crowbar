@@ -9,6 +9,7 @@ import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/lib/platform'
 import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider/provider-column-header'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { ProviderToggle } from '@/features/settings/hooks/provider/use-providers-settings'
 
 interface ReorderHandleProps {
   provider: AgentProvider
@@ -17,8 +18,8 @@ interface ReorderHandleProps {
 
 interface SortableProviderRowProps {
   provider: AgentProvider
-  onToggle: (id: string, enabled: boolean) => void
-  onToggleTools: (id: string, enabled: boolean) => void
+  onToggle: (change: ProviderToggle) => void
+  onToggleTools: (change: ProviderToggle) => void
 }
 
 interface ProviderSwitchCellProps {
@@ -107,13 +108,13 @@ export function SortableProviderRow({
         testId={`provider-tools-toggle-${provider.id}`}
         label={`Let ${provider.displayName} use Crowbar's tools`}
         checked={provider.mcpEnabled}
-        onChange={(checked) => onToggleTools(provider.id, checked)}
+        onChange={(checked) => onToggleTools({ id: provider.id, enabled: checked })}
       />
       <ProviderSwitchCell
         testId={`provider-toggle-${provider.id}`}
         label={`Enable ${provider.displayName}`}
         checked={provider.enabled}
-        onChange={(checked) => onToggle(provider.id, checked)}
+        onChange={(checked) => onToggle({ id: provider.id, enabled: checked })}
       />
     </div>
   )
