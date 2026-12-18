@@ -49,7 +49,6 @@ function equationTrigger({ isEmpty, selected }: { isEmpty: boolean; selected: bo
       data-selected={selected}
       contentEditable={false}
       role="button"
-      aria-label="Edit equation"
     />
   )
 }

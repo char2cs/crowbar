@@ -117,4 +117,22 @@ describe('useSlashCatalog filtering', () => {
 
     expect(result.current.items.map((i) => i.label)).toEqual(['/config', '/resume'])
   })
+
+  it('does not bring the old highlight back when the list shrinks and grows again', async () => {
+    getSlashCatalog.mockResolvedValue({
+      ...catalog,
+      items: [item('clear', 'Start over'), item('resume', 'Pick a conversation'), item('config')],
+    })
+    const { result } = mount({ active: true })
+    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    act(() => result.current.noteQuery(''))
+    act(() => result.current.move(-1))
+    expect(result.current.selected).toBe(2)
+
+    act(() => result.current.noteQuery('con'))
+    expect(result.current.selected).toBe(1)
+
+    act(() => result.current.noteQuery(''))
+    expect(result.current.selected).toBe(1)
+  })
 })

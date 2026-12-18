@@ -85,15 +85,11 @@ function useInlineComboboxInput(props: InlineComboboxProps, value: string) {
   return { inputProps: input.props, inputRef, removeInput: input.removeInput }
 }
 
-function activateFirstItem(store: ReturnType<typeof useComboboxStore>) {
-  if (!store.getState().activeId) store.setActiveId(store.first())
-}
-
 function useFirstItemActive(store: ReturnType<typeof useComboboxStore>) {
   const items = store.useState('items')
 
   React.useEffect(() => {
-    activateFirstItem(store)
+    if (!store.getState().activeId) store.setActiveId(store.first())
   }, [items, store])
 
   return items
