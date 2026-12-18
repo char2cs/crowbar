@@ -1,4 +1,4 @@
-package setting_test
+package write_test
 
 import (
 	"net/http"

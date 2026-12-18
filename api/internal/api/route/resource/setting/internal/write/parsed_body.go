@@ -1,4 +1,4 @@
-package setting
+package write
 
 type parsedBody struct {
 	raw   string

@@ -1,4 +1,4 @@
-package setting
+package write
 
 import (
 	"encoding/json"

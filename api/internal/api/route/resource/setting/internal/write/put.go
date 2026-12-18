@@ -1,4 +1,4 @@
-package setting
+package write
 
 import (
 	"github.com/gin-gonic/gin"
@@ -8,21 +8,25 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 )
 
-func reset(
+func put(
 	reader usecase.Reader,
 	writer usecase.Writer,
 ) (
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		ctx := c.Request.Context()
-		key := c.Param(keyParam)
-		space := c.Query(spaceQuery)
-		if err := writer.Reset(ctx, key, space); err != nil {
+		parsed, err := bindBody(c)
+		if err != nil {
 			response.Fail(c, err)
 			return
 		}
-		value, err := reader.Get(ctx, key, space)
+		ctx := c.Request.Context()
+		key := c.Param(keyParam)
+		if err := writer.Set(ctx, key, parsed.space, parsed.raw); err != nil {
+			response.Fail(c, err)
+			return
+		}
+		value, err := reader.Get(ctx, key, parsed.space)
 		if err != nil {
 			response.Fail(c, err)
 			return
