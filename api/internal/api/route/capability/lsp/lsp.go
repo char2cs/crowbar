@@ -3,6 +3,10 @@ package lsp
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/command"
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/navigate"
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/session"
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/structure"
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
 )
 
@@ -17,12 +21,12 @@ func Register(
 	observer lspaccess.Observer,
 	lifecycle lspaccess.Lifecycle,
 ) {
-	mountAssistant(rg, assistant)
-	mountNavigator(rg, navigator)
-	mountActions(rg, actions)
-	mountOutline(rg, outline)
-	mountCommander(rg, commander)
-	mountOpener(rg, opener)
-	mountObserver(rg, observer)
-	mountLifecycle(rg, lifecycle)
+	navigate.MountAssistant(rg, assistant)
+	navigate.MountNavigator(rg, navigator)
+	structure.MountActions(rg, actions)
+	structure.MountOutline(rg, outline)
+	command.MountCommander(rg, commander)
+	session.MountOpener(rg, opener)
+	session.MountObserver(rg, observer)
+	session.MountLifecycle(rg, lifecycle)
 }
