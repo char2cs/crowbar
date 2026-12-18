@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { usePaneViewPresentation } from '@/features/agent/hooks/use-chat-presentation'
+import { usePaneViewPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { PaneGroup } from '@/features/panes/types/pane-group'
 
 const TABS = 'tabs'

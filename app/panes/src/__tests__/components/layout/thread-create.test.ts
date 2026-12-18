@@ -5,14 +5,14 @@ const { createChat, toastError } = vi.hoisted(() => ({
   toastError: vi.fn(),
 }))
 
-vi.mock('@/features/agent/api/agent-chat-creates', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-creates')>()),
+vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/agent/api/chat/agent-chat-creates')>()),
   createChat,
 }))
 vi.mock('@/features/window/stores/toast-store', () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
 }))
-import * as chatPresentation from '@/features/agent/hooks/use-chat-presentation'
+import * as chatPresentation from '@/features/agent/hooks/chat/use-chat-presentation'
 const presetChatLandingPresentation = vi
   .spyOn(chatPresentation, 'presetChatLandingPresentation')
   .mockImplementation(() => {})

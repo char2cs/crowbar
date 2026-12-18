@@ -4,8 +4,8 @@ import { beforeEach, vi } from 'vitest'
 import { cacheReadsSettled, emptyFeedCache } from '@/__tests__/__fixtures__/feed-cache-reads'
 import { nanoid } from 'nanoid'
 import { useStore } from 'zustand'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -22,9 +22,9 @@ export const toastErrorFn = vi.fn()
 export const switchToTerminalFn = vi.fn()
 export const switchToNativeFn = vi.fn()
 
-import * as readsApi from '@/features/agent/api/agent-chat-reads'
+import * as readsApi from '@/features/agent/api/chat/agent-chat-reads'
 vi.spyOn(readsApi, 'getSlashCatalog').mockImplementation(slashCatalogFn)
-import * as commandsApi from '@/features/agent/api/agent-chat-commands'
+import * as commandsApi from '@/features/agent/api/chat/agent-chat-commands'
 vi.spyOn(commandsApi, 'switchProvider').mockImplementation(switchProviderFn)
 vi.spyOn(commandsApi, 'resumeChat').mockImplementation(resumeChatFn)
 vi.spyOn(commandsApi, 'submitAgentPrompt').mockImplementation(submitPromptFn)
@@ -59,11 +59,11 @@ vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
     }),
 )
 
-import * as chatMarkdownEditorMod from '@/features/agent/composer/plate/chat-markdown-editor'
+import * as chatMarkdownEditorMod from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import { TextareaComposerEditor } from '@/__tests__/__fixtures__/composer-editor'
 vi.spyOn(chatMarkdownEditorMod, 'ChatMarkdownEditor').mockImplementation(TextareaComposerEditor)
 
-import * as providerSwitchDropdownMod from '@/features/agent/components/provider-switch-dropdown'
+import * as providerSwitchDropdownMod from '@/features/agent/components/frame/provider-switch-dropdown'
 vi.spyOn(providerSwitchDropdownMod, 'ProviderSwitchDropdown').mockImplementation(
   ({
     providers,
@@ -89,7 +89,7 @@ vi.spyOn(providerSwitchDropdownMod, 'ProviderSwitchDropdown').mockImplementation
     ),
 )
 
-import { AgentChatPaneGate } from '@/features/agent/components/agent-chat-pane-gate'
+import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { useZoomStore } from '@/features/window/stores/zoom-store'

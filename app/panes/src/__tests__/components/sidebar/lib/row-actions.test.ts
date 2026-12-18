@@ -14,12 +14,12 @@ import {
 import { toast } from '@/features/window/stores/toast-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 import type * as api from '@/lib/api'
-import * as agentApi from '@/features/agent/api/agent-chat-commands'
+import * as agentApi from '@/features/agent/api/chat/agent-chat-commands'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
 import { resetEntities, seedHome, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
 
-vi.mock('@/features/agent/api/agent-chat-commands', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-commands')>()),
+vi.mock('@/features/agent/api/chat/agent-chat-commands', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/agent/api/chat/agent-chat-commands')>()),
   renameChat: vi.fn().mockResolvedValue(undefined),
 }))
 

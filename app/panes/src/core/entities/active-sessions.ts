@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { entityStore, type EntityState } from '@/core/entities/entity-store'
 import { splitHostKey } from '@/core/stream/host-scope'
 import type { ActiveSession } from '@/core/entities/active-session'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 
 type Chats = EntityState['byKind']['chat']
 type Chat = Chats[string]['data']

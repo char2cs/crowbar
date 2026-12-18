@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
-import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript-scroll-position'
-import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
-import { useOutboxPin } from '@/features/agent/transcript/hooks/use-outbox-pin'
-import { usePinRelease, usePinState } from '@/features/agent/transcript/hooks/use-pin-state'
+import { useWorkHandover } from '@/features/agent/hooks/work/use-work-handover'
+import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
+import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
+import { useOutboxPin } from '@/features/agent/transcript/hooks/pin/use-outbox-pin'
+import { usePinRelease, usePinState } from '@/features/agent/transcript/hooks/pin/use-pin-state'
 import { useTranscriptRows } from '@/features/agent/transcript/hooks/use-transcript-rows'
-import { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
+import { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
 
 interface FeedQuery {
   chatId: string

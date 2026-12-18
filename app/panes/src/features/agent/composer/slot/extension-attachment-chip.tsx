@@ -1,6 +1,6 @@
 import type { SlotAttachmentType } from '@/sdk/slot-attachment-type'
-import { slotGlyphOf } from './slot-icon'
-import { useSlotFeed } from './slot-feed'
+import { slotGlyphOf } from '@/features/agent/composer/slot/slot-icon'
+import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { ATTACHMENT_BOX_CLASS } from '@/features/agent/composer/plate/attachments/attachment-box'
 
 const CHIP_ICON_PX = 28

@@ -1,4 +1,4 @@
-import { DescriptorStatus } from '@/features/agent/components/descriptor-status'
+import { DescriptorStatus } from '@/features/agent/components/frame/descriptor-status'
 import { ChatPresentationSetting } from '@/features/settings/components/tabs/chat-presentation-setting'
 import { DefaultPermissionLevelSetting } from '@/features/settings/components/tabs/default-permission-level-setting'
 import { DescriptorUpload } from '@/features/settings/components/tabs/descriptor-upload'

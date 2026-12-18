@@ -1,8 +1,8 @@
 import { readSelect, selectHomeTrees } from '@/core/entities/select'
 import { resolveHomeRowScope } from '@/core/entities/home-rows'
 import { renameProject } from '@/lib/api'
-import { renameChat } from '@/features/agent/api/agent-chat-commands'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+import { renameChat } from '@/features/agent/api/chat/agent-chat-commands'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { report } from '@/lib/errors/report'
 
 export async function performRenameChat(chatId: string, title: string): Promise<void> {

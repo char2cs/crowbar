@@ -1,4 +1,4 @@
-import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
+import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 
 interface OpenWork {
   chatId: string

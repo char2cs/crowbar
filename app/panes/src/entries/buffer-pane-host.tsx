@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import { useChatField } from '@/features/agent/hooks/use-chat-entity'
+import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { PaneEditorViewContent } from '@/features/panes/components/pane-editor-view-content'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

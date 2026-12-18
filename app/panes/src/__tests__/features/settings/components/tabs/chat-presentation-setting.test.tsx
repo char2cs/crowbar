@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   updateProviderPreferences: vi.fn(),
   listProviders: vi.fn().mockResolvedValue([]),
   listGlobalProviders: vi.fn().mockResolvedValue([]),

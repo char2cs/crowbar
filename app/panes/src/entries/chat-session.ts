@@ -1,5 +1,5 @@
 import { createStore } from 'zustand'
-import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
+import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
 import { NO_DRAFT, type DraftTarget } from './draft-target'
 
 export interface ChatSession {

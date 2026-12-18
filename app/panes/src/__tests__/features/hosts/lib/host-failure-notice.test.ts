@@ -26,7 +26,7 @@ import {
 } from '@/__tests__/__fixtures__/remote-host'
 import { markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
-import { attachFeed } from '@/features/agent/stores/chat-feed'
+import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { wsManager } from '@/core/stream/ws-manager'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'

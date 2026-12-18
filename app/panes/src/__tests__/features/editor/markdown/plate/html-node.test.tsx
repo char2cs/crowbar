@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
-import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
+import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { markdownPlugins } from '@/features/editor/markdown/plate/markdown-plugins'
 import { parseMarkdown } from '@/features/editor/markdown/plate/markdown-serialization'
 

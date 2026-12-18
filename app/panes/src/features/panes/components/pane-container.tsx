@@ -19,14 +19,14 @@ import { SplitDropOverlay } from './split-drop-overlay'
 import { PaneSash } from './pane-sash'
 import { PaneAccentRing } from './pane-accent-ring'
 import { PaneHandle } from './pane-handle'
-import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 import { PaneChatView } from './pane-chat-view'
 import { PaneEditorViewContent } from './pane-editor-view-content'
 import {
   SPLIT_DEFAULT_SIZES,
   SPLIT_MIN_HALF_PX,
   SPLIT_MIN_STACKED_PX,
-} from '@/features/agent/hooks/use-chat-presentation'
+} from '@/features/agent/hooks/chat/use-chat-presentation'
 import { usePaneWorkspace } from '../hooks/use-pane-workspace'
 import { usePaneDropHandlers } from '../hooks/use-pane-drop-handlers'
 import { usePanePresentation } from '../hooks/use-pane-presentation'

@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   updateProviderPreferences: vi.fn(),
   listProviders: vi.fn().mockResolvedValue([]),
   getDefaultPermissionLevel: vi.fn().mockResolvedValue('guarded'),
@@ -23,7 +23,7 @@ import {
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/workspace-store-registry'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 
 const CLAUDE: AgentProvider = {
   id: 'claude',

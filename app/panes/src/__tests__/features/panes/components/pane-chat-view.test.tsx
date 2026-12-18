@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
-vi.mock('@/features/agent/components/agent-chat-pane-gate', () => ({
+vi.mock('@/features/agent/components/pane/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: () =>
     createElement(
       'div',

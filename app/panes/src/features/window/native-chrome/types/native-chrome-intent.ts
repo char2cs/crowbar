@@ -1,5 +1,5 @@
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
-import type { PermissionLevel } from '@/features/agent/api/permission-level'
+import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 
 export type NativeChromeIntent =
   | { type: 'start' }

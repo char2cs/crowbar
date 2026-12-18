@@ -1,10 +1,10 @@
-import { createChat } from '@/features/agent/api/agent-chat-creates'
+import { createChat } from '@/features/agent/api/chat/agent-chat-creates'
 import {
   createSurfaceFor,
   defaultProvider,
   listGlobalProviders,
-} from '@/features/agent/api/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+} from '@/features/agent/api/provider/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   providersOf,
@@ -12,7 +12,7 @@ import {
 } from '@/features/settings/stores/agent-providers-store'
 import { hostUnavailability, resolvedHostOf } from '@/lib/host-resolve'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
+import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { runOperation } from '@/core/entities/run-operation'
 import type { EntityRef } from '@/core/entities/entity-ref'

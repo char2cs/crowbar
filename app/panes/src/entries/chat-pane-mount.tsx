@@ -17,7 +17,7 @@ import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { draftOf } from './draft-target'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
+import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 export class ChatPaneMount {

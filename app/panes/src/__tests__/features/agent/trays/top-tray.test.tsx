@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
+import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import { TopTray } from '@/features/agent/trays/top-tray'
 
 const rest = { providers: [], actions: noRowActions, onEdit: () => {} }

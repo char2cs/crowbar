@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { SortableProviderList } from '@/features/settings/components/tabs/sortable-provider-list'
 
 const provider = (id: string): AgentProvider => ({

@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { markEnd } from '@/lib/perf/instrumentation'
 import { IS_MOBILE } from '@/lib/platform'
-import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
+import { useOlderTurns } from '@/features/agent/hooks/work/use-older-turns'
 import type { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
-import { ROW_GAP } from '@/features/agent/transcript/lib/row-reach'
-import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
-import { pinFloor } from '@/features/agent/transcript/lib/scroll-observers'
+import { ROW_GAP } from '@/features/agent/transcript/lib/row/row-reach'
+import type { RowVirtualizer } from '@/features/agent/transcript/lib/row/row-virtualizer'
+import { pinFloor } from '@/features/agent/transcript/lib/row/scroll-observers'
 
 const DOCK_ROOM = IS_MOBILE ? 14 : 32
 

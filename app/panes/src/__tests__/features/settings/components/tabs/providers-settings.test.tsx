@@ -22,7 +22,7 @@ const {
   updateDefaultPermissionLevelFn: vi.fn(),
 }))
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   updateProviderPreferences: (...a: unknown[]) => updateProviderPreferencesFn(...a),
   listProviders: (...a: unknown[]) => listProvidersFn(...a),
   listGlobalProviders: (...a: unknown[]) => listGlobalProvidersFn(...a),
@@ -55,7 +55,7 @@ import {
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/workspace-store-registry'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
   loadProjects,

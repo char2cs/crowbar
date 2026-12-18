@@ -13,7 +13,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useMemo } from 'react'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { SettingsCard } from '@/features/settings/components/settings-card'
 import { ProviderColumnHeader } from '@/features/settings/components/tabs/provider-column-header'
 import { reorderProviderIds } from '@/features/settings/components/tabs/provider-preferences'

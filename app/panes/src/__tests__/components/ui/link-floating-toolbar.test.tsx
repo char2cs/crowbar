@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { ChatLinkKit } from '@/features/agent/composer/plate/attachments/chat-link-kit'
+import { ChatLinkKit } from '@/features/agent/composer/plate/attachments/link/chat-link-kit'
 
 const opened = vi.hoisted(() => ({
   inDefault: vi.fn(() => Promise.resolve()),

@@ -9,7 +9,7 @@ vi.mock('@/features/agent/activity/diff-code-view', () => ({
   },
 }))
 
-import { MAX_TURN_DIFF_PREVIEW_CHARS } from '@/features/agent/lib/turn-diff'
+import { MAX_TURN_DIFF_PREVIEW_CHARS } from '@/features/agent/lib/turn/turn-diff'
 const { TurnDiffPreview } = await import('@/features/agent/activity/turn-diff-preview')
 
 const DIFF = [

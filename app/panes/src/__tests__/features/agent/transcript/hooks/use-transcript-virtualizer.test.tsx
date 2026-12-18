@@ -4,7 +4,7 @@ import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
 import { measureRows, observeResizes } from '@/__tests__/__fixtures__/transcript-layout'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
+import { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
 import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
 
 let restoreRows = () => {}

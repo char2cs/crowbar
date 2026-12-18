@@ -8,12 +8,12 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 const chat = vi.hoisted(() => ({ title: '', workspaceId: '' }))
 
-vi.mock('@/features/agent/hooks/use-chat-entity', () => ({
+vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
   useChatField: (_chatId: string, pick: (chat: unknown) => unknown) =>
     pick({ workspaceId: chat.workspaceId, title: chat.title }),
 }))
 
-vi.mock('@/features/agent/components/agent-chat-pane-gate', () => ({
+vi.mock('@/features/agent/components/pane/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: (props: {
     belowOverlayHeader?: boolean
     draftSurface?: string

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-chat-commands', () => ({
+vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({
   killChat: vi.fn().mockResolvedValue(undefined),
   stopChat: vi.fn().mockResolvedValue(undefined),
 }))
@@ -9,7 +9,7 @@ vi.mock('@/features/workspace/stores/workspace-store-registry', () => ({
 }))
 
 import { releaseClosedChat } from '@/features/panes/lib/release-closed-chat'
-import { killChat, stopChat } from '@/features/agent/api/agent-chat-commands'
+import { killChat, stopChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import type { PaneGroup } from '@/features/panes/types/pane-group'

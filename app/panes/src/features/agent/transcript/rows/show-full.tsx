@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { showFull } from '@/features/agent/stores/chat-feed'
+import { showFull } from '@/features/agent/stores/feed/chat-feed'
 import { report } from '@/lib/errors/report'
 
 export function ShowFull({

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { followShellAgents } from '@/entries/follow-shell-agents'
-import * as api from '@/features/agent/api/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import * as api from '@/features/agent/api/provider/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 

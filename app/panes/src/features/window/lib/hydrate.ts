@@ -18,7 +18,7 @@ import {
 import { getFirstLeafId } from '@/features/panes/lib/pane-layout'
 import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/restore-documents'
-import { isDraftChatId } from '@/features/agent/lib/draft-chat'
+import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 
 export async function hydrateWindowPaneLayout(): Promise<void> {
   const stored = await loadWindowPaneLayout()

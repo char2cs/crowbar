@@ -1,7 +1,7 @@
 import { Skull } from '@phosphor-icons/react'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
-import { confirmAndKillAgent } from '@/features/agent/lib/kill-agent'
+import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
 import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { useActiveSessionList, viewersLabel } from '@/core/entities/active-sessions'
 import { type ActiveSession } from '@/core/entities/active-session'

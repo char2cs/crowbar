@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('@/features/agent/lib/kill-agent', () => ({ confirmAndKillAgent: vi.fn() }))
+vi.mock('@/features/agent/lib/chat/kill-agent', () => ({ confirmAndKillAgent: vi.fn() }))
 
 import { ActiveSessionsSettings } from '@/features/settings/components/tabs/active-sessions-settings'
-import { confirmAndKillAgent } from '@/features/agent/lib/kill-agent'
+import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
 import { runChat } from '@/__tests__/__fixtures__/running-chats'
 import {
   projectDTO,

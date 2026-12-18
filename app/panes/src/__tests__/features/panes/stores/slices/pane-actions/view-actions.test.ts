@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { killChat, stopChat } from '@/features/agent/api/agent-chat-commands'
+import { killChat, stopChat } from '@/features/agent/api/chat/agent-chat-commands'
 import {
   destroyWorkspaceStore,
   getAllActiveWorkspaceIds,
@@ -23,7 +23,7 @@ import {
 vi.mock('@/lib/persistence/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/features/agent/api/agent-chat-commands', () => ({
+vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({
   killChat: vi.fn().mockResolvedValue(undefined),
   stopChat: vi.fn().mockResolvedValue(undefined),
 }))

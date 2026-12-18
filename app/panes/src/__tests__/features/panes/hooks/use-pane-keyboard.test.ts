@@ -24,13 +24,13 @@ const createChat = vi.fn()
 const toastSpawnFailure = vi.fn()
 const presetChatLandingPresentation = vi.fn()
 const getOwningChatId = vi.fn()
-import * as createsApi from '@/features/agent/api/agent-chat-creates'
+import * as createsApi from '@/features/agent/api/chat/agent-chat-creates'
 vi.spyOn(createsApi, 'createChat').mockImplementation(createChat)
 import * as openDocumentApi from '@/features/editor/documents/open-document'
 const openUntitled = vi.spyOn(openDocumentApi, 'openUntitledDocument').mockResolvedValue('')
-import * as spawnError from '@/features/agent/lib/spawn-error'
+import * as spawnError from '@/features/agent/lib/chat/spawn-error'
 vi.spyOn(spawnError, 'toastSpawnFailure').mockImplementation(toastSpawnFailure)
-import * as chatPresentation from '@/features/agent/hooks/use-chat-presentation'
+import * as chatPresentation from '@/features/agent/hooks/chat/use-chat-presentation'
 vi.spyOn(chatPresentation, 'presetChatLandingPresentation').mockImplementation(
   presetChatLandingPresentation,
 )
@@ -110,7 +110,7 @@ vi.spyOn(workspaceScope, 'getOwningChatId').mockImplementation(getOwningChatId)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
 import { useSettingsStore } from '@/features/settings/store'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 const setProviders = (providers: Array<Partial<AgentProvider>>) =>

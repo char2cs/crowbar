@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { AgentChoice } from '@/features/agent/api/agent-choice'
-import type { PlanItem } from '@/features/agent/api/plan-item'
+import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
+import type { PlanItem } from '@/features/agent/api/row/plan-item'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { openingPrompt } from '@/features/agent/stores/lib/outbox'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
-import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import { openingPrompt } from '@/features/agent/stores/outbox/outbox'
+import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
+import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 
 function settledChoice(item: TranscriptItem | undefined): AgentChoice[] {
   return item?.kind === 'ask' && !item.choice.pending ? [item.choice] : []

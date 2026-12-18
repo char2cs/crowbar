@@ -6,7 +6,7 @@ import { draftOfPane } from '@/components/layout/draft-thread'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { NO_DRAFT } from '@/entries/draft-target'
-import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 
 const broken = vi.hoisted(() => ({ chatId: '' }))
 

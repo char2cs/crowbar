@@ -3,8 +3,8 @@ import type { MutableRefObject } from 'react'
 import {
   getDefaultPermissionLevel,
   updateDefaultPermissionLevel,
-} from '@/features/agent/api/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/permission-level'
+} from '@/features/agent/api/provider/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import { toast } from '@/features/window/stores/toast-store'
 
 const DAEMON_UNREACHABLE = 'Crowbar could not reach the daemon — try again.'

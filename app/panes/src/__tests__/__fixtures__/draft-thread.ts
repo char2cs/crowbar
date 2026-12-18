@@ -4,7 +4,7 @@ import { openHomeChat } from '@/components/layout/open-actions'
 import type { NavigateFn } from '@/components/layout/navigate-fn'
 import { startThread } from '@/components/layout/thread-create'
 import type { DraftPrompt } from '@/components/layout/draft-prompt'
-import { isDraftChatId } from '@/features/agent/lib/draft-chat'
+import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 export const FIRST_PROMPT: DraftPrompt = { text: 'hello', provider: '', model: '', effort: '' }

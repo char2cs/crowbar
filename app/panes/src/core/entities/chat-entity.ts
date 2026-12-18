@@ -1,4 +1,4 @@
-import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { ChatType } from '@/lib/dto/chat-type'
 import type { ChatFrameData } from '@/core/entities/chat-frame-data'
 

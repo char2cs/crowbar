@@ -1,9 +1,9 @@
 import { useDndContext } from '@dnd-kit/core'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { DndScope } from '@/features/agent/chat/dnd-scope'
-import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
-import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
+import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
+import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
+import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 
 describe('ChatParagraphElement', () => {
   it.each([

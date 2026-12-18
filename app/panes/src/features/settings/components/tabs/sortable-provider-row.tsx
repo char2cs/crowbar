@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/lib/platform'
 import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider-column-header'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 
 interface ReorderHandleProps {
   provider: AgentProvider

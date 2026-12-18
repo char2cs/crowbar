@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   uploadDescriptor: vi.fn(),
   listGlobalProviders: vi.fn(),
 }))
@@ -10,7 +10,7 @@ vi.mock('@/features/window/stores/toast-store', () => ({
 }))
 vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
 
-import { listGlobalProviders, uploadDescriptor } from '@/features/agent/api/agent-providers-api'
+import { listGlobalProviders, uploadDescriptor } from '@/features/agent/api/provider/agent-providers-api'
 import { useDescriptorUpload } from '@/features/settings/hooks/use-descriptor-upload'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { toast } from '@/features/window/stores/toast-store'

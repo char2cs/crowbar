@@ -1,0 +1,85 @@
+import { DockDissolve } from '@/features/agent/chat/dock/dock-dissolve'
+import { ChatDock } from '@/features/agent/chat/dock/chat-dock'
+import { ChatWorkingLine } from '@/features/agent/chat/dock/chat-working-line'
+import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
+import { setScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
+import { composerProps, footerProps } from '@/features/agent/chat/composer/chat-composer-props'
+import { SlashPickerView } from '@/features/agent/chat/picker/slash-picker-view'
+import { StashPickerView } from '@/features/agent/chat/picker/stash-picker-view'
+import type { PartProps } from '@/features/agent/chat/picker/part-props'
+import { missingAgentNote } from '@/features/agent/chat/draft/use-chat-input'
+
+function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
+  const { chatId, providers, active, visible, onOpenTerminal } = props
+  const { dock } = state.blank
+  return (
+    <AgentTranscript
+      chatId={chatId}
+      providers={providers}
+      status={state.feed.facts.status}
+      working={state.feed.facts.working}
+      tail={<ChatWorkingLine chatId={chatId} connecting={props.connecting} />}
+      onOpenTerminal={onOpenTerminal}
+      promptActions={state.actions.rowActions}
+      dockHeight={dock.dockHeight}
+      dockTop={dock.dockTop}
+      visible={visible && active}
+      initialScrollPosition={state.feed.initialScrollPosition}
+      onScrollPositionChange={(position) => setScrollPosition(chatId, position)}
+      headerClearancePx={props.transcriptHeaderClearancePx ?? 0}
+    />
+  )
+}
+
+function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLElement | null }) {
+  return (
+    <ChatDock
+      wsId={props.wsId}
+      chatId={props.chatId}
+      blank={state.blank.blank}
+      dockRef={state.blank.dock.dockRef}
+      plan={state.feed.facts.plan}
+      providers={props.providers}
+      failureActions={state.actions.rowActions}
+      onStopShell={state.actions.onStopShell}
+      onEditPrompt={state.draft.editPrompt}
+      pickers={
+        <>
+          <StashPickerView composer={state.draft.composer} />
+          <SlashPickerView composer={state.draft.composer} input={input} />
+        </>
+      }
+      note={props.providerId ? undefined : missingAgentNote(props)}
+      error={state.draft.composer.error}
+      composer={{ ...composerProps(props, state, input), surface }}
+      footer={footerProps(props, state)}
+    />
+  )
+}
+
+export function ChatBody({
+  props,
+  state,
+  input,
+  surface,
+}: PartProps & { surface: HTMLElement | null }) {
+  const { blank, settling } = state.blank
+  const { composer } = state.draft
+  return (
+    <>
+      {!blank && <ChatTranscript props={props} state={state} />}
+      {!blank && !settling && <DockDissolve />}
+      {blank && composer.stashPickerOpen && (
+        <div className="blank-picker">
+          <StashPickerView composer={composer} />
+        </div>
+      )}
+      {blank && input.pickerOpen && (
+        <div className="blank-picker">
+          <SlashPickerView composer={composer} input={input} />
+        </div>
+      )}
+      {!settling && <DockPart props={props} state={state} input={input} surface={surface} />}
+    </>
+  )
+}

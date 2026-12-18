@@ -1,6 +1,6 @@
 import { createStore, useStore } from 'zustand'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
-import type { Expansion } from '@/features/agent/stores/lib/expansion'
+import type { Expansion } from '@/features/agent/stores/prompt/expansion'
 import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
 
 export const chatStore = createStore<ChatStoreState>()(() => ({

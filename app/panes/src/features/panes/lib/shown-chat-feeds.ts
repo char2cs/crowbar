@@ -1,4 +1,4 @@
-import type { attachFeed } from '@/features/agent/stores/chat-feed'
+import type { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { showingLayout } from '@/features/panes/lib/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
@@ -30,7 +30,7 @@ function holdShown(attach: typeof attachFeed) {
 }
 
 export function holdShownChatFeeds(): Promise<void> {
-  holding.started ??= import('@/features/agent/stores/chat-feed').then(({ attachFeed }) => {
+  holding.started ??= import('@/features/agent/stores/feed/chat-feed').then(({ attachFeed }) => {
     const hold = () => holdShown(attachFeed)
     hold()
     windowPaneStore.subscribe(hold)

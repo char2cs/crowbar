@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/errors/api-error'
-import { showFull } from '@/features/agent/stores/chat-feed'
+import { showFull } from '@/features/agent/stores/feed/chat-feed'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 
-vi.mock('@/features/agent/stores/chat-feed', () => ({ showFull: vi.fn() }))
+vi.mock('@/features/agent/stores/feed/chat-feed', () => ({ showFull: vi.fn() }))
 
 beforeEach(() => {
   vi.mocked(showFull).mockReset()

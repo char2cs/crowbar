@@ -3,7 +3,7 @@ import { entityStore } from '@/core/entities/entity-store'
 import { viewsFromEntities } from '@/core/entities/views-from-entities'
 import type { HomeTree } from '@/core/entities/home-tree'
 import type { SelectState } from '@/core/entities/select-state'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { Project } from '@/lib/project'
 import type { WorkspaceDto } from '@/lib/dto/workspace-dto'
 

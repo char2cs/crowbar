@@ -8,7 +8,7 @@ import { bufferSession } from '@/entries/buffer-session'
 import { holding } from '@/core/stream/stream'
 import { setWorkspaceScope } from '@/lib/workspace-scope'
 
-vi.mock('@/features/agent/hooks/use-chat-entity', () => ({
+vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
   useChatField: (_chatId: string, pick: (chat: unknown) => unknown) => pick({ workspaceId: 'ws1' }),
 }))
 vi.mock('@/features/panes/components/pane-editor-view-content', () => ({

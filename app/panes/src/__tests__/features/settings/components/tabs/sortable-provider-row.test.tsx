@@ -3,7 +3,7 @@ import { SortableContext } from '@dnd-kit/sortable'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { SortableProviderRow } from '@/features/settings/components/tabs/sortable-provider-row'
 
 const provider = (patch: Partial<AgentProvider> = {}): AgentProvider => ({

@@ -7,7 +7,7 @@ import {
   seedHomeTree,
   seedProjects,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 
 function seedChat(title: string) {

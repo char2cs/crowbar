@@ -1,10 +1,10 @@
 import { useCallback, useLayoutEffect } from 'react'
 import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
-import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
-import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
-import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/row-reach'
-import { keepsRowsStill, measureRow } from '@/features/agent/transcript/lib/scroll-observers'
+import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
+import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
+import type { RowVirtualizer } from '@/features/agent/transcript/lib/row/row-virtualizer'
+import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/row/row-reach'
+import { keepsRowsStill, measureRow } from '@/features/agent/transcript/lib/row/scroll-observers'
 
 const OVERSCAN = 12
 

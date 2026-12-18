@@ -3,8 +3,8 @@ import { promoteDraftThread } from '@/components/layout/draft-promote'
 import * as drafts from '@/components/layout/draft-thread'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as starts from '@/components/layout/draft-start'
-import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/footer-values'
-import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
+import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import * as reports from '@/__tests__/__fixtures__/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }

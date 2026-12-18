@@ -1,4 +1,4 @@
-import { footerEntries } from '@/features/agent/composer/new-thread-footer/footer-values'
+import { footerEntries } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'

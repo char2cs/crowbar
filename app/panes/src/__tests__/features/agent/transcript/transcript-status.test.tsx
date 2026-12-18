@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { failFeed, openFeed } from '@/features/agent/stores/feed-folds'
+import { failFeed, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { TranscriptStatus } from '@/features/agent/transcript/transcript-status'
 
 describe('TranscriptStatus', () => {
