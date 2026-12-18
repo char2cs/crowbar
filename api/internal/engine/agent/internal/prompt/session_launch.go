@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/google/uuid"
@@ -65,7 +65,7 @@ func (l SessionLaunch) Steps(
 	args SessionArgs,
 	d *mapping.AliasDescriptor,
 ) (
-	[]model.SpawnStep,
+	[]spawn.Step,
 	error,
 ) {
 	if l.ResumeID != "" {

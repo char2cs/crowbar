@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 const catalogUnavailablePrefix = "Plugin skills could not be listed: "
@@ -28,15 +28,15 @@ func (p *SlashProber) Probe(
 	d *descriptor.Descriptor,
 	opts ModelProbeOptions,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	if d == nil || d.Presentation.SlashCatalog == nil {
-		return model.SlashCatalog{}, ErrCatalogUnsupported
+		return slash.Catalog{}, ErrCatalogUnsupported
 	}
 	cwd, err := validWorkdir(opts.Cwd)
 	if err != nil {
-		return model.SlashCatalog{}, ErrCatalogInvalidWorkdir
+		return slash.Catalog{}, ErrCatalogInvalidWorkdir
 	}
 	sc := d.Presentation.SlashCatalog
 	static := staticItems(sc, cwd)
@@ -53,23 +53,23 @@ func (p *SlashProber) probeWith(
 	d *descriptor.Descriptor,
 	runner ModelRunner,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	sc := d.Presentation.SlashCatalog
 	adapter, ok := slashAdapterFor(sc.Pipeline.Adapter, p.paths)
 	if !ok {
-		return model.SlashCatalog{}, ErrCatalogMalformedOutput
+		return slash.Catalog{}, ErrCatalogMalformedOutput
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, time.Duration(sc.EffectiveTimeoutMS())*time.Millisecond)
 	defer cancel()
 	result, err := adapter.Probe(probeCtx, sc, runner)
 	if err != nil {
-		return model.SlashCatalog{}, classifyProbe(ctx.Err(), probeCtx.Err(), err)
+		return slash.Catalog{}, classifyProbe(ctx.Err(), probeCtx.Err(), err)
 	}
 	items, truncation := mapItems(result.Candidates, sc.Pipeline.Item, sc.EffectiveMaxItems())
 	warnings := append(result.Warnings, truncation...)
-	return model.SlashCatalog{
+	return slash.Catalog{
 		ProviderID:   d.ID,
 		Completeness: string(sc.Completeness),
 		Items:        items,
@@ -80,17 +80,17 @@ func (p *SlashProber) probeWith(
 func partialCatalog(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	static []model.SlashCatalogItem,
+	static []slash.CatalogItem,
 	err error,
 ) (
-	model.SlashCatalog,
+	slash.Catalog,
 	error,
 ) {
 	noStatic := len(static) == 0
 	if noStatic || ctx.Err() != nil {
-		return model.SlashCatalog{}, err
+		return slash.Catalog{}, err
 	}
-	return model.SlashCatalog{
+	return slash.Catalog{
 		ProviderID:   d.ID,
 		Completeness: string(d.Presentation.SlashCatalog.Completeness),
 		Items:        static,

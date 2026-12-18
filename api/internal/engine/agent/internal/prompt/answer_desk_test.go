@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -144,7 +145,7 @@ func (w *deskWorld) ask(
 	choiceID string,
 ) {
 	w.t.Helper()
-	row, err := ledger.NewRow(ledger.KindAsk, "T-1", "", ledger.Ask{AskID: choiceID, Event: model.HookPermission, Kind: "permission"})
+	row, err := ledger.NewRow(ledger.KindAsk, "T-1", "", ledger.Ask{AskID: choiceID, Event: hook.Permission, Kind: "permission"})
 	require.NoError(w.t, err)
 	_, _, err = w.ledger.Append(w.t.Context(), threadID, row)
 	require.NoError(w.t, err)
@@ -161,8 +162,8 @@ func (w *deskWorld) hold(
 		ChoiceID: choiceID,
 		ChatID:   threadID,
 		RunnerID: runnerID,
-		Event:    model.HookPermission,
-		Keys:     model.AnswerCapability{Wait: time.Minute, Keys: []string{allowKey}},
+		Event:    hook.Permission,
+		Keys:     answer.Capability{Wait: time.Minute, Keys: []string{allowKey}},
 	})
 }
 

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 type commandMetaCase struct {
@@ -30,13 +30,13 @@ func runCommandMetaCase(
 	got, err := slashProbeIn(t, cwd, descriptorWith(spec), &scriptedExecutor{})
 
 	require.NoError(t, err)
-	commands := labelsOfKind(got, model.CatalogItemKindCommand)
+	commands := labelsOfKind(got, slash.CatalogItemKindCommand)
 	assert.Equal(t, []string{tc.wantLabel}, commands)
-	assert.Equal(t, tc.wantDesc, descriptionOfKind(got, model.CatalogItemKindCommand))
+	assert.Equal(t, tc.wantDesc, descriptionOfKind(got, slash.CatalogItemKindCommand))
 }
 
 func descriptionOfKind(
-	cat model.SlashCatalog,
+	cat slash.Catalog,
 	kind string,
 ) (
 	description string,

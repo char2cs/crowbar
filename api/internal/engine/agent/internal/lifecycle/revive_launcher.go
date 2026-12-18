@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -58,13 +58,13 @@ func (r *ReviveLauncher[D]) Launch(
 	providerID string,
 	request ReviveRequest,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	defer r.phases.Enter(ctx, record.ID, r.live.ReplacementPhase(record.ID))()
 	delivery, err := r.carrier.Plan(ctx, record, providerID)
 	if err != nil {
-		return model.AgentPromptSubmission{}, err
+		return submission.Submission{}, err
 	}
 	return r.carrier.Launch(ctx, hold, record, delivery, request)
 }

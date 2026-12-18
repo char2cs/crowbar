@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -24,7 +24,7 @@ func (h *Handler) Handle(
 	provider string,
 	event string,
 	raw []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	reply transcript.IngestReply,
 	err error,

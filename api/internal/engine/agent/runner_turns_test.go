@@ -7,17 +7,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestRunnerTurns_TurnRunnerOpensOnlyForALiveRunner(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+	require.NoError(t, stages.Live.Table.Add(session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 	turns := agent.NewRunnerTurns(w.agent)
 	var opened []string
-	open := func(runner model.Runner) error {
+	open := func(runner session.Runner) error {
 		opened = append(opened, runner.ID)
 		return nil
 	}

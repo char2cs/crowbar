@@ -4,12 +4,14 @@ import (
 	"cmp"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func toolShellRows(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	scope string,
 	turnID string,
 ) (
@@ -37,7 +39,7 @@ func toolShellRows(
 
 func runOf(
 	body *ledger.ToolCall,
-	tool *model.ToolEvent,
+	tool *modeltool.Event,
 ) {
 	if tool.ShellRef != "" {
 		body.Cwd, body.Ref = tool.Cwd, tool.ShellRef
@@ -54,12 +56,12 @@ func shellKind(
 }
 
 func callEndStatus(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
 	switch {
 	case ev.Tool.Interrupted:
 		return ledger.ShellStopped
-	case ev.Kind == model.HookToolFail, ev.Tool.ExitCode != nil && *ev.Tool.ExitCode != 0:
+	case ev.Kind == hook.ToolFail, ev.Tool.ExitCode != nil && *ev.Tool.ExitCode != 0:
 		return ledger.ShellFailed
 	}
 	return ledger.ShellFinished
@@ -67,7 +69,7 @@ func callEndStatus(
 
 func mapTerminalInput(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	_ RowSource,
 	_ PayloadRefs,
 ) (

@@ -12,7 +12,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -55,7 +60,7 @@ func (c *chatRows) commit(
 }
 
 func (c *chatRows) mapped(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src transcript.RowSource,
 ) (
 	[]ledger.Row,
@@ -74,14 +79,14 @@ func (c *chatRows) typed(
 	c.t.Helper()
 	s := hooksSource()
 	s.Prompt = transcript.RowPrompt{Text: text, Origin: ledger.OriginProvider}
-	c.mapped(model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1"}, s)
+	c.mapped(canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1"}, s)
 	turn, ok := c.st.RunningTurn()
 	require.True(c.t, ok)
 	return turn.ID
 }
 
 func hooksSource() transcript.RowSource {
-	return transcript.RowSource{RunnerID: "run-1", Provider: "p1", Held: true, Answerable: true, Channel: model.ChannelHooks}
+	return transcript.RowSource{RunnerID: "run-1", Provider: "p1", Held: true, Answerable: true, Channel: session.ChannelHooks}
 }
 
 func row[B any](
@@ -137,15 +142,15 @@ func delta(
 	kind string,
 	messageID string,
 	text string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: kind, Delta: &model.MessageDelta{MessageID: messageID, Text: text}}
+) canonical.Event {
+	return canonical.Event{Kind: kind, Delta: &canonical.MessageDelta{MessageID: messageID, Text: text}}
 }
 
 func chunk(
 	messageID string,
 	text string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: model.HookMessageDelta, Delta: &model.MessageDelta{
+) canonical.Event {
+	return canonical.Event{Kind: hook.MessageDelta, Delta: &canonical.MessageDelta{
 		MessageID: messageID, Sequenced: true, Text: text,
 	}}
 }
@@ -154,8 +159,8 @@ func finalChunk(
 	kind string,
 	messageID string,
 	text string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: kind, Delta: &model.MessageDelta{
+) canonical.Event {
+	return canonical.Event{Kind: kind, Delta: &canonical.MessageDelta{
 		MessageID: messageID, Sequenced: true, Final: true, Text: text,
 	}}
 }
@@ -164,8 +169,8 @@ func toolEvent(
 	kind string,
 	id string,
 	name string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: kind, Tool: &model.ToolEvent{ID: id, Name: name}}
+) canonical.Event {
+	return canonical.Event{Kind: kind, Tool: &tool.Event{ID: id, Name: name}}
 }
 
 func recordedRows(
@@ -225,7 +230,7 @@ func replayRow(
 	whole := r.Kind == ledger.KindAssistantText && text.Index == ledger.IndexComplete
 	switch {
 	case whole && text.Phase != "":
-		return replayEvent(t, c, model.CanonicalEvent{Kind: model.HookMessageComplete, Complete: &model.MessageComplete{
+		return replayEvent(t, c, canonical.Event{Kind: hook.MessageComplete, Complete: &canonical.MessageComplete{
 			TurnID: turn.ProviderTurnID, MessageID: text.MessageID, Text: text.Text, Phase: text.Phase,
 		}}, transcript.RowSource{RunnerID: turn.RunnerID}), nil
 	case r.Kind == ledger.KindReasoning || whole:
@@ -241,7 +246,7 @@ func replayRow(
 func replayEvent(
 	t *testing.T,
 	c *chatRows,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src transcript.RowSource,
 ) (
 	rows []ledger.Row,
@@ -260,16 +265,16 @@ func recordedEnd(
 	end ledger.TurnEnded,
 	spoken []ledger.Row,
 ) (
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src transcript.RowSource,
 ) {
 	t.Helper()
 	turn, _ := st.LastTurn()
 	last, _ := st.LastMessage(turnID)
 	status := map[string]string{"done": "completed", "interrupted": "interrupted"}[end.Status]
-	ev = model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: turn.ProviderTurnID, Effort: end.Effort, TurnStatus: status}
+	ev = canonical.Event{Kind: hook.TurnStop, TurnID: turn.ProviderTurnID, Effort: end.Effort, TurnStatus: status}
 	if end.Reason == ledger.ReasonProviderIdle {
-		ev = model.CanonicalEvent{Kind: model.HookIdle}
+		ev = canonical.Event{Kind: hook.Idle}
 	}
 	src = transcript.RowSource{RunnerID: end.RunnerID}
 	for _, r := range spoken {
@@ -289,21 +294,21 @@ func recordedEnd(
 func answer(
 	messageID string,
 	text string,
-) model.CanonicalEvent {
-	return delta(model.HookMessageDelta, messageID, text)
+) canonical.Event {
+	return delta(hook.MessageDelta, messageID, text)
 }
 
 func permission(
-	choice model.ChoicePrompt,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: model.HookPermission, Choice: &choice}
+	choice modelchoice.Prompt,
+) canonical.Event {
+	return canonical.Event{Kind: hook.Permission, Choice: &choice}
 }
 
 func backgroundCall(
 	id string,
 	shell string,
-) model.CanonicalEvent {
-	ev := toolEvent(model.HookToolPost, id, "run")
+) canonical.Event {
+	ev := toolEvent(hook.ToolPost, id, "run")
 	ev.Tool.Kind, ev.Tool.Target, ev.Tool.Title, ev.Tool.SpawnsShell = "execute", "npm run dev", "Dev server", shell
 	return ev
 }
@@ -311,9 +316,9 @@ func backgroundCall(
 func shellEnded(
 	id string,
 	status string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{
-		Kind: model.HookUserPrompt, Shells: []model.ShellEvent{{ID: id, Status: status}},
+) canonical.Event {
+	return canonical.Event{
+		Kind: hook.UserPrompt, Shells: []canonical.ShellEvent{{ID: id, Status: status}},
 	}
 }
 
@@ -335,22 +340,22 @@ func shellRowsOf(
 func delegatedCall(
 	id string,
 	shell string,
-) model.CanonicalEvent {
+) canonical.Event {
 	ev := backgroundCall(id, shell)
-	ev.Subagent = &model.SubagentEvent{ID: "A"}
+	ev.Subagent = &subagent.Event{ID: "A"}
 	return ev
 }
 
 func stopReporting(
 	running ...string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{
-		Kind: model.HookTurnStop, Tasks: &model.TaskReport{Running: running},
+) canonical.Event {
+	return canonical.Event{
+		Kind: hook.TurnStop, Tasks: &subagent.TaskReport{Running: running},
 	}
 }
 
-func commandPre() model.CanonicalEvent {
-	ev := toolEvent(model.HookToolPre, "item-1", "commandExecution")
+func commandPre() canonical.Event {
+	ev := toolEvent(hook.ToolPre, "item-1", "commandExecution")
 	ev.Tool.Kind, ev.Tool.Target, ev.Tool.Cwd, ev.Tool.ShellRef = "execute", "npm run dev", "/work", "10527"
 	return ev
 }
@@ -358,14 +363,14 @@ func commandPre() model.CanonicalEvent {
 func terminalInput(
 	id string,
 	ref string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: model.HookTerminalInput, Tool: &model.ToolEvent{ID: id, ShellRef: ref}}
+) canonical.Event {
+	return canonical.Event{Kind: hook.TerminalInput, Tool: &tool.Event{ID: id, ShellRef: ref}}
 }
 
 func spawnCall(
 	kind string,
 	scope string,
-) model.CanonicalEvent {
+) canonical.Event {
 	ev := toolEvent(kind, "call-1", "Agent")
 	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledger.ToolKindSubagent, scope, "Read a.txt"
 	return ev
@@ -380,7 +385,7 @@ func nestedChat(
 	t.Helper()
 	c := liveChatRows(t)
 	turnID := c.typed("delegate")
-	spawn := toolEvent(model.HookToolPost, "spawn-1", "spawn")
+	spawn := toolEvent(hook.ToolPost, "spawn-1", "spawn")
 	spawn.Tool.Kind, spawn.Tool.SpawnsScope = ledger.ToolKindSubagent, "child"
 	c.mapped(spawn, hooksSource())
 	require.True(t, c.st.ScopeOpen("child"))
@@ -403,8 +408,8 @@ func answerIn(
 	turnID string,
 	messageID string,
 	text string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{Kind: model.HookMessageDelta, TurnID: turnID, Delta: &model.MessageDelta{
+) canonical.Event {
+	return canonical.Event{Kind: hook.MessageDelta, TurnID: turnID, Delta: &canonical.MessageDelta{
 		TurnID: turnID, MessageID: messageID, Index: 0, Final: true, Text: text, Sequenced: true,
 	}}
 }
@@ -418,7 +423,7 @@ func endedTurn(
 	t.Helper()
 	c := liveChatRows(t)
 	first := c.typed("count")
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "1, 2, 3"}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1", Message: "1, 2, 3"}, hooksSource())
 	return c, first
 }
 
@@ -440,12 +445,12 @@ func received(
 	text string,
 	providerTurnID string,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	transcript.RowSource,
 ) {
 	s := hooksSource()
 	s.Prompt = transcript.RowPrompt{Text: text, Origin: ledger.OriginProvider}
-	return model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: providerTurnID}, s
+	return canonical.Event{Kind: hook.UserPrompt, TurnID: providerTurnID}, s
 }
 
 func settledOf(

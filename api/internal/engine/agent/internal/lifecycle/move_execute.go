@@ -7,7 +7,7 @@ import (
 
 	asynxmodels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -82,7 +82,7 @@ func (e *MoveExecute) quiesce(
 			return move, true, nil
 		}
 		err = outside(func() error {
-			return e.ender.Quit(ctx, runner, model.AgentExitRebound)
+			return e.ender.Quit(ctx, runner, exit.Rebound)
 		})
 		if err != nil {
 			return transcript.AliasLedgerMove{}, false, fmt.Errorf("lifecycle: move: end the CLI: %w", err)

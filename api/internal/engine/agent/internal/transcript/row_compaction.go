@@ -2,7 +2,8 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func compactionEnd(
@@ -38,7 +39,7 @@ func compactionEndedWith(
 
 func mapCompaction(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -56,7 +57,7 @@ func mapCompaction(
 
 func compactionMarker(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -67,11 +68,11 @@ func compactionMarker(
 	if ev.Interrupt != nil {
 		detail = ev.Interrupt.Detail
 	}
-	starts := ev.Kind == model.HookCompactPre && !open && startsOn(st, src.RunnerID)
+	starts := ev.Kind == hook.CompactPre && !open && startsOn(st, src.RunnerID)
 	if starts {
 		return compactionStarted(st, ev, src, detail)
 	}
-	if ev.Kind != model.HookCompactPost || !open {
+	if ev.Kind != hook.CompactPost || !open {
 		return nil, nil
 	}
 	row, err := ledger.NewRow(ledger.KindMarker, runningTurn(st), "",
@@ -81,7 +82,7 @@ func compactionMarker(
 
 func compactionStarted(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	detail string,
 ) (

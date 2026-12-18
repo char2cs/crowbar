@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -13,7 +14,7 @@ var errNoTurn = fmt.Errorf("transcript: a message of no turn: %w", port.ErrHookN
 
 func mapText(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -21,7 +22,7 @@ func mapText(
 	error,
 ) {
 	scope := subagentScope(ev)
-	if ev.Kind == model.HookMessageComplete {
+	if ev.Kind == hook.MessageComplete {
 		rows, err := mapComplete(st, ev, src, scope)
 		return rows, RowEffects{}, err
 	}
@@ -29,7 +30,7 @@ func mapText(
 	if delta == nil {
 		return nil, RowEffects{}, nil
 	}
-	if ev.Kind == model.HookMessageDelta && delta.Sequenced {
+	if ev.Kind == hook.MessageDelta && delta.Sequenced {
 		return mapChunk(st, ev, src, scope)
 	}
 	return mapDraft(st, ev, src, scope)
@@ -37,7 +38,7 @@ func mapText(
 
 func mapDraft(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (
@@ -49,11 +50,11 @@ func mapDraft(
 	turnID, _ := turnFor(st, src, scope, d.TurnID)
 	draft := RowDraftDelta{TurnID: turnID, Scope: scope, ID: d.MessageID, Index: d.Index, Text: d.Text}
 	switch ev.Kind {
-	case model.HookReasoningDelta:
+	case hook.ReasoningDelta:
 		draft.Kind = KindReasoning
-	case model.HookToolOutputDelta:
+	case hook.ToolOutputDelta:
 		draft.Kind = KindToolOutput
-	case model.HookDiffUpdate:
+	case hook.DiffUpdate:
 		draft.Kind, draft.Replace = KindDiff, true
 	}
 	if draft.Kind != KindAnswer {
@@ -69,7 +70,7 @@ func mapDraft(
 
 func mapChunk(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (
@@ -102,7 +103,7 @@ func chunkTurn(
 	st ledger.State,
 	src RowSource,
 	scope string,
-	d *model.MessageDelta,
+	d *canonical.MessageDelta,
 ) (
 	turnID string,
 	reply string,
@@ -124,7 +125,7 @@ func endedReplyOf(
 	st ledger.State,
 	scope string,
 	turnID string,
-	d *model.MessageDelta,
+	d *canonical.MessageDelta,
 ) string {
 	if scope != "" || d.Index != 0 {
 		return turnID
@@ -139,7 +140,7 @@ func joinedReply(
 	st ledger.State,
 	scope string,
 	turnID string,
-	d *model.MessageDelta,
+	d *canonical.MessageDelta,
 ) string {
 	id, text, has := st.Reply(turnID)
 	continues := d.Index != 0 || ledger.Related(d.Text, text)
@@ -152,7 +153,7 @@ func joinedReply(
 
 func mapComplete(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (

@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -86,7 +86,7 @@ func (c typedInterruptCase) run(
 	t.Helper()
 	terminal := &fakeTypingTerminal{}
 	interrupter := lifecycle.NewStopInterrupter(newConns(), c.resolver, &fakeCalls{}, terminal, c.screens)
-	interrupt := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex", TerminalSession: "term-1"})
+	interrupt := interrupter.For(context.Background(), session.Runner{ID: "r1", ProviderID: "codex", TerminalSession: "term-1"})
 	require.Equal(t, c.wantFunc, interrupt != nil)
 	requireTyped(t, interrupt, terminal)
 }
@@ -126,7 +126,7 @@ func TestStopInterrupterForNoCarrier(t *testing.T) {
 	interrupter := lifecycle.NewStopInterrupter(
 		newConns(), fakeCapabilityDescriptors{d: typingDescriptor("\x03")}, &fakeCalls{}, &fakeTypingTerminal{}, fakeScreens{bracketed: true},
 	)
-	require.Nil(t, interrupter.For(context.Background(), model.Runner{ID: "r1"}))
+	require.Nil(t, interrupter.For(context.Background(), session.Runner{ID: "r1"}))
 }
 
 func TestStopInterrupterForAPI(t *testing.T) {
@@ -146,7 +146,7 @@ func TestStopInterrupterForAPI(t *testing.T) {
 			interrupter := lifecycle.NewStopInterrupter(
 				conns, fakeCapabilityDescriptors{d: &spawn.AliasDescriptor{}}, tc.calls, &fakeTypingTerminal{}, fakeScreens{},
 			)
-			interrupt := interrupter.For(context.Background(), model.Runner{ID: "r1", ProviderID: "codex"})
+			interrupt := interrupter.For(context.Background(), session.Runner{ID: "r1", ProviderID: "codex"})
 			require.Equal(t, tc.wantFunc, interrupt != nil)
 			require.Equal(t, []string{"interrupt"}, tc.calls.kinds)
 		})

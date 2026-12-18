@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -36,7 +36,7 @@ func (s *fakeSwitchSpawner) Spawn(
 
 type switchLaunchCase struct {
 	name       string
-	runners    []model.Runner
+	runners    []session.Runner
 	rows       []transcript.AliasLedgerRow
 	providers  fakeProviders
 	resolver   fakeCapabilityDescriptors
@@ -86,7 +86,7 @@ func requireFreshLaunch(
 
 func TestSwitchLaunchSwitchLocked(t *testing.T) {
 	d := fakeCapabilityDescriptors{d: shippedDescriptor(t, "codex")}
-	runner := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+	runner := []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	tests := []switchLaunchCase{
 		{name: "fresh switch spawns the target", resolver: d, want: "runner-for-codex", wantSpawns: 1},
 		{name: "provider disabled", providers: fakeProviders{requireErr: errors.New("disabled")}, resolver: d, wantErr: "disabled"},

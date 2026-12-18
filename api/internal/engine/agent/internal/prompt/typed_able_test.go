@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
@@ -24,7 +24,7 @@ func TestSendDoesNotTypeWhenAnotherCarrierHoldsTheThread(t *testing.T) {
 			w.records.rows[threadID] = record
 		}},
 		{"a runner with no terminal", func(w *world) {
-			w.live.Update(runnerOne, func(runner *model.Runner) { runner.TerminalSession = "" })
+			w.live.Update(runnerOne, func(runner *modelsession.Runner) { runner.TerminalSession = "" })
 		}},
 	}
 	for _, tc := range cases {

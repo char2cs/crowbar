@@ -1,13 +1,15 @@
 package transcript
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+)
 
 type RowSource struct {
 	RunnerID       string
 	Provider       string
 	SessionID      string
 	Persists       string
-	Channel        model.Channel
+	Channel        session.Channel
 	Scope          string
 	Prompt         RowPrompt
 	Held           bool

@@ -4,12 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -79,7 +79,7 @@ func TestProcessHandoverExitUnlessAnother(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			live := thread.NewLiveTable[lifecycle.RunnerExit]()
-			require.NoError(t, live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: tc.terminal}))
+			require.NoError(t, live.Add(session.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: tc.terminal}))
 			exits := &fakeExits{}
 			handover := lifecycle.NewProcessHandover(newConns(), attachedViews(tc.views), live, exits)
 			handover.ExitUnlessAnother(context.Background(), "r1")

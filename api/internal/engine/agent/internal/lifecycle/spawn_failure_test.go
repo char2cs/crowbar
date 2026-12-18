@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestSpawnFailureRecord(t *testing.T) {
@@ -25,7 +25,7 @@ func TestSpawnFailureRecord(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newSpawnHarness(t)
-			require.NoError(t, h.live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}))
+			require.NoError(t, h.live.Add(session.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}))
 			h.failure.Record(context.Background(), "t1", "r1", tc.err)
 			_, live := h.live.View("t1")
 			require.Equal(t, tc.wantLive, live)

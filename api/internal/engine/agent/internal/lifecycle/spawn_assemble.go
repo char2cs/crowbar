@@ -7,7 +7,9 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -66,7 +68,7 @@ func (a *SpawnAssemble) Run(
 		)
 		resumeContext = injectedOnResume(prepared, tctx)
 	}
-	if err = a.live.Add(model.Runner{
+	if err = a.live.Add(session.Runner{
 		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, CurrentChatID: prepared.ThreadID,
 	}); err != nil {
 		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
@@ -93,7 +95,7 @@ func (a *SpawnAssemble) Run(
 
 func (a *SpawnAssemble) contextOf(
 	prepared SpawnPrepared,
-	selection model.Selection,
+	selection modelselection.Selection,
 ) SpawnContext {
 	d := prepared.Descriptor
 	return SpawnContext{
@@ -128,7 +130,7 @@ func permissionVars(
 func (a *SpawnAssemble) recordMove(
 	ctx context.Context,
 	prepared SpawnPrepared,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) {
 	note := prepared.Input.MoveNote
 	if note == "" {
@@ -143,7 +145,7 @@ func (a *SpawnAssemble) recordMove(
 
 func injectedOnResume(
 	prepared SpawnPrepared,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) string {
 	if !prepared.Input.Resuming {
 		return ""
@@ -152,13 +154,13 @@ func injectedOnResume(
 }
 
 func stagedSelection(
-	staged *model.Selection,
-	resolved model.Selection,
-) *model.Selection {
+	staged *modelselection.Selection,
+	resolved modelselection.Selection,
+) *modelselection.Selection {
 	if staged == nil {
 		return nil
 	}
-	return &model.Selection{Model: resolved.Model, Effort: resolved.Effort}
+	return &modelselection.Selection{Model: resolved.Model, Effort: resolved.Effort}
 }
 
 func contextSteps(

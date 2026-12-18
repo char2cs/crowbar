@@ -2,13 +2,14 @@ package conform
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 type SpawnPlanner interface {
 	SpawnPlan(
-		templates model.TemplateCtx,
+		templates template.Ctx,
 		baseEnv []string,
 		extra []spec.InjectStep,
-	) (*model.SpawnPlan, error)
+	) (*spawn.Plan, error)
 }

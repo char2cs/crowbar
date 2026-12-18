@@ -6,16 +6,17 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func (r *Ingest) RecordTelemetry(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	agent port.HookAgent,
 	raw []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) error {
 	chatID, err := r.chatForRunner(ctx, runner)
 	if err != nil {
@@ -46,7 +47,7 @@ func (r *Ingest) ForgetTelemetry(
 func (r *Ingest) Telemetry(
 	chatID string,
 ) (
-	model.Telemetry,
+	telemetry.Telemetry,
 	bool,
 ) {
 	return r.deps.Telemetry.Get(chatID)

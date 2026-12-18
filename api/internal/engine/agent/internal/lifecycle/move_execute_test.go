@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -61,7 +61,7 @@ type fakeMoveEnder struct {
 
 func (e *fakeMoveEnder) Quit(
 	_ context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) error {
 	e.quits = append(e.quits, runner.ID+"/"+cause)
@@ -102,9 +102,9 @@ func (c moveExecuteCase) run(
 		rows = append(rows, moveRow(t, ledger.Move{Phase: c.phase, RequestID: "m1", To: "f1", Note: c.note}))
 	}
 	store := storeWith(t, rows)
-	var runners []model.Runner
+	var runners []session.Runner
 	if c.runner {
-		runners = []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+		runners = []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	}
 	live := liveWith(t, runners)
 	ender := &fakeMoveEnder{live: live, err: c.quitErr}

@@ -1,12 +1,14 @@
 package mapping
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
+)
 
 func buildTool(
 	payload inboundHookPayload,
 	specs inboundToolSpecs,
-) (tool *model.ToolEvent) {
-	tool = &model.ToolEvent{
+) (tool *modeltool.Event) {
+	tool = &modeltool.Event{
 		ID:        payload.get("tool_id"),
 		Name:      payload.get("tool_name"),
 		Kind:      toolKind(payload, specs.kinds),

@@ -5,7 +5,8 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelexit "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -39,7 +40,7 @@ func (l *ResumeLosses) LoseRefusedExit(
 	if !refused || !l.lose(ctx, watch.ThreadID, watch.ProviderID, watch.SessionID, reason, runnerID) {
 		return ""
 	}
-	return model.AgentExitResumeFailed
+	return modelexit.ResumeFailed
 }
 
 func (l *ResumeLosses) LoseRefused(
@@ -58,7 +59,7 @@ func (l *ResumeLosses) LoseRefused(
 func (l *ResumeLosses) LoseAPI(
 	ctx context.Context,
 	threadID string,
-	runner model.Runner,
+	runner session.Runner,
 	sessionID string,
 	cause error,
 ) {
@@ -107,6 +108,6 @@ func (l *ResumeLosses) noteRefusedRunner(
 	ownsRunner := ok && view.Runner.ID == runnerID
 	apiOnly := view.Started && view.Runner.TerminalSession == ""
 	if ownsRunner && apiOnly {
-		l.live.NoteCause(runnerID, model.AgentExitResumeFailed)
+		l.live.NoteCause(runnerID, modelexit.ResumeFailed)
 	}
 }

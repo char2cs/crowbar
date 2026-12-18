@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -44,7 +44,7 @@ func (c switchProviderCase) run(
 	locked := &fakeSwitcher{runnerID: "r9"}
 	switcher := lifecycle.NewSwitchProvider(
 		thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks()),
-		thread.NewLivePhases(fakeSnapshots{}), liveWith(t, []model.Runner{}), surfaces, locked,
+		thread.NewLivePhases(fakeSnapshots{}), liveWith(t, []session.Runner{}), surfaces, locked,
 	)
 	got, err := switcher.Switch(context.Background(), "t1", "codex", c.surface)
 	requireFailure(t, err, c.wantErr)

@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -15,33 +16,33 @@ func (p *Prompt) SendWithSwitch(
 	text string,
 	clientRequestID string,
 	provider string,
-	selection *model.ChatSelection,
+	selection *modelselection.Chat,
 ) (
-	model.AgentPromptSubmission,
+	modelsubmission.Submission,
 	error,
 ) {
 	hold, ctx, err := p.deps.Holds.Acquire(ctx, threadID)
 	if err != nil {
-		return model.AgentPromptSubmission{}, fmt.Errorf("prompt: send: %w", err)
+		return modelsubmission.Submission{}, fmt.Errorf("prompt: send: %w", err)
 	}
 	defer hold.Release()
 	if err := p.validateStaged(ctx, threadID, provider, selection); err != nil {
-		return model.AgentPromptSubmission{}, err
+		return modelsubmission.Submission{}, err
 	}
 	admit := func(
 		record thread.Record,
 		requestID string,
 	) (
-		model.AgentPromptSubmission,
+		modelsubmission.Submission,
 		bool,
 		error,
 	) {
 		providerID, launches, err := p.deliveryLaunch(record, provider)
 		if err != nil {
-			return model.AgentPromptSubmission{}, true, err
+			return modelsubmission.Submission{}, true, err
 		}
 		if !launches {
-			return model.AgentPromptSubmission{}, false, p.commitStaged(ctx, threadID, selection)
+			return modelsubmission.Submission{}, false, p.commitStaged(ctx, threadID, selection)
 		}
 		submission, err := p.launchForDelivery(ctx, hold, request{record: record, id: requestID, text: text}, providerID, selection)
 		return submission, true, err

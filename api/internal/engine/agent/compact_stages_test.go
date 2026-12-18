@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 )
 
 func TestCompactStages_CompactingAThreadThatDoesNotExistFails(t *testing.T) {
@@ -23,5 +23,5 @@ func TestCompactStages_StoppingAShellThatIsNotRunningIsRefused(t *testing.T) {
 
 	err := agent.StagesOf(w.agent).Shellstop.Stop(t.Context(), "t1", "sh-1")
 
-	require.ErrorIs(t, err, model.ErrProblemConflict)
+	require.ErrorIs(t, err, problem.ErrConflict)
 }

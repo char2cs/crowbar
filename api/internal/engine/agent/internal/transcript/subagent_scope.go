@@ -2,12 +2,12 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func scopeOf(
 	call *ledger.ToolCall,
-	tool *model.ToolEvent,
+	tool *modeltool.Event,
 ) {
 	if tool.Kind == ledger.ToolKindSubagent {
 		call.SpawnsScope = tool.SpawnsScope

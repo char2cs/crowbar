@@ -3,12 +3,12 @@ package spawn
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 type stepArgs struct {
 	raw map[string]any
-	ctx model.TemplateCtx
+	ctx template.Ctx
 }
 
 func (a stepArgs) String(

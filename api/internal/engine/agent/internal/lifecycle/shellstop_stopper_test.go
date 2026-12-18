@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -30,9 +30,9 @@ func newShellstopStopper(
 ) *lifecycle.ShellstopStopper {
 	t.Helper()
 	text := lifecycle.NewShellstopText(
-		newCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}),
+		newCapabilities(session.SurfaceChat, &spawn.AliasDescriptor{}),
 		&fakeCalls{ok: true, wire: "prompt", payload: map[string]string{"text": "kill sh-1"}},
-		liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}}),
+		liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}}),
 	)
 	return lifecycle.NewShellstopStopper(store, text, prompts)
 }

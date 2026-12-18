@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -32,7 +33,7 @@ func NewProcessEnder(
 
 func (e *ProcessEnder) EndProcesses(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) (
 	ptyExits bool,
 	err error,
@@ -67,7 +68,7 @@ func (e *ProcessEnder) endNativeView(
 
 func (e *ProcessEnder) Quit(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) error {
 	exited, err := e.Retire(ctx, runner, cause)
@@ -84,7 +85,7 @@ func (e *ProcessEnder) Quit(
 
 func (e *ProcessEnder) Retire(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) (
 	exited <-chan struct{},
@@ -102,7 +103,7 @@ func (e *ProcessEnder) Retire(
 
 func (e *ProcessEnder) EndMarked(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) error {
 	ptyExits, err := e.EndProcesses(ctx, runner)
 	if err != nil {
@@ -119,7 +120,7 @@ func (e *ProcessEnder) MarkOutgoingEnding(
 	threadID string,
 ) {
 	if runner, ok := e.live.ByThread(threadID); ok {
-		e.live.MarkExiting(runner.ID, model.AgentExitDisplaced)
+		e.live.MarkExiting(runner.ID, exit.Displaced)
 	}
 }
 
@@ -131,14 +132,14 @@ func (e *ProcessEnder) QuitOutgoingCLI(
 	if !ok {
 		return nil
 	}
-	if err := e.Quit(ctx, runner, model.AgentExitDisplaced); err != nil {
+	if err := e.Quit(ctx, runner, exit.Displaced); err != nil {
 		return fmt.Errorf("lifecycle: switch provider: %w", err)
 	}
 	return nil
 }
 
 func (e *ProcessEnder) MarkEnding(
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) (
 	exited <-chan struct{},

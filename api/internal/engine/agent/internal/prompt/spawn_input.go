@@ -1,16 +1,17 @@
 package prompt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 type SpawnInput struct {
 	RunnerID      string
 	Launch        *SessionLaunch
-	FinalSteps    []model.SpawnStep
+	FinalSteps    []spawn.Step
 	Conversation  string
 	Resuming      bool
 	PromptMessage string
 	MoveNote      string
-	Selection     *model.ChatSelection
+	Selection     *selection.Chat
 }

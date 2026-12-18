@@ -2,7 +2,7 @@ package prompt
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 )
 
 type RestartPlans interface {
@@ -11,7 +11,7 @@ type RestartPlans interface {
 	) bool
 	RestartRequired(
 		d *mapping.AliasDescriptor,
-		launched model.Selection,
-		desired model.Selection,
+		launched selection.Selection,
+		desired selection.Selection,
 	) bool
 }

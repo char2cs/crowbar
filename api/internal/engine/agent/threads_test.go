@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -436,7 +436,7 @@ func (w world) liveTerminalRunner(
 ) {
 	t.Helper()
 	live := agent.StagesOf(w.agent).Live
-	require.NoError(t, live.Table.Add(model.Runner{
+	require.NoError(t, live.Table.Add(session.Runner{
 		ID: "r1", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "term-runner",
 	}))
 	if attached == "" {

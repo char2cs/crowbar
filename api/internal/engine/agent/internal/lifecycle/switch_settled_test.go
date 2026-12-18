@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -27,7 +28,7 @@ func newHold(
 
 type switchSettledCase struct {
 	name    string
-	runners []model.Runner
+	runners []session.Runner
 	exiting bool
 }
 
@@ -37,7 +38,7 @@ func (c switchSettledCase) run(
 	t.Helper()
 	live := liveWith(t, c.runners)
 	if c.exiting {
-		_, ok := live.MarkExiting("r1", model.AgentExitExited)
+		_, ok := live.MarkExiting("r1", exit.Exited)
 		require.True(t, ok)
 		go live.Remove("r1")
 	}
@@ -48,11 +49,11 @@ func (c switchSettledCase) run(
 }
 
 func TestSwitchSettledWait(t *testing.T) {
-	runner := model.Runner{ID: "r1", CurrentChatID: "t1"}
+	runner := session.Runner{ID: "r1", CurrentChatID: "t1"}
 	tests := []switchSettledCase{
 		{name: "no runner"},
-		{name: "runner not ending", runners: []model.Runner{runner}},
-		{name: "runner ending is waited out", runners: []model.Runner{runner}, exiting: true},
+		{name: "runner not ending", runners: []session.Runner{runner}},
+		{name: "runner ending is waited out", runners: []session.Runner{runner}, exiting: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -62,8 +63,8 @@ func TestSwitchSettledWait(t *testing.T) {
 }
 
 func TestSwitchSettledWaitStopsWhenPreempted(t *testing.T) {
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
-	_, ok := live.MarkExiting("r1", model.AgentExitExited)
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	_, ok := live.MarkExiting("r1", exit.Exited)
 	require.True(t, ok)
 	hold, _ := newHold(t)
 	ctx, cancel := context.WithCancel(context.Background())

@@ -7,13 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type giveUpCase struct {
 	name      string
 	announced bool
-	runners   []model.Runner
+	runners   []session.Runner
 	wantKinds int
 	wantEnded []string
 }
@@ -38,12 +38,12 @@ func TestSessionmoveGiveUpGiveUp(t *testing.T) {
 	tests := []giveUpCase{
 		{
 			name: "the owner's agent on that provider is ended", announced: true, wantKinds: 2,
-			runners:   []model.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "claude"}},
+			runners:   []session.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "claude"}},
 			wantEnded: []string{"r2/moved"},
 		},
 		{
 			name: "an agent on another provider keeps running", announced: true, wantKinds: 2,
-			runners: []model.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "codex"}},
+			runners: []session.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "codex"}},
 		},
 		{name: "an owner without agent just gives the session up", announced: true, wantKinds: 2},
 		{name: "a thread that holds nothing writes nothing"},

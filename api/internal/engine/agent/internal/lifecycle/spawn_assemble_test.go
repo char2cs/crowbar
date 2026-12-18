@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelproblem "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -75,7 +75,7 @@ func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 	_, err = h.assemble.Run(context.Background(), prepared)
 	require.ErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
 	require.ErrorIs(t, err, protocol.ErrApidriverSessionLost)
-	require.Equal(t, model.ProblemSessionLost, problem.Of(err).Code)
+	require.Equal(t, modelproblem.SessionLost, problem.Of(err).Code)
 }
 
 func TestSpawnAssembleRun(t *testing.T) {

@@ -2,12 +2,13 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func mapHandBack(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -24,7 +25,7 @@ func mapHandBack(
 
 func resultRows(
 	st ledger.State,
-	sub *model.SubagentEvent,
+	sub *subagent.Event,
 	src RowSource,
 ) (
 	rows []ledger.Row,

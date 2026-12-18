@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 type verdictCase struct {
@@ -139,5 +139,5 @@ func TestTermwaitSweepHandsEndedTurnsToTheNoticeCallback(t *testing.T) {
 
 	w.sweep()
 
-	assert.Equal(t, []model.TerminalNotice{{Kind: model.TerminalNoticeUsageLimit, EndsTurn: true}}, w.endings())
+	assert.Equal(t, []terminal.Notice{{Kind: terminal.NoticeUsageLimit, EndsTurn: true}}, w.endings())
 }

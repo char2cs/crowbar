@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 const (
@@ -36,7 +36,7 @@ func (l *live) resumeUnknown(ctx context.Context) Step {
 }
 
 func resumeSteps(arg string) (steps []spec.InjectStep) {
-	expanded := model.TemplateCtx{ID: unknownSessionID}.Replacer().Replace(arg)
+	expanded := template.Ctx{ID: unknownSessionID}.Replacer().Replace(arg)
 	for _, part := range strings.Fields(expanded) {
 		steps = append(steps, spec.InjectStep{Verb: verbPassArg, Args: map[string]any{positionalKey: part}})
 	}

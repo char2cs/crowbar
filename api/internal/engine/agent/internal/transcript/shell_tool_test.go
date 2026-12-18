@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func TestMap_ABackgroundedCommandStartsAShellOnce(
@@ -94,7 +94,7 @@ func TestMap_ACommandBecomesAShellOnlyOnceItsProcessGetsInputAndEndsWithItsCall(
 	rows, _ = c.mapped(terminalInput("item-1", "10527"), hooksSource())
 	assert.Empty(t, rows, "a second poll starts nothing")
 
-	post := toolEvent(model.HookToolPost, "item-1", "commandExecution")
+	post := toolEvent(hook.ToolPost, "item-1", "commandExecution")
 	post.Tool.Kind, post.Tool.Output = "execute", strings.Repeat("x", 3000)+"\nlast line\n"
 	code := 2
 	post.Tool.ExitCode = &code
@@ -120,7 +120,7 @@ func TestMap_InputToACommandThatIsNotOpenStartsNoShell(
 	pre := commandPre()
 	rows, _ = c.mapped(pre, hooksSource())
 	c.commit(rows...)
-	post := toolEvent(model.HookToolPost, "item-1", "commandExecution")
+	post := toolEvent(hook.ToolPost, "item-1", "commandExecution")
 	post.Tool.Kind = "execute"
 	rows, _ = c.mapped(post, hooksSource())
 	c.commit(rows...)
@@ -151,7 +151,7 @@ func TestMap_ACallInterruptedEndsItsShellStopped(
 	rows, _ = c.mapped(terminalInput("item-1", "10527"), hooksSource())
 	c.commit(rows...)
 
-	fail := toolEvent(model.HookToolFail, "item-1", "commandExecution")
+	fail := toolEvent(hook.ToolFail, "item-1", "commandExecution")
 	fail.Tool.Kind, fail.Tool.Interrupted = "execute", true
 	rows, _ = c.mapped(fail, hooksSource())
 

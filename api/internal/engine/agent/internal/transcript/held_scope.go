@@ -7,7 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -81,7 +82,7 @@ func (r *Ingest) settleUnclaimed(
 ) {
 	var rest []heldFrame
 	for _, frame := range frames {
-		if frame.ev.Kind != model.HookSubagentResult {
+		if frame.ev.Kind != hook.SubagentResult {
 			rest = append(rest, frame)
 			continue
 		}
@@ -105,9 +106,9 @@ func (r *Ingest) dispatchHandBack(
 }
 
 func heldScope(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
-	if ev.Kind == model.HookSubagentResult && ev.Subagent != nil {
+	if ev.Kind == hook.SubagentResult && ev.Subagent != nil {
 		return ev.Subagent.ID
 	}
 	return ev.SessionID

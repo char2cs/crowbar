@@ -7,13 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestLiveStages_TheRunnerTableIndexesRunnersByIDAndThread(t *testing.T) {
 	w := newWorld(t)
 	table := agent.StagesOf(w.agent).Live.Table
-	require.NoError(t, table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+	require.NoError(t, table.Add(session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 
 	byID, foundID := table.ByRunner("r1")
 	byThread, foundThread := table.ByThread("t1")

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/plan"
 )
 
 func TestParse_APlanUpdateReadsTheWholeListSkippingTextlessRows(t *testing.T) {
@@ -27,6 +27,6 @@ func TestParse_APlanUpdateReadsTheWholeListSkippingTextlessRows(t *testing.T) {
 	none, err := parse(d, descriptor.HookPlanUpdate, []byte(`{"plan":[{"step":""}]}`))
 	require.NoError(t, err)
 
-	assert.Equal(t, []model.PlanStep{{Text: "a", Status: "completed"}, {Text: "b", Status: "weird"}}, ev.Plan)
+	assert.Equal(t, []plan.Step{{Text: "a", Status: "completed"}, {Text: "b", Status: "weird"}}, ev.Plan)
 	assert.Nil(t, none.Plan)
 }

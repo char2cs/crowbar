@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
@@ -14,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -240,7 +240,7 @@ func TestSpawnRunnerOpenSkipsThreadsWithoutATerminalSurface(t *testing.T) {
 func TestSpawnRunnerSpawnUsesThePreallocatedRunnerID(t *testing.T) {
 	h := newSpawnHarness(t)
 	got, err := h.runner.Spawn(context.Background(), "t1", "codex", lifecycle.SpawnInput{
-		RunnerID: "r-fixed", Selection: &model.Selection{Model: "gpt", Effort: "high"},
+		RunnerID: "r-fixed", Selection: &selection.Selection{Model: "gpt", Effort: "high"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, "r-fixed", got)

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -44,7 +44,7 @@ func (c sessionAnnounceCase) run(
 		announceOn(t, store, c.owner, "relay-owner")
 	}
 	owners := fakeOwners{owner: c.owner, err: c.ownerErr}
-	giveUp := lifecycle.NewSessionmoveGiveUp(store, liveWith(t, []model.Runner(nil)), &fakeEnder{}, fakeSnapshots{})
+	giveUp := lifecycle.NewSessionmoveGiveUp(store, liveWith(t, []session.Runner(nil)), &fakeEnder{}, fakeSnapshots{})
 	announce := lifecycle.NewSessionAnnounce(store, owners, lifecycle.NewSessionmoveClaim(store, owners, giveUp))
 	rows, err := c.announce(ctx, announce)
 	requireFailure(t, err, c.wantErr)

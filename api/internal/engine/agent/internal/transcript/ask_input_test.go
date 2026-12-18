@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func TestMap_AnElicitationCarriesWhatItSaid(
@@ -19,9 +21,9 @@ func TestMap_AnElicitationCarriesWhatItSaid(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, _ := c.mapped(model.CanonicalEvent{
-		Kind:      model.HookElicitation,
-		Interrupt: &model.InterruptEvent{Detail: "a server asks"},
+	rows, _ := c.mapped(canonical.Event{
+		Kind:      hook.Elicitation,
+		Interrupt: &canonical.InterruptEvent{Detail: "a server asks"},
 	}, hooksSource())
 
 	ask := bodyOf[ledger.Ask](t, rows[0])
@@ -64,7 +66,7 @@ func assertAskInput(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, _ := c.mapped(permission(model.ChoicePrompt{
+	rows, _ := c.mapped(permission(choice.Prompt{
 		Kind: "tool_permission", ToolName: "Write", ToolTarget: "a.go", MCPServer: "echo", ToolInput: []byte(input),
 	}), hooksSource())
 

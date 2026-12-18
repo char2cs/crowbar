@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -148,7 +148,7 @@ func (s *SpawnRunner) openLocked(
 	if err != nil {
 		return "", err
 	}
-	if SurfaceForSpawn(d, record.Surface) != model.SurfaceTerminal {
+	if SurfaceForSpawn(d, record.Surface) != session.SurfaceTerminal {
 		return "", nil
 	}
 	return s.startLocked(ctx, record, providerID)

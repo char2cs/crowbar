@@ -8,18 +8,20 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	modelproblem "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestRefusedInStartup(t *testing.T) {
 	h := newSpawnHarness(t)
-	h.exits.reason = model.AgentExitResumeFailed
-	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+	h.exits.reason = exit.ResumeFailed
+	require.NoError(t, h.live.Add(session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	require.True(t, h.live.ExitBeforeStart("r1"))
-	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
+	runner := session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	err := h.recorder.Record(context.Background(), runner, "", nil)
 	require.ErrorIs(t, err, lifecycle.ErrProviderExitedDuringStartup)
 	require.ErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
 	require.NotErrorIs(t, err, lifecycle.ErrSpawnPromptUndeliverable)
-	require.Equal(t, model.ProblemSessionLost, problem.Of(err).Code)
+	require.Equal(t, modelproblem.SessionLost, problem.Of(err).Code)
 }

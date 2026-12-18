@@ -6,8 +6,9 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 const apiTransport = "api"
@@ -15,9 +16,9 @@ const apiTransport = "api"
 type Delivery struct {
 	provider        string
 	descriptor      *mapping.AliasDescriptor
-	outgoing        model.Runner
-	selection       *model.ChatSelection
-	steps           []model.SpawnStep
+	outgoing        session.Runner
+	selection       *modelselection.Chat
+	steps           []spawn.Step
 	launch          SessionLaunch
 	conversation    string
 	contextResuming bool
@@ -27,7 +28,7 @@ func (p *Prompt) resolveDelivery(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	live model.Runner,
+	live session.Runner,
 	d *mapping.AliasDescriptor,
 ) (
 	planned Delivery,
@@ -156,7 +157,7 @@ func (p *Prompt) turnedSinceOutgoing(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	outgoing model.Runner,
+	outgoing session.Runner,
 ) (
 	bool,
 	error,

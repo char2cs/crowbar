@@ -7,15 +7,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func liveRunner(
 	id string,
 	threadID string,
-) model.Runner {
-	return model.Runner{ID: id, CurrentChatID: threadID, ProviderID: "claude"}
+) session.Runner {
+	return session.Runner{ID: id, CurrentChatID: threadID, ProviderID: "claude"}
 }
 
 func TestLiveTableAddAndLookups(t *testing.T) {
@@ -138,7 +138,7 @@ func TestLiveTableExitAll(t *testing.T) {
 func TestLiveTableUpdate(t *testing.T) {
 	table := thread.NewLiveTable[string]()
 	require.NoError(t, table.Add(liveRunner("r1", "t1")))
-	rename := func(r *model.Runner) { r.ReportedModel = "opus" }
+	rename := func(r *session.Runner) { r.ReportedModel = "opus" }
 
 	updated, ok := table.Update("r1", rename)
 	assert.True(t, ok)

@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -35,19 +36,19 @@ func (c *fakeCarrier) Launch(
 	_ string,
 	request lifecycle.ReviveRequest,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	c.launched = append(c.launched, request)
-	return model.AgentPromptSubmission{}, nil
+	return submission.Submission{}, nil
 }
 
 func TestReviveLauncherTarget(t *testing.T) {
 	record := thread.Record{ID: "t1", ProviderID: "claude"}
-	liveClaude := []model.Runner{{ID: "r1", ProviderID: "claude", CurrentChatID: "t1"}}
+	liveClaude := []session.Runner{{ID: "r1", ProviderID: "claude", CurrentChatID: "t1"}}
 	tests := []struct {
 		name       string
-		live       []model.Runner
+		live       []session.Runner
 		staged     string
 		stored     string
 		wantTarget string

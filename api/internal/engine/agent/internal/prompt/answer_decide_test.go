@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
@@ -17,9 +18,9 @@ func permissionChoice() domain.ActivityChoice {
 		ID:    choiceOne,
 		Multi: true,
 		Options: []domain.ActivityChoiceOption{
-			{ID: allowOption, Kind: model.ChoiceOptionAllow, Label: "Allow"},
-			{ID: denyOption, Kind: model.ChoiceOptionDeny, Label: "Deny"},
-			{ID: "opt-idea", Kind: model.ChoiceOptionSuggestion, Label: "Idea"},
+			{ID: allowOption, Kind: modelchoice.OptionAllow, Label: "Allow"},
+			{ID: denyOption, Kind: modelchoice.OptionDeny, Label: "Deny"},
+			{ID: "opt-idea", Kind: modelchoice.OptionSuggestion, Label: "Idea"},
 		},
 	}
 }
@@ -29,15 +30,15 @@ func questionChoice() domain.ActivityChoice {
 		ID: choiceOne,
 		Questions: []domain.ActivityChoiceQuestion{
 			{ID: "q1", Text: "Which one?", Options: []domain.ActivityChoiceOption{
-				{ID: "a", Kind: model.ChoiceOptionAnswer, Label: "Alpha"},
-				{ID: "b", Kind: model.ChoiceOptionAnswer, Label: "Beta"},
+				{ID: "a", Kind: modelchoice.OptionAnswer, Label: "Alpha"},
+				{ID: "b", Kind: modelchoice.OptionAnswer, Label: "Beta"},
 			}},
 			{ID: "q2", Text: "Which many?", Multi: true, Options: []domain.ActivityChoiceOption{
-				{ID: "c", Kind: model.ChoiceOptionAnswer, Label: "Gamma"},
-				{ID: "d", Kind: model.ChoiceOptionAnswer, Label: "Delta"},
+				{ID: "c", Kind: modelchoice.OptionAnswer, Label: "Gamma"},
+				{ID: "d", Kind: modelchoice.OptionAnswer, Label: "Delta"},
 			}},
 			{ID: "q3", Options: []domain.ActivityChoiceOption{
-				{ID: "e", Kind: model.ChoiceOptionAnswer, Label: "Epsilon"},
+				{ID: "e", Kind: modelchoice.OptionAnswer, Label: "Epsilon"},
 			}},
 		},
 	}
@@ -74,7 +75,7 @@ type decisionCase struct {
 	choice  domain.ActivityChoice
 	options []string
 	reason  string
-	want    model.AnswerDecision
+	want    answer.Decision
 }
 
 func (tc decisionCase) check(
@@ -92,31 +93,31 @@ func TestDecide(t *testing.T) {
 			"an allow carries its reason and content", permissionChoice(),
 			[]string{allowOption},
 			"because",
-			model.AnswerDecision{Key: model.ChoiceOptionAllow, Reason: "because", Content: []byte("body")},
+			answer.Decision{Key: modelchoice.OptionAllow, Reason: "because", Content: []byte("body")},
 		},
 		{
 			"a deny states what the user said", permissionChoice(),
 			[]string{denyOption},
 			"  too risky ",
-			model.AnswerDecision{Key: model.ChoiceOptionDeny, Reason: "The user denied this request and said: too risky", Content: []byte("body")},
+			answer.Decision{Key: modelchoice.OptionDeny, Reason: "The user denied this request and said: too risky", Content: []byte("body")},
 		},
 		{
 			"a deny without a reason", permissionChoice(),
 			[]string{denyOption},
 			" ",
-			model.AnswerDecision{Key: model.ChoiceOptionDeny, Reason: "The user denied this request", Content: []byte("body")},
+			answer.Decision{Key: modelchoice.OptionDeny, Reason: "The user denied this request", Content: []byte("body")},
 		},
 		{
 			"a suggestion keeps the picked ids", permissionChoice(),
 			[]string{"opt-idea"},
 			"",
-			model.AnswerDecision{Key: model.ChoiceOptionSuggestion, Picked: []string{"opt-idea"}, Content: []byte("body")},
+			answer.Decision{Key: modelchoice.OptionSuggestion, Picked: []string{"opt-idea"}, Content: []byte("body")},
 		},
 		{
 			"answers are keyed by question", questionChoice(),
 			[]string{"a", "c", "d", "e"},
 			"",
-			model.AnswerDecision{Key: model.ChoiceOptionAnswer, Content: []byte("body"), Answers: map[string]any{
+			answer.Decision{Key: modelchoice.OptionAnswer, Content: []byte("body"), Answers: map[string]any{
 				"Which one?":  "Alpha",
 				"Which many?": []any{"Gamma", "Delta"},
 			}},
@@ -126,7 +127,7 @@ func TestDecide(t *testing.T) {
 			domain.ActivityChoice{ID: choiceOne},
 			[]string{"free"},
 			"",
-			model.AnswerDecision{Key: "free", Content: []byte("body")},
+			answer.Decision{Key: "free", Content: []byte("body")},
 		},
 	}
 	for _, tc := range cases {

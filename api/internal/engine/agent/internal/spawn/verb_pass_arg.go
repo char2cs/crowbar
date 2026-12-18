@@ -1,6 +1,8 @@
 package spawn
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+)
 
 const (
 	argKeyPositional = "positional"
@@ -10,7 +12,7 @@ const (
 
 func passArg(
 	args stepArgs,
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 ) error {
 	if args.Present(argKeyPositional) {
 		plan.Argv = append(plan.Argv, args.String(argKeyPositional))

@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -41,8 +43,8 @@ func NewResumeSessions(
 
 func (s *ResumeSessions) HandleSessionStart(
 	ctx context.Context,
-	runner model.Runner,
-	event model.CanonicalEvent,
+	runner session.Runner,
+	event canonical.Event,
 ) error {
 	if event.SessionID == "" {
 		return nil
@@ -55,7 +57,7 @@ func (s *ResumeSessions) HandleSessionStart(
 	case sessionChanged:
 		s.leave(ctx, runner)
 	case sessionConflicted:
-		s.ender.EndOffLock(ctx, runner, model.AgentExitDisplaced)
+		s.ender.EndOffLock(ctx, runner, exit.Displaced)
 		return nil
 	case sessionUnchanged:
 	}
@@ -65,8 +67,8 @@ func (s *ResumeSessions) HandleSessionStart(
 
 func (s *ResumeSessions) announce(
 	ctx context.Context,
-	runner model.Runner,
-	event model.CanonicalEvent,
+	runner session.Runner,
+	event canonical.Event,
 ) (
 	[]transcript.AliasLedgerRow,
 	error,
@@ -121,7 +123,7 @@ func (s *ResumeSessions) reportLaunch(
 	if reportedModel == "" && reportedEffort == "" {
 		return
 	}
-	reported, ok := s.live.Update(runnerID, func(runner *model.Runner) {
+	reported, ok := s.live.Update(runnerID, func(runner *session.Runner) {
 		runner.ReportedModel = cmp.Or(reportedModel, runner.ReportedModel)
 		runner.ReportedEffort = cmp.Or(reportedEffort, runner.ReportedEffort)
 	})
@@ -132,7 +134,7 @@ func (s *ResumeSessions) reportLaunch(
 
 func (s *ResumeSessions) leave(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) {
 	threadID := runner.CurrentChatID
 	command := s.commandOf(ctx, runner)
@@ -154,7 +156,7 @@ func (s *ResumeSessions) leave(
 
 func (s *ResumeSessions) commandOf(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) func(string) bool {
 	agent, err := s.agents.HookAgent(ctx, runner)
 	if err != nil {

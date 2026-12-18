@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -60,7 +60,7 @@ func (i *IngestHook) refuse(
 func (i *IngestHook) unmappable(
 	ctx context.Context,
 	call deadletterCall,
-	runner model.Runner,
+	runner session.Runner,
 	cause error,
 ) error {
 	chatID := runner.CurrentChatID
@@ -82,7 +82,7 @@ func (i *IngestHook) unmappable(
 
 func (i *IngestHook) mark(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	call deadletterCall,
 	row ledger.Row,
 ) error {

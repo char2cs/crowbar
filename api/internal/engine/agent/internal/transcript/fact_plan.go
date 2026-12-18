@@ -2,12 +2,12 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 func mapPlan(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (
@@ -25,7 +25,7 @@ func mapPlan(
 
 func mapPlanStep(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (

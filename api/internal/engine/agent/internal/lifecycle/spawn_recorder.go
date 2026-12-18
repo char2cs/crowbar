@@ -9,7 +9,9 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -48,12 +50,12 @@ func NewSpawnRecorder(
 
 func (r *SpawnRecorder) Record(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	resumeID string,
-	staged *model.Selection,
+	staged *modelselection.Selection,
 ) error {
 	threadID := runner.CurrentChatID
-	r.live.Update(runner.ID, func(live *model.Runner) {
+	r.live.Update(runner.ID, func(live *session.Runner) {
 		live.TerminalSession = runner.TerminalSession
 		live.LaunchModel, live.LaunchEffort = runner.LaunchModel, runner.LaunchEffort
 		live.LaunchPermissionLevel = runner.LaunchPermissionLevel
@@ -77,7 +79,7 @@ func (r *SpawnRecorder) Record(
 
 func (r *SpawnRecorder) appendStarted(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	resumeID string,
 ) error {
 	row, err := transcript.LedgerNewRow(transcript.LedgerKindRunnerStarted, "", "", transcript.AliasLedgerRunnerStarted{
@@ -95,7 +97,7 @@ func (r *SpawnRecorder) appendStarted(
 func startupExit(
 	reason string,
 ) error {
-	if reason == model.AgentExitResumeFailed {
+	if reason == exit.ResumeFailed {
 		return refuseInStartup()
 	}
 	return ErrProviderExitedDuringStartup
@@ -125,7 +127,7 @@ func (r *SpawnRecorder) recordProvider(
 func (r *SpawnRecorder) commitSelection(
 	ctx context.Context,
 	threadID string,
-	staged *model.Selection,
+	staged *modelselection.Selection,
 ) {
 	if staged == nil || r.holds(ctx, threadID, *staged) {
 		return
@@ -139,7 +141,7 @@ func (r *SpawnRecorder) commitSelection(
 func (r *SpawnRecorder) holds(
 	ctx context.Context,
 	threadID string,
-	staged model.Selection,
+	staged modelselection.Selection,
 ) bool {
 	record, err := r.records.Get(ctx, threadID)
 	return err == nil && record.Model == staged.Model && record.Effort == staged.Effort

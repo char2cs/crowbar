@@ -1,12 +1,14 @@
 package mapping
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
+)
 
 func buildSubagent(
 	payload inboundHookPayload,
 	statusMap map[string]string,
-) (agent *model.SubagentEvent) {
-	agent = &model.SubagentEvent{
+) (agent *subagent.Event) {
+	agent = &subagent.Event{
 		ID:        payload.get("scope_id"),
 		AgentType: payload.get("agent_type"),
 		Title:     payload.get("title"),
@@ -18,7 +20,7 @@ func buildSubagent(
 	duration, hasDuration := Int(payload.decoded, payload.fields["usage.duration"])
 	reportsUsage := hasTokens || hasUses || hasDuration
 	if reportsUsage {
-		agent.Usage = &model.SubagentUsage{
+		agent.Usage = &subagent.Usage{
 			Tokens:     int64(tokens),
 			ToolUses:   int64(uses),
 			DurationMs: int64(duration),

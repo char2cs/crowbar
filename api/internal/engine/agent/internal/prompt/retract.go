@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -44,7 +44,7 @@ func (p *Prompt) Retract(
 
 func (p *Prompt) signal(
 	ctx context.Context,
-	carrier model.Runner,
+	carrier session.Runner,
 	plan retraction,
 ) bool {
 	if plan.result.State == OutcomeInterrupted && p.deps.Interrupts.Interrupt(ctx, carrier) {

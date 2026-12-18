@@ -3,11 +3,11 @@ package thread
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type liveEntry[X any] struct {
-	runner      model.Runner
+	runner      session.Runner
 	turnOrder   *sync.Mutex
 	started     bool
 	exitedEarly bool

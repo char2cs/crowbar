@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -65,7 +65,7 @@ func (w world) injectedRelayToken(
 func TestRunnersVerify_NamesTheThreadSpaceAndProviderOfALiveRunner(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 
 	caller, err := w.agent.Runners().Verify(t.Context(), w.injectedRunnerToken(t, "r1"), mcpServer)
 

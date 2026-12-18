@@ -1,7 +1,7 @@
 package lifecycle
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -31,7 +31,7 @@ func APIIsOnlyChannel(
 ) bool {
 	surface := SurfaceForSpawn(d, stored)
 	if surface == "" {
-		surface = model.SurfaceChat
+		surface = session.SurfaceChat
 	}
 	return d.SurfaceChannel(surface) == spawn.DescriptorChannelAPI
 }

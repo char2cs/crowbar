@@ -5,14 +5,16 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func (r *Ingest) commit(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	refs PayloadRefs,
 ) (
@@ -34,7 +36,7 @@ func (r *Ingest) commit(
 func (r *Ingest) write(
 	ctx context.Context,
 	chatID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	refs PayloadRefs,
 ) (
@@ -56,14 +58,14 @@ func (r *Ingest) write(
 
 func (r *Ingest) attempt(
 	runnerID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	write func(RowSource) error,
 ) error {
 	if !src.OpensTurn && !endsOwnTurn(ev.Kind) {
 		return write(src)
 	}
-	opened, err := r.deps.Turns.TurnRunner(runnerID, func(model.Runner) error {
+	opened, err := r.deps.Turns.TurnRunner(runnerID, func(session.Runner) error {
 		held := src
 		held.Held = true
 		return write(held)
@@ -78,14 +80,14 @@ func (r *Ingest) attempt(
 func endsOwnTurn(
 	kind string,
 ) bool {
-	return kind == model.HookUserPrompt || kind == model.HookTurnStop || kind == model.HookSubagentResult
+	return kind == hook.UserPrompt || kind == hook.TurnStop || kind == hook.SubagentResult
 }
 
 func (r *Ingest) settle(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	done ingestCommitted,
 ) {
 	fx := done.fx

@@ -9,7 +9,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelexit "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -106,7 +108,7 @@ type nativeTransport struct {
 
 func (n *nativeTransport) AttachArgv(
 	_ *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) []string {
 	if n.argv == nil {
 		return nil
@@ -118,7 +120,7 @@ func (n *nativeTransport) ForSurface(
 	_ context.Context,
 	runnerID string,
 	_ *spawn.AliasDescriptor,
-	_ model.TemplateCtx,
+	_ template.Ctx,
 	_ string,
 	_ string,
 ) (
@@ -186,8 +188,8 @@ func newUnturnedNativeWorld(
 	t.Cleanup(w.background.Stop)
 	w.seedSession(t)
 	w.conn = newConn(t)
-	w.conn.Bind(shippedDescriptor(t, "codex"), model.TemplateCtx{Cwd: "/w"})
-	require.NoError(t, w.live.Add(model.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
+	w.conn.Bind(shippedDescriptor(t, "codex"), template.Ctx{Cwd: "/w"})
+	require.NoError(t, w.live.Add(session.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
 	w.live.MarkStarted(nativeRunner)
 	w.conns.Set(nativeRunner, w.conn)
 	w.compose()
@@ -245,7 +247,7 @@ func TestNativeViewShowHandsTheAPIProcessOver(t *testing.T) {
 	require.True(t, showing)
 	require.Equal(t, nativeView, view.TerminalSessionID)
 	require.Equal(t, nativeSession, view.Template.Session)
-	require.Equal(t, model.SurfaceTerminal, w.surfaces.Get(nativeRunner))
+	require.Equal(t, session.SurfaceTerminal, w.surfaces.Get(nativeRunner))
 	require.Empty(t, w.exits.reconciled)
 }
 
@@ -276,7 +278,7 @@ func TestNativeViewHideReturnsTheProcessToTheAPI(t *testing.T) {
 	require.Equal(t, []string{nativeRunner}, w.transport.reconnected)
 	_, showing := w.attached.Get(nativeRunner)
 	require.False(t, showing)
-	require.Equal(t, model.SurfaceChat, w.surfaces.Get(nativeRunner))
+	require.Equal(t, session.SurfaceChat, w.surfaces.Get(nativeRunner))
 }
 
 func TestNativeViewHideWithoutANativeViewDoesNothing(t *testing.T) {
@@ -304,7 +306,7 @@ func TestNativeViewEndsAnEndingRunnerWhenItsNativeViewExits(t *testing.T) {
 	w := newNativeWorld(t, []string{"codex"})
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 	w.attached.Drop(nativeRunner)
-	_, marked := w.live.MarkExiting(nativeRunner, model.AgentExitDisplaced)
+	_, marked := w.live.MarkExiting(nativeRunner, modelexit.Displaced)
 	require.True(t, marked)
 
 	w.terminal.exit()

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
 
 type Prompt struct {
@@ -23,12 +23,12 @@ func (p *Prompt) Send(
 	text string,
 	clientRequestID string,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	hold, ctx, err := p.deps.Holds.Acquire(ctx, threadID)
 	if err != nil {
-		return model.AgentPromptSubmission{}, fmt.Errorf("prompt: send: %w", err)
+		return submission.Submission{}, fmt.Errorf("prompt: send: %w", err)
 	}
 	defer hold.Release()
 	return p.sendHeld(ctx, hold, threadID, text, clientRequestID, nil)

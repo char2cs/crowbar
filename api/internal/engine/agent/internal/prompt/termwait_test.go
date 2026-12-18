@@ -12,7 +12,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -31,19 +33,19 @@ const (
 
 type fakeRunners struct {
 	mu    sync.Mutex
-	live  []model.Runner
+	live  []modelsession.Runner
 	calls int
 }
 
-func (f *fakeRunners) Started() []model.Runner {
+func (f *fakeRunners) Started() []modelsession.Runner {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
-	return append([]model.Runner(nil), f.live...)
+	return append([]modelsession.Runner(nil), f.live...)
 }
 
 func (f *fakeRunners) set(
-	runners ...model.Runner,
+	runners ...modelsession.Runner,
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -114,34 +116,34 @@ type needles struct{}
 func (needles) MatchTerminalPrompt(
 	screen string,
 ) (
-	model.TerminalPrompt,
+	terminal.Prompt,
 	bool,
 ) {
 	switch {
 	case strings.Contains(screen, "trust"):
-		return model.TerminalPrompt{Kind: domain.AgentTerminalWaitTrust, Answers: []model.TerminalPromptAnswer{
+		return terminal.Prompt{Kind: domain.AgentTerminalWaitTrust, Answers: []terminal.PromptAnswer{
 			{ID: "yes", Label: "Yes", Keys: yesKeys},
 			{ID: "no", Label: "No", Keys: "2\r"},
 		}}, true
 	case strings.Contains(screen, "mystery"):
-		return model.TerminalPrompt{}, true
+		return terminal.Prompt{}, true
 	}
-	return model.TerminalPrompt{}, false
+	return terminal.Prompt{}, false
 }
 
 func (needles) MatchTerminalNotice(
 	screen string,
 ) (
-	model.TerminalNotice,
+	terminal.Notice,
 	bool,
 ) {
 	switch {
 	case strings.Contains(screen, "limit"):
-		return model.TerminalNotice{Kind: model.TerminalNoticeUsageLimit, EndsTurn: true}, true
+		return terminal.Notice{Kind: terminal.NoticeUsageLimit, EndsTurn: true}, true
 	case strings.Contains(screen, "banner"):
-		return model.TerminalNotice{Kind: model.TerminalNoticeUsageLimit}, true
+		return terminal.Notice{Kind: terminal.NoticeUsageLimit}, true
 	}
-	return model.TerminalNotice{}, false
+	return terminal.Notice{}, false
 }
 
 type providerScreens struct{ known map[string]bool }
@@ -169,7 +171,7 @@ type termWorld struct {
 	ledger    *memLedger
 	mu        sync.Mutex
 	published []publication
-	ended     []model.TerminalNotice
+	ended     []terminal.Notice
 	provider  providerScreens
 	signal    chan struct{}
 }
@@ -220,8 +222,8 @@ func (w *termWorld) publish(
 
 func (w *termWorld) endTurn(
 	_ context.Context,
-	_ model.Runner,
-	notice model.TerminalNotice,
+	_ modelsession.Runner,
+	notice terminal.Notice,
 ) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -230,8 +232,8 @@ func (w *termWorld) endTurn(
 
 func (w *termWorld) runner(
 	sessionID string,
-) model.Runner {
-	return model.Runner{ID: runnerOne, ProviderID: termProvider, CurrentChatID: threadID, TerminalSession: sessionID}
+) modelsession.Runner {
+	return modelsession.Runner{ID: runnerOne, ProviderID: termProvider, CurrentChatID: threadID, TerminalSession: sessionID}
 }
 
 func (w *termWorld) publications() []publication {
@@ -240,10 +242,10 @@ func (w *termWorld) publications() []publication {
 	return append([]publication(nil), w.published...)
 }
 
-func (w *termWorld) endings() []model.TerminalNotice {
+func (w *termWorld) endings() []terminal.Notice {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return append([]model.TerminalNotice(nil), w.ended...)
+	return append([]terminal.Notice(nil), w.ended...)
 }
 
 func (w *termWorld) sweep() {
@@ -278,7 +280,7 @@ func (w *termWorld) awaitingPrompt() {
 
 func (w *termWorld) choicePending() {
 	w.t.Helper()
-	w.append(ledger.KindAsk, "T-1", ledger.Ask{AskID: choiceOne, Event: model.HookPermission, Kind: domain.ChoiceKindPermission})
+	w.append(ledger.KindAsk, "T-1", ledger.Ask{AskID: choiceOne, Event: hook.Permission, Kind: domain.ChoiceKindPermission})
 }
 
 func (w *termWorld) showTrust() {

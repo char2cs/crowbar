@@ -3,7 +3,7 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -29,7 +29,7 @@ func (w *Termwait) sweep(
 
 func (w *Termwait) fold(
 	ctx context.Context,
-	runners []model.Runner,
+	runners []session.Runner,
 ) (
 	changes []termwaitChange,
 	endings []termwaitEnding,

@@ -1,5 +1,7 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+)
 
-type PromptSubmission = model.AgentPromptSubmission
+type PromptSubmission = submission.Submission

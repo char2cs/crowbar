@@ -2,12 +2,13 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func mapNested(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	refs PayloadRefs,
 ) (
@@ -17,12 +18,12 @@ func mapNested(
 ) {
 	scope := src.Scope
 	switch ev.Kind {
-	case model.HookPermission, model.HookElicitation:
+	case hook.Permission, hook.Elicitation:
 		return mapAsk(st, ev, src, scope)
-	case model.HookToolPre, model.HookToolPost, model.HookToolFail:
+	case hook.ToolPre, hook.ToolPost, hook.ToolFail:
 		rows, err := mapTool(st, ev, src, scope, refs)
 		return rows, RowEffects{}, err
-	case model.HookTurnStop, model.HookTurnFailed:
+	case hook.TurnStop, hook.TurnFailed:
 		rows, err := nestedEnd(st, ev, src, scope)
 		return rows, RowEffects{}, err
 	}
@@ -31,7 +32,7 @@ func mapNested(
 
 func nestedEnd(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (
@@ -57,7 +58,7 @@ func nestedEnd(
 		return rows, nil
 	}
 	stop := ledger.SubagentBody{Phase: ledger.SubagentStop, Result: ev.Message}
-	if ev.Kind == model.HookTurnFailed {
+	if ev.Kind == hook.TurnFailed {
 		stop.Status = string(ledger.SubagentFailed)
 	}
 	row, err := ledger.NewRow(ledger.KindSubagent, turnID, scope, stop)

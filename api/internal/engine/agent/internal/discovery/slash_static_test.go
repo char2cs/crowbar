@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 func writeWorkspaceFiles(
@@ -40,7 +40,7 @@ func staticSpec() *descriptor.SlashCatalogSpec {
 
 func terminalOf(
 	t *testing.T,
-	cat model.SlashCatalog,
+	cat slash.Catalog,
 	label string,
 ) bool {
 	t.Helper()
@@ -66,9 +66,9 @@ func TestSlashStatic_Probe_ListsBuiltinsAndWorkspaceCommandsAndSkills(t *testing
 	got, err := slashProbeIn(t, cwd, descriptorWith(staticSpec()), &scriptedExecutor{})
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/compact", "/status"}, labelsOfKind(got, model.CatalogItemKindBuiltin))
-	assert.Equal(t, []string{"/plain", "/review"}, labelsOfKind(got, model.CatalogItemKindCommand))
-	assert.Equal(t, []string{"/deploy"}, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, []string{"/compact", "/status"}, labelsOfKind(got, slash.CatalogItemKindBuiltin))
+	assert.Equal(t, []string{"/plain", "/review"}, labelsOfKind(got, slash.CatalogItemKindCommand))
+	assert.Equal(t, []string{"/deploy"}, labelsOfKind(got, slash.CatalogItemKindSkill))
 	assert.True(t, terminalOf(t, got, "/status"), "a terminal builtin must say so")
 	assert.False(t, terminalOf(t, got, "/compact"))
 }
@@ -77,6 +77,6 @@ func TestSlashStatic_Probe_AMissingWorkspaceDirectoryContributesNothing(t *testi
 	got, err := slashProbeIn(t, t.TempDir(), descriptorWith(staticSpec()), &scriptedExecutor{})
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/compact", "/status"}, labelsOfKind(got, model.CatalogItemKindBuiltin))
-	assert.Empty(t, labelsOfKind(got, model.CatalogItemKindCommand))
+	assert.Equal(t, []string{"/compact", "/status"}, labelsOfKind(got, slash.CatalogItemKindBuiltin))
+	assert.Empty(t, labelsOfKind(got, slash.CatalogItemKindCommand))
 }

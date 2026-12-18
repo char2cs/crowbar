@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -13,13 +13,13 @@ func TestExpand(t *testing.T) {
 	tests := []struct {
 		name string
 		text string
-		ctx  model.TemplateCtx
+		ctx  template.Ctx
 		want string
 	}{
 		{
 			name: "declared placeholders",
 			text: "{tmp}|{id}|{cwd}|{crowbar}|{segid}|{provider}|{project_id}",
-			ctx: model.TemplateCtx{
+			ctx: template.Ctx{
 				Tmp: "/tmp/seg", ID: "s1", Cwd: "/work", CrowbarBin: "/bin/crowbar",
 				Segid: "seg", Provider: "claude", ProjectID: "p",
 			},
@@ -33,13 +33,13 @@ func TestExpand(t *testing.T) {
 		{
 			name: "replacement text is not rescanned",
 			text: "{message}",
-			ctx:  model.TemplateCtx{Message: "{cwd}", Cwd: "/secret"},
+			ctx:  template.Ctx{Message: "{cwd}", Cwd: "/secret"},
 			want: "{cwd}",
 		},
 		{
 			name: "permission variables",
 			text: "{permission.mode}",
-			ctx:  model.TemplateCtx{PermissionVars: map[string]string{"mode": "plan"}},
+			ctx:  template.Ctx{PermissionVars: map[string]string{"mode": "plan"}},
 			want: "plan",
 		},
 	}

@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -32,7 +33,7 @@ var (
 )
 
 type fakeTurns struct {
-	turns []model.LedgerTurn
+	turns []modelledger.Turn
 	err   error
 }
 
@@ -40,7 +41,7 @@ func (f fakeTurns) Turns(
 	context.Context,
 	string,
 ) (
-	[]model.LedgerTurn,
+	[]modelledger.Turn,
 	error,
 ) {
 	return f.turns, f.err
@@ -80,14 +81,14 @@ func turnAt(
 	second int,
 	role string,
 	text string,
-) model.LedgerTurn {
-	return model.LedgerTurn{Role: role, Text: text, At: time.Unix(int64(second), 0).UTC()}
+) modelledger.Turn {
+	return modelledger.Turn{Role: role, Text: text, At: time.Unix(int64(second), 0).UTC()}
 }
 
 func numbered(
 	n int,
 ) (
-	turns []model.LedgerTurn,
+	turns []modelledger.Turn,
 ) {
 	for i := 1; i <= n; i++ {
 		turns = append(turns, turnAt(i, domain.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))
@@ -161,14 +162,14 @@ func since(
 }
 
 func TestConversationAssemblerAssembles(t *testing.T) {
-	turns := []model.LedgerTurn{
-		turnAt(1, model.TurnRoleUser, "hi"),
+	turns := []modelledger.Turn{
+		turnAt(1, turn.RoleUser, "hi"),
 		{Role: domain.TurnRoleAssistant, Provider: "claude", Text: "hello", At: time.Unix(2, 0).UTC()},
 		{Role: domain.TurnRoleHarness, Provider: "codex", Text: "tick", At: time.Unix(3, 0).UTC()},
 	}
 	everything := "user: hi\n\nassistant (claude): hello\n\ncodex harness (injected, NOT the user): tick\n\n"
 	tick := "codex harness (injected, NOT the user): tick\n\n"
-	long := append([]model.LedgerTurn{turnAt(0, model.TurnRoleUser, "ask")}, numbered(25)...)
+	long := append([]modelledger.Turn{turnAt(0, turn.RoleUser, "ask")}, numbered(25)...)
 	var recent string
 	for i := 6; i <= 25; i++ {
 		recent += "assistant: turn-" + strconv.Itoa(i) + "\n\n"
@@ -177,7 +178,7 @@ func TestConversationAssemblerAssembles(t *testing.T) {
 		"Call get_chat_log with chatId=\"t1\" to read them.]\n\n"
 	cases := []struct {
 		name    string
-		turns   []model.LedgerTurn
+		turns   []modelledger.Turn
 		cleared time.Time
 		via     assembleFunc
 		leftAt  time.Time

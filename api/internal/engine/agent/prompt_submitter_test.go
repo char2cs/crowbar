@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestPromptSubmitter_SubmitAndDeliverNeedALiveRunner(t *testing.T) {
@@ -24,7 +24,7 @@ func TestPromptSubmitter_SubmitReachesTheRunnersTerminal(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Live.Table.Add(model.Runner{
+	require.NoError(t, stages.Live.Table.Add(session.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
 		LaunchPermissionLevel: domain.PermissionLevels()[2],
 	}))

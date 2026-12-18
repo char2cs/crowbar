@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -36,7 +37,7 @@ func (t *ApiserveTransport) ForSurface(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	resumeContext string,
 	storedSurface string,
 ) (
@@ -62,7 +63,7 @@ func (t *ApiserveTransport) apply(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	resumeContext string,
 ) (
 	attachArgv []string,
@@ -86,7 +87,7 @@ func (t *ApiserveTransport) injectResumeContext(
 	ctx context.Context,
 	conn *RunnerConn,
 	runnerID string,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	resumeContext string,
 ) {
 	if resumeContext == "" {
@@ -103,7 +104,7 @@ func (t *ApiserveTransport) injectResumeContext(
 
 func (t *ApiserveTransport) attachArgv(
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) []string {
 	if !d.Runtime.Hotswap {
 		return nil
@@ -113,9 +114,9 @@ func (t *ApiserveTransport) attachArgv(
 
 func (t *ApiserveTransport) AttachArgv(
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) []string {
-	selection := model.Selection{Model: tctx.Model, Effort: tctx.Effort, PermissionLevel: tctx.PermissionLevel}
+	selection := modelselection.Selection{Model: tctx.Model, Effort: tctx.Effort, PermissionLevel: tctx.PermissionLevel}
 	argv, declared := spawn.APIAttachArgv(d, tctx, t.plan.Steps(d, selection))
 	if !declared {
 		return nil

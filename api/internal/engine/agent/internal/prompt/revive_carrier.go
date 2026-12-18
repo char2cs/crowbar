@@ -3,7 +3,8 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -24,10 +25,10 @@ func (p *Prompt) LaunchDelivery(
 	record thread.Record,
 	requestID string,
 	text string,
-	selection *model.ChatSelection,
+	selection *modelselection.Chat,
 	planned Delivery,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	planned.selection = selection

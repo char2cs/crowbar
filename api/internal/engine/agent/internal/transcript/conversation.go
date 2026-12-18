@@ -4,7 +4,9 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func boundSession(
@@ -19,10 +21,10 @@ func boundSession(
 
 func namesAnotherConversation(
 	bound string,
-	ev model.CanonicalEvent,
-	channel model.Channel,
+	ev canonical.Event,
+	channel session.Channel,
 ) bool {
-	quiet := ev.SessionID == "" || ev.Kind == model.HookSessionStart && channel != model.ChannelAPI
+	quiet := ev.SessionID == "" || ev.Kind == hook.SessionStart && channel != session.ChannelAPI
 	if quiet {
 		return false
 	}
@@ -31,9 +33,9 @@ func namesAnotherConversation(
 
 func awaitsBind(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) bool {
-	if ev.Kind == model.HookPermission || ev.Kind == model.HookElicitation {
+	if ev.Kind == hook.Permission || ev.Kind == hook.Elicitation {
 		return false
 	}
 	return startingSubagent(st)
@@ -41,9 +43,9 @@ func awaitsBind(
 
 func handsBackUnbound(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) bool {
-	unnamed := ev.Kind != model.HookSubagentResult || ev.Subagent == nil || ev.Subagent.ID == ""
+	unnamed := ev.Kind != hook.SubagentResult || ev.Subagent == nil || ev.Subagent.ID == ""
 	if unnamed {
 		return false
 	}

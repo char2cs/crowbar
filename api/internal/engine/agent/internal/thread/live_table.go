@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type LiveTable[X any] struct {
@@ -19,7 +19,7 @@ func NewLiveTable[X any]() *LiveTable[X] {
 }
 
 func (t *LiveTable[X]) Add(
-	runner model.Runner,
+	runner session.Runner,
 ) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -55,7 +55,7 @@ func (t *LiveTable[X]) View(
 func (t *LiveTable[X]) ByThread(
 	threadID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 ) {
 	view, ok := t.View(threadID)
@@ -65,14 +65,14 @@ func (t *LiveTable[X]) ByThread(
 func (t *LiveTable[X]) ByRunner(
 	runnerID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	entry, ok := t.byRunner[runnerID]
 	if !ok {
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	return entry.runner, true
 }
@@ -80,23 +80,23 @@ func (t *LiveTable[X]) ByRunner(
 func (t *LiveTable[X]) Settled(
 	threadID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 ) {
 	view, ok := t.View(threadID)
 	settled := ok && view.Started && !view.Claimed
 	if !settled {
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	return view.Runner, true
 }
 
 func (t *LiveTable[X]) Started() (
-	started []model.Runner,
+	started []session.Runner,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	started = make([]model.Runner, 0, len(t.byRunner))
+	started = make([]session.Runner, 0, len(t.byRunner))
 	for _, entry := range t.byRunner {
 		if entry.started {
 			started = append(started, entry.runner)
@@ -122,30 +122,30 @@ func (t *LiveTable[X]) InTurnOrder(
 func (t *LiveTable[X]) Unending(
 	runnerID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	entry, ok := t.byRunner[runnerID]
 	if !ok || entry.exiting {
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	return entry.runner, true
 }
 
 func (t *LiveTable[X]) Update(
 	runnerID string,
-	change func(*model.Runner),
+	change func(*session.Runner),
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	entry, ok := t.byRunner[runnerID]
 	if !ok || entry.claimed {
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	change(&entry.runner)
 	return entry.runner, true
@@ -274,14 +274,14 @@ func (t *LiveTable[X]) AwaitDormant(
 	ctx context.Context,
 	threadID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	live bool,
 	err error,
 ) {
 	for {
 		view, ok := t.View(threadID)
 		if !ok {
-			return model.Runner{}, false, nil
+			return session.Runner{}, false, nil
 		}
 		if !view.Exiting {
 			return view.Runner, true, nil
@@ -289,7 +289,7 @@ func (t *LiveTable[X]) AwaitDormant(
 		select {
 		case <-view.Exited:
 		case <-ctx.Done():
-			return model.Runner{}, false, ctx.Err()
+			return session.Runner{}, false, ctx.Err()
 		}
 	}
 }

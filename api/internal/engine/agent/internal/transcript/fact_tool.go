@@ -8,7 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 const (
@@ -20,9 +22,9 @@ func toolPhase(
 	kind string,
 ) string {
 	switch kind {
-	case model.HookToolPost:
+	case hook.ToolPost:
 		return ledger.ToolPost
-	case model.HookToolFail:
+	case hook.ToolFail:
 		return ledger.ToolFail
 	}
 	return ledger.ToolPre
@@ -40,7 +42,7 @@ func shortOutput(
 
 func mapTool(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 	refs PayloadRefs,
@@ -73,7 +75,7 @@ func mapTool(
 
 func toolID(
 	st ledger.State,
-	tool *model.ToolEvent,
+	tool *modeltool.Event,
 	scope string,
 	phase string,
 ) string {
@@ -89,7 +91,7 @@ func toolID(
 
 func toolBody(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	scope string,
 	id string,
 	phase string,
@@ -121,7 +123,7 @@ func toolBody(
 
 func toolEnded(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	scope string,
 	turnID string,
 	id string,
@@ -146,7 +148,7 @@ func toolEnded(
 }
 
 func toolLocations(
-	tool *model.ToolEvent,
+	tool *modeltool.Event,
 ) (
 	out []ledger.ToolLocation,
 ) {
@@ -161,9 +163,9 @@ func toolLocations(
 }
 
 func toolStatus(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
-	if ev.Kind != model.HookToolFail {
+	if ev.Kind != hook.ToolFail {
 		return cmp.Or(ev.Tool.Status, domain.ToolStatusOK)
 	}
 	if ev.Tool.Status == domain.ToolStatusDeclined {

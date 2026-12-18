@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type fakeLocker struct {
@@ -44,7 +44,7 @@ func (c exitHandlerCase) run(
 	t.Helper()
 	rig := newExitRig(t)
 	ctx := context.Background()
-	require.NoError(t, rig.live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
+	require.NoError(t, rig.live.Add(session.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
 	if c.started {
 		rig.live.MarkStarted("r1")
 		_, _, err := rig.store.Append(ctx, "t1", startedRow(t, "r1"))

@@ -6,7 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -16,7 +17,7 @@ type request struct {
 	record thread.Record
 	id     string
 	text   string
-	live   model.Runner
+	live   session.Runner
 	target Target
 }
 
@@ -28,17 +29,17 @@ func normaliseRequest(
 	error,
 ) {
 	if strings.TrimSpace(text) == "" {
-		return "", fmt.Errorf("prompt: send: text is required: %w", model.ErrProblemInvalidArgument)
+		return "", fmt.Errorf("prompt: send: text is required: %w", problem.ErrInvalidArgument)
 	}
 	if len([]byte(text)) > maxPromptBytes {
-		return "", fmt.Errorf("prompt: send: text exceeds %d bytes: %w", maxPromptBytes, model.ErrProblemInvalidArgument)
+		return "", fmt.Errorf("prompt: send: text exceeds %d bytes: %w", maxPromptBytes, problem.ErrInvalidArgument)
 	}
 	if strings.IndexByte(text, 0) >= 0 {
-		return "", fmt.Errorf("prompt: send: text contains an unsupported NUL byte: %w", model.ErrProblemInvalidArgument)
+		return "", fmt.Errorf("prompt: send: text contains an unsupported NUL byte: %w", problem.ErrInvalidArgument)
 	}
 	parsed, err := uuid.Parse(clientRequestID)
 	if err != nil {
-		return "", fmt.Errorf("prompt: send: clientRequestId must be a UUID: %w", model.ErrProblemInvalidArgument)
+		return "", fmt.Errorf("prompt: send: clientRequestId must be a UUID: %w", problem.ErrInvalidArgument)
 	}
 	return parsed.String(), nil
 }

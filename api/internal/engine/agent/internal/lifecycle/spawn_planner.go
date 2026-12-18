@@ -8,7 +8,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -30,11 +31,11 @@ func NewSpawnPlanner(
 func (p *SpawnPlanner) Build(
 	ctx context.Context,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	steps []spawn.Step,
 	attachArgv []string,
 ) (
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 	err error,
 ) {
 	injection, err := p.injector.Inject(ctx, mcpinject.Request{
@@ -70,7 +71,7 @@ func withPWD(
 }
 
 func (p *SpawnPlanner) pointAtAttach(
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 	attachArgv []string,
 ) {
 	if len(attachArgv) == 0 {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type fakeOwners struct {
@@ -89,9 +89,9 @@ func (c sessionMoveCase) run(
 	if c.owner != "" {
 		announceOn(t, store, c.owner, "relay-owner")
 	}
-	var runners []model.Runner
+	var runners []session.Runner
 	if c.ownerLive {
-		runners = []model.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "claude"}}
+		runners = []session.Runner{{ID: "r2", CurrentChatID: "t2", ProviderID: "claude"}}
 	}
 	ender := &fakeEnder{}
 	giveUp := lifecycle.NewSessionmoveGiveUp(store, liveWith(t, runners), ender, fakeSnapshots{})

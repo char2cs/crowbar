@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 const promptRequestID = "6f1c2f6e-3f0a-4c3e-8d0b-1a2b3c4d5e6f"
@@ -17,7 +17,7 @@ func TestPromptStages_PromptSentRightAfterConstructionReachesTheTerminal(t *test
 	w := newWorld(t)
 	w.create(t, "t1")
 	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Live.Table.Add(model.Runner{
+	require.NoError(t, stages.Live.Table.Add(session.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
 		LaunchPermissionLevel: domain.PermissionLevels()[2],
 	}))

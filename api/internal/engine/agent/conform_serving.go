@@ -9,7 +9,7 @@ import (
 	"os/exec"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
@@ -42,7 +42,7 @@ func (s conformServing) OpenServe(
 
 func (s conformServing) OpenEndpoint(
 	ctx context.Context,
-	templates model.TemplateCtx,
+	templates template.Ctx,
 ) (
 	io.Closer,
 	error,
@@ -64,7 +64,7 @@ func (s conformServing) OpenEndpoint(
 
 func expandConnect(
 	argv []string,
-	templates model.TemplateCtx,
+	templates template.Ctx,
 ) (
 	expanded []string,
 ) {

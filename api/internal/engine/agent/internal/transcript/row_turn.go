@@ -2,11 +2,11 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 func subagentScope(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) string {
 	if ev.Subagent == nil {
 		return ""
@@ -62,7 +62,7 @@ func stopStatus(
 
 func mapPrompt(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -76,7 +76,7 @@ func mapPrompt(
 
 func mapPromptEvent(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	_ PayloadRefs,
 ) (

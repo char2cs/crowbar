@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
@@ -19,14 +19,14 @@ func TestSessionLaunchStepsPassTheSessionAsTheProviderDeclares(t *testing.T) {
 	cases := []struct {
 		name   string
 		launch prompt.SessionLaunch
-		want   []model.SpawnStep
+		want   []spawn.Step
 	}{
 		{"nothing to pass", prompt.SessionLaunch{}, nil},
-		{"a resumed session", prompt.SessionLaunch{ResumeID: "s-1"}, []model.SpawnStep{
+		{"a resumed session", prompt.SessionLaunch{ResumeID: "s-1"}, []spawn.Step{
 			{Verb: "pass_arg", Args: map[string]any{"positional": "--resume"}},
 			{Verb: "pass_arg", Args: map[string]any{"positional": "s-1"}},
 		}},
-		{"an assigned session", prompt.SessionLaunch{Assign: &assign}, []model.SpawnStep{
+		{"an assigned session", prompt.SessionLaunch{Assign: &assign}, []spawn.Step{
 			{Verb: "pass_arg", Args: map[string]any{"positional": "--session-id"}},
 			{Verb: "pass_arg", Args: map[string]any{"positional": "s-7"}},
 		}},

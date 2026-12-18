@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 func renderWith(
@@ -17,7 +18,7 @@ func renderWith(
 	d *descriptor.Descriptor,
 	canonical string,
 	raw []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) string {
 	t.Helper()
 	out, err := mapping.NewAnswerRenderer(d).RenderAnswer(canonical, raw, decision)
@@ -26,7 +27,7 @@ func renderWith(
 }
 
 func TestAnswerTemplate_AnswerEchoesTheToolInputWithThePicksMergedIn(t *testing.T) {
-	out := renderWith(t, answering(), "permission", askUserQuestionPayload(), model.AnswerDecision{
+	out := renderWith(t, answering(), "permission", askUserQuestionPayload(), answer.Decision{
 		Key:     "answer",
 		Answers: map[string]any{"Which option do you prefer?": "Option A"},
 	})
@@ -67,7 +68,7 @@ func TestAnswerTemplate_ToolInputCases(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			out := renderWith(t, test.d, "permission", test.raw, model.AnswerDecision{
+			out := renderWith(t, test.d, "permission", test.raw, answer.Decision{
 				Key: "answer", Answers: map[string]any{"q": "a"},
 			})
 
@@ -88,7 +89,7 @@ func TestAnswerTemplate_ElicitationContent(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			out := renderWith(t, answering(), "elicitation", nil, model.AnswerDecision{
+			out := renderWith(t, answering(), "elicitation", nil, answer.Decision{
 				Key: "accept", Content: test.content,
 			})
 
@@ -107,7 +108,7 @@ func TestAnswerTemplate_APayloadCannotSmuggleItsOwnPlaceholder(t *testing.T) {
 		"answer": `{"input":{tool_input_json},"reason":{reason_json}}`,
 	})
 
-	out := renderWith(t, d, "permission", payload, model.AnswerDecision{
+	out := renderWith(t, d, "permission", payload, answer.Decision{
 		Key: "answer", Reason: "SMUGGLED", Answers: map[string]any{"q": "a"},
 	})
 
@@ -127,7 +128,7 @@ func TestAnswerTemplate_AnUnencodableAnswerFallsBackToAnEmptyObject(t *testing.T
 		"answer": `{"picks":{answers_json},"input":{tool_input_json}}`,
 	})
 
-	out := renderWith(t, d, "permission", nil, model.AnswerDecision{
+	out := renderWith(t, d, "permission", nil, answer.Decision{
 		Key: "answer", Answers: map[string]any{"q": make(chan int)},
 	})
 
@@ -151,7 +152,7 @@ const suggestionsPayload = `{"tool_name":"Write","permission_suggestions":[
 
 func TestAnswerTemplate_ASuggestionHandsBackTheGrantsPicked(t *testing.T) {
 	out := renderWith(t, suggestingDescriptor(), "permission", []byte(suggestionsPayload),
-		model.AnswerDecision{Key: "suggestion", Picked: []string{model.SuggestionOptionID(1)}})
+		answer.Decision{Key: "suggestion", Picked: []string{choice.SuggestionOptionID(1)}})
 
 	assert.JSONEq(t, `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow",`+
 		`"updatedPermissions":[{"type":"setMode","mode":"acceptEdits","destination":"session"}]}}}`, out)
@@ -165,15 +166,15 @@ func TestAnswerTemplate_SuggestionPicks(t *testing.T) {
 		picked []string
 		want   string
 	}{
-		{name: "out of range pick is dropped", key: "suggestion", raw: suggestionsPayload, picked: []string{model.SuggestionOptionID(9)}, want: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedPermissions":[]}}}`},
+		{name: "out of range pick is dropped", key: "suggestion", raw: suggestionsPayload, picked: []string{choice.SuggestionOptionID(9)}, want: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedPermissions":[]}}}`},
 		{name: "no pick renders null for the single form", key: "first", raw: suggestionsPayload, want: `{"picked":null}`},
-		{name: "unreadable payload offers nothing", key: "suggestion", raw: "not json", picked: []string{model.SuggestionOptionID(0)}, want: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedPermissions":[]}}}`},
-		{name: "first pick renders as the single form", key: "first", raw: suggestionsPayload, picked: []string{model.SuggestionOptionID(0)}, want: `{"picked":{"type":"addDirectories","directories":["/p"],"destination":"session"}}`},
+		{name: "unreadable payload offers nothing", key: "suggestion", raw: "not json", picked: []string{choice.SuggestionOptionID(0)}, want: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedPermissions":[]}}}`},
+		{name: "first pick renders as the single form", key: "first", raw: suggestionsPayload, picked: []string{choice.SuggestionOptionID(0)}, want: `{"picked":{"type":"addDirectories","directories":["/p"],"destination":"session"}}`},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			out := renderWith(t, suggestingDescriptor(), "permission", []byte(test.raw),
-				model.AnswerDecision{Key: test.key, Picked: test.picked})
+				answer.Decision{Key: test.key, Picked: test.picked})
 
 			assert.JSONEq(t, test.want, out)
 		})

@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -23,9 +24,9 @@ func TestPassArg(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan := &model.SpawnPlan{}
+			plan := &modelspawn.Plan{}
 
-			err := spawn.Inject(probe(t, ""), model.TemplateCtx{}, plan, []spawn.Step{{Verb: "pass_arg", Args: tc.args}})
+			err := spawn.Inject(probe(t, ""), template.Ctx{}, plan, []spawn.Step{{Verb: "pass_arg", Args: tc.args}})
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Argv)

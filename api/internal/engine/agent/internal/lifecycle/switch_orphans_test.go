@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -35,7 +35,7 @@ func (c switchOrphansCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	defer live.BeginLaunch(c.launching)()
 	store := storeWith(t, pendingPromptRows(t, c.promptOwner))
 	st, err := lifecycle.NewSwitchOrphans(store, live).Settle(context.Background(), "t1")

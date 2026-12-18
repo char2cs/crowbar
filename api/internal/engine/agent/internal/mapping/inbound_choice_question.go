@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 const maxChoiceQuestions = 32
@@ -14,9 +14,9 @@ func questionChoice(
 	questions []map[string]any,
 	promptID string,
 	toolName string,
-) (prompt *model.ChoicePrompt) {
-	prompt = &model.ChoicePrompt{
-		Kind:     model.ChoiceQuestion,
+) (prompt *choice.Prompt) {
+	prompt = &choice.Prompt{
+		Kind:     choice.Question,
 		PromptID: promptID,
 		ToolName: toolName,
 	}
@@ -37,13 +37,13 @@ func choiceQuestion(
 	fields descriptor.FieldMap,
 	question map[string]any,
 	index int,
-) model.PromptQuestion {
+) choice.PromptQuestion {
 	multi, _ := Bool(question, fields["question_multi"])
 	id := String(question, fields["question_id"])
 	if id == "" {
 		id = "q" + strconv.Itoa(index)
 	}
-	return model.PromptQuestion{
+	return choice.PromptQuestion{
 		ID:      id,
 		Title:   String(question, fields["question_title"]),
 		Text:    String(question, fields["question_text"]),
@@ -56,20 +56,20 @@ func answerOptions(
 	fields descriptor.FieldMap,
 	question map[string]any,
 	questionID string,
-) (out []model.ChoiceOption) {
-	options := make([]model.ChoiceOption, 0)
+) (out []choice.Option) {
+	options := make([]choice.Option, 0)
 	for _, option := range Objects(question, fields["question_options"]) {
-		options = append(options, model.ChoiceOption{
+		options = append(options, choice.Option{
 			Label:       String(option, fields["option_label"]),
 			Description: String(option, fields["option_description"]),
 		})
 	}
 	for _, label := range Strings(question, fields["question_choices"]) {
-		options = append(options, model.ChoiceOption{Label: label})
+		options = append(options, choice.Option{Label: label})
 	}
 	for i, option := range options[:min(len(options), maxChoiceOptions)] {
 		option.ID = questionID + "-answer-" + strconv.Itoa(i)
-		option.Kind = model.ChoiceOptionAnswer
+		option.Kind = choice.OptionAnswer
 		out = append(out, option)
 	}
 	return out

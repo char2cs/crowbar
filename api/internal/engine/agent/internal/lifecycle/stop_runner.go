@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -30,7 +31,7 @@ func NewStopRunner(
 func (r *StopRunner) Stop(
 	ctx context.Context,
 	threadID string,
-	runner model.Runner,
+	runner session.Runner,
 	interrupts StopInterrupts,
 ) (
 	retiring bool,
@@ -49,6 +50,6 @@ func (r *StopRunner) Stop(
 		r.background.Run(ctx, interrupt)
 		return false, nil
 	}
-	_, retiring = r.ender.MarkEnding(runner, model.AgentExitStopped)
+	_, retiring = r.ender.MarkEnding(runner, exit.Stopped)
 	return retiring, nil
 }

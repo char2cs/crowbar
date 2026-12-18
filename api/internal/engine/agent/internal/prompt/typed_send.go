@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
@@ -18,32 +18,32 @@ func (p *Prompt) sendTyped(
 	ctx context.Context,
 	sending request,
 ) (
-	submission model.AgentPromptSubmission,
+	submission modelsubmission.Submission,
 	handled bool,
 	err error,
 ) {
 	if !p.typeable(sending) {
-		return model.AgentPromptSubmission{}, false, nil
+		return modelsubmission.Submission{}, false, nil
 	}
 	restart, err := p.selectionRestarts(ctx, sending.record.ID, sending.live, sending.target.Descriptor)
 	if err != nil {
-		return model.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: check selection restart: %w", err)
+		return modelsubmission.Submission{}, true, fmt.Errorf("prompt: send: check selection restart: %w", err)
 	}
 	if restart {
-		return model.AgentPromptSubmission{}, false, nil
+		return modelsubmission.Submission{}, false, nil
 	}
 	dispatch, err := p.typedDispatch(sending)
 	if err != nil {
-		return model.AgentPromptSubmission{}, true, err
+		return modelsubmission.Submission{}, true, err
 	}
 	if !canType(sending.target.Descriptor, dispatch) {
-		return model.AgentPromptSubmission{}, false, nil
+		return modelsubmission.Submission{}, false, nil
 	}
 	p.deps.Order.InTurnOrder(sending.record.ID, func() {
 		handled, err = p.typeLocked(ctx, sending, dispatch)
 	})
 	if !handled || err != nil {
-		return model.AgentPromptSubmission{}, handled, err
+		return modelsubmission.Submission{}, handled, err
 	}
 	submission, err = p.commitSpawn(ctx, sending.record.ID, sending.id, sending.live.ID)
 	return submission, true, err

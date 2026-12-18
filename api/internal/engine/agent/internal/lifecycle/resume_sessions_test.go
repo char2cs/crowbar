@@ -6,12 +6,14 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -102,7 +104,7 @@ type fakeEnder struct {
 
 func (e *fakeEnder) EndOffLock(
 	_ context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) {
 	e.ended = append(e.ended, runner.ID+"/"+cause)
@@ -112,7 +114,7 @@ type failingAgents struct{}
 
 func (failingAgents) HookAgent(
 	_ context.Context,
-	_ model.Runner,
+	_ session.Runner,
 ) (
 	port.HookAgent,
 	error,
@@ -138,7 +140,7 @@ func newSessionHarness(
 	t.Helper()
 	h = sessionHarness{
 		announcer: &fakeAnnouncer{}, settler: &fakeSettler{}, retirer: &fakeRetirer{}, ender: &fakeEnder{},
-		live: liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}}),
+		live: liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}}),
 	}
 	h.announcer.rows = markerRows(t, kind)
 	h.sessions = lifecycle.NewResumeSessions(
@@ -158,8 +160,8 @@ func markerRows(
 }
 
 func TestResumeSessionsHandleSessionStart(t *testing.T) {
-	runner := model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
-	event := model.CanonicalEvent{SessionID: "s1", Model: "gpt", Effort: "high"}
+	runner := session.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
+	event := canonical.Event{SessionID: "s1", Model: "gpt", Effort: "high"}
 	tests := []struct {
 		name        string
 		marker      string
@@ -175,7 +177,7 @@ func TestResumeSessionsHandleSessionStart(t *testing.T) {
 		},
 		{
 			name: "a conflicting session ends the runner", marker: transcript.LedgerMarkerSessionConflict,
-			wantEnded: []string{"r1/" + model.AgentExitDisplaced},
+			wantEnded: []string{"r1/" + exit.Displaced},
 		},
 	}
 	for _, tc := range tests {
@@ -193,17 +195,17 @@ func TestResumeSessionsHandleSessionStart(t *testing.T) {
 
 func TestResumeSessionsHandleSessionStartIgnoresEmptySession(t *testing.T) {
 	h := newSessionHarness(t, transcript.LedgerMarkerSessionChanged)
-	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), model.Runner{ID: "r1"}, model.CanonicalEvent{}))
+	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), session.Runner{ID: "r1"}, canonical.Event{}))
 	require.Empty(t, h.announcer.calls)
 }
 
 func TestResumeSessionsHandleSessionStartClearedAndFailure(t *testing.T) {
 	h := newSessionHarness(t, transcript.LedgerMarkerWarning)
-	runner := model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
-	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), runner, model.CanonicalEvent{SessionID: "s2", Reason: "cleared"}))
+	runner := session.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
+	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), runner, canonical.Event{SessionID: "s2", Reason: "cleared"}))
 	require.Equal(t, []string{"t1/s2"}, h.announcer.cleared)
 	h.announcer.err = errors.New("x")
-	require.Error(t, h.sessions.HandleSessionStart(context.Background(), runner, model.CanonicalEvent{SessionID: "s3"}))
+	require.Error(t, h.sessions.HandleSessionStart(context.Background(), runner, canonical.Event{SessionID: "s3"}))
 }
 
 func TestResumeSessionsOrigin(t *testing.T) {

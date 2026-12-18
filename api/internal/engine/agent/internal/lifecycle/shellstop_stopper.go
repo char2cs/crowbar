@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -36,7 +36,7 @@ func (s *ShellstopStopper) Stop(
 	}
 	shell, known := st.ShellOf(shellID)
 	if !known || !shell.Live() {
-		return fmt.Errorf("lifecycle: stop shell: %q is not a running shell of this thread: %w", shellID, model.ErrProblemConflict)
+		return fmt.Errorf("lifecycle: stop shell: %q is not a running shell of this thread: %w", shellID, problem.ErrConflict)
 	}
 	if shell.Stopping {
 		return nil

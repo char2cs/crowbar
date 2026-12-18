@@ -1,13 +1,13 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 const (
-	ChannelAPI   = model.ChannelAPI
-	ChannelHooks = model.ChannelHooks
+	ChannelAPI   = session.ChannelAPI
+	ChannelHooks = session.ChannelHooks
 )
 
 const (

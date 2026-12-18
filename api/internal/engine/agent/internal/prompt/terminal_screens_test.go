@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -17,7 +17,7 @@ var (
 )
 
 type screenSource struct {
-	state model.ScreenState
+	state terminal.ScreenState
 	err   error
 }
 
@@ -35,7 +35,7 @@ func (s screenSource) Screen(
 func (s screenSource) ScreenState(
 	string,
 ) (
-	model.ScreenState,
+	terminal.ScreenState,
 	error,
 ) {
 	return s.state, s.err
@@ -46,13 +46,13 @@ func TestTerminalScreensScreen(t *testing.T) {
 	cases := []struct {
 		name    string
 		source  screenSource
-		want    model.ScreenState
+		want    terminal.ScreenState
 		wantErr error
 	}{
 		{
 			name:   "state of the session",
-			source: screenSource{state: model.ScreenState{Text: "> ", CursorCol: 2, BracketedPaste: true}},
-			want:   model.ScreenState{Text: "> ", CursorCol: 2, BracketedPaste: true},
+			source: screenSource{state: terminal.ScreenState{Text: "> ", CursorCol: 2, BracketedPaste: true}},
+			want:   terminal.ScreenState{Text: "> ", CursorCol: 2, BracketedPaste: true},
 		},
 		{
 			name:    "terminal error passes through",

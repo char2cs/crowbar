@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func TestSubagentScope_ASpawningCallNamesTheScopeItSpawnsAndAnyOtherCallTheOneItAddresses(
@@ -26,7 +26,7 @@ func TestSubagentScope_ASpawningCallNamesTheScopeItSpawnsAndAnyOtherCallTheOneIt
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			call := startedTool(t, &model.ToolEvent{
+			call := startedTool(t, &tool.Event{
 				ID: "t1", Kind: tc.kind, SpawnsScope: tc.spawns, AddressesScope: tc.addresses,
 			})
 

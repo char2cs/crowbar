@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -39,7 +39,7 @@ func (f feedLedger) Read(
 func (f feedLedger) Window(
 	ctx context.Context,
 	threadID string,
-	spec model.WindowSpec,
+	spec modelledger.WindowSpec,
 	keep []string,
 ) (
 	after int64,

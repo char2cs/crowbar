@@ -5,7 +5,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 const (
@@ -21,7 +22,7 @@ func (r AnswerRenderer) replacer(
 	event descriptor.AnswerEventSpec,
 	canonical string,
 	raw []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) *strings.Replacer {
 	picked := r.pickedSuggestions(canonical, raw, decision.Picked)
 	return strings.NewReplacer(
@@ -50,7 +51,7 @@ func (r AnswerRenderer) pickedSuggestions(
 	}
 	offered := EventSuggestions(r.descriptor, canonical, decoded)
 	for _, id := range picked {
-		index, ok := model.SuggestionIndex(id)
+		index, ok := choice.SuggestionIndex(id)
 		if ok && index < len(offered) {
 			out = append(out, offered[index])
 		}

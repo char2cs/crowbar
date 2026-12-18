@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/plan"
 )
 
 func TestMap_APlanIsRestatedWhole(
@@ -16,9 +18,9 @@ func TestMap_APlanIsRestatedWhole(
 	c := liveChatRows(t)
 	turnID := c.typed("go")
 
-	rows, _ := c.mapped(model.CanonicalEvent{
-		Kind: model.HookPlanUpdate,
-		Plan: []model.PlanStep{{Text: "read", Status: "done"}},
+	rows, _ := c.mapped(canonical.Event{
+		Kind: hook.PlanUpdate,
+		Plan: []plan.Step{{Text: "read", Status: "done"}},
 	}, hooksSource())
 
 	assert.Equal(t, turnID, rows[0].TurnID)
@@ -32,14 +34,14 @@ func TestMap_APlanStepIsAnUpsertInItsScope(
 	c := liveChatRows(t)
 	turnID := c.typed("go")
 
-	rows, _ := c.mapped(model.CanonicalEvent{
-		Kind: model.HookPlanStep, Step: &model.PlanStepEvent{StepID: "1", Text: "read", Status: "active"},
+	rows, _ := c.mapped(canonical.Event{
+		Kind: hook.PlanStep, Step: &plan.StepEvent{StepID: "1", Text: "read", Status: "active"},
 	}, hooksSource())
 
 	require.Len(t, rows, 1)
 	assert.Equal(t, turnID, rows[0].TurnID)
 	assert.Equal(t, ledger.Plan{Op: ledger.PlanUpsert, Items: []ledger.PlanItem{{ID: "1", Text: "read", Status: "active"}}},
 		bodyOf[ledger.Plan](t, rows[0]))
-	none, _ := c.mapped(model.CanonicalEvent{Kind: model.HookPlanStep, Step: &model.PlanStepEvent{}}, hooksSource())
+	none, _ := c.mapped(canonical.Event{Kind: hook.PlanStep, Step: &plan.StepEvent{}}, hooksSource())
 	assert.Empty(t, none, "a step names its id")
 }

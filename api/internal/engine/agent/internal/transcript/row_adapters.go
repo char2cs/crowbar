@@ -2,15 +2,15 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 func withoutRefs(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource) ([]ledger.Row, RowEffects, error),
+	mapper func(ledger.State, canonical.Event, RowSource) ([]ledger.Row, RowEffects, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
-		ev model.CanonicalEvent,
+		ev canonical.Event,
 		src RowSource,
 		_ PayloadRefs,
 	) (
@@ -23,11 +23,11 @@ func withoutRefs(
 }
 
 func rowsOnly(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource) ([]ledger.Row, error),
+	mapper func(ledger.State, canonical.Event, RowSource) ([]ledger.Row, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
-		ev model.CanonicalEvent,
+		ev canonical.Event,
 		src RowSource,
 		_ PayloadRefs,
 	) (
@@ -41,11 +41,11 @@ func rowsOnly(
 }
 
 func scoped(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource, string) ([]ledger.Row, RowEffects, error),
+	mapper func(ledger.State, canonical.Event, RowSource, string) ([]ledger.Row, RowEffects, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
-		ev model.CanonicalEvent,
+		ev canonical.Event,
 		src RowSource,
 		_ PayloadRefs,
 	) (
@@ -58,11 +58,11 @@ func scoped(
 }
 
 func scopedRows(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource, string) ([]ledger.Row, error),
+	mapper func(ledger.State, canonical.Event, RowSource, string) ([]ledger.Row, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
-		ev model.CanonicalEvent,
+		ev canonical.Event,
 		src RowSource,
 		_ PayloadRefs,
 	) (
@@ -80,7 +80,7 @@ func mapSaid(
 ) rowMapper {
 	return func(
 		st ledger.State,
-		ev model.CanonicalEvent,
+		ev canonical.Event,
 		_ RowSource,
 		_ PayloadRefs,
 	) (
@@ -95,7 +95,7 @@ func mapSaid(
 
 func mapIdleEvent(
 	st ledger.State,
-	_ model.CanonicalEvent,
+	_ canonical.Event,
 	src RowSource,
 	_ PayloadRefs,
 ) (
@@ -108,7 +108,7 @@ func mapIdleEvent(
 
 func mapToolCall(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	refs PayloadRefs,
 ) (

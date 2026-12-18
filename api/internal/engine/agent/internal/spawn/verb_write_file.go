@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 
 func writeFile(
 	args stepArgs,
-	_ *model.SpawnPlan,
+	_ *modelspawn.Plan,
 ) error {
 	path := args.String(fileKeyPath)
 	if err := os.MkdirAll(filepath.Dir(path), scratchDirMode); err != nil {

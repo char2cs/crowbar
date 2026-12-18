@@ -3,7 +3,7 @@ package transcript
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 func (r *Ingest) MatchTerminalNotice(
@@ -11,12 +11,12 @@ func (r *Ingest) MatchTerminalNotice(
 	providerID string,
 	screen string,
 ) (
-	model.TerminalNotice,
+	terminal.Notice,
 	bool,
 ) {
 	screens, ok := r.deps.Screens.Screens(ctx, providerID)
 	if !ok {
-		return model.TerminalNotice{}, false
+		return terminal.Notice{}, false
 	}
 	return screens.MatchTerminalNotice(screen)
 }
@@ -26,12 +26,12 @@ func (r *Ingest) MatchTerminalPrompt(
 	providerID string,
 	screen string,
 ) (
-	model.TerminalPrompt,
+	terminal.Prompt,
 	bool,
 ) {
 	screens, ok := r.deps.Screens.Screens(ctx, providerID)
 	if !ok {
-		return model.TerminalPrompt{}, false
+		return terminal.Prompt{}, false
 	}
 	return screens.MatchTerminalPrompt(screen)
 }

@@ -4,13 +4,14 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 func PrependArgs(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Ctx,
+	plan *modelspawn.Plan,
 ) {
 	args := make([]string, len(d.Spawn.Args))
 	for index, arg := range d.Spawn.Args {
@@ -21,8 +22,8 @@ func PrependArgs(
 
 func Inject(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Ctx,
+	plan *modelspawn.Plan,
 	extra []Step,
 ) error {
 	steps := slices.Concat(mcpSteps(d), configSteps(d), hooksSteps(d), addDirSteps(d), extra)
@@ -31,8 +32,8 @@ func Inject(
 
 func injectWith(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Ctx,
+	plan *modelspawn.Plan,
 	injected []string,
 	extra []Step,
 ) error {
@@ -45,8 +46,8 @@ func injectWith(
 
 func InjectServe(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Ctx,
+	plan *modelspawn.Plan,
 	extra []Step,
 ) error {
 	steps := slices.Concat(mcpSteps(d), configSteps(d), extra)
@@ -55,7 +56,7 @@ func InjectServe(
 
 func WriteMCPFiles(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Ctx,
 ) error {
 	for _, step := range mcpSteps(d) {
 		if step.Verb != verbWriteFile {
@@ -70,8 +71,8 @@ func WriteMCPFiles(
 
 func applySteps(
 	steps []Step,
-	ctx model.TemplateCtx,
-	plan *model.SpawnPlan,
+	ctx template.Ctx,
+	plan *modelspawn.Plan,
 ) error {
 	for _, step := range steps {
 		if err := applyStep(step, ctx, plan); err != nil {

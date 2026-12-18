@@ -1,0 +1,33 @@
+package hook
+
+const (
+	SessionStart    = "session_start"
+	UserPrompt      = "user_prompt"
+	TurnStop        = "turn_stop"
+	ToolPre         = "tool_pre"
+	ToolPost        = "tool_post"
+	SubagentPre     = "subagent_pre"
+	SubagentPost    = "subagent_post"
+	Notification    = "notification"
+	Warning         = "warning"
+	Permission      = "permission"
+	CompactPre      = "compact_pre"
+	CompactPost     = "compact_post"
+	SessionEnd      = "session_end"
+	Telemetry       = "telemetry"
+	ToolFail        = "tool_fail"
+	Elicitation     = "elicitation"
+	MessageDelta    = "message_delta"
+	ReasoningDelta  = "reasoning_delta"
+	ToolOutputDelta = "tool_output_delta"
+	TurnFailed      = "turn_failed"
+	TerminalInput   = "terminal_input"
+	Idle            = "idle"
+	PlanUpdate      = "plan_update"
+	PlanStep        = "plan_step"
+	SubagentResult  = "subagent_result"
+	DiffUpdate      = "diff_update"
+	MessageComplete = "message_complete"
+)
+
+const FailureLimit = "limit"

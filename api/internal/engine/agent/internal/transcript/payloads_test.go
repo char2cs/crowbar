@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -46,35 +46,35 @@ func TestPayloadsPut(t *testing.T) {
 	cases := []struct {
 		name       string
 		failing    bool
-		tool       *model.ToolEvent
+		tool       *modeltool.Event
 		wantInput  string
 		wantResult string
 		wantStored int
 	}{
 		{name: "no tool stores nothing", tool: nil},
-		{name: "a tool with no payloads stores nothing", tool: &model.ToolEvent{}},
+		{name: "a tool with no payloads stores nothing", tool: &modeltool.Event{}},
 		{
 			name:       "input and result are stored apart",
-			tool:       &model.ToolEvent{Input: []byte("args"), Result: []byte("out")},
+			tool:       &modeltool.Event{Input: []byte("args"), Result: []byte("out")},
 			wantInput:  "args",
 			wantResult: "out",
 			wantStored: 2,
 		},
 		{
 			name:       "a failed tool's whole error is its result",
-			tool:       &model.ToolEvent{Error: whole},
+			tool:       &modeltool.Event{Error: whole},
 			wantResult: whole,
 			wantStored: 1,
 		},
 		{
 			name:       "a short error is no result",
-			tool:       &model.ToolEvent{Error: "short"},
+			tool:       &modeltool.Event{Error: "short"},
 			wantStored: 0,
 		},
 		{
 			name:    "a store that fails leaves the refs empty",
 			failing: true,
-			tool:    &model.ToolEvent{Input: []byte("args"), Result: []byte("out")},
+			tool:    &modeltool.Event{Input: []byte("args"), Result: []byte("out")},
 		},
 	}
 	for _, tc := range cases {

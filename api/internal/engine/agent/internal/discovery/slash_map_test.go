@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 type mapCase struct {
@@ -31,7 +31,7 @@ func runMapCase(
 	got, err := slashProbe(t, descriptorWith(spec), textSectionReply(t, tc.body))
 
 	require.NoError(t, err)
-	assert.Equal(t, tc.wantLabel, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, tc.wantLabel, labelsOfKind(got, slash.CatalogItemKindSkill))
 	assert.Contains(t, strings.Join(got.Warnings, "|"), tc.wantWarn)
 }
 

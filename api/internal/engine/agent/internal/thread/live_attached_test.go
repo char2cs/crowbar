@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -19,7 +19,7 @@ func TestLiveAttached(t *testing.T) {
 	view := thread.LiveAttachedView[string]{
 		TerminalSessionID: "term-1",
 		Agent:             "claude",
-		Template:          model.TemplateCtx{Cwd: "/work"},
+		Template:          template.Ctx{Cwd: "/work"},
 	}
 	attached.Set("r1", view)
 

@@ -25,7 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -441,7 +441,7 @@ func newWorldWith(
 		PlacementFolders:    fakeFolders{},
 		FooterDeclarer:      fakeFooters{},
 		PlacementTree:       w.subtrees,
-		TerminalScreen:      fakeScreen{state: model.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
+		TerminalScreen:      fakeScreen{state: modelterminal.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
 		Paths:               fakePaths{},
 		BinPath:             bin,
 		HookURL:             fakeHookURL{},

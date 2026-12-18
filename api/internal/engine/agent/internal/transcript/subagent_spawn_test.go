@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func TestMap_ASpawningCallStartsItsSubagentAndItsEndBindsIt(
@@ -16,25 +18,25 @@ func TestMap_ASpawningCallStartsItsSubagentAndItsEndBindsIt(
 	c := liveChatRows(t)
 	turnID := c.typed("delegate")
 
-	rows, _ := c.mapped(spawnCall(model.HookToolPre, ""), hooksSource())
+	rows, _ := c.mapped(spawnCall(hook.ToolPre, ""), hooksSource())
 	require.Equal(t, []ledger.Kind{ledger.KindToolCall, ledger.KindSubagent}, kinds(rows))
 	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStart, SpawnToolID: "call-1", Title: "Read a.txt"},
 		bodyOf[ledger.SubagentBody](t, rows[1]))
 
-	rows, _ = c.mapped(spawnCall(model.HookToolPost, "A"), hooksSource())
+	rows, _ = c.mapped(spawnCall(hook.ToolPost, "A"), hooksSource())
 	require.Equal(t, []ledger.Kind{ledger.KindToolCall, ledger.KindSubagent}, kinds(rows))
 	assert.Equal(t, "A", rows[1].Scope)
 	assert.Equal(t, "A", bodyOf[ledger.ToolCall](t, rows[0]).SpawnsScope)
 
-	again, _ := c.mapped(spawnCall(model.HookToolPost, "A"), hooksSource())
+	again, _ := c.mapped(spawnCall(hook.ToolPost, "A"), hooksSource())
 	assert.Empty(t, again, "a retried end binds nothing twice")
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.TurnStop}, hooksSource())
 	assert.True(t, c.st.Busy(), "the subagent runs past its turn")
 	a, _ := c.st.SubagentOf("A")
 	assert.Equal(t, turnID, a.TurnID)
 
-	rows, _ = c.mapped(model.CanonicalEvent{Kind: model.HookSubagentPost, Subagent: &model.SubagentEvent{
-		ID: "A", Result: "alpha", Usage: &model.SubagentUsage{Tokens: 7},
+	rows, _ = c.mapped(canonical.Event{Kind: hook.SubagentPost, Subagent: &subagent.Event{
+		ID: "A", Result: "alpha", Usage: &subagent.Usage{Tokens: 7},
 	}}, hooksSource())
 	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStop, Result: "alpha", Usage: &ledger.SubagentUsage{Tokens: 7}},
 		bodyOf[ledger.SubagentBody](t, rows[0]))
@@ -46,7 +48,7 @@ func TestMap_ACallAddressingASubagentBindsNothing(
 ) {
 	c := liveChatRows(t)
 	c.typed("delegate")
-	wait := toolEvent(model.HookToolPost, "call-2", "wait")
+	wait := toolEvent(hook.ToolPost, "call-2", "wait")
 	wait.Tool.Kind, wait.Tool.SpawnsScope, wait.Tool.AddressesScope = "meta", "A", "A"
 
 	rows, _ := c.mapped(wait, hooksSource())
@@ -62,9 +64,9 @@ func TestMap_ASpawnThatFailsBeforeItsBindFailsItsSubagent(
 ) {
 	c := liveChatRows(t)
 	c.typed("delegate")
-	c.mapped(spawnCall(model.HookToolPre, ""), hooksSource())
+	c.mapped(spawnCall(hook.ToolPre, ""), hooksSource())
 
-	rows, _ := c.mapped(spawnCall(model.HookToolFail, ""), hooksSource())
+	rows, _ := c.mapped(spawnCall(hook.ToolFail, ""), hooksSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindToolCall, ledger.KindSubagent}, kinds(rows))
 	gone, _ := c.st.SpawnedBy("call-1")

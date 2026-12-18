@@ -8,13 +8,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func TestTranscriptStages_PayloadsStoreToolInputAndResultInTheBlobs(t *testing.T) {
 	w := newWorld(t)
 
-	refs := agent.StagesOf(w.agent).Payloads.Put(t.Context(), &model.ToolEvent{Input: []byte("in"), Result: []byte("out")})
+	refs := agent.StagesOf(w.agent).Payloads.Put(t.Context(), &tool.Event{Input: []byte("in"), Result: []byte("out")})
 
 	input, err := w.blobs.Get(refs.Input)
 	require.NoError(t, err)

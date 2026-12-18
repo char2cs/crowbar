@@ -7,7 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 
@@ -29,7 +31,7 @@ func TestApiservePumpRunReportsALostConnection(t *testing.T) {
 	pump.Run(context.Background(), "r1", "codex", conn)
 	conns.Drop("r1")
 	require.Eventually(t, func() bool {
-		return conn.LostReason() == model.AgentExitConnectionLost
+		return conn.LostReason() == exit.ConnectionLost
 	}, testWait, testTick)
 }
 
@@ -56,10 +58,10 @@ type keyRecorder struct {
 func (keyRecorder) AnswerCapability(
 	_ string,
 ) (
-	model.AnswerCapability,
+	answer.Capability,
 	bool,
 ) {
-	return model.AnswerCapability{}, false
+	return answer.Capability{}, false
 }
 
 func (keyRecorder) ToolDenial(
@@ -74,7 +76,7 @@ func (keyRecorder) ToolDenial(
 func (r keyRecorder) RenderAnswer(
 	_ string,
 	_ []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) (
 	[]byte,
 	error,
@@ -89,7 +91,7 @@ type recordingAgents struct {
 
 func (a recordingAgents) HookAgent(
 	_ context.Context,
-	_ model.Runner,
+	_ session.Runner,
 ) (
 	port.HookAgent,
 	error,

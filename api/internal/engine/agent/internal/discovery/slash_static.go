@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 const (
@@ -28,11 +28,11 @@ func staticItems(
 	sc *descriptor.SlashCatalogSpec,
 	cwd string,
 ) (
-	items []model.SlashCatalogItem,
+	items []slash.CatalogItem,
 ) {
-	items = make([]model.SlashCatalogItem, 0, len(sc.Builtins))
+	items = make([]slash.CatalogItem, 0, len(sc.Builtins))
 	for _, b := range sc.Builtins {
-		item := staticItem(model.CatalogItemKindBuiltin, b.Name, b.Description, "")
+		item := staticItem(slash.CatalogItemKindBuiltin, b.Name, b.Description, "")
 		item.Terminal = b.Terminal
 		items = append(items, item)
 	}
@@ -51,10 +51,10 @@ func workspaceItems(
 	root *os.Root,
 	dir descriptor.CatalogWorkspaceDir,
 ) (
-	items []model.SlashCatalogItem,
+	items []slash.CatalogItem,
 ) {
 	names := dirNames(root, dir.Dir)
-	items = make([]model.SlashCatalogItem, 0, len(names))
+	items = make([]slash.CatalogItem, 0, len(names))
 	for _, name := range names {
 		kind, file, stem, ok := workspaceEntry(dir, name)
 		if !ok {
@@ -79,12 +79,12 @@ func workspaceEntry(
 	ok bool,
 ) {
 	if dir.Entry != "" {
-		return model.CatalogItemKindSkill, path.Join(dir.Dir, name, dir.Entry), name, true
+		return slash.CatalogItemKindSkill, path.Join(dir.Dir, name, dir.Entry), name, true
 	}
 	if !strings.HasSuffix(name, markdownSuffix) {
 		return "", "", "", false
 	}
-	return model.CatalogItemKindCommand, path.Join(dir.Dir, name), strings.TrimSuffix(name, markdownSuffix), true
+	return slash.CatalogItemKindCommand, path.Join(dir.Dir, name), strings.TrimSuffix(name, markdownSuffix), true
 }
 
 func dirNames(
@@ -146,12 +146,12 @@ func staticItem(
 	description string,
 	source string,
 ) (
-	item model.SlashCatalogItem,
+	item slash.CatalogItem,
 ) {
 	name = truncateRunes(stripComposerControls(strings.TrimSpace(name)), maxLabelRunes)
 	insert := "/" + name + " "
 	hash := sha256.Sum256([]byte(kind + staticIDSeparator + source + staticIDSeparator + insert))
-	return model.SlashCatalogItem{
+	return slash.CatalogItem{
 		ID:          kind + "-" + hex.EncodeToString(hash[:staticIDHashBytes]),
 		Kind:        kind,
 		Label:       "/" + name,

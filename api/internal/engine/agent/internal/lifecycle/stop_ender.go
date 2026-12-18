@@ -3,12 +3,12 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type StopEnder interface {
 	MarkEnding(
-		runner model.Runner,
+		runner session.Runner,
 		cause string,
 	) (
 		exited <-chan struct{},
@@ -16,7 +16,7 @@ type StopEnder interface {
 	)
 	Retire(
 		ctx context.Context,
-		runner model.Runner,
+		runner session.Runner,
 		cause string,
 	) (
 		exited <-chan struct{},

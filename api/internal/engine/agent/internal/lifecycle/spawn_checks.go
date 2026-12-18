@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -30,7 +30,7 @@ func (c *SpawnChecks) Run(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	staged *model.Selection,
+	staged *modelselection.Selection,
 ) (
 	pre SpawnPreflight,
 	err error,
@@ -55,7 +55,7 @@ func (c *SpawnChecks) Run(
 		return SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread state: %w", err)
 	}
 	staged = movedPick(record, providerID, staged, st)
-	selection := model.Selection{Model: record.Model, Effort: record.Effort, PermissionLevel: record.PermissionLevel}
+	selection := modelselection.Selection{Model: record.Model, Effort: record.Effort, PermissionLevel: record.PermissionLevel}
 	if staged != nil {
 		selection.Model, selection.Effort = staged.Model, staged.Effort
 	}
@@ -68,13 +68,13 @@ func (c *SpawnChecks) Run(
 func movedPick(
 	record thread.Record,
 	providerID string,
-	staged *model.Selection,
+	staged *modelselection.Selection,
 	st transcript.AliasLedgerState,
-) *model.Selection {
+) *modelselection.Selection {
 	unmoved := record.ProviderID == "" || record.ProviderID == providerID
 	if staged != nil || unmoved {
 		return staged
 	}
 	last := st.LastLaunch(providerID)
-	return &model.Selection{Model: last.LaunchModel, Effort: last.LaunchEffort}
+	return &modelselection.Selection{Model: last.LaunchModel, Effort: last.LaunchEffort}
 }

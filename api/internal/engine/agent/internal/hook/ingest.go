@@ -3,7 +3,7 @@ package hook
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -14,7 +14,7 @@ type Ingest interface {
 		provider string,
 		event string,
 		raw []byte,
-		channel model.Channel,
+		channel session.Channel,
 	) (
 		transcript.IngestReply,
 		error,

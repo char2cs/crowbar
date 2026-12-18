@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -26,7 +26,7 @@ type commandAgents struct{ err error }
 
 func (c commandAgents) HookAgent(
 	_ context.Context,
-	_ model.Runner,
+	_ modelsession.Runner,
 ) (
 	port.HookAgent,
 	error,

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 const noNewlineMarker = '\\'
@@ -13,7 +13,7 @@ const noNewlineMarker = '\\'
 func buildPatch(
 	patch *descriptor.PatchSpec,
 	decoded map[string]any,
-) (hunks []model.PatchHunk) {
+) (hunks []tool.PatchHunk) {
 	if patch == nil {
 		return nil
 	}
@@ -27,12 +27,12 @@ func buildPatch(
 		}
 		oldStart, _ := Int(row, descriptor.Paths(patch.OldStart))
 		newStart, _ := Int(row, descriptor.Paths(patch.NewStart))
-		hunks = append(hunks, model.PatchHunk{OldStart: oldStart, NewStart: newStart, Lines: lines})
+		hunks = append(hunks, tool.PatchHunk{OldStart: oldStart, NewStart: newStart, Lines: lines})
 	}
 	return hunks
 }
 
-func unifiedHunks(diff string) (hunks []model.PatchHunk) {
+func unifiedHunks(diff string) (hunks []tool.PatchHunk) {
 	for _, line := range strings.Split(diff, "\n") {
 		if hunk, isHeader := parseHunkHeader(line); isHeader {
 			hunks = appendHunk(hunks, hunk)
@@ -49,9 +49,9 @@ func unifiedHunks(diff string) (hunks []model.PatchHunk) {
 }
 
 func appendHunk(
-	hunks []model.PatchHunk,
-	hunk *model.PatchHunk,
-) []model.PatchHunk {
+	hunks []tool.PatchHunk,
+	hunk *tool.PatchHunk,
+) []tool.PatchHunk {
 	if hunk == nil {
 		return hunks
 	}
@@ -59,7 +59,7 @@ func appendHunk(
 }
 
 func parseHunkHeader(line string) (
-	hunk *model.PatchHunk,
+	hunk *tool.PatchHunk,
 	isHeader bool,
 ) {
 	oldRange, newRange, isHeader := hunkRanges(line)
@@ -71,7 +71,7 @@ func parseHunkHeader(line string) (
 	if oldErr != nil || newErr != nil {
 		return nil, true
 	}
-	return &model.PatchHunk{OldStart: oldStart, NewStart: newStart}, true
+	return &tool.PatchHunk{OldStart: oldStart, NewStart: newStart}, true
 }
 
 func hunkRanges(line string) (

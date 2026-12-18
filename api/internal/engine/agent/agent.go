@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -131,7 +131,7 @@ func (a *Agent) Shutdown(
 	a.stop()
 	a.warmStop()
 	a.warm.Wait()
-	a.stages.live.table.ExitAll(model.AgentExitDaemonRestart)
+	a.stages.live.table.ExitAll(exit.DaemonRestart)
 	a.stages.live.background.Stop()
 	a.stages.live.conns.CloseAll()
 	a.stages.discovery.live.Close()

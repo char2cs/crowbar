@@ -7,13 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func unifiedPatch(
 	t *testing.T,
 	payload string,
-) []model.PatchHunk {
+) []tool.PatchHunk {
 	t.Helper()
 	d := probeDescriptor(map[string]map[string]string{descriptor.HookToolPost: {"tool_id": "id"}})
 	event := d.Events[descriptor.HookToolPost]
@@ -37,7 +37,7 @@ func TestParse_ToolEventCarriesTheMappedPatchHunks(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Tool)
-	assert.Equal(t, []model.PatchHunk{
+	assert.Equal(t, []tool.PatchHunk{
 		{OldStart: 8, NewStart: 9, Lines: []string{" a", "-b", "+c"}},
 		{OldStart: 30, NewStart: 31, Lines: []string{"-d"}},
 	}, ev.Tool.Patch)
@@ -46,7 +46,7 @@ func TestParse_ToolEventCarriesTheMappedPatchHunks(t *testing.T) {
 func TestParse_AUnifiedDiffStringBecomesHunksWithTheirRealLineNumbers(t *testing.T) {
 	got := unifiedPatch(t, `{"id":"t1","res":{"diff":"diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -8,3 +9,3 @@ func x()\n a\n-b\n+c\n@@ -30 +31,2 @@\n-d\n+e\n+f\n\\ No newline at end of file\n"}}`)
 
-	assert.Equal(t, []model.PatchHunk{
+	assert.Equal(t, []tool.PatchHunk{
 		{OldStart: 8, NewStart: 9, Lines: []string{" a", "-b", "+c"}},
 		{OldStart: 30, NewStart: 31, Lines: []string{"-d", "+e", "+f"}},
 	}, got)

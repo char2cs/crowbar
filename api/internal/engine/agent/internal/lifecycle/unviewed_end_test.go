@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -20,7 +20,7 @@ type retireRecorder struct {
 }
 
 func (r retireRecorder) MarkEnding(
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) (
 	<-chan struct{},
@@ -32,7 +32,7 @@ func (r retireRecorder) MarkEnding(
 
 func (r retireRecorder) EndMarked(
 	_ context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) error {
 	view, _ := r.live.View(runner.CurrentChatID)
 	r.exiting <- view.Exiting
@@ -71,7 +71,7 @@ func (c unviewedCase) run(
 		rows = runningTurnRows(t, "r1")
 	}
 	store := storeWith(t, rows)
-	runners := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+	runners := []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	if c.noRunner {
 		runners = nil
 	}

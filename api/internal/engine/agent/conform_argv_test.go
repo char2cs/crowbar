@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 func TestConformArgv(t *testing.T) {
@@ -27,7 +27,7 @@ func TestConformArgv(t *testing.T) {
 			runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, tc.provider))
 			require.NoError(t, err)
 
-			argv, served := runtime.Argv.APIServeArgv(model.TemplateCtx{Cwd: t.TempDir(), Tmp: t.TempDir()})
+			argv, served := runtime.Argv.APIServeArgv(template.Ctx{Cwd: t.TempDir(), Tmp: t.TempDir()})
 
 			assert.Equal(t, tc.dialed, runtime.Argv.APIDialed())
 			assert.Equal(t, tc.served, served)

@@ -10,20 +10,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 func TestSpawnRecorderRecord(t *testing.T) {
 	h := newSpawnHarness(t)
-	runner := model.Runner{
+	runner := session.Runner{
 		ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1", LaunchModel: "gpt",
 	}
-	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
-	staged := &model.Selection{Model: "other", Effort: "low"}
+	require.NoError(t, h.live.Add(session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+	staged := &selection.Selection{Model: "other", Effort: "low"}
 	require.NoError(t, h.recorder.Record(context.Background(), runner, "sess", staged))
 	require.Contains(t, h.store.kinds(), transcript.LedgerKindRunnerStarted)
 	require.Equal(t, int32(1), h.wake.woken.Load())
@@ -35,18 +36,18 @@ func TestSpawnRecorderRecord(t *testing.T) {
 
 func TestSpawnRecorderRecordSkipsACommitTheRecordAlreadyHolds(t *testing.T) {
 	h := newSpawnHarness(t)
-	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
-	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}
-	require.NoError(t, h.recorder.Record(context.Background(), runner, "", &model.Selection{Model: "gpt"}))
+	require.NoError(t, h.live.Add(session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+	runner := session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}
+	require.NoError(t, h.recorder.Record(context.Background(), runner, "", &selection.Selection{Model: "gpt"}))
 	require.Empty(t, h.carried.committed)
 }
 
 func TestSpawnRecorderRecordSurfacesAnEarlyExit(t *testing.T) {
 	h := newSpawnHarness(t)
-	h.exits.reason = model.AgentExitConnectionLost
-	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+	h.exits.reason = exit.ConnectionLost
+	require.NoError(t, h.live.Add(session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	require.True(t, h.live.ExitBeforeStart("r1"))
-	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
+	runner := session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	err := h.recorder.Record(context.Background(), runner, "", nil)
 	require.ErrorIs(t, err, lifecycle.ErrProviderExitedDuringStartup)
 	require.NotErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
@@ -65,8 +66,8 @@ func TestSpawnRecorderRecordMarksOnlyARealProviderSwitch(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newSpawnHarness(t)
 			h.records.err = tc.applyErr
-			require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
-			runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
+			require.NoError(t, h.live.Add(session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+			runner := session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 			require.NoError(t, h.recorder.Record(context.Background(), runner, "", nil))
 			require.Equal(t, tc.wantMarker, slices.Contains(h.store.kinds(), transcript.LedgerKindMarker))
 		})
@@ -80,8 +81,8 @@ func TestSpawnRecorderRecordSortsAFailureFromBeforeTheSwitchBeforeItsMarker(t *t
 	require.NoError(t, err)
 	_, _, err = h.store.Append(context.Background(), "t1", failed)
 	require.NoError(t, err)
-	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
-	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
+	require.NoError(t, h.live.Add(session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
+	runner := session.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	require.NoError(t, h.recorder.Record(context.Background(), runner, "", nil))
 	seqs := map[transcript.AliasLedgerKind]int64{}
 	for _, row := range h.store.rows {

@@ -2,7 +2,7 @@ package mapping
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 const (
@@ -13,8 +13,8 @@ const (
 func suggestionOptions(
 	fields descriptor.FieldMap,
 	suggestions []any,
-) (out []model.ChoiceOption) {
-	out = make([]model.ChoiceOption, 0, len(suggestions))
+) (out []choice.Option) {
+	out = make([]choice.Option, 0, len(suggestions))
 	for i, suggestion := range suggestions {
 		if len(out) >= maxChoiceOptions {
 			break
@@ -28,9 +28,9 @@ func suggestionOptions(
 		if exact {
 			description = ""
 		}
-		out = append(out, model.ChoiceOption{
-			ID:          model.SuggestionOptionID(i),
-			Kind:        model.ChoiceOptionSuggestion,
+		out = append(out, choice.Option{
+			ID:          choice.SuggestionOptionID(i),
+			Kind:        choice.OptionSuggestion,
 			Label:       label,
 			Description: description,
 		})

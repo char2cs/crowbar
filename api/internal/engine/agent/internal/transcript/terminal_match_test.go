@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 func TestTerminalMatch_AScreenIsMatchedAgainstItsProvidersDescriptor(
@@ -15,14 +15,14 @@ func TestTerminalMatch_AScreenIsMatchedAgainstItsProvidersDescriptor(
 	f := newIngestFixture(t)
 	f.screens = fakeScreens{
 		known:  true,
-		notice: model.TerminalNotice{Kind: model.TerminalNoticeUsageLimit, Needle: "limit hit"},
-		prompt: model.TerminalPrompt{Kind: "workspace_trust", Needle: "trust this folder"},
+		notice: terminal.Notice{Kind: terminal.NoticeUsageLimit, Needle: "limit hit"},
+		prompt: terminal.Prompt{Kind: "workspace_trust", Needle: "trust this folder"},
 	}
 	f.build()
 
 	notice, ok := f.ingest.MatchTerminalNotice(t.Context(), testProvider, "limit hit")
 	require.True(t, ok)
-	assert.Equal(t, model.TerminalNoticeUsageLimit, notice.Kind)
+	assert.Equal(t, terminal.NoticeUsageLimit, notice.Kind)
 	_, ok = f.ingest.MatchTerminalNotice(t.Context(), testProvider, "something else")
 	assert.False(t, ok)
 
@@ -37,7 +37,7 @@ func TestTerminalMatch_AProviderNoDescriptorKnowsMatchesNothing(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.screens = fakeScreens{known: false, notice: model.TerminalNotice{Needle: "x"}, prompt: model.TerminalPrompt{Needle: "x"}}
+	f.screens = fakeScreens{known: false, notice: terminal.Notice{Needle: "x"}, prompt: terminal.Prompt{Needle: "x"}}
 	f.build()
 
 	_, ok := f.ingest.MatchTerminalNotice(t.Context(), "no-such-provider", "x")

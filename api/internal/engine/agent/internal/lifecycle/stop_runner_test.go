@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -24,7 +24,7 @@ type fakeStopEnder struct {
 }
 
 func (e *fakeStopEnder) MarkEnding(
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) (
 	<-chan struct{},
@@ -38,7 +38,7 @@ func (e *fakeStopEnder) MarkEnding(
 
 func (e *fakeStopEnder) Retire(
 	_ context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) (
 	<-chan struct{},
@@ -81,7 +81,7 @@ type fakeStopInterrupts struct {
 
 func (i fakeStopInterrupts) For(
 	_ context.Context,
-	_ model.Runner,
+	_ session.Runner,
 ) func(context.Context) {
 	return i.interrupt
 }
@@ -113,7 +113,7 @@ func (c stopRunnerCase) run(
 	}
 	moves := &fakeStopMoves{err: c.moveErr}
 	runner := lifecycle.NewStopRunner(store, fakeStopTurns{}, moves, ender, background)
-	retiring, err := runner.Stop(context.Background(), "t1", model.Runner{ID: "r1"}, interrupts)
+	retiring, err := runner.Stop(context.Background(), "t1", session.Runner{ID: "r1"}, interrupts)
 	requireFailure(t, err, c.wantErr)
 	if c.wantCalled {
 		<-called

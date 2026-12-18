@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
 
 func permissionMap() map[string]string {
@@ -96,7 +96,7 @@ func parse(
 	canonical string,
 	raw []byte,
 ) (
-	model.CanonicalEvent,
+	modelcanonical.Event,
 	error,
 ) {
 	return parseOn(d, canonical, raw, descriptor.ChannelHooks)
@@ -286,7 +286,7 @@ func parseOn(
 	raw []byte,
 	channel descriptor.Channel,
 ) (
-	model.CanonicalEvent,
+	modelcanonical.Event,
 	error,
 ) {
 	return mapping.NewInbound(d, noOrigin{}).Parse(canonical, raw, channel)
@@ -388,7 +388,7 @@ func goldenCases(
 }
 
 func encodedOutcome(
-	event model.CanonicalEvent,
+	event modelcanonical.Event,
 	err error,
 ) []byte {
 	if err != nil {

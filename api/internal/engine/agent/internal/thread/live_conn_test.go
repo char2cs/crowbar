@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -26,7 +26,7 @@ func TestLiveConn(t *testing.T) {
 
 	conn.Detach()
 	conn.Lose("session refused")
-	conn.Bind("claude", model.TemplateCtx{Cwd: "/work"})
+	conn.Bind("claude", template.Ctx{Cwd: "/work"})
 
 	assert.True(t, conn.Detached())
 	assert.Equal(t, "session refused", conn.LostReason())

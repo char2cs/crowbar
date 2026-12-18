@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/google/uuid"
@@ -70,7 +70,7 @@ func admitEntry(
 		Delivery:  entry.Delivery,
 		RunnerID:  entry.Carrier,
 		Dispatch:  dispatch,
-		RetryOf:   refusedRetry(st, model.PromptRetryOf(ctx)),
+		RetryOf:   refusedRetry(st, submission.RetryOf(ctx)),
 	})
 }
 

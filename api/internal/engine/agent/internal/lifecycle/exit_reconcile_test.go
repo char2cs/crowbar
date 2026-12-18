@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelexit "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -57,7 +58,7 @@ func (c exitReconcileCase) run(
 	rig := newExitRig(t)
 	ctx := context.Background()
 	if c.registered {
-		require.NoError(t, rig.live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
+		require.NoError(t, rig.live.Add(session.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
 		rig.live.NoteExit("r1", c.exit)
 		rig.live.NoteCause("r1", c.cause)
 	}
@@ -89,11 +90,11 @@ func TestExitReconcileReconcile(t *testing.T) {
 		{name: "a runner that never started leaves no row", registered: true},
 		{
 			name: "a started runner is recorded as exited", registered: true, started: true,
-			exit: lifecycle.RunnerExit{Code: 3}, wantReason: model.AgentExitExited, wantRows: true, wantRetire: []string{"t1/r1"},
+			exit: lifecycle.RunnerExit{Code: 3}, wantReason: modelexit.Exited, wantRows: true, wantRetire: []string{"t1/r1"},
 		},
 		{
-			name: "a noted cause names the exit", registered: true, started: true, cause: model.AgentExitStopped,
-			wantReason: model.AgentExitStopped, wantRows: true, wantRetire: []string{"t1/r1"},
+			name: "a noted cause names the exit", registered: true, started: true, cause: modelexit.Stopped,
+			wantReason: modelexit.Stopped, wantRows: true, wantRetire: []string{"t1/r1"},
 		},
 	}
 	for _, tc := range tests {
@@ -104,7 +105,7 @@ func TestExitReconcileReconcile(t *testing.T) {
 func TestExitReconcileReconcileClosesTheHeldAskOfTheKilledRunner(t *testing.T) {
 	rig := newExitRig(t)
 	ctx := context.Background()
-	require.NoError(t, rig.live.Add(model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
+	require.NoError(t, rig.live.Add(session.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude"}))
 	rig.live.NoteExit("r1", lifecycle.RunnerExit{Code: 137})
 	rig.live.MarkStarted("r1")
 	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RunnerID: "r1"})

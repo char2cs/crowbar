@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -33,11 +33,11 @@ func NewSpawnRender(
 func (r *SpawnRender) Render(
 	in SpawnContext,
 ) (
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	inject bool,
 ) {
 	threadID := in.Record.ID
-	tctx = model.TemplateCtx{
+	tctx = template.Ctx{
 		Tmp:             in.TmpDir,
 		Cwd:             canonicalDir(in.WorkDir),
 		CrowbarBin:      r.cfg.CrowbarBin,

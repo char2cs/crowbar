@@ -7,20 +7,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
-func usageLimitNotice() model.TerminalNotice {
-	return model.TerminalNotice{Kind: model.TerminalNoticeUsageLimit, Text: "You've hit your usage limit", EndsTurn: true}
+func usageLimitNotice() terminal.Notice {
+	return terminal.Notice{Kind: terminal.NoticeUsageLimit, Text: "You've hit your usage limit", EndsTurn: true}
 }
 
 func TestTerminalNotice_ANoticeFailsTheTurnItsRunnerRuns(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		withTurn(delta(model.HookMessageDelta, "m1", "partly"), "pt-1"),
+	f.dispatchOn(t, session.ChannelHooks,
+		canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"},
+		withTurn(delta(hook.MessageDelta, "m1", "partly"), "pt-1"),
 	)
 
 	f.ingest.FailTurnOnNotice(t.Context(), f.runner, usageLimitNotice())
@@ -29,8 +32,8 @@ func TestTerminalNotice_ANoticeFailsTheTurnItsRunnerRuns(
 	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindTurnFailed}, kinds(rows[len(rows)-2:]))
 	assert.Equal(t, "partly", bodyOf[ledger.AssistantText](t, rows[len(rows)-2]).Text, "what it streamed is kept")
 	failed := bodyOf[ledger.TurnFailed](t, rows[len(rows)-1])
-	assert.Equal(t, model.TerminalNoticeUsageLimit, failed.Reason)
-	assert.Equal(t, model.FailureLimit, failed.Kind)
+	assert.Equal(t, terminal.NoticeUsageLimit, failed.Reason)
+	assert.Equal(t, hook.FailureLimit, failed.Kind)
 	exit, err := f.ingest.ExitRows(f.state(t), testChat, testRunner)
 	require.NoError(t, err)
 	assert.Empty(t, exit)
@@ -40,7 +43,7 @@ func TestTerminalNotice_ANoticeEndsNothingNotItsRunners(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 	before := len(f.rows())
 
 	other := f.runner
@@ -72,9 +75,9 @@ func TestTerminalNotice_ANoticeThatIsNoUsageLimitCarriesNoFailureKind(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
-	f.ingest.FailTurnOnNotice(t.Context(), f.runner, model.TerminalNotice{Kind: "quota", Text: "out of room"})
+	f.ingest.FailTurnOnNotice(t.Context(), f.runner, terminal.Notice{Kind: "quota", Text: "out of room"})
 
 	failed := bodyOf[ledger.TurnFailed](t, f.rows()[len(f.rows())-1])
 	assert.Equal(t, "quota", failed.Reason)

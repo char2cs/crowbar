@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func TestParse_AToolCarriesTheLocationsItTouched(t *testing.T) {
@@ -22,5 +22,5 @@ func TestParse_AToolCarriesTheLocationsItTouched(t *testing.T) {
 	ev, err := parse(d, descriptor.HookToolPre, []byte(`{"locs":[{"file":"a.go","line":7},{"file":""},{"file":"b.go"}]}`))
 
 	require.NoError(t, err)
-	assert.Equal(t, []model.ToolLocation{{Path: "a.go", Line: 7}, {Path: "b.go"}}, ev.Tool.Locations)
+	assert.Equal(t, []tool.Location{{Path: "a.go", Line: 7}, {Path: "b.go"}}, ev.Tool.Locations)
 }

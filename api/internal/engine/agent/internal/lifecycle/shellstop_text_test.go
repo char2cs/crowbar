@@ -7,14 +7,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type shellstopTextCase struct {
 	name    string
 	surface string
-	runners []model.Runner
+	runners []session.Runner
 	calls   *fakeCalls
 	wantErr error
 	want    string
@@ -36,15 +37,15 @@ func (c shellstopTextCase) run(
 }
 
 func TestShellstopTextOf(t *testing.T) {
-	live := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+	live := []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	killText := map[string]string{"text": "kill sh-1"}
 	tests := []shellstopTextCase{
-		{name: "terminal surface refused", surface: model.SurfaceTerminal, runners: live, calls: &fakeCalls{}, wantErr: lifecycle.ErrShellStopOffSurface},
-		{name: "no live agent", surface: model.SurfaceChat, calls: &fakeCalls{}, wantErr: model.ErrProblemConflict},
-		{name: "no way to end a shell", surface: model.SurfaceChat, runners: live, calls: &fakeCalls{}, wantErr: model.ErrProblemNotFound},
-		{name: "not a prompt", surface: model.SurfaceChat, runners: live, calls: &fakeCalls{ok: true, wire: "api"}, wantErr: model.ErrProblemInvalidArgument},
-		{name: "prompt without text", surface: model.SurfaceChat, runners: live, calls: &fakeCalls{ok: true, wire: "prompt"}, wantErr: model.ErrProblemInvalidArgument},
-		{name: "prompt text", surface: model.SurfaceChat, runners: live, calls: &fakeCalls{ok: true, wire: "prompt", payload: killText}, want: "kill sh-1"},
+		{name: "terminal surface refused", surface: session.SurfaceTerminal, runners: live, calls: &fakeCalls{}, wantErr: lifecycle.ErrShellStopOffSurface},
+		{name: "no live agent", surface: session.SurfaceChat, calls: &fakeCalls{}, wantErr: problem.ErrConflict},
+		{name: "no way to end a shell", surface: session.SurfaceChat, runners: live, calls: &fakeCalls{}, wantErr: problem.ErrNotFound},
+		{name: "not a prompt", surface: session.SurfaceChat, runners: live, calls: &fakeCalls{ok: true, wire: "api"}, wantErr: problem.ErrInvalidArgument},
+		{name: "prompt without text", surface: session.SurfaceChat, runners: live, calls: &fakeCalls{ok: true, wire: "prompt"}, wantErr: problem.ErrInvalidArgument},
+		{name: "prompt text", surface: session.SurfaceChat, runners: live, calls: &fakeCalls{ok: true, wire: "prompt", payload: killText}, want: "kill sh-1"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -54,7 +55,7 @@ func TestShellstopTextOf(t *testing.T) {
 }
 
 func TestShellstopTextOfUnknownThread(t *testing.T) {
-	text := lifecycle.NewShellstopText(newCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}), &fakeCalls{}, liveWith(t, nil))
+	text := lifecycle.NewShellstopText(newCapabilities(session.SurfaceChat, &spawn.AliasDescriptor{}), &fakeCalls{}, liveWith(t, nil))
 	_, err := text.Of(context.Background(), "nope", "sh-1")
 	require.Error(t, err)
 }

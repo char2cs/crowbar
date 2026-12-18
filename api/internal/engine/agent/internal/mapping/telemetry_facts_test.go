@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 func contextFields() map[string]string {
@@ -81,10 +81,10 @@ func TestTelemetryFacts_ModelIdentity(t *testing.T) {
 	tests := []struct {
 		name string
 		raw  string
-		want *model.Identity
+		want *telemetry.Identity
 	}{
-		{name: "both reported", raw: `{"id":"m","name":"M"}`, want: &model.Identity{ID: "m", DisplayName: "M"}},
-		{name: "only the name", raw: `{"name":"M"}`, want: &model.Identity{DisplayName: "M"}},
+		{name: "both reported", raw: `{"id":"m","name":"M"}`, want: &telemetry.Identity{ID: "m", DisplayName: "M"}},
+		{name: "only the name", raw: `{"name":"M"}`, want: &telemetry.Identity{DisplayName: "M"}},
 		{name: "neither", raw: `{}`},
 	}
 	for _, test := range tests {

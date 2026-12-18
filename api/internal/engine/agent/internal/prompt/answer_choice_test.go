@@ -11,7 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -22,13 +25,13 @@ var errRender = errors.New("cannot render")
 type renderer struct {
 	port.AnswerRenderer
 	err      error
-	rendered []model.AnswerDecision
+	rendered []answer.Decision
 }
 
 func (r *renderer) RenderAnswer(
 	_ string,
 	_ []byte,
-	decision model.AnswerDecision,
+	decision answer.Decision,
 ) (
 	[]byte,
 	error,
@@ -47,7 +50,7 @@ type hookAgents struct {
 
 func (h hookAgents) HookAgent(
 	context.Context,
-	model.Runner,
+	modelsession.Runner,
 ) (
 	port.HookAgent,
 	error,
@@ -71,7 +74,7 @@ func newChoiceWorld(
 	t.Helper()
 	w = &choiceWorld{deskWorld: newDeskWorld(t), renderer: &renderer{}, live: thread.NewLiveTable[struct{}]()}
 	w.agents = &hookAgents{renderer: w.renderer}
-	require.NoError(t, w.live.Add(model.Runner{ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}))
+	require.NoError(t, w.live.Add(modelsession.Runner{ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}))
 	w.answers = prompt.NewAnswerChoice(prompt.AnswerDeps{
 		Desk:    w.desk,
 		Records: &records{rows: map[string]thread.Record{threadID: {ID: threadID}}},
@@ -85,15 +88,15 @@ func newChoiceWorld(
 func (w *choiceWorld) askPermission() {
 	w.t.Helper()
 	row, err := ledger.NewRow(ledger.KindAsk, "T-1", "", ledger.Ask{
-		AskID: choiceOne, Event: model.HookPermission, Kind: domain.ChoiceKindPermission,
+		AskID: choiceOne, Event: hook.Permission, Kind: domain.ChoiceKindPermission,
 		Options: []byte(`[{"id":"opt-allow","kind":"allow","label":"Allow"},{"id":"opt-deny","kind":"deny","label":"Deny"}]`),
 	})
 	require.NoError(w.t, err)
 	_, _, err = w.ledger.Append(w.t.Context(), threadID, row)
 	require.NoError(w.t, err)
 	w.desk.Hold(port.AnswerPrompt{
-		ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne, Event: model.HookPermission,
-		Keys: model.AnswerCapability{Keys: []string{model.ChoiceOptionAllow}},
+		ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne, Event: hook.Permission,
+		Keys: answer.Capability{Keys: []string{modelchoice.OptionAllow}},
 	})
 }
 
@@ -153,7 +156,7 @@ func (tc choiceCase) assertOutcome(
 	require.NoError(t, err)
 	assert.False(t, w.unresolved())
 	require.Len(t, w.renderer.rendered, 1)
-	assert.Equal(t, model.ChoiceOptionAllow, w.renderer.rendered[0].Key)
+	assert.Equal(t, modelchoice.OptionAllow, w.renderer.rendered[0].Key)
 }
 
 func TestAnswerChoice(t *testing.T) {

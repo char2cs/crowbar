@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 )
 
-var ErrChatProviderUnknown = fmt.Errorf("%w", model.NewProblem(
-	model.ProblemNotFound,
+var ErrChatProviderUnknown = fmt.Errorf("%w", problem.New(
+	problem.NotFound,
 	"lifecycle: this thread no longer records which provider it ran",
 ))
 

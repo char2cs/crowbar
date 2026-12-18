@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelexit "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -59,7 +59,7 @@ func (r *ReconcileRunner) exit(
 		if live, ok := st.LiveRunner(); !ok || live.RunnerID != runnerID {
 			return nil, nil
 		}
-		exited := transcript.AliasLedgerRunnerExited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
+		exited := transcript.AliasLedgerRunnerExited{RunnerID: runnerID, Reason: modelexit.DaemonRestart}
 		return transcript.LedgerExit(st, exited, transcript.LedgerReasonDaemonRestart)
 	})
 	if err != nil {

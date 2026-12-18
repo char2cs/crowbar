@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 const shellStopEvent = "shell_stop"
@@ -35,21 +36,21 @@ func (s *ShellstopText) Of(
 	if err != nil {
 		return "", fmt.Errorf("lifecycle: stop shell: %w", err)
 	}
-	if view.Record.Surface == model.SurfaceTerminal {
+	if view.Record.Surface == session.SurfaceTerminal {
 		return "", ErrShellStopOffSurface
 	}
 	if _, running := s.live.ByThread(threadID); !running {
-		return "", fmt.Errorf("lifecycle: stop shell: the thread has no live agent to ask: %w", model.ErrProblemConflict)
+		return "", fmt.Errorf("lifecycle: stop shell: the thread has no live agent to ask: %w", problem.ErrConflict)
 	}
 	wire, payload, ok := s.calls.OutboundCall(view.Descriptor, shellStopEvent, map[string]string{
 		sessionIDKey: threadID,
 		shellIDKey:   shellID,
 	})
 	if !ok {
-		return "", fmt.Errorf("lifecycle: stop shell: the provider declares no way to end a shell: %w", model.ErrProblemNotFound)
+		return "", fmt.Errorf("lifecycle: stop shell: the provider declares no way to end a shell: %w", problem.ErrNotFound)
 	}
 	if wire != promptWire || payload[textKey] == "" {
-		return "", fmt.Errorf("lifecycle: stop shell: shell_stop must be a prompt with text: %w", model.ErrProblemInvalidArgument)
+		return "", fmt.Errorf("lifecycle: stop shell: shell_stop must be a prompt with text: %w", problem.ErrInvalidArgument)
 	}
 	return payload[textKey], nil
 }

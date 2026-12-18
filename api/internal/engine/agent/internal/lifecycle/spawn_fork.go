@@ -5,7 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -44,7 +45,7 @@ func (f *SpawnFork) Run(
 	attachArgv []string,
 ) (
 	terminalSessionID string,
-	carried model.Selection,
+	carried selection.Selection,
 	err error,
 ) {
 	if _, connected := f.conns.Get(req.RunnerID); connected && len(attachArgv) == 0 {
@@ -121,7 +122,7 @@ func (f *SpawnFork) carry(
 	if err == nil {
 		return nil
 	}
-	carrier := model.Runner{ID: req.RunnerID, ProviderID: req.ProviderID}
+	carrier := session.Runner{ID: req.RunnerID, ProviderID: req.ProviderID}
 	f.losses.LoseAPI(ctx, req.ThreadID, carrier, conn.Template.Session, err)
 	return fmt.Errorf("%w: %w", ErrSpawnPromptUndeliverable, err)
 }

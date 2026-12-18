@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 
 	"github.com/stretchr/testify/require"
@@ -62,7 +62,7 @@ func TestConnlossHandlerLost(t *testing.T) {
 	conn := newConn(t)
 	conns.Set("r1", conn)
 	lifecycle.NewConnlossHandler(conns).Lost(context.Background(), conn, "r1")
-	require.Equal(t, model.AgentExitConnectionLost, conn.LostReason())
+	require.Equal(t, exit.ConnectionLost, conn.LostReason())
 	_, ok := conns.Get("r1")
 	require.False(t, ok)
 }

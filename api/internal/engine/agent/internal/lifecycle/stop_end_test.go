@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -27,7 +28,7 @@ func newStopEnd(
 
 type stopEndCase struct {
 	name        string
-	runners     []model.Runner
+	runners     []session.Runner
 	rows        []transcript.AliasLedgerRow
 	markOK      bool
 	retireErr   error
@@ -50,7 +51,7 @@ func (c stopEndCase) run(
 }
 
 func TestStopEndEnd(t *testing.T) {
-	runners := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+	runners := []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	tests := []stopEndCase{
 		{name: "live runner is retired as stopped", runners: runners, markOK: true, wantRetired: []string{"r1/stopped"}},
 		{name: "runner already ending elsewhere", runners: runners},
@@ -65,8 +66,8 @@ func TestStopEndEnd(t *testing.T) {
 }
 
 func TestStopEndEndWaitsOutARunnerThatIsAlreadyExiting(t *testing.T) {
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
-	_, ok := live.MarkExiting("r1", model.AgentExitExited)
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	_, ok := live.MarkExiting("r1", exit.Exited)
 	require.True(t, ok)
 	ender := &fakeStopEnder{markOK: true}
 	go live.Remove("r1")
@@ -76,8 +77,8 @@ func TestStopEndEndWaitsOutARunnerThatIsAlreadyExiting(t *testing.T) {
 }
 
 func TestStopEndEndGivesUpWhenTheCallerLeavesWhileWaiting(t *testing.T) {
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
-	_, ok := live.MarkExiting("r1", model.AgentExitExited)
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	_, ok := live.MarkExiting("r1", exit.Exited)
 	require.True(t, ok)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

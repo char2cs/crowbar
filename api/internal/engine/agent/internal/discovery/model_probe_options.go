@@ -1,5 +1,7 @@
 package discovery
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+)
 
-type ModelProbeOptions = model.ProbeOptions
+type ModelProbeOptions = spawn.ProbeOptions

@@ -1,7 +1,7 @@
 package lifecycle
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -14,5 +14,5 @@ type SpawnInput struct {
 	Resuming      bool
 	PromptMessage string
 	MoveNote      string
-	Selection     *model.Selection
+	Selection     *selection.Selection
 }

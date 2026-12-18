@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -80,8 +81,8 @@ func (w world) bindAPIRunner(
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
 	conn := thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
-	conn.Bind(d, model.TemplateCtx{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
-	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
+	conn.Bind(d, template.Ctx{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
+	require.NoError(t, stages.Live.Table.Add(session.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
 	stages.Live.Table.MarkStarted("r1")
 	stages.Live.Conns.Set("r1", conn)
 	return conn

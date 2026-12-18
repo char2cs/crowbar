@@ -2,13 +2,13 @@ package mapping
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func buildTaskReport(
 	tasks *descriptor.RunningTasksSpec,
 	decoded map[string]any,
-) *model.TaskReport {
+) *subagent.TaskReport {
 	if tasks == nil {
 		return nil
 	}
@@ -22,5 +22,5 @@ func buildTaskReport(
 			running = append(running, id)
 		}
 	}
-	return &model.TaskReport{Running: running}
+	return &subagent.TaskReport{Running: running}
 }

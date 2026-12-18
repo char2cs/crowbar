@@ -2,7 +2,7 @@ package port
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 type FrameSink interface {
@@ -12,7 +12,7 @@ type FrameSink interface {
 	)
 	Telemetry(
 		chatID string,
-		report model.Telemetry,
+		report telemetry.Telemetry,
 	)
 	TelemetryGone(
 		chatID string,

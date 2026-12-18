@@ -9,7 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -20,7 +24,7 @@ func TestIngestPrepare_AnInjectedEchoSaysNothing(
 	f.prefixes = injectedPrefixes{prefix: "handoff blob"}
 	f.build()
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "handoff blob"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "handoff blob"})
 
 	assert.Equal(t, []ledger.Kind{ledger.KindRunnerStarted, ledger.KindTurnStarted}, kinds(f.rows()))
 	assert.Empty(t, f.titles.titles)
@@ -33,7 +37,7 @@ func TestIngestPrepare_AnInjectedPrefixIsStrippedFromWhatIsLeft(
 	f.prefixes = injectedPrefixes{prefix: "context: "}
 	f.build()
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "context: fix it"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "context: fix it"})
 
 	message := bodyOf[ledger.UserMessage](t, f.rows()[1])
 	assert.Equal(t, "fix it", message.Text)
@@ -50,7 +54,7 @@ func TestIngestPrepare_APromptTheHarnessInjectedIsHarnessNotUser(
 		return strings.HasPrefix(text, "<harness>")
 	}
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "<harness> note"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "<harness> note"})
 
 	assert.Equal(t, ledger.OriginHarness, bodyOf[ledger.UserMessage](t, f.rows()[1]).Origin)
 	assert.Empty(t, f.titles.titles, "only the user's words title a chat")
@@ -73,7 +77,7 @@ func TestIngestPrepare_APromptsAttachmentRefsAreRestoredWhenTheyCanBe(
 			f.refs = tc.refs
 			f.build()
 
-			f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+			f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
 			assert.Equal(t, tc.want, bodyOf[ledger.UserMessage](t, f.rows()[1]).Text)
 		})
@@ -84,15 +88,15 @@ func raiseAsk(
 	t *testing.T,
 	f *ingestFixture,
 	raw []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	ask string,
 ) {
 	t.Helper()
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
-	_, ask, err := f.dispatchRaw(t, model.CanonicalEvent{
-		Kind:   model.HookPermission,
-		Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: raw},
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
+	_, ask, err := f.dispatchRaw(t, canonical.Event{
+		Kind:   hook.Permission,
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: raw},
 	}, raw, channel)
 	require.NoError(t, err)
 	return ask
@@ -103,16 +107,16 @@ func TestIngestPrepare_AHeldAskIsParkedOnTheDesk(
 ) {
 	f := newIngestFixture(t)
 	f.agent.capable = true
-	f.agent.capability = model.AnswerCapability{Keys: []string{"allow", "deny"}}
+	f.agent.capability = modelanswer.Capability{Keys: []string{"allow", "deny"}}
 
-	ask := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
+	ask := raiseAsk(t, f, []byte(`{}`), session.ChannelHooks)
 
 	require.NotEmpty(t, ask)
 	require.Len(t, f.answers.prompts, 1)
 	held := f.answers.prompts[0]
 	assert.Equal(t, ask, held.ChoiceID)
 	assert.Equal(t, testRunner, held.RunnerID)
-	assert.Equal(t, model.HookPermission, held.Event)
+	assert.Equal(t, hook.Permission, held.Event)
 	assert.Equal(t, f.agent.capability, held.Keys)
 }
 
@@ -133,7 +137,7 @@ func TestIngestPrepare_AnAskThatCannotBeAnsweredIsNeverParked(
 			f.agent.capable = tc.capable
 			f.surface.showing = tc.showing
 
-			ask := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
+			ask := raiseAsk(t, f, []byte(`{}`), session.ChannelHooks)
 
 			assert.Empty(t, ask)
 			assert.Empty(t, f.answers.prompts)
@@ -150,7 +154,7 @@ func TestIngestPrepare_AnOversizeAPIAskIsRecordedRefusedNotLeftPending(
 	f.agent.capable = true
 	raw := []byte(`{"command":"` + strings.Repeat("x", port.MaxAnswerPayload) + `"}`)
 
-	ask := raiseAsk(t, f, raw, model.ChannelAPI)
+	ask := raiseAsk(t, f, raw, session.ChannelAPI)
 
 	assert.Empty(t, ask, "nothing holds it")
 	assert.Empty(t, f.state(t).PendingAsks(), "no card waits on an answer its CLI was refused")
@@ -169,10 +173,10 @@ func TestIngestPrepare_ATurnStopRecordsWhatWasStreamedOnlyWhenTheProviderEndsAtA
 		) {
 			f := newIngestFixture(t)
 			f.agent.endsAtAction = endsAtAction
-			f.dispatchOn(t, model.ChannelHooks,
-				model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
+			f.dispatchOn(t, session.ChannelHooks,
+				canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"},
 				answer("a1", "before the call"),
-				toolEvent(model.HookToolPre, "t1", "Bash"),
+				toolEvent(hook.ToolPre, "t1", "Bash"),
 			)
 
 			assert.Equal(t, endsAtAction, len(said(f.rows())) == 1)
@@ -185,9 +189,9 @@ func TestIngestPrepare_ACompactionIsMarkedWithItsCommandOnTheTurnStop(
 ) {
 	f := newIngestFixture(t)
 	f.agent.compactText = " /compact "
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"})
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookCompactPre, TurnID: "pt-1"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.CompactPre, TurnID: "pt-1"})
 
 	rows := f.rows()
 	assert.Equal(t, ledger.MarkerCompactionStarted, bodyOf[ledger.Marker](t, rows[len(rows)-1]).Kind)

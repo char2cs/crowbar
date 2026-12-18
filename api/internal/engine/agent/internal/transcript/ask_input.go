@@ -6,13 +6,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 const maxAskInput = 16 << 10
 
 func askOf(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) (
 	ask ledger.Ask,
 	err error,
@@ -42,7 +43,7 @@ func askOf(
 
 func askChoices(
 	ask *ledger.Ask,
-	choice *model.ChoicePrompt,
+	choice *modelchoice.Prompt,
 ) (
 	err error,
 ) {
@@ -86,7 +87,7 @@ func askInput(
 }
 
 func choiceQuestions(
-	in []model.PromptQuestion,
+	in []modelchoice.PromptQuestion,
 ) (
 	out []domain.ActivityChoiceQuestion,
 ) {
@@ -101,7 +102,7 @@ func choiceQuestions(
 }
 
 func choiceOptions(
-	in []model.ChoiceOption,
+	in []modelchoice.Option,
 ) (
 	out []domain.ActivityChoiceOption,
 ) {

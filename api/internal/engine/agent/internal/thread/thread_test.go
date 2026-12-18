@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -267,11 +267,11 @@ type fakeRunners map[string]string
 func (r fakeRunners) ByRunner(
 	runnerID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 ) {
 	threadID, ok := r[runnerID]
-	return model.Runner{ID: runnerID, CurrentChatID: threadID}, ok
+	return session.Runner{ID: runnerID, CurrentChatID: threadID}, ok
 }
 
 type world struct {

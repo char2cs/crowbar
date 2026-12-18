@@ -3,13 +3,15 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (w *Termwait) evaluate(
 	ctx context.Context,
-	runner model.Runner,
+	runner modelsession.Runner,
 	prev termwaitScreenCache,
 ) (
 	verdict transcript.AliasAgentTerminalWait,
@@ -45,7 +47,7 @@ func (w *Termwait) evaluate(
 
 func (w *Termwait) readScreen(
 	ctx context.Context,
-	runner model.Runner,
+	runner modelsession.Runner,
 	prev termwaitScreenCache,
 ) (
 	screen termwaitScreenCache,
@@ -73,7 +75,7 @@ func (w *Termwait) readScreen(
 
 func (w *Termwait) match(
 	ctx context.Context,
-	runner model.Runner,
+	runner modelsession.Runner,
 	screen *termwaitScreenCache,
 ) {
 	screens, ok := w.deps.Providers.Screens(ctx, runner.ProviderID)
@@ -89,12 +91,12 @@ func (w *Termwait) match(
 }
 
 func waitAnswers(
-	prompt model.TerminalPrompt,
+	prompt terminal.Prompt,
 ) (
-	out []model.AgentTerminalAnswer,
+	out []modelanswer.Terminal,
 ) {
 	for _, answer := range prompt.Answers {
-		out = append(out, model.AgentTerminalAnswer{ID: answer.ID, Label: answer.Label, Keys: answer.Keys})
+		out = append(out, modelanswer.Terminal{ID: answer.ID, Label: answer.Label, Keys: answer.Keys})
 	}
 	return out
 }

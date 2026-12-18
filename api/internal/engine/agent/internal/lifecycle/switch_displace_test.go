@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -39,7 +39,7 @@ func (e *fakeSwitchEnder) QuitOutgoingCLI(
 
 type switchDisplaceCase struct {
 	name      string
-	runners   []model.Runner
+	runners   []session.Runner
 	rows      []transcript.AliasLedgerRow
 	quitErr   error
 	wantRetry bool
@@ -65,7 +65,7 @@ func (c switchDisplaceCase) run(
 }
 
 func TestSwitchDisplaceDisplace(t *testing.T) {
-	runner := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+	runner := []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	tests := []switchDisplaceCase{
 		{name: "nothing running"},
 		{name: "idle runner is displaced", runners: runner, wantRetry: true, wantMark: []string{"t1"}, wantQuit: []string{"t1"}},

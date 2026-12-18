@@ -1,37 +1,39 @@
 package spec
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+)
 
 const (
-	HookSessionStart    = model.HookSessionStart
-	HookUserPrompt      = model.HookUserPrompt
-	HookTurnStop        = model.HookTurnStop
-	HookToolPre         = model.HookToolPre
-	HookToolPost        = model.HookToolPost
-	HookSubagentPre     = model.HookSubagentPre
-	HookSubagentPost    = model.HookSubagentPost
-	HookNotification    = model.HookNotification
-	HookWarning         = model.HookWarning
-	HookPermission      = model.HookPermission
-	HookCompactPre      = model.HookCompactPre
-	HookCompactPost     = model.HookCompactPost
-	HookSessionEnd      = model.HookSessionEnd
-	HookTelemetry       = model.HookTelemetry
-	HookToolFail        = model.HookToolFail
-	HookElicitation     = model.HookElicitation
-	HookMessageDelta    = model.HookMessageDelta
-	HookReasoningDelta  = model.HookReasoningDelta
-	HookToolOutputDelta = model.HookToolOutputDelta
-	HookTurnFailed      = model.HookTurnFailed
-	HookTerminalInput   = model.HookTerminalInput
-	HookIdle            = model.HookIdle
-	HookPlanUpdate      = model.HookPlanUpdate
-	HookPlanStep        = model.HookPlanStep
-	HookSubagentResult  = model.HookSubagentResult
-	HookDiffUpdate      = model.HookDiffUpdate
-	HookMessageComplete = model.HookMessageComplete
+	HookSessionStart    = hook.SessionStart
+	HookUserPrompt      = hook.UserPrompt
+	HookTurnStop        = hook.TurnStop
+	HookToolPre         = hook.ToolPre
+	HookToolPost        = hook.ToolPost
+	HookSubagentPre     = hook.SubagentPre
+	HookSubagentPost    = hook.SubagentPost
+	HookNotification    = hook.Notification
+	HookWarning         = hook.Warning
+	HookPermission      = hook.Permission
+	HookCompactPre      = hook.CompactPre
+	HookCompactPost     = hook.CompactPost
+	HookSessionEnd      = hook.SessionEnd
+	HookTelemetry       = hook.Telemetry
+	HookToolFail        = hook.ToolFail
+	HookElicitation     = hook.Elicitation
+	HookMessageDelta    = hook.MessageDelta
+	HookReasoningDelta  = hook.ReasoningDelta
+	HookToolOutputDelta = hook.ToolOutputDelta
+	HookTurnFailed      = hook.TurnFailed
+	HookTerminalInput   = hook.TerminalInput
+	HookIdle            = hook.Idle
+	HookPlanUpdate      = hook.PlanUpdate
+	HookPlanStep        = hook.PlanStep
+	HookSubagentResult  = hook.SubagentResult
+	HookDiffUpdate      = hook.DiffUpdate
+	HookMessageComplete = hook.MessageComplete
 	FailureAuth         = "auth"
-	FailureLimit        = model.FailureLimit
+	FailureLimit        = hook.FailureLimit
 	FailureOverloaded   = "overloaded"
 	ShellKindShell      = "shell"
 	ShellKindMonitor    = "monitor"

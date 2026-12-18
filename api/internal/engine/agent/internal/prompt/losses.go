@@ -3,14 +3,14 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type Losses interface {
 	LoseAPISession(
 		ctx context.Context,
 		threadID string,
-		live model.Runner,
+		live session.Runner,
 		sessionID string,
 		cause error,
 	)

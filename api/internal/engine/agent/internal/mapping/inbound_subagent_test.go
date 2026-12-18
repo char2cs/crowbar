@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func TestParse_BuildsSubagentAndInterruptEvents(t *testing.T) {
@@ -29,25 +30,25 @@ func TestParse_BuildsSubagentAndInterruptEvents(t *testing.T) {
 
 	stop, err := parse(d, descriptor.HookSubagentPost, []byte(`{"agent_id":"a1","last":"done it","state":"x","used":{"tokens":12}}`))
 	require.NoError(t, err)
-	assert.Equal(t, model.SubagentEvent{ID: "a1", Result: "done it", Status: "x", Usage: &model.SubagentUsage{Tokens: 12}},
+	assert.Equal(t, subagent.Event{ID: "a1", Result: "done it", Status: "x", Usage: &subagent.Usage{Tokens: 12}},
 		*stop.Subagent)
 
 	note, err := parse(d, descriptor.HookNotification, []byte(`{"message":"waiting on you"}`))
 	require.NoError(t, err)
 	require.NotNil(t, note.Interrupt)
-	assert.Equal(t, model.InterruptNotification, note.Interrupt.Kind)
+	assert.Equal(t, canonical.InterruptNotification, note.Interrupt.Kind)
 	assert.Equal(t, "waiting on you", note.Interrupt.Detail)
 	assert.False(t, note.Interrupt.Resolved)
 
 	perm, err := parse(d, descriptor.HookPermission, []byte(`{"tool_name":"Bash"}`))
 	require.NoError(t, err)
 	require.NotNil(t, perm.Interrupt)
-	assert.Equal(t, model.InterruptPermission, perm.Interrupt.Kind)
+	assert.Equal(t, canonical.InterruptPermission, perm.Interrupt.Kind)
 
 	pre, err := parse(d, descriptor.HookCompactPre, []byte(`{"trigger":"auto"}`))
 	require.NoError(t, err)
 	require.NotNil(t, pre.Interrupt)
-	assert.Equal(t, model.InterruptCompaction, pre.Interrupt.Kind)
+	assert.Equal(t, canonical.InterruptCompaction, pre.Interrupt.Kind)
 	assert.False(t, pre.Interrupt.Resolved)
 
 	post, err := parse(d, descriptor.HookCompactPost, []byte(`{"trigger":"auto"}`))

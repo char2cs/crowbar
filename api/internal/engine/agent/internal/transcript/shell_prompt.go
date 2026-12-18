@@ -5,12 +5,13 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func promptShellRows(
 	st ledger.State,
-	shells []model.ShellEvent,
+	shells []canonical.ShellEvent,
 ) (
 	rows []ledger.Row,
 	err error,
@@ -27,7 +28,7 @@ func promptShellRows(
 
 func promptShellRow(
 	st ledger.State,
-	shell model.ShellEvent,
+	shell canonical.ShellEvent,
 ) (
 	[]ledger.Row,
 	error,
@@ -56,7 +57,7 @@ func statusOfExit(
 
 func noteShell(
 	st ledger.State,
-	shell model.ShellEvent,
+	shell canonical.ShellEvent,
 ) (
 	[]ledger.Row,
 	error,
@@ -75,7 +76,7 @@ func noteShell(
 
 func unreportedShellRows(
 	st ledger.State,
-	report *model.TaskReport,
+	report *subagent.TaskReport,
 ) (
 	rows []ledger.Row,
 	err error,

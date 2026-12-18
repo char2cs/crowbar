@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type promptEndings struct {
@@ -12,7 +12,7 @@ type promptEndings struct {
 }
 
 func (p promptEndings) MarkEnding(
-	runner model.Runner,
+	runner session.Runner,
 	cause string,
 ) (
 	retiring bool,
@@ -23,7 +23,7 @@ func (p promptEndings) MarkEnding(
 
 func (p promptEndings) EndMarked(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) error {
 	return p.ender.EndMarked(ctx, runner)
 }

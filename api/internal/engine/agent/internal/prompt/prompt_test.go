@@ -14,7 +14,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -302,7 +304,7 @@ type plans struct{}
 func (plans) FreshPromptSteps(
 	d *descriptor.Descriptor,
 ) (
-	[]model.SpawnStep,
+	[]modelspawn.Step,
 	bool,
 ) {
 	return spawn.FreshPromptSteps(d)
@@ -311,7 +313,7 @@ func (plans) FreshPromptSteps(
 func (plans) ResumePromptSteps(
 	d *descriptor.Descriptor,
 ) (
-	[]model.SpawnStep,
+	[]modelspawn.Step,
 	bool,
 ) {
 	return spawn.ResumePromptSteps(d)
@@ -343,8 +345,8 @@ func (plans) SessionPinsRelay(
 
 func (plans) RestartRequired(
 	d *descriptor.Descriptor,
-	launched model.Selection,
-	desired model.Selection,
+	launched selection.Selection,
+	desired selection.Selection,
 ) bool {
 	return discovery.RestartRequired(d, discovery.Selection(launched), discovery.Selection(desired))
 }
@@ -439,7 +441,7 @@ func (s *spawner) Spawn(
 		s.api.connected[in.RunnerID] = true
 		s.api.mu.Unlock()
 	}
-	err := s.live.Add(model.Runner{
+	err := s.live.Add(modelsession.Runner{
 		ID: in.RunnerID, ProviderID: providerID, CurrentChatID: threadID, TerminalSession: s.session,
 	})
 	return in.RunnerID, err
@@ -474,7 +476,7 @@ type losses struct{ lost []string }
 func (l *losses) LoseAPISession(
 	_ context.Context,
 	threadID string,
-	_ model.Runner,
+	_ modelsession.Runner,
 	sessionID string,
 	_ error,
 ) {
@@ -485,7 +487,7 @@ type interrupts struct{ ok bool }
 
 func (i interrupts) Interrupt(
 	context.Context,
-	model.Runner,
+	modelsession.Runner,
 ) bool {
 	return i.ok
 }
@@ -496,7 +498,7 @@ type endings struct {
 }
 
 func (e *endings) MarkEnding(
-	_ model.Runner,
+	_ modelsession.Runner,
 	cause string,
 ) bool {
 	e.marked = append(e.marked, cause)
@@ -505,7 +507,7 @@ func (e *endings) MarkEnding(
 
 func (e *endings) EndMarked(
 	_ context.Context,
-	runner model.Runner,
+	runner modelsession.Runner,
 ) error {
 	e.ended = append(e.ended, runner.ID)
 	return nil
@@ -577,7 +579,7 @@ func newWorld(
 		}},
 	}
 	w.spawner.api = w.api
-	require.NoError(t, live.Add(model.Runner{
+	require.NoError(t, live.Add(modelsession.Runner{
 		ID: runnerOne, ProviderID: provider, CurrentChatID: threadID, TerminalSession: session,
 	}))
 	live.MarkStarted(runnerOne)

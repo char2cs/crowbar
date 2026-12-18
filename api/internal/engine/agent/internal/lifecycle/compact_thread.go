@@ -6,7 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 const compactStartEvent = "compact_start"
@@ -37,13 +38,13 @@ func (c *CompactThread) Compact(
 	if err != nil {
 		return fmt.Errorf("lifecycle: compact: %w", err)
 	}
-	if view.Record.Surface == model.SurfaceTerminal {
+	if view.Record.Surface == session.SurfaceTerminal {
 		return ErrCompactionOffSurface
 	}
 	providerID := view.Record.ProviderID
 	wire, payload, ok := c.calls.OutboundCall(view.Descriptor, compactStartEvent, map[string]string{sessionIDKey: threadID})
 	if !ok {
-		return fmt.Errorf("lifecycle: compact: %q declares no compaction gesture: %w", providerID, model.ErrProblemNotFound)
+		return fmt.Errorf("lifecycle: compact: %q declares no compaction gesture: %w", providerID, problem.ErrNotFound)
 	}
 	if wire == promptWire {
 		return c.prompt(ctx, threadID, providerID, payload[textKey])
@@ -59,7 +60,7 @@ func (c *CompactThread) prompt(
 ) error {
 	if text == "" {
 		return fmt.Errorf("lifecycle: compact: %q declares compact_start with no text: %w",
-			providerID, model.ErrProblemInvalidArgument)
+			providerID, problem.ErrInvalidArgument)
 	}
 	if err := c.prompts.Submit(ctx, threadID, text, uuid.NewString()); err != nil {
 		return fmt.Errorf("lifecycle: compact: %w", err)
@@ -77,7 +78,7 @@ func (c *CompactThread) send(
 	conn, ok := c.conns.Get(runner.ID)
 	if !ok {
 		return fmt.Errorf("lifecycle: compact: %q compacts over the %q wire, which needs a live api "+
-			"connection this thread does not currently have: %w", providerID, wire, model.ErrProblemUnavailable)
+			"connection this thread does not currently have: %w", providerID, wire, problem.ErrUnavailable)
 	}
 	if err := conn.Driver.Send(ctx, compactStartEvent, nil); err != nil {
 		return fmt.Errorf("lifecycle: compact: %w", err)

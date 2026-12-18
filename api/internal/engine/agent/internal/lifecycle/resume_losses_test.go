@@ -5,12 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -30,7 +31,7 @@ func ledgerWithSession(
 
 func TestResumeLossesLoseRefused(t *testing.T) {
 	store := ledgerWithSession(t, "codex", "s1")
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	live.MarkStarted("r1")
 	losses := lifecycle.NewResumeLosses(store, live, newConns())
 	losses.LoseRefused(context.Background(), "t1", "codex", "s1", "gone", "r1")
@@ -41,7 +42,7 @@ func TestResumeLossesLoseRefused(t *testing.T) {
 	require.Equal(t, transcript.LedgerConversationLost, conversation.State)
 	claim, ok := live.ClaimExit("r1")
 	require.True(t, ok)
-	require.Equal(t, model.AgentExitResumeFailed, claim.Cause)
+	require.Equal(t, exit.ResumeFailed, claim.Cause)
 }
 
 func TestResumeLossesLoseRefusedExit(t *testing.T) {
@@ -82,7 +83,7 @@ func TestResumeLossesLoseAPI(t *testing.T) {
 			store := ledgerWithSession(t, "codex", "s1")
 			conns := newConns()
 			losses := lifecycle.NewResumeLosses(store, liveWith(t, nil), conns)
-			losses.LoseAPI(context.Background(), "t1", model.Runner{ID: "r1", ProviderID: "codex"}, "s1", tc.cause)
+			losses.LoseAPI(context.Background(), "t1", session.Runner{ID: "r1", ProviderID: "codex"}, "s1", tc.cause)
 			st, err := store.State(context.Background(), "t1")
 			require.NoError(t, err)
 			conversation, _ := st.Conversation("codex")

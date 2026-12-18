@@ -1,5 +1,7 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+)
 
-type ChatSelection = model.ChatSelection
+type ChatSelection = selection.Chat

@@ -1,11 +1,13 @@
 package mapping
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+)
 
-func buildDelta(payload inboundHookPayload) *model.MessageDelta {
+func buildDelta(payload inboundHookPayload) *canonical.MessageDelta {
 	index, _ := Int(payload.decoded, payload.fields["index"])
 	final, _ := Bool(payload.decoded, payload.fields["final"])
-	return &model.MessageDelta{
+	return &canonical.MessageDelta{
 		TurnID:    payload.get("turn_id"),
 		MessageID: payload.get("message_id"),
 		Index:     index,

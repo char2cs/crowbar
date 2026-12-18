@@ -10,15 +10,18 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func (f *ingestFixture) dispatchRaw(
 	t *testing.T,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	raw []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	[]byte,
 	string,
@@ -47,10 +50,10 @@ func toolPre(
 	kind string,
 	target string,
 	cwd string,
-) model.CanonicalEvent {
-	return model.CanonicalEvent{
-		Kind: model.HookToolPre,
-		Tool: &model.ToolEvent{Kind: kind, Target: target, Cwd: cwd},
+) canonical.Event {
+	return canonical.Event{
+		Kind: hook.ToolPre,
+		Tool: &tool.Event{Kind: kind, Target: target, Cwd: cwd},
 	}
 }
 
@@ -68,11 +71,11 @@ func TestIngestDispatch_ASurfaceGatedEventFlowsOnlyOnItsSurface(
 			t *testing.T,
 		) {
 			f := newIngestFixture(t)
-			f.agent.surfaces["message_delta"] = []string{model.SurfaceChat}
+			f.agent.surfaces["message_delta"] = []string{session.SurfaceChat}
 			f.surface.showing = tc.showing
-			f.dispatchOn(t, model.ChannelHooks,
-				model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-				delta(model.HookMessageDelta, "m1", "hel"),
+			f.dispatchOn(t, session.ChannelHooks,
+				canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"},
+				delta(hook.MessageDelta, "m1", "hel"),
 			)
 
 			assert.Len(t, f.frames.deltas, tc.frames)
@@ -86,7 +89,7 @@ func TestIngestDispatch_AnEventWithNoDeclaredSurfacesIsNeverGated(
 	f := newIngestFixture(t)
 	f.surface.showing = true
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"})
 
 	_, running := f.state(t).RunningTurn()
 	assert.True(t, running)
@@ -95,7 +98,7 @@ func TestIngestDispatch_AnEventWithNoDeclaredSurfacesIsNeverGated(
 func TestIngestDispatch_AHookOfAChatGoneIsRefused(
 	t *testing.T,
 ) {
-	ev := model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "x"}
+	ev := canonical.Event{Kind: hook.UserPrompt, Message: "x"}
 	for name, tc := range map[string]struct {
 		chat    string
 		present bool
@@ -128,7 +131,7 @@ func TestIngestDispatch_AChatGoneIsNotFound(
 	f := newIngestFixture(t)
 	f.runner.CurrentChatID = ""
 
-	_, _, err := f.dispatch(t, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "x"})
+	_, _, err := f.dispatch(t, canonical.Event{Kind: hook.UserPrompt, Message: "x"})
 
 	require.ErrorIs(t, err, problem.ErrNotFound)
 }
@@ -138,15 +141,15 @@ func TestIngestDispatch_SessionEventsAreTheRunnersNotTheLedgers(
 ) {
 	f := newIngestFixture(t)
 
-	_, _, err := f.dispatch(t, model.CanonicalEvent{Kind: model.HookSessionStart, SessionID: "s-1"})
+	_, _, err := f.dispatch(t, canonical.Event{Kind: hook.SessionStart, SessionID: "s-1"})
 	require.NoError(t, err)
-	_, _, err = f.dispatch(t, model.CanonicalEvent{Kind: model.HookSessionEnd})
+	_, _, err = f.dispatch(t, canonical.Event{Kind: hook.SessionEnd})
 	require.NoError(t, err)
 
 	require.Len(t, f.turns.started, 1)
 	assert.Len(t, f.rows(), 1)
 
-	_, _, err = f.dispatch(t, model.CanonicalEvent{Kind: model.HookTelemetry})
+	_, _, err = f.dispatch(t, canonical.Event{Kind: hook.Telemetry})
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
 }
 
@@ -154,15 +157,15 @@ func TestIngestDispatch_AnExitedRunnersLastWordsAreItsTurns(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 	exit, err := ledger.Exit(f.state(t), ledger.RunnerExited{RunnerID: testRunner, Reason: "exited"}, "exited")
 	require.NoError(t, err)
 	_, _, err = f.ledger.Append(t.Context(), testChat, exit...)
 	require.NoError(t, err)
 
-	_, _, err = f.dispatch(t, model.CanonicalEvent{Kind: model.HookTurnStop, Message: "the last word"})
+	_, _, err = f.dispatch(t, canonical.Event{Kind: hook.TurnStop, Message: "the last word"})
 	require.NoError(t, err)
-	_, _, err = f.dispatch(t, model.CanonicalEvent{Kind: model.HookSessionStart, SessionID: "s-late"})
+	_, _, err = f.dispatch(t, canonical.Event{Kind: hook.SessionStart, SessionID: "s-late"})
 
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
 	assert.Empty(t, f.turns.started)
@@ -174,7 +177,7 @@ func TestIngestDispatch_AnEventTheLedgerNeverRecordsIsAcknowledgedAsNotRecorded(
 ) {
 	f := newIngestFixture(t)
 
-	_, _, err := f.dispatch(t, model.CanonicalEvent{Kind: "no_such_event"})
+	_, _, err := f.dispatch(t, canonical.Event{Kind: "no_such_event"})
 
 	require.ErrorIs(t, err, port.ErrHookNotRecorded)
 	assert.Len(t, f.rows(), 1)
@@ -184,9 +187,9 @@ func TestIngestDispatch_ACallWhosePayloadNamesNoDirectoryIsNamedFromTheThreadsCw
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
-	f.dispatchOn(t, model.ChannelHooks, toolPre("edit", testWorktree+"/src/a.go", ""))
+	f.dispatchOn(t, session.ChannelHooks, toolPre("edit", testWorktree+"/src/a.go", ""))
 
 	var targets []string
 	for _, r := range f.rows() {
@@ -203,9 +206,9 @@ func TestIngestDispatch_ACallIsLeftUnnamedWhenTheThreadHasNoCwd(
 	f := newIngestFixture(t)
 	f.dirs = fakeDirs{err: errors.New("no cwd")}
 	f.build()
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
-	f.dispatchOn(t, model.ChannelHooks, toolPre("edit", testWorktree+"/src/a.go", ""))
+	f.dispatchOn(t, session.ChannelHooks, toolPre("edit", testWorktree+"/src/a.go", ""))
 
 	last := f.rows()[len(f.rows())-1]
 	assert.Equal(t, testWorktree+"/src/a.go", bodyOf[ledger.ToolCall](t, last).Target)
@@ -215,11 +218,11 @@ func TestIngestDispatch_ATooLargeToolPayloadKeepsAShortCaptionAndAWholeBlob(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
-	failed := toolEvent(model.HookToolFail, "t1", "Bash")
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
+	failed := toolEvent(hook.ToolFail, "t1", "Bash")
 	failed.Tool.Error = strings.Repeat("é", 3000)
 
-	f.dispatchOn(t, model.ChannelHooks, failed)
+	f.dispatchOn(t, session.ChannelHooks, failed)
 
 	call := bodyOf[ledger.ToolCall](t, f.rows()[len(f.rows())-1])
 	assert.LessOrEqual(t, len(call.Error), 2<<10)

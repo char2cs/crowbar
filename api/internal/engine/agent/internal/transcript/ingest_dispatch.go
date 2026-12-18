@@ -7,7 +7,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -15,11 +17,11 @@ var errChatGone = fmt.Errorf("transcript: hook: the runner's chat is gone: %w", 
 
 func (r *Ingest) Dispatch(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	agent port.HookAgent,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	raw []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	reply []byte,
 	ask string,
@@ -52,15 +54,15 @@ func (r *Ingest) Dispatch(
 
 func (r *Ingest) settleSession(
 	ctx context.Context,
-	runner model.Runner,
-	ev model.CanonicalEvent,
+	runner session.Runner,
+	ev canonical.Event,
 	st ledger.State,
 	src RowSource,
 ) (
 	handled bool,
 	err error,
 ) {
-	topLevelStart := src.Scope == "" && ev.Kind == model.HookSessionStart
+	topLevelStart := src.Scope == "" && ev.Kind == hook.SessionStart
 	switch {
 	case topLevelStart && !startsOn(st, runner.ID):
 		return true, fmt.Errorf("transcript: hook: a past runner's session: %w", port.ErrHookNotRecorded)
@@ -101,17 +103,17 @@ func (r *Ingest) record(
 }
 
 func acknowledgedOnly(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) bool {
-	return ev.Kind == model.HookSessionEnd || src.Scope != "" && ev.Kind == model.HookSessionStart
+	return ev.Kind == hook.SessionEnd || src.Scope != "" && ev.Kind == hook.SessionStart
 }
 
 func (r *Ingest) withRunnerDir(
 	ctx context.Context,
-	runner model.Runner,
-	ev model.CanonicalEvent,
-) model.CanonicalEvent {
+	runner session.Runner,
+	ev canonical.Event,
+) canonical.Event {
 	if ev.Tool == nil || ev.Tool.Cwd != "" {
 		return ev
 	}
@@ -127,7 +129,7 @@ func (r *Ingest) withRunnerDir(
 
 func (r *Ingest) chatState(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) (
 	chatID string,
 	st ledger.State,
@@ -153,16 +155,16 @@ func (r *Ingest) surfaceGated(
 	if len(surfaces) == 0 {
 		return false
 	}
-	surface := model.SurfaceChat
+	surface := session.SurfaceChat
 	if r.deps.Surface.ShowingNativeView(runnerID) {
-		surface = model.SurfaceTerminal
+		surface = session.SurfaceTerminal
 	}
 	return !slices.Contains(surfaces, surface)
 }
 
 func (r *Ingest) chatForRunner(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) (
 	string,
 	error,
@@ -182,7 +184,7 @@ func (r *Ingest) chatForRunner(
 
 func (r *Ingest) Mark(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	row ledger.Row,
 ) error {
 	chatID, err := r.chatForRunner(ctx, runner)

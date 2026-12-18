@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type recordedOwners struct {
@@ -36,17 +36,17 @@ func TestRunnerLookup_ResolvesLiveRunnersAndRecordedStarts(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+	require.NoError(t, stages.Live.Table.Add(session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 	tests := []struct {
 		name     string
 		runnerID string
 		threadID string
-		want     model.Runner
+		want     session.Runner
 		found    bool
 	}{
-		{"a started runner of a present thread", "r9", "t1", model.Runner{ID: "r9", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "s9"}, true},
-		{"a started runner of a deleted thread", "r9", "gone", model.Runner{}, false},
-		{"a runner never started", "r0", "t1", model.Runner{}, false},
+		{"a started runner of a present thread", "r9", "t1", session.Runner{ID: "r9", ProviderID: claude, CurrentChatID: "t1", TerminalSession: "s9"}, true},
+		{"a started runner of a deleted thread", "r9", "gone", session.Runner{}, false},
+		{"a runner never started", "r0", "t1", session.Runner{}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -3,7 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type runnerTurns struct {
@@ -12,7 +13,7 @@ type runnerTurns struct {
 
 func (r runnerTurns) TurnRunner(
 	runnerID string,
-	open func(model.Runner) error,
+	open func(session.Runner) error,
 ) (
 	opened bool,
 	err error,
@@ -32,8 +33,8 @@ func (r runnerTurns) TurnRunner(
 
 func (r runnerTurns) HandleSessionStart(
 	ctx context.Context,
-	runner model.Runner,
-	event model.CanonicalEvent,
+	runner session.Runner,
+	event canonical.Event,
 ) error {
 	return r.root.sessions.sessions.HandleSessionStart(ctx, runner, event)
 }

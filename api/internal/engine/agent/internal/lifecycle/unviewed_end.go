@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -79,34 +80,34 @@ func (e *UnviewedEnd) decide(
 	ctx context.Context,
 	threadID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	retiring bool,
 ) {
 	unlock, err := e.locks.Lock(ctx, threadID)
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: end an unviewed agent: hold the thread", "thread_id", threadID, "err", err)
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	defer unlock()
 	if !e.unviewed.Has(threadID) {
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	view, live := e.live.View(threadID)
 	if !live || view.Exiting {
 		e.unviewed.Remove(threadID)
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	rest, err := e.atRest(ctx, threadID)
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: end an unviewed agent", "thread_id", threadID, "err", err)
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	if !rest {
-		return model.Runner{}, false
+		return session.Runner{}, false
 	}
 	e.unviewed.Remove(threadID)
-	if _, marked := e.ender.MarkEnding(view.Runner, model.AgentExitUnviewed); !marked {
-		return model.Runner{}, false
+	if _, marked := e.ender.MarkEnding(view.Runner, exit.Unviewed); !marked {
+		return session.Runner{}, false
 	}
 	return view.Runner, true
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 func TestSlashCaptures_Probe_ReadsEveryMarkedBlock(t *testing.T) {
@@ -20,7 +20,7 @@ func TestSlashCaptures_Probe_ReadsEveryMarkedBlock(t *testing.T) {
 	got, err := slashProbe(t, descriptorWith(textSectionSpec()), exec)
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"a", "b"}, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, []string{"a", "b"}, labelsOfKind(got, slash.CatalogItemKindSkill))
 }
 
 func TestSlashCaptures_Probe_AnUnclosedBlockIsMalformed(t *testing.T) {

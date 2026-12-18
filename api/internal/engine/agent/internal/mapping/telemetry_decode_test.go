@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 func TestTelemetryDecode_PayloadShapes(t *testing.T) {
@@ -15,9 +15,9 @@ func TestTelemetryDecode_PayloadShapes(t *testing.T) {
 	tests := []struct {
 		name string
 		raw  string
-		want *model.Identity
+		want *telemetry.Identity
 	}{
-		{name: "object payload", raw: `{"model":{"id":"m-1"}}`, want: &model.Identity{ID: "m-1"}},
+		{name: "object payload", raw: `{"model":{"id":"m-1"}}`, want: &telemetry.Identity{ID: "m-1"}},
 		{name: "empty payload", raw: ``},
 		{name: "null payload", raw: `null`},
 	}

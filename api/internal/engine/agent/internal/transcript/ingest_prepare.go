@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -21,7 +23,7 @@ func (r *Ingest) prepare(
 	frame heldFrame,
 	src *RowSource,
 ) (
-	capability model.AnswerCapability,
+	capability answer.Capability,
 ) {
 	agent, ev, runner := frame.agent, frame.ev, frame.runner
 	src.Command = agent.Prompts.PromptIsCommand
@@ -31,16 +33,16 @@ func (r *Ingest) prepare(
 		src.Live.Answers = r.drafts.Unrecorded(chatID, runner.ID, "", KindAnswer)
 	}
 	switch ev.Kind {
-	case model.HookUserPrompt:
+	case hook.UserPrompt:
 		src.Prompt = r.promptOf(ctx, chatID, runner, agent, ev.Message)
-	case model.HookPermission, model.HookElicitation:
+	case hook.Permission, hook.Elicitation:
 		var ok bool
 		capability, ok = agent.Answers.AnswerCapability(ev.Kind)
 		src.Answerable = ok && len(frame.raw) <= port.MaxAnswerPayload && !r.deps.Surface.ShowingNativeView(runner.ID)
-	case model.HookCompactPre, model.HookCompactPost:
+	case hook.CompactPre, hook.CompactPost:
 		src.CompactCommand = compactCommand(agent)
-		src.Manual = ev.Kind == model.HookCompactPre && r.manual.consume(chatID)
-	case model.HookTurnStop, model.HookTurnFailed, model.HookIdle:
+		src.Manual = ev.Kind == hook.CompactPre && r.manual.consume(chatID)
+	case hook.TurnStop, hook.TurnFailed, hook.Idle:
 		src.Live = r.unrecorded(chatID, runner.ID)
 	}
 	return capability
@@ -59,7 +61,7 @@ func compactCommand(
 func (r *Ingest) promptOf(
 	ctx context.Context,
 	chatID string,
-	runner model.Runner,
+	runner session.Runner,
 	agent port.HookAgent,
 	text string,
 ) RowPrompt {

@@ -12,20 +12,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 var errNotOwned = errors.New("fake: the extension owns no such folder")
 
 type fakeScreen struct {
-	state model.ScreenState
+	state terminal.ScreenState
 }
 
 func (f fakeScreen) ScreenState(
 	string,
 ) (
-	model.ScreenState,
+	terminal.ScreenState,
 	error,
 ) {
 	return f.state, nil
@@ -367,7 +368,7 @@ type fakeLedgerWindow struct{}
 func (fakeLedgerWindow) Window(
 	context.Context,
 	string,
-	model.WindowSpec,
+	modelledger.WindowSpec,
 	[]string,
 ) (
 	int64,

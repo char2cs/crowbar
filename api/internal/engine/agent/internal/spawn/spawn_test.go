@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -38,9 +38,9 @@ func shipped(
 
 func scratch(
 	t *testing.T,
-) model.TemplateCtx {
+) template.Ctx {
 	t.Helper()
-	return model.TemplateCtx{Tmp: t.TempDir(), Cwd: t.TempDir()}
+	return template.Ctx{Tmp: t.TempDir(), Cwd: t.TempDir()}
 }
 
 func TestPlan_Argv(t *testing.T) {

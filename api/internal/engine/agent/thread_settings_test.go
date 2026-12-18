@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestThreadSettings_CommitStoresTheSelectionAndMoveSwitchesTheSurface(t *testing.T) {
@@ -16,11 +16,11 @@ func TestThreadSettings_CommitStoresTheSelectionAndMoveSwitchesTheSurface(t *tes
 	settings := agent.NewThreadSettings(w.agent)
 
 	require.NoError(t, settings.Commit(t.Context(), "t1", "sonnet", "high"))
-	require.NoError(t, settings.Move(t.Context(), "t1", string(model.SurfaceTerminal)))
+	require.NoError(t, settings.Move(t.Context(), "t1", string(session.SurfaceTerminal)))
 
 	record, err := agent.StagesOf(w.agent).Records.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	assert.Equal(t, "sonnet", record.Model)
 	assert.Equal(t, "high", record.Effort)
-	assert.Equal(t, model.SurfaceTerminal, record.Surface)
+	assert.Equal(t, session.SurfaceTerminal, record.Surface)
 }

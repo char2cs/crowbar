@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -19,23 +20,23 @@ func TestInject_HookWiringReachesAPTYButNeverAServeProcess(t *testing.T) {
 	d := probe(t, wiredProbe)
 	tests := []struct {
 		name   string
-		inject func(*model.SpawnPlan) error
+		inject func(*modelspawn.Plan) error
 		want   []string
 	}{
 		{
 			name:   "pty",
-			inject: func(plan *model.SpawnPlan) error { return spawn.Inject(d, model.TemplateCtx{}, plan, nil) },
+			inject: func(plan *modelspawn.Plan) error { return spawn.Inject(d, template.Ctx{}, plan, nil) },
 			want:   []string{"-c", "cfg", "-c", "hooks"},
 		},
 		{
 			name:   "serve",
-			inject: func(plan *model.SpawnPlan) error { return spawn.InjectServe(d, model.TemplateCtx{}, plan, nil) },
+			inject: func(plan *modelspawn.Plan) error { return spawn.InjectServe(d, template.Ctx{}, plan, nil) },
 			want:   []string{"-c", "cfg"},
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan := &model.SpawnPlan{}
+			plan := &modelspawn.Plan{}
 
 			require.NoError(t, tc.inject(plan))
 
@@ -46,9 +47,9 @@ func TestInject_HookWiringReachesAPTYButNeverAServeProcess(t *testing.T) {
 
 func TestPrependArgs_RendersStaticArgsBeforeWhatIsThere(t *testing.T) {
 	d := probe(t, "  args: ['--segment', '{segid}']\n")
-	plan := &model.SpawnPlan{Argv: []string{"tail"}}
+	plan := &modelspawn.Plan{Argv: []string{"tail"}}
 
-	spawn.PrependArgs(d, model.TemplateCtx{Segid: "SEG"}, plan)
+	spawn.PrependArgs(d, template.Ctx{Segid: "SEG"}, plan)
 
 	assert.Equal(t, []string{"--segment", "SEG", "tail"}, plan.Argv)
 }

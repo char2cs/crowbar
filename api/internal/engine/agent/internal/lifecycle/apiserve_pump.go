@@ -4,7 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -117,12 +119,12 @@ func (p *ApiservePump) refuse(
 	event protocol.ApidriverEvent,
 	reason string,
 ) {
-	agent, err := p.agents.HookAgent(ctx, model.Runner{ID: runnerID, ProviderID: providerID})
+	agent, err := p.agents.HookAgent(ctx, session.Runner{ID: runnerID, ProviderID: providerID})
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: api transport: refusal agent", "err", err, "runner_id", runnerID)
 		return
 	}
-	reply, err := agent.Answers.RenderAnswer(event.Canonical, event.Raw, model.AnswerDecision{
+	reply, err := agent.Answers.RenderAnswer(event.Canonical, event.Raw, answer.Decision{
 		Key: refusalKey(event.Canonical), Reason: reason,
 	})
 	if err != nil {
@@ -147,7 +149,7 @@ func (p *ApiservePump) write(
 func refusalKey(
 	event string,
 ) string {
-	if event == model.HookElicitation {
+	if event == hook.Elicitation {
 		return refusalKeyDecline
 	}
 	return refusalKeyDeny

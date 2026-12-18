@@ -8,12 +8,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
-	steps := []model.SpawnStep{{Verb: "pass_arg"}}
+	steps := []spawn.Step{{Verb: "pass_arg"}}
 	tests := []struct {
 		name string
 		in   prompt.SpawnInput
@@ -30,7 +31,7 @@ func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
 			lifecycle.SpawnInput{
 				RunnerID: "r1", Launch: &lifecycle.SpawnLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
-				Selection: &model.Selection{Model: "m1", Effort: "high"},
+				Selection: &selection.Selection{Model: "m1", Effort: "high"},
 			},
 		},
 	}

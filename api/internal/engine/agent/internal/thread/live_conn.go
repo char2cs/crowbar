@@ -4,13 +4,13 @@ import (
 	"context"
 	"sync/atomic"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modeltemplate "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 type LiveConn[D LiveDriver, A any] struct {
 	Driver   D
 	Agent    A
-	Template model.TemplateCtx
+	Template modeltemplate.Ctx
 
 	cancel   context.CancelFunc
 	kill     func()
@@ -29,7 +29,7 @@ func NewLiveConn[D LiveDriver, A any](
 
 func (c *LiveConn[D, A]) Bind(
 	agent A,
-	template model.TemplateCtx,
+	template modeltemplate.Ctx,
 ) {
 	c.Agent, c.Template = agent, template
 }

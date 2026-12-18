@@ -7,7 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func movedOutOf(
@@ -23,7 +27,7 @@ func movedOutOf(
 	require.NoError(t, err)
 	_, _, err = f.ledger.Append(t.Context(), testChat, moved)
 	require.NoError(t, err)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 }
 
 func TestGuard_ACallWritingIntoTheFolderTheChatLeftIsDeniedWithoutARecord(
@@ -65,7 +69,7 @@ func TestGuard_AChatThatNeverMovedIsNotGuarded(
 ) {
 	f := newIngestFixture(t)
 	f.agent.denies, f.agent.denial = true, `{"denied":true}`
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
 	reply, _, err := f.dispatch(t, toolPre("edit", "/anywhere/x", ""))
 
@@ -81,7 +85,7 @@ func TestGuard_ADenialOnlyAnswersAHooksChannelCall(
 	movedOutOf(t, f, "/home/p", "/wt/b2")
 
 	reply, _, err := f.ingest.Dispatch(t.Context(), f.runner, f.agent.bundle(),
-		toolPre("edit", "/home/p/note.txt", "/wt/b2"), []byte(`{}`), model.ChannelAPI)
+		toolPre("edit", "/home/p/note.txt", "/wt/b2"), []byte(`{}`), session.ChannelAPI)
 
 	require.NoError(t, err)
 	assert.Empty(t, reply, "an API call has nothing to hand a denial to; it is recorded as it came")
@@ -93,16 +97,16 @@ func TestGuard_AnAskToWriteIntoAFolderTheChatLeftIsRefusedUnasked(
 	f := newIngestFixture(t)
 	f.agent.rendered = []byte(`{"decision":"decline"}`)
 	movedOutOf(t, f, "/old", testWorktree)
-	f.dispatchOn(t, model.ChannelAPI, model.CanonicalEvent{
-		Kind: model.HookToolPre,
-		Tool: &model.ToolEvent{ID: "c1", Name: "fileChange", Kind: "edit", Target: "/old/notes.txt"},
+	f.dispatchOn(t, session.ChannelAPI, canonical.Event{
+		Kind: hook.ToolPre,
+		Tool: &tool.Event{ID: "c1", Name: "fileChange", Kind: "edit", Target: "/old/notes.txt"},
 	})
-	ask := model.CanonicalEvent{
-		Kind:   model.HookPermission,
-		Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: "fileChange", ToolTarget: "/old/notes.txt"},
+	ask := canonical.Event{
+		Kind:   hook.Permission,
+		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "fileChange", ToolTarget: "/old/notes.txt"},
 	}
 
-	reply, held, err := f.ingest.Dispatch(t.Context(), f.runner, f.agent.bundle(), ask, []byte(`{}`), model.ChannelAPI)
+	reply, held, err := f.ingest.Dispatch(t.Context(), f.runner, f.agent.bundle(), ask, []byte(`{}`), session.ChannelAPI)
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"decision":"decline"}`, string(reply))

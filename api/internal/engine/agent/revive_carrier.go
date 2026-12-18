@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -31,7 +32,7 @@ func (c reviveCarrier) Launch(
 	delivery prompt.Delivery,
 	request lifecycle.ReviveRequest,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	return c.prompt.LaunchDelivery(
@@ -40,10 +41,10 @@ func (c reviveCarrier) Launch(
 }
 
 func chatSelection(
-	selection *model.Selection,
-) *model.ChatSelection {
+	selection *modelselection.Selection,
+) *modelselection.Chat {
 	if selection == nil {
 		return nil
 	}
-	return &model.ChatSelection{Model: selection.Model, Effort: selection.Effort}
+	return &modelselection.Chat{Model: selection.Model, Effort: selection.Effort}
 }

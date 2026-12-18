@@ -2,7 +2,9 @@ package mapping
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/turn"
 )
 
 func build(
@@ -11,9 +13,9 @@ func build(
 	steps *descriptor.StepsSpec,
 	tool inboundToolSpecs,
 	decoded map[string]any,
-) (event model.CanonicalEvent) {
+) (event modelcanonical.Event) {
 	payload := inboundHookPayload{canonical: canonical, fields: fields, decoded: decoded}
-	event = model.CanonicalEvent{
+	event = modelcanonical.Event{
 		Kind:       canonical,
 		SessionID:  payload.get("session_id"),
 		Message:    payload.get("message"),
@@ -31,7 +33,7 @@ func build(
 }
 
 func buildScoped(
-	event *model.CanonicalEvent,
+	event *modelcanonical.Event,
 	payload inboundHookPayload,
 	tool inboundToolSpecs,
 ) {
@@ -52,21 +54,21 @@ func buildScoped(
 }
 
 func buildInterrupt(
-	event *model.CanonicalEvent,
+	event *modelcanonical.Event,
 	payload inboundHookPayload,
 ) {
 	switch payload.canonical {
 	case descriptor.HookNotification:
-		event.Interrupt = &model.InterruptEvent{Kind: model.InterruptNotification, Detail: event.Message}
+		event.Interrupt = &modelcanonical.InterruptEvent{Kind: modelcanonical.InterruptNotification, Detail: event.Message}
 	case descriptor.HookPermission:
-		event.Interrupt = &model.InterruptEvent{Kind: model.InterruptPermission, Detail: event.Message}
+		event.Interrupt = &modelcanonical.InterruptEvent{Kind: modelcanonical.InterruptPermission, Detail: event.Message}
 		event.Choice = permissionChoice(payload)
 	case descriptor.HookElicitation:
-		event.Interrupt = &model.InterruptEvent{Kind: model.InterruptElicitation, Detail: event.Message}
+		event.Interrupt = &modelcanonical.InterruptEvent{Kind: modelcanonical.InterruptElicitation, Detail: event.Message}
 		event.Choice = elicitationChoice(payload, event.Message)
 	case descriptor.HookCompactPre, descriptor.HookCompactPost:
-		event.Interrupt = &model.InterruptEvent{
-			Kind:     model.InterruptCompaction,
+		event.Interrupt = &modelcanonical.InterruptEvent{
+			Kind:     modelcanonical.InterruptCompaction,
 			Detail:   payload.get("trigger"),
 			Resolved: payload.canonical == descriptor.HookCompactPost,
 		}
@@ -74,7 +76,7 @@ func buildInterrupt(
 }
 
 func buildContent(
-	event *model.CanonicalEvent,
+	event *modelcanonical.Event,
 	payload inboundHookPayload,
 	steps *descriptor.StepsSpec,
 	statusMap map[string]string,
@@ -84,7 +86,7 @@ func buildContent(
 		descriptor.HookDiffUpdate:
 		event.Delta = buildDelta(payload)
 	case descriptor.HookMessageComplete:
-		event.Complete = &model.MessageComplete{
+		event.Complete = &modelcanonical.MessageComplete{
 			TurnID:    event.TurnID,
 			MessageID: payload.get("message_id"),
 			Text:      payload.get("text"),
@@ -94,7 +96,7 @@ func buildContent(
 		event.Plan = buildPlan(steps, payload.decoded)
 	case descriptor.HookTurnFailed:
 		kind, _ := Scalar(payload.decoded, payload.fields["failure_kind"])
-		event.Failure = &model.TurnFailure{
+		event.Failure = &turn.Failure{
 			Reason: payload.get("reason"),
 			Detail: payload.get("detail"),
 			Kind:   statusMap[kind],
@@ -102,9 +104,9 @@ func buildContent(
 	}
 }
 
-func scope(id string) *model.SubagentEvent {
+func scope(id string) *subagent.Event {
 	if id == "" {
 		return nil
 	}
-	return &model.SubagentEvent{ID: id}
+	return &subagent.Event{ID: id}
 }

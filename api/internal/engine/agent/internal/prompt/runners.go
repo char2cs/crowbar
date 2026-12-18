@@ -1,24 +1,26 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+)
 
 type Runners interface {
 	ByThread(
 		threadID string,
 	) (
-		runner model.Runner,
+		runner session.Runner,
 		ok bool,
 	)
 	ByRunner(
 		runnerID string,
 	) (
-		runner model.Runner,
+		runner session.Runner,
 		ok bool,
 	)
 	Unending(
 		runnerID string,
 	) (
-		runner model.Runner,
+		runner session.Runner,
 		ok bool,
 	)
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -53,7 +53,7 @@ func (g *SessionmoveGiveUp) GiveUp(
 		return nil
 	}
 	if carrier != "" {
-		g.ender.EndOffLock(ctx, runner, model.AgentExitMoved)
+		g.ender.EndOffLock(ctx, runner, exit.Moved)
 	}
 	g.touch.Touch(ctx, owner)
 	return nil

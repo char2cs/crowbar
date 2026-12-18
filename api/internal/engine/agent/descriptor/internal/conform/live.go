@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 const (
@@ -89,8 +89,8 @@ func (l *live) close(ctx context.Context) {
 	}
 }
 
-func (l *live) templateCtx(tmp string) model.TemplateCtx {
-	return model.TemplateCtx{
+func (l *live) templateCtx(tmp string) template.Ctx {
+	return template.Ctx{
 		Tmp:         tmp,
 		Cwd:         l.cwd,
 		CrowbarBin:  l.hooks.path,

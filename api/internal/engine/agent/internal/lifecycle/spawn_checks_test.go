@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -178,13 +178,13 @@ func TestSpawnChecksRun(t *testing.T) {
 		name      string
 		providers fakeProviders
 		contexts  fakeThreadContexts
-		staged    *model.Selection
+		staged    *selection.Selection
 		wantErr   bool
 		wantModel string
 		wantMCP   bool
 	}{
 		{name: "records selection", providers: fakeProviders{mcp: true}, wantModel: "m", wantMCP: true},
-		{name: "staged pick wins", staged: &model.Selection{Model: "x", Effort: "y"}, wantModel: "x"},
+		{name: "staged pick wins", staged: &selection.Selection{Model: "x", Effort: "y"}, wantModel: "x"},
 		{name: "disabled provider", providers: fakeProviders{requireErr: errors.New("off")}, wantErr: true},
 		{name: "mcp lookup fails", providers: fakeProviders{mcpErr: errors.New("x")}, wantErr: true},
 		{name: "context fails", contexts: fakeThreadContexts{err: errors.New("x")}, wantErr: true},

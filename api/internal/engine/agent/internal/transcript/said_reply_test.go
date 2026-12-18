@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func TestMap_AReplyWithNothingStreamedIsTheTurnsReply(
@@ -15,8 +16,8 @@ func TestMap_AReplyWithNothingStreamedIsTheTurnsReply(
 	c := liveChatRows(t)
 	turnID := c.typed("go")
 
-	rows, _ := c.mapped(model.CanonicalEvent{
-		Kind: model.HookTurnStop, Message: "done", TurnStatus: "interrupted",
+	rows, _ := c.mapped(canonical.Event{
+		Kind: hook.TurnStop, Message: "done", TurnStatus: "interrupted",
 	}, hooksSource())
 
 	assert.Equal(t, ledger.ReplyID(turnID), bodyOf[ledger.AssistantText](t, rows[0]).MessageID)

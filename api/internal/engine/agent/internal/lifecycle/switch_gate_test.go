@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -23,10 +23,10 @@ func newSwitchGate(
 }
 
 func TestSwitchGateClear(t *testing.T) {
-	runner := []model.Runner{{ID: "r1", CurrentChatID: "t1"}}
+	runner := []session.Runner{{ID: "r1", CurrentChatID: "t1"}}
 	tests := []struct {
 		name      string
-		runners   []model.Runner
+		runners   []session.Runner
 		rows      []transcript.AliasLedgerRow
 		wantRetry bool
 		wantErr   error

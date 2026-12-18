@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -39,11 +39,11 @@ func storeWith(
 func TestStopStaleSettle(t *testing.T) {
 	tests := []struct {
 		name     string
-		runners  []model.Runner
+		runners  []session.Runner
 		rows     []transcript.AliasLedgerRow
 		wantBusy bool
 	}{
-		{name: "a live runner owns the work", runners: []model.Runner{{ID: "r1", CurrentChatID: "t1"}}, rows: runningTurnRows(t, "r1"), wantBusy: true},
+		{name: "a live runner owns the work", runners: []session.Runner{{ID: "r1", CurrentChatID: "t1"}}, rows: runningTurnRows(t, "r1"), wantBusy: true},
 		{name: "work with no runner is ended", rows: runningTurnRows(t, "r1")},
 		{name: "idle thread untouched"},
 	}

@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -53,7 +54,7 @@ func TestWriteFile_Materialises(t *testing.T) {
 			dir := t.TempDir()
 			args := tc.args(dir)
 
-			err := spawn.Inject(probe(t, ""), model.TemplateCtx{Segid: "SEG"}, &model.SpawnPlan{}, []spawn.Step{writeFileStep(args)})
+			err := spawn.Inject(probe(t, ""), template.Ctx{Segid: "SEG"}, &modelspawn.Plan{}, []spawn.Step{writeFileStep(args)})
 
 			require.NoError(t, err)
 			body, err := os.ReadFile(filepath.Join(dir, "nested", "out.json"))
@@ -69,7 +70,7 @@ func TestWriteFile_ExpandsATildeSourceAgainstTheHomeDirectory(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(home, "settings.json"), []byte("from home"), 0o600))
 	destination := filepath.Join(t.TempDir(), "out.json")
 
-	err := spawn.Inject(probe(t, ""), model.TemplateCtx{}, &model.SpawnPlan{}, []spawn.Step{
+	err := spawn.Inject(probe(t, ""), template.Ctx{}, &modelspawn.Plan{}, []spawn.Step{
 		writeFileStep(map[string]any{"path": destination, "from": "~/settings.json"}),
 	})
 
@@ -108,7 +109,7 @@ func TestWriteFile_Failures(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := spawn.Inject(probe(t, ""), model.TemplateCtx{}, &model.SpawnPlan{}, []spawn.Step{writeFileStep(tc.args)})
+			err := spawn.Inject(probe(t, ""), template.Ctx{}, &modelspawn.Plan{}, []spawn.Step{writeFileStep(tc.args)})
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.want)

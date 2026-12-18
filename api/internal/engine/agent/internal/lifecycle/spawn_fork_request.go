@@ -1,6 +1,8 @@
 package lifecycle
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+)
 
 type SpawnForkRequest struct {
 	RunnerID      string
@@ -11,7 +13,7 @@ type SpawnForkRequest struct {
 	Argv          []string
 	Env           []string
 	PromptMessage string
-	ArgvSelection model.Selection
-	APISelection  model.Selection
+	ArgvSelection selection.Selection
+	APISelection  selection.Selection
 	Resume        ResumeWatch
 }

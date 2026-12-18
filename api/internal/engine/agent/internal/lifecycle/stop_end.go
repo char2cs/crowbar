@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -63,7 +63,7 @@ func (e *StopEnd) step(
 	if !outcome.retire {
 		return true, nil
 	}
-	if _, err = e.ender.Retire(ctx, outcome.runner, model.AgentExitStopped); err != nil {
+	if _, err = e.ender.Retire(ctx, outcome.runner, exit.Stopped); err != nil {
 		return true, fmt.Errorf("lifecycle: stop thread: %w", err)
 	}
 	return true, nil

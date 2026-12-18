@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -46,7 +47,7 @@ func NewNativeAttach(
 
 func (a *NativeAttach) Attach(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	onExit func(int, string),
 ) error {
 	conn, connected := a.conns.Get(runner.ID)
@@ -65,11 +66,11 @@ func (a *NativeAttach) Attach(
 
 func (a *NativeAttach) plan(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	conn *RunnerConn,
 ) (
 	argv []string,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	attachable bool,
 	err error,
 ) {
@@ -89,9 +90,9 @@ func (a *NativeAttach) plan(
 
 func (a *NativeAttach) fork(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	conn *RunnerConn,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	argv []string,
 	onExit func(int, string),
 ) error {
@@ -110,7 +111,7 @@ func (a *NativeAttach) fork(
 	a.attached.Set(runner.ID, thread.LiveAttachedView[*spawn.AliasDescriptor]{
 		TerminalSessionID: sessionID, Agent: conn.Agent, Template: tctx,
 	})
-	a.surfaces.Set(runner.ID, model.SurfaceTerminal)
+	a.surfaces.Set(runner.ID, session.SurfaceTerminal)
 	a.touch.Touch(ctx, runner.CurrentChatID)
 	return nil
 }

@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestIngestCommit_APromptOpensATurnAndTitlesTheChat(
@@ -15,7 +17,7 @@ func TestIngestCommit_APromptOpensATurnAndTitlesTheChat(
 ) {
 	f := newIngestFixture(t)
 
-	_, _, err := f.dispatch(t, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "\n  fix the build\nplease"})
+	_, _, err := f.dispatch(t, canonical.Event{Kind: hook.UserPrompt, Message: "\n  fix the build\nplease"})
 
 	require.NoError(t, err)
 	turn, running := f.state(t).RunningTurn()
@@ -30,7 +32,7 @@ func TestIngestCommit_ATitleThatCannotBeSetDoesNotFailTheHook(
 	f := newIngestFixture(t)
 	f.titles.err = errors.New("titles are not kept here")
 
-	_, _, err := f.dispatch(t, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	_, _, err := f.dispatch(t, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"go"}, f.titles.titles)
@@ -40,10 +42,10 @@ func TestIngestCommit_AnEndOnAnEndingRunnerIsRecordedUnheld(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 	f.turns.ending = true
 
-	_, _, err := f.dispatch(t, model.CanonicalEvent{Kind: model.HookTurnStop, Message: "done"})
+	_, _, err := f.dispatch(t, canonical.Event{Kind: hook.TurnStop, Message: "done"})
 
 	require.NoError(t, err)
 	_, running := f.state(t).RunningTurn()
@@ -56,7 +58,7 @@ func TestIngestCommit_APromptOfAnEndingRunnerOpensNoTurn(
 	f := newIngestFixture(t)
 	f.turns.ending = true
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: "go"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: "go"})
 
 	_, running := f.state(t).RunningTurn()
 	assert.False(t, running)
@@ -72,7 +74,7 @@ func TestIngestCommit_AnEventUnderATurnTheChatNeverHadOpensItOnlyWhereTheDescrip
 			f := newIngestFixture(t)
 			f.agent.opens["tool_pre"] = opens
 
-			f.dispatchOn(t, model.ChannelHooks, withTurn(toolEvent(model.HookToolPre, "t1", "Bash"), "pt-9"))
+			f.dispatchOn(t, session.ChannelHooks, withTurn(toolEvent(hook.ToolPre, "t1", "Bash"), "pt-9"))
 
 			_, running := f.state(t).RunningTurn()
 			assert.Equal(t, opens, running)
@@ -81,9 +83,9 @@ func TestIngestCommit_AnEventUnderATurnTheChatNeverHadOpensItOnlyWhereTheDescrip
 }
 
 func withTurn(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	turnID string,
-) model.CanonicalEvent {
+) canonical.Event {
 	ev.TurnID = turnID
 	return ev
 }
@@ -92,15 +94,15 @@ func TestIngestCommit_AStreamedDeltaIsPublishedAndForgottenWhenTheTurnEnds(
 	t *testing.T,
 ) {
 	f := newIngestFixture(t)
-	f.dispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		delta(model.HookMessageDelta, "m1", "hel"),
+	f.dispatchOn(t, session.ChannelHooks,
+		canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"},
+		delta(hook.MessageDelta, "m1", "hel"),
 	)
 	require.Len(t, f.frames.deltas, 1)
 	assert.Equal(t, "hel", f.frames.deltas[0].Text)
 	assert.Len(t, f.ingest.Snapshot(testChat, f.state(t)), 1)
 
-	f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1"})
+	f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1"})
 
 	assert.Empty(t, f.ingest.Snapshot(testChat, f.state(t)))
 	assert.Equal(t, []string{"hel"}, said(f.rows()), "what streamed and was never completed is kept at the end")

@@ -2,12 +2,13 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func mapStop(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -58,7 +59,7 @@ func mapIdle(
 	if closes {
 		return idleClosing(st, turnID, rows, src)
 	}
-	if _, running := st.RunningTurn(); running || src.Channel == model.ChannelAPI {
+	if _, running := st.RunningTurn(); running || src.Channel == session.ChannelAPI {
 		return nil, RowEffects{}, nil
 	}
 	settled, err := ledger.SettleUntaken(st, func(p ledger.Prompt) bool {

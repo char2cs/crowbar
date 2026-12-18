@@ -3,18 +3,18 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type Endings interface {
 	MarkEnding(
-		runner model.Runner,
+		runner session.Runner,
 		cause string,
 	) (
 		retiring bool,
 	)
 	EndMarked(
 		ctx context.Context,
-		runner model.Runner,
+		runner session.Runner,
 	) error
 }

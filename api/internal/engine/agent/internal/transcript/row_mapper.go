@@ -2,12 +2,13 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 type rowMapper func(
 	ledger.State,
-	model.CanonicalEvent,
+	canonical.Event,
 	RowSource,
 	PayloadRefs,
 ) (
@@ -45,14 +46,14 @@ func textMappers(
 	bool,
 ) {
 	switch kind {
-	case model.HookMessageDelta, model.HookMessageComplete, model.HookReasoningDelta,
-		model.HookToolOutputDelta, model.HookDiffUpdate:
+	case hook.MessageDelta, hook.MessageComplete, hook.ReasoningDelta,
+		hook.ToolOutputDelta, hook.DiffUpdate:
 		return withoutRefs(mapText), true
-	case model.HookNotification:
+	case hook.Notification:
 		return mapSaid(ledger.MarkerNotification), true
-	case model.HookWarning:
+	case hook.Warning:
 		return mapSaid(ledger.MarkerWarning), true
-	case model.HookCompactPre, model.HookCompactPost:
+	case hook.CompactPre, hook.CompactPost:
 		return rowsOnly(mapCompaction), true
 	}
 	return nil, false
@@ -65,17 +66,17 @@ func turnMappers(
 	bool,
 ) {
 	switch kind {
-	case model.HookUserPrompt:
+	case hook.UserPrompt:
 		return mapPromptEvent, true
-	case model.HookTurnStop:
+	case hook.TurnStop:
 		return withoutRefs(mapStop), true
-	case model.HookTurnFailed:
+	case hook.TurnFailed:
 		return withoutRefs(mapFailure), true
-	case model.HookIdle:
+	case hook.Idle:
 		return mapIdleEvent, true
-	case model.HookSubagentResult:
+	case hook.SubagentResult:
 		return rowsOnly(mapHandBack), true
-	case model.HookSubagentPre, model.HookSubagentPost:
+	case hook.SubagentPre, hook.SubagentPost:
 		return rowsOnly(mapSubagent), true
 	}
 	return nil, false
@@ -88,15 +89,15 @@ func callMappers(
 	bool,
 ) {
 	switch kind {
-	case model.HookToolPre, model.HookToolPost, model.HookToolFail:
+	case hook.ToolPre, hook.ToolPost, hook.ToolFail:
 		return mapToolCall, true
-	case model.HookTerminalInput:
+	case hook.TerminalInput:
 		return mapTerminalInput, true
-	case model.HookPermission, model.HookElicitation:
+	case hook.Permission, hook.Elicitation:
 		return scoped(mapAsk), true
-	case model.HookPlanUpdate:
+	case hook.PlanUpdate:
 		return scopedRows(mapPlan), true
-	case model.HookPlanStep:
+	case hook.PlanStep:
 		return scopedRows(mapPlanStep), true
 	}
 	return nil, false

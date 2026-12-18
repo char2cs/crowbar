@@ -8,11 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
-func usageReport() model.Telemetry {
-	return model.Telemetry{Source: model.TelemetrySourceCallback, Cost: &model.SessionCost{}}
+func usageReport() telemetry.Telemetry {
+	return telemetry.Telemetry{Source: telemetry.SourceCallback, Cost: &telemetry.SessionCost{}}
 }
 
 func TestTelemetryRecord_AnEmptyReportIsNoReport(
@@ -20,7 +21,7 @@ func TestTelemetryRecord_AnEmptyReportIsNoReport(
 ) {
 	f := newIngestFixture(t)
 
-	err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), model.ChannelHooks)
+	err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), session.ChannelHooks)
 
 	require.NoError(t, err)
 	_, ok := f.ingest.Telemetry(testChat)
@@ -45,7 +46,7 @@ func TestTelemetryRecord_AReportIsHeldAndPushedOnlyToTheChatSurface(
 			f.agent.telemetry = usageReport()
 			f.surface.onSurface = tc.onSurface
 
-			err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), model.ChannelHooks)
+			err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), session.ChannelHooks)
 
 			require.NoError(t, err)
 			_, ok := f.ingest.Telemetry(testChat)
@@ -61,7 +62,7 @@ func TestTelemetryRecord_AReportThatCannotBeParsedIsUnprocessable(
 	f := newIngestFixture(t)
 	f.agent.telemetryErr = errors.New("not json")
 
-	err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`not json`), model.ChannelHooks)
+	err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`not json`), session.ChannelHooks)
 
 	require.ErrorIs(t, err, problem.ErrUnprocessable)
 }
@@ -72,7 +73,7 @@ func TestTelemetryRecord_AReportOfAChatGoneIsNotFound(
 	f := newIngestFixture(t)
 	f.runner.CurrentChatID = ""
 
-	err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), model.ChannelHooks)
+	err := f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), session.ChannelHooks)
 
 	require.ErrorIs(t, err, problem.ErrNotFound)
 }
@@ -82,7 +83,7 @@ func TestTelemetryRecord_ForgettingAChatsTelemetryDropsItAndItsFrame(
 ) {
 	f := newIngestFixture(t)
 	f.agent.telemetry = usageReport()
-	require.NoError(t, f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), model.ChannelHooks))
+	require.NoError(t, f.ingest.RecordTelemetry(t.Context(), f.runner, f.agent.bundle(), []byte(`{}`), session.ChannelHooks))
 
 	f.ingest.ForgetTelemetry(t.Context(), testChat)
 

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func TestParse_TellsAReportOfNothingRunningFromNoReport(t *testing.T) {
@@ -16,7 +16,7 @@ func TestParse_TellsAReportOfNothingRunningFromNoReport(t *testing.T) {
 	event.RunningTasks = &descriptor.RunningTasksSpec{Items: "tasks", ID: "id"}
 	d.Events[descriptor.HookTurnStop] = event
 
-	for payload, want := range map[string]*model.TaskReport{
+	for payload, want := range map[string]*subagent.TaskReport{
 		`{"tasks":[{"id":"a"},{"kind":"nameless"},{"id":"b"}]}`: {Running: []string{"a", "b"}},
 		`{"tasks":[]}`: {Running: []string{}},
 		`{}`:           nil,

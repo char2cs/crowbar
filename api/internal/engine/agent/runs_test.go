@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestRunsSend_RefusesARequestIDThatIsNotAUUID(t *testing.T) {
@@ -153,7 +153,7 @@ func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
 func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{
+	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(session.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
 		LaunchPermissionLevel: domain.PermissionLevels()[2],
 	}))

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
@@ -22,7 +22,7 @@ func templateRules(
 	doc document,
 	descriptor *spec.Descriptor,
 ) (findings []Finding) {
-	known := model.TemplateVars()
+	known := template.Vars()
 	for _, field := range argvFields(descriptor) {
 		findings = append(findings, unknownVarFindings(doc, field, known)...)
 	}

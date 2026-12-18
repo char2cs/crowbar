@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
 
 type fakeConversations struct {
-	turns    []model.LedgerTurn
+	turns    []ledger.Turn
 	turnsErr error
 	err      error
 	whole    int
@@ -47,7 +47,7 @@ func (c *fakeConversations) Turns(
 	_ context.Context,
 	_ string,
 ) (
-	[]model.LedgerTurn,
+	[]ledger.Turn,
 	error,
 ) {
 	return c.turns, c.turnsErr
@@ -79,7 +79,7 @@ func (c switchHandoffCase) run(
 
 func TestSwitchHandoffOf(t *testing.T) {
 	left := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
-	turns := []model.LedgerTurn{
+	turns := []ledger.Turn{
 		{Provider: "codex", SessionID: "s1", At: left.Add(-time.Hour)},
 		{Provider: "codex", SessionID: "s1", At: left},
 		{Provider: "claude", SessionID: "c1", At: left.Add(time.Hour)},

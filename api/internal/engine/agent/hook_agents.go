@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -16,7 +16,7 @@ type hookAgents struct {
 
 func (h hookAgents) HookAgent(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) (
 	port.HookAgent,
 	error,

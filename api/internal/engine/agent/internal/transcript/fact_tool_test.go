@@ -9,13 +9,18 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func TestMap_ARepeatedToolPhaseWritesNoRow(
 	t *testing.T,
 ) {
-	for _, channel := range []model.Channel{model.ChannelHooks, model.ChannelAPI} {
+	for _, channel := range []session.Channel{session.ChannelHooks, session.ChannelAPI} {
 		t.Run(string(channel), func(
 			t *testing.T,
 		) {
@@ -24,8 +29,8 @@ func TestMap_ARepeatedToolPhaseWritesNoRow(
 			s := hooksSource()
 			s.Channel = channel
 
-			first, _ := c.mapped(toolEvent(model.HookToolPre, "t1", "Bash"), s)
-			again, _ := c.mapped(toolEvent(model.HookToolPre, "t1", "Bash"), s)
+			first, _ := c.mapped(toolEvent(hook.ToolPre, "t1", "Bash"), s)
+			again, _ := c.mapped(toolEvent(hook.ToolPre, "t1", "Bash"), s)
 
 			assert.Len(t, first, 1)
 			assert.Empty(t, again, "a relay's retry records its fact once")
@@ -38,9 +43,9 @@ func TestMap_AToolCallRecordsWhatItsPhasesSay(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	pre := toolEvent(model.HookToolPre, "t1", "Edit")
+	pre := toolEvent(hook.ToolPre, "t1", "Edit")
 	pre.Tool.Kind, pre.Tool.Target = "edit", "a.go"
-	pre.Tool.Locations = []model.ToolLocation{{Path: "a.go", Line: 2}}
+	pre.Tool.Locations = []modeltool.Location{{Path: "a.go", Line: 2}}
 	pre.Tool.EditBefore, pre.Tool.EditAfter = "a\n", "b\n"
 
 	rows, _ := c.mapped(pre, hooksSource())
@@ -49,7 +54,7 @@ func TestMap_AToolCallRecordsWhatItsPhasesSay(
 	assert.Equal(t, []ledger.ToolLocation{{Path: "a.go", Line: 2}}, body.Locations)
 	assert.NotEmpty(t, body.Diff, "an edit's change is shown from its start")
 
-	post := model.CanonicalEvent{Kind: model.HookToolPost, Tool: &model.ToolEvent{Name: "Edit"}}
+	post := canonical.Event{Kind: hook.ToolPost, Tool: &modeltool.Event{Name: "Edit"}}
 	rows, _ = c.mapped(post, hooksSource())
 	body = bodyOf[ledger.ToolCall](t, rows[0])
 	assert.Equal(t, "t1", body.ToolID, "an id-less end closes the open call of its name")
@@ -62,7 +67,7 @@ func TestMap_AFailedToolSaysWhy(
 	for status, want := range map[string]string{"": domain.ToolStatusError, domain.ToolStatusDeclined: domain.ToolStatusDeclined} {
 		c := liveChatRows(t)
 		c.typed("go")
-		ev := toolEvent(model.HookToolFail, "t1", "Bash")
+		ev := toolEvent(hook.ToolFail, "t1", "Bash")
 		ev.Tool.Status, ev.Tool.Error = status, "no"
 
 		rows, _ := c.mapped(ev, hooksSource())
@@ -79,8 +84,8 @@ func TestMap_AnIDLessToolStartGetsAnIDOfItsOwn(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, _ := c.mapped(toolEvent(model.HookToolPre, "", "Bash"), hooksSource())
-	none, _ := c.mapped(model.CanonicalEvent{Kind: model.HookToolPre}, hooksSource())
+	rows, _ := c.mapped(toolEvent(hook.ToolPre, "", "Bash"), hooksSource())
+	none, _ := c.mapped(canonical.Event{Kind: hook.ToolPre}, hooksSource())
 
 	assert.Contains(t, bodyOf[ledger.ToolCall](t, rows[0]).ToolID, "tool-")
 	assert.Empty(t, none)
@@ -91,8 +96,8 @@ func TestMap_SubagentToolCallsAreRecordedUnderTheirScope(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	ev := toolEvent(model.HookToolPre, "t1", "Read")
-	ev.Subagent = &model.SubagentEvent{ID: "A"}
+	ev := toolEvent(hook.ToolPre, "t1", "Read")
+	ev.Subagent = &subagent.Event{ID: "A"}
 
 	rows, _ := c.mapped(ev, hooksSource())
 
@@ -105,11 +110,11 @@ func TestMap_AToolRowCarriesItsTitleInputExitCodeAndInterrupt(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	pre := toolEvent(model.HookToolPre, "t1", "Bash")
+	pre := toolEvent(hook.ToolPre, "t1", "Bash")
 	pre.Tool.Kind, pre.Tool.Title, pre.Tool.Input = "execute", "List the files", []byte(`{"command":"ls"}`)
-	post := toolEvent(model.HookToolPost, "t1", "Bash")
+	post := toolEvent(hook.ToolPost, "t1", "Bash")
 	post.Tool.ExitCode, post.Tool.Input = new(0), pre.Tool.Input
-	stopped := toolEvent(model.HookToolFail, "t2", "Bash")
+	stopped := toolEvent(hook.ToolFail, "t2", "Bash")
 	stopped.Tool.ExitCode, stopped.Tool.Interrupted = new(130), true
 
 	rows, _ := c.mapped(pre, hooksSource())
@@ -136,9 +141,9 @@ func TestMap_AFinishedCallCarriesItsOutputOnlyWhenItIsShort(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	short := toolEvent(model.HookToolPost, "t1", "Bash")
+	short := toolEvent(hook.ToolPost, "t1", "Bash")
 	short.Tool.Output = "one\ntwo\n"
-	long := toolEvent(model.HookToolPost, "t2", "Bash")
+	long := toolEvent(hook.ToolPost, "t2", "Bash")
 	long.Tool.Output = strings.Repeat("line\n", 6)
 
 	rows, _ := c.mapped(short, hooksSource())
@@ -163,7 +168,7 @@ func TestMap_OnlyACallIntoAnMCPServerNamesOne(
 		) {
 			c := liveChatRows(t)
 			c.typed("go")
-			ev := toolEvent(model.HookToolPre, "t1", "call")
+			ev := toolEvent(hook.ToolPre, "t1", "call")
 			ev.Tool.Kind, ev.Tool.MCPServer, ev.Tool.MCPTool = tc.kind, tc.server, tc.tool
 
 			rows, _ := c.mapped(ev, hooksSource())
@@ -180,10 +185,10 @@ func TestMap_AToolsEndClosesTheAsksItRaised(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	c.mapped(toolEvent(model.HookToolPre, "t1", "Bash"), hooksSource())
-	c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
+	c.mapped(toolEvent(hook.ToolPre, "t1", "Bash"), hooksSource())
+	c.mapped(permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
 
-	rows, _ := c.mapped(toolEvent(model.HookToolPost, "t1", "Bash"), hooksSource())
+	rows, _ := c.mapped(toolEvent(hook.ToolPost, "t1", "Bash"), hooksSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindToolCall, ledger.KindAskResolved}, kinds(rows))
 	assert.Equal(t, ledger.ResolutionProceeded, bodyOf[ledger.AskResolved](t, rows[1]).Resolution)

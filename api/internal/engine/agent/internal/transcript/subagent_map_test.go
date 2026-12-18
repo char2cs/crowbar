@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -16,11 +18,11 @@ func TestMap_ASubagentsPhasesAreRecordedOnce(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	start := model.CanonicalEvent{
-		Kind:     model.HookSubagentPre,
-		Subagent: &model.SubagentEvent{ID: "A", AgentType: "explorer"},
+	start := canonical.Event{
+		Kind:     hook.SubagentPre,
+		Subagent: &subagent.Event{ID: "A", AgentType: "explorer"},
 	}
-	stop := model.CanonicalEvent{Kind: model.HookSubagentPost, Subagent: &model.SubagentEvent{ID: "A"}}
+	stop := canonical.Event{Kind: hook.SubagentPost, Subagent: &subagent.Event{ID: "A"}}
 
 	rows, _ := c.mapped(start, hooksSource())
 	require.Len(t, rows, 1)
@@ -29,7 +31,7 @@ func TestMap_ASubagentsPhasesAreRecordedOnce(
 	assert.Empty(t, again)
 	rows, _ = c.mapped(stop, hooksSource())
 	assert.Equal(t, ledger.SubagentStop, bodyOf[ledger.SubagentBody](t, rows[0]).Phase)
-	none, _ := c.mapped(model.CanonicalEvent{Kind: model.HookSubagentPre}, hooksSource())
+	none, _ := c.mapped(canonical.Event{Kind: hook.SubagentPre}, hooksSource())
 	assert.Empty(t, none)
 }
 
@@ -39,14 +41,14 @@ func TestMap_AStopOfAnUntypedUnknownSubagentIsInternal(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, _, err := transcript.Map(c.st, model.CanonicalEvent{
-		Kind: model.HookSubagentPost, Subagent: &model.SubagentEvent{ID: "housekeeping"},
+	rows, _, err := transcript.Map(c.st, canonical.Event{
+		Kind: hook.SubagentPost, Subagent: &subagent.Event{ID: "housekeeping"},
 	}, hooksSource(), transcript.PayloadRefs{})
 	require.NoError(t, err)
 	assert.Empty(t, rows)
 
-	rows, _ = c.mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentPost, Subagent: &model.SubagentEvent{ID: "B", AgentType: "explorer"},
+	rows, _ = c.mapped(canonical.Event{
+		Kind: hook.SubagentPost, Subagent: &subagent.Event{ID: "B", AgentType: "explorer"},
 	}, hooksSource())
 	assert.Equal(t, []ledger.Kind{ledger.KindSubagent, ledger.KindSubagent}, kinds(rows), "a typed one is started and stopped")
 }
@@ -56,13 +58,13 @@ func TestMap_AStartOfAnEndedSubagentResumesIt(
 ) {
 	c := liveChatRows(t)
 	c.typed("delegate")
-	start := model.CanonicalEvent{Kind: model.HookSubagentPre, Subagent: &model.SubagentEvent{ID: "A"}}
+	start := canonical.Event{Kind: hook.SubagentPre, Subagent: &subagent.Event{ID: "A"}}
 	c.mapped(start, hooksSource())
 	again, _ := c.mapped(start, hooksSource())
 	require.Empty(t, again, "it runs already")
 	child := hooksSource()
 	child.Scope = "A"
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, Message: "pong"}, child)
+	c.mapped(canonical.Event{Kind: hook.TurnStop, Message: "pong"}, child)
 	require.False(t, c.st.ScopeOpen("A"))
 
 	rows, _ := c.mapped(start, hooksSource())

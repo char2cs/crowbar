@@ -7,18 +7,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestPromptEndings_AMarkedEndingEndsTheRunner(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	stages := agent.StagesOf(w.agent)
-	runner := model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}
+	runner := session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}
 	require.NoError(t, stages.Live.Table.Add(runner))
 	endings := agent.NewPromptEndings(w.agent)
 
-	first := endings.MarkEnding(runner, model.AgentExitDisplaced)
+	first := endings.MarkEnding(runner, exit.Displaced)
 	err := endings.EndMarked(t.Context(), runner)
 
 	require.NoError(t, err)

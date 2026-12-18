@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 const optionsEnd = "--"
@@ -18,15 +19,15 @@ var ErrForbiddenFlag = errors.New("agents: forbidden flag")
 
 func Plan(
 	d *descriptor.Descriptor,
-	ctx model.TemplateCtx,
+	ctx template.Ctx,
 	baseEnv []string,
 	injected []string,
 	extra []Step,
 ) (
-	plan *model.SpawnPlan,
+	plan *modelspawn.Plan,
 	err error,
 ) {
-	plan = &model.SpawnPlan{
+	plan = &modelspawn.Plan{
 		Executable: binpath.Resolve(d.Spawn.Cmd),
 		Cwd:        ctx.Cwd,
 		TmpDir:     ctx.Tmp,

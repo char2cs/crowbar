@@ -6,13 +6,14 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 func (r *Ingest) FailTurnOnNotice(
 	ctx context.Context,
-	runner model.Runner,
-	notice model.TerminalNotice,
+	runner session.Runner,
+	notice terminal.Notice,
 ) {
 	chatID, err := r.chatForRunner(ctx, runner)
 	if err != nil {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/tool"
 )
 
 func TestTooldiffEdit_AStartedEditShowsItsChange(
@@ -48,7 +48,7 @@ func TestTooldiffEdit_AStartedEditShowsItsChange(
 		t.Run(name, func(
 			t *testing.T,
 		) {
-			call := startedTool(t, &model.ToolEvent{
+			call := startedTool(t, &tool.Event{
 				ID: "t1", Kind: "edit", Target: tc.target, Cwd: tc.cwd, EditBefore: tc.before, EditAfter: tc.after,
 			})
 

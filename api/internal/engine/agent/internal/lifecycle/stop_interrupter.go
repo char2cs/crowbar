@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -31,7 +31,7 @@ func NewStopInterrupter(
 
 func (i *StopInterrupter) For(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 ) func(context.Context) {
 	conn, viaAPI := i.conns.Get(runner.ID)
 	if !viaAPI && runner.TerminalSession == "" {
@@ -51,7 +51,7 @@ func (i *StopInterrupter) For(
 
 func (i *StopInterrupter) api(
 	conn *RunnerConn,
-	runner model.Runner,
+	runner session.Runner,
 	d *spawn.AliasDescriptor,
 ) func(context.Context) {
 	wire, _, ok := i.calls.OutboundCall(d, interruptEvent, nil)
@@ -66,7 +66,7 @@ func (i *StopInterrupter) api(
 }
 
 func (i *StopInterrupter) typed(
-	runner model.Runner,
+	runner session.Runner,
 	d *spawn.AliasDescriptor,
 ) func(context.Context) {
 	interrupt := typedInterruptKeys(d)

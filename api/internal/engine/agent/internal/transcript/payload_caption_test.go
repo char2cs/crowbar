@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func TestPayloadCaption_AnErrorLongerThanTheBoundIsCutOnACharacterBoundary(
@@ -25,7 +25,7 @@ func TestPayloadCaption_AnErrorLongerThanTheBoundIsCutOnACharacterBoundary(
 		) {
 			c := liveChatRows(t)
 			c.typed("go")
-			failed := toolEvent(model.HookToolFail, "t1", "Bash")
+			failed := toolEvent(hook.ToolFail, "t1", "Bash")
 			failed.Tool.Error = text
 
 			rows, _ := c.mapped(failed, hooksSource())

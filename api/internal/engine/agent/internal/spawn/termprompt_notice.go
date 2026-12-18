@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 const maxNoticeRows = 8
@@ -13,17 +13,17 @@ func MatchTerminalNotice(
 	d *descriptor.Descriptor,
 	screen string,
 ) (
-	notice model.TerminalNotice,
+	notice terminal.Notice,
 	matched bool,
 ) {
 	if d == nil || screen == "" {
-		return model.TerminalNotice{}, false
+		return terminal.Notice{}, false
 	}
 	rows := strings.Split(screen, "\n")
 	for _, declared := range d.TerminalNotices {
 		text, anchoredHere := anchoredNotice(rows, declared.Anchor, squeeze(declared.Needle))
 		if anchoredHere {
-			return model.TerminalNotice{
+			return terminal.Notice{
 				Kind:     declared.Kind,
 				Needle:   declared.Needle,
 				Text:     text,
@@ -31,7 +31,7 @@ func MatchTerminalNotice(
 			}, true
 		}
 	}
-	return model.TerminalNotice{}, false
+	return terminal.Notice{}, false
 }
 
 func anchoredNotice(

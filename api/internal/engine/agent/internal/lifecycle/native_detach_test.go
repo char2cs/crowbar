@@ -5,15 +5,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func TestNativeDetachDetach(t *testing.T) {
 	tests := []detachCase{
-		{name: "returns to the api", wantReconnect: true, wantSurface: model.SurfaceChat},
-		{name: "a turn runs", busy: true, wantErr: thread.ErrBusy, wantSurface: model.SurfaceTerminal},
-		{name: "runner is ending", ending: true, wantSurface: model.SurfaceTerminal},
+		{name: "returns to the api", wantReconnect: true, wantSurface: session.SurfaceChat},
+		{name: "a turn runs", busy: true, wantErr: thread.ErrBusy, wantSurface: session.SurfaceTerminal},
+		{name: "runner is ending", ending: true, wantSurface: session.SurfaceTerminal},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -42,7 +43,7 @@ func detachAndVerify(
 		w.running.Begin(nativeThread)
 	}
 	if tc.ending {
-		_, marked := w.live.MarkExiting(nativeRunner, model.AgentExitDisplaced)
+		_, marked := w.live.MarkExiting(nativeRunner, exit.Displaced)
 		require.True(t, marked)
 	}
 
@@ -64,7 +65,7 @@ func TestNativeDetachEndsAProcesslessRunnerWhenTheAPICannotBeRestored(t *testing
 
 func TestNativeDetachKeepsARunnerThatStillHasATerminal(t *testing.T) {
 	w := newNativeWorld(t, []string{"codex"})
-	_, updated := w.live.Update(nativeRunner, func(runner *model.Runner) { runner.TerminalSession = "pty" })
+	_, updated := w.live.Update(nativeRunner, func(runner *session.Runner) { runner.TerminalSession = "pty" })
 	require.True(t, updated)
 	require.NoError(t, w.view.Show(t.Context(), nativeThread))
 

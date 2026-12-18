@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
@@ -20,7 +20,7 @@ func (p *Prompt) launchCarrying(
 	sending request,
 	planned Delivery,
 ) (
-	model.AgentPromptSubmission,
+	submission.Submission,
 	error,
 ) {
 	threadID := sending.record.ID
@@ -31,11 +31,11 @@ func (p *Prompt) launchCarrying(
 		Delivery: transcript.LedgerDeliveryRestart, Carrier: carrier,
 	})
 	if err != nil {
-		return model.AgentPromptSubmission{}, err
+		return submission.Submission{}, err
 	}
 	planned, err = p.displaceForDelivery(ctx, held, sending, planned)
 	if err != nil {
-		return model.AgentPromptSubmission{}, p.fail(ctx, threadID, sending.id, err)
+		return submission.Submission{}, p.fail(ctx, threadID, sending.id, err)
 	}
 	runnerID, err := p.deps.Spawner.Spawn(ctx, threadID, planned.provider, SpawnInput{
 		RunnerID:      carrier,
@@ -48,7 +48,7 @@ func (p *Prompt) launchCarrying(
 		Selection:     planned.selection,
 	})
 	if err != nil {
-		return model.AgentPromptSubmission{}, p.fail(ctx, threadID, sending.id, spawnFailure(ctx, err))
+		return submission.Submission{}, p.fail(ctx, threadID, sending.id, spawnFailure(ctx, err))
 	}
 	return p.commitSpawn(ctx, threadID, sending.id, runnerID)
 }
@@ -72,17 +72,17 @@ func (p *Prompt) commitSpawn(
 	requestID string,
 	runnerID string,
 ) (
-	result model.AgentPromptSubmission,
+	result submission.Submission,
 	err error,
 ) {
 	spawned, ok := p.deps.Runners.ByRunner(runnerID)
 	if !ok {
 		return result, uncertainOutcome(ctx, "read replacement runner", thread.ErrNoLiveRunner)
 	}
-	result = model.AgentPromptSubmission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
+	result = submission.Submission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
 	if result.TerminalSessionID == "" && !p.deps.API.Connected(runnerID) {
 		missing := uncertainOutcome(ctx, "replacement delivery identity is missing", nil)
-		return model.AgentPromptSubmission{}, p.fail(ctx, threadID, requestID, missing)
+		return submission.Submission{}, p.fail(ctx, threadID, requestID, missing)
 	}
 	return result, nil
 }

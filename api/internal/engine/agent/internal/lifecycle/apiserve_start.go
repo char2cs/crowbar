@@ -7,7 +7,8 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -43,7 +44,7 @@ func (s *ApiserveStart) Start(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) (
 	conn *RunnerConn,
 	connCtx context.Context,
@@ -56,7 +57,7 @@ func (s *ApiserveStart) Start(
 	if apiDialed(d) {
 		return s.dial(ctx, runnerID, d, tctx, origin)
 	}
-	steps := s.plan.APISteps(d, model.Selection{Model: tctx.Model, Effort: tctx.Effort})
+	steps := s.plan.APISteps(d, selection.Selection{Model: tctx.Model, Effort: tctx.Effort})
 	argv, declared := spawn.APIServeArgv(d, tctx, steps)
 	if !declared {
 		return nil, nil, nil
@@ -94,7 +95,7 @@ func (s *ApiserveStart) dial(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 	origin protocol.ApidriverOrigin,
 ) (
 	conn *RunnerConn,
@@ -167,7 +168,7 @@ func apiDialed(
 
 func expandArgv(
 	argv []string,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) (
 	expanded []string,
 ) {

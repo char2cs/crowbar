@@ -10,7 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelcanonical "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 func mergeMap(
@@ -59,18 +60,18 @@ func TestParse_PermissionCarriesTheWholePrompt(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Interrupt, "a permission is still an interruption")
-	assert.Equal(t, model.InterruptPermission, ev.Interrupt.Kind)
+	assert.Equal(t, modelcanonical.InterruptPermission, ev.Interrupt.Kind)
 
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceToolPermission, ev.Choice.Kind)
+	assert.Equal(t, choice.ToolPermission, ev.Choice.Kind)
 	assert.Equal(t, "81899da5", ev.Choice.PromptID)
 	assert.Equal(t, "Bash", ev.Choice.ToolName)
 	assert.Equal(t, "Bash", ev.Choice.Title)
 
 	require.Len(t, ev.Choice.Options, 4, "allow, deny, and both suggestions")
-	assert.Equal(t, model.ChoiceOptionAllow, ev.Choice.Options[0].Kind)
-	assert.Equal(t, model.ChoiceOptionDeny, ev.Choice.Options[1].Kind)
-	assert.Equal(t, model.ChoiceOptionSuggestion, ev.Choice.Options[2].Kind)
+	assert.Equal(t, choice.OptionAllow, ev.Choice.Options[0].Kind)
+	assert.Equal(t, choice.OptionDeny, ev.Choice.Options[1].Kind)
+	assert.Equal(t, choice.OptionSuggestion, ev.Choice.Options[2].Kind)
 	assert.Equal(t, "Allow this directory from now on", ev.Choice.Options[2].Label)
 	assert.Equal(t, "session", ev.Choice.Options[2].Description,
 		"the alternation falls through to destination when the suggestion has no mode")
@@ -126,10 +127,10 @@ func TestParse_ElicitationCarriesTheServerModeAndSchema(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Interrupt)
-	assert.Equal(t, model.InterruptElicitation, ev.Interrupt.Kind,
+	assert.Equal(t, modelcanonical.InterruptElicitation, ev.Interrupt.Kind,
 		"the elicitation interruption kind must actually be produced")
 	require.NotNil(t, ev.Choice)
-	assert.Equal(t, model.ChoiceElicitation, ev.Choice.Kind)
+	assert.Equal(t, choice.Elicitation, ev.Choice.Kind)
 	assert.Equal(t, "spike", ev.Choice.Title)
 	assert.Equal(t, "do you prefer A or B?", ev.Choice.Question)
 	assert.Equal(t, "form", ev.Choice.Mode)
@@ -148,7 +149,7 @@ func TestParse_ADescriptorMappingNoChoiceVocabularyReportsNoPrompt(t *testing.T)
 	require.NoError(t, err)
 	assert.Nil(t, ev.Choice, "no choice vocabulary declared, so no prompt is reported")
 	require.NotNil(t, ev.Interrupt)
-	assert.Equal(t, model.InterruptPermission, ev.Interrupt.Kind)
+	assert.Equal(t, modelcanonical.InterruptPermission, ev.Interrupt.Kind)
 	assert.Equal(t, "Bash", ev.Interrupt.Detail, "and the previous behaviour is untouched")
 }
 

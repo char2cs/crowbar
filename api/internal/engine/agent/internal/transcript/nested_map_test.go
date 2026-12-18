@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func TestMap_ANestedConversationsFactsAreItsScopes(
@@ -15,16 +17,16 @@ func TestMap_ANestedConversationsFactsAreItsScopes(
 ) {
 	c, _ := nestedChat(t)
 
-	rows, _ := c.mapped(toolEvent(model.HookToolPre, "ct1", "Bash"), nestedSource())
+	rows, _ := c.mapped(toolEvent(hook.ToolPre, "ct1", "Bash"), nestedSource())
 	require.Len(t, rows, 1)
 	assert.Equal(t, "child", rows[0].Scope)
 
-	rows, fx := c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), nestedSource())
+	rows, fx := c.mapped(permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), nestedSource())
 	require.Equal(t, []ledger.Kind{ledger.KindAsk}, kinds(rows), "an open scope's ask is waited on")
 	assert.Equal(t, "child", rows[0].Scope)
 	assert.NotEmpty(t, fx.HoldAsk)
 
-	none, _ := c.mapped(model.CanonicalEvent{Kind: model.HookUserPrompt}, nestedSource())
+	none, _ := c.mapped(canonical.Event{Kind: hook.UserPrompt}, nestedSource())
 	assert.Empty(t, none, "its parent talking to it opens no turn")
 }
 
@@ -33,7 +35,7 @@ func TestMap_ANestedConversationsEndIsItsStopWithItsReply(
 ) {
 	c, turnID := nestedChat(t)
 
-	rows, _ := c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, Message: "done"}, nestedSource())
+	rows, _ := c.mapped(canonical.Event{Kind: hook.TurnStop, Message: "done"}, nestedSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindSubagent}, kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)
@@ -41,7 +43,7 @@ func TestMap_ANestedConversationsEndIsItsStopWithItsReply(
 	_, running := c.st.RunningTurn()
 	assert.True(t, running, "the chat's own turn runs on")
 
-	rows, _ = c.mapped(model.CanonicalEvent{Kind: model.HookTurnFailed}, nestedSource())
+	rows, _ = c.mapped(canonical.Event{Kind: hook.TurnFailed}, nestedSource())
 	assert.Empty(t, rows, "it stops once")
 }
 
@@ -51,7 +53,7 @@ func TestMap_ANestedEndOfAnUnknownScopeIsStillRecorded(
 	c := liveChatRows(t)
 	turnID := c.typed("delegate")
 
-	rows, _ := c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, Message: "done"}, nestedSource())
+	rows, _ := c.mapped(canonical.Event{Kind: hook.TurnStop, Message: "done"}, nestedSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindSubagent}, kinds(rows))
 	for _, r := range rows {
@@ -64,9 +66,9 @@ func TestMap_ANestedAskAfterTheTurnClosedIsHeldOpen(
 	t *testing.T,
 ) {
 	c, _ := nestedChat(t)
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, Message: "delegated"}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.TurnStop, Message: "delegated"}, hooksSource())
 
-	rows, fx := c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), nestedSource())
+	rows, fx := c.mapped(permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), nestedSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindAsk}, kinds(rows))
 	assert.True(t, bodyOf[ledger.Ask](t, rows[0]).Answerable)

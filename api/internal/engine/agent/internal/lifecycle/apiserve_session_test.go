@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -18,7 +18,7 @@ func TestApiserveSessionEstablishFailureDropsConnection(t *testing.T) {
 	live := thread.NewLiveTable[lifecycle.RunnerExit]()
 	losses := lifecycle.NewResumeLosses(newFakeLedger(), live, conns)
 	_, err := lifecycle.NewApiserveSession(conns, losses).Establish(
-		context.Background(), conn, "r1", "codex", model.TemplateCtx{ChatID: "t1", Session: "s1"},
+		context.Background(), conn, "r1", "codex", template.Ctx{ChatID: "t1", Session: "s1"},
 	)
 	require.Error(t, err)
 	_, ok := conns.Get("r1")

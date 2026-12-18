@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -29,7 +29,7 @@ func (s *ApiserveSession) Establish(
 	conn *RunnerConn,
 	runnerID string,
 	providerID string,
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) (
 	sessionID string,
 	err error,
@@ -47,7 +47,7 @@ func (s *ApiserveSession) Establish(
 }
 
 func sessionValues(
-	tctx model.TemplateCtx,
+	tctx template.Ctx,
 ) (
 	values map[string]string,
 ) {

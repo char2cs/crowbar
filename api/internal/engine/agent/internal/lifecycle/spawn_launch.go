@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -134,7 +134,7 @@ func sessionArgSteps(
 ) (
 	steps []spawn.Step,
 ) {
-	parts := strings.Fields(spawn.Expand(arg, model.TemplateCtx{ID: sessionID}))
+	parts := strings.Fields(spawn.Expand(arg, template.Ctx{ID: sessionID}))
 	steps = make([]spawn.Step, 0, len(parts))
 	for _, part := range parts {
 		steps = append(steps, spawn.Step{Verb: passArgVerb, Args: map[string]any{"positional": part}})

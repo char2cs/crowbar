@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -21,8 +21,8 @@ func NewSelectionResolver(
 
 func (r *SelectionResolver) Resolve(
 	d *spawn.AliasDescriptor,
-	selection model.Selection,
-) model.Selection {
+	selection modelselection.Selection,
+) modelselection.Selection {
 	selection.PermissionLevel = r.levels.Resolve(r.levels.Available(d), selection.PermissionLevel)
 	if selection.Model != "" && !choiceAllowed(d, r.catalog.Models(d), selection.Model) {
 		selection.Model = ""

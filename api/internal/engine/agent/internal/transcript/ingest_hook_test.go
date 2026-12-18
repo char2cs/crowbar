@@ -16,7 +16,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelhook "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -35,15 +37,15 @@ const (
 
 type fakeRunners struct {
 	mu       sync.Mutex
-	byID     map[string]model.Runner
-	recorded map[string]model.Runner
+	byID     map[string]session.Runner
+	recorded map[string]session.Runner
 }
 
 func (r *fakeRunners) RecordedRunner(
 	_ context.Context,
 	id string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 	err error,
 ) {
@@ -54,7 +56,7 @@ func (r *fakeRunners) RecordedRunner(
 func (r *fakeRunners) RunnerByID(
 	id string,
 ) (
-	model.Runner,
+	session.Runner,
 	bool,
 ) {
 	r.mu.Lock()
@@ -72,16 +74,16 @@ func (r *fakeRunners) remove(
 }
 
 type scriptedParser struct {
-	parsed model.CanonicalEvent
+	parsed canonical.Event
 	err    error
 }
 
 func (p scriptedParser) ParseHook(
 	string,
 	[]byte,
-	model.Channel,
+	session.Channel,
 ) (
-	model.CanonicalEvent,
+	canonical.Event,
 	error,
 ) {
 	return p.parsed, p.err
@@ -95,7 +97,7 @@ type fakeHookAgents struct {
 
 func (d *fakeHookAgents) HookAgent(
 	context.Context,
-	model.Runner,
+	session.Runner,
 ) (
 	port.HookAgent,
 	error,
@@ -107,9 +109,9 @@ func (d *fakeHookAgents) HookAgent(
 }
 
 type dispatched struct {
-	runner  model.Runner
-	ev      model.CanonicalEvent
-	channel model.Channel
+	runner  session.Runner
+	ev      canonical.Event
+	channel session.Channel
 }
 
 type fakeTurns struct {
@@ -124,10 +126,10 @@ type fakeTurns struct {
 
 func (t *fakeTurns) RecordTelemetry(
 	context.Context,
-	model.Runner,
+	session.Runner,
 	port.HookAgent,
 	[]byte,
-	model.Channel,
+	session.Channel,
 ) error {
 	t.telemetry++
 	return t.err
@@ -135,7 +137,7 @@ func (t *fakeTurns) RecordTelemetry(
 
 func (t *fakeTurns) Mark(
 	_ context.Context,
-	_ model.Runner,
+	_ session.Runner,
 	row ledger.Row,
 ) error {
 	if t.err != nil {
@@ -147,11 +149,11 @@ func (t *fakeTurns) Mark(
 
 func (t *fakeTurns) Dispatch(
 	_ context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	_ port.HookAgent,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	_ []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	reply []byte,
 	ask string,
@@ -220,7 +222,7 @@ func newHookFixture() (
 	f hookFixture,
 ) {
 	f = hookFixture{
-		runners: &fakeRunners{byID: map[string]model.Runner{
+		runners: &fakeRunners{byID: map[string]session.Runner{
 			"runner-1": {ID: "runner-1", ProviderID: "p", CurrentChatID: "chat-1"},
 		}},
 		agents:  &fakeHookAgents{},
@@ -296,7 +298,7 @@ func (f hookFixture) send(
 	transcript.IngestReply,
 	error,
 ) {
-	return f.hook.Hook(ctx, "runner-1", "p", event, []byte(`{}`), model.ChannelHooks)
+	return f.hook.Hook(ctx, "runner-1", "p", event, []byte(`{}`), session.ChannelHooks)
 }
 
 func TestIngestHook_ARunnerWhoseChatWasErasedIsNotFoundAndNotDeadLettered(
@@ -304,7 +306,7 @@ func TestIngestHook_ARunnerWhoseChatWasErasedIsNotFoundAndNotDeadLettered(
 ) {
 	f := newHookFixture()
 
-	_, err := f.hook.Hook(t.Context(), "runner-gone", "p", "session_end", []byte(`{}`), model.ChannelHooks)
+	_, err := f.hook.Hook(t.Context(), "runner-gone", "p", "session_end", []byte(`{}`), session.ChannelHooks)
 
 	require.ErrorIs(t, err, transcript.ErrUnknownRunner)
 	require.ErrorIs(t, err, problem.ErrNotFound)
@@ -366,15 +368,15 @@ func TestIngestHook_AnAskIsHeldOnItsAskID(
 	t *testing.T,
 ) {
 	f := newHookFixture()
-	f.agents.parser.parsed = model.CanonicalEvent{Kind: model.HookPermission}
+	f.agents.parser.parsed = canonical.Event{Kind: modelhook.Permission}
 	f.turns.ask = "choice-1"
 
-	reply, err := f.hook.Hook(t.Context(), "runner-1", "p", "permission", []byte(`{}`), model.ChannelAPI)
+	reply, err := f.hook.Hook(t.Context(), "runner-1", "p", "permission", []byte(`{}`), session.ChannelAPI)
 
 	require.NoError(t, err)
 	assert.Equal(t, transcript.IngestReply{Ask: "choice-1"}, reply)
 	require.Len(t, f.turns.dispatched, 1)
-	assert.Equal(t, model.ChannelAPI, f.turns.dispatched[0].channel)
+	assert.Equal(t, session.ChannelAPI, f.turns.dispatched[0].channel)
 	f.hold(t)()
 }
 
@@ -450,9 +452,9 @@ func TestIngestHook_AnExitedRunnerItsChatsLedgerStartedTakesItsHooks(
 	t *testing.T,
 ) {
 	f := newHookFixture()
-	f.runners.recorded = map[string]model.Runner{"runner-0": {ID: "runner-0", CurrentChatID: "chat-1"}}
+	f.runners.recorded = map[string]session.Runner{"runner-0": {ID: "runner-0", CurrentChatID: "chat-1"}}
 
-	_, err := f.hook.Hook(t.Context(), "runner-0", "p", "turn_stop", []byte(`{}`), model.ChannelHooks)
+	_, err := f.hook.Hook(t.Context(), "runner-0", "p", "turn_stop", []byte(`{}`), session.ChannelHooks)
 
 	require.NoError(t, err)
 	require.Len(t, f.turns.dispatched, 1)
@@ -550,7 +552,7 @@ func TestIngestHook_TelemetryIsRecordedUnderTheChatsLockWithoutParsing(
 	f := newHookFixture()
 	f.agents.parser.err = errors.New("telemetry is never parsed as a hook")
 
-	reply, err := f.send(t.Context(), model.HookTelemetry)
+	reply, err := f.send(t.Context(), modelhook.Telemetry)
 
 	require.NoError(t, err)
 	assert.Equal(t, transcript.IngestReply{}, reply)
@@ -620,10 +622,10 @@ func BenchmarkIngestHook_AToolLoop(
 	b.Cleanup(func() { slog.SetDefault(previous) })
 	f := newHookFixture()
 	ctx := b.Context()
-	if _, err := f.send(ctx, model.HookSessionStart); err != nil {
+	if _, err := f.send(ctx, modelhook.SessionStart); err != nil {
 		b.Fatal(err)
 	}
-	events := [...]string{model.HookToolPre, model.HookToolPost}
+	events := [...]string{modelhook.ToolPre, modelhook.ToolPost}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := range b.N {

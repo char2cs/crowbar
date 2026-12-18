@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -68,7 +68,7 @@ func attachAndVerify(
 	require.Equal(t, tc.wantFork || tc.wantEnded, w.conn.Detached())
 	require.Equal(t, tc.wantEnded, len(w.exits.reconciled) == 1)
 	if tc.wantFork {
-		require.Equal(t, model.SurfaceTerminal, w.surfaces.Get(nativeRunner))
+		require.Equal(t, session.SurfaceTerminal, w.surfaces.Get(nativeRunner))
 	}
 }
 

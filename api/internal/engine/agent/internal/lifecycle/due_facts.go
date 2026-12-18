@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/event"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -32,7 +32,7 @@ func (f *DueFacts) MoveDue(
 	if err != nil {
 		return fmt.Errorf("lifecycle: move due: encode: %w", err)
 	}
-	fact := model.EventFact{Name: model.EventThreadMoveDue, Target: payload.Thread, Space: spaceID, Payload: body}
+	fact := event.Fact{Name: event.ThreadMoveDue, Target: payload.Thread, Space: spaceID, Payload: body}
 	tx, err := f.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("lifecycle: move due: begin: %w", err)

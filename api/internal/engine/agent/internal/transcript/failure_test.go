@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/turn"
 )
 
 func TestMap_AFailureKeepsItsReasonAndItsReply(
@@ -16,9 +18,9 @@ func TestMap_AFailureKeepsItsReasonAndItsReply(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, fx := c.mapped(model.CanonicalEvent{
-		Kind: model.HookTurnFailed, Message: "I could not",
-		Failure: &model.TurnFailure{Reason: "usage_limit", Detail: "out of credit", Kind: "limit"},
+	rows, fx := c.mapped(canonical.Event{
+		Kind: hook.TurnFailed, Message: "I could not",
+		Failure: &turn.Failure{Reason: "usage_limit", Detail: "out of credit", Kind: "limit"},
 	}, hooksSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindTurnFailed}, kinds(rows))
@@ -31,7 +33,7 @@ func TestMap_AFailureKeepsItsReasonAndItsReply(
 
 	c2 := liveChatRows(t)
 	c2.typed("go")
-	rows, _ = c2.mapped(model.CanonicalEvent{Kind: model.HookTurnFailed, Message: "boom"}, hooksSource())
+	rows, _ = c2.mapped(canonical.Event{Kind: hook.TurnFailed, Message: "boom"}, hooksSource())
 	require.Equal(t, []ledger.Kind{ledger.KindTurnFailed}, kinds(rows), "with no detail, the message is the detail")
 	assert.Equal(t, ledger.TurnFailed{Reason: ledger.ReasonTurnFailed, Detail: "boom"}, bodyOf[ledger.TurnFailed](t, rows[0]))
 }
@@ -41,14 +43,14 @@ func TestMap_AFailureWithNothingRunningSettlesTheCarriedPrompts(
 ) {
 	c := liveChatRows(t)
 	c.commit(crowbarPrompt(t, "req-2", "hello", ledger.DeliveryRestart))
-	rows, _ := c.mapped(model.CanonicalEvent{Kind: model.HookTurnFailed, TurnID: "p-1", Message: "401"}, hooksSource())
+	rows, _ := c.mapped(canonical.Event{Kind: hook.TurnFailed, TurnID: "p-1", Message: "401"}, hooksSource())
 	require.Equal(t, []ledger.Kind{ledger.KindTurnFailed, ledger.KindPromptSettled}, kinds(rows))
 	assert.Equal(t, ledger.ReasonTurnFailed, bodyOf[ledger.PromptSettled](t, rows[1]).Reason)
 
 	late := liveChatRows(t)
 	late.typed("go")
-	late.mapped(model.CanonicalEvent{Kind: model.HookTurnStop}, hooksSource())
+	late.mapped(canonical.Event{Kind: hook.TurnStop}, hooksSource())
 	late.commit(crowbarPrompt(t, "req-3", "next", ledger.DeliveryRestart))
-	rows, _ = late.mapped(model.CanonicalEvent{Kind: model.HookTurnFailed, Message: "late"}, hooksSource())
+	rows, _ = late.mapped(canonical.Event{Kind: hook.TurnFailed, Message: "late"}, hooksSource())
 	assert.Equal(t, []ledger.Kind{ledger.KindTurnFailed}, kinds(rows))
 }

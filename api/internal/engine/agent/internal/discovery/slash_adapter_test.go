@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
 func TestSlashAdapter_Probe_TheTextSectionAdapterReadsTheMarkedBlock(t *testing.T) {
 	got, err := slashProbe(t, descriptorWith(textSectionSpec()), textSectionReply(t, "- alpha: one"))
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"alpha"}, labelsOfKind(got, model.CatalogItemKindSkill))
+	assert.Equal(t, []string{"alpha"}, labelsOfKind(got, slash.CatalogItemKindSkill))
 }
 
 func TestSlashAdapter_Probe_TheInventoryAdapterListsTheEnabledRows(t *testing.T) {
@@ -27,7 +27,7 @@ func TestSlashAdapter_Probe_TheInventoryAdapterListsTheEnabledRows(t *testing.T)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a:brainstorming", "a:systematic-debugging", "a:writing-plans"},
-		labelsOfKind(got, model.CatalogItemKindSkill))
+		labelsOfKind(got, slash.CatalogItemKindSkill))
 }
 
 func TestSlashAdapter_Probe_AnUnknownAdapterIsMalformed(t *testing.T) {

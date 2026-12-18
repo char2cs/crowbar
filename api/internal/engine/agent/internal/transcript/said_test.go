@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -27,7 +28,7 @@ func TestMap_ATurnStopRecordsEachThoughtWithTheMessageItNames(
 		},
 	}
 
-	rows, _ := c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "two"}, s)
+	rows, _ := c.mapped(canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1", Message: "two"}, s)
 
 	require.Equal(t, []ledger.Kind{
 		ledger.KindAssistantText, ledger.KindAssistantText, ledger.KindReasoning, ledger.KindReasoning, ledger.KindTurnEnded,

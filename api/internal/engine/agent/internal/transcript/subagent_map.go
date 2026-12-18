@@ -4,12 +4,14 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func mapSubagent(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	rows []ledger.Row,
@@ -20,11 +22,11 @@ func mapSubagent(
 	}
 	sub := ev.Subagent
 	known, seen := st.SubagentOf(sub.ID)
-	if ev.Kind == model.HookSubagentPre && !seen {
+	if ev.Kind == hook.SubagentPre && !seen {
 		turnID, _ := turnFor(st, src, "", ev.TurnID)
 		return started(turnID, sub)
 	}
-	if ev.Kind == model.HookSubagentPre {
+	if ev.Kind == hook.SubagentPre {
 		return resumed(known)
 	}
 	finished := seen && !known.Status.Live()
@@ -68,7 +70,7 @@ func resumed(
 
 func started(
 	turnID string,
-	sub *model.SubagentEvent,
+	sub *subagent.Event,
 ) (
 	[]ledger.Row,
 	error,
@@ -81,7 +83,7 @@ func started(
 
 func ended(
 	phase string,
-	sub *model.SubagentEvent,
+	sub *subagent.Event,
 ) (
 	body ledger.SubagentBody,
 ) {

@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func TestMap_AHandBackOpensAProviderTurnWithNoUserMessage(
@@ -15,13 +17,13 @@ func TestMap_AHandBackOpensAProviderTurnWithNoUserMessage(
 ) {
 	c := liveChatRows(t)
 	c.typed("delegate")
-	c.mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentPre, Subagent: &model.SubagentEvent{ID: "A", AgentType: "explorer"},
+	c.mapped(canonical.Event{
+		Kind: hook.SubagentPre, Subagent: &subagent.Event{ID: "A", AgentType: "explorer"},
 	}, hooksSource())
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.TurnStop}, hooksSource())
 
-	rows, _ := c.mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentResult, TurnID: "pt-2", Subagent: &model.SubagentEvent{ID: "A", Result: "alpha"},
+	rows, _ := c.mapped(canonical.Event{
+		Kind: hook.SubagentResult, TurnID: "pt-2", Subagent: &subagent.Event{ID: "A", Result: "alpha"},
 	}, hooksSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindSubagent, ledger.KindTurnStarted}, kinds(rows))
@@ -33,8 +35,8 @@ func TestMap_AHandBackOpensAProviderTurnWithNoUserMessage(
 	a, _ := c.st.SubagentOf("A")
 	assert.Equal(t, ledger.SubagentDone, a.Status)
 
-	again, _ := c.mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentResult, TurnID: "pt-2", Subagent: &model.SubagentEvent{ID: "A", Result: "alpha"},
+	again, _ := c.mapped(canonical.Event{
+		Kind: hook.SubagentResult, TurnID: "pt-2", Subagent: &subagent.Event{ID: "A", Result: "alpha"},
 	}, hooksSource())
 	assert.Empty(t, again, "a retried hand-back records nothing twice")
 }
@@ -44,10 +46,10 @@ func TestMap_AHandBackOfAnUnknownSubagentStartsIt(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.TurnStop}, hooksSource())
 
-	rows, _ := c.mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentResult, TurnID: "pt-2", Subagent: &model.SubagentEvent{ID: "Z", Result: "late"},
+	rows, _ := c.mapped(canonical.Event{
+		Kind: hook.SubagentResult, TurnID: "pt-2", Subagent: &subagent.Event{ID: "Z", Result: "late"},
 	}, hooksSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindSubagent, ledger.KindSubagent, ledger.KindTurnStarted}, kinds(rows))

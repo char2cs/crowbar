@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 type fakeLedgerWatcher struct {
@@ -74,7 +74,7 @@ func (c switchPendingCase) run(
 	t *testing.T,
 ) {
 	t.Helper()
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	store := storeWith(t, pendingPromptRows(t, c.owner))
 	watcher := &fakeLedgerWatcher{store: store, err: c.watchErr, onWatch: func() { live.Remove("r1") }}
 	pending := lifecycle.NewSwitchPending(lifecycle.NewSwitchOrphans(store, live), watcher)
@@ -108,7 +108,7 @@ func TestSwitchPendingWaitOutWithNothingPending(t *testing.T) {
 }
 
 func TestSwitchPendingWaitOutStopsWhenPreempted(t *testing.T) {
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	store := storeWith(t, pendingPromptRows(t, "r1"))
 	pending := lifecycle.NewSwitchPending(lifecycle.NewSwitchOrphans(store, live), &fakeLedgerWatcher{store: store})
 	hold, _ := newHold(t)

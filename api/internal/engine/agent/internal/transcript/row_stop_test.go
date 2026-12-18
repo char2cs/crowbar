@@ -7,7 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -27,7 +31,7 @@ func TestMap_ATurnStopRecordsItsReplyWithItsEnd(
 		Diff:      []transcript.RowDraftText{{TurnID: turnID, ID: turnID, Text: "+x"}},
 	}
 
-	rows, fx := c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "streamed, finished", Effort: "high"}, s)
+	rows, fx := c.mapped(canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1", Message: "streamed, finished", Effort: "high"}, s)
 
 	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindReasoning, ledger.KindTurnEnded}, kinds(rows))
 	reply := bodyOf[ledger.AssistantText](t, rows[0])
@@ -60,7 +64,7 @@ func TestMap_ATurnsEndAbandonsTheAsksNothingElseHolds(
 			tc.before(c)
 			asks := raiseTwoAsks(t, c)
 
-			rows, _ := c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop}, hooksSource())
+			rows, _ := c.mapped(canonical.Event{Kind: hook.TurnStop}, hooksSource())
 
 			assert.Equal(t, askIDsAt(asks, tc.closed), abandonedAskIDs(t, rows[:len(rows)-1]))
 		})
@@ -70,8 +74,8 @@ func TestMap_ATurnsEndAbandonsTheAsksNothingElseHolds(
 func startSubagentA(
 	c *chatRows,
 ) {
-	c.mapped(model.CanonicalEvent{
-		Kind: model.HookSubagentPre, Subagent: &model.SubagentEvent{ID: "A", AgentType: "x"},
+	c.mapped(canonical.Event{
+		Kind: hook.SubagentPre, Subagent: &subagent.Event{ID: "A", AgentType: "x"},
 	}, hooksSource())
 }
 
@@ -85,9 +89,9 @@ func raiseTwoAsks(
 	unheld := hooksSource()
 	unheld.Answerable = false
 	for i, src := range []transcript.RowSource{hooksSource(), unheld} {
-		c.mapped(model.CanonicalEvent{
-			Kind:   model.HookPermission,
-			Choice: &model.ChoicePrompt{Kind: "tool_permission", ToolName: []string{"Bash", "Read"}[i]},
+		c.mapped(canonical.Event{
+			Kind:   hook.Permission,
+			Choice: &choice.Prompt{Kind: "tool_permission", ToolName: []string{"Bash", "Read"}[i]},
 		}, src)
 	}
 	asks = c.st.PendingAsks()
@@ -128,7 +132,7 @@ func TestMap_AnIdleEndsTheRunningTurn(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, _ := c.mapped(model.CanonicalEvent{Kind: model.HookIdle}, hooksSource())
+	rows, _ := c.mapped(canonical.Event{Kind: hook.Idle}, hooksSource())
 
 	require.Equal(t, []ledger.Kind{ledger.KindTurnEnded}, kinds(rows))
 	assert.Equal(t, ledger.ReasonProviderIdle, bodyOf[ledger.TurnEnded](t, rows[0]).Reason)
@@ -139,11 +143,11 @@ func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
 ) {
 	c := liveChatRows(t)
 	turnID := c.typed("go")
-	c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
+	c.mapped(permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
 	s := hooksSource()
 	s.Live = transcript.RowUnrecorded{Answers: []transcript.RowDraftText{{TurnID: turnID, ID: "a1", Text: "streamed"}}}
 
-	rows, fx := c.mapped(model.CanonicalEvent{Kind: model.HookIdle}, s)
+	rows, fx := c.mapped(canonical.Event{Kind: hook.Idle}, s)
 
 	require.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindAskResolved, ledger.KindTurnEnded}, kinds(rows))
 	assert.Equal(t, "streamed", bodyOf[ledger.AssistantText](t, rows[0]).Text)
@@ -156,11 +160,11 @@ func TestMap_AnIdleWithNothingRunningEndsNoTurn(
 ) {
 	c := liveChatRows(t)
 	c.commit(crowbarPrompt(t, "req-1", "hello", ledger.DeliveryRestart), crowbarPrompt(t, "req-2", "/context", ledger.DeliveryRestart))
-	c.mapped(model.CanonicalEvent{Kind: model.HookCompactPre, TurnID: "compact-1"}, hooksSource())
-	c.mapped(model.CanonicalEvent{Kind: model.HookCompactPost, TurnID: "compact-1"}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.CompactPre, TurnID: "compact-1"}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.CompactPost, TurnID: "compact-1"}, hooksSource())
 	src := hooksSource()
-	src.Channel = model.ChannelAPI
-	rows, fx := c.mapped(model.CanonicalEvent{Kind: model.HookIdle}, src)
+	src.Channel = session.ChannelAPI
+	rows, fx := c.mapped(canonical.Event{Kind: hook.Idle}, src)
 	assert.Empty(t, rows)
 	assert.Empty(t, fx.Ended)
 	src = hooksSource()
@@ -169,7 +173,7 @@ func TestMap_AnIdleWithNothingRunningEndsNoTurn(
 	) bool {
 		return text == "/context"
 	}
-	rows, _ = c.mapped(model.CanonicalEvent{Kind: model.HookIdle}, src)
+	rows, _ = c.mapped(canonical.Event{Kind: hook.Idle}, src)
 	require.Equal(t, []ledger.Kind{ledger.KindPromptSettled, ledger.KindPromptSettled}, kinds(rows))
 	assert.Equal(t, []string{ledger.ReasonProviderBuiltin, ledger.ReasonNotAcknowledged}, []string{bodyOf[ledger.PromptSettled](t, rows[0]).Reason, bodyOf[ledger.PromptSettled](t, rows[1]).Reason})
 }
@@ -179,11 +183,11 @@ func TestMap_ALateTurnStopIsWrittenToItsTurn(
 ) {
 	c := liveChatRows(t)
 	turnID := c.typed("go")
-	c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1"}, hooksSource())
+	c.mapped(canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1"}, hooksSource())
 	s := hooksSource()
 	s.Live.Answers = []transcript.RowDraftText{{TurnID: turnID, ID: "a1", Text: "the whole final answer"}}
 
-	rows, fx := c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1", Message: "late"}, s)
+	rows, fx := c.mapped(canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1", Message: "late"}, s)
 
 	require.Equal(t, []ledger.Kind{ledger.KindAssistantText}, kinds(rows))
 	assert.Equal(t, turnID, rows[0].TurnID)

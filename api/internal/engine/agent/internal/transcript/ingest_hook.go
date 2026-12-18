@@ -7,7 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -34,7 +35,7 @@ func (i *IngestHook) Hook(
 	provider string,
 	event string,
 	raw []byte,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	IngestReply,
 	error,
@@ -57,7 +58,7 @@ func (i *IngestHook) Hook(
 	if err != nil {
 		return IngestReply{}, i.refuse(ctx, call, chatID, reasonNoDescriptor, fmt.Errorf("transcript: resolve descriptor: %w", err))
 	}
-	if event == model.HookTelemetry {
+	if event == hook.Telemetry {
 		return IngestReply{}, i.record(ctx, call, runner, func() error {
 			return i.deps.Turns.RecordTelemetry(ctx, runner, agent, raw, channel)
 		})
@@ -68,9 +69,9 @@ func (i *IngestHook) Hook(
 func (i *IngestHook) dispatch(
 	ctx context.Context,
 	call deadletterCall,
-	runner model.Runner,
+	runner session.Runner,
 	agent port.HookAgent,
-	channel model.Channel,
+	channel session.Channel,
 ) (
 	reply IngestReply,
 	err error,
@@ -98,7 +99,7 @@ func (i *IngestHook) resolve(
 	ctx context.Context,
 	runnerID string,
 ) (
-	runner model.Runner,
+	runner session.Runner,
 	ok bool,
 	err error,
 ) {
@@ -107,7 +108,7 @@ func (i *IngestHook) resolve(
 	}
 	runner, ok, err = i.deps.Runners.RecordedRunner(ctx, runnerID)
 	if err != nil {
-		return model.Runner{}, false, fmt.Errorf("transcript: resolve runner %s: %w", runnerID, err)
+		return session.Runner{}, false, fmt.Errorf("transcript: resolve runner %s: %w", runnerID, err)
 	}
 	return runner, ok, nil
 }
@@ -115,7 +116,7 @@ func (i *IngestHook) resolve(
 func (i *IngestHook) record(
 	ctx context.Context,
 	call deadletterCall,
-	runner model.Runner,
+	runner session.Runner,
 	write func() error,
 ) error {
 	chatID := runner.CurrentChatID

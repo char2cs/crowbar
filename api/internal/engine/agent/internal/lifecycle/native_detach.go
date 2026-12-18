@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -46,7 +46,7 @@ func NewNativeDetach(
 func (d *NativeDetach) Detach(
 	ctx context.Context,
 	hold *thread.LiveHold,
-	runner model.Runner,
+	runner session.Runner,
 	view thread.LiveAttachedView[*spawn.AliasDescriptor],
 ) error {
 	threadID := runner.CurrentChatID
@@ -67,7 +67,7 @@ func (d *NativeDetach) Detach(
 		return nil
 	}
 	d.reconnect(ctx, runner, view)
-	d.surfaces.Set(runner.ID, model.SurfaceChat)
+	d.surfaces.Set(runner.ID, session.SurfaceChat)
 	d.watchOrExit(ctx, runner, view)
 	return nil
 }
@@ -86,7 +86,7 @@ func (d *NativeDetach) endView(
 
 func (d *NativeDetach) reconnect(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	view thread.LiveAttachedView[*spawn.AliasDescriptor],
 ) {
 	_, err := d.transport.ForSurface(ctx, runner.ID, view.Agent, view.Template, "", "")
@@ -98,7 +98,7 @@ func (d *NativeDetach) reconnect(
 
 func (d *NativeDetach) watchOrExit(
 	ctx context.Context,
-	runner model.Runner,
+	runner session.Runner,
 	view thread.LiveAttachedView[*spawn.AliasDescriptor],
 ) {
 	if runner.TerminalSession != "" {

@@ -12,7 +12,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	modeltelemetry "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -146,14 +151,14 @@ type scriptedAgent struct {
 	injected     func(string) bool
 	sigils       []string
 	escape       string
-	capability   model.AnswerCapability
+	capability   modelanswer.Capability
 	capable      bool
 	denial       string
 	denies       bool
 	rendered     []byte
 	renderErr    error
 	compactText  string
-	telemetry    model.Telemetry
+	telemetry    modeltelemetry.Telemetry
 	telemetryErr error
 }
 
@@ -164,9 +169,9 @@ func (a *scriptedAgent) bundle() port.HookAgent {
 func (a *scriptedAgent) ParseTelemetry(
 	[]byte,
 	time.Time,
-	model.Channel,
+	session.Channel,
 ) (
-	model.Telemetry,
+	modeltelemetry.Telemetry,
 	error,
 ) {
 	return a.telemetry, a.telemetryErr
@@ -175,7 +180,7 @@ func (a *scriptedAgent) ParseTelemetry(
 func (a *scriptedAgent) AnswerCapability(
 	string,
 ) (
-	model.AnswerCapability,
+	modelanswer.Capability,
 	bool,
 ) {
 	return a.capability, a.capable
@@ -184,7 +189,7 @@ func (a *scriptedAgent) AnswerCapability(
 func (a *scriptedAgent) RenderAnswer(
 	string,
 	[]byte,
-	model.AnswerDecision,
+	modelanswer.Decision,
 ) (
 	[]byte,
 	error,
@@ -340,14 +345,14 @@ func (h *heldAnswers) Hold(
 }
 
 type memoryTelemetry struct {
-	reports map[string]model.Telemetry
+	reports map[string]modeltelemetry.Telemetry
 	gone    []string
 }
 
 func (m *memoryTelemetry) Set(
 	_ context.Context,
 	chatID string,
-	report model.Telemetry,
+	report modeltelemetry.Telemetry,
 ) {
 	m.reports[chatID] = report
 }
@@ -355,7 +360,7 @@ func (m *memoryTelemetry) Set(
 func (m *memoryTelemetry) Get(
 	chatID string,
 ) (
-	model.Telemetry,
+	modeltelemetry.Telemetry,
 	bool,
 ) {
 	report, ok := m.reports[chatID]
@@ -387,7 +392,7 @@ func (r *recordedTitles) RenameThread(
 
 type frameSpy struct {
 	deltas    []ledger.FeedDelta
-	telemetry []model.Telemetry
+	telemetry []modeltelemetry.Telemetry
 	gone      []string
 }
 
@@ -400,7 +405,7 @@ func (f *frameSpy) FeedDelta(
 
 func (f *frameSpy) Telemetry(
 	_ string,
-	report model.Telemetry,
+	report modeltelemetry.Telemetry,
 ) {
 	f.telemetry = append(f.telemetry, report)
 }
@@ -460,12 +465,12 @@ func (i injectedPrefixes) ConsumeInjectedPrefix(
 
 type recorderTurns struct {
 	ending  bool
-	started []model.CanonicalEvent
+	started []canonical.Event
 }
 
 func (r *recorderTurns) TurnRunner(
 	_ string,
-	open func(model.Runner) error,
+	open func(session.Runner) error,
 ) (
 	bool,
 	error,
@@ -473,13 +478,13 @@ func (r *recorderTurns) TurnRunner(
 	if r.ending {
 		return false, nil
 	}
-	return true, open(model.Runner{})
+	return true, open(session.Runner{})
 }
 
 func (r *recorderTurns) HandleSessionStart(
 	_ context.Context,
-	_ model.Runner,
-	ev model.CanonicalEvent,
+	_ session.Runner,
+	ev canonical.Event,
 ) error {
 	r.started = append(r.started, ev)
 	return nil
@@ -504,8 +509,8 @@ func (s *surfaceSpy) TelemetryOnChatSurface(
 }
 
 type fakeScreens struct {
-	notice model.TerminalNotice
-	prompt model.TerminalPrompt
+	notice terminal.Notice
+	prompt terminal.Prompt
 	known  bool
 }
 
@@ -522,7 +527,7 @@ func (f fakeScreens) Screens(
 func (f fakeScreens) MatchTerminalPrompt(
 	screen string,
 ) (
-	model.TerminalPrompt,
+	terminal.Prompt,
 	bool,
 ) {
 	return f.prompt, screen == f.prompt.Needle
@@ -531,7 +536,7 @@ func (f fakeScreens) MatchTerminalPrompt(
 func (f fakeScreens) MatchTerminalNotice(
 	screen string,
 ) (
-	model.TerminalNotice,
+	terminal.Notice,
 	bool,
 ) {
 	return f.notice, screen == f.notice.Needle
@@ -541,7 +546,7 @@ type ingestFixture struct {
 	ingest    *transcript.Ingest
 	ledger    *chatLedger
 	agent     *scriptedAgent
-	runner    model.Runner
+	runner    session.Runner
 	turns     *recorderTurns
 	titles    *recordedTitles
 	frames    *frameSpy
@@ -566,12 +571,12 @@ func newIngestFixture(
 	f = &ingestFixture{
 		ledger:    newChatLedger(),
 		agent:     &scriptedAgent{persists: "disk", opens: map[string]bool{}, surfaces: map[string][]string{}},
-		runner:    model.Runner{ID: fixtureRunner, ProviderID: testProvider, CurrentChatID: testChat},
+		runner:    session.Runner{ID: fixtureRunner, ProviderID: testProvider, CurrentChatID: testChat},
 		turns:     &recorderTurns{},
 		titles:    &recordedTitles{},
 		frames:    &frameSpy{},
 		answers:   &heldAnswers{},
-		telemetry: &memoryTelemetry{reports: map[string]model.Telemetry{}},
+		telemetry: &memoryTelemetry{reports: map[string]modeltelemetry.Telemetry{}},
 		surface:   &surfaceSpy{onSurface: true},
 		blobs:     &blobShelf{data: map[string][]byte{}},
 		naming:    &namingCounter{},
@@ -596,20 +601,20 @@ func (f *ingestFixture) build() {
 
 func (f *ingestFixture) dispatch(
 	t *testing.T,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) (
 	[]byte,
 	string,
 	error,
 ) {
 	t.Helper()
-	return f.ingest.Dispatch(t.Context(), f.runner, f.agent.bundle(), ev, []byte(`{}`), model.ChannelHooks)
+	return f.ingest.Dispatch(t.Context(), f.runner, f.agent.bundle(), ev, []byte(`{}`), session.ChannelHooks)
 }
 
 func (f *ingestFixture) dispatchOn(
 	t *testing.T,
-	channel model.Channel,
-	evs ...model.CanonicalEvent,
+	channel session.Channel,
+	evs ...canonical.Event,
 ) {
 	t.Helper()
 	for _, ev := range evs {
@@ -636,9 +641,9 @@ func TestIngest_ForgettingAChatDropsWhatItHeldInMemory(
 ) {
 	f := newIngestFixture(t)
 	f.agent.endsAtAction = true
-	f.dispatchOn(t, model.ChannelHooks,
-		model.CanonicalEvent{Kind: model.HookUserPrompt, TurnID: "pt-1", Message: "go"},
-		delta(model.HookMessageDelta, "m1", "partial words"),
+	f.dispatchOn(t, session.ChannelHooks,
+		canonical.Event{Kind: hook.UserPrompt, TurnID: "pt-1", Message: "go"},
+		delta(hook.MessageDelta, "m1", "partial words"),
 	)
 	require.NotEmpty(t, f.ingest.Snapshot(testChat, f.state(t)))
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -16,26 +16,26 @@ func (p *Prompt) replayPrior(
 	requestID string,
 	text string,
 ) (
-	submission model.AgentPromptSubmission,
+	submission modelsubmission.Submission,
 	done bool,
 	err error,
 ) {
 	st, err := p.settleOrphaned(ctx, threadID)
 	if err != nil {
-		return model.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: %w", err)
+		return modelsubmission.Submission{}, true, fmt.Errorf("prompt: send: %w", err)
 	}
 	prior, replay, err := priorPrompt(st, requestID, text)
 	if err != nil {
-		return model.AgentPromptSubmission{}, true, err
+		return modelsubmission.Submission{}, true, err
 	}
 	if !replay {
-		return model.AgentPromptSubmission{}, false, nil
+		return modelsubmission.Submission{}, false, nil
 	}
 	carrier, ok := p.deps.Runners.ByRunner(prior.RunnerID)
 	if !ok {
-		return model.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", thread.ErrNoLiveRunner)
+		return modelsubmission.Submission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", thread.ErrNoLiveRunner)
 	}
-	return model.AgentPromptSubmission{RunnerID: prior.RunnerID, TerminalSessionID: carrier.TerminalSession}, true, nil
+	return modelsubmission.Submission{RunnerID: prior.RunnerID, TerminalSessionID: carrier.TerminalSession}, true, nil
 }
 
 func (p *Prompt) settleOrphaned(

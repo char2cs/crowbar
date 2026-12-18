@@ -7,7 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -16,9 +20,9 @@ func TestMap_AnAskBindsToTheOpenToolOfItsScope(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	c.mapped(toolEvent(model.HookToolPre, "t1", "Bash"), hooksSource())
+	c.mapped(toolEvent(hook.ToolPre, "t1", "Bash"), hooksSource())
 
-	rows, _ := c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
+	rows, _ := c.mapped(permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
 
 	assert.Equal(t, "t1", bodyOf[ledger.Ask](t, rows[0]).ToolID)
 }
@@ -29,9 +33,9 @@ func TestMap_AnAskSaysWhichOptionCarriesAReason(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, _ := c.mapped(permission(model.ChoicePrompt{
+	rows, _ := c.mapped(permission(modelchoice.Prompt{
 		Kind: "tool_permission", ToolName: "Bash",
-		Options: []model.ChoiceOption{{ID: "allow", Kind: "allow"}, {ID: "deny", Kind: "deny", Reason: true}},
+		Options: []modelchoice.Option{{ID: "allow", Kind: "allow"}, {ID: "deny", Kind: "deny", Reason: true}},
 	}), hooksSource())
 
 	assert.JSONEq(t, `[{"id":"allow","kind":"allow"},{"id":"deny","kind":"deny","reason":true}]`,
@@ -44,10 +48,10 @@ func TestMap_AHeldAskIsAnswerable(
 	c := liveChatRows(t)
 	c.typed("go")
 
-	rows, fx := c.mapped(permission(model.ChoicePrompt{
+	rows, fx := c.mapped(permission(modelchoice.Prompt{
 		Kind: "question", PromptID: "p1", Title: "Pick", Question: "which?", Mode: "form", Multi: true,
-		Options:   []model.ChoiceOption{{ID: "a", Kind: "answer", Label: "A"}},
-		Questions: []model.PromptQuestion{{ID: "q1", Text: "and?", Options: []model.ChoiceOption{{ID: "b"}}}},
+		Options:   []modelchoice.Option{{ID: "a", Kind: "answer", Label: "A"}},
+		Questions: []modelchoice.PromptQuestion{{ID: "q1", Text: "and?", Options: []modelchoice.Option{{ID: "b"}}}},
 		Schema:    []byte(`{"type":"object"}`),
 	}), hooksSource())
 
@@ -69,7 +73,7 @@ func TestMap_AnAskCrowbarCannotHoldIsNotAnswerable(
 	s := hooksSource()
 	s.Answerable = false
 
-	rows, fx := c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), s)
+	rows, fx := c.mapped(permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), s)
 
 	assert.False(t, bodyOf[ledger.Ask](t, rows[0]).Answerable)
 	assert.Empty(t, fx.HoldAsk)
@@ -79,11 +83,11 @@ func TestMap_AnAskCrowbarCannotHoldIsNotAnswerable(
 func TestMap_AnAskIsOpenAndAnswerableExactlyWhenItIsHeld(
 	t *testing.T,
 ) {
-	ask := permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"})
+	ask := permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"})
 	inA := func(
-		ev model.CanonicalEvent,
-	) model.CanonicalEvent {
-		ev.Subagent = &model.SubagentEvent{ID: "A"}
+		ev canonical.Event,
+	) canonical.Event {
+		ev.Subagent = &subagent.Event{ID: "A"}
 		return ev
 	}
 	outlived := func(
@@ -92,8 +96,8 @@ func TestMap_AnAskIsOpenAndAnswerableExactlyWhenItIsHeld(
 		t.Helper()
 		c := liveChatRows(t)
 		c.typed("go")
-		c.mapped(inA(model.CanonicalEvent{Kind: model.HookSubagentPre}), hooksSource())
-		c.mapped(model.CanonicalEvent{Kind: model.HookTurnStop, TurnID: "pt-1"}, hooksSource())
+		c.mapped(inA(canonical.Event{Kind: hook.SubagentPre}), hooksSource())
+		c.mapped(canonical.Event{Kind: hook.TurnStop, TurnID: "pt-1"}, hooksSource())
 		return c
 	}
 	gone := hooksSource()
@@ -102,7 +106,7 @@ func TestMap_AnAskIsOpenAndAnswerableExactlyWhenItIsHeld(
 	unheld.Answerable = false
 	for name, tc := range map[string]struct {
 		chat func(*testing.T) *chatRows
-		ev   model.CanonicalEvent
+		ev   canonical.Event
 		src  transcript.RowSource
 		held bool
 	}{
@@ -130,7 +134,7 @@ func TestMap_AnAskIsOpenAndAnswerableExactlyWhenItIsHeld(
 func TestMap_ARepeatedAskJoinsTheFirst(
 	t *testing.T,
 ) {
-	for name, choice := range map[string]model.ChoicePrompt{
+	for name, choice := range map[string]modelchoice.Prompt{
 		"by tool":      {Kind: "tool_permission", ToolName: "Bash"},
 		"by prompt id": {Kind: "tool_permission", PromptID: "p1", ToolName: "Edit"},
 		"by question":  {Kind: "question", Question: "which?"},
@@ -138,25 +142,25 @@ func TestMap_ARepeatedAskJoinsTheFirst(
 		t.Run(name+"/hooks", func(
 			t *testing.T,
 		) {
-			assertRepeatedAsk(t, choice, model.ChannelHooks)
+			assertRepeatedAsk(t, choice, session.ChannelHooks)
 		})
 		t.Run(name+"/api", func(
 			t *testing.T,
 		) {
-			assertRepeatedAsk(t, choice, model.ChannelAPI)
+			assertRepeatedAsk(t, choice, session.ChannelAPI)
 		})
 	}
 }
 
 func assertRepeatedAsk(
 	t *testing.T,
-	choice model.ChoicePrompt,
-	channel model.Channel,
+	choice modelchoice.Prompt,
+	channel session.Channel,
 ) {
 	t.Helper()
 	c := liveChatRows(t)
 	c.typed("go")
-	c.mapped(toolEvent(model.HookToolPre, "t1", "Bash"), hooksSource())
+	c.mapped(toolEvent(hook.ToolPre, "t1", "Bash"), hooksSource())
 	s := hooksSource()
 	s.Channel = channel
 
@@ -175,9 +179,9 @@ func TestMap_ARepeatOfAnAskNotHeldIsNotHeld(
 	c.typed("go")
 	s := hooksSource()
 	s.Answerable = false
-	c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), s)
+	c.mapped(permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), s)
 
-	_, fx := c.mapped(permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
+	_, fx := c.mapped(permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), hooksSource())
 
 	assert.Empty(t, fx.HoldAsk)
 }
@@ -198,7 +202,7 @@ func TestMap_AnAskBindsByToolNameAndCanonicalInput(
 			openBashCall(c, "t1", `{"command":"ls","timeout":5}`)
 			openBashCall(c, "t2", `{"command":"pwd"}`)
 
-			rows, _ := c.mapped(permission(model.ChoicePrompt{
+			rows, _ := c.mapped(permission(modelchoice.Prompt{
 				Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(tc.input),
 			}), hooksSource())
 
@@ -212,7 +216,7 @@ func openBashCall(
 	id string,
 	input string,
 ) {
-	ev := toolEvent(model.HookToolPre, id, "Bash")
+	ev := toolEvent(hook.ToolPre, id, "Bash")
 	ev.Tool.Input = []byte(input)
 	c.mapped(ev, hooksSource())
 }
@@ -222,12 +226,12 @@ func TestRegression_AsksOfDifferentInputsNeverJoin(
 ) {
 	c := liveChatRows(t)
 	c.typed("go")
-	c.mapped(toolEvent(model.HookToolPre, "t1", "Bash"), hooksSource())
-	c.mapped(toolEvent(model.HookToolPre, "t2", "Bash"), hooksSource())
+	c.mapped(toolEvent(hook.ToolPre, "t1", "Bash"), hooksSource())
+	c.mapped(toolEvent(hook.ToolPre, "t2", "Bash"), hooksSource())
 	ask := func(
 		command string,
-	) model.CanonicalEvent {
-		return permission(model.ChoicePrompt{
+	) canonical.Event {
+		return permission(modelchoice.Prompt{
 			Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(`{"command":"` + command + `"}`),
 		})
 	}
@@ -257,11 +261,11 @@ func TestMap_AnAskNoOpenCallWasGivenTheInputOfIsReported(
 		) {
 			c := liveChatRows(t)
 			c.typed("go")
-			pre := toolEvent(model.HookToolPre, "t1", "Bash")
+			pre := toolEvent(hook.ToolPre, "t1", "Bash")
 			pre.Tool.Input = []byte(`{"command":"ls"}`)
 			c.mapped(pre, hooksSource())
 
-			rows, fx := c.mapped(permission(model.ChoicePrompt{
+			rows, fx := c.mapped(permission(modelchoice.Prompt{
 				Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(tc.input),
 			}), hooksSource())
 
@@ -272,7 +276,7 @@ func TestMap_AnAskNoOpenCallWasGivenTheInputOfIsReported(
 	}
 	c := liveChatRows(t)
 	c.typed("go")
-	_, fx := c.mapped(permission(model.ChoicePrompt{
+	_, fx := c.mapped(permission(modelchoice.Prompt{
 		Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(`{"command":"ls"}`),
 	}), hooksSource())
 	assert.Empty(t, fx.Unbound, "no call of its tool is open")
@@ -285,13 +289,13 @@ func TestMap_AnAPIAskCrowbarDoesNotHoldIsClosedAsRefused(
 		edit func(*transcript.RowSource),
 	) transcript.RowSource {
 		s := hooksSource()
-		s.Channel = model.ChannelAPI
+		s.Channel = session.ChannelAPI
 		edit(&s)
 		return s
 	}
-	bash := permission(model.ChoicePrompt{Kind: "tool_permission", ToolName: "Bash"})
+	bash := permission(modelchoice.Prompt{Kind: "tool_permission", ToolName: "Bash"})
 	for name, tc := range map[string]struct {
-		ev  model.CanonicalEvent
+		ev  canonical.Event
 		src transcript.RowSource
 	}{
 		"one it cannot hold": {bash, api(func(
@@ -299,7 +303,7 @@ func TestMap_AnAPIAskCrowbarDoesNotHoldIsClosedAsRefused(
 		) {
 			s.Answerable = false
 		})},
-		"one offering no choice": {model.CanonicalEvent{Kind: model.HookPermission}, api(func(
+		"one offering no choice": {canonical.Event{Kind: hook.Permission}, api(func(
 			*transcript.RowSource,
 		) {
 		})},

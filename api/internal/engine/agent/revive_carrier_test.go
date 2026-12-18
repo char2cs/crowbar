@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -29,7 +30,7 @@ func TestReviveLauncher_ALiveThreadWithNoStagedProviderLaunchesNothing(t *testin
 	w := newWorld(t)
 	w.create(t, "t1")
 	stages := agent.StagesOf(w.agent)
-	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+	require.NoError(t, stages.Live.Table.Add(session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 
 	_, launch, err := stages.Revive.Target(t.Context(), thread.Record{ID: "t1", ProviderID: claude}, "")
 
@@ -48,7 +49,7 @@ func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSel
 	defer hold.Release()
 
 	submission, err := stages.Revive.Launch(ctx, hold, record, claude, lifecycle.ReviveRequest{
-		RequestID: promptRequestID, Text: "carry on", Selection: &model.Selection{Model: "sonnet", Effort: "high"},
+		RequestID: promptRequestID, Text: "carry on", Selection: &selection.Selection{Model: "sonnet", Effort: "high"},
 	})
 
 	require.NoError(t, err)

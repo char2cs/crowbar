@@ -1,18 +1,20 @@
 package port
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+)
 
 type TerminalScreens interface {
 	MatchTerminalPrompt(
 		screen string,
 	) (
-		model.TerminalPrompt,
+		terminal.Prompt,
 		bool,
 	)
 	MatchTerminalNotice(
 		screen string,
 	) (
-		model.TerminalNotice,
+		terminal.Notice,
 		bool,
 	)
 }

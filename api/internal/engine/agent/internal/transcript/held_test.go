@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func TestHeld_FramesHeldBeyondTheBoundAreNeverDrainedTwice(
@@ -17,8 +17,8 @@ func TestHeld_FramesHeldBeyondTheBoundAreNeverDrainedTwice(
 		f.api(t, childTool(fmt.Sprintf("c%d", i)))
 	}
 
-	f.api(t, spawnOn(model.HookToolPost, "child"))
-	f.api(t, spawnOn(model.HookToolPost, "child"))
+	f.api(t, spawnOn(hook.ToolPost, "child"))
+	f.api(t, spawnOn(hook.ToolPost, "child"))
 
 	assert.Equal(t, []string{"c0", "c1", "c2"}, childToolIDs(t, f), "each held frame is claimed once, in arrival order")
 }
@@ -43,7 +43,7 @@ func TestHeld_AForgottenChatReleasesItsHeldFramesSilently(
 	f.api(t, childTool("c1"))
 
 	f.ingest.ForgetChat(testChat)
-	f.api(t, spawnOn(model.HookToolPost, "child"))
+	f.api(t, spawnOn(hook.ToolPost, "child"))
 
 	assert.Empty(t, childToolIDs(t, f))
 	assert.Zero(t, f.unclaimedCount(t))

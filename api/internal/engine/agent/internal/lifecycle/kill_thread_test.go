@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestKillThreadKill(t *testing.T) {
 	ender := &fakeStopEnder{markOK: true}
-	live := liveWith(t, []model.Runner{{ID: "r1", CurrentChatID: "t1"}})
+	live := liveWith(t, []session.Runner{{ID: "r1", CurrentChatID: "t1"}})
 	end := newStopEnd(newFakeLedger(), live, ender)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

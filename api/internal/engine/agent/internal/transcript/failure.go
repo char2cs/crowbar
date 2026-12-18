@@ -6,12 +6,14 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
 func mapFailure(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,
@@ -43,7 +45,7 @@ func mapFailure(
 }
 
 func turnFailure(
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 ) (
 	fail ledger.TurnFailed,
 	reply string,
@@ -64,15 +66,15 @@ func turnFailure(
 func noticeRows(
 	st ledger.State,
 	runnerID string,
-	notice model.TerminalNotice,
+	notice terminal.Notice,
 	live RowUnrecorded,
 ) (
 	[]ledger.Row,
 	error,
 ) {
 	fail := ledger.TurnFailed{Reason: notice.Kind, Detail: notice.Text}
-	if notice.Kind == model.TerminalNoticeUsageLimit {
-		fail.Kind = model.FailureLimit
+	if notice.Kind == terminal.NoticeUsageLimit {
+		fail.Kind = hook.FailureLimit
 	}
 	if _, running := st.RunningTurn(); !running {
 		return idleNoticeRows(st, runnerID, notice, fail)
@@ -91,7 +93,7 @@ func noticeRows(
 func idleNoticeRows(
 	st ledger.State,
 	runnerID string,
-	notice model.TerminalNotice,
+	notice terminal.Notice,
 	fail ledger.TurnFailed,
 ) (
 	[]ledger.Row,

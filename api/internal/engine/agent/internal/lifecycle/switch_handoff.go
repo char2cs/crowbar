@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
 
 type SwitchHandoff struct {
@@ -57,7 +57,7 @@ func (h *SwitchHandoff) whole(
 }
 
 func lastTurnOn(
-	turns []model.LedgerTurn,
+	turns []ledger.Turn,
 	providerID string,
 	sessionID string,
 ) (
@@ -73,7 +73,7 @@ func lastTurnOn(
 }
 
 func countAfter(
-	turns []model.LedgerTurn,
+	turns []ledger.Turn,
 	cut time.Time,
 ) (
 	count int,

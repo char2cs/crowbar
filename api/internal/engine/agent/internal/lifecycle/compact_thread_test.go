@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -95,12 +96,12 @@ func requireErrorMatching(
 func TestCompactThreadCompact(t *testing.T) {
 	compactPrompt := &fakeCalls{ok: true, wire: "prompt", payload: map[string]string{"text": "/compact"}}
 	tests := []compactCase{
-		{name: "terminal surface refused", surface: model.SurfaceTerminal, calls: &fakeCalls{}, prompts: &fakePrompts{}, wantErr: lifecycle.ErrCompactionOffSurface},
-		{name: "no compaction gesture", surface: model.SurfaceChat, calls: &fakeCalls{}, prompts: &fakePrompts{}, wantErr: model.ErrProblemNotFound},
-		{name: "prompt gesture submits its text", surface: model.SurfaceChat, calls: compactPrompt, prompts: &fakePrompts{}, wantSubmit: []string{"/compact"}},
-		{name: "prompt gesture without text", surface: model.SurfaceChat, calls: &fakeCalls{ok: true, wire: "prompt"}, prompts: &fakePrompts{}, wantErr: model.ErrProblemInvalidArgument},
-		{name: "prompt submit refused", surface: model.SurfaceChat, calls: compactPrompt, prompts: &fakePrompts{err: errors.New("busy")}, wantText: "busy", wantSubmit: []string{"/compact"}},
-		{name: "api gesture without a connection", surface: model.SurfaceChat, calls: &fakeCalls{ok: true, wire: "api"}, prompts: &fakePrompts{}, wantErr: model.ErrProblemUnavailable},
+		{name: "terminal surface refused", surface: session.SurfaceTerminal, calls: &fakeCalls{}, prompts: &fakePrompts{}, wantErr: lifecycle.ErrCompactionOffSurface},
+		{name: "no compaction gesture", surface: session.SurfaceChat, calls: &fakeCalls{}, prompts: &fakePrompts{}, wantErr: problem.ErrNotFound},
+		{name: "prompt gesture submits its text", surface: session.SurfaceChat, calls: compactPrompt, prompts: &fakePrompts{}, wantSubmit: []string{"/compact"}},
+		{name: "prompt gesture without text", surface: session.SurfaceChat, calls: &fakeCalls{ok: true, wire: "prompt"}, prompts: &fakePrompts{}, wantErr: problem.ErrInvalidArgument},
+		{name: "prompt submit refused", surface: session.SurfaceChat, calls: compactPrompt, prompts: &fakePrompts{err: errors.New("busy")}, wantText: "busy", wantSubmit: []string{"/compact"}},
+		{name: "api gesture without a connection", surface: session.SurfaceChat, calls: &fakeCalls{ok: true, wire: "api"}, prompts: &fakePrompts{}, wantErr: problem.ErrUnavailable},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -111,7 +112,7 @@ func TestCompactThreadCompact(t *testing.T) {
 
 func TestCompactThreadCompactUnknownThread(t *testing.T) {
 	compact := lifecycle.NewCompactThread(
-		newCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}), &fakeCalls{}, &fakePrompts{}, liveWith(t, nil), newConns(),
+		newCapabilities(session.SurfaceChat, &spawn.AliasDescriptor{}), &fakeCalls{}, &fakePrompts{}, liveWith(t, nil), newConns(),
 	)
 	require.Error(t, compact.Compact(context.Background(), "nope"))
 }

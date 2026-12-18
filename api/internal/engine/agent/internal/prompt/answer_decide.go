@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/activity"
+	modelanswer "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
 )
 
 const (
@@ -13,52 +15,52 @@ const (
 )
 
 func Decide(
-	choice model.ActivityChoice,
+	choice activity.Choice,
 	optionIDs []string,
 	reason string,
 	content []byte,
 ) (
-	decision model.AnswerDecision,
+	decision modelanswer.Decision,
 	err error,
 ) {
 	if len(optionIDs) == 0 {
-		return model.AnswerDecision{}, ErrNoAnswerPick
+		return modelanswer.Decision{}, ErrNoAnswerPick
 	}
 	answers, err := choice.ResolvePicks(optionIDs)
 	if err != nil {
-		return model.AnswerDecision{}, fmt.Errorf("%w: %w", ErrBadPick, err)
+		return modelanswer.Decision{}, fmt.Errorf("%w: %w", ErrBadPick, err)
 	}
-	decision = model.AnswerDecision{Reason: reason, Content: content}
+	decision = modelanswer.Decision{Reason: reason, Content: content}
 	if len(answers) == 0 {
 		decision.Key = optionIDs[0]
 		return decision, nil
 	}
 	decision.Key, err = decisionKey(answers)
 	if err != nil {
-		return model.AnswerDecision{}, err
+		return modelanswer.Decision{}, err
 	}
 	return shaped(decision, answers, optionIDs), nil
 }
 
 func shaped(
-	decision model.AnswerDecision,
-	answers []model.ChoiceAnswer,
+	decision modelanswer.Decision,
+	answers []modelchoice.Answer,
 	optionIDs []string,
-) model.AnswerDecision {
+) modelanswer.Decision {
 	switch decision.Key {
-	case model.ChoiceOptionDeny:
+	case modelchoice.OptionDeny:
 		said := strings.TrimSpace(decision.Reason)
 		decision.Reason = strings.TrimSuffix(denialPreface+said, denialSaid)
-	case model.ChoiceOptionSuggestion:
+	case modelchoice.OptionSuggestion:
 		decision.Picked = optionIDs
-	case model.ChoiceOptionAnswer:
+	case modelchoice.OptionAnswer:
 		decision.Answers = answersByQuestion(answers)
 	}
 	return decision
 }
 
 func decisionKey(
-	answers []model.ChoiceAnswer,
+	answers []modelchoice.Answer,
 ) (
 	key string,
 	err error,
@@ -74,7 +76,7 @@ func decisionKey(
 
 func pickedKind(
 	key string,
-	picked []model.ActivityChoiceOption,
+	picked []activity.ChoiceOption,
 ) (
 	kind string,
 	err error,
@@ -90,7 +92,7 @@ func pickedKind(
 }
 
 func answersByQuestion(
-	answers []model.ChoiceAnswer,
+	answers []modelchoice.Answer,
 ) (
 	out map[string]any,
 ) {
@@ -106,7 +108,7 @@ func answersByQuestion(
 }
 
 func answerValue(
-	answer model.ChoiceAnswer,
+	answer modelchoice.Answer,
 ) any {
 	labels := make([]any, 0, len(answer.Picked))
 	for _, option := range answer.Picked {

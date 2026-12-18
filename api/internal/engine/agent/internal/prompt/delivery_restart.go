@@ -4,14 +4,14 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func (p *Prompt) requireRestart(
 	ctx context.Context,
 	threadID string,
-	live model.Runner,
+	live session.Runner,
 	d *mapping.AliasDescriptor,
 ) error {
 	if restartsTUI(d) {
@@ -30,7 +30,7 @@ func (p *Prompt) requireRestart(
 func (p *Prompt) selectionRestarts(
 	ctx context.Context,
 	threadID string,
-	live model.Runner,
+	live session.Runner,
 	d *mapping.AliasDescriptor,
 ) (
 	bool,
@@ -40,10 +40,10 @@ func (p *Prompt) selectionRestarts(
 	if err != nil {
 		return false, err
 	}
-	launched := model.Selection{
+	launched := selection.Selection{
 		Model: live.LaunchModel, Effort: live.LaunchEffort, PermissionLevel: live.LaunchPermissionLevel,
 	}
-	desired := model.Selection{
+	desired := selection.Selection{
 		Model: record.Model, Effort: record.Effort, PermissionLevel: record.PermissionLevel,
 	}
 	return p.deps.RestartPlans.RestartRequired(d, launched, desired), nil

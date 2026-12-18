@@ -4,7 +4,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 func (i Inbound) injected(
@@ -21,7 +22,7 @@ func (i Inbound) injected(
 	return spec, true
 }
 
-func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
+func (i Inbound) handedBack(event canonical.Event) canonical.Event {
 	injected, matched := i.injected(
 		descriptor.InjectedPromptSubagentResult,
 		event.Message,
@@ -35,12 +36,12 @@ func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 	}
 	status := injected.Status.Find(event.Message)
 	resultStatuses := i.descriptor.EventStatusMap(descriptor.HookSubagentResult)
-	return model.CanonicalEvent{
+	return canonical.Event{
 		Kind:      descriptor.HookSubagentResult,
 		SessionID: event.SessionID,
 		TurnID:    event.TurnID,
 		Raw:       event.Raw,
-		Subagent: &model.SubagentEvent{
+		Subagent: &subagent.Event{
 			ID:     scope,
 			Status: mapped(resultStatuses, status),
 			Result: strings.TrimSpace(injected.Result.Find(event.Message)),
@@ -48,7 +49,7 @@ func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 	}
 }
 
-func (i Inbound) endedShell(event model.CanonicalEvent) model.CanonicalEvent {
+func (i Inbound) endedShell(event canonical.Event) canonical.Event {
 	if event.Kind != descriptor.HookUserPrompt {
 		return event
 	}
@@ -62,7 +63,7 @@ func (i Inbound) endedShell(event model.CanonicalEvent) model.CanonicalEvent {
 	summary := injected.Summary.Find(event.Message)
 	note := injected.Event.Find(event.Message)
 	for _, ref := range namedTasks(injected, event.Message) {
-		event.Shells = append(event.Shells, model.ShellEvent{
+		event.Shells = append(event.Shells, canonical.ShellEvent{
 			ID:       ref.ID,
 			Status:   mapped(injected.StatusMap, ref.Status),
 			ExitCode: ref.ExitCode,

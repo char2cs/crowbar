@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
@@ -23,10 +24,10 @@ func TestStepArgs_NonStringValuesAreRenderedAsText(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan := &model.SpawnPlan{}
+			plan := &modelspawn.Plan{}
 			step := spawn.Step{Verb: "pass_arg", Args: map[string]any{"positional": tc.value}}
 
-			require.NoError(t, spawn.Inject(probe(t, ""), model.TemplateCtx{Segid: "SEG"}, plan, []spawn.Step{step}))
+			require.NoError(t, spawn.Inject(probe(t, ""), template.Ctx{Segid: "SEG"}, plan, []spawn.Step{step}))
 
 			assert.Equal(t, []string{tc.want}, plan.Argv)
 		})

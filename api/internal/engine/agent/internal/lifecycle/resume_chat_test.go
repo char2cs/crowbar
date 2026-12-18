@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -41,7 +41,7 @@ func (fakeSnapshots) Touch(
 
 func liveWith(
 	t *testing.T,
-	runners []model.Runner,
+	runners []session.Runner,
 ) *lifecycle.RunnerLive {
 	t.Helper()
 	live := thread.NewLiveTable[lifecycle.RunnerExit]()
@@ -54,7 +54,7 @@ func liveWith(
 func TestResumeChatResume(t *testing.T) {
 	tests := []struct {
 		name       string
-		live       []model.Runner
+		live       []session.Runner
 		switcher   *fakeSwitcher
 		providerID string
 		wantRunner string
@@ -62,7 +62,7 @@ func TestResumeChatResume(t *testing.T) {
 		wantErr    bool
 	}{
 		{
-			name: "already live", live: []model.Runner{{ID: "r0", CurrentChatID: "t1"}},
+			name: "already live", live: []session.Runner{{ID: "r0", CurrentChatID: "t1"}},
 			switcher: &fakeSwitcher{}, providerID: "codex", wantRunner: "r0",
 		},
 		{

@@ -5,7 +5,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func TestIngestTitle_IsThePromptsFirstLine(
@@ -26,7 +28,7 @@ func TestIngestTitle_IsThePromptsFirstLine(
 		) {
 			f := newIngestFixture(t)
 
-			f.dispatchOn(t, model.ChannelHooks, model.CanonicalEvent{Kind: model.HookUserPrompt, Message: tc.prompt})
+			f.dispatchOn(t, session.ChannelHooks, canonical.Event{Kind: hook.UserPrompt, Message: tc.prompt})
 
 			assert.Equal(t, []string{tc.want}, f.titles.titles)
 		})

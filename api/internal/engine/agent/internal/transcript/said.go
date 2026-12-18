@@ -2,14 +2,15 @@ package transcript
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 )
 
 func endsText(
 	kind string,
 ) bool {
 	switch kind {
-	case model.HookToolPre, model.HookSubagentPre, model.HookPermission, model.HookElicitation:
+	case hook.ToolPre, hook.SubagentPre, hook.Permission, hook.Elicitation:
 		return true
 	}
 	return false
@@ -17,7 +18,7 @@ func endsText(
 
 func textBefore(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 ) (
 	[]ledger.Row,

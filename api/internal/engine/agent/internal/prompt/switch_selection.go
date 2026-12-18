@@ -9,7 +9,8 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -24,7 +25,7 @@ func (p *Prompt) SetSelection(
 		return fmt.Errorf("prompt: set selection: %w", err)
 	}
 	defer hold.Release()
-	if err := p.validateStaged(ctx, threadID, "", &model.ChatSelection{Model: modelID, Effort: effort}); err != nil {
+	if err := p.validateStaged(ctx, threadID, "", &modelselection.Chat{Model: modelID, Effort: effort}); err != nil {
 		return err
 	}
 	return p.setSelectionHeld(ctx, threadID, modelID, effort)
@@ -33,7 +34,7 @@ func (p *Prompt) SetSelection(
 func (p *Prompt) commitStaged(
 	ctx context.Context,
 	threadID string,
-	selection *model.ChatSelection,
+	selection *modelselection.Chat,
 ) error {
 	if selection == nil || p.holdsSelection(ctx, threadID, *selection) {
 		return nil
@@ -47,7 +48,7 @@ func (p *Prompt) commitStaged(
 func (p *Prompt) holdsSelection(
 	ctx context.Context,
 	threadID string,
-	selection model.ChatSelection,
+	selection modelselection.Chat,
 ) bool {
 	current, err := p.deps.Records.Get(ctx, threadID)
 	return err == nil && current.Model == selection.Model && current.Effort == selection.Effort
@@ -99,9 +100,9 @@ func (p *Prompt) validateStaged(
 	ctx context.Context,
 	threadID string,
 	provider string,
-	selection *model.ChatSelection,
+	selection *modelselection.Chat,
 ) error {
-	if selection == nil || *selection == (model.ChatSelection{}) {
+	if selection == nil || *selection == (modelselection.Chat{}) {
 		return nil
 	}
 	if provider == "" {
@@ -118,7 +119,7 @@ func (p *Prompt) validateForProvider(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	selection model.ChatSelection,
+	selection modelselection.Chat,
 ) error {
 	target, err := p.deps.Agents.Resolve(ctx, threadID, providerID)
 	if err != nil {
@@ -128,13 +129,13 @@ func (p *Prompt) validateForProvider(
 	models := p.deps.Offers.Models(d)
 	modelRefused := listedWithout(models, selection.Model) || undiscoverable(models, d)
 	if selection.Model != "" && modelRefused {
-		return fmt.Errorf("prompt: set selection: %q declares no model %q: %w", d.ID, selection.Model, model.ErrProblemInvalidArgument)
+		return fmt.Errorf("prompt: set selection: %q declares no model %q: %w", d.ID, selection.Model, problem.ErrInvalidArgument)
 	}
 	efforts := p.deps.Offers.Efforts(d, selection.Model)
 	effortRefused := listedWithout(efforts, selection.Effort) || undiscoverable(efforts, d)
 	if selection.Effort != "" && effortRefused {
 		return fmt.Errorf("prompt: set selection: %q declares no effort %q for model %q: %w",
-			d.ID, selection.Effort, selection.Model, model.ErrProblemInvalidArgument)
+			d.ID, selection.Effort, selection.Model, problem.ErrInvalidArgument)
 	}
 	return nil
 }

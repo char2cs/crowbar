@@ -1,5 +1,7 @@
 package thread
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+)
 
-type AliasModelTelemetry = model.Telemetry
+type AliasModelTelemetry = telemetry.Telemetry

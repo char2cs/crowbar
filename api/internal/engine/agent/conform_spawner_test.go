@@ -8,13 +8,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
 func TestConformSpawner_PlansTheDescriptorSpawn(t *testing.T) {
 	runtime, err := agent.NewRuntimeFactory().Runtime(t.Context(), shippedDescriptor(t, claude))
 	require.NoError(t, err)
-	templates := model.TemplateCtx{Cwd: t.TempDir(), Tmp: t.TempDir(), ID: "abc"}
+	templates := template.Ctx{Cwd: t.TempDir(), Tmp: t.TempDir(), ID: "abc"}
 	extra := []descriptor.InjectStep{{Verb: "pass_arg", Args: map[string]any{"positional": "--probe-flag"}}}
 
 	plan, err := runtime.Spawner.SpawnPlan(templates, []string{"A=1"}, extra)
@@ -30,7 +30,7 @@ func TestConformSpawner_RefusesAnUnknownVerb(t *testing.T) {
 	require.NoError(t, err)
 	extra := []descriptor.InjectStep{{Verb: "no_such_verb"}}
 
-	_, err = runtime.Spawner.SpawnPlan(model.TemplateCtx{Tmp: t.TempDir()}, nil, extra)
+	_, err = runtime.Spawner.SpawnPlan(template.Ctx{Tmp: t.TempDir()}, nil, extra)
 
 	require.Error(t, err)
 }

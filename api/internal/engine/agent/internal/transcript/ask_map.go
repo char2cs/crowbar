@@ -4,12 +4,14 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 )
 
 func mapAsk(
 	st ledger.State,
-	ev model.CanonicalEvent,
+	ev canonical.Event,
 	src RowSource,
 	scope string,
 ) (
@@ -41,7 +43,7 @@ func mapAsk(
 		fx.HoldAsk = ask.AskID
 		return []ledger.Row{row}, fx, nil
 	}
-	refusedByAPI := src.Channel == model.ChannelAPI
+	refusedByAPI := src.Channel == session.ChannelAPI
 	waiting := live && !refusedByAPI && waitedOn(st, scope)
 	if waiting {
 		return []ledger.Row{row}, fx, nil
@@ -59,7 +61,7 @@ func bindTool(
 	st ledger.State,
 	scope string,
 	ask *ledger.Ask,
-	choice *model.ChoicePrompt,
+	choice *modelchoice.Prompt,
 ) bool {
 	if choice == nil {
 		return false

@@ -9,15 +9,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/turn"
 )
 
 func TestHandoffWindowOfALongConversation(t *testing.T) {
 	const total = 27
-	ask := turnAt(0, model.TurnRoleUser, "the ask")
+	ask := turnAt(0, turn.RoleUser, "the ask")
 	cases := []struct {
 		name      string
-		turns     []model.LedgerTurn
+		turns     []ledger.Turn
 		via       assembleFunc
 		pinned    bool
 		oldest    int
@@ -26,11 +27,11 @@ func TestHandoffWindowOfALongConversation(t *testing.T) {
 	}{
 		{name: "fresh keeps only the most recent turns", turns: numbered(total), via: fresh, oldest: 8, omitted: 7},
 		{
-			name: "fresh keeps the first user ask pinned", turns: append([]model.LedgerTurn{ask}, numbered(total-1)...), via: fresh,
+			name: "fresh keeps the first user ask pinned", turns: append([]ledger.Turn{ask}, numbered(total-1)...), via: fresh,
 			pinned: true, oldest: 8, omitted: 7,
 		},
 		{
-			name: "resumed does not pin", turns: append([]model.LedgerTurn{ask}, numbered(total-1)...),
+			name: "resumed does not pin", turns: append([]ledger.Turn{ask}, numbered(total-1)...),
 			via: resumed, oldest: 7, omitted: 7,
 		},
 		{name: "a conversation at the cap is unchanged", turns: numbered(20), via: fresh, oldest: 1, unchanged: true},

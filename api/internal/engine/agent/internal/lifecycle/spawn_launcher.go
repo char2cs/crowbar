@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -47,7 +48,7 @@ func (l *SpawnLauncher) Run(
 	if err != nil {
 		return "", err
 	}
-	runner := model.Runner{
+	runner := session.Runner{
 		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, TerminalSession: terminalSessionID,
 		CurrentChatID: prepared.ThreadID, LaunchModel: carried.Model, LaunchEffort: carried.Effort,
 		LaunchPermissionLevel: carried.PermissionLevel,
@@ -86,17 +87,17 @@ func (l *SpawnLauncher) request(
 }
 
 func (l *SpawnLauncher) carried(
-	selection model.Selection,
+	selection modelselection.Selection,
 	d *spawn.AliasDescriptor,
-	steps func(*spawn.AliasDescriptor, model.Selection) []spawn.Step,
+	steps func(*spawn.AliasDescriptor, modelselection.Selection) []spawn.Step,
 ) (
-	carried model.Selection,
+	carried modelselection.Selection,
 ) {
-	carried = model.Selection{PermissionLevel: selection.PermissionLevel}
-	if selection.Model != "" && len(steps(d, model.Selection{Model: selection.Model})) > 0 {
+	carried = modelselection.Selection{PermissionLevel: selection.PermissionLevel}
+	if selection.Model != "" && len(steps(d, modelselection.Selection{Model: selection.Model})) > 0 {
 		carried.Model = selection.Model
 	}
-	if selection.Effort != "" && len(steps(d, model.Selection{Effort: selection.Effort})) > 0 {
+	if selection.Effort != "" && len(steps(d, modelselection.Selection{Effort: selection.Effort})) > 0 {
 		carried.Effort = selection.Effort
 	}
 	return carried

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -33,7 +33,7 @@ func (s *SpawnSite) Resolve(
 ) {
 	if record.Cwd == "" {
 		return SpawnPaths{}, fmt.Errorf(
-			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, model.ErrProblemUnprocessable,
+			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, problem.ErrUnprocessable,
 		)
 	}
 	tmpDir := s.paths.RunnerDir(s.home, record.ID, runnerID, providerID)

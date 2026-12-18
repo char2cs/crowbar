@@ -10,7 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/subagent"
 )
 
 const injectedPromptsYAML = `
@@ -55,7 +56,7 @@ func handBackParse(
 	t *testing.T,
 	declared string,
 	message string,
-) model.CanonicalEvent {
+) canonical.Event {
 	t.Helper()
 	var prompts []descriptor.InjectedPromptSpec
 	require.NoError(t, yaml.Unmarshal([]byte(declared), &prompts))
@@ -88,7 +89,7 @@ func TestInbound_ASubagentHandBackBecomesASubagentResult(t *testing.T) {
 	assert.Equal(t, "s1", event.SessionID)
 	assert.Equal(t, "t1", event.TurnID)
 	assert.Empty(t, event.Message)
-	assert.Equal(t, &model.SubagentEvent{ID: "agent1", Status: "ok", Result: "PONG"}, event.Subagent)
+	assert.Equal(t, &subagent.Event{ID: "agent1", Status: "ok", Result: "PONG"}, event.Subagent)
 }
 
 func TestInbound_AHandBackNamingNoScopeStaysAUserPrompt(t *testing.T) {
@@ -103,7 +104,7 @@ func TestInbound_ATaskNotificationListsEveryEndedShell(t *testing.T) {
 
 	exitZero, exitThree := 0, 3
 	assert.Equal(t, descriptor.HookUserPrompt, event.Kind)
-	assert.Equal(t, []model.ShellEvent{
+	assert.Equal(t, []canonical.ShellEvent{
 		{ID: "a1", Status: "completed", ExitCode: &exitZero, Summary: "ended", Note: "hello"},
 		{ID: "b2", Status: "failed", ExitCode: &exitThree, Summary: "ended", Note: "hello"},
 	}, event.Shells)
@@ -112,7 +113,7 @@ func TestInbound_ATaskNotificationListsEveryEndedShell(t *testing.T) {
 func TestInbound_ATaskNotificationNamingOneTaskIdReportsThatShell(t *testing.T) {
 	event := handBackParse(t, singleTaskYAML, "<task> id=z9 status=killed")
 
-	assert.Equal(t, []model.ShellEvent{{ID: "z9", Status: "killed"}}, event.Shells)
+	assert.Equal(t, []canonical.ShellEvent{{ID: "z9", Status: "killed"}}, event.Shells)
 }
 
 func TestInbound_ASecondSpecOfTheSameKindIsTheOneThatMatched(t *testing.T) {
@@ -131,7 +132,7 @@ func TestInbound_ASecondSpecOfTheSameKindIsTheOneThatMatched(t *testing.T) {
 	event := handBackParse(t, declared, "[second] second=agent2 first=wrong status=ok result=done")
 
 	assert.Equal(t, descriptor.HookSubagentResult, event.Kind)
-	assert.Equal(t, &model.SubagentEvent{ID: "agent2", Status: "ok", Result: "done"}, event.Subagent)
+	assert.Equal(t, &subagent.Event{ID: "agent2", Status: "ok", Result: "done"}, event.Subagent)
 }
 
 func TestInbound_AUserPromptThatMatchesNoInjectedDocumentIsUntouched(t *testing.T) {
