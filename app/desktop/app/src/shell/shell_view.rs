@@ -11,40 +11,31 @@ use store::SettingsAdapter;
 use ui::ToastQueue;
 use viewtabs::TabBar;
 
-pub(crate) mod assembly;
-#[cfg(feature = "automation")]
-mod automation;
-mod commands;
-mod events;
-mod hosts;
-mod lifecycle;
-mod navigation;
-mod overlays;
-mod render;
-pub(crate) mod settings;
-mod sync;
+pub(crate) mod compose;
+mod drive;
+pub(crate) mod panel;
 #[cfg(test)]
 pub(crate) mod test_support;
 
 use crate::daemon::daemon_link::DaemonLink;
-use crate::panes::content::shell_pane_source::ShellPaneSource;
-use crate::shell::dialogs::modal_runner::ModalRunner;
-use crate::shell::dialogs::new_thread_modal::NewThreadModal;
-use crate::shell::dialogs::pane_modal::PaneModal;
-use crate::shell::dialogs::prompts::file_prompt;
-use crate::shell::dialogs::prompts::name_prompt;
-use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
-use crate::shell::inbox::shell_request::ShellRequest;
+use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
+use crate::shell::dialogs::creation::new_thread_modal::NewThreadModal;
+use crate::shell::dialogs::modal::modal_runner::ModalRunner;
+use crate::shell::dialogs::modal::pane_modal::PaneModal;
+use crate::shell::dialogs::prompt::prompts::file::file_prompt;
+use crate::shell::dialogs::prompt::prompts::name::name_prompt;
+use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
+use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
-use crate::shell::shell_view::assembly::pane_area::PaneArea;
-use crate::shell::shell_view::assembly::tabs::tab_inputs::TabInputs;
-use crate::shell::shell_view::assembly::watches::Watches;
-use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
-use crate::shell::shell_view::navigation::spaces::theme_memory::ThemeMemory;
-use crate::shell::shell_view::navigation::spaces::theme_popover::ThemePopover;
-use crate::shell::window::backdrop::Backdrop;
-use crate::shell::window::readout::readout_state;
+use crate::shell::shell_view::compose::assembly::part::watches::Watches;
+use crate::shell::shell_view::compose::assembly::wiring::pane_area::PaneArea;
+use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_inputs::TabInputs;
+use crate::shell::shell_view::drive::events::notice::first_run::first_run_state::FirstRunState;
+use crate::shell::shell_view::panel::navigation::spaces::theme::theme_memory::ThemeMemory;
+use crate::shell::shell_view::panel::navigation::spaces::theme::theme_popover::ThemePopover;
+use crate::shell::window::frame::backdrop::Backdrop;
+use crate::shell::window::notice::readout::view::readout_state;
 
 pub(crate) struct ShellView {
     state: ShellState,

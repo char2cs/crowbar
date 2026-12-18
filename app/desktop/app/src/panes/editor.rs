@@ -1,8 +1,0 @@
-pub(crate) mod chat_locks;
-pub(crate) mod chat_servers;
-mod chat_workspaces;
-pub(crate) mod document_request;
-pub(crate) mod document_source;
-pub(crate) mod editor_panes;
-pub(crate) mod pane_language_server;
-pub(crate) mod saved_file;

@@ -8,11 +8,11 @@ use protocol::{PaneId, Params, ShellFrame};
 use terminalview::Event;
 use webview::{Call, Visibility};
 
-use super::ShellView;
-use crate::panes::kinds::core_panes::TERMINAL;
+use crate::panes::surface::kinds::core::core_panes::TERMINAL;
 use crate::shell::ports::Ports;
-use crate::shell::shell_view::assembly::shell_parts::ShellParts;
-use crate::shell::shell_view::assembly::tabs::tab_strip::TAB_LIST_SCOPE;
+use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
+use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_strip::TAB_LIST_SCOPE;
 
 pub(super) const OTHER: &str = "p2";
 
@@ -201,7 +201,7 @@ pub(super) fn register(
     pane: &PaneId,
 ) {
     let register = protocol::PaneFrame::Register {
-        type_id: crate::panes::kinds::core_panes::chat_type().unwrap(),
+        type_id: crate::panes::surface::kinds::core::core_panes::chat_type().unwrap(),
         sdk: protocol::SDK_VERSION,
     };
     let message = panehost::IpcMessage {
@@ -276,10 +276,10 @@ pub(crate) struct Opened {
     pub(crate) window: gpui::VisualTestContext,
     pub(crate) mock: Rc<webview::MockPlatform>,
     pub(crate) pane: PaneId,
-    pub(super) preferences: Arc<crate::test_support::MemoryPreferences>,
-    pub(super) space: Rc<crate::test_support::FakeSpace>,
+    pub(super) preferences: Arc<crate::system::test_support::MemoryPreferences>,
+    pub(super) space: Rc<crate::system::test_support::FakeSpace>,
     pub(super) quits: Rc<std::cell::Cell<usize>>,
-    pub(super) drafts: crate::test_support::MemoryDraftFile,
+    pub(super) drafts: crate::system::test_support::MemoryDraftFile,
     pub(super) streams: tokio::runtime::Runtime,
 }
 
@@ -310,12 +310,12 @@ pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
 
 pub(super) fn open_shell_over(
     cx: &mut TestAppContext,
-    documents: &Rc<crate::test_support::FakeDocuments>,
+    documents: &Rc<crate::system::test_support::FakeDocuments>,
 ) -> Opened {
     let mut rig = shell_rig(cx);
     let documents = Rc::clone(documents);
-    let source = move |_: &store::Store| -> crate::panes::editor::document_source::SharedSource {
-        Rc::<crate::test_support::FakeDocuments>::clone(&documents)
+    let source = move |_: &store::Store| -> crate::panes::surface::editor::document::document_source::SharedSource {
+        Rc::<crate::system::test_support::FakeDocuments>::clone(&documents)
     };
     rig.parts.ports.documents = Rc::new(source);
     placed(settled(window_over(rig, cx)))
@@ -326,7 +326,7 @@ fn settled(mut opened: Opened) -> Opened {
     opened
         .window
         .executor()
-        .advance_clock(crate::shell::shell_view::events::backend::SHOW_DELAY);
+        .advance_clock(crate::shell::shell_view::drive::events::stream::backend::SHOW_DELAY);
     opened.window.run_until_parked();
     opened
 }
@@ -335,10 +335,10 @@ pub(super) struct Rig {
     pub(super) parts: ShellParts,
     mock: Rc<webview::MockPlatform>,
     pane: PaneId,
-    preferences: Arc<crate::test_support::MemoryPreferences>,
-    space: Rc<crate::test_support::FakeSpace>,
+    preferences: Arc<crate::system::test_support::MemoryPreferences>,
+    space: Rc<crate::system::test_support::FakeSpace>,
     quits: Rc<std::cell::Cell<usize>>,
-    drafts: crate::test_support::MemoryDraftFile,
+    drafts: crate::system::test_support::MemoryDraftFile,
     streams: tokio::runtime::Runtime,
 }
 
@@ -350,19 +350,19 @@ fn frozen_clock() -> Rc<dyn layoutview::Clock> {
 }
 
 fn fake_ports(
-    preferences: &Arc<crate::test_support::MemoryPreferences>,
+    preferences: &Arc<crate::system::test_support::MemoryPreferences>,
     (quits, drafts): (
         &Rc<std::cell::Cell<usize>>,
-        &crate::test_support::MemoryDraftFile,
+        &crate::system::test_support::MemoryDraftFile,
     ),
 ) -> Ports {
     let file = drafts.clone();
     let counted = Rc::clone(quits);
     Ports {
-        clock: Arc::new(crate::test_support::FixedClock::at(0)),
-        bytes: Arc::new(crate::test_support::MemoryFiles::default()),
-        preferences: Arc::<crate::test_support::MemoryPreferences>::clone(preferences),
-        haptics: Rc::new(crate::test_support::RecordingHaptics::default()),
+        clock: Arc::new(crate::system::test_support::FixedClock::at(0)),
+        bytes: Arc::new(crate::system::test_support::MemoryFiles::default()),
+        preferences: Arc::<crate::system::test_support::MemoryPreferences>::clone(preferences),
+        haptics: Rc::new(crate::system::test_support::RecordingHaptics::default()),
         quit: Rc::new(move |_| counted.set(counted.get() + 1)),
         drafts: Rc::new(move || Box::new(file.clone())),
         documents: Rc::new(|data| Rc::new(data.documents())),
@@ -382,18 +382,18 @@ pub(super) fn shell_rig(cx: &mut TestAppContext) -> Rig {
         ui::testing::open_float_windows(cx);
     });
     cx.update(editorview::init);
-    let mut rig = crate::test_support::shell_rig();
+    let mut rig = crate::system::test_support::shell_rig();
     rig.space.select(SPACE);
-    let pane = crate::test_support::synced_chat(&mut rig);
-    let preferences = Arc::new(crate::test_support::MemoryPreferences::default());
+    let pane = crate::system::test_support::synced_chat(&mut rig);
+    let preferences = Arc::new(crate::system::test_support::MemoryPreferences::default());
     let quits = Rc::new(std::cell::Cell::new(0));
-    let drafts = crate::test_support::MemoryDraftFile::default();
+    let drafts = crate::system::test_support::MemoryDraftFile::default();
     let ports = fake_ports(&preferences, (&quits, &drafts));
-    let link = Rc::new(crate::test_support::link_without_daemon());
+    let link = Rc::new(crate::system::test_support::link_without_daemon());
     let (requests, queue) = async_channel::unbounded();
     let streams = undriven();
     let (data, data_queued) =
-        crate::shell::inbox::data_signal::start_data(&link, streams.handle(), &requests);
+        crate::shell::inbox::signal::data_signal::start_data(&link, streams.handle(), &requests);
     let parts = ShellParts {
         state: rig.shell,
         link,
@@ -480,7 +480,7 @@ pub(super) const PLACED: webview::Bounds = webview::Bounds {
 
 pub(super) fn register_chat(opened: &mut Opened) {
     let register = protocol::PaneFrame::Register {
-        type_id: crate::panes::kinds::core_panes::chat_type()
+        type_id: crate::panes::surface::kinds::core::core_panes::chat_type()
             .unwrap_or_else(|error| panic!("{error}")),
         sdk: protocol::SDK_VERSION,
     };

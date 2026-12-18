@@ -1,10 +1,3 @@
-pub(crate) mod modal_attribution;
-pub(crate) mod modal_runner;
-pub(crate) mod modal_size;
-pub(crate) mod new_thread_event;
-pub(crate) mod new_thread_modal;
-pub(crate) mod pane_modal;
-pub(crate) mod pane_modal_event;
-pub(crate) mod prompts;
-pub(crate) mod reload_dialog;
-pub(crate) mod unsaved;
+pub(crate) mod creation;
+pub(crate) mod modal;
+pub(crate) mod prompt;

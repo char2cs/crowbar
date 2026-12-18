@@ -37,7 +37,7 @@ mod tests {
     use browseragent::PeerConnector;
 
     use super::*;
-    use crate::test_support::link_without_daemon;
+    use crate::system::test_support::link_without_daemon;
 
     #[test]
     fn without_a_daemon_the_peer_cannot_connect_and_says_so() {
