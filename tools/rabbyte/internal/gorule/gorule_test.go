@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/ruletest"
+
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
@@ -13,7 +15,7 @@ func ruleNumbers(
 	sources map[string]string,
 ) (rules []int) {
 	t.Helper()
-	pkg := source.NewPackage("dir", parseFiles(t, sources))
+	pkg := source.NewPackage("dir", ruletest.ParseFiles(t, sources))
 	for _, found := range gorule.Run([]*source.Package{pkg}) {
 		rules = append(rules, found.Rule)
 	}

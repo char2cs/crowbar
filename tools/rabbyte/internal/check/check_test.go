@@ -139,6 +139,12 @@ func TestRunDispatchesEveryCheck(t *testing.T) {
 			files:   map[string]string{"go.mod": "module example.com/m\n", "internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
 		},
 		{
+			name:  "folders reports a crowded folder",
+			check: "folders",
+			files: map[string]string{"a/a.go": "x", "a/b.go": "x", "a/c.go": "x", "a/d.go": "x", "a/e.go": "x", "a/f.go": "x", "a/g.go": "x"},
+			want:  1,
+		},
+		{
 			name:  "crossfolder reports an escaping import",
 			check: "crossfolder",
 			files: map[string]string{"app/a.ts": "import x from \"../api/x\";\n"},

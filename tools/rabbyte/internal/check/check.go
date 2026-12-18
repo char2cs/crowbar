@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/allowlist"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/crossrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/layerrule"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/nogitrule"
@@ -21,6 +22,7 @@ const (
 	layersCheck      = "layers"
 	noGitCheck       = "nogit"
 	crossFolderCheck = "crossfolder"
+	foldersCheck     = "folders"
 )
 
 var ErrUnknownCheck = errors.New("unknown check")
@@ -61,6 +63,8 @@ func dispatch(
 		return runNoGit(options, roots)
 	case crossFolderCheck:
 		return crossrule.Run(roots)
+	case foldersCheck:
+		return folderrule.Run(roots)
 	}
 	return nil, ErrUnknownCheck
 }

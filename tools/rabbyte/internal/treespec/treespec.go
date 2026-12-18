@@ -221,13 +221,16 @@ func named() []string {
 }
 
 func Excluded() []string {
-	return []string{
+	return append([]string{
 		"tests/flows",
 		"internal/core/gateway/transport",
 		"internal/testutil",
 		"internal/testutil/migratetest",
-		"third_party/x-vt",
-	}
+	}, Vendored()...)
+}
+
+func Vendored() []string {
+	return []string{"third_party/x-vt"}
 }
 
 func leaves() (dirs []string) {

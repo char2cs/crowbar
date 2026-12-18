@@ -152,8 +152,8 @@ for d, subs, files in os.walk(root):
     if "src" not in rel.split(os.sep): continue
     mods = {f[:-3] for f in files if f.endswith(".rs")}
     mods |= {s for s in subs if any(n.endswith(".rs") for _, _, ns in os.walk(os.path.join(d, s)) for n in ns)}
-    if len(mods) > 12:
-        print(f"{rel}:1: [module-count] {len(mods)} modules in one folder; at most 12, cut by responsibility")
+    if len(mods) > 6:
+        print(f"{rel}:1: [module-count] {len(mods)} modules in one folder; at most 6, cut by responsibility")
 PY
 }
 

@@ -7,9 +7,12 @@ import (
 )
 
 const (
-	newline = '\n'
-	noByte  = 0
-	escape  = '\\'
+	newline       = '\n'
+	noByte        = 0
+	Escape        = '\\'
+	BlockOpen     = "/*"
+	BlockClose    = "*/"
+	ShebangMarker = "#!"
 )
 
 type Cursor struct {
@@ -155,7 +158,7 @@ func (cursor *Cursor) SkipLiteral(quote byte) {
 func (cursor *Cursor) skipQuotedByte(quote byte) (closed bool) {
 	current := cursor.Byte()
 	cursor.Step()
-	if current == escape {
+	if current == Escape {
 		cursor.Step()
 		return false
 	}
