@@ -46,7 +46,7 @@ impl DocumentSource for Documents {
     }
 }
 
-pub(crate) fn answer_into(
+pub(super) fn answer_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     file: DocumentPath,
@@ -60,7 +60,7 @@ pub(crate) fn answer_into(
     })
 }
 
-pub(crate) fn saved_into(
+pub(super) fn saved_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     text: String,
@@ -74,7 +74,7 @@ pub(crate) fn saved_into(
     })
 }
 
-pub(crate) fn disk_into(
+pub(super) fn disk_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     (file, since): (DocumentPath, editorview::SaveMark),
@@ -120,7 +120,7 @@ fn failure_of(
     editor::OpenFailure::of(file.as_str(), status, code)
 }
 
-pub(crate) fn saved_as_into(
+pub(super) fn saved_as_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     saved: SavedFile,

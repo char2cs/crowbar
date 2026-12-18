@@ -7,7 +7,7 @@ pub(crate) enum OpenAll {
     Ask(Vec<String>),
 }
 
-pub(crate) fn plan(mut files: Vec<String>) -> OpenAll {
+pub(super) fn plan(mut files: Vec<String>) -> OpenAll {
     files.dedup();
     if files.is_empty() {
         return OpenAll::Nothing;

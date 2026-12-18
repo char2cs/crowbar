@@ -4,7 +4,7 @@ use settings::Value;
 
 use crate::panes::surface::content::setting::single_precision::single_precision;
 
-pub(crate) const KEYS: [&str; 11] = [
+pub(super) const KEYS: [&str; 11] = [
     "autoCompletion",
     "highlightOccurrences",
     "semanticHighlighting",
@@ -23,7 +23,7 @@ const LINE_HEIGHT: (f64, f64) = (1.0, 2.0);
 const LINE_HEIGHT_STEPS: f64 = 10.0;
 const TAB_SIZES: std::ops::RangeInclusive<u8> = 1..=8;
 
-pub(crate) fn editor_settings(read: impl Fn(&str) -> Option<Value>) -> editorview::Settings {
+pub(super) fn editor_settings(read: impl Fn(&str) -> Option<Value>) -> editorview::Settings {
     let base = editorview::Settings::default();
     let number = |key: &str| read(key).and_then(|value| value.as_number());
     let flag = |key: &str| read(key).and_then(|value| value.as_bool());

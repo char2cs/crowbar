@@ -3,7 +3,7 @@ use terminal::CursorShape;
 
 use crate::panes::surface::content::setting::single_precision::single_precision;
 
-pub(crate) const KEYS: [&str; 8] = [
+pub(super) const KEYS: [&str; 8] = [
     "terminalFontFamily",
     "terminalFontSize",
     "terminalLineHeight",
@@ -20,7 +20,7 @@ const LETTER_SPACING: (f64, f64) = (-5.0, 5.0);
 const SCROLLBACK: (f64, f64) = (1000.0, 100_000.0);
 const CURSOR_WIDTH: (f64, f64) = (1.0, 6.0);
 
-pub(crate) fn terminal_settings(read: impl Fn(&str) -> Option<Value>) -> terminalview::Settings {
+pub(super) fn terminal_settings(read: impl Fn(&str) -> Option<Value>) -> terminalview::Settings {
     let base = terminalview::Settings::default();
     let number = |key: &str, (low, high): (f64, f64)| {
         read(key)

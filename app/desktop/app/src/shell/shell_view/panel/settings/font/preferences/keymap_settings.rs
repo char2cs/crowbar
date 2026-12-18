@@ -10,7 +10,7 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::logged;
 use crate::shell::shell_view::ShellView;
 
-pub(crate) fn keymap_for(
+pub(super) fn keymap_for(
     (stored, preset): (Option<&Value>, Option<&Value>),
     commands: &[ExtensionCommand],
 ) -> Keymap {

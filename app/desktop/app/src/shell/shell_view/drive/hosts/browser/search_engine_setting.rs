@@ -1,9 +1,9 @@
 use browser::SearchEngine;
 
-pub(crate) const ENGINE_KEY: &str = "browserSearchEngine";
-pub(crate) const CUSTOM_URL_KEY: &str = "browserCustomSearchUrl";
+pub(super) const ENGINE_KEY: &str = "browserSearchEngine";
+pub(super) const CUSTOM_URL_KEY: &str = "browserCustomSearchUrl";
 
-pub(crate) fn engine_from(
+pub(super) fn engine_from(
     engine: Option<&str>,
     custom_url: Option<&str>,
 ) -> SearchEngine {

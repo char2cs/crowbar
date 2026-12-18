@@ -68,7 +68,7 @@ pub(crate) fn chat_browser(
         .find(|pane| is_browser(tab, pane) && owner_chat(tab, pane).as_deref() == Some(chat))
 }
 
-pub(crate) fn saved_address<'a>(
+pub(super) fn saved_address<'a>(
     layout: &'a Layout,
     pane: &PaneId,
 ) -> Option<&'a str> {

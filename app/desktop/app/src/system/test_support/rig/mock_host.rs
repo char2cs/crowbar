@@ -23,7 +23,7 @@ pub(crate) fn git_review() -> IdeTab {
 
 pub(crate) const DW_BOARD: &str = "ext.dw.board";
 
-pub(crate) fn dw_board() -> ExtensionView {
+pub(super) fn dw_board() -> ExtensionView {
     ExtensionView {
         extension: ExtensionId::new("dw").unwrap(),
         id: "board".to_owned(),

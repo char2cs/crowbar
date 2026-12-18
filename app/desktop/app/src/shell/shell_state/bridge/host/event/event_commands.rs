@@ -2,7 +2,7 @@ use layout::Command;
 use panehost::HostEvent;
 use protocol::PaneState;
 
-pub(crate) fn commands_for(events: &[HostEvent]) -> Vec<Command> {
+pub(super) fn commands_for(events: &[HostEvent]) -> Vec<Command> {
     events
         .iter()
         .filter_map(|event| match event {

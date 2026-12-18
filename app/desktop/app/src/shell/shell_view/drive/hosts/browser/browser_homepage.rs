@@ -2,7 +2,7 @@ use browser::{PageUrl, SearchEngine, resolve_address};
 use protocol::PaneState;
 use serde_json::json;
 
-pub(crate) const HOMEPAGE_KEY: &str = "browserHomepage";
+pub(super) const HOMEPAGE_KEY: &str = "browserHomepage";
 
 pub(crate) fn homepage_state(
     stored: Option<&str>,

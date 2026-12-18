@@ -1,4 +1,6 @@
 mod hosting;
+#[cfg(test)]
+mod test_support;
 
 use std::rc::Rc;
 use std::time::Duration;

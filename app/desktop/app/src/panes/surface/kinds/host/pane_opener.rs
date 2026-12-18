@@ -83,7 +83,7 @@ pub(crate) fn move_to_new_tab(
     [add, carry]
 }
 
-pub(crate) fn into_chat(
+pub(super) fn into_chat(
     layout: &Layout,
     onto: &PaneId,
     instance: PaneInstance,

@@ -6,6 +6,7 @@ use crate::shell::shell_view::compose::assembly::part::children::build_children;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
 use crate::shell::shell_view::compose::assembly::part::watches::Watches;
 use crate::shell::shell_view::drive::events::notice::first_run::first_run_state::FirstRunState;
+use crate::shell::shell_view::drive::events::stream::backend;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_memory::ThemeMemory;
 use crate::shell::window::notice::readout::view::readout_state;
 use gpui::Context;
@@ -76,9 +77,7 @@ impl ShellView {
             readout: readout_state::ReadoutState::new(Arc::clone(&parts.ports.clock)),
             ports: parts.ports,
             notices: built.notices,
-            backend: crate::shell::shell_view::drive::events::stream::backend::watching(
-                built.workspace,
-            ),
+            backend: backend::watching(built.workspace),
             pane_area: built.pane_area,
             subscriptions: built.subscriptions,
         }

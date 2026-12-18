@@ -10,7 +10,7 @@ use crate::panes::surface::kinds::core::core_panes::register_core_panes;
 use crate::panes::surface::kinds::host::host_inputs::HostInputs;
 use crate::system::app_options::AppOptions;
 
-pub(crate) const WEBVIEW_DIR: &str = "webview";
+pub(super) const WEBVIEW_DIR: &str = "webview";
 
 const SCHEME: &str = "crowbar";
 

@@ -19,7 +19,7 @@ fn json_of(value: &Value) -> Option<Json> {
     }
 }
 
-pub(crate) fn value_of(json: &Json) -> Option<Value> {
+pub(super) fn value_of(json: &Json) -> Option<Value> {
     match json {
         Json::Bool(flag) => Some(Value::Bool(*flag)),
         Json::String(text) => Some(Value::Text(text.clone())),
@@ -38,7 +38,7 @@ pub(crate) fn value_of(json: &Json) -> Option<Value> {
     }
 }
 
-pub(crate) fn values_of(stored: impl Fn(&Key) -> Option<Value>) -> protocol::Result<SettingValues> {
+pub(super) fn values_of(stored: impl Fn(&Key) -> Option<Value>) -> protocol::Result<SettingValues> {
     PANE_SETTING_KEYS
         .iter()
         .try_fold(SettingValues::default(), |values, name| {
