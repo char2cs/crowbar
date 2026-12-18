@@ -1,4 +1,4 @@
-package provider
+package manifest
 
 import (
 	"net/http"
@@ -8,6 +8,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 )
+
+const pathManifestFetch = "/providers/model-manifest-fetch"
+
+func Register(
+	guarded *gin.RouterGroup,
+	manifest usecase.Manifest,
+) {
+	guarded.GET(pathManifestFetch, getManifest(manifest))
+	guarded.PUT(pathManifestFetch, putManifest(manifest))
+}
 
 func getManifest(
 	manifest usecase.Manifest,

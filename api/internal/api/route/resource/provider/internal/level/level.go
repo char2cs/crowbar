@@ -1,4 +1,4 @@
-package provider
+package level
 
 import (
 	"net/http"
@@ -8,6 +8,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 )
+
+const pathPermissionLevel = "/providers/permission-level"
+
+func Register(
+	guarded *gin.RouterGroup,
+	selection usecase.Selection,
+) {
+	guarded.GET(pathPermissionLevel, getLevel(selection))
+	guarded.PUT(pathPermissionLevel, putLevel(selection))
+}
 
 func getLevel(
 	selection usecase.Selection,

@@ -1,4 +1,4 @@
-package provider_test
+package descriptor_test
 
 import (
 	"net/http"
