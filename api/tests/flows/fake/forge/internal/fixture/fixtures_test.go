@@ -1,15 +1,17 @@
-package main
+package fixture
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
+
 	"github.com/stretchr/testify/require"
 )
 
 type fixedLookup struct {
-	dir string
+	Dir string
 }
 
 func (f fixedLookup) Lookup(
@@ -18,7 +20,7 @@ func (f fixedLookup) Lookup(
 	value string,
 	set bool,
 ) {
-	return f.dir, key == envFixtures
+	return f.Dir, key == envFixtures
 }
 
 func loadProtected(
@@ -28,7 +30,7 @@ func loadProtected(
 	protected []string,
 	err error,
 ) {
-	var data mergeRequestData
+	var data MergeRequestData
 	err = Fixtures{dir: dir}.Load(file, &data)
 	return data.Protected, err
 }
@@ -38,7 +40,7 @@ func TestOpenFixturesDefaultsUnderHome(t *testing.T) {
 	dir := filepath.Join(home, "fixtures", "forge")
 	require.NoError(t, os.MkdirAll(dir, 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "gh.signed-out"), nil, 0o600))
-	fixtures := OpenFixtures(Environment{Home: home, Lookup: fixedLookup{dir: ""}.Lookup})
+	fixtures := OpenFixtures(invocation.Environment{Home: home, Lookup: fixedLookup{Dir: ""}.Lookup})
 	require.True(t, fixtures.SignedOut("gh"))
 	require.False(t, fixtures.SignedOut("glab"))
 }
@@ -46,7 +48,7 @@ func TestOpenFixturesDefaultsUnderHome(t *testing.T) {
 func TestOpenFixturesHonoursTheEnvironmentVariable(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "glab.signed-out"), nil, 0o600))
-	env := Environment{Home: t.TempDir(), Lookup: fixedLookup{dir: dir}.Lookup}
+	env := invocation.Environment{Home: t.TempDir(), Lookup: fixedLookup{Dir: dir}.Lookup}
 	require.True(t, OpenFixtures(env).SignedOut("glab"))
 }
 

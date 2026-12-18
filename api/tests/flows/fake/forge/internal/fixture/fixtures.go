@@ -1,4 +1,4 @@
-package main
+package fixture
 
 import (
 	"encoding/json"
@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
 )
 
 const (
@@ -18,7 +20,7 @@ type Fixtures struct {
 	dir string
 }
 
-func OpenFixtures(env Environment) Fixtures {
+func OpenFixtures(env invocation.Environment) Fixtures {
 	named, set := env.Lookup(envFixtures)
 	if set && named != "" {
 		return Fixtures{dir: named}

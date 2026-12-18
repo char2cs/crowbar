@@ -1,4 +1,4 @@
-package main
+package invocation
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 
 func TestProcessEnvironment(t *testing.T) {
 	t.Setenv("FAKE_FORGE_PROBE", "present")
-	env := processEnvironment()
+	env := ProcessEnvironment()
 	value, set := env.Lookup("FAKE_FORGE_PROBE")
 	require.True(t, set)
 	require.Equal(t, "present", value)

@@ -1,9 +1,12 @@
-package main
+package run
 
 import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/fixture"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
 )
 
 const (
@@ -30,10 +33,10 @@ const (
 )
 
 func Run(
-	env Environment,
+	env invocation.Environment,
 ) int {
-	args := Arguments(env.Args)
-	fixtures := OpenFixtures(env)
+	args := invocation.Arguments(env.Args)
+	fixtures := fixture.OpenFixtures(env)
 	if args.Starts(versionFlag) {
 		return say(env.Stdout, exitClean, versionFormat, env.Name)
 	}
@@ -60,7 +63,7 @@ func say(
 
 func signedOutCode(
 	name string,
-	args Arguments,
+	args invocation.Arguments,
 ) int {
 	if name == nameGh && !args.Starts(verbAuth, verbStatus) {
 		return exitGhSignedOut
@@ -69,23 +72,23 @@ func signedOutCode(
 }
 
 func answer(
-	env Environment,
-	fixtures Fixtures,
-	args Arguments,
+	env invocation.Environment,
+	fixtures fixture.Fixtures,
+	args invocation.Arguments,
 ) int {
-	handlers := map[string]func(Environment, Fixtures, Arguments) error{
+	handlers := map[string]func(invocation.Environment, fixture.Fixtures, invocation.Arguments) error{
 		nameGh:   gh,
 		nameGlab: glab,
 	}
 	handler, known := handlers[env.Name]
 	if !known {
-		return say(env.Stderr, exitUnsupported, errorFormat, UnsupportedError{Name: env.Name, Args: args})
+		return say(env.Stderr, exitUnsupported, errorFormat, invocation.UnsupportedError{Name: env.Name, Args: args})
 	}
 	err := handler(env, fixtures, args)
 	if err == nil {
 		return exitClean
 	}
-	if errors.Is(err, ErrUnsupported) {
+	if errors.Is(err, invocation.ErrUnsupported) {
 		return say(env.Stderr, exitUnsupported, errorFormat, err)
 	}
 	return say(env.Stderr, exitFixtureInvalid, errorFormat, err)

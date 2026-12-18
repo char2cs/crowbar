@@ -1,9 +1,12 @@
-package main
+package run
 
 import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/fixture"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
 )
 
 const (
@@ -17,13 +20,13 @@ const (
 )
 
 func glab(
-	env Environment,
-	fixtures Fixtures,
-	args Arguments,
+	env invocation.Environment,
+	fixtures fixture.Fixtures,
+	args invocation.Arguments,
 ) (
 	err error,
 ) {
-	var data mergeRequestData
+	var data fixture.MergeRequestData
 	if err = fixtures.Load(mergeRequestsFixture, &data); err != nil {
 		return err
 	}
@@ -33,13 +36,13 @@ func glab(
 	if args.Starts(verbMR, verbList) {
 		return glabList(env, data, args)
 	}
-	return UnsupportedError{Name: env.Name, Args: args}
+	return invocation.UnsupportedError{Name: env.Name, Args: args}
 }
 
 func glabAPI(
-	env Environment,
-	data mergeRequestData,
-	args Arguments,
+	env invocation.Environment,
+	data fixture.MergeRequestData,
+	args invocation.Arguments,
 ) (
 	err error,
 ) {
@@ -47,14 +50,14 @@ func glabAPI(
 		_, err = fmt.Fprintln(env.Stdout)
 		return err
 	}
-	_, err = fmt.Fprintln(env.Stdout, protectedOrDefault(data.Protected))
+	_, err = fmt.Fprintln(env.Stdout, fixture.ProtectedOrDefault(data.Protected))
 	return err
 }
 
 func glabList(
-	env Environment,
-	data mergeRequestData,
-	args Arguments,
+	env invocation.Environment,
+	data fixture.MergeRequestData,
+	args invocation.Arguments,
 ) (
 	err error,
 ) {

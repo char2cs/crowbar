@@ -1,4 +1,4 @@
-package main
+package fixture
 
 import (
 	"testing"
@@ -18,7 +18,7 @@ func TestProtectedOrDefault(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, protectedOrDefault(tt.branches))
+			require.Equal(t, tt.want, ProtectedOrDefault(tt.branches))
 		})
 	}
 }

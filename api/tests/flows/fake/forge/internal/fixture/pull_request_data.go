@@ -1,17 +1,17 @@
-package main
+package fixture
 
 const (
 	seedLogin = "crowbar-seed"
 	seedName  = "Crowbar Seed"
 )
 
-type pullRequestData struct {
+type PullRequestData struct {
 	Protected    []string         `json:"protected"`
 	User         *forgeUser       `json:"user"`
 	PullRequests []map[string]any `json:"pull_requests"`
 }
 
-func (d pullRequestData) identity() forgeUser {
+func (d PullRequestData) Identity() forgeUser {
 	if d.User == nil {
 		return forgeUser{Login: seedLogin, Name: seedName}
 	}

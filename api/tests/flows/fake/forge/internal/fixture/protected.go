@@ -1,10 +1,10 @@
-package main
+package fixture
 
 import "strings"
 
 const defaultProtected = "main"
 
-func protectedOrDefault(
+func ProtectedOrDefault(
 	branches []string,
 ) string {
 	if branches == nil {

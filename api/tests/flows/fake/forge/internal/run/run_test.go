@@ -1,10 +1,12 @@
-package main
+package run
 
 import (
 	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
 
 	"github.com/stretchr/testify/require"
 )
@@ -27,16 +29,18 @@ func invoke(
 		require.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(content), 0o600))
 	}
 	var stdout, stderr bytes.Buffer
-	code := Run(Environment{
+	code := Run(invocation.Environment{
 		Name:   name,
 		Args:   args,
-		Lookup: fixedLookup{dir: dir}.Lookup,
+		Lookup: func(key string) (string, bool) { return dir, key == fixturesEnv },
 		Home:   t.TempDir(),
 		Stdout: &stdout,
 		Stderr: &stderr,
 	})
 	return outcome{code: code, stdout: stdout.String(), stderr: stderr.String()}
 }
+
+const fixturesEnv = "FAKE_FORGE_DIR"
 
 func TestRun(t *testing.T) {
 	tests := []struct {

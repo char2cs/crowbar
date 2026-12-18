@@ -1,6 +1,6 @@
-package main
+package fixture
 
-type mergeRequestData struct {
+type MergeRequestData struct {
 	Protected     []string         `json:"protected"`
 	MergeRequests []map[string]any `json:"merge_requests"`
 }

@@ -1,4 +1,4 @@
-package main
+package invocation
 
 import (
 	"io"
@@ -15,7 +15,7 @@ type Environment struct {
 	Stderr io.Writer
 }
 
-func processEnvironment() Environment {
+func ProcessEnvironment() Environment {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = "."

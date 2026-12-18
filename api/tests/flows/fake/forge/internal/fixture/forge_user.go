@@ -1,4 +1,4 @@
-package main
+package fixture
 
 type forgeUser struct {
 	Login     string `json:"login"`

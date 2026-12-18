@@ -1,9 +1,12 @@
-package main
+package run
 
 import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/fixture"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
 )
 
 const (
@@ -19,22 +22,22 @@ const (
 )
 
 func gh(
-	env Environment,
-	fixtures Fixtures,
-	args Arguments,
+	env invocation.Environment,
+	fixtures fixture.Fixtures,
+	args invocation.Arguments,
 ) (
 	err error,
 ) {
-	var data pullRequestData
+	var data fixture.PullRequestData
 	if err = fixtures.Load(pullRequestsFixture, &data); err != nil {
 		return err
 	}
-	user := data.identity()
+	user := data.Identity()
 	switch {
 	case args.Starts(verbAPI, verbUser):
 		return json.NewEncoder(env.Stdout).Encode(user)
 	case args.Starts(verbAPI) && strings.HasSuffix(args.At(1), branchesSuffix):
-		_, err = fmt.Fprintln(env.Stdout, protectedOrDefault(data.Protected))
+		_, err = fmt.Fprintln(env.Stdout, fixture.ProtectedOrDefault(data.Protected))
 		return err
 	case args.Starts(verbAPI) && strings.HasPrefix(args.At(1), repositoryPrefix):
 		_, err = fmt.Fprintln(env.Stdout, user.AvatarURL)
@@ -42,13 +45,13 @@ func gh(
 	case args.Starts(verbPR, verbList):
 		return ghList(env, data, args)
 	}
-	return UnsupportedError{Name: env.Name, Args: args}
+	return invocation.UnsupportedError{Name: env.Name, Args: args}
 }
 
 func ghList(
-	env Environment,
-	data pullRequestData,
-	args Arguments,
+	env invocation.Environment,
+	data fixture.PullRequestData,
+	args invocation.Arguments,
 ) (
 	err error,
 ) {
