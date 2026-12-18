@@ -37,7 +37,10 @@ func (*tickingClock) AfterFunc(
 	return time.AfterFunc(delay, fire)
 }
 
-func (*tickingClock) ThreadCPU() (runtime.ThreadCPU, error) {
+func (*tickingClock) ThreadCPU() (
+	cpu runtime.ThreadCPU,
+	err error,
+) {
 	return runtime.NewThreadCPU()
 }
 
