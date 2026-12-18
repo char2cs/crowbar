@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/script"
 )
 
 type refreshCase struct {
@@ -20,7 +21,7 @@ type refreshCase struct {
 func (tc refreshCase) run() func(t *testing.T) {
 	return func(t *testing.T) {
 		r := rig.New(t)
-		r.Listing = rig.StoredFolders{Stored: refreshable(), Failure: tc.listFailure}
+		r.Listing = script.Listing{Stored: refreshable(), Failure: tc.listFailure}
 		r.Refresher.Failure = tc.refreshFail
 		err := r.Deps().Chips.Refresh(rig.SpaceID, tc.key)
 		rig.RequireEqual(t, err != nil, tc.wantErr)

@@ -9,54 +9,56 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/exec"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/host"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/script"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
-	SpaceID     = "space-1"
-	ThreadID    = "thread-1"
-	TurnID      = "turn-1"
-	CutValues   = `{"branch":"feat"}`
-	GitTemplate = "git"
+	SpaceID   = "space-1"
+	ThreadID  = "thread-1"
+	TurnID    = "turn-1"
+	CutValues = `{"branch":"feat"}`
 )
 
 type Rig struct {
 	T         *testing.T
 	Repo      *fake.Repo
 	Host      *fake.Host
-	Notices   recordedNotices
-	Locks     lockChecker
-	Listing   StoredFolders
-	Refresher *refreshedFolders
-	Log       *silentLogger
+	Notices   script.Notices
+	Locks     script.Lock
+	Listing   script.Listing
+	Refresher *script.Refresh
+	Log       *script.Logger
 	Ports     wire.Ports
 }
 
 func New(t *testing.T) (r *Rig) {
 	t.Helper()
 	repo := fake.NewRepo(t)
-	host := fake.NewHost(t.TempDir())
-	git := execGit{exec: repo.Process()}
+	h := fake.NewHost(t.TempDir())
+	git := exec.Git{Exec: repo.Process()}
 	turn := fake.TurnInfo{ID: TurnID}
-	host.Threads.Seed(fake.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn}, "")
+	h.Threads.Seed(fake.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn}, "")
 	r = &Rig{
 		T:         t,
 		Repo:      repo,
-		Host:      host,
-		Notices:   recordedNotices{ByThread: map[string]branchout.Notice{}},
-		Locks:     lockChecker{Refused: map[string]bool{}},
-		Refresher: &refreshedFolders{},
-		Log:       &silentLogger{},
+		Host:      h,
+		Notices:   script.Notices{ByThread: map[string]branchout.Notice{}},
+		Locks:     script.Lock{Refused: map[string]bool{}},
+		Refresher: &script.Refresh{},
+		Log:       &script.Logger{},
 	}
 	r.Ports = wire.Ports{
-		Threads:    hostThreads{host: host},
+		Threads:    host.Threads{Host: h},
 		Notices:    r.Notices,
-		Folders:    hostFolders{host: host},
-		Allocator:  hostFolders{host: host},
+		Folders:    host.Folders{Host: h},
+		Allocator:  host.Folders{Host: h},
 		Git:        git,
-		Worktrees:  worktree.New(worktreeRunner{git: git}, r.Log, func() []string { return []string{filepath.Dir(t.TempDir())} }),
-		Operations: hostOperations{host: host},
-		Names:      fixedNames{short: "aaaa1111"},
+		Worktrees:  worktree.New(exec.Worktree{Git: git}, r.Log, func() []string { return []string{filepath.Dir(t.TempDir())} }),
+		Operations: host.Operations{Host: h},
+		Names:      script.Names{Name: "aaaa1111"},
 		Locks:      r.Locks,
 		Listing:    r.Listing,
 		Refresher:  r.Refresher,

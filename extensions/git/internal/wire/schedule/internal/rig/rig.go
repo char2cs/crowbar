@@ -10,58 +10,60 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig/exec"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig/host"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig/script"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 const (
-	SpaceID     = "space-1"
-	ThreadID    = "thread-1"
-	GitTemplate = "git"
-	ReviewChip  = "thread-header.chips"
-	MainBranch  = "main"
-	FeatBranch  = "feat"
+	SpaceID    = "space-1"
+	ThreadID   = "thread-1"
+	ReviewChip = "thread-header.chips"
+	MainBranch = "main"
+	FeatBranch = "feat"
 )
 
 type Rig struct {
 	T      *testing.T
 	Repo   *fake.Repo
 	Host   *fake.Host
-	git    execGit
-	Forge  *scriptedForge
-	Locks  lockChecker
-	log    *logLines
-	marked markedPaths
+	git    exec.Git
+	Forge  *script.Forge
+	Locks  script.Lock
+	log    *script.Log
+	marked script.Marked
 	ports  wire.Ports
 }
 
 func New(t *testing.T) (r *Rig) {
 	t.Helper()
 	repo := fake.NewRepo(t)
-	host := fake.NewHost(t.TempDir())
-	git := execGit{exec: repo.Process()}
-	log := &logLines{}
+	h := fake.NewHost(t.TempDir())
+	git := exec.Git{Exec: repo.Process()}
+	log := &script.Log{}
 	r = &Rig{
 		T:      t,
 		Repo:   repo,
-		Host:   host,
+		Host:   h,
 		git:    git,
-		Forge:  &scriptedForge{Pulls: map[string]*schedule.PullRequest{}},
-		Locks:  lockChecker{Refused: map[string]bool{}},
+		Forge:  &script.Forge{Pulls: map[string]*schedule.PullRequest{}},
+		Locks:  script.Lock{Refused: map[string]bool{}},
 		log:    log,
-		marked: markedPaths{byFolder: map[string][]string{}},
+		marked: script.Marked{ByFolder: map[string][]string{}},
 	}
-	service := decorate.New(decorate.Deps{Decorations: screen{host: host}, Settings: fake.NewSettings(), Marked: r.marked})
+	service := decorate.New(decorate.Deps{Decorations: host.Screen{Host: h}, Settings: fake.NewSettings(), Marked: r.marked})
 	r.ports = wire.Ports{
-		Folders:     hostFolders{host: host},
-		Lister:      worktree.New(worktreeRunner{git: git}, r.log, func() []string { return nil }),
-		Threads:     hostThreads{host: host},
+		Folders:     host.Folders{Host: h},
+		Lister:      worktree.New(exec.Worktree{Git: git}, r.log, func() []string { return nil }),
+		Threads:     host.Threads{Host: h},
 		Forge:       r.Forge,
-		Runner:      execRunner{git: git},
+		Runner:      exec.Runner{Git: git},
 		Statuses:    status.New(git),
 		Decorating:  service,
-		Decorations: scheduleScreen{host: host},
+		Decorations: host.ScheduleScreen{Host: h},
 		Marked:      r.marked,
-		Storage:     &scriptedStorage{},
+		Storage:     &script.Storage{},
 		Logger:      log,
 	}
 	origin := filepath.Join(t.TempDir(), "origin.git")
