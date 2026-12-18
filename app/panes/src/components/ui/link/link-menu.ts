@@ -1,6 +1,6 @@
 import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/context-menu/native-menu'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { isExternalUrl, reportLinkFailure } from '@/lib/file/markdown-link'
 import { isWebLink, openWorkspaceLink, openWorkspaceLinkInBrowserTab } from '@/lib/workspace/workspace-link'
 

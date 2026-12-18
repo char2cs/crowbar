@@ -4,7 +4,7 @@ import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.j
 import type * as Monaco from 'monaco-editor'
 import { themeRegistry } from '@/extensions/themes/theme-registry'
 import { useSettingsStore } from '@/features/settings/store'
-import { useZoomStore } from '@/features/window/stores/zoom-store'
+import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
 import { defineMonacoTheme } from '../monaco/define-theme'
 import { toMonacoLanguageId } from '../monaco/language'
 import { getLanguageIdFromPath } from '../lib/language-id'

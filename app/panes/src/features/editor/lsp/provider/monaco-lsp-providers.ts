@@ -13,7 +13,7 @@ import type {
   TextEdit,
 } from 'vscode-languageserver-types'
 import { useJumpListStore } from '@/features/editor/stores/jump-list-store'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { refFromUri } from '@/features/editor/documents/registry/document-ref'
 import { findDocumentBuffer } from '@/features/editor/documents/open/open-document'
 import { revealInEditor } from '@/features/editor/lib/buffer/reveal'

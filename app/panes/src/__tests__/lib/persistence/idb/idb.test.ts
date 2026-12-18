@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { commit, getDB } from '@/lib/persistence/idb/idb'
 import { SCHEMA_VERSION } from '@/lib/persistence/idb/idb-schema'
 import { hydrateCriticalStores } from '@/features/window/lib/boot'
-import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
+import { holdShownChatFeeds } from '@/features/panes/lib/chat/shown-chat-feeds'
 import { retireOrphanedStorage } from '@/lib/persistence/retired-storage'
 
 const ENTITY_STORES = [

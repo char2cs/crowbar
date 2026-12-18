@@ -12,7 +12,7 @@ vi.mock('@/features/file-explorer/components/tree/file-explorer-tree', () => ({
 }))
 
 import { SidebarFilesPanel } from '@/components/layout/sidebar-panel/sidebar-files-panel'
-import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
+import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,

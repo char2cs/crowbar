@@ -4,7 +4,7 @@ import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import { lifecycleDriver } from '../../__fixtures__/lifecycle-client'
 import { bufferSession } from '@/entries/buffer/buffer-session'
 import { useSettingsStore } from '@/features/settings/store'
-import { getUiFontScale } from '@/features/settings/lib/ui-font-size'
+import { getUiFontScale } from '@/features/settings/lib/appearance/ui-font-size'
 
 import { BufferPaneMount } from '@/entries/buffer/buffer-pane-mount'
 

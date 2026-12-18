@@ -6,7 +6,7 @@ vi.mock('@/lib/native/external-open', () => ({
 
 import { openExternalUrl } from '@/lib/native/external-open'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link/link-menu'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 
 const win = window as unknown as Record<string, unknown>
 const post = vi.fn()

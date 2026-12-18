@@ -23,11 +23,11 @@ import { useChatStore } from '@/features/agent/stores/chat-store'
 import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/lib/outbox'
 import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useZoomStore } from '@/features/window/stores/zoom-store'
+import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
-import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
-import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
+import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 
 function usePaneOpened({ isVisible }: AgentChatPaneBodyProps): boolean {
   const [opened, setOpened] = useState(isVisible)

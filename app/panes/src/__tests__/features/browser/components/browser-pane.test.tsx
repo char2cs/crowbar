@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { useSettingsStore } from '@/features/settings/store'
 import { useConsoleStore } from '@/features/console/stores/console-store'
-import { useSidebarPeekStore } from '@/features/window/stores/sidebar-peek-store'
-import { PaneEditorViewContent } from '@/features/panes/components/pane-editor-view-content'
+import { useSidebarPeekStore } from '@/features/window/stores/layout/sidebar-peek-store'
+import { PaneEditorViewContent } from '@/features/panes/components/editor/pane-editor-view-content'
 import { BrowserPane } from '@/features/browser/components/browser-pane'
 import { toastManager } from '@/lib/toast/toast-manager'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 const toasts = vi.hoisted(() => ({ success: vi.fn() }))
-vi.mock('@/features/window/stores/toast-store', () => ({ toast: toasts }))
+vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: toasts }))
 
 const toastAdd = vi.spyOn(toastManager, 'add')
 

@@ -18,7 +18,7 @@ vi.mock('@/features/window/lib/hydrate', () => ({
   placeRestoredPanesOnceSynced,
 }))
 
-vi.mock('@/features/panes/lib/shown-chat-feeds', () => ({
+vi.mock('@/features/panes/lib/chat/shown-chat-feeds', () => ({
   holdShownChatFeeds: vi.fn().mockResolvedValue(undefined),
 }))
 

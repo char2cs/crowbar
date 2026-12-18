@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 
 interface ProbeProps {
   isOpen?: boolean

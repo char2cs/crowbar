@@ -19,7 +19,7 @@ import {
 } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { hostScope } from '@/core/stream/scope/host-scope'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'

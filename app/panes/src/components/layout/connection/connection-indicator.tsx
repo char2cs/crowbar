@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import type { ConnectionStatus } from '@/lib/ws/connection/connection-status'
 import type { Migrating } from '@/lib/ws/connection/migrating'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 
 const TOAST_KEY = 'connection-indicator'
 

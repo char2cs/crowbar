@@ -11,7 +11,7 @@ import {
   activateEditorBuffer,
   resetWindowPaneStoreForTests,
 } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
 const buffer: EditorContent = {
   id: 'b1',

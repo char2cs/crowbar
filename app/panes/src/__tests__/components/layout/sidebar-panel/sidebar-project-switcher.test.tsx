@@ -10,7 +10,7 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
-import { useUIState } from '@/features/window/stores/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import { loadProjects, pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'

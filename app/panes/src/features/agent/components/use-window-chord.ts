@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
 import { eventMatchesChord } from '@/features/keymaps/lib/chord'
-import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 function chordTargetsWorkspace(event: KeyboardEvent, chord: string, wsId: string): boolean {
   if (event.defaultPrevented || !eventMatchesChord(event, chord)) return false

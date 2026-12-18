@@ -29,7 +29,7 @@ import {
   setNativeModelPicker,
   setNativeSidebar,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChrome } from '@/features/window/native-chrome/types/native-chrome'
+import type { NativeChrome } from '@/features/window/native-chrome/types/chrome/native-chrome'
 
 const model: NativeChrome = {
   accent: '#606c38',

@@ -7,7 +7,7 @@ import {
   destroyHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

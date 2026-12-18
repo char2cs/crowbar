@@ -1,5 +1,5 @@
-import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
-import { homeOf, layoutOf } from '@/features/panes/lib/view-state'
+import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
+import { homeOf, layoutOf } from '@/features/panes/lib/view/view-state'
 import type { WindowPaneState } from '../window-pane-state'
 
 export function paneCanSafelyLoseLastTab(state: WindowPaneState, paneId: string): boolean {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
-vi.mock('@/features/window/stores/toast-store', () => ({ toast: { error: toastError } }))
+vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: toastError } }))
 
 import { actionErrorMessage, toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
 import { report } from '@/lib/errors/report'

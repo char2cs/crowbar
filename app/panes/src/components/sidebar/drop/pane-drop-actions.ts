@@ -1,11 +1,11 @@
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import type { DropMode } from '@/components/tree-dnd/policy/drop-mode'
 import type { SidebarPaneZone } from '@/components/sidebar/drag/sidebar-pane-zone'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
-import { viewChatIds } from '@/features/panes/lib/view-state'
-import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
+import { viewChatIds } from '@/features/panes/lib/view/view-state'
+import { resolveChatProjectId } from '@/features/panes/lib/chat/chat-project'
 
 function openRecentsEntryThenMerge(
   target: SidebarRow,

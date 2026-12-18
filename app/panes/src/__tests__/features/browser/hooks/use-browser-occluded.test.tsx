@@ -2,7 +2,7 @@ import { act, renderHook as renderHookIn } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useBrowserOccluded } from '@/features/browser/hooks/use-browser-occluded'
 import { useConsoleStore } from '@/features/console/stores/console-store'
-import { useSidebarPeekStore } from '@/features/window/stores/sidebar-peek-store'
+import { useSidebarPeekStore } from '@/features/window/stores/layout/sidebar-peek-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 function renderHook<T>(callback: () => T) {

@@ -4,7 +4,7 @@ import { entityStore, type EntityState } from '@/core/entities/entity/entity-sto
 import {
   getAllActiveWorkspaceIds,
   subscribeWorkspaceRegistry,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const countOpen = () => getAllActiveWorkspaceIds().length
 

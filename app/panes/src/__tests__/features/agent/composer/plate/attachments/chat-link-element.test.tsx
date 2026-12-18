@@ -7,7 +7,7 @@ import { installPreviewOpener } from '@/features/editor/documents/open/open-prev
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { openExternalUrl } from '@/lib/native/external-open'
 import { IS_MAC } from '@/lib/bridge/platform'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'

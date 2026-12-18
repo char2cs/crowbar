@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
 import {
   loadProjects,

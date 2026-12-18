@@ -4,11 +4,11 @@ import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { HtmlPreviewView } from '@/features/editor/components/html/html-preview-view'
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import {
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { bufferSession } from '../buffer/buffer-session'
 import { documentPaneTarget } from './document-pane-target'

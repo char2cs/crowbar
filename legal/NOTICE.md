@@ -85,7 +85,7 @@ in `api/go.mod` points the module at this directory.
 The copy is locally patched; details in `api/internal/core/terminal/internal/model/UPSTREAM.md`.
 Full license text: [`api/third_party/x-vt/LICENSE`](api/third_party/x-vt/LICENSE)
 
-### xterm.js — `api/third_party/x-vt/reflow.go`, `app/panes/src/features/terminal/lib/terminal-links.ts`
+### xterm.js — `api/third_party/x-vt/reflow.go`, `app/panes/src/features/terminal/lib/link/terminal-links.ts`
 
 Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 

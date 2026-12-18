@@ -9,8 +9,8 @@ import {
 } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
 import { createFileTreeHandlers, revealInFolder } from '@/features/files/lib/file-tree-handlers'
-import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
-import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-workspace'
+import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
+import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/chat/pane-chat-workspace'
 import { pickAndUploadFiles } from '@/features/files/lib/file-upload'
 import { useWorkspaceIsLocal } from '@/lib/host/host-resolve'
 

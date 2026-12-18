@@ -2,7 +2,7 @@ import { entityStore, type EntityState } from '@/core/entities/entity/entity-sto
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import type { ChatEntity } from '@/core/entities/chat/chat-entity'
 import { clearScrollPosition } from '@/features/agent/hooks/lib/transcript-scroll-positions'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 type Chats = EntityState['byKind']['chat']

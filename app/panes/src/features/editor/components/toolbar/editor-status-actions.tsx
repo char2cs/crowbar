@@ -23,7 +23,7 @@ import {
   getLanguageIdFromPath,
 } from '@/features/editor/lib/grammar/language-id'
 import { useSettingsStore } from '@/features/settings/store'
-import type { Settings } from '@/features/settings/types/settings'
+import type { Settings } from '@/features/settings/types/state/settings'
 import { Button } from '@/components/ui/button/button'
 import { buttonVariants } from '@/components/ui/button/button-variants'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'

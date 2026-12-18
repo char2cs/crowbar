@@ -16,7 +16,7 @@ import { EditorManager } from '@/features/editor/lib/pane/editor-manager'
 import type { IEditorLike } from '@/features/editor/lib/adapter/i-editor-like'
 import type { IModelLike } from '@/features/editor/documents/model/i-model-like'
 import { usePaneEditorController } from '@/features/editor/hooks/controller/use-pane-editor-controller'
-import { isEditorContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { documentRefOf } from '@/features/editor/documents/registry/document-ref'
 import { activeEditors } from '@/features/editor/lib/active/active-editor-registry'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
@@ -25,7 +25,7 @@ import { revealInEditor } from '@/features/editor/lib/buffer/reveal'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { workspaceRef, type DocumentRef, type DocumentTarget } from '@/lib/api/document/documents'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 
 function fakeEditor() {
   return {

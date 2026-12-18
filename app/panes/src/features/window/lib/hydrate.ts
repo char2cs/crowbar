@@ -1,5 +1,5 @@
 import type { WorkspaceLayoutRecord } from '@/lib/persistence/layout/workspace-layout-record'
-import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
+import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import {
   loadWindowPaneLayout,
   saveWorkspaceLayout,
@@ -7,15 +7,15 @@ import {
 } from '@/lib/persistence/layout/workspace-layout'
 import { entityOf, entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { chatHostOf } from '@/lib/host/host-resolve'
-import type { PaneGroup } from '@/features/panes/types/pane-group'
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { restoreWindowPaneState } from '@/features/panes/lib/view-repair'
+import { restoreWindowPaneState } from '@/features/panes/lib/view/view-repair'
 import {
   splitLegacyEditorContent,
   upgradeLegacyBuffers,
   validateLoadedBuffers,
-} from '@/features/panes/lib/persisted-layout'
-import { getFirstLeafId } from '@/features/panes/lib/pane-layout'
+} from '@/features/panes/lib/layout/persisted-layout'
+import { getFirstLeafId } from '@/features/panes/lib/layout/pane-layout'
 import { putDrafts } from '@/features/editor/documents/registry/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/open/restore-documents'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'

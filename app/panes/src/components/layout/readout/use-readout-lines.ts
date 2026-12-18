@@ -10,7 +10,7 @@ import {
   useOpenWorkspaceCount,
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
-import type { NativeReadout } from '@/features/window/native-chrome/types/native-readout'
+import type { NativeReadout } from '@/features/window/native-chrome/types/control/native-readout'
 import { formatReadout, netStateOf } from '@/components/layout/readout/build-readout-lines'
 import type { ReadoutLines } from '@/components/layout/readout/readout-lines'
 import type { NetState } from '@/components/layout/connection/net-state'

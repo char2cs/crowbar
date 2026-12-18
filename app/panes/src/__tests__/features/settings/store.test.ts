@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { STORAGE_PREFIX } from '@/features/settings/lib/settings-persistence'
+import { STORAGE_PREFIX } from '@/features/settings/lib/storage/settings-persistence'
 import { useSettingsStore } from '@/features/settings/store'
 
 const DEBOUNCE_MS = 300

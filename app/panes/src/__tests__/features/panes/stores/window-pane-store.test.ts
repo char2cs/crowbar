@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
 vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
@@ -16,9 +16,9 @@ import {
   setActiveWorkspaceId,
   getOrCreateWorkspaceStore,
   destroyWorkspaceStore,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 import { workspaceRef } from '@/lib/api/document/documents'
-import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
+import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 
 function lastSavedLayout(): WorkspaceLayout {
   return mockSave.mock.calls.at(-1)![0] as WorkspaceLayout

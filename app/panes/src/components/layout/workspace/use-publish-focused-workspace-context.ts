@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { publishFocusedWorkspaceContext } from '@/features/window/stores/focused-workspace-context-store'
+import { publishFocusedWorkspaceContext } from '@/features/window/stores/focus/focused-workspace-context-store'
 
 interface PublishInput {
   workspaceId: string | null

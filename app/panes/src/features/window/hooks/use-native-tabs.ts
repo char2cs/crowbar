@@ -1,15 +1,15 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-content'
-import { usePaneNewTabActions } from '@/features/tabs/hooks/use-pane-new-tab-actions'
+import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/content/pane-content'
+import { usePaneNewTabActions } from '@/features/tabs/hooks/tab/use-pane-new-tab-actions'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'
 import {
   onNativeChromeIntent,
   setNativeTabs,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeTabs } from '@/features/window/native-chrome/types/screen/native-tabs'
 
 type NativeTab = NativeTabs['tabs'][number]
 

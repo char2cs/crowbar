@@ -2,7 +2,7 @@ import { useMemo, useEffect } from 'react'
 import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getExplorerTargetPath } from '@/features/file-explorer/lib/menu/explorer-target-path'
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 
 interface UseFileExplorerSyncOptions {
   activePath?: string

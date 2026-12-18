@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import {
   ambientSeen,
   layoutMounts,

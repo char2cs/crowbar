@@ -6,7 +6,7 @@ import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as commands from '@/features/agent/api/agent-chat-commands'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import { AgentChatView } from '@/features/agent/chat/agent-chat-view'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 export const grabbed: { editor?: PlateEditor } = {}

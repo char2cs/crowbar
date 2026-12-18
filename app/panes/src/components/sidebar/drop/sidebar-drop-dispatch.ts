@@ -3,7 +3,7 @@ import { cycleSafeAllowedModes, hitTest, rowDom } from '@/components/sidebar/dra
 import type { DragRow } from '@/components/sidebar/row/drag/drag-row'
 import type { DropHandlers } from '@/components/sidebar/drop/drop-handlers'
 import type { RowDropTarget } from '@/components/sidebar/row/drag/row-drop-target'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 
 type ResolvedRow = Pick<RowDropTarget, 'id' | 'mode'> & { inRecents?: boolean }

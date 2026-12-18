@@ -1,7 +1,7 @@
 import { Outlet } from '@tanstack/react-router'
 import { WorkspaceHost } from '@/features/workspace/components/workspace-host'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { ViewTabsRow } from '@/features/tabs/components/view-tabs-row'
+import { ViewTabsRow } from '@/features/tabs/components/bar/view-tabs-row'
 import { getKnownHomeWorkspaceIds } from '@/features/workspace/lib/home-workspace-resolver'
 
 export function IdeShellWorkspaceContent({

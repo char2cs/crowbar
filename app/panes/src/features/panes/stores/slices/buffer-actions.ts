@@ -1,6 +1,6 @@
-import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
-import type { PaneContent } from '@/features/panes/types/pane-content'
-import type { PendingClose } from '@/features/panes/types/pending-close'
+import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
+import type { PendingClose } from '@/features/panes/types/view/pending-close'
 import type { DocumentRef } from '@/lib/api/document/documents'
 
 export interface BufferActions {

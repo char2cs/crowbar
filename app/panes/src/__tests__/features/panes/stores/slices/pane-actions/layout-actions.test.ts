@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
-import { showingLayout } from '@/features/panes/lib/view-state'
-import { createLeaf, findSplit, getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import { showingLayout } from '@/features/panes/lib/view/view-state'
+import { createLeaf, findSplit, getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 import { createSplit } from '@/__tests__/__fixtures__/pane-layout'
 import {
   buildViewState,

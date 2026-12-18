@@ -2,9 +2,9 @@ import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
-} from '../stores/workspace-store-registry'
+} from '../stores/registry/workspace-store-registry'
 import { planRetention } from './keep-alive-policy'
-import type { RetentionInputs } from '@/features/workspace/types/retention-inputs'
+import type { RetentionInputs } from '@/features/workspace/types/retention/retention-inputs'
 
 const NO_INPUTS: RetentionInputs = {
   active: null,

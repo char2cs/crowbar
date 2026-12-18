@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import { NativeReadoutView } from '@/components/layout/readout/native-readout-view'
-import type { NativeReadout } from '@/features/window/native-chrome/types/native-readout'
+import type { NativeReadout } from '@/features/window/native-chrome/types/control/native-readout'
 
 const readout: NativeReadout = {
   lines: {

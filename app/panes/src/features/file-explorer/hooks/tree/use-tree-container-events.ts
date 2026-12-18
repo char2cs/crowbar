@@ -6,7 +6,7 @@ import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/row/visibl
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { report } from '@/lib/errors/report'
 
 const DRAG_THRESHOLD_PX = 5

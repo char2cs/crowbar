@@ -2,8 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { initializeSettingsStore } from '@/features/settings/store'
-import { startSettingsStorageSync } from '@/features/settings/lib/settings-storage-sync'
-import { MobileSidebarPage } from '@/features/window/components/mobile-sidebar-page'
+import { startSettingsStorageSync } from '@/features/settings/lib/storage/settings-storage-sync'
+import { MobileSidebarPage } from '@/features/window/components/mobile/mobile-sidebar-page'
 
 void initializeSettingsStore()
 startSettingsStorageSync()

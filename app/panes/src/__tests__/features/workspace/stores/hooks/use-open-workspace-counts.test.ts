@@ -4,7 +4,7 @@ import {
   getOrCreateWorkspaceStore,
   destroyWorkspaceStore,
   getAllActiveWorkspaceIds,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
   useOpenWorkspaceCount,
   useWorkingChatCount,

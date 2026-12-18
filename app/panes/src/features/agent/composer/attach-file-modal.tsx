@@ -12,7 +12,7 @@ import { useOnCancel } from '@/features/agent/composer/use-on-cancel'
 import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer/lib/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/lib/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 
 const CLOSE_ICON_SIZE = 13

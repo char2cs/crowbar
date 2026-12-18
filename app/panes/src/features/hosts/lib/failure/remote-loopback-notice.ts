@@ -1,5 +1,5 @@
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { onRemoteLoopbackRefused } from '@/lib/workspace/workspace-link'
 
 const UNNAMED_HOST = 'its workspace’s host'

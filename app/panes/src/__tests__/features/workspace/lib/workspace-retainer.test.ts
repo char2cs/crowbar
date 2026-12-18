@@ -10,8 +10,8 @@ import {
   getActiveWorkspaceId,
   getAllActiveWorkspaceIds,
   setActiveWorkspaceId,
-} from '@/features/workspace/stores/workspace-store-registry'
-import type { RetentionInputs } from '@/features/workspace/types/retention-inputs'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
+import type { RetentionInputs } from '@/features/workspace/types/retention/retention-inputs'
 
 function inputs(overrides: Partial<RetentionInputs> = {}): RetentionInputs {
   return {

@@ -1,9 +1,9 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-import type { NativeHostPicker } from '@/features/window/native-chrome/types/native-host-picker'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeHostPicker } from '@/features/window/native-chrome/types/sheet/native-host-picker'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { useUIState } from '@/features/window/stores/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import type { Host } from '@/features/hosts/types/host'
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeHostPicker[],
@@ -24,7 +24,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 const { NativeHostPickerFeed } = await import('@/features/hosts/components/native-host-picker-feed')
 
 const { NativeHostsSettingsFeed } =
-  await import('@/features/settings/components/native-hosts-settings-feed')
+  await import('@/features/settings/components/mobile/native-hosts-settings-feed')
 
 const host = { id: 'h1', name: 'dockerlab', endpoint: 'https://lab:7777', clientId: 'c1' } as Host
 const last = () => chrome.pushed.at(-1)!

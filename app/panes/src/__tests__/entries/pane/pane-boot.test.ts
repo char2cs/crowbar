@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane/pane-channel'
 import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
 import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,

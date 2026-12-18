@@ -8,7 +8,7 @@ import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/features/panes/components/terminal-pane', () => ({
+vi.mock('@/features/panes/components/content/terminal-pane', () => ({
   TerminalPane: (props: { bufferId: string; isVisible?: boolean }) =>
     createElement('div', {
       'data-testid': `terminal-${props.bufferId}`,
@@ -23,9 +23,9 @@ vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
   },
 }))
 
-const { useMobileScreenStore } = await import('@/features/window/stores/mobile-screen-store')
+const { useMobileScreenStore } = await import('@/features/window/stores/layout/mobile-screen-store')
 const { MobileIdeScreen } = await import('@/components/layout/mobile/mobile-ide-screen')
-const { openNewTabPage } = await import('@/features/panes/lib/pane-command-actions')
+const { openNewTabPage } = await import('@/features/panes/lib/action/pane-command-actions')
 
 beforeEach(() => {
   resetWindowPaneStoreForTests()

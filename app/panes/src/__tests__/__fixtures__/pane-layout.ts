@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid'
-import type { LayoutNode } from '@/features/panes/types/layout-node'
-import type { LayoutSplit } from '@/features/panes/types/layout-split'
+import type { LayoutNode } from '@/features/panes/types/layout/layout-node'
+import type { LayoutSplit } from '@/features/panes/types/layout/layout-split'
 export function createSplit(
   direction: 'horizontal' | 'vertical',
   first: LayoutNode,

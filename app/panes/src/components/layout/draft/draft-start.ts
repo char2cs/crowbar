@@ -8,7 +8,7 @@ import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-p
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/field-value'
 import type { DraftSpec } from './draft-spec'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
-import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 
 interface FooterSubmit {
   ext: string

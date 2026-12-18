@@ -1,4 +1,4 @@
-import { installInputTapeGlobal } from '@/features/terminal/lib/input-tape'
+import { installInputTapeGlobal } from '@/features/terminal/lib/tape/input-tape'
 
 interface TapeDump {
   dropped: number

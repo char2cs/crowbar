@@ -1,5 +1,5 @@
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
-import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
+import { holdShownChatFeeds } from '@/features/panes/lib/chat/shown-chat-feeds'
 import { bootPane } from './pane/pane-boot'
 import { ChatPaneMount } from './chat-pane/chat-pane-mount'
 import { followChatHosts } from './chat-pane/follow-chat-hosts'

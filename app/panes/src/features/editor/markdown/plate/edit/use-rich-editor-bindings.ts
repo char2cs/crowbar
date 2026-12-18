@@ -8,7 +8,7 @@ import {
   replaceDocumentText,
 } from '@/features/editor/documents/model/document-text'
 import { useReadOnlyReason } from '@/features/editor/hooks/appearance/use-read-only-reason'
-import { isEditorContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { useBufferById } from '@/features/workspace/stores/hooks/use-buffer-store'
 import type { MarkdownAssetInfo } from '../asset/markdown-asset-info'
 import type { RichMarkdownDocument } from '../source/rich-markdown-document'

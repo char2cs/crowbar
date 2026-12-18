@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
 import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
 
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())
 
-vi.mock('@/features/tabs/hooks/use-chat-thread-header-model', async (importOriginal) => ({
+vi.mock('@/features/tabs/hooks/header/use-chat-thread-header-model', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useChatThreadHeaderModel: () => header.model,
 }))

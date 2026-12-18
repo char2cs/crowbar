@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@tanstack/react-router', () => ({ Outlet: () => <div data-testid="outlet" /> }))
-vi.mock('@/features/tabs/components/view-tabs-row', () => ({
+vi.mock('@/features/tabs/components/bar/view-tabs-row', () => ({
   ViewTabsRow: () => <div data-testid="view-tabs" />,
 }))
 vi.mock('@/features/workspace/components/workspace-host', () => ({

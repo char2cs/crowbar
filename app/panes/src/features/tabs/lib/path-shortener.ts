@@ -1,6 +1,6 @@
 import { workspaceLabel } from '@/lib/workspace/workspace-label'
-import type { PaneContent } from '@/features/panes/types/pane-content'
-import { isVirtualContent } from '@/features/panes/types/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
+import { isVirtualContent } from '@/features/panes/types/content/pane-content'
 
 function getPathSegments(filePath: string): string[] {
   const normalized = filePath.replace(/\\/g, '/')

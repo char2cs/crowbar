@@ -5,16 +5,16 @@ import {
   distributeSplit,
   updateSplitSizes,
   getAdjacentLeafId,
-} from '@/features/panes/lib/pane-layout'
-import { insertPane } from '@/features/panes/lib/view-ops'
-import { focusPane, makePane, showingLayout, touchPane } from '@/features/panes/lib/view-state'
-import type { LayoutNode } from '@/features/panes/types/layout-node'
-import type { PaneActions } from '@/features/panes/types/pane-actions'
-import type { PaneGet } from '@/features/panes/types/pane-get'
-import type { PaneSet } from '@/features/panes/types/pane-set'
-import type { SplitDirection } from '@/features/panes/types/split-direction'
-import type { SplitPlacement } from '@/features/panes/types/split-placement'
-import type { ViewState } from '@/features/panes/types/view-state'
+} from '@/features/panes/lib/layout/pane-layout'
+import { insertPane } from '@/features/panes/lib/view/view-ops'
+import { focusPane, makePane, showingLayout, touchPane } from '@/features/panes/lib/view/view-state'
+import type { LayoutNode } from '@/features/panes/types/layout/layout-node'
+import type { PaneActions } from '@/features/panes/types/pane/pane-actions'
+import type { PaneGet } from '@/features/panes/types/pane/pane-get'
+import type { PaneSet } from '@/features/panes/types/pane/pane-set'
+import type { SplitDirection } from '@/features/panes/types/drop/split-direction'
+import type { SplitPlacement } from '@/features/panes/types/drop/split-placement'
+import type { ViewState } from '@/features/panes/types/view/view-state'
 
 type NavigationDirection = Parameters<PaneActions['navigateToPane']>[0]
 

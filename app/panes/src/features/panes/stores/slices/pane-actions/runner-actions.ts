@@ -1,10 +1,10 @@
 import { nanoid } from 'nanoid'
-import { insertPane, keepUnsavedTabs, removePane } from '@/features/panes/lib/view-ops'
-import { makePane } from '@/features/panes/lib/view-state'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
-import type { PaneActions } from '@/features/panes/types/pane-actions'
-import type { PaneSet } from '@/features/panes/types/pane-set'
-import type { ViewState } from '@/features/panes/types/view-state'
+import { insertPane, keepUnsavedTabs, removePane } from '@/features/panes/lib/view/view-ops'
+import { makePane } from '@/features/panes/lib/view/view-state'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
+import type { PaneActions } from '@/features/panes/types/pane/pane-actions'
+import type { PaneSet } from '@/features/panes/types/pane/pane-set'
+import type { ViewState } from '@/features/panes/types/view/view-state'
 import type { WindowPaneState } from '../../window-pane-state'
 
 type RunnerActions = Pick<

@@ -4,7 +4,7 @@ import {
   readAppearanceBootstrapCache,
   writeAppearanceBootstrapCache,
   DEFAULT_APPEARANCE_BOOTSTRAP_CACHE,
-} from '@/features/settings/lib/appearance-bootstrap'
+} from '@/features/settings/lib/appearance/appearance-bootstrap'
 
 const DARK = 'dark'
 const LIGHT = 'light'

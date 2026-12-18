@@ -9,7 +9,7 @@ vi.mock('@/features/agent/api/agent-chat-creates', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-creates')>()),
   createChat,
 }))
-vi.mock('@/features/window/stores/toast-store', () => ({
+vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
 }))
 import * as chatPresentation from '@/features/agent/hooks/use-chat-presentation'
@@ -21,7 +21,7 @@ import { createThread } from '@/__tests__/__fixtures__/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
 import { resetOperations } from '@/__tests__/__fixtures__/operations'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'

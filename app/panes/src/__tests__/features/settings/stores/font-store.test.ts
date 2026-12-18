@@ -7,7 +7,7 @@ beforeEach(() => {
 
 describe('font store — bundled fonts', () => {
   it('populates monospace fonts with the bundled Geist Mono', async () => {
-    await useFontStore.getState().actions.loadMonospaceFonts(true)
+    await useFontStore.getState().actions.refreshMonospaceFonts()
 
     const families = useFontStore.getState().monospaceFonts.map((f) => f.family)
     expect(families).toContain('Geist Mono Variable')
@@ -15,7 +15,7 @@ describe('font store — bundled fonts', () => {
   })
 
   it('populates the full available-fonts list (never empty)', async () => {
-    await useFontStore.getState().actions.loadAvailableFonts(true)
+    await useFontStore.getState().actions.refreshAvailableFonts()
 
     const families = useFontStore.getState().availableFonts.map((f) => f.family)
     expect(families.length).toBeGreaterThan(0)

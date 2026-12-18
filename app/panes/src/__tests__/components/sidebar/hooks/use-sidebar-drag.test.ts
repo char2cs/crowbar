@@ -5,14 +5,14 @@ import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import { PANE_DROP_ATTR } from '@/components/sidebar/drag/sidebar-drag-hover'
 import type { SidebarPaneZone } from '@/components/sidebar/drag/sidebar-pane-zone'
 import { useDragStore } from '@/features/panes/stores/drag-store'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import type { DropMode } from '@/components/tree-dnd/policy/drop-mode'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const SIDEBAR_DRAG_THRESHOLD_PX = 8
 
-vi.mock('@/features/window/stores/toast-store', () => ({
+vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() },
 }))
 

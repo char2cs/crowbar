@@ -6,7 +6,7 @@ import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 vi.mock('@/features/editor/documents/open/open-document', async (importOriginal) => ({
   ...(await importOriginal<object>()),

@@ -1,8 +1,8 @@
 import {
   MARKDOWN_FONT_SIZE_DEFAULT,
   normalizeMarkdownFontSize,
-} from '@/features/settings/lib/markdown-font-size'
-import { normalizeUiFontSize, UI_FONT_SIZE_DEFAULT } from '@/features/settings/lib/ui-font-size'
+} from '@/features/settings/lib/appearance/markdown-font-size'
+import { normalizeUiFontSize, UI_FONT_SIZE_DEFAULT } from '@/features/settings/lib/appearance/ui-font-size'
 import {
   DEFAULT_CODE_FONT_SIZE,
   DEFAULT_HEADING_FONT_FAMILY,
@@ -10,7 +10,7 @@ import {
   DEFAULT_TERMINAL_FONT_FAMILY,
   DEFAULT_UI_FONT_FAMILY,
 } from '@/features/settings/config/typography-defaults'
-import type { Settings } from '@/features/settings/types/settings'
+import type { Settings } from '@/features/settings/types/state/settings'
 
 export const defaultSettings: Settings = {
   autoSave: false,

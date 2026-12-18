@@ -15,7 +15,7 @@ vi.mock('@/features/agent/hooks/use-chat-providers', () => ({
 }))
 
 import { WorkspaceView } from '@/features/workspace/components/workspace-view'
-import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
+import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const store = getOrCreateWorkspaceStore('ws-a')
 

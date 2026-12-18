@@ -10,8 +10,8 @@ import {
   detachedWorkspaceStore,
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
-} from '@/features/workspace/stores/workspace-store-registry'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ChatPaneHeader, useThreadChips } from './chat-pane-header'
 import { chatSession } from './chat-session'

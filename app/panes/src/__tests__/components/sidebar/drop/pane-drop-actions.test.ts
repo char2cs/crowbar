@@ -5,8 +5,8 @@ import {
   performSidebarPaneDrop,
 } from '@/components/sidebar/drop/pane-drop-actions'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import { chatPaneIndex, selectProjectViewIds } from '@/features/panes/lib/view-selectors'
-import { viewChatIds } from '@/features/panes/lib/view-state'
+import { chatPaneIndex, selectProjectViewIds } from '@/features/panes/lib/view/view-selectors'
+import { viewChatIds } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
@@ -24,9 +24,9 @@ const { activeIds, homeIds, activeWsId } = vi.hoisted(() => ({
   activeWsId: { current: null as string | null },
 }))
 
-vi.mock('@/features/workspace/stores/workspace-store-registry', async (importOriginal) => ({
+vi.mock('@/features/workspace/stores/registry/workspace-store-registry', async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import('@/features/workspace/stores/workspace-store-registry')
+    typeof import('@/features/workspace/stores/registry/workspace-store-registry')
   >()),
   getAllActiveWorkspaceIds: () => activeIds.current,
   getActiveWorkspaceId: () => activeWsId.current,
@@ -37,7 +37,7 @@ vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
   getHomeOwningChatId: () => null,
 }))
 
-vi.mock('@/features/panes/lib/release-closed-chat', () => ({
+vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
 }))
 

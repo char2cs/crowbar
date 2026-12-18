@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { act, render, waitFor } from '@testing-library/react'
 import { useWorkspaceEffects } from '@/features/workspace/stores/hooks/use-workspace-effects'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import {
   createWorkspaceStore,
   type WorkspaceStore,

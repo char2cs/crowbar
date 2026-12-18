@@ -11,7 +11,7 @@ vi.mock('@/features/editor/documents/open/open-document', () => ({ openDocument 
 
 import { FilePathBreadcrumb } from '@/features/editor/components/toolbar/breadcrumb/file-path-breadcrumb'
 import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 describe('FilePathBreadcrumb', () => {

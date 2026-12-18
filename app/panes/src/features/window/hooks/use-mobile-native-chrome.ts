@@ -3,12 +3,12 @@ import {
   onNativeChromeIntent,
   setNativeChrome,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { ChromeButton } from '@/features/window/native-chrome/types/chrome-button'
-import type { ChromeHeaders } from '@/features/window/native-chrome/types/chrome-headers'
-import type { ChromeReveal } from '@/features/window/native-chrome/types/chrome-reveal'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import { useUIState } from '@/features/window/stores/ui-state-store'
+import type { ChromeButton } from '@/features/window/native-chrome/types/chrome/chrome-button'
+import type { ChromeHeaders } from '@/features/window/native-chrome/types/chrome/chrome-headers'
+import type { ChromeReveal } from '@/features/window/native-chrome/types/chrome/chrome-reveal'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
 import { useSettingsStore } from '@/features/settings/store'
@@ -16,10 +16,10 @@ import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
 import { hostPlace } from '@/features/hosts/lib/placement/host-place'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { type HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
-import type { ThemeMode } from '@/features/settings/types/theme-mode'
+import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
 import { readNativePalette } from '@/lib/native/native-palette'
 import { themeRegistry } from '@/extensions/themes/theme-registry'
-import { PHONE_SETTINGS_PAGES } from '@/features/settings/lib/phone-settings-pages'
+import { PHONE_SETTINGS_PAGES } from '@/features/settings/lib/shell/phone-settings-pages'
 
 interface Workspaces {
   shownHost: string | null

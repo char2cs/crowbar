@@ -11,8 +11,10 @@ interface FontState {
 }
 
 interface FontActions {
-  loadAvailableFonts: (forceRefresh?: boolean) => Promise<void>
-  loadMonospaceFonts: (forceRefresh?: boolean) => Promise<void>
+  loadAvailableFonts: () => Promise<void>
+  loadMonospaceFonts: () => Promise<void>
+  refreshAvailableFonts: () => Promise<void>
+  refreshMonospaceFonts: () => Promise<void>
   validateFont: (fontFamily: string) => Promise<boolean>
 }
 
@@ -95,15 +97,23 @@ function storeMonospaceFonts(set: FontSet, get: FontGet): void {
 }
 
 function createFontActions(set: FontSet, get: FontGet): FontActions {
-  const loadAvailableFonts = async (forceRefresh = false) => {
-    if (!forceRefresh && get().availableFonts.length > 1) return
-    storeAvailableFonts(set)
+  const refreshAvailableFonts = async () => storeAvailableFonts(set)
+  const refreshMonospaceFonts = async () => storeMonospaceFonts(set, get)
+  const loadAvailableFonts = async () => {
+    if (get().availableFonts.length > 1) return
+    await refreshAvailableFonts()
   }
-  const loadMonospaceFonts = async (forceRefresh = false) => {
-    if (!forceRefresh && get().monospaceFonts.length > 0) return
-    storeMonospaceFonts(set, get)
+  const loadMonospaceFonts = async () => {
+    if (get().monospaceFonts.length > 0) return
+    await refreshMonospaceFonts()
   }
-  return { loadAvailableFonts, loadMonospaceFonts, validateFont: async () => true }
+  return {
+    loadAvailableFonts,
+    loadMonospaceFonts,
+    refreshAvailableFonts,
+    refreshMonospaceFonts,
+    validateFont: async () => true,
+  }
 }
 
 export const useFontStore = createSelectors(

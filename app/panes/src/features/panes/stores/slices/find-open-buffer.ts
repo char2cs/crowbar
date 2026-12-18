@@ -1,7 +1,7 @@
 import type { DocumentRef } from '@/lib/api/document/documents'
 import { documentRefOf, sameDocument } from '@/features/editor/documents/registry/document-ref'
-import { isEditorContent, type PaneContent } from '@/features/panes/types/pane-content'
-import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
+import { isEditorContent, type PaneContent } from '@/features/panes/types/content/pane-content'
+import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
 
 const MARKDOWN_PREVIEW = 'markdownPreview'
 const HTML_PREVIEW = 'htmlPreview'
